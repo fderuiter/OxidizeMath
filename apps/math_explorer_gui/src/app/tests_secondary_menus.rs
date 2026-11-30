@@ -99,9 +99,7 @@ fn find_text_pos(texts: &[(String, egui::Rect)], needle: &str) -> egui::Pos2 {
 
 #[test]
 fn test_view_menu_height_reduction_and_primary_module_domains() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
 
@@ -139,9 +137,7 @@ fn test_view_menu_height_reduction_and_primary_module_domains() {
 
 #[test]
 fn test_primary_module_each_domain_shows_only_belonging_modules() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
 
@@ -194,9 +190,7 @@ fn test_primary_module_each_domain_shows_only_belonging_modules() {
 
 #[test]
 fn test_primary_module_selection_indicator_and_aria_announcement() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     crate::accessibility::clear_test_announcements();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
@@ -250,9 +244,7 @@ fn test_primary_module_selection_indicator_and_aria_announcement() {
 
 #[test]
 fn test_pane_assignments_quad_grid_categorized_by_domain() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_layout(ViewportLayout::QuadGrid);
@@ -334,9 +326,7 @@ fn hover_full_app_frame(
 
 #[test]
 fn test_split_viewport_pane_header_flyout_assigns_biology_module() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();

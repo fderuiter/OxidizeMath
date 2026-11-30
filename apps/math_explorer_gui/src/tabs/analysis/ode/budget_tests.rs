@@ -38,9 +38,7 @@ fn collect_text_shapes(shapes: &[egui::epaint::Shape], out: &mut Vec<String>) {
 
 #[test]
 fn test_ode_caps_sync_work_across_primary_comparison_and_sensitivity_at_max_steps() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     clear_test_announcements();
 
     let formula = multi_node_scalar_ode_expr();
@@ -180,9 +178,7 @@ fn test_ode_coupled_and_seeded_orbits_respect_sync_instruction_budget() {
 
 #[test]
 fn test_url_4096b_and_2mib_state_payloads_reject_abusive_formulas_and_bound_hydration() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     clear_test_announcements();
 
     // 1. Balanced ternary tree (height 4 <= 64, 362 tokens <= 512, 283 AST nodes > 256) in < 4,096B URL is rejected atomically.

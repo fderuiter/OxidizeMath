@@ -126,9 +126,7 @@ fn test_split_view_session_save_and_restore() {
 
 #[test]
 fn test_split_view_undo_redo_persistence() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
 
@@ -159,9 +157,7 @@ fn test_split_view_undo_redo_persistence() {
 
 #[test]
 fn test_dual_pane_rendering_horizontal() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -192,9 +188,7 @@ fn test_dual_pane_rendering_horizontal() {
 
 #[test]
 fn test_dual_pane_rendering_vertical() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();

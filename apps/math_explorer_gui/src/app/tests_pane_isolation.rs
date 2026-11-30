@@ -29,9 +29,7 @@ fn pane_tool_state(app: &mut MathExplorerApp, pane: usize) -> String {
 
 #[test]
 fn test_quad_focus_click_routes_domain_bar() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     if app.tabs.len() < 2 {
@@ -59,9 +57,7 @@ fn test_quad_focus_click_routes_domain_bar() {
 
 #[test]
 fn test_quad_typing_focus_routes_command_palette() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let Some(epi_idx) = app.tabs.iter().position(|t| t.name() == "Epidemiology") else {
@@ -121,9 +117,7 @@ fn test_quad_typing_focus_routes_command_palette() {
 
 #[test]
 fn test_same_domain_swap_panes_and_session_undo_redo_persistence() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let Some(epi_idx) = app.tabs.iter().position(|t| t.name() == "Epidemiology") else {
@@ -246,9 +240,7 @@ fn test_pre_render_swap_panes_does_not_leak_stale_catalog_state() {
 
 #[test]
 fn test_same_domain_clamp_and_undo_recovery_isolation() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let Some(epi_idx) = app.tabs.iter().position(|t| t.name() == "Epidemiology") else {
