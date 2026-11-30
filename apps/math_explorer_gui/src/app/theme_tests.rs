@@ -79,7 +79,7 @@ fn test_forced_colors_document_metadata_preserves_light_canvas() {
 
 #[test]
 fn test_immediate_storage_writes_on_switch_undo_redo_and_session_open() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap();
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();

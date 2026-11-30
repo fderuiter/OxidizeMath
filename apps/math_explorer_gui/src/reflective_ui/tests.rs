@@ -217,7 +217,7 @@ fn verify_reflective_hover_and_escape<F: FnMut(&mut egui::Ui)>(
 
 #[test]
 fn test_reflective_copy_controls_announce_and_dismiss_on_escape() {
-    let _guard = TEST_MUTEX.lock().unwrap();
+    let _guard = TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
 

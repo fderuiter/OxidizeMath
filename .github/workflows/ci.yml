@@ -183,7 +183,13 @@ jobs:
           set -euo pipefail
           TOOLCHAIN="$(tr -d '\r\n' < proofs/lean-toolchain)"
           RAW_HOME="${USERPROFILE:-${HOME:-}}"
-          ELAN_BIN="${RAW_HOME//\\//}/.elan/bin"
+          # Git Bash on Windows splits PATH on ':', so a "C:/..." entry is unusable there.
+          # cygpath turns USERPROFILE into a POSIX path (/c/Users/...) that PATH can hold.
+          if command -v cygpath >/dev/null 2>&1; then
+            ELAN_BIN="$(cygpath -u "$RAW_HOME")/.elan/bin"
+          else
+            ELAN_BIN="${RAW_HOME}/.elan/bin"
+          fi
           export PATH="${ELAN_BIN}:${PATH}"
           if ! command -v elan >/dev/null 2>&1; then
             curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
@@ -309,7 +315,13 @@ jobs:
           set -euo pipefail
           TOOLCHAIN="$(tr -d '\r\n' < proofs/lean-toolchain)"
           RAW_HOME="${USERPROFILE:-${HOME:-}}"
-          ELAN_BIN="${RAW_HOME//\\//}/.elan/bin"
+          # Git Bash on Windows splits PATH on ':', so a "C:/..." entry is unusable there.
+          # cygpath turns USERPROFILE into a POSIX path (/c/Users/...) that PATH can hold.
+          if command -v cygpath >/dev/null 2>&1; then
+            ELAN_BIN="$(cygpath -u "$RAW_HOME")/.elan/bin"
+          else
+            ELAN_BIN="${RAW_HOME}/.elan/bin"
+          fi
           export PATH="${ELAN_BIN}:${PATH}"
           if ! command -v elan >/dev/null 2>&1; then
             curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
