@@ -66,7 +66,7 @@ fn test_explicit_false_diagnostics_panel_deserialization() {
 
 #[test]
 fn test_diagnostics_panel_shortcut_toggle() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap();
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -229,7 +229,7 @@ fn test_diagnostics_panel_hide_action() {
 
 #[test]
 fn test_telemetry_persisted_even_when_diagnostics_hidden() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap();
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -258,7 +258,7 @@ fn test_telemetry_persisted_even_when_diagnostics_hidden() {
 
 #[test]
 fn test_viewport_space_reclamation_when_diagnostics_hidden() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap();
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -401,7 +401,7 @@ fn test_diagnostics_panel_empty_state_copy() {
 
 #[test]
 fn test_auto_open_diagnostics_panel_on_error_events() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap();
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();

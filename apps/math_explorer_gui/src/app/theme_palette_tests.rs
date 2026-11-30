@@ -392,7 +392,7 @@ fn test_extract_explicit_theme_supports_raw_and_versioned_envelope() {
 fn test_creation_context_startup_theme_and_saved_override() {
     use crate::app::MathExplorerApp;
     use eframe::{App, Storage};
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap();
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let raw_in = egui::RawInput {
         system_theme: Some(egui::Theme::Light),

@@ -426,7 +426,7 @@ fn test_export_url_state_omits_snapshots_under_1200b_and_roundtrips_starter() {
 fn test_ode_app_accesskit_exposes_phase_and_atlas_controls() {
     use eframe::App;
 
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap();
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let mut app = crate::app::MathExplorerApp::default();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();

@@ -11,6 +11,12 @@ use crate::url_state::MAX_DECODED_URL_STATE_BYTES;
 use crate::web_io::PlatformInstant;
 use math_commons::ast::{MAX_AST_NODES, MAX_EXPR_BYTES};
 
+/// Wall-clock ceiling for the "stays fast" checks below. The instruction caps are the real
+/// budget guarantee; this only catches pathological blow-ups. It is deliberately generous
+/// because CI runs these tests in parallel under llvm-cov instrumentation, where a ~0.1s
+/// operation has been seen to exceed 1s.
+const WALL_CLOCK_CEILING_SECS: f64 = 10.0;
+
 /// Builds a valid scalar ODE expression `y' = -0.1*y + 0.002*sin(1*t + 0.05*y) + ...` (~201 instructions).
 fn multi_node_scalar_ode_expr() -> String {
     let mut terms = vec!["-0.1 * y".to_string()];
@@ -32,9 +38,7 @@ fn collect_text_shapes(shapes: &[egui::epaint::Shape], out: &mut Vec<String>) {
 
 #[test]
 fn test_ode_caps_sync_work_across_primary_comparison_and_sensitivity_at_max_steps() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     clear_test_announcements();
 
     let formula = multi_node_scalar_ode_expr();
@@ -60,7 +64,7 @@ fn test_ode_caps_sync_work_across_primary_comparison_and_sensitivity_at_max_step
     tool.run_sensitivity_analysis(false);
     let elapsed = start.elapsed();
     assert!(
-        elapsed.as_secs_f64() < 1.5,
+        elapsed.as_secs_f64() < WALL_CLOCK_CEILING_SECS,
         "expected synchronous recalculate + sensitivity to stay fast, took {:.3}s",
         elapsed.as_secs_f64()
     );
@@ -174,9 +178,7 @@ fn test_ode_coupled_and_seeded_orbits_respect_sync_instruction_budget() {
 
 #[test]
 fn test_url_4096b_and_2mib_state_payloads_reject_abusive_formulas_and_bound_hydration() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
     clear_test_announcements();
 
     // 1. Balanced ternary tree (height 4 <= 64, 362 tokens <= 512, 283 AST nodes > 256) in < 4,096B URL is rejected atomically.
@@ -228,7 +230,11 @@ fn test_url_4096b_and_2mib_state_payloads_reject_abusive_formulas_and_bound_hydr
     let t0 = PlatformInstant::now();
     fw.import_url_preset_json(Some("OdeSolverTool"), Some(&valid_url_json))
         .expect("valid heavy URL preset should hydrate cleanly under budget");
-    assert!(t0.elapsed().as_secs_f64() < 1.0);
+    let hydrate_secs = t0.elapsed().as_secs_f64();
+    assert!(
+        hydrate_secs < WALL_CLOCK_CEILING_SECS,
+        "valid heavy URL preset hydration took {hydrate_secs:.3}s"
+    );
 }
 
 #[test]
