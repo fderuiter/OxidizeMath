@@ -99,7 +99,9 @@ fn test_graph_editor_couples_all_six_tools_in_one_frame() {
 
 #[test]
 fn test_quad_grid_and_split_layouts_propagate_reverse_pane_order() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -238,7 +240,9 @@ fn test_follow_workspace_graph_opt_out_isolates_pane() {
 
 #[test]
 fn test_mws_envelope_roundtrip_and_tamper_rejection() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let mut app = MathExplorerApp::default();
     let gt_idx = find_tab_index(&app, "Graph Theory");
     app.set_layout(ViewportLayout::SplitHorizontal);

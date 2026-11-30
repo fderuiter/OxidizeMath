@@ -213,7 +213,9 @@ fn assert_post_idle_divergence_detection(
 
 #[test]
 fn test_inspect_runtime_state_under_1ms_with_15_runs_without_save_state() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ode = populate_ode_with_runs(10, 5, 1_000);
     assert_eq!(ode.snapshot_manager.len(), 10);
     assert_eq!(ode.snapshot_manager.history_len(), 5);
@@ -262,7 +264,9 @@ fn test_inspect_runtime_state_under_1ms_with_15_runs_without_save_state() {
 
 #[test]
 fn test_snapshot_under_2mb_and_pinned_baselines_survive_rollbacks() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ode = populate_ode_with_runs(10, 5, 2_500);
     let expected_callouts = ode.callout_manager.len();
     let ode_json = ode.save_state().expect("full ode save_state");
@@ -328,7 +332,9 @@ fn test_snapshot_under_2mb_and_pinned_baselines_survive_rollbacks() {
 
 #[test]
 fn test_temperature_omits_static_series_and_heavy_tools_roundtrip() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut temp = TemperatureAnomaliesTool::default();
     let default_json = temp.save_state().expect("temperature save_state");

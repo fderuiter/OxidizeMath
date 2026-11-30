@@ -156,7 +156,9 @@ fn instrument_app_with_heavy_hidden_tabs() -> (MathExplorerApp, Vec<TabCounter>)
 
 #[test]
 fn test_idle_21_tab_extraction_under_half_ms_with_zero_save_state_calls() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
     let (mut app, counters) = instrument_app_with_heavy_hidden_tabs();
@@ -205,7 +207,9 @@ fn test_idle_21_tab_extraction_under_half_ms_with_zero_save_state_calls() {
 
 #[test]
 fn test_drag_editing_skips_extraction_and_commits_once_on_pointer_release() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
     let (mut app, counters) = instrument_app_with_heavy_hidden_tabs();
@@ -331,7 +335,9 @@ fn test_mws_envelope_and_layouts_preserve_baselines_and_callouts() {
 
 #[test]
 fn test_shared_tab_json_zero_copy_arc_sharing_across_extractions() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let (app, _) = instrument_app_with_heavy_hidden_tabs();
 
     let first = AppState::extract(&app);

@@ -27,7 +27,9 @@ fn send_key(
 
 #[test]
 fn test_command_palette_shortcut_cmd_k() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -57,7 +59,9 @@ fn test_command_palette_shortcut_cmd_k() {
 
 #[test]
 fn test_command_palette_escape_key_closes_and_announces() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -80,7 +84,9 @@ fn test_command_palette_escape_key_closes_and_announces() {
 
 #[test]
 fn test_command_palette_filter_and_select() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -114,7 +120,9 @@ fn test_command_palette_filter_and_select() {
 
 #[test]
 fn test_command_palette_view_menu_open() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
 
@@ -135,7 +143,9 @@ fn test_command_palette_view_menu_open() {
 
 #[test]
 fn test_command_palette_select_dijkstra_tool() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -171,7 +181,9 @@ fn test_command_palette_select_dijkstra_tool() {
 
 #[test]
 fn test_command_palette_select_lorenz_tool() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -207,7 +219,9 @@ fn test_command_palette_select_lorenz_tool() {
 
 #[test]
 fn test_command_palette_select_cera_tool() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -243,7 +257,9 @@ fn test_command_palette_select_cera_tool() {
 
 #[test]
 fn test_command_palette_generate_tool_navigation_screenshot() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::reflective_ui::tests::TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
