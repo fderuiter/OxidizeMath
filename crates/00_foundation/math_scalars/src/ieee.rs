@@ -4,6 +4,9 @@
 use crate::traits::{ComplexField, Field, RealField, RefOps, Ring};
 use core::cmp::Ordering;
 
+#[path = "dekker.rs"]
+pub(crate) mod dekker;
+
 /// Computes the correctly rounded IEEE-754 double-precision square root $\sqrt{x}$ via `libm::sqrt`.
 ///
 /// Reference: IEEE Std 754-2019 §9.2; FDLIBM `e_sqrt.c` (`libm::sqrt`).
@@ -37,39 +40,14 @@ pub fn sqrt_f32(x: f32) -> f32 {
     libm::sqrtf(x)
 }
 
-#[inline]
-fn veltkamp_split(a: f64) -> (f64, f64) {
-    const FACTOR: f64 = 134_217_729.0; // 2^27 + 1
-    let c = FACTOR * a;
-    let hi = c - (c - a);
-    (hi, a - hi)
-}
-
-#[inline]
-fn dekker_two_prod(a: f64, b: f64) -> (f64, f64) {
-    let p = a * b;
-    let (a_hi, a_lo) = veltkamp_split(a);
-    let (b_hi, b_lo) = veltkamp_split(b);
-    let err = (((a_hi * b_hi - p) + a_hi * b_lo) + a_lo * b_hi) + a_lo * b_lo;
-    (p, err)
-}
-
-#[inline]
-fn dekker_two_sq(a: f64) -> (f64, f64) {
-    let p = a * a;
-    let (hi, lo) = veltkamp_split(a);
-    let err = ((hi * hi - p) + 2.0 * hi * lo) + lo * lo;
-    (p, err)
-}
-
 /// Computes the `0`-ULP overflow- and underflow-safe Euclidean hypotenuse $\sqrt{x^2 + y^2}$.
 ///
 /// Reference: IEEE Std 754-2019 §9.2; Borges (2020), ACM TOMS Algorithm 1014, DOI: 10.1145/3428446.
 ///
 /// # Stability
-/// Rescales exponents by an exact power of two, accumulates $x^2 + y^2$ in 106-bit Dekker
-/// doubled precision, and refines `libm::sqrt` by the exact squared residual for `0`-ULP accuracy
-/// across native and `wasm32-unknown-unknown` targets.
+/// Evaluates subnormal pairs exactly via `u128::isqrt` without double rounding, and rescales normal
+/// exponents into 106-bit Dekker doubled precision with exact squared-residual refinement for `0`-ULP
+/// accuracy across native and `wasm32-unknown-unknown` targets.
 ///
 /// # Domain of Validity
 /// Valid for all `f64` pairs; returns `+INFINITY` if either argument is infinite (even if the other is `NaN`).
@@ -88,18 +66,21 @@ pub fn hypot_f64(x: f64, y: f64) -> f64 {
     if hi == 0.0 {
         return 0.0;
     }
+    if hi < f64::MIN_POSITIVE {
+        return dekker::hypot_subnormal_f64(hi, lo);
+    }
     if lo <= hi * f64::from_bits(0x3e30_0000_0000_0000) {
         return hi;
     }
     let exp = libm::ilogb(hi);
     let a = libm::scalbn(hi, -exp);
     let b = libm::scalbn(lo, -exp);
-    let (h2, h2_err) = dekker_two_sq(a);
-    let (l2, l2_err) = dekker_two_sq(b);
+    let (h2, h2_err) = dekker::dekker_two_sq(a);
+    let (l2, l2_err) = dekker::dekker_two_sq(b);
     let sum_hi = h2 + l2;
     let sum_lo = ((h2 - sum_hi) + l2) + (h2_err + l2_err);
     let r = libm::sqrt(sum_hi);
-    let (r2, r2_err) = dekker_two_sq(r);
+    let (r2, r2_err) = dekker::dekker_two_sq(r);
     let rem = ((sum_hi - r2) - r2_err) + sum_lo;
     libm::scalbn(r + rem / (2.0 * r), exp)
 }
@@ -347,7 +328,7 @@ impl ComplexField for f64 {
     }
     #[inline]
     fn powi(self, n: i32) -> Self {
-        powi_field(self, n)
+        libm::pow(self, f64::from(n))
     }
 }
 
@@ -397,20 +378,7 @@ impl RealField for f64 {
     }
     #[inline]
     fn diff_of_products(a: Self, b: Self, c: Self, d: Self) -> Self {
-        const SPLIT_MAX: f64 = 1.0e145;
-        if libm::fabs(a) < SPLIT_MAX
-            && libm::fabs(b) < SPLIT_MAX
-            && libm::fabs(c) < SPLIT_MAX
-            && libm::fabs(d) < SPLIT_MAX
-        {
-            let (ab, ab_err) = dekker_two_prod(a, b);
-            let (cd, cd_err) = dekker_two_prod(c, d);
-            let diff = ab - cd;
-            let s_err = ((ab - diff) - cd) + (ab_err - cd_err);
-            diff + s_err
-        } else {
-            a * b - c * d
-        }
+        dekker::diff_of_products_f64(a, b, c, d)
     }
     #[inline]
     fn atan2(self, other: Self) -> Self {
@@ -443,7 +411,14 @@ impl RealField for f64 {
     #[inline]
     fn rem_euclid(self, rhs: Self) -> Self {
         let r = self % rhs;
-        if r < 0.0 { r + libm::fabs(rhs) } else { r }
+        if r < 0.0 {
+            let abs_rhs = libm::fabs(rhs);
+            (r + abs_rhs).min(abs_rhs.next_down())
+        } else if r == 0.0 {
+            0.0
+        } else {
+            r
+        }
     }
     #[inline]
     fn next_up(self) -> Self {
