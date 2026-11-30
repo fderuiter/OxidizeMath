@@ -140,4 +140,79 @@ fn test_halton_and_sobol_beat_iid_rmse_on_smooth_5d_integral() {
     );
 }
 
+#[test]
+#[verified_engine::verified]
+fn test_pure_math_sequences_seek_and_reset_index_match_point_at() {
+    let mut rng = OxidizeRng::new(0x5EED_CAFE);
+    let mut sobol = SobolSequence::new(64)
+        .expect("64D Sobol")
+        .with_scramble_seed(Some(17));
+    let mut nied = NiederreiterSequence::new(64).expect("64D Niederreiter");
+    let mut halton = HaltonSequence::new(64).expect("64D Halton");
+    sobol.apply_cranley_patterson_shift(&mut rng);
+    nied.apply_cranley_patterson_shift(&mut rng);
+    halton.apply_cranley_patterson_shift(&mut rng);
+
+    let mut stepped = [0.0_f64; 64];
+    let mut direct = [0.0_f64; 64];
+    for k in 0..=2048_u32 {
+        sobol.reset_index(k);
+        sobol.next_point(&mut stepped).expect("sobol step");
+        sobol.point_at(k, &mut direct).expect("sobol direct");
+        assert_eq!(stepped, direct, "Sobol reset_index({k}) mismatch");
+
+        nied.reset_index(k as u64);
+        nied.next_point(&mut stepped).expect("nied step");
+        nied.point_at(k as u64, &mut direct).expect("nied direct");
+        assert_eq!(stepped, direct, "Niederreiter reset_index({k}) mismatch");
+
+        let hk = (k as u64).max(1);
+        halton.reset_index(hk);
+        halton.next_point(&mut stepped).expect("halton step");
+        halton.point_at(hk, &mut direct).expect("halton direct");
+        assert_eq!(stepped, direct, "Halton reset_index({hk}) mismatch");
+    }
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_sobol_advances_across_u32_max_and_niederreiter_unscrambled_matches_view() {
+    let mut sobol = SobolSequence::new(64)
+        .expect("64D Sobol")
+        .with_scramble_seed(Some(math_rng::BASE_SEED));
+    let start = (u32::MAX as u64) - 1;
+    let mut stepped = [0.0_f64; 64];
+    let mut direct = [0.0_f64; 64];
+    let (_, _) = VerifiedEngine::run_verified(|| {
+        sobol.seek(start);
+        for offset in 0..4_u64 {
+            let expected_idx = start + offset;
+            assert_eq!(sobol.index_u64(), expected_idx);
+            sobol.next_point(&mut stepped).expect("sobol u64 step");
+            sobol
+                .point_at_u64(expected_idx, &mut direct)
+                .expect("sobol u64 direct");
+            assert_eq!(
+                stepped, direct,
+                "mismatch across u32::MAX at {expected_idx}"
+            );
+        }
+    });
+    assert_eq!(sobol.index_u64(), (1_u64 << 32) + 2);
+
+    let mut nied_unscr = NiederreiterSequence::new(64)
+        .expect("64D Niederreiter")
+        .unscrambled();
+    let mut v_st = [0_u64; 64];
+    let mut v_sh = [0.0_f64; 64];
+    let mut view_unscr = NiederreiterView::new(64, &mut v_st, &mut v_sh).expect("64D view");
+    nied_unscr.seek(1_u64 << 32);
+    view_unscr.seek(1_u64 << 32);
+    for _ in 0..4 {
+        nied_unscr.next_point(&mut stepped).expect("seq step");
+        view_unscr.next_point(&mut direct).expect("view step");
+        assert_eq!(stepped, direct);
+    }
+}
+
 // [cite:clinical_trials_statistics]

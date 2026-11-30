@@ -6,6 +6,46 @@ use crate::scalar::RngScalar;
 
 const MASK_53: u64 = (1_u64 << 53) - 1;
 const INV_TWO_POW_53: f64 = 1.0 / ((1_u64 << 53) as f64);
+const HALF_INV_TWO_POW_53: f64 = 0.5 * INV_TWO_POW_53;
+const MAX_OPEN_UNIT_F64: f64 = f64::from_bits(0x3fef_ffff_ffff_ffff);
+
+#[inline]
+const fn two_sum(a: f64, b: f64) -> (f64, f64) {
+    let s = a + b;
+    let v = s - a;
+    let err = (a - (s - v)) + (b - v);
+    (s, err)
+}
+
+#[inline]
+fn wrap_unit_two_sum(s: f64, err: f64) -> f64 {
+    if s >= 1.0 {
+        let k = (s as u64) as f64;
+        let wrapped = s - k;
+        if wrapped == 0.0 {
+            if err < 0.0 {
+                (1.0 + err).min(MAX_OPEN_UNIT_F64)
+            } else {
+                err
+            }
+        } else {
+            wrapped
+        }
+    } else if s <= 0.0 {
+        let k = (s as i64) as f64;
+        if s == k {
+            if err < 0.0 {
+                (1.0 + err).min(MAX_OPEN_UNIT_F64)
+            } else {
+                err
+            }
+        } else {
+            (s - (k - 1.0)).min(MAX_OPEN_UNIT_F64)
+        }
+    } else {
+        s
+    }
+}
 
 /// Deterministic 64-bit SplitMix64 avalanche mixer used to derive per-(seed, axis, node) hashes.
 #[inline]
@@ -43,22 +83,18 @@ pub const fn owen_scramble_53(raw_53: u64, seed: u64, dim: usize) -> u64 {
     out
 }
 
-/// Applies a Cranley-Patterson torus shift `(unit + shift) mod 1` and clamps strictly inside `(0, 1)`.
+/// Applies a Cranley-Patterson torus shift `(unit + shift) mod 1` using an error-free `TwoSum`
+/// residual so sub-unit sums rounding to `1.0` clamp to the upper `(0, 1)` bound instead of wrapping.
 #[inline]
 #[must_use]
 pub fn torus_shift_open<T: RngScalar>(unit_f64: f64, shift: f64) -> T {
     debug_assert!((0.0..=1.0).contains(&unit_f64));
-    let mut sum = unit_f64 + shift;
-    if sum >= 1.0 {
-        sum -= sum as u64 as f64;
-    } else if sum < 0.0 {
-        sum -= (sum as i64 as f64) - 1.0;
-    }
-    T::clamp_open_unit_f64(sum)
+    let (s, err) = two_sum(unit_f64, shift);
+    T::clamp_open_unit_f64(wrap_unit_two_sum(s, err))
 }
 
 /// Converts a 53-bit dyadic integer (optionally Owen-scrambled) plus Cranley-Patterson `shift`
-/// into a strictly open `(0, 1)` scalar `T`.
+/// into a strictly open `(0, 1)` scalar `T` using `TwoSum` residuals at the unit boundary.
 #[inline]
 #[must_use]
 pub fn dyadic_53_to_shifted_open<T: RngScalar>(
@@ -74,6 +110,7 @@ pub fn dyadic_53_to_shifted_open<T: RngScalar>(
     if shift == 0.0 {
         return T::from_dyadic_53_open(bits);
     }
-    let unit = ((bits as f64) + 0.5) * INV_TWO_POW_53;
-    torus_shift_open(unit, shift)
+    let (unit, u_err) = two_sum((bits as f64) * INV_TWO_POW_53, HALF_INV_TWO_POW_53);
+    let (s, s_err) = two_sum(unit, shift);
+    T::clamp_open_unit_f64(wrap_unit_two_sum(s, s_err + u_err))
 }

@@ -266,4 +266,110 @@ fn test_cdf_with_seed_and_workspace_zero_allocation_3_to_12_legs() {
     }
 }
 
+fn legacy_unscrambled_genz_step(
+    chol_l: &DMatrix<f64>,
+    zs: &[f64],
+    shifts: &[f64],
+    y: &mut [f64],
+    m: usize,
+    anti: bool,
+    e0: f64,
+) -> f64 {
+    let dim = zs.len();
+    let mut prod = e0;
+    for i in 0..(dim - 1) {
+        let base = crate::pure_math::statistics::qmc::FIRST_64_PRIMES[i];
+        let mut u_q = (crate::pure_math::statistics::qmc::radical_inverse(m as u64, base)
+            + shifts[i])
+            .fract();
+        if anti {
+            u_q = 1.0 - u_q;
+        }
+        let ei = if i == 0 {
+            e0
+        } else {
+            let dot: f64 = (0..i).map(|j| chol_l[(i, j)] * y[j]).sum();
+            let v = normal_cdf_fast((zs[i] - dot) / chol_l[(i, i)]);
+            prod *= v;
+            v
+        };
+        y[i] = normal_inv_cdf_fast((u_q * ei).clamp(1e-15, 1.0 - 1e-15));
+    }
+    let last = dim - 1;
+    let dot: f64 = (0..last).map(|j| chol_l[(last, j)] * y[j]).sum();
+    prod * normal_cdf_fast((zs[last] - dot) / chol_l[(last, last)])
+}
+
+fn legacy_unscrambled_64d_genz_copula(
+    corr: &CorrelationMatrix,
+    u: &[Probability],
+    seed: u64,
+    n_pairs: usize,
+) -> f64 {
+    let zs: Vec<f64> = u.iter().map(|p| normal_inv_cdf_fast(p.value())).collect();
+    let mut rng = oxidize_core::rng::OxidizeRng::new(seed);
+    let mut shifts = vec![0.0_f64; u.len() - 1];
+    math_rng::fill_cranley_patterson_shifts(&mut shifts, &mut rng);
+    let chol_l = corr.cholesky_factor();
+    let e0 = normal_cdf_fast(zs[0] / chol_l[(0, 0)]);
+    let mut y = vec![0.0_f64; u.len()];
+    let mut total = 0.0;
+    for m in 1..=n_pairs {
+        total += legacy_unscrambled_genz_step(chol_l, &zs, &shifts, &mut y, m, false, e0);
+        total += legacy_unscrambled_genz_step(chol_l, &zs, &shifts, &mut y, m, true, e0);
+    }
+    total / (2.0 * n_pairs as f64)
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_64_leg_copula_scrambled_halton_reduces_rmse_over_5x_and_zero_alloc_ws() {
+    use verified_engine::engine::VerifiedEngine;
+
+    let legs = 64_usize;
+    let corr = CorrelationMatrix::equicorrelated(legs, Correlation::new(-0.0155).unwrap()).unwrap();
+    let copula = GaussianCopula::new(corr.clone());
+    let marginals = vec![Probability::new(0.98).unwrap(); legs];
+    let exact = copula
+        .multivariate_cdf_with_error(&marginals, 16_384, 777)
+        .unwrap()
+        .0
+        .value();
+    let mut ws = CopulaQmcWorkspace::with_capacity(68);
+
+    for &pairs in &[256_usize, 1_024] {
+        let mut scr_sq = 0.0_f64;
+        let mut raw_sq = 0.0_f64;
+        for t in 0..16_u64 {
+            let seed = oxidize_core::rng::BASE_SEED.wrapping_add(t * 0x9E37_79B9);
+            let p_seed = copula
+                .cdf_with_seed(&marginals, seed, pairs)
+                .unwrap()
+                .value();
+            let (res_ws, _) = VerifiedEngine::run_verified(|| {
+                copula.cdf_with_workspace(&marginals, seed, pairs, &mut ws)
+            });
+            assert_eq!(res_ws.unwrap().value().to_bits(), p_seed.to_bits());
+            let p_raw = legacy_unscrambled_64d_genz_copula(&corr, &marginals, seed, pairs);
+            scr_sq += (p_seed - exact).powi(2);
+            raw_sq += (p_raw - exact).powi(2);
+        }
+        let scr_rmse = (scr_sq / 16.0).sqrt();
+        let raw_rmse = (raw_sq / 16.0).sqrt();
+        assert!(
+            raw_rmse > 5.0 * scr_rmse,
+            "64D pairs={pairs}: scrambled RMSE {scr_rmse} did not beat raw {raw_rmse} by >5x"
+        );
+    }
+
+    let corr68 = CorrelationMatrix::equicorrelated(68, Correlation::new(0.35).unwrap()).unwrap();
+    let cop68 = GaussianCopula::new(corr68);
+    let marg68 = vec![Probability::new(0.85).unwrap(); 68];
+    let (res68, _) = VerifiedEngine::run_verified(|| {
+        cop68.cdf_with_workspace(&marg68, oxidize_core::rng::BASE_SEED, 256, &mut ws)
+    });
+    let exact68 = exact_equicorrelated_copula_cdf(&vec![0.85_f64; 68], 0.35);
+    assert!((res68.unwrap().value() - exact68).abs() < 5e-3);
+}
+
 // [cite:clinical_trials_statistics]
