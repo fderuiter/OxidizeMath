@@ -1,14 +1,13 @@
 // [cite:math_scalars]
 //! Forward-mode dual number $a + b\varepsilon$ ($\varepsilon^2 = 0$) for exact automatic differentiation.
 
-use crate::ieee::powi_field;
-use crate::traits::{ComplexField, Field, RealField, RefOps, Ring};
+use crate::traits::{Field, RefOps, Ring};
 use core::fmt;
 use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 /// Forward-mode dual number $a + b\varepsilon$ satisfying $\varepsilon^2 = 0$.
 ///
-/// Evaluating any generic [`ComplexField`] expression at `Dual::variable(x)` propagates
+/// Evaluating any generic [`crate::ComplexField`] expression at `Dual::variable(x)` propagates
 /// both the primal value $f(x)$ in `re` and the exact first derivative $f'(x)$ in `eps`
 /// with zero truncation error and zero heap allocations.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -241,164 +240,33 @@ impl<T: Field> Field for Dual<T> {
     #[inline]
     fn ref_div(&self, rhs: &Self) -> Self {
         let q = self.re.ref_div(&rhs.re);
-        let num = self.eps.ref_mul(&rhs.re) - self.re.ref_mul(&rhs.eps);
-        let den = rhs.re.ref_mul(&rhs.re);
-        Self::new(q, num.ref_div(&den))
+        if rhs.eps.is_zero() {
+            let d = if self.eps.is_zero() {
+                T::zero()
+            } else {
+                self.eps.ref_div(&rhs.re)
+            };
+            return Self::new(q, d);
+        }
+        let q_rhs = q.ref_mul(&rhs.eps);
+        let num = if self.eps.is_zero() {
+            q_rhs.ref_neg()
+        } else {
+            self.eps.ref_sub(&q_rhs)
+        };
+        Self::new(q, num.ref_div(&rhs.re))
     }
     #[inline]
     fn try_inv(&self) -> Option<Self> {
         let inv_re = self.re.try_inv()?;
-        let neg_eps = self.eps.ref_neg();
-        let inv_sq = inv_re.ref_mul(&inv_re);
-        Some(Self::new(inv_re, neg_eps.ref_mul(&inv_sq)))
+        if self.eps.is_zero() {
+            return Some(Self::new(inv_re, T::zero()));
+        }
+        let scaled = self.eps.ref_mul(&inv_re);
+        let d = inv_re.ref_neg().ref_mul(&scaled);
+        Some(Self::new(inv_re, d))
     }
 }
 
-impl<T: RealField> ComplexField for Dual<T> {
-    type Real = T;
-
-    #[inline]
-    fn from_real(re: T) -> Self {
-        Self::new(re, T::ZERO)
-    }
-    #[inline]
-    fn imag_unit() -> Self {
-        Self::nan()
-    }
-    #[inline]
-    fn nan() -> Self {
-        Self::new(T::NAN, T::NAN)
-    }
-    #[inline]
-    fn real(&self) -> T {
-        self.re
-    }
-    #[inline]
-    fn imag(&self) -> T {
-        T::ZERO
-    }
-    #[inline]
-    fn conj(&self) -> Self {
-        *self
-    }
-    #[inline]
-    fn norm_sqr(&self) -> T {
-        self.re * self.re
-    }
-    #[inline]
-    fn modulus(&self) -> T {
-        self.re.abs()
-    }
-    #[inline]
-    fn scale_real(&self, factor: T) -> Self {
-        Self::new(self.re * factor, self.eps * factor)
-    }
-    #[inline]
-    fn is_finite(&self) -> bool {
-        self.re.is_finite() && self.eps.is_finite()
-    }
-    #[inline]
-    fn is_nan(&self) -> bool {
-        self.re.is_nan() || self.eps.is_nan()
-    }
-    #[inline]
-    fn abs(self) -> Self {
-        let sign = if self.re > T::ZERO {
-            T::ONE
-        } else if self.re < T::ZERO {
-            -T::ONE
-        } else {
-            T::ZERO
-        };
-        Self::new(self.re.abs(), self.eps * sign)
-    }
-    #[inline]
-    fn sqrt(self) -> Self {
-        let s = self.re.sqrt();
-        Self::new(s, self.eps / (T::TWO * s))
-    }
-    #[inline]
-    fn exp(self) -> Self {
-        let e = self.re.exp();
-        Self::new(e, self.eps * e)
-    }
-    #[inline]
-    fn ln(self) -> Self {
-        Self::new(self.re.ln(), self.eps / self.re)
-    }
-    #[inline]
-    fn log10(self) -> Self {
-        let ln10 = T::from_f64(core::f64::consts::LN_10);
-        Self::new(self.re.log10(), self.eps / (self.re * ln10))
-    }
-    #[inline]
-    fn sin(self) -> Self {
-        let (s, c) = self.re.sin_cos();
-        Self::new(s, self.eps * c)
-    }
-    #[inline]
-    fn cos(self) -> Self {
-        let (s, c) = self.re.sin_cos();
-        Self::new(c, -self.eps * s)
-    }
-    #[inline]
-    fn sin_cos(self) -> (Self, Self) {
-        let (s, c) = self.re.sin_cos();
-        (Self::new(s, self.eps * c), Self::new(c, -self.eps * s))
-    }
-    #[inline]
-    fn tan(self) -> Self {
-        let (s, c) = self.re.sin_cos();
-        Self::new(s / c, self.eps / (c * c))
-    }
-    #[inline]
-    fn sinh(self) -> Self {
-        Self::new(self.re.sinh(), self.eps * self.re.cosh())
-    }
-    #[inline]
-    fn cosh(self) -> Self {
-        Self::new(self.re.cosh(), self.eps * self.re.sinh())
-    }
-    #[inline]
-    fn tanh(self) -> Self {
-        let ch = self.re.cosh();
-        Self::new(self.re.tanh(), self.eps / (ch * ch))
-    }
-    #[inline]
-    fn asin(self) -> Self {
-        let d = (T::ONE - self.re * self.re).sqrt();
-        Self::new(self.re.asin(), self.eps / d)
-    }
-    #[inline]
-    fn acos(self) -> Self {
-        let d = (T::ONE - self.re * self.re).sqrt();
-        Self::new(self.re.acos(), -self.eps / d)
-    }
-    #[inline]
-    fn atan(self) -> Self {
-        let d = T::ONE + self.re * self.re;
-        Self::new(self.re.atan(), self.eps / d)
-    }
-    #[inline]
-    fn powf(self, exp: T) -> Self {
-        if exp == T::ZERO {
-            return Self::one();
-        }
-        let p = self.re.powf(exp);
-        let dp = exp * self.re.powf(exp - T::ONE) * self.eps;
-        Self::new(p, dp)
-    }
-    #[inline]
-    fn powc(self, exp: Self) -> Self {
-        if exp.eps == T::ZERO {
-            return ComplexField::powf(self, exp.re);
-        }
-        let p = self.re.powf(exp.re);
-        let dp = p * (exp.eps * self.re.ln() + exp.re * self.eps / self.re);
-        Self::new(p, dp)
-    }
-    #[inline]
-    fn powi(self, n: i32) -> Self {
-        powi_field(self, n)
-    }
-}
+#[path = "dual_elementary.rs"]
+mod dual_elementary;

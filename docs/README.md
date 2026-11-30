@@ -159,6 +159,7 @@ The [`docs/adr/`](adr/0001-dynamic-workspace-discovery.md) directory documents a
 - [ADR 20261127: Reentrancy-Safe Allocator Trap, Portable Native CI Tests, and Non-Blocking Desktop Legs](adr/20261127-portable-native-ci-tests.md)
 - [ADR 20261127: Promote Standalone GUI Solvers into Domain Crates and Enforce Headless GUI Opt-Out Guards](adr/20261127-promote-gui-solvers-to-domain-crates.md)
 - [ADR 20261127: Tier 2 Shooting Control, Howard Policy Iteration, Mann Mean-Field Games, and Zero-Allocation Nash Equilibrium Solvers in `engine_opt`](adr/20261127-shooting-control-howard-dp-mann-mfg-nash-engine.md)
+- [ADR 20261130: Rescale Scalar Kernels and Guard Singular Tangents](adr/20261130-rescale-scalar-kernels-and-guard-singular-tangents.md)
 - [ADR 20261130: Resumable QMC Views, Error-Free `TwoSum` Torus Shifts, and Bit-Parallel `GF(2)` Synthesis](adr/20261130-resumable-qmc-views-and-gf2-synthesis.md)
 
 ## Contributing

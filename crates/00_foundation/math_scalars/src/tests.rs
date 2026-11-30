@@ -11,7 +11,7 @@ use crate::{
 static ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
     verified_engine::allocator::VerifiedAllocator;
 
-fn splitmix64_next(state: &mut u64) -> u64 {
+pub(crate) fn splitmix64_next(state: &mut u64) -> u64 {
     *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
     let mut z = *state;
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -285,3 +285,6 @@ fn real_field_open_unit_endpoints_and_f32_upper_half_bijection() {
     let half_odd = <f32 as RealField>::uniform_open_from_u64(((1_u64 << 23) + 1) << 40);
     assert!(half_even == 0.5_f32 && half_odd > half_even && half_odd < 1.0_f32);
 }
+
+#[path = "tests_rescaled.rs"]
+mod tests_rescaled;
