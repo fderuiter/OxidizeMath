@@ -2,6 +2,10 @@
 
 use crate::*;
 
+#[global_allocator]
+static ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
+    verified_engine::allocator::VerifiedAllocator;
+
 #[test]
 fn test_scalar_sqrt_and_hypot_f32_f64() {
     for &val in &[0.0_f64, 1e-312, 2.0, 9.0, 12345.6789, 1e200] {
@@ -261,4 +265,42 @@ fn test_norms_condition_estimators_and_tikhonov() {
     let expected_1 = (1.5 * 3.0) / (2.25 + 0.25);
     assert!((x_ridge[0] - expected_0).abs() < 1e-12);
     assert!((x_ridge[1] - expected_1).abs() < 1e-12);
+}
+
+#[test]
+fn test_streaming_qr_solves_accurately_at_1e150_and_mixed_column_scales() {
+    let ((), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+        let beta = [2.5_f64, -1.25_f64];
+        let base_rows = [[1.0, 1.0], [1.0, 2.0], [1.0, 3.0], [2.0, 1.0]];
+
+        // Uniform 1e150 and 1e-150 scaling across rows and RHS
+        for s in [1.0e150_f64, 1.0e-150_f64] {
+            let mut qr = StreamingQr::<f64, 4>::new(2).unwrap();
+            for r in base_rows {
+                let scaled_row = [r[0] * s, r[1] * s];
+                let rhs = (r[0] * beta[0] + r[1] * beta[1]) * s;
+                qr.push_row(&scaled_row, rhs).unwrap();
+            }
+            let sol = qr.solve(1e-12).unwrap();
+            assert!((sol[0] - beta[0]).abs() < 1e-12);
+            assert!((sol[1] - beta[1]).abs() < 1e-12);
+        }
+
+        // Small early pivot (`hyp ~ 1.4e10`) with huge trailing column (`1e150`), then balanced rows
+        let s = 1.0e150_f64;
+        let prog_rows = [
+            [1.0e10, 1.0 * s],
+            [1.0e10, 2.0 * s],
+            [1.0 * s, 1.0 * s],
+            [2.0 * s, 3.0 * s],
+        ];
+        let mut qr_prog = StreamingQr::<f64, 4>::new(2).unwrap();
+        for r in prog_rows {
+            let rhs = r[0] * beta[0] + r[1] * beta[1];
+            qr_prog.push_row(&r, rhs).unwrap();
+        }
+        let sol_prog = qr_prog.solve(1e-12).unwrap();
+        assert!((sol_prog[0] - beta[0]).abs() < 1e-11);
+        assert!((sol_prog[1] - beta[1]).abs() < 1e-11);
+    });
 }

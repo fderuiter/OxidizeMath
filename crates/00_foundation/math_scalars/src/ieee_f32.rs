@@ -1,7 +1,7 @@
 // [cite:math_scalars]
 //! `0`-ULP `libm`-backed single-precision (`f32`) implementations of the scalar hierarchy.
 
-use crate::ieee::{hypot_f32, powi_field, sqrt_f32};
+use crate::ieee::{dekker, hypot_f32, sqrt_f32};
 use crate::traits::{ComplexField, Field, RealField, Ring};
 use core::cmp::Ordering;
 
@@ -156,7 +156,7 @@ impl ComplexField for f32 {
     }
     #[inline]
     fn powi(self, n: i32) -> Self {
-        powi_field(self, n)
+        libm::pow(f64::from(self), f64::from(n)) as f32
     }
 }
 
@@ -206,7 +206,7 @@ impl RealField for f32 {
     }
     #[inline]
     fn diff_of_products(a: Self, b: Self, c: Self, d: Self) -> Self {
-        ((f64::from(a) * f64::from(b)) - (f64::from(c) * f64::from(d))) as f32
+        dekker::diff_of_products_f32(a, b, c, d)
     }
     #[inline]
     fn atan2(self, other: Self) -> Self {
@@ -239,7 +239,14 @@ impl RealField for f32 {
     #[inline]
     fn rem_euclid(self, rhs: Self) -> Self {
         let r = self % rhs;
-        if r < 0.0 { r + libm::fabsf(rhs) } else { r }
+        if r < 0.0 {
+            let abs_rhs = libm::fabsf(rhs);
+            (r + abs_rhs).min(abs_rhs.next_down())
+        } else if r == 0.0 {
+            0.0
+        } else {
+            r
+        }
     }
     #[inline]
     fn next_up(self) -> Self {

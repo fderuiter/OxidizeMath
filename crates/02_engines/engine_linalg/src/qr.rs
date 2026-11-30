@@ -354,6 +354,30 @@ pub struct StreamingQr<T: Scalar, const MAX_P: usize> {
     nrows: usize,
 }
 
+#[inline]
+fn givens_update_pair<T: Scalar>(
+    rjj: T,
+    xj: T,
+    hyp: T,
+    cs: (T, T),
+    bounds: (T, T),
+    piv_safe: bool,
+    pair: (T, T),
+) -> (T, T) {
+    let (c, s) = cs;
+    let (lo_bound, hi_bound) = bounds;
+    let (old_r, old_w) = pair;
+    let col_max = old_r.abs().max(old_w.abs());
+    let safe = piv_safe && (col_max == T::ZERO || (col_max > lo_bound && col_max < hi_bound));
+    let new_r = c * old_r + s * old_w;
+    let new_w = if safe {
+        T::diff_of_products(rjj, old_w, xj, old_r) / hyp
+    } else {
+        T::diff_of_products(c, old_w, s, old_r)
+    };
+    (new_r, new_w)
+}
+
 impl<T: Scalar, const MAX_P: usize> StreamingQr<T, MAX_P> {
     /// Creates an empty `ncols`-predictor upper-triangular QR accumulator (`ncols <= MAX_P`).
     pub fn new(ncols: usize) -> Result<Self, LinalgError> {
@@ -381,6 +405,10 @@ impl<T: Scalar, const MAX_P: usize> StreamingQr<T, MAX_P> {
         let mut work = [T::ZERO; MAX_P];
         work[..self.ncols].copy_from_slice(row);
         let mut y = rhs;
+        let bounds = (
+            T::MIN_POSITIVE.sqrt() * T::TWO,
+            T::MAX_VALUE.sqrt() * T::HALF,
+        );
 
         for j in 0..self.ncols {
             let xj = work[j];
@@ -389,29 +417,20 @@ impl<T: Scalar, const MAX_P: usize> StreamingQr<T, MAX_P> {
             }
             let rjj = self.r[j][j];
             let hyp = rjj.hypot(xj);
-            let c = rjj / hyp;
-            let s = xj / hyp;
-            let safe = hyp > T::from_f64(1.0e-140) && hyp < T::from_f64(1.0e140);
+            let cs = (rjj / hyp, xj / hyp);
+            let piv_safe = hyp > bounds.0 && hyp < bounds.1;
             self.r[j][j] = hyp;
             for (rk, wk) in self.r[j][(j + 1)..self.ncols]
                 .iter_mut()
                 .zip(&mut work[(j + 1)..self.ncols])
             {
-                let (old_r, old_w) = (*rk, *wk);
-                *rk = c * old_r + s * old_w;
-                *wk = if safe {
-                    T::diff_of_products(rjj, old_w, xj, old_r) / hyp
-                } else {
-                    T::diff_of_products(c, old_w, s, old_r)
-                };
+                let (nr, nw) = givens_update_pair(rjj, xj, hyp, cs, bounds, piv_safe, (*rk, *wk));
+                *rk = nr;
+                *wk = nw;
             }
-            let qj = self.qty[j];
-            self.qty[j] = c * qj + s * y;
-            y = if safe {
-                T::diff_of_products(rjj, y, xj, qj) / hyp
-            } else {
-                T::diff_of_products(c, y, s, qj)
-            };
+            let (nq, ny) = givens_update_pair(rjj, xj, hyp, cs, bounds, piv_safe, (self.qty[j], y));
+            self.qty[j] = nq;
+            y = ny;
         }
         self.nrows += 1;
         Ok(())
