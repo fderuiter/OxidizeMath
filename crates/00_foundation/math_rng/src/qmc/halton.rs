@@ -12,6 +12,7 @@ use rand_core::RngCore;
 
 const MAX_HALTON_DIGITS: u32 = 54;
 const MIN_FACTOR_F64: f64 = 1.0 / ((1_u64 << 53) as f64);
+const MAX_OPEN_UNIT_F64: f64 = f64::from_bits(0x3fef_ffff_ffff_ffff);
 
 /// Evaluates the classical van der Corput radical inverse $\Phi_b(n) \in [0, 1)$ in `base >= 2`.
 ///
@@ -33,8 +34,9 @@ pub fn radical_inverse(mut index: u64, base: u32) -> Result<f64, QmcError> {
         index /= b_u64;
         factor *= inv_base;
     }
-    debug_assert!((0.0..1.0).contains(&result));
-    Ok(result)
+    let clamped = result.min(MAX_OPEN_UNIT_F64);
+    debug_assert!((0.0..1.0).contains(&clamped));
+    Ok(clamped)
 }
 
 #[inline]
@@ -66,7 +68,25 @@ fn eval_halton_axis(dim: usize, mut n: u64, scramble_seed: Option<u64>) -> f64 {
         factor *= inv_p;
         depth += 1;
     }
-    acc
+    let clamped = acc.min(MAX_OPEN_UNIT_F64);
+    debug_assert!((0.0..1.0).contains(&clamped));
+    clamped
+}
+
+const fn validate_halton_slices(dimension: usize, shifts_len: usize) -> Result<(), QmcError> {
+    if dimension == 0 || dimension > MAX_HALTON_DIM {
+        return Err(QmcError::InvalidDimension {
+            dimension,
+            max_supported: MAX_HALTON_DIM,
+        });
+    }
+    if shifts_len != dimension {
+        return Err(QmcError::BufferLengthMismatch {
+            expected: dimension,
+            actual: shifts_len,
+        });
+    }
+    Ok(())
 }
 
 /// Zero-allocation 64D Halton generator borrowing a caller-supplied `shifts` slice.
@@ -92,22 +112,33 @@ impl<'a> HaltonView<'a> {
     /// Returns [`QmcError::InvalidDimension`] if `dimension == 0` or `dimension > 64`, or
     /// [`QmcError::BufferLengthMismatch`] if `shifts.len() != dimension`.
     pub fn new(dimension: usize, shifts: &'a mut [f64]) -> Result<Self, QmcError> {
-        if dimension == 0 || dimension > MAX_HALTON_DIM {
-            return Err(QmcError::InvalidDimension {
-                dimension,
-                max_supported: MAX_HALTON_DIM,
-            });
-        }
-        if shifts.len() != dimension {
-            return Err(QmcError::BufferLengthMismatch {
-                expected: dimension,
-                actual: shifts.len(),
-            });
-        }
+        validate_halton_slices(dimension, shifts.len())?;
         shifts.fill(0.0);
         Ok(Self {
             dimension,
             index: 1,
+            scramble_seed: Some(BASE_SEED),
+            use_faure: true,
+            shifts,
+        })
+    }
+
+    /// Resumes a 64D scrambled `HaltonView` (`scramble_seed = Some(BASE_SEED)`) at cursor `index`
+    /// over an active `shifts` slice without zeroing it.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`QmcError::InvalidDimension`] if `dimension == 0` or `dimension > 64`, or
+    /// [`QmcError::BufferLengthMismatch`] if `shifts.len() != dimension`.
+    pub fn from_parts(
+        dimension: usize,
+        index: u64,
+        shifts: &'a mut [f64],
+    ) -> Result<Self, QmcError> {
+        validate_halton_slices(dimension, shifts.len())?;
+        Ok(Self {
+            dimension,
+            index,
             scramble_seed: Some(BASE_SEED),
             use_faure: true,
             shifts,
@@ -157,7 +188,7 @@ impl<'a> HaltonView<'a> {
         self.dimension
     }
 
-    /// Returns the 1-based index of the next Halton point to be emitted.
+    /// Returns the index of the next Halton point to be emitted.
     #[inline]
     #[must_use]
     pub const fn current_index(&self) -> u64 {
@@ -168,6 +199,12 @@ impl<'a> HaltonView<'a> {
     #[inline]
     pub fn reset_index(&mut self) {
         self.index = 1;
+    }
+
+    /// Repositions the sequence cursor to `index` while retaining active shifts and scramble settings.
+    #[inline]
+    pub fn seek(&mut self, index: u64) {
+        self.index = index;
     }
 
     /// Resets the sequence counter to `1` and zeroes all Cranley-Patterson shifts.
@@ -265,6 +302,15 @@ impl HaltonSequence {
         self
     }
 
+    /// Disables hash Owen scrambling while retaining static Faure prime-radix permutations.
+    #[inline]
+    #[must_use]
+    pub const fn unscrambled(mut self) -> Self {
+        self.scramble_seed = None;
+        self.use_faure = true;
+        self
+    }
+
     /// Disables hash Owen scrambling and Faure permutations (raw van der Corput radical inverse).
     #[inline]
     #[must_use]
@@ -303,6 +349,12 @@ impl HaltonSequence {
         self.index = 1;
     }
 
+    /// Repositions the sequence cursor to `index` while retaining active shifts and scramble settings.
+    #[inline]
+    pub fn seek(&mut self, index: u64) {
+        self.index = index;
+    }
+
     /// Resets the sequence counter to `1` and zeroes all Cranley-Patterson shifts.
     #[inline]
     pub fn reset(&mut self) {
@@ -326,15 +378,14 @@ impl HaltonSequence {
     ///
     /// Returns [`QmcError::BufferLengthMismatch`] if `out.len() != self.dimension()`.
     pub fn next_point<T: RngScalar>(&mut self, out: &mut [T]) -> Result<(), QmcError> {
-        let mut view = HaltonView {
-            dimension: self.dimension,
-            index: self.index,
-            scramble_seed: self.scramble_seed,
-            use_faure: self.use_faure,
-            shifts: &mut self.shifts,
+        let base_view = HaltonView::from_parts(self.dimension, self.index, &mut self.shifts)?;
+        let mut view = if self.use_faure {
+            base_view.with_scramble_seed(self.scramble_seed)
+        } else {
+            base_view.raw_unpermuted()
         };
         view.next_point(out)?;
-        self.index = view.index;
+        self.index = view.current_index();
         Ok(())
     }
 

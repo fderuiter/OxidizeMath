@@ -42,6 +42,25 @@ impl NiederreiterSequence {
         self
     }
 
+    /// Disables nested 53-bit hash Owen scrambling so raw base-2 Niederreiter `(t, s)` coordinates
+    /// $x_{k, j} = (2^{-53} (C^{(j)} g(k) + \tfrac{1}{2}) + \Delta_j) \bmod 1$ match unscrambled
+    /// [`math_rng::NiederreiterView::new`] (Bratley, Fox & Niederreiter 1992, DOI: 10.1145/146342.146349).
+    ///
+    /// # Stability
+    ///
+    /// Exact configuration toggle in $O(1)$ time with zero heap allocations.
+    ///
+    /// # Domain of Validity
+    ///
+    /// Valid for all dimensions $1 \le d \le 64$ and sequence indices $0 \le k < 2^{53}$.
+    #[inline]
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn unscrambled(mut self) -> Self {
+        self.scramble_seed = None;
+        self
+    }
+
     /// Coordinate dimensionality of the sequence (`1..=64`).
     #[inline]
     #[verified_engine::verified]
@@ -56,15 +75,34 @@ impl NiederreiterSequence {
         self.index
     }
 
+    /// Repositions the Gray-code state cursor to $k = \text{index}$ while preserving active shifts and scramble seed.
+    ///
+    /// Synthesizes $0$ at $k = 0$ and $C^{(j)} g(k - 1) \pmod 2$ for $k > 0$ via bit-parallel `GF(2)`
+    /// row dot products in [`math_rng::NiederreiterView::from_parts`] (Bratley, Fox & Niederreiter 1992,
+    /// DOI: 10.1145/146342.146349).
+    ///
+    /// # Stability
+    ///
+    /// Exact bitwise `GF(2)` polynomial LFSR synthesis in `u64` registers with zero heap allocations.
+    ///
+    /// # Domain of Validity
+    ///
+    /// Valid for all $k \in \[0, 2^{64})$; distinct 53-bit base-2 `(t, s)` points span $0 \le k < 2^{53}$.
+    #[verified_engine::verified]
+    pub fn seek(&mut self, index: u64) {
+        let dim = self.state.len();
+        if let Ok(mut view) =
+            NiederreiterView::from_parts(dim, self.index, &mut self.state, &mut self.shift)
+        {
+            view.seek(index);
+            self.index = view.current_index();
+        }
+    }
+
     /// Repositions the Gray-code state cursor to `start_index` while preserving active shifts.
     #[verified_engine::verified]
     pub fn reset_index(&mut self, start_index: u64) {
-        self.index = start_index;
-        let dim = self.state.len();
-        let mut tmp_shifts = [0.0_f64; MAX_NIEDERREITER_DIM];
-        if let Ok(mut view) = NiederreiterView::new(dim, &mut self.state, &mut tmp_shifts[..dim]) {
-            view.seek(start_index);
-        }
+        self.seek(start_index);
     }
 
     /// Resets the sequence cursor to index `0` and clears any Cranley-Patterson shift.
@@ -96,20 +134,18 @@ impl NiederreiterSequence {
                 actual: out.len(),
             });
         }
-        let gray = index ^ (index >> 1);
-        for (d, slot) in out.iter_mut().enumerate() {
-            let mut raw = 0_u64;
-            let mut bits = gray;
-            while bits != 0 {
-                let bit = bits.trailing_zeros() as usize;
-                if bit < math_rng::qmc::NIEDERREITER_BITS {
-                    raw ^= math_rng::qmc::niederreiter_generator_53(d, bit);
-                }
-                bits &= bits - 1;
-            }
-            *slot = math_rng::dyadic_53_to_shifted_open(raw, d, self.scramble_seed, self.shift[d]);
-        }
-        Ok(())
+        let mut tmp_state = [0_u64; MAX_NIEDERREITER_DIM];
+        let mut tmp_shifts = [0.0_f64; MAX_NIEDERREITER_DIM];
+        tmp_shifts[..dim].copy_from_slice(&self.shift);
+        let view =
+            NiederreiterView::from_parts(dim, 0, &mut tmp_state[..dim], &mut tmp_shifts[..dim])
+                .expect("validated Niederreiter dimension")
+                .with_scramble_seed(self.scramble_seed);
+        view.point_at(index, out)
+            .map_err(|_| MonteCarloError::BufferLengthMismatch {
+                expected: dim,
+                actual: out.len(),
+            })
     }
 
     /// Emits the next 53-bit base-2 Niederreiter point in `(0, 1)^d` in $O(d)$ Gray-code XOR operations.
@@ -122,23 +158,16 @@ impl NiederreiterSequence {
                 actual: out.len(),
             });
         }
-        if self.index > 0 {
-            let step_bit = self.index.trailing_zeros() as usize;
-            if step_bit < math_rng::qmc::NIEDERREITER_BITS {
-                for (d, slot) in self.state.iter_mut().enumerate() {
-                    *slot ^= math_rng::qmc::niederreiter_generator_53(d, step_bit);
-                }
-            }
-        }
-        for (d, slot) in out.iter_mut().enumerate() {
-            *slot = math_rng::dyadic_53_to_shifted_open(
-                self.state[d],
-                d,
-                self.scramble_seed,
-                self.shift[d],
-            );
-        }
-        self.index = self.index.wrapping_add(1);
+        let mut view =
+            NiederreiterView::from_parts(dim, self.index, &mut self.state, &mut self.shift)
+                .expect("validated Niederreiter dimension")
+                .with_scramble_seed(self.scramble_seed);
+        view.next_point(out)
+            .map_err(|_| MonteCarloError::BufferLengthMismatch {
+                expected: dim,
+                actual: out.len(),
+            })?;
+        self.index = view.current_index();
         Ok(())
     }
 }

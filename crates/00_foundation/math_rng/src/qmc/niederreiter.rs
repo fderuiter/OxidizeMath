@@ -4,8 +4,9 @@
 
 use super::error::QmcError;
 use super::niederreiter_data::{
-    MAX_NIEDERREITER_DIM, NIEDERREITER_BITS, niederreiter_generator_53,
+    MAX_NIEDERREITER_DIM, NIEDERREITER_BITS, niederreiter_generator_53, niederreiter_mul_gray_53,
 };
+use crate::rng::BASE_SEED;
 use crate::scalar::{RngScalar, fill_cranley_patterson_shifts};
 use crate::scramble::dyadic_53_to_shifted_open;
 use rand_core::RngCore;
@@ -45,6 +46,38 @@ impl<'a> NiederreiterView<'a> {
         })
     }
 
+    /// Resumes a 64D 53-bit `NiederreiterView` at cursor `index` over active `state` and `shifts`
+    /// slices without zeroing either buffer.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`QmcError::InvalidDimension`] if `dimension == 0` or `dimension > 64`,
+    /// [`QmcError::StateLengthMismatch`] if `state.len() != dimension`, or
+    /// [`QmcError::BufferLengthMismatch`] if `shifts.len() != dimension`.
+    pub fn from_parts(
+        dimension: usize,
+        index: u64,
+        state: &'a mut [u64],
+        shifts: &'a mut [f64],
+    ) -> Result<Self, QmcError> {
+        validate_niederreiter_slices(dimension, state.len(), shifts.len())?;
+        Ok(Self {
+            dimension,
+            index,
+            scramble_seed: None,
+            state,
+            shifts,
+        })
+    }
+
+    /// Enables deterministic 53-bit nested hash Owen scrambling with [`BASE_SEED`].
+    #[inline]
+    #[must_use]
+    pub const fn scrambled(mut self) -> Self {
+        self.scramble_seed = Some(BASE_SEED);
+        self
+    }
+
     /// Configures stateless 53-bit nested hash Owen scrambling (`Some(seed)`) or disables it (`None`).
     #[inline]
     #[must_use]
@@ -80,21 +113,18 @@ impl<'a> NiederreiterView<'a> {
         self.state.fill(0);
     }
 
-    /// Repositions the Gray-code state cursor to `index` in $O(d)$ without mutating active shifts.
+    /// Repositions the Gray-code state cursor to `index` (`0` at `0`, `raw(gray(index - 1))` for `index > 0`)
+    /// without mutating active shifts.
     pub fn seek(&mut self, index: u64) {
         self.index = index;
-        let gray = index ^ (index >> 1);
+        if index == 0 {
+            self.state.fill(0);
+            return;
+        }
+        let prev = index - 1;
+        let gray = prev ^ (prev >> 1);
         for (dim, slot) in self.state.iter_mut().enumerate() {
-            let mut raw = 0_u64;
-            let mut bits = gray;
-            while bits != 0 {
-                let bit = bits.trailing_zeros() as usize;
-                if bit < NIEDERREITER_BITS {
-                    raw ^= niederreiter_generator_53(dim, bit);
-                }
-                bits &= bits - 1;
-            }
-            *slot = raw;
+            *slot = niederreiter_mul_gray_53(dim, gray);
         }
     }
 
@@ -161,15 +191,7 @@ impl<'a> NiederreiterView<'a> {
         }
         let gray = index ^ (index >> 1);
         for (dim, slot) in out.iter_mut().enumerate() {
-            let mut raw = 0_u64;
-            let mut bits = gray;
-            while bits != 0 {
-                let bit = bits.trailing_zeros() as usize;
-                if bit < NIEDERREITER_BITS {
-                    raw ^= niederreiter_generator_53(dim, bit);
-                }
-                bits &= bits - 1;
-            }
+            let raw = niederreiter_mul_gray_53(dim, gray);
             *slot = dyadic_53_to_shifted_open(raw, dim, self.scramble_seed, self.shifts[dim]);
         }
         Ok(())
@@ -236,6 +258,14 @@ impl NiederreiterSequence {
         })
     }
 
+    /// Enables deterministic 53-bit nested hash Owen scrambling with [`BASE_SEED`].
+    #[inline]
+    #[must_use]
+    pub const fn scrambled(mut self) -> Self {
+        self.scramble_seed = Some(BASE_SEED);
+        self
+    }
+
     /// Configures 53-bit nested hash Owen scrambling (`Some(seed)`) or disables it (`None`).
     #[inline]
     #[must_use]
@@ -271,6 +301,19 @@ impl NiederreiterSequence {
         self.state.fill(0);
     }
 
+    /// Repositions the Gray-code state cursor to `index` while keeping active shifts and scramble seed.
+    pub fn seek(&mut self, index: u64) {
+        if let Ok(mut view) = NiederreiterView::from_parts(
+            self.dimension,
+            self.index,
+            &mut self.state,
+            &mut self.shifts,
+        ) {
+            view.seek(index);
+            self.index = view.current_index();
+        }
+    }
+
     /// Resets index, Gray-code state, and Cranley-Patterson shifts to `0`.
     #[inline]
     pub fn reset(&mut self) {
@@ -294,15 +337,15 @@ impl NiederreiterSequence {
     ///
     /// Returns [`QmcError::BufferLengthMismatch`] if `out.len() != self.dimension()`.
     pub fn next_point<T: RngScalar>(&mut self, out: &mut [T]) -> Result<(), QmcError> {
-        let mut view = NiederreiterView {
-            dimension: self.dimension,
-            index: self.index,
-            scramble_seed: self.scramble_seed,
-            state: &mut self.state,
-            shifts: &mut self.shifts,
-        };
+        let mut view = NiederreiterView::from_parts(
+            self.dimension,
+            self.index,
+            &mut self.state,
+            &mut self.shifts,
+        )?
+        .with_scramble_seed(self.scramble_seed);
         view.next_point(out)?;
-        self.index = view.index;
+        self.index = view.current_index();
         Ok(())
     }
 
@@ -320,15 +363,7 @@ impl NiederreiterSequence {
         }
         let gray = index ^ (index >> 1);
         for (dim, slot) in out.iter_mut().enumerate() {
-            let mut raw = 0_u64;
-            let mut bits = gray;
-            while bits != 0 {
-                let bit = bits.trailing_zeros() as usize;
-                if bit < NIEDERREITER_BITS {
-                    raw ^= niederreiter_generator_53(dim, bit);
-                }
-                bits &= bits - 1;
-            }
+            let raw = niederreiter_mul_gray_53(dim, gray);
             *slot = dyadic_53_to_shifted_open(raw, dim, self.scramble_seed, self.shifts[dim]);
         }
         Ok(())

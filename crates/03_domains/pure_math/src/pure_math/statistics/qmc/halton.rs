@@ -32,14 +32,14 @@ pub fn radical_inverse(mut index: u64, base: u64) -> f64 {
     }
     let inv_base = 1.0 / (base as f64);
     let mut factor = inv_base;
-    let mut acc = 0.0;
+    let mut acc = 0.0_f64;
     while index > 0 {
         let digit = index % base;
         acc += (digit as f64) * factor;
         index /= base;
         factor *= inv_base;
     }
-    acc
+    acc.min(f64::from_bits(0x3fef_ffff_ffff_ffff))
 }
 
 /// Preallocated 64D prime-base Halton quasi-Monte Carlo sequence delegating canonical prime axes
@@ -126,10 +126,36 @@ impl HaltonSequence {
         self.shift.fill(0.0);
     }
 
+    /// Repositions the 1-based Halton cursor to $k = \max(\text{index}, 1)$ while preserving active shifts and scramble seed.
+    ///
+    /// Evaluates canonical prime axes via Faure prime-radix permutations and stateless hash Owen scrambling
+    /// $\Phi_{p_j, \pi}(k)$ in [`math_rng::HaltonView::from_parts`] (Faure & Lemieux 2009, DOI: 10.1145/1596519.1596520).
+    ///
+    /// # Stability
+    ///
+    /// Exact integer cursor update in $O(1)$ time with zero heap allocations.
+    ///
+    /// # Domain of Validity
+    ///
+    /// Valid for all 1-based indices $k \ge 1$ (`0` is clamped to `1`) across $1 \le d \le 64$.
+    #[verified_engine::verified]
+    pub fn seek(&mut self, index: u64) {
+        let idx = index.max(1);
+        if self.canonical_primes {
+            let dim = self.bases.len();
+            if let Ok(mut view) = HaltonView::from_parts(dim, self.index, &mut self.shift) {
+                view.seek(idx);
+                self.index = view.current_index();
+                return;
+            }
+        }
+        self.index = idx;
+    }
+
     /// Repositions the sequence cursor to `start_index.max(1)` while preserving the active shift.
     #[verified_engine::verified]
     pub fn reset_index(&mut self, start_index: u64) {
-        self.index = start_index.max(1);
+        self.seek(start_index);
     }
 
     /// Draws an independent Cranley-Patterson shift in `[0, 1)^d` (and fresh Owen scramble seed) and rewinds to index `1`.
@@ -154,17 +180,17 @@ impl HaltonSequence {
         }
         let idx = index.max(1);
         if self.canonical_primes {
-            let mut zero_shifts = [0.0_f64; MAX_HALTON_DIM];
-            let view = HaltonView::new(dim, &mut zero_shifts[..dim])
-                .expect("validated dim")
+            let mut tmp_shifts = [0.0_f64; MAX_HALTON_DIM];
+            tmp_shifts[..dim].copy_from_slice(&self.shift);
+            let view = HaltonView::from_parts(dim, idx, &mut tmp_shifts[..dim])
+                .expect("validated Halton dimension")
                 .with_scramble_seed(self.scramble_seed);
-            view.point_at(idx, out).expect("validated out len");
-            for (slot, &shift) in out.iter_mut().zip(&self.shift) {
-                if shift != 0.0 {
-                    *slot = torus_shift_open(*slot, shift);
-                }
-            }
-            return Ok(());
+            return view
+                .point_at(idx, out)
+                .map_err(|_| MonteCarloError::BufferLengthMismatch {
+                    expected: dim,
+                    actual: out.len(),
+                });
         }
         for ((slot, &base), &shift) in out.iter_mut().zip(&self.bases).zip(&self.shift) {
             *slot = torus_shift_open(radical_inverse(idx, base), shift);
@@ -175,6 +201,25 @@ impl HaltonSequence {
     /// Writes the next low-discrepancy point in `(0, 1)^d` into `out` with zero heap allocations.
     #[verified_engine::verified]
     pub fn next_point(&mut self, out: &mut [f64]) -> Result<(), MonteCarloError> {
+        let dim = self.bases.len();
+        if out.len() != dim {
+            return Err(MonteCarloError::BufferLengthMismatch {
+                expected: dim,
+                actual: out.len(),
+            });
+        }
+        if self.canonical_primes {
+            let mut view = HaltonView::from_parts(dim, self.index.max(1), &mut self.shift)
+                .expect("validated Halton dimension")
+                .with_scramble_seed(self.scramble_seed);
+            view.next_point(out)
+                .map_err(|_| MonteCarloError::BufferLengthMismatch {
+                    expected: dim,
+                    actual: out.len(),
+                })?;
+            self.index = view.current_index();
+            return Ok(());
+        }
         self.point_at(self.index, out)?;
         self.index = self.index.saturating_add(1);
         Ok(())

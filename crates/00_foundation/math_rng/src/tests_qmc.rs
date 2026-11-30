@@ -4,9 +4,10 @@
 
 use crate::qmc::{
     FIRST_64_PRIMES, HaltonView, MAX_HALTON_DIM, MAX_NIEDERREITER_DIM, MAX_SOBOL_DIM,
-    NiederreiterView, QmcError, SobolView, radical_inverse, total_qmc_static_table_bytes,
+    NIEDERREITER_BITS, NiederreiterView, QmcError, SobolView, niederreiter_generator_53,
+    radical_inverse, total_qmc_static_table_bytes,
 };
-use crate::{BASE_SEED, OxidizeRng, owen_scramble_53};
+use crate::{BASE_SEED, OxidizeRng, dyadic_53_to_shifted_open, owen_scramble_53, torus_shift_open};
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 
@@ -16,11 +17,11 @@ static GLOBAL_VERIFIED_ALLOC: VerifiedAllocator = VerifiedAllocator;
 #[test]
 fn test_static_qmc_rodata_stays_strictly_below_16_kib() {
     let bytes = total_qmc_static_table_bytes();
+    assert_eq!(bytes, 15_573);
     assert!(
         bytes < 16 * 1024,
         "static QMC tables exceeded 16 KiB budget: {bytes} bytes"
     );
-    assert!(bytes > 4 * 1024);
 }
 
 #[test]
@@ -200,14 +201,260 @@ fn test_qmc_validation_errors_and_radical_inverse() {
 #[cfg(feature = "alloc")]
 #[test]
 fn test_owned_alloc_sequences_match_views() {
-    let mut sobol = crate::SobolSequence::new(64).expect("64D");
+    let mut sobol = crate::SobolSequence::new(64)
+        .expect("64D")
+        .with_scramble_seed(Some(BASE_SEED));
     let mut halton = crate::HaltonSequence::new(64).expect("64D");
-    let mut nied = crate::NiederreiterSequence::new(64).expect("64D");
-    let mut buf = [0.0_f64; 64];
-    sobol.next_point(&mut buf).expect("sobol");
-    halton.next_point(&mut buf).expect("halton");
-    nied.next_point(&mut buf).expect("nied");
-    assert!(buf.iter().all(|&x| x > 0.0 && x < 1.0));
+    let mut nied = crate::NiederreiterSequence::new(64)
+        .expect("64D")
+        .scrambled();
+    let mut stepped = [0.0_f64; 64];
+    let mut direct = [0.0_f64; 64];
+    for &idx in &[0_u64, 1, 7, 63, 1_u64 << 32] {
+        sobol.seek(idx);
+        sobol.next_point(&mut stepped).expect("sobol");
+        sobol.point_at(idx, &mut direct).expect("sobol direct");
+        assert_eq!(stepped, direct);
+
+        nied.seek(idx);
+        nied.next_point(&mut stepped).expect("nied");
+        nied.point_at(idx, &mut direct).expect("nied direct");
+        assert_eq!(stepped, direct);
+
+        halton.seek(idx + 1);
+        halton.next_point(&mut stepped).expect("halton");
+        halton
+            .point_at(idx + 1, &mut direct)
+            .expect("halton direct");
+        assert_eq!(stepped, direct);
+    }
+}
+
+fn first_64_gf2_irreducibles() -> [u16; MAX_NIEDERREITER_DIM] {
+    let mut out = [0_u16; MAX_NIEDERREITER_DIM];
+    let mut count = 0_usize;
+    let mut cand = 2_u16;
+    while count < MAX_NIEDERREITER_DIM {
+        let deg_c = 15 - cand.leading_zeros();
+        let mut is_irred = true;
+        for &p in &out[..count] {
+            let deg_p = 15 - p.leading_zeros();
+            if deg_p * 2 > deg_c {
+                break;
+            }
+            let mut rem = cand;
+            while rem != 0 && (15 - rem.leading_zeros()) >= deg_p {
+                rem ^= p << ((15 - rem.leading_zeros()) - deg_p);
+            }
+            if rem == 0 {
+                is_irred = false;
+                break;
+            }
+        }
+        if is_irred {
+            out[count] = cand;
+            count += 1;
+        }
+        cand += 1;
+    }
+    out
+}
+
+fn ref_niederreiter_col(irred: u16, dim: usize, col: usize) -> u64 {
+    if dim == 0 {
+        return 1_u64 << (NIEDERREITER_BITS - 1 - col);
+    }
+    let e = (15 - irred.leading_zeros()) as usize;
+    let mut px_q = 1_u64;
+    let mut row = 0_usize;
+    let mut out_word = 0_u64;
+    while row < NIEDERREITER_BITS {
+        let mut prod = 0_u64;
+        let (mut a, mut b) = (px_q, irred as u64);
+        while b != 0 {
+            if (b & 1) != 0 {
+                prod ^= a;
+            }
+            a <<= 1;
+            b >>= 1;
+        }
+        px_q = prod;
+        let m = row + e;
+        let mut v = [0_u8; 63];
+        v[m - 1] = 1;
+        for r in m..63 {
+            let mut acc = 0_u8;
+            for k in 0..m {
+                if ((px_q >> k) & 1) != 0 {
+                    acc ^= v[r - m + k];
+                }
+            }
+            v[r] = acc;
+        }
+        for u in 0..e {
+            if row + u < NIEDERREITER_BITS && v[col + u] != 0 {
+                out_word |= 1_u64 << (NIEDERREITER_BITS - 1 - (row + u));
+            }
+        }
+        row += e;
+    }
+    out_word
+}
+
+#[test]
+fn test_niederreiter_64d_53_columns_match_reference_gf2_lfsr() {
+    let irreds = first_64_gf2_irreducibles();
+    for (dim, &irred) in irreds.iter().enumerate() {
+        for col in 0..NIEDERREITER_BITS {
+            let actual = niederreiter_generator_53(dim, col);
+            let expected = ref_niederreiter_col(irred, dim, col);
+            assert_eq!(
+                actual, expected,
+                "GF(2) column mismatch at dim={dim}, col={col}"
+            );
+        }
+    }
+    assert_eq!(niederreiter_generator_53(63, NIEDERREITER_BITS), 0);
+}
+
+fn assert_seek_matches_point_at_at_cursor(
+    sobol: &mut SobolView<'_>,
+    nied: &mut NiederreiterView<'_>,
+    halton: &mut HaltonView<'_>,
+    cursor: u64,
+    steps: u64,
+) {
+    let mut stepped = [0.0_f64; 64];
+    let mut direct = [0.0_f64; 64];
+    sobol.seek(cursor);
+    nied.seek(cursor);
+    halton.seek(cursor);
+    for m in 0..steps {
+        let target = cursor.wrapping_add(m);
+        sobol.next_point(&mut stepped).expect("sobol step");
+        sobol.point_at(target, &mut direct).expect("sobol direct");
+        assert_eq!(stepped, direct, "Sobol seek({cursor})+{m} mismatch");
+
+        nied.next_point(&mut stepped).expect("nied step");
+        nied.point_at(target, &mut direct).expect("nied direct");
+        assert_eq!(stepped, direct, "Niederreiter seek({cursor})+{m} mismatch");
+
+        halton.next_point(&mut stepped).expect("halton step");
+        halton.point_at(target, &mut direct).expect("halton direct");
+        assert_eq!(stepped, direct, "Halton seek({cursor})+{m} mismatch");
+    }
+}
+
+#[test]
+fn test_seek_matches_point_at_across_0_to_2048_and_pow2_boundaries() {
+    let mut rng = OxidizeRng::new(BASE_SEED ^ 0xCAFE);
+    let mut s_state = [0_u64; 64];
+    let mut s_shifts = [0.0_f64; 64];
+    let mut n_state = [0_u64; 64];
+    let mut n_shifts = [0.0_f64; 64];
+    let mut h_shifts = [0.0_f64; 64];
+
+    let mut sobol = SobolView::new(64, &mut s_state, &mut s_shifts)
+        .expect("sobol")
+        .with_scramble_seed(Some(99));
+    let mut nied = NiederreiterView::new(64, &mut n_state, &mut n_shifts)
+        .expect("nied")
+        .scrambled();
+    let mut halton = HaltonView::new(64, &mut h_shifts).expect("halton");
+    sobol.apply_cranley_patterson_shift(&mut rng);
+    nied.apply_cranley_patterson_shift(&mut rng);
+    halton.apply_cranley_patterson_shift(&mut rng);
+
+    for k in 0..=2048_u64 {
+        assert_seek_matches_point_at_at_cursor(&mut sobol, &mut nied, &mut halton, k, 2);
+    }
+    for p in 1..=50_u32 {
+        let pow2 = 1_u64 << p;
+        for cursor in [pow2 - 1, pow2, pow2 + 1] {
+            assert_seek_matches_point_at_at_cursor(&mut sobol, &mut nied, &mut halton, cursor, 4);
+        }
+    }
+}
+
+#[test]
+fn test_from_parts_resumes_without_zeroing_and_validates_slices() {
+    let (mut s_st, mut s_sh) = ([0_u64; 8], [0.125_f64; 8]);
+    let (mut n_st, mut n_sh, mut h_sh) = ([0_u64; 8], [0.25_f64; 8], [0.375_f64; 8]);
+    let (mut a, mut b) = ([0.0_f64; 8], [0.0_f64; 8]);
+
+    let mut sv = SobolView::from_parts(8, 0, &mut s_st, &mut s_sh).expect("sobol parts");
+    sv.seek(19);
+    sv.next_point(&mut a).expect("step 19");
+    let mut sv2 = SobolView::from_parts(8, 20, &mut s_st, &mut s_sh).expect("sobol resume");
+    sv2.next_point(&mut a).expect("step 20");
+    sv2.point_at(20, &mut b).expect("direct 20");
+    assert_eq!(a, b);
+
+    let mut nv = NiederreiterView::from_parts(8, 0, &mut n_st, &mut n_sh)
+        .expect("nied parts")
+        .scrambled();
+    nv.seek(33);
+    nv.next_point(&mut a).expect("nied 33");
+    let mut nv2 = NiederreiterView::from_parts(8, 34, &mut n_st, &mut n_sh)
+        .expect("nied resume")
+        .scrambled();
+    nv2.next_point(&mut a).expect("nied 34");
+    nv2.point_at(34, &mut b).expect("nied direct 34");
+    assert_eq!(a, b);
+
+    let mut hv = HaltonView::from_parts(8, 41, &mut h_sh).expect("halton parts");
+    hv.next_point(&mut a).expect("halton 41");
+    hv.point_at(41, &mut b).expect("halton direct 41");
+    assert_eq!(a, b);
+    assert!(matches!(
+        SobolView::from_parts(8, 0, &mut s_st[..7], &mut s_sh),
+        Err(QmcError::StateLengthMismatch {
+            expected: 8,
+            actual: 7
+        })
+    ));
+    assert!(matches!(
+        HaltonView::from_parts(8, 1, &mut h_sh[..6]),
+        Err(QmcError::BufferLengthMismatch {
+            expected: 8,
+            actual: 6
+        })
+    ));
+}
+
+#[test]
+fn test_radical_inverse_and_two_sum_torus_open_interval_boundaries() {
+    let max_open = f64::from_bits(0x3fef_ffff_ffff_ffff);
+    for &base in &FIRST_64_PRIMES {
+        let mut pk = 1_u64;
+        while let Some(next_pk) = pk.checked_mul(base as u64) {
+            pk = next_pk;
+            let val = radical_inverse(pk - 1, base).expect("valid base");
+            assert!(
+                (0.0..1.0).contains(&val),
+                "base {base} escaped [0, 1): {val}"
+            );
+        }
+    }
+    for &base in &[5_u32, 167, 211] {
+        let mut pk = 1_u64;
+        while let Some(next_pk) = pk.checked_mul(base as u64) {
+            pk = next_pk;
+        }
+        assert_eq!(radical_inverse(pk - 1, base).expect("clamped"), max_open);
+    }
+
+    let sub_torus = torus_shift_open::<f64>(1.0 / 3.0, 6_004_799_503_160_661.0 * 2.0_f64.powi(-53));
+    assert_eq!(sub_torus, max_open);
+    let sub_dyadic =
+        dyadic_53_to_shifted_open::<f64>((1_u64 << 53) - 1, 0, None, 2.0_f64.powi(-55));
+    assert_eq!(sub_dyadic, max_open);
+
+    let wrapped_exact = torus_shift_open::<f64>(0.5, 0.5);
+    assert!(wrapped_exact > 0.0 && wrapped_exact < 1.0e-15);
+    let wrapped_dyadic =
+        dyadic_53_to_shifted_open::<f64>((1_u64 << 53) - 1, 0, None, 2.0_f64.powi(-53));
+    assert!(wrapped_dyadic > 0.0 && wrapped_dyadic < 1.0e-14);
 }
 
 #[test]

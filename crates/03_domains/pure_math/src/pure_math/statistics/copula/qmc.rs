@@ -5,9 +5,10 @@
 use super::core::{CorrelationMatrix, Probability};
 use super::transforms::{fast_norm_cdf, fast_norm_inv};
 use crate::error::CopulaError;
-use crate::pure_math::statistics::qmc::{FIRST_64_PRIMES, radical_inverse};
+use crate::pure_math::statistics::qmc::{HaltonView, MAX_HALTON_DIM};
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
 use oxidize_core::rng::OxidizeRng;
+use rand::RngCore;
 
 /// Maximum copula dimension handled purely on the stack with zero heap allocations.
 pub const MAX_INLINE_COPULA_LEGS: usize = 12;
@@ -61,18 +62,17 @@ impl CopulaQmcWorkspace {
 }
 
 #[inline]
-fn quasi_uniform_coord(sample_idx: usize, dim_idx: usize, shift: f64) -> f64 {
-    if let Some(&base) = FIRST_64_PRIMES.get(dim_idx) {
-        (radical_inverse(sample_idx as u64, base) + shift).fract()
-    } else {
-        let alpha = ((dim_idx as f64 + 1.0) * 0.618_033_988_749_894_9).fract();
-        ((sample_idx as f64) * alpha + shift).fract()
-    }
+fn richtmyer_tail_coord(sample_idx: usize, dim_idx: usize, shift: f64) -> f64 {
+    let alpha = ((dim_idx as f64 + 1.0) * 0.618_033_988_749_894_9).fract();
+    let unit = ((sample_idx as f64) * alpha).fract();
+    math_rng::torus_shift_open(unit, shift)
 }
 
-fn fill_cranley_patterson_shifts(shifts: &mut [f64], seed: u64) {
+fn prepare_scramble_and_shifts(shifts: &mut [f64], seed: u64) -> u64 {
     let mut rng = OxidizeRng::new(seed);
+    let scramble_seed = rng.next_u64();
     math_rng::fill_cranley_patterson_shifts(shifts, &mut rng);
+    scramble_seed
 }
 
 #[inline]
@@ -91,33 +91,42 @@ fn conditional_leg_cdf(chol_l: &nalgebra::DMatrix<f64>, row: usize, z_i: f64, y:
     }
 }
 
+struct GenzContext<'a> {
+    chol_l: &'a nalgebra::DMatrix<f64>,
+    z_scores: &'a [f64],
+    tail_shifts: &'a [f64],
+    e0: f64,
+}
+
 fn eval_single_genz_point(
-    chol_l: &nalgebra::DMatrix<f64>,
-    z_scores: &[f64],
-    shifts: &[f64],
+    ctx: &GenzContext<'_>,
+    halton_pt: &[f64],
     y_state: &mut [f64],
     sample_idx: usize,
     antithetic: bool,
-    e0: f64,
 ) -> f64 {
-    let dim = z_scores.len();
-    let mut prod = e0;
+    let dim = ctx.z_scores.len();
+    let mut prod = ctx.e0;
     for i in 0..(dim - 1) {
-        let mut u_q = quasi_uniform_coord(sample_idx, i, shifts[i]);
+        let mut u_q = if let Some(&u_h) = halton_pt.get(i) {
+            u_h
+        } else {
+            richtmyer_tail_coord(sample_idx, i, ctx.tail_shifts[i - halton_pt.len()])
+        };
         if antithetic {
             u_q = 1.0 - u_q;
         }
         let ei = if i == 0 {
-            e0
+            ctx.e0
         } else {
-            let val = conditional_leg_cdf(chol_l, i, z_scores[i], y_state);
+            let val = conditional_leg_cdf(ctx.chol_l, i, ctx.z_scores[i], y_state);
             prod *= val;
             val
         };
         if prod <= 0.0 {
             return 0.0;
         }
-        if chol_l[(i, i)] > 0.0 {
+        if ctx.chol_l[(i, i)] > 0.0 {
             let p = (u_q * ei).clamp(PROB_CLAMP_EPS, 1.0 - PROB_CLAMP_EPS);
             y_state[i] = fast_norm_inv(p);
         } else {
@@ -125,7 +134,17 @@ fn eval_single_genz_point(
         }
     }
     let last = dim - 1;
-    prod * conditional_leg_cdf(chol_l, last, z_scores[last], y_state)
+    prod * conditional_leg_cdf(ctx.chol_l, last, ctx.z_scores[last], y_state)
+}
+
+fn fill_z_scores(u: &[Probability], z_scores: &mut [f64]) {
+    for (dst, &ui) in z_scores.iter_mut().zip(u.iter()) {
+        *dst = if ui.value() >= 1.0 - PROB_CLAMP_EPS {
+            8.5
+        } else {
+            fast_norm_inv(ui.value())
+        };
+    }
 }
 
 fn integrate_genz_slices(
@@ -148,23 +167,32 @@ fn integrate_genz_slices(
         return Ok(u[0]);
     }
 
-    for (dst, &ui) in z_scores.iter_mut().zip(u.iter()) {
-        *dst = if ui.value() >= 1.0 - PROB_CLAMP_EPS {
-            8.5
-        } else {
-            fast_norm_inv(ui.value())
-        };
-    }
-
+    fill_z_scores(u, z_scores);
+    let qmc_dim = dim - 1;
+    let halton_dim = qmc_dim.min(MAX_HALTON_DIM);
     let pairs = n_pairs.max(1);
-    fill_cranley_patterson_shifts(&mut shifts[..dim - 1], seed);
+    let scramble_seed = prepare_scramble_and_shifts(&mut shifts[..qmc_dim], seed);
+    let (halton_shifts, tail_shifts) = shifts[..qmc_dim].split_at_mut(halton_dim);
     let chol_l = corr.cholesky_factor();
-    let e0 = conditional_leg_cdf(chol_l, 0, z_scores[0], &[]);
+    let ctx = GenzContext {
+        chol_l,
+        z_scores,
+        tail_shifts,
+        e0: conditional_leg_cdf(chol_l, 0, z_scores[0], &[]),
+    };
 
+    let mut halton = HaltonView::from_parts(halton_dim, 1, halton_shifts)
+        .expect("validated Halton copula dimension")
+        .with_scramble_seed(Some(scramble_seed));
+    let mut halton_pt = [0.0_f64; MAX_HALTON_DIM];
     let mut total = 0.0;
     for m in 1..=pairs {
-        total += eval_single_genz_point(chol_l, z_scores, shifts, y_state, m, false, e0);
-        total += eval_single_genz_point(chol_l, z_scores, shifts, y_state, m, true, e0);
+        halton
+            .next_point(&mut halton_pt[..halton_dim])
+            .expect("validated Halton point slice");
+        let h_slice = &halton_pt[..halton_dim];
+        total += eval_single_genz_point(&ctx, h_slice, y_state, m, false);
+        total += eval_single_genz_point(&ctx, h_slice, y_state, m, true);
     }
     let prob = (total / (2.0 * pairs as f64)).clamp(0.0, 1.0);
     Probability::new(prob)
