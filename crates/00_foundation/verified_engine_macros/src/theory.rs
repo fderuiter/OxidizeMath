@@ -1,7 +1,7 @@
 #[path = "theory_bounds.rs"]
 mod theory_bounds;
 
-use proc_macro2::TokenStream;
+use proc_macro2::{Span, TokenStream};
 use quote::{ToTokens, quote};
 use theory_bounds::{build_field_tokens, build_theory_parameters_body, push_error};
 
@@ -17,11 +17,27 @@ struct StructTheoryMeta {
     description: String,
     phonetic: String,
     citation: String,
+    equation: Option<String>,
     maturity: Option<ParsedMaturityTier>,
-    seen_description: bool,
+    seen_description: Option<Span>,
     seen_phonetic: bool,
-    seen_citation: bool,
+    seen_citation: Option<Span>,
+    seen_equation: Option<Span>,
     seen_maturity: bool,
+}
+
+fn parse_tracked_string_meta(
+    meta: &syn::meta::ParseNestedMeta<'_>,
+    seen: &mut Option<Span>,
+    key_name: &str,
+) -> syn::Result<String> {
+    if seen.is_some() {
+        return Err(meta.error(format!("duplicate `{key_name}` key in `#[theory]`")));
+    }
+    let value = meta.value()?;
+    let lit: syn::LitStr = value.parse()?;
+    *seen = Some(lit.span());
+    Ok(lit.value())
 }
 
 fn parse_string_meta(
@@ -61,7 +77,53 @@ fn parse_maturity_meta(
     }
 }
 
+fn validate_required_struct_meta(
+    meta: &StructTheoryMeta,
+    ident: &syn::Ident,
+    errors: &mut Option<syn::Error>,
+) {
+    match meta.seen_description {
+        None => push_error(
+            errors,
+            syn::Error::new_spanned(
+                ident,
+                "missing required `description = \"...\"` in struct-level `#[theory(...)]` attribute",
+            ),
+        ),
+        Some(span) if meta.description.trim().is_empty() => push_error(
+            errors,
+            syn::Error::new(span, "`description` in `#[theory]` must not be empty"),
+        ),
+        Some(_) => {}
+    }
+
+    match meta.seen_citation {
+        None => push_error(
+            errors,
+            syn::Error::new_spanned(
+                ident,
+                "missing required `citation = \"...\"` in struct-level `#[theory(...)]` attribute",
+            ),
+        ),
+        Some(span) if meta.citation.trim().is_empty() => push_error(
+            errors,
+            syn::Error::new(span, "`citation` in `#[theory]` must not be empty"),
+        ),
+        Some(_) => {}
+    }
+
+    if let (Some(span), Some(eq)) = (meta.seen_equation, meta.equation.as_ref())
+        && eq.trim().is_empty()
+    {
+        push_error(
+            errors,
+            syn::Error::new(span, "`equation` in `#[theory]` must not be empty"),
+        );
+    }
+}
+
 fn parse_struct_attrs(
+    ident: &syn::Ident,
     attrs: &[syn::Attribute],
     errors: &mut Option<syn::Error>,
 ) -> StructTheoryMeta {
@@ -73,13 +135,18 @@ fn parse_struct_attrs(
         let res = attr.parse_nested_meta(|meta| {
             if meta.path.is_ident("description") {
                 out.description =
-                    parse_string_meta(&meta, &mut out.seen_description, "description")?;
+                    parse_tracked_string_meta(&meta, &mut out.seen_description, "description")?;
                 Ok(())
             } else if meta.path.is_ident("phonetic") {
                 out.phonetic = parse_string_meta(&meta, &mut out.seen_phonetic, "phonetic")?;
                 Ok(())
             } else if meta.path.is_ident("citation") {
-                out.citation = parse_string_meta(&meta, &mut out.seen_citation, "citation")?;
+                out.citation =
+                    parse_tracked_string_meta(&meta, &mut out.seen_citation, "citation")?;
+                Ok(())
+            } else if meta.path.is_ident("equation") {
+                let eq = parse_tracked_string_meta(&meta, &mut out.seen_equation, "equation")?;
+                out.equation = Some(eq);
                 Ok(())
             } else if meta.path.is_ident("maturity") {
                 out.maturity = Some(parse_maturity_meta(&meta, &mut out.seen_maturity)?);
@@ -87,7 +154,7 @@ fn parse_struct_attrs(
             } else {
                 let key = meta.path.to_token_stream().to_string();
                 Err(meta.error(format!(
-                    "unknown struct-level `#[theory]` key `{key}`; valid keys are `description`, `phonetic`, `citation`, `maturity`"
+                    "unknown struct-level `#[theory]` key `{key}`; valid keys are `description`, `phonetic`, `citation`, `maturity`, `equation`"
                 )))
             }
         });
@@ -95,6 +162,7 @@ fn parse_struct_attrs(
             push_error(errors, err);
         }
     }
+    validate_required_struct_meta(&out, ident, errors);
     if out.phonetic.is_empty() {
         out.phonetic.clone_from(&out.description);
     }
@@ -141,6 +209,17 @@ fn build_maturity_method(
     }
 }
 
+fn build_equation_method(equation: Option<&str>) -> TokenStream {
+    let Some(eq) = equation else {
+        return TokenStream::new();
+    };
+    quote! {
+        fn theory_latex_equation(&self) -> Option<String> {
+            Some(#eq.to_string())
+        }
+    }
+}
+
 pub(crate) fn derive_theory_impl_with_path(
     input: TokenStream,
     sm_path: &TokenStream,
@@ -150,22 +229,15 @@ pub(crate) fn derive_theory_impl_with_path(
         Err(err) => return err.to_compile_error(),
     };
 
-    let mut errors: Option<syn::Error> = None;
-    let struct_meta = parse_struct_attrs(&input.attrs, &mut errors);
-
     let fields = match extract_named_fields(&input) {
         Ok(f) => f,
-        Err(err) => {
-            push_error(&mut errors, err);
-            Vec::new()
-        }
+        Err(err) => return err.to_compile_error(),
     };
 
+    let mut errors: Option<syn::Error> = None;
+    let struct_meta = parse_struct_attrs(&input.ident, &input.attrs, &mut errors);
     let (type_checks, field_params) = build_field_tokens(&fields, sm_path, &mut errors);
-
-    if let Some(err) = errors {
-        return err.to_compile_error();
-    }
+    let compile_errors = errors.map(|err| err.to_compile_error());
 
     let name = &input.ident;
     let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
@@ -173,9 +245,11 @@ pub(crate) fn derive_theory_impl_with_path(
     let phonetic = &struct_meta.phonetic;
     let citation = &struct_meta.citation;
     let params_body = build_theory_parameters_body(&type_checks, &field_params);
+    let equation_method = build_equation_method(struct_meta.equation.as_deref());
     let maturity_method = build_maturity_method(struct_meta.maturity, sm_path);
 
     quote! {
+        #compile_errors
         impl #impl_generics #sm_path::theory::TheoryDescribable for #name #ty_generics #where_clause {
             fn theory_description(&self) -> String {
                 #description.to_string()
@@ -194,6 +268,7 @@ pub(crate) fn derive_theory_impl_with_path(
             fn theory_parameters(&self) -> ::std::collections::HashMap<String, #sm_path::theory::ParameterConstraint> {
                 #params_body
             }
+            #equation_method
             #maturity_method
         }
     }
@@ -213,10 +288,12 @@ mod tests {
         let sm = quote! { ::scientific_metadata };
         let expanded = derive_theory_impl_with_path(
             quote! {
-                #[theory(description = "Grid", citation = "Ref")]
+                #[theory(description = "Grid", citation = "Ref", equation = "x = n")]
                 struct GridModel {
                     #[theory(min = -10, max = 100, step = 5)]
                     offset: i32,
+                    #[theory(skip)]
+                    scratch: Vec<f64>,
                 }
             },
             &sm,
@@ -225,6 +302,7 @@ mod tests {
         assert!(!expanded.contains("compile_error"));
         assert!(expanded.contains("TheoryDescribable"));
         assert!(expanded.contains("TheoryNumeric"));
+        assert!(expanded.contains("theory_latex_equation"));
         assert!(!expanded.contains("unnecessary_cast"));
         assert!(!expanded.contains(" as "));
     }
@@ -236,6 +314,7 @@ mod tests {
             quote! {
                 #[theory(description = "Solver", citation = "Ref", maturity = "Certified")]
                 struct CertifiedModel {
+                    #[theory(min = 1e-12, max = 1.0, step = 1e-6)]
                     pub tol: f64,
                 }
             },
@@ -248,8 +327,9 @@ mod tests {
 
         let bad_tier = derive_theory_impl_with_path(
             quote! {
-                #[theory(description = "Solver", maturity = "GoldPlated")]
+                #[theory(description = "Solver", citation = "Ref", maturity = "GoldPlated")]
                 struct InvalidTierModel {
+                    #[theory(min = 0.0, max = 1.0, step = 0.1)]
                     pub tol: f64,
                 }
             },
@@ -271,15 +351,19 @@ mod tests {
                     a: f64,
                     #[theory(max = 1e999)]
                     b: f64,
+                    unannotated: f64,
                 }
             },
             &sm,
         )
         .to_string();
         assert!(expanded.contains("valid keys are `description`, `phonetic`, `citation`"));
+        assert!(expanded.contains("missing required `description"));
+        assert!(expanded.contains("missing required `citation"));
         assert!(expanded.contains("must not exceed `max`"));
         assert!(expanded.contains("`step` must be greater than 0.0"));
         assert!(expanded.contains("finite number"));
+        assert!(expanded.contains("unannotated"));
     }
 
     #[test]

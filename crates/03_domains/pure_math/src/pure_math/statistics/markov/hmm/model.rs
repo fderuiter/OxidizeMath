@@ -58,7 +58,8 @@ use verified_engine::Theory;
 #[derive(Debug, Clone, Theory)]
 #[theory(
     description = "A Hidden Markov Model (HMM) is a statistical Markov model in which the system being modeled is assumed to be a Markov process with unobservable (hidden) states.",
-    citation = "A tutorial on hidden Markov models and selected applications in speech recognition (Rabiner, 1989)"
+    citation = "A tutorial on hidden Markov models and selected applications in speech recognition (Rabiner, 1989)",
+    maturity = "Certified"
 )]
 /// Discrete-time Hidden Markov Model $\lambda = (\boldsymbol{\pi}, A, B)$ with joint likelihood $P(\mathbf{O}, \mathbf{Q} \mid \lambda) = \pi_{q_0} b_{q_0}(o_0) \prod_{t=1}^{T-1} a_{q_{t-1}, q_t} b_{q_t}(o_t)$.
 ///
@@ -71,14 +72,19 @@ use verified_engine::Theory;
 /// Requires row-stochastic transition matrix $A$, row-stochastic emission matrix $B$, and probability simplex initial vector $\boldsymbol{\pi}$.
 pub struct HiddenMarkovModel<T: RealField + Copy + ToPrimitive> {
     /// Initial state probabilities π.
+    #[theory(skip)]
     pub(crate) initial: DVector<T>,
     /// State transition matrix A (num_states × num_states).
+    #[theory(skip)]
     pub(crate) transitions: DMatrix<T>,
     /// Emission matrix B (num_states × num_observations).
+    #[theory(skip)]
     pub(crate) emissions: DMatrix<T>,
     /// Number of hidden states.
+    #[theory(min = 1, max = 1024, step = 1)]
     pub(crate) num_states: usize,
     /// Number of observable symbols.
+    #[theory(min = 1, max = 1024, step = 1)]
     pub(crate) num_observations: usize,
 }
 

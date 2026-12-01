@@ -1,8 +1,15 @@
-use proc_macro2::{Span, TokenStream};
+#[path = "verified_closure.rs"]
+mod verified_closure;
+#[path = "verified_recursion.rs"]
+mod verified_recursion;
+
+use proc_macro2::TokenStream;
 use quote::{ToTokens, quote};
-use syn::spanned::Spanned;
+use std::path::Path;
 use syn::visit::Visit;
 use syn::visit_mut::VisitMut;
+use verified_closure::InjectorVisitor;
+use verified_recursion::{DeepAstVisitor, resolve_enclosing_impl_self_types};
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct VerifiedArgs {
@@ -58,153 +65,18 @@ pub(crate) fn parse_verified_args(attr: TokenStream) -> syn::Result<VerifiedArgs
     Ok(args)
 }
 
-struct ExprCounter {
-    arithmetic: usize,
-    loads: usize,
-}
-
-impl<'ast> Visit<'ast> for ExprCounter {
-    fn visit_expr_binary(&mut self, node: &'ast syn::ExprBinary) {
-        use syn::BinOp::*;
-        if matches!(
-            node.op,
-            Add(_)
-                | Sub(_)
-                | Mul(_)
-                | Div(_)
-                | Rem(_)
-                | BitXor(_)
-                | BitAnd(_)
-                | BitOr(_)
-                | Shl(_)
-                | Shr(_)
-        ) {
-            self.arithmetic += 1;
-        }
-        syn::visit::visit_expr_binary(self, node);
-    }
-
-    fn visit_expr_index(&mut self, node: &'ast syn::ExprIndex) {
-        self.loads += 1;
-        syn::visit::visit_expr_index(self, node);
-    }
-
-    fn visit_block(&mut self, _node: &'ast syn::Block) {
-        // Nested blocks are instrumented by InjectorVisitor::visit_block_mut.
-    }
-}
-
-struct InjectorVisitor {
-    ve_path: TokenStream,
-}
-
-impl VisitMut for InjectorVisitor {
-    fn visit_item_mut(&mut self, _item: &mut syn::Item) {
-        // Nested items have their own scope and do not capture `__ve_active`.
-    }
-
-    fn visit_block_mut(&mut self, block: &mut syn::Block) {
-        let ve_path = self.ve_path.clone();
-        let mut new_stmts = Vec::new();
-        for mut stmt in std::mem::take(&mut block.stmts) {
-            let mut counter = ExprCounter {
-                arithmetic: 0,
-                loads: 0,
-            };
-            counter.visit_stmt(&stmt);
-
-            let arith = counter.arithmetic as u64;
-            let loads = counter.loads as u64;
-            if arith > 0 && loads > 0 {
-                new_stmts.push(syn::parse_quote! {
-                    if __ve_active {
-                        #ve_path::metrics::increment_arithmetic(#arith);
-                        #ve_path::metrics::increment_memory_loads(#loads);
-                    }
-                });
-            } else if arith > 0 {
-                new_stmts.push(syn::parse_quote! {
-                    if __ve_active {
-                        #ve_path::metrics::increment_arithmetic(#arith);
-                    }
-                });
-            } else if loads > 0 {
-                new_stmts.push(syn::parse_quote! {
-                    if __ve_active {
-                        #ve_path::metrics::increment_memory_loads(#loads);
-                    }
-                });
-            }
-
-            syn::visit_mut::visit_stmt_mut(self, &mut stmt);
-            new_stmts.push(stmt);
-        }
-        block.stmts = new_stmts;
-    }
-}
-
-struct DeepAstVisitor {
-    statements: usize,
-    direct_recursion: Option<Span>,
-    function_name: String,
-}
-
-impl DeepAstVisitor {
-    fn is_direct_call_path(&self, expr_path: &syn::ExprPath) -> bool {
-        if let Some(ref qself) = expr_path.qself {
-            return qself.as_token.is_none()
-                && matches!(&*qself.ty, syn::Type::Path(tp) if tp.qself.is_none() && tp.path.is_ident("Self"))
-                && expr_path.path.is_ident(&self.function_name);
-        }
-        let segs = &expr_path.path.segments;
-        (segs.len() == 1 && segs[0].ident == self.function_name)
-            || (segs.len() == 2 && segs[0].ident == "Self" && segs[1].ident == self.function_name)
-    }
-}
-
-impl<'ast> Visit<'ast> for DeepAstVisitor {
-    fn visit_stmt(&mut self, node: &'ast syn::Stmt) {
-        let is_unnamed_const =
-            matches!(node, syn::Stmt::Item(syn::Item::Const(c)) if c.ident == "_");
-        if !is_unnamed_const {
-            self.statements += 1;
-        }
-        syn::visit::visit_stmt(self, node);
-    }
-
-    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
-        if self.direct_recursion.is_none()
-            && let syn::Expr::Path(ref expr_path) = *node.func
-            && self.is_direct_call_path(expr_path)
-        {
-            self.direct_recursion = Some(node.span());
-        }
-        syn::visit::visit_expr_call(self, node);
-    }
-
-    fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
-        if self.direct_recursion.is_none()
-            && node.method == self.function_name
-            && let syn::Expr::Path(ref expr_path) = *node.receiver
-            && expr_path.qself.is_none()
-            && expr_path.path.is_ident("self")
-        {
-            self.direct_recursion = Some(node.span());
-        }
-        syn::visit::visit_expr_method_call(self, node);
-    }
-}
-
 fn verify_and_instrument_block(
     sig: &syn::Signature,
     block: &mut syn::Block,
     args: &VerifiedArgs,
     ve_path: &TokenStream,
+    self_types: Vec<String>,
 ) -> syn::Result<()> {
     let mut visitor = DeepAstVisitor {
         statements: 0,
         direct_recursion: None,
         function_name: sig.ident.to_string(),
+        self_types,
     };
     visitor.visit_block(block);
 
@@ -231,6 +103,7 @@ fn verify_and_instrument_block(
     if sig.constness.is_none() {
         let mut injector = InjectorVisitor {
             ve_path: ve_path.clone(),
+            in_closure: false,
         };
         injector.visit_block_mut(block);
         let inner_block = &*block;
@@ -298,10 +171,11 @@ fn unsupported_item_error(item: TokenStream) -> syn::Error {
     )
 }
 
-pub(crate) fn verified_impl_with_path(
+pub(crate) fn verified_impl_with_context(
     attr: TokenStream,
     item: TokenStream,
     ve_path: &TokenStream,
+    self_types: Vec<String>,
 ) -> TokenStream {
     let args = match parse_verified_args(attr) {
         Ok(parsed) => parsed,
@@ -309,18 +183,26 @@ pub(crate) fn verified_impl_with_path(
     };
 
     if let Ok(mut item_fn) = syn::parse2::<syn::ItemFn>(item.clone()) {
-        if let Err(err) =
-            verify_and_instrument_block(&item_fn.sig, &mut item_fn.block, &args, ve_path)
-        {
+        if let Err(err) = verify_and_instrument_block(
+            &item_fn.sig,
+            &mut item_fn.block,
+            &args,
+            ve_path,
+            self_types,
+        ) {
             return err.to_compile_error();
         }
         return quote! { #item_fn };
     }
 
     if let Ok(mut impl_fn) = syn::parse2::<syn::ImplItemFn>(item.clone()) {
-        if let Err(err) =
-            verify_and_instrument_block(&impl_fn.sig, &mut impl_fn.block, &args, ve_path)
-        {
+        if let Err(err) = verify_and_instrument_block(
+            &impl_fn.sig,
+            &mut impl_fn.block,
+            &args,
+            ve_path,
+            self_types,
+        ) {
             return err.to_compile_error();
         }
         return quote! { #impl_fn };
@@ -328,7 +210,8 @@ pub(crate) fn verified_impl_with_path(
 
     if let Ok(mut trait_fn) = syn::parse2::<syn::TraitItemFn>(item.clone()) {
         if let Some(ref mut block) = trait_fn.default
-            && let Err(err) = verify_and_instrument_block(&trait_fn.sig, block, &args, ve_path)
+            && let Err(err) =
+                verify_and_instrument_block(&trait_fn.sig, block, &args, ve_path, self_types)
         {
             return err.to_compile_error();
         }
@@ -338,9 +221,23 @@ pub(crate) fn verified_impl_with_path(
     unsupported_item_error(item).to_compile_error()
 }
 
-pub(crate) fn verified_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
+#[cfg(test)]
+pub(crate) fn verified_impl_with_path(
+    attr: TokenStream,
+    item: TokenStream,
+    ve_path: &TokenStream,
+) -> TokenStream {
+    verified_impl_with_context(attr, item, ve_path, Vec::new())
+}
+
+pub(crate) fn verified_impl(
+    attr: TokenStream,
+    item: TokenStream,
+    file_loc: Option<(&Path, usize, usize)>,
+) -> TokenStream {
     let ve_path = crate::crate_paths::resolve_verified_engine_path();
-    verified_impl_with_path(attr, item, &ve_path)
+    let self_types = resolve_enclosing_impl_self_types(file_loc);
+    verified_impl_with_context(attr, item, &ve_path, self_types)
 }
 
 #[cfg(test)]
@@ -389,6 +286,67 @@ mod tests {
         .to_string();
         assert!(rec_out.contains("compile_error"));
         assert!(!rec_out.contains("severity"));
+    }
+
+    #[test]
+    fn test_qualified_and_parenthesized_recursion_rejected() {
+        let ve = quote! { ::verified_engine };
+        for bad in [
+            verified_impl_with_context(
+                quote! {},
+                quote! { pub fn step(n: u64) -> u64 { Calc::step(n) } },
+                &ve,
+                vec!["Calc".to_string()],
+            ),
+            verified_impl_with_context(
+                quote! {},
+                quote! { pub fn step(n: u64) -> u64 { <Calc>::step(n) } },
+                &ve,
+                vec!["Calc".to_string()],
+            ),
+            verified_impl_with_context(
+                quote! {},
+                quote! { pub fn step(n: u64) -> u64 { <Calc as Runner>::step(n) } },
+                &ve,
+                vec!["Calc".to_string()],
+            ),
+            verified_impl_with_path(
+                quote! {},
+                quote! { pub fn step(n: u64) -> u64 { self::step(n) } },
+                &ve,
+            ),
+            verified_impl_with_path(
+                quote! {},
+                quote! { pub fn step(&self, n: u64) -> u64 { (self).step(n) } },
+                &ve,
+            ),
+            verified_impl_with_path(
+                quote! {},
+                quote! { pub fn step(n: u64) -> u64 { (step)(n) } },
+                &ve,
+            ),
+        ] {
+            assert!(bad.to_string().contains("compile_error"));
+        }
+    }
+
+    #[test]
+    fn test_closure_instrumentation_avoids_capturing_ve_active() {
+        let ve = quote! { ::verified_engine };
+        let expanded = verified_impl_with_path(
+            quote! {},
+            quote! {
+                pub fn apply() -> fn(i32) -> i32 {
+                    let f: fn(i32) -> i32 = |x| x + 1;
+                    f
+                }
+            },
+            &ve,
+        )
+        .to_string();
+        assert!(!expanded.contains("compile_error"));
+        assert_eq!(expanded.matches("__ve_active").count(), 2);
+        assert!(expanded.contains("increment_arithmetic (1u64)"));
     }
 
     #[test]

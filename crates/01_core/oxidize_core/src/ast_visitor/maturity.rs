@@ -131,6 +131,46 @@ pub(super) fn extract_impl_maturity_method(
     Some((ty_name, tier, span_line(method.sig.ident.span())))
 }
 
+/// Returns `true` when `attrs` contains `#[derive(..., Theory, ...)]`.
+fn has_theory_derive(attrs: &[syn::Attribute]) -> bool {
+    let mut found = false;
+    for attr in attrs {
+        if !attr.path().is_ident("derive") {
+            continue;
+        }
+        let _ = attr.parse_nested_meta(|meta| {
+            if meta
+                .path
+                .segments
+                .last()
+                .is_some_and(|s| s.ident == "Theory")
+            {
+                found = true;
+            }
+            Ok(())
+        });
+    }
+    found
+}
+
+/// Records every `#[derive(Theory)]` struct and its optional explicit `maturity = "..."` tier.
+pub(super) fn collect_derive_theory_maturity(
+    node: &syn::Item,
+    out: &mut Vec<(String, Option<MaturityTier>, usize)>,
+) {
+    let syn::Item::Struct(s) = node else {
+        return;
+    };
+    if !has_theory_derive(&s.attrs) {
+        return;
+    }
+    let struct_name = s.ident.to_string();
+    match extract_item_theory_maturity(&struct_name, &s.attrs) {
+        Some((name, tier, line)) => out.push((name, Some(tier), line)),
+        None => out.push((struct_name, None, span_line(s.ident.span()))),
+    }
+}
+
 /// Appends any explicit `MaturityTier` declarations attached to `node` into `out`.
 pub(super) fn collect_item_maturity_decls(
     node: &syn::Item,

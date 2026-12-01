@@ -2,8 +2,9 @@
 #[cfg(test)]
 mod tests {
     use domain_engineering::engineering::battery_degradation::{
-        Capacity, Cycles, DepthOfDischarge, PowerLawModel,
+        Capacity, Cycles, DepthOfDischarge, ElectrochemicalAgingModel, PowerLawModel,
     };
+    use verified_engine::scientific_metadata::theory::{MaturityTier, TheoryDescribable};
 
     #[test]
     #[verified_engine::verified]
@@ -58,5 +59,17 @@ mod tests {
         let cycles_imp = improved2.n70(dod2) / Cycles::new_clamped(1.0);
 
         assert!(cycles_imp != cycles_std);
+    }
+
+    #[test]
+    #[verified_engine::verified]
+    fn test_theory_parameters_and_maturity_parity() {
+        let power_law = PowerLawModel::standard();
+        assert_eq!(power_law.maturity_tier(), MaturityTier::Validated);
+        assert_eq!(power_law.theory_parameters().len(), 2);
+
+        let aging = ElectrochemicalAgingModel::default();
+        assert_eq!(aging.maturity_tier(), MaturityTier::Validated);
+        assert_eq!(aging.theory_parameters().len(), 8);
     }
 }

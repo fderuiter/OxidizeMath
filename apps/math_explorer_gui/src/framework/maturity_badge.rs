@@ -152,9 +152,7 @@ pub fn resolve_tool_maturity_tier(
     declared: Option<MaturityTier>,
 ) -> MaturityTier {
     if let Some(tier) = declared {
-        if tier != MaturityTier::Experimental {
-            return tier;
-        }
+        return tier;
     }
     let dom_clean = domain.trim();
     if dom_clean.eq_ignore_ascii_case("climate") || dom_clean.eq_ignore_ascii_case("favoritism") {

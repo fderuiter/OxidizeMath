@@ -33,10 +33,13 @@ use verified_engine::Theory;
 )]
 pub struct Cera<A: AutoencoderModel, P: PredictorModel> {
     /// The autoencoder component.
+    #[theory(skip)]
     pub autoencoder: A,
     /// The predictor component.
+    #[theory(skip)]
     pub predictor: P,
     /// The model configuration.
+    #[theory(skip)]
     pub config: CeraConfig,
 }
 

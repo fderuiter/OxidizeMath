@@ -284,3 +284,95 @@ pub struct NonNumericModel {
     out.assert_has_error("the trait bound `String: TheoryNumeric` is not satisfied");
     out.assert_has_span(7, 15);
 }
+
+#[test]
+fn mode_14_verified_rejects_qualified_and_parenthesized_direct_recursion() {
+    let code = r#"use verified_engine_macros::verified;
+
+#[verified]
+pub fn mod_self_rec(n: u64) -> u64 {
+    if n == 0 { 0 } else { self::mod_self_rec(n - 1) }
+}
+
+#[verified]
+pub fn paren_free_rec(n: u64) -> u64 {
+    if n == 0 { 0 } else { (paren_free_rec)(n - 1) }
+}
+
+pub trait Runner {
+    fn trait_rec(n: u64) -> u64;
+}
+
+pub struct Calc;
+impl Calc {
+    #[verified]
+    pub fn type_name_rec(n: u64) -> u64 {
+        if n == 0 { 0 } else { Calc::type_name_rec(n - 1) }
+    }
+
+    #[verified]
+    pub fn angle_type_rec(n: u64) -> u64 {
+        if n == 0 { 0 } else { <Calc>::angle_type_rec(n - 1) }
+    }
+
+    #[verified]
+    pub fn paren_method_rec(&self, n: u64) -> u64 {
+        if n == 0 { 0 } else { (self).paren_method_rec(n - 1) }
+    }
+}
+
+impl Runner for Calc {
+    #[verified]
+    fn trait_rec(n: u64) -> u64 {
+        if n == 0 { 0 } else { <Calc as Runner>::trait_rec(n - 1) }
+    }
+}
+"#;
+    let out = compile_snippet("mode_14_qualified_recursion", code);
+    out.assert_failed_without_panic();
+    assert_eq!(
+        out.stderr
+            .matches("Direct recursion is prohibited in #[verified] functions")
+            .count(),
+        6,
+        "expected all 6 qualified/parenthesized recursion forms to fail:\n{}",
+        out.stderr
+    );
+}
+
+#[test]
+fn mode_15_theory_rejects_unannotated_partial_and_integer_domain_violations() {
+    let code = r#"use verified_engine_macros::Theory;
+
+#[derive(Theory)]
+#[theory(description = "", citation = "", equation = "   ")]
+pub struct MissingAndPartialFields {
+    pub unannotated: f64,
+    #[theory(min = 0.0, max = 1.0)]
+    pub missing_step: f64,
+    #[theory(skip, min = 0.0, max = 1.0, step = 0.1)]
+    pub mixed_skip: f64,
+}
+
+#[derive(Theory)]
+#[theory(description = "Integer bounds check", citation = "Ref (2026)")]
+pub struct BadIntegerBounds {
+    #[theory(min = -50.0, max = 1000.0, step = 1.0)]
+    pub out_of_range_u8: u8,
+    #[theory(min = 0, max = 10, step = 0.25)]
+    pub fractional_step: i32,
+}
+"#;
+    let out = compile_snippet("mode_15_integer_and_partial_bounds", code);
+    out.assert_failed_without_panic();
+    out.assert_has_error("`description` in `#[theory]` must not be empty");
+    out.assert_has_error("`citation` in `#[theory]` must not be empty");
+    out.assert_has_error("`equation` in `#[theory]` must not be empty");
+    out.assert_has_error("field `unannotated` in `#[derive(Theory)]` struct must specify");
+    out.assert_has_error("missing required `#[theory]` key(s): `step`");
+    out.assert_has_error("`#[theory(skip)]` cannot be combined with `min`, `max`, or `step`");
+    out.assert_has_error("bounds exceed the field type's representable `[MIN, MAX]` range");
+    out.assert_has_error("integer `#[theory]` fields require whole-number");
+    out.assert_has_span(17, 26);
+    out.assert_has_span(19, 26);
+}

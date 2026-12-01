@@ -464,6 +464,9 @@ inventory::submit! {
 }
 
 impl scientific_metadata::theory::TheoryDescribable for GalacticOrbitSimulator {
+    fn maturity_tier(&self) -> scientific_metadata::theory::MaturityTier {
+        scientific_metadata::theory::MaturityTier::Validated
+    }
     fn theory_description(&self) -> String {
         format!(
             "Planar galactic orbital dynamics $\\ddot{{\\mathbf{{x}}}} = -\\frac{{v_{{\\text{{circ}}}}^2(r)}}{{r^2}}\\mathbf{{x}}$ integrated via second-order symplectic kick-drift-kick leapfrog ($\\Delta t = {:.2}\\,\\text{{Myr}}$, {} profile) conserving canonical energy $E$ and angular momentum $L_z$.",

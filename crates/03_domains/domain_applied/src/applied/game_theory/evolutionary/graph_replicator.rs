@@ -117,12 +117,17 @@ fn build_ohtsuki_nowak_matrix(
 #[derive(Debug, Clone, Theory)]
 #[theory(
     description = "Ohtsuki-Nowak pair-approximation replicator equation transforming payoff matrix A into A + B(A, k) on graphs of mean active degree k.",
-    citation = "The replicator equation on graphs (Ohtsuki & Nowak, Nature 441, 502-505, 2006)"
+    citation = "The replicator equation on graphs (Ohtsuki & Nowak, Nature 441, 502-505, 2006)",
+    maturity = "Validated"
 )]
 pub struct GraphReplicatorFitness {
+    #[theory(skip)]
     base_payoff: DMatrix<f64>,
+    #[theory(skip)]
     effective_payoff: DMatrix<f64>,
+    #[theory(min = 1.0, max = 100.0, step = 0.5)]
     mean_active_degree: f64,
+    #[theory(skip)]
     rule: GraphUpdateRule,
 }
 

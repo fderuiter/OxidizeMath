@@ -135,7 +135,7 @@ impl ReactionKinetics<2> for SpatialSchnakenbergKinetics {
 }
 
 impl ReactionModel for SpatialSchnakenbergKinetics {
-    #[verified_engine::verified]
+    #[verified_engine::verified(allow_recursion = "delegates to ReactionKinetics::reaction")]
     fn reaction(&self, concentrations: &[f64], rates: &mut [f64]) {
         if concentrations.len() < 2 || rates.len() < 2 {
             return;

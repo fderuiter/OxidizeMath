@@ -12,7 +12,11 @@ pub(super) fn push_error(errors: &mut Option<syn::Error>, err: syn::Error) {
 
 #[derive(Default)]
 struct RawFieldBounds {
-    has_any_key: bool,
+    has_attr: Option<Span>,
+    skip: Option<Span>,
+    seen_min: bool,
+    seen_max: bool,
+    seen_step: bool,
     has_invalid_value: bool,
     min: Option<(f64, Span)>,
     max: Option<(f64, Span)>,
@@ -94,15 +98,15 @@ fn parse_finite_bound_literal(input: ParseStream<'_>) -> Result<(f64, Span), (sy
 fn record_bound_key(
     meta: &syn::meta::ParseNestedMeta<'_>,
     slot: &mut Option<(f64, Span)>,
+    seen: &mut bool,
     key_name: &str,
-    has_any_key: &mut bool,
     has_invalid_value: &mut bool,
     errors: &mut Option<syn::Error>,
 ) -> syn::Result<()> {
-    *has_any_key = true;
-    if slot.is_some() {
+    if *seen {
         return Err(meta.error(format!("duplicate `{key_name}` key in `#[theory]`")));
     }
+    *seen = true;
     let value = meta.value()?;
     match parse_finite_bound_literal(value) {
         Ok(parsed) => {
@@ -121,41 +125,100 @@ fn record_bound_key(
     }
 }
 
-fn validate_field_bounds(
-    bounds: RawFieldBounds,
-    fallback_span: Span,
+fn record_skip_key(
+    meta: &syn::meta::ParseNestedMeta<'_>,
+    skip_slot: &mut Option<Span>,
+) -> syn::Result<()> {
+    if skip_slot.is_some() {
+        return Err(meta.error("duplicate `skip` key in `#[theory]`"));
+    }
+    if meta.input.peek(syn::Token![=]) {
+        return Err(meta.error("`skip` in `#[theory(skip)]` does not take a value"));
+    }
+    *skip_slot = Some(meta.path.span());
+    Ok(())
+}
+
+fn check_missing_bound_keys(
+    bounds: &RawFieldBounds,
+    field_name: &str,
+    field_span: Span,
     errors: &mut Option<syn::Error>,
-) -> Option<(f64, f64, f64)> {
-    if !bounds.has_any_key || bounds.has_invalid_value {
-        return None;
+) -> bool {
+    let mut missing = Vec::new();
+    if !bounds.seen_min {
+        missing.push("`min`");
     }
-
-    let (min_val, min_span) = bounds.min.unwrap_or((0.0, fallback_span));
-    let (max_val, max_span) = bounds.max.unwrap_or((1.0, fallback_span));
-    let (step_val, step_span) = bounds.step.unwrap_or((0.1, fallback_span));
-
-    if step_val <= 0.0 {
-        push_error(
-            errors,
-            syn::Error::new(
-                step_span,
-                format!("`step` must be greater than 0.0, found {step_val}"),
-            ),
-        );
+    if !bounds.seen_max {
+        missing.push("`max`");
     }
-    if min_val > max_val {
-        let span = if bounds.min.is_some() {
-            min_span
-        } else {
-            max_span
-        };
+    if !bounds.seen_step {
+        missing.push("`step`");
+    }
+    if missing.is_empty() {
+        return true;
+    }
+    if !(bounds.has_invalid_value && !bounds.seen_min && !bounds.seen_max && !bounds.seen_step) {
+        let span = bounds.has_attr.unwrap_or(field_span);
         push_error(
             errors,
             syn::Error::new(
                 span,
-                format!("`min` ({min_val}) must not exceed `max` ({max_val})"),
+                format!(
+                    "field `{field_name}` in `#[derive(Theory)]` is missing required `#[theory]` key(s): {}; specify `min`, `max`, and `step` or `#[theory(skip)]`",
+                    missing.join(", ")
+                ),
             ),
         );
+    }
+    false
+}
+
+fn validate_field_bounds(
+    bounds: RawFieldBounds,
+    field: &syn::Field,
+    errors: &mut Option<syn::Error>,
+) -> Option<(f64, f64, f64)> {
+    let field_name = field
+        .ident
+        .as_ref()
+        .map_or_else(|| "<unnamed>".into(), ToString::to_string);
+    let field_span = field
+        .ident
+        .as_ref()
+        .map_or_else(|| field.span(), Spanned::span);
+
+    if bounds.has_attr.is_none() {
+        let msg = format!(
+            "field `{field_name}` in `#[derive(Theory)]` struct must specify `#[theory(min = ..., max = ..., step = ...)]` or `#[theory(skip)]`"
+        );
+        push_error(errors, syn::Error::new(field_span, msg));
+        return None;
+    }
+
+    if let Some(skip_span) = bounds.skip {
+        if bounds.seen_min || bounds.seen_max || bounds.seen_step {
+            let msg = format!(
+                "`#[theory(skip)]` cannot be combined with `min`, `max`, or `step` on field `{field_name}`"
+            );
+            push_error(errors, syn::Error::new(skip_span, msg));
+        }
+        return None;
+    }
+
+    if !check_missing_bound_keys(&bounds, &field_name, field_span, errors) {
+        return None;
+    }
+    let ((min_val, min_span), (max_val, _), (step_val, step_span)) =
+        (bounds.min?, bounds.max?, bounds.step?);
+
+    if step_val <= 0.0 {
+        let msg = format!("`step` must be greater than 0.0, found {step_val}");
+        push_error(errors, syn::Error::new(step_span, msg));
+    }
+    if min_val > max_val {
+        let msg = format!("`min` ({min_val}) must not exceed `max` ({max_val})");
+        push_error(errors, syn::Error::new(min_span, msg));
     }
     Some((min_val, max_val, step_val))
 }
@@ -169,18 +232,29 @@ fn parse_field_bounds(
         if !attr.path().is_ident("theory") {
             continue;
         }
+        bounds.has_attr.get_or_insert_with(|| attr.span());
         let res = attr.parse_nested_meta(|meta| {
-            let (h_any, h_inv) = (&mut bounds.has_any_key, &mut bounds.has_invalid_value);
+            let h_inv = &mut bounds.has_invalid_value;
             if meta.path.is_ident("min") {
-                record_bound_key(&meta, &mut bounds.min, "min", h_any, h_inv, errors)
+                record_bound_key(&meta, &mut bounds.min, &mut bounds.seen_min, "min", h_inv, errors)
             } else if meta.path.is_ident("max") {
-                record_bound_key(&meta, &mut bounds.max, "max", h_any, h_inv, errors)
+                record_bound_key(&meta, &mut bounds.max, &mut bounds.seen_max, "max", h_inv, errors)
             } else if meta.path.is_ident("step") {
-                record_bound_key(&meta, &mut bounds.step, "step", h_any, h_inv, errors)
+                record_bound_key(
+                    &meta,
+                    &mut bounds.step,
+                    &mut bounds.seen_step,
+                    "step",
+                    h_inv,
+                    errors,
+                )
+            } else if meta.path.is_ident("skip") {
+                record_skip_key(&meta, &mut bounds.skip)
             } else {
+                bounds.has_invalid_value = true;
                 let key = meta.path.to_token_stream().to_string();
                 Err(meta.error(format!(
-                    "unknown field-level `#[theory]` key `{key}`; valid keys are `min`, `max`, `step`"
+                    "unknown field-level `#[theory]` key `{key}`; valid keys are `min`, `max`, `step`, `skip`"
                 )))
             }
         });
@@ -188,7 +262,7 @@ fn parse_field_bounds(
             push_error(errors, err);
         }
     }
-    validate_field_bounds(bounds, field.span(), errors)
+    validate_field_bounds(bounds, field, errors)
 }
 
 pub(super) fn build_field_tokens(
@@ -209,9 +283,13 @@ pub(super) fn build_field_tokens(
         let field_name = field_ident.to_string();
         let field_ty = &field.ty;
         let ty_span = field_ty.span();
+        let are_integral = min.fract() == 0.0 && max.fract() == 0.0 && step.fract() == 0.0;
 
         type_checks.push(quote_spanned! {ty_span=>
             assert_theory_numeric::<#field_ty>(&self.#field_ident);
+            const _: () = {
+                validate_theory_bounds::<#field_ty>(#min, #max, #step, #are_integral);
+            };
         });
         field_params.push(quote! {
             map.insert(
@@ -228,6 +306,98 @@ pub(super) fn build_field_tokens(
     (type_checks, field_params)
 }
 
+fn signed_numeric_specs() -> [(TokenStream, TokenStream, TokenStream, bool); 6] {
+    [
+        (quote!(i8), quote!(-128.0), quote!(127.0), true),
+        (quote!(i16), quote!(-32_768.0), quote!(32_767.0), true),
+        (
+            quote!(i32),
+            quote!(-2_147_483_648.0),
+            quote!(2_147_483_647.0),
+            true,
+        ),
+        (
+            quote!(i64),
+            quote!(-9_223_372_036_854_775_808.0),
+            quote!(f64::from_bits(0x43df_ffff_ffff_ffff)),
+            true,
+        ),
+        (
+            quote!(i128),
+            quote!(f64::from_bits(0xc7e0_0000_0000_0000)),
+            quote!(f64::from_bits(0x47df_ffff_ffff_ffff)),
+            true,
+        ),
+        (
+            quote!(isize),
+            quote!(if ::core::mem::size_of::<isize>() >= 8 {
+                -9_223_372_036_854_775_808.0
+            } else {
+                -2_147_483_648.0
+            }),
+            quote!(if ::core::mem::size_of::<isize>() >= 8 {
+                f64::from_bits(0x43df_ffff_ffff_ffff)
+            } else {
+                2_147_483_647.0
+            }),
+            true,
+        ),
+    ]
+}
+
+fn unsigned_and_float_specs() -> [(TokenStream, TokenStream, TokenStream, bool); 8] {
+    [
+        (quote!(u8), quote!(0.0), quote!(255.0), true),
+        (quote!(u16), quote!(0.0), quote!(65_535.0), true),
+        (quote!(u32), quote!(0.0), quote!(4_294_967_295.0), true),
+        (
+            quote!(u64),
+            quote!(0.0),
+            quote!(f64::from_bits(0x43ef_ffff_ffff_ffff)),
+            true,
+        ),
+        (
+            quote!(u128),
+            quote!(0.0),
+            quote!(f64::from_bits(0x47ef_ffff_ffff_ffff)),
+            true,
+        ),
+        (
+            quote!(usize),
+            quote!(0.0),
+            quote!(if ::core::mem::size_of::<usize>() >= 8 {
+                f64::from_bits(0x43ef_ffff_ffff_ffff)
+            } else {
+                4_294_967_295.0
+            }),
+            true,
+        ),
+        (
+            quote!(f32),
+            quote!(-3.402_823_466_385_288_6e38_f64),
+            quote!(3.402_823_466_385_288_6e38_f64),
+            false,
+        ),
+        (quote!(f64), quote!(f64::MIN), quote!(f64::MAX), false),
+    ]
+}
+
+fn theory_numeric_impls() -> TokenStream {
+    let impls = signed_numeric_specs()
+        .into_iter()
+        .chain(unsigned_and_float_specs())
+        .map(|(ty, min_e, max_e, is_int)| {
+            quote! {
+                impl TheoryNumeric for #ty {
+                    const MIN: f64 = #min_e;
+                    const MAX: f64 = #max_e;
+                    const IS_INTEGER: bool = #is_int;
+                }
+            }
+        });
+    quote! { #(#impls)* }
+}
+
 pub(super) fn build_theory_parameters_body(
     type_checks: &[TokenStream],
     field_params: &[TokenStream],
@@ -237,28 +407,38 @@ pub(super) fn build_theory_parameters_body(
             ::std::collections::HashMap::new()
         };
     }
-    let numeric_tys = [
-        quote!(i8),
-        quote!(i16),
-        quote!(i32),
-        quote!(i64),
-        quote!(i128),
-        quote!(isize),
-        quote!(u8),
-        quote!(u16),
-        quote!(u32),
-        quote!(u64),
-        quote!(u128),
-        quote!(usize),
-        quote!(f32),
-        quote!(f64),
-    ];
+    let impls = theory_numeric_impls();
     quote! {
-        trait TheoryNumeric {}
-        #(impl TheoryNumeric for #numeric_tys {})*
+        trait TheoryNumeric {
+            const MIN: f64;
+            const MAX: f64;
+            const IS_INTEGER: bool;
+        }
+        #impls
         fn assert_theory_numeric<TheoryNumericTarget: TheoryNumeric>(
             _: &TheoryNumericTarget,
         ) {}
+        const fn validate_theory_bounds<TheoryNumericTarget: TheoryNumeric>(
+            min: f64,
+            max: f64,
+            step: f64,
+            are_integral: bool,
+        ) {
+            assert!(
+                min >= TheoryNumericTarget::MIN && max <= TheoryNumericTarget::MAX,
+                "`#[theory]` `min` and `max` bounds exceed the field type's representable `[MIN, MAX]` range"
+            );
+            if TheoryNumericTarget::IS_INTEGER {
+                assert!(
+                    are_integral,
+                    "integer `#[theory]` fields require whole-number `min`, `max`, and `step` bounds"
+                );
+                assert!(
+                    step * 0.5 <= TheoryNumericTarget::MAX * 0.5 - TheoryNumericTarget::MIN * 0.5,
+                    "integer `#[theory]` `step` exceeds the field type's representable range"
+                );
+            }
+        }
         #(#type_checks)*
         let mut map = ::std::collections::HashMap::new();
         #(#field_params)*

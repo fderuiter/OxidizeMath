@@ -62,7 +62,8 @@ pub trait ReactionKinetics<const N: usize = 2> {
 #[derive(Debug, Clone, Copy, Theory)]
 #[theory(
     description = "Schnakenberg kinetics (often used for Turing patterns).",
-    citation = "Schnakenberg, J. (1979). Simple chemical reaction systems with limit cycle behaviour. Journal of theoretical biology, 81(3), 389-400."
+    citation = "Schnakenberg, J. (1979). Simple chemical reaction systems with limit cycle behaviour. Journal of theoretical biology, 81(3), 389-400.",
+    maturity = "Validated"
 )]
 pub struct SchnakenbergKinetics {
     /// Production rate of activator ($a$).
@@ -178,7 +179,8 @@ impl ReactionModel for SchnakenbergKinetics {
 #[derive(Debug, Clone, Copy, PartialEq, Theory)]
 #[theory(
     description = "Gray-Scott autocatalytic reaction kinetics generating spot mitosis and coral morphologies.",
-    citation = "Pearson, J. E. (1993). Complex patterns in a simple system. Science, 261(5118), 189-192."
+    citation = "Pearson, J. E. (1993). Complex patterns in a simple system. Science, 261(5118), 189-192.",
+    maturity = "Validated"
 )]
 pub struct GrayScottKinetics {
     /// Feed rate ($f$) replenishing substrate $u$.

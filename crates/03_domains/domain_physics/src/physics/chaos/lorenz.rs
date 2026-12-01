@@ -156,7 +156,7 @@ impl LorenzSystem {
     /// Advances the system by time `dt` using the Runge-Kutta 4 (RK4) method.
     ///
     /// This now delegates to the generic `RungeKutta4` solver via `TimeStepper`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(allow_recursion = "delegates to TimeStepper::step")]
     pub fn step(&mut self, dt: f64) {
         <Self as TimeStepper<Vector3<f64>>>::step(self, dt);
     }

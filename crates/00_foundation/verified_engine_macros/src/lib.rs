@@ -111,7 +111,23 @@ pub fn embed_theory(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// ```
 #[proc_macro_attribute]
 pub fn verified(attr: TokenStream, item: TokenStream) -> TokenStream {
-    verified::verified_impl(attr.into(), item.into()).into()
+    let item_span = item
+        .clone()
+        .into_iter()
+        .next()
+        .map(|tt| tt.span())
+        .unwrap_or_else(proc_macro::Span::call_site);
+    let file_loc = item_span
+        .local_file()
+        .map(|path| (path, item_span.line(), item_span.column()));
+    verified::verified_impl(
+        attr.into(),
+        item.into(),
+        file_loc
+            .as_ref()
+            .map(|(p, line, col)| (p.as_path(), *line, *col)),
+    )
+    .into()
 }
 
 /// Derives `scientific_metadata::theory::TheoryDescribable` for structs with named fields,

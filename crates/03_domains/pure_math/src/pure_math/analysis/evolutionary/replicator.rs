@@ -58,7 +58,9 @@ impl<S: FitnessStrategy> ReplicatorDynamics<S> {
 
     /// Computes the instantaneous replicator time derivative $\dot{\mathbf{x}}$ at state `x`.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(
+        allow_recursion = "delegates inherent derivative to OdeSystem::derivative"
+    )]
     pub fn derivative(&self, x: &DVector<f64>) -> DVector<f64> {
         <Self as OdeSystem<DVector<f64>>>::derivative(self, 0.0, x)
     }

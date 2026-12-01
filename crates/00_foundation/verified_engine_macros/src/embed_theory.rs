@@ -1,3 +1,7 @@
+#[path = "embed_latex.rs"]
+mod embed_latex;
+
+use embed_latex::extract_label;
 use proc_macro2::TokenStream;
 use quote::quote;
 use std::fs;
@@ -65,64 +69,6 @@ impl Parse for EmbedTheoryArgs {
 
         Ok(EmbedTheoryArgs { file_path, labels })
     }
-}
-
-fn strip_labels(text: &str) -> String {
-    let mut result = String::new();
-    let mut i = 0;
-    let chars: Vec<char> = text.chars().collect();
-    while i < chars.len() {
-        let byte_offset: usize = chars[..i].iter().map(|c| c.len_utf8()).sum();
-        if text[byte_offset..].starts_with("\\label{") {
-            i += 7;
-            let mut depth = 1;
-            while i < chars.len() && depth > 0 {
-                if chars[i] == '{' {
-                    depth += 1;
-                } else if chars[i] == '}' {
-                    depth -= 1;
-                }
-                i += 1;
-            }
-            continue;
-        }
-        result.push(chars[i]);
-        i += 1;
-    }
-    result
-}
-
-fn convert_environment(env_name: &str, inner_content: &str) -> String {
-    let inner = strip_labels(inner_content).trim().to_string();
-    match env_name {
-        "equation" | "equation*" | "align" | "align*" | "eqnarray" | "eqnarray*"
-        | "displaymath" => format!("$$\n{inner}\n$$"),
-        "lemma" | "theorem" | "proof" | "definition" | "corollary" | "proposition" => {
-            let title = env_name[0..1].to_uppercase() + &env_name[1..];
-            format!("**{title}**\n\n{inner}")
-        }
-        _ => format!("{inner}\n"),
-    }
-}
-
-fn extract_label(tex_content: &str, target_label: &str) -> Option<String> {
-    let label_str = format!("\\label{{{target_label}}}");
-    let label_pos = tex_content.find(&label_str)?;
-    let before_label = &tex_content[..label_pos];
-
-    let begin_pos = before_label.rfind("\\begin{")?;
-    let env_start = &before_label[begin_pos..];
-    let brace_end = env_start.find('}')?;
-    let env_name = &env_start[7..brace_end];
-
-    let end_str = format!("\\end{{{env_name}}}");
-    let end_pos = tex_content[label_pos..].find(&end_str)?;
-    let inner_start = begin_pos + 7 + env_name.len() + 1;
-    let inner_end = label_pos + end_pos;
-    Some(convert_environment(
-        env_name,
-        &tex_content[inner_start..inner_end],
-    ))
 }
 
 fn check_shadow_mirroring(attrs: &[syn::Attribute]) -> syn::Result<()> {
@@ -387,6 +333,7 @@ pub fn embed_theory_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
 
 #[cfg(test)]
 mod tests {
+    use super::embed_latex::{convert_environment, strip_labels, strip_tex_comments};
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -440,8 +387,28 @@ mod tests {
     }
 
     #[test]
-    fn test_strip_labels_handles_unicode_safely() {
+    fn test_strip_labels_comments_nested_tables_and_fences() {
         let raw = "α + β \\label{eq:unicode} = γ";
         assert_eq!(strip_labels(raw), "α + β  = γ");
+
+        let commented = "100\\% valid\n% \\label{eq:dead}\n\\begin{gather}\\label{eq:live}\na + b\n\\end{gather}\n";
+        assert!(!strip_tex_comments(commented).contains("eq:dead"));
+        assert!(strip_tex_comments(commented).contains("100\\% valid"));
+        assert!(extract_label(commented, "eq:dead").is_none());
+        assert_eq!(
+            extract_label(commented, "eq:live").as_deref(),
+            Some("$$\na + b\n$$")
+        );
+
+        assert_eq!(convert_environment("multline*", "x + y"), "$$\nx + y\n$$");
+        assert_eq!(
+            convert_environment("subequations", "x = y"),
+            "$$\nx = y\n$$"
+        );
+
+        let nested_table = "\\begin{table}[h!]\n\\begin{tabular}{|c|c|}\n1 & 2 \\\\\n\\end{tabular}\n\\caption{Data}\n\\label{tab:data}\n\\end{table}\n";
+        let extracted = extract_label(nested_table, "tab:data").expect("extract outer table");
+        assert!(extracted.contains("\\begin{tabular}"));
+        assert!(extracted.contains("\\caption{Data}"));
     }
 }

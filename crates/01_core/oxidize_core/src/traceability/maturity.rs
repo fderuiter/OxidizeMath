@@ -258,8 +258,9 @@ impl MaturityRegistry {
         if stem == "cera" && self.modules.contains_key("cera_framework") {
             out.push("cera_framework".to_string());
         }
+        let is_gui_relativity_tab = body_after_pkg.contains("tabs/relativity/");
         for seg in segments.iter().rev().skip(1) {
-            if SKIP_PATH_SEGMENTS.contains(seg) {
+            if SKIP_PATH_SEGMENTS.contains(seg) || (is_gui_relativity_tab && *seg == "relativity") {
                 continue;
             }
             if self.modules.contains_key(*seg) && !out.iter().any(|m| m == seg) {
@@ -307,6 +308,7 @@ impl MaturityRegistry {
                 "analysis" | "geometry_topology" | "number_theory" => Some("pure_math"),
                 "morphogenesis" | "neuroscience" => Some("biology"),
                 "optics" | "optics_waves" => Some("optics"),
+                "relativity" => Some("general_relativity"),
                 "algorithmic_information" => Some("algorithmic_information_rust"),
                 _ => None,
             };

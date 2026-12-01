@@ -76,7 +76,7 @@ fn test_allow_recursion_records_runtime_complexity_metrics() {
         VerifiedEngine::run_verified(|| <Accumulator as StepTrait>::advance(&mut acc, 3.0));
     assert_relative_eq!(value, 7.0);
     assert_eq!(metrics.function_calls, 2);
-    assert_eq!(metrics.arithmetic_ops, 1);
+    assert_eq!(metrics.arithmetic_ops, 2);
 }
 
 #[derive(Theory)]
@@ -153,6 +153,88 @@ fn test_theory_supports_signed_integer_and_float_bounds() {
     assert_eq!(primitives.theory_parameters().len(), 14);
 }
 
+#[derive(Theory)]
+#[theory(
+    description = "Equation and skipped buffer model",
+    citation = "Euler (1748).",
+    equation = r"\dot{x} = -\lambda x",
+    maturity = "Certified"
+)]
+struct EquationAndSkipModel {
+    #[theory(min = 0.0, max = 10.0, step = 0.1)]
+    decay: f64,
+    #[theory(skip)]
+    workspace: Vec<f64>,
+}
+
+#[verified]
+fn all_ten_compound_assignments(mut v: u64) -> u64 {
+    v += 5;
+    v -= 1;
+    v *= 3;
+    v /= 2;
+    v %= 7;
+    v ^= 0b101;
+    v &= 0b1111;
+    v |= 0b0010;
+    v <<= 1;
+    v >>= 1;
+    v
+}
+
+#[verified]
+fn closure_metrics_and_fn_pointer(xs: &[f64]) -> (f64, fn(i32) -> i32) {
+    let unused = |z: f64| z * 3.0 + 1.0;
+    let _ = &unused;
+    let coerce_fn: fn(i32) -> i32 = |k| k + 2;
+    let sum = xs.iter().fold(0.0, |acc, &x| acc + x * 2.0);
+    (sum, coerce_fn)
+}
+
+#[test]
+fn test_compound_assignments_closures_fn_coercion_and_equation_metadata() {
+    let (_, assign_metrics) = VerifiedEngine::run_verified(|| all_ten_compound_assignments(10));
+    assert_eq!(assign_metrics.function_calls, 1);
+    assert_eq!(assign_metrics.arithmetic_ops, 10);
+
+    let data = [1.0, 2.0, 3.0, 4.0];
+    let ((sum, fptr), closure_metrics) =
+        VerifiedEngine::run_verified(|| closure_metrics_and_fn_pointer(&data));
+    assert_relative_eq!(sum, 20.0);
+    assert_eq!(closure_metrics.function_calls, 1);
+    // 4 fold iterations * 2 ops (`+` and `*`) = 8; `unused` and `coerce_fn` were invoked 0 times.
+    assert_eq!(closure_metrics.arithmetic_ops, 8);
+
+    let (coerced_out, fptr_metrics) = VerifiedEngine::run_verified(|| fptr(5));
+    assert_eq!(coerced_out, 7);
+    assert_eq!(fptr_metrics.arithmetic_ops, 1);
+
+    let eq_model = EquationAndSkipModel {
+        decay: 0.5,
+        workspace: vec![0.0; 4],
+    };
+    assert_eq!(
+        eq_model.theory_latex_equation().as_deref(),
+        Some(r"\dot{x} = -\lambda x")
+    );
+    assert_eq!(eq_model.workspace.len(), 4);
+    assert_eq!(eq_model.theory_parameters().len(), 1);
+    assert!(eq_model.theory_parameters().contains_key("decay"));
+}
+
+#[embed_theory("papers/partitions_implementation.tex", label = "tab:coeffs")]
+fn partition_p_star_zero() -> i32 {
+    1
+}
+
+#[embed_theory(
+    "papers/dwarf_galaxy_empirical_dependencies.tex",
+    label = "tab:results"
+)]
+fn dwarf_galaxy_table_count() -> usize {
+    5
+}
+
 #[test]
 fn test_embed_theory_in_trait_impl_and_shared_labels() {
     let radar = FmcwRadar;
@@ -162,6 +244,8 @@ fn test_embed_theory_in_trait_impl_and_shared_labels() {
     assert_relative_eq!(f1, 12.0);
     assert_relative_eq!(f2, 12.0);
     assert_relative_eq!(f3, 12.0);
+    assert_eq!(partition_p_star_zero(), 1);
+    assert_eq!(dwarf_galaxy_table_count(), 5);
 }
 
 #[cfg(not(target_arch = "wasm32"))]

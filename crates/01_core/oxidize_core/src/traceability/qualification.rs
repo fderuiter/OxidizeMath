@@ -250,7 +250,28 @@ fn audit_file_items_and_proofs(
         return valid_formal_modules;
     }
     let enclosing_tier = registry.tier_for_repo_path(rel_path);
+    for (item_name, maybe_tier, line) in &visitor.derive_theory_maturities {
+        match maybe_tier {
+            None => violations.push(format!(
+                "{rel_path}:{line}: `#[derive(Theory)]` struct `{item_name}` omits required `maturity = \"{enclosing_tier}\"` attribute; declare explicit `maturity` matching `traceability.toml`."
+            )),
+            Some(item_tier) if *item_tier > enclosing_tier => violations.push(format!(
+                "{rel_path}:{line}: `{item_name}` declares `{item_tier}` maturity inside `{enclosing_tier}` module; promote the module in `traceability.toml` with required qualification proofs first."
+            )),
+            Some(item_tier) if *item_tier < enclosing_tier => violations.push(format!(
+                "{rel_path}:{line}: `{item_name}` declares `{item_tier}` maturity inside `{enclosing_tier}` module; align `#[theory(maturity = \"{enclosing_tier}\")]` with `traceability.toml`."
+            )),
+            Some(_) => {}
+        }
+    }
     for (item_name, item_tier, line) in &visitor.declared_item_maturities {
+        let already_checked = visitor
+            .derive_theory_maturities
+            .iter()
+            .any(|(dn, _, dl)| dn == item_name && dl == line);
+        if already_checked {
+            continue;
+        }
         if *item_tier > enclosing_tier {
             violations.push(format!(
                 "{rel_path}:{line}: `{item_name}` declares `{item_tier}` maturity inside `{enclosing_tier}` module; promote the module in `traceability.toml` with required qualification proofs first."

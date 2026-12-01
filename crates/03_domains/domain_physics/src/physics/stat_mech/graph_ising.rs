@@ -53,15 +53,23 @@ pub const MAX_GRAPH_SPIN_CSR_ENTRIES: usize = 4_096;
 #[derive(Debug, Clone, Theory)]
 #[theory(
     description = "Ising spin and pairwise Fermi evolutionary game dynamics over arbitrary weighted CSR contact graphs.",
-    citation = "Metropolis et al. (1953) J. Chem. Phys. 21, 1087; Szabó & Tőke (1998) Phys. Rev. E 58, 69"
+    citation = "Metropolis et al. (1953) J. Chem. Phys. 21, 1087; Szabó & Tőke (1998) Phys. Rev. E 58, 69",
+    maturity = "Validated"
 )]
 pub struct GraphSpinSystem {
+    #[theory(min = 1, max = 4096, step = 1)]
     pub(super) n_nodes: usize,
+    #[theory(min = 0, max = 65536, step = 1)]
     pub(super) num_edges: usize,
+    #[theory(skip)]
     pub(super) spins: Vec<i8>,
+    #[theory(skip)]
     pub(super) row_ptr: Vec<usize>,
+    #[theory(skip)]
     pub(super) col_idx: Vec<usize>,
+    #[theory(skip)]
     pub(super) weights: Vec<f64>,
+    #[theory(skip)]
     pub(super) rng: OxidizeRng,
 }
 

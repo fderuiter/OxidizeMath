@@ -427,6 +427,10 @@ impl InteractiveTool for GeodesicPlaygroundTool {
 }
 
 impl scientific_metadata::theory::TheoryDescribable for GeodesicPlaygroundTool {
+    fn maturity_tier(&self) -> scientific_metadata::theory::MaturityTier {
+        scientific_metadata::theory::MaturityTier::Validated
+    }
+
     fn theory_description(&self) -> String {
         format!(
             "Integrates stack-allocated RK4 geodesic bundles d^2x^mu/dlambda^2 + Gamma^mu_(alpha beta) dx^alpha/dlambda dx^beta/dlambda = 0 and deflection-table lensing on {} ({}, {}) with scale R = {:.2}, visualizing 3D embeddings, V_eff(r) vs 1/2 e^2, twin worldline bifurcation, 2D lensing cartography, and Doppler sonification.",

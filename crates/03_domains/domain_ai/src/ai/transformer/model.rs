@@ -63,7 +63,8 @@ use verified_engine::Theory;
 #[derive(Theory)]
 #[theory(
     description = "The Transformer architecture relies entirely on attention mechanisms, dispensing with recurrence and convolutions entirely. The encoder maps an input sequence to a continuous representation, which the decoder uses to generate an output sequence.",
-    citation = "Attention Is All You Need (Vaswani et al., 2017)"
+    citation = "Attention Is All You Need (Vaswani et al., 2017)",
+    maturity = "Validated"
 )]
 pub struct Transformer<
     A: AttentionMechanism = MultiHeadAttention,
@@ -71,7 +72,9 @@ pub struct Transformer<
     N: NormalizationLayer = LayerNorm,
 > {
     /// The stack of Encoder layers (Self-Attention + Feed-Forward).
+    #[theory(skip)]
     pub encoder: Encoder<A, F, N>,
     /// The stack of Decoder layers (Masked Self-Attention + Cross-Attention + Feed-Forward).
+    #[theory(skip)]
     pub decoder: Decoder<A, F, N>,
 }

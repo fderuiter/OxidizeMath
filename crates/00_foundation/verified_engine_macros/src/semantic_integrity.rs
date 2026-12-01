@@ -6,23 +6,35 @@ struct RustOpVisitor {
     ops: HashSet<MathOp>,
 }
 
+impl RustOpVisitor {
+    fn record_intrinsic(&mut self, ident_name: &str) {
+        match ident_name {
+            "powi" | "powf" | "powu" | "sqrt" | "exp" => {
+                self.ops.insert(MathOp::Pow);
+            }
+            "mul_add" => {
+                self.ops.insert(MathOp::Mul);
+                self.ops.insert(MathOp::Add);
+            }
+            _ => {}
+        }
+    }
+}
+
 impl<'ast> Visit<'ast> for RustOpVisitor {
     fn visit_expr_binary(&mut self, node: &'ast syn::ExprBinary) {
         match node.op {
-            syn::BinOp::Add(_) => {
+            syn::BinOp::Add(_) | syn::BinOp::AddAssign(_) => {
                 self.ops.insert(MathOp::Add);
             }
-            syn::BinOp::Sub(_) => {
+            syn::BinOp::Sub(_) | syn::BinOp::SubAssign(_) => {
                 self.ops.insert(MathOp::Sub);
             }
-            syn::BinOp::Mul(_) => {
+            syn::BinOp::Mul(_) | syn::BinOp::MulAssign(_) => {
                 self.ops.insert(MathOp::Mul);
             }
-            syn::BinOp::Div(_) => {
+            syn::BinOp::Div(_) | syn::BinOp::DivAssign(_) => {
                 self.ops.insert(MathOp::Div);
-            }
-            syn::BinOp::BitXor(_) => {
-                self.ops.insert(MathOp::Pow);
             }
             _ => {}
         }
@@ -37,22 +49,24 @@ impl<'ast> Visit<'ast> for RustOpVisitor {
     }
 
     fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
-        let method_name = node.method.to_string();
-        if method_name == "powi" || method_name == "powf" || method_name == "exp" {
-            self.ops.insert(MathOp::Pow);
-        }
+        self.record_intrinsic(&node.method.to_string());
         syn::visit::visit_expr_method_call(self, node);
+    }
+
+    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
+        if let syn::Expr::Path(ref ep) = *node.func
+            && let Some(last) = ep.path.segments.last()
+        {
+            self.record_intrinsic(&last.ident.to_string());
+        }
+        syn::visit::visit_expr_call(self, node);
     }
 }
 
 pub fn verify_block_semantic_integrity(latex_str: &str, block: &syn::Block) -> Result<(), String> {
-    let mut latex_ops: HashSet<MathOp> = crate::latex_parser::parse_latex_math(latex_str)
+    let latex_ops: HashSet<MathOp> = crate::latex_parser::parse_latex_math(latex_str)
         .into_iter()
         .collect();
-
-    if latex_str.contains("e^") || latex_str.contains("\\exp") {
-        latex_ops.insert(MathOp::Pow);
-    }
 
     let mut visitor = RustOpVisitor {
         ops: HashSet::new(),
@@ -87,32 +101,52 @@ mod tests {
                 ((a * b + c - d) / 2.0).powi(2)
             }
         };
-        let latex = r"\frac{a \times b + c - d}{2}^2";
+        let latex = r"$$\frac{a \times b + c - d}{2}^2$$";
         assert_eq!(verify_semantic_integrity(latex, &func), Ok(()));
     }
 
     #[test]
-    fn test_verify_unary_negation_and_exponential() {
+    fn test_verify_unary_negation_exponential_sqrt_mul_add_and_compound_assign() {
         let func: syn::ItemFn = syn::parse_quote! {
             fn decay(x: f64, k: f64) -> f64 {
                 (-k * x).exp()
             }
         };
         assert_eq!(
-            verify_semantic_integrity(r"\exp(-k \cdot x)", &func),
+            verify_semantic_integrity(r"$\exp(-k \cdot x)$", &func),
             Ok(())
         );
-        assert_eq!(verify_semantic_integrity(r"e^{-k * x}", &func), Ok(()));
+        assert_eq!(verify_semantic_integrity(r"$e^{-k * x}$", &func), Ok(()));
+
+        let fma_sqrt: syn::ItemFn = syn::parse_quote! {
+            fn step(mut acc: f64, a: f64, b: f64) -> f64 {
+                acc -= 1.0;
+                acc /= 2.0;
+                a.mul_add(b, acc).sqrt()
+            }
+        };
+        assert_eq!(
+            verify_semantic_integrity(r"$\sqrt{\frac{a b + c - 1}{2}}$", &fma_sqrt),
+            Ok(())
+        );
     }
 
     #[test]
-    fn test_verify_missing_operation_fails() {
+    fn test_rejects_bitxor_for_exponentiation_and_missing_ops() {
+        let xor_fn: syn::ItemFn = syn::parse_quote! {
+            fn bad_pow(x: u64) -> u64 {
+                x ^ 2
+            }
+        };
+        let xor_err = verify_semantic_integrity(r"$x^2$", &xor_fn).unwrap_err();
+        assert!(xor_err.contains("Pow"));
+
         let func: syn::ItemFn = syn::parse_quote! {
             fn wrong_range(beat: f64, bw: f64) -> f64 {
                 beat * bw
             }
         };
-        let err = verify_semantic_integrity(r"\frac{f}{2 B}", &func).unwrap_err();
+        let err = verify_semantic_integrity(r"$$\frac{f}{2 B}$$", &func).unwrap_err();
         assert!(err.contains("Missing operation in Rust implementation"));
         assert!(err.contains("Div"));
     }

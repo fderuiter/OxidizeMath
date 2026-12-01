@@ -213,17 +213,24 @@ impl Default for FamilyParams {
 )]
 pub struct FavoritismInputs {
     /// Time and proximity settings.
+    #[theory(skip)]
     pub time: TimeParams,
     /// Gift giving parameters.
+    #[theory(skip)]
     pub gifts: GiftParams,
     /// Contact and decay parameters.
+    #[theory(skip)]
     pub contact: ContactParams,
     /// Personality and success traits.
+    #[theory(skip)]
     pub personality: PersonalityParams,
     /// Social behavior and life events.
+    #[theory(skip)]
     pub social: SocialParams,
     /// Compliments and praise.
+    #[theory(skip)]
     pub compliments: ComplimentParams,
     /// Family context (siblings).
+    #[theory(skip)]
     pub family: FamilyParams,
 }

@@ -12,7 +12,7 @@ use attrs::{
     attrs_require_cfg_test_filtered, count_block_assertions, extract_opt_outs_filtered,
     non_fn_impl_item_attrs, non_fn_item_attrs, non_fn_trait_item_attrs, scan_attributes,
 };
-use maturity::{FileEvidenceScanner, collect_item_maturity_decls};
+use maturity::{FileEvidenceScanner, collect_derive_theory_maturity, collect_item_maturity_decls};
 use scientific_metadata::theory::MaturityTier;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
@@ -54,6 +54,8 @@ pub struct AstVisitor {
     pub stochastic_modules: Vec<String>,
     /// Explicit item-level `MaturityTier` declarations (`(type_name, tier, line)`).
     pub declared_item_maturities: Vec<(String, MaturityTier, usize)>,
+    /// `#[derive(Theory)]` struct maturity declarations (`(struct_name, optional_tier, line)`).
+    pub derive_theory_maturities: Vec<(String, Option<MaturityTier>, usize)>,
     /// Whether this file contains a `VerifiedAllocator` or `VerifiedEngine::run_verified` proof.
     pub has_zero_alloc_proof: bool,
     /// Whether this file initializes a deterministic seeded RNG or deterministic contract.
@@ -138,6 +140,7 @@ impl AstVisitor {
             vacuous_deterministic_modules: Vec::new(),
             stochastic_modules: Vec::new(),
             declared_item_maturities: Vec::new(),
+            derive_theory_maturities: Vec::new(),
             has_zero_alloc_proof: false,
             has_seeded_rng: false,
             has_unseeded_rng: false,
@@ -293,6 +296,7 @@ impl<'ast> Visit<'ast> for AstVisitor {
             self.in_test_scope = true;
         }
         if !self.in_test_scope {
+            collect_derive_theory_maturity(node, &mut self.derive_theory_maturities);
             collect_item_maturity_decls(node, &mut self.declared_item_maturities);
         }
         visit::visit_item(self, node);

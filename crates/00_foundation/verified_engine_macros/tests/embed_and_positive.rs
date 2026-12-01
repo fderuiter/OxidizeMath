@@ -21,7 +21,7 @@ y = \frac{a}{b}
 \end{equation}
 \begin{equation}
 \label{eq:series}
-s = \sum_{i=1}^{n} x_i
+s = \sum_{i=1}^{n} x_i^2
 \end{equation}
 \end{document}
 "#;
@@ -192,4 +192,85 @@ pub fn second_shared_label(a: f64, b: f64) -> f64 {
         code,
     );
     assert_succeeded(&deeply_nested);
+}
+
+const COMPLEX_TEX: &str = r#"\documentclass{article}
+\begin{document}
+% \begin{equation}\label{eq:commented_out} y = a / b \end{equation}
+\begin{theorem}
+\label{thm:prose}
+For every non-negative step-by-step sequence, $\sum_{i=1}^{N-1} x_i = S$.
+\end{theorem}
+\begin{table}[h!]
+\centering
+\begin{tabular}{|c|c|}
+\hline
+$n$ & $P(n)$ \\
+0 & 1 \\
+\hline
+\end{tabular}
+\caption{Expected-vs-actual partition table.}
+\label{tab:nested}
+\end{table}
+\begin{gather}
+\label{eq:quad}
+y = a x^2 + b
+\end{gather}
+\end{document}
+"#;
+
+#[test]
+fn mode_16_embed_theory_handles_comments_nested_tables_prose_and_bitxor() {
+    let valid_code = r#"use verified_engine_macros::embed_theory;
+
+#[embed_theory("papers/complex.tex", label = "thm:prose")]
+pub fn sum_without_sub_or_pow(xs: &[f64]) -> f64 {
+    let mut total = 0.0;
+    for &x in xs {
+        total += x;
+    }
+    total
+}
+
+#[embed_theory("papers/complex.tex", label = "tab:nested")]
+pub fn table_reference_value() -> i32 {
+    1
+}
+
+#[embed_theory("papers/complex.tex", label = "eq:quad")]
+pub fn fma_quad(a: f64, x: f64, b: f64) -> f64 {
+    a.mul_add(x.powi(2), b)
+}
+"#;
+    let ok = compile_in_workspace(
+        "pos_complex_tex",
+        "crates/sub",
+        &[("papers/complex.tex", COMPLEX_TEX)],
+        valid_code,
+    );
+    assert_succeeded(&ok);
+
+    let bad_code = r#"use verified_engine_macros::embed_theory;
+
+#[embed_theory("papers/complex.tex", label = "eq:commented_out")]
+pub fn commented_label_fn(a: f64, b: f64) -> f64 {
+    a / b
+}
+
+#[embed_theory("papers/complex.tex", label = "eq:quad")]
+pub fn xor_is_not_pow(a: u64, x: u64, b: u64) -> u64 {
+    a * (x ^ 2) + b
+}
+"#;
+    let bad = compile_in_workspace(
+        "neg_comment_and_bitxor",
+        "crates/sub",
+        &[("papers/complex.tex", COMPLEX_TEX)],
+        bad_code,
+    );
+    bad.assert_failed_without_panic();
+    bad.assert_has_error("Label `eq:commented_out` not found");
+    bad.assert_has_error(
+        "Semantic Integrity Violation: Missing operation in Rust implementation: expected Pow based on LaTeX formula",
+    );
 }

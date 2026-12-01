@@ -33,12 +33,16 @@ use verified_engine::Theory;
 )]
 pub struct OdeModel<State, Dynamics, S> {
     /// The current state of the system.
+    #[theory(skip)]
     pub state: State,
     /// The physics/dynamics definition.
+    #[theory(skip)]
     pub dynamics: Dynamics,
     /// The numerical solver.
+    #[theory(skip)]
     pub solver: S,
     /// The current simulation time.
+    #[theory(min = -1.0e6, max = 1.0e6, step = 0.01)]
     t: f64,
 }
 

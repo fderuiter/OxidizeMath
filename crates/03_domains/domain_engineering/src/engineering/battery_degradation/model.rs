@@ -71,10 +71,13 @@ pub trait DegradationModel {
 #[derive(Debug, Clone, Copy, Theory)]
 #[theory(
     description = "Empirical power-law model characterizing the cycle life of lithium-ion batteries as a function of depth of discharge.",
-    citation = "Capacity Fade Model for Li-ion Batteries (Smith et al., 2011)"
+    citation = "Capacity Fade Model for Li-ion Batteries (Smith et al., 2011)",
+    maturity = "Validated"
 )]
 pub struct PowerLawModel {
+    #[theory(min = 1.0, max = 1.0e9, step = 1000.0)]
     alpha: f64,
+    #[theory(min = -4.0, max = -0.05, step = 0.05)]
     beta: f64,
 }
 
@@ -172,17 +175,27 @@ fn sanitize_bounded(val: f64, min: f64, max: f64, fallback: f64) -> f64 {
 #[derive(Debug, Clone, Copy, PartialEq, Theory)]
 #[theory(
     description = "Coupled electrochemical Li-ion aging model combining stretched power-law cycling fade 0.3*(N/N_70)^z, Arrhenius thermal activation exp(-E_a/(R*T)), C-rate stress, and parabolic sqrt(t) SEI growth.",
-    citation = "Cycle-life model for graphite-LiFePO4 cells (Wang et al., 2011); Capacity Fade Model for Li-ion Batteries (Smith et al., 2011)"
+    citation = "Cycle-life model for graphite-LiFePO4 cells (Wang et al., 2011); Capacity Fade Model for Li-ion Batteries (Smith et al., 2011)",
+    maturity = "Validated"
 )]
 pub struct ElectrochemicalAgingModel {
+    #[theory(skip)]
     preset: ChemistryPreset,
+    #[theory(min = 1.0, max = 1.0e9, step = 1000.0)]
     alpha: f64,
+    #[theory(min = -4.0, max = -0.05, step = 0.05)]
     beta: f64,
+    #[theory(min = 0.1, max = 2.0, step = 0.05)]
     z: f64,
+    #[theory(min = 0.0, max = 120_000.0, step = 500.0)]
     activation_energy: f64,
+    #[theory(min = 0.0, max = 3.0, step = 0.05)]
     c_rate_exponent: f64,
+    #[theory(min = 0.0, max = 0.2, step = 0.001)]
     sei_rate: f64,
+    #[theory(min = -20.0, max = 60.0, step = 1.0)]
     temperature_c: f64,
+    #[theory(min = 0.05, max = 10.0, step = 0.05)]
     c_rate: f64,
 }
 

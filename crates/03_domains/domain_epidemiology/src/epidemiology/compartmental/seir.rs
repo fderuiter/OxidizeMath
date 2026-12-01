@@ -98,14 +98,19 @@ impl<'a, D: OdeSystem<SEIRState>, F: Fn(f64, &SEIRState) -> SEIRState> OdeSystem
 #[derive(Debug, Clone, Theory)]
 #[theory(
     description = "The SEIR model is a compartmental epidemic model that incorporates an exposed (latent) period before individuals become infectious.",
-    citation = "Mathematical epidemiology of infectious diseases (Diekmann & Heesterbeek, 2000)"
+    citation = "Mathematical epidemiology of infectious diseases (Diekmann & Heesterbeek, 2000)",
+    maturity = "Certified"
 )]
 pub struct SEIRModel<S: Solver<SEIRState> = RungeKutta4<SEIRState>> {
+    #[theory(skip)]
     state: SEIRState,
     /// The underlying dynamics model (parameters + equations).
+    #[theory(skip)]
     pub dynamics: SEIRDynamics,
     /// The numerical solver strategy.
+    #[theory(skip)]
     solver: S,
+    #[theory(min = 0.0, max = 10_000.0, step = 0.1)]
     time: f64,
 }
 
@@ -278,7 +283,7 @@ impl SEIRModel<RungeKutta4<SEIRState>> {
 
 impl<S: Solver<SEIRState>> SEIRModel<S> {
     /// Advances the state by dt using the configured solver.
-    #[verified_engine::verified]
+    #[verified_engine::verified(allow_recursion = "delegates to TimeStepper::step")]
     pub fn step(&mut self, dt: f64) {
         <Self as TimeStepper<SEIRState>>::step(self, dt);
     }

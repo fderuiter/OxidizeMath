@@ -24,14 +24,18 @@ use super::{ChemicalState, DiffusionModel, ReactionDiffusionError, ReactionModel
 #[derive(Theory)]
 #[theory(
     description = "Turing patterns arise from reaction-diffusion systems where local auto-activation is coupled with long-range inhibition, leading to spontaneous symmetry breaking and the formation of stable spatial patterns.",
-    citation = "The Chemical Basis of Morphogenesis (Turing, 1952)"
+    citation = "The Chemical Basis of Morphogenesis (Turing, 1952)",
+    maturity = "Validated"
 )]
 pub struct ReactionDiffusionModel<R, D> {
     /// Local multi-species reaction kinetics strategy.
+    #[theory(skip)]
     pub reaction: R,
     /// Spatial Laplacian diffusion operator strategy.
+    #[theory(skip)]
     pub diffusion: D,
     /// Per-species scalar diffusion coefficients $D_s$.
+    #[theory(skip)]
     pub diffusion_coeffs: Vec<f64>,
 }
 

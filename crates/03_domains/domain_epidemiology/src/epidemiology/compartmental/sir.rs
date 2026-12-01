@@ -93,14 +93,19 @@ impl<'a, D: OdeSystem<SIRState>, F: Fn(f64, &SIRState) -> SIRState> OdeSystem<SI
 #[derive(Debug, Clone, Theory)]
 #[theory(
     description = "The SIR model is an epidemiological model that computes the theoretical number of people infected with a contagious illness in a closed population over time.",
-    citation = "A Contribution to the Mathematical Theory of Epidemics (Kermack & McKendrick, 1927)"
+    citation = "A Contribution to the Mathematical Theory of Epidemics (Kermack & McKendrick, 1927)",
+    maturity = "Certified"
 )]
 pub struct SIRModel<S: Solver<SIRState> = RungeKutta4<SIRState>> {
+    #[theory(skip)]
     state: SIRState,
     /// The underlying dynamics model (parameters + equations).
+    #[theory(skip)]
     pub dynamics: SIRDynamics,
     /// The numerical solver strategy.
+    #[theory(skip)]
     solver: S,
+    #[theory(min = 0.0, max = 10_000.0, step = 0.1)]
     time: f64,
 }
 
@@ -269,7 +274,7 @@ impl SIRModel<RungeKutta4<SIRState>> {
 
 impl<S: Solver<SIRState>> SIRModel<S> {
     /// Advances the state by dt using the configured solver.
-    #[verified_engine::verified]
+    #[verified_engine::verified(allow_recursion = "delegates to TimeStepper::step")]
     pub fn step(&mut self, dt: f64) {
         <Self as TimeStepper<SIRState>>::step(self, dt);
     }

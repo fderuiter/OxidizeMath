@@ -89,7 +89,7 @@ impl MichaelisMenten {
     /// Calculates the reaction velocity (Legacy wrapper).
     ///
     /// Delegates to `KineticsModel` implementation.
-    #[verified_engine::verified]
+    #[verified_engine::verified(allow_recursion = "delegates to KineticsModel::reaction_velocity")]
     pub fn reaction_velocity(&self, substrate_conc: f64) -> Result<f64, KineticsError> {
         <Self as KineticsModel>::reaction_velocity(self, substrate_conc)
     }

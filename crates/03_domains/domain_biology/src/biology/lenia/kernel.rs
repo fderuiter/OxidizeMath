@@ -157,7 +157,8 @@ where
 #[derive(Debug, Clone, Copy, PartialEq, Theory)]
 #[theory(
     description = "Gaussian growth response curve mapping neighborhood potential u to local growth rate in [-1, 1].",
-    citation = "Chan, B. W.-C. (2019). Lenia: Biology of Artificial Life. Complex Systems, 28(3), 251-286."
+    citation = "Chan, B. W.-C. (2019). Lenia: Biology of Artificial Life. Complex Systems, 28(3), 251-286.",
+    maturity = "Validated"
 )]
 pub struct GrowthParams {
     /// Optimal neighborhood potential center ($\mu$).

@@ -48,18 +48,29 @@ const LOCAL_SELECTION_GAIN: f64 = 0.05;
 #[derive(Debug, Clone, Theory)]
 #[theory(
     description = "Spatial per-node evolutionary replicator and proportional imitation dynamics over weighted CSR contact graphs.",
-    citation = "Evolutionary Games and Spatial Chaos (Nowak & May, Nature 359, 826-829, 1992)"
+    citation = "Evolutionary Games and Spatial Chaos (Nowak & May, Nature 359, 826-829, 1992)",
+    maturity = "Validated"
 )]
 pub struct GraphReplicatorSystem {
+    #[theory(min = 2, max = 4096, step = 1)]
     num_nodes: usize,
+    #[theory(min = 2, max = 16, step = 1)]
     num_strategies: usize,
+    #[theory(skip)]
     payoff_flat: Vec<f64>,
+    #[theory(skip)]
     neighbors_flat: Vec<usize>,
+    #[theory(skip)]
     weights_flat: Vec<f64>,
+    #[theory(skip)]
     offsets: Vec<usize>,
+    #[theory(skip)]
     states_flat: Vec<f64>,
+    #[theory(skip)]
     fitness_scratch: Vec<f64>,
+    #[theory(skip)]
     node_payoff_scratch: Vec<f64>,
+    #[theory(skip)]
     next_states_scratch: Vec<f64>,
 }
 

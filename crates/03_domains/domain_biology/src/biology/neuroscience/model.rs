@@ -37,13 +37,16 @@ use verified_engine::Theory;
 #[derive(Debug, Clone, Theory)]
 #[theory(
     description = "The Hodgkin-Huxley model describes the initiation and propagation of action potentials in neurons using a set of non-linear differential equations.",
-    citation = "A quantitative description of membrane current and its application to conduction and excitation in nerve (Hodgkin & Huxley, 1952)"
+    citation = "A quantitative description of membrane current and its application to conduction and excitation in nerve (Hodgkin & Huxley, 1952)",
+    maturity = "Validated"
 )]
 pub struct HodgkinHuxleyModel {
     /// Parameters of the model (conductances, potentials, kinetics).
+    #[theory(skip)]
     pub params: HodgkinHuxleyParameters,
     /// External current injection ($I_{ext}$) in $\mu A/cm^2$.
     /// This acts as the driving force for the neuron (e.g., synaptic input or electrode).
+    #[theory(min = -20.0, max = 100.0, step = 0.5)]
     pub i_ext: f64,
 }
 
