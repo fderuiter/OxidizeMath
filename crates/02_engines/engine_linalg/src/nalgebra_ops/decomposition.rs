@@ -19,8 +19,7 @@
 
 use super::numerical::{LinearAlgebraError, workspace::copy_dmatrix_to_row_major_slice};
 use crate::{
-    LinalgError, SolverWorkspace, mat_idx, svd_effective_rank, svd_low_rank_approx,
-    svd_ops_workspace_len,
+    SolverWorkspace, mat_idx, svd_effective_rank, svd_low_rank_approx, svd_ops_workspace_len,
 };
 use math_memory::{ArenaLayout, OwnedByteArena};
 use nalgebra::DMatrix;
@@ -48,7 +47,7 @@ pub fn effective_rank_with_workspace(
     let tol = tolerance.unwrap_or(DEFAULT_EFFECTIVE_RANK_TOL);
     let (m, n) = matrix.shape();
     let mut cur = workspace.cursor();
-    let a_row = cur.alloc_slice::<f64>(m * n).map_err(LinalgError::from)?;
+    let a_row = cur.alloc_slice::<f64>(m * n)?;
     copy_dmatrix_to_row_major_slice(matrix, a_row);
     let mut sub = cur.into_arena();
     Ok(svd_effective_rank(a_row, m, n, tol, &mut sub)?)
@@ -83,9 +82,9 @@ pub fn try_low_rank_approximation_with_workspace(
         return Err(LinearAlgebraError::DimensionMismatch);
     }
     let mut cur = workspace.cursor();
-    let a_row = cur.alloc_slice::<f64>(m * n).map_err(LinalgError::from)?;
+    let a_row = cur.alloc_slice::<f64>(m * n)?;
     copy_dmatrix_to_row_major_slice(matrix, a_row);
-    let approx_row = cur.alloc_slice::<f64>(m * n).map_err(LinalgError::from)?;
+    let approx_row = cur.alloc_slice::<f64>(m * n)?;
     let mut sub = cur.into_arena();
     svd_low_rank_approx(a_row, m, n, k, approx_row, &mut sub)?;
     for r in 0..m {
@@ -117,6 +116,7 @@ pub fn low_rank_approximation(matrix: &DMatrix<f64>, k: usize) -> DMatrix<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use alloc::string::ToString;
     use nalgebra::DMatrix;
 
     #[test]
@@ -148,5 +148,14 @@ mod tests {
         });
         assert_eq!(rank, 2);
         assert_eq!(out_approx, approx);
+
+        let mut tiny = OwnedByteArena::with_capacity(8);
+        let err = effective_rank_with_workspace(&m, None, &mut tiny)
+            .expect_err("undersized arena must return ArenaError::InsufficientBytes");
+        let summary = math_diagnostics::summarize_diagnostic(&err);
+        assert_eq!(summary.code(), Some("MEM-003"));
+        assert_eq!(summary.wrapper_code(), Some("LINALG-007"));
+        let msg = err.to_string();
+        assert!(msg.contains("bytes") && !msg.contains("scalars"));
     }
 }

@@ -14,7 +14,24 @@ fn alloc_glm<'a, U: bytemuck::Pod>(
     len: usize,
 ) -> Result<&'a mut [U], EngineeringError> {
     cur.alloc_slice::<U>(len)
-        .map_err(|_| EngineeringError::SingularDesignMatrix)
+        .map_err(|err| EngineeringError::Math(math_commons::error::MathError::from(err)))
+}
+
+#[inline]
+fn map_qr_linalg_err(err: engine_linalg::LinalgError) -> EngineeringError {
+    match err {
+        engine_linalg::LinalgError::WorkspaceTooSmall {
+            required,
+            available,
+        } => EngineeringError::Math(math_commons::error::MathError::WorkspaceTooSmall {
+            required,
+            available,
+        }),
+        engine_linalg::LinalgError::Arena(arena_err) => {
+            EngineeringError::Math(math_commons::error::MathError::Arena(arena_err))
+        }
+        _ => EngineeringError::SingularDesignMatrix,
+    }
 }
 
 /// Computes the byte capacity required to execute full zero-allocation GLM QR solves for `(nrows, ncols)`.
@@ -107,8 +124,8 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
         let col_perm = &mut raw.region_mut(perm_reg)[..n];
         copy_dmatrix_row_major(x, qr);
         let mut frame = workspace.reborrow();
-        let rank = qr_factor_pivoted(qr, m, n, tau, col_perm, &mut frame)
-            .map_err(|_| EngineeringError::SingularDesignMatrix)?;
+        let rank =
+            qr_factor_pivoted(qr, m, n, tau, col_perm, &mut frame).map_err(map_qr_linalg_err)?;
         if rank < n {
             return Err(EngineeringError::SingularDesignMatrix);
         }
@@ -180,13 +197,9 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
         let tau = &self.arena.region_slice(self.tau)[..self.ncols];
         let col_perm = &self.arena.region_slice(self.col_perm)[..self.ncols];
         let mut cur = workspace.cursor();
-        let qt_y = cur
-            .alloc_slice::<T>(self.nrows)
-            .map_err(|_| EngineeringError::SingularDesignMatrix)?;
+        let qt_y = alloc_glm::<T>(&mut cur, self.nrows)?;
         qt_y.copy_from_slice(y.as_slice());
-        let z_work = cur
-            .alloc_slice::<T>(self.ncols)
-            .map_err(|_| EngineeringError::SingularDesignMatrix)?;
+        let z_work = alloc_glm::<T>(&mut cur, self.ncols)?;
         qr_apply_qt(qr, self.nrows, self.ncols, tau, qt_y)
             .map_err(|_| EngineeringError::SingularDesignMatrix)?;
         qr_solve_r_pivoted(
@@ -231,7 +244,7 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
         let mut frame = workspace.reborrow();
         let w_work = frame
             .alloc_slice::<T>(self.ncols)
-            .map_err(|_| EngineeringError::SingularDesignMatrix)?;
+            .map_err(|err| EngineeringError::Math(math_commons::error::MathError::from(err)))?;
         qr_solve_rt_permuted(
             qr,
             self.nrows,
@@ -350,8 +363,7 @@ pub fn estimate_beta_with_workspace<T: RealField + Scalar>(
     qt_y.copy_from_slice(y.as_slice());
     let z_work = alloc_glm::<T>(&mut cur, n)?;
     let mut sub = cur.into_arena();
-    let rank = qr_factor_pivoted(qr, m, n, tau, col_perm, &mut sub)
-        .map_err(|_| EngineeringError::SingularDesignMatrix)?;
+    let rank = qr_factor_pivoted(qr, m, n, tau, col_perm, &mut sub).map_err(map_qr_linalg_err)?;
     if rank < n {
         return Err(EngineeringError::SingularDesignMatrix);
     }
@@ -417,8 +429,7 @@ pub fn t_statistic_with_workspace<T: RealField + Scalar>(
     let col_perm = alloc_glm::<usize>(&mut cur, n)?;
     let w_work = alloc_glm::<T>(&mut cur, n)?;
     let mut sub = cur.into_arena();
-    let rank = qr_factor_pivoted(qr, m, n, tau, col_perm, &mut sub)
-        .map_err(|_| EngineeringError::SingularDesignMatrix)?;
+    let rank = qr_factor_pivoted(qr, m, n, tau, col_perm, &mut sub).map_err(map_qr_linalg_err)?;
     if rank < n {
         return Err(EngineeringError::SingularDesignMatrix);
     }
@@ -440,34 +451,5 @@ pub fn t_statistic<T: RealField + Scalar>(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_glm_qr_recovers_near_collinear_beta_and_t_stat_at_eps_1e8() {
-        let eps = 1e-8_f64;
-        let (e2, a, b, c_val) = (2.0 * eps, 1.0 - eps, 1.0 + eps, 1.0 - 2.0 * eps);
-        let rows = [
-            1.0, 0.0, eps, 1.0, 0.0, -eps, 1.0, 0.0, e2, 1.0, 1.0, a, 1.0, 1.0, b, 1.0, 1.0, c_val,
-        ];
-        let x = DMatrix::from_row_slice(6, 3, &rows);
-        let beta_true = DVector::from_column_slice(&[2.4, -0.5, 0.4]);
-        let y = &x * &beta_true;
-
-        let beta_est = estimate_beta(&x, &y).expect("QR GLM beta at eps=1e-8");
-        let rel_l2 = (&beta_est - &beta_true).norm() / beta_true.norm();
-        assert!(rel_l2 <= 1.7e-8, "GLM rel_l2 {rel_l2:e} > 1.7e-8");
-        assert!((beta_est[2] - 0.4).abs() <= 2e-8);
-
-        let c = DVector::from_column_slice(&[0.0, 0.0, 1.0]);
-        let sigma2 = 1e-6_f64;
-        let qr = GlmDesignQr::try_new(&x).expect("pre-factored QR");
-        let t_free = t_statistic(&c, &beta_est, &x, sigma2).expect("finite t_statistic");
-        let t_cached = qr
-            .t_statistic(&c, &beta_est, sigma2)
-            .expect("cached QR t_statistic");
-        assert!((t_free - t_cached).abs() < 1e-13);
-        assert!(t_free > 0.0 && t_free.is_finite());
-    }
-}
+#[path = "glm_tests.rs"]
+mod tests;

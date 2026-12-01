@@ -1483,6 +1483,7 @@ name = "engine_linalg"
 version = "0.4.0"
 dependencies = [
  "bytemuck",
+ "math_diagnostics",
  "math_memory",
  "math_scalars",
  "nalgebra 0.34.2",

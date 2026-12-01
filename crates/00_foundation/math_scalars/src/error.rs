@@ -22,6 +22,9 @@ pub enum ScalarError {
         /// Remaining available scalar capacity in the workspace.
         available: usize,
     },
+
+    /// Foundational byte-arena alignment, bounds, or capacity error.
+    Arena(ArenaError),
 }
 
 impl ScalarError {
@@ -32,13 +35,14 @@ impl ScalarError {
         "ScalarError"
     }
 
-    /// Returns the stable diagnostic error code (`SCALAR-001`..`SCALAR-002`).
+    /// Returns the stable diagnostic error code (`SCALAR-001`..`SCALAR-003`).
     #[inline]
     #[must_use]
     pub const fn code(&self) -> &'static str {
         match self {
             Self::InvalidStepSize { .. } => "SCALAR-001",
             Self::WorkspaceTooSmall { .. } => "SCALAR-002",
+            Self::Arena(_) => "SCALAR-003",
         }
     }
 }
@@ -59,37 +63,39 @@ impl fmt::Display for ScalarError {
                 f,
                 "ScalarWorkspace exhausted: requested {required} scalars, only {available} available"
             ),
+            Self::Arena(err) => fmt::Display::fmt(err, f),
         }
     }
 }
 
 impl From<ArenaError> for ScalarError {
+    #[inline]
     fn from(err: ArenaError) -> Self {
-        match err {
-            ArenaError::InsufficientBytes {
-                required,
-                available,
-                ..
-            } => Self::WorkspaceTooSmall {
-                required,
-                available,
-            },
-            _ => Self::WorkspaceTooSmall {
-                required: usize::MAX,
-                available: 0,
-            },
+        Self::Arena(err)
+    }
+}
+
+impl core::error::Error for ScalarError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Arena(err) => Some(err),
+            Self::InvalidStepSize { .. } | Self::WorkspaceTooSmall { .. } => None,
         }
     }
 }
 
-impl core::error::Error for ScalarError {}
-
 impl Diagnostic for ScalarError {
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Arena(err) => err.severity(),
+            Self::InvalidStepSize { .. } | Self::WorkspaceTooSmall { .. } => Severity::Error,
+        }
     }
 
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
+        if let Self::Arena(err) = self {
+            err.visit_fields(visitor);
+        }
         visitor.record_str("error_type", self.error_type());
         visitor.record_str("code", self.code());
         visitor.record_display("description", self);
@@ -104,6 +110,7 @@ impl Diagnostic for ScalarError {
                 visitor.record_usize("required", *required);
                 visitor.record_usize("available", *available);
             }
+            Self::Arena(_) => {}
         }
     }
 }

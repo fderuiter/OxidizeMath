@@ -286,5 +286,102 @@ fn real_field_open_unit_endpoints_and_f32_upper_half_bijection() {
     assert!(half_even == 0.5_f32 && half_odd > half_even && half_odd < 1.0_f32);
 }
 
+#[cfg(test)]
+fn arena_error_samples() -> [(crate::ArenaError, &'static str); 7] {
+    use crate::ArenaError;
+    [
+        (ArenaError::InvalidAlignment { align: 3 }, "MEM-001"),
+        (ArenaError::ArithmeticOverflow, "MEM-002"),
+        (
+            ArenaError::InsufficientBytes {
+                required: 800,
+                available: 64,
+                align: 8,
+            },
+            "MEM-003",
+        ),
+        (
+            ArenaError::InvalidCheckpoint {
+                checkpoint_offset: 32,
+                current_offset: 8,
+            },
+            "MEM-004",
+        ),
+        (
+            ArenaError::AllocationFailed {
+                requested_bytes: 512,
+            },
+            "MEM-005",
+        ),
+        (ArenaError::IndexOutOfBounds { index: 9, len: 4 }, "MEM-006"),
+        (
+            ArenaError::RegionOutOfOrder {
+                region_offset: 64,
+                cursor_offset: 16,
+            },
+            "MEM-007",
+        ),
+    ]
+}
+
+#[test]
+fn arena_error_conversions_preserve_source_and_mem_codes_without_usize_max() {
+    use crate::{LinalgError, LinearAlgebraError};
+    use core::error::Error as CoreError;
+    use math_diagnostics::{Diagnostic, RootPreservingVisitor};
+
+    let samples = arena_error_samples();
+    let (_, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+        for (arena_err, expected_code) in samples {
+            let scalar_err = ScalarError::from(arena_err);
+            let linalg_err = LinalgError::from(arena_err);
+            let la_err = LinearAlgebraError::from(arena_err);
+            assert!(scalar_err.source().is_some());
+            assert!(linalg_err.source().is_some());
+            assert!(la_err.source().and_then(CoreError::source).is_some());
+
+            let mut sv = RootPreservingVisitor::new();
+            scalar_err.visit_fields(&mut sv);
+            assert_eq!(sv.code(), Some(expected_code));
+            assert_eq!(sv.wrapper_code(), Some("SCALAR-003"));
+
+            let mut lv = RootPreservingVisitor::new();
+            linalg_err.visit_fields(&mut lv);
+            assert_eq!(lv.code(), Some(expected_code));
+            assert_eq!(lv.wrapper_code(), Some("LINALG-007"));
+
+            let mut lav = RootPreservingVisitor::new();
+            la_err.visit_fields(&mut lav);
+            assert_eq!(lav.code(), Some(expected_code));
+            assert_eq!(lav.wrapper_code(), Some("LINALG-007"));
+            assert_eq!(lav.summary().error_type(), Some("LinearAlgebraError"));
+            assert_eq!(lav.summary().root_error_type(), Some("ArenaError"));
+        }
+    });
+}
+
+#[cfg(feature = "serde")]
+#[test]
+fn arena_error_scalar_and_linalg_serde_roundtrip_without_sentinel() {
+    use crate::{ArenaError, LinalgError};
+
+    let se = ScalarError::from(ArenaError::InsufficientBytes {
+        required: 800,
+        available: 64,
+        align: 8,
+    });
+    let se_json = serde_json::to_string(&se).unwrap();
+    assert!(!se_json.contains("18446744073709551615"));
+    assert_eq!(serde_json::from_str::<ScalarError>(&se_json).unwrap(), se);
+
+    let le = LinalgError::from(ArenaError::RegionOutOfOrder {
+        region_offset: 64,
+        cursor_offset: 16,
+    });
+    let le_json = serde_json::to_string(&le).unwrap();
+    assert!(!le_json.contains("18446744073709551615"));
+    assert_eq!(serde_json::from_str::<LinalgError>(&le_json).unwrap(), le);
+}
+
 #[path = "tests_rescaled.rs"]
 mod tests_rescaled;

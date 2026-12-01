@@ -5,8 +5,9 @@
 //! # Model
 //! $$ z = c_0 + c_1 x + c_2 y + c_3 xy + c_4 x^2 + c_5 y^2 $$
 
+use crate::error::RadarError;
 use engine_linalg::{SolverWorkspace, svd_ops_workspace_len, svd_solve_least_squares};
-use math_memory::{ArenaLayout, OwnedByteArena};
+use math_memory::{ArenaError, ArenaLayout, OwnedByteArena};
 use nalgebra::{DVector, Point3};
 
 /// Computes the byte capacity required for zero-allocation [`BiQuadraticSurface::fit_with_workspace`].
@@ -36,19 +37,24 @@ impl BiQuadraticSurface {
         }
     }
 
-    /// Fits the 6 bi-quadratic polynomial coefficients using `workspace` with `0` heap allocations.
+    /// Fallibly fits the 6 bi-quadratic polynomial coefficients using `workspace` (`0` heap allocations),
+    /// preserving causal [`ArenaError`] and [`engine_linalg::LinalgError`] sources via [`RadarError`].
     #[verified_engine::verified]
-    pub fn fit_with_workspace(
+    pub fn try_fit_with_workspace(
         points: &[Point3<f64>],
         workspace: &mut (impl SolverWorkspace + ?Sized),
-    ) -> Option<[f64; 6]> {
+    ) -> Result<[f64; 6], RadarError> {
         let n = points.len();
         if n < 6 {
-            return None;
+            return Err(RadarError::InsufficientSnapshots {
+                required: 6,
+                actual: n,
+            });
         }
         let mut cur = workspace.cursor();
-        let a_data = cur.alloc_slice::<f64>(n.checked_mul(6)?).ok()?;
-        let b_data = cur.alloc_slice::<f64>(n).ok()?;
+        let a_len = n.checked_mul(6).ok_or(ArenaError::ArithmeticOverflow)?;
+        let a_data = cur.alloc_slice::<f64>(a_len)?;
+        let b_data = cur.alloc_slice::<f64>(n)?;
         for (i, p) in points.iter().enumerate() {
             let row = &mut a_data[i * 6..(i + 1) * 6];
             row[0] = 1.0;
@@ -62,8 +68,17 @@ impl BiQuadraticSurface {
         let epsilon = math_commons::registry::TOLERANCE_STANDARD;
         let mut coeffs = [0.0_f64; 6];
         let mut sub = cur.into_arena();
-        svd_solve_least_squares(a_data, n, 6, b_data, epsilon, &mut coeffs, &mut sub).ok()?;
-        Some(coeffs)
+        svd_solve_least_squares(a_data, n, 6, b_data, epsilon, &mut coeffs, &mut sub)?;
+        Ok(coeffs)
+    }
+
+    /// Fits the 6 bi-quadratic polynomial coefficients using `workspace` with `0` heap allocations.
+    #[verified_engine::verified]
+    pub fn fit_with_workspace(
+        points: &[Point3<f64>],
+        workspace: &mut (impl SolverWorkspace + ?Sized),
+    ) -> Option<[f64; 6]> {
+        Self::try_fit_with_workspace(points, workspace).ok()
     }
 
     /// Fits `points` into `self.coefficients` in-place using `workspace` (`0` heap allocations).
@@ -165,5 +180,35 @@ mod tests {
         assert!(
             (surf.evaluate(0.5, -0.5) - (1.2 + 0.15 + 0.2 - 0.05 + 0.125 - 0.025)).abs() < 1e-9
         );
+
+        let short_err = BiQuadraticSurface::try_fit_with_workspace(&pts[..4], &mut arena)
+            .expect_err("fewer than 6 points must fail");
+        assert!(matches!(
+            short_err,
+            RadarError::InsufficientSnapshots {
+                required: 6,
+                actual: 4
+            }
+        ));
+
+        let mut tiny = OwnedByteArena::with_capacity(16);
+        let arena_err = BiQuadraticSurface::try_fit_with_workspace(&pts, &mut tiny)
+            .expect_err("undersized workspace must surface RadarError::Arena");
+        assert!(matches!(
+            arena_err,
+            RadarError::Arena(ArenaError::InsufficientBytes { .. })
+        ));
+        assert_eq!(
+            math_diagnostics::summarize_diagnostic(&arena_err).code(),
+            Some("MEM-003")
+        );
+        assert!(std::error::Error::source(&arena_err).is_some());
+
+        let mut bad_pts = pts.clone();
+        bad_pts[0].z = f64::NAN;
+        let linalg_err = BiQuadraticSurface::try_fit_with_workspace(&bad_pts, &mut arena)
+            .expect_err("NaN observation must surface RadarError::Linalg");
+        assert!(matches!(linalg_err, RadarError::Linalg(_)));
+        assert!(std::error::Error::source(&linalg_err).is_some());
     }
 }

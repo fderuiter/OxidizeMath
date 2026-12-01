@@ -4,7 +4,7 @@
 use super::expr::{BinaryOp, Expr, Func, UnaryOp};
 use super::lexer::{LexError, Span, Token, TokenKind, tokenize};
 use super::limits::{MAX_AST_NODES, MAX_EXPR_BYTES};
-use super::parser_diagnostics::{format_found_token, format_user_message_for_input};
+use super::parser_diagnostics::{FoundTokenDisplay, format_user_message_for_input};
 
 /// Maximum allowed recursion nesting depth to prevent stack overflow.
 pub const MAX_PARSE_DEPTH: usize = 64;
@@ -14,10 +14,10 @@ pub const MAX_PARSE_DEPTH: usize = 64;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ParseError {
     /// Error during tokenization.
-    #[error("{}", .0.user_message())]
+    #[error("{0}")]
     Lex(#[from] LexError),
     /// Unexpected token encountered.
-    #[error("At character {}: expected {expected}, found {}", span.start + 1, format_found_token(found))]
+    #[error("At character {}: expected {expected}, found {}", span.start + 1, FoundTokenDisplay(found))]
     UnexpectedToken {
         /// Description of expected syntax.
         expected: String,

@@ -87,7 +87,7 @@ pub struct Token {
 /// Error encountered during lexical analysis.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[error("{}", self.user_message())]
+#[error("{} at character {}", self.message, self.start + 1)]
 pub struct LexError {
     /// Start byte index.
     pub start: usize,
@@ -123,8 +123,7 @@ impl LexError {
     /// Formats this lexical error in plain language using 1-indexed character positions.
     #[must_use]
     pub fn user_message(&self) -> String {
-        let char_pos = self.start + 1;
-        format!("{} at character {char_pos}", self.message)
+        self.to_string()
     }
 }
 

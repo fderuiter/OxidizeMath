@@ -1,7 +1,7 @@
 // [cite:math_commons]
 //! Zero-allocation `#![no_std]` `Deserialize` implementation for [`super::MathError`].
 
-use super::MathError;
+use super::{ArenaError, MathError};
 use crate::math_kernel::types::Dimension;
 
 const KNOWN_NUMERICAL_REASONS: &[&str] = &[
@@ -195,6 +195,7 @@ enum MathErrorRepr {
         #[serde(deserialize_with = "deserialize_conversion_reason")]
         reason: StaticConversionReason,
     },
+    Arena(ArenaError),
 }
 
 impl From<MathErrorRepr> for MathError {
@@ -223,6 +224,7 @@ impl From<MathErrorRepr> for MathError {
             MathErrorRepr::ConversionError {
                 reason: StaticConversionReason(reason),
             } => Self::ConversionError { reason },
+            MathErrorRepr::Arena(err) => Self::Arena(err),
         }
     }
 }

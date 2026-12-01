@@ -37,10 +37,7 @@ pub(crate) fn carve_scalars<'a, T: Scalar>(
                 .unwrap_or(0)
                 .min(count.saturating_sub(1)),
         },
-        _ => LinalgError::WorkspaceTooSmall {
-            required: count,
-            available: 0,
-        },
+        other => LinalgError::Arena(other),
     })
 }
 

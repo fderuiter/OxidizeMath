@@ -25,21 +25,75 @@ pub struct DiagnosticField {
 #[derive(Default)]
 struct FieldCollector {
     fields: Vec<DiagnosticField>,
+    code_count: usize,
+}
+
+impl FieldCollector {
+    fn upsert(&mut self, key: &str, value: String) -> Option<String> {
+        if let Some(existing) = self.fields.iter_mut().find(|f| f.key == key) {
+            Some(std::mem::replace(&mut existing.value, value))
+        } else {
+            self.fields.push(DiagnosticField {
+                key: key.to_string(),
+                value,
+            });
+            None
+        }
+    }
+
+    fn insert_if_absent(&mut self, key: &str, value: String) {
+        if !self.fields.iter().any(|f| f.key == key) {
+            self.fields.push(DiagnosticField {
+                key: key.to_string(),
+                value,
+            });
+        }
+    }
+
+    fn record_normalized(&mut self, key: &str, value: String) {
+        match key {
+            "code" => {
+                if self.code_count == 0 {
+                    self.upsert("code", value);
+                } else {
+                    if self.code_count == 1
+                        && let Some(root) = self
+                            .fields
+                            .iter()
+                            .find(|f| f.key == "code")
+                            .map(|f| f.value.clone())
+                    {
+                        self.upsert("chain_code_0", root);
+                    }
+                    self.upsert(&format!("chain_code_{}", self.code_count), value.clone());
+                    self.upsert("wrapper_code", value);
+                }
+                self.code_count += 1;
+            }
+            "error_type" => {
+                if let Some(prev) = self.upsert("error_type", value) {
+                    self.insert_if_absent("root_error_type", prev);
+                }
+            }
+            "description" => {
+                if let Some(prev) = self.upsert("description", value) {
+                    self.insert_if_absent("root_description", prev);
+                }
+            }
+            _ => {
+                self.upsert(key, value);
+            }
+        }
+    }
 }
 
 impl DiagnosticVisitor for FieldCollector {
     fn record_str(&mut self, key: &str, val: &str) {
-        self.fields.push(DiagnosticField {
-            key: key.to_string(),
-            value: val.to_string(),
-        });
+        self.record_normalized(key, val.to_string());
     }
 
     fn record_display(&mut self, key: &str, val: &dyn fmt::Display) {
-        self.fields.push(DiagnosticField {
-            key: key.to_string(),
-            value: val.to_string(),
-        });
+        self.record_normalized(key, val.to_string());
     }
 }
 
@@ -102,6 +156,10 @@ impl WasmSdkError {
             message: msg.clone(),
             fields: vec![
                 DiagnosticField {
+                    key: "code".to_string(),
+                    value: code.to_string(),
+                },
+                DiagnosticField {
                     key: "error_type".to_string(),
                     value: "WasmArgumentError".to_string(),
                 },
@@ -131,20 +189,50 @@ impl WasmSdkError {
     }
 }
 
+fn is_reserved_chain_key(key: &str) -> bool {
+    matches!(
+        key,
+        "code"
+            | "wrapper_code"
+            | "error_type"
+            | "root_error_type"
+            | "description"
+            | "root_description"
+    ) || key.starts_with("chain_code_")
+}
+
 impl Diagnostic for WasmSdkError {
     fn severity(&self) -> Severity {
         self.severity
     }
 
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visitor.record_str("code", self.code);
-        visitor.record_str("error_type", &self.error_type);
-        visitor.record_str("description", &self.message);
+        if let Some(root_type) = self.field_value("root_error_type") {
+            visitor.record_str("error_type", root_type);
+        }
+        if let Some(root_desc) = self.field_value("root_description") {
+            visitor.record_str("description", root_desc);
+        }
+        let mut chain_idx = 0usize;
+        while let Some(chain_code) = self.field_value(&format!("chain_code_{chain_idx}")) {
+            visitor.record_str("code", chain_code);
+            chain_idx += 1;
+        }
+        if chain_idx == 0 {
+            for field in &self.fields {
+                if field.key == "code" && field.value != self.code {
+                    visitor.record_str("code", &field.value);
+                }
+            }
+        }
         for field in &self.fields {
-            if field.key != "code" && field.key != "error_type" && field.key != "description" {
+            if !is_reserved_chain_key(&field.key) {
                 visitor.record_str(&field.key, &field.value);
             }
         }
+        visitor.record_str("code", self.code);
+        visitor.record_str("error_type", &self.error_type);
+        visitor.record_str("description", &self.message);
     }
 }
 
@@ -154,7 +242,7 @@ impl From<LinalgError> for WasmSdkError {
             LinalgError::SingularMatrix => "E_LINALG_SINGULAR",
             LinalgError::NotPositiveDefinite => "E_LINALG_NOT_SPD",
             LinalgError::DimensionMismatch => "E_LINALG_DIM_MISMATCH",
-            LinalgError::WorkspaceTooSmall { .. } => "E_LINALG_WORKSPACE",
+            LinalgError::WorkspaceTooSmall { .. } | LinalgError::Arena(_) => "E_LINALG_WORKSPACE",
             LinalgError::NonConvergence => "E_LINALG_NON_CONVERGENCE",
             LinalgError::InvalidInput => "E_LINALG_INVALID_INPUT",
         };

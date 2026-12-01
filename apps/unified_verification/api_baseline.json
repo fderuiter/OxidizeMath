@@ -43,10 +43,22 @@
       "signature": "pub use math_diagnostics :: DiagnosticVisitor"
     },
     {
+      "signature": "pub use math_diagnostics :: MAX_DIAGNOSTIC_CHAIN_DEPTH"
+    },
+    {
+      "signature": "pub use math_diagnostics :: RootPreservingVisitor"
+    },
+    {
       "signature": "pub use math_diagnostics :: Severity"
     },
     {
+      "signature": "pub use math_diagnostics :: StackDiagnosticSummary"
+    },
+    {
       "signature": "pub use math_diagnostics :: collect_diagnostic_metadata"
+    },
+    {
+      "signature": "pub use math_diagnostics :: summarize_diagnostic"
     }
   ],
   "domain_ai:src/ai/activations.rs": [
@@ -7127,6 +7139,9 @@
     },
     {
       "signature": "impl BiQuadraticSurface { pub fn generate_mesh (& self , _ : (f64 , f64) , _ : (f64 , f64) , _ : usize ,) -> Vec < Point3 < f64 > > }"
+    },
+    {
+      "signature": "impl BiQuadraticSurface { pub fn try_fit_with_workspace (_ : & [Point3 < f64 >] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < [f64 ; 6] , RadarError > }"
     },
     {
       "signature": "impl BiQuadraticSurface { pub fn zeros () -> Self }"
@@ -15804,6 +15819,92 @@
     },
     {
       "signature": "pub trait DiagnosticVisitor { fn record_usize (& mut self , _ : & str , _ : usize) }"
+    },
+    {
+      "signature": "pub use stack_visitor :: MAX_DIAGNOSTIC_CHAIN_DEPTH"
+    },
+    {
+      "signature": "pub use stack_visitor :: RootPreservingVisitor"
+    },
+    {
+      "signature": "pub use stack_visitor :: StackDiagnosticSummary"
+    },
+    {
+      "signature": "pub use stack_visitor :: summarize_diagnostic"
+    }
+  ],
+  "math_diagnostics:src/stack_visitor.rs": [
+    {
+      "signature": "impl RootPreservingVisitor { pub const fn chain_len (& self) -> usize }"
+    },
+    {
+      "signature": "impl RootPreservingVisitor { pub const fn field_count (& self) -> usize }"
+    },
+    {
+      "signature": "impl RootPreservingVisitor { pub const fn into_summary (self) -> StackDiagnosticSummary }"
+    },
+    {
+      "signature": "impl RootPreservingVisitor { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl RootPreservingVisitor { pub const fn summary (& self) -> StackDiagnosticSummary }"
+    },
+    {
+      "signature": "impl RootPreservingVisitor { pub fn chain_code (& self , _ : usize) -> Option < & str > }"
+    },
+    {
+      "signature": "impl RootPreservingVisitor { pub fn code (& self) -> Option < & str > }"
+    },
+    {
+      "signature": "impl RootPreservingVisitor { pub fn error_type (& self) -> Option < & str > }"
+    },
+    {
+      "signature": "impl RootPreservingVisitor { pub fn root_error_type (& self) -> Option < & str > }"
+    },
+    {
+      "signature": "impl RootPreservingVisitor { pub fn umbrella_type (& self) -> Option < & str > }"
+    },
+    {
+      "signature": "impl RootPreservingVisitor { pub fn wrapper_code (& self) -> Option < & str > }"
+    },
+    {
+      "signature": "impl StackDiagnosticSummary { pub const fn chain_len (& self) -> usize }"
+    },
+    {
+      "signature": "impl StackDiagnosticSummary { pub const fn field_count (& self) -> usize }"
+    },
+    {
+      "signature": "impl StackDiagnosticSummary { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl StackDiagnosticSummary { pub fn chain_code (& self , _ : usize) -> Option < & str > }"
+    },
+    {
+      "signature": "impl StackDiagnosticSummary { pub fn code (& self) -> Option < & str > }"
+    },
+    {
+      "signature": "impl StackDiagnosticSummary { pub fn error_type (& self) -> Option < & str > }"
+    },
+    {
+      "signature": "impl StackDiagnosticSummary { pub fn root_error_type (& self) -> Option < & str > }"
+    },
+    {
+      "signature": "impl StackDiagnosticSummary { pub fn umbrella_type (& self) -> Option < & str > }"
+    },
+    {
+      "signature": "impl StackDiagnosticSummary { pub fn wrapper_code (& self) -> Option < & str > }"
+    },
+    {
+      "signature": "pub const MAX_DIAGNOSTIC_CHAIN_DEPTH : usize"
+    },
+    {
+      "signature": "pub fn summarize_diagnostic < D : Diagnostic + ? Sized > (_ : & D) -> StackDiagnosticSummary"
+    },
+    {
+      "signature": "pub struct RootPreservingVisitor"
+    },
+    {
+      "signature": "pub struct StackDiagnosticSummary"
     }
   ],
   "math_explorer:src/lib.rs": [

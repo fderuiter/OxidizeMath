@@ -69,7 +69,10 @@ impl From<ScalarError> for OptError {
 
 impl Diagnostic for OptError {
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Linalg(err) => err.severity(),
+            _ => Severity::Error,
+        }
     }
 
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
@@ -152,7 +155,10 @@ impl From<ScalarError> for FitError {
 
 impl Diagnostic for FitError {
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Linalg(err) => err.severity(),
+            _ => Severity::Error,
+        }
     }
 
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {

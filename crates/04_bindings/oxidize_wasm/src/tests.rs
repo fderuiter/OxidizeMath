@@ -91,12 +91,27 @@ fn test_structured_diagnostic_error_fields_without_panic() {
     assert_eq!(err.code, "E_LINALG_SINGULAR");
     assert_eq!(err.error_type, "LinalgError");
     assert_eq!(err.field_value("code"), Some("LINALG-004"));
+    let meta = err.metadata();
+    assert_eq!(meta.get("code").map(String::as_str), Some("LINALG-004"));
     assert_eq!(
-        err.metadata().get("code").map(String::as_str),
+        meta.get("wrapper_code").map(String::as_str),
+        Some("E_LINALG_SINGULAR")
+    );
+    assert_eq!(
+        meta.get("chain_code_0").map(String::as_str),
+        Some("LINALG-004")
+    );
+    assert_eq!(
+        meta.get("chain_code_1").map(String::as_str),
         Some("E_LINALG_SINGULAR")
     );
     assert!(err.field_value("description").is_some());
+    assert_eq!(sdk.max_dim(), 4);
+    assert!(sdk.rhs_ptr() != 0);
+}
 
+#[test]
+fn test_wasm_f64_and_f32_buffer_bounds_and_roundtrip() {
     let mut buf = WasmF64Buffer::try_new(4).expect("buffer");
     let overflow = buf
         .copy_from_slice(&[1.0; 6])
@@ -113,8 +128,6 @@ fn test_structured_diagnostic_error_fields_without_panic() {
     let mut readback = [0.0; 4];
     buf.copy_into_slice(&mut readback).expect("copy back");
     assert_eq!(readback, [2.5; 4]);
-    assert_eq!(sdk.max_dim(), 4);
-    assert!(sdk.rhs_ptr() != 0);
 
     let mut f32_buf = WasmF32Buffer::try_new(4).expect("f32 buffer");
     assert_eq!(f32_buf.len(), 4);
@@ -131,6 +144,60 @@ fn test_structured_diagnostic_error_fields_without_panic() {
         .copy_into_slice(&mut f32_back)
         .expect("f32 copy back");
     assert_eq!(f32_back, [1.5_f32; 4]);
+}
+
+#[derive(Debug)]
+struct CustomWarn;
+
+impl core::fmt::Display for CustomWarn {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("near-singular condition warning")
+    }
+}
+
+impl core::error::Error for CustomWarn {}
+
+impl math_diagnostics::Diagnostic for CustomWarn {
+    fn severity(&self) -> math_diagnostics::Severity {
+        math_diagnostics::Severity::Warning
+    }
+
+    fn visit_fields(&self, visitor: &mut dyn math_diagnostics::DiagnosticVisitor) {
+        visitor.record_str("code", "WARN-001");
+        visitor.record_str("error_type", "ConditionWarning");
+    }
+}
+
+#[test]
+fn test_wasm_sdk_error_multi_layer_chain_and_warning_severity() {
+    let arena_err = engine_linalg::ArenaError::InsufficientBytes {
+        required: 256,
+        available: 64,
+        align: 8,
+    };
+    let wasm_pde = WasmSdkError::from(engine_pde::PdeError::from(arena_err));
+    assert_eq!(wasm_pde.code, "E_PDE");
+    assert_eq!(wasm_pde.error_type, "PdeError");
+    assert_eq!(wasm_pde.field_value("code"), Some("MEM-003"));
+    assert_eq!(wasm_pde.field_value("wrapper_code"), Some("PDE-008"));
+    assert_eq!(wasm_pde.field_value("chain_code_0"), Some("MEM-003"));
+    assert_eq!(wasm_pde.field_value("chain_code_1"), Some("PDE-008"));
+    assert_eq!(wasm_pde.field_value("error_type"), Some("PdeError"));
+    assert_eq!(wasm_pde.field_value("root_error_type"), Some("ArenaError"));
+
+    let summary = math_diagnostics::summarize_diagnostic(&wasm_pde);
+    assert_eq!(summary.code(), Some("MEM-003"));
+    assert_eq!(summary.chain_code(0), Some("MEM-003"));
+    assert_eq!(summary.chain_code(1), Some("PDE-008"));
+    assert_eq!(summary.chain_code(2), Some("E_PDE"));
+    assert_eq!(summary.wrapper_code(), Some("E_PDE"));
+    assert_eq!(summary.error_type(), Some("PdeError"));
+    assert_eq!(summary.root_error_type(), Some("ArenaError"));
+
+    let wasm_warn = WasmSdkError::from_diagnostic("E_WARN", "ConditionWarning", &CustomWarn);
+    assert_eq!(wasm_warn.severity, math_diagnostics::Severity::Warning);
+    assert_eq!(wasm_warn.severity(), math_diagnostics::Severity::Warning);
+    assert_eq!(wasm_warn.field_value("code"), Some("WARN-001"));
 }
 
 #[test]

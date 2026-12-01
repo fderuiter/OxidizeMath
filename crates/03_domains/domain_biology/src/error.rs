@@ -108,7 +108,10 @@ impl Diagnostic for KineticsError {
 impl Diagnostic for ReactionDiffusionError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Math(err) => err.severity(),
+            _ => Severity::Error,
+        }
     }
 
     #[verified_engine::verified]

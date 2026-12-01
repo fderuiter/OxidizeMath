@@ -1,6 +1,6 @@
 //! Zero-allocation runtime and misalignment/diagnostic verification tests for `math_memory`.
 
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::{Diagnostic, RootPreservingVisitor, Severity};
 use math_memory::{ArenaError, ArenaLayout, BitSlice, ByteArena, OwnedByteArena, SolverWorkspace};
 use num_complex::Complex;
 use verified_engine::allocator::VerifiedAllocator;
@@ -8,27 +8,6 @@ use verified_engine::engine::VerifiedEngine;
 
 #[global_allocator]
 static ALLOC: VerifiedAllocator = VerifiedAllocator;
-
-struct CodeCapture {
-    code: Option<&'static str>,
-}
-
-impl DiagnosticVisitor for CodeCapture {
-    fn record_str(&mut self, key: &str, value: &str) {
-        if key == "code" {
-            self.code = match value {
-                "MEM-001" => Some("MEM-001"),
-                "MEM-002" => Some("MEM-002"),
-                "MEM-003" => Some("MEM-003"),
-                "MEM-004" => Some("MEM-004"),
-                "MEM-005" => Some("MEM-005"),
-                _ => None,
-            };
-        }
-    }
-
-    fn record_display(&mut self, _key: &str, _value: &dyn core::fmt::Display) {}
-}
 
 #[test]
 fn misaligned_stack_byte_arena_heterogeneous_reborrow_zero_alloc() {
@@ -157,12 +136,47 @@ fn arena_error_overflow_exhaustion_and_serde_diagnostics() {
     assert!(matches!(exh, ArenaError::InsufficientBytes { .. }));
     assert_eq!(arena.used_bytes(), 0);
 
-    let mut cap = CodeCapture { code: None };
-    let (_, _) = VerifiedEngine::run_verified(|| {
-        exh.visit_fields(&mut cap);
+    let all_cases = [
+        (ArenaError::InvalidAlignment { align: 3 }, "MEM-001"),
+        (ovf, "MEM-002"),
+        (exh, "MEM-003"),
+        (
+            ArenaError::InvalidCheckpoint {
+                checkpoint_offset: 32,
+                current_offset: 8,
+            },
+            "MEM-004",
+        ),
+        (
+            ArenaError::AllocationFailed {
+                requested_bytes: 4096,
+            },
+            "MEM-005",
+        ),
+        (ArenaError::IndexOutOfBounds { index: 9, len: 4 }, "MEM-006"),
+        (
+            ArenaError::RegionOutOfOrder {
+                region_offset: 16,
+                cursor_offset: 32,
+            },
+            "MEM-007",
+        ),
+    ];
+
+    let (summaries, _) = VerifiedEngine::run_verified(|| {
+        all_cases.map(|(err, _)| {
+            let mut visitor = RootPreservingVisitor::new();
+            err.visit_fields(&mut visitor);
+            assert_eq!(err.severity(), Severity::Error);
+            visitor.into_summary()
+        })
     });
-    assert_eq!(exh.severity(), Severity::Error);
-    assert_eq!(cap.code, Some("MEM-003"));
+    for (idx, (_, expected_code)) in all_cases.iter().enumerate() {
+        assert_eq!(summaries[idx].code(), Some(*expected_code));
+        assert_eq!(summaries[idx].error_type(), Some("ArenaError"));
+        assert_eq!(summaries[idx].root_error_type(), None);
+        assert_eq!(summaries[idx].wrapper_code(), None);
+    }
 
     #[cfg(feature = "serde")]
     {

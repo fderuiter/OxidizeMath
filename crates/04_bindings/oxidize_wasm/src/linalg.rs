@@ -162,7 +162,7 @@ impl WasmLinalgWorkspace {
             return Err(LinalgError::DimensionMismatch.into());
         }
         let mut ws = self.scratch.as_arena();
-        let lu_buf = ws.alloc_slice::<f64>(n * n).map_err(LinalgError::from)?;
+        let lu_buf = ws.alloc_slice::<f64>(n * n)?;
         lu_buf.copy_from_slice(a);
         match lu_factor_in_place(lu_buf, n, &mut self.pivots[..n], 0.0) {
             Ok(parity) => Ok(lu_determinant(lu_buf, n, parity)?),

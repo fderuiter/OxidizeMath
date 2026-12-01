@@ -103,7 +103,7 @@ pub(super) fn factor_psd_cholesky_in_workspace(
     let mut cur = workspace.cursor();
     let work = cur
         .alloc_slice::<f64>(psd_cholesky_scratch_len(n))
-        .map_err(|_| CopulaError::NotPositiveDefinite)?;
+        .map_err(|err| CopulaError::Math(math_commons::error::MathError::from(err)))?;
     verify_min_eigenvalue_nonnegative(sym_row, work, n, psd_tol)?;
 
     let snap_tol = psd_tol.min(1e-12);

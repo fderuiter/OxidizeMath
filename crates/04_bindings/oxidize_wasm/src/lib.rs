@@ -76,6 +76,11 @@ pub(crate) fn error_to_js_value(err: &WasmSdkError) -> JsValue {
     };
     let fields_obj = js_sys::Object::new();
     for field in &err.fields {
+        if field.key == "code"
+            && js_sys::Reflect::has(&fields_obj, &JsValue::from_str("code")).unwrap_or(false)
+        {
+            continue;
+        }
         let _ = js_sys::Reflect::set(
             &fields_obj,
             &JsValue::from_str(&field.key),

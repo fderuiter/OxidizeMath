@@ -33,6 +33,8 @@ pub enum LinalgError {
     NotPositiveDefinite,
     /// Iterative decomposition or Krylov solver exceeded its iteration budget without converging.
     NonConvergence,
+    /// Foundational byte-arena alignment, bounds, or capacity error.
+    Arena(ArenaError),
 }
 
 impl fmt::Display for LinalgError {
@@ -56,18 +58,32 @@ impl fmt::Display for LinalgError {
             Self::NonConvergence => {
                 f.write_str("iterative linear algebra algorithm failed to converge within budget")
             }
+            Self::Arena(err) => fmt::Display::fmt(err, f),
         }
     }
 }
 
-impl core::error::Error for LinalgError {}
+impl core::error::Error for LinalgError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Arena(err) => Some(err),
+            _ => None,
+        }
+    }
+}
 
 impl Diagnostic for LinalgError {
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Arena(err) => err.severity(),
+            _ => Severity::Error,
+        }
     }
 
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
+        if let Self::Arena(err) = self {
+            err.visit_fields(visitor);
+        }
         visitor.record_str("error_type", "LinalgError");
         visitor.record_display("description", self);
         match self {
@@ -94,6 +110,9 @@ impl Diagnostic for LinalgError {
             Self::NonConvergence => {
                 visitor.record_str("code", "LINALG-006");
             }
+            Self::Arena(_) => {
+                visitor.record_str("code", "LINALG-007");
+            }
         }
     }
 }
@@ -101,20 +120,7 @@ impl Diagnostic for LinalgError {
 impl From<ArenaError> for LinalgError {
     #[inline]
     fn from(err: ArenaError) -> Self {
-        match err {
-            ArenaError::InsufficientBytes {
-                required,
-                available,
-                ..
-            } => Self::WorkspaceTooSmall {
-                required,
-                available,
-            },
-            _ => Self::WorkspaceTooSmall {
-                required: usize::MAX,
-                available: 0,
-            },
-        }
+        Self::Arena(err)
     }
 }
 
@@ -130,6 +136,7 @@ impl From<ScalarError> for LinalgError {
                 available,
             },
             ScalarError::InvalidStepSize { .. } => Self::InvalidInput,
+            ScalarError::Arena(arena_err) => Self::Arena(arena_err),
         }
     }
 }
@@ -186,9 +193,19 @@ impl From<LinalgError> for LinearAlgebraError {
     }
 }
 
+impl From<ArenaError> for LinearAlgebraError {
+    #[inline]
+    fn from(err: ArenaError) -> Self {
+        Self::Linalg(LinalgError::Arena(err))
+    }
+}
+
 impl Diagnostic for LinearAlgebraError {
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Linalg(err) => err.severity(),
+            _ => Severity::Error,
+        }
     }
 
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {

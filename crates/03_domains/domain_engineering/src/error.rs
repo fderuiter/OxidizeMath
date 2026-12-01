@@ -75,6 +75,12 @@ pub enum RadarError {
     /// Wrapped centralized mathematical error.
     #[error("Mathematical error: {0}")]
     Math(#[from] math_commons::error::MathError),
+    /// Wrapped `#![no_std]` linear algebra engine error.
+    #[error("{0}")]
+    Linalg(#[from] engine_linalg::LinalgError),
+    /// Wrapped foundational byte-arena error.
+    #[error("{0}")]
+    Arena(#[from] math_commons::error::ArenaError),
 }
 
 impl Diagnostic for BatteryError {
@@ -120,14 +126,19 @@ impl Diagnostic for RadarError {
     fn severity(&self) -> Severity {
         match self {
             Self::Math(err) => err.severity(),
+            Self::Linalg(err) => err.severity(),
+            Self::Arena(err) => err.severity(),
             _ => Severity::Error,
         }
     }
 
     #[verified_engine::verified]
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(math_err) = self {
-            math_err.visit_fields(visitor);
+        match self {
+            Self::Math(math_err) => math_err.visit_fields(visitor),
+            Self::Linalg(linalg_err) => linalg_err.visit_fields(visitor),
+            Self::Arena(arena_err) => arena_err.visit_fields(visitor),
+            _ => {}
         }
         visitor.record_str("error_type", "RadarError");
         visitor.record_display("description", self);

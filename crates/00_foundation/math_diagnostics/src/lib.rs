@@ -3,6 +3,12 @@
 
 use core::fmt;
 
+mod stack_visitor;
+
+pub use stack_visitor::{
+    MAX_DIAGNOSTIC_CHAIN_DEPTH, RootPreservingVisitor, StackDiagnosticSummary, summarize_diagnostic,
+};
+
 /// Operational severity level attached to structured diagnostics and telemetry events.
 ///
 /// # Example
@@ -93,19 +99,29 @@ pub trait DiagnosticVisitor {
 #[cfg(feature = "std")]
 struct HashMapVisitor {
     map: std::collections::HashMap<std::string::String, std::string::String>,
+    code_count: usize,
 }
 
 #[cfg(feature = "std")]
 impl HashMapVisitor {
     fn insert_field(&mut self, key: &str, value: std::string::String) {
+        use std::format;
         use std::string::String;
         match key {
             "code" => {
-                if self.map.contains_key("code") {
-                    self.map.insert(String::from("wrapper_code"), value);
-                } else {
+                if self.code_count == 0 {
                     self.map.insert(String::from("code"), value);
+                } else {
+                    if self.code_count == 1
+                        && let Some(root_code) = self.map.get("code").cloned()
+                    {
+                        self.map.insert(String::from("chain_code_0"), root_code);
+                    }
+                    self.map
+                        .insert(format!("chain_code_{}", self.code_count), value.clone());
+                    self.map.insert(String::from("wrapper_code"), value);
                 }
+                self.code_count += 1;
             }
             "error_type" => {
                 if let Some(prev) = self.map.insert(String::from("error_type"), value) {
@@ -146,6 +162,7 @@ pub fn collect_diagnostic_metadata<D: Diagnostic + ?Sized>(
 ) -> std::collections::HashMap<std::string::String, std::string::String> {
     let mut visitor = HashMapVisitor {
         map: std::collections::HashMap::new(),
+        code_count: 0,
     };
     diagnostic.visit_fields(&mut visitor);
     visitor.map
@@ -387,6 +404,14 @@ mod tests {
         assert_eq!(
             meta.get("description").map(std::string::String::as_str),
             Some("outer wrapper description")
+        );
+        assert_eq!(
+            meta.get("chain_code_0").map(std::string::String::as_str),
+            Some("ROOT-001")
+        );
+        assert_eq!(
+            meta.get("chain_code_1").map(std::string::String::as_str),
+            Some("MID-002")
         );
     }
 }

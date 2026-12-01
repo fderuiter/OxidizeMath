@@ -135,12 +135,27 @@ fn diffeq_error_roundtrips_no_std() {
             required: 8,
             available: 4,
         }),
+        DiffeqError::Arena(math_memory::ArenaError::InsufficientBytes {
+            required: 64,
+            available: 16,
+            align: 8,
+        }),
     ];
     for sample in samples {
         let json = serde_json::to_string(&sample).expect("serialize DiffeqError");
         let decoded: DiffeqError = serde_json::from_str(&json).expect("deserialize DiffeqError");
         assert_eq!(decoded, sample);
     }
+
+    let mut unaligned = [0_u8; 32];
+    let mut bad_ws = math_memory::ByteArena::new(&mut unaligned[1..]);
+    let mut cur = bad_ws.cursor();
+    let carve_err = crate::error::carve_scalars::<f64>(&mut cur, usize::MAX / 2)
+        .expect_err("overflow in carve_scalars must route to DiffeqError::Arena");
+    assert_eq!(
+        carve_err,
+        DiffeqError::Arena(math_memory::ArenaError::ArithmeticOverflow)
+    );
 
     let kalman_samples = [
         crate::KalmanError::MatrixInversionError,

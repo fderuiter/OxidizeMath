@@ -150,10 +150,25 @@ fn pde_error_roundtrips_no_std() {
             required: 32,
             available: 12,
         }),
+        PdeError::Arena(math_memory::ArenaError::InsufficientBytes {
+            required: 256,
+            available: 64,
+            align: 8,
+        }),
     ];
     for sample in samples {
         let json = serde_json::to_string(&sample).expect("serialize PdeError");
         let decoded: PdeError = serde_json::from_str(&json).expect("deserialize PdeError");
         assert_eq!(decoded, sample);
     }
+
+    let mut raw = [0_u8; 32];
+    let mut ws = math_memory::ByteArena::new(&mut raw);
+    let mut cur = ws.cursor();
+    let carve_err = crate::error::carve_f64(&mut cur, usize::MAX / 2)
+        .expect_err("overflow in carve_f64 must route to PdeError::Arena");
+    assert_eq!(
+        carve_err,
+        PdeError::Arena(math_memory::ArenaError::ArithmeticOverflow)
+    );
 }

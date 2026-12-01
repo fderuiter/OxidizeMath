@@ -44,8 +44,10 @@ fn wasm_zero_copy_float64array_linear_memory_views_and_typed_js_errors() {
     assert_eq!(view_f32.get_index(0), 0.5_f32);
     view_f32.set_index(2, 9.25_f32);
     assert_eq!(buf_f32.as_slice()[2], 9.25_f32);
+}
 
-    // Verify structured JS Error object emitted by WasmSdkError::into(JsValue).
+#[wasm_bindgen_test]
+fn wasm_typed_js_errors_preserve_outer_code_error_type_and_root_code() {
     let mut linalg = WasmLinalgWorkspace::try_new(4).expect("linalg");
     let singular = [1.0, 0.0, 0.0, 0.0];
     let rhs = [1.0, 1.0];
@@ -59,6 +61,15 @@ fn wasm_zero_copy_float64array_linear_memory_views_and_typed_js_errors() {
         .expect("code prop")
         .as_string();
     assert_eq!(code.as_deref(), Some("E_LINALG_SINGULAR"));
+    let err_type = js_sys::Reflect::get(&js_val, &JsValue::from_str("errorType"))
+        .expect("errorType prop")
+        .as_string();
+    assert_eq!(err_type.as_deref(), Some("LinalgError"));
+    let fields = js_sys::Reflect::get(&js_val, &JsValue::from_str("fields")).expect("fields prop");
+    let root_code = js_sys::Reflect::get(&fields, &JsValue::from_str("code"))
+        .expect("fields.code prop")
+        .as_string();
+    assert_eq!(root_code.as_deref(), Some("LINALG-004"));
 }
 
 #[wasm_bindgen_test]

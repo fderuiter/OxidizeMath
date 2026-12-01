@@ -58,6 +58,9 @@ pub enum PdeError {
 
     /// Underlying workspace or primitive math error.
     Math(MathError),
+
+    /// Foundational byte-arena alignment, bounds, or capacity error.
+    Arena(ArenaError),
 }
 
 impl PdeError {
@@ -67,7 +70,7 @@ impl PdeError {
         "PdeError"
     }
 
-    /// Returns the stable diagnostic error code (`PDE-001`..`PDE-007`).
+    /// Returns the stable diagnostic error code (`PDE-001`..`PDE-008`).
     #[inline]
     pub const fn code(&self) -> &'static str {
         match self {
@@ -78,6 +81,7 @@ impl PdeError {
             Self::InvalidParameter { .. } => "PDE-005",
             Self::WorkspaceAllocationFailed { .. } => "PDE-006",
             Self::Math(_) => "PDE-007",
+            Self::Arena(_) => "PDE-008",
         }
     }
 }
@@ -115,6 +119,7 @@ impl fmt::Display for PdeError {
                 write!(f, "Failed to allocate PDE workspace of capacity {capacity}")
             }
             Self::Math(inner) => fmt::Display::fmt(inner, f),
+            Self::Arena(inner) => fmt::Display::fmt(inner, f),
         }
     }
 }
@@ -123,6 +128,7 @@ impl core::error::Error for PdeError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Math(inner) => Some(inner),
+            Self::Arena(inner) => Some(inner),
             _ => None,
         }
     }
@@ -138,7 +144,7 @@ impl From<MathError> for PdeError {
 impl From<ArenaError> for PdeError {
     #[inline]
     fn from(err: ArenaError) -> Self {
-        Self::Math(MathError::from(err))
+        Self::Arena(err)
     }
 }
 
@@ -160,18 +166,24 @@ pub(crate) fn carve_f64<'a>(
                     .min(count.saturating_sub(1)),
             })
         }
-        other => PdeError::from(other),
+        other => PdeError::Arena(other),
     })
 }
 
 impl Diagnostic for PdeError {
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Math(inner) => inner.severity(),
+            Self::Arena(inner) => inner.severity(),
+            _ => Severity::Error,
+        }
     }
 
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(inner) = self {
-            inner.visit_fields(visitor);
+        match self {
+            Self::Math(inner) => inner.visit_fields(visitor),
+            Self::Arena(inner) => inner.visit_fields(visitor),
+            _ => {}
         }
         visitor.record_str("error_type", self.error_type());
         visitor.record_str("code", self.code());
@@ -201,7 +213,7 @@ impl Diagnostic for PdeError {
             Self::WorkspaceAllocationFailed { capacity } => {
                 visitor.record_usize("capacity", *capacity);
             }
-            Self::Math(_) => {}
+            Self::Math(_) | Self::Arena(_) => {}
         }
     }
 }
@@ -210,6 +222,7 @@ impl Diagnostic for PdeError {
 mod pde_serde {
     use super::PdeError;
     use math_commons::error::MathError;
+    use math_memory::ArenaError;
 
     const KNOWN_AXES: &[&str] = &[
         "n", "width", "height", "depth", "grid", "x", "y", "z", "axis",
@@ -328,6 +341,7 @@ mod pde_serde {
             capacity: usize,
         },
         Math(MathError),
+        Arena(ArenaError),
     }
 
     impl<'de> serde::Deserialize<'de> for PdeError {
@@ -362,6 +376,7 @@ mod pde_serde {
                     Self::WorkspaceAllocationFailed { capacity }
                 }
                 PdeErrorRepr::Math(err) => Self::Math(err),
+                PdeErrorRepr::Arena(err) => Self::Arena(err),
             })
         }
     }

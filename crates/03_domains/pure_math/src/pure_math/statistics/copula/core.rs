@@ -171,11 +171,11 @@ impl CorrelationMatrix {
         let mut cur = workspace.cursor();
         let sym_row = cur
             .alloc_slice::<f64>(n.saturating_mul(n))
-            .map_err(|_| CopulaError::NotPositiveDefinite)?;
+            .map_err(|err| CopulaError::Math(MathError::from(err)))?;
         validate_and_fill_sym_row(&matrix, sym_row)?;
         let lower = cur
             .alloc_slice::<f64>(n.saturating_mul(n))
-            .map_err(|_| CopulaError::NotPositiveDefinite)?;
+            .map_err(|err| CopulaError::Math(MathError::from(err)))?;
         let mut sub = cur.into_arena();
         factor_psd_cholesky_in_workspace(sym_row, lower, n, TOLERANCE_HIGH, &mut sub)?;
         for r in 0..n {
@@ -369,11 +369,27 @@ mod tests {
         );
 
         let valid3 = DMatrix::from_row_slice(3, 3, &[1.0, 0.4, 0.2, 0.4, 1.0, 0.3, 0.2, 0.3, 1.0]);
+        let valid3_ws = valid3.clone();
         let chol_buf = DMatrix::zeros(3, 3);
         let mut ws = OwnedByteArena::with_capacity(CorrelationMatrix::workspace_bytes(3));
         let (cm, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
             CorrelationMatrix::new_with_workspace(valid3, chol_buf, &mut ws).unwrap()
         });
         assert_eq!(cm.dimension(), 3);
+
+        let mut tiny_ws = OwnedByteArena::with_capacity(8);
+        let ws_err =
+            CorrelationMatrix::new_with_workspace(valid3_ws, DMatrix::zeros(3, 3), &mut tiny_ws)
+                .expect_err("undersized workspace must map to CopulaError::Math");
+        assert!(matches!(
+            ws_err,
+            CopulaError::Math(MathError::Arena(
+                math_memory::ArenaError::InsufficientBytes { .. }
+            ))
+        ));
+        assert_eq!(
+            math_diagnostics::summarize_diagnostic(&ws_err).code(),
+            Some("MEM-003")
+        );
     }
 }

@@ -4,7 +4,7 @@
 
 use super::LinearAlgebraError;
 use crate::{
-    CsrMatrixView, LinalgError, SolverWorkspace, cg_solve, cg_workspace_len, cholesky_solve,
+    CsrMatrixView, SolverWorkspace, cg_solve, cg_workspace_len, cholesky_solve,
     cholesky_workspace_len, gmres_solve, gmres_workspace_len, lu_solve, lu_workspace_len, mat_idx,
     qr_or_svd_solve, qr_or_svd_workspace_len, svd_ops_workspace_len, svd_pseudoinverse,
     tikhonov_solve, tikhonov_workspace_len,
@@ -100,9 +100,9 @@ pub fn solve_linear_system_with_workspace(
         return Ok(());
     }
     let mut cur = workspace.cursor();
-    let a_row = cur.alloc_slice::<f64>(m * n).map_err(LinalgError::from)?;
+    let a_row = cur.alloc_slice::<f64>(m * n)?;
     copy_dmatrix_to_row_major_slice(a, a_row);
-    let pivots = cur.alloc_slice::<usize>(n).map_err(LinalgError::from)?;
+    let pivots = cur.alloc_slice::<usize>(n)?;
     let mut sub = cur.into_arena();
     lu_solve(
         a_row,
@@ -138,9 +138,9 @@ pub fn solve_normal_equation_with_workspace(
         return Err(LinearAlgebraError::SingularMatrix);
     }
     let mut cur = workspace.cursor();
-    let a_row = cur.alloc_slice::<f64>(m * n).map_err(LinalgError::from)?;
+    let a_row = cur.alloc_slice::<f64>(m * n)?;
     copy_dmatrix_to_row_major_slice(a, a_row);
-    let perm = cur.alloc_slice::<usize>(n).map_err(LinalgError::from)?;
+    let perm = cur.alloc_slice::<usize>(n)?;
     let mut sub = cur.into_arena();
     let rank = qr_or_svd_solve(
         a_row,
@@ -174,9 +174,9 @@ pub fn try_moore_penrose_pseudoinverse_with_workspace(
         return Err(LinearAlgebraError::DimensionMismatch);
     }
     let mut cur = workspace.cursor();
-    let a_row = cur.alloc_slice::<f64>(m * n).map_err(LinalgError::from)?;
+    let a_row = cur.alloc_slice::<f64>(m * n)?;
     copy_dmatrix_to_row_major_slice(matrix, a_row);
-    let pinv_row = cur.alloc_slice::<f64>(n * m).map_err(LinalgError::from)?;
+    let pinv_row = cur.alloc_slice::<f64>(n * m)?;
     let mut sub = cur.into_arena();
     svd_pseudoinverse(a_row, m, n, epsilon, pinv_row, &mut sub)?;
     for r in 0..n {
@@ -207,7 +207,7 @@ pub fn solve_cholesky_system_with_workspace(
         return Err(LinearAlgebraError::DimensionMismatch);
     }
     let mut cur = workspace.cursor();
-    let a_row = cur.alloc_slice::<f64>(m * n).map_err(LinalgError::from)?;
+    let a_row = cur.alloc_slice::<f64>(m * n)?;
     copy_dmatrix_to_row_major_slice(a, a_row);
     let mut sub = cur.into_arena();
     cholesky_solve(a_row, b.as_slice(), out_x.as_mut_slice(), n, &mut sub)?;
@@ -235,7 +235,7 @@ pub fn solve_tikhonov_system_with_workspace(
         return Err(LinearAlgebraError::DimensionMismatch);
     }
     let mut cur = workspace.cursor();
-    let a_row = cur.alloc_slice::<f64>(m * n).map_err(LinalgError::from)?;
+    let a_row = cur.alloc_slice::<f64>(m * n)?;
     copy_dmatrix_to_row_major_slice(a, a_row);
     let mut sub = cur.into_arena();
     tikhonov_solve(
@@ -273,9 +273,9 @@ pub fn solve_conjugate_gradient_with_workspace(
     }
     let nnz = count_finite_nnz(a)?;
     let mut cur = workspace.cursor();
-    let row_ptr = cur.alloc_slice::<usize>(m + 1).map_err(LinalgError::from)?;
-    let col_ind = cur.alloc_slice::<usize>(nnz).map_err(LinalgError::from)?;
-    let values = cur.alloc_slice::<f64>(nnz).map_err(LinalgError::from)?;
+    let row_ptr = cur.alloc_slice::<usize>(m + 1)?;
+    let col_ind = cur.alloc_slice::<usize>(nnz)?;
+    let values = cur.alloc_slice::<f64>(nnz)?;
     fill_csr_slices(a, row_ptr, col_ind, values);
     let csr = CsrMatrixView::new(n, n, row_ptr, col_ind, values)?;
     out_x.fill(0.0);
@@ -315,9 +315,9 @@ pub fn solve_gmres_restarted_with_workspace(
     }
     let nnz = count_finite_nnz(a)?;
     let mut cur = workspace.cursor();
-    let row_ptr = cur.alloc_slice::<usize>(m + 1).map_err(LinalgError::from)?;
-    let col_ind = cur.alloc_slice::<usize>(nnz).map_err(LinalgError::from)?;
-    let values = cur.alloc_slice::<f64>(nnz).map_err(LinalgError::from)?;
+    let row_ptr = cur.alloc_slice::<usize>(m + 1)?;
+    let col_ind = cur.alloc_slice::<usize>(nnz)?;
+    let values = cur.alloc_slice::<f64>(nnz)?;
     fill_csr_slices(a, row_ptr, col_ind, values);
     let csr = CsrMatrixView::new(n, n, row_ptr, col_ind, values)?;
     out_x.fill(0.0);

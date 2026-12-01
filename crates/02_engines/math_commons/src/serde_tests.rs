@@ -203,6 +203,15 @@ mod active {
             },
             MathError::NumericalError { reason: "singular" },
             MathError::ConversionError { reason: "overflow" },
+            MathError::Arena(ArenaError::InsufficientBytes {
+                required: 128,
+                available: 32,
+                align: 8,
+            }),
+            MathError::Arena(ArenaError::RegionOutOfOrder {
+                region_offset: 64,
+                cursor_offset: 16,
+            }),
         ];
         for err in math_errors {
             assert_eq!(roundtrip_json(&err), err);

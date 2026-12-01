@@ -53,7 +53,10 @@ impl From<MathError> for KalmanError {
 impl Diagnostic for KalmanError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Math(err) => err.severity(),
+            Self::MatrixInversionError | Self::InitializationError(_) => Severity::Error,
+        }
     }
 
     #[verified_engine::verified]
@@ -145,6 +148,9 @@ pub enum DiffeqError {
 
     /// Underlying workspace or primitive math error.
     Math(MathError),
+
+    /// Foundational byte-arena alignment, bounds, or capacity error.
+    Arena(ArenaError),
 }
 
 impl DiffeqError {
@@ -154,7 +160,7 @@ impl DiffeqError {
         "DiffeqError"
     }
 
-    /// Returns the stable diagnostic error code (`DIFFEQ-001`..`DIFFEQ-005`).
+    /// Returns the stable diagnostic error code (`DIFFEQ-001`..`DIFFEQ-006`).
     #[inline]
     pub const fn code(&self) -> &'static str {
         match self {
@@ -163,6 +169,7 @@ impl DiffeqError {
             Self::BufferTooSmall { .. } => "DIFFEQ-003",
             Self::WorkspaceAllocationFailed { .. } => "DIFFEQ-004",
             Self::Math(_) => "DIFFEQ-005",
+            Self::Arena(_) => "DIFFEQ-006",
         }
     }
 }
@@ -194,6 +201,7 @@ impl fmt::Display for DiffeqError {
                 )
             }
             Self::Math(inner) => fmt::Display::fmt(inner, f),
+            Self::Arena(inner) => fmt::Display::fmt(inner, f),
         }
     }
 }
@@ -202,6 +210,7 @@ impl core::error::Error for DiffeqError {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Math(inner) => Some(inner),
+            Self::Arena(inner) => Some(inner),
             _ => None,
         }
     }
@@ -217,7 +226,7 @@ impl From<MathError> for DiffeqError {
 impl From<ArenaError> for DiffeqError {
     #[inline]
     fn from(err: ArenaError) -> Self {
-        Self::Math(MathError::from(err))
+        Self::Arena(err)
     }
 }
 
@@ -239,18 +248,24 @@ pub(crate) fn carve_scalars<'a, T: Scalar>(
                     .min(count.saturating_sub(1)),
             })
         }
-        other => DiffeqError::from(other),
+        other => DiffeqError::Arena(other),
     })
 }
 
 impl Diagnostic for DiffeqError {
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Math(inner) => inner.severity(),
+            Self::Arena(inner) => inner.severity(),
+            _ => Severity::Error,
+        }
     }
 
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(inner) = self {
-            inner.visit_fields(visitor);
+        match self {
+            Self::Math(inner) => inner.visit_fields(visitor),
+            Self::Arena(inner) => inner.visit_fields(visitor),
+            _ => {}
         }
         visitor.record_str("error_type", self.error_type());
         visitor.record_str("code", self.code());
@@ -259,7 +274,7 @@ impl Diagnostic for DiffeqError {
             Self::InvalidParameter { parameter } => {
                 visitor.record_str("parameter", parameter);
             }
-            Self::InvalidStepSize | Self::Math(_) => {}
+            Self::InvalidStepSize | Self::Math(_) | Self::Arena(_) => {}
             Self::BufferTooSmall {
                 buffer,
                 required,
@@ -280,6 +295,7 @@ impl Diagnostic for DiffeqError {
 mod diffeq_serde {
     use super::DiffeqError;
     use math_commons::error::MathError;
+    use math_memory::ArenaError;
 
     const KNOWN_PARAMETERS: &[&str] = &["mass", "friction", "temperature", "dt", "parameter"];
     const KNOWN_BUFFERS: &[&str] = &["q", "p", "state", "dw", "dz", "x", "out_drift", "buffer"];
@@ -341,6 +357,7 @@ mod diffeq_serde {
             capacity: usize,
         },
         Math(MathError),
+        Arena(ArenaError),
     }
 
     impl<'de> serde::Deserialize<'de> for DiffeqError {
@@ -363,6 +380,7 @@ mod diffeq_serde {
                     Self::WorkspaceAllocationFailed { capacity }
                 }
                 DiffeqErrorRepr::Math(err) => Self::Math(err),
+                DiffeqErrorRepr::Arena(err) => Self::Arena(err),
             })
         }
     }

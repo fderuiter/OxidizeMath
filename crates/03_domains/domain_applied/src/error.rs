@@ -114,7 +114,10 @@ pub enum IsosurfaceError {
 impl Diagnostic for PharmacokineticsError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::AnalysisError(err) => err.severity(),
+            Self::InvalidParameter(_) => Severity::Error,
+        }
     }
     #[verified_engine::verified]
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {

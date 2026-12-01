@@ -1,6 +1,9 @@
 #![doc = include_str!("../README.md")]
 
-pub use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity, collect_diagnostic_metadata};
+pub use math_diagnostics::{
+    Diagnostic, DiagnosticVisitor, MAX_DIAGNOSTIC_CHAIN_DEPTH, RootPreservingVisitor, Severity,
+    StackDiagnosticSummary, collect_diagnostic_metadata, summarize_diagnostic,
+};
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};

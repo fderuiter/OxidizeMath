@@ -3,12 +3,25 @@
 fn linalg_serde_json_dev_dep_linked() {
     let parsed: u32 = serde_json::from_str("7").expect("json scalar");
     assert_eq!(parsed, 7);
+
+    let mut raw = [0_u8; 32];
+    let mut ws = crate::ByteArena::new(&mut raw);
+    let mut cur = ws.cursor();
+    let carve_err = crate::types::carve_scalars::<f64>(&mut cur, usize::MAX / 2)
+        .expect_err("overflow in carve_scalars must route to LinalgError::Arena");
+    assert_eq!(
+        carve_err,
+        crate::LinalgError::Arena(crate::ArenaError::ArithmeticOverflow)
+    );
+    let summary = math_diagnostics::summarize_diagnostic(&carve_err);
+    assert_eq!(summary.code(), Some("MEM-002"));
+    assert_eq!(summary.wrapper_code(), Some("LINALG-007"));
 }
 
 #[cfg(feature = "serde")]
 #[test]
 fn linalg_value_and_error_types_roundtrip_no_std() {
-    use crate::{DampingStyle, KrylovReport, LinalgError};
+    use crate::{ArenaError, DampingStyle, KrylovReport, LinalgError};
 
     let errors = [
         LinalgError::DimensionMismatch,
@@ -20,6 +33,11 @@ fn linalg_value_and_error_types_roundtrip_no_std() {
         LinalgError::SingularMatrix,
         LinalgError::NotPositiveDefinite,
         LinalgError::NonConvergence,
+        LinalgError::Arena(ArenaError::InsufficientBytes {
+            required: 128,
+            available: 32,
+            align: 8,
+        }),
     ];
     for err in errors {
         let encoded = serde_json::to_string(&err).expect("serialize LinalgError");
@@ -58,7 +76,11 @@ fn linalg_value_and_error_types_roundtrip_no_std() {
             serde_json::from_str(&encoded).expect("deserialize DampingStyle");
         assert_eq!(decoded, damping);
     }
+}
 
+#[cfg(feature = "serde")]
+#[test]
+fn streaming_qr_roundtrips_and_rejects_invalid_ncols_no_std() {
     let mut qr = crate::StreamingQr::<f64, 3>::new(2).expect("init StreamingQr");
     qr.push_row(&[1.0, 0.0], 2.0).unwrap();
     qr.push_row(&[1.0, 1.0], 5.0).unwrap();

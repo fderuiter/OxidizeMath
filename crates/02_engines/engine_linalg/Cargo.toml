@@ -38,6 +38,7 @@ nalgebra = { workspace = true, default-features = false, features = ["alloc", "l
 serde = { workspace = true, optional = true }
 
 [dev-dependencies]
+math_diagnostics = { path = "../../00_foundation/math_diagnostics", default-features = false }
 serde_json = { workspace = true, default-features = false, features = ["alloc", "float_roundtrip"] }
 verified_engine = { path = "../../00_foundation/verified_engine" }
 

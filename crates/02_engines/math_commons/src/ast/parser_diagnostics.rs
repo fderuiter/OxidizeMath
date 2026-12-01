@@ -1,11 +1,15 @@
 // [cite:math_commons]
 use super::parser::ParseError;
 
-pub(super) fn format_found_token(found: &str) -> String {
-    if found == "<EOF>" || found == "end of expression" {
-        "end of expression".to_string()
-    } else {
-        format!("'{found}'")
+pub(super) struct FoundTokenDisplay<'a>(pub(super) &'a str);
+
+impl core::fmt::Display for FoundTokenDisplay<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        if self.0 == "<EOF>" || self.0 == "end of expression" {
+            f.write_str("end of expression")
+        } else {
+            write!(f, "'{}'", self.0)
+        }
     }
 }
 
@@ -24,7 +28,10 @@ pub(super) fn format_user_message_for_input(err: &ParseError, input: &str) -> St
 
 impl math_diagnostics::Diagnostic for ParseError {
     fn severity(&self) -> math_diagnostics::Severity {
-        math_diagnostics::Severity::Error
+        match self {
+            Self::Lex(err) => err.severity(),
+            _ => math_diagnostics::Severity::Error,
+        }
     }
 
     fn visit_fields(&self, visitor: &mut dyn math_diagnostics::DiagnosticVisitor) {

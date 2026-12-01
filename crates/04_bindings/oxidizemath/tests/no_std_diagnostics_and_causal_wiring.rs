@@ -1,11 +1,15 @@
 //! Integration tests verifying zero-allocation `DiagnosticVisitor` traversal, `From<LinalgError>`
-//! causal `source()` retention across every crate umbrella, and `?` conversion across all
-//! cross-crate methods returning `FitError`, `MonteCarloError`, `TensorError`, or `OptimizationError`.
+//! and `From<ArenaError>` causal `source()` retention, multi-layer root visitor parity, and
+//! inner `visit_fields` / `severity` delegation across all causal wrappers.
 
 use core::fmt;
 use std::error::Error as StdError;
+use std::sync::{Arc, Mutex};
 
-use oxidizemath::diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use oxidizemath::diagnostics::{
+    Diagnostic, DiagnosticBus, DiagnosticVisitor, RootPreservingVisitor, Severity,
+    summarize_diagnostic,
+};
 use oxidizemath::error::{
     ArenaError, DiffeqError, Error, FitError, LinalgError, MathCommonsError, MathError, PdeError,
     QmcError, RngError, ScalarError,
@@ -35,6 +39,73 @@ fn count_visited_fields<D: Diagnostic>(err: &D) -> usize {
     let mut visitor = CountingStackVisitor { fields: 0 };
     err.visit_fields(&mut visitor);
     visitor.fields
+}
+
+#[derive(Debug)]
+struct RootWarn;
+impl fmt::Display for RootWarn {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("ill-conditioned pivot warning")
+    }
+}
+impl StdError for RootWarn {}
+impl Diagnostic for RootWarn {
+    fn severity(&self) -> Severity {
+        Severity::Warning
+    }
+    fn visit_fields(&self, v: &mut dyn DiagnosticVisitor) {
+        v.record_str("code", "ROOT-WARN-001");
+        v.record_str("error_type", "RootWarn");
+        v.record_display("description", self);
+    }
+}
+
+#[derive(Debug)]
+struct MidWarn(RootWarn);
+impl fmt::Display for MidWarn {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "mid wrapper: {}", self.0)
+    }
+}
+impl StdError for MidWarn {
+    fn source(&self) -> Option<&(dyn StdError + 'static)> {
+        Some(&self.0)
+    }
+}
+impl Diagnostic for MidWarn {
+    fn severity(&self) -> Severity {
+        self.0.severity()
+    }
+    fn visit_fields(&self, v: &mut dyn DiagnosticVisitor) {
+        self.0.visit_fields(v);
+        v.record_str("code", "MID-100");
+        v.record_str("error_type", "MidWarn");
+        v.record_display("description", self);
+    }
+}
+
+#[derive(Debug)]
+struct OuterWarn(MidWarn);
+impl fmt::Display for OuterWarn {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "outer wrapper: {}", self.0)
+    }
+}
+impl StdError for OuterWarn {
+    fn source(&self) -> Option<&(dyn StdError + 'static)> {
+        Some(&self.0)
+    }
+}
+impl Diagnostic for OuterWarn {
+    fn severity(&self) -> Severity {
+        self.0.severity()
+    }
+    fn visit_fields(&self, v: &mut dyn DiagnosticVisitor) {
+        self.0.visit_fields(v);
+        v.record_str("code", "OUTER-200");
+        v.record_str("error_type", "OuterWarn");
+        v.record_display("description", self);
+    }
 }
 
 #[test]
@@ -95,39 +166,218 @@ fn core_only_zero_alloc_diagnostics_and_linalg_error_wiring() {
 }
 
 #[test]
-fn root_metadata_preserved_across_engine_and_facade_wrappers() {
-    let ws = MathError::WorkspaceTooSmall {
-        required: 32,
-        available: 8,
+fn root_metadata_preserved_across_two_and_three_layer_chains_and_bus() {
+    let two_layer = FitError::from(LinalgError::SingularMatrix);
+    let two_meta = two_layer.metadata();
+    let (two_sum, _) = VerifiedEngine::run_verified(|| summarize_diagnostic(&two_layer));
+    assert_eq!(two_sum.code(), Some("LINALG-004"));
+    assert_eq!(two_sum.wrapper_code(), Some("MATH-FIT-006"));
+    assert_eq!(two_sum.error_type(), Some("FitError"));
+    assert_eq!(two_sum.root_error_type(), Some("LinalgError"));
+    assert_eq!(two_meta.get("code").map(String::as_str), two_sum.code());
+    assert_eq!(
+        two_meta.get("wrapper_code").map(String::as_str),
+        two_sum.wrapper_code()
+    );
+
+    let three_layer = OuterWarn(MidWarn(RootWarn));
+    let (three_sum, _) = VerifiedEngine::run_verified(|| {
+        let mut v = RootPreservingVisitor::new();
+        three_layer.visit_fields(&mut v);
+        assert_eq!(three_layer.severity(), Severity::Warning);
+        v.into_summary()
+    });
+    let three_meta = three_layer.metadata();
+    let bus = DiagnosticBus::new();
+    let captured = Arc::new(Mutex::new(Vec::new()));
+    let cap_clone = Arc::clone(&captured);
+    bus.register_listener(move |ev| cap_clone.lock().unwrap().push(ev.clone()));
+    bus.emit_diagnostic(&three_layer);
+    let bus_ev = captured.lock().unwrap().pop().expect("emitted event");
+
+    assert_eq!(bus_ev.severity, Severity::Warning);
+    assert_eq!(three_sum.code(), Some("ROOT-WARN-001"));
+    assert_eq!(three_sum.chain_code(0), Some("ROOT-WARN-001"));
+    assert_eq!(three_sum.chain_code(1), Some("MID-100"));
+    assert_eq!(three_sum.chain_code(2), Some("OUTER-200"));
+    assert_eq!(three_sum.wrapper_code(), Some("OUTER-200"));
+    assert_eq!(three_sum.error_type(), Some("OuterWarn"));
+    assert_eq!(three_sum.root_error_type(), Some("RootWarn"));
+    for key in [
+        "code",
+        "chain_code_0",
+        "chain_code_1",
+        "chain_code_2",
+        "wrapper_code",
+        "error_type",
+        "root_error_type",
+    ] {
+        assert_eq!(three_meta.get(key), bus_ev.metadata.get(key));
+    }
+    assert_eq!(
+        three_meta.get("chain_code_1").map(String::as_str),
+        Some("MID-100")
+    );
+}
+
+#[test]
+fn arena_error_variants_preserve_source_and_mem_codes_across_engines() {
+    let cases: [(ArenaError, &str); 7] = [
+        (ArenaError::InvalidAlignment { align: 3 }, "MEM-001"),
+        (ArenaError::ArithmeticOverflow, "MEM-002"),
+        (
+            ArenaError::InsufficientBytes {
+                required: 800,
+                available: 64,
+                align: 8,
+            },
+            "MEM-003",
+        ),
+        (
+            ArenaError::InvalidCheckpoint {
+                checkpoint_offset: 32,
+                current_offset: 8,
+            },
+            "MEM-004",
+        ),
+        (
+            ArenaError::AllocationFailed {
+                requested_bytes: 512,
+            },
+            "MEM-005",
+        ),
+        (ArenaError::IndexOutOfBounds { index: 9, len: 4 }, "MEM-006"),
+        (
+            ArenaError::RegionOutOfOrder {
+                region_offset: 64,
+                cursor_offset: 16,
+            },
+            "MEM-007",
+        ),
+    ];
+    let sentinel = usize::MAX.to_string();
+    for (arena_err, mem_code) in cases {
+        let se = ScalarError::from(arena_err);
+        let le = LinalgError::from(arena_err);
+        let me = MathError::from(arena_err);
+        let de = DiffeqError::from(arena_err);
+        let pe = PdeError::from(arena_err);
+        assert!(se.source().is_some() && le.source().is_some() && me.source().is_some());
+        assert!(de.source().is_some() && pe.source().is_some());
+        for formatted in [
+            se.to_string(),
+            le.to_string(),
+            me.to_string(),
+            de.to_string(),
+            pe.to_string(),
+        ] {
+            assert!(!formatted.contains(&sentinel));
+            assert!(!formatted.contains("800 scalars"));
+        }
+        let (_, _) = VerifiedEngine::run_verified(|| {
+            assert_eq!(summarize_diagnostic(&se).code(), Some(mem_code));
+            assert_eq!(summarize_diagnostic(&le).code(), Some(mem_code));
+            assert_eq!(summarize_diagnostic(&me).code(), Some(mem_code));
+            assert_eq!(summarize_diagnostic(&de).code(), Some(mem_code));
+            assert_eq!(summarize_diagnostic(&pe).code(), Some(mem_code));
+        });
+    }
+}
+
+#[cfg(all(feature = "pure_math", feature = "applied", feature = "biology"))]
+#[test]
+fn domain_wrappers_delegate_inner_fields_and_severity_zero_alloc() {
+    use oxidizemath::error::{
+        AnalysisError, BraidError, EvolutionError, KnotError, LaurentError, MarketPricingError,
+        OptimizationError, ParseError, PharmacokineticsError,
     };
-    let fit_meta = Error::from(FitError::from(LinalgError::SingularMatrix)).metadata();
-    assert_eq!(fit_meta.get("code").map(String::as_str), Some("LINALG-004"));
-    assert_eq!(
-        fit_meta.get("wrapper_code").map(String::as_str),
-        Some("MATH-FIT-006")
-    );
-    assert_eq!(
-        fit_meta.get("root_error_type").map(String::as_str),
-        Some("LinalgError")
-    );
-    assert_eq!(
-        fit_meta.get("error_type").map(String::as_str),
-        Some("FitError")
-    );
-    assert_eq!(
-        DiffeqError::from(ws)
-            .metadata()
-            .get("code")
-            .map(String::as_str),
-        Some("MATH-005")
-    );
-    assert_eq!(
-        PdeError::from(ws)
-            .metadata()
-            .get("code")
-            .map(String::as_str),
-        Some("MATH-005")
-    );
+
+    let parse_err: ParseError = oxidizemath::ast::parse("1 @ 2").unwrap_err();
+    let mp_err = MarketPricingError::from(AnalysisError::ConvergenceError(0.5));
+    let opt_dom_err = OptimizationError::from(EvolutionError::BoundsError);
+    let knot_braid = KnotError::from(BraidError::InvalidStrandCount { strands: 0 });
+    let knot_laurent = KnotError::from(LaurentError::ExponentOverflow);
+    let pk_err = PharmacokineticsError::from(AnalysisError::ConvergenceError(1.0));
+
+    let (_, _) = VerifiedEngine::run_verified(|| {
+        assert_eq!(
+            summarize_diagnostic(&mp_err).root_error_type(),
+            Some("AnalysisError")
+        );
+        assert_eq!(
+            summarize_diagnostic(&opt_dom_err).root_error_type(),
+            Some("EvolutionError")
+        );
+        assert_eq!(
+            summarize_diagnostic(&knot_braid).root_error_type(),
+            Some("BraidError")
+        );
+        assert_eq!(
+            summarize_diagnostic(&knot_laurent).root_error_type(),
+            Some("LaurentError")
+        );
+        assert_eq!(
+            summarize_diagnostic(&pk_err).root_error_type(),
+            Some("AnalysisError")
+        );
+        assert_eq!(
+            summarize_diagnostic(&parse_err).root_error_type(),
+            Some("LexError")
+        );
+        assert_eq!(mp_err.severity(), Severity::Error);
+        assert_eq!(opt_dom_err.severity(), Severity::Error);
+        assert_eq!(knot_braid.severity(), Severity::Error);
+        assert_eq!(knot_laurent.severity(), Severity::Error);
+        assert_eq!(pk_err.severity(), Severity::Error);
+        assert_eq!(parse_err.severity(), Severity::Error);
+    });
+}
+
+#[cfg(all(feature = "pure_math", feature = "applied", feature = "biology"))]
+#[test]
+fn engine_and_math_wrappers_delegate_arena_root_zero_alloc() {
+    use oxidizemath::error::{
+        CopulaError, KalmanError, LinearAlgebraError, MarkovError, OptError,
+        ReactionDiffusionError, TensorError,
+    };
+
+    let arena = ArenaError::InsufficientBytes {
+        required: 128,
+        available: 32,
+        align: 8,
+    };
+    let math_arena = MathError::from(arena);
+    let linalg_arena = LinalgError::from(arena);
+    let diffeq_err = DiffeqError::from(math_arena);
+    let kalman_err = KalmanError::from(math_arena);
+    let opt_err = OptError::from(linalg_arena);
+    let fit_err = FitError::from(linalg_arena);
+    let pde_err = PdeError::from(math_arena);
+    let rd_err = ReactionDiffusionError::from(math_arena);
+    let markov_err = MarkovError::from(math_arena);
+    let copula_err = CopulaError::from(math_arena);
+    let tensor_err = TensorError::from(math_arena);
+    let la_err = LinearAlgebraError::from(linalg_arena);
+
+    let (_, _) = VerifiedEngine::run_verified(|| {
+        for wrapped in [
+            &diffeq_err as &dyn Diagnostic,
+            &kalman_err,
+            &opt_err,
+            &fit_err,
+            &pde_err,
+            &rd_err,
+            &markov_err,
+            &copula_err,
+            &tensor_err,
+            &la_err,
+        ] {
+            let mem_wrapped = summarize_diagnostic(wrapped);
+            assert_eq!(mem_wrapped.code(), Some("MEM-003"));
+            assert_eq!(mem_wrapped.root_error_type(), Some("ArenaError"));
+            assert_eq!(wrapped.severity(), Severity::Error);
+        }
+    });
 }
 
 #[cfg(all(
@@ -140,347 +390,5 @@ fn root_metadata_preserved_across_engine_and_facade_wrappers() {
     feature = "epidemiology",
     feature = "physics"
 ))]
-mod full_domain_wiring {
-    use super::*;
-    use oxidizemath::error::{
-        AIError, AppliedError, BatteryError, BiologyError, BraidError, ClimateError,
-        EngineeringDomainError, EpidemiologyDomainError, GameTheoryError, HighEnergyError,
-        KnotError, LinearAlgebraError, PhysicsError, PureMathError, QuantumError, SandpileError,
-        Su11HyperbolicError,
-    };
-
-    #[test]
-    fn all_umbrellas_implement_from_linalg_error_and_retain_source() {
-        let raw = LinalgError::SingularMatrix;
-        let arena_raw = ArenaError::ArithmeticOverflow;
-        let la = LinearAlgebraError::from(raw);
-        let fit = FitError::from(raw);
-        let commons = MathCommonsError::from(arena_raw);
-        let commons_scalar = MathCommonsError::from(ScalarError::InvalidStepSize { value: 0.0 });
-        let pm = PureMathError::from(raw);
-        let ai = AIError::from(raw);
-        let applied = AppliedError::from(raw);
-        let bio = BiologyError::from(raw);
-        let climate = ClimateError::from(raw);
-        let eng = EngineeringDomainError::from(raw);
-        let epi = EpidemiologyDomainError::from(raw);
-        let phys = PhysicsError::from(raw);
-        let facade = Error::from(raw);
-        let facade_arena = Error::from(arena_raw);
-
-        for has_src in [
-            la.source().is_some(),
-            fit.source().is_some(),
-            commons.source().is_some(),
-            commons_scalar.source().is_some(),
-            pm.source().is_some(),
-            ai.source().is_some(),
-            applied.source().is_some(),
-            bio.source().is_some(),
-            climate.source().is_some(),
-            eng.source().is_some(),
-            epi.source().is_some(),
-            phys.source().is_some(),
-            facade.source().is_some(),
-            facade_arena.source().is_some(),
-        ] {
-            assert!(has_src);
-        }
-
-        let (visited, _metrics) = VerifiedEngine::run_verified(|| {
-            let su11 = Su11HyperbolicError::NonHyperbolicSchlafli { p: 4, q: 4 };
-            let braid = BraidError::InvalidStrandCount { strands: 0 };
-            let knot = KnotError::EmptyCurve;
-            count_visited_fields(&la)
-                + count_visited_fields(&pm)
-                + count_visited_fields(&ai)
-                + count_visited_fields(&applied)
-                + count_visited_fields(&bio)
-                + count_visited_fields(&climate)
-                + count_visited_fields(&eng)
-                + count_visited_fields(&epi)
-                + count_visited_fields(&phys)
-                + count_visited_fields(&su11)
-                + count_visited_fields(&braid)
-                + count_visited_fields(&knot)
-        });
-        assert!(visited >= 30);
-    }
-
-    struct FailingOptimizer;
-
-    impl<T: oxidizemath::nalgebra::RealField + Copy>
-        oxidizemath::pure_math::analysis::optimization::Optimizer<
-            T,
-            (
-                usize,
-                oxidizemath::pure_math::analysis::optimization::ParamType,
-            ),
-        > for FailingOptimizer
-    {
-        fn update_matrix(
-            &mut self,
-            _key: (
-                usize,
-                oxidizemath::pure_math::analysis::optimization::ParamType,
-            ),
-            _param: &mut oxidizemath::nalgebra::DMatrix<T>,
-            _grad: &oxidizemath::nalgebra::DMatrix<T>,
-        ) -> Result<(), oxidizemath::error::OptimizationError> {
-            Err(oxidizemath::error::OptimizationError::ConversionError)
-        }
-
-        fn update_vector(
-            &mut self,
-            _key: (
-                usize,
-                oxidizemath::pure_math::analysis::optimization::ParamType,
-            ),
-            _param: &mut oxidizemath::nalgebra::DVector<T>,
-            _grad: &oxidizemath::nalgebra::DVector<T>,
-        ) -> Result<(), oxidizemath::error::OptimizationError> {
-            Err(oxidizemath::error::OptimizationError::ConversionError)
-        }
-    }
-
-    #[test]
-    fn ai_optimization_methods_convert_into_ai_error_via_question_mark() {
-        use oxidizemath::ai::deep_learning_theory::cycle::TrainingLoop;
-        use oxidizemath::ai::deep_learning_theory::model::{Trainable, TwoLayerMLP};
-        use oxidizemath::nalgebra::DVector;
-
-        let run_mlp = || -> Result<(), AIError> {
-            let mut mlp = TwoLayerMLP::new(2, 3, 2);
-            let mut opt = FailingOptimizer;
-            let x = DVector::from_vec(vec![1.0, 0.5]);
-            let grad = DVector::from_vec(vec![0.1, -0.1]);
-            mlp.backward_update(&x, &grad, &mut opt)?;
-            Ok(())
-        };
-        let run_loop = || -> Result<f64, AIError> {
-            let mut trainer = TrainingLoop::new(2, 3, 2, Box::new(FailingOptimizer));
-            let x = DVector::from_vec(vec![1.0, 0.5]);
-            let y = DVector::from_vec(vec![1.0, 0.0]);
-            Ok(trainer.train_step(&x, &y)?)
-        };
-        assert!(run_mlp().unwrap_err().source().is_some());
-        assert!(run_loop().unwrap_err().source().is_some());
-    }
-
-    #[test]
-    fn climate_optimization_methods_convert_into_climate_error_via_question_mark() {
-        use oxidizemath::climate::autoencoder::{Autoencoder, ConvLayer};
-        use oxidizemath::climate::predictor::Predictor;
-        use oxidizemath::nalgebra::{DMatrix, DVector};
-        use oxidizemath::pure_math::analysis::optimization::Trainable;
-
-        let check_conv = || -> Result<DMatrix<f32>, ClimateError> {
-            let mut conv = ConvLayer::new(2, 2);
-            let mut opt = FailingOptimizer;
-            let x = DMatrix::from_element(1, 2, 1.0_f32);
-            let g = DMatrix::from_element(1, 2, 0.5_f32);
-            Ok(conv.backward_update(&x, &g, &mut opt, 0)?)
-        };
-        let check_ae = || -> Result<(), ClimateError> {
-            let mut ae = Autoencoder::new(2, 3);
-            let mut opt = FailingOptimizer;
-            let x = DVector::from_element(2, 1.0_f32);
-            let g = DVector::from_element(2, 0.5_f32);
-            ae.backward_update(&x, &g, &mut opt)?;
-            Ok(())
-        };
-        let check_pred = || -> Result<(), ClimateError> {
-            let mut pred = Predictor::new(4, 2);
-            let mut opt = FailingOptimizer;
-            let x = DVector::from_element(4, 1.0_f32);
-            let g = DVector::from_element(2, 0.5_f32);
-            pred.backward_update(&x, &g, &mut opt)?;
-            Ok(())
-        };
-        assert!(check_conv().unwrap_err().source().is_some());
-        assert!(check_ae().unwrap_err().source().is_some());
-        assert!(check_pred().unwrap_err().source().is_some());
-    }
-
-    #[test]
-    fn applied_battery_and_mechanism_methods_convert_via_question_mark() {
-        use oxidizemath::applied::game_theory::mechanism_design::{
-            distribution::Uniform, simulate_optimal_revenue_stats,
-            simulate_optimal_revenue_stats_with_rng,
-        };
-        use oxidizemath::engineering::battery_degradation::{
-            ChemistryPreset, DepthOfDischarge, ElectrochemicalAgingModel,
-            calibrate_electrochemical_model,
-        };
-        use oxidizemath::rng::OxidizeRng;
-
-        let model = ElectrochemicalAgingModel::from_preset(ChemistryPreset::Nmc811);
-        let dod = DepthOfDischarge::new_clamped(0.8);
-        let too_few = [[10.0_f64, 0.99_f64]];
-
-        let b1 = (|| -> Result<_, BatteryError> {
-            Ok(calibrate_electrochemical_model(&model, &too_few, dod)?)
-        })()
-        .unwrap_err();
-        let b2 = (|| -> Result<_, EngineeringDomainError> {
-            Ok(model.calibrate_from_cycles(&too_few, dod)?)
-        })()
-        .unwrap_err();
-        assert!(b1.source().is_some() && b2.source().is_some());
-
-        let dist = Uniform::new(0.0, 1.0).unwrap();
-        let g1 = (|| -> Result<_, GameTheoryError> {
-            Ok(simulate_optimal_revenue_stats(&dist, 2, 0)?)
-        })()
-        .unwrap_err();
-        let g2 = (|| -> Result<_, AppliedError> {
-            let mut rng = OxidizeRng::new(7);
-            Ok(simulate_optimal_revenue_stats_with_rng(
-                &dist, 2, 0, 0.95, &mut rng,
-            )?)
-        })()
-        .unwrap_err();
-        assert!(g1.source().is_some() && g2.source().is_some());
-    }
-
-    #[test]
-    fn applied_graph_replicator_system_converts_and_visits_zero_alloc() {
-        use oxidizemath::applied::game_theory::evolutionary::GraphReplicatorSystem;
-        use oxidizemath::nalgebra::DMatrix;
-
-        let non_square = DMatrix::from_row_slice(1, 2, &[1.0, 0.0]);
-        let square = DMatrix::from_row_slice(2, 2, &[3.0, 0.0, 4.0, 1.0]);
-
-        let app_err = (|| -> Result<GraphReplicatorSystem, AppliedError> {
-            Ok(GraphReplicatorSystem::new(
-                2,
-                &non_square,
-                &[(0, 1, 1.0)],
-                &[0.5, 0.5],
-            )?)
-        })()
-        .unwrap_err();
-        let facade_err = (|| -> Result<GraphReplicatorSystem, Error> {
-            Ok(GraphReplicatorSystem::from_population_mean(
-                0,
-                &square,
-                &[],
-                &[0.5, 0.5],
-            )?)
-        })()
-        .unwrap_err();
-        assert!(app_err.source().is_some() && facade_err.source().is_some());
-
-        let (fields, _metrics) = VerifiedEngine::run_verified(|| {
-            count_visited_fields(&app_err) + count_visited_fields(&facade_err)
-        });
-        assert!(fields >= 6);
-    }
-
-    #[test]
-    fn physics_sandpile_methods_convert_via_question_mark() {
-        use oxidizemath::physics::stat_mech::sandpile::{
-            AvalancheObservable, AvalancheTelemetry, SandpileGrid,
-        };
-
-        let grid = SandpileGrid::new(4, 4, Some(1)).unwrap();
-        let s1 = (|| -> Result<_, SandpileError> {
-            Ok(grid.fit_avalanche_power_law(AvalancheObservable::Size)?)
-        })()
-        .unwrap_err();
-        let s2 = (|| -> Result<_, PhysicsError> {
-            let telemetry = AvalancheTelemetry::default();
-            Ok(telemetry.fit_power_law(AvalancheObservable::Area, 16)?)
-        })()
-        .unwrap_err();
-        assert!(s1.source().is_some() && s2.source().is_some());
-    }
-
-    #[test]
-    fn physics_general_relativity_static_metric_methods_convert_via_question_mark() {
-        use oxidizemath::nalgebra::SVector;
-        use oxidizemath::physics::high_energy::general_relativity::{
-            KerrEquatorialMetric, MorrisThorneWormhole, SchwarzschildBlackHole,
-        };
-        use oxidizemath::pure_math::tensor::StaticMetric;
-
-        let bh = SchwarzschildBlackHole::from_schwarzschild_radius(2.0).unwrap();
-        let bad4 = SVector::<f64, 4>::new(0.0, 1.0, 1.5, 0.0);
-        let bad3 = SVector::<f64, 3>::new(f64::NAN, 0.0, 0.0);
-        let wh = MorrisThorneWormhole::new(1.0).unwrap();
-        let kerr = KerrEquatorialMetric::new(2.0, 0.4).unwrap();
-
-        let errs: [HighEnergyError; 9] = [
-            (|| -> Result<_, HighEnergyError> {
-                bh.metric_at(&bad4)?;
-                Ok(())
-            })()
-            .unwrap_err(),
-            (|| -> Result<_, HighEnergyError> {
-                bh.inverse_metric_at(&bad4)?;
-                Ok(())
-            })()
-            .unwrap_err(),
-            (|| -> Result<_, HighEnergyError> {
-                bh.christoffel_at(&bad4)?;
-                Ok(())
-            })()
-            .unwrap_err(),
-            (|| -> Result<_, HighEnergyError> {
-                wh.metric_at(&bad3)?;
-                Ok(())
-            })()
-            .unwrap_err(),
-            (|| -> Result<_, HighEnergyError> {
-                wh.inverse_metric_at(&bad3)?;
-                Ok(())
-            })()
-            .unwrap_err(),
-            (|| -> Result<_, HighEnergyError> {
-                wh.christoffel_at(&bad3)?;
-                Ok(())
-            })()
-            .unwrap_err(),
-            (|| -> Result<_, HighEnergyError> {
-                kerr.metric_at(&bad4)?;
-                Ok(())
-            })()
-            .unwrap_err(),
-            (|| -> Result<_, HighEnergyError> {
-                kerr.inverse_metric_at(&bad4)?;
-                Ok(())
-            })()
-            .unwrap_err(),
-            (|| -> Result<_, HighEnergyError> {
-                kerr.christoffel_at(&bad4)?;
-                Ok(())
-            })()
-            .unwrap_err(),
-        ];
-        assert!(errs.iter().all(|e| e.source().is_some()));
-        let phys_err: PhysicsError = errs[0].clone().into();
-        assert!(phys_err.source().is_some());
-    }
-
-    #[test]
-    fn quantum_error_converts_into_physics_and_facade_and_visits_zero_alloc() {
-        use oxidizemath::physics::quantum::OrbitalQuantumNumbers;
-
-        let (fields, _metrics) = VerifiedEngine::run_verified(|| {
-            let q_err: QuantumError = OrbitalQuantumNumbers::new(0, 0, 0).unwrap_err();
-            let phys_err = (|| -> Result<OrbitalQuantumNumbers, PhysicsError> {
-                Ok(OrbitalQuantumNumbers::new(3, 3, 0)?)
-            })()
-            .unwrap_err();
-            let facade_err = (|| -> Result<OrbitalQuantumNumbers, Error> {
-                Ok(OrbitalQuantumNumbers::new(2, 1, -2)?)
-            })()
-            .unwrap_err();
-            assert!(phys_err.source().is_some() && facade_err.source().is_some());
-            count_visited_fields(&q_err)
-                + count_visited_fields(&phys_err)
-                + count_visited_fields(&facade_err)
-        });
-        assert!(fields >= 14);
-    }
-}
+#[path = "causal_wiring_support/domains.rs"]
+mod full_domain_wiring;

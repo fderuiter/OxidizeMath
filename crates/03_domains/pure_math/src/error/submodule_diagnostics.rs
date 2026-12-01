@@ -58,11 +58,17 @@ impl Diagnostic for KellyError {
 impl Diagnostic for MarketPricingError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Solver(err) => err.severity(),
+            _ => Severity::Error,
+        }
     }
 
     #[verified_engine::verified]
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
+        if let Self::Solver(err) = self {
+            err.visit_fields(visitor);
+        }
         visit_named_error(visitor, "MarketPricingError", self);
     }
 }
@@ -70,7 +76,10 @@ impl Diagnostic for MarketPricingError {
 impl Diagnostic for MarkovError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Math(err) => err.severity(),
+            _ => Severity::Error,
+        }
     }
 
     #[verified_engine::verified]
@@ -121,7 +130,10 @@ impl Diagnostic for TdaError {
 impl Diagnostic for CopulaError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Math(err) => err.severity(),
+            _ => Severity::Error,
+        }
     }
 
     #[verified_engine::verified]
@@ -244,11 +256,17 @@ impl Diagnostic for EvolutionError {
 impl Diagnostic for OptimizationError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Evolution(err) => err.severity(),
+            _ => Severity::Error,
+        }
     }
 
     #[verified_engine::verified]
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
+        if let Self::Evolution(err) = self {
+            err.visit_fields(visitor);
+        }
         visit_named_error(visitor, "OptimizationError", self);
     }
 }
@@ -268,7 +286,10 @@ impl Diagnostic for StochasticError {
 impl Diagnostic for TensorError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Math(err) => err.severity(),
+            _ => Severity::Error,
+        }
     }
 
     #[verified_engine::verified]
@@ -331,11 +352,20 @@ impl Diagnostic for HyperbolicError {
 impl Diagnostic for KnotError {
     #[verified_engine::verified]
     fn severity(&self) -> Severity {
-        Severity::Error
+        match self {
+            Self::Braid(err) => err.severity(),
+            Self::Laurent(err) => err.severity(),
+            _ => Severity::Error,
+        }
     }
 
     #[verified_engine::verified]
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
+        match self {
+            Self::Braid(err) => err.visit_fields(visitor),
+            Self::Laurent(err) => err.visit_fields(visitor),
+            _ => {}
+        }
         visit_named_error(visitor, "KnotError", self);
     }
 }
