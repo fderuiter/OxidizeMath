@@ -25,6 +25,12 @@ pub struct GraphSnapshot {
 /// Maximum undo history entries retained per `GraphEditorTool`.
 pub const MAX_SNAPSHOTS: usize = 50;
 
+/// Maximum number of vertices permitted in `GraphEditorTool` to keep $O(|V|^2)$ force-directed layouts responsive.
+pub const MAX_GRAPH_NODES: usize = 500;
+
+/// Maximum number of edges permitted in `GraphEditorTool` presets, sessions, and interactive edits.
+pub const MAX_GRAPH_EDGES: usize = 2_000;
+
 /// Reserved headroom below `u32::MAX` for loaded graph node counters.
 pub(crate) const NODE_ID_HEADROOM: usize = 65_536;
 
@@ -76,8 +82,20 @@ pub struct SerializedGraphState {
 }
 
 impl SerializedGraphState {
-    /// Validates finiteness, node counter headroom, node index existence, and affine latency bounds.
+    /// Validates node/edge count caps, finiteness, node counter headroom, node index existence, and affine latency bounds.
     pub fn validate(&self) -> Result<(), String> {
+        if self.node_positions.len() > MAX_GRAPH_NODES {
+            return Err(format!(
+                "Graph node count ({}) exceeds maximum allowed limit ({MAX_GRAPH_NODES})",
+                self.node_positions.len()
+            ));
+        }
+        if self.edges.len() > MAX_GRAPH_EDGES {
+            return Err(format!(
+                "Graph edge count ({}) exceeds maximum allowed limit ({MAX_GRAPH_EDGES})",
+                self.edges.len()
+            ));
+        }
         if self.next_node_id > MAX_NEXT_NODE_ID {
             return Err(format!(
                 "next_node_id ({}) exceeds safe headroom limit ({MAX_NEXT_NODE_ID})",
@@ -163,7 +181,9 @@ impl GraphEditorTool {
     }
 
     pub(crate) fn check_finite_graph(&self) -> bool {
-        self.next_node_id <= MAX_NEXT_NODE_ID
+        self.node_positions.len() <= MAX_GRAPH_NODES
+            && self.edges.len() <= MAX_GRAPH_EDGES
+            && self.next_node_id <= MAX_NEXT_NODE_ID
             && self
                 .node_positions
                 .keys()
@@ -199,6 +219,7 @@ impl GraphEditorTool {
     }
 
     pub(crate) fn load_serialized_state(&mut self, state: &str) -> Result<(), String> {
+        crate::framework::InteractiveTool::state_bounds(self).validate_json(state)?;
         let loaded: SerializedGraphState =
             serde_json::from_str(state).map_err(|e| format!("Invalid graph state: {e}"))?;
         loaded.validate()?;

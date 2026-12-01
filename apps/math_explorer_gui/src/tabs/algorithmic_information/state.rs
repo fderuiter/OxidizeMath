@@ -406,11 +406,7 @@ impl InteractiveTool for FractranMachineTool {
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
-        ToolStateBounds {
-            max_bytes: 16 * 1024,
-            max_depth: 8,
-            max_array_len: 128,
-        }
+        ToolStateBounds::new(16 * 1024, 8, 128)
     }
 
     fn has_finite_parameters(&self) -> bool {

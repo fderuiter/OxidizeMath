@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::braess::{AffineLatency, BraessCongestionLab, BraessUiAction, WardropError};
-use super::{EditorMode, GraphEditorTool};
+use super::{EditorMode, GraphEditorTool, MAX_GRAPH_EDGES};
 use eframe::egui::{self, Pos2};
 
 impl GraphEditorTool {
@@ -46,14 +46,21 @@ impl GraphEditorTool {
 
     /// Enables or removes the zero-cost `u -> v` (`1 -> 2`) shortcut edge.
     pub fn set_braess_shortcut(&mut self, enabled: bool) {
+        let exists = self.edges.iter().any(|&(u, v, _)| u == 1 && v == 2);
+        let needs_insert = enabled
+            && !exists
+            && self.node_positions.contains_key(&1)
+            && self.node_positions.contains_key(&2);
+        if needs_insert && self.edges.len() >= MAX_GRAPH_EDGES {
+            crate::accessibility::announce_status(
+                "Cannot add edge: maximum graph edge limit reached",
+            );
+            return;
+        }
         self.push_undo_snapshot();
         self.braess.sync_with_edges(&self.edges);
         if enabled {
-            let exists = self.edges.iter().any(|&(u, v, _)| u == 1 && v == 2);
-            if !exists
-                && self.node_positions.contains_key(&1)
-                && self.node_positions.contains_key(&2)
-            {
+            if needs_insert {
                 self.edges.push((1, 2, 0.0));
                 self.braess
                     .edge_latencies
@@ -77,6 +84,12 @@ impl GraphEditorTool {
     }
 
     pub(crate) fn insert_new_edge(&mut self, u: usize, v: usize) {
+        if self.edges.len() >= MAX_GRAPH_EDGES {
+            crate::accessibility::announce_status(
+                "Cannot add edge: maximum graph edge limit reached",
+            );
+            return;
+        }
         self.braess.sync_with_edges(&self.edges);
         let lat = AffineLatency::clamped(self.braess.new_edge_a, self.braess.new_edge_b);
         let weight = lat.b;
@@ -125,8 +138,14 @@ impl GraphEditorTool {
                 }
             });
             if !edge_exists {
-                self.push_undo_snapshot();
-                self.insert_new_edge(selected_id, clicked_id);
+                if self.edges.len() >= MAX_GRAPH_EDGES {
+                    crate::accessibility::announce_status(
+                        "Cannot add edge: maximum graph edge limit reached",
+                    );
+                } else {
+                    self.push_undo_snapshot();
+                    self.insert_new_edge(selected_id, clicked_id);
+                }
             }
         }
         self.selected_node = None;
