@@ -209,6 +209,7 @@ impl GraphEditorTool {
                 self.push_undo_snapshot();
             }
             self.edges = to_keep;
+            self.selected_edge = None;
             self.rebuild_graph();
             self.braess.sync_with_edges(&self.edges);
             if self.braess.config.enabled {

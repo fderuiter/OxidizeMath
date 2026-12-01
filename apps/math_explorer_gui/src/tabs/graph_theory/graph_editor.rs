@@ -49,6 +49,9 @@ pub struct GraphEditorTool {
     node_indices: HashMap<usize, NodeIndex>,
     node_positions: BTreeMap<usize, Pos2>,
     selected_node: Option<usize>,
+    pub(crate) edge_anchor: Option<usize>,
+    pub(crate) selected_edge: Option<usize>,
+    pub(crate) focused_canvas_id: Option<egui::Id>,
     next_node_id: usize,
     pub(crate) edges: Vec<(usize, usize, f64)>,
     dragged_node: Option<usize>,
@@ -79,6 +82,9 @@ impl Default for GraphEditorTool {
             node_indices: HashMap::new(),
             node_positions: BTreeMap::new(),
             selected_node: None,
+            edge_anchor: None,
+            selected_edge: None,
+            focused_canvas_id: None,
             next_node_id: 0,
             edges: Vec::new(),
             dragged_node: None,
@@ -128,6 +134,10 @@ impl InteractiveTool for GraphEditorTool {
 
     fn state_revision(&self) -> u64 {
         self.compute_state_revision()
+    }
+
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.focused_canvas_id
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -224,7 +234,11 @@ impl InteractiveTool for GraphEditorTool {
     }
 
     fn on_click(&mut self, ctx: &InteractionContext) {
-        if !ctx.is_clicked || self.dragged_node.is_some() {
+        if !ctx.is_clicked
+            || self.dragged_node.is_some()
+            || ctx.keys_down.contains(&egui::Key::Space)
+            || ctx.keys_down.contains(&egui::Key::Enter)
+        {
             return;
         }
         let Some(pos) = ctx.pointer_pos else {
@@ -362,6 +376,8 @@ impl GraphEditorTool {
             self.edges.clear();
             self.braess.edge_latencies.clear();
             self.selected_node = None;
+            self.edge_anchor = None;
+            self.selected_edge = None;
             self.next_node_id = 0;
             self.bump_revision();
             if self.braess.config.enabled {
@@ -440,5 +456,7 @@ impl GraphEditorTool {
 mod bounds_tests;
 #[cfg(test)]
 mod brush_tests;
+#[cfg(test)]
+mod keyboard_tests;
 #[cfg(test)]
 mod tests;
