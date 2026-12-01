@@ -9,7 +9,7 @@ pub use dot::{parse_dot, to_dot, to_styled_dot};
 pub use graphml::{parse_graphml, to_graphml};
 
 use super::error::GraphTheoryError;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Maximum vertex count permitted when importing or serializing an [`InterchangeGraph`].
 pub const MAX_INTERCHANGE_VERTICES: usize = 256;
@@ -122,13 +122,25 @@ impl InterchangeGraph {
     /// Ensures vertex `id` exists in `nodes`, inserting a default coordinate-free record if absent.
     #[verified_engine::verified]
     pub fn ensure_node(&mut self, id: usize) -> Result<(), GraphTheoryError> {
-        if self.nodes.contains_key(&id) {
+        self.ensure_node_with_label(id, None)
+    }
+
+    #[verified_engine::verified]
+    pub(super) fn ensure_node_with_label(
+        &mut self,
+        id: usize,
+        fallback_label: Option<String>,
+    ) -> Result<(), GraphTheoryError> {
+        if let Some(existing) = self.nodes.get_mut(&id) {
+            if existing.label.is_none() && fallback_label.is_some() {
+                existing.label = fallback_label;
+            }
             return Ok(());
         }
         self.insert_node(InterchangeNode {
             id,
             pos: None,
-            label: None,
+            label: fallback_label,
         })
     }
 
@@ -199,45 +211,80 @@ impl InterchangeGraph {
     }
 }
 
-#[verified_engine::verified]
-pub(super) fn resolve_token_id(
-    raw: &str,
-    sym_table: &mut BTreeMap<String, usize>,
-    next_sym_id: &mut usize,
-) -> usize {
-    let trimmed = raw.trim();
-    if let Ok(id) = trimmed.parse::<usize>() {
-        if id >= *next_sym_id {
-            *next_sym_id = id.saturating_add(1);
-        }
-        return id;
-    }
-    if let Some(rest) = trimmed.strip_prefix('n')
-        && !rest.is_empty()
-        && let Ok(id) = rest.parse::<usize>()
+#[derive(Default)]
+pub(super) struct TokenResolver {
+    explicit_bare: BTreeSet<usize>,
+    reserved_ids: BTreeSet<usize>,
+    sym_table: BTreeMap<String, usize>,
+    next_sym_id: usize,
+}
+
+impl TokenResolver {
+    #[verified_engine::verified]
+    pub(super) fn observe_all<I, S>(&mut self, tokens: I)
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
     {
-        if id >= *next_sym_id {
-            *next_sym_id = id.saturating_add(1);
+        let raw_tokens: Vec<String> = tokens.into_iter().map(|s| s.as_ref().to_string()).collect();
+        for tok in &raw_tokens {
+            let trimmed = tok.trim();
+            if let Ok(id) = trimmed.parse::<usize>()
+                && id.to_string() == trimmed
+            {
+                self.explicit_bare.insert(id);
+                self.reserved_ids.insert(id);
+            }
         }
-        return id;
+        for tok in &raw_tokens {
+            let trimmed = tok.trim();
+            if let Some(rest) = trimmed.strip_prefix('n')
+                && let Ok(id) = rest.parse::<usize>()
+                && format!("n{id}") == trimmed
+                && !self.explicit_bare.contains(&id)
+            {
+                self.reserved_ids.insert(id);
+            }
+        }
     }
-    if let Some(&existing) = sym_table.get(trimmed) {
-        return existing;
+
+    #[verified_engine::verified]
+    pub(super) fn resolve(&mut self, raw: &str) -> (usize, Option<String>) {
+        let trimmed = raw.trim();
+        if let Ok(id) = trimmed.parse::<usize>()
+            && id.to_string() == trimmed
+        {
+            return (id, None);
+        }
+        if let Some(rest) = trimmed.strip_prefix('n')
+            && let Ok(id) = rest.parse::<usize>()
+            && format!("n{id}") == trimmed
+            && !self.explicit_bare.contains(&id)
+        {
+            return (id, None);
+        }
+        if let Some(&existing) = self.sym_table.get(trimmed) {
+            return (existing, Some(trimmed.to_string()));
+        }
+        while self.reserved_ids.contains(&self.next_sym_id) {
+            self.next_sym_id = self.next_sym_id.saturating_add(1);
+        }
+        let assigned = self.next_sym_id;
+        self.reserved_ids.insert(assigned);
+        self.next_sym_id = self.next_sym_id.saturating_add(1);
+        self.sym_table.insert(trimmed.to_string(), assigned);
+        (assigned, Some(trimmed.to_string()))
     }
-    let assigned = *next_sym_id;
-    *next_sym_id = next_sym_id.saturating_add(1);
-    sym_table.insert(trimmed.to_string(), assigned);
-    assigned
 }
 
 #[verified_engine::verified]
 pub(super) fn format_f64(val: f64) -> String {
-    let rounded = (val * 1e6).round() / 1e6;
-    if (rounded - rounded.round()).abs() < 1e-9 {
-        format!("{:.1}", rounded)
+    let clean = if val == 0.0 { 0.0 } else { val };
+    let s = clean.to_string();
+    if !s.contains('.') && !s.contains('e') && !s.contains('E') {
+        format!("{s}.0")
     } else {
-        let s = format!("{:.6}", rounded);
-        s.trim_end_matches('0').trim_end_matches('.').to_string()
+        s
     }
 }
 

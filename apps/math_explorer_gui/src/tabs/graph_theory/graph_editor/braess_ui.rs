@@ -62,9 +62,22 @@ impl BraessCongestionLab {
         let m = edges.len();
         self.equilibrium_flows.resize(m, 0.0);
         self.equilibrium_latencies.resize(m, 0.0);
+
+        if self.directed {
+            self.recompute_directed(node_positions, edges);
+        } else {
+            self.recompute_undirected(node_positions, edges);
+        }
+        self.sync_callouts();
+    }
+
+    fn recompute_directed(
+        &mut self,
+        node_positions: &BTreeMap<usize, Pos2>,
+        edges: &[(usize, usize, f64)],
+    ) {
         self.scratch
             .prepare_topology(node_positions.keys().copied(), edges, &self.edge_latencies);
-
         let shortcut_idx = edges.iter().position(|&(u, v, _)| u == 1 && v == 2);
         self.config.shortcut_enabled = shortcut_idx.is_some();
 
@@ -98,7 +111,50 @@ impl BraessCongestionLab {
         });
 
         self.rebuild_demand_curves(shortcut_idx);
-        self.sync_callouts();
+    }
+
+    fn recompute_undirected(
+        &mut self,
+        node_positions: &BTreeMap<usize, Pos2>,
+        edges: &[(usize, usize, f64)],
+    ) {
+        let m = edges.len();
+        self.expanded_edges.clear();
+        self.expanded_latencies.clear();
+        for (i, &(u, v, w)) in edges.iter().enumerate() {
+            let lat = self.edge_latencies[i];
+            self.expanded_edges.push((u, v, w));
+            self.expanded_edges.push((v, u, w));
+            self.expanded_latencies.push(lat);
+            self.expanded_latencies.push(lat);
+        }
+        self.expanded_flows.resize(2 * m, 0.0);
+        self.expanded_out_lats.resize(2 * m, 0.0);
+        self.scratch.prepare_topology(
+            node_positions.keys().copied(),
+            &self.expanded_edges,
+            &self.expanded_latencies,
+        );
+        self.config.shortcut_enabled = edges
+            .iter()
+            .any(|&(u, v, _)| (u == 1 && v == 2) || (u == 2 && v == 1));
+        self.without_shortcut_latency = None;
+
+        self.status = solve_wardrop_in_place(
+            &mut self.scratch,
+            self.config.source_node,
+            self.config.sink_node,
+            self.config.total_demand,
+            None,
+            &mut self.expanded_flows,
+            &mut self.expanded_out_lats,
+        );
+        for i in 0..m {
+            let net_f = (self.expanded_flows[2 * i] - self.expanded_flows[2 * i + 1]).abs();
+            self.equilibrium_flows[i] = net_f;
+            self.equilibrium_latencies[i] = self.edge_latencies[i].eval(net_f);
+        }
+        self.rebuild_demand_curves(None);
     }
 
     fn rebuild_demand_curves(&mut self, shortcut_idx: Option<usize>) {
@@ -339,52 +395,67 @@ impl BraessCongestionLab {
 
     fn render_equilibrium_readout(&self, ui: &mut egui::Ui) {
         let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
-        match self.status {
-            Ok(summary) => {
-                let trap = self
-                    .without_shortcut_latency
-                    .filter(|&b| summary.commuter_latency > b + 1e-6);
-                let col = if trap.is_some() {
-                    palette.error
-                } else {
-                    palette.success
-                };
-                ui.colored_label(
-                    col,
-                    format!("Commuter Latency: {:.2}", summary.commuter_latency),
-                );
-                if let Some(base) = trap {
-                    ui.colored_label(
-                        palette.error,
-                        format!(
-                            "Braess Slowdown: {:.2} -> {:.2} (+{:.1}%)",
-                            base,
-                            summary.commuter_latency,
-                            100.0 * (summary.commuter_latency - base) / base.max(1e-9)
-                        ),
-                    );
-                }
-                ui.label(format!(
-                    "Beckmann Φ(f*): {:.3} ({} FW iters)",
-                    summary.beckmann_potential, summary.iterations
-                ));
-            }
-            Err(WardropError::MissingTerminal) => {
-                ui.colored_label(
-                    palette.warning,
-                    "Source s or Sink t node ID does not exist in the current graph.",
-                );
-            }
-            Err(WardropError::Unreachable) => {
-                ui.colored_label(
-                    palette.error,
-                    format!(
-                        "Sink node {} is unreachable from source node {} — connect a directed path.",
-                        self.config.sink_node, self.config.source_node
-                    ),
-                );
-            }
+        let summary = match self.status {
+            Ok(summary) => summary,
+            Err(err) => return self.render_wardrop_error(ui, err, &palette),
+        };
+        let trap = self
+            .without_shortcut_latency
+            .filter(|&b| summary.commuter_latency > b + 1e-6);
+        let col = trap.map_or(palette.success, |_| palette.error);
+        ui.colored_label(
+            col,
+            format!("Commuter Latency: {:.2}", summary.commuter_latency),
+        );
+        if let Some(base) = trap {
+            let pct = 100.0 * (summary.commuter_latency - base) / base.max(1e-9);
+            ui.colored_label(
+                palette.error,
+                format!(
+                    "Braess Slowdown: {base:.2} -> {:.2} (+{pct:.1}%)",
+                    summary.commuter_latency
+                ),
+            );
         }
+        ui.label(format!(
+            "Beckmann Φ(f*): {:.3} ({} FW iters)",
+            summary.beckmann_potential, summary.iterations
+        ));
+    }
+
+    fn render_wardrop_error(
+        &self,
+        ui: &mut egui::Ui,
+        err: WardropError,
+        palette: &crate::app::SemanticPalette,
+    ) {
+        let kind = if self.directed {
+            "directed"
+        } else {
+            "connected"
+        };
+        let (col, msg) = match err {
+            WardropError::MissingTerminal => (
+                palette.warning,
+                "Source s or Sink t node ID does not exist in the current graph.".to_string(),
+            ),
+            WardropError::Unreachable => (
+                palette.error,
+                format!(
+                    "Sink node {} is unreachable from source node {} — connect a {kind} path.",
+                    self.config.sink_node, self.config.source_node
+                ),
+            ),
+            WardropError::InvalidDemand => (
+                palette.error,
+                "Total commuter demand D must be finite and non-negative.".to_string(),
+            ),
+            WardropError::OutputSliceTooSmall => (
+                palette.error,
+                "Wardrop output buffers are smaller than the active edge count.".to_string(),
+            ),
+        };
+        ui.colored_label(col, msg);
     }
 
     fn render_demand_plot(&mut self, ui: &mut egui::Ui) {

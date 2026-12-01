@@ -27,11 +27,28 @@ pub enum GraphTheoryError {
         /// Invalid capacity value.
         value: f64,
     },
-    /// Edge weight must be finite (`!is_nan() && !is_infinite()`).
-    #[error("edge weight must be finite (got {value})")]
+    /// Edge weight must be finite and satisfy solver domain bounds.
+    #[error("edge weight must be finite and within solver domain (got {value})")]
     InvalidWeight {
-        /// Non-finite weight value.
+        /// Invalid or out-of-domain weight value.
         value: f64,
+    },
+    /// Directed graph contains a negative-weight cycle reachable from the source vertex.
+    #[error("directed graph contains a negative-weight cycle reachable from source")]
+    NegativeCycle,
+    /// Layout bounding box `(min_x, min_y, max_x, max_y)` is non-finite or inverted (`min > max`).
+    #[error(
+        "layout bounds ({min_x}, {min_y}) to ({max_x}, {max_y}) must be finite with min <= max"
+    )]
+    InvalidLayoutBounds {
+        /// Minimum X bound.
+        min_x: f32,
+        /// Minimum Y bound.
+        min_y: f32,
+        /// Maximum X bound.
+        max_x: f32,
+        /// Maximum Y bound.
+        max_y: f32,
     },
     /// Vertex 2D layout coordinate must be finite.
     #[error("vertex {node} has non-finite coordinate ({x}, {y})")]

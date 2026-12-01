@@ -23437,7 +23437,13 @@
   ],
   "pure_math:src/pure_math/graph_theory/dijkstra.rs": [
     {
+      "signature": "pub fn bellman_ford < G > (_ : G , _ : NodeIndex) -> Result < DijkstraResult < f64 > , GraphTheoryError > where G : IntoNodeIdentifiers + IntoEdgeReferences + Visitable < NodeId = NodeIndex > + Data < EdgeWeight = f64 > , G :: NodeId : Eq + Hash ,"
+    },
+    {
       "signature": "pub fn dijkstra < G , W > (_ : G , _ : NodeIndex) -> DijkstraResult < W > where G : IntoEdges + Visitable < NodeId = NodeIndex > + Data < EdgeWeight = W > , G :: NodeId : Eq + Hash , W : Copy + Default + Add < Output = W > + PartialOrd ,"
+    },
+    {
+      "signature": "pub fn try_dijkstra < G > (_ : G , _ : NodeIndex) -> Result < DijkstraResult < f64 > , GraphTheoryError > where G : IntoEdges + IntoEdgeReferences + Visitable < NodeId = NodeIndex > + Data < EdgeWeight = f64 > , G :: NodeId : Eq + Hash ,"
     },
     {
       "signature": "pub struct DijkstraResult < W >"
@@ -23562,6 +23568,9 @@
       "signature": "pub fn grid_layout < N , E > (_ : & Graph < N , E > , _ : LayoutBounds ,) -> HashMap < NodeIndex , (f32 , f32) >"
     },
     {
+      "signature": "pub fn try_force_directed_layout < N , E > (_ : & Graph < N , E > , _ : LayoutBounds , _ : usize ,) -> Result < HashMap < NodeIndex , (f32 , f32) > , GraphTheoryError >"
+    },
+    {
       "signature": "pub type LayoutBounds = (f32 , f32 , f32 , f32)"
     }
   ],
@@ -23619,7 +23628,16 @@
   ],
   "pure_math:src/pure_math/graph_theory/mod.rs": [
     {
+      "signature": "pub use dijkstra :: bellman_ford"
+    },
+    {
+      "signature": "pub use dijkstra :: try_dijkstra"
+    },
+    {
       "signature": "pub use error :: GraphTheoryError"
+    },
+    {
+      "signature": "pub use layout :: try_force_directed_layout"
     },
     {
       "signature": "pub use max_flow_min_cut :: max_flow_min_cut as solve_max_flow_min_cut"
@@ -23656,6 +23674,9 @@
   "pure_math:src/pure_math/graph_theory/parameters/network_metrics.rs": [
     {
       "signature": "pub fn average_clustering_coefficient < N , E > (_ : & Graph < N , E >) -> f64"
+    },
+    {
+      "signature": "pub fn checked_diameter < N , E > (_ : & Graph < N , E >) -> Option < usize >"
     },
     {
       "signature": "pub fn closeness_centrality < N , E > (_ : & Graph < N , E >) -> HashMap < NodeIndex , f64 >"

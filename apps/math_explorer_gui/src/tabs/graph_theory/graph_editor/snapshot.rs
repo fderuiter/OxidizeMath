@@ -20,6 +20,8 @@ pub struct GraphSnapshot {
     pub edge_latencies: Vec<AffineLatency>,
     /// Congestion routing settings.
     pub congestion: BraessCongestionConfig,
+    /// Whether editor edges are directed (`u -> v`) or undirected.
+    pub directed_edges: bool,
 }
 
 /// Maximum undo history entries retained per `GraphEditorTool`.
@@ -153,6 +155,7 @@ impl GraphEditorTool {
         self.edges.len().hash(&mut h);
         self.selected_node.hash(&mut h);
         self.next_node_id.hash(&mut h);
+        self.directed_edges.hash(&mut h);
         self.braess.config.enabled.hash(&mut h);
         self.braess.config.shortcut_enabled.hash(&mut h);
         self.braess.config.source_node.hash(&mut h);
@@ -248,6 +251,7 @@ impl GraphEditorTool {
         self.braess.sync_with_edges(&self.edges);
         self.braess.config = loaded.congestion;
         self.braess.config.total_demand = self.braess.config.total_demand.clamp(0.1, 10.0);
+        self.directed_edges = self.braess.config.enabled;
         self.dragged_node = None;
         self.undo_stack.clear();
         self.redo_stack.clear();
@@ -267,6 +271,7 @@ impl GraphEditorTool {
             next_node_id: self.next_node_id,
             edge_latencies: self.braess.edge_latencies.clone(),
             congestion: self.braess.config.clone(),
+            directed_edges: self.directed_edges,
         }
     }
 
@@ -312,6 +317,7 @@ impl GraphEditorTool {
         self.braess.edge_latencies = snapshot.edge_latencies;
         self.braess.sync_with_edges(&self.edges);
         self.braess.config = snapshot.congestion;
+        self.directed_edges = snapshot.directed_edges;
         self.rebuild_graph();
         if self.braess.config.enabled {
             self.recompute_braess();
