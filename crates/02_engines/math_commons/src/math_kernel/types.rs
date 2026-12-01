@@ -300,6 +300,7 @@ impl Scalar for f32 {
 #[derive(Debug)]
 pub struct ScalarWorkspace<'a, T: Scalar> {
     bytes: &'a mut [u8],
+    byte_offset: usize,
     _marker: PhantomData<&'a mut [T]>,
 }
 
@@ -310,6 +311,7 @@ impl<'a, T: Scalar> ScalarWorkspace<'a, T> {
     pub fn new(buf: &'a mut [T]) -> Self {
         Self {
             bytes: bytemuck::cast_slice_mut(buf),
+            byte_offset: 0,
             _marker: PhantomData,
         }
     }
@@ -318,7 +320,9 @@ impl<'a, T: Scalar> ScalarWorkspace<'a, T> {
     #[inline]
     #[must_use]
     pub fn len(&self) -> usize {
-        bytemuck::pod_align_to::<u8, T>(self.bytes).1.len()
+        bytemuck::pod_align_to::<u8, T>(&self.bytes[self.byte_offset..])
+            .1
+            .len()
     }
 
     /// Returns `true` if no aligned scalar `T` elements remain in this workspace.
@@ -332,13 +336,13 @@ impl<'a, T: Scalar> ScalarWorkspace<'a, T> {
     #[inline]
     #[must_use]
     pub fn as_slice(&self) -> &[T] {
-        bytemuck::pod_align_to::<u8, T>(self.bytes).1
+        bytemuck::pod_align_to::<u8, T>(&self.bytes[self.byte_offset..]).1
     }
 
     /// Borrows the remaining aligned scalar buffer as a mutable slice.
     #[inline]
     pub fn as_mut_slice(&mut self) -> &mut [T] {
-        bytemuck::pod_align_to_mut::<u8, T>(self.bytes).1
+        bytemuck::pod_align_to_mut::<u8, T>(&mut self.bytes[self.byte_offset..]).1
     }
 
     /// Creates a scoped typed sub-workspace over the remaining bytes that rewinds on drop.
@@ -346,7 +350,8 @@ impl<'a, T: Scalar> ScalarWorkspace<'a, T> {
     #[must_use]
     pub fn reborrow_scalars(&mut self) -> ScalarWorkspace<'_, T> {
         ScalarWorkspace {
-            bytes: self.bytes,
+            bytes: &mut self.bytes[self.byte_offset..],
+            byte_offset: 0,
             _marker: PhantomData,
         }
     }
@@ -354,7 +359,7 @@ impl<'a, T: Scalar> ScalarWorkspace<'a, T> {
     /// Fills the remaining workspace buffer with [`Scalar::ZERO`].
     #[verified_engine::verified]
     pub fn zero_fill(&mut self) {
-        self.bytes.fill(0);
+        self.bytes[self.byte_offset..].fill(0);
         debug_assert!(self.as_slice().first().is_none_or(|v| *v == T::ZERO));
     }
 
@@ -371,10 +376,13 @@ impl<'a, T: Scalar> ScalarWorkspace<'a, T> {
             });
         }
         debug_assert!(len <= available);
+        let skip = self.byte_offset;
         let full = core::mem::take(&mut self.bytes);
-        let mut cur = ByteCursor::new(full);
+        let (_, rem) = full.split_at_mut(skip);
+        let mut cur = ByteCursor::new(rem);
         let head = cur.alloc_slice::<T>(len)?;
         self.bytes = cur.into_bytes();
+        self.byte_offset = 0;
         Ok(head)
     }
 
@@ -403,38 +411,34 @@ impl<T: Scalar> SolverWorkspace for ScalarWorkspace<'_, T> {
 
     #[inline]
     fn remaining_bytes(&self) -> usize {
-        self.bytes.len()
+        self.bytes.len().saturating_sub(self.byte_offset)
     }
 
     #[inline]
-    fn reset(&mut self) {}
+    fn reset(&mut self) {
+        self.byte_offset = 0;
+    }
 
     #[inline]
     fn reborrow(&mut self) -> ByteArena<'_> {
-        ByteArena::new(self.bytes)
+        ByteArena::new(&mut self.bytes[self.byte_offset..])
     }
 
     #[inline]
     fn cursor(&mut self) -> ByteCursor<'_> {
-        ByteCursor::new(self.bytes)
+        ByteCursor::new(&mut self.bytes[self.byte_offset..])
     }
 
     fn alloc_slice<U: bytemuck::Pod + bytemuck::Zeroable>(
         &mut self,
         len: usize,
     ) -> Result<&mut [U], ArenaError> {
-        let full = core::mem::take(&mut self.bytes);
-        let mut cur = ByteCursor::new(full);
-        match cur.alloc_slice::<U>(len) {
-            Ok(slice) => {
-                self.bytes = cur.into_bytes();
-                Ok(slice)
-            }
-            Err(err) => {
-                self.bytes = cur.into_bytes();
-                Err(err)
-            }
-        }
+        let tail = &mut self.bytes[self.byte_offset..];
+        let before = tail.len();
+        let mut cur = ByteCursor::new(tail);
+        let slice = cur.alloc_slice::<U>(len)?;
+        self.byte_offset += before - cur.remaining_bytes();
+        Ok(slice)
     }
 }
 

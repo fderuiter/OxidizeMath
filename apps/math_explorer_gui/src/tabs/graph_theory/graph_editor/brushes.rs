@@ -2,7 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use super::{EditorMode, GraphEditorTool};
+use super::{EditorMode, GraphEditorTool, MAX_GRAPH_EDGES, MAX_GRAPH_NODES};
 use crate::framework::InteractionContext;
 use eframe::egui::{self, Pos2};
 use std::f32::consts::TAU;
@@ -107,6 +107,12 @@ impl GraphEditorTool {
             return true;
         }
 
+        if self.edges.len() >= MAX_GRAPH_EDGES {
+            crate::accessibility::announce_status(
+                "Cannot add edge: maximum graph edge limit reached",
+            );
+            return false;
+        }
         self.edges.push((u, v, signed_weight));
         if let (Some(&u_idx), Some(&v_idx)) = (self.node_indices.get(&u), self.node_indices.get(&v))
         {
@@ -122,9 +128,26 @@ impl GraphEditorTool {
 
     /// Stamps a central hub at `center` with `spoke_count` radial spokes and links nearby nodes.
     pub fn stamp_hub_at(&mut self, center: Pos2) {
+        let avail_nodes = MAX_GRAPH_NODES.saturating_sub(self.node_positions.len());
+        if avail_nodes == 0 {
+            crate::accessibility::announce_status(
+                "Cannot add node: maximum graph node limit reached",
+            );
+            return;
+        }
+        let avail_ids = (u32::MAX as usize).saturating_sub(self.next_node_id);
+        if avail_ids == 0 {
+            crate::accessibility::announce_status("Cannot add node: node identifier limit reached");
+            return;
+        }
         self.push_undo_snapshot();
         let weight = self.active_signed_weight();
-        let spokes = self.hub_spokes.clamp(3, 8);
+        let spokes = self
+            .hub_spokes
+            .clamp(3, 8)
+            .min(avail_nodes - 1)
+            .min(avail_ids - 1)
+            .min(MAX_GRAPH_EDGES.saturating_sub(self.edges.len()));
         let radius = 70.0_f32;
 
         let hub_id = self.next_node_id;
@@ -140,7 +163,7 @@ impl GraphEditorTool {
             .collect();
 
         for i in 0..spokes {
-            let angle = TAU * (i as f32) / (spokes as f32);
+            let angle = TAU * (i as f32) / (spokes.max(1) as f32);
             let spoke_pos = Pos2::new(
                 center.x + radius * angle.cos(),
                 center.y + radius * angle.sin(),
@@ -154,6 +177,9 @@ impl GraphEditorTool {
         }
 
         for nearby_id in existing_nearby {
+            if self.edges.len() >= MAX_GRAPH_EDGES {
+                break;
+            }
             let _ = self.upsert_signed_edge(hub_id, nearby_id, weight);
         }
         self.selected_node = Some(hub_id);
@@ -236,11 +262,20 @@ impl GraphEditorTool {
         if let Some(hit_id) = self.node_at_pos(pos, 20.0) {
             if let Some(prev_id) = self.last_brushed_node {
                 if prev_id != hit_id {
-                    if !self.brush_stroke_undo_pushed {
-                        self.push_undo_snapshot();
-                        self.brush_stroke_undo_pushed = true;
+                    let exists = self.edges.iter().any(|&(u, v, _)| {
+                        (u == prev_id && v == hit_id) || (v == prev_id && u == hit_id)
+                    });
+                    if !exists && self.edges.len() >= MAX_GRAPH_EDGES {
+                        crate::accessibility::announce_status(
+                            "Cannot add edge: maximum graph edge limit reached",
+                        );
+                    } else {
+                        if !self.brush_stroke_undo_pushed {
+                            self.push_undo_snapshot();
+                            self.brush_stroke_undo_pushed = true;
+                        }
+                        let _ = self.upsert_signed_edge(prev_id, hit_id, weight);
                     }
-                    let _ = self.upsert_signed_edge(prev_id, hit_id, weight);
                 }
             }
             self.last_brushed_node = Some(hit_id);

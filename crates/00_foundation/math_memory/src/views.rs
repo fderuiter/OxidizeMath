@@ -8,10 +8,19 @@
 use crate::error::ArenaError;
 
 /// Mutable byte-per-flag boolean view over a zeroed `&'a mut [u8]` arena slice.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct FlagSlice<'a> {
     bytes: &'a mut [u8],
 }
+
+impl PartialEq<FlagSlice<'_>> for FlagSlice<'_> {
+    #[inline]
+    fn eq(&self, other: &FlagSlice<'_>) -> bool {
+        self.bytes.len() == other.bytes.len() && self.iter().eq(other.iter())
+    }
+}
+
+impl Eq for FlagSlice<'_> {}
 
 impl<'a> FlagSlice<'a> {
     /// Wraps a mutable byte slice and clears all entries to `false` (`0_u8`).
@@ -137,11 +146,35 @@ impl<'a> FlagSlice<'a> {
 }
 
 /// Mutable packed bitset view over a `&'a mut [u64]` arena word slice.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct BitSlice<'a> {
     words: &'a mut [u64],
     bit_len: usize,
 }
+
+impl PartialEq<BitSlice<'_>> for BitSlice<'_> {
+    #[inline]
+    fn eq(&self, other: &BitSlice<'_>) -> bool {
+        if self.bit_len != other.bit_len {
+            return false;
+        }
+        if self.bit_len == 0 {
+            return true;
+        }
+        let rem = self.bit_len & 63;
+        if rem == 0 {
+            return self.words == other.words;
+        }
+        let full_words = self.words.len() - 1;
+        if self.words[..full_words] != other.words[..full_words] {
+            return false;
+        }
+        let mask = (1_u64 << rem) - 1;
+        (self.words[full_words] & mask) == (other.words[full_words] & mask)
+    }
+}
+
+impl Eq for BitSlice<'_> {}
 
 impl<'a> BitSlice<'a> {
     /// Returns the number of `u64` words required to store `bit_len` bits.

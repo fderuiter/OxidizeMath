@@ -17,7 +17,7 @@ pub fn radar_surface_workspace_bytes(num_points: usize) -> usize {
     let _ = layout.reserve::<f64>(num_points.saturating_mul(6));
     let _ = layout.reserve::<f64>(num_points);
     let _ = layout.reserve::<f64>(svd_ops_workspace_len(num_points, 6));
-    layout.total_bytes().saturating_add(64)
+    layout.padded_bytes_for_unaligned()
 }
 
 /// A fitted bi-quadratic surface.

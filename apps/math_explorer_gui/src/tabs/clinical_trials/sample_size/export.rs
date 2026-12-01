@@ -16,13 +16,13 @@ pub fn format_protocol_csv(tool: &SampleSizeCalculatorTool) -> String {
         CalculationMode::Proportions => ("Proportions", tool.p1, tool.p2),
     };
     if let Ok(active_n) = tool.result {
-        let _ = writeln!(
-            out,
-            "{mode_tag},{:.4},{p1:.4},{p2:.4},{:.4},{active_n},{}",
-            tool.alpha,
-            tool.power,
-            active_n.saturating_mul(2)
-        );
+        if let Some(total_n) = active_n.checked_mul(2) {
+            let _ = writeln!(
+                out,
+                "{mode_tag},{:.4},{p1:.4},{p2:.4},{:.4},{active_n},{total_n}",
+                tool.alpha, tool.power
+            );
+        }
     }
     for row in &tool.protocol_rows {
         let _ = writeln!(
@@ -75,11 +75,17 @@ pub fn format_protocol_markdown(tool: &SampleSizeCalculatorTool) -> String {
     }
     match &tool.result {
         Ok(n) => {
-            let _ = writeln!(
-                out,
-                "- **Required Enrollment (1:1 Allocation)**: **{n} per arm** (**{} total subjects**)\n",
-                n.saturating_mul(2)
-            );
+            if let Some(total_n) = n.checked_mul(2) {
+                let _ = writeln!(
+                    out,
+                    "- **Required Enrollment (1:1 Allocation)**: **{n} per arm** (**{total_n} total subjects**)\n"
+                );
+            } else {
+                let _ = writeln!(
+                    out,
+                    "- **Status**: Error — Total enrollment (2N) overflows maximum sample size\n"
+                );
+            }
         }
         Err(err) => {
             let _ = writeln!(out, "- **Status**: Error — {err}\n");

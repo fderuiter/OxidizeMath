@@ -19,12 +19,17 @@ pub use bytemuck::{Pod, Zeroable};
 pub use error::ArenaError;
 #[cfg(feature = "alloc")]
 pub use owned::OwnedByteArena;
-pub use region::{ArenaLayout, ArenaRegion, BitRegion, FlagRegion, MAX_ARENA_ALIGN, RawByteCursor};
+pub use region::{
+    AlignedBytes, ArenaLayout, ArenaRegion, BitRegion, FlagRegion, MAX_ARENA_ALIGN, RawByteCursor,
+};
 pub use views::{BitSlice, FlagSlice};
 pub use workspace::SolverWorkspace;
 
-// Compile-time verification that heterogeneous primitive and complex scalars satisfy `Pod + Zeroable`.
+// Compile-time verification of 16-byte alignment invariants and scalar `Pod + Zeroable` bounds.
 const _: () = {
+    assert!(MAX_ARENA_ALIGN == 16);
+    assert!(core::mem::align_of::<AlignedBytes<0>>() == 16);
+    assert!(core::mem::align_of::<AlignedBytes<32>>() == 16);
     const fn assert_arena_pod<T: bytemuck::Pod + bytemuck::Zeroable>() {}
     assert_arena_pod::<usize>();
     assert_arena_pod::<u64>();
