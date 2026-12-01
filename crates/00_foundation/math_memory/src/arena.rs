@@ -4,11 +4,24 @@
 use crate::error::ArenaError;
 use crate::views::{BitSlice, FlagSlice};
 use bytemuck::{Pod, Zeroable};
+use core::sync::atomic::{AtomicUsize, Ordering};
+
+#[inline]
+pub(crate) fn next_arena_id() -> usize {
+    static NEXT_ID: AtomicUsize = AtomicUsize::new(1);
+    loop {
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+        if id != 0 {
+            return id;
+        }
+    }
+}
 
 /// Saved cursor position inside a [`ByteArena`] or `OwnedByteArena`.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ArenaCheckpoint {
     pub(crate) offset: usize,
+    pub(crate) arena_id: usize,
 }
 
 impl ArenaCheckpoint {
@@ -81,6 +94,7 @@ pub const fn padded_slice_bytes<T>(len: usize) -> Option<usize> {
 pub struct ByteArena<'a> {
     buf: &'a mut [u8],
     offset: usize,
+    arena_id: usize,
 }
 
 impl<'a> ByteArena<'a> {
@@ -88,7 +102,11 @@ impl<'a> ByteArena<'a> {
     #[inline]
     #[must_use]
     pub fn new(buf: &'a mut [u8]) -> Self {
-        Self { buf, offset: 0 }
+        Self {
+            buf,
+            offset: 0,
+            arena_id: next_arena_id(),
+        }
     }
 
     /// Wraps a typed `Pod` slice (e.g. `&mut [f64]`) as a byte arena preserving alignment.
@@ -98,6 +116,7 @@ impl<'a> ByteArena<'a> {
         Self {
             buf: bytemuck::cast_slice_mut(slice),
             offset: 0,
+            arena_id: next_arena_id(),
         }
     }
 
@@ -108,6 +127,7 @@ impl<'a> ByteArena<'a> {
         Self {
             buf: &mut [],
             offset: 0,
+            arena_id: next_arena_id(),
         }
     }
 
@@ -138,16 +158,18 @@ impl<'a> ByteArena<'a> {
     pub const fn checkpoint(&self) -> ArenaCheckpoint {
         ArenaCheckpoint {
             offset: self.offset,
+            arena_id: self.arena_id,
         }
     }
 
     /// Rewinds the cursor back to `checkpoint`, reclaiming all bytes allocated after it.
     ///
     /// # Errors
-    /// Returns [`ArenaError::InvalidCheckpoint`] if `checkpoint` lies ahead of `self.used_bytes()`.
+    /// Returns [`ArenaError::InvalidCheckpoint`] if `checkpoint` belongs to another arena or
+    /// reborrow frame, or lies ahead of `self.used_bytes()`.
     #[inline]
     pub fn rewind(&mut self, checkpoint: ArenaCheckpoint) -> Result<(), ArenaError> {
-        if checkpoint.offset > self.offset {
+        if checkpoint.arena_id != self.arena_id || checkpoint.offset > self.offset {
             return Err(ArenaError::InvalidCheckpoint {
                 checkpoint_offset: checkpoint.offset,
                 current_offset: self.offset,
@@ -173,6 +195,7 @@ impl<'a> ByteArena<'a> {
         ByteArena {
             buf: &mut self.buf[self.offset..],
             offset: 0,
+            arena_id: next_arena_id(),
         }
     }
 
@@ -210,8 +233,11 @@ impl<'a> ByteArena<'a> {
         self.offset += total;
         let raw = &mut self.buf[start..end];
         raw.fill(0);
-        bytemuck::try_cast_slice_mut(raw).map_err(|_| ArenaError::InvalidAlignment {
-            align: core::mem::align_of::<T>(),
+        let align = core::mem::align_of::<T>();
+        let rem = (raw.as_ptr() as usize) & (align - 1);
+        bytemuck::try_cast_slice_mut(raw).map_err(|_| ArenaError::UnalignedBuffer {
+            align,
+            misalignment: rem,
         })
     }
 
@@ -253,9 +279,12 @@ impl<'a> ByteArena<'a> {
         let (_, after_pad) = tail.split_at_mut(pad);
         let (carved, rest) = after_pad.split_at_mut(byte_len);
         carved.fill(0);
+        let align = core::mem::align_of::<T>();
+        let rem = (carved.as_ptr() as usize) & (align - 1);
         let typed =
-            bytemuck::try_cast_slice_mut(carved).map_err(|_| ArenaError::InvalidAlignment {
-                align: core::mem::align_of::<T>(),
+            bytemuck::try_cast_slice_mut(carved).map_err(|_| ArenaError::UnalignedBuffer {
+                align,
+                misalignment: rem,
             })?;
         Ok((typed, ByteArena::new(rest)))
     }
@@ -302,8 +331,11 @@ impl<'a> ByteCursor<'a> {
         let (carved, rest) = after_pad.split_at_mut(byte_len);
         self.tail = rest;
         carved.fill(0);
-        bytemuck::try_cast_slice_mut(carved).map_err(|_| ArenaError::InvalidAlignment {
-            align: core::mem::align_of::<T>(),
+        let align = core::mem::align_of::<T>();
+        let rem = (carved.as_ptr() as usize) & (align - 1);
+        bytemuck::try_cast_slice_mut(carved).map_err(|_| ArenaError::UnalignedBuffer {
+            align,
+            misalignment: rem,
         })
     }
 

@@ -13,7 +13,7 @@ Zero-allocation Tier 0 `#![no_std]` foundation crate providing aligned bump allo
 Key components:
 - **`ByteArena<'a>` & `ByteCursor<'a>`**: Fallible bump allocation over caller-supplied `&'a mut [u8]` slices with runtime pointer-alignment rounding up to 16 bytes, zero-initialization, `ArenaCheckpoint` rewind, and scoped `reborrow` frames that restore the cursor automatically on drop.
 - **Heterogeneous Safe Views**: Carves aligned `&mut [T]` slices for `usize`, `u64`, `f32`, `f64`, fixed arrays `[T; N]`, and `num_complex::Complex<T>` via `bytemuck::Pod + bytemuck::Zeroable`, alongside `FlagSlice<'a>` (`0`/`1` byte flags without `&mut [bool]` UB) and packed `BitSlice<'a>` (`u64` bitsets).
-- **`SolverWorkspace` Trait & `OwnedByteArena`**: Shared workspace contract implemented by both stack/borrowed `ByteArena<'a>` and `alloc`-gated `u128`-aligned `OwnedByteArena`.
+- **`SolverWorkspace` Trait, `AlignedBytes<N>` & `OwnedByteArena`**: Shared workspace contract implemented by stack/borrowed `ByteArena<'a>` (backed deterministically on stack by 16-byte aligned `AlignedBytes<N>`) and `alloc`-gated 16-byte aligned `OwnedByteArena` (preserving reserved `ArenaLayout` floors).
 - **`ArenaLayout` & `ArenaRegion<T>`**: Deterministic single-buffer region planning allowing persistent multi-array workspaces to replace dozens of separate `Vec` fields with one preallocated buffer.
 
 ## 2. Developer Instructions
@@ -29,9 +29,9 @@ cargo test -p math_memory --all-features
 ### Usage Example
 
 ```rust
-use math_memory::{ByteArena, SolverWorkspace};
+use math_memory::{AlignedBytes, ByteArena, SolverWorkspace};
 
-let mut raw = [0_u8; 256];
+let mut raw = AlignedBytes::<256>::zeroed();
 let mut arena = ByteArena::new(&mut raw);
 {
     let mut frame = arena.reborrow();
