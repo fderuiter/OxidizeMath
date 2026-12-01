@@ -19,7 +19,7 @@ pub use state::{
     AnimatedSliderState, SweepMode,
 };
 
-use crate::accessibility::{announce_status, AccessibleHoverText};
+use crate::accessibility::{announce_live_status, mark_tooltip_announced, AccessibleHoverText};
 use eframe::egui;
 use popover::{render_settings_popover, SliderPopoverContext};
 use state::record_slider_frame;
@@ -229,10 +229,8 @@ fn format_play_label(label: &str, playing: bool) -> String {
 fn dispatch_play_status(ui: &egui::Ui, id: egui::Id, label: &str, now_playing: bool) {
     let announcement = format_play_label(label, !now_playing);
     let next_label = format_play_label(label, now_playing);
-    announce_status(&announcement);
+    announce_live_status(ui.ctx(), announcement);
     ui.ctx().data_mut(|d| {
-        d.insert_temp(egui::Id::new("aria_live_message"), announcement);
-        d.insert_temp(egui::Id::new("aria_live_dispatched"), true);
         d.insert_temp(
             id.with("play_button_info"),
             egui::WidgetInfo::selected(
@@ -277,6 +275,7 @@ fn render_play_button(
         if state.playing && matches!(state.sweep_mode, SweepMode::Once) && *value >= eff_max {
             *value = eff_min;
         }
+        mark_tooltip_announced(ui.ctx(), play_btn.id);
         dispatch_play_status(ui, id, label, state.playing);
         return true;
     }

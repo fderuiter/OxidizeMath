@@ -197,6 +197,7 @@ pub(super) fn begin_pending_pane_focus(ctx: &egui::Context, should_focus_this_pa
     if !should_focus_this_pane {
         return;
     }
+    egui_plot::a11y::tooltip::set_programmatic_focus_tooltip_suppressed(ctx, true);
     ctx.memory_mut(|m| {
         if let Some(prev) = m.focused() {
             m.surrender_focus(prev);
@@ -214,6 +215,7 @@ pub(super) fn finish_pending_pane_focus(
     if !should_focus_this_pane {
         return;
     }
+    egui_plot::a11y::tooltip::set_programmatic_focus_tooltip_suppressed(ctx, false);
     ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
     let blocked_by_closing_modal =
         ctx.memory(|m| m.focused().is_none() && m.top_modal_layer().is_some());

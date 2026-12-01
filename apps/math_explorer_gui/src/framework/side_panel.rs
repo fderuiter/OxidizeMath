@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::accessibility::{announce_status, AccessibleHoverText};
+use crate::accessibility::{announce_live_status, mark_tooltip_announced, AccessibleHoverText};
 use eframe::egui;
 
 /// Maximum fraction of an enclosing pane's width a single [`PaneSidePanel`] may occupy.
@@ -258,13 +258,13 @@ fn render_collapsed_toggle(ui: &mut egui::Ui, ctx: &egui::Context, id: egui::Id,
         Side::Left => ("»", "Expand left side panel", "Left side panel expanded"),
         Side::Right => ("«", "Expand right side panel", "Right side panel expanded"),
     };
-    if child_ui
+    let resp = child_ui
         .add(egui::Button::new(glyph).small())
-        .accessible_hover_text(label)
-        .clicked()
-    {
+        .accessible_hover_text(label);
+    if resp.clicked() {
         PaneSidePanel::set_collapsed(ctx, id, false);
-        announce_status(status);
+        mark_tooltip_announced(ctx, resp.id);
+        announce_live_status(ctx, status);
         ctx.request_repaint();
     }
     let used_h = (child_ui.min_rect().max.y - bounded.min.y).clamp(0.0, bounded.height());
@@ -380,13 +380,13 @@ fn render_collapse_header(ui: &mut egui::Ui, ctx: &egui::Context, id: egui::Id, 
     };
     let row_size = egui::vec2(ui.available_width().max(1.0), ui.spacing().interact_size.y);
     ui.allocate_ui_with_layout(row_size, layout, |ui| {
-        if ui
+        let resp = ui
             .add(egui::Button::new(glyph).small())
-            .accessible_hover_text(label)
-            .clicked()
-        {
+            .accessible_hover_text(label);
+        if resp.clicked() {
             PaneSidePanel::set_collapsed(ctx, id, true);
-            announce_status(status);
+            mark_tooltip_announced(ctx, resp.id);
+            announce_live_status(ctx, status);
             ctx.request_repaint();
         }
     });

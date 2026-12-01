@@ -75,7 +75,7 @@ impl SimulationFramework {
                 } else {
                     format!("{} tools match filter", count)
                 };
-                crate::accessibility::announce_status(&msg);
+                crate::accessibility::announce_live_status(ui.ctx(), msg);
             }
             self.last_announced_count = Some(count);
             self.last_announced_query = query;
@@ -105,10 +105,9 @@ impl SimulationFramework {
                     );
                     let tool_help_btn = ui
                         .add(egui::Button::new("❓").small())
-                        .accessible_hover_text(format!(
-                            "Open Theory Context Portal for {}",
-                            meta.display_name
-                        ));
+                        .accessible_hover_text_with(|| {
+                            format!("Open Theory Context Portal for {}", meta.display_name)
+                        });
                     if tool_help_btn.clicked() {
                         open_portal_for_tool = Some((i, tool_help_btn.id));
                     }

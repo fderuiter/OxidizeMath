@@ -2,7 +2,7 @@
 
 use super::{Algorithm, AlgorithmVisualizerTool};
 use crate::accessibility::{
-    announce_live_status, lock_canvas_arrow_keys, paint_canvas_focus_ring,
+    announce_live_status, lock_canvas_arrow_keys, mark_tooltip_announced, paint_canvas_focus_ring,
     register_canvas_accessibility, AccessibleHoverText,
 };
 use eframe::egui::{self, Pos2, Vec2};
@@ -43,9 +43,6 @@ impl AlgorithmVisualizerTool {
         egui::CentralPanel::default().show_inside(parent_ui, |ui| {
             let (response, painter) =
                 ui.allocate_painter(ui.available_size(), egui::Sense::click());
-            let _ = response
-                .clone()
-                .accessible_hover_text("Graph Theory Algorithm Visualization");
             let node_radius = 15.0;
             let to_screen = eframe::egui::emath::RectTransform::from_to(
                 eframe::egui::Rect::from_min_size(Pos2::ZERO, response.rect.size()),
@@ -55,9 +52,12 @@ impl AlgorithmVisualizerTool {
             self.handle_pointer_selection(ui.ctx(), &response, &to_screen, node_radius);
             if response.has_focus() {
                 lock_canvas_arrow_keys(ui, &response);
-                self.handle_keyboard_selection(ui);
+                self.handle_keyboard_selection(ui, response.id);
                 paint_canvas_focus_ring(ui, &response);
             }
+            let _ = response
+                .clone()
+                .accessible_hover_text("Graph Theory Algorithm Visualization");
 
             let summary = format!(
                 "Focused Node {}, Start Node {}, Step {}/{}",
@@ -116,6 +116,7 @@ impl AlgorithmVisualizerTool {
                 self.bump_revision();
                 self.run_algorithm();
                 response.request_focus();
+                mark_tooltip_announced(ctx, response.id);
                 announce_live_status(ctx, format!("Sink node set to Node {id}"));
             } else {
                 self.start_node = Some(id);
@@ -128,12 +129,13 @@ impl AlgorithmVisualizerTool {
                 self.bump_revision();
                 self.run_algorithm();
                 response.request_focus();
+                mark_tooltip_announced(ctx, response.id);
                 announce_live_status(ctx, format!("Start node set to Node {id}"));
             }
         }
     }
 
-    fn handle_keyboard_selection(&mut self, ui: &egui::Ui) {
+    fn handle_keyboard_selection(&mut self, ui: &egui::Ui, canvas_id: egui::Id) {
         let ctx = ui.ctx();
         let arrow_dir = ctx.input_mut(|i| {
             if i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp) {
@@ -155,6 +157,7 @@ impl AlgorithmVisualizerTool {
             {
                 self.focused_node = next_id;
             }
+            mark_tooltip_announced(ctx, canvas_id);
             announce_live_status(ctx, format!("Focused Node {}", self.focused_node));
         }
 
@@ -172,6 +175,7 @@ impl AlgorithmVisualizerTool {
             }
             self.bump_revision();
             self.run_algorithm();
+            mark_tooltip_announced(ctx, canvas_id);
             announce_live_status(ctx, format!("Start node set to Node {}", self.focused_node));
         }
     }

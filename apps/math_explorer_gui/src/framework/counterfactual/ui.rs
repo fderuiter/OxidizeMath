@@ -6,7 +6,7 @@ use super::{
     sanitize_perturbation_delta, BranchControlAction, CounterfactualBranchEngine,
     DivergenceSnapshot, MAX_PERTURBATION_DELTA, MIN_PERTURBATION_DELTA,
 };
-use crate::accessibility::{announce_status, AccessibleHoverText};
+use crate::accessibility::{announce_live_status, mark_tooltip_announced, AccessibleHoverText};
 use crate::app::palette::SemanticPalette;
 use crate::framework::InputMode;
 use eframe::egui;
@@ -64,17 +64,23 @@ impl<'a> CounterfactualTransport<'a> {
         };
         let mut action = None;
         ui.horizontal_wrapped(|ui| {
+            let fork_tip = if self.can_fork {
+                self.fork_tooltip
+            } else {
+                "Advance the simulation past t = 0 (Step or Play) to fork a counterfactual twin"
+            };
             let fork_resp = ui
                 .add_enabled(
                     self.can_fork,
                     egui::Button::new("⑂ Fork Branch Here").min_size(btn_min),
                 )
-                .accessible_hover_text(self.fork_tooltip)
-                .on_disabled_hover_text(
-                    "Advance the simulation past t = 0 (Step or Play) to fork a counterfactual twin",
-                );
+                .accessible_hover_text(fork_tip);
             if fork_resp.clicked() {
-                announce_status("Forked counterfactual shadow twin at current step");
+                mark_tooltip_announced(ui.ctx(), fork_resp.id);
+                announce_live_status(
+                    ui.ctx(),
+                    "Forked counterfactual shadow twin at current step",
+                );
                 action = Some(BranchControlAction::ForkHere);
             }
             if render_swap_and_clear_buttons(ui, self.is_forked, btn_min, &mut action) {
@@ -96,24 +102,37 @@ fn render_swap_and_clear_buttons(
     btn_min: egui::Vec2,
     action: &mut Option<BranchControlAction>,
 ) -> bool {
+    let swap_tip = if is_forked {
+        "Swap baseline Branch A and active perturbed Branch B"
+    } else {
+        "Fork a counterfactual branch first to swap Branch A and Branch B"
+    };
     let swap_resp = ui
         .add_enabled(is_forked, egui::Button::new("⇄ Swap").min_size(btn_min))
-        .accessible_hover_text("Swap baseline Branch A and active perturbed Branch B")
-        .on_disabled_hover_text("Fork a counterfactual branch first to swap Branch A and Branch B");
+        .accessible_hover_text(swap_tip);
     if swap_resp.clicked() {
-        announce_status("Swapped Branch A baseline and Branch B active trajectories");
+        mark_tooltip_announced(ui.ctx(), swap_resp.id);
+        announce_live_status(
+            ui.ctx(),
+            "Swapped Branch A baseline and Branch B active trajectories",
+        );
         *action = Some(BranchControlAction::SwapBranches);
         return true;
     }
+    let clear_tip = if is_forked {
+        "Discard shadow twin Branch A and keep active Branch B"
+    } else {
+        "No active counterfactual fork to clear"
+    };
     let clear_resp = ui
         .add_enabled(
             is_forked,
             egui::Button::new("✕ Clear Fork").min_size(btn_min),
         )
-        .accessible_hover_text("Discard shadow twin Branch A and keep active Branch B")
-        .on_disabled_hover_text("No active counterfactual fork to clear");
+        .accessible_hover_text(clear_tip);
     if clear_resp.clicked() {
-        announce_status("Cleared counterfactual shadow twin fork");
+        mark_tooltip_announced(ui.ctx(), clear_resp.id);
+        announce_live_status(ui.ctx(), "Cleared counterfactual shadow twin fork");
         *action = Some(BranchControlAction::ClearFork);
         return true;
     }
@@ -170,10 +189,12 @@ pub fn render_divergence_strip(ui: &mut egui::Ui, tool_name: &str, snapshot: &Di
                 palette.accent,
                 egui::RichText::new(format!("⑂ Fork @ t_k = {:.2}", snapshot.fork_time)).strong(),
             )
-            .accessible_hover_text(format!(
-                "Counterfactual twin anchored at step {} (t_k = {:.4})",
-                snapshot.fork_step, snapshot.fork_time
-            ));
+            .accessible_hover_text_with(|| {
+                format!(
+                    "Counterfactual twin anchored at step {} (t_k = {:.4})",
+                    snapshot.fork_step, snapshot.fork_time
+                )
+            });
             ui.separator();
             render_metric_chip(
                 ui,
@@ -203,17 +224,30 @@ pub fn render_divergence_strip(ui: &mut egui::Ui, tool_name: &str, snapshot: &Di
                 render_metric_chip(ui, &palette, d2.label, &d2.formatted, d2.tooltip);
             }
             ui.separator();
-            ui.colored_label(palette.muted_text, "── B (Active)  ╌╌ A (Ghost)");
-            let copy_resp = ui
-                .small_button("📋 Copy")
-                .accessible_hover_text("Copy all live divergence metrics to clipboard");
-            if copy_resp.clicked() {
-                ui.ctx()
-                    .copy_text(snapshot.summary_clipboard_text(tool_name));
-                announce_status("Copied counterfactual divergence strip metrics to clipboard");
-            }
+            render_divergence_copy_button(ui, tool_name, snapshot, &palette);
         });
     });
+}
+
+fn render_divergence_copy_button(
+    ui: &mut egui::Ui,
+    tool_name: &str,
+    snapshot: &DivergenceSnapshot,
+    palette: &SemanticPalette,
+) {
+    ui.colored_label(palette.muted_text, "── B (Active)  ╌╌ A (Ghost)");
+    let copy_resp = ui
+        .small_button("📋 Copy")
+        .accessible_hover_text("Copy all live divergence metrics to clipboard");
+    if copy_resp.clicked() {
+        ui.ctx()
+            .copy_text(snapshot.summary_clipboard_text(tool_name));
+        mark_tooltip_announced(ui.ctx(), copy_resp.id);
+        announce_live_status(
+            ui.ctx(),
+            "Copied counterfactual divergence strip metrics to clipboard",
+        );
+    }
 }
 
 fn render_metric_chip(
@@ -226,10 +260,11 @@ fn render_metric_chip(
     let text = format!("{label}: {value}");
     let resp = ui
         .add(egui::Button::new(egui::RichText::new(&text).monospace()).frame(false))
-        .accessible_hover_text(format!("{tooltip} (click to copy)"));
+        .accessible_hover_text_with(|| format!("{tooltip} (click to copy)"));
     if resp.clicked() {
         ui.ctx().copy_text(text);
-        announce_status(&format!("Copied {label} metric to clipboard"));
+        mark_tooltip_announced(ui.ctx(), resp.id);
+        announce_live_status(ui.ctx(), format!("Copied {label} metric to clipboard"));
     }
     let _ = palette;
 }
