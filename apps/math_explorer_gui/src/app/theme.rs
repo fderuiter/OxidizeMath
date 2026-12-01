@@ -399,6 +399,24 @@ pub fn contrasting_text_color(bg: egui::Color32) -> egui::Color32 {
     }
 }
 
+/// Returns the high-contrast focus outline color (`>= 4.5:1`) for the active [`egui::Visuals`].
+#[inline]
+#[must_use]
+pub fn focus_outline_color(visuals: &egui::Visuals) -> egui::Color32 {
+    SemanticPalette::sash_focus_outline(visuals)
+}
+
+/// Paints a `2.0_f32` inside focus ring around `rect` using the active [`egui::Visuals`].
+#[inline]
+pub fn paint_focus_outline(painter: &egui::Painter, visuals: &egui::Visuals, rect: egui::Rect) {
+    painter.rect_stroke(
+        rect,
+        1.0_f32,
+        egui::Stroke::new(2.0_f32, focus_outline_color(visuals)),
+        egui::StrokeKind::Inside,
+    );
+}
+
 #[cfg(test)]
 #[path = "theme_palette_tests.rs"]
 mod palette_tests;

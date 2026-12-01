@@ -52,11 +52,6 @@ pub(super) struct SashFrameState {
     pub has_focus: bool,
 }
 
-/// Returns the high-contrast focus outline color for the active [`egui::Visuals`].
-pub(super) fn focus_outline_color(visuals: &egui::Visuals) -> egui::Color32 {
-    crate::app::SemanticPalette::sash_focus_outline(visuals)
-}
-
 /// Returns `true` when `event` is a sash keyboard resize or reset key press.
 pub(super) fn is_sash_adjustment_event(event: &egui::Event) -> bool {
     let egui::Event::Key {
@@ -432,12 +427,6 @@ pub(super) fn paint_split_sash(
 
     if state.has_focus {
         let focus_rect = divider_rect.expand(1.5).intersect(total_rect);
-        let outline_color = focus_outline_color(ui.visuals());
-        ui.painter().rect_stroke(
-            focus_rect,
-            1.0,
-            egui::Stroke::new(2.0_f32, outline_color),
-            egui::StrokeKind::Inside,
-        );
+        crate::app::paint_focus_outline(ui.painter(), ui.visuals(), focus_rect);
     }
 }

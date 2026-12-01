@@ -68,6 +68,8 @@ impl BraessCongestionConfig {
 pub struct BraessCongestionLab {
     /// Active congestion parameters (`s`, `t`, demand `D`, shortcut toggle, hypothesis).
     pub config: BraessCongestionConfig,
+    /// Whether edges are routed as one-way directed arcs (`true`) or symmetric undirected links (`false`).
+    pub directed: bool,
     /// Per-edge affine latency coefficients aligned with `GraphEditorTool::edges`.
     pub edge_latencies: Vec<AffineLatency>,
     /// Default slope `a` used when adding new edges in the graph editor.
@@ -88,12 +90,17 @@ pub struct BraessCongestionLab {
     pub without_shortcut_latency: Option<f64>,
     pub(super) active_curve: Vec<PlotPoint>,
     pub(super) no_shortcut_curve: Vec<PlotPoint>,
+    pub(super) expanded_edges: Vec<(usize, usize, f64)>,
+    pub(super) expanded_latencies: Vec<AffineLatency>,
+    pub(super) expanded_flows: Vec<f64>,
+    pub(super) expanded_out_lats: Vec<f64>,
 }
 
 impl Default for BraessCongestionLab {
     fn default() -> Self {
         Self {
             config: BraessCongestionConfig::default(),
+            directed: false,
             edge_latencies: Vec::new(),
             new_edge_a: 0.0,
             new_edge_b: 1.0,
@@ -105,6 +112,10 @@ impl Default for BraessCongestionLab {
             without_shortcut_latency: None,
             active_curve: Vec::with_capacity(DEMAND_CURVE_SAMPLES),
             no_shortcut_curve: Vec::with_capacity(DEMAND_CURVE_SAMPLES),
+            expanded_edges: Vec::with_capacity(INITIAL_EDGE_CAP * 2),
+            expanded_latencies: Vec::with_capacity(INITIAL_EDGE_CAP * 2),
+            expanded_flows: Vec::with_capacity(INITIAL_EDGE_CAP * 2),
+            expanded_out_lats: Vec::with_capacity(INITIAL_EDGE_CAP * 2),
         }
     }
 }

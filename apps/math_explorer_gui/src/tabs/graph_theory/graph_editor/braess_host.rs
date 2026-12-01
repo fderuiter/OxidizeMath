@@ -1,24 +1,28 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::braess::{AffineLatency, BraessCongestionLab, BraessUiAction, WardropError};
-use super::{EditorMode, GraphEditorTool};
+use super::{EditorMode, GraphEditorTool, MAX_GRAPH_EDGES};
 use eframe::egui::{self, Pos2};
 
 impl GraphEditorTool {
     /// Recomputes Wardrop congestion routing on the active graph.
     pub fn recompute_braess(&mut self) {
+        self.braess.directed = self.directed_edges;
         self.braess.recompute(&self.node_positions, &self.edges);
     }
 
     /// Populates the 4-node Braess diamond network (`s=0, u=1, v=2, t=3`) with optional shortcut.
     pub fn load_braess_preset(&mut self, shortcut_enabled: bool) {
         self.push_undo_snapshot();
+        self.directed_edges = true;
         self.node_positions.clear();
         self.node_positions.insert(0, Pos2::new(140.0, 260.0));
         self.node_positions.insert(1, Pos2::new(360.0, 120.0));
         self.node_positions.insert(2, Pos2::new(360.0, 400.0));
         self.node_positions.insert(3, Pos2::new(580.0, 260.0));
         self.selected_node = None;
+        self.edge_anchor = None;
+        self.selected_edge = None;
         self.next_node_id = 4;
 
         self.edges = vec![(0, 1, 0.0), (1, 3, 1.0), (0, 2, 1.0), (2, 3, 0.0)];
@@ -46,14 +50,21 @@ impl GraphEditorTool {
 
     /// Enables or removes the zero-cost `u -> v` (`1 -> 2`) shortcut edge.
     pub fn set_braess_shortcut(&mut self, enabled: bool) {
+        let exists = self.edges.iter().any(|&(u, v, _)| u == 1 && v == 2);
+        let needs_insert = enabled
+            && !exists
+            && self.node_positions.contains_key(&1)
+            && self.node_positions.contains_key(&2);
+        if needs_insert && self.edges.len() >= MAX_GRAPH_EDGES {
+            crate::accessibility::announce_status(
+                "Cannot add edge: maximum graph edge limit reached",
+            );
+            return;
+        }
         self.push_undo_snapshot();
         self.braess.sync_with_edges(&self.edges);
         if enabled {
-            let exists = self.edges.iter().any(|&(u, v, _)| u == 1 && v == 2);
-            if !exists
-                && self.node_positions.contains_key(&1)
-                && self.node_positions.contains_key(&2)
-            {
+            if needs_insert {
                 self.edges.push((1, 2, 0.0));
                 self.braess
                     .edge_latencies
@@ -71,12 +82,19 @@ impl GraphEditorTool {
             }
         }
         self.braess.config.shortcut_enabled = enabled;
+        self.selected_edge = None;
         self.rebuild_graph();
         self.recompute_braess();
         self.bump_revision();
     }
 
     pub(crate) fn insert_new_edge(&mut self, u: usize, v: usize) {
+        if self.edges.len() >= MAX_GRAPH_EDGES {
+            crate::accessibility::announce_status(
+                "Cannot add edge: maximum graph edge limit reached",
+            );
+            return;
+        }
         self.braess.sync_with_edges(&self.edges);
         let lat = AffineLatency::clamped(self.braess.new_edge_a, self.braess.new_edge_b);
         let weight = lat.b;
@@ -118,51 +136,81 @@ impl GraphEditorTool {
         };
         if selected_id != clicked_id {
             let edge_exists = self.edges.iter().any(|&(u, v, _)| {
-                if self.braess.config.enabled {
+                if self.directed_edges {
                     u == selected_id && v == clicked_id
                 } else {
                     (u == selected_id && v == clicked_id) || (v == selected_id && u == clicked_id)
                 }
             });
             if !edge_exists {
-                self.push_undo_snapshot();
-                self.insert_new_edge(selected_id, clicked_id);
+                if self.edges.len() >= MAX_GRAPH_EDGES {
+                    crate::accessibility::announce_status(
+                        "Cannot add edge: maximum graph edge limit reached",
+                    );
+                } else {
+                    self.push_undo_snapshot();
+                    self.insert_new_edge(selected_id, clicked_id);
+                }
             }
         }
         self.selected_node = None;
     }
 
-    pub(crate) fn click_remove(&mut self) {
+    pub(crate) fn remove_node_by_id(&mut self, node_id: usize) -> usize {
         self.braess.sync_with_edges(&self.edges);
+        self.node_positions.remove(&node_id);
+        self.node_indices.remove(&node_id);
+        let mut i = 0;
+        let mut pruned = 0;
+        while i < self.edges.len() {
+            if self.edges[i].0 == node_id || self.edges[i].1 == node_id {
+                self.edges.remove(i);
+                if i < self.braess.edge_latencies.len() {
+                    self.braess.edge_latencies.remove(i);
+                }
+                pruned += 1;
+            } else {
+                i += 1;
+            }
+        }
+        self.edge_anchor = None;
+        self.selected_edge = None;
+        if self.selected_node == Some(node_id) {
+            self.selected_node = None;
+        }
+        self.rebuild_graph();
+        if self.braess.config.enabled {
+            self.recompute_braess();
+        }
+        self.bump_revision();
+        pruned
+    }
+
+    pub(crate) fn remove_edge_at_index(&mut self, edge_idx: usize) -> Option<(usize, usize, f64)> {
+        if edge_idx >= self.edges.len() {
+            return None;
+        }
+        self.braess.sync_with_edges(&self.edges);
+        let removed = self.edges.remove(edge_idx);
+        if edge_idx < self.braess.edge_latencies.len() {
+            self.braess.edge_latencies.remove(edge_idx);
+        }
+        self.selected_edge = None;
+        self.rebuild_graph();
+        if self.braess.config.enabled {
+            self.recompute_braess();
+        }
+        self.bump_revision();
+        Some(removed)
+    }
+
+    pub(crate) fn click_remove(&mut self) {
         if let Some(clicked_id) = self.hovered_node {
             self.push_undo_snapshot();
-            self.node_positions.remove(&clicked_id);
-            self.node_indices.remove(&clicked_id);
-            let mut i = 0;
-            while i < self.edges.len() {
-                if self.edges[i].0 == clicked_id || self.edges[i].1 == clicked_id {
-                    self.edges.remove(i);
-                    self.braess.edge_latencies.remove(i);
-                } else {
-                    i += 1;
-                }
-            }
-            self.rebuild_graph();
-            if self.braess.config.enabled {
-                self.recompute_braess();
-            }
-            self.bump_revision();
+            let _ = self.remove_node_by_id(clicked_id);
         } else if let Some(edge_idx) = self.hovered_edge {
             self.push_undo_snapshot();
-            self.edges.remove(edge_idx);
-            if edge_idx < self.braess.edge_latencies.len() {
-                self.braess.edge_latencies.remove(edge_idx);
-            }
-            self.rebuild_graph();
-            if self.braess.config.enabled {
-                self.recompute_braess();
-            }
-            self.bump_revision();
+            let _ = self.remove_edge_at_index(edge_idx);
         }
     }
 }
@@ -251,6 +299,14 @@ impl BraessCongestionLab {
                 "Select existing Source s and Sink t node IDs".to_string(),
                 palette.warning,
             ),
+            Err(WardropError::InvalidDemand) => (
+                "Demand D must be finite and non-negative".to_string(),
+                palette.error,
+            ),
+            Err(WardropError::OutputSliceTooSmall) => (
+                "Wardrop output slice smaller than edge count".to_string(),
+                palette.error,
+            ),
         };
         painter.text(
             rect.min + egui::vec2(14.0, 18.0),
@@ -266,9 +322,11 @@ pub(crate) fn should_draw_congestion_edge(
     enabled: bool,
     mode: &EditorMode,
     hovered_edge: Option<usize>,
+    selected_edge: Option<usize>,
     idx: usize,
 ) -> bool {
     enabled
+        && selected_edge != Some(idx)
         && !(matches!(mode, EditorMode::Remove | EditorMode::SeverStroke)
             && hovered_edge == Some(idx))
 }

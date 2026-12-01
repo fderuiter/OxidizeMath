@@ -104,6 +104,9 @@ fn test_ai_custom_canvases_receive_tab_focus_and_accesskit_labels() {
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_pure_math_custom_canvases_and_rasters_receive_tab_focus_and_labels() {
+    let mut editor = crate::tabs::graph_theory::graph_editor::GraphEditorTool::default();
+    assert_tool_canvas_tab_focus_and_accesskit_label(&mut editor, "Graph Editor Canvas");
+
     let mut algo =
         crate::tabs::graph_theory::algorithm_visualizer::AlgorithmVisualizerTool::default();
     assert_tool_canvas_tab_focus_and_accesskit_label(

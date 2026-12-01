@@ -1,6 +1,6 @@
 //! Deterministic `.graphml` XML parser and serializer for weighted graphs.
 
-use super::{GraphTheoryError, InterchangeGraph, InterchangeNode, format_f64, resolve_token_id};
+use super::{GraphTheoryError, InterchangeGraph, InterchangeNode, TokenResolver, format_f64};
 use std::collections::BTreeMap;
 
 /// Serializes `graph` into deterministic GraphML XML text with node coordinates and edge weights.
@@ -114,13 +114,43 @@ pub fn parse_graphml(input: &str) -> Result<InterchangeGraph, GraphTheoryError> 
     let keys = collect_graphml_keys(input);
     let directed = detect_graphml_direction(input);
     let mut graph = InterchangeGraph::new(directed);
-    let mut sym_table = BTreeMap::new();
-    let mut next_sym_id = 0usize;
+    let mut resolver = TokenResolver::default();
+    resolver.observe_all(collect_graphml_tokens(input));
 
-    parse_all_graphml_nodes(input, &keys, &mut graph, &mut sym_table, &mut next_sym_id)?;
-    parse_all_graphml_edges(input, &keys, &mut graph, &mut sym_table, &mut next_sym_id)?;
+    parse_all_graphml_nodes(input, &keys, &mut graph, &mut resolver)?;
+    parse_all_graphml_edges(input, &keys, &mut graph, &mut resolver)?;
     graph.validate()?;
     Ok(graph)
+}
+
+#[verified_engine::verified]
+fn collect_graphml_tokens(input: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    for (tag, attr_keys) in [("<node", &["id"][..]), ("<edge", &["source", "target"][..])] {
+        let mut rest = input;
+        while let Some(pos) = rest.find(tag) {
+            let after = &rest[(pos + tag.len())..];
+            if !after
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_whitespace() || c == '/' || c == '>')
+            {
+                rest = after;
+                continue;
+            }
+            let Some(end) = after.find('>') else {
+                break;
+            };
+            let attrs = parse_xml_attrs(after[..end].trim_end_matches('/'));
+            for &k in attr_keys {
+                if let Some(v) = attrs.get(k) {
+                    tokens.push(v.clone());
+                }
+            }
+            rest = &after[(end + 1)..];
+        }
+    }
+    tokens
 }
 
 #[verified_engine::verified]
@@ -172,8 +202,7 @@ fn parse_all_graphml_nodes(
     input: &str,
     keys: &GraphMlKeyMap,
     graph: &mut InterchangeGraph,
-    sym_table: &mut BTreeMap<String, usize>,
-    next_sym_id: &mut usize,
+    resolver: &mut TokenResolver,
 ) -> Result<(), GraphTheoryError> {
     let mut rest = input;
     while let Some(pos) = rest.find("<node") {
@@ -201,10 +230,10 @@ fn parse_all_graphml_nodes(
                 format: "GraphML",
                 message: "<node> missing 'id' attribute".to_string(),
             })?;
-        let id = resolve_token_id(raw_id, sym_table, next_sym_id);
+        let (id, sym_label) = resolver.resolve(raw_id);
         let (inner, next_slice) =
             extract_element_body(&after[(tag_end + 1)..], "</node>", self_closing)?;
-        let node = build_graphml_node(id, inner, keys)?;
+        let node = build_graphml_node(id, sym_label, inner, keys)?;
         graph.insert_node(node)?;
         rest = next_slice;
     }
@@ -214,6 +243,7 @@ fn parse_all_graphml_nodes(
 #[verified_engine::verified]
 fn build_graphml_node(
     id: usize,
+    sym_label: Option<String>,
     inner: &str,
     keys: &GraphMlKeyMap,
 ) -> Result<InterchangeNode, GraphTheoryError> {
@@ -241,8 +271,9 @@ fn build_graphml_node(
         }
         _ => None,
     };
-    let label =
-        lookup_data(&data, keys.label_key.as_deref(), &["d_label", "label"]).map(unescape_xml);
+    let label = lookup_data(&data, keys.label_key.as_deref(), &["d_label", "label"])
+        .map(unescape_xml)
+        .or(sym_label);
     Ok(InterchangeNode { id, pos, label })
 }
 
@@ -251,8 +282,7 @@ fn parse_all_graphml_edges(
     input: &str,
     keys: &GraphMlKeyMap,
     graph: &mut InterchangeGraph,
-    sym_table: &mut BTreeMap<String, usize>,
-    next_sym_id: &mut usize,
+    resolver: &mut TokenResolver,
 ) -> Result<(), GraphTheoryError> {
     let mut rest = input;
     while let Some(pos) = rest.find("<edge") {
@@ -286,8 +316,10 @@ fn parse_all_graphml_edges(
                 format: "GraphML",
                 message: "<edge> missing 'target'".to_string(),
             })?;
-        let u = resolve_token_id(src_raw, sym_table, next_sym_id);
-        let v = resolve_token_id(dst_raw, sym_table, next_sym_id);
+        let (u, u_lbl) = resolver.resolve(src_raw);
+        let (v, v_lbl) = resolver.resolve(dst_raw);
+        graph.ensure_node_with_label(u, u_lbl)?;
+        graph.ensure_node_with_label(v, v_lbl)?;
         let (inner, next_slice) =
             extract_element_body(&after[(tag_end + 1)..], "</edge>", self_closing)?;
         let weight = extract_graphml_weight(&attrs, inner, keys)?;

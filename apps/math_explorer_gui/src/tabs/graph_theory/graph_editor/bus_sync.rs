@@ -2,7 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use super::GraphEditorTool;
+use super::{snapshot::MAX_NEXT_NODE_ID, GraphEditorTool, MAX_GRAPH_EDGES, MAX_GRAPH_NODES};
 use crate::app::data_bus::{publish_shared_graph, read_shared_graph, SharedGraph};
 use eframe::egui::{self, Pos2};
 
@@ -25,6 +25,12 @@ impl GraphEditorTool {
 
         let mut max_id = 0usize;
         for node in &shared.nodes {
+            if self.node_positions.len() >= MAX_GRAPH_NODES || node.id >= MAX_NEXT_NODE_ID {
+                continue;
+            }
+            if !node.norm_pos[0].is_finite() || !node.norm_pos[1].is_finite() {
+                continue;
+            }
             let x = 100.0 + node.norm_pos[0].clamp(0.0, 1.0) * 420.0;
             let y = 80.0 + node.norm_pos[1].clamp(0.0, 1.0) * 320.0;
             self.node_positions.insert(node.id, Pos2::new(x, y));
@@ -32,13 +38,23 @@ impl GraphEditorTool {
         }
 
         for &(u_idx, v_idx, w) in &shared.edges {
+            if self.edges.len() >= MAX_GRAPH_EDGES {
+                break;
+            }
             if let (Some(nu), Some(nv)) = (shared.nodes.get(u_idx), shared.nodes.get(v_idx)) {
-                self.edges.push((nu.id, nv.id, w));
+                if w.is_finite()
+                    && self.node_positions.contains_key(&nu.id)
+                    && self.node_positions.contains_key(&nv.id)
+                {
+                    self.edges.push((nu.id, nv.id, w));
+                }
             }
         }
 
         self.next_node_id = max_id;
         self.selected_node = None;
+        self.edge_anchor = None;
+        self.selected_edge = None;
         self.rebuild_graph();
         self.bump_revision();
         self.last_published_revision = self.revision;

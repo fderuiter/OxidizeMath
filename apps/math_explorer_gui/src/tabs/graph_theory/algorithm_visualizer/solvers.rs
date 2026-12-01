@@ -2,7 +2,7 @@
 
 use super::{Algorithm, AlgorithmVisualizerTool};
 use math_explorer::pure_math::graph_theory::{
-    dijkstra::dijkstra,
+    dijkstra::{bellman_ford, try_dijkstra, DijkstraResult},
     max_flow_min_cut::{max_flow_min_cut, AugmentingPathStep},
     minimum_spanning_tree::{minimum_spanning_tree, MstResult},
 };
@@ -29,36 +29,44 @@ pub struct FlowVisualizationData {
 }
 
 impl AlgorithmVisualizerTool {
+    /// Computed shortest-path distance to `node_id` from `start_node`, if reachable.
+    #[cfg(test)]
+    #[must_use]
+    pub fn distance_to(&self, node_id: usize) -> Option<f64> {
+        self.distances.get(&node_id).copied()
+    }
+
+    /// Latest validation/solver error banner recorded on `file_io`, if any.
+    #[cfg(test)]
+    #[must_use]
+    pub fn last_error_status(&self) -> Option<&str> {
+        self.file_io
+            .last_status
+            .as_ref()
+            .and_then(|(msg, is_err, _)| (*is_err).then_some(msg.as_str()))
+    }
+
     pub(super) fn run_dijkstra_solver(&mut self, start_id: usize, start_idx: NodeIndex) {
         if self.directed {
             self.run_directed_dijkstra(start_id);
             return;
         }
-        let result = dijkstra(&self.graph.graph, start_idx);
+        let result = match try_dijkstra(&self.graph.graph, start_idx) {
+            Ok(res) => res,
+            Err(err) => {
+                self.file_io.set_status(
+                    format!("Shortest path rejected on undirected graph: {err}"),
+                    true,
+                );
+                return;
+            }
+        };
         let idx_to_id: HashMap<NodeIndex, usize> = self
             .node_indices
             .iter()
             .map(|(&id, &ni)| (ni, id))
             .collect();
-        let mut dist_vec = Vec::new();
-        for (&id, &idx) in &self.node_indices {
-            if let Some(&dist) = result.distances.get(&idx) {
-                self.distances.insert(id, dist);
-                dist_vec.push((id, dist));
-            }
-            if let Some(&pred_idx) = result.predecessors.get(&idx) {
-                if let Some(&pred_id) = idx_to_id.get(&pred_idx) {
-                    self.predecessors.insert(id, pred_id);
-                }
-            }
-        }
-        dist_vec.sort_by(|a, b| {
-            a.1.partial_cmp(&b.1)
-                .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| a.0.cmp(&b.0))
-        });
-        self.visit_order = dist_vec.into_iter().map(|(id, _)| id).collect();
-        self.populate_tree_edge_steps();
+        self.record_shortest_path_result(&self.node_indices.clone(), &idx_to_id, &result);
     }
 
     fn run_directed_dijkstra(&mut self, start_id: usize) {
@@ -74,21 +82,37 @@ impl AlgorithmVisualizerTool {
         }
         for &(u, v, w) in &self.edges {
             if let (Some(&ui), Some(&vi)) = (id_to_di.get(&u), id_to_di.get(&v)) {
-                dig.add_edge(ui, vi, w.max(0.0));
+                dig.add_edge(ui, vi, w);
             }
         }
         let Some(&s_di) = id_to_di.get(&start_id) else {
             return;
         };
-        let result = dijkstra(&dig, s_di);
+        let result = match try_dijkstra(&dig, s_di).or_else(|_| bellman_ford(&dig, s_di)) {
+            Ok(res) => res,
+            Err(err) => {
+                self.file_io
+                    .set_status(format!("Directed shortest path rejected: {err}"), true);
+                return;
+            }
+        };
+        self.record_shortest_path_result(&id_to_di, &di_to_id, &result);
+    }
+
+    fn record_shortest_path_result(
+        &mut self,
+        id_to_ni: &HashMap<usize, NodeIndex>,
+        ni_to_id: &HashMap<NodeIndex, usize>,
+        result: &DijkstraResult<f64>,
+    ) {
         let mut dist_vec = Vec::new();
-        for (&id, &ni) in &id_to_di {
+        for (&id, &ni) in id_to_ni {
             if let Some(&dist) = result.distances.get(&ni) {
                 self.distances.insert(id, dist);
                 dist_vec.push((id, dist));
             }
             if let Some(&pred_ni) = result.predecessors.get(&ni) {
-                if let Some(&pred_id) = di_to_id.get(&pred_ni) {
+                if let Some(&pred_id) = ni_to_id.get(&pred_ni) {
                     self.predecessors.insert(id, pred_id);
                 }
             }

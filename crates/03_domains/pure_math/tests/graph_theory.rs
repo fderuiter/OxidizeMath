@@ -2,9 +2,18 @@
 use petgraph::graph::NodeIndex;
 use petgraph::visit::EdgeRef;
 use pure_math::pure_math::graph_theory::{
+    GraphTheoryError,
     graph::Graph,
-    layout::{circular_layout, force_directed_layout, grid_layout},
-    parameters::{degree::degeneracy, modulator::vertex_cover, treewidth::treewidth},
+    layout::{circular_layout, force_directed_layout, grid_layout, try_force_directed_layout},
+    parameters::{
+        degree::degeneracy,
+        modulator::vertex_cover,
+        network_metrics::{
+            checked_diameter, closeness_centrality, clustering_coefficients, degree_centrality,
+            diameter,
+        },
+        treewidth::treewidth,
+    },
 };
 
 #[test]
@@ -310,4 +319,90 @@ fn test_force_directed_layout() {
     assert!(pb.0.is_finite() && pb.1.is_finite());
     let dist = ((pa.0 - pb.0).powi(2) + (pa.1 - pb.1).powi(2)).sqrt();
     assert!(dist > 0.1, "Nodes should not overlap");
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_force_directed_layout_unit_narrow_inverted_and_non_finite_bounds() {
+    let mut g: Graph<(), ()> = Graph::new();
+    let n0 = g.add_node(());
+    let n1 = g.add_node(());
+    let n2 = g.add_node(());
+    g.add_edge(n0, n1, ());
+    g.add_edge(n1, n2, ());
+
+    for valid_bounds in [
+        (0.0, 0.0, 1.0, 1.0),
+        (10.0, 20.0, 22.0, 32.0),
+        (5.0, 5.0, 5.0, 5.0),
+    ] {
+        let checked = try_force_directed_layout(&g, valid_bounds, 40).expect("valid bounds");
+        let fallback = force_directed_layout(&g, valid_bounds, 40);
+        assert_eq!(checked.len(), 3);
+        assert_eq!(fallback.len(), 3);
+        for &(x, y) in checked.values().chain(fallback.values()) {
+            assert!(x.is_finite() && y.is_finite());
+            assert!(x >= valid_bounds.0 && x <= valid_bounds.2);
+            assert!(y >= valid_bounds.1 && y <= valid_bounds.3);
+        }
+    }
+
+    for bad_bounds in [
+        (100.0, 80.0, 10.0, 5.0),
+        (f32::NAN, 0.0, 100.0, 100.0),
+        (0.0, 0.0, f32::INFINITY, 100.0),
+    ] {
+        assert!(matches!(
+            try_force_directed_layout(&g, bad_bounds, 30),
+            Err(GraphTheoryError::InvalidLayoutBounds { .. })
+        ));
+        let sanitized = force_directed_layout(&g, bad_bounds, 30);
+        assert_eq!(sanitized.len(), 3);
+        for &(x, y) in sanitized.values() {
+            assert!(x.is_finite() && y.is_finite());
+        }
+    }
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_disconnected_multigraph_invariants_and_checked_diameter() {
+    let mut g: Graph<(), ()> = Graph::new();
+    let n: Vec<NodeIndex> = (0..6).map(|_| g.add_node(())).collect();
+    // Component 1: triangle {0, 1, 2} with self-loops and 4x parallel multiedges.
+    for _ in 0..4 {
+        g.add_edge(n[0], n[1], ());
+    }
+    g.add_edge(n[1], n[2], ());
+    g.add_edge(n[2], n[0], ());
+    g.add_edge(n[0], n[0], ());
+    g.add_edge(n[1], n[1], ());
+    // Component 2: dyad {3, 4} with triple multiedges; Component 3: isolated {5} with self-loop.
+    for _ in 0..3 {
+        g.add_edge(n[3], n[4], ());
+    }
+    g.add_edge(n[5], n[5], ());
+
+    let deg_k = degeneracy(&g);
+    let tw = treewidth(&g);
+    assert_eq!(deg_k, 2);
+    assert_eq!(tw, 2);
+    assert!(deg_k <= tw);
+    assert_eq!(checked_diameter(&g), None);
+    assert_eq!(diameter(&g), 1);
+
+    let deg_cent = degree_centrality(&g);
+    let close_cent = closeness_centrality(&g);
+    let clust_coeff = clustering_coefficients(&g);
+    for idx in &n {
+        for map in [&deg_cent, &close_cent, &clust_coeff] {
+            let v = map[idx];
+            assert!(v.is_finite() && (0.0..=1.0).contains(&v));
+        }
+    }
+    assert!((deg_cent[&n[0]] - 0.4).abs() < 1e-12);
+    assert!((clust_coeff[&n[0]] - 1.0).abs() < 1e-12);
+    assert!((close_cent[&n[0]] - 0.4).abs() < 1e-12);
+    assert!((close_cent[&n[3]] - 0.2).abs() < 1e-12);
+    assert_eq!(close_cent[&n[5]], 0.0);
 }

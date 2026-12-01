@@ -50,6 +50,29 @@ pub enum ArenaError {
         /// Current cursor byte offset.
         cursor_offset: usize,
     },
+    /// Backing byte slice pointer is not aligned to the target element's alignment requirement.
+    UnalignedBuffer {
+        /// Required target element alignment in bytes.
+        align: usize,
+        /// Non-zero pointer byte remainder `addr % align`.
+        misalignment: usize,
+    },
+}
+
+impl ArenaError {
+    #[inline]
+    const fn diagnostic_code(&self) -> &'static str {
+        match self {
+            Self::InvalidAlignment { .. } => "MEM-001",
+            Self::ArithmeticOverflow => "MEM-002",
+            Self::InsufficientBytes { .. } => "MEM-003",
+            Self::InvalidCheckpoint { .. } => "MEM-004",
+            Self::AllocationFailed { .. } => "MEM-005",
+            Self::IndexOutOfBounds { .. } => "MEM-006",
+            Self::RegionOutOfOrder { .. } => "MEM-007",
+            Self::UnalignedBuffer { .. } => "MEM-008",
+        }
+    }
 }
 
 impl fmt::Display for ArenaError {
@@ -92,6 +115,13 @@ impl fmt::Display for ArenaError {
                 f,
                 "arena region offset {region_offset} out of order at cursor {cursor_offset}"
             ),
+            Self::UnalignedBuffer {
+                align,
+                misalignment,
+            } => write!(
+                f,
+                "arena buffer pointer misaligned by {misalignment} bytes for {align}-byte aligned type"
+            ),
         }
     }
 }
@@ -106,20 +136,17 @@ impl Diagnostic for ArenaError {
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
         visitor.record_str("error_type", "ArenaError");
         visitor.record_display("description", self);
+        visitor.record_str("code", self.diagnostic_code());
         match self {
             Self::InvalidAlignment { align } => {
-                visitor.record_str("code", "MEM-001");
                 visitor.record_usize("align", *align);
             }
-            Self::ArithmeticOverflow => {
-                visitor.record_str("code", "MEM-002");
-            }
+            Self::ArithmeticOverflow => {}
             Self::InsufficientBytes {
                 required,
                 available,
                 align,
             } => {
-                visitor.record_str("code", "MEM-003");
                 visitor.record_usize("required", *required);
                 visitor.record_usize("available", *available);
                 visitor.record_usize("align", *align);
@@ -128,16 +155,13 @@ impl Diagnostic for ArenaError {
                 checkpoint_offset,
                 current_offset,
             } => {
-                visitor.record_str("code", "MEM-004");
                 visitor.record_usize("checkpoint_offset", *checkpoint_offset);
                 visitor.record_usize("current_offset", *current_offset);
             }
             Self::AllocationFailed { requested_bytes } => {
-                visitor.record_str("code", "MEM-005");
                 visitor.record_usize("requested_bytes", *requested_bytes);
             }
             Self::IndexOutOfBounds { index, len } => {
-                visitor.record_str("code", "MEM-006");
                 visitor.record_usize("index", *index);
                 visitor.record_usize("len", *len);
             }
@@ -145,9 +169,15 @@ impl Diagnostic for ArenaError {
                 region_offset,
                 cursor_offset,
             } => {
-                visitor.record_str("code", "MEM-007");
                 visitor.record_usize("region_offset", *region_offset);
                 visitor.record_usize("cursor_offset", *cursor_offset);
+            }
+            Self::UnalignedBuffer {
+                align,
+                misalignment,
+            } => {
+                visitor.record_usize("align", *align);
+                visitor.record_usize("misalignment", *misalignment);
             }
         }
     }

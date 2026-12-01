@@ -139,7 +139,7 @@ impl CorrelationMatrix {
             nn.saturating_mul(2)
                 .saturating_add(psd_cholesky_scratch_len(n)),
         );
-        layout.total_bytes().saturating_add(64)
+        layout.padded_bytes_for_unaligned()
     }
 
     /// Validates `matrix` and factors its positive-semidefinite Cholesky root into `cholesky_buf` using `workspace` (`0` heap allocations).

@@ -17,7 +17,9 @@ pub mod parameters;
 /// Preallocated zero-allocation Frank-Wolfe Wardrop congestion routing solver.
 pub mod wardrop;
 
+pub use dijkstra::{bellman_ford, try_dijkstra};
 pub use error::GraphTheoryError;
+pub use layout::try_force_directed_layout;
 pub use max_flow_min_cut::max_flow_min_cut as solve_max_flow_min_cut;
 pub use minimum_spanning_tree::minimum_spanning_tree as solve_minimum_spanning_tree;
 pub use wardrop::{

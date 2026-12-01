@@ -22,7 +22,7 @@ use oxidizemath::error::{
     NumberTheoryError, OptionPricingError, OuError, PdeError, PharmacokineticsError, PoissonError,
     PortfolioError, QmcError, QuantumError, QueueingError, RadarError, ReactionDiffusionError,
     RiskError, RngError, SandpileError, ShaderEmitError, SolidStateError, StandardModelError,
-    StatMechError, Su11HyperbolicError, TdaError, ZipError,
+    StatMechError, Su11HyperbolicError, TdaError, WardropError, ZipError,
 };
 use oxidizemath::math_kernel::types::Dimension;
 
@@ -116,6 +116,28 @@ fn topology_graph_and_pricing_errors_emit_readable_display_and_metadata() {
     assert_readable_diagnostic(
         "GraphTheoryError",
         &GraphTheoryError::SourceEqualsSink { node: 2 },
+    );
+    assert_readable_diagnostic(
+        "GraphTheoryError::NegativeCycle",
+        &GraphTheoryError::NegativeCycle,
+    );
+    assert_readable_diagnostic(
+        "GraphTheoryError::InvalidLayoutBounds",
+        &GraphTheoryError::InvalidLayoutBounds {
+            min_x: 5.0,
+            min_y: 5.0,
+            max_x: 1.0,
+            max_y: 1.0,
+        },
+    );
+    assert_readable_diagnostic(
+        "GraphTheoryError::InvalidWeight",
+        &GraphTheoryError::InvalidWeight { value: -2.0 },
+    );
+    assert_readable_diagnostic("WardropError::InvalidDemand", &WardropError::InvalidDemand);
+    assert_readable_diagnostic(
+        "WardropError::OutputSliceTooSmall",
+        &WardropError::OutputSliceTooSmall,
     );
     assert_readable_diagnostic(
         "Su11HyperbolicError",

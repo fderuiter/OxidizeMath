@@ -39,6 +39,29 @@ fn build_large_graph_state(node_count: usize) -> String {
     .unwrap()
 }
 
+fn build_dense_32kib_graph_state() -> String {
+    let node_count = 480_usize;
+    let mut node_positions = BTreeMap::new();
+    let mut edges = Vec::new();
+    for i in 0..node_count {
+        node_positions.insert(i, (i as f32 * 123.4567, (i % 19) as f32 * 98.7654));
+        for step in [1_usize, 2, 3, 5] {
+            if i >= step && edges.len() < 1_900 {
+                edges.push((i - step, i, 10.123_456_789 + (i % 13) as f64 * 0.375_125));
+            }
+        }
+    }
+    serde_json::to_string(&SerializedGraphState {
+        node_positions,
+        edges,
+        selected_node: Some(0),
+        next_node_id: node_count,
+        edge_latencies: Vec::new(),
+        congestion: Default::default(),
+    })
+    .unwrap()
+}
+
 fn build_large_potential_flow_state() -> String {
     let elements: Vec<SerializedFlowElement> = (0..60)
         .map(|i| SerializedFlowElement {
@@ -296,8 +319,8 @@ fn test_oversized_32kib_workspace_clears_url_hash_and_recommends_mws_export() {
         .unwrap_or("")
         .starts_with("#tab=graph_theory"));
 
-    // Load a > 32,768-byte graph state: debounced URL sync must clear `location.hash` to `""`
-    let huge_graph = build_large_graph_state(850);
+    // Load a > 32,768-byte graph state (within MAX_GRAPH_NODES/MAX_GRAPH_EDGES): debounced URL sync must clear `location.hash` to `""`
+    let huge_graph = build_dense_32kib_graph_state();
     assert!(huge_graph.len() > MAX_DECODED_WORKSPACE_URL_BYTES);
     app.tabs[graph_idx]
         .framework_mut()
