@@ -10,9 +10,11 @@ BOOTSTRAP_JS="$STAGING_DIR/bootstrap.js"
 
 MANIFEST_SRC=""
 for cand in \
+    "${CARGO_TARGET_DIR:-}/wasm32-unknown-unknown/wasm-release/traceability_manifest.json" \
     "${CARGO_TARGET_DIR:-}/wasm32-unknown-unknown/release/traceability_manifest.json" \
     "${CARGO_TARGET_DIR:-}/wasm32-unknown-unknown/debug/traceability_manifest.json" \
     "${CARGO_TARGET_DIR:-}/traceability_manifest.json" \
+    "$REPO_ROOT/target/wasm32-unknown-unknown/wasm-release/traceability_manifest.json" \
     "$REPO_ROOT/target/wasm32-unknown-unknown/release/traceability_manifest.json" \
     "$REPO_ROOT/target/wasm32-unknown-unknown/debug/traceability_manifest.json" \
     "$REPO_ROOT/target/traceability_manifest.json"; do
@@ -23,8 +25,10 @@ for cand in \
 done
 if [ -z "$MANIFEST_SRC" ]; then
     for out_cand in \
+        "${CARGO_TARGET_DIR:-}"/wasm32-unknown-unknown/wasm-release/build/math_explorer_gui-*/out/traceability_manifest.json \
         "${CARGO_TARGET_DIR:-}"/wasm32-unknown-unknown/release/build/math_explorer_gui-*/out/traceability_manifest.json \
         "${CARGO_TARGET_DIR:-}"/wasm32-unknown-unknown/debug/build/math_explorer_gui-*/out/traceability_manifest.json \
+        "$REPO_ROOT"/target/wasm32-unknown-unknown/wasm-release/build/math_explorer_gui-*/out/traceability_manifest.json \
         "$REPO_ROOT"/target/wasm32-unknown-unknown/release/build/math_explorer_gui-*/out/traceability_manifest.json \
         "$REPO_ROOT"/target/wasm32-unknown-unknown/debug/build/math_explorer_gui-*/out/traceability_manifest.json; do
         if [ -f "$out_cand" ]; then
