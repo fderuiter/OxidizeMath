@@ -4,10 +4,20 @@
 //! `aria-disabled` action buttons (SC 2.1.1 / SC 4.1.2), and focus-triggered,
 //! hover-persistent, `Escape`-dismissible tooltips (SC 1.4.13 / SCR39).
 
+pub mod tooltip;
+
 use egui::{
-    AreaState, Button, Color32, Context, EventFilter, FocusDirection, Id, Key, LayerId, Modifiers,
-    PopupAnchor, Pos2, Rect, Response, RichText, Sense, Stroke, StrokeKind, Tooltip, Ui, UiBuilder,
-    WidgetInfo, WidgetText, WidgetType,
+    Button, Color32, Context, EventFilter, FocusDirection, Id, Key, Modifiers, PopupAnchor, Pos2,
+    Rect, Response, RichText, Sense, Stroke, StrokeKind, Tooltip, Ui, UiBuilder, WidgetInfo,
+    WidgetType,
+};
+
+use self::tooltip::is_tooltip_area_hovered;
+pub use self::tooltip::{
+    ACTION_ANNOUNCED_KEY, AccessibleTooltipExt, TOOLTIP_ANNOUNCED_KEY, TOOLTIP_DISMISSED_KEY,
+    TOOLTIP_HOVER_MARGIN, dismiss_widget_tooltip, is_action_announcement_active,
+    is_tooltip_dismissed, layer_may_handle_escape, mark_tooltip_announced,
+    set_action_announcement_active, show_accessible_widget_tooltip,
 };
 
 #[derive(Clone, Default)]
@@ -110,28 +120,6 @@ pub(crate) fn accessible_marker_color(
     } else {
         focus_ring_stroke(visuals, resolved_bg).color
     }
-}
-
-fn layer_may_handle_escape(ctx: &Context, layer_id: LayerId) -> bool {
-    match ctx.memory(|m| m.top_modal_layer()) {
-        None => true,
-        Some(top_modal) => top_modal == layer_id,
-    }
-}
-
-fn is_tooltip_area_hovered(ctx: &Context, parent_id: Id, margin: f32) -> bool {
-    if !Tooltip::was_tooltip_open_last_frame(ctx, parent_id) {
-        return false;
-    }
-    let tooltip_id = Tooltip::tooltip_id(parent_id, 0);
-    let Some(area) = AreaState::load(ctx, tooltip_id) else {
-        return false;
-    };
-    ctx.input(|i| {
-        i.pointer
-            .hover_pos()
-            .is_some_and(|pos| area.rect().expand(margin).contains(pos))
-    })
 }
 
 fn attach_button_semantics(response: &Response, enabled: bool, a11y_label: Option<&str>) {
@@ -433,82 +421,6 @@ pub(crate) fn register_cell_node(
     resp
 }
 
-/// Extension trait adding WCAG 2.2 SC 1.4.13 compliant tooltips to [`Response`].
-pub(crate) trait AccessibleTooltipExt {
-    /// Displays a tooltip on pointer hover or keyboard focus that stays open
-    /// while hovering the popup and dismisses cleanly on `Key::Escape`.
-    fn accessible_tooltip(self, text: impl Into<WidgetText>) -> Self;
-}
-
-impl AccessibleTooltipExt for Response {
-    fn accessible_tooltip(self, text: impl Into<WidgetText>) -> Self {
-        let dismissed_id = self.id.with("a11y_tooltip_dismissed");
-        let announced_id = self.id.with("a11y_tooltip_announced");
-        let was_open = Tooltip::was_tooltip_open_last_frame(&self.ctx, self.id);
-        let dismissed = self
-            .ctx
-            .data(|d| d.get_temp::<bool>(dismissed_id).unwrap_or(false));
-        let trigger_hovered = self.hovered() || self.contains_pointer();
-        let popup_hovered = is_tooltip_area_hovered(&self.ctx, self.id, 8.0);
-        let escape_on_focused_loss = was_open
-            && !dismissed
-            && self.lost_focus()
-            && self.ctx.input(|i| i.key_pressed(Key::Escape));
-
-        if (trigger_hovered || self.has_focus() || popup_hovered || escape_on_focused_loss)
-            && !dismissed
-            && layer_may_handle_escape(&self.ctx, self.layer_id)
-            && self
-                .ctx
-                .input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
-        {
-            if self.lost_focus() {
-                self.request_focus();
-            }
-            self.ctx.data_mut(|d| {
-                d.insert_temp(dismissed_id, true);
-                d.insert_temp(announced_id, false);
-            });
-            return self;
-        }
-
-        let active = trigger_hovered || self.has_focus() || popup_hovered;
-        if !active {
-            if dismissed {
-                self.ctx.data_mut(|d| d.insert_temp(dismissed_id, false));
-            }
-            self.ctx.data_mut(|d| d.insert_temp(announced_id, false));
-            return self;
-        }
-        if dismissed {
-            return self;
-        }
-
-        render_and_announce_widget_tooltip(&self, text.into(), announced_id);
-        self
-    }
-}
-
-fn render_and_announce_widget_tooltip(
-    response: &Response,
-    widget_text: WidgetText,
-    announced_id: Id,
-) {
-    let plain = widget_text.text().to_owned();
-    let already_announced = response
-        .ctx
-        .data(|d| d.get_temp::<bool>(announced_id).unwrap_or(false));
-    if !already_announced && !plain.is_empty() {
-        crate::emit_plot_live_message(&response.ctx, plain, false);
-        response.ctx.data_mut(|d| d.insert_temp(announced_id, true));
-    }
-    let width = response.ctx.style().spacing.tooltip_width;
-    Tooltip::for_widget(response).gap(6.0).show(|ui| {
-        ui.set_max_width(width);
-        ui.add(egui::Label::new(widget_text));
-    });
-}
-
 /// Checks whether the point ruler tooltip is currently kept alive by pointer
 /// hover over the popup or dismissed via `Key::Escape` on the current frame.
 pub(crate) fn preprocess_point_tooltip_frame(
@@ -632,8 +544,8 @@ pub(crate) fn show_snapped_point_tooltip(
 
     let summary = format_point_tooltip_summary(args.title, args.body_lines);
     if args.announce_on_open && state.announced_text.as_deref() != Some(summary.as_str()) {
-        if !summary.is_empty() {
-            crate::emit_plot_live_message(&plot_area_response.ctx, summary.clone(), false);
+        if !summary.is_empty() && !is_action_announcement_active(&plot_area_response.ctx) {
+            crate::emit_plot_tooltip_message(&plot_area_response.ctx, summary.clone());
         }
         state.announced_text = Some(summary);
     }

@@ -384,7 +384,6 @@ vendored_crates = [
 
 [missing_docs.files]
 # Per-file outer #[allow(missing_docs)] caps; ratchets strictly downward via test-policy-audit
-"math_explorer_gui:src/accessibility.rs" = 7
 "math_explorer_gui:src/async_sim/mod.rs" = 22
 "math_explorer_gui:src/async_sim/registry.rs" = 7
 "math_explorer_gui:src/async_sim/state.rs" = 29
