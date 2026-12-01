@@ -366,7 +366,7 @@ fn assert_attractor_and_factorization_proof_cases() {
     {
         let mut nt_fw = SimulationFramework::new("number_theory");
         assert!(nt_fw.select_tool_by_name("FactorizationTool"));
-        let fact_preset = make_preset(
+        let max_prime_preset = make_preset(
             "number_theory",
             "Max Prime Factorization",
             serde_json::json!({"input_text": "18446744073709551557"}),
@@ -375,7 +375,18 @@ fn assert_attractor_and_factorization_proof_cases() {
             .active_tool
             .as_mut()
             .unwrap()
-            .import_preset_json(&fact_preset)
+            .import_preset_json(&max_prime_preset)
+            .is_ok());
+        let overflow_preset = make_preset(
+            "number_theory",
+            "Overflow 65-bit Factorization",
+            serde_json::json!({"input_text": "18446744073709551616"}),
+        );
+        assert!(nt_fw
+            .active_tool
+            .as_mut()
+            .unwrap()
+            .import_preset_json(&overflow_preset)
             .is_err());
     }
 }
@@ -435,9 +446,10 @@ fn test_attractor_runner_set_speed_and_factorization_boundary_caps() {
         let mut fact = FactorizationTool::default();
         let over_cap = format!(
             "{{\"input_text\":\"{}\"}}",
-            MAX_SYNC_FACTORIZATION_INPUT + 1
+            u128::from(MAX_SYNC_FACTORIZATION_INPUT) + 1
         );
         assert!(fact.try_load_state(&over_cap).is_err());
+        assert!(fact.try_load_state("{\"input_text\":\"1\"}").is_err());
         assert!(fact
             .try_load_state(&format!(
                 "{{\"input_text\":\"{MAX_SYNC_FACTORIZATION_INPUT}\"}}"

@@ -165,7 +165,7 @@ impl<const W: usize, const H: usize> SandpileElement<W, H> {
     #[must_use]
     #[verified_engine::verified]
     pub fn zn_homomorphism<const N: usize>(&self, k: Zn<N>) -> Self {
-        let mut exp = k.value;
+        let mut exp = k.value();
         let mut result = Self::identity();
         let mut base = Self::operate(&result, self);
         while exp > 0 {
