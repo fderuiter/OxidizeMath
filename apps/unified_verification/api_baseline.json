@@ -15931,6 +15931,9 @@
       "signature": "pub use owned :: OwnedByteArena"
     },
     {
+      "signature": "pub use region :: AlignedBytes"
+    },
+    {
       "signature": "pub use region :: ArenaLayout"
     },
     {
@@ -15972,6 +15975,9 @@
       "signature": "impl OwnedByteArena { pub const fn remaining_bytes (& self) -> usize }"
     },
     {
+      "signature": "impl OwnedByteArena { pub const fn reserved_bytes (& self) -> usize }"
+    },
+    {
       "signature": "impl OwnedByteArena { pub const fn used_bytes (& self) -> usize }"
     },
     {
@@ -15994,6 +16000,9 @@
     },
     {
       "signature": "impl OwnedByteArena { pub fn ensure_capacity (& mut self , _ : usize) }"
+    },
+    {
+      "signature": "impl OwnedByteArena { pub fn ensure_layout (& mut self , _ : & ArenaLayout) }"
     },
     {
       "signature": "impl OwnedByteArena { pub fn flag_get (& self , _ : FlagRegion , _ : usize) -> bool }"
@@ -16020,6 +16029,9 @@
       "signature": "impl OwnedByteArena { pub fn try_ensure_capacity (& mut self , _ : usize) -> Result < () , ArenaError > }"
     },
     {
+      "signature": "impl OwnedByteArena { pub fn try_ensure_layout (& mut self , _ : & ArenaLayout) -> Result < () , ArenaError > }"
+    },
+    {
       "signature": "impl OwnedByteArena { pub fn try_from_layout (_ : & ArenaLayout) -> Result < Self , ArenaError > }"
     },
     {
@@ -16033,6 +16045,12 @@
     }
   ],
   "math_memory:src/region.rs": [
+    {
+      "signature": "impl < 'a > RawByteCursor < 'a > { pub const fn base_offset (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > RawByteCursor < 'a > { pub const fn remaining_bytes (& self) -> usize }"
+    },
     {
       "signature": "impl < 'a > RawByteCursor < 'a > { pub fn bits_mut (& mut self , _ : BitRegion) -> BitSlice < 'a > }"
     },
@@ -16064,7 +16082,28 @@
       "signature": "impl < T > ArenaRegion < T > { pub const fn len (& self) -> usize }"
     },
     {
+      "signature": "impl < const N : usize > AlignedBytes < N > { pub const fn as_mut_slice (& mut self) -> & mut [u8] }"
+    },
+    {
+      "signature": "impl < const N : usize > AlignedBytes < N > { pub const fn as_slice (& self) -> & [u8] }"
+    },
+    {
+      "signature": "impl < const N : usize > AlignedBytes < N > { pub const fn from_array (_ : [u8 ; N]) -> Self }"
+    },
+    {
+      "signature": "impl < const N : usize > AlignedBytes < N > { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl < const N : usize > AlignedBytes < N > { pub const fn zeroed () -> Self }"
+    },
+    {
+      "signature": "impl ArenaLayout { pub const fn max_align (& self) -> usize }"
+    },
+    {
       "signature": "impl ArenaLayout { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl ArenaLayout { pub const fn padded_bytes_for_unaligned (& self) -> usize }"
     },
     {
       "signature": "impl ArenaLayout { pub const fn total_bytes (& self) -> usize }"
@@ -16098,6 +16137,9 @@
     },
     {
       "signature": "pub const MAX_ARENA_ALIGN : usize"
+    },
+    {
+      "signature": "pub struct AlignedBytes < const N : usize >"
     },
     {
       "signature": "pub struct ArenaLayout"
@@ -16963,10 +17005,16 @@
       "signature": "pub use traits :: Scalar"
     },
     {
+      "signature": "pub use workspace :: AlignedBytes"
+    },
+    {
       "signature": "pub use workspace :: ArenaCheckpoint"
     },
     {
       "signature": "pub use workspace :: ArenaError"
+    },
+    {
+      "signature": "pub use workspace :: ArenaLayout"
     },
     {
       "signature": "pub use workspace :: ByteArena"
@@ -17373,10 +17421,16 @@
       "signature": "pub struct StepSize < T = f64 >"
     },
     {
+      "signature": "pub use math_memory :: AlignedBytes"
+    },
+    {
       "signature": "pub use math_memory :: ArenaCheckpoint"
     },
     {
       "signature": "pub use math_memory :: ArenaError"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaLayout"
     },
     {
       "signature": "pub use math_memory :: ByteArena"

@@ -6,7 +6,7 @@ mod base64url;
 mod browser;
 mod codec;
 mod history_bridge;
-mod json_validator;
+pub(crate) mod json_validator;
 pub mod pipeline;
 mod sync;
 mod workspace_codec;

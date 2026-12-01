@@ -3,7 +3,7 @@
 use super::GraphEditorTool;
 use crate::accessibility::announce_status;
 use crate::framework::InteractionContext;
-use eframe::egui::{self, Pos2};
+use eframe::egui::{self, Key, Pos2};
 use egui_plot::commands::{CommandRegistryData, CommandTrigger};
 
 /// Default translation step (in canvas points) for unmodified arrow key presses.
@@ -17,6 +17,21 @@ const NODE_OFFSET_STEP: f32 = 30.0;
 const MAX_OFFSET_ATTEMPTS: usize = 32;
 const FALLBACK_VIEWPORT_CENTER: Pos2 = Pos2::new(400.0, 300.0);
 
+const GRAPH_KEY_COMMANDS: &[(Key, &str, &str)] = &[
+    (Key::OpenBracket, "Select Next Node", "Next node"),
+    (Key::CloseBracket, "Select Previous Node", "Prev node"),
+    (Key::N, "Add Node", "Insert node at center"),
+    (Key::Space, "Pin Edge Anchor", "Pin edge anchor"),
+    (Key::E, "Connect Edge", "Connect edge"),
+    (Key::Escape, "Clear Edge Anchor", "Clear anchor"),
+    (Key::X, "Select Next Edge", "Select next edge"),
+    (Key::Delete, "Delete Selection", "Delete item"),
+    (Key::ArrowLeft, "Move Node Left", "Move node left"),
+    (Key::ArrowRight, "Move Node Right", "Move node right"),
+    (Key::ArrowUp, "Move Node Up", "Move node up"),
+    (Key::ArrowDown, "Move Node Down", "Move node down"),
+];
+
 fn is_key_triggered(ctx: &InteractionContext, key: egui::Key) -> bool {
     if ctx.response.ctx.input(|i| i.key_pressed(key)) {
         return true;
@@ -26,86 +41,40 @@ fn is_key_triggered(ctx: &InteractionContext, key: egui::Key) -> bool {
 
 impl GraphEditorTool {
     pub(super) fn register_keyboard_commands(&self, ctx: &egui::Context) -> egui::Modifiers {
-        let context = "Graph Editor";
-        CommandRegistryData::register(
-            ctx,
-            "Select Next Node",
-            "Cycle selection forward to the next graph node",
-            CommandTrigger::Key(egui::Key::Tab),
-            false,
-            context,
-        );
-        CommandRegistryData::register(
-            ctx,
-            "Select Next Node",
-            "Cycle selection forward to the next graph node",
-            CommandTrigger::Key(egui::Key::OpenBracket),
-            false,
-            context,
-        );
-        CommandRegistryData::register(
-            ctx,
-            "Select Previous Node",
-            "Cycle selection backward to the previous graph node",
-            CommandTrigger::Shortcut(egui::Modifiers::SHIFT, egui::Key::Tab),
-            false,
-            context,
-        );
-        CommandRegistryData::register(
-            ctx,
-            "Select Previous Node",
-            "Cycle selection backward to the previous graph node",
-            CommandTrigger::Key(egui::Key::CloseBracket),
-            false,
-            context,
-        );
-        CommandRegistryData::register(
-            ctx,
-            "Add Node",
-            "Insert a new node at the viewport center or non-overlapping offset",
-            CommandTrigger::Key(egui::Key::N),
-            false,
-            context,
-        );
-        CommandRegistryData::register(
-            ctx,
-            "Connect Edge",
-            "Connect the selected node to the next targeted node",
-            CommandTrigger::Key(egui::Key::E),
-            false,
-            context,
-        );
-        self.register_arrow_commands(ctx);
-        self.register_history_commands(ctx)
-    }
-
-    fn register_history_commands(&self, ctx: &egui::Context) -> egui::Modifiers {
+        for &(key, name, desc) in GRAPH_KEY_COMMANDS {
+            CommandRegistryData::register(
+                ctx,
+                name,
+                desc,
+                CommandTrigger::Key(key),
+                false,
+                "Graph Editor",
+            );
+        }
         let m = if cfg!(target_os = "macos") {
             egui::Modifiers::MAC_CMD
         } else {
             egui::Modifiers::CTRL
         };
-        CommandRegistryData::register(
-            ctx,
-            "Undo",
-            "Undo the last graph modification",
-            CommandTrigger::Shortcut(m, egui::Key::Z),
-            true,
-            "Graph Editor",
-        );
-        CommandRegistryData::register(
-            ctx,
-            "Redo",
-            "Redo the last undone graph modification",
-            CommandTrigger::Shortcut(m | egui::Modifiers::SHIFT, egui::Key::Z),
-            true,
-            "Graph Editor",
-        );
+        let redo_desc = "Redo the last undone graph modification";
+        for (mods, key, name, desc) in [
+            (m, egui::Key::Z, "Undo", "Undo the last graph modification"),
+            (m | egui::Modifiers::SHIFT, egui::Key::Z, "Redo", redo_desc),
+        ] {
+            CommandRegistryData::register(
+                ctx,
+                name,
+                desc,
+                CommandTrigger::Shortcut(mods, key),
+                true,
+                "Graph Editor",
+            );
+        }
         if !cfg!(target_os = "macos") {
             CommandRegistryData::register(
                 ctx,
                 "Redo",
-                "Redo the last undone graph modification",
+                redo_desc,
                 CommandTrigger::Shortcut(m, egui::Key::Y),
                 true,
                 "Graph Editor",
@@ -114,36 +83,21 @@ impl GraphEditorTool {
         m
     }
 
-    fn register_arrow_commands(&self, ctx: &egui::Context) {
-        let arrows = [
-            (egui::Key::ArrowLeft, "Move Node Left"),
-            (egui::Key::ArrowRight, "Move Node Right"),
-            (egui::Key::ArrowUp, "Move Node Up"),
-            (egui::Key::ArrowDown, "Move Node Down"),
-        ];
-        for (key, name) in arrows {
-            CommandRegistryData::register(
-                ctx,
-                name,
-                "Translate the selected node by 10 points (50 points with Shift)",
-                CommandTrigger::Key(key),
-                false,
-                "Graph Editor",
-            );
-        }
-    }
-
     pub(super) fn configure_canvas_focus(&mut self, ui: &mut egui::Ui, response: &egui::Response) {
         self.apply_dispatched_graph_commands(ui.ctx(), response.rect);
         if response.clicked() || response.drag_started() {
             response.request_focus();
         }
+        self.focused_canvas_id = response.has_focus().then_some(response.id);
         if response.has_focus() {
+            if response.gained_focus() {
+                ui.ctx().request_repaint();
+            }
             ui.memory_mut(|m| {
                 m.set_focus_lock_filter(
                     response.id,
                     egui::EventFilter {
-                        tab: !self.node_positions.is_empty(),
+                        tab: false,
                         horizontal_arrows: true,
                         vertical_arrows: true,
                         escape: false,
@@ -159,14 +113,28 @@ impl GraphEditorTool {
         }
         if CommandRegistryData::take_dispatched(ctx, "Add Node", "Graph Editor") {
             self.insert_node_from_keyboard(viewport);
+        } else if CommandRegistryData::take_dispatched(ctx, "Pin Edge Anchor", "Graph Editor") {
+            self.pin_edge_anchor();
         } else if CommandRegistryData::take_dispatched(ctx, "Connect Edge", "Graph Editor") {
             self.connect_selected_node_to_next();
+        } else if CommandRegistryData::take_dispatched(ctx, "Clear Edge Anchor", "Graph Editor") {
+            self.clear_keyboard_anchors();
+        } else if CommandRegistryData::take_dispatched(ctx, "Select Next Edge", "Graph Editor") {
+            self.cycle_edge_selection();
+        } else if CommandRegistryData::take_dispatched(ctx, "Delete Selection", "Graph Editor") {
+            self.delete_selected_item();
         } else if CommandRegistryData::take_dispatched(ctx, "Select Next Node", "Graph Editor") {
             self.cycle_node_selection(true);
         } else if CommandRegistryData::take_dispatched(ctx, "Select Previous Node", "Graph Editor")
         {
             self.cycle_node_selection(false);
-        } else if CommandRegistryData::take_dispatched(ctx, "Move Node Left", "Graph Editor") {
+        } else {
+            self.apply_dispatched_move_or_history(ctx);
+        }
+    }
+
+    fn apply_dispatched_move_or_history(&mut self, ctx: &egui::Context) {
+        if CommandRegistryData::take_dispatched(ctx, "Move Node Left", "Graph Editor") {
             self.translate_selected_node(egui::vec2(-TRANSLATE_STEP_NORMAL, 0.0));
         } else if CommandRegistryData::take_dispatched(ctx, "Move Node Right", "Graph Editor") {
             self.translate_selected_node(egui::vec2(TRANSLATE_STEP_NORMAL, 0.0));
@@ -210,56 +178,44 @@ impl GraphEditorTool {
     }
 
     pub(super) fn handle_keyboard(&mut self, ctx: &InteractionContext) {
-        let ctrl_or_cmd = ctx.modifiers.command || ctx.modifiers.ctrl || ctx.modifiers.mac_cmd;
-        if ctrl_or_cmd {
+        if ctx.modifiers.command || ctx.modifiers.ctrl || ctx.modifiers.mac_cmd {
             if !crate::app::session::shortcuts::is_workspace_history_active(&ctx.response.ctx) {
                 self.handle_undo_redo_keys(ctx);
             }
             return;
         }
-        if ctx.modifiers.alt {
-            return;
+        if !ctx.modifiers.alt {
+            self.handle_selection_keys(ctx);
+            self.handle_edit_keys(ctx);
+            self.handle_translation_keys(ctx);
         }
-        self.handle_selection_keys(ctx);
-        self.handle_creation_and_edge_keys(ctx);
-        self.handle_translation_keys(ctx);
     }
 
     fn handle_undo_redo_keys(&mut self, ctx: &InteractionContext) {
-        if is_key_triggered(ctx, egui::Key::Z) {
-            if ctx.modifiers.shift {
-                if self.can_redo() {
-                    self.redo();
-                    announce_status("Redid graph modification");
-                }
-            } else if self.can_undo() {
-                self.undo();
-                announce_status("Undid graph modification");
-            }
-        } else if is_key_triggered(ctx, egui::Key::Y) && self.can_redo() {
+        if is_key_triggered(ctx, Key::Z) && ctx.modifiers.shift && self.can_redo()
+            || is_key_triggered(ctx, Key::Y) && self.can_redo()
+        {
             self.redo();
             announce_status("Redid graph modification");
+        } else if is_key_triggered(ctx, Key::Z) && !ctx.modifiers.shift && self.can_undo() {
+            self.undo();
+            announce_status("Undid graph modification");
         }
     }
 
     fn sorted_node_ids(&self) -> Vec<usize> {
-        let mut ids = Vec::with_capacity(self.node_positions.len());
-        ids.extend(self.node_positions.keys().copied());
-        ids.sort_unstable();
-        ids
+        self.node_positions.keys().copied().collect()
     }
 
     fn handle_selection_keys(&mut self, ctx: &InteractionContext) {
-        let tab_pressed = is_key_triggered(ctx, egui::Key::Tab);
-        let forward =
-            (tab_pressed && !ctx.modifiers.shift) || is_key_triggered(ctx, egui::Key::OpenBracket);
-        let backward =
-            (tab_pressed && ctx.modifiers.shift) || is_key_triggered(ctx, egui::Key::CloseBracket);
-
-        if forward {
+        if is_key_triggered(ctx, egui::Key::OpenBracket) {
             self.cycle_node_selection(true);
-        } else if backward {
+        } else if is_key_triggered(ctx, egui::Key::CloseBracket) {
             self.cycle_node_selection(false);
+        } else if is_key_triggered(ctx, egui::Key::X) {
+            self.cycle_edge_selection();
+        } else if is_key_triggered(ctx, egui::Key::Escape) {
+            self.clear_keyboard_anchors();
         }
     }
 
@@ -267,66 +223,147 @@ impl GraphEditorTool {
         let sorted_ids = self.sorted_node_ids();
         if sorted_ids.is_empty() {
             self.selected_node = None;
+            self.selected_edge = None;
             return;
         }
+        let had_selected_edge = self.selected_edge.take().is_some();
         let next_id = match self.selected_node {
             Some(current) => match sorted_ids.binary_search(&current) {
                 Ok(idx) if forward => sorted_ids[(idx + 1) % sorted_ids.len()],
-                Ok(idx) => {
-                    let prev = if idx == 0 {
-                        sorted_ids.len() - 1
-                    } else {
-                        idx - 1
-                    };
-                    sorted_ids[prev]
-                }
+                Ok(idx) => sorted_ids[idx.checked_sub(1).unwrap_or(sorted_ids.len() - 1)],
                 Err(insert_idx) if forward => sorted_ids[insert_idx % sorted_ids.len()],
                 Err(_) => sorted_ids[sorted_ids.len() - 1],
             },
             None if forward => sorted_ids[0],
             None => sorted_ids[sorted_ids.len() - 1],
         };
-        if self.selected_node != Some(next_id) {
+        if self.selected_node != Some(next_id) || had_selected_edge {
             self.selected_node = Some(next_id);
             announce_status(&format!("Selected node {next_id}"));
         }
     }
 
-    fn handle_creation_and_edge_keys(&mut self, ctx: &InteractionContext) {
-        if is_key_triggered(ctx, egui::Key::N) || is_key_triggered(ctx, egui::Key::Enter) {
-            self.insert_node_from_keyboard(ctx.response.rect);
-        } else if is_key_triggered(ctx, egui::Key::E) {
-            self.connect_selected_node_to_next();
+    pub(crate) fn cycle_edge_selection(&mut self) {
+        if self.edges.is_empty() {
+            self.selected_edge = None;
+            announce_status("No edges to select");
+            return;
+        }
+        let next_idx = self
+            .selected_edge
+            .map_or(0, |idx| (idx + 1) % self.edges.len());
+        self.selected_edge = Some(next_idx);
+        let (u, v, weight) = self.edges[next_idx];
+        announce_status(&format!(
+            "Selected edge {next_idx} between node {u} and node {v} (weight {weight:.1})"
+        ));
+    }
+
+    pub(crate) fn pin_edge_anchor(&mut self) {
+        if self.node_positions.is_empty() {
+            self.edge_anchor = None;
+            announce_status("Cannot pin edge anchor: graph is empty");
+            return;
+        }
+        let Some(selected_id) = self
+            .selected_node
+            .filter(|id| self.node_positions.contains_key(id))
+        else {
+            announce_status("No node selected to pin as edge anchor");
+            return;
+        };
+        self.edge_anchor = Some(selected_id);
+        self.selected_edge = None;
+        announce_status(&format!("Pinned node {selected_id} as edge anchor"));
+    }
+
+    pub(crate) fn clear_keyboard_anchors(&mut self) {
+        let cleared_anchor = self.edge_anchor.take();
+        let cleared_edge = self.selected_edge.take();
+        if let Some(anchor_id) = cleared_anchor {
+            announce_status(&format!("Cleared edge anchor on node {anchor_id}"));
+        } else if cleared_edge.is_some() {
+            announce_status("Cleared edge selection");
+        } else {
+            announce_status("No active anchor or edge selection to clear");
         }
     }
 
-    fn resolve_insertion_position(&self, viewport: egui::Rect) -> Pos2 {
-        let base = if viewport.is_positive()
-            && viewport.center().x.is_finite()
-            && viewport.center().y.is_finite()
+    fn handle_edit_keys(&mut self, ctx: &InteractionContext) {
+        if is_key_triggered(ctx, Key::N) || is_key_triggered(ctx, Key::Enter) {
+            self.insert_node_from_keyboard(ctx.response.rect);
+        } else if is_key_triggered(ctx, Key::Space) {
+            self.pin_edge_anchor();
+        } else if is_key_triggered(ctx, Key::E) {
+            self.connect_selected_node_to_next();
+        } else if is_key_triggered(ctx, Key::Delete) || is_key_triggered(ctx, Key::Backspace) {
+            self.delete_selected_item();
+        }
+    }
+
+    pub(crate) fn delete_selected_item(&mut self) {
+        if let Some(edge_idx) = self.selected_edge.filter(|&idx| idx < self.edges.len()) {
+            self.push_undo_snapshot();
+            if let Some((u, v, _)) = self.remove_edge_at_index(edge_idx) {
+                announce_status(&format!("Deleted edge between node {u} and node {v}"));
+            }
+            return;
+        }
+        if let Some(node_id) = self
+            .selected_node
+            .filter(|id| self.node_positions.contains_key(id))
         {
-            viewport.center()
+            self.push_undo_snapshot();
+            let pruned = self.remove_node_by_id(node_id);
+            let remaining = self.sorted_node_ids();
+            self.selected_node = (!remaining.is_empty()).then(|| {
+                let idx = remaining.partition_point(|&id| id < node_id);
+                remaining[idx % remaining.len()]
+            });
+            let suffix = self.selected_node.map_or_else(
+                || "graph is now empty".into(),
+                |n| format!("selected node {n}"),
+            );
+            announce_status(&format!(
+                "Deleted node {node_id} and {pruned} incident edges; {suffix}"
+            ));
+            return;
+        }
+        self.selected_edge = None;
+        let msg = if self.node_positions.is_empty() && self.edges.is_empty() {
+            "Nothing to delete: graph is empty"
+        } else {
+            "No node or edge selected to delete"
+        };
+        announce_status(msg);
+    }
+
+    fn resolve_insertion_position(&self, viewport: egui::Rect) -> Pos2 {
+        let c = viewport.center();
+        let base = if viewport.is_positive() && c.x.is_finite() && c.y.is_finite() {
+            c
         } else {
             FALLBACK_VIEWPORT_CENTER
         };
         for step in 0..MAX_OFFSET_ATTEMPTS {
-            let offset = step as f32 * NODE_OFFSET_STEP;
-            let candidate = base + egui::vec2(offset, offset);
-            let overlaps = self
+            let candidate = base + egui::Vec2::splat(step as f32 * NODE_OFFSET_STEP);
+            if self
                 .node_positions
                 .values()
-                .any(|&existing| (existing - candidate).length() < NODE_OVERLAP_DISTANCE);
-            if !overlaps {
+                .all(|&p| (p - candidate).length() >= NODE_OVERLAP_DISTANCE)
+            {
                 return candidate;
             }
         }
-        base + egui::vec2(
-            (self.next_node_id % MAX_OFFSET_ATTEMPTS) as f32 * NODE_OFFSET_STEP,
-            NODE_OFFSET_STEP,
-        )
+        let wrap = (self.next_node_id % MAX_OFFSET_ATTEMPTS) as f32 * NODE_OFFSET_STEP;
+        base + egui::vec2(wrap, NODE_OFFSET_STEP)
     }
 
     pub(crate) fn insert_node_from_keyboard(&mut self, viewport: egui::Rect) {
+        if self.node_positions.len() >= super::MAX_GRAPH_NODES {
+            announce_status("Cannot add node: maximum graph node limit reached");
+            return;
+        }
         let Some(next_id) = self
             .next_node_id
             .checked_add(1)
@@ -343,6 +380,7 @@ impl GraphEditorTool {
         self.node_positions.insert(node_id, pos);
         self.next_node_id = next_id;
         self.selected_node = Some(node_id);
+        self.selected_edge = None;
         self.bump_revision();
         announce_status(&format!(
             "Added node {node_id} at ({:.1}, {:.1})",
@@ -375,32 +413,33 @@ impl GraphEditorTool {
     }
 
     pub(crate) fn translate_selected_node(&mut self, delta: egui::Vec2) {
-        let Some(selected_id) = self.selected_node else {
+        let Some(selected_id) = self
+            .selected_node
+            .filter(|id| self.node_positions.contains_key(id))
+        else {
             return;
         };
-        if !self.node_positions.contains_key(&selected_id) {
-            return;
-        }
         self.push_undo_snapshot();
         let Some(pos) = self.node_positions.get_mut(&selected_id) else {
             return;
         };
         *pos += delta;
-        let updated_pos = *pos;
-        if let Some(&idx) = self.node_indices.get(&selected_id) {
-            if let Some(weight) = self.graph.graph.node_weight_mut(idx) {
-                *weight = updated_pos;
-            }
+        let updated = *pos;
+        if let Some(w) = self
+            .node_indices
+            .get(&selected_id)
+            .and_then(|&i| self.graph.graph.node_weight_mut(i))
+        {
+            *w = updated;
         }
         self.bump_revision();
         announce_status(&format!(
             "Moved node {selected_id} to ({:.1}, {:.1})",
-            updated_pos.x, updated_pos.y
+            updated.x, updated.y
         ));
     }
 
     pub(crate) fn connect_selected_node_to_next(&mut self) {
-        let sorted_ids = self.sorted_node_ids();
         let Some(selected_id) = self
             .selected_node
             .filter(|id| self.node_positions.contains_key(id))
@@ -408,26 +447,40 @@ impl GraphEditorTool {
             announce_status("No node selected to connect");
             return;
         };
-        let Ok(idx) = sorted_ids.binary_search(&selected_id) else {
-            announce_status("No node selected to connect");
-            return;
+        let (source_id, target_id) = if let Some(anchor_id) = self
+            .edge_anchor
+            .filter(|id| self.node_positions.contains_key(id))
+        {
+            (anchor_id, selected_id)
+        } else {
+            let sorted_ids = self.sorted_node_ids();
+            let Ok(idx) = sorted_ids.binary_search(&selected_id) else {
+                announce_status("No node selected to connect");
+                return;
+            };
+            (selected_id, sorted_ids[(idx + 1) % sorted_ids.len()])
         };
-        let target_id = sorted_ids[(idx + 1) % sorted_ids.len()];
-        if target_id == selected_id {
-            announce_status(&format!("Cannot create self-loop on node {selected_id}"));
+        if source_id == target_id {
+            announce_status(&format!("Cannot create self-loop on node {source_id}"));
             return;
         }
+        let directed = self.braess.config.enabled || self.directed_edges;
         let edge_exists = self.edges.iter().any(|&(u, v, _)| {
-            (u == selected_id && v == target_id) || (v == selected_id && u == target_id)
+            (u == source_id && v == target_id) || (!directed && v == source_id && u == target_id)
         });
         if edge_exists {
             announce_status(&format!(
-                "Duplicate edge between node {selected_id} and node {target_id} already exists"
+                "Duplicate edge between node {source_id} and node {target_id} already exists"
             ));
             return;
         }
+        if self.edges.len() >= super::MAX_GRAPH_EDGES {
+            announce_status("Cannot add edge: maximum graph edge limit reached");
+            return;
+        }
         self.push_undo_snapshot();
-        self.insert_new_edge(selected_id, target_id);
-        announce_status(&format!("Connected node {selected_id} to node {target_id}"));
+        self.selected_edge = None;
+        self.insert_new_edge(source_id, target_id);
+        announce_status(&format!("Connected node {source_id} to node {target_id}"));
     }
 }

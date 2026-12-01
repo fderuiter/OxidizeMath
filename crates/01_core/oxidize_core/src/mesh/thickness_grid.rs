@@ -417,7 +417,7 @@ impl ThicknessWorkspace {
         self.pial_vertices = layout
             .reserve::<[f64; 3]>(max_vertices)
             .expect("pial_vertices");
-        self.arena.ensure_capacity(layout.total_bytes());
+        self.arena.ensure_layout(&layout);
         self.max_vertices = max_vertices;
     }
 

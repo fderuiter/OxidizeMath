@@ -49,6 +49,19 @@ fn test_scalar_workspace_reborrow_and_partition() {
         assert_eq!(ints[3], 42);
     }
     assert_eq!(ws.len(), 10);
+    assert_eq!(ws.byte_capacity(), 80);
+    {
+        let carved = ws.alloc_slice::<f64>(6).expect("carve 6 f64");
+        assert_eq!(carved.len(), 6);
+    }
+    assert_eq!(ws.remaining_bytes(), 32);
+    assert_eq!(ws.byte_capacity(), 80);
+    assert_eq!(ws.len(), 4);
+    ws.reset();
+    assert_eq!(ws.remaining_bytes(), 80);
+    assert_eq!(ws.byte_capacity(), 80);
+    assert_eq!(ws.len(), 10);
+    assert_eq!(ws.alloc_slice::<f64>(10).expect("full 10 f64").len(), 10);
 }
 
 struct FixedWordRng(u64);

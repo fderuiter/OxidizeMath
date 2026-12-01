@@ -252,7 +252,7 @@ impl StochasticWorkspace {
         }
         let mut layout = ArenaLayout::new();
         let regions = StochasticRegions::reserve(&mut layout, target_states, target_samples)?;
-        self.arena.try_ensure_capacity(layout.total_bytes())?;
+        self.arena.try_ensure_layout(&layout)?;
         self.arena.clear_zero();
         self.state_capacity = target_states;
         self.sample_capacity = target_samples;

@@ -144,6 +144,7 @@ impl GraphEditorTool {
         if pos < self.braess.edge_latencies.len() {
             self.braess.edge_latencies.remove(pos);
         }
+        self.selected_edge = None;
         self.rebuild_graph();
         if self.braess.config.enabled {
             self.recompute_braess();

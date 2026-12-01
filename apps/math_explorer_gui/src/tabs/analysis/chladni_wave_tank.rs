@@ -267,11 +267,7 @@ impl InteractiveTool for ChladniWaveTankTool {
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
-        ToolStateBounds {
-            max_bytes: 8_192,
-            max_depth: 6,
-            max_array_len: 1_024,
-        }
+        ToolStateBounds::new(8_192, 6, 1_024)
     }
 
     fn has_finite_parameters(&self) -> bool {

@@ -286,5 +286,69 @@ fn real_field_open_unit_endpoints_and_f32_upper_half_bijection() {
     assert!(half_even == 0.5_f32 && half_odd > half_even && half_odd < 1.0_f32);
 }
 
+#[test]
+fn scalar_workspace_exact_fit_zero_len_reset_and_dual_pod_arena() {
+    use crate::{AlignedBytes, ByteArena, SolverWorkspace};
+
+    let mut single = [7.0_f64];
+    let mut ws = ScalarWorkspace::new(&mut single);
+    assert_eq!(ws.byte_capacity(), 8);
+    assert_eq!(ws.remaining_bytes(), 8);
+    {
+        let carved = ws.alloc_slice::<f64>(1).expect("exact 1-element f64");
+        assert_eq!(carved, &[0.0]);
+        carved[0] = 42.5;
+    }
+    assert_eq!(ws.remaining_bytes(), 0);
+    assert_eq!(ws.byte_capacity(), 8);
+    ws.reset();
+    assert_eq!(ws.remaining_bytes(), 8);
+    assert_eq!(ws.byte_capacity(), 8);
+    assert_eq!(ws.len(), 1);
+    let again = ws.alloc_slice::<f64>(1).expect("re-alloc after reset");
+    assert_eq!(again, &[0.0]);
+
+    let mut empty_ws = ScalarWorkspace::<f64>::empty();
+    assert_eq!(empty_ws.byte_capacity(), 0);
+    assert!(
+        empty_ws
+            .alloc_slice::<f64>(0)
+            .expect("empty zero-len")
+            .is_empty()
+    );
+
+    let mut unaligned_f32 = [1.0_f32; 4];
+    let mut ws32 = ScalarWorkspace::new(&mut unaligned_f32[1..]);
+    assert_eq!(ws32.byte_capacity(), 12);
+    {
+        let aligned_f64 = ws32.alloc_slice::<f64>(1).expect("runtime-aligned f64");
+        assert_eq!(
+            (aligned_f64.as_ptr() as usize) % core::mem::align_of::<f64>(),
+            0
+        );
+        aligned_f64[0] = -6.25;
+    }
+    ws32.reset();
+    assert_eq!(ws32.remaining_bytes(), 12);
+
+    let mut raw = AlignedBytes([0xFF_u8; 128]);
+    let mut arena = ByteArena::new(&mut raw);
+    let dual32 = arena.alloc_slice::<Dual<f32>>(3).expect("Dual<f32> slice");
+    assert_eq!(
+        (dual32.as_ptr() as usize) % core::mem::align_of::<Dual<f32>>(),
+        0
+    );
+    assert_eq!(dual32, &[Dual::new(0.0, 0.0); 3]);
+    dual32[2] = Dual::variable(2.0_f32);
+    assert_eq!(dual32[2], Dual::new(2.0, 1.0));
+
+    let dual64 = arena.alloc_slice::<Dual<f64>>(2).expect("Dual<f64> slice");
+    assert_eq!(
+        (dual64.as_ptr() as usize) % core::mem::align_of::<Dual<f64>>(),
+        0
+    );
+    assert_eq!(dual64, &[Dual::new(0.0, 0.0); 2]);
+}
+
 #[path = "tests_rescaled.rs"]
 mod tests_rescaled;
