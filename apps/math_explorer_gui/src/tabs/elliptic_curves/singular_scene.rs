@@ -256,7 +256,7 @@ pub(crate) fn draw_fp_singular_scene(
     palette: &SemanticPalette,
     visuals: &egui::Visuals,
 ) {
-    let dot_radius = if sing.p <= 47 { 3.6_f32 } else { 2.0_f32 };
+    let dot_radius = if sing.p() <= 47 { 3.6_f32 } else { 2.0_f32 };
     for pt in &tool.lattice_points {
         if let Some((x, y)) = pt.coords() {
             painter.circle_filled(vp.to_screen(x as f64, y as f64), dot_radius, palette.info);
@@ -268,7 +268,7 @@ pub(crate) fn draw_fp_singular_scene(
 
     if tool.state.show_secant {
         if let (Some((x1, y1)), Some(m)) = (p.coords(), sing.slope_mod_p(p, q)) {
-            for (a, b) in toroidal_secant_segments(sing.p, x1, y1, m) {
+            for (a, b) in toroidal_secant_segments(sing.p(), x1, y1, m) {
                 painter.line_segment(
                     [vp.to_screen(a[0], a[1]), vp.to_screen(b[0], b[1])],
                     egui::Stroke::new(1.5_f32, palette.warning),
@@ -293,10 +293,10 @@ pub(crate) fn draw_fp_singular_scene(
             );
         }
     }
-    let badge = format!("{} ({}, 0)", sing.kind.label(), sing.singular_x);
+    let badge = format!("{} ({}, 0)", sing.kind().label(), sing.singular_x());
     paint_singular_vertex_badge(
         painter,
-        vp.to_screen(sing.singular_x as f64, 0.0),
+        vp.to_screen(sing.singular_x() as f64, 0.0),
         &badge,
         palette,
         visuals.text_color(),
@@ -364,8 +364,8 @@ pub(crate) fn paint_nt_torus_singular_overlay(
     let Ok(Some(sing)) = FpSingularCubic::classify(a, b, p) else {
         return;
     };
-    let pt = singular_screen_pos(sing.singular_x as f32, 0.0_f32);
-    let label = format!("{} ({}, 0)", sing.kind.label(), sing.singular_x);
+    let pt = singular_screen_pos(sing.singular_x() as f32, 0.0_f32);
+    let label = format!("{} ({}, 0)", sing.kind().label(), sing.singular_x());
     paint_singular_vertex_badge(painter, pt, &label, palette, text_color);
 
     let pill = egui::Rect::from_min_size(
@@ -384,9 +384,9 @@ pub(crate) fn paint_nt_torus_singular_overlay(
         egui::Align2::CENTER_CENTER,
         format!(
             "Singular {} over F_{}: vertex ({}, 0), {} affine pts",
-            sing.kind.label(),
-            sing.p,
-            sing.singular_x,
+            sing.kind().label(),
+            sing.p(),
+            sing.singular_x(),
             sing.affine_point_count()
         ),
         egui::FontId::proportional(11.5_f32),

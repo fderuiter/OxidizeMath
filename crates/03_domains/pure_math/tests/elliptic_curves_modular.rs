@@ -266,3 +266,148 @@ fn test_modular_bridge_invariants_class_numbers_and_q_series() {
         vec![1, 744, 196_884, 21_493_760, 864_299_970]
     );
 }
+
+#[test]
+fn test_curve_getters_and_serde_try_from_invariants() {
+    let real_ok = WeierstrassCurve::new(-1.0, 2.0).unwrap();
+    assert_eq!((real_ok.a(), real_ok.b()), (-1.0, 2.0));
+    let real_json = serde_json::to_string(&real_ok).unwrap();
+    assert_eq!(
+        serde_json::from_str::<WeierstrassCurve>(&real_json).unwrap(),
+        real_ok
+    );
+    assert!(serde_json::from_str::<WeierstrassCurve>(r#"{"a":0.0,"b":0.0}"#).is_err());
+    assert!(serde_json::from_str::<WeierstrassCurve>(r#"{"a":-3.0,"b":2.0}"#).is_err());
+
+    let prime_ok = PrimeWeierstrassCurve::new(-1, 2, 17).unwrap();
+    assert_eq!((prime_ok.a(), prime_ok.b(), prime_ok.p()), (16, 2, 17));
+    let prime_json = serde_json::to_string(&prime_ok).unwrap();
+    assert_eq!(
+        serde_json::from_str::<PrimeWeierstrassCurve>(&prime_json).unwrap(),
+        prime_ok
+    );
+    for bad in [
+        r#"{"a":1,"b":1,"p":0}"#,
+        r#"{"a":1,"b":1,"p":3}"#,
+        r#"{"a":14,"b":2,"p":17}"#,
+    ] {
+        assert!(serde_json::from_str::<PrimeWeierstrassCurve>(bad).is_err());
+        assert!(serde_json::from_str::<WeierstrassCurveFp>(bad).is_err());
+    }
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_real_curve_steep_secants_small_y_tangents_and_overflow() {
+    let curve = WeierstrassCurve::new(-1.0, 0.0).unwrap();
+    for tiny_y in [1e-10_f64, 1e-15] {
+        let p = CurvePoint::Affine { x: 1.0, y: tiny_y };
+        assert_eq!(curve.add(p, curve.negate(p)), CurvePoint::Infinity);
+    }
+
+    let near_root = CurvePoint::Affine { x: 1.0, y: 1e-13 };
+    let doubled = curve.double(near_root);
+    let (dx, dy) = doubled.coords().expect("finite tangent double at y=1e-13");
+    assert!(dx.is_finite() && dy.is_finite());
+
+    let p1 = CurvePoint::Affine { x: 1.0, y: 1.0 };
+    let p2 = CurvePoint::Affine {
+        x: 1.0 + 1e-13,
+        y: 1.0 + 2e-13,
+    };
+    let sec = curve.add(p1, p2);
+    let (sx, sy) = sec.coords().expect("finite steep secant");
+    assert!(sx.is_finite() && sy.is_finite());
+
+    let tiny_overflow = CurvePoint::Affine { x: 1.0, y: 1e-200 };
+    assert_eq!(curve.double(tiny_overflow), CurvePoint::Infinity);
+}
+
+#[test]
+fn test_fp_helpers_and_affine_point_invalid_moduli_zero_alloc() {
+    let ((err_zero, inf_zero, inf_neg, reduced, pow0, pow1, ts_bad, ts_comp), metrics) =
+        VerifiedEngine::run_verified(|| {
+            let err_zero = AffinePointFp::try_from_coords(3, 4, 0);
+            let inf_zero = AffinePointFp::from_coords(3, 4, 0);
+            let inf_neg = AffinePointFp::from_coords(3, 4, -7);
+            let reduced = AffinePointFp::from_coords(i64::MIN, i64::MAX, 17);
+            let pow0 = mod_pow_fp(5, 11, 0);
+            let pow1 = mod_pow_fp(5, 11, 1);
+            let mut ts_bad = true;
+            for bad_p in [-5_i64, 0, 1, 2, 4] {
+                ts_bad &= tonelli_shanks_fp(1, bad_p) == ([0, 0], 0);
+            }
+            let ts_comp = tonelli_shanks_fp(2, 15) == ([0, 0], 0);
+            (
+                err_zero, inf_zero, inf_neg, reduced, pow0, pow1, ts_bad, ts_comp,
+            )
+        });
+    assert!(metrics.function_calls > 0);
+    assert_eq!(err_zero, Err(EllipticCurveError::InvalidModulus { p: 0 }));
+    assert_eq!(inf_zero, AffinePointFp::Infinity);
+    assert_eq!(inf_neg, AffinePointFp::Infinity);
+    assert!(
+        matches!(reduced, AffinePointFp::Finite { x, y } if (0..17).contains(&x) && (0..17).contains(&y))
+    );
+    assert_eq!((pow0, pow1), (0, 0));
+    assert!(ts_bad && ts_comp);
+    assert_eq!(
+        prime_factors(u64::MAX),
+        std::collections::HashMap::from([
+            (3, 1),
+            (5, 1),
+            (17, 1),
+            (257, 1),
+            (641, 1),
+            (65_537, 1),
+            (6_700_417, 1),
+        ])
+    );
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_i128_frobenius_discriminant_principal_bqf_and_hurwitz_caps() {
+    use pure_math::error::NumberTheoryError;
+
+    let d_zero_trace = frobenius_discriminant(0, u64::MAX);
+    assert_eq!(d_zero_trace, -4_i128 * i128::from(u64::MAX));
+    let d_max_trace = frobenius_discriminant(i64::MAX, u64::MAX);
+    assert!(d_max_trace > 0);
+
+    let min_bqf = principal_bqf_for_discriminant(i64::MIN).expect("i64::MIN is 0 mod 4");
+    assert_eq!(min_bqf.discriminant(), i128::from(i64::MIN));
+    assert!(min_bqf.is_reduced());
+
+    assert_eq!(checked_hurwitz_trace_sum(0), Ok((0.0, 0.0, false)));
+    assert_eq!(
+        checked_hurwitz_trace_sum(u64::MAX),
+        Err(NumberTheoryError::DiscriminantMagnitudeExceedsCap)
+    );
+    assert_eq!(hurwitz_trace_sum(0), (0.0, 0.0, false));
+    assert_eq!(hurwitz_trace_sum(u64::MAX), (0.0, 0.0, false));
+}
+
+#[test]
+fn test_i128_modular_q_series_high_precision_and_checked_j() {
+    let delta = checked_ramanujan_delta_q_series(440).expect("Delta(q) in i128 past n=438");
+    assert_eq!(delta.coeffs.len(), 440);
+    assert_eq!(&delta.coeffs[0..6], &[0, 1, -24, 252, -1472, 4830]);
+    assert_ne!(delta.coeffs[438], 0);
+    assert_eq!(ramanujan_delta_q_series(440), delta);
+
+    let e4 = checked_eisenstein_e4_q_series(500).expect("E_4(q) in i128");
+    assert_eq!(e4.coeffs.len(), 500);
+    assert_eq!(e4.coeffs[499], 240_i128 * (1 + 499_i128.pow(3)));
+    assert_eq!(eisenstein_e4_q_series(500), e4);
+
+    let j20 = checked_j_invariant_q_scaled(20).expect("q*j(q) in i128 past n=15");
+    assert_eq!(j20.coeffs.len(), 20);
+    assert!(j20.coeffs[16] > i128::from(i64::MAX));
+    assert_eq!(
+        j_invariant_q_scaled(MAX_SCALED_J_PRECISION + 20)
+            .coeffs
+            .len(),
+        MAX_SCALED_J_PRECISION
+    );
+}

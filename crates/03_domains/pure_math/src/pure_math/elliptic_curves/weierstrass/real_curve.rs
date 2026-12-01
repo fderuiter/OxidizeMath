@@ -6,8 +6,23 @@
 //! and continuous chord-and-tangent arithmetic [`WeierstrassCurve`] over $\mathbb{R}$.
 
 use crate::pure_math::elliptic_curves::EllipticCurveError;
+use crate::pure_math::elliptic_curves::singular::helpers::{
+    compensated_discriminant_scaled, real_secant_or_tangent_slope, scale_pow2,
+};
 
-const REAL_SINGULAR_TOL: f64 = 1e-12;
+#[derive(serde::Deserialize)]
+struct WeierstrassCurveSerde {
+    a: f64,
+    b: f64,
+}
+
+impl TryFrom<WeierstrassCurveSerde> for WeierstrassCurve {
+    type Error = EllipticCurveError;
+
+    fn try_from(raw: WeierstrassCurveSerde) -> Result<Self, Self::Error> {
+        Self::new(raw.a, raw.b)
+    }
+}
 
 /// Projective point on an elliptic curve represented in affine coordinates plus the point at infinity.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -93,12 +108,13 @@ pub(super) fn populate_orbit<T: Copy>(
 }
 
 /// Non-singular short-Weierstrass elliptic curve $y^2 = x^3 + ax + b$ over $\mathbb{R}$.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "WeierstrassCurveSerde")]
 pub struct WeierstrassCurve {
     /// Linear Weierstrass coefficient $a$.
-    pub a: f64,
+    a: f64,
     /// Constant Weierstrass coefficient $b$.
-    pub b: f64,
+    b: f64,
 }
 
 impl WeierstrassCurve {
@@ -108,21 +124,40 @@ impl WeierstrassCurve {
     /// Returns [`EllipticCurveError::SingularRealCurve`] when inputs are non-finite or singular.
     #[verified_engine::verified]
     pub fn new(a: f64, b: f64) -> Result<Self, EllipticCurveError> {
-        if !a.is_finite() || !b.is_finite() {
+        let Some((disc_core, scale, _, _, _)) = compensated_discriminant_scaled(a, b) else {
             return Err(EllipticCurveError::SingularRealCurve);
-        }
-        let disc_core = 4.0 * a * a * a + 27.0 * b * b;
-        if !disc_core.is_finite() || disc_core.abs() <= REAL_SINGULAR_TOL {
+        };
+        if (a == 0.0 && b == 0.0)
+            || !disc_core.is_finite()
+            || disc_core.abs() <= 16.0 * f64::EPSILON * scale
+        {
             return Err(EllipticCurveError::SingularRealCurve);
         }
         Ok(Self { a, b })
+    }
+
+    /// Linear Weierstrass coefficient $a$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn a(&self) -> f64 {
+        self.a
+    }
+
+    /// Constant Weierstrass coefficient $b$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn b(&self) -> f64 {
+        self.b
     }
 
     /// Computes the Weierstrass discriminant $\Delta = -16(4a^3 + 27b^2)$.
     #[must_use]
     #[verified_engine::verified]
     pub fn discriminant(&self) -> f64 {
-        -16.0 * (4.0 * self.a.powi(3) + 27.0 * self.b.powi(2))
+        let Some((disc_core, _, _, _, k)) = compensated_discriminant_scaled(self.a, self.b) else {
+            return f64::NAN;
+        };
+        scale_pow2(-16.0 * disc_core, 6 * k)
     }
 
     /// Evaluates the cubic right-hand side $f(x) = x^3 + ax + b$.
@@ -165,16 +200,7 @@ impl WeierstrassCurve {
         else {
             return None;
         };
-        let dx = x2 - x1;
-        if dx.abs() <= REAL_SINGULAR_TOL {
-            if (y1 - y2).abs() <= 1e-9 && y1.abs() > REAL_SINGULAR_TOL {
-                Some((3.0 * x1 * x1 + self.a) / (2.0 * y1))
-            } else {
-                None
-            }
-        } else {
-            Some((y2 - y1) / dx)
-        }
+        real_secant_or_tangent_slope(self.a, x1, y1, x2, y2)
     }
 
     /// Computes the chord-and-tangent group sum $P + Q$ without heap allocation.
@@ -188,10 +214,11 @@ impl WeierstrassCurve {
                     return CurvePoint::Infinity;
                 };
                 let x3 = slope * slope - x1 - x2;
-                CurvePoint::Affine {
-                    x: x3,
-                    y: slope * (x1 - x3) - y1,
+                let y3 = slope * (x1 - x3) - y1;
+                if !x3.is_finite() || !y3.is_finite() {
+                    return CurvePoint::Infinity;
                 }
+                CurvePoint::Affine { x: x3, y: y3 }
             }
         }
     }

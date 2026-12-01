@@ -6,17 +6,21 @@
 //! with $\Delta = -16(4a^3 + 27b^2) = 0$ over $\mathbb{R}$ and prime fields $\mathbb{F}_p$ ($p \ge 5$)
 //! without modifying [`super::WeierstrassCurve::new`] or [`super::PrimeWeierstrassCurve::new`].
 
+pub(super) mod helpers;
+
 use crate::pure_math::elliptic_curves::EllipticCurveError;
 use crate::pure_math::elliptic_curves::modular_fp::{
-    ChordStepFp, mod_inv_fp, mod_mul, mod_pow_fp, mod_reduce, shortest_torus_direction,
-    tonelli_shanks_fp,
+    ChordStepFp, mod_inv_fp, mod_mul, mod_pow_fp, mod_reduce,
 };
 use crate::pure_math::elliptic_curves::weierstrass::{
     AffinePointFp, CurvePoint, MAX_LATTICE_PRIME, MAX_WEIERSTRASS_PRIME,
 };
 use crate::pure_math::number_theory::primes::is_prime;
-
-const REAL_SINGULAR_TOL: f64 = 1e-12;
+use helpers::{
+    FpSingularCubicSerde, compensated_discriminant_scaled, fp_singular_add_smooth,
+    fp_singular_chord_step, fp_singular_slope, real_secant_or_tangent_slope, scale_pow2,
+    scan_affine_points,
+};
 
 /// Algebraic singularity class of a short-Weierstrass cubic with $4a^3 + 27b^2 = 0$.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -67,26 +71,25 @@ pub struct RealSingularCubic {
 }
 
 impl RealSingularCubic {
-    /// Classifies $(a, b)$ when $|4a^3 + 27b^2| \le 10^{-12}$, returning `None` if smooth or non-finite.
+    /// Classifies $(a, b)$ when compensated $|4a^3 + 27b^2| \le 16\varepsilon \max(|4a^3|, 27b^2)$, returning `None` if smooth or non-finite.
     #[must_use]
     #[verified_engine::verified]
     pub fn classify(a: f64, b: f64) -> Option<Self> {
-        Self::classify_with_tol(a, b, REAL_SINGULAR_TOL)
+        Self::classify_with_tol(a, b, 0.0)
     }
 
-    /// Classifies $(a, b)$ when $|4a^3 + 27b^2| \le \text{tol}$, returning `None` if smooth or non-finite.
+    /// Classifies $(a, b)$ within relative compensated precision plus optional absolute tolerance `tol`.
     #[must_use]
     #[verified_engine::verified]
     pub fn classify_with_tol(a: f64, b: f64, tol: f64) -> Option<Self> {
-        if !a.is_finite() || !b.is_finite() || !tol.is_finite() {
+        if !tol.is_finite() {
             return None;
         }
-        let eps = tol.max(REAL_SINGULAR_TOL);
-        let core = 4.0 * a * a * a + 27.0 * b * b;
-        if !core.is_finite() || core.abs() > eps {
+        let (disc_core, scale, a_s, b_s, k) = compensated_discriminant_scaled(a, b)?;
+        if !disc_core.is_finite() {
             return None;
         }
-        if a.abs() <= eps.cbrt() && b.abs() <= eps.sqrt() {
+        if a == 0.0 && b == 0.0 {
             return Some(Self {
                 a: 0.0,
                 b: 0.0,
@@ -96,10 +99,29 @@ impl RealSingularCubic {
                 tangent_slope_abs: 0.0,
             });
         }
-        if a >= 0.0 {
+        let abs_tol = tol.max(0.0);
+        let scaled_tol = if abs_tol == 0.0 {
+            0.0
+        } else {
+            scale_pow2(abs_tol, -6 * k)
+        };
+        if disc_core.abs() > (16.0 * f64::EPSILON * scale).max(scaled_tol) {
             return None;
         }
-        let xs = (-3.0 * b) / (2.0 * a);
+        if abs_tol > 0.0 && scale <= scaled_tol {
+            return Some(Self {
+                a: 0.0,
+                b: 0.0,
+                kind: SingularityKind::Cusp,
+                singular_x: 0.0,
+                branch_min_x: 0.0,
+                tangent_slope_abs: 0.0,
+            });
+        }
+        if a >= 0.0 || b == 0.0 {
+            return None;
+        }
+        let xs = scale_pow2((-3.0 * b_s) / (2.0 * a_s), k);
         let (kind, slope) = if xs > 0.0 {
             (SingularityKind::Crunode, (3.0 * xs).sqrt())
         } else {
@@ -128,13 +150,29 @@ impl RealSingularCubic {
         }
     }
 
-    /// Returns `true` if `point` coincides with the singular vertex $(x_s, 0)$ within `1e-9`.
+    /// Returns `true` if `point` coincides with $(0, 0)$ on cusps or $(x_s, 0)$ within $|x_s|$-scaled tolerance on nodes.
     #[must_use]
     #[verified_engine::verified]
     pub fn is_singular_vertex(&self, point: CurvePoint<f64>) -> bool {
-        match point {
-            CurvePoint::Infinity => false,
-            CurvePoint::Affine { x, y } => (x - self.singular_x).abs() <= 1e-7 && y.abs() <= 1e-7,
+        let CurvePoint::Affine { x, y } = point else {
+            return false;
+        };
+        if !x.is_finite() || !y.is_finite() {
+            return false;
+        }
+        match self.kind {
+            SingularityKind::Cusp => x == 0.0 && y == 0.0,
+            SingularityKind::Crunode | SingularityKind::Acnode => {
+                let sx = self.singular_x.abs();
+                let x_tol = 64.0 * f64::EPSILON * sx;
+                let y_cand = x_tol * sx.sqrt();
+                let y_tol = if y_cand.is_finite() {
+                    x_tol.max(y_cand)
+                } else {
+                    x_tol
+                };
+                (x - self.singular_x).abs() <= x_tol && y.abs() <= y_tol
+            }
         }
     }
 
@@ -162,16 +200,7 @@ impl RealSingularCubic {
         else {
             return None;
         };
-        let dx = x2 - x1;
-        if dx.abs() <= REAL_SINGULAR_TOL {
-            if (y1 - y2).abs() <= 1e-9 && y1.abs() > REAL_SINGULAR_TOL {
-                Some((3.0 * x1 * x1 + self.a) / (2.0 * y1))
-            } else {
-                None
-            }
-        } else {
-            Some((y2 - y1) / dx)
-        }
+        real_secant_or_tangent_slope(self.a, x1, y1, x2, y2)
     }
 
     /// Adds two smooth points on $E_{\mathrm{ns}}(\mathbb{R})$, returning `None` if either is $(x_s, 0)$.
@@ -188,10 +217,11 @@ impl RealSingularCubic {
                     return Some(CurvePoint::Infinity);
                 };
                 let x3 = slope * slope - x1 - x2;
-                Some(CurvePoint::Affine {
-                    x: x3,
-                    y: slope * (x1 - x3) - y1,
-                })
+                let y3 = slope * (x1 - x3) - y1;
+                if !x3.is_finite() || !y3.is_finite() {
+                    return Some(CurvePoint::Infinity);
+                }
+                Some(CurvePoint::Affine { x: x3, y: y3 })
             }
         }
     }
@@ -206,24 +236,20 @@ impl RealSingularCubic {
 /// use math_explorer::pure_math::elliptic_curves::{CurvePoint, FpSingularCubic, SingularityKind};
 ///
 /// let sing = FpSingularCubic::classify(-3, 2, 17).unwrap().unwrap();
-/// assert_eq!(sing.kind, SingularityKind::Acnode);
-/// assert_eq!(sing.singular_x, 1);
+/// assert_eq!(sing.kind(), SingularityKind::Acnode);
+/// assert_eq!(sing.singular_x(), 1);
 /// let mut pts = [CurvePoint::Infinity; 24];
 /// let count = sing.write_affine_points(&mut pts).unwrap();
 /// assert_eq!(count, 18);
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "FpSingularCubicSerde")]
 pub struct FpSingularCubic {
-    /// Reduced linear coefficient $a \in [0, p)$.
-    pub a: i64,
-    /// Reduced constant coefficient $b \in [0, p)$.
-    pub b: i64,
-    /// Prime field modulus $p \ge 5$.
-    pub p: i64,
-    /// Singularity class over $\mathbb{F}_p$ (`Cusp`, `Crunode`, or `Acnode`).
-    pub kind: SingularityKind,
-    /// Residue $x_s \in [0, p)$ of the singular vertex $(x_s, 0)$.
-    pub singular_x: i64,
+    a: i64,
+    b: i64,
+    p: i64,
+    kind: SingularityKind,
+    singular_x: i64,
 }
 
 impl FpSingularCubic {
@@ -240,7 +266,11 @@ impl FpSingularCubic {
         let b_red = b.rem_euclid(p);
         let a3 = mod_mul(mod_mul(a_red, a_red, p), a_red, p);
         let b2 = mod_mul(b_red, b_red, p);
-        if (mod_mul(4, a3, p) + mod_mul(27, b2, p)).rem_euclid(p) != 0 {
+        if mod_reduce(
+            i128::from(mod_mul(4, a3, p)) + i128::from(mod_mul(27, b2, p)),
+            p,
+        ) != 0
+        {
             return Ok(None);
         }
         if a_red == 0 && b_red == 0 {
@@ -253,7 +283,7 @@ impl FpSingularCubic {
             }));
         }
         let inv_2a = mod_inv_fp(mod_mul(2, a_red, p), p).unwrap_or(0);
-        let xs = mod_mul(mod_reduce(-3_i128 * (b_red as i128), p), inv_2a, p);
+        let xs = mod_mul(mod_reduce(-3_i128 * i128::from(b_red), p), inv_2a, p);
         let euler = mod_pow_fp(mod_mul(3, xs, p), ((p - 1) / 2) as u64, p);
         let kind = if euler == 1 {
             SingularityKind::Crunode
@@ -269,13 +299,49 @@ impl FpSingularCubic {
         }))
     }
 
+    /// Reduced linear coefficient $a \in [0, p)$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn a(&self) -> i64 {
+        self.a
+    }
+
+    /// Reduced constant coefficient $b \in [0, p)$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn b(&self) -> i64 {
+        self.b
+    }
+
+    /// Prime field modulus $p \ge 5$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn p(&self) -> i64 {
+        self.p
+    }
+
+    /// Singularity class over $\mathbb{F}_p$ (`Cusp`, `Crunode`, or `Acnode`).
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn kind(&self) -> SingularityKind {
+        self.kind
+    }
+
+    /// Residue $x_s \in [0, p)$ of the singular vertex $(x_s, 0)$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn singular_x(&self) -> i64 {
+        self.singular_x
+    }
+
     /// Evaluates $x^3 + ax + b \bmod p \in [0, p)$.
     #[must_use]
     #[verified_engine::verified]
     pub fn rhs_mod_p(&self, x: i64) -> i64 {
         let xr = x.rem_euclid(self.p);
-        (mod_mul(mod_mul(xr, xr, self.p), xr, self.p) + mod_mul(self.a, xr, self.p) + self.b)
-            .rem_euclid(self.p)
+        let x3 = mod_mul(mod_mul(xr, xr, self.p), xr, self.p);
+        let ax = mod_mul(self.a, xr, self.p);
+        mod_reduce(i128::from(x3) + i128::from(ax) + i128::from(self.b), self.p)
     }
 
     /// Exact number of affine solutions $(x, y) \in \mathbb{F}_p^2$ (including $(x_s, 0)$).
@@ -331,44 +397,13 @@ impl FpSingularCubic {
         }
     }
 
-    #[verified_engine::verified]
-    fn scan_affine<T>(
-        &self,
-        start: usize,
-        out: &mut [T],
-        make: fn(i64, i64) -> T,
-    ) -> Result<usize, EllipticCurveError> {
-        if self.p > MAX_LATTICE_PRIME {
-            return Err(EllipticCurveError::ModulusExceedsLatticeCap {
-                modulus: self.p,
-                max_modulus: MAX_LATTICE_PRIME,
-            });
-        }
-        let mut written = start;
-        for x in 0..self.p {
-            let (roots, count) = tonelli_shanks_fp(self.rhs_mod_p(x), self.p);
-            for &y in roots.iter().take(count) {
-                let len = out.len();
-                let slot = out
-                    .get_mut(written)
-                    .ok_or(EllipticCurveError::BufferTooSmall {
-                        required: written + 1,
-                        provided: len,
-                    })?;
-                *slot = make(x, y);
-                written += 1;
-            }
-        }
-        Ok(written)
-    }
-
     /// Writes all affine points $(x, y) \in \mathbb{F}_p^2$ (including $(x_s, 0)$) into `out` with zero heap allocations.
     #[verified_engine::verified]
     pub fn write_affine_points(
         &self,
         out: &mut [CurvePoint<i64>],
     ) -> Result<usize, EllipticCurveError> {
-        self.scan_affine(0, out, |x, y| CurvePoint::Affine { x, y })
+        scan_affine_points(self, 0, out, |x, y| CurvePoint::Affine { x, y })
     }
 
     /// Writes $\mathcal{O}$ followed by all affine points into `out` with zero heap allocations.
@@ -388,108 +423,28 @@ impl FpSingularCubic {
             provided: 0,
         })?;
         *head = AffinePointFp::Infinity;
-        self.scan_affine(1, out, |x, y| AffinePointFp::Finite { x, y })
+        scan_affine_points(self, 1, out, |x, y| AffinePointFp::Finite { x, y })
     }
 
     /// Computes modular secant/tangent slope between smooth points, suppressing slopes at $(x_s, 0)$.
     #[must_use]
     #[verified_engine::verified]
     pub fn slope_mod_p(&self, p1: CurvePoint<i64>, p2: CurvePoint<i64>) -> Option<i64> {
-        if self.is_singular_vertex(p1) || self.is_singular_vertex(p2) {
-            return None;
-        }
-        let (CurvePoint::Affine { x: x1, y: y1 }, CurvePoint::Affine { x: x2, y: y2 }) = (p1, p2)
-        else {
-            return None;
-        };
-        let (x1, y1, x2, y2) = (
-            x1.rem_euclid(self.p),
-            y1.rem_euclid(self.p),
-            x2.rem_euclid(self.p),
-            y2.rem_euclid(self.p),
-        );
-        if x1 == x2 {
-            (y1 == y2 && y1 != 0)
-                .then(|| (mod_mul(3, mod_mul(x1, x1, self.p), self.p) + self.a).rem_euclid(self.p))
-                .and_then(|n| {
-                    mod_inv_fp(mod_mul(2, y1, self.p), self.p).map(|i| mod_mul(n, i, self.p))
-                })
-        } else {
-            let n = (y2 - y1).rem_euclid(self.p);
-            mod_inv_fp((x2 - x1).rem_euclid(self.p), self.p).map(|i| mod_mul(n, i, self.p))
-        }
+        fp_singular_slope(self, p1, p2)
     }
 
     /// Adds two smooth points on $E_{\mathrm{ns}}(\mathbb{F}_p)$, returning `None` if either is $(x_s, 0)$.
     #[must_use]
     #[verified_engine::verified]
     pub fn add_smooth(&self, p1: CurvePoint<i64>, p2: CurvePoint<i64>) -> Option<CurvePoint<i64>> {
-        if self.is_singular_vertex(p1) || self.is_singular_vertex(p2) {
-            return None;
-        }
-        match (p1, p2) {
-            (CurvePoint::Infinity, other) | (other, CurvePoint::Infinity) => Some(other),
-            (CurvePoint::Affine { x: x1, y: y1 }, CurvePoint::Affine { x: x2, y: _ }) => {
-                let Some(m) = self.slope_mod_p(p1, p2) else {
-                    return Some(CurvePoint::Infinity);
-                };
-                let (x1, y1, x2) = (
-                    x1.rem_euclid(self.p),
-                    y1.rem_euclid(self.p),
-                    x2.rem_euclid(self.p),
-                );
-                let x3 = (mod_mul(m, m, self.p) - x1 - x2).rem_euclid(self.p);
-                Some(CurvePoint::Affine {
-                    x: x3,
-                    y: (mod_mul(m, x1 - x3, self.p) - y1).rem_euclid(self.p),
-                })
-            }
-        }
+        fp_singular_add_smooth(self, p1, p2)
     }
 
     /// Computes a torus geodesic [`ChordStepFp`] between two smooth points, returning `None` at $(x_s, 0)$.
     #[must_use]
     #[verified_engine::verified]
     pub fn chord_step_fp(&self, p1: AffinePointFp, p2: AffinePointFp) -> Option<ChordStepFp> {
-        if self.is_singular_affine_fp(p1) || self.is_singular_affine_fp(p2) {
-            return None;
-        }
-        let (AffinePointFp::Finite { x: x1, y: y1 }, AffinePointFp::Finite { x: x2, y: y2 }) =
-            (p1, p2)
-        else {
-            return None;
-        };
-        let is_tangent = x1 == x2 && y1 == y2;
-        let Some(m) = self.slope_mod_p(
-            CurvePoint::Affine { x: x1, y: y1 },
-            CurvePoint::Affine { x: x2, y: y2 },
-        ) else {
-            return Some(ChordStepFp {
-                sum: AffinePointFp::Infinity,
-                neg_sum: AffinePointFp::Infinity,
-                slope: None,
-                geodesic_dir: (0, 1),
-                geodesic_span: self.p,
-                is_tangent: false,
-            });
-        };
-        let x3 = (mod_mul(m, m, self.p) - x1 - x2).rem_euclid(self.p);
-        let y3 = (mod_mul(m, x1 - x3, self.p) - y1).rem_euclid(self.p);
-        let dir = shortest_torus_direction(m, self.p);
-        let span = mod_inv_fp(dir.0, self.p).map_or(0, |inv_u| {
-            mod_mul((x3 - x1).rem_euclid(self.p), inv_u, self.p)
-        });
-        Some(ChordStepFp {
-            sum: AffinePointFp::Finite { x: x3, y: y3 },
-            neg_sum: AffinePointFp::Finite {
-                x: x3,
-                y: (-y3).rem_euclid(self.p),
-            },
-            slope: Some(m),
-            geodesic_dir: dir,
-            geodesic_span: span,
-            is_tangent,
-        })
+        fp_singular_chord_step(self, p1, p2)
     }
 }
 

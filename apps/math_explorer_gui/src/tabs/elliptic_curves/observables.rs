@@ -162,7 +162,7 @@ impl crate::tabs::number_theory::elliptic_curve_playground::EllipticCurvePlaygro
             self.group_order = sing.projective_point_count();
             if !sing.contains_affine_fp(self.point_p) {
                 self.point_p = math_explorer::pure_math::elliptic_curves::AffinePointFp::Finite {
-                    x: sing.singular_x,
+                    x: sing.singular_x(),
                     y: 0,
                 };
             }

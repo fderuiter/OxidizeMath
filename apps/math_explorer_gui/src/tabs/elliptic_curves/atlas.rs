@@ -162,7 +162,7 @@ fn eval_fp_moduli_cell(p1: f64, p2: f64, p: i64) -> AtlasCell {
     let ai = p1.round() as i64;
     let bi = p2.round() as i64;
     if let Ok(Some(sing)) = FpSingularCubic::classify(ai, bi, p) {
-        let kind_code = match sing.kind {
+        let kind_code = match sing.kind() {
             SingularityKind::Cusp => 0.0,
             SingularityKind::Crunode => 1.0,
             SingularityKind::Acnode => 2.0,
@@ -333,7 +333,7 @@ impl RegimeCartographer for WeierstrassRegimeCartographer {
                 let kind = FpSingularCubic::classify(ai, bi, self.prime_p)
                     .ok()
                     .flatten()
-                    .map_or("Singular", |s| s.kind.label());
+                    .map_or("Singular", |s| s.kind().label());
                 format!(
                     "F_{}: a = {}, b = {}\nRegime: {} ({})\nProjective Points: {:.0}",
                     self.prime_p,

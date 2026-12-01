@@ -288,8 +288,8 @@ fn real_a11y_summary(tool: &WeierstrassPlaygroundTool) -> String {
             let sum = curve.add(p, q);
             format!(
                 "Real curve y^2 = x^3 + {:.2}x + {:.2}; P = {}, Q = {}, P + Q = {}",
-                curve.a,
-                curve.b,
+                curve.a(),
+                curve.b(),
                 fmt_real_pt(p),
                 fmt_real_pt(q),
                 fmt_real_pt(sum)
@@ -320,7 +320,7 @@ fn fp_a11y_summary(tool: &WeierstrassPlaygroundTool) -> String {
             let kp = curve.scalar_mul(tool.state.scalar_k, p);
             format!(
                 "Torus F_{}: P = {}, Q = {}, P + Q = {}, [{}]P = {}",
-                curve.p,
+                curve.p(),
                 fmt_fp_pt(p),
                 fmt_fp_pt(q),
                 fmt_fp_pt(sum),
@@ -340,9 +340,9 @@ fn fp_a11y_summary(tool: &WeierstrassPlaygroundTool) -> String {
             |s| {
                 format!(
                     "Torus F_{} singular {}: vertex ({}, 0), {} affine points",
-                    s.p,
-                    s.kind.label(),
-                    s.singular_x,
+                    s.p(),
+                    s.kind().label(),
+                    s.singular_x(),
                     s.affine_point_count()
                 )
             },

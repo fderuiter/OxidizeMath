@@ -97,7 +97,7 @@ pub fn prime_factors(mut n: u64) -> HashMap<u64, u32> {
         n /= 2;
     }
     let mut i = 3;
-    while i * i <= n {
+    while i <= n / i {
         while n.is_multiple_of(i) {
             *factors.entry(i).or_insert(0) += 1;
             n /= i;

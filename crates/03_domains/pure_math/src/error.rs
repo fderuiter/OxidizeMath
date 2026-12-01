@@ -42,6 +42,15 @@ pub enum NumberTheoryError {
     /// Divisor `QSeries` had a zero constant term `b_0 == 0`.
     #[error("Division by a QSeries with zero constant term")]
     DivisionByZeroConstantTerm,
+    /// Formal power series quotient is not exact over the coefficient Euclidean domain.
+    #[error("Inexact QSeries division: non-zero remainder over coefficient domain")]
+    InexactQSeriesDivision,
+    /// Checked integer or formal power series arithmetic overflowed the target scalar width.
+    #[error("Checked integer arithmetic overflowed")]
+    ArithmeticOverflow,
+    /// Requested discriminant or prime magnitude exceeds the deterministic evaluation cap.
+    #[error("Discriminant or prime magnitude exceeds deterministic evaluation cap")]
+    DiscriminantMagnitudeExceedsCap,
 }
 
 /// Enumeration `KellyError` classifying KellyError variants.

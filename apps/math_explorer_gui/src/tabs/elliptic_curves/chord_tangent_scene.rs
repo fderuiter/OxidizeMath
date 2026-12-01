@@ -152,7 +152,7 @@ pub(crate) fn draw_fp_scene(
         return;
     };
 
-    let dot_radius = if curve.p <= 47 { 3.6_f32 } else { 2.0_f32 };
+    let dot_radius = if curve.p() <= 47 { 3.6_f32 } else { 2.0_f32 };
     for pt in &tool.lattice_points {
         if let Some((x, y)) = pt.coords() {
             painter.circle_filled(
@@ -170,14 +170,14 @@ pub(crate) fn draw_fp_scene(
     if tool.state.show_secant {
         if let Some((x1, y1)) = p.coords() {
             if let Some(m) = curve.slope_mod_p(p, q) {
-                for (a, b) in toroidal_secant_segments(curve.p, x1, y1, m) {
+                for (a, b) in toroidal_secant_segments(curve.p(), x1, y1, m) {
                     painter.line_segment(
                         [vp.to_screen(a[0], a[1]), vp.to_screen(b[0], b[1])],
                         egui::Stroke::new(1.5_f32, palette.warning),
                     );
                 }
             } else {
-                let pf = curve.p as f64;
+                let pf = curve.p() as f64;
                 painter.line_segment(
                     [vp.to_screen(x1 as f64, 0.0), vp.to_screen(x1 as f64, pf)],
                     egui::Stroke::new(1.5_f32, palette.warning),
@@ -296,7 +296,7 @@ fn build_fp_export_datasets(tool: &WeierstrassPlaygroundTool) -> Vec<(String, Ve
         let (p, q) = tool.current_fp_points();
         if let (Some((x1, y1)), Some(m)) = (p.coords(), curve.slope_mod_p(p, q)) {
             let mut secant_pts = Vec::new();
-            for (a, b) in toroidal_secant_segments(curve.p, x1, y1, m) {
+            for (a, b) in toroidal_secant_segments(curve.p(), x1, y1, m) {
                 secant_pts.push(a);
                 secant_pts.push(b);
             }
@@ -315,7 +315,7 @@ fn build_fp_export_datasets(tool: &WeierstrassPlaygroundTool) -> Vec<(String, Ve
     {
         out.push((
             "Singular Vertex".into(),
-            vec![[sing.singular_x as f64, 0.0]],
+            vec![[sing.singular_x() as f64, 0.0]],
         ));
     }
     out

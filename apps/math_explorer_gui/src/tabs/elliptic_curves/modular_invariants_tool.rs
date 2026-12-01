@@ -33,7 +33,7 @@ pub enum ModularPlotMode {
     HurwitzKroneckerSums,
     /// Breuer Theorems 1.1 & 1.2 $p$-adic valuation lower bounds across degree $i + j < \psi(N)$.
     BreuerValuationBounds,
-    /// Truncated `QSeries<i64>` coefficient bars ($\Delta(q)$, $E_4(q)$, or $q \cdot j(q)$).
+    /// Truncated `QSeries<i128>` coefficient bars ($\Delta(q)$, $E_4(q)$, or $q \cdot j(q)$).
     ModularQSeriesBars,
 }
 
@@ -91,7 +91,7 @@ pub struct ModularInvariantsState {
     pub deg_i: u64,
     /// Monomial degree $j$ in $\Phi_N(X, Y)$ with $i + j < \psi(N)$.
     pub deg_j: u64,
-    /// Truncation order for `QSeries<i64>` expansions ($4 \le \text{precision} \le 32$).
+    /// Truncation order for `QSeries<i128>` expansions ($4 \le \text{precision} \le 32$).
     pub q_precision: usize,
     /// Selected modular $q$-series family.
     pub q_series_kind: ModularQSeriesKind,
@@ -141,7 +141,7 @@ pub struct ModularInvariantsTool {
     pub(crate) hurwitz_actual: Vec<[f64; 2]>,
     pub(crate) hurwitz_expected: Vec<[f64; 2]>,
     pub(crate) breuer_bars: [Vec<[f64; 2]>; 4],
-    pub(crate) q_coeffs: Vec<i64>,
+    pub(crate) q_coeffs: Vec<i128>,
     pub(crate) frobenius_summary: Option<FrobeniusClassSummary>,
     pub(crate) valuation_summary: Option<ModularValuationSummary>,
     pub(crate) real_j: Option<f64>,

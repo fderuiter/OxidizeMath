@@ -289,7 +289,7 @@ fn render_fp_group_summary(
             let trace = curve.frobenius_trace().unwrap_or(0);
             ui.label(format!(
                 "#E(F_{}) = {order}, a_p = {trace}, j = {}",
-                curve.p,
+                curve.p(),
                 j_invariant_mod_p(&curve)
             ));
             ui.label(format!("P = {}, Q = {}", fmt_fp_pt(p), fmt_fp_pt(q)));
@@ -308,15 +308,15 @@ fn render_fp_group_summary(
                     err_color,
                     format!(
                         "Singular {} over F_{}: vertex ({}, 0)",
-                        sing.kind.label(),
-                        sing.p,
-                        sing.singular_x
+                        sing.kind().label(),
+                        sing.p(),
+                        sing.singular_x()
                     ),
                 );
                 ui.label(format!(
                     "Affine pts = {}, #E_ns(F_{}) = {}",
                     sing.affine_point_count(),
-                    sing.p,
+                    sing.p(),
                     sing.smooth_group_order()
                 ));
             } else {

@@ -141,9 +141,9 @@ fn render_invariant_readouts(tool: &ModularInvariantsTool, ui: &mut egui::Ui) {
             err_color,
             format!(
                 "F_{}: Singular {} at ({}, 0), #E_ns = {}",
-                sing.p,
-                sing.kind.label(),
-                sing.singular_x,
+                sing.p(),
+                sing.kind().label(),
+                sing.singular_x(),
                 sing.smooth_group_order()
             ),
         );

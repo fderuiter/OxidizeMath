@@ -61,39 +61,104 @@ impl<T: EuclideanDomain> QSeries<T> {
     #[verified_engine::verified]
     pub fn pow(&self, exp: u32) -> QSeries<T> {
         let precision = self.coeffs.len();
-        if exp == 0 {
-            let mut coeffs = vec![T::zero(); precision];
-            if precision > 0 {
-                coeffs[0] = T::one();
-            }
-            return QSeries::from_vec(coeffs);
-        }
-
-        let mut base = self.clone();
-        let mut e = exp;
-
         let mut result_coeffs = vec![T::zero(); precision];
         if precision > 0 {
             result_coeffs[0] = T::one();
         }
+        if exp == 0 {
+            return QSeries::from_vec(result_coeffs);
+        }
+
+        let mut base = self.clone();
+        let mut e = exp;
         let mut result = QSeries::from_vec(result_coeffs);
 
         while e > 0 {
-            if e % 2 == 1 {
+            if e & 1 == 1 {
                 result = &result * &base;
             }
-            base = &base * &base;
-            e /= 2;
+            e >>= 1;
+            if e > 0 {
+                base = &base * &base;
+            }
         }
         result
     }
 
-    /// Divides `self` by `other` as truncated formal power series without panicking.
+    /// Multiplies `self` by `other` as truncated formal power series using checked scalar arithmetic.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`NumberTheoryError::ArithmeticOverflow`] if any coefficient product or sum overflows `T`.
+    #[verified_engine::verified]
+    pub fn checked_mul(&self, other: &Self) -> Result<QSeries<T>, NumberTheoryError> {
+        let len1 = self.coeffs.len();
+        let len2 = other.coeffs.len();
+        if len1 == 0 || len2 == 0 {
+            return Ok(QSeries::new());
+        }
+        let precision = std::cmp::max(len1, len2);
+        let mut new_coeffs = vec![T::zero(); precision];
+
+        for i in 0..len1 {
+            let c_i = &self.coeffs[i];
+            let limit = if i < precision {
+                std::cmp::min(len2, precision - i)
+            } else {
+                0
+            };
+            for j in 0..limit {
+                let prod = c_i
+                    .checked_mul(&other.coeffs[j])
+                    .ok_or(NumberTheoryError::ArithmeticOverflow)?;
+                new_coeffs[i + j] = new_coeffs[i + j]
+                    .checked_add(&prod)
+                    .ok_or(NumberTheoryError::ArithmeticOverflow)?;
+            }
+        }
+        Ok(QSeries { coeffs: new_coeffs })
+    }
+
+    /// Computes `self^exp` using checked exponentiation by squaring without extra trailing squarings.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`NumberTheoryError::ArithmeticOverflow`] if any intermediate coefficient overflows `T`.
+    #[verified_engine::verified]
+    pub fn checked_pow(&self, exp: u32) -> Result<QSeries<T>, NumberTheoryError> {
+        let precision = self.coeffs.len();
+        let mut result_coeffs = vec![T::zero(); precision];
+        if precision > 0 {
+            result_coeffs[0] = T::one();
+        }
+        if exp == 0 {
+            return Ok(QSeries::from_vec(result_coeffs));
+        }
+
+        let mut base = self.clone();
+        let mut e = exp;
+        let mut result = QSeries::from_vec(result_coeffs);
+
+        while e > 0 {
+            if e & 1 == 1 {
+                result = result.checked_mul(&base)?;
+            }
+            e >>= 1;
+            if e > 0 {
+                base = base.checked_mul(&base)?;
+            }
+        }
+        Ok(result)
+    }
+
+    /// Divides `self` by `other` as truncated formal power series without panicking or truncating remainders.
     ///
     /// # Errors
     ///
     /// Returns [`NumberTheoryError::DivisionByZeroQSeries`] when `other` has no coefficients,
-    /// or [`NumberTheoryError::DivisionByZeroConstantTerm`] when `other`'s constant term is zero.
+    /// [`NumberTheoryError::DivisionByZeroConstantTerm`] when `other`'s constant term is zero,
+    /// [`NumberTheoryError::InexactQSeriesDivision`] when any step leaves a non-zero remainder over `T`,
+    /// or [`NumberTheoryError::ArithmeticOverflow`] when any intermediate scalar operation overflows `T`.
     #[verified_engine::verified]
     pub fn checked_div(&self, other: &Self) -> Result<QSeries<T>, NumberTheoryError> {
         if other.coeffs.is_empty() {
@@ -110,11 +175,27 @@ impl<T: EuclideanDomain> QSeries<T> {
         for n in 0..precision {
             let mut sum_val = T::zero();
             for (i, coeff) in new_coeffs.iter().enumerate().take(n) {
-                sum_val += coeff.clone() * other.get_coeff(n - i);
+                let term = coeff
+                    .checked_mul(&other.get_coeff(n - i))
+                    .ok_or(NumberTheoryError::ArithmeticOverflow)?;
+                sum_val = sum_val
+                    .checked_add(&term)
+                    .ok_or(NumberTheoryError::ArithmeticOverflow)?;
             }
 
-            let numerator = self.get_coeff(n) - sum_val;
-            new_coeffs[n] = numerator / b0.clone();
+            let numerator = self
+                .get_coeff(n)
+                .checked_sub(&sum_val)
+                .ok_or(NumberTheoryError::ArithmeticOverflow)?;
+            let rem = numerator
+                .checked_rem(&b0)
+                .ok_or(NumberTheoryError::ArithmeticOverflow)?;
+            if !rem.is_zero() {
+                return Err(NumberTheoryError::InexactQSeriesDivision);
+            }
+            new_coeffs[n] = numerator
+                .checked_div(&b0)
+                .ok_or(NumberTheoryError::ArithmeticOverflow)?;
         }
 
         Ok(QSeries { coeffs: new_coeffs })

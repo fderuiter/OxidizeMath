@@ -407,8 +407,8 @@ impl EllipticCurvePlayground {
                     palette.error,
                     format!(
                         "Singular {} at ({}, 0) mod {} ({} affine pts)",
-                        sing.kind.label(),
-                        sing.singular_x,
+                        sing.kind().label(),
+                        sing.singular_x(),
                         self.p,
                         sing.affine_point_count()
                     ),

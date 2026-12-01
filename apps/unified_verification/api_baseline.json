@@ -20670,6 +20670,21 @@
       "signature": "pub trait EuclideanDomain : Ring + Div < Output = Self > + Rem < Output = Self >"
     },
     {
+      "signature": "pub trait EuclideanDomain { fn checked_add (& self , _ : & Self) -> Option < Self > }"
+    },
+    {
+      "signature": "pub trait EuclideanDomain { fn checked_div (& self , _ : & Self) -> Option < Self > }"
+    },
+    {
+      "signature": "pub trait EuclideanDomain { fn checked_mul (& self , _ : & Self) -> Option < Self > }"
+    },
+    {
+      "signature": "pub trait EuclideanDomain { fn checked_rem (& self , _ : & Self) -> Option < Self > }"
+    },
+    {
+      "signature": "pub trait EuclideanDomain { fn checked_sub (& self , _ : & Self) -> Option < Self > }"
+    },
+    {
       "signature": "pub trait Group : Monoid"
     },
     {
@@ -23068,10 +23083,25 @@
       "signature": "pub fn analyze_frobenius_prime (_ : & PrimeWeierstrassCurve ,) -> Result < FrobeniusClassSummary , EllipticCurveError >"
     },
     {
-      "signature": "pub fn eisenstein_e4_q_series (_ : usize) -> QSeries < i64 >"
+      "signature": "pub fn checked_eisenstein_e4_q_series (_ : usize ,) -> Result < QSeries < i128 > , NumberTheoryError >"
     },
     {
-      "signature": "pub fn frobenius_discriminant (_ : i64 , _ : u64) -> i64"
+      "signature": "pub fn checked_hurwitz_trace_sum (_ : u64) -> Result < (f64 , f64 , bool) , NumberTheoryError >"
+    },
+    {
+      "signature": "pub fn checked_j_invariant_q_scaled (_ : usize) -> Result < QSeries < i128 > , NumberTheoryError >"
+    },
+    {
+      "signature": "pub fn checked_ramanujan_delta_q_series (_ : usize ,) -> Result < QSeries < i128 > , NumberTheoryError >"
+    },
+    {
+      "signature": "pub fn checked_ramanujan_delta_shifted_q_series (_ : usize ,) -> Result < QSeries < i128 > , NumberTheoryError >"
+    },
+    {
+      "signature": "pub fn eisenstein_e4_q_series (_ : usize) -> QSeries < i128 >"
+    },
+    {
+      "signature": "pub fn frobenius_discriminant (_ : i64 , _ : u64) -> i128"
     },
     {
       "signature": "pub fn hurwitz_trace_sum (_ : u64) -> (f64 , f64 , bool)"
@@ -23083,7 +23113,7 @@
       "signature": "pub fn j_invariant_mod_p (_ : & PrimeWeierstrassCurve) -> i64"
     },
     {
-      "signature": "pub fn j_invariant_q_scaled (_ : usize) -> QSeries < i64 >"
+      "signature": "pub fn j_invariant_q_scaled (_ : usize) -> QSeries < i128 >"
     },
     {
       "signature": "pub fn j_invariant_real (_ : & WeierstrassCurve) -> f64"
@@ -23095,10 +23125,10 @@
       "signature": "pub fn principal_bqf_for_discriminant (_ : i64) -> Option < BQF >"
     },
     {
-      "signature": "pub fn ramanujan_delta_q_series (_ : usize) -> QSeries < i64 >"
+      "signature": "pub fn ramanujan_delta_q_series (_ : usize) -> QSeries < i128 >"
     },
     {
-      "signature": "pub fn ramanujan_delta_shifted_q_series (_ : usize) -> QSeries < i64 >"
+      "signature": "pub fn ramanujan_delta_shifted_q_series (_ : usize) -> QSeries < i128 >"
     },
     {
       "signature": "pub struct FrobeniusClassSummary"
@@ -23118,7 +23148,13 @@
       "signature": "impl FpSingularCubic { pub const fn smooth_group_order (& self) -> usize }"
     },
     {
+      "signature": "impl FpSingularCubic { pub fn a (& self) -> i64 }"
+    },
+    {
       "signature": "impl FpSingularCubic { pub fn add_smooth (& self , _ : CurvePoint < i64 > , _ : CurvePoint < i64 >) -> Option < CurvePoint < i64 > > }"
+    },
+    {
+      "signature": "impl FpSingularCubic { pub fn b (& self) -> i64 }"
     },
     {
       "signature": "impl FpSingularCubic { pub fn chord_step_fp (& self , _ : AffinePointFp , _ : AffinePointFp) -> Option < ChordStepFp > }"
@@ -23139,7 +23175,16 @@
       "signature": "impl FpSingularCubic { pub fn is_singular_vertex (& self , _ : CurvePoint < i64 >) -> bool }"
     },
     {
+      "signature": "impl FpSingularCubic { pub fn kind (& self) -> SingularityKind }"
+    },
+    {
+      "signature": "impl FpSingularCubic { pub fn p (& self) -> i64 }"
+    },
+    {
       "signature": "impl FpSingularCubic { pub fn rhs_mod_p (& self , _ : i64) -> i64 }"
+    },
+    {
+      "signature": "impl FpSingularCubic { pub fn singular_x (& self) -> i64 }"
     },
     {
       "signature": "impl FpSingularCubic { pub fn slope_mod_p (& self , _ : CurvePoint < i64 > , _ : CurvePoint < i64 >) -> Option < i64 > }"
@@ -23190,6 +23235,9 @@
     },
     {
       "signature": "impl AffinePointFp { pub fn is_infinity (self) -> bool }"
+    },
+    {
+      "signature": "impl AffinePointFp { pub fn try_from_coords (_ : i64 , _ : i64 , _ : i64) -> Result < Self , EllipticCurveError > }"
     },
     {
       "signature": "impl WeierstrassCurveFp { pub fn a (& self) -> i64 }"
@@ -23314,7 +23362,13 @@
       "signature": "impl < const P : i64 > FpWeierstrassCurve < P > { pub fn write_orbit (& self , _ : CurvePoint < Fp < P > > , _ : & mut [CurvePoint < Fp < P > >] ,) -> usize }"
     },
     {
+      "signature": "impl PrimeWeierstrassCurve { pub fn a (& self) -> i64 }"
+    },
+    {
       "signature": "impl PrimeWeierstrassCurve { pub fn add (& self , _ : CurvePoint < i64 > , _ : CurvePoint < i64 >) -> CurvePoint < i64 > }"
+    },
+    {
+      "signature": "impl PrimeWeierstrassCurve { pub fn b (& self) -> i64 }"
     },
     {
       "signature": "impl PrimeWeierstrassCurve { pub fn discriminant_mod_p (& self) -> i64 }"
@@ -23333,6 +23387,9 @@
     },
     {
       "signature": "impl PrimeWeierstrassCurve { pub fn new (_ : i64 , _ : i64 , _ : i64) -> Result < Self , EllipticCurveError > }"
+    },
+    {
+      "signature": "impl PrimeWeierstrassCurve { pub fn p (& self) -> i64 }"
     },
     {
       "signature": "impl PrimeWeierstrassCurve { pub fn point_count (& self) -> Result < u64 , EllipticCurveError > }"
@@ -23376,7 +23433,13 @@
       "signature": "impl < T > CurvePoint < T > { pub fn is_infinity (& self) -> bool }"
     },
     {
+      "signature": "impl WeierstrassCurve { pub fn a (& self) -> f64 }"
+    },
+    {
       "signature": "impl WeierstrassCurve { pub fn add (& self , _ : CurvePoint < f64 > , _ : CurvePoint < f64 >) -> CurvePoint < f64 > }"
+    },
+    {
+      "signature": "impl WeierstrassCurve { pub fn b (& self) -> f64 }"
     },
     {
       "signature": "impl WeierstrassCurve { pub fn discriminant (& self) -> f64 }"
@@ -24777,13 +24840,22 @@
   ],
   "pure_math:src/pure_math/number_theory/class_number.rs": [
     {
-      "signature": "impl BQF { pub fn discriminant (& self) -> i64 }"
+      "signature": "impl BQF { pub fn checked_discriminant (& self) -> Result < i128 , NumberTheoryError > }"
+    },
+    {
+      "signature": "impl BQF { pub fn discriminant (& self) -> i128 }"
     },
     {
       "signature": "impl BQF { pub fn is_reduced (& self) -> bool }"
     },
     {
       "signature": "impl BQF { pub fn new (_ : i64 , _ : i64 , _ : i64) -> Self }"
+    },
+    {
+      "signature": "pub const MAX_DISCRIMINANT_MAGNITUDE : u128"
+    },
+    {
+      "signature": "pub fn checked_class_number (_ : i64) -> Result < u64 , NumberTheoryError >"
     },
     {
       "signature": "pub fn class_number (_ : i64) -> u64"
@@ -24793,6 +24865,18 @@
     }
   ],
   "pure_math:src/pure_math/number_theory/hurwitz_kronecker.rs": [
+    {
+      "signature": "pub const MAX_HURWITZ_SUM_PRIME : u64"
+    },
+    {
+      "signature": "pub fn checked_hurwitz_class_number (_ : i64) -> Result < f64 , NumberTheoryError >"
+    },
+    {
+      "signature": "pub fn checked_verify_summation_formula (_ : u64) -> Result < bool , NumberTheoryError >"
+    },
+    {
+      "signature": "pub fn checked_weighted_class_number (_ : i64) -> Result < f64 , NumberTheoryError >"
+    },
     {
       "signature": "pub fn hurwitz_class_number (_ : i64) -> f64"
     },
@@ -24857,6 +24941,12 @@
   "pure_math:src/pure_math/number_theory/q_series.rs": [
     {
       "signature": "impl < T : EuclideanDomain > QSeries < T > { pub fn checked_div (& self , _ : & Self) -> Result < QSeries < T > , NumberTheoryError > }"
+    },
+    {
+      "signature": "impl < T : EuclideanDomain > QSeries < T > { pub fn checked_mul (& self , _ : & Self) -> Result < QSeries < T > , NumberTheoryError > }"
+    },
+    {
+      "signature": "impl < T : EuclideanDomain > QSeries < T > { pub fn checked_pow (& self , _ : u32) -> Result < QSeries < T > , NumberTheoryError > }"
     },
     {
       "signature": "impl < T : EuclideanDomain > QSeries < T > { pub fn from_vec (_ : Vec < T >) -> Self }"

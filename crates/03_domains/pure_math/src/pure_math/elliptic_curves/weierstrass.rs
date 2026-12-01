@@ -7,6 +7,7 @@
 mod fp_curve;
 mod real_curve;
 
+use fp_curve::WeierstrassCurveFpSerde;
 pub use fp_curve::{
     FpWeierstrassCurve, MAX_LATTICE_PRIME, PrimeWeierstrassCurve, hasse_weil_bound,
 };
@@ -42,14 +43,27 @@ pub enum AffinePointFp {
 }
 
 impl AffinePointFp {
-    /// Constructs a finite affine point reduced modulo `p` ($p > 0$).
+    /// Fallibly constructs a finite affine point reduced modulo `p` ($p > 0$).
+    ///
+    /// # Errors
+    /// Returns [`EllipticCurveError::InvalidModulus`] when `p <= 0`.
+    #[verified_engine::verified]
+    pub fn try_from_coords(x: i64, y: i64, p: i64) -> Result<Self, EllipticCurveError> {
+        if p <= 0 {
+            return Err(EllipticCurveError::InvalidModulus { p });
+        }
+        let modulus = i128::from(p);
+        Ok(Self::Finite {
+            x: i128::from(x).rem_euclid(modulus) as i64,
+            y: i128::from(y).rem_euclid(modulus) as i64,
+        })
+    }
+
+    /// Constructs a finite affine point reduced modulo `p` ($p > 0$), returning [`Self::Infinity`] when `p <= 0`.
     #[must_use]
     #[verified_engine::verified]
     pub fn from_coords(x: i64, y: i64, p: i64) -> Self {
-        Self::Finite {
-            x: x.rem_euclid(p),
-            y: y.rem_euclid(p),
-        }
+        Self::try_from_coords(x, y, p).unwrap_or(Self::Infinity)
     }
 
     /// Returns `true` when this point is the group identity $\mathcal{O}$.
@@ -86,6 +100,7 @@ impl AffinePointFp {
 /// assert_eq!(curve.frobenius_trace(), -1);
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "WeierstrassCurveFpSerde")]
 pub struct WeierstrassCurveFp {
     p: i64,
     a: i64,

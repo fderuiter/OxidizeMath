@@ -41,26 +41,34 @@ pub struct HasseSweepEntry {
 
 #[verified_engine::verified]
 pub(crate) fn mod_reduce(val: i128, p: i64) -> i64 {
-    val.rem_euclid(p as i128) as i64
+    if p <= 1 {
+        return 0;
+    }
+    val.rem_euclid(i128::from(p)) as i64
 }
 
 #[verified_engine::verified]
 pub(crate) fn mod_mul(lhs: i64, rhs: i64, p: i64) -> i64 {
-    mod_reduce((lhs as i128) * (rhs as i128), p)
+    mod_reduce(i128::from(lhs) * i128::from(rhs), p)
 }
 
-/// Computes `base^exp mod p` in `O(log exp)` operations without heap allocation.
+/// Computes `base^exp mod p` in `O(log exp)` operations without heap allocation (`0` when `p <= 1`).
 #[must_use]
 #[verified_engine::verified]
 pub fn mod_pow_fp(base: i64, mut exp: u64, p: i64) -> i64 {
+    if p <= 1 {
+        return 0;
+    }
     let mut acc = 1_i64;
-    let mut cur = mod_reduce(base as i128, p);
+    let mut cur = mod_reduce(i128::from(base), p);
     while exp > 0 {
         if exp & 1 == 1 {
             acc = mod_mul(acc, cur, p);
         }
-        cur = mod_mul(cur, cur, p);
         exp >>= 1;
+        if exp > 0 {
+            cur = mod_mul(cur, cur, p);
+        }
     }
     acc
 }
@@ -93,19 +101,20 @@ pub fn mod_inv_fp(a: i64, p: i64) -> Option<i64> {
 }
 
 #[verified_engine::verified]
-fn tonelli_factor_nonresidue(p: i64) -> (u64, u32, i64) {
-    let mut q = (p - 1) as u64;
+fn tonelli_factor_nonresidue(p: i64) -> Option<(u64, u32, i64)> {
+    let mut q = (p as u64) - 1;
     let mut s = 0_u32;
     while q.is_multiple_of(2) {
         s += 1;
         q /= 2;
     }
-    let euler = ((p - 1) / 2) as u64;
+    let euler = ((p as u64) - 1) / 2;
+    let limit = p.min(1024);
     let mut z = 2_i64;
-    while z < p && mod_pow_fp(z, euler, p) != p - 1 {
+    while z < limit && mod_pow_fp(z, euler, p) != p - 1 {
         z += 1;
     }
-    (q, s, z)
+    (mod_pow_fp(z, euler, p) == p - 1).then_some((q, s, z))
 }
 
 #[verified_engine::verified]
@@ -141,16 +150,23 @@ fn tonelli_refine(mut m: u32, mut c: i64, mut t: i64, mut r: i64, p: i64) -> ([i
 #[must_use]
 #[verified_engine::verified]
 pub fn tonelli_shanks_fp(n: i64, p: i64) -> ([i64; 2], usize) {
-    let n_mod = mod_reduce(n as i128, p);
+    if p < 3 || p & 1 == 0 {
+        return ([0, 0], 0);
+    }
+    let n_mod = mod_reduce(i128::from(n), p);
     if n_mod == 0 {
         return ([0, 0], 1);
     }
-    let euler = ((p - 1) / 2) as u64;
+    let p_u64 = p as u64;
+    let euler = (p_u64 - 1) / 2;
     if mod_pow_fp(n_mod, euler, p) != 1 {
         return ([0, 0], 0);
     }
-    if p.rem_euclid(4) == 3 {
-        let r = mod_pow_fp(n_mod, ((p + 1) / 4) as u64, p);
+    if p_u64 & 3 == 3 {
+        let r = mod_pow_fp(n_mod, (p_u64 + 1) / 4, p);
+        if mod_mul(r, r, p) != n_mod {
+            return ([0, 0], 0);
+        }
         let other = p - r;
         return if r <= other {
             ([r, other], 2)
@@ -158,18 +174,34 @@ pub fn tonelli_shanks_fp(n: i64, p: i64) -> ([i64; 2], usize) {
             ([other, r], 2)
         };
     }
-    let (q, s, z) = tonelli_factor_nonresidue(p);
+    let Some((q, s, z)) = tonelli_factor_nonresidue(p) else {
+        return ([0, 0], 0);
+    };
     let c = mod_pow_fp(z, q, p);
     let t = mod_pow_fp(n_mod, q, p);
     let r = mod_pow_fp(n_mod, q.div_ceil(2), p);
-    tonelli_refine(s, c, t, r, p)
+    let (roots, count) = tonelli_refine(s, c, t, r, p);
+    if count == 2 && mod_mul(roots[0], roots[0], p) == n_mod {
+        (roots, 2)
+    } else {
+        ([0, 0], 0)
+    }
 }
 
 #[verified_engine::verified]
 pub(crate) fn shortest_torus_direction(slope: i64, p: i64) -> (i64, i64) {
-    let lifted = if 2 * slope <= p { slope } else { slope - p };
-    let mut u = (1_i128, lifted as i128);
-    let mut v = (0_i128, p as i128);
+    if p <= 1 {
+        return (1, 0);
+    }
+    let p_i128 = i128::from(p);
+    let s_i128 = mod_reduce(i128::from(slope), p) as i128;
+    let lifted = if 2 * s_i128 <= p_i128 {
+        s_i128
+    } else {
+        s_i128 - p_i128
+    };
+    let mut u = (1_i128, lifted);
+    let mut v = (0_i128, p_i128);
     for _ in 0..64 {
         let norm_u = u.0 * u.0 + u.1 * u.1;
         let norm_v = v.0 * v.0 + v.1 * v.1;

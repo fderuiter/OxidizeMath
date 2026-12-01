@@ -11,6 +11,13 @@ use pure_math::pure_math::algebra::group::{CyclicElement, Permutation, Zn};
 use pure_math::pure_math::algebra::traits::Field;
 use pure_math::pure_math::analysis::complex::mapping::SchwarzChristoffel;
 use pure_math::pure_math::analysis::complex::surfaces::NthRootSurface;
+use pure_math::pure_math::number_theory::class_number::{
+    BQF, MAX_DISCRIMINANT_MAGNITUDE, checked_class_number, class_number,
+};
+use pure_math::pure_math::number_theory::hurwitz_kronecker::{
+    MAX_HURWITZ_SUM_PRIME, checked_hurwitz_class_number, checked_verify_summation_formula,
+    checked_weighted_class_number, hurwitz_class_number, verify_summation_formula,
+};
 use pure_math::pure_math::number_theory::q_series::QSeries;
 use verified_engine::engine::VerifiedEngine;
 
@@ -121,4 +128,115 @@ fn group_complex_and_pde_try_constructors_reject_invalid_parameters() {
         ),
         Err(MathError::DimensionMismatch { .. })
     ));
+}
+
+#[test]
+fn qseries_checked_div_inexact_overflow_and_pow_trailing_square() {
+    let one = QSeries::from_vec(vec![1_i64, 0, 0]);
+    let two_minus_q = QSeries::from_vec(vec![2_i64, -1, 0]);
+    assert_eq!(
+        one.checked_div(&two_minus_q),
+        Err(NumberTheoryError::InexactQSeriesDivision)
+    );
+
+    let min_num = QSeries::from_vec(vec![i64::MIN]);
+    let neg_one = QSeries::from_vec(vec![-1_i64]);
+    assert_eq!(
+        min_num.checked_div(&neg_one),
+        Err(NumberTheoryError::ArithmeticOverflow)
+    );
+
+    let mut num64 = vec![0_i64; 64];
+    num64[0] = 1;
+    let mut den64 = vec![0_i64; 64];
+    den64[0] = 1;
+    den64[1] = -2;
+    assert_eq!(
+        QSeries::from_vec(num64).checked_div(&QSeries::from_vec(den64)),
+        Err(NumberTheoryError::ArithmeticOverflow)
+    );
+
+    let base_i32 = QSeries::from_vec(vec![40_000_i32, 0]);
+    assert_eq!(base_i32.pow(2).coeffs, vec![1_600_000_000, 0]);
+    assert_eq!(base_i32.checked_pow(2), Ok(base_i32.pow(2)));
+
+    let half_max = QSeries::from_vec(vec![i64::MAX / 2, 0]);
+    assert_eq!(half_max.pow(1).coeffs, vec![i64::MAX / 2, 0]);
+}
+
+#[test]
+fn bqf_is_reduced_strict_positive_definite_and_i128_discriminant() {
+    for bad in [
+        BQF::new(-1, 0, -2),
+        BQF::new(1, 0, -2),
+        BQF::new(1, 2, 1),
+        BQF::new(1, -1, 1),
+        BQF::new(2, -2, 3),
+        BQF::new(2, -1, 2),
+        BQF::new(1, i64::MIN, 1),
+    ] {
+        assert!(!bad.is_reduced(), "expected non-reduced BQF for {bad:?}");
+    }
+
+    for good in [BQF::new(1, 1, 1), BQF::new(2, 1, 2), BQF::new(2, -1, 3)] {
+        assert!(good.is_reduced(), "expected reduced BQF for {good:?}");
+    }
+
+    let min_b = BQF::new(1, i64::MIN, 1);
+    let expected_min_b = (1_i128 << 126) - 4;
+    assert_eq!(min_b.checked_discriminant(), Ok(expected_min_b));
+    assert_eq!(min_b.discriminant(), expected_min_b);
+
+    let extreme_neg = BQF::new(i64::MAX, i64::MIN, i64::MAX);
+    assert_eq!(
+        extreme_neg.checked_discriminant(),
+        Err(NumberTheoryError::ArithmeticOverflow)
+    );
+    assert_eq!(extreme_neg.discriminant(), i128::MIN);
+
+    let extreme_pos = BQF::new(i64::MAX, i64::MIN, i64::MIN);
+    assert_eq!(
+        extreme_pos.checked_discriminant(),
+        Err(NumberTheoryError::ArithmeticOverflow)
+    );
+    assert_eq!(extreme_pos.discriminant(), i128::MAX);
+}
+
+#[test]
+fn checked_class_number_and_hurwitz_caps_prevent_overflow_and_abort() {
+    assert_eq!(checked_class_number(-3), Ok(1));
+    assert_eq!(checked_class_number(-23), Ok(3));
+    assert_eq!(
+        checked_class_number(i64::MIN),
+        Err(NumberTheoryError::DiscriminantMagnitudeExceedsCap)
+    );
+    assert_eq!(
+        checked_class_number(-(MAX_DISCRIMINANT_MAGNITUDE as i64) - 1),
+        Err(NumberTheoryError::DiscriminantMagnitudeExceedsCap)
+    );
+    assert_eq!(class_number(i64::MIN), 0);
+
+    assert_eq!(
+        checked_weighted_class_number(i64::MIN),
+        Err(NumberTheoryError::DiscriminantMagnitudeExceedsCap)
+    );
+    assert_eq!(
+        checked_hurwitz_class_number(i64::MIN),
+        Err(NumberTheoryError::DiscriminantMagnitudeExceedsCap)
+    );
+    assert_eq!(hurwitz_class_number(i64::MIN), 0.0);
+
+    assert_eq!(checked_verify_summation_formula(0), Ok(false));
+    assert_eq!(checked_verify_summation_formula(1), Ok(false));
+    assert_eq!(checked_verify_summation_formula(23), Ok(true));
+    assert_eq!(
+        checked_verify_summation_formula(MAX_HURWITZ_SUM_PRIME + 1),
+        Err(NumberTheoryError::DiscriminantMagnitudeExceedsCap)
+    );
+    assert_eq!(
+        checked_verify_summation_formula(u64::MAX),
+        Err(NumberTheoryError::DiscriminantMagnitudeExceedsCap)
+    );
+    assert!(!verify_summation_formula(0));
+    assert!(!verify_summation_formula(u64::MAX));
 }

@@ -10,12 +10,27 @@ use crate::pure_math::algebra::fields::Fp;
 use crate::pure_math::algebra::traits::{Field, Ring};
 use crate::pure_math::elliptic_curves::EllipticCurveError;
 use crate::pure_math::elliptic_curves::modular_fp::{
-    mod_inv_fp, mod_mul, mod_pow_fp, tonelli_shanks_fp,
+    mod_inv_fp, mod_mul, mod_pow_fp, mod_reduce, tonelli_shanks_fp,
 };
 use crate::pure_math::number_theory::primes::is_prime;
 
 /// Maximum prime modulus permitted for $\mathbb{F}_p \times \mathbb{F}_p$ lattice enumeration.
 pub const MAX_LATTICE_PRIME: i64 = 997;
+
+#[derive(serde::Deserialize)]
+struct PrimeWeierstrassCurveSerde {
+    a: i64,
+    b: i64,
+    p: i64,
+}
+
+impl TryFrom<PrimeWeierstrassCurveSerde> for PrimeWeierstrassCurve {
+    type Error = EllipticCurveError;
+
+    fn try_from(raw: PrimeWeierstrassCurveSerde) -> Result<Self, Self::Error> {
+        Self::new(raw.a, raw.b, raw.p)
+    }
+}
 
 /// Non-singular short-Weierstrass curve $y^2 = x^3 + ax + b$ over compile-time prime field [`Fp<P>`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -128,14 +143,15 @@ impl<const P: i64> FpWeierstrassCurve<P> {
 }
 
 /// Non-singular short-Weierstrass curve $y^2 \equiv x^3 + ax + b \pmod p$ for runtime prime $p > 3$.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(try_from = "PrimeWeierstrassCurveSerde")]
 pub struct PrimeWeierstrassCurve {
     /// Reduced linear coefficient $a \in [0, p)$.
-    pub a: i64,
+    a: i64,
     /// Reduced constant coefficient $b \in [0, p)$.
-    pub b: i64,
+    b: i64,
     /// Prime field modulus $p > 3$.
-    pub p: i64,
+    p: i64,
 }
 
 impl PrimeWeierstrassCurve {
@@ -149,10 +165,14 @@ impl PrimeWeierstrassCurve {
         if p <= 3 || !is_prime(p as u64) {
             return Err(EllipticCurveError::InvalidModulus { p });
         }
-        let (a_red, b_red) = (a.rem_euclid(p), b.rem_euclid(p));
+        let (a_red, b_red) = (mod_reduce(i128::from(a), p), mod_reduce(i128::from(b), p));
         let a3 = mod_mul(mod_mul(a_red, a_red, p), a_red, p);
         let b2 = mod_mul(b_red, b_red, p);
-        if (mod_mul(4, a3, p) + mod_mul(27, b2, p)).rem_euclid(p) == 0 {
+        if mod_reduce(
+            i128::from(mod_mul(4, a3, p)) + i128::from(mod_mul(27, b2, p)),
+            p,
+        ) == 0
+        {
             return Err(EllipticCurveError::SingularCurve {
                 p,
                 a: a_red,
@@ -166,13 +186,37 @@ impl PrimeWeierstrassCurve {
         })
     }
 
+    /// Reduced linear coefficient $a \in [0, p)$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn a(&self) -> i64 {
+        self.a
+    }
+
+    /// Reduced constant coefficient $b \in [0, p)$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn b(&self) -> i64 {
+        self.b
+    }
+
+    /// Prime field modulus $p > 3$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn p(&self) -> i64 {
+        self.p
+    }
+
     /// Computes discriminant $\Delta \equiv -16(4a^3 + 27b^2) \pmod p$ in $[0, p)$.
     #[must_use]
     #[verified_engine::verified]
     pub fn discriminant_mod_p(&self) -> i64 {
         let a3 = mod_mul(mod_mul(self.a, self.a, self.p), self.a, self.p);
         let b2 = mod_mul(self.b, self.b, self.p);
-        let core = (mod_mul(4, a3, self.p) + mod_mul(27, b2, self.p)).rem_euclid(self.p);
+        let core = mod_reduce(
+            i128::from(mod_mul(4, a3, self.p)) + i128::from(mod_mul(27, b2, self.p)),
+            self.p,
+        );
         mod_mul(-16, core, self.p)
     }
 
@@ -180,9 +224,10 @@ impl PrimeWeierstrassCurve {
     #[must_use]
     #[verified_engine::verified]
     pub fn rhs_mod_p(&self, x: i64) -> i64 {
-        let xr = x.rem_euclid(self.p);
+        let xr = mod_reduce(i128::from(x), self.p);
         let x3 = mod_mul(mod_mul(xr, xr, self.p), xr, self.p);
-        (x3 + mod_mul(self.a, xr, self.p) + self.b).rem_euclid(self.p)
+        let ax = mod_mul(self.a, xr, self.p);
+        mod_reduce(i128::from(x3) + i128::from(ax) + i128::from(self.b), self.p)
     }
 
     /// Checks whether `point` lies on $y^2 \equiv x^3 + ax + b \pmod p$.
@@ -202,8 +247,8 @@ impl PrimeWeierstrassCurve {
         match point {
             CurvePoint::Infinity => CurvePoint::Infinity,
             CurvePoint::Affine { x, y } => CurvePoint::Affine {
-                x: x.rem_euclid(self.p),
-                y: (-y).rem_euclid(self.p),
+                x: mod_reduce(i128::from(x), self.p),
+                y: mod_reduce(-i128::from(y), self.p),
             },
         }
     }
@@ -216,21 +261,34 @@ impl PrimeWeierstrassCurve {
         else {
             return None;
         };
-        let (x1, y1) = (x1.rem_euclid(self.p), y1.rem_euclid(self.p));
-        let (x2, y2) = (x2.rem_euclid(self.p), y2.rem_euclid(self.p));
+        let (x1, y1) = (
+            mod_reduce(i128::from(x1), self.p),
+            mod_reduce(i128::from(y1), self.p),
+        );
+        let (x2, y2) = (
+            mod_reduce(i128::from(x2), self.p),
+            mod_reduce(i128::from(y2), self.p),
+        );
         if x1 == x2 {
             if y1 != y2 || y1 == 0 {
                 return None;
             }
-            let num = (mod_mul(3, mod_mul(x1, x1, self.p), self.p) + self.a).rem_euclid(self.p);
+            let num = mod_reduce(
+                i128::from(mod_mul(3, mod_mul(x1, x1, self.p), self.p)) + i128::from(self.a),
+                self.p,
+            );
             Some(mod_mul(
                 num,
                 mod_inv_fp(mod_mul(2, y1, self.p), self.p)?,
                 self.p,
             ))
         } else {
-            let inv = mod_inv_fp((x2 - x1).rem_euclid(self.p), self.p)?;
-            Some(mod_mul((y2 - y1).rem_euclid(self.p), inv, self.p))
+            let inv = mod_inv_fp(mod_reduce(i128::from(x2) - i128::from(x1), self.p), self.p)?;
+            Some(mod_mul(
+                mod_reduce(i128::from(y2) - i128::from(y1), self.p),
+                inv,
+                self.p,
+            ))
         }
     }
 
@@ -242,22 +300,29 @@ impl PrimeWeierstrassCurve {
             (CurvePoint::Infinity, CurvePoint::Infinity) => CurvePoint::Infinity,
             (CurvePoint::Infinity, CurvePoint::Affine { x, y })
             | (CurvePoint::Affine { x, y }, CurvePoint::Infinity) => CurvePoint::Affine {
-                x: x.rem_euclid(self.p),
-                y: y.rem_euclid(self.p),
+                x: mod_reduce(i128::from(x), self.p),
+                y: mod_reduce(i128::from(y), self.p),
             },
             (CurvePoint::Affine { x: x1, y: y1 }, CurvePoint::Affine { x: x2, y: _ }) => {
                 let Some(slope) = self.slope_mod_p(p, q) else {
                     return CurvePoint::Infinity;
                 };
                 let (x1, y1, x2) = (
-                    x1.rem_euclid(self.p),
-                    y1.rem_euclid(self.p),
-                    x2.rem_euclid(self.p),
+                    mod_reduce(i128::from(x1), self.p),
+                    mod_reduce(i128::from(y1), self.p),
+                    mod_reduce(i128::from(x2), self.p),
                 );
-                let x3 = (mod_mul(slope, slope, self.p) - x1 - x2).rem_euclid(self.p);
+                let x3 = mod_reduce(
+                    i128::from(mod_mul(slope, slope, self.p)) - i128::from(x1) - i128::from(x2),
+                    self.p,
+                );
+                let dx = mod_reduce(i128::from(x1) - i128::from(x3), self.p);
                 CurvePoint::Affine {
                     x: x3,
-                    y: (mod_mul(slope, x1 - x3, self.p) - y1).rem_euclid(self.p),
+                    y: mod_reduce(
+                        i128::from(mod_mul(slope, dx, self.p)) - i128::from(y1),
+                        self.p,
+                    ),
                 }
             }
         }
@@ -362,4 +427,19 @@ impl PrimeWeierstrassCurve {
 #[verified_engine::verified]
 pub fn hasse_weil_bound(p: u64) -> f64 {
     2.0 * (p as f64).sqrt()
+}
+
+#[derive(serde::Deserialize)]
+pub(super) struct WeierstrassCurveFpSerde {
+    p: i64,
+    a: i64,
+    b: i64,
+}
+
+impl TryFrom<WeierstrassCurveFpSerde> for super::WeierstrassCurveFp {
+    type Error = EllipticCurveError;
+
+    fn try_from(raw: WeierstrassCurveFpSerde) -> Result<Self, Self::Error> {
+        Self::new(raw.p, raw.a, raw.b)
+    }
 }
