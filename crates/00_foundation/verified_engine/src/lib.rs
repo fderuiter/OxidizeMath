@@ -7,11 +7,15 @@ pub mod allocator;
 /// Verified execution harness coordinating allocation locks and complexity metrics.
 #[cfg(feature = "std")]
 pub mod engine;
-/// Thread-local runtime counters tracking calls, arithmetic operations, and memory loads.
+/// Runtime counters tracking calls, arithmetic operations, memory loads, and memory stores.
 pub mod metrics;
 
+#[cfg(all(test, feature = "std"))]
+#[global_allocator]
+static TEST_ALLOCATOR: allocator::VerifiedAllocator = allocator::VerifiedAllocator;
+
 /// Attribute macro to enforce high-integrity verification rules (NASA Power of 10)
-/// and track runtime metrics (call counts and arithmetic operations).
+/// and track runtime metrics (call counts, arithmetic operations, and indexed loads/stores).
 ///
 /// Functions marked with `#[verified]` are checked for direct recursion and statement
 /// limits, and instrumented for verification metrics collection.
@@ -30,31 +34,36 @@ pub mod metrics;
 /// ```
 pub use verified_engine_macros::verified;
 
-// Re-export the macros and hidden runtime support crate for macro expansion
-#[cfg(feature = "std")]
+// Re-export hidden runtime support crate for `#[derive(Theory)]` expansion in both `no_std` and `std`.
 #[doc(hidden)]
 pub use scientific_metadata;
 
-/// Derive macro implementing `scientific_metadata::theory::TheoryDescribable` with compile-time
-/// validation of parameter bounds and academic citations.
+/// Derive macro implementing [`scientific_metadata::theory::StaticTheoryDescribable`] unconditionally
+/// (including `#![no_std]`) and `scientific_metadata::theory::TheoryDescribable` when `std` is active,
+/// with compile-time validation of parameter bounds and academic citations.
 ///
 /// # Example
 /// ```
 /// use verified_engine::Theory;
-/// use verified_engine::scientific_metadata::theory::TheoryDescribable;
+/// use verified_engine::scientific_metadata::theory::StaticTheoryDescribable;
 ///
 /// #[derive(Theory)]
-/// #[theory(description = "Hookean spring law", citation = "Hooke (1678)")]
+/// #[theory(description = "Hookean spring law", citation = "Hooke (1678)", maturity = "Certified")]
 /// pub struct SpringParams {
 ///     #[theory(min = 0.1, max = 500.0, step = 0.5)]
 ///     pub stiffness: f64,
 /// }
 ///
 /// let spring = SpringParams { stiffness: 12.5 };
-/// assert_eq!(spring.theory_description(), "Hookean spring law");
-/// assert_eq!(spring.theory_parameters()["stiffness"].min, 0.1);
+/// assert_eq!(spring.static_theory_description(), "Hookean spring law");
+/// assert_eq!(spring.static_theory_parameters()[0].1.min, 0.1);
+/// #[cfg(feature = "std")]
+/// {
+///     use verified_engine::scientific_metadata::theory::TheoryDescribable;
+///     assert_eq!(spring.theory_description(), "Hookean spring law");
+///     assert_eq!(spring.theory_parameters()["stiffness"].min, 0.1);
+/// }
 /// ```
-#[cfg(feature = "std")]
 pub use verified_engine_macros::Theory;
 
 /// Attribute macro embedding labeled LaTeX equations from `papers/*.tex` into item docstrings
@@ -63,20 +72,51 @@ pub use verified_engine_macros::embed_theory;
 
 #[cfg(test)]
 mod no_std_tests {
-    use super::{metrics, verified};
+    use super::scientific_metadata::theory::{MaturityTier, StaticTheoryDescribable};
+    use super::{Theory, metrics, verified};
+
+    #[derive(Theory)]
+    #[theory(
+        description = "Affine kernel",
+        citation = "Gauss (1809)",
+        maturity = "Validated"
+    )]
+    struct AffineKernel {
+        #[theory(min = -10.0, max = 10.0, step = 0.25)]
+        scale: f64,
+    }
 
     #[verified]
-    fn affine_step(scale: f64, x: f64, bias: f64) -> f64 {
-        scale * x + bias
+    fn affine_kernel_ops(buf: &mut [u32; 2], x: u32) -> u32 {
+        buf[0] = x + 1;
+        buf[1] = buf[0];
+        buf[1] += 3;
+        let f = |v: u32| v * 2;
+        f(buf[1])
     }
 
     #[test]
-    fn verified_macro_and_metrics_work_in_all_feature_modes() {
+    fn verified_macro_theory_and_atomic_metrics_work_in_all_feature_modes() {
+        let kernel = AffineKernel { scale: 2.0 };
+        assert_eq!(kernel.static_theory_description(), "Affine kernel");
+        assert_eq!(kernel.static_theory_citation(), "Gauss (1809)");
+        assert_eq!(kernel.static_maturity_tier(), MaturityTier::Validated);
+        assert_eq!(kernel.static_theory_parameters().len(), 1);
+
         metrics::reset_metrics();
-        assert_eq!(affine_step(2.0, 3.5, 1.0), 8.0);
-        let zero = metrics::ComplexityMetrics::new();
-        assert_eq!(zero.function_calls, 0);
-        assert_eq!(zero.arithmetic_ops, 0);
-        assert_eq!(zero.memory_loads, 0);
+        metrics::enable_verification();
+        let mut buf = [0_u32; 2];
+        let out = affine_kernel_ops(&mut buf, 4);
+        let snap = metrics::get_metrics();
+        metrics::disable_verification();
+
+        assert_eq!(out, 16);
+        assert_eq!(snap.function_calls, 1);
+        // `x + 1` (1), `buf[1] += 3` (1), closure `v * 2` (1) => 3 arithmetic ops
+        assert_eq!(snap.arithmetic_ops, 3);
+        // `buf[0]` read (1), `buf[1] += 3` read (1), `f(buf[1])` read (1) => 3 loads
+        assert_eq!(snap.memory_loads, 3);
+        // `buf[0] = ...` write (1), `buf[1] = ...` write (1), `buf[1] += 3` write (1) => 3 stores
+        assert_eq!(snap.memory_stores, 3);
     }
 }

@@ -24,6 +24,11 @@ mod whitelist;
 mod workflow_linter;
 use utils::{check_file_lengths, check_staged_duplicates};
 
+#[cfg(not(target_arch = "wasm32"))]
+#[global_allocator]
+static GLOBAL_ALLOC: verified_engine::allocator::VerifiedAllocator =
+    verified_engine::allocator::VerifiedAllocator;
+
 #[cfg(test)]
 /// Test mutex to synchronize tests that modify process working directory.
 pub static DIR_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());

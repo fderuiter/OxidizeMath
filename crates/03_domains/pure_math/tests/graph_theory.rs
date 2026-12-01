@@ -15,6 +15,10 @@ use pure_math::pure_math::graph_theory::{
         treewidth::treewidth,
     },
 };
+use verified_engine::allocator::VerifiedAllocator;
+
+#[global_allocator]
+static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 
 #[test]
 #[verified_engine::verified]

@@ -182,6 +182,7 @@ pub mod metrics {
     pub fn increment_calls() {}
     pub fn increment_arithmetic(_count: u64) {}
     pub fn increment_memory_loads(_count: u64) {}
+    pub fn increment_memory_stores(_count: u64) {}
 }
 "#;
     fs::write(&stub_src, src).expect("write verified_engine stub");

@@ -1,6 +1,9 @@
-use crate::allocator::{lock_allocations, unlock_allocations};
+use crate::allocator::{
+    current_lock_depth, ensure_allocator_hooked_or_panic, lock_allocations, restore_lock_depth,
+};
 use crate::metrics::{
-    ComplexityMetrics, disable_verification, enable_verification, get_metrics, reset_metrics,
+    ComplexityMetrics, current_verification_depth, enable_verification, get_metrics, reset_metrics,
+    restore_verification_depth,
 };
 
 /// Logs an external native C++ library dependency for workspace traceability audits.
@@ -8,21 +11,40 @@ pub fn register_cpp_dependency(dep: &str) {
     println!("[Traceability] Tracking external C++ dependency: {}", dep);
 }
 
+struct VerificationScopeGuard {
+    prev_lock_depth: u32,
+    prev_verif_depth: u32,
+}
+
+impl Drop for VerificationScopeGuard {
+    fn drop(&mut self) {
+        restore_lock_depth(self.prev_lock_depth);
+        restore_verification_depth(self.prev_verif_depth);
+    }
+}
+
 /// High-integrity runtime execution harness enforcing post-initialization memory locks and
-/// collecting thread-local [`ComplexityMetrics`].
+/// collecting thread-local [`ComplexityMetrics`] deltas.
 ///
 /// # Invariants
-/// - Enables thread-local verification mode, resets counters, and engages [`lock_allocations`]
-///   prior to invoking the target closure (NASA Power of 10 Rule 3).
-/// - Unlocks allocations and disables verification mode even if the closure panics, before
-///   resuming stack unwinding via [`std::panic::resume_unwind`].
+/// - Verifies before locking that [`crate::allocator::VerifiedAllocator`] (or a delegating
+///   wrapper) intercepts global allocations via `#[global_allocator]`, panicking immediately
+///   before invoking the target closure if unhooked.
+/// - Increments re-entrant verification and thread-lock depths, returning the exact
+///   [`ComplexityMetrics`] delta accumulated within `f` while preserving outer locks and counters
+///   across nested calls.
+/// - Restores thread-local lock and verification depths via an unwind-safe `Drop` guard when `f`
+///   returns or unwinds.
 ///
 /// # Example
 /// ```
-/// use verified_engine::allocator::MEMORY_LOCK;
+/// use verified_engine::allocator::{MEMORY_LOCK, VerifiedAllocator};
 /// use verified_engine::engine::VerifiedEngine;
 /// use verified_engine::verified;
 /// use std::sync::atomic::Ordering;
+///
+/// #[global_allocator]
+/// static ALLOC: VerifiedAllocator = VerifiedAllocator;
 ///
 /// #[verified]
 /// fn harmonic_potential(k: f64, displacement: f64) -> f64 {
@@ -46,26 +68,29 @@ pub struct VerifiedEngine;
 
 impl VerifiedEngine {
     /// Executes `f` inside a zero-allocation verified region and returns its output paired with
-    /// collected [`ComplexityMetrics`].
+    /// the [`ComplexityMetrics`] delta accumulated during `f`.
     pub fn run_verified<F, R>(f: F) -> (R, ComplexityMetrics)
     where
         F: FnOnce() -> R,
     {
-        enable_verification();
-        reset_metrics();
-        // NASA Power of 10 Rule 3: No dynamic memory allocation after initialization.
-        // We assume initialization is done outside of `run_verified`, so we lock here.
-        lock_allocations();
+        ensure_allocator_hooked_or_panic();
 
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
-
-        unlock_allocations();
-        let metrics = get_metrics();
-        disable_verification();
-
-        match result {
-            Ok(r) => (r, metrics),
-            Err(e) => std::panic::resume_unwind(e),
+        let prev_verif_depth = current_verification_depth();
+        let prev_lock_depth = current_lock_depth();
+        if prev_verif_depth == 0 {
+            reset_metrics();
         }
+        let entry_snapshot = get_metrics();
+
+        enable_verification();
+        lock_allocations();
+        let _scope_guard = VerificationScopeGuard {
+            prev_lock_depth,
+            prev_verif_depth,
+        };
+
+        let output = f();
+        let delta = get_metrics().delta_since(&entry_snapshot);
+        (output, delta)
     }
 }

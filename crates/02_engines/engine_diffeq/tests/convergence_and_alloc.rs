@@ -7,7 +7,11 @@ use engine_diffeq::{
     StochasticCalculus, ssa_sample_event,
 };
 use math_rng::OxidizeRng;
+use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
+
+#[global_allocator]
+static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 
 /// Nonlinear hyperbolic-sine SDE whose exact solution is $X_t = \sinh(\operatorname{arsinh}(X_0) + \mu t + \sigma W_t)$.
 ///

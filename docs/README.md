@@ -164,6 +164,7 @@ The [`docs/adr/`](adr/0001-dynamic-workspace-discovery.md) directory documents a
 - [ADR 20261130: Harden Wardrop Equilibrium, Graph Solvers, Invariants, and Interchange Codecs in Place](adr/20261130-harden-wardrop-graph-solvers-and-codecs.md)
 - [ADR 20261130: Rescale Scalar Kernels and Guard Singular Tangents](adr/20261130-rescale-scalar-kernels-and-guard-singular-tangents.md)
 - [ADR 20261130: Resumable QMC Views, Error-Free `TwoSum` Torus Shifts, and Bit-Parallel `GF(2)` Synthesis](adr/20261130-resumable-qmc-views-and-gf2-synthesis.md)
+- [ADR 20261201: Fail-Closed Allocator Verification, Thread-Local Depths, `#![no_std]` Atomic Metrics, and Static Theory Descriptors](adr/20261201-thread-local-depths-and-static-theory-descriptors.md)
 
 ## Contributing
 

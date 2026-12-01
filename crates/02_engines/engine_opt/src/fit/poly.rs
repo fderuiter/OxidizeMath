@@ -7,7 +7,7 @@ use math_scalars::series::PointSeries;
 use math_scalars::{ComplexField, RealField};
 
 /// Fits a polynomial of `degree` (`1..=4`) in linear coordinates with zero heap allocations.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn fit_polynomial<P: PointSeries + ?Sized>(
     points: &P,
     degree: usize,
@@ -16,7 +16,7 @@ pub fn fit_polynomial<P: PointSeries + ?Sized>(
 }
 
 /// Fits a polynomial of `degree` (`1..=4`) with optional $\log_{10}$ axis transforms.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn fit_polynomial_scaled<P: PointSeries + ?Sized>(
     points: &P,
     degree: usize,
@@ -231,7 +231,7 @@ fn compute_poly_metrics<P: PointSeries + ?Sized>(
 /// Evaluates polynomial $c_0 + c_1 x + \dots + c_d x^d$ via Horner's method.
 #[inline]
 #[must_use]
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn eval_polynomial_horner<T: RealField>(coeffs: &[T], x: T) -> T {
     eval_polynomial_horner_raw(coeffs, x)
 }
@@ -256,7 +256,7 @@ pub(super) fn eval_polynomial_horner_raw<T: RealField>(coeffs: &[T], x: T) -> T 
 ///
 /// # Domain of Validity
 /// Requires $1 \le n \le 5$, finite entries in the leading $n \times n$ block of `mat` and `rhs`, and $\det(A) \neq 0$.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn solve_dense_small(
     mat: &mut [[f64; 5]; 5],
     rhs: &[f64; 5],

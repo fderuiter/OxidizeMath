@@ -12,7 +12,11 @@ use pure_math::pure_math::graph_theory::{
         KruskalScratch, minimum_spanning_tree, solve_minimum_spanning_tree_in_place,
     },
 };
+use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
+
+#[global_allocator]
+static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 
 #[test]
 #[verified_engine::verified]

@@ -1,8 +1,12 @@
 //! Integration tests for `verified_engine` macro re-exports and runtime complexity metrics.
 use approx::assert_relative_eq;
+use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 use verified_engine::scientific_metadata::theory::TheoryDescribable;
 use verified_engine::{Theory, embed_theory, verified};
+
+#[global_allocator]
+static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 
 trait StepTrait {
     fn advance(&mut self, delta: f64) -> f64;
@@ -76,7 +80,7 @@ fn test_allow_recursion_records_runtime_complexity_metrics() {
         VerifiedEngine::run_verified(|| <Accumulator as StepTrait>::advance(&mut acc, 3.0));
     assert_relative_eq!(value, 7.0);
     assert_eq!(metrics.function_calls, 2);
-    assert_eq!(metrics.arithmetic_ops, 1);
+    assert_eq!(metrics.arithmetic_ops, 2);
 }
 
 #[derive(Theory)]

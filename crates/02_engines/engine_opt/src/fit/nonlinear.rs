@@ -15,7 +15,7 @@ use math_scalars::series::PointSeries;
 use math_scalars::{ComplexField, RealField};
 
 /// Fits a nonlinear [`FitModel`] to `points` on the stack, returning [`FitError`] on failure.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn fit_nonlinear<P: PointSeries + ?Sized>(
     points: &P,
     model: FitModel,
@@ -361,7 +361,7 @@ fn compute_nonlinear_metrics<P: PointSeries + ?Sized>(
 /// Evaluates nonlinear [`FitModel`] `model` with `params` at horizontal coordinate `x`.
 #[inline]
 #[must_use]
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn eval_nonlinear(model: FitModel, params: &[f64], x: f64) -> f64 {
     eval_nonlinear_raw(model, params, x)
 }

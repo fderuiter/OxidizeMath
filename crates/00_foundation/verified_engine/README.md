@@ -17,7 +17,7 @@ In mission-critical mathematical modeling, computational kernels must avoid non-
   - `run_verified`: Executes computational closures inside memory-locked and instrumented contexts, returning the result alongside execution metrics.
   - `register_cpp_dependency`: Records external native dependencies for traceability compliance.
 - **`metrics`**: Real-time complexity tracking counters.
-  - `ComplexityMetrics`: Captures function call counts, arithmetic operation counts, and memory load frequencies.
+  - `ComplexityMetrics`: Captures function call counts, arithmetic operation counts, and indexed memory load/store frequencies.
 
 ---
 
@@ -25,12 +25,18 @@ In mission-critical mathematical modeling, computational kernels must avoid non-
 
 ### Executing Verified Invariant Checks
 
-Wrap critical computation steps inside `VerifiedEngine::run_verified` and instrument functions with `#[verified]`:
+Install `VerifiedAllocator` via `#[global_allocator]`, wrap critical computation steps inside `VerifiedEngine::run_verified`, and instrument functions with `#[verified]`:
 
 ```rust
 # #[cfg(feature = "std")]
+use verified_engine::allocator::VerifiedAllocator;
+# #[cfg(feature = "std")]
 use verified_engine::engine::VerifiedEngine;
 use verified_engine::verified;
+
+# #[cfg(feature = "std")]
+#[global_allocator]
+static ALLOC: VerifiedAllocator = VerifiedAllocator;
 
 /// Compute kinetic energy using verified runtime instrumentation.
 #[verified]

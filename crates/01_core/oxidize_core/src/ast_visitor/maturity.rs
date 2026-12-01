@@ -160,10 +160,38 @@ pub(super) fn collect_item_maturity_decls(
     }
 }
 
+fn attr_declares_global_allocator(attr: &syn::Attribute) -> bool {
+    if attr.path().is_ident("global_allocator") {
+        return true;
+    }
+    if attr.path().is_ident("cfg_attr") {
+        let mut found = false;
+        let mut idx = 0usize;
+        let _ = attr.parse_nested_meta(|meta| {
+            if idx > 0 && meta.path.is_ident("global_allocator") {
+                found = true;
+            }
+            idx += 1;
+            if meta.input.peek(syn::token::Paren) {
+                let content;
+                syn::parenthesized!(content in meta.input);
+                let _: proc_macro2::TokenStream = content.parse()?;
+            } else if meta.input.peek(syn::Token![=]) {
+                let _ = meta.value()?.parse::<syn::Expr>()?;
+            }
+            Ok(())
+        });
+        return found;
+    }
+    false
+}
+
 /// Visitor scanning a file or function AST for zero-allocation, RNG seeding, golden fixtures, and assertions.
 #[derive(Default)]
 pub(super) struct FileEvidenceScanner {
     pub has_zero_alloc_proof: bool,
+    has_global_allocator: bool,
+    has_verified_lock_call: bool,
     pub has_seeded_rng: bool,
     pub has_unseeded_rng: bool,
     pub has_golden_fixture: bool,
@@ -171,10 +199,15 @@ pub(super) struct FileEvidenceScanner {
 }
 
 impl FileEvidenceScanner {
+    fn refresh_zero_alloc(&mut self) {
+        self.has_zero_alloc_proof = self.has_global_allocator && self.has_verified_lock_call;
+    }
+
     fn inspect_ident(&mut self, ident: &str) {
         match ident {
-            "VerifiedAllocator" | "run_verified" | "lock_allocations" => {
-                self.has_zero_alloc_proof = true;
+            "run_verified" | "lock_allocations" => {
+                self.has_verified_lock_call = true;
+                self.refresh_zero_alloc();
             }
             "from_seed" | "seed_from_u64" | "OxidizeRng" | "ChaCha8Rng" => {
                 self.has_seeded_rng = true;
@@ -188,6 +221,14 @@ impl FileEvidenceScanner {
 }
 
 impl<'ast> Visit<'ast> for FileEvidenceScanner {
+    fn visit_attribute(&mut self, node: &'ast syn::Attribute) {
+        if attr_declares_global_allocator(node) {
+            self.has_global_allocator = true;
+            self.refresh_zero_alloc();
+        }
+        visit::visit_attribute(self, node);
+    }
+
     fn visit_path(&mut self, node: &'ast syn::Path) {
         for seg in &node.segments {
             self.inspect_ident(&seg.ident.to_string());

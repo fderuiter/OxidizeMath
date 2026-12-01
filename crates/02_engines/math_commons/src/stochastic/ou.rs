@@ -43,7 +43,7 @@ pub struct SampleSummary {
 ///
 /// Returns `None` when `observations.len() < 3`, `dt <= 0.0`, or any input is non-finite.
 #[must_use]
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn calibrate_ou(observations: &[f64], dt: f64) -> Option<OuCalibration> {
     debug_assert!(observations.len() < 3 || observations.len() >= 3);
     let n = observations.len();
@@ -75,7 +75,7 @@ pub fn calibrate_ou(observations: &[f64], dt: f64) -> Option<OuCalibration> {
     ))
 }
 
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 fn calibrate_nonconstant_ar1(
     observations: &[f64],
     dt: f64,
@@ -145,7 +145,7 @@ fn calibrate_nonconstant_ar1(
     }
 }
 
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 fn calibrate_interior_ar1(
     x_slice: &[f64],
     y_slice: &[f64],
@@ -195,7 +195,7 @@ fn calibrate_interior_ar1(
 
 /// Computes summary statistics and empirical quantiles over `samples` using `scratch` for
 /// in-place sorting with zero heap allocations.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub(super) fn summarize_samples_into(
     samples: &[f64],
     threshold: Option<f64>,

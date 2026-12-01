@@ -13,7 +13,11 @@ use pure_math::pure_math::knot_theory::{
     pairwise_linking_matrix, pairwise_linking_numbers_in_place,
 };
 use std::collections::HashMap;
+use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
+
+#[global_allocator]
+static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 
 #[test]
 fn laurent_polynomial_ring_laws_and_trefoil_chirality() {

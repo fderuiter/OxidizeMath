@@ -92,7 +92,7 @@ impl FitModel {
     ];
 
     /// Maps a polynomial degree (`1..=4`) to its canonical [`FitModel`] variant.
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn from_degree(degree: usize) -> Result<Self, FitError> {
         match degree {
             1 => Ok(Self::Linear),
@@ -161,6 +161,19 @@ impl FitModel {
 impl core::fmt::Display for FitModel {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str(self.label())
+    }
+}
+
+impl scientific_metadata::theory::StaticTheoryDescribable for FitModel {
+    fn static_theory_descriptor(&self) -> scientific_metadata::theory::StaticTheoryDescriptor {
+        scientific_metadata::theory::StaticTheoryDescriptor {
+            description: self.label(),
+            phonetic: self.short_label(),
+            citation: "Levenberg (1944); Marquardt (1963); Press et al. (2007), Numerical Recipes, Ch. 15.",
+            parameters: &[],
+            latex_equation: None,
+            maturity: scientific_metadata::theory::MaturityTier::Validated,
+        }
     }
 }
 
@@ -239,7 +252,7 @@ impl CurveFit {
     /// Constructs a new stack-backed [`CurveFit`].
     #[must_use]
     #[allow(clippy::too_many_arguments)]
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn new(
         fit_model: FitModel,
         coeffs: [f64; 5],
@@ -296,7 +309,7 @@ impl CurveFit {
     /// Evaluates the fitted curve at original data coordinate `x` with zero heap allocations.
     #[inline]
     #[must_use]
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn eval(&self, x: f64) -> f64 {
         self.eval_raw(x)
     }
@@ -340,7 +353,7 @@ impl CurveFit {
     }
 
     /// Writes `[x, y - y_hat]` residuals in original data space into `out` with zero allocations.
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn residuals_into<P: PointSeries + ?Sized>(
         &self,
         points: &P,
@@ -416,7 +429,7 @@ impl CurveFit {
 ///
 /// # Domain of Validity
 /// Requires at least $k$ finite observations for a $k$-parameter model and model-specific domain positivity where applicable.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn fit_model<P: PointSeries + ?Sized>(
     points: &P,
     model: FitModel,
@@ -434,7 +447,7 @@ pub fn fit_model<P: PointSeries + ?Sized>(
 ///
 /// # Domain of Validity
 /// Finite observations with $x_i > 0$ when `plot_log_x` is enabled and $y_i > 0$ when `plot_log_y` is enabled.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn fit_model_with_axes<P: PointSeries + ?Sized>(
     points: &P,
     model: FitModel,

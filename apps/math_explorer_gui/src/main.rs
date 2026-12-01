@@ -78,6 +78,11 @@ pub(crate) mod test_alloc;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) mod test_rasterizer;
 
+#[cfg(not(test))]
+#[global_allocator]
+static GLOBAL_ALLOC: verified_engine::allocator::VerifiedAllocator =
+    verified_engine::allocator::VerifiedAllocator;
+
 #[cfg(test)]
 #[global_allocator]
 static TEST_ALLOCATOR: test_alloc::CountingVerifiedAllocator =

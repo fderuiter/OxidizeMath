@@ -221,7 +221,7 @@ pub fn scan_line_pois<P: PointSeries + ?Sized>(
 }
 
 /// Writes interior local extrema refined via parabolic/plateau interpolation into `out`.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn detect_local_extrema_into<P: PointSeries + ?Sized>(
     pts: &P,
     out: &mut [LocalExtremum],
@@ -269,7 +269,7 @@ pub fn detect_local_extrema<P: PointSeries + ?Sized>(pts: &P) -> Vec<LocalExtrem
 /// Finds the global maximum in `pts`, refining interior peaks via [`parabolic_vertex`].
 ///
 /// Executes with zero heap allocations on any [`PointSeries`].
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn peak_extremum<P: PointSeries + ?Sized>(pts: &P) -> Option<[f64; 2]> {
     peak_extremum_raw(pts)
 }
@@ -306,7 +306,7 @@ fn peak_extremum_raw<P: PointSeries + ?Sized>(pts: &P) -> Option<[f64; 2]> {
 }
 
 /// Fits a 3-point Lagrange parabola through `(p0, p1, p2)` and returns its clamped vertex `[x, y]`.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn parabolic_vertex(p0: [f64; 2], p1: [f64; 2], p2: [f64; 2]) -> [f64; 2] {
     parabolic_vertex_raw(p0, p1, p2)
 }

@@ -29678,6 +29678,20 @@
       "signature": "pub struct CitationRegistry"
     }
   ],
+  "scientific_metadata:src/lib.rs": [
+    {
+      "signature": "pub mod __std_reexports"
+    },
+    {
+      "signature": "pub mod __std_reexports { pub use std :: collections :: HashMap }"
+    },
+    {
+      "signature": "pub mod __std_reexports { pub use std :: string :: String }"
+    },
+    {
+      "signature": "pub mod __std_reexports { pub use std :: string :: ToString }"
+    }
+  ],
   "scientific_metadata:src/theory.rs": [
     {
       "signature": "impl MaturityTier { pub const fn as_str (self) -> & 'static str }"
@@ -29699,6 +29713,33 @@
     },
     {
       "signature": "pub struct ParameterConstraint"
+    },
+    {
+      "signature": "pub struct StaticTheoryDescriptor"
+    },
+    {
+      "signature": "pub trait StaticTheoryDescribable"
+    },
+    {
+      "signature": "pub trait StaticTheoryDescribable { fn static_maturity_tier (& self) -> MaturityTier }"
+    },
+    {
+      "signature": "pub trait StaticTheoryDescribable { fn static_phonetic_description (& self) -> & 'static str }"
+    },
+    {
+      "signature": "pub trait StaticTheoryDescribable { fn static_theory_citation (& self) -> & 'static str }"
+    },
+    {
+      "signature": "pub trait StaticTheoryDescribable { fn static_theory_description (& self) -> & 'static str }"
+    },
+    {
+      "signature": "pub trait StaticTheoryDescribable { fn static_theory_descriptor (& self) -> StaticTheoryDescriptor }"
+    },
+    {
+      "signature": "pub trait StaticTheoryDescribable { fn static_theory_latex_equation (& self) -> Option < & 'static str > }"
+    },
+    {
+      "signature": "pub trait StaticTheoryDescribable { fn static_theory_parameters (& self) -> & 'static [(& 'static str , ParameterConstraint)] }"
     },
     {
       "signature": "pub trait TheoryDescribable"
@@ -29875,6 +29916,9 @@
       "signature": "pub fn unlock_allocations ()"
     },
     {
+      "signature": "pub static ALLOCATOR_HOOKED : AtomicBool"
+    },
+    {
       "signature": "pub static MEMORY_LOCK : AtomicBool"
     },
     {
@@ -29908,6 +29952,9 @@
   ],
   "verified_engine:src/metrics.rs": [
     {
+      "signature": "impl ComplexityMetrics { pub const fn delta_since (& self , _ : & Self) -> Self }"
+    },
+    {
       "signature": "impl ComplexityMetrics { pub const fn new () -> Self }"
     },
     {
@@ -29927,6 +29974,9 @@
     },
     {
       "signature": "pub fn increment_memory_loads (_ : u64)"
+    },
+    {
+      "signature": "pub fn increment_memory_stores (_ : u64)"
     },
     {
       "signature": "pub fn is_verification_enabled () -> bool"

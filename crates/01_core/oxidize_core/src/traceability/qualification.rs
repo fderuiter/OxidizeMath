@@ -390,7 +390,7 @@ fn verify_target_qualification(
         }
         if !ev.has_zero_alloc_proof {
             violations.push(format!(
-                "[{kind} `{name}` (Certified)]: missing zero-allocation proof (`VerifiedAllocator` / `VerifiedEngine::run_verified`)."
+                "[{kind} `{name}` (Certified)]: missing zero-allocation proof (`#[global_allocator]` alongside `VerifiedEngine::run_verified` / `lock_allocations`)."
             ));
         }
         if !ev.has_formal_proof {

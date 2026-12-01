@@ -130,6 +130,9 @@ Advance pre-allocated null lensing fans and sub-ISCO plunges alongside coupled s
 
 ```rust
 # use domain_physics::__doctest_facade as math_explorer;
+# #[global_allocator]
+# static ALLOC: verified_engine::allocator::VerifiedAllocator =
+#     verified_engine::allocator::VerifiedAllocator;
 use math_explorer::physics::high_energy::{
     JetKnotConfig, SchwarzschildGeodesicBundle, evaluate_jet_knot_observables,
 };
