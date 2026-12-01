@@ -1,22 +1,51 @@
 // [cite:pure_math]
-use super::super::Psu11;
-use super::{DiskPoint, HyperbolicError};
+use super::HyperbolicError;
 use num_complex::Complex64;
 use std::f64::consts::{PI, TAU};
 
-/// Computes the signed Euclidean shoelace area of `vertices` to detect CCW (`> 0`) vs CW (`< 0`) winding.
+/// Maps `target` into the tangent frame at `curr` via $\frac{p - v}{(1 - |v|^2) - \bar{v}(p - v)}$.
 #[verified_engine::verified]
-fn signed_euclidean_area(vertices: &[Complex64]) -> f64 {
-    assert!(vertices.len() >= 3);
-    let n = vertices.len();
-    let mut sum = 0.0;
-    for i in 0..n {
-        let a = vertices[i];
-        let b = vertices[(i + 1) % n];
-        sum += a.re * b.im - b.re * a.im;
+fn mobius_from_curr(curr: Complex64, r_curr: f64, target: Complex64) -> Option<Complex64> {
+    let r_t = target.re.hypot(target.im);
+    let p = if r_t > 1.0 { target / r_t } else { target };
+    let dp = p - curr;
+    let den = Complex64::new((1.0 - r_curr) * (1.0 + r_curr), 0.0) - curr.conj() * dp;
+    if den.norm_sqr() <= 1.0e-60 {
+        return None;
     }
-    debug_assert!(sum.is_finite());
-    0.5 * sum
+    let u = dp / den;
+    if u.re.hypot(u.im) <= 1.0e-14 {
+        None
+    } else {
+        Some(u)
+    }
+}
+
+/// Detects CCW (`Some(true)`) vs CW (`Some(false)`) winding using vertex-anchored relative shoelace area.
+#[verified_engine::verified]
+fn detect_polygon_ccw(vertices: &[Complex64]) -> Option<bool> {
+    assert!(vertices.len() >= 3);
+    let v0 = vertices[0];
+    if !v0.re.is_finite() || !v0.im.is_finite() {
+        return None;
+    }
+    let mut twice_area = 0.0;
+    let mut max_chord_sq = 0.0_f64;
+    for i in 1..(vertices.len() - 1) {
+        let a = vertices[i] - v0;
+        let b = vertices[i + 1] - v0;
+        max_chord_sq = max_chord_sq.max(a.norm_sqr()).max(b.norm_sqr());
+        twice_area += a.re * b.im - a.im * b.re;
+    }
+    if !twice_area.is_finite()
+        || !max_chord_sq.is_finite()
+        || max_chord_sq <= 1.0e-30
+        || twice_area.abs() <= 1.0e-12 * max_chord_sq
+    {
+        None
+    } else {
+        Some(twice_area > 0.0)
+    }
 }
 
 /// Computes the interior hyperbolic angle $\alpha_i \in [0, 2\pi)$ at vertex `curr`.
@@ -32,26 +61,38 @@ fn single_vertex_interior_angle(
             reason: "polygon vertex lies outside the closed unit disk",
         });
     }
-    if (curr - prev).norm_sqr() <= 1.0e-22 || (next - curr).norm_sqr() <= 1.0e-22 {
+    if (curr - prev).norm_sqr() <= 1.0e-30 || (next - curr).norm_sqr() <= 1.0e-30 {
         return Err(HyperbolicError::InvalidPolygon {
             reason: "polygon has coincident adjacent vertices",
         });
     }
-    if curr.norm_sqr() >= 1.0 - 1.0e-11 {
+    let r_curr = curr.re.hypot(curr.im);
+    if r_curr >= 1.0 - 1.0e-14 {
         return Ok(0.0);
     }
-    let pt = DiskPoint::from_complex(curr)?;
-    let to_origin = Psu11::translation_to_origin(pt);
-    let u_prev = to_origin.apply_complex(prev);
-    let u_next = to_origin.apply_complex(next);
-    let ang_prev = u_prev.im.atan2(u_prev.re);
-    let ang_next = u_next.im.atan2(u_next.re);
-    let raw = if is_ccw {
-        (ang_prev - ang_next).rem_euclid(TAU)
-    } else {
-        (ang_next - ang_prev).rem_euclid(TAU)
+    let (Some(u_prev), Some(u_next)) = (
+        mobius_from_curr(curr, r_curr, prev),
+        mobius_from_curr(curr, r_curr, next),
+    ) else {
+        return Err(HyperbolicError::InvalidPolygon {
+            reason: "polygon has coincident adjacent vertices",
+        });
     };
-    assert!(raw.is_finite() && (0.0..=TAU).contains(&raw));
+    let (v_from, v_to) = if is_ccw {
+        (u_next, u_prev)
+    } else {
+        (u_prev, u_next)
+    };
+    let cross = v_from.re * v_to.im - v_from.im * v_to.re;
+    let dot = v_from.re * v_to.re + v_from.im * v_to.im;
+    let mut raw = cross.atan2(dot);
+    if raw < 0.0 {
+        raw += TAU;
+    }
+    if raw >= TAU || raw == 0.0 {
+        raw = 0.0;
+    }
+    debug_assert!(raw.is_finite() && (0.0..TAU).contains(&raw));
     Ok(raw)
 }
 
@@ -72,13 +113,11 @@ pub fn hyperbolic_polygon_angles(
             reason: "output angle slice is smaller than vertex count",
         });
     }
-    let area2 = signed_euclidean_area(vertices);
-    if area2.abs() <= 1.0e-15 {
+    let Some(is_ccw) = detect_polygon_ccw(vertices) else {
         return Err(HyperbolicError::InvalidPolygon {
             reason: "polygon vertices are collinear or degenerate",
         });
-    }
-    let is_ccw = area2 > 0.0;
+    };
     for i in 0..n {
         let prev = vertices[(i + n - 1) % n];
         let curr = vertices[i];
@@ -98,13 +137,11 @@ pub fn gauss_bonnet_polygon_area(vertices: &[Complex64]) -> Result<f64, Hyperbol
             reason: "polygon requires at least 3 vertices",
         });
     }
-    let area2 = signed_euclidean_area(vertices);
-    if area2.abs() <= 1.0e-15 {
+    let Some(is_ccw) = detect_polygon_ccw(vertices) else {
         return Err(HyperbolicError::InvalidPolygon {
             reason: "polygon vertices are collinear or degenerate",
         });
-    }
-    let is_ccw = area2 > 0.0;
+    };
     let mut angle_sum = 0.0;
     for i in 0..n {
         let prev = vertices[(i + n - 1) % n];

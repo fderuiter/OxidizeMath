@@ -35,8 +35,7 @@ pub enum BilliardDomainKind {
 pub struct BilliardTable {
     kind: BilliardDomainKind,
     vertices: [Complex64; MAX_POLYGON_VERTICES],
-    edge_centers: [Complex64; MAX_POLYGON_VERTICES],
-    edge_radii: [f64; MAX_POLYGON_VERTICES],
+    edges: [GeodesicDisk; MAX_POLYGON_VERTICES],
     vertex_count: usize,
 }
 
@@ -57,34 +56,50 @@ impl BilliardTable {
         };
         let n = raw_verts.len();
         let mut vertices = [Complex64::new(0.0, 0.0); MAX_POLYGON_VERTICES];
-        let mut edge_centers = [Complex64::new(0.0, 0.0); MAX_POLYGON_VERTICES];
-        let mut edge_radii = [0.0; MAX_POLYGON_VERTICES];
+        let mut edges = [GeodesicDisk::Diameter {
+            unit_dir: Complex64::new(1.0, 0.0),
+        }; MAX_POLYGON_VERTICES];
         for k in 0..n {
             vertices[k] = raw_verts[k];
         }
         for k in 0..n {
             let v0 = vertices[k];
             let v1 = vertices[(k + 1) % n];
-            match GeodesicDisk::through_points(v0, v1)? {
-                GeodesicDisk::OrthogonalArc { center, radius } => {
-                    edge_centers[k] = center;
-                    edge_radii[k] = radius;
-                }
-                GeodesicDisk::Diameter { .. } => {
-                    return Err(HyperbolicError::InvalidBilliardConfig {
-                        reason: "central billiard table edge unexpectedly passed through origin",
-                    });
-                }
-            }
+            edges[k] = GeodesicDisk::through_points(v0, v1)?;
         }
         assert!((3..=MAX_POLYGON_VERTICES).contains(&n));
         Ok(Self {
             kind,
             vertices,
-            edge_centers,
-            edge_radii,
+            edges,
             vertex_count: n,
         })
+    }
+
+    /// Checks whether `p` lies strictly inside all geodesic walls of this convex table.
+    #[must_use]
+    #[verified_engine::verified]
+    pub(super) fn contains_point(&self, p: DiskPoint) -> bool {
+        let z = p.as_complex();
+        let n = self.vertex_count;
+        for k in 0..n {
+            match self.edges[k] {
+                GeodesicDisk::OrthogonalArc { center, radius } => {
+                    if (z - center).norm_sqr() <= radius * radius + 1.0e-12 {
+                        return false;
+                    }
+                }
+                GeodesicDisk::Diameter { .. } => {
+                    let v0 = self.vertices[k];
+                    let d = self.vertices[(k + 1) % n] - v0;
+                    let rel = z - v0;
+                    if d.re * rel.im - d.im * rel.re <= 1.0e-12 {
+                        return false;
+                    }
+                }
+            }
+        }
+        true
     }
 
     /// Returns the [`BilliardDomainKind`] of this table.

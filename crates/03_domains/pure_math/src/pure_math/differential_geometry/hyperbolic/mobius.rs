@@ -112,7 +112,13 @@ impl Su11Matrix {
     #[must_use]
     #[verified_engine::verified]
     pub fn determinant(&self) -> f64 {
-        self.a.norm_sqr() - self.b.norm_sqr()
+        let ar2 = self.a.re * self.a.re;
+        let ai2 = self.a.im * self.a.im;
+        let br2 = self.b.re * self.b.re;
+        let bi2 = self.b.im * self.b.im;
+        let err = (self.a.re.mul_add(self.a.re, -ar2) + self.a.im.mul_add(self.a.im, -ai2))
+            - (self.b.re.mul_add(self.b.re, -br2) + self.b.im.mul_add(self.b.im, -bi2));
+        ((ar2 - br2) + (ai2 - bi2)) + err
     }
 
     /// Projects the matrix back onto the $|a|^2 - |b|^2 = 1$ hypersurface to eliminate float drift.
@@ -135,6 +141,14 @@ impl Su11Matrix {
         let inv_scale = 1.0 / det.sqrt();
         self.a *= inv_scale;
         self.b *= inv_scale;
+        if !self.a.re.is_finite()
+            || !self.a.im.is_finite()
+            || !self.b.re.is_finite()
+            || !self.b.im.is_finite()
+            || self.determinant() <= 0.5
+        {
+            *self = Self::identity();
+        }
     }
 
     /// Group multiplication $M_1 \circ M_2$ in $\mathrm{SU}(1,1)$.
@@ -175,7 +189,8 @@ impl Su11Matrix {
     #[verified_engine::verified]
     pub fn translation_to_origin(z0: Complex64) -> Self {
         let clamped = clamp_to_disk(z0);
-        let denom = (1.0 - clamped.norm_sqr()).max(1e-18).sqrt();
+        let r = clamped.re.hypot(clamped.im).min(1.0_f64.next_down());
+        let denom = ((1.0 - r) * (1.0 + r)).max(f64::MIN_POSITIVE).sqrt();
         let inv = 1.0 / denom;
         Self {
             a: Complex64::new(inv, 0.0),
@@ -188,7 +203,8 @@ impl Su11Matrix {
     #[verified_engine::verified]
     pub fn translation_from_origin(z0: Complex64) -> Self {
         let clamped = clamp_to_disk(z0);
-        let denom = (1.0 - clamped.norm_sqr()).max(1e-18).sqrt();
+        let r = clamped.re.hypot(clamped.im).min(1.0_f64.next_down());
+        let denom = ((1.0 - r) * (1.0 + r)).max(f64::MIN_POSITIVE).sqrt();
         let inv = 1.0 / denom;
         Self {
             a: Complex64::new(inv, 0.0),

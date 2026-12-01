@@ -149,3 +149,106 @@ fn test_degenerate_obtuse_and_isolated_vertices_clamp_without_nan() {
     assert!(next.iter().all(|v| v.is_finite()));
     assert!(curv.iter().all(|v| v.is_finite()));
 }
+
+#[test]
+fn test_flat_open_patch_and_single_triangle_zero_mean_curvature() {
+    let single_pos = [[0.0, 0.0, 0.0], [1.2, 0.0, 0.0], [0.3, 0.9, 0.0]];
+    let single_tris = [[0, 1, 2]];
+    let single_lap = CotangentLaplacian::from_indexed(&single_pos, &single_tris);
+    let mut single_curv = [1.0; 3];
+    single_lap.compute_mean_curvature(&single_pos, &mut single_curv);
+    assert_eq!(single_curv, [0.0, 0.0, 0.0]);
+
+    let side = 9_usize;
+    let mut patch_pos = Vec::with_capacity(side * side);
+    for j in 0..side {
+        for i in 0..side {
+            patch_pos.push([i as f64 * 0.25, j as f64 * 0.25, 0.0]);
+        }
+    }
+    let at = |i: usize, j: usize| j * side + i;
+    let mut patch_tris = Vec::with_capacity(2 * (side - 1) * (side - 1));
+    for j in 0..(side - 1) {
+        for i in 0..(side - 1) {
+            patch_tris.push([at(i, j), at(i + 1, j), at(i + 1, j + 1)]);
+            patch_tris.push([at(i, j), at(i + 1, j + 1), at(i, j + 1)]);
+        }
+    }
+    let patch_lap = CotangentLaplacian::from_indexed(&patch_pos, &patch_tris);
+    let mut patch_curv = vec![1.0; patch_pos.len()];
+    let ((), _) = VerifiedEngine::run_verified(|| {
+        patch_lap.compute_mean_curvature(&patch_pos, &mut patch_curv);
+    });
+    for (idx, &h) in patch_curv.iter().enumerate() {
+        assert!(
+            h.is_finite() && h.abs() < 1e-13,
+            "non-zero flat H at {idx}: {h}"
+        );
+    }
+}
+
+#[test]
+fn test_obtuse_168_58_deg_diamond_delaunay_flip_positivity_and_mass_conservation() {
+    // Shared edge (0, 1) has opposite apex angles 2 * atan(1 / 0.1) = 168.5788 degrees.
+    let pos = [
+        [-1.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [0.0, 0.1, 0.0],
+        [0.0, -0.1, 0.0],
+    ];
+    let tris = [[0, 1, 2], [1, 0, 3]];
+    let lap = CotangentLaplacian::from_indexed(&pos, &tris);
+    for v in 0..4 {
+        assert!(
+            lap.row_weights(v)
+                .iter()
+                .all(|&w| w >= 0.0 && w.is_finite()),
+            "negative CSR weight survived on vertex {v}: {:?}",
+            lap.row_weights(v)
+        );
+    }
+
+    let mut u = [1.0, 0.0, 0.0, 0.0];
+    let mut next = [0.0; 4];
+    let initial_mass: f64 = (0..4).map(|i| lap.vertex_area(i) * u[i]).sum();
+
+    let ((), _) = VerifiedEngine::run_verified(|| {
+        for _ in 0..25 {
+            // Large dt exercises zero-allocation automatic CFL substepping.
+            lap.step_heat_euler(&u, &mut next, 0.5, 0.5);
+            u = next;
+        }
+    });
+
+    for (i, &val) in u.iter().enumerate() {
+        assert!(
+            val.is_finite() && (0.0..=1.0).contains(&val),
+            "maximum-principle violation at vertex {i}: {val}"
+        );
+    }
+    let final_mass: f64 = (0..4).map(|i| lap.vertex_area(i) * u[i]).sum();
+    assert!((final_mass - initial_mass).abs() < 1e-12);
+}
+
+#[test]
+fn test_non_convex_obtuse_quad_clamps_without_illegal_flip() {
+    // Dart quad where shared edge (0, 1) has negative cotangent sum (~ -1.16)
+    // while segment (2, 3) passes outside (0, 1) at x < 0, forbidding a flip.
+    let pos = [
+        [0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [-0.5, 0.3, 0.0],
+        [-0.5, -0.3, 0.0],
+    ];
+    let tris = [[2, 0, 1], [3, 1, 0]];
+    let lap = CotangentLaplacian::from_indexed(&pos, &tris);
+    for v in 0..4 {
+        assert!(
+            lap.row_weights(v)
+                .iter()
+                .all(|&w| w >= 0.0 && w.is_finite())
+        );
+    }
+    let total_area: f64 = (0..4).map(|v| lap.vertex_area(v)).sum();
+    assert!((total_area - 0.3).abs() < 1e-12, "area={total_area}");
+}
