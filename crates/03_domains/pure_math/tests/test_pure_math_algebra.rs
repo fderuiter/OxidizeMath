@@ -14,7 +14,7 @@ fn test_cyclic_group_z5() {
 
     // Closure: 2 + 3 = 5 = 0 mod 5
     let c = Zn::<5>::operate(&a, &b);
-    assert_eq!(c.value, 0);
+    assert_eq!(c.value(), 0);
     assert_eq!(c, Zn::<5>::identity());
 
     // Inverse: 2 + 3 = 0, so 3 is inverse of 2
@@ -127,7 +127,7 @@ fn test_lagrange_theorem_check() {
     let coset1 = generate_right_coset(&h, &Zn::new(1));
     assert_eq!(coset1.len(), 3);
     // Check elements
-    let coset1_vals: Vec<usize> = coset1.iter().map(|x| x.value).collect();
+    let coset1_vals: Vec<usize> = coset1.iter().map(Zn::value).collect();
     // Since map order is preserved (0+1, 2+1, 4+1) -> 1, 3, 5
     // Order might depend on input order.
     assert!(coset1_vals.contains(&1));
@@ -162,4 +162,28 @@ fn test_abelian_group_reexport_and_left_cosets() {
     assert!(is_subgroup(&subgroup));
     let left = generate_left_coset(&subgroup, &a);
     assert_eq!(left, vec![Zn::<6>::new(2), Zn::<6>::new(5)]);
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_large_prime_fp_polynomial_and_laurent_arithmetic() {
+    const P: i64 = 4_294_967_291;
+    let max_res = Fp::<P>::new(P - 1);
+    let two = Fp::<P>::new(2);
+
+    let p1 = Polynomial::new(vec![max_res, max_res]);
+    let p2 = Polynomial::new(vec![max_res, two]);
+    let prod = p1 * p2;
+    assert_eq!(prod.coeffs[0], Fp::<P>::one());
+    assert_eq!(prod.coeffs[1], Fp::<P>::new(P - 1));
+    assert_eq!(prod.coeffs[2], Fp::<P>::new(P - 2));
+
+    let l1 = LaurentPolynomial::new(-1, vec![max_res, max_res]);
+    let l2 = LaurentPolynomial::new(0, vec![max_res, two]);
+    let sum = l1.try_add(&l2).unwrap();
+    assert_eq!(sum.coeff(0), Fp::<P>::new(P - 2));
+    let l_prod = l1.try_mul(&l2).unwrap();
+    assert_eq!(l_prod.coeff(-1), Fp::<P>::one());
+    assert_eq!(l_prod.coeff(0), Fp::<P>::new(P - 1));
+    assert_eq!(l_prod.coeff(1), Fp::<P>::new(P - 2));
 }

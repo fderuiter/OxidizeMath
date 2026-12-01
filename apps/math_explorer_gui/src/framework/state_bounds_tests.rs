@@ -376,6 +376,17 @@ fn assert_attractor_and_factorization_proof_cases() {
             .as_mut()
             .unwrap()
             .import_preset_json(&fact_preset)
+            .is_ok());
+        let over_u64_preset = make_preset(
+            "number_theory",
+            "Over u64 Factorization",
+            serde_json::json!({"input_text": "18446744073709551616"}),
+        );
+        assert!(nt_fw
+            .active_tool
+            .as_mut()
+            .unwrap()
+            .import_preset_json(&over_u64_preset)
             .is_err());
     }
 }
@@ -435,7 +446,7 @@ fn test_attractor_runner_set_speed_and_factorization_boundary_caps() {
         let mut fact = FactorizationTool::default();
         let over_cap = format!(
             "{{\"input_text\":\"{}\"}}",
-            MAX_SYNC_FACTORIZATION_INPUT + 1
+            u128::from(MAX_SYNC_FACTORIZATION_INPUT) + 1
         );
         assert!(fact.try_load_state(&over_cap).is_err());
         assert!(fact

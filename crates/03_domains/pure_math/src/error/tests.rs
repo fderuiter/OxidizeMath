@@ -47,6 +47,12 @@ fn test_pure_math_umbrella_variants_preserve_source_and_diagnostics() {
         MatchModelError::InvalidGoalRate { value: -1.0 }.into(),
         MonteCarloError::ZeroReplicates.into(),
         NumberTheoryError::ModuloError.into(),
+        NumberTheoryError::InvalidPrimeModulus { modulus: 4 }.into(),
+        NumberTheoryError::SieveLimitExceeded {
+            limit: 200_000_000,
+            max: 100_000_000,
+        }
+        .into(),
         OptionPricingError::InvalidVolatility { value: 0.0 }.into(),
         OuError::InvalidTimeStep { value: 0.0 }.into(),
         PoissonError::InvalidRate { rate: -1.0 }.into(),

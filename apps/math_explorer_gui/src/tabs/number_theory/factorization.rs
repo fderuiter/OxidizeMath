@@ -4,10 +4,8 @@ use eframe::egui;
 use math_explorer::pure_math::number_theory::ambs::prime_factors;
 use math_explorer::pure_math::number_theory::primes::is_prime;
 
-/// Maximum integer accepted for synchronous trial-division primality and factorization.
-///
-/// Prevents UI-thread stalls and avoids `i * i` `u64` multiplication overflow in trial division.
-pub const MAX_SYNC_FACTORIZATION_INPUT: u64 = 10_000_000_000_000;
+/// Maximum integer accepted for synchronous 64-bit Miller-Rabin primality testing and Brent-Pollard $\rho$ factorization.
+pub const MAX_SYNC_FACTORIZATION_INPUT: u64 = u64::MAX;
 
 type FactorizationResult = Result<(u64, bool, Vec<(u64, u32)>), String>;
 
@@ -15,12 +13,11 @@ fn factorize_bounded(num: u64) -> FactorizationResult {
     if num < 2 {
         return Err("Number must be at least 2.".to_string());
     }
-    if num > MAX_SYNC_FACTORIZATION_INPUT {
-        return Err(format!(
-            "Number exceeds maximum synchronous limit ({MAX_SYNC_FACTORIZATION_INPUT})."
-        ));
-    }
     Ok((num, is_prime(num), prime_factors(num)))
+}
+
+fn export_u64_cell(value: u64) -> ExportCell {
+    i64::try_from(value).map_or_else(|_| ExportCell::text(value.to_string()), ExportCell::Int)
 }
 
 #[derive(Default)]
@@ -130,12 +127,12 @@ impl FactorizationTool {
             let ratio = crate::audio::mappings::just_intonation_ratio(p);
             let power = p.saturating_pow(exp);
             rows.push(vec![
-                ExportCell::Int(num as i64),
+                export_u64_cell(num),
                 ExportCell::text(status),
                 ExportCell::Bool(prime_check),
-                ExportCell::Int(p as i64),
+                export_u64_cell(p),
                 ExportCell::Int(i64::from(exp)),
-                ExportCell::Int(power as i64),
+                export_u64_cell(power),
                 ExportCell::Float(f64::from(ratio)),
             ]);
         }
@@ -157,7 +154,9 @@ impl FactorizationTool {
     fn analyze_current_input(&mut self) {
         self.results = Some(match self.input_text.trim().parse::<u64>() {
             Ok(num) => factorize_bounded(num),
-            Err(_) => Err("Please enter a valid positive integer (max 64-bit).".to_string()),
+            Err(_) => Err(format!(
+                "Please enter a valid positive integer (2..={MAX_SYNC_FACTORIZATION_INPUT})."
+            )),
         });
     }
 
@@ -300,7 +299,7 @@ inventory::submit! {
 
 impl scientific_metadata::theory::TheoryDescribable for FactorizationTool {
     fn theory_description(&self) -> String {
-        "Integer factorization into unique prime powers by the Fundamental Theorem of Arithmetic: $n = \\prod_{i=1}^k p_i^{a_i}$, with deterministic trial division and probabilistic Miller-Rabin primality certification.".into()
+        "Integer factorization into unique prime powers by the Fundamental Theorem of Arithmetic: $n = \\prod_{i=1}^k p_i^{a_i}$, with Brent-Pollard rho factorization and deterministic 64-bit Miller-Rabin primality certification.".into()
     }
     fn phonetic_description(&self) -> String {
         "Fundamental Theorem of Arithmetic prime factorization theory".into()
@@ -397,19 +396,41 @@ mod tests {
 
     #[test]
     fn test_factorization_synchronous_cap_and_ui_analyze() {
+        const P64: u64 = 18_446_744_073_709_551_557;
+        assert!(factorize_bounded(0).is_err());
         assert!(factorize_bounded(1).is_err());
-        assert!(factorize_bounded(18_446_744_073_709_551_557).is_err());
         assert_eq!(
             factorize_bounded(42).unwrap(),
             (42, false, vec![(2, 1), (3, 1), (7, 1)])
         );
+        assert_eq!(factorize_bounded(P64).unwrap(), (P64, true, vec![(P64, 1)]));
+        assert_eq!(
+            factorize_bounded(u64::MAX).unwrap().2,
+            vec![
+                (3, 1),
+                (5, 1),
+                (17, 1),
+                (257, 1),
+                (641, 1),
+                (65_537, 1),
+                (6_700_417, 1),
+            ]
+        );
 
         let mut tool = FactorizationTool {
-            input_text: "18446744073709551557".to_string(),
+            input_text: P64.to_string(),
             results: None,
         };
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
+        click_analyze_button(&ctx, &mut tool);
+        assert_eq!(tool.results, Some(Ok((P64, true, vec![(P64, 1)]))));
+        assert_eq!(
+            tool.export_tables()[0].rows[0][0],
+            ExportCell::text(P64.to_string())
+        );
+
+        tool.set_test_input("18446744073709551616");
         click_analyze_button(&ctx, &mut tool);
         assert!(matches!(tool.results, Some(Err(_))));
 
@@ -417,5 +438,48 @@ mod tests {
         assert_eq!(tool.export_tables()[0].rows.len(), 3);
         tool.set_test_input("invalid");
         assert!(tool.export_tables().is_empty());
+    }
+
+    #[test]
+    fn test_verified_engine_64bit_primality_in_factorization_tool() {
+        const P64: u64 = 18_446_744_073_709_551_557;
+        let (ok, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+            is_prime(P64) && !is_prime(u64::MAX) && prime_factors(0).is_empty()
+        });
+        assert!(ok);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn test_factorization_64bit_ui_raster_verification() {
+        let out_dir = std::env::temp_dir();
+        let prime_png = out_dir.join("factorization_max_64bit_prime.png");
+        let composite_png = out_dir.join("factorization_u64_max_composite.png");
+
+        let mut prime_tool = FactorizationTool {
+            input_text: "18446744073709551557".to_string(),
+            results: None,
+        };
+        prime_tool.analyze_current_input();
+        crate::test_rasterizer::render_ui_to_png(
+            crate::app::ThemeMode::Dark,
+            [1100, 520],
+            &prime_png,
+            |ui| prime_tool.show_inside(ui),
+        );
+        assert!(prime_png.is_file());
+
+        let mut comp_tool = FactorizationTool {
+            input_text: u64::MAX.to_string(),
+            results: None,
+        };
+        comp_tool.analyze_current_input();
+        crate::test_rasterizer::render_ui_to_png(
+            crate::app::ThemeMode::Dark,
+            [1100, 520],
+            &composite_png,
+            |ui| comp_tool.show_inside(ui),
+        );
+        assert!(composite_png.is_file());
     }
 }

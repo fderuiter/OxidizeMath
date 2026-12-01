@@ -21,23 +21,34 @@ pub use braid::{BraidError, BraidWord, MAX_BRAID_STRANDS, MAX_BRAID_WORD_LEN};
 // Cyclic Group (Integers Modulo n)
 // ============================================================================
 
-/// An element of the Cyclic Group $Z_n$ under addition.
+/// An element of the Cyclic Group $Z_n$ under addition with a runtime modulus $n > 0$.
 ///
-/// This struct allows for runtime definition of the modulus.
-///
-/// # Warning: Monoid Identity
-/// The `Monoid` trait requires a static `identity()` method. Since `CyclicElement`'s modulus is defined at runtime,
-/// `Monoid::identity()` cannot be correctly implemented (it panics).
-/// Use `Zn<N>` for a type-safe implementation where N is known at compile time.
+/// Because `modulo` is dynamic at runtime, `CyclicElement` implements [`Semigroup`] without
+/// [`Monoid`] (which requires a zero-argument static `identity()`). Use [`Zn<N>`] when the
+/// modulus is a compile-time constant requiring [`Monoid`], [`Group`], and [`AbelianGroup`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct CyclicElement {
-    /// Value for `value` (value).
-    pub value: usize,
-    /// Value for `modulo` (modulo).
-    pub modulo: usize,
+    value: usize,
+    modulo: usize,
 }
 
 impl CyclicElement {
+    /// Returns the canonical residue representative in `0..self.modulo()`.
+    #[inline]
+    #[must_use]
+    #[verified_engine::verified]
+    pub const fn value(&self) -> usize {
+        self.value
+    }
+
+    /// Returns the runtime cyclic group modulus $n > 0$.
+    #[inline]
+    #[must_use]
+    #[verified_engine::verified]
+    pub const fn modulo(&self) -> usize {
+        self.modulo
+    }
+
     /// Creates a new element in $Z_n$ after validating that `modulo > 0`.
     ///
     /// # Errors
@@ -58,8 +69,8 @@ impl CyclicElement {
     ///
     /// # Errors
     ///
-    /// Returns [`MathError::DimensionMismatch`] when `a.modulo != b.modulo` or
-    /// [`MathError::StrictlyOutOfBounds`] when `a.modulo == 0`.
+    /// Returns [`MathError::DimensionMismatch`] when `a.modulo() != b.modulo()` or
+    /// [`MathError::StrictlyOutOfBounds`] when `a.modulo() == 0`.
     #[verified_engine::verified]
     pub fn try_operate(a: &Self, b: &Self) -> Result<Self, MathError> {
         if a.modulo != b.modulo {
@@ -75,8 +86,9 @@ impl CyclicElement {
                 max: f64::INFINITY,
             });
         }
+        let sum = ((a.value as u128) + (b.value as u128)) % (a.modulo as u128);
         Ok(CyclicElement {
-            value: (a.value + b.value) % a.modulo,
+            value: sum as usize,
             modulo: a.modulo,
         })
     }
@@ -99,18 +111,7 @@ impl Semigroup for CyclicElement {
     }
 }
 
-impl Monoid for CyclicElement {
-    /// **Panics:** Use `Zn<N>` if you need `Monoid::identity`.
-    #[verified_engine::verified]
-    fn identity() -> Self {
-        panic!(
-            "Monoid::identity() is not supported for CyclicElement because the modulus is dynamic. \
-             Use Zn<N> or construct elements explicitly."
-        )
-    }
-}
-
-/// An element of the Cyclic Group $Z_N$ where N is a compile-time constant.
+/// An element of the Cyclic Group $Z_N$ where `N > 0` is a compile-time constant.
 ///
 /// This implementation fully satisfies `Semigroup`, `Monoid`, and `Group`.
 ///
@@ -126,19 +127,26 @@ impl Monoid for CyclicElement {
 ///
 /// // (3 + 4) mod 5 = 7 mod 5 = 2
 /// let sum = Zn::<5>::operate(&a, &b);
-/// assert_eq!(sum.value, 2);
+/// assert_eq!(sum.value(), 2);
 ///
 /// // Inverse of 3 in Z_5 is 2 (because 3 + 2 = 5 = 0)
 /// let inv = a.inverse();
-/// assert_eq!(inv.value, 2);
+/// assert_eq!(inv.value(), 2);
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Zn<const N: usize> {
-    /// Value for `value` (value).
-    pub value: usize,
+    value: usize,
 }
 
 impl<const N: usize> Zn<N> {
+    /// Returns the canonical residue representative in `0..N`.
+    #[inline]
+    #[must_use]
+    #[verified_engine::verified]
+    pub const fn value(&self) -> usize {
+        self.value
+    }
+
     /// Creates a new element in $Z_N$ after verifying `N > 0`.
     ///
     /// # Errors
@@ -162,8 +170,10 @@ impl<const N: usize> Zn<N> {
 impl<const N: usize> Semigroup for Zn<N> {
     #[verified_engine::verified]
     fn operate(a: &Self, b: &Self) -> Self {
+        assert!(N > 0, "Zn<N> modulus N must be non-zero");
+        let sum = ((a.value as u128) + (b.value as u128)) % (N as u128);
         Zn {
-            value: (a.value + b.value) % N,
+            value: sum as usize,
         }
     }
 }
@@ -171,6 +181,7 @@ impl<const N: usize> Semigroup for Zn<N> {
 impl<const N: usize> Monoid for Zn<N> {
     #[verified_engine::verified]
     fn identity() -> Self {
+        assert!(N > 0, "Zn<N> modulus N must be non-zero");
         Zn { value: 0 }
     }
 }
@@ -178,12 +189,12 @@ impl<const N: usize> Monoid for Zn<N> {
 impl<const N: usize> Group for Zn<N> {
     #[verified_engine::verified]
     fn inverse(&self) -> Self {
-        if self.value == 0 {
+        assert!(N > 0, "Zn<N> modulus N must be non-zero");
+        let rem = self.value % N;
+        if rem == 0 {
             Zn { value: 0 }
         } else {
-            Zn {
-                value: N - self.value,
-            }
+            Zn { value: N - rem }
         }
     }
 }

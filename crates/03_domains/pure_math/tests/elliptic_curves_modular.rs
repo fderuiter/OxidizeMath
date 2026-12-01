@@ -130,7 +130,10 @@ fn test_fp_and_runtime_prime_group_laws_agree() {
 
     assert!(fp_curve.is_on_curve(p_fp) && fp_curve.is_on_curve(q_fp));
     assert!(rt_curve.is_on_curve(p_rt) && rt_curve.is_on_curve(q_rt));
-    assert_eq!(fp_curve.discriminant().value, rt_curve.discriminant_mod_p());
+    assert_eq!(
+        fp_curve.discriminant().value(),
+        rt_curve.discriminant_mod_p()
+    );
 
     // 2-torsion tangent at y = 0: on y^2 = x^3 + x + 1 mod 23, x = 4 -> 64+4+1 = 69 = 0 mod 23
     let torsion_fp = CurvePoint::Affine {
@@ -151,7 +154,7 @@ fn test_fp_and_runtime_prime_group_laws_agree() {
         let m_fp = fp_curve.scalar_mul(k, p_fp);
         let m_rt = rt_curve.scalar_mul(k, p_rt);
         assert_eq!(
-            m_fp.coords().map(|(x, y)| (x.value, y.value)),
+            m_fp.coords().map(|(x, y)| (x.value(), y.value())),
             m_rt.coords()
         );
     }
@@ -233,7 +236,7 @@ fn test_modular_bridge_invariants_class_numbers_and_q_series() {
 
     let fp_cm = FpWeierstrassCurve::<29>::new(-1, 0).unwrap();
     let rt_cm = PrimeWeierstrassCurve::new(-1, 0, 29).unwrap();
-    assert_eq!(j_invariant_fp(&fp_cm).value, 1728_i64.rem_euclid(29));
+    assert_eq!(j_invariant_fp(&fp_cm).value(), 1728_i64.rem_euclid(29));
     assert_eq!(j_invariant_mod_p(&rt_cm), 1728_i64.rem_euclid(29));
 
     let mod_summary = modular_valuation_summary(&rt_cm, 5, 1, 1).unwrap();
@@ -265,4 +268,45 @@ fn test_modular_bridge_invariants_class_numbers_and_q_series() {
         scaled_j.coeffs,
         vec![1, 744, 196_884, 21_493_760, 864_299_970]
     );
+}
+
+#[test]
+fn test_large_prime_weierstrass_and_modular_invariants_without_overflow() {
+    const P32: i64 = 4_294_967_291;
+    const P63: i64 = 9_223_372_036_854_775_783;
+
+    let fp_curve = FpWeierstrassCurve::<P32>::new(P32 - 2, P32 - 3).unwrap();
+    let rt_curve = PrimeWeierstrassCurve::new(P32 - 2, P32 - 3, P32).unwrap();
+    assert_eq!(
+        fp_curve.discriminant().value(),
+        rt_curve.discriminant_mod_p()
+    );
+    assert_eq!(
+        j_invariant_fp(&fp_curve).value(),
+        j_invariant_mod_p(&rt_curve)
+    );
+
+    let fp_63 = FpWeierstrassCurve::<P63>::new(P63 - 1, 1).unwrap();
+    let rt_63 = PrimeWeierstrassCurve::new(P63 - 1, 1, P63).unwrap();
+    assert_eq!(fp_63.discriminant().value(), rt_63.discriminant_mod_p());
+    assert_eq!(j_invariant_fp(&fp_63).value(), j_invariant_mod_p(&rt_63));
+
+    let p_fp = CurvePoint::Affine {
+        x: Fp::<P63>::new(0),
+        y: Fp::<P63>::new(1),
+    };
+    let p_rt = CurvePoint::Affine { x: 0, y: 1 };
+    let (same_mul, metrics) = VerifiedEngine::run_verified(|| {
+        let m_fp = fp_63.scalar_mul(13, p_fp);
+        let m_rt = rt_63.scalar_mul(13, p_rt);
+        m_fp.coords().map(|(x, y)| (x.value(), y.value())) == m_rt.coords()
+    });
+    assert!(same_mul);
+    assert!(metrics.function_calls > 0);
+
+    assert!(prime_factors(0).is_empty());
+    assert!(prime_factors(1).is_empty());
+    let f_max_prime = prime_factors(18_446_744_073_709_551_557);
+    assert_eq!(f_max_prime.get(&18_446_744_073_709_551_557), Some(&1));
+    assert_eq!(psi(4_294_967_291), 4_294_967_292);
 }

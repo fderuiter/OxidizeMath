@@ -42,6 +42,20 @@ pub enum NumberTheoryError {
     /// Divisor `QSeries` had a zero constant term `b_0 == 0`.
     #[error("Division by a QSeries with zero constant term")]
     DivisionByZeroConstantTerm,
+    /// Finite field modulus `P` was not a prime integer greater than `1`.
+    #[error("Modulus {modulus} must be a prime integer greater than 1")]
+    InvalidPrimeModulus {
+        /// Non-prime or non-positive modulus supplied to `Fp<P>`.
+        modulus: i64,
+    },
+    /// Prime sieve upper bound exceeded the maximum supported synchronous allocation limit.
+    #[error("Prime sieve limit {limit} exceeds maximum supported bound {max}")]
+    SieveLimitExceeded {
+        /// Requested upper bound.
+        limit: u64,
+        /// Maximum supported sieve bound.
+        max: u64,
+    },
 }
 
 /// Enumeration `KellyError` classifying KellyError variants.

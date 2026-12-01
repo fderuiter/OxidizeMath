@@ -163,6 +163,7 @@ The [`docs/adr/`](adr/0001-dynamic-workspace-discovery.md) directory documents a
 - [ADR 20261130: Bound Sample Size Conversions and Two-Arm Total Enrollment Arithmetic](adr/20261130-bound-sample-size-conversions-and-total-enrollment.md)
 - [ADR 20261130: Rescale Scalar Kernels and Guard Singular Tangents](adr/20261130-rescale-scalar-kernels-and-guard-singular-tangents.md)
 - [ADR 20261130: Resumable QMC Views, Error-Free `TwoSum` Torus Shifts, and Bit-Parallel `GF(2)` Synthesis](adr/20261130-resumable-qmc-views-and-gf2-synthesis.md)
+- [ADR 20261130: Widen Modular Arithmetic and Add 64-Bit Primality](adr/20261130-widen-modular-arithmetic-and-64bit-primality.md)
 
 ## Contributing
 

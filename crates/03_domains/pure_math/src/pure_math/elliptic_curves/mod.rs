@@ -87,25 +87,14 @@ pub enum EllipticCurveError {
 /// assert_eq!(factors.get(&5), None);
 /// ```
 #[verified_engine::verified]
-pub fn prime_factors(mut n: u64) -> HashMap<u64, u32> {
-    let mut factors = HashMap::new();
-    if n == 0 {
-        return factors;
+pub fn prime_factors(n: u64) -> HashMap<u64, u32> {
+    let (pairs, len) = crate::pure_math::number_theory::ambs::factorize_u64_stack(n);
+    if len == 0 {
+        return HashMap::new();
     }
-    while n.is_multiple_of(2) {
-        *factors.entry(2).or_insert(0) += 1;
-        n /= 2;
-    }
-    let mut i = 3;
-    while i * i <= n {
-        while n.is_multiple_of(i) {
-            *factors.entry(i).or_insert(0) += 1;
-            n /= i;
-        }
-        i += 2;
-    }
-    if n > 2 {
-        *factors.entry(n).or_insert(0) += 1;
+    let mut factors = HashMap::with_capacity(len);
+    for &(p, exp) in pairs.iter().take(len) {
+        factors.insert(p, exp);
     }
     factors
 }
@@ -126,18 +115,16 @@ pub fn prime_factors(mut n: u64) -> HashMap<u64, u32> {
 /// ```
 #[verified_engine::verified]
 pub fn psi(n: u64) -> u64 {
-    if n == 0 {
-        return 0;
+    if n <= 1 {
+        return n;
     }
-    if n == 1 {
-        return 1;
+    let (pairs, len) = crate::pure_math::number_theory::ambs::factorize_u64_stack(n);
+    let mut result = u128::from(n);
+    for &(p, _) in pairs.iter().take(len) {
+        let p_u128 = u128::from(p);
+        result = (result / p_u128) * (p_u128 + 1);
     }
-    let factors = prime_factors(n);
-    let mut result = n;
-    for (p, _) in factors {
-        result = result / p * (p + 1);
-    }
-    result
+    u64::try_from(result).unwrap_or(u64::MAX)
 }
 
 /// Represents the lower bounds on p-adic valuations from Theorem 1.1.

@@ -8,7 +8,7 @@
 //! (`hurwitz_class_number`, `weighted_class_number`, `verify_summation_formula`), and
 //! truncated modular $q$-series (`QSeries<i64>`).
 
-use super::modular_fp::{mod_inv_fp, mod_mul};
+use super::modular_fp::{mod_inv_fp, mod_mul, mod_reduce};
 use super::weierstrass::{FpWeierstrassCurve, PrimeWeierstrassCurve, WeierstrassCurve};
 use super::{
     EllipticCurveError, Theorem11Bounds, Theorem12Bounds, psi, theorem_1_1_bounds,
@@ -88,7 +88,7 @@ pub fn j_invariant_mod_p(curve: &PrimeWeierstrassCurve) -> i64 {
     let a3 = mod_mul(mod_mul(curve.a, curve.a, p), curve.a, p);
     let four_a3 = mod_mul(4, a3, p);
     let b2 = mod_mul(curve.b, curve.b, p);
-    let denom = (four_a3 + mod_mul(27, b2, p)).rem_euclid(p);
+    let denom = mod_reduce(i128::from(four_a3) + i128::from(mod_mul(27, b2, p)), p);
     let inv = mod_inv_fp(denom, p).unwrap_or(0);
     mod_mul(mod_mul(1728, four_a3, p), inv, p)
 }
