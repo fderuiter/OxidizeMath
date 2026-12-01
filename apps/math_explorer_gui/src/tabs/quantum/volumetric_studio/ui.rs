@@ -247,8 +247,7 @@ impl VolumetricFieldStudioTool {
             .changed();
         if ui.button("⚡ Inject Center Activator Pulse").clicked() {
             self.config.probe_brush_enabled = true;
-            self.engine
-                .apply_probe_or_pulse(&mut self.config, [0.0, 0.0, 0.0]);
+            let _ = self.apply_viewport_probe_or_pulse([0.0, 0.0, 0.0]);
             self.splat_dirty = true;
         }
         c

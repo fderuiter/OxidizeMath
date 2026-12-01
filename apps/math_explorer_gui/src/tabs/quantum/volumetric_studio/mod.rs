@@ -354,6 +354,9 @@ impl InteractiveTool for VolumetricFieldStudioTool {
         self.poll_async_and_playback(ui.ctx());
         self.draw_side_panel(ui);
         self.draw_viewport(ui);
+        if self.webgpu_runner.gpu_dispatcher.has_pending_readback() {
+            ui.ctx().request_repaint();
+        }
     }
 
     #[cfg(test)]
