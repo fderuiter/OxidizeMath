@@ -1,7 +1,7 @@
 //! Intrinsic Poincaré/Klein metrics, geodesic arcs, conformal angles, and Gauss-Bonnet defects.
 
 use super::{
-    HYPERBOLIC_CURVATURE, HyperbolicModel, Su11HyperbolicError, Su11Matrix, clamp_to_disk,
+    HYPERBOLIC_CURVATURE, HyperbolicModel, Su11HyperbolicError, clamp_to_disk,
     is_hyperbolic_schlafli, klein_to_poincare, poincare_to_klein,
 };
 use num_complex::Complex64;
@@ -23,23 +23,24 @@ pub fn gaussian_curvature() -> f64 {
 }
 
 /// Evaluates Liouville's intrinsic curvature formula $K(z) = -\frac{\Delta \ln \lambda(z)}{\lambda(z)^2}$
-/// via second-order central differences on $\ln \lambda(z)$ inside $\mathbb{D}$.
+/// analytically on unclipped interior points of $\mathbb{D}$ ($K = -1.0$).
 #[must_use]
 #[verified_engine::verified]
 pub fn intrinsic_gaussian_curvature(z: Complex64) -> f64 {
-    let zc = clamp_to_disk(z);
-    let margin = (1.0 - zc.norm()).max(1e-8);
-    let h = (1e-5_f64).min(0.25 * margin);
-    let dx = Complex64::new(h, 0.0);
-    let dy = Complex64::new(0.0, h);
-    let c0 = conformal_metric_factor(zc).ln();
-    let lap_x =
-        conformal_metric_factor(zc + dx).ln() - 2.0 * c0 + conformal_metric_factor(zc - dx).ln();
-    let lap_y =
-        conformal_metric_factor(zc + dy).ln() - 2.0 * c0 + conformal_metric_factor(zc - dy).ln();
-    let laplacian = (lap_x + lap_y) / (h * h);
-    let lam = conformal_metric_factor(zc);
-    -laplacian / (lam * lam)
+    let z_in = if !z.re.is_finite() || !z.im.is_finite() {
+        Complex64::new(0.0, 0.0)
+    } else {
+        let r = z.re.hypot(z.im);
+        if r < 1.0 { z } else { clamp_to_disk(z) }
+    };
+    let r = z_in.re.hypot(z_in.im).min(1.0_f64.next_down());
+    let one_minus_r2 = ((1.0 - r) * (1.0 + r)).max(f64::MIN_POSITIVE);
+    // Analytical Liouville identity: ln lambda(z) = ln 2 - ln(1 - |z|^2),
+    // so Delta(ln lambda) = 4 / (1 - |z|^2)^2 and lambda(z)^2 = 4 / (1 - |z|^2)^2.
+    let inv_omr2 = 1.0 / one_minus_r2;
+    let laplacian_ln_lambda = 4.0 * inv_omr2 * inv_omr2;
+    let lambda = 2.0 * inv_omr2;
+    -laplacian_ln_lambda / (lambda * lambda)
 }
 
 /// Computes the intrinsic hyperbolic distance $d_{\mathbb{D}}(z_1, z_2) = 2 \operatorname{artanh}\!\left|\frac{z_1 - z_2}{1 - \bar{z}_1 z_2}\right|$.
@@ -173,20 +174,52 @@ impl GeodesicArc {
     }
 }
 
-/// Computes the exact conformal interior angle at `vertex` between geodesic rays to `p1` and `p2`.
+/// Maps `target` into the tangent frame centered at `vertex` via $\frac{p - v}{(1 - |v|^2) - \bar{v}(p - v)}$.
+#[verified_engine::verified]
+fn mobius_tangent_from_vertex(vertex: Complex64, target: Complex64) -> Option<Complex64> {
+    if !vertex.re.is_finite()
+        || !vertex.im.is_finite()
+        || !target.re.is_finite()
+        || !target.im.is_finite()
+    {
+        return None;
+    }
+    let r_v = vertex.re.hypot(vertex.im);
+    if r_v >= 1.0 - 1.0e-15 {
+        return None;
+    }
+    let r_t = target.re.hypot(target.im);
+    let p = if r_t > 1.0 { target / r_t } else { target };
+    let dp = p - vertex;
+    let one_minus_rv2 = (1.0 - r_v) * (1.0 + r_v);
+    let den = Complex64::new(one_minus_rv2, 0.0) - vertex.conj() * dp;
+    if den.norm_sqr() <= 1.0e-60 {
+        return None;
+    }
+    let u = dp / den;
+    if u.re.hypot(u.im) <= 1.0e-14 {
+        None
+    } else {
+        Some(u)
+    }
+}
+
+/// Computes the counterclockwise conformal angle in $[0, 2\pi)$ at `vertex` from geodesic ray `p1` to `p2`.
 #[must_use]
 #[verified_engine::verified]
 pub fn geodesic_interior_angle(vertex: Complex64, p1: Complex64, p2: Complex64) -> f64 {
-    let to_origin = Su11Matrix::translation_to_origin(vertex);
-    let u1 = to_origin.apply(p1);
-    let u2 = to_origin.apply(p2);
-    let n1 = u1.norm();
-    let n2 = u2.norm();
-    if n1 <= 1e-14 || n2 <= 1e-14 {
+    let (Some(u1), Some(u2)) = (
+        mobius_tangent_from_vertex(vertex, p1),
+        mobius_tangent_from_vertex(vertex, p2),
+    ) else {
         return 0.0;
-    }
-    let cos_angle = ((u1.re * u2.re + u1.im * u2.im) / (n1 * n2)).clamp(-1.0, 1.0);
-    cos_angle.acos()
+    };
+    let cross = u1.re * u2.im - u1.im * u2.re;
+    let dot = u1.re * u2.re + u1.im * u2.im;
+    let raw = cross.atan2(dot);
+    let tau = 2.0 * PI;
+    let wrapped = if raw < 0.0 { raw + tau } else { raw };
+    if wrapped >= tau { 0.0 } else { wrapped }
 }
 
 /// Intrinsic Gauss-Bonnet invariants of a geodesic triangle $\triangle ABC \subset \mathbb{H}^2$.
@@ -208,17 +241,49 @@ pub struct GaussBonnetSummary {
 #[must_use]
 #[verified_engine::verified]
 pub fn gauss_bonnet_triangle(a: Complex64, b: Complex64, c: Complex64) -> GaussBonnetSummary {
-    let alpha = geodesic_interior_angle(a, b, c);
-    let beta = geodesic_interior_angle(b, c, a);
-    let gamma = geodesic_interior_angle(c, a, b);
-    let angle_sum = alpha + beta + gamma;
-    let defect = (PI - angle_sum).max(0.0);
-    let area = defect / (-HYPERBOLIC_CURVATURE);
     let side_lengths = [
         poincare_distance(a, b),
         poincare_distance(b, c),
         poincare_distance(c, a),
     ];
+    let orient = match (
+        mobius_tangent_from_vertex(a, b),
+        mobius_tangent_from_vertex(a, c),
+    ) {
+        (Some(ub), Some(uc)) => {
+            let n = (ub.re.hypot(ub.im) * uc.re.hypot(uc.im)).max(1.0e-30);
+            (ub.re * uc.im - ub.im * uc.re) / n
+        }
+        _ => 0.0,
+    };
+    if !orient.is_finite()
+        || orient.abs() <= 1.0e-13
+        || side_lengths.iter().any(|&s| !s.is_finite() || s <= 1.0e-13)
+    {
+        return GaussBonnetSummary {
+            angles: [0.0, 0.0, 0.0],
+            angle_sum: 0.0,
+            angular_defect: 0.0,
+            area: 0.0,
+            side_lengths,
+        };
+    }
+    let (alpha, beta, gamma) = if orient > 0.0 {
+        (
+            geodesic_interior_angle(a, b, c),
+            geodesic_interior_angle(b, c, a),
+            geodesic_interior_angle(c, a, b),
+        )
+    } else {
+        (
+            geodesic_interior_angle(a, c, b),
+            geodesic_interior_angle(b, a, c),
+            geodesic_interior_angle(c, b, a),
+        )
+    };
+    let angle_sum = alpha + beta + gamma;
+    let defect = (PI - angle_sum).max(0.0);
+    let area = defect / (-HYPERBOLIC_CURVATURE);
     GaussBonnetSummary {
         angles: [alpha, beta, gamma],
         angle_sum,

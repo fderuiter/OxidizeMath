@@ -1,7 +1,9 @@
 //! Integration tests for test vector calculus.
 use nalgebra::Vector3;
-use pure_math::pure_math::vector_calculus::coordinates::Cartesian;
+use pure_math::pure_math::vector_calculus::coordinates::{Cartesian, Cylindrical, Spherical};
+use pure_math::pure_math::vector_calculus::operators::{curl, divergence, gradient, laplacian};
 use pure_math::pure_math::vector_calculus::theorems::{Domain, verify_divergence_theorem};
+use std::f64::consts::PI;
 
 #[test]
 #[verified_engine::verified]
@@ -56,4 +58,54 @@ fn test_divergence_theorem_cartesian_polynomial() {
 
     // Numerical integration error will exist.
     assert!(diff < 0.1);
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_cylindrical_and_spherical_singularities_return_zero_without_nan() {
+    let cyl = Cylindrical;
+    let sph = Spherical;
+    let scalar_fn = |p: &Vector3<f64>| p[0] * p[0] + p[1].sin() + p[2];
+    let vec_fn = |p: &Vector3<f64>| Vector3::new(p[0], p[1].cos(), p[2] * 0.5);
+
+    // Cylindrical rho = 0 axis and rho = 1e-5 stencil touchpoint.
+    for pt in [Vector3::new(0.0, 0.7, 1.2), Vector3::new(1.0e-5, 0.7, 1.2)] {
+        let g = gradient(&cyl, scalar_fn, &pt);
+        let d = divergence(&cyl, vec_fn, &pt);
+        let c = curl(&cyl, vec_fn, &pt);
+        let l = laplacian(&cyl, scalar_fn, &pt);
+        assert!(g.iter().all(|v| v.is_finite()));
+        assert!(c.iter().all(|v| v.is_finite()));
+        assert!(d.is_finite() && l.is_finite());
+        if pt[0] == 0.0 {
+            assert_eq!(g[1], 0.0);
+            assert_eq!(d, 0.0);
+            assert_eq!(c[0], 0.0);
+            assert_eq!(c[2], 0.0);
+            assert_eq!(l, 0.0);
+        }
+    }
+
+    // Spherical origin r = 0 and poles theta = 0, PI.
+    for pt in [
+        Vector3::new(0.0, 0.8, 1.1),
+        Vector3::new(1.5, 0.0, 0.4),
+        Vector3::new(1.5, PI, 0.4),
+    ] {
+        let g = gradient(&sph, scalar_fn, &pt);
+        let d = divergence(&sph, vec_fn, &pt);
+        let c = curl(&sph, vec_fn, &pt);
+        let l = laplacian(&sph, scalar_fn, &pt);
+        assert!(g.iter().all(|v| v.is_finite()));
+        assert!(c.iter().all(|v| v.is_finite()));
+        assert_eq!(d, 0.0);
+        assert_eq!(l, 0.0);
+        assert_eq!(g[2], 0.0);
+        assert_eq!(c[0], 0.0);
+        assert_eq!(c[1], 0.0);
+        if pt[0] == 0.0 {
+            assert_eq!(g[1], 0.0);
+            assert_eq!(c[2], 0.0);
+        }
+    }
 }

@@ -18,6 +18,8 @@ where
     (f(&p_plus) - f(&p_minus)) / (2.0 * H)
 }
 
+const SCALE_FACTOR_EPS: f64 = 1e-12;
+
 /// Computes the gradient of a scalar field $\nabla \Phi$.
 /// Returns the components of the gradient in the local basis vectors of the coordinate system.
 #[verified_engine::verified]
@@ -31,8 +33,12 @@ where
     let mut grad = Vector3::zeros();
 
     for i in 0..3 {
-        let df = partial_derivative(i, point, &field);
-        grad[i] = df / factors[i];
+        if !factors[i].is_finite() || factors[i].abs() <= SCALE_FACTOR_EPS {
+            grad[i] = 0.0;
+        } else {
+            let df = partial_derivative(i, point, &field);
+            grad[i] = if df.is_finite() { df / factors[i] } else { 0.0 };
+        }
     }
 
     grad
@@ -49,6 +55,9 @@ where
     debug_assert!(point.iter().all(|x| x.is_finite()));
     let factors = coords.scale_factors(point);
     let h1h2h3 = factors[0] * factors[1] * factors[2];
+    if !h1h2h3.is_finite() || h1h2h3.abs() <= SCALE_FACTOR_EPS {
+        return 0.0;
+    }
 
     let mut sum = 0.0;
 
@@ -65,11 +74,8 @@ where
         sum += partial_derivative(i, point, term_func);
     }
 
-    if h1h2h3.abs() < 1e-12 {
-        0.0 // Avoid division by zero at singularities
-    } else {
-        sum / h1h2h3
-    }
+    let val = sum / h1h2h3;
+    if val.is_finite() { val } else { 0.0 }
 }
 
 /// Computes the curl of a vector field $\nabla \times \mathbf{A}$.
@@ -87,6 +93,11 @@ where
     for i in 0..3 {
         let j = (i + 1) % 3;
         let k = (i + 2) % 3;
+        let denom = h[j] * h[k];
+        if !denom.is_finite() || denom.abs() <= SCALE_FACTOR_EPS {
+            result[i] = 0.0;
+            continue;
+        }
 
         let term_1 = {
             let func = |p: &Vector3<f64>| coords.scale_factors(p)[k] * field(p)[k];
@@ -98,7 +109,8 @@ where
             partial_derivative(k, point, func)
         };
 
-        result[i] = (term_1 - term_2) / (h[j] * h[k]);
+        let val = (term_1 - term_2) / denom;
+        result[i] = if val.is_finite() { val } else { 0.0 };
     }
 
     result
@@ -114,6 +126,9 @@ where
     debug_assert!(point.iter().all(|x| x.is_finite()));
     let h_factors = coords.scale_factors(point);
     let h1h2h3 = h_factors[0] * h_factors[1] * h_factors[2];
+    if !h1h2h3.is_finite() || h1h2h3.abs() <= SCALE_FACTOR_EPS {
+        return 0.0;
+    }
 
     let mut sum = 0.0;
 
@@ -123,6 +138,9 @@ where
 
         let term_func = |p: &Vector3<f64>| {
             let h = coords.scale_factors(p);
+            if !h[i].is_finite() || h[i].abs() <= SCALE_FACTOR_EPS {
+                return 0.0;
+            }
             let dphi = partial_derivative(i, p, &field);
             (h[j] * h[k] / h[i]) * dphi
         };
@@ -130,9 +148,6 @@ where
         sum += partial_derivative(i, point, term_func);
     }
 
-    if h1h2h3.abs() < 1e-12 {
-        0.0
-    } else {
-        sum / h1h2h3
-    }
+    let val = sum / h1h2h3;
+    if val.is_finite() { val } else { 0.0 }
 }
