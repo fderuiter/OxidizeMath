@@ -1486,6 +1486,7 @@ dependencies = [
  "math_memory",
  "math_scalars",
  "nalgebra 0.34.2",
+ "pure_combinatorics",
  "serde",
  "serde_json",
  "verified_engine",
@@ -2652,6 +2653,9 @@ dependencies = [
  "oxidize_core",
  "oxidize_wasm",
  "oxidizemath",
+ "pure_coding",
+ "pure_combinatorics",
+ "pure_logic_order",
  "pure_math",
  "scientific_metadata",
  "serde",
@@ -3505,6 +3509,9 @@ dependencies = [
  "num-complex",
  "oxidize_core",
  "petgraph",
+ "pure_coding",
+ "pure_combinatorics",
+ "pure_logic_order",
  "pure_math",
  "rand 0.8.8",
  "scientific_metadata",
@@ -3746,6 +3753,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "pure_coding"
+version = "0.4.0"
+dependencies = [
+ "math_diagnostics",
+ "serde",
+ "verified_engine",
+]
+
+[[package]]
+name = "pure_combinatorics"
+version = "0.4.0"
+dependencies = [
+ "math_diagnostics",
+ "serde",
+ "verified_engine",
+]
+
+[[package]]
+name = "pure_logic_order"
+version = "0.4.0"
+dependencies = [
+ "math_diagnostics",
+ "serde",
+ "verified_engine",
+]
+
+[[package]]
 name = "pure_math"
 version = "0.4.0"
 dependencies = [
@@ -3764,6 +3798,9 @@ dependencies = [
  "oxidize_core",
  "petgraph",
  "proptest",
+ "pure_coding",
+ "pure_combinatorics",
+ "pure_logic_order",
  "quadrature",
  "rand 0.8.8",
  "rand_distr",

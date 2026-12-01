@@ -14,19 +14,21 @@ math_contract = true
 
 [features]
 default = []
-alloc = ["math_memory/alloc", "math_scalars/alloc"]
+alloc = ["math_memory/alloc", "math_scalars/alloc", "pure_combinatorics/alloc"]
 nalgebra = ["alloc", "dep:nalgebra", "nalgebra/alloc"]
 serde = [
     "dep:serde",
     "math_memory/serde",
     "math_scalars/serde",
     "nalgebra?/serde-serialize-no-std",
+    "pure_combinatorics/serde",
 ]
 std = [
     "alloc",
     "math_memory/std",
     "math_scalars/std",
     "nalgebra?/std",
+    "pure_combinatorics/std",
     "serde?/std",
 ]
 
@@ -35,6 +37,7 @@ bytemuck = { workspace = true }
 math_memory = { path = "../../00_foundation/math_memory", default-features = false }
 math_scalars = { path = "../../00_foundation/math_scalars", default-features = false }
 nalgebra = { workspace = true, default-features = false, features = ["alloc", "libm"], optional = true }
+pure_combinatorics = { path = "../../01_pure/pure_combinatorics", default-features = false }
 serde = { workspace = true, optional = true }
 
 [dev-dependencies]

@@ -1,0 +1,33 @@
+[package]
+name = "pure_combinatorics"
+version.workspace = true
+edition = "2024"
+description = "Tier 1 no_std CSR graphs/hypergraphs, spectral Laplacians, Fiedler/Cheeger bounds, matroids, enumerative sequences, OGF/EGF series, Ramsey witnesses, and block designs."
+license = "MIT OR Apache-2.0"
+
+[package.metadata.oxidize]
+tier = "01_pure"
+release_role = "release"
+facade_role = "foundation"
+traceability = true
+math_contract = true
+
+[features]
+default = []
+alloc = ["serde?/alloc"]
+serde = ["dep:serde", "math_diagnostics/serde"]
+std = ["alloc", "math_diagnostics/std", "serde?/std"]
+
+[dependencies]
+math_diagnostics = { path = "../../00_foundation/math_diagnostics", default-features = false }
+serde = { workspace = true, optional = true }
+
+[dev-dependencies]
+verified_engine = { path = "../../00_foundation/verified_engine" }
+
+[[test]]
+name = "verified_zero_alloc"
+required-features = ["std"]
+
+[lints]
+workspace = true

@@ -14,6 +14,9 @@ pub use math_commons::{
 };
 pub use math_memory;
 pub use math_scalars;
+pub use pure_coding;
+pub use pure_combinatorics;
+pub use pure_logic_order;
 pub use scientific_metadata;
 pub use verified_engine;
 

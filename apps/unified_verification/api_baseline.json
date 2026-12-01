@@ -12854,6 +12854,20 @@
       "signature": "pub fn cholesky_solve_factored < T : Scalar > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : usize ,) -> Result < () , LinalgError >"
     }
   ],
+  "engine_linalg:src/graph_bridge.rs": [
+    {
+      "signature": "pub fn csr_graph_as_matrix_view < 'a , T : Scalar > (_ : CsrGraph < 'a > , _ : & 'a [T] ,) -> Result < CsrMatrixView < 'a , T > , LinalgError >"
+    },
+    {
+      "signature": "pub fn csr_laplacian_into_view < 'a > (_ : & CsrGraph < '_ > , _ : & 'a mut [usize] , _ : & 'a mut [usize] , _ : & 'a mut [f64] ,) -> Result < CsrMatrixView < 'a , f64 > , LinalgError >"
+    },
+    {
+      "signature": "pub fn solve_laplacian_eigen_jacobi (_ : & CsrGraph < '_ > , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn solve_normalized_laplacian_eigen_jacobi (_ : & CsrGraph < '_ > , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    }
+  ],
   "engine_linalg:src/krylov.rs": [
     {
       "signature": "pub const fn cg_workspace_len (_ : usize) -> usize"
@@ -12889,6 +12903,18 @@
     },
     {
       "signature": "pub use cholesky :: cholesky_workspace_len"
+    },
+    {
+      "signature": "pub use graph_bridge :: csr_graph_as_matrix_view"
+    },
+    {
+      "signature": "pub use graph_bridge :: csr_laplacian_into_view"
+    },
+    {
+      "signature": "pub use graph_bridge :: solve_laplacian_eigen_jacobi"
+    },
+    {
+      "signature": "pub use graph_bridge :: solve_normalized_laplacian_eigen_jacobi"
     },
     {
       "signature": "pub use krylov :: KrylovReport"
@@ -18601,6 +18627,15 @@
       "signature": "pub use math_scalars :: ScalarError"
     },
     {
+      "signature": "pub use pure_coding :: CodingError"
+    },
+    {
+      "signature": "pub use pure_combinatorics :: CombinatoricsError"
+    },
+    {
+      "signature": "pub use pure_logic_order :: LogicOrderError"
+    },
+    {
       "signature": "pub use pure_math :: error :: AmbsError"
     },
     {
@@ -18931,6 +18966,15 @@
     },
     {
       "signature": "pub use petgraph"
+    },
+    {
+      "signature": "pub use pure_coding"
+    },
+    {
+      "signature": "pub use pure_combinatorics"
+    },
+    {
+      "signature": "pub use pure_logic_order"
     },
     {
       "signature": "pub use pure_math :: math_types"
@@ -19630,7 +19674,28 @@
       "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: zip_regression }"
     },
     {
+      "signature": "pub use engine_linalg :: csr_graph_as_matrix_view"
+    },
+    {
+      "signature": "pub use engine_linalg :: csr_laplacian_into_view"
+    },
+    {
+      "signature": "pub use engine_linalg :: graph_bridge"
+    },
+    {
+      "signature": "pub use engine_linalg :: solve_laplacian_eigen_jacobi"
+    },
+    {
+      "signature": "pub use engine_linalg :: solve_normalized_laplacian_eigen_jacobi"
+    },
+    {
       "signature": "pub use pure_math :: pure_math :: algorithmic_information"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: coding"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: combinatorics"
     },
     {
       "signature": "pub use pure_math :: pure_math :: differential_geometry"
@@ -19657,7 +19722,19 @@
       "signature": "pub use pure_math :: pure_math :: logic"
     },
     {
+      "signature": "pub use pure_math :: pure_math :: logic_order"
+    },
+    {
       "signature": "pub use pure_math :: pure_math :: number_theory"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: pure_coding"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: pure_combinatorics"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: pure_logic_order"
     },
     {
       "signature": "pub use pure_math :: pure_math :: special_functions"
@@ -19667,6 +19744,1470 @@
     },
     {
       "signature": "pub use pure_math :: pure_math :: vector_calculus"
+    }
+  ],
+  "pure_coding:src/cyclic.rs": [
+    {
+      "signature": "impl < 'a , F : FiniteField , const N : usize > CyclicCode < 'a , F , N > { pub const fn params (& self) -> (usize , usize) }"
+    },
+    {
+      "signature": "impl < 'a , F : FiniteField , const N : usize > CyclicCode < 'a , F , N > { pub fn encode (& self , _ : & [F] , _ : & mut [F ; N]) -> CodingResult < () > }"
+    },
+    {
+      "signature": "impl < 'a , F : FiniteField , const N : usize > CyclicCode < 'a , F , N > { pub fn new (_ : & 'a [F]) -> CodingResult < Self > }"
+    },
+    {
+      "signature": "impl < 'a , F : FiniteField , const N : usize > CyclicCode < 'a , F , N > { pub fn syndrome (& self , _ : & [F ; N] , _ : & mut [F]) -> CodingResult < usize > }"
+    },
+    {
+      "signature": "impl Golay23Code { pub const GENERATOR_POLY : u32 }"
+    },
+    {
+      "signature": "impl Golay23Code { pub const fn encode_u32 (_ : u16) -> CodingResult < u32 > }"
+    },
+    {
+      "signature": "impl Golay23Code { pub const fn syndrome_u32 (_ : u32) -> u16 }"
+    },
+    {
+      "signature": "impl Golay23Code { pub fn decode_u32 (_ : u32) -> CodingResult < (u16 , usize) > }"
+    },
+    {
+      "signature": "pub struct CyclicCode < 'a , F : FiniteField , const N : usize >"
+    },
+    {
+      "signature": "pub struct Golay23Code"
+    }
+  ],
+  "pure_coding:src/error.rs": [
+    {
+      "signature": "pub enum CodingError"
+    },
+    {
+      "signature": "pub type CodingResult < T > = Result < T , CodingError >"
+    }
+  ],
+  "pure_coding:src/gf_ext.rs": [
+    {
+      "signature": "impl < const M : usize , const POLY : u32 > Gf2m < M , POLY > { pub const fn bits (self) -> u16 }"
+    },
+    {
+      "signature": "impl < const M : usize , const POLY : u32 > Gf2m < M , POLY > { pub const fn new (_ : u16) -> Self }"
+    },
+    {
+      "signature": "impl < const P : u32 , const M : usize > GfExtElem < P , M > { pub const fn zero () -> Self }"
+    },
+    {
+      "signature": "impl < const P : u32 , const M : usize > GfExtElem < P , M > { pub fn one () -> Self }"
+    },
+    {
+      "signature": "impl < const P : u32 , const M : usize > GfExtField < P , M > { pub fn add (& self , _ : GfExtElem < P , M > , _ : GfExtElem < P , M >) -> GfExtElem < P , M > }"
+    },
+    {
+      "signature": "impl < const P : u32 , const M : usize > GfExtField < P , M > { pub fn inv (& self , _ : GfExtElem < P , M >) -> CodingResult < GfExtElem < P , M > > }"
+    },
+    {
+      "signature": "impl < const P : u32 , const M : usize > GfExtField < P , M > { pub fn mul (& self , _ : GfExtElem < P , M > , _ : GfExtElem < P , M >) -> CodingResult < GfExtElem < P , M > > }"
+    },
+    {
+      "signature": "impl < const P : u32 , const M : usize > GfExtField < P , M > { pub fn new (_ : [GfPrime < P > ; M]) -> CodingResult < Self > }"
+    },
+    {
+      "signature": "impl < const P : u32 , const M : usize > GfExtField < P , M > { pub fn pow (& self , _ : GfExtElem < P , M > , _ : u64) -> CodingResult < GfExtElem < P , M > > }"
+    },
+    {
+      "signature": "impl < const P : u32 , const M : usize > GfExtField < P , M > { pub fn sub (& self , _ : GfExtElem < P , M > , _ : GfExtElem < P , M >) -> GfExtElem < P , M > }"
+    },
+    {
+      "signature": "pub struct Gf2m < const M : usize , const POLY : u32 >"
+    },
+    {
+      "signature": "pub struct GfExtElem < const P : u32 , const M : usize >"
+    },
+    {
+      "signature": "pub struct GfExtField < const P : u32 , const M : usize >"
+    },
+    {
+      "signature": "pub type Gf16 = Gf2m < 4 , 0b10011 >"
+    },
+    {
+      "signature": "pub type Gf256Prim = Gf2m < 8 , 0x11D >"
+    },
+    {
+      "signature": "pub type Gf4 = Gf2m < 2 , 0b111 >"
+    },
+    {
+      "signature": "pub type Gf8 = Gf2m < 3 , 0b1011 >"
+    }
+  ],
+  "pure_coding:src/gf_poly.rs": [
+    {
+      "signature": "pub fn poly_add < F : FiniteField > (_ : & [F] , _ : & [F] , _ : & mut [F]) -> CodingResult < usize >"
+    },
+    {
+      "signature": "pub fn poly_degree < F : FiniteField > (_ : & [F]) -> Option < usize >"
+    },
+    {
+      "signature": "pub fn poly_div_rem < F : FiniteField > (_ : & [F] , _ : & [F] , _ : & mut [F] , _ : & mut [F] ,) -> CodingResult < (usize , usize) >"
+    },
+    {
+      "signature": "pub fn poly_eval < F : FiniteField > (_ : & [F] , _ : F) -> F"
+    },
+    {
+      "signature": "pub fn poly_formal_deriv < F : FiniteField > (_ : & [F] , _ : & mut [F]) -> CodingResult < usize >"
+    },
+    {
+      "signature": "pub fn poly_gcd < F : FiniteField , const CAP : usize > (_ : & [F] , _ : & [F] , _ : & mut [F] ,) -> CodingResult < usize >"
+    },
+    {
+      "signature": "pub fn poly_mul < F : FiniteField > (_ : & [F] , _ : & [F] , _ : & mut [F]) -> CodingResult < usize >"
+    },
+    {
+      "signature": "pub fn poly_sub < F : FiniteField > (_ : & [F] , _ : & [F] , _ : & mut [F]) -> CodingResult < usize >"
+    },
+    {
+      "signature": "pub fn poly_trim_len < F : FiniteField > (_ : & [F]) -> usize"
+    }
+  ],
+  "pure_coding:src/gf_prime.rs": [
+    {
+      "signature": "impl < const P : u32 > GfPrime < P > { pub const fn new (_ : u32) -> Self }"
+    },
+    {
+      "signature": "impl < const P : u32 > GfPrime < P > { pub const fn try_new (_ : u32) -> CodingResult < Self > }"
+    },
+    {
+      "signature": "impl < const P : u32 > GfPrime < P > { pub const fn value (self) -> u32 }"
+    },
+    {
+      "signature": "pub struct GfPrime < const P : u32 >"
+    },
+    {
+      "signature": "pub trait FiniteField : Copy + Clone + Eq + PartialEq + fmt :: Debug"
+    },
+    {
+      "signature": "pub trait FiniteField { const CHARACTERISTIC : usize }"
+    },
+    {
+      "signature": "pub trait FiniteField { const ONE : Self }"
+    },
+    {
+      "signature": "pub trait FiniteField { const ZERO : Self }"
+    },
+    {
+      "signature": "pub trait FiniteField { fn gf_add (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait FiniteField { fn gf_div (self , _ : Self) -> CodingResult < Self > }"
+    },
+    {
+      "signature": "pub trait FiniteField { fn gf_inv (self) -> CodingResult < Self > }"
+    },
+    {
+      "signature": "pub trait FiniteField { fn gf_mul (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait FiniteField { fn gf_neg (self) -> Self }"
+    },
+    {
+      "signature": "pub trait FiniteField { fn gf_pow (self , _ : u64) -> Self }"
+    },
+    {
+      "signature": "pub trait FiniteField { fn gf_sub (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait FiniteField { fn is_zero (self) -> bool }"
+    },
+    {
+      "signature": "pub type F2 = GfPrime < 2 >"
+    },
+    {
+      "signature": "pub type F3 = GfPrime < 3 >"
+    },
+    {
+      "signature": "pub type F5 = GfPrime < 5 >"
+    },
+    {
+      "signature": "pub type F7 = GfPrime < 7 >"
+    }
+  ],
+  "pure_coding:src/lib.rs": [
+    {
+      "signature": "pub use cyclic :: CyclicCode"
+    },
+    {
+      "signature": "pub use cyclic :: Golay23Code"
+    },
+    {
+      "signature": "pub use error :: CodingError"
+    },
+    {
+      "signature": "pub use error :: CodingResult"
+    },
+    {
+      "signature": "pub use gf_ext :: Gf16"
+    },
+    {
+      "signature": "pub use gf_ext :: Gf256Prim"
+    },
+    {
+      "signature": "pub use gf_ext :: Gf2m"
+    },
+    {
+      "signature": "pub use gf_ext :: Gf4"
+    },
+    {
+      "signature": "pub use gf_ext :: Gf8"
+    },
+    {
+      "signature": "pub use gf_ext :: GfExtElem"
+    },
+    {
+      "signature": "pub use gf_ext :: GfExtField"
+    },
+    {
+      "signature": "pub use gf_poly :: poly_add"
+    },
+    {
+      "signature": "pub use gf_poly :: poly_degree"
+    },
+    {
+      "signature": "pub use gf_poly :: poly_div_rem"
+    },
+    {
+      "signature": "pub use gf_poly :: poly_eval"
+    },
+    {
+      "signature": "pub use gf_poly :: poly_formal_deriv"
+    },
+    {
+      "signature": "pub use gf_poly :: poly_gcd"
+    },
+    {
+      "signature": "pub use gf_poly :: poly_mul"
+    },
+    {
+      "signature": "pub use gf_poly :: poly_sub"
+    },
+    {
+      "signature": "pub use gf_poly :: poly_trim_len"
+    },
+    {
+      "signature": "pub use gf_prime :: F2"
+    },
+    {
+      "signature": "pub use gf_prime :: F3"
+    },
+    {
+      "signature": "pub use gf_prime :: F5"
+    },
+    {
+      "signature": "pub use gf_prime :: F7"
+    },
+    {
+      "signature": "pub use gf_prime :: FiniteField"
+    },
+    {
+      "signature": "pub use gf_prime :: GfPrime"
+    },
+    {
+      "signature": "pub use linear_code :: Hamming74Code"
+    },
+    {
+      "signature": "pub use linear_code :: LinearCode"
+    },
+    {
+      "signature": "pub use linear_code :: hamming_distance"
+    },
+    {
+      "signature": "pub use linear_code :: hamming_weight"
+    },
+    {
+      "signature": "pub use linear_code :: solve_syndrome_decode"
+    },
+    {
+      "signature": "pub use reed_solomon :: Rs1511Gf16"
+    },
+    {
+      "signature": "pub use reed_solomon :: build_rs_generator"
+    },
+    {
+      "signature": "pub use reed_solomon :: rs_decode_in_place"
+    },
+    {
+      "signature": "pub use reed_solomon :: rs_encode_systematic"
+    },
+    {
+      "signature": "pub use reed_solomon :: solve_berlekamp_massey"
+    }
+  ],
+  "pure_coding:src/linear_code.rs": [
+    {
+      "signature": "impl < 'a , F : FiniteField > LinearCode < 'a , F > { pub const fn params (& self) -> (usize , usize , usize) }"
+    },
+    {
+      "signature": "impl < 'a , F : FiniteField > LinearCode < 'a , F > { pub fn encode (& self , _ : & [F] , _ : & mut [F]) -> CodingResult < () > }"
+    },
+    {
+      "signature": "impl < 'a , F : FiniteField > LinearCode < 'a , F > { pub fn from_systematic_parity (_ : usize , _ : usize , _ : usize , _ : & [F] , _ : & 'a mut [F] , _ : & 'a mut [F] ,) -> CodingResult < Self > }"
+    },
+    {
+      "signature": "impl < 'a , F : FiniteField > LinearCode < 'a , F > { pub fn new (_ : usize , _ : usize , _ : usize , _ : & 'a [F] , _ : & 'a [F] ,) -> CodingResult < Self > }"
+    },
+    {
+      "signature": "impl < 'a , F : FiniteField > LinearCode < 'a , F > { pub fn syndrome (& self , _ : & [F] , _ : & mut [F]) -> CodingResult < () > }"
+    },
+    {
+      "signature": "impl Hamming74Code { pub fn as_linear_code () -> CodingResult < LinearCode < 'static , F2 > > }"
+    },
+    {
+      "signature": "impl Hamming74Code { pub fn decode_bits (_ : [u8 ; 7]) -> CodingResult < ([u8 ; 4] , usize) > }"
+    },
+    {
+      "signature": "impl Hamming74Code { pub fn encode_bits (_ : [u8 ; 4]) -> CodingResult < [u8 ; 7] > }"
+    },
+    {
+      "signature": "impl Hamming74Code { pub fn syndrome_bits (_ : [u8 ; 7]) -> CodingResult < [u8 ; 3] > }"
+    },
+    {
+      "signature": "pub fn hamming_distance < F : FiniteField > (_ : & [F] , _ : & [F]) -> CodingResult < usize >"
+    },
+    {
+      "signature": "pub fn hamming_weight < F : FiniteField > (_ : & [F]) -> usize"
+    },
+    {
+      "signature": "pub fn solve_syndrome_decode < F : FiniteField > (_ : & LinearCode < '_ , F > , _ : & [F] , _ : & mut [F] , _ : & mut [F] ,) -> CodingResult < usize >"
+    },
+    {
+      "signature": "pub struct Hamming74Code"
+    },
+    {
+      "signature": "pub struct LinearCode < 'a , F : FiniteField >"
+    }
+  ],
+  "pure_coding:src/reed_solomon.rs": [
+    {
+      "signature": "impl Rs1511Gf16 { pub const PRIMITIVE_ALPHA : Gf16 }"
+    },
+    {
+      "signature": "impl Rs1511Gf16 { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl Rs1511Gf16 { pub fn decode (& self , _ : & [Gf16 ; 15]) -> CodingResult < ([Gf16 ; 11] , usize) > }"
+    },
+    {
+      "signature": "impl Rs1511Gf16 { pub fn encode (& self , _ : & [Gf16 ; 11]) -> CodingResult < [Gf16 ; 15] > }"
+    },
+    {
+      "signature": "pub fn build_rs_generator < F : FiniteField , const CAP : usize > (_ : F , _ : usize , _ : & mut [F] ,) -> CodingResult < () >"
+    },
+    {
+      "signature": "pub fn rs_decode_in_place < F : FiniteField , const N : usize , const TWO_T : usize > (_ : F , _ : & mut [F ; N] ,) -> CodingResult < usize >"
+    },
+    {
+      "signature": "pub fn rs_encode_systematic < F : FiniteField , const N : usize , const TWO_T : usize > (_ : F , _ : & [F] , _ : & mut [F ; N] ,) -> CodingResult < () >"
+    },
+    {
+      "signature": "pub fn solve_berlekamp_massey < F : FiniteField , const CAP : usize > (_ : & [F] , _ : & mut [F] ,) -> CodingResult < usize >"
+    },
+    {
+      "signature": "pub struct Rs1511Gf16"
+    }
+  ],
+  "pure_combinatorics:src/csr.rs": [
+    {
+      "signature": "impl < 'a > CsrGraph < 'a > { pub const fn col_ind (& self) -> & 'a [usize] }"
+    },
+    {
+      "signature": "impl < 'a > CsrGraph < 'a > { pub const fn nnz (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > CsrGraph < 'a > { pub const fn num_vertices (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > CsrGraph < 'a > { pub const fn row_ptr (& self) -> & 'a [usize] }"
+    },
+    {
+      "signature": "impl < 'a > CsrGraph < 'a > { pub fn degree (& self , _ : usize) -> CombResult < usize > }"
+    },
+    {
+      "signature": "impl < 'a > CsrGraph < 'a > { pub fn from_undirected_edges (_ : usize , _ : & [(usize , usize)] , _ : & 'a mut [usize] , _ : & 'a mut [usize] , _ : & mut [usize] ,) -> CombResult < Self > }"
+    },
+    {
+      "signature": "impl < 'a > CsrGraph < 'a > { pub fn has_edge (& self , _ : usize , _ : usize) -> CombResult < bool > }"
+    },
+    {
+      "signature": "impl < 'a > CsrGraph < 'a > { pub fn neighbors (& self , _ : usize) -> CombResult < & 'a [usize] > }"
+    },
+    {
+      "signature": "impl < 'a > CsrGraph < 'a > { pub fn new (_ : usize , _ : & 'a [usize] , _ : & 'a [usize] ,) -> CombResult < Self > }"
+    },
+    {
+      "signature": "impl < 'a > CsrHypergraph < 'a > { pub const fn num_hyperedges (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > CsrHypergraph < 'a > { pub const fn num_pins (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > CsrHypergraph < 'a > { pub const fn num_vertices (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > CsrHypergraph < 'a > { pub fn hyperedge (& self , _ : usize) -> CombResult < & 'a [usize] > }"
+    },
+    {
+      "signature": "impl < 'a > CsrHypergraph < 'a > { pub fn new (_ : usize , _ : & 'a [usize] , _ : & 'a [usize] ,) -> CombResult < Self > }"
+    },
+    {
+      "signature": "impl < 'a > CsrHypergraph < 'a > { pub fn transpose_into < 'b > (& self , _ : & 'b mut [usize] , _ : & 'b mut [usize] , _ : & mut [usize] ,) -> CombResult < CsrHypergraph < 'b > > }"
+    },
+    {
+      "signature": "impl < 'a > CsrHypergraph < 'a > { pub fn vertex_degrees_into (& self , _ : & mut [usize]) -> CombResult < () > }"
+    },
+    {
+      "signature": "pub fn build_complete_graph < 'a > (_ : usize , _ : & 'a mut [usize] , _ : & 'a mut [usize] , _ : & mut [usize] ,) -> CombResult < CsrGraph < 'a > >"
+    },
+    {
+      "signature": "pub fn build_cycle_graph < 'a > (_ : usize , _ : & 'a mut [usize] , _ : & 'a mut [usize] , _ : & mut [usize] ,) -> CombResult < CsrGraph < 'a > >"
+    },
+    {
+      "signature": "pub fn build_path_graph < 'a > (_ : usize , _ : & 'a mut [usize] , _ : & 'a mut [usize] , _ : & mut [usize] ,) -> CombResult < CsrGraph < 'a > >"
+    },
+    {
+      "signature": "pub fn build_petersen_graph < 'a > (_ : & 'a mut [usize] , _ : & 'a mut [usize] , _ : & mut [usize] ,) -> CombResult < CsrGraph < 'a > >"
+    },
+    {
+      "signature": "pub struct CsrGraph < 'a >"
+    },
+    {
+      "signature": "pub struct CsrHypergraph < 'a >"
+    }
+  ],
+  "pure_combinatorics:src/enumerative.rs": [
+    {
+      "signature": "pub fn bell_number (_ : usize) -> CombResult < u128 >"
+    },
+    {
+      "signature": "pub fn binomial (_ : u64 , _ : u64) -> CombResult < u128 >"
+    },
+    {
+      "signature": "pub fn catalan (_ : u64) -> CombResult < u128 >"
+    },
+    {
+      "signature": "pub fn derangement (_ : u64) -> CombResult < u128 >"
+    },
+    {
+      "signature": "pub fn stirling_first_signed (_ : usize , _ : usize) -> CombResult < i128 >"
+    },
+    {
+      "signature": "pub fn stirling_first_unsigned (_ : usize , _ : usize) -> CombResult < u128 >"
+    },
+    {
+      "signature": "pub fn stirling_first_unsigned_row (_ : usize , _ : & mut [u128]) -> CombResult < () >"
+    },
+    {
+      "signature": "pub fn stirling_second (_ : usize , _ : usize) -> CombResult < u128 >"
+    },
+    {
+      "signature": "pub fn stirling_second_row (_ : usize , _ : & mut [u128]) -> CombResult < () >"
+    }
+  ],
+  "pure_combinatorics:src/error.rs": [
+    {
+      "signature": "pub enum CombinatoricsError"
+    },
+    {
+      "signature": "pub type CombResult < T > = Result < T , CombinatoricsError >"
+    }
+  ],
+  "pure_combinatorics:src/generating_functions.rs": [
+    {
+      "signature": "pub fn egf_exp_zero_const (_ : & [f64] , _ : & mut [f64]) -> CombResult < () >"
+    },
+    {
+      "signature": "pub fn egf_mul (_ : & [f64] , _ : & [f64] , _ : & mut [f64]) -> CombResult < () >"
+    },
+    {
+      "signature": "pub fn ogf_add (_ : & [f64] , _ : & [f64] , _ : & mut [f64]) -> CombResult < () >"
+    },
+    {
+      "signature": "pub fn ogf_formal_deriv (_ : & [f64] , _ : & mut [f64]) -> CombResult < () >"
+    },
+    {
+      "signature": "pub fn ogf_formal_integ (_ : & [f64] , _ : & mut [f64]) -> CombResult < () >"
+    },
+    {
+      "signature": "pub fn ogf_inv (_ : & [f64] , _ : & mut [f64]) -> CombResult < () >"
+    },
+    {
+      "signature": "pub fn ogf_mul (_ : & [f64] , _ : & [f64] , _ : & mut [f64]) -> CombResult < () >"
+    },
+    {
+      "signature": "pub fn ogf_sub (_ : & [f64] , _ : & [f64] , _ : & mut [f64]) -> CombResult < () >"
+    }
+  ],
+  "pure_combinatorics:src/laplacian.rs": [
+    {
+      "signature": "pub fn combinatorial_laplacian_csr (_ : & CsrGraph < '_ > , _ : & mut [usize] , _ : & mut [usize] , _ : & mut [f64] ,) -> CombResult < (usize , usize) >"
+    },
+    {
+      "signature": "pub fn combinatorial_laplacian_dense (_ : & CsrGraph < '_ > , _ : & mut [f64]) -> CombResult < () >"
+    },
+    {
+      "signature": "pub fn normalized_laplacian_dense (_ : & CsrGraph < '_ > , _ : & mut [f64] , _ : & mut [f64] ,) -> CombResult < () >"
+    }
+  ],
+  "pure_combinatorics:src/lib.rs": [
+    {
+      "signature": "pub use csr :: CsrGraph"
+    },
+    {
+      "signature": "pub use csr :: CsrHypergraph"
+    },
+    {
+      "signature": "pub use csr :: build_complete_graph"
+    },
+    {
+      "signature": "pub use csr :: build_cycle_graph"
+    },
+    {
+      "signature": "pub use csr :: build_path_graph"
+    },
+    {
+      "signature": "pub use csr :: build_petersen_graph"
+    },
+    {
+      "signature": "pub use enumerative :: bell_number"
+    },
+    {
+      "signature": "pub use enumerative :: binomial"
+    },
+    {
+      "signature": "pub use enumerative :: catalan"
+    },
+    {
+      "signature": "pub use enumerative :: derangement"
+    },
+    {
+      "signature": "pub use enumerative :: stirling_first_signed"
+    },
+    {
+      "signature": "pub use enumerative :: stirling_first_unsigned"
+    },
+    {
+      "signature": "pub use enumerative :: stirling_first_unsigned_row"
+    },
+    {
+      "signature": "pub use enumerative :: stirling_second"
+    },
+    {
+      "signature": "pub use enumerative :: stirling_second_row"
+    },
+    {
+      "signature": "pub use error :: CombResult"
+    },
+    {
+      "signature": "pub use error :: CombinatoricsError"
+    },
+    {
+      "signature": "pub use generating_functions :: egf_exp_zero_const"
+    },
+    {
+      "signature": "pub use generating_functions :: egf_mul"
+    },
+    {
+      "signature": "pub use generating_functions :: ogf_add"
+    },
+    {
+      "signature": "pub use generating_functions :: ogf_formal_deriv"
+    },
+    {
+      "signature": "pub use generating_functions :: ogf_formal_integ"
+    },
+    {
+      "signature": "pub use generating_functions :: ogf_inv"
+    },
+    {
+      "signature": "pub use generating_functions :: ogf_mul"
+    },
+    {
+      "signature": "pub use generating_functions :: ogf_sub"
+    },
+    {
+      "signature": "pub use laplacian :: combinatorial_laplacian_csr"
+    },
+    {
+      "signature": "pub use laplacian :: combinatorial_laplacian_dense"
+    },
+    {
+      "signature": "pub use laplacian :: normalized_laplacian_dense"
+    },
+    {
+      "signature": "pub use matroid :: BinaryLinearMatroid"
+    },
+    {
+      "signature": "pub use matroid :: GraphicMatroid"
+    },
+    {
+      "signature": "pub use matroid :: LinearMatroid"
+    },
+    {
+      "signature": "pub use matroid :: Matroid"
+    },
+    {
+      "signature": "pub use matroid :: UniformMatroid"
+    },
+    {
+      "signature": "pub use matroid :: solve_matroid_greedy"
+    },
+    {
+      "signature": "pub use matroid :: solve_matroid_intersection"
+    },
+    {
+      "signature": "pub use metrics :: average_clustering_csr"
+    },
+    {
+      "signature": "pub use metrics :: bfs_distances_into"
+    },
+    {
+      "signature": "pub use metrics :: closeness_centrality_into"
+    },
+    {
+      "signature": "pub use metrics :: clustering_coefficients_into"
+    },
+    {
+      "signature": "pub use metrics :: degree_centrality_into"
+    },
+    {
+      "signature": "pub use metrics :: diameter_csr"
+    },
+    {
+      "signature": "pub use ramsey_designs :: AFFINE_PLANE_AG23_BLOCKS"
+    },
+    {
+      "signature": "pub use ramsey_designs :: BibdParams"
+    },
+    {
+      "signature": "pub use ramsey_designs :: BlockDesign"
+    },
+    {
+      "signature": "pub use ramsey_designs :: FANO_PLANE_BLOCKS"
+    },
+    {
+      "signature": "pub use ramsey_designs :: RamseyWitnessOutcome"
+    },
+    {
+      "signature": "pub use ramsey_designs :: affine_plane_sts9"
+    },
+    {
+      "signature": "pub use ramsey_designs :: fano_plane_bibd"
+    },
+    {
+      "signature": "pub use ramsey_designs :: find_ramsey_coloring"
+    },
+    {
+      "signature": "pub use ramsey_designs :: is_ramsey_coloring_valid"
+    },
+    {
+      "signature": "pub use spectral :: CheegerReport"
+    },
+    {
+      "signature": "pub use spectral :: FiedlerResult"
+    },
+    {
+      "signature": "pub use spectral :: JacobiConfig"
+    },
+    {
+      "signature": "pub use spectral :: exact_conductance"
+    },
+    {
+      "signature": "pub use spectral :: fiedler_algebraic_connectivity"
+    },
+    {
+      "signature": "pub use spectral :: solve_symmetric_jacobi"
+    },
+    {
+      "signature": "pub use spectral :: verify_cheeger_bounds"
+    }
+  ],
+  "pure_combinatorics:src/matroid.rs": [
+    {
+      "signature": "impl < 'a > BinaryLinearMatroid < 'a > { pub fn new (_ : & 'a [u64]) -> CombResult < Self > }"
+    },
+    {
+      "signature": "impl < 'a > GraphicMatroid < 'a > { pub fn new (_ : usize , _ : & 'a [(usize , usize)]) -> CombResult < Self > }"
+    },
+    {
+      "signature": "impl UniformMatroid { pub fn new (_ : usize , _ : usize) -> CombResult < Self > }"
+    },
+    {
+      "signature": "pub fn solve_matroid_greedy < M : Matroid > (_ : & M , _ : & [f64] , _ : & mut [usize] ,) -> CombResult < (u64 , f64) >"
+    },
+    {
+      "signature": "pub fn solve_matroid_intersection < M1 : Matroid , M2 : Matroid > (_ : & M1 , _ : & M2) -> CombResult < u64 >"
+    },
+    {
+      "signature": "pub struct BinaryLinearMatroid < 'a >"
+    },
+    {
+      "signature": "pub struct GraphicMatroid < 'a >"
+    },
+    {
+      "signature": "pub struct UniformMatroid"
+    },
+    {
+      "signature": "pub trait Matroid"
+    },
+    {
+      "signature": "pub trait Matroid { fn ground_size (& self) -> usize }"
+    },
+    {
+      "signature": "pub trait Matroid { fn is_independent (& self , _ : u64) -> bool }"
+    },
+    {
+      "signature": "pub trait Matroid { fn rank (& self , _ : u64) -> usize }"
+    },
+    {
+      "signature": "pub type LinearMatroid < 'a > = BinaryLinearMatroid < 'a >"
+    }
+  ],
+  "pure_combinatorics:src/metrics.rs": [
+    {
+      "signature": "pub fn average_clustering_csr (_ : & CsrGraph < '_ > , _ : & mut [f64]) -> CombResult < f64 >"
+    },
+    {
+      "signature": "pub fn bfs_distances_into (_ : & CsrGraph < '_ > , _ : usize , _ : & mut [usize] , _ : & mut [usize] ,) -> CombResult < usize >"
+    },
+    {
+      "signature": "pub fn closeness_centrality_into (_ : & CsrGraph < '_ > , _ : & mut [f64] , _ : & mut [usize] , _ : & mut [usize] ,) -> CombResult < () >"
+    },
+    {
+      "signature": "pub fn clustering_coefficients_into (_ : & CsrGraph < '_ > , _ : & mut [f64]) -> CombResult < () >"
+    },
+    {
+      "signature": "pub fn degree_centrality_into (_ : & CsrGraph < '_ > , _ : & mut [f64]) -> CombResult < () >"
+    },
+    {
+      "signature": "pub fn diameter_csr (_ : & CsrGraph < '_ > , _ : & mut [usize] , _ : & mut [usize] ,) -> CombResult < Option < usize > >"
+    }
+  ],
+  "pure_combinatorics:src/ramsey_designs.rs": [
+    {
+      "signature": "impl < 'a > BlockDesign < 'a > { pub const fn blocks (& self) -> & 'a [u64] }"
+    },
+    {
+      "signature": "impl < 'a > BlockDesign < 'a > { pub const fn is_steiner_two_design (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a > BlockDesign < 'a > { pub const fn is_symmetric (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a > BlockDesign < 'a > { pub const fn params (& self) -> BibdParams }"
+    },
+    {
+      "signature": "impl < 'a > BlockDesign < 'a > { pub fn validate_bibd (_ : usize , _ : usize , _ : usize , _ : & 'a [u64]) -> CombResult < Self > }"
+    },
+    {
+      "signature": "pub const AFFINE_PLANE_AG23_BLOCKS : [u64 ; 12]"
+    },
+    {
+      "signature": "pub const FANO_PLANE_BLOCKS : [u64 ; 7]"
+    },
+    {
+      "signature": "pub enum RamseyWitnessOutcome"
+    },
+    {
+      "signature": "pub fn affine_plane_sts9 () -> CombResult < BlockDesign < 'static > >"
+    },
+    {
+      "signature": "pub fn fano_plane_bibd () -> CombResult < BlockDesign < 'static > >"
+    },
+    {
+      "signature": "pub fn find_ramsey_coloring (_ : usize , _ : usize , _ : usize , _ : usize , _ : & mut [u16] ,) -> CombResult < RamseyWitnessOutcome >"
+    },
+    {
+      "signature": "pub fn is_ramsey_coloring_valid (_ : usize , _ : usize , _ : usize , _ : & [u16] ,) -> CombResult < bool >"
+    },
+    {
+      "signature": "pub struct BibdParams"
+    },
+    {
+      "signature": "pub struct BlockDesign < 'a >"
+    }
+  ],
+  "pure_combinatorics:src/spectral.rs": [
+    {
+      "signature": "pub fn exact_conductance (_ : & CsrGraph < '_ >) -> CombResult < f64 >"
+    },
+    {
+      "signature": "pub fn fiedler_algebraic_connectivity (_ : & CsrGraph < '_ > , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : JacobiConfig ,) -> CombResult < FiedlerResult >"
+    },
+    {
+      "signature": "pub fn solve_symmetric_jacobi (_ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : JacobiConfig ,) -> CombResult < usize >"
+    },
+    {
+      "signature": "pub fn verify_cheeger_bounds (_ : & CsrGraph < '_ > , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : JacobiConfig ,) -> CombResult < CheegerReport >"
+    },
+    {
+      "signature": "pub struct CheegerReport"
+    },
+    {
+      "signature": "pub struct FiedlerResult"
+    },
+    {
+      "signature": "pub struct JacobiConfig"
+    }
+  ],
+  "pure_logic_order:src/cnf.rs": [
+    {
+      "signature": "impl < 'a > CnfBuilder < 'a > { pub fn add_clause (& mut self , _ : & [Lit]) -> LogicResult < () > }"
+    },
+    {
+      "signature": "impl < 'a > CnfBuilder < 'a > { pub fn finish (& 'a self , _ : usize) -> LogicResult < CnfView < 'a > > }"
+    },
+    {
+      "signature": "impl < 'a > CnfBuilder < 'a > { pub fn new (_ : & 'a mut [usize] , _ : & 'a mut [Lit]) -> LogicResult < Self > }"
+    },
+    {
+      "signature": "impl < 'a > CnfView < 'a > { pub const fn num_clauses (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > CnfView < 'a > { pub const fn num_vars (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > CnfView < 'a > { pub const fn total_literals (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > CnfView < 'a > { pub fn clause (& self , _ : usize) -> LogicResult < & 'a [Lit] > }"
+    },
+    {
+      "signature": "impl < 'a > CnfView < 'a > { pub fn eval (& self , _ : & [bool]) -> LogicResult < bool > }"
+    },
+    {
+      "signature": "impl < 'a > CnfView < 'a > { pub fn new (_ : usize , _ : & 'a [usize] , _ : & 'a [Lit] ,) -> LogicResult < Self > }"
+    },
+    {
+      "signature": "impl Lit { pub const fn code (self) -> usize }"
+    },
+    {
+      "signature": "impl Lit { pub const fn from_dimacs (_ : i32) -> LogicResult < Self > }"
+    },
+    {
+      "signature": "impl Lit { pub const fn is_positive (self) -> bool }"
+    },
+    {
+      "signature": "impl Lit { pub const fn neg (_ : u32) -> Self }"
+    },
+    {
+      "signature": "impl Lit { pub const fn negated (self) -> Self }"
+    },
+    {
+      "signature": "impl Lit { pub const fn pos (_ : u32) -> Self }"
+    },
+    {
+      "signature": "impl Lit { pub const fn var_index (self) -> usize }"
+    },
+    {
+      "signature": "pub fn encode_pigeonhole (_ : usize , _ : usize , _ : & mut [Lit] , _ : & mut CnfBuilder < '_ > ,) -> LogicResult < usize >"
+    },
+    {
+      "signature": "pub fn tseitin_to_cnf (_ : & [PropNode] , _ : PropId , _ : usize , _ : & mut [Lit] , _ : & mut CnfBuilder < '_ > ,) -> LogicResult < usize >"
+    },
+    {
+      "signature": "pub struct CnfBuilder < 'a >"
+    },
+    {
+      "signature": "pub struct CnfView < 'a >"
+    },
+    {
+      "signature": "pub struct Lit"
+    }
+  ],
+  "pure_logic_order:src/error.rs": [
+    {
+      "signature": "pub enum LogicOrderError"
+    },
+    {
+      "signature": "pub type LogicResult < T > = Result < T , LogicOrderError >"
+    }
+  ],
+  "pure_logic_order:src/fol.rs": [
+    {
+      "signature": "impl < 'a > FolFormulaArena < 'a > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a > FolFormulaArena < 'a > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > FolFormulaArena < 'a > { pub fn new (_ : & 'a mut [FolNode]) -> Self }"
+    },
+    {
+      "signature": "impl < 'a > FolFormulaArena < 'a > { pub fn nodes (& self) -> & [FolNode] }"
+    },
+    {
+      "signature": "impl < 'a > FolFormulaArena < 'a > { pub fn push (& mut self , _ : FolNode) -> LogicResult < FolId > }"
+    },
+    {
+      "signature": "impl < 'a > TermArena < 'a > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a > TermArena < 'a > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > TermArena < 'a > { pub fn children (& self , _ : u32 , _ : u16) -> LogicResult < & [TermId] > }"
+    },
+    {
+      "signature": "impl < 'a > TermArena < 'a > { pub fn constant (& mut self , _ : u32) -> LogicResult < TermId > }"
+    },
+    {
+      "signature": "impl < 'a > TermArena < 'a > { pub fn func (& mut self , _ : u32 , _ : & [TermId]) -> LogicResult < TermId > }"
+    },
+    {
+      "signature": "impl < 'a > TermArena < 'a > { pub fn new (_ : & 'a mut [TermNode] , _ : & 'a mut [TermId]) -> Self }"
+    },
+    {
+      "signature": "impl < 'a > TermArena < 'a > { pub fn node (& self , _ : TermId) -> LogicResult < TermNode > }"
+    },
+    {
+      "signature": "impl < 'a > TermArena < 'a > { pub fn var (& mut self , _ : u32) -> LogicResult < TermId > }"
+    },
+    {
+      "signature": "pub enum FolNode"
+    },
+    {
+      "signature": "pub enum TermNode"
+    },
+    {
+      "signature": "pub fn unify_terms (_ : & TermArena < '_ > , _ : TermId , _ : TermId , _ : UnifyConfig , _ : & mut [Option < TermId >] , _ : & mut [(TermId , TermId)] , _ : & mut [(TermId , usize)] ,) -> LogicResult < () >"
+    },
+    {
+      "signature": "pub struct FolFormulaArena < 'a >"
+    },
+    {
+      "signature": "pub struct FolId"
+    },
+    {
+      "signature": "pub struct TermArena < 'a >"
+    },
+    {
+      "signature": "pub struct TermId"
+    },
+    {
+      "signature": "pub struct UnifyConfig"
+    }
+  ],
+  "pure_logic_order:src/fuzzy_rough.rs": [
+    {
+      "signature": "impl < 'a > FuzzySet < 'a > { pub const fn grades (& self) -> & 'a [f64] }"
+    },
+    {
+      "signature": "impl < 'a > FuzzySet < 'a > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a > FuzzySet < 'a > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > FuzzySet < 'a > { pub fn alpha_cut_into (& self , _ : f64 , _ : & mut [bool]) -> LogicResult < () > }"
+    },
+    {
+      "signature": "impl < 'a > FuzzySet < 'a > { pub fn complement_into (& self , _ : & mut [f64]) -> LogicResult < () > }"
+    },
+    {
+      "signature": "impl < 'a > FuzzySet < 'a > { pub fn intersect_into (& self , _ : & FuzzySet < '_ > , _ : TNorm , _ : & mut [f64] ,) -> LogicResult < () > }"
+    },
+    {
+      "signature": "impl < 'a > FuzzySet < 'a > { pub fn new (_ : & 'a [f64]) -> LogicResult < Self > }"
+    },
+    {
+      "signature": "impl < 'a > FuzzySet < 'a > { pub fn sigma_count (& self) -> f64 }"
+    },
+    {
+      "signature": "impl < 'a > FuzzySet < 'a > { pub fn union_into (& self , _ : & FuzzySet < '_ > , _ : TNorm , _ : & mut [f64] ,) -> LogicResult < () > }"
+    },
+    {
+      "signature": "impl TNorm { pub fn conj (self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl TNorm { pub fn disj (self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl TNorm { pub fn residuum (self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub enum TNorm"
+    },
+    {
+      "signature": "pub fn fuzzy_compose_max_tnorm (_ : & [f64] , _ : usize , _ : usize , _ : & [f64] , _ : usize , _ : TNorm , _ : & mut [f64] ,) -> LogicResult < () >"
+    },
+    {
+      "signature": "pub fn pawlak_rough_approximations (_ : & [usize] , _ : & [bool] , _ : & mut [bool] , _ : & mut [bool] , _ : & mut [bool] ,) -> LogicResult < RoughStats >"
+    },
+    {
+      "signature": "pub struct FuzzySet < 'a >"
+    },
+    {
+      "signature": "pub struct RoughStats"
+    }
+  ],
+  "pure_logic_order:src/galois.rs": [
+    {
+      "signature": "impl < 'a > GaloisConnection < 'a > { pub const fn lower_adjoint (& self) -> & 'a [usize] }"
+    },
+    {
+      "signature": "impl < 'a > GaloisConnection < 'a > { pub const fn lower_poset (& self) -> Poset < 'a > }"
+    },
+    {
+      "signature": "impl < 'a > GaloisConnection < 'a > { pub const fn upper_adjoint (& self) -> & 'a [usize] }"
+    },
+    {
+      "signature": "impl < 'a > GaloisConnection < 'a > { pub const fn upper_poset (& self) -> Poset < 'a > }"
+    },
+    {
+      "signature": "impl < 'a > GaloisConnection < 'a > { pub fn induced_closure (& self , _ : & mut [usize]) -> LogicResult < () > }"
+    },
+    {
+      "signature": "impl < 'a > GaloisConnection < 'a > { pub fn induced_kernel (& self , _ : & mut [usize]) -> LogicResult < () > }"
+    },
+    {
+      "signature": "impl < 'a > GaloisConnection < 'a > { pub fn new (_ : Poset < 'a > , _ : Poset < 'a > , _ : & 'a [usize] , _ : & 'a [usize] ,) -> LogicResult < Self > }"
+    },
+    {
+      "signature": "pub fn solve_tarski_gfp < L , F > (_ : & L , _ : F , _ : usize) -> LogicResult < L :: Elem > where L : CompleteLattice , F : FnMut (& L :: Elem) -> L :: Elem ,"
+    },
+    {
+      "signature": "pub fn solve_tarski_lfp < L , F > (_ : & L , _ : F , _ : usize) -> LogicResult < L :: Elem > where L : CompleteLattice , F : FnMut (& L :: Elem) -> L :: Elem ,"
+    },
+    {
+      "signature": "pub fn verify_closure_operator (_ : & Poset < '_ > , _ : & [usize]) -> LogicResult < () >"
+    },
+    {
+      "signature": "pub fn verify_monotone_map (_ : & Poset < '_ > , _ : & Poset < '_ > , _ : & [usize] ,) -> LogicResult < () >"
+    },
+    {
+      "signature": "pub struct GaloisConnection < 'a >"
+    }
+  ],
+  "pure_logic_order:src/lattice.rs": [
+    {
+      "signature": "impl < 'a > FiniteLattice < 'a > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a > FiniteLattice < 'a > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > FiniteLattice < 'a > { pub const fn poset (& self) -> Poset < 'a > }"
+    },
+    {
+      "signature": "impl < 'a > FiniteLattice < 'a > { pub fn from_poset (_ : Poset < 'a > , _ : & 'a mut [usize] , _ : & 'a mut [usize] ,) -> LogicResult < Self > }"
+    },
+    {
+      "signature": "impl < 'a > FiniteLattice < 'a > { pub fn try_join (& self , _ : usize , _ : usize) -> LogicResult < usize > }"
+    },
+    {
+      "signature": "impl < 'a > FiniteLattice < 'a > { pub fn try_meet (& self , _ : usize , _ : usize) -> LogicResult < usize > }"
+    },
+    {
+      "signature": "impl < 'a > FiniteLattice < 'a > { pub fn verify_distributive (& self) -> LogicResult < () > }"
+    },
+    {
+      "signature": "impl PowersetLattice { pub const fn complement (& self , _ : u64) -> u64 }"
+    },
+    {
+      "signature": "impl PowersetLattice { pub const fn new (_ : u32) -> LogicResult < Self > }"
+    },
+    {
+      "signature": "impl PowersetLattice { pub const fn universe_bits (& self) -> u32 }"
+    },
+    {
+      "signature": "pub struct FiniteLattice < 'a >"
+    },
+    {
+      "signature": "pub struct PowersetLattice"
+    },
+    {
+      "signature": "pub trait BoundedLattice : Lattice"
+    },
+    {
+      "signature": "pub trait BoundedLattice { fn bottom (& self) -> Self :: Elem }"
+    },
+    {
+      "signature": "pub trait BoundedLattice { fn top (& self) -> Self :: Elem }"
+    },
+    {
+      "signature": "pub trait CompleteLattice : BoundedLattice"
+    },
+    {
+      "signature": "pub trait CompleteLattice { fn inf_slice (& self , _ : & [Self :: Elem]) -> Self :: Elem }"
+    },
+    {
+      "signature": "pub trait CompleteLattice { fn sup_slice (& self , _ : & [Self :: Elem]) -> Self :: Elem }"
+    },
+    {
+      "signature": "pub trait DistributiveLattice : BoundedLattice"
+    },
+    {
+      "signature": "pub trait Lattice"
+    },
+    {
+      "signature": "pub trait Lattice { fn join (& self , _ : & Self :: Elem , _ : & Self :: Elem) -> Self :: Elem }"
+    },
+    {
+      "signature": "pub trait Lattice { fn leq (& self , _ : & Self :: Elem , _ : & Self :: Elem) -> bool }"
+    },
+    {
+      "signature": "pub trait Lattice { fn meet (& self , _ : & Self :: Elem , _ : & Self :: Elem) -> Self :: Elem }"
+    },
+    {
+      "signature": "pub trait Lattice { type Elem : Clone + PartialEq }"
+    }
+  ],
+  "pure_logic_order:src/lib.rs": [
+    {
+      "signature": "pub use cnf :: CnfBuilder"
+    },
+    {
+      "signature": "pub use cnf :: CnfView"
+    },
+    {
+      "signature": "pub use cnf :: Lit"
+    },
+    {
+      "signature": "pub use cnf :: encode_pigeonhole"
+    },
+    {
+      "signature": "pub use cnf :: tseitin_to_cnf"
+    },
+    {
+      "signature": "pub use error :: LogicOrderError"
+    },
+    {
+      "signature": "pub use error :: LogicResult"
+    },
+    {
+      "signature": "pub use fol :: FolFormulaArena"
+    },
+    {
+      "signature": "pub use fol :: FolId"
+    },
+    {
+      "signature": "pub use fol :: FolNode"
+    },
+    {
+      "signature": "pub use fol :: TermArena"
+    },
+    {
+      "signature": "pub use fol :: TermId"
+    },
+    {
+      "signature": "pub use fol :: TermNode"
+    },
+    {
+      "signature": "pub use fol :: UnifyConfig"
+    },
+    {
+      "signature": "pub use fol :: unify_terms"
+    },
+    {
+      "signature": "pub use fuzzy_rough :: FuzzySet"
+    },
+    {
+      "signature": "pub use fuzzy_rough :: RoughStats"
+    },
+    {
+      "signature": "pub use fuzzy_rough :: TNorm"
+    },
+    {
+      "signature": "pub use fuzzy_rough :: fuzzy_compose_max_tnorm"
+    },
+    {
+      "signature": "pub use fuzzy_rough :: pawlak_rough_approximations"
+    },
+    {
+      "signature": "pub use galois :: GaloisConnection"
+    },
+    {
+      "signature": "pub use galois :: solve_tarski_gfp"
+    },
+    {
+      "signature": "pub use galois :: solve_tarski_lfp"
+    },
+    {
+      "signature": "pub use galois :: verify_closure_operator"
+    },
+    {
+      "signature": "pub use galois :: verify_monotone_map"
+    },
+    {
+      "signature": "pub use lattice :: BoundedLattice"
+    },
+    {
+      "signature": "pub use lattice :: CompleteLattice"
+    },
+    {
+      "signature": "pub use lattice :: DistributiveLattice"
+    },
+    {
+      "signature": "pub use lattice :: FiniteLattice"
+    },
+    {
+      "signature": "pub use lattice :: Lattice"
+    },
+    {
+      "signature": "pub use lattice :: PowersetLattice"
+    },
+    {
+      "signature": "pub use poset :: Poset"
+    },
+    {
+      "signature": "pub use prop_ast :: PropArena"
+    },
+    {
+      "signature": "pub use prop_ast :: PropId"
+    },
+    {
+      "signature": "pub use prop_ast :: PropNode"
+    },
+    {
+      "signature": "pub use prop_ast :: eval_prop"
+    },
+    {
+      "signature": "pub use prop_ast :: exists_slice"
+    },
+    {
+      "signature": "pub use prop_ast :: forall_slice"
+    },
+    {
+      "signature": "pub use prop_ast :: negate_exists_slice"
+    },
+    {
+      "signature": "pub use prop_ast :: negate_forall_slice"
+    },
+    {
+      "signature": "pub use prop_ast :: verify_bounded_induction"
+    },
+    {
+      "signature": "pub use sat_cdcl :: CdclConfig"
+    },
+    {
+      "signature": "pub use sat_cdcl :: CdclScratch"
+    },
+    {
+      "signature": "pub use sat_cdcl :: CdclStats"
+    },
+    {
+      "signature": "pub use sat_cdcl :: solve_cdcl"
+    },
+    {
+      "signature": "pub use sat_dpll :: DpllConfig"
+    },
+    {
+      "signature": "pub use sat_dpll :: DpllScratch"
+    },
+    {
+      "signature": "pub use sat_dpll :: SatOutcome"
+    },
+    {
+      "signature": "pub use sat_dpll :: solve_dpll"
+    },
+    {
+      "signature": "pub use ski :: SkiArena"
+    },
+    {
+      "signature": "pub use ski :: SkiId"
+    },
+    {
+      "signature": "pub use ski :: SkiNode"
+    },
+    {
+      "signature": "pub use ski :: SkiStepFrame"
+    },
+    {
+      "signature": "pub use ski :: reduce_ski"
+    }
+  ],
+  "pure_logic_order:src/poset.rs": [
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub const fn relation_slice (& self) -> & 'a [bool] }"
+    },
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub fn covers (& self , _ : usize , _ : usize) -> LogicResult < bool > }"
+    },
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub fn hasse_covers (& self , _ : & mut [(usize , usize)]) -> LogicResult < usize > }"
+    },
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub fn height (& self , _ : & mut [usize]) -> LogicResult < usize > }"
+    },
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub fn is_antichain (& self , _ : & [usize]) -> LogicResult < bool > }"
+    },
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub fn is_chain (& self , _ : & [usize]) -> LogicResult < bool > }"
+    },
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub fn leq (& self , _ : usize , _ : usize) -> LogicResult < bool > }"
+    },
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub fn maximal_elements (& self , _ : & mut [usize]) -> LogicResult < usize > }"
+    },
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub fn minimal_elements (& self , _ : & mut [usize]) -> LogicResult < usize > }"
+    },
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub fn new (_ : usize , _ : & 'a [bool]) -> LogicResult < Self > }"
+    },
+    {
+      "signature": "impl < 'a > Poset < 'a > { pub fn strict_lt (& self , _ : usize , _ : usize) -> LogicResult < bool > }"
+    },
+    {
+      "signature": "pub struct Poset < 'a >"
+    }
+  ],
+  "pure_logic_order:src/prop_ast.rs": [
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub fn and (& mut self , _ : PropId , _ : PropId) -> LogicResult < PropId > }"
+    },
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub fn const_bool (& mut self , _ : bool) -> LogicResult < PropId > }"
+    },
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub fn iff (& mut self , _ : PropId , _ : PropId) -> LogicResult < PropId > }"
+    },
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub fn implies (& mut self , _ : PropId , _ : PropId) -> LogicResult < PropId > }"
+    },
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub fn new (_ : & 'a mut [PropNode]) -> Self }"
+    },
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub fn nodes (& self) -> & [PropNode] }"
+    },
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub fn not (& mut self , _ : PropId) -> LogicResult < PropId > }"
+    },
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub fn or (& mut self , _ : PropId , _ : PropId) -> LogicResult < PropId > }"
+    },
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub fn push (& mut self , _ : PropNode) -> LogicResult < PropId > }"
+    },
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub fn var (& mut self , _ : u32) -> LogicResult < PropId > }"
+    },
+    {
+      "signature": "impl < 'a > PropArena < 'a > { pub fn xor (& mut self , _ : PropId , _ : PropId) -> LogicResult < PropId > }"
+    },
+    {
+      "signature": "pub enum PropNode"
+    },
+    {
+      "signature": "pub fn eval_prop (_ : & [PropNode] , _ : PropId , _ : & [bool] , _ : & mut [bool] ,) -> LogicResult < bool >"
+    },
+    {
+      "signature": "pub fn exists_slice < T , F : FnMut (& T) -> bool > (_ : & [T] , _ : F) -> bool"
+    },
+    {
+      "signature": "pub fn forall_slice < T , F : FnMut (& T) -> bool > (_ : & [T] , _ : F) -> bool"
+    },
+    {
+      "signature": "pub fn negate_exists_slice < T , F : FnMut (& T) -> bool > (_ : & [T] , _ : F) -> bool"
+    },
+    {
+      "signature": "pub fn negate_forall_slice < T , F : FnMut (& T) -> bool > (_ : & [T] , _ : F) -> bool"
+    },
+    {
+      "signature": "pub fn verify_bounded_induction < F : FnMut (u64) -> bool > (_ : u64 , _ : u64 , _ : F ,) -> bool"
+    },
+    {
+      "signature": "pub struct PropArena < 'a >"
+    },
+    {
+      "signature": "pub struct PropId"
+    }
+  ],
+  "pure_logic_order:src/sat_cdcl.rs": [
+    {
+      "signature": "pub fn solve_cdcl (_ : & CnfView < '_ > , _ : CdclConfig , _ : & mut CdclScratch < '_ > , _ : & mut [bool] ,) -> LogicResult < (SatOutcome , CdclStats) >"
+    },
+    {
+      "signature": "pub struct CdclConfig"
+    },
+    {
+      "signature": "pub struct CdclScratch < 'a >"
+    },
+    {
+      "signature": "pub struct CdclStats"
+    }
+  ],
+  "pure_logic_order:src/sat_dpll.rs": [
+    {
+      "signature": "pub enum SatOutcome"
+    },
+    {
+      "signature": "pub fn solve_dpll (_ : & CnfView < '_ > , _ : DpllConfig , _ : & mut DpllScratch < '_ > , _ : & mut [bool] ,) -> LogicResult < SatOutcome >"
+    },
+    {
+      "signature": "pub struct DpllConfig"
+    },
+    {
+      "signature": "pub struct DpllScratch < 'a >"
+    }
+  ],
+  "pure_logic_order:src/ski.rs": [
+    {
+      "signature": "impl < 'a > SkiArena < 'a > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a > SkiArena < 'a > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > SkiArena < 'a > { pub fn app (& mut self , _ : SkiId , _ : SkiId) -> LogicResult < SkiId > }"
+    },
+    {
+      "signature": "impl < 'a > SkiArena < 'a > { pub fn i (& mut self) -> LogicResult < SkiId > }"
+    },
+    {
+      "signature": "impl < 'a > SkiArena < 'a > { pub fn k (& mut self) -> LogicResult < SkiId > }"
+    },
+    {
+      "signature": "impl < 'a > SkiArena < 'a > { pub fn new (_ : & 'a mut [SkiNode]) -> Self }"
+    },
+    {
+      "signature": "impl < 'a > SkiArena < 'a > { pub fn node (& self , _ : SkiId) -> LogicResult < SkiNode > }"
+    },
+    {
+      "signature": "impl < 'a > SkiArena < 'a > { pub fn push (& mut self , _ : SkiNode) -> LogicResult < SkiId > }"
+    },
+    {
+      "signature": "impl < 'a > SkiArena < 'a > { pub fn s (& mut self) -> LogicResult < SkiId > }"
+    },
+    {
+      "signature": "impl < 'a > SkiArena < 'a > { pub fn var (& mut self , _ : u32) -> LogicResult < SkiId > }"
+    },
+    {
+      "signature": "pub enum SkiNode"
+    },
+    {
+      "signature": "pub enum SkiStepFrame"
+    },
+    {
+      "signature": "pub fn reduce_ski (_ : & mut SkiArena < '_ > , _ : SkiId , _ : usize , _ : & mut [SkiId] , _ : & mut [SkiStepFrame] ,) -> LogicResult < (SkiId , usize) >"
+    },
+    {
+      "signature": "pub struct SkiArena < 'a >"
+    },
+    {
+      "signature": "pub struct SkiId"
     }
   ],
   "pure_math:src/error.rs": [
@@ -19761,6 +21302,15 @@
       "signature": "pub use math_scalars :: ScalarError"
     },
     {
+      "signature": "pub use pure_coding :: CodingError"
+    },
+    {
+      "signature": "pub use pure_combinatorics :: CombinatoricsError"
+    },
+    {
+      "signature": "pub use pure_logic_order :: LogicOrderError"
+    },
+    {
       "signature": "pub use sports :: EloError"
     },
     {
@@ -19832,6 +21382,12 @@
       "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: BraidError } }"
     },
     {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: CodingError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: CombinatoricsError } }"
+    },
+    {
       "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: CopulaError } }"
     },
     {
@@ -19872,6 +21428,9 @@
     },
     {
       "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: LinearAlgebraError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: LogicOrderError } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MarketPricingError } }"
@@ -20103,6 +21662,15 @@
     },
     {
       "signature": "pub mod __doctest_facade { pub use petgraph }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_coding }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_combinatorics }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_logic_order }"
     },
     {
       "signature": "pub mod __doctest_facade { pub use rand }"
@@ -23405,7 +24973,19 @@
       "signature": "impl < N , E > Graph < N , E > { pub fn new () -> Self }"
     },
     {
+      "signature": "impl < N , E > Graph < N , E > { pub fn to_csr_buffers (& self) -> Result < (Vec < usize > , Vec < usize >) , CombinatoricsError > }"
+    },
+    {
       "signature": "pub struct Graph < N , E >"
+    },
+    {
+      "signature": "pub use pure_combinatorics :: CombinatoricsError"
+    },
+    {
+      "signature": "pub use pure_combinatorics :: CsrGraph"
+    },
+    {
+      "signature": "pub use pure_combinatorics :: CsrHypergraph"
     }
   ],
   "pure_math:src/pure_math/graph_theory/interchange/csv.rs": [
@@ -23614,6 +25194,24 @@
     },
     {
       "signature": "pub fn diameter < N , E > (_ : & Graph < N , E >) -> usize"
+    },
+    {
+      "signature": "pub use pure_combinatorics :: metrics :: average_clustering_csr"
+    },
+    {
+      "signature": "pub use pure_combinatorics :: metrics :: bfs_distances_into"
+    },
+    {
+      "signature": "pub use pure_combinatorics :: metrics :: closeness_centrality_into"
+    },
+    {
+      "signature": "pub use pure_combinatorics :: metrics :: clustering_coefficients_into"
+    },
+    {
+      "signature": "pub use pure_combinatorics :: metrics :: degree_centrality_into"
+    },
+    {
+      "signature": "pub use pure_combinatorics :: metrics :: diameter_csr"
     }
   ],
   "pure_math:src/pure_math/graph_theory/parameters/treewidth.rs": [
@@ -24671,11 +26269,32 @@
     },
     {
       "signature": "pub fn verify_induction < F > (_ : usize , _ : F) -> bool where F : Fn (usize) -> bool ,"
+    },
+    {
+      "signature": "pub use pure_logic_order :: *"
     }
   ],
   "pure_math:src/pure_math/mod.rs": [
     {
       "signature": "pub use crate :: error"
+    },
+    {
+      "signature": "pub use pure_coding"
+    },
+    {
+      "signature": "pub use pure_coding as coding"
+    },
+    {
+      "signature": "pub use pure_combinatorics"
+    },
+    {
+      "signature": "pub use pure_combinatorics as combinatorics"
+    },
+    {
+      "signature": "pub use pure_logic_order"
+    },
+    {
+      "signature": "pub use pure_logic_order as logic_order"
     }
   ],
   "pure_math:src/pure_math/number_theory/alcf.rs": [

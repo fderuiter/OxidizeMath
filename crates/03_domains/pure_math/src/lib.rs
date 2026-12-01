@@ -21,13 +21,14 @@ pub extern crate math_diagnostics as diagnostics;
 pub mod __doctest_facade {
     pub mod error {
         pub use crate::error::{
-            AmbsError, AnalysisError, BraidError, CopulaError, EllipticCurveError, EloError,
-            EvolutionError, FractranError, GameTheoryError, Glicko2Error, GraphTheoryError,
-            HyperbolicError, KellyError, KnotError, LaurentError, LinalgError, LinearAlgebraError,
-            MarketPricingError, MarkovError, MatchModelError, MonteCarloError, NumberTheoryError,
-            OptimizationError, OptionPricingError, OuError, PoissonError, PureMathError,
-            PureMathError as Error, QueueingError, RiskError, ScalarError, StochasticError,
-            Su11HyperbolicError, TdaError, TensorError, TransformError, WardropError, ZipError,
+            AmbsError, AnalysisError, BraidError, CodingError, CombinatoricsError, CopulaError,
+            EllipticCurveError, EloError, EvolutionError, FractranError, GameTheoryError,
+            Glicko2Error, GraphTheoryError, HyperbolicError, KellyError, KnotError, LaurentError,
+            LinalgError, LinearAlgebraError, LogicOrderError, MarketPricingError, MarkovError,
+            MatchModelError, MonteCarloError, NumberTheoryError, OptimizationError,
+            OptionPricingError, OuError, PoissonError, PureMathError, PureMathError as Error,
+            QueueingError, RiskError, ScalarError, StochasticError, Su11HyperbolicError, TdaError,
+            TensorError, TransformError, WardropError, ZipError,
         };
         pub use math_commons::error::{
             ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, MathResult,
@@ -61,6 +62,9 @@ pub mod __doctest_facade {
     pub use num_complex;
     pub use oxidize_core::{mesh, rng};
     pub use petgraph;
+    pub use pure_coding;
+    pub use pure_combinatorics;
+    pub use pure_logic_order;
     pub use rand;
 }
 
@@ -68,3 +72,25 @@ pub mod __doctest_facade {
 #[global_allocator]
 static TEST_ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
     verified_engine::allocator::VerifiedAllocator;
+
+#[cfg(test)]
+mod discrete_reexport_tests {
+    use crate::pure_math::{coding, combinatorics, logic_order};
+
+    #[test]
+    #[verified_engine::verified]
+    fn reexports_tier1_discrete_crates() {
+        let rs = coding::Rs1511Gf16::new();
+        let msg = [coding::Gf16::new(1); 11];
+        let mut cw = rs.encode(&msg).unwrap();
+        cw[0] = cw[0] + coding::Gf16::new(3);
+        let (decoded, errs) = rs.decode(&cw).unwrap();
+        assert_eq!((decoded, errs), (msg, 1));
+        assert_eq!(combinatorics::catalan(5).unwrap(), 42);
+        let lat = logic_order::PowersetLattice::new(3).unwrap();
+        assert_eq!(
+            logic_order::solve_tarski_lfp(&lat, |&s| s | 1, 8).unwrap(),
+            1
+        );
+    }
+}

@@ -16,7 +16,8 @@ The `oxidizemath` crate serves as the primary library entrypoint for downstream 
 ### Module Structure
 
 - **Core Always-On Modules**:
-  - `error` & `prelude`: Unified `MathError`, `MathResult`, `LinalgError`, `DiffeqError`, `PdeError`, bounded numeric primitives (`PositiveFloat`, `NonNegativeFloat`, `UnitInterval`), and `Diagnostic` traits.
+  - `error` & `prelude`: Unified `MathError`, `MathResult`, `LinalgError`, `DiffeqError`, `PdeError`, `LogicOrderError`, `CombinatoricsError`, `CodingError`, bounded numeric primitives (`PositiveFloat`, `NonNegativeFloat`, `UnitInterval`), and `Diagnostic` traits.
+  - `pure_logic_order`, `pure_combinatorics`, `pure_coding`: `#![no_std]` Tier 1 discrete mathematics (DPLL/1-UIP CDCL SAT, unification, posets/lattices/Galois connections, CSR graphs/Laplacians, spectral Cheeger bounds, matroids, $\mathrm{GF}(p^m)$ finite fields, and Reed-Solomon error-correcting codes).
   - `ast`, `constants`, `fit`, `math_kernel`, `poi`, `primitives`, `registry`, `series`, `stochastic`, `wigner`: Expression parsing/compilation, zero-allocation curve fitting and critical-point solvers, physical constants, tolerances, and Clebsch-Gordan coefficients.
   - `engine_linalg`, `engine_diffeq`, `engine_pde`: `#![no_std]` numerical linear algebra, stochastic differential equation steppers, and continuum PDE/SPDE solvers.
   - `verified_engine` & `scientific_metadata`: Zero-allocation runtime verification harness (`VerifiedEngine`), `#[verified]`, `#[derive(Theory)]`, and `#[embed_theory]`.

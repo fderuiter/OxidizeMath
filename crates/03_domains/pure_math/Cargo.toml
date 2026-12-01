@@ -22,6 +22,9 @@ serde = [
     "nalgebra/serde-serialize",
     "num-complex/serde",
     "petgraph/serde-1",
+    "pure_coding/serde",
+    "pure_combinatorics/serde",
+    "pure_logic_order/serde",
     "rand/serde1",
 ]
 
@@ -34,6 +37,9 @@ quadrature = { workspace = true }
 rand = { workspace = true }
 statrs = { workspace = true }
 petgraph = { workspace = true }
+pure_coding = { path = "../../01_pure/pure_coding", features = ["std"] }
+pure_combinatorics = { path = "../../01_pure/pure_combinatorics", features = ["std"] }
+pure_logic_order = { path = "../../01_pure/pure_logic_order", features = ["std"] }
 rand_distr = { workspace = true }
 num-complex = { workspace = true }
 thiserror = { workspace = true }

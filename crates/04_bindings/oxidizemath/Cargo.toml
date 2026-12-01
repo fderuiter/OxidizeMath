@@ -20,6 +20,9 @@ engine_linalg = { path = "../../02_engines/engine_linalg" }
 engine_opt = { path = "../../02_engines/engine_opt" }
 engine_pde = { path = "../../02_engines/engine_pde" }
 math_rng = { path = "../../00_foundation/math_rng", features = ["std"] }
+pure_coding = { path = "../../01_pure/pure_coding", features = ["std"] }
+pure_combinatorics = { path = "../../01_pure/pure_combinatorics", features = ["std"] }
+pure_logic_order = { path = "../../01_pure/pure_logic_order", features = ["std"] }
 pure_math = { path = "../../03_domains/pure_math", optional = true }
 domain_applied = { path = "../../03_domains/domain_applied", optional = true }
 domain_ai = { path = "../../03_domains/domain_ai", optional = true }
@@ -64,6 +67,9 @@ serde = [
     "math_memory/serde",
     "math_rng/serde",
     "math_scalars/serde",
+    "pure_coding/serde",
+    "pure_combinatorics/serde",
+    "pure_logic_order/serde",
     "pure_math?/serde",
     "nalgebra?/serde-serialize",
     "num-complex?/serde",

@@ -1,7 +1,9 @@
-// Using petgraph for graph representations.
-// The Graph struct will be a wrapper around a petgraph::Graph.
+// [cite:pure_combinatorics]
+// Using petgraph for graph representations with zero-allocation CsrGraph export bridges.
 use petgraph::Undirected;
 use petgraph::graph::{Graph as PetgraphGraph, NodeIndex};
+use petgraph::visit::EdgeRef;
+pub use pure_combinatorics::{CombinatoricsError, CsrGraph, CsrHypergraph};
 
 /// A wrapper around petgraph::Graph to represent an undirected graph.
 /// The nodes (N) and edges (E) are generic.
@@ -36,5 +38,25 @@ impl<N, E> Graph<N, E> {
     #[verified_engine::verified]
     pub fn add_edge(&mut self, a: NodeIndex, b: NodeIndex, weight: E) {
         self.graph.add_edge(a, b, weight);
+    }
+
+    /// Exports the simple undirected adjacency topology into sorted `(row_ptr, col_ind)` buffers
+    /// suitable for `#![no_std]` [`CsrGraph::new`].
+    #[verified_engine::verified]
+    pub fn to_csr_buffers(&self) -> Result<(Vec<usize>, Vec<usize>), CombinatoricsError> {
+        let n = self.graph.node_count();
+        let edges: Vec<(usize, usize)> = self
+            .graph
+            .edge_references()
+            .map(|e| (e.source().index(), e.target().index()))
+            .collect();
+        let mut row_ptr = vec![0usize; n + 1];
+        let mut col_ind = vec![0usize; edges.len().saturating_mul(2)];
+        let mut cursor = vec![0usize; n];
+        let csr =
+            CsrGraph::from_undirected_edges(n, &edges, &mut row_ptr, &mut col_ind, &mut cursor)?;
+        let nnz = csr.nnz();
+        col_ind.truncate(nnz);
+        Ok((row_ptr, col_ind))
     }
 }

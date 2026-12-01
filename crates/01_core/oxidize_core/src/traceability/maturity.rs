@@ -11,6 +11,7 @@ const SKIP_PATH_SEGMENTS: &[&str] = &[
     "apps",
     "00_foundation",
     "01_core",
+    "01_pure",
     "02_engines",
     "03_domains",
     "04_bindings",
@@ -45,6 +46,9 @@ pub const EXPECTED_WORKSPACE_CRATES: &[&str] = &[
     "oxidize_core",
     "oxidize_wasm",
     "oxidizemath",
+    "pure_coding",
+    "pure_combinatorics",
+    "pure_logic_order",
     "pure_math",
     "scientific_metadata",
     "verified_engine",
@@ -223,7 +227,12 @@ impl MaturityRegistry {
             let first = parts.next()?;
             if matches!(
                 first,
-                "00_foundation" | "01_core" | "02_engines" | "03_domains" | "04_bindings"
+                "00_foundation"
+                    | "01_core"
+                    | "01_pure"
+                    | "02_engines"
+                    | "03_domains"
+                    | "04_bindings"
             ) {
                 return parts.next();
             }
@@ -287,6 +296,9 @@ impl MaturityRegistry {
             "domain_engineering" => Some("engineering"),
             "domain_epidemiology" => Some("epidemiology"),
             "domain_climate" => Some("climate"),
+            "pure_coding" => Some("pure_coding"),
+            "pure_combinatorics" => Some("pure_combinatorics"),
+            "pure_logic_order" => Some("pure_logic_order"),
             "pure_math" => Some("pure_math"),
             "math_commons" => Some("math_commons"),
             "engine_opt" => Some("engine_opt"),

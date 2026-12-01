@@ -41,7 +41,7 @@ graph TD
 
 ## Crate Dependency Topology
 
-The following Mermaid diagram shows the primary dependency graph across all 33 workspace crates:
+The following Mermaid diagram shows the primary dependency graph across all 36 workspace crates:
 
 ```mermaid
 graph TD
@@ -80,6 +80,9 @@ graph TD
 
     subgraph Tier_01_Pure["01_pure (Core Infrastructure & Pure Mathematics)"]
         Pure[pure_math]
+        LogicOrd[pure_logic_order]
+        Comb[pure_combinatorics]
+        Coding[pure_coding]
         Commons[math_commons]
         Diag[diagnostics]
         Registry[federated_registry]
@@ -99,7 +102,7 @@ graph TD
     Xtask -.-> Verify
     Verify -.-> SciVerify & CoreCrate
     SciVerify -.-> AI & Phys & Bio & App & Clim & Eng & Epi & Pure & Pde & Opt & Commons & CoreCrate & Engine
-    MdTests -.-> Facade & WasmSdk & Explorer & Meta & CoreCrate & Registry & Linalg & Opt & DiffEq & Pde & Mem & Rng & Scalars
+    MdTests -.-> Facade & WasmSdk & Explorer & Meta & CoreCrate & Registry & Linalg & Opt & DiffEq & Pde & Mem & Rng & Scalars & LogicOrd & Comb & Coding
 
     Cli --> Facade
     GUI --> Explorer & Plot & Meta & Registry & Diag & Linalg & Opt & Commons & CoreCrate & Engine & Mem
@@ -107,7 +110,7 @@ graph TD
     Explorer --> Facade
     WasmSdk --> Commons & Linalg & DiffEq & Pde & Scalars & Rng & MathDiag & Engine
     Facade --> AI & Phys & Bio & App & Clim & Eng & Epi & Pure
-    Facade --> Commons & Linalg & Opt & DiffEq & Pde & Mem & Scalars & Diag & Meta & Engine & CoreCrate
+    Facade --> Commons & Linalg & Opt & DiffEq & Pde & Mem & Scalars & Diag & Meta & Engine & CoreCrate & LogicOrd & Comb & Coding
 
     AI --> DiffEq & Linalg & Opt & Pure & Commons & CoreCrate & Mem & MathDiag & Engine
     Phys --> DiffEq & Pde & Opt & Linalg & Pure & Commons & CoreCrate & Meta & Mem & MathDiag & Engine
@@ -120,9 +123,12 @@ graph TD
     DiffEq --> Commons & Mem & Rng & MathDiag & Engine
     Pde --> Commons & Mem & Rng & MathDiag & Engine
     Opt --> Linalg & Pde & Scalars & Meta & MathDiag & Engine
-    Linalg --> Mem & Scalars & Engine
+    Linalg --> Mem & Scalars & Comb & Engine
 
-    Pure --> Commons & CoreCrate & Mem & Scalars & Rng & Meta & MathDiag & Engine
+    Pure --> Commons & CoreCrate & Mem & Scalars & Rng & Meta & MathDiag & Engine & LogicOrd & Comb & Coding
+    LogicOrd --> Mem & Scalars & MathDiag
+    Comb --> Mem & Scalars & MathDiag
+    Coding --> Mem & Scalars & MathDiag
     Commons --> Mem & Scalars & Rng & MathDiag & Engine
     Registry --> Diag
     Diag --> MathDiag
@@ -143,7 +149,7 @@ graph TD
 
 ## Workspace Crate Catalog
 
-The workspace contains all 33 member crates declared in `Cargo.toml`:
+The workspace contains all 36 member crates declared in `Cargo.toml`:
 
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
@@ -157,6 +163,9 @@ The workspace contains all 33 member crates declared in `Cargo.toml`:
 | `crates/01_core/diagnostics` | Static analysis diagnostics and reporting | [diagnostics](../../crates/01_core/diagnostics/README.md) |
 | `crates/01_core/federated_registry` | Distributed model discovery and registration | [federated_registry](../../crates/01_core/federated_registry/README.md) |
 | `crates/01_core/oxidize_core` | Core utilities, file systems, and traceability | [oxidize_core](../../crates/01_core/oxidize_core/README.md) |
+| `crates/01_pure/pure_coding` | `#![no_std]` finite fields $\mathbb{F}_p / \mathbb{F}_{p^m}$, linear/cyclic codes, and Reed-Solomon decoders | [pure_coding](../../crates/01_pure/pure_coding/README.md) |
+| `crates/01_pure/pure_combinatorics` | `#![no_std]` CSR graphs/hypergraphs, spectral Laplacians & Cheeger bounds, matroids, sequences, and block designs | [pure_combinatorics](../../crates/01_pure/pure_combinatorics/README.md) |
+| `crates/01_pure/pure_logic_order` | `#![no_std]` DPLL/1-UIP CDCL SAT, unification, SKI combinators, posets, lattices, Galois connections, and fuzzy/rough sets | [pure_logic_order](../../crates/01_pure/pure_logic_order/README.md) |
 | `crates/02_engines/engine_linalg` | `#![no_std]` numerical linear algebra engine | [engine_linalg](../../crates/02_engines/engine_linalg/README.md) |
 | `crates/02_engines/engine_opt` | `#![no_std]` zero-allocation curve-fitting, shooting `iLQR`/`MPC`, Howard `DP`, Mann `MFG`, and Nash equilibrium engine | [engine_opt](../../crates/02_engines/engine_opt/README.md) |
 | `crates/02_engines/math_commons` | Tolerances, constant registries, numeric traits | [math_commons](../../crates/02_engines/math_commons/README.md) |

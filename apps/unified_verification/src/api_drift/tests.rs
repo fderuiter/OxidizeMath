@@ -333,6 +333,7 @@ fn test_all_workspace_crates_reside_in_tiered_or_apps_directories() {
         let dir = pkg.member_dir.as_str();
         let valid_location = dir.starts_with("crates/00_foundation/")
             || dir.starts_with("crates/01_core/")
+            || dir.starts_with("crates/01_pure/")
             || dir.starts_with("crates/02_engines/")
             || dir.starts_with("crates/03_domains/")
             || dir.starts_with("crates/04_bindings/")

@@ -8,6 +8,7 @@
 extern crate alloc;
 
 pub mod cholesky;
+pub mod graph_bridge;
 pub mod krylov;
 pub mod lu;
 #[cfg(feature = "nalgebra")]
@@ -25,6 +26,10 @@ pub mod types;
 pub use cholesky::{
     cholesky_factor, cholesky_semidefinite, cholesky_semidefinite_workspace_len, cholesky_solve,
     cholesky_solve_factored, cholesky_workspace_len,
+};
+pub use graph_bridge::{
+    csr_graph_as_matrix_view, csr_laplacian_into_view, solve_laplacian_eigen_jacobi,
+    solve_normalized_laplacian_eigen_jacobi,
 };
 pub use krylov::{KrylovReport, cg_solve, cg_workspace_len, gmres_solve, gmres_workspace_len};
 pub use lu::{

@@ -1,20 +1,16 @@
-//! # Logic and Proofs
+// [cite:pure_logic_order]
+//! # Logic, Order Theory, and Automated Reasoning
 //!
-//! This module provides computational tools to illustrate concepts from mathematical logic,
-//! including predicate calculus (quantifiers) and induction.
-//!
-//! ## Predicate Calculus
-//!
-//! - **Universal Quantifier ($\forall$):** Checks if a predicate holds for all elements in a domain.
-//! - **Existential Quantifier ($\exists$):** Checks if there is at least one element in the domain for which the predicate holds.
-//!
-//! ## Induction
-//!
-//! While rigorous proofs are symbolic, we can computationally verify inductive steps over a finite range.
+//! Re-exports all `#![no_std]` Tier 1 discrete logic and order-theoretic kernels from
+//! [`pure_logic_order`] (arena-backed propositional/FOL ASTs, Tseitin CNF, DPLL and 1-UIP CDCL SAT,
+//! Martelli-Montanari unification, SKI combinators, finite posets, lattices, Galois connections,
+//! Knaster-Tarski fixed points, and fuzzy/rough sets), alongside ergonomic `Iterator` adapters.
 
-/// Universal Quantifier ($\forall$).
+pub use pure_logic_order::*;
+
+/// Universal Quantifier ($\forall$) over an `Iterator`.
 ///
-/// Returns `true` if the predicate `p` returns `true` for every element in the iterator `domain`.
+/// For `#![no_std]` slice domains without closure boxing, prefer [`forall_slice`].
 ///
 /// # Examples
 ///
@@ -39,9 +35,9 @@ where
     true
 }
 
-/// Existential Quantifier ($\exists$).
+/// Existential Quantifier ($\exists$) over an `Iterator`.
 ///
-/// Returns `true` if the predicate `p` returns `true` for at least one element in the iterator `domain`.
+/// For `#![no_std]` slice domains, prefer [`exists_slice`].
 ///
 /// # Examples
 ///
@@ -50,7 +46,7 @@ where
 /// use math_explorer::pure_math::logic::exists;
 ///
 /// let domain = vec![1, 3, 5, 8];
-/// assert!(exists(domain.into_iter(), |x| x % 2 == 0)); // 8 is even
+/// assert!(exists(domain.into_iter(), |x| x % 2 == 0));
 /// ```
 #[verified_engine::verified]
 pub fn exists<I, F>(domain: I, p: F) -> bool
@@ -66,58 +62,39 @@ where
     false
 }
 
-/// Negation of a Universal Quantifier.
+/// Negation of a Universal Quantifier: $\neg \[\forall x, P(x)\] \iff \exists x, \neg P(x)$.
 ///
-/// Demonstrates the logical equivalence: $\neg [\forall x, P(x)] \iff \exists x, \neg P(x)$.
+/// Superseded on slice domains by `#![no_std]` [`negate_forall_slice`].
 #[verified_engine::verified]
 pub fn negate_forall<I, F>(domain: I, p: F) -> bool
 where
     I: Iterator + Clone,
     F: Fn(I::Item) -> bool,
 {
-    // The negation of "for all x, P(x)" is "exists x such that not P(x)"
     exists(domain, |x| !p(x))
 }
 
-/// Negation of an Existential Quantifier.
+/// Negation of an Existential Quantifier: $\neg \[\exists x, P(x)\] \iff \forall x, \neg P(x)$.
 ///
-/// Demonstrates the logical equivalence: $\neg [\exists x, P(x)] \iff \forall x, \neg P(x)$.
+/// Superseded on slice domains by `#![no_std]` [`negate_exists_slice`].
 #[verified_engine::verified]
 pub fn negate_exists<I, F>(domain: I, p: F) -> bool
 where
     I: Iterator + Clone,
     F: Fn(I::Item) -> bool,
 {
-    // The negation of "exists x such that P(x)" is "for all x, not P(x)"
     forall(domain, |x| !p(x))
 }
 
-/// A helper to demonstrate mathematical induction computationally.
-///
-/// Checks if a property `P(n)` holds for a range `1..=limit`.
-/// It verifies the base case `P(1)` and then checks the inductive step `P(k) -> P(k+1)` implicitly
-/// by verifying `P(n)` for all n.
-///
-/// Note: This is not a formal proof, but a computational verification.
+/// Computationally checks $P(n)$ across `1..=limit` by delegating to `#![no_std]`
+/// [`verify_bounded_induction`].
 #[verified_engine::verified]
 pub fn verify_induction<F>(limit: usize, p: F) -> bool
 where
     F: Fn(usize) -> bool,
 {
-    // Basis Step
-    if !p(1) {
-        return false;
-    }
-
-    // Inductive Step verification (up to limit)
-    for k in 1..limit {
-        // We assume P(k) is true because we passed it in the previous iteration.
-        // We just need to check if P(k+1) is also true.
-        if !p(k + 1) {
-            return false;
-        }
-    }
-    true
+    let steps = limit.saturating_sub(1) as u64;
+    verify_bounded_induction(1, steps, |n| usize::try_from(n).is_ok_and(&p))
 }
 
 #[cfg(test)]
@@ -140,22 +117,56 @@ mod tests {
     #[verified_engine::verified]
     fn test_negations() {
         let evens = vec![2, 4, 6];
-        // "Not all are even" should be false
         assert!(!negate_forall(evens.clone().into_iter(), |x| x % 2 == 0));
+        assert!(!negate_forall_slice(&evens, |x| x % 2 == 0));
 
         let mixed = vec![1, 2, 3];
-        // "Not all are even" should be true because there exists an odd number
         assert!(negate_forall(mixed.clone().into_iter(), |x| x % 2 == 0));
+        assert!(negate_exists_slice(&evens, |x| x % 2 != 0));
     }
 
     #[test]
     #[verified_engine::verified]
     fn test_induction_sum() {
-        // Prove sum(1..n) = n(n+1)/2
         let prop = |n: usize| {
             let sum: usize = (1..=n).sum();
             sum == n * (n + 1) / 2
         };
         assert!(verify_induction(100, prop));
+    }
+
+    #[test]
+    #[verified_engine::verified]
+    fn test_tier1_dpll_and_knaster_tarski_reexports() {
+        let mut offsets = [0usize; 32];
+        let mut lits = [Lit::pos(0); 96];
+        let mut row = [Lit::pos(0); 4];
+        let mut builder = CnfBuilder::new(&mut offsets, &mut lits).unwrap();
+        let vars = encode_pigeonhole(4, 3, &mut row, &mut builder).unwrap();
+        let cnf = builder.finish(vars).unwrap();
+
+        let mut assign = [0i8; 16];
+        let mut trail = [Lit::pos(0); 16];
+        let mut trail_lim = [0usize; 16];
+        let mut dec_phase = [0u8; 16];
+        let mut cl_copy = [Lit::pos(0); 96];
+        let mut wh = [usize::MAX; 32];
+        let mut wn = [usize::MAX; 64];
+        let mut model = [false; 16];
+        let mut dpll = DpllScratch {
+            assign: &mut assign,
+            trail: &mut trail,
+            trail_lim: &mut trail_lim,
+            decision_phase: &mut dec_phase,
+            clause_lits: &mut cl_copy,
+            watch_head: &mut wh,
+            watch_next: &mut wn,
+        };
+        let res = solve_dpll(&cnf, DpllConfig::default(), &mut dpll, &mut model).unwrap();
+        assert_eq!(res, SatOutcome::Unsat);
+
+        let lat = PowersetLattice::new(3).unwrap();
+        let lfp = solve_tarski_lfp(&lat, |&s| s | 0b001, 16).unwrap();
+        assert_eq!(lfp, 0b001);
     }
 }

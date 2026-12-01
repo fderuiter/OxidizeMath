@@ -1,10 +1,11 @@
 use super::{
-    AmbsError, AnalysisError, BraidError, CopulaError, EllipticCurveError, EloError,
-    EvolutionError, FractranError, GameTheoryError, Glicko2Error, GraphTheoryError,
-    HyperbolicError, KellyError, KnotError, LaurentError, LinearAlgebraError, MarketPricingError,
-    MarkovError, MatchModelError, MonteCarloError, NumberTheoryError, OptimizationError,
-    OptionPricingError, OuError, PoissonError, QueueingError, RiskError, StochasticError,
-    Su11HyperbolicError, TdaError, TensorError, TransformError, WardropError, ZipError,
+    AmbsError, AnalysisError, BraidError, CodingError, CombinatoricsError, CopulaError,
+    EllipticCurveError, EloError, EvolutionError, FractranError, GameTheoryError, Glicko2Error,
+    GraphTheoryError, HyperbolicError, KellyError, KnotError, LaurentError, LinearAlgebraError,
+    LogicOrderError, MarketPricingError, MarkovError, MatchModelError, MonteCarloError,
+    NumberTheoryError, OptimizationError, OptionPricingError, OuError, PoissonError, QueueingError,
+    RiskError, StochasticError, Su11HyperbolicError, TdaError, TensorError, TransformError,
+    WardropError, ZipError,
 };
 use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, ParseError,
@@ -129,6 +130,15 @@ pub enum PureMathError {
     /// Foundational `math_scalars` error.
     #[error("{0}")]
     Scalar(#[from] ScalarError),
+    /// Tier 1 `#![no_std]` algebraic coding theory error.
+    #[error("{0}")]
+    Coding(#[from] CodingError),
+    /// Tier 1 `#![no_std]` discrete and spectral combinatorics error.
+    #[error("{0}")]
+    Combinatorics(#[from] CombinatoricsError),
+    /// Tier 1 `#![no_std]` mathematical logic and order theory error.
+    #[error("{0}")]
+    LogicOrder(#[from] LogicOrderError),
 }
 
 impl From<EvalError> for PureMathError {
@@ -228,6 +238,9 @@ impl PureMathError {
             Self::Math(err) => err,
             Self::MathCommons(err) => err,
             Self::Scalar(err) => err,
+            Self::Coding(err) => err,
+            Self::Combinatorics(err) => err,
+            Self::LogicOrder(err) => err,
         }
     }
 }

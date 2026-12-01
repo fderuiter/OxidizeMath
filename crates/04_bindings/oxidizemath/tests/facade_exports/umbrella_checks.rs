@@ -60,6 +60,9 @@ fn verify_core_leaves(bus: &DiagnosticBus) -> Vec<Error> {
         check_leaf(error::QmcError::InvalidBase { base: 1 }, bus),
         check_leaf(error::RngError::ZeroUpperBound, bus),
         check_leaf(error::ShaderEmitError::RecursionLimitExceeded(64), bus),
+        check_leaf(error::CodingError::DivisionByZero, bus),
+        check_leaf(error::CombinatoricsError::InvalidCsrStructure, bus),
+        check_leaf(error::LogicOrderError::NotMonotone, bus),
     ]
 }
 
@@ -273,11 +276,11 @@ pub fn verify_bus_capture_and_zero_alloc_facade_result() {
 
     let mut converted = verify_core_and_pure_math_leaves(&bus);
     converted.extend(verify_domain_leaves(&bus));
-    assert_eq!(converted.len(), 74);
-    assert_eq!(*events.lock().unwrap(), 74);
+    assert_eq!(converted.len(), 77);
+    assert_eq!(*events.lock().unwrap(), 77);
 
     verify_six_umbrellas_and_seventeen_wrappers(&bus);
-    assert_eq!(*events.lock().unwrap(), 80);
+    assert_eq!(*events.lock().unwrap(), 83);
 
     let (ok_run, _) = VerifiedEngine::run_verified(|| -> Result<f64> {
         let x: f64 = Ok::<f64, error::KellyError>(0.5)?;
@@ -396,6 +399,9 @@ pub fn verify_prelude_error_reexports() {
         p::QmcError,
         p::RngError,
         p::ShaderEmitError,
+        p::CodingError,
+        p::CombinatoricsError,
+        p::LogicOrderError,
     )>();
     verify_prelude_pure_math_leaves();
     verify_prelude_domain_leaves();

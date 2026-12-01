@@ -60,9 +60,13 @@ pub mod analysis {
 }
 
 pub use ::pure_math::pure_math::{
-    algorithmic_information, differential_geometry, elliptic_curves, error, game_theory,
-    graph_theory, hyperbolic, knot_theory, logic, number_theory, special_functions, tensor,
-    vector_calculus,
+    algorithmic_information, coding, combinatorics, differential_geometry, elliptic_curves, error,
+    game_theory, graph_theory, hyperbolic, knot_theory, logic, logic_order, number_theory,
+    pure_coding, pure_combinatorics, pure_logic_order, special_functions, tensor, vector_calculus,
+};
+pub use engine_linalg::{
+    csr_graph_as_matrix_view, csr_laplacian_into_view, graph_bridge, solve_laplacian_eigen_jacobi,
+    solve_normalized_laplacian_eigen_jacobi,
 };
 
 /// Statistical modeling, competitive ranking, decision theory, and Almgren-Chriss market execution.

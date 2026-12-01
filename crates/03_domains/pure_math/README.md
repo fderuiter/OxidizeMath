@@ -26,6 +26,9 @@ Implementations prioritize mathematical correctness, transparent algorithmic str
 - **`knot_theory`**: Parametric 3D knots and multi-component links (torus knots, Lissajous knots, figure-eight, Hopf link, Borromean rings), rotation-minimizing Bishop parallel-transport frames and watertight tubular meshes, zero-allocation Gauss writhe and pairwise Gauss linking integrals, oriented planar link diagrams (`PlanarDiagram`) with validated Reidemeister I/II/III ambient isotopy moves, Fox and reduced Burau Alexander polynomials, and state-sum Kauffman/Jones skein invariants.
 - **`statistics`**: Proper scoring rules and probabilistic calibration (`calibration`: Brier score with Murphy decomposition, dataset `log_loss`, Gaussian and ensemble `CRPS`, `ECE`/`MCE`, `ROC`/`PR-AUC`, Platt/temperature/`PAVA` recalibrators), preallocated Monte Carlo and variance-reduction workspaces (`monte_carlo::MonteCarloWorkspace` with antithetic, optimal-beta control variates, Kong-`ESS` self-normalized importance sampling, and Latin Hypercube), low-discrepancy quasi-Monte Carlo (`qmc::HaltonSequence` and Joe-Kuo `qmc::SobolSequence` with Cranley-Patterson shifts), nonparametric `Percentile` and jackknife-accelerated `BCa` bootstrap (`bootstrap::BootstrapWorkspace`), multivariate Gaussian copula integration (`copula::GaussianCopula::multivariate_cdf` and `cdf_with_seed`), closed-form Black-Scholes-Merton option pricing and Greeks (`black_scholes`), stochastic processes (Markov chains, Parrondo ensembles, Ornstein-Uhlenbeck), rating systems (Glicko-2, venue-adjusted sports Elo), calibrated 2D match score grids (Maher Poisson, Karlis-Ntzoufras bivariate Poisson, Dixon-Coles MLE), single-wager, multi-state, and multi-asset covariance Kelly criterion models with `VaR`/`CVaR` tail risk (`kelly`), univariate Historical/Gaussian/Cornish-Fisher tail risk, `Sharpe`/`Sortino`/`Calmar` ratios, and underwater drawdowns (`risk`), solvency and drawdown ruin bounds (`ruin`), CLV and calibration validation (`validation`), and zero-allocation bookmaker market pricing (`market_pricing` for Multiplicative, Additive, Power, and Shin devigging, `+EV`, arbitrage, Dutching, middles, and hedging).
 - **`special_functions`**: Classical mathematical functions (Bessel functions, Legendre polynomials).
+- **`logic` / `pure_logic_order` (`#![no_std]` Tier 1)**: Arena-indexed propositional and first-order ASTs, Tseitin CNF conversion, watched-literal DPLL and conflict-budgeted 1-UIP CDCL SAT solvers, Martelli-Montanari unification, SKI combinators, finite posets (Hasse diagrams, Dilworth chains/antichains), bounded/distributive/complete lattices, Galois connections, Knaster-Tarski fixed points, and t-norm fuzzy / Pawlak rough sets.
+- **`combinatorics` / `pure_combinatorics` (`#![no_std]` Tier 1)**: Slice-backed `CsrGraph` and `CsrHypergraph`, `#![no_std]` BFS centrality/diameter/clustering metrics, combinatorial ($L = D - A$) and symmetric normalized ($\mathcal{L} = I - D^{-1/2} A D^{-1/2}$) Laplacians, cyclic Jacobi spectral Fiedler $\lambda_2$ & Cheeger conductance bounds, matroids (uniform, graphic, linear) with greedy and two-matroid intersection, exact Catalan/Stirling/Bell/binomial sequences, truncated OGF/EGF series, Ramsey witness search, and Steiner/BIBD designs.
+- **`coding` / `pure_coding` (`#![no_std]` Tier 1)**: Prime $\mathbb{F}_p$ and extension $\mathbb{F}_{p^m}$ / $\mathbb{F}_{2^m}$ finite fields, polynomials over finite fields, $\[n, k, d\]_q$ linear codes (generator/parity matrices, syndrome decoding, Hamming $\[7, 4, 3\]_2$), cyclic codes and Binary Golay $\[23, 12, 7\]_2$, and Reed-Solomon $\[15, 11, 5\]_{16}$ Berlekamp-Massey + Chien + Forney decoding.
 
 ---
 
@@ -59,6 +62,33 @@ let sum = p1 + q1;
 assert_eq!(sum.coeffs[0], Fp::<7>::new(6));
 assert_eq!(sum.coeffs[1], Fp::<7>::new(2));
 assert_eq!(sum.coeffs[2], Fp::<7>::new(3));
+```
+
+### Zero-Allocation `#![no_std]` Discrete Math Re-exports
+
+Run CDCL SAT, spectral Cheeger bounds, and Reed-Solomon error correction through `pure_math`:
+
+```rust
+# use pure_math::__doctest_facade as math_explorer;
+use math_explorer::pure_math::{coding, combinatorics, logic};
+
+// 1. Exact enumerative combinatorics & Fano (7, 3, 1) Steiner triple system
+assert_eq!(combinatorics::catalan(5).unwrap(), 42);
+let fano = combinatorics::fano_plane_bibd().unwrap();
+assert_eq!(fano.params().b, 7);
+
+// 2. Knaster-Tarski least fixed point over a finite powerset lattice
+let lat = logic::PowersetLattice::new(3).unwrap();
+assert_eq!(logic::solve_tarski_lfp(&lat, |&s| s | 0b010, 8).unwrap(), 0b010);
+
+// 3. Reed-Solomon [15, 11, 5]_16 two-symbol burst error correction
+let rs = coding::Rs1511Gf16::new();
+let msg = [coding::Gf16::new(5); 11];
+let mut codeword = rs.encode(&msg).unwrap();
+codeword[2] = codeword[2] + coding::Gf16::new(9);
+codeword[3] = codeword[3] + coding::Gf16::new(12);
+let (decoded, count) = rs.decode(&codeword).unwrap();
+assert_eq!((decoded, count), (msg, 2));
 ```
 
 ---

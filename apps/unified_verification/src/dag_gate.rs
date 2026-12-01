@@ -60,7 +60,7 @@ pub enum DagRole {
 fn from_tier_kind(kind: TierKind) -> Option<DagRole> {
     match kind {
         TierKind::Foundation00 => Some(DagRole::Runtime(DagTier::Foundation00)),
-        TierKind::Core01 => Some(DagRole::Runtime(DagTier::Pure01)),
+        TierKind::Core01 | TierKind::Pure01 => Some(DagRole::Runtime(DagTier::Pure01)),
         TierKind::Engines02 => Some(DagRole::Runtime(DagTier::Engines02)),
         TierKind::Domains03 => Some(DagRole::Runtime(DagTier::Domains03)),
         TierKind::Bindings04 => Some(DagRole::Runtime(DagTier::Bindings04)),
@@ -326,7 +326,7 @@ pub fn collect_dag_violations(workspace_root: &Path) -> Vec<String> {
                 roles.insert(pkg.name.clone(), role);
             }
             None => violations.push(format!(
-                "[DAG] {}/Cargo.toml: workspace crate `{}` has no recognized tier classification.\n  Remediation: Declare `[package.metadata.oxidize] tier = \"00_foundation\" | \"01_core\" | \"02_engines\" | \"03_domains\" | \"04_bindings\" | \"apps\"` in `{}/Cargo.toml`.",
+                "[DAG] {}/Cargo.toml: workspace crate `{}` has no recognized tier classification.\n  Remediation: Declare `[package.metadata.oxidize] tier = \"00_foundation\" | \"01_core\" | \"01_pure\" | \"02_engines\" | \"03_domains\" | \"04_bindings\" | \"apps\"` in `{}/Cargo.toml`.",
                 pkg.member_dir, pkg.name, pkg.member_dir
             )),
         }

@@ -12,6 +12,9 @@ pub use math_commons::error::{
 pub use math_memory::ArenaError;
 pub use math_rng::{QmcError, RngError};
 pub use math_scalars::ScalarError;
+pub use pure_coding::CodingError;
+pub use pure_combinatorics::CombinatoricsError;
+pub use pure_logic_order::LogicOrderError;
 
 #[cfg(feature = "ai")]
 pub use domain_ai::error::AIError;
@@ -91,6 +94,12 @@ pub enum Error {
     MathCommons(MathCommonsError),
     /// Foundational `math_scalars` error.
     Scalar(ScalarError),
+    /// Tier 1 `#![no_std]` algebraic coding theory error.
+    Coding(CodingError),
+    /// Tier 1 `#![no_std]` discrete and spectral combinatorics error.
+    Combinatorics(CombinatoricsError),
+    /// Tier 1 `#![no_std]` mathematical logic and order theory error.
+    LogicOrder(LogicOrderError),
     /// AST parser error.
     Parse(ParseError),
     /// Quasi-Monte Carlo sequence configuration or slice length error.

@@ -71,3 +71,72 @@ let grad = DVector::from_vec(vec![4.0, -8.0]);
 sgd.update_vector(0, &mut theta, &grad).unwrap();
 assert!((theta[0] - 1.6).abs() < 1e-12);
 ```
+
+## 3. `#![no_std]` Discrete Logic, Spectral Combinatorics & Algebraic Coding (`pure_logic_order`, `pure_combinatorics`, `pure_coding`)
+
+### Governing Equations
+
+1. **Automated Reasoning, Unification & Order Theory (`pure_logic_order`)**:
+   Equisatisfiable Tseitin CNF translation (`tseitin_to_cnf`), watched-literal DPLL (`solve_dpll`) and 1-UIP Conflict-Driven Clause Learning (`solve_cdcl`), Martelli-Montanari syntactic unification (`unify_terms`), monotone Galois connections $\alpha(x) \le_Q y \iff x \le_P \gamma(y)$ (`GaloisConnection`), and Knaster-Tarski extreme fixed points (`solve_tarski_lfp`, `solve_tarski_gfp`):
+
+$$
+\mathrm{lfp}(f) = \bigwedge \{x \in L : f(x) \le x\}, \qquad \mathrm{gfp}(f) = \bigvee \{x \in L : x \le f(x)\}
+$$
+
+2. **Spectral Graph Theory, Cheeger Conductance & Matroids (`pure_combinatorics`)**:
+   Combinatorial ($L = D - A$) and symmetric normalized ($\mathcal{L} = I - D^{-1/2} A D^{-1/2}$) Laplacians over slice-backed `CsrGraph` satisfy Cheeger's inequality relating normalized algebraic connectivity $\lambda_2(\mathcal{L})$ and conductance $h(G) = \min_{0 < \mathrm{vol}(S) \le \mathrm{vol}(V)/2} \frac{|\partial S|}{\mathrm{vol}(S)}$:
+
+$$
+\frac{\lambda_2(\mathcal{L})}{2} \le h(G) \le \sqrt{2\,\lambda_2(\mathcal{L})}
+$$
+
+   `Matroid` rank/independence oracles power Rado-Edmonds greedy maximization (`solve_matroid_greedy`) and Edmonds' augmenting-path intersection $\max_{|I|} \{I \in \mathcal{I}_1 \cap \mathcal{I}_2\} = \min_{X \subseteq E} \bigl(r_1(X) + r_2(E \setminus X)\bigr)$ (`solve_matroid_intersection`).
+
+3. **Finite Fields & Error-Correcting Codes (`pure_coding`)**:
+   Over $\mathbb{F}_p$ and $\mathbb{F}_{p^m} \cong \mathbb{F}_p[x]/(f(x))$, $[n, k, d]_q$ linear codes enforce $G H^\top = 0$ (`LinearCode`, `Hamming74Code`, `Golay23Code`), while narrow-sense Reed-Solomon codes (`Rs1511Gf16`) solve the key equation $\Lambda(x) S(x) \equiv \Omega(x) \pmod{x^{2t}}$ via Berlekamp-Massey LFSR synthesis (`solve_berlekamp_massey`), Chien root search, and Forney error magnitudes.
+
+### Citations
+
+- Tarski (1955), DOI: `10.2140/pjm.1955.5.285`; Martelli & Montanari (1982), DOI: `10.1145/357162.357169`; Marques-Silva & Sakallah (1999), DOI: `10.1109/TC.1999.761233`.
+- Chung (1997), *Spectral Graph Theory*, CBMS Regional Conference Series 92, DOI: `10.1090/cbms/092`; Edmonds (1970), *Submodular Functions, Matroids, and Certain Polyhedra*.
+- Massey (1969), *Shift-Register Synthesis and BCH Decoding*, IEEE Trans. Inf. Theory, DOI: `10.1109/TIT.1969.1054260`; Reed & Solomon (1960), DOI: `10.1137/0108018`.
+
+### Stability
+
+All three Tier 1 crates operate strictly in `#![no_std]` caller-allocated slices with zero dynamic heap allocations (enforced via `MEMORY_LOCK` under `VerifiedAllocator`), explicit step/conflict caps (`max_conflicts`, `max_steps`, `max_sweeps`), occurs-check + term-depth limits during unification, checked `u128` overflow detection on combinatorial sequences, and bounded-distance decoding rejection (`CodingError::UncorrectableErrors`) beyond $t = \lfloor(d-1)/2\rfloor$.
+
+### Domain of Validity
+
+Requires valid CSR offset tables (`row_ptr[0] == 0`, monotone non-decreasing, `col < n`), monotone lattice operators for Knaster-Tarski solvers, prime characteristic $P$ and irreducible modulus $f(x)$ for extension fields $\mathbb{F}_{p^m}$, and block length $n \le q - 1$ for narrow-sense Reed-Solomon codes.
+
+```rust
+use math_explorer::pure_math::{coding, combinatorics, logic};
+
+let lat = logic::PowersetLattice::new(3).unwrap();
+assert_eq!(logic::solve_tarski_lfp(&lat, |&s| s | 0b110, 8).unwrap(), 0b110);
+
+let mut rp = [0usize; 11];
+let mut ci = [0usize; 30];
+let mut cur = [0usize; 10];
+let petersen = combinatorics::build_petersen_graph(&mut rp, &mut ci, &mut cur).unwrap();
+let mut lap = [0.0f64; 100];
+let mut deg = [0.0f64; 10];
+let mut vals = [0.0f64; 10];
+let mut vecs = [0.0f64; 100];
+let cheeger = combinatorics::verify_cheeger_bounds(
+    &petersen,
+    &mut lap,
+    &mut vals,
+    &mut vecs,
+    &mut deg,
+    combinatorics::JacobiConfig::default(),
+)
+.unwrap();
+assert!(cheeger.satisfied);
+
+let rs = coding::Rs1511Gf16::new();
+let msg = [coding::Gf16::new(7); 11];
+let mut cw = rs.encode(&msg).unwrap();
+cw[0] = cw[0] + coding::Gf16::new(11);
+assert_eq!(rs.decode(&cw).unwrap(), (msg, 1));
+```

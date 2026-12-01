@@ -408,6 +408,9 @@ pub use crate::pure_math::{
     tensor::types::TensorError,
 };
 pub use math_scalars::{LinalgError, LinearAlgebraError, ScalarError};
+pub use pure_coding::CodingError;
+pub use pure_combinatorics::CombinatoricsError;
+pub use pure_logic_order::LogicOrderError;
 pub use sports::{EloError, MatchModelError};
 pub use stochastic::{CopulaError, MarkovError, OuError, TdaError, ZipError};
 pub use umbrella::PureMathError;

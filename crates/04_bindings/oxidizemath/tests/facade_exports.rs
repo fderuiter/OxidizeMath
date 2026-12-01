@@ -13,6 +13,9 @@
 #[path = "facade_exports/umbrella_checks.rs"]
 mod umbrella_checks;
 
+#[path = "facade_exports/discrete_checks.rs"]
+mod discrete_checks;
+
 #[cfg(feature = "engineering")]
 #[path = "facade_exports/engineering_checks.rs"]
 mod engineering_checks;
@@ -83,6 +86,7 @@ fn core_only_facade_exports_work_without_domain_features() {
     assert_eq!(C, 299_792_458.0);
     assert_eq!(TOLERANCE_STANDARD, 1e-9);
     assert_core_error_and_prelude_exports();
+    discrete_checks::assert_core_discrete_math_and_graph_bridge();
 
     let cg = ClebschGordan {
         tj1: 3,

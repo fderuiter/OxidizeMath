@@ -65,8 +65,23 @@ pub mod vector_calculus;
 
 /// Error types for pure mathematics modules.
 pub use crate::error;
+/// `#![no_std]` Tier 1 algebraic coding theory (`pure_coding`).
+pub use pure_coding;
+/// Alias for [`pure_coding`].
+pub use pure_coding as coding;
+/// `#![no_std]` Tier 1 discrete and spectral combinatorics (`pure_combinatorics`).
+pub use pure_combinatorics;
+/// Alias for [`pure_combinatorics`].
+pub use pure_combinatorics as combinatorics;
+/// `#![no_std]` Tier 1 mathematical logic and order theory (`pure_logic_order`).
+pub use pure_logic_order;
+/// Alias for [`pure_logic_order`].
+pub use pure_logic_order as logic_order;
 
 // [cite:graph_parameters_rust]
+// [cite:pure_coding]
+// [cite:pure_combinatorics]
+// [cite:pure_logic_order]
 
 crate::theory_verification!(
     module = "pure_math",
