@@ -4,6 +4,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::GraphEditorTool;
+use crate::accessibility::AccessibleHoverText;
 use crate::app::{
     SharedGraphTopology, SharedSimulationBus, MAX_SHARED_GRAPH_EDGES, MAX_SHARED_GRAPH_NODES,
 };
@@ -61,7 +62,9 @@ impl GraphEditorTool {
         let prev = self.directed_edges;
         if ui
             .checkbox(&mut self.directed_edges, "Directed Edges (Synapses)")
-            .on_hover_text("Publish edges as directed u -> v synapses on the Shared Simulation Bus")
+            .accessible_hover_text(
+                "Publish edges as directed u -> v synapses on the Shared Simulation Bus",
+            )
             .changed()
             && self.directed_edges != prev
         {

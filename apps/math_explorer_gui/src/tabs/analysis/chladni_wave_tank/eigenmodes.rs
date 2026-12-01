@@ -12,6 +12,7 @@ use math_explorer::pure_math::analysis::pde::wave_2d::{
 };
 
 use super::{ChladniWaveTankState, ChladniWaveTankTool, TankPreset, FREQ_MAX, FREQ_MIN, GRID_SIZE};
+use crate::accessibility::AccessibleHoverText;
 
 const DRUM_RADIUS_NORM: f64 = 0.45;
 
@@ -330,10 +331,12 @@ impl ChladniWaveTankTool {
                                 let selected = active == (m, n);
                                 let resp = ui
                                     .selectable_label(selected, format!("{m},{n}"))
-                                    .on_hover_text(format!(
-                                        "{} = {hz:.4} Hz (click to tune & seed antinode)",
-                                        mode_metric_label(&self.state, m, n)
-                                    ));
+                                    .accessible_hover_text_with(|| {
+                                        format!(
+                                            "{} = {hz:.4} Hz (click to tune & seed antinode)",
+                                            mode_metric_label(&self.state, m, n)
+                                        )
+                                    });
                                 if resp.clicked() {
                                     clicked_mode = Some((m, n));
                                 }

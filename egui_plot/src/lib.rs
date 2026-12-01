@@ -138,6 +138,7 @@ pub fn set_live_region_announcer(announcer: PlotLiveRegionAnnouncer) {
 
 /// Dispatches a polite (`assertive = false`) or assertive (`assertive = true`) plot live message.
 pub fn emit_plot_live_message(ctx: &egui::Context, message: String, assertive: bool) {
+    crate::a11y::set_action_announcement_active(ctx, true);
     let announcer = PLOT_LIVE_ANNOUNCER.read().ok().and_then(|slot| *slot);
     if let Some(callback) = announcer {
         callback(ctx, &message, assertive);
@@ -149,6 +150,17 @@ pub fn emit_plot_live_message(ctx: &egui::Context, message: String, assertive: b
         };
         ctx.data_mut(|d| d.insert_temp(Id::new(key), message));
     }
+}
+
+pub(crate) fn emit_plot_tooltip_message(ctx: &egui::Context, message: String) {
+    let prev = crate::a11y::is_action_announcement_active(ctx);
+    let announcer = PLOT_LIVE_ANNOUNCER.read().ok().and_then(|slot| *slot);
+    if let Some(callback) = announcer {
+        callback(ctx, &message, false);
+    } else {
+        ctx.data_mut(|d| d.insert_temp(Id::new("aria_live_message"), message));
+    }
+    crate::a11y::set_action_announcement_active(ctx, prev);
 }
 
 type LabelFormatterFn<'a> = dyn Fn(&str, &PlotPoint) -> String + 'a;

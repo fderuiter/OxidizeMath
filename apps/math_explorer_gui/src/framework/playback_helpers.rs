@@ -1,7 +1,7 @@
 //! Accessibility, shortcut registration, and button sizing helpers for [`super::PlaybackTransport`].
 
 use super::PlaybackAction;
-use crate::accessibility::AccessibleHoverText;
+use crate::accessibility::{mark_tooltip_announced, AccessibleHoverText};
 use crate::async_sim::TimelineMetadata;
 use crate::framework::InputMode;
 use eframe::egui;
@@ -141,7 +141,12 @@ pub(super) fn render_action_button(
     ui.ctx().data_mut(|d| {
         d.insert_temp(info_id, info);
     });
-    resp.accessible_hover_text(a11y_label).clicked()
+    let resp_id = resp.id;
+    let clicked = resp.accessible_hover_text(a11y_label).clicked();
+    if clicked {
+        mark_tooltip_announced(ui.ctx(), resp_id);
+    }
+    clicked
 }
 
 pub(super) fn button_min_size(ctx: &egui::Context) -> egui::Vec2 {

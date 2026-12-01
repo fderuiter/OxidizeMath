@@ -252,19 +252,7 @@ pub(crate) fn attach_hover_hint(
     resp: egui::Response,
     hint_fn: impl FnOnce() -> String,
 ) -> egui::Response {
-    if resp.hovered() || resp.has_focus() {
-        resp.accessible_hover_text(hint_fn())
-    } else {
-        let dismiss_id = resp.id.with("tooltip_dismissed");
-        if resp
-            .ctx
-            .data(|d| d.get_temp::<bool>(dismiss_id))
-            .unwrap_or(false)
-        {
-            resp.ctx.data_mut(|d| d.insert_temp(dismiss_id, false));
-        }
-        resp
-    }
+    resp.accessible_hover_text_with(hint_fn)
 }
 
 /// Renders hierarchical academic domain submenus for selecting a simulation module.
@@ -333,9 +321,11 @@ fn render_single_domain_submenu(
         }
     });
 
-    attach_hover_hint(menu_resp.response, || {
-        format!("{} domain simulations", domain.name())
-    });
+    if menu_resp.inner.is_none() {
+        attach_hover_hint(menu_resp.response, || {
+            format!("{} domain simulations", domain.name())
+        });
+    }
 
     chosen_idx
 }
@@ -421,8 +411,8 @@ fn render_domain_button(
     };
 
     let mut chosen_tab = None;
-    let (button_resp, _) =
-        egui::containers::menu::MenuButton::from_button(domain_button).ui(ui, |ui| {
+    let (button_resp, menu_inner) = egui::containers::menu::MenuButton::from_button(domain_button)
+        .ui(ui, |ui| {
             ui.set_min_width(180.0);
             for (tab_idx, tab) in app.tabs.iter().enumerate() {
                 if AcademicDomain::from_str(tab.academic_domain()) != Some(domain) {
@@ -448,9 +438,11 @@ fn render_domain_button(
     }
 
     let is_clicked = button_resp.clicked();
-    attach_hover_hint(button_resp, || {
-        format!("{} domain simulations", domain.name())
-    });
+    if menu_inner.is_none() {
+        attach_hover_hint(button_resp, || {
+            format!("{} domain simulations", domain.name())
+        });
+    }
 
     // Direct switch for single-module domains on domain button click
     if module_count == 1 && is_clicked {

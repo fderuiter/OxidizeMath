@@ -6,6 +6,7 @@
 use super::state::FieldSourceMode;
 use super::webgpu_runner::ViewportNavMode;
 use super::VolumetricFieldStudioTool;
+use crate::accessibility::AccessibleHoverText;
 use crate::app::SemanticPalette;
 use crate::camera::ProjectionMode;
 use eframe::egui;
@@ -66,7 +67,7 @@ fn draw_top_left_nav_pill(
                     ui.separator();
                     if ui
                         .small_button("Recenter")
-                        .on_hover_text("Reset 3D camera orbit, pan, and zoom (R)")
+                        .accessible_hover_text("Reset 3D camera orbit, pan, and zoom (R)")
                         .clicked()
                     {
                         tool.config.camera.reset();
@@ -126,7 +127,9 @@ fn draw_top_right_bounds_and_projection(
                         );
                         if ui
                             .small_button(egui::RichText::new(proj_label).monospace().size(10.5))
-                            .on_hover_text("Toggle 3D camera projection (Perspective / Parallel)")
+                            .accessible_hover_text(
+                                "Toggle 3D camera projection (Perspective / Parallel)",
+                            )
                             .clicked()
                         {
                             tool.config.camera.projection = tool.config.camera.projection.toggle();
