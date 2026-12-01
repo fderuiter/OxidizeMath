@@ -1,3 +1,27 @@
+// [cite:press2007numerical]
+use super::MAX_EXP_F64;
+use statrs::function::gamma::ln_gamma;
+
+const HERMITE_RESCALE_THRESHOLD: f64 = 1e250;
+const HERMITE_RESCALE_DOWN: f64 = 1e-250;
+const HERMITE_RESCALE_UP: f64 = 1e250;
+
+#[verified_engine::verified]
+fn hermite_at_zero(n: u64) -> f64 {
+    if n % 2 == 1 {
+        return 0.0;
+    }
+    let half = n / 2;
+    let sign = if half % 2 == 1 { -1.0 } else { 1.0 };
+    let log_mag = ln_gamma(n as f64 + 1.0) - ln_gamma(half as f64 + 1.0);
+    if log_mag > MAX_EXP_F64 {
+        return sign * f64::INFINITY;
+    }
+    let mag = log_mag.exp();
+    let val = if n <= 24 { mag.round() } else { mag };
+    sign * val
+}
+
 /// Hermite Polynomial $H_n(x)$ (Physicists' convention).
 ///
 /// Recurrence: $H_{n+1}(x) = 2xH_n(x) - 2nH_{n-1}(x)$
@@ -10,15 +34,52 @@ pub fn hermite(n: u64, x: f64) -> f64 {
     if n == 1 {
         return 2.0 * x;
     }
+    if x.is_nan() {
+        return f64::NAN;
+    }
+    if x == 0.0 {
+        return hermite_at_zero(n);
+    }
+    if x.is_infinite() {
+        return if x.is_sign_negative() && n % 2 == 1 {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        };
+    }
 
-    let mut h_prev = 1.0;
+    let abs_x = x.abs();
+    let mut h_prev = 1.0_f64;
     let mut h_curr = 2.0 * x;
+    let mut rescale_count = 0_u32;
 
     for k in 1..n {
+        if h_curr.abs() > HERMITE_RESCALE_THRESHOLD
+            || h_prev.abs() > HERMITE_RESCALE_THRESHOLD
+            || (abs_x > 1.0 && h_curr.abs() > HERMITE_RESCALE_THRESHOLD / abs_x)
+        {
+            h_prev *= HERMITE_RESCALE_DOWN;
+            h_curr *= HERMITE_RESCALE_DOWN;
+            rescale_count += 1;
+        }
         let k_f = k as f64;
         let h_next = 2.0 * x * h_curr - 2.0 * k_f * h_prev;
+        if !h_next.is_finite() {
+            return if x < 0.0 && n % 2 == 1 {
+                f64::NEG_INFINITY
+            } else {
+                f64::INFINITY
+            };
+        }
         h_prev = h_curr;
         h_curr = h_next;
+    }
+
+    for _ in 0..rescale_count {
+        h_curr *= HERMITE_RESCALE_UP;
+        if !h_curr.is_finite() {
+            break;
+        }
     }
     h_curr
 }

@@ -1,3 +1,12 @@
+// [cite:press2007numerical]
+use super::exp_subnormal_signed;
+use statrs::function::gamma::ln_gamma;
+use std::f64::consts::{LN_10, PI, SQRT_2};
+
+const DIAG_UNDERFLOW_THRESHOLD: f64 = 1e-250;
+const DIAG_RESCALE_BOOST: f64 = 1e250;
+const DIAG_RESCALE_UNDO: f64 = 1e-250;
+
 /// Legendre Polynomial $P_\ell(x)$ computed via recurrence relation.
 ///
 /// $(n+1)P_{n+1}(x) = (2n+1)x P_n(x) - n P_{n-1}(x)$
@@ -22,43 +31,59 @@ pub fn legendre_p(l: u64, x: f64) -> f64 {
     p_curr
 }
 
-/// Associated Legendre Polynomial $P_\ell^m(x)$ for $-\ell \le m \le \ell$.
-///
-/// Uses upward recurrence in $\ell$ from the closed-form diagonal $P_{|m|}^{|m|}(x)$
-/// with the Condon-Shortley phase $(-1)^m$, and applies
-/// $P_\ell^{-|m|}(x) = (-1)^{|m|} \frac{(\ell - |m|)!}{(\ell + |m|)!} P_\ell^{|m|}(x)$ for $m < 0$.
+/// Evaluates orthonormalized $\bar{P}_\ell^{|m|}(x)$ as `(scaled_val, rescale_exp)` where
+/// $\bar{P}_\ell^{|m|}(x) = \text{scaled\_val} \cdot (10^{-250})^{\text{rescale\_exp}}$.
 #[verified_engine::verified]
-pub fn legendre_p_associated(l: u64, m: i64, x: f64) -> f64 {
-    if !x.is_finite() {
-        return 0.0;
+fn normalized_associated_legendre_scaled(l: u64, abs_m: u64, x: f64) -> (f64, i32) {
+    let sin_theta = ((1.0 - x) * (1.0 + x)).max(0.0).sqrt();
+    if abs_m > 0 && sin_theta == 0.0 {
+        return (0.0, 0);
     }
-    let abs_m = m.unsigned_abs();
-    if abs_m > l {
-        return 0.0;
+    let mut p_mm = (1.0 / (4.0 * PI)).sqrt();
+    let mut rescale_exp = 0_i32;
+    for k in 1..=abs_m {
+        let k_f = k as f64;
+        p_mm *= ((2.0 * k_f - 1.0) / (2.0 * k_f)).sqrt() * sin_theta;
+        if p_mm.abs() < DIAG_UNDERFLOW_THRESHOLD {
+            p_mm *= DIAG_RESCALE_BOOST;
+            rescale_exp += 1;
+        }
     }
-    let xc = x.clamp(-1.0, 1.0);
-    let p_pos = legendre_p_associated_nonneg(l, abs_m, xc);
-    if m >= 0 {
-        return p_pos;
+    let m_f = abs_m as f64;
+    p_mm *= (2.0 * m_f + 1.0).sqrt();
+    if l == abs_m {
+        return (p_mm, rescale_exp);
     }
-    let sign = if abs_m % 2 == 1 { -1.0 } else { 1.0 };
-    sign * factorial_ratio_minus_plus(l, abs_m) * p_pos
+    let mut p_prev = p_mm;
+    let mut p_curr = x * (2.0 * m_f + 3.0).sqrt() * p_mm;
+    if rescale_exp > 0 && p_curr.abs() > DIAG_RESCALE_BOOST {
+        p_prev *= DIAG_RESCALE_UNDO;
+        p_curr *= DIAG_RESCALE_UNDO;
+        rescale_exp -= 1;
+    }
+    for ll in (abs_m + 2)..=l {
+        let ll_f = ll as f64;
+        let denom = (ll_f - m_f) * (ll_f + m_f);
+        let a_lm = (((2.0 * ll_f - 1.0) * (2.0 * ll_f + 1.0)) / denom).sqrt();
+        let b_num = (2.0 * ll_f + 1.0) * (ll_f - 1.0 - m_f) * (ll_f - 1.0 + m_f);
+        let b_lm = (b_num / ((2.0 * ll_f - 3.0) * denom)).sqrt();
+        let p_next = a_lm * x * p_curr - b_lm * p_prev;
+        p_prev = p_curr;
+        p_curr = p_next;
+        if rescale_exp > 0 && p_curr.abs() > DIAG_RESCALE_BOOST {
+            p_prev *= DIAG_RESCALE_UNDO;
+            p_curr *= DIAG_RESCALE_UNDO;
+            rescale_exp -= 1;
+        }
+    }
+    (p_curr, rescale_exp)
 }
 
 #[verified_engine::verified]
-fn factorial_ratio_minus_plus(l: u64, abs_m: u64) -> f64 {
-    let mut ratio = 1.0;
-    for k in (l - abs_m + 1)..=(l + abs_m) {
-        ratio /= k as f64;
-    }
-    ratio
-}
-
-#[verified_engine::verified]
-fn legendre_p_associated_nonneg(l: u64, m: u64, x: f64) -> f64 {
+fn legendre_p_associated_nonneg_low(l: u64, m: u64, x: f64) -> f64 {
     let mut p_mm = 1.0;
     if m > 0 {
-        let somx2 = (1.0 - x * x).max(0.0).sqrt();
+        let somx2 = ((1.0 - x) * (1.0 + x)).max(0.0).sqrt();
         let mut fact = 1.0;
         for _ in 1..=m {
             p_mm *= -fact * somx2;
@@ -84,6 +109,44 @@ fn legendre_p_associated_nonneg(l: u64, m: u64, x: f64) -> f64 {
     p_curr
 }
 
+/// Associated Legendre Polynomial $P_\ell^m(x)$ for $-\ell \le m \le \ell$.
+///
+/// Uses normalized $\bar{P}_\ell^{|m|}(x)$ upward recurrence with `ln_gamma` scale factors
+/// and two-step subnormal exponentiation for negative $m$ and high orders ($\ell > 140$).
+#[verified_engine::verified]
+pub fn legendre_p_associated(l: u64, m: i64, x: f64) -> f64 {
+    if !x.is_finite() {
+        return 0.0;
+    }
+    let abs_m = m.unsigned_abs();
+    if abs_m > l {
+        return 0.0;
+    }
+    let xc = x.clamp(-1.0, 1.0);
+    if m >= 0 && l <= 140 {
+        return legendre_p_associated_nonneg_low(l, abs_m, xc);
+    }
+    let (scaled_p_bar, rescale_exp) = normalized_associated_legendre_scaled(l, abs_m, xc);
+    if scaled_p_bar == 0.0 {
+        return 0.0;
+    }
+    let ln_fact_diff = ln_gamma((l + abs_m + 1) as f64) - ln_gamma((l - abs_m + 1) as f64);
+    let ln_norm = (4.0 * PI / (2.0 * l as f64 + 1.0)).ln();
+    let ln_scale = if m >= 0 {
+        0.5 * (ln_norm + ln_fact_diff)
+    } else {
+        0.5 * (ln_norm - ln_fact_diff)
+    };
+    let cs_phase = if m >= 0 && abs_m % 2 == 1 { -1.0 } else { 1.0 };
+    let sign = if scaled_p_bar < 0.0 {
+        -cs_phase
+    } else {
+        cs_phase
+    };
+    let total_log = scaled_p_bar.abs().ln() - (rescale_exp as f64) * 250.0 * LN_10 + ln_scale;
+    exp_subnormal_signed(sign, total_log)
+}
+
 /// Real orthonormal tesseral spherical harmonic $Y_{\ell m}(\theta, \phi)$ evaluated at `cos_theta` and `phi`.
 ///
 /// Orthonormal on $S^2$: $\int_0^{2\pi}\int_{-1}^1 Y_{\ell m} Y_{\ell' m'} \, d(\cos\theta)\, d\phi = \delta_{\ell\ell'}\delta_{mm'}$.
@@ -93,19 +156,25 @@ pub fn real_spherical_harmonic(l: u64, m: i64, cos_theta: f64, phi: f64) -> f64 
     if abs_m > l || !cos_theta.is_finite() || !phi.is_finite() {
         return 0.0;
     }
-    let norm_sq =
-        ((2 * l + 1) as f64 / (4.0 * std::f64::consts::PI)) * factorial_ratio_minus_plus(l, abs_m);
-    let p_lm = legendre_p_associated(l, abs_m as i64, cos_theta);
-    if m == 0 {
-        return norm_sq.sqrt() * p_lm;
+    let xc = cos_theta.clamp(-1.0, 1.0);
+    let (p_bar, rescale_exp) = normalized_associated_legendre_scaled(l, abs_m, xc);
+    if p_bar == 0.0 || rescale_exp >= 3 {
+        return 0.0;
     }
-    let cs_cancel = if abs_m % 2 == 1 { -1.0 } else { 1.0 };
-    let angular = if m > 0 {
-        (abs_m as f64 * phi).cos()
+    let mut val = if m == 0 {
+        p_bar
     } else {
-        (abs_m as f64 * phi).sin()
+        let angular = if m > 0 {
+            (abs_m as f64 * phi).cos()
+        } else {
+            (abs_m as f64 * phi).sin()
+        };
+        SQRT_2 * p_bar * angular
     };
-    std::f64::consts::SQRT_2 * cs_cancel * norm_sq.sqrt() * p_lm * angular
+    for _ in 0..rescale_exp {
+        val *= DIAG_RESCALE_UNDO;
+    }
+    val
 }
 
 /// Checks orthogonality of Legendre polynomials on [-1, 1].

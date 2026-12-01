@@ -4,7 +4,12 @@ use pure_math::pure_math::analysis::pde::{
     greens::GreenFunctionSolver1D, heat::HeatEquation1D, laplace::LaplaceEquation2D,
     wave::WaveEquation1D,
 };
-use pure_math::pure_math::special_functions::{bessel, legendre, polynomials};
+use pure_math::pure_math::special_functions::{bessel, gamma_beta, legendre, polynomials};
+use verified_engine::allocator::VerifiedAllocator;
+use verified_engine::engine::VerifiedEngine;
+
+#[global_allocator]
+static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 
 #[test]
 #[verified_engine::verified]
@@ -288,4 +293,139 @@ fn test_bessel_large_argument_asymptotic_accuracy() {
         40.0_f64.sin() / 40.0,
         epsilon = 1e-13
     );
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_bessel_high_orders_negative_half_integers_and_subnormals() {
+    // Downward Steed rescaling past |nu| >= 265 without overflow or panic
+    assert_eq!(bessel::bessel_j(300.0, 1.0), 0.0);
+    assert_eq!(bessel::bessel_j(-300.0, 1.0), 0.0);
+    assert_eq!(bessel::bessel_j(-301.0, 1.0), 0.0);
+    assert_eq!(bessel::bessel_j(350.0, 20.0), 0.0);
+
+    // Upward Y_nu stops cleanly at -inf without (-inf) - (-inf) = NaN
+    for &nu in &[154.0, 200.0, 264.0, 350.0] {
+        assert_eq!(bessel::bessel_y(nu, 1.0), f64::NEG_INFINITY);
+    }
+    let y_200_15 = bessel::bessel_y(200.0, 15.0);
+    assert!(y_200_15.is_finite() && y_200_15 < -1.0e190);
+    assert_eq!(bessel::bessel_y(350.0, 20.0), f64::NEG_INFINITY);
+
+    // Negative half-integer reflection avoids leaking cos((n+0.5)*pi) * Y_{n+0.5}
+    assert_eq!(bessel::bessel_y(-200.5, 1.0), 0.0);
+    assert_abs_diff_eq!(
+        bessel::bessel_j(-1.5, 1.25),
+        bessel::bessel_y(1.5, 1.25),
+        epsilon = 1e-13
+    );
+
+    // Subnormal and MIN_POSITIVE tiny-x evaluations without 2.0 / x overflow
+    let tiny = 1e-310_f64;
+    assert_eq!(bessel::bessel_j(0.0, tiny), 1.0);
+    assert!((bessel::bessel_j(1.0, tiny) - 0.5 * tiny).abs() <= 4.0 * f64::from_bits(1));
+    let y0_min = bessel::bessel_y(0.0, f64::MIN_POSITIVE);
+    let expected_y0 = (2.0 / std::f64::consts::PI)
+        * (f64::MIN_POSITIVE.ln() - std::f64::consts::LN_2 + std::f64::consts::EULER_GAMMA);
+    assert_abs_diff_eq!(y0_min, expected_y0, epsilon = 1e-11);
+
+    // Spherical Bessel j_l(x) smooth series and odd/even parity for |x| < 1e-8 and subnormals
+    assert!((bessel::spherical_bessel_j(1, 1e-10) - 1e-10 / 3.0).abs() < 1e-24);
+    assert_eq!(
+        bessel::spherical_bessel_j(1, -1e-10),
+        -bessel::spherical_bessel_j(1, 1e-10)
+    );
+    assert!((bessel::spherical_bessel_j(2, -1e-9) - 1e-18 / 15.0).abs() < 1e-31);
+    assert!((bessel::spherical_bessel_j(1, tiny) - tiny / 3.0).abs() <= 4.0 * f64::from_bits(1));
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_legendre_and_spherical_harmonics_high_order_and_subnormals() {
+    // High-order spherical harmonics past |m| = 89, 151, and 1000
+    let y_1000 = legendre::real_spherical_harmonic(1000, 1000, 0.0, 0.0);
+    assert!(y_1000.is_finite() && y_1000 > 0.0);
+
+    // Diagonal underflow rescaling (sin_theta^1150 < 1e-320 recovered at l = 2300)
+    let y_rescaled = legendre::real_spherical_harmonic(2300, -1150, 0.85, 0.35);
+    assert!(y_rescaled.is_finite() && y_rescaled.abs() > 1e-3);
+
+    // Spherical harmonic addition theorem at l = 120 (past old m = 89 flush-to-zero threshold)
+    let l = 120_u64;
+    let mut sum_sq = 0.0;
+    for m in -(l as i64)..=(l as i64) {
+        let y = legendre::real_spherical_harmonic(l, m, 0.37, 0.85);
+        sum_sq += y * y;
+    }
+    let expected = (2 * l + 1) as f64 / (4.0 * std::f64::consts::PI);
+    assert_abs_diff_eq!(sum_sq, expected, epsilon = 1e-10 * expected);
+
+    // Negative-m and subnormal P_{155}^{-155}(0.0) without 0.0 * inf = NaN
+    let p_100_neg = legendre::legendre_p_associated(100, -100, 0.0);
+    assert!(p_100_neg.is_finite() && p_100_neg > 0.0);
+    let p_subnormal = legendre::legendre_p_associated(155, -155, 0.0);
+    assert!(p_subnormal > 0.0 && p_subnormal < f64::MIN_POSITIVE);
+    assert_eq!(legendre::legendre_p_associated(200, 200, 1.0), 0.0);
+    assert_eq!(legendre::legendre_p_associated(200, -200, -1.0), 0.0);
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_gamma_beta_poles_reflection_and_hermite_stability() {
+    // Non-positive integer poles return NaN
+    for &pole in &[0.0, -1.0, -2.0, -10.0, -200.0] {
+        assert!(gamma_beta::gamma_function(pole).is_nan());
+        assert!(gamma_beta::beta_function(pole, 1.5).is_nan());
+        assert!(gamma_beta::beta_function(1.5, pole).is_nan());
+    }
+
+    // Non-pole negative Euler reflection and a + b poles
+    assert_abs_diff_eq!(
+        gamma_beta::gamma_function(-0.5),
+        -2.0 * std::f64::consts::PI.sqrt(),
+        epsilon = 1e-13
+    );
+    let g_sub = gamma_beta::gamma_function(-175.5);
+    assert!(g_sub > 0.0 && g_sub < f64::MIN_POSITIVE);
+    assert_abs_diff_eq!(
+        gamma_beta::beta_function(-0.5, 1.5),
+        -std::f64::consts::PI,
+        epsilon = 1e-13
+    );
+    assert_eq!(gamma_beta::beta_function(-1.5, 0.5), 0.0);
+    assert_eq!(gamma_beta::beta_function(0.5, -0.5), 0.0);
+
+    // Factorials up to n = 170 without premature statrs Lanczos overflow
+    assert_eq!(gamma_beta::factorial(0), 1.0);
+    assert!(gamma_beta::factorial(169).is_finite());
+    assert!((gamma_beta::factorial(170) - 7.257_415_615_307_994e306).abs() < 1e294);
+    assert_eq!(gamma_beta::factorial(171), f64::INFINITY);
+    assert_abs_diff_eq!(
+        gamma_beta::gamma_function(171.0),
+        gamma_beta::factorial(170),
+        epsilon = 1e295
+    );
+
+    // Hermite zero-argument closed forms and tiny-x rescaled recurrence
+    assert_eq!(polynomials::hermite(271, 0.0), 0.0);
+    assert_eq!(polynomials::hermite(1001, 0.0), 0.0);
+    let h_268 = polynomials::hermite(268, 0.0);
+    assert!(h_268.is_finite() && h_268 > 4.0e307);
+    assert_eq!(polynomials::hermite(270, 0.0), f64::NEG_INFINITY);
+    assert_eq!(polynomials::hermite(272, 0.0), f64::INFINITY);
+    let h_tiny = polynomials::hermite(271, 1e-310);
+    assert_abs_diff_eq!(h_tiny, -1_342.093_467_407_844_6, epsilon = 1e-9);
+
+    let (acc, metrics) = VerifiedEngine::run_verified(|| {
+        bessel::bessel_j(-25.5, 5.0)
+            + bessel::bessel_y(0.0, 1e-310)
+            + bessel::spherical_bessel_j(2, -1e-10)
+            + legendre::real_spherical_harmonic(1000, 1000, 0.0, 0.1)
+            + legendre::legendre_p_associated(155, -155, 0.0)
+            + gamma_beta::gamma_function(-0.5)
+            + gamma_beta::beta_function(-0.5, 1.5)
+            + gamma_beta::factorial(170) * 1e-306
+            + polynomials::hermite(271, 1e-310) * 1e-8
+    });
+    assert!(acc.is_finite() && metrics.function_calls >= 9);
 }

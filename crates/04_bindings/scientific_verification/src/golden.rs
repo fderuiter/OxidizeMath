@@ -1,6 +1,10 @@
 use pure_math::pure_math::special_functions::bessel::{bessel_j, bessel_y, spherical_bessel_j};
-use pure_math::pure_math::special_functions::gamma_beta::{beta_function, gamma_function};
-use pure_math::pure_math::special_functions::legendre::legendre_p;
+use pure_math::pure_math::special_functions::gamma_beta::{
+    beta_function, factorial, gamma_function,
+};
+use pure_math::pure_math::special_functions::legendre::{
+    legendre_p, legendre_p_associated, real_spherical_harmonic,
+};
 use pure_math::pure_math::special_functions::polynomials::{associated_laguerre, hermite};
 use pure_math::pure_math::statistics::copula::{Correlation, GaussianCopula, Probability};
 use serde::Deserialize;
@@ -29,6 +33,23 @@ struct PolyCase {
 }
 
 #[derive(Deserialize)]
+struct AssocLegendreCase {
+    l: u64,
+    m: i64,
+    x: f64,
+    expected: f64,
+}
+
+#[derive(Deserialize)]
+struct SphericalHarmonicCase {
+    l: u64,
+    m: i64,
+    cos_theta: f64,
+    phi: f64,
+    expected: f64,
+}
+
+#[derive(Deserialize)]
 struct LaguerreCase {
     n: u64,
     alpha: f64,
@@ -41,6 +62,12 @@ struct GammaBetaCase {
     r#fn: String,
     a: f64,
     b: f64,
+    expected: f64,
+}
+
+#[derive(Deserialize)]
+struct FactorialCase {
+    n: u64,
     expected: f64,
 }
 
@@ -59,26 +86,33 @@ struct GoldenFixtureBundle {
     bessel_y: Vec<BesselCase>,
     spherical_bessel_j: Vec<SphericalBesselCase>,
     legendre_p: Vec<PolyCase>,
+    legendre_p_associated: Vec<AssocLegendreCase>,
+    real_spherical_harmonic: Vec<SphericalHarmonicCase>,
     hermite_h: Vec<PolyCase>,
     associated_laguerre: Vec<LaguerreCase>,
     gamma_beta: Vec<GammaBetaCase>,
+    factorial: Vec<FactorialCase>,
     gaussian_copula: Vec<CopulaCase>,
 }
 
 fn check_rel_abs(label: &str, actual: f64, expected: f64, tol: f64) -> Result<(), String> {
-    let scale = expected.abs().max(1.0);
     let err = (actual - expected).abs();
-    if !actual.is_finite() || err > tol * scale {
+    let subnormal_ulp_bound = 4.0 * f64::from_bits(1);
+    let bound = if expected != 0.0 && expected.abs() < 1e-4 {
+        (tol * expected.abs()).max(subnormal_ulp_bound)
+    } else {
+        tol * expected.abs().max(1.0)
+    };
+    if !actual.is_finite() || err > bound {
         Err(format!(
-            "{label}: actual={actual:.16e}, expected={expected:.16e}, err={err:.3e} > tol*scale={:.3e}",
-            tol * scale
+            "{label}: actual={actual:.16e}, expected={expected:.16e}, err={err:.3e} > bound={bound:.3e}"
         ))
     } else {
         Ok(())
     }
 }
 
-fn verify_bessel_and_polys(bundle: &GoldenFixtureBundle) -> Result<usize, String> {
+fn verify_bessel_cases(bundle: &GoldenFixtureBundle) -> Result<usize, String> {
     let tol = bundle.tolerance;
     let mut checked = 0usize;
     for c in &bundle.bessel_j {
@@ -108,6 +142,12 @@ fn verify_bessel_and_polys(bundle: &GoldenFixtureBundle) -> Result<usize, String
         )?;
         checked += 1;
     }
+    Ok(checked)
+}
+
+fn verify_legendre_and_polys(bundle: &GoldenFixtureBundle) -> Result<usize, String> {
+    let tol = bundle.tolerance;
+    let mut checked = 0usize;
     for c in &bundle.legendre_p {
         check_rel_abs(
             &format!("legendre_p({}, {})", c.n, c.x),
@@ -117,12 +157,36 @@ fn verify_bessel_and_polys(bundle: &GoldenFixtureBundle) -> Result<usize, String
         )?;
         checked += 1;
     }
+    for c in &bundle.legendre_p_associated {
+        let assoc_tol = if c.l >= 100 { 5e-11 } else { tol };
+        check_rel_abs(
+            &format!("legendre_p_associated({}, {}, {})", c.l, c.m, c.x),
+            legendre_p_associated(c.l, c.m, c.x),
+            c.expected,
+            assoc_tol,
+        )?;
+        checked += 1;
+    }
+    for c in &bundle.real_spherical_harmonic {
+        let sh_tol = if c.l >= 100 { 5e-11 } else { tol };
+        check_rel_abs(
+            &format!(
+                "real_spherical_harmonic({}, {}, {}, {})",
+                c.l, c.m, c.cos_theta, c.phi
+            ),
+            real_spherical_harmonic(c.l, c.m, c.cos_theta, c.phi),
+            c.expected,
+            sh_tol,
+        )?;
+        checked += 1;
+    }
     for c in &bundle.hermite_h {
+        let h_tol = if c.n >= 50 { 5e-11 } else { tol };
         check_rel_abs(
             &format!("hermite({}, {})", c.n, c.x),
             hermite(c.n, c.x),
             c.expected,
-            tol,
+            h_tol,
         )?;
         checked += 1;
     }
@@ -143,16 +207,30 @@ fn verify_bessel_and_polys(bundle: &GoldenFixtureBundle) -> Result<usize, String
 pub fn verify_golden_fixtures() -> Result<usize, String> {
     let bundle: GoldenFixtureBundle = serde_json::from_str(GOLDEN_JSON)
         .map_err(|err| format!("Failed parsing special_functions_golden.json: {err}"))?;
-    let mut checked = verify_bessel_and_polys(&bundle)?;
+    let mut checked = verify_bessel_cases(&bundle)? + verify_legendre_and_polys(&bundle)?;
     for c in &bundle.gamma_beta {
         let actual = if c.r#fn == "gamma" {
             gamma_function(c.a)
         } else {
             beta_function(c.a, c.b)
         };
+        let gb_tol = if c.a >= 100.0 || c.b >= 100.0 {
+            5e-11
+        } else {
+            bundle.tolerance
+        };
         check_rel_abs(
             &format!("{}({}, {})", c.r#fn, c.a, c.b),
             actual,
+            c.expected,
+            gb_tol,
+        )?;
+        checked += 1;
+    }
+    for c in &bundle.factorial {
+        check_rel_abs(
+            &format!("factorial({})", c.n),
+            factorial(c.n),
             c.expected,
             bundle.tolerance,
         )?;

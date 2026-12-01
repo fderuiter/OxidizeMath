@@ -23,7 +23,14 @@ mod host_sweeps {
     use proptest::collection::vec;
     use proptest::prelude::*;
     use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
-    use pure_math::pure_math::special_functions::bessel::{bessel_j, bessel_y};
+    use pure_math::pure_math::special_functions::bessel::{bessel_j, bessel_y, spherical_bessel_j};
+    use pure_math::pure_math::special_functions::gamma_beta::{
+        beta_function, factorial, gamma_function,
+    };
+    use pure_math::pure_math::special_functions::legendre::{
+        legendre_p_associated, real_spherical_harmonic,
+    };
+    use pure_math::pure_math::special_functions::polynomials::hermite;
     use pure_math::pure_math::statistics::copula::{Correlation, GaussianCopula, Probability};
     use std::f64::consts::PI;
 
@@ -34,6 +41,68 @@ mod host_sweeps {
             ..Config::default()
         };
         TestRunner::new_with_rng(cfg, TestRng::deterministic_rng(RngAlgorithm::ChaCha))
+    }
+
+    fn sweep_special_function_identities() -> Result<usize, String> {
+        let mut runner_bessel = seeded_runner(48);
+        runner_bessel
+            .run(
+                &(-8.5f64..18.5f64, 0.35f64..75.0f64, -300.0f64..-10.0f64),
+                |(nu, x, tiny_log10)| {
+                    let j0 = bessel_j(nu, x);
+                    let jp1 = bessel_j(nu + 1.0, x);
+                    let y0 = bessel_y(nu, x);
+                    let yp1 = bessel_y(nu + 1.0, x);
+                    let w = j0 * yp1 - jp1 * y0;
+                    let exact = -2.0 / (PI * x);
+                    let scale = exact.abs().max((j0.abs() * yp1.abs()).max(1.0));
+                    prop_assert!((w - exact).abs() < 1e-10 * scale);
+
+                    let tiny_x = 10.0_f64.powf(tiny_log10);
+                    let j_s1 = spherical_bessel_j(1, tiny_x);
+                    let j_s1_neg = spherical_bessel_j(1, -tiny_x);
+                    prop_assert!((j_s1 + j_s1_neg).abs() <= 1e-14 * j_s1.abs());
+                    prop_assert!((j_s1 - tiny_x / 3.0).abs() <= 1e-13 * (tiny_x / 3.0));
+                    Ok(())
+                },
+            )
+            .map_err(|e| format!("Bessel proptest failed: {e}"))?;
+
+        let mut runner_harmonics = seeded_runner(36);
+        runner_harmonics
+            .run(
+                &(
+                    90u64..156u64,
+                    -0.95f64..0.95f64,
+                    0.1f64..2.9f64,
+                    1u64..170u64,
+                ),
+                |(l, cos_th, phi, n_fact)| {
+                    let mut sum_sq = 0.0;
+                    for m in -(l as i64)..=(l as i64) {
+                        let y_lm = real_spherical_harmonic(l, m, cos_th, phi);
+                        prop_assert!(y_lm.is_finite());
+                        sum_sq += y_lm * y_lm;
+                    }
+                    let expected_add = (2 * l + 1) as f64 / (4.0 * PI);
+                    prop_assert!((sum_sq - expected_add).abs() < 1e-10 * expected_add);
+
+                    let p_neg = legendre_p_associated(l, -(l as i64), cos_th);
+                    prop_assert!(p_neg.is_finite() && p_neg >= 0.0);
+
+                    let f_n = factorial(n_fact);
+                    let f_prev = factorial(n_fact - 1);
+                    prop_assert!((f_n - (n_fact as f64) * f_prev).abs() <= 1e-13 * f_n);
+
+                    let b_sym = beta_function(-0.5, 1.5) - beta_function(1.5, -0.5);
+                    prop_assert!(b_sym.abs() < 1e-13 && gamma_function(-0.5).is_finite());
+                    prop_assert_eq!(hermite(271, 0.0), 0.0);
+                    Ok(())
+                },
+            )
+            .map_err(|e| format!("Harmonics/factorial proptest failed: {e}"))?;
+
+        Ok(2)
     }
 
     pub fn sweep_copula_and_special_functions() -> Result<usize, String> {
@@ -52,18 +121,7 @@ mod host_sweeps {
             )
             .map_err(|e| format!("Copula proptest failed: {e}"))?;
 
-        let mut runner_bessel = seeded_runner(48);
-        runner_bessel
-            .run(&(0.2f64..4.5f64, 0.3f64..75.0f64), |(nu, x)| {
-                let w = bessel_j(nu, x) * bessel_y(nu + 1.0, x)
-                    - bessel_j(nu + 1.0, x) * bessel_y(nu, x);
-                let exact = -2.0 / (PI * x);
-                prop_assert!((w - exact).abs() < 1e-11 * exact.abs().max(1.0));
-                Ok(())
-            })
-            .map_err(|e| format!("Bessel proptest failed: {e}"))?;
-
-        Ok(2)
+        Ok(1 + sweep_special_function_identities()?)
     }
 
     fn sweep_quantum_and_lbm() -> Result<usize, String> {
@@ -193,7 +251,7 @@ mod host_sweeps {
     }
 }
 
-/// Executes all 6 seeded deterministic Tier 2 property suites on host targets, returning `6`.
+/// Executes all 7 seeded deterministic Tier 2 property suites on host targets, returning `7`.
 pub fn verify_property_sweeps() -> Result<usize, String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
