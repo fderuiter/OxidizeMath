@@ -22,7 +22,7 @@ fn clamp_fpmin(val: f64) -> f64 {
 /// Evaluates Hankel's asymptotic expansion (DLMF 10.17.3–10.17.4) for $J_\nu(x)$ and $Y_\nu(x)$
 /// when $x \ge 25$ and $x > 0.65\nu^2 + 22$.
 #[verified_engine::verified]
-fn bessel_hankel_asymptotic(nu: f64, x: f64) -> (f64, f64) {
+pub(crate) fn bessel_hankel_asymptotic(nu: f64, x: f64) -> (f64, f64) {
     let mu = 4.0 * nu * nu;
     let eight_x = 8.0 * x;
     let mut p_sum = 1.0;

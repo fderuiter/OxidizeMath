@@ -186,3 +186,39 @@ fn ou_calibration_and_quantile_summary_are_zero_alloc_and_accurate() {
         assert!((summary.prob_above_threshold - 0.5).abs() < 0.08);
     });
 }
+
+#[test]
+fn ou_calibration_handles_micro_1e_16_and_shifted_1e8_1e16_scales_zero_alloc() {
+    let micro_obs = simulate_exact_ou(
+        2.0e-16,
+        1.5,
+        0.35e-16,
+        2.0e-16,
+        0.02,
+        2_000,
+        0x1234_5678_9ABC_DEF0,
+    );
+    let shift8_obs: Vec<f64> = simulate_exact_ou(0.0, 1.5, 0.35, 0.0, 0.02, 2_000, 0x1357_2468)
+        .into_iter()
+        .map(|x| 1.0e8 + x)
+        .collect();
+    let shift16_obs: Vec<f64> = simulate_exact_ou(0.0, 1.5, 200.0, 0.0, 0.02, 2_000, 0x2468_1357)
+        .into_iter()
+        .map(|x| 1.0e16 + x)
+        .collect();
+
+    VerifiedEngine::run_verified(|| {
+        let cal_micro = calibrate_ou(black_box(&micro_obs), 0.02).expect("1e-16 OU");
+        assert!(cal_micro.sigma > 0.0);
+        assert!((cal_micro.mu - 2.0e-16).abs() < 0.2e-16);
+        assert!((cal_micro.sigma - 0.35e-16).abs() / 0.35e-16 < 0.12);
+
+        let cal_8 = calibrate_ou(black_box(&shift8_obs), 0.02).expect("1e8 shifted OU");
+        assert!((cal_8.mu - 1.0e8).abs() < 0.15);
+        assert!((cal_8.sigma - 0.35).abs() / 0.35 < 0.12);
+
+        let cal_16 = calibrate_ou(black_box(&shift16_obs), 0.02).expect("1e16 shifted OU");
+        assert!((cal_16.mu - 1.0e16).abs() < 120.0);
+        assert!((cal_16.sigma - 200.0).abs() / 200.0 < 0.15);
+    });
+}

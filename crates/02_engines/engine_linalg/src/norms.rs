@@ -7,6 +7,7 @@ use crate::lu::{lu_factor_in_place, lu_solve_factored, lu_solve_transpose_factor
 use crate::scalar::Scalar;
 use crate::svd_bidiag::{svd_bidiagonal, svd_bidiagonal_workspace_len};
 use crate::types::{LinalgError, SolverWorkspace, carve_scalars, check_all_finite, mat_idx};
+use math_scalars::{CompensatedDot, CompensatedSum};
 
 /// Workspace scalar capacity required by [`norm_spectral`] and [`cond_spectral`] for an `m x n` matrix.
 /// `[cite:engine_linalg]`
@@ -32,11 +33,11 @@ pub fn norm_l1<T: Scalar>(a: &[T], m: usize, n: usize) -> Result<T, LinalgError>
     check_all_finite(a)?;
     let mut best = T::ZERO;
     for c in 0..n {
-        let mut col_sum = T::ZERO;
+        let mut col_sum = CompensatedSum::<T>::new();
         for r in 0..m {
-            col_sum += a[mat_idx(r, c, n)].abs();
+            col_sum.push(a[mat_idx(r, c, n)].abs());
         }
-        best = best.max(col_sum);
+        best = best.max(col_sum.total());
     }
     Ok(best)
 }
@@ -50,11 +51,11 @@ pub fn norm_linf<T: Scalar>(a: &[T], m: usize, n: usize) -> Result<T, LinalgErro
     check_all_finite(a)?;
     let mut best = T::ZERO;
     for r in 0..m {
-        let mut row_sum = T::ZERO;
+        let mut row_sum = CompensatedSum::<T>::new();
         for c in 0..n {
-            row_sum += a[mat_idx(r, c, n)].abs();
+            row_sum.push(a[mat_idx(r, c, n)].abs());
         }
-        best = best.max(row_sum);
+        best = best.max(row_sum.total());
     }
     Ok(best)
 }
@@ -66,22 +67,7 @@ pub fn norm_frobenius<T: Scalar>(a: &[T], m: usize, n: usize) -> Result<T, Linal
         return Err(LinalgError::DimensionMismatch);
     }
     check_all_finite(a)?;
-    let mut scale = T::ZERO;
-    let mut ssq = T::ONE;
-    for &val in a {
-        let av = val.abs();
-        if av > T::ZERO {
-            if scale < av {
-                let ratio = scale / av;
-                ssq = T::ONE + ssq * ratio * ratio;
-                scale = av;
-            } else {
-                let ratio = av / scale;
-                ssq += ratio * ratio;
-            }
-        }
-    }
-    Ok(scale * ssq.sqrt())
+    Ok(CompensatedDot::from_slices(a, a).sqrt_nonneg())
 }
 
 /// Computes the spectral 2-norm $\|A\|_2 = \sigma_{\max}(A)$ via [`svd_bidiagonal`].
@@ -154,7 +140,6 @@ pub fn cond_l1<T: Scalar>(
     if a_norm1 == T::ZERO {
         return Err(LinalgError::SingularMatrix);
     }
-
     let mut sub = ws.reborrow();
     let mut cur = sub.cursor();
     let lu = carve_scalars::<T>(&mut cur, n * n)?;
@@ -162,44 +147,43 @@ pub fn cond_l1<T: Scalar>(
     let xi = carve_scalars::<T>(&mut cur, n)?;
     let z = carve_scalars::<T>(&mut cur, n)?;
     let work = carve_scalars::<T>(&mut cur, n)?;
-
     lu.copy_from_slice(a);
     lu_factor_in_place(lu, n, pivots, T::ZERO)?;
-
-    let inv_n = T::ONE / T::from_usize(n);
-    x.fill(inv_n);
+    x.fill(T::ONE / T::from_usize(n));
     let mut gamma = T::ZERO;
-
     for step in 0..5 {
         lu_solve_factored(lu, n, pivots, x, z)?;
-        let mut z_l1 = T::ZERO;
+        let mut z_l1 = CompensatedSum::<T>::new();
         for i in 0..n {
-            z_l1 += z[i].abs();
+            z_l1.push(z[i].abs());
             xi[i] = if z[i] >= T::ZERO { T::ONE } else { -T::ONE };
         }
-        if z_l1 <= gamma && step > 0 {
+        let z_norm = z_l1.total();
+        if z_norm <= gamma && step > 0 {
             break;
         }
-        gamma = z_l1;
+        gamma = z_norm;
         lu_solve_transpose_factored(lu, n, pivots, xi, z, work)?;
-
-        let mut best_j = 0;
-        let mut best_z = z[0].abs();
-        let mut z_dot_x = T::ZERO;
-        for j in 0..n {
-            let az = z[j].abs();
-            if az > best_z {
-                best_z = az;
-                best_j = j;
-            }
-            z_dot_x += z[j] * x[j];
-        }
-        if step > 0 && best_z <= z_dot_x {
+        let (best_j, best_z) = argmax_abs(z);
+        if step > 0 && best_z <= CompensatedDot::from_slices(z, x).total() {
             break;
         }
         x.fill(T::ZERO);
         x[best_j] = T::ONE;
     }
-
     Ok(a_norm1 * gamma)
+}
+
+#[inline]
+fn argmax_abs<T: Scalar>(z: &[T]) -> (usize, T) {
+    let mut best_j = 0;
+    let mut best_z = z[0].abs();
+    for (j, &val) in z.iter().enumerate().skip(1) {
+        let az = val.abs();
+        if az > best_z {
+            best_z = az;
+            best_j = j;
+        }
+    }
+    (best_j, best_z)
 }

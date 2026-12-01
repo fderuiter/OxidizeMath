@@ -381,6 +381,38 @@ impl RealField for f64 {
         dekker::diff_of_products_f64(a, b, c, d)
     }
     #[inline]
+    fn two_sum(self, rhs: Self) -> (Self, Self) {
+        dekker::knuth_two_sum(self, rhs)
+    }
+    #[inline]
+    fn fast_two_sum(self, rhs: Self) -> (Self, Self) {
+        dekker::fast_two_sum_f64(self, rhs)
+    }
+    #[inline]
+    fn two_prod(self, rhs: Self) -> (Self, Self) {
+        dekker::two_prod_f64(self, rhs)
+    }
+    #[inline]
+    fn two_sq(self) -> (Self, Self) {
+        dekker::two_sq_f64(self)
+    }
+    #[inline]
+    fn ln_1p(self) -> Self {
+        libm::log1p(self)
+    }
+    #[inline]
+    fn ilogb_exp(self) -> i32 {
+        if self == 0.0 || !self.is_finite() {
+            0
+        } else {
+            libm::ilogb(self)
+        }
+    }
+    #[inline]
+    fn ldexp(self, exp: i32) -> Self {
+        libm::scalbn(self, exp)
+    }
+    #[inline]
     fn atan2(self, other: Self) -> Self {
         libm::atan2(self, other)
     }

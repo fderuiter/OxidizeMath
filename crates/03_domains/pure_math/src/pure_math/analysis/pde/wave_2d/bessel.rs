@@ -83,41 +83,101 @@ pub fn bessel_jn(order_m: usize, z: f64) -> f64 {
         return 0.0;
     }
     let x = z.abs();
-    let sign = if z < 0.0 && (order_m % 2 == 1) {
+    let sign = if z < 0.0 && !order_m.is_multiple_of(2) {
         -1.0
     } else {
         1.0
     };
-    if x < 1.0e-15 {
+    if x == 0.0 {
         return if order_m == 0 { 1.0 } else { 0.0 };
     }
-    if x <= 14.0 {
-        let half = 0.5 * x;
-        let mut term = 1.0_f64;
-        for idx in 1..=order_m {
-            term *= half / (idx as f64);
+    let nu = order_m as f64;
+    if x >= 25.0 && x > 0.65 * nu * nu + 22.0 {
+        let (j_val, _) =
+            crate::pure_math::special_functions::bessel::bessel_hankel_asymptotic(nu, x);
+        return sign * j_val;
+    }
+    let half = 0.5 * x;
+    if x <= 2.0 || half * half <= 0.25 * nu {
+        return sign * bessel_jn_series(order_m, half);
+    }
+    sign * bessel_jn_miller(order_m, x)
+}
+
+#[verified_engine::verified]
+fn bessel_jn_series(order_m: usize, half: f64) -> f64 {
+    use math_scalars::{CompensatedSum, RealField};
+    let mut mant = 1.0_f64;
+    let mut exp2 = 0_i32;
+    for idx in 1..=order_m {
+        mant *= half / (idx as f64);
+        if mant == 0.0 {
+            return 0.0;
         }
-        let mut sum = term;
-        let neg_half_sq = -(half * half);
-        for k in 1..=36_usize {
-            term *= neg_half_sq / ((k * (order_m + k)) as f64);
-            sum += term;
-            if term.abs() <= 1.0e-16 * sum.abs() {
-                break;
-            }
+        let e = mant.ilogb_exp();
+        if e.abs() > 256 {
+            mant = mant.ldexp(-e);
+            exp2 += e;
         }
-        sign * sum
+    }
+    let lead = mant.ldexp(exp2);
+    if lead == 0.0 {
+        return 0.0;
+    }
+    let mut term = lead;
+    let mut sum = CompensatedSum::with_initial(term);
+    let neg_half_sq = -(half * half);
+    for k in 1..=64_usize {
+        term *= neg_half_sq / ((k as f64) * ((order_m + k) as f64));
+        sum.push(term);
+        if term.abs() <= 0.5 * f64::EPSILON * sum.total().abs() {
+            break;
+        }
+    }
+    sum.total()
+}
+
+#[verified_engine::verified]
+fn bessel_jn_miller(order_m: usize, x: f64) -> f64 {
+    use math_scalars::{CompensatedSum, RealField};
+    let base = order_m.max(x as usize);
+    let pad = ((48.0 * (base.max(1) as f64)).sqrt() as usize) + 32;
+    let start = (base + pad) & !1;
+    let two_over_x = 2.0 / x;
+    let rescale = 1.0_f64.ldexp(-256);
+    let limit = 1.0_f64.ldexp(256);
+
+    let mut j_next = 0.0_f64;
+    let mut j_curr = 1.0_f64;
+    let mut target = 0.0_f64;
+    let mut even_sum = CompensatedSum::<f64>::new();
+
+    for k in (1..=start).rev() {
+        if k == order_m {
+            target = j_curr;
+        }
+        if k.is_multiple_of(2) {
+            even_sum.push(2.0 * j_curr);
+        }
+        let j_prev = (k as f64) * two_over_x * j_curr - j_next;
+        j_next = j_curr;
+        j_curr = j_prev;
+        if j_curr.abs() > limit {
+            j_curr *= rescale;
+            j_next *= rescale;
+            target *= rescale;
+            even_sum.scale(rescale);
+        }
+    }
+    if order_m == 0 {
+        target = j_curr;
+    }
+    even_sum.push(j_curr);
+    let norm = even_sum.total();
+    if norm == 0.0 || !norm.is_finite() {
+        0.0
     } else {
-        let m_f = order_m as f64;
-        let mu = 4.0 * m_f * m_f;
-        let eight_x = 8.0 * x;
-        let a1 = (mu - 1.0) / eight_x;
-        let a2 = a1 * (mu - 9.0) / (2.0 * eight_x);
-        let p = 1.0 - a2;
-        let q = a1;
-        let chi = x - (0.5 * m_f + 0.25) * PI;
-        let amp = (2.0 / (PI * x)).sqrt();
-        sign * amp * (p * chi.cos() - q * chi.sin())
+        target / norm
     }
 }
 

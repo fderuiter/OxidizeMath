@@ -29,11 +29,92 @@ pub(crate) fn dekker_two_sq(a: f64) -> (f64, f64) {
 #[inline]
 pub(crate) fn knuth_two_sum(a: f64, b: f64) -> (f64, f64) {
     let s = a + b;
+    if !s.is_finite() {
+        return (s, if s.is_nan() { f64::NAN } else { 0.0 });
+    }
     let a_prime = s - b;
     let b_prime = s - a_prime;
     let da = a - a_prime;
     let db = b - b_prime;
     (s, da + db)
+}
+
+#[inline]
+pub(crate) fn fast_two_sum_f64(a: f64, b: f64) -> (f64, f64) {
+    let s = a + b;
+    if !s.is_finite() {
+        return (s, if s.is_nan() { f64::NAN } else { 0.0 });
+    }
+    (s, b - (s - a))
+}
+
+#[inline]
+pub(crate) fn two_prod_f64(a: f64, b: f64) -> (f64, f64) {
+    let p = a * b;
+    if !p.is_finite() {
+        return (p, if p.is_nan() { f64::NAN } else { 0.0 });
+    }
+    if a == 0.0 || b == 0.0 {
+        return (p, 0.0);
+    }
+    let ea_bits = ((a.to_bits() >> 52) & 0x7ff) as i32;
+    let eb_bits = ((b.to_bits() >> 52) & 0x7ff) as i32;
+    if (55..=2018).contains(&ea_bits) && (55..=2018).contains(&eb_bits) && ea_bits + eb_bits >= 1080
+    {
+        return dekker_two_prod(a, b);
+    }
+    let ea = libm::ilogb(a);
+    let eb = libm::ilogb(b);
+    let e_sum = ea + eb;
+    let (p_s, e_s) = dekker_two_prod(libm::scalbn(a, -ea), libm::scalbn(b, -eb));
+    if p.abs() >= f64::MIN_POSITIVE {
+        (p, libm::scalbn(e_s, e_sum))
+    } else {
+        let p_up = libm::scalbn(p, -e_sum);
+        (p, libm::scalbn((p_s - p_up) + e_s, e_sum))
+    }
+}
+
+#[inline]
+pub(crate) fn two_sq_f64(a: f64) -> (f64, f64) {
+    let p = a * a;
+    if !p.is_finite() {
+        return (p, if p.is_nan() { f64::NAN } else { 0.0 });
+    }
+    if a == 0.0 {
+        return (p, 0.0);
+    }
+    let ea_bits = ((a.to_bits() >> 52) & 0x7ff) as i32;
+    if (540..=2018).contains(&ea_bits) {
+        return dekker_two_sq(a);
+    }
+    let ea = libm::ilogb(a);
+    let e_sum = 2 * ea;
+    let (p_s, e_s) = dekker_two_sq(libm::scalbn(a, -ea));
+    if p >= f64::MIN_POSITIVE {
+        (p, libm::scalbn(e_s, e_sum))
+    } else {
+        let p_up = libm::scalbn(p, -e_sum);
+        (p, libm::scalbn((p_s - p_up) + e_s, e_sum))
+    }
+}
+
+#[inline]
+pub(crate) fn two_prod_f32(a: f32, b: f32) -> (f32, f32) {
+    let p = a * b;
+    if !p.is_finite() {
+        return (p, if p.is_nan() { f32::NAN } else { 0.0 });
+    }
+    if a == 0.0 || b == 0.0 {
+        return (p, 0.0);
+    }
+    let exact = f64::from(a) * f64::from(b);
+    (p, (exact - f64::from(p)) as f32)
+}
+
+#[inline]
+pub(crate) fn two_sq_f32(a: f32) -> (f32, f32) {
+    two_prod_f32(a, a)
 }
 
 #[inline]

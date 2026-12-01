@@ -1,10 +1,13 @@
 //! Stack-allocated damped Levenberg-Marquardt nonlinear least-squares solvers (`k <= 6`).
 // [cite:engine_opt]
 
-use super::poly::symmetrize_upper;
+#[path = "lm_system.rs"]
+mod lm_system;
+
 use crate::error::FitError;
-use math_scalars::ComplexField;
+use lm_system::{accumulate_normal_system, solve_lm_damped_step};
 use math_scalars::series::PointSeries;
+use math_scalars::{CompensatedDot, CompensatedSum, RealField};
 
 /// Maximum outer Levenberg-Marquardt iterations before returning [`FitError::NonConvergence`].
 pub const MAX_LM_ITERATIONS: usize = 80;
@@ -118,15 +121,7 @@ where
     P: PointSeries + ?Sized,
     F: Fn(f64, &[f64]) -> Option<f64>,
 {
-    sum_squared_errors_slice(points, params, &eval_fn)
-}
-
-fn sum_squared_errors_slice<P, F>(points: &P, params: &[f64], eval_fn: &F) -> Option<f64>
-where
-    P: PointSeries + ?Sized,
-    F: Fn(f64, &[f64]) -> Option<f64>,
-{
-    let mut sse = 0.0_f64;
+    let mut sse = CompensatedSum::<f64>::new();
     let mut any = false;
     for idx in 0..points.len() {
         let p = points.point_at(idx);
@@ -138,13 +133,13 @@ where
             return None;
         }
         let r = p[1] - y_hat;
-        sse += r * r;
-        if !sse.is_finite() {
+        sse.push(r * r);
+        if !sse.total().is_finite() {
             return None;
         }
         any = true;
     }
-    any.then_some(sse)
+    any.then_some(sse.total().max(0.0))
 }
 
 fn numeric_central_jacobian<F>(
@@ -165,7 +160,8 @@ where
     let mut work = *theta;
     let mut jac = [0.0_f64; MAX_FIT_PARAMS];
     for j in 0..k {
-        let h = 1e-6 * theta[j].abs().max(1.0);
+        let scale = if theta[j] != 0.0 { theta[j].abs() } else { 1.0 };
+        let h = (6.055_454_452_393_34e-6 * scale).max(f64::MIN_POSITIVE);
         work[j] = theta[j] + h;
         let Some(yp) = eval_fn(x, &work[..k]) else {
             return (f64::NAN, [0.0; MAX_FIT_PARAMS]);
@@ -193,17 +189,24 @@ where
     V: Fn(f64, &[f64; M]) -> f64,
     J: Fn(f64, &[f64; M]) -> (f64, [f64; M]),
 {
-    let (k, mut theta, initial_sse) = init_lm_state(points, initial_params, domain_ok, eval_val)?;
-    if initial_sse <= 1e-24 {
+    let (k, mut theta, initial_sse, y_norm) =
+        init_lm_state(points, initial_params, domain_ok, eval_val)?;
+    let (sse_zero, sse_accept) = lm_sse_thresholds(y_norm);
+    if initial_sse <= sse_zero {
         return Ok(theta);
     }
 
-    let mut current_sse = initial_sse;
-    let mut lambda = 1e-3_f64;
+    let (mut current_sse, mut lambda) = (initial_sse, 1e-3_f64);
     for _ in 0..MAX_LM_ITERATIONS {
-        let (jtj, jtr, scaled_grad) =
-            accumulate_normal_system(points, domain_ok, &theta, k, current_sse, eval_jac)?;
-        if scaled_grad <= 1e-6 || current_sse <= 1e-24 {
+        let (jtj, jtr, scaled_grad) = accumulate_normal_system(
+            points,
+            domain_ok,
+            &theta,
+            k,
+            (current_sse, y_norm),
+            eval_jac,
+        )?;
+        if scaled_grad <= 1e-6 || current_sse <= sse_zero {
             return Ok(theta);
         }
         let prev_sse = current_sse;
@@ -212,7 +215,7 @@ where
             jtj: &jtj,
             jtr: &jtr,
         };
-        let (accepted, step_norm, param_norm) = try_lm_step(
+        let (accepted, rel_step) = try_lm_step(
             points,
             domain_ok,
             &mut theta,
@@ -222,28 +225,58 @@ where
             eval_val,
         );
         if !accepted {
-            return finish_lm(theta, scaled_grad, current_sse, initial_sse, allow_improved);
+            return finish_lm(
+                theta,
+                scaled_grad,
+                (current_sse, initial_sse, sse_accept),
+                allow_improved,
+            );
         }
-        let small_step = step_norm <= 1e-8 * (1.0 + param_norm);
-        let small_improve = (prev_sse - current_sse).abs() <= 1e-12 * (1.0 + current_sse);
-        if lambda <= 1e4 && (small_step || small_improve) {
+        if lm_step_converged(lambda, rel_step, prev_sse, current_sse, sse_zero) {
             return Ok(theta);
         }
     }
 
-    let (_, _, final_grad) =
-        accumulate_normal_system(points, domain_ok, &theta, k, current_sse, eval_jac)?;
-    finish_lm(theta, final_grad, current_sse, initial_sse, allow_improved)
+    let (_, _, g_end) = accumulate_normal_system(
+        points,
+        domain_ok,
+        &theta,
+        k,
+        (current_sse, y_norm),
+        eval_jac,
+    )?;
+    finish_lm(
+        theta,
+        g_end,
+        (current_sse, initial_sse, sse_accept),
+        allow_improved,
+    )
+}
+
+#[inline]
+fn lm_step_converged(lambda: f64, rel_step: f64, prev: f64, curr: f64, sse_zero: f64) -> bool {
+    lambda <= 1e4 && (rel_step <= 1e-8 || (prev - curr).abs() <= 1e-12 * prev.max(sse_zero))
+}
+
+#[inline]
+fn lm_sse_thresholds(y_norm: f64) -> (f64, f64) {
+    if y_norm > 0.0 {
+        let y_tol = y_norm.rel_tol();
+        let acc = 1e-12 * y_norm;
+        (y_tol * y_tol, acc * acc)
+    } else {
+        (0.0, 0.0)
+    }
 }
 
 fn finish_lm<const M: usize>(
     theta: [f64; M],
     grad: f64,
-    current_sse: f64,
-    initial_sse: f64,
+    sse_state: (f64, f64, f64),
     allow_improved: bool,
 ) -> Result<[f64; M], FitError> {
-    if grad <= 1e-4 || current_sse <= 1e-24 || (allow_improved && current_sse < initial_sse) {
+    let (current_sse, initial_sse, sse_accept) = sse_state;
+    if grad <= 1e-4 || current_sse <= sse_accept || (allow_improved && current_sse < initial_sse) {
         Ok(theta)
     } else {
         Err(FitError::NonConvergence {
@@ -257,7 +290,7 @@ fn init_lm_state<const M: usize, P, V>(
     initial_params: &[f64],
     domain_ok: fn(f64, f64) -> bool,
     eval_val: &V,
-) -> Result<(usize, [f64; M], f64), FitError>
+) -> Result<(usize, [f64; M], f64, f64), FitError>
 where
     P: PointSeries + ?Sized,
     V: Fn(f64, &[f64; M]) -> f64,
@@ -266,7 +299,15 @@ where
     if k == 0 || k > M {
         return Err(FitError::UnsupportedDegree { degree: k });
     }
-    let valid_n = count_domain_points(points, domain_ok);
+    let mut valid_n = 0usize;
+    let mut y_sq = CompensatedDot::<f64>::new();
+    for i in 0..points.len() {
+        let p = points.point_at(i);
+        if domain_ok(p[0], p[1]) {
+            valid_n += 1;
+            y_sq.push(p[1], p[1]);
+        }
+    }
     if valid_n < k {
         return Err(FitError::InsufficientPoints {
             required: k,
@@ -281,26 +322,12 @@ where
             reason: "non-finite initial residual sum of squares",
         });
     }
-    Ok((k, theta, current_sse))
+    Ok((k, theta, current_sse, y_sq.sqrt_nonneg()))
 }
 
 #[inline]
 fn finite_xy(x: f64, y: f64) -> bool {
     x.is_finite() && y.is_finite()
-}
-
-fn count_domain_points<P: PointSeries + ?Sized>(
-    points: &P,
-    domain_ok: fn(f64, f64) -> bool,
-) -> usize {
-    let mut n = 0usize;
-    for i in 0..points.len() {
-        let p = points.point_at(i);
-        if domain_ok(p[0], p[1]) {
-            n += 1;
-        }
-    }
-    n
 }
 
 struct LmLinearSystem<'a, const M: usize> {
@@ -317,125 +344,40 @@ fn try_lm_step<const M: usize, P, V>(
     lambda: &mut f64,
     sys: &LmLinearSystem<'_, M>,
     eval_val: &V,
-) -> (bool, f64, f64)
+) -> (bool, f64)
 where
     P: PointSeries + ?Sized,
     V: Fn(f64, &[f64; M]) -> f64,
 {
-    let k = sys.k;
-    let mut step_norm = 0.0_f64;
-    let mut param_norm = 0.0_f64;
+    let mut rel_step = 0.0_f64;
     for _ in 0..MAX_DAMPING_SUBSTEPS {
-        let Ok(delta) = solve_lm_damped_step(sys.jtj, sys.jtr, k, *lambda) else {
+        let Ok(delta) = solve_lm_damped_step(sys.jtj, sys.jtr, sys.k, *lambda) else {
             *lambda *= 10.0;
             continue;
         };
         let mut candidate = *theta;
-        step_norm = 0.0;
-        param_norm = 0.0;
-        for c in 0..k {
+        rel_step = 0.0;
+        for c in 0..sys.k {
             candidate[c] += delta[c];
-            step_norm += delta[c] * delta[c];
-            param_norm += theta[c] * theta[c];
+            let scale = theta[c]
+                .abs()
+                .max(candidate[c].abs())
+                .max(f64::MIN_POSITIVE);
+            rel_step = rel_step.max(delta[c].abs() / scale);
         }
-        step_norm = ComplexField::sqrt(step_norm);
-        param_norm = ComplexField::sqrt(param_norm);
-
         let new_sse = sum_squared_errors(points, domain_ok, &candidate, eval_val);
         if new_sse.is_finite() && new_sse < *current_sse {
             *theta = candidate;
             *current_sse = new_sse;
             *lambda = (*lambda * 0.25).max(1e-12);
-            return (true, step_norm, param_norm);
+            return (true, rel_step);
         }
         *lambda *= 10.0;
         if *lambda > 1e12 || !lambda.is_finite() {
             break;
         }
     }
-    (false, step_norm, param_norm)
-}
-
-fn solve_lm_damped_step<const M: usize>(
-    jtj: &[[f64; M]; M],
-    jtr: &[f64; M],
-    k: usize,
-    lambda: f64,
-) -> Result<[f64; M], FitError> {
-    if k == 0 || k > M || k > 8 {
-        return Err(FitError::SingularMatrix);
-    }
-    let mut flat_jtj = [0.0_f64; 64];
-    for (r, row) in jtj.iter().enumerate().take(k) {
-        let start = r * k;
-        flat_jtj[start..(start + k)].copy_from_slice(&row[..k]);
-    }
-    let mut delta = [0.0_f64; M];
-    let mut pivots = [0_usize; 8];
-    let mut scratch = [0.0_f64; 128];
-    engine_linalg::solve_damped_normal(
-        &flat_jtj[..(k * k)],
-        &jtr[..k],
-        k,
-        engine_linalg::DampingStyle::Marquardt {
-            lambda,
-            diag_floor: 1e-6,
-        },
-        &mut delta[..k],
-        &mut pivots[..k],
-        &mut engine_linalg::LinalgWorkspace::new(&mut scratch),
-    )?;
-    Ok(delta)
-}
-
-type NormalSystem<const M: usize> = ([[f64; M]; M], [f64; M], f64);
-
-fn accumulate_normal_system<const M: usize, P, J>(
-    points: &P,
-    domain_ok: fn(f64, f64) -> bool,
-    theta: &[f64; M],
-    k: usize,
-    current_sse: f64,
-    eval_jac: &J,
-) -> Result<NormalSystem<M>, FitError>
-where
-    P: PointSeries + ?Sized,
-    J: Fn(f64, &[f64; M]) -> (f64, [f64; M]),
-{
-    let mut jtj = [[0.0_f64; M]; M];
-    let mut jtr = [0.0_f64; M];
-
-    for idx in 0..points.len() {
-        let p = points.point_at(idx);
-        if !domain_ok(p[0], p[1]) {
-            continue;
-        }
-        let (f_hat, jac) = eval_jac(p[0], theta);
-        let r = p[1] - f_hat;
-        if !r.is_finite() {
-            return Err(FitError::SingularMatrix);
-        }
-        for row in 0..k {
-            let jr = jac[row];
-            if !jr.is_finite() {
-                return Err(FitError::SingularMatrix);
-            }
-            jtr[row] += jr * r;
-            for col in row..k {
-                jtj[row][col] += jr * jac[col];
-            }
-        }
-    }
-    symmetrize_upper(&mut jtj, k);
-
-    let r_norm = ComplexField::sqrt(current_sse).max(1e-15);
-    let mut scaled_grad = 0.0_f64;
-    for row in 0..k {
-        let col_norm = ComplexField::sqrt(jtj[row][row]);
-        let denom = (col_norm * r_norm).max(1.0);
-        scaled_grad = scaled_grad.max(jtr[row].abs() / denom);
-    }
-    Ok((jtj, jtr, scaled_grad))
+    (false, rel_step)
 }
 
 fn sum_squared_errors<const M: usize, P, V>(
@@ -448,7 +390,7 @@ where
     P: PointSeries + ?Sized,
     V: Fn(f64, &[f64; M]) -> f64,
 {
-    let mut sse = 0.0_f64;
+    let mut sse = CompensatedSum::<f64>::new();
     for idx in 0..points.len() {
         let p = points.point_at(idx);
         if !domain_ok(p[0], p[1]) {
@@ -459,10 +401,10 @@ where
             return f64::NAN;
         }
         let r = p[1] - f_hat;
-        sse += r * r;
-        if !sse.is_finite() {
+        sse.push(r * r);
+        if !sse.total().is_finite() {
             return f64::NAN;
         }
     }
-    sse
+    sse.total().max(0.0)
 }

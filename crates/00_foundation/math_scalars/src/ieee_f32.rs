@@ -209,6 +209,30 @@ impl RealField for f32 {
         dekker::diff_of_products_f32(a, b, c, d)
     }
     #[inline]
+    fn two_prod(self, rhs: Self) -> (Self, Self) {
+        dekker::two_prod_f32(self, rhs)
+    }
+    #[inline]
+    fn two_sq(self) -> (Self, Self) {
+        dekker::two_sq_f32(self)
+    }
+    #[inline]
+    fn ln_1p(self) -> Self {
+        libm::log1pf(self)
+    }
+    #[inline]
+    fn ilogb_exp(self) -> i32 {
+        if self == 0.0 || !self.is_finite() {
+            0
+        } else {
+            libm::ilogbf(self)
+        }
+    }
+    #[inline]
+    fn ldexp(self, exp: i32) -> Self {
+        libm::scalbnf(self, exp)
+    }
+    #[inline]
     fn atan2(self, other: Self) -> Self {
         libm::atan2f(self, other)
     }
