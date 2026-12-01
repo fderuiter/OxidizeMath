@@ -327,6 +327,10 @@ impl GraphEditorTool {
     }
 
     pub(crate) fn insert_node_from_keyboard(&mut self, viewport: egui::Rect) {
+        if self.node_positions.len() >= super::MAX_GRAPH_NODES {
+            announce_status("Cannot add node: maximum graph node limit reached");
+            return;
+        }
         let Some(next_id) = self
             .next_node_id
             .checked_add(1)
@@ -424,6 +428,10 @@ impl GraphEditorTool {
             announce_status(&format!(
                 "Duplicate edge between node {selected_id} and node {target_id} already exists"
             ));
+            return;
+        }
+        if self.edges.len() >= super::MAX_GRAPH_EDGES {
+            announce_status("Cannot add edge: maximum graph edge limit reached");
             return;
         }
         self.push_undo_snapshot();

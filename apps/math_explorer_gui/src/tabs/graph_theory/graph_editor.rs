@@ -27,7 +27,9 @@ pub use io_export::editor_state_json_from_shared;
 #[allow(unused_imports)]
 pub use keyboard::{TRANSLATE_STEP_NORMAL, TRANSLATE_STEP_SHIFT};
 #[allow(unused_imports)]
-pub use snapshot::{GraphSnapshot, SerializedGraphState, MAX_SNAPSHOTS};
+pub use snapshot::{
+    GraphSnapshot, SerializedGraphState, MAX_GRAPH_EDGES, MAX_GRAPH_NODES, MAX_SNAPSHOTS,
+};
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug, Default)]
 pub(crate) enum EditorMode {
@@ -264,6 +266,12 @@ impl GraphEditorTool {
 
     fn click_add_node(&mut self, pos: Pos2) {
         if self.hovered_node.is_none() {
+            if self.node_positions.len() >= MAX_GRAPH_NODES {
+                crate::accessibility::announce_status(
+                    "Cannot add node: maximum graph node limit reached",
+                );
+                return;
+            }
             let Some(next_id) = self
                 .next_node_id
                 .checked_add(1)
@@ -295,13 +303,19 @@ impl GraphEditorTool {
         };
         if selected_id != clicked_id {
             let weight = self.active_signed_weight();
-            let exists_same = self.edges.iter().any(|&(u, v, w)| {
-                ((u == selected_id && v == clicked_id) || (v == selected_id && u == clicked_id))
-                    && (w - weight).abs() < 1e-9
+            let existing = self.edges.iter().find(|&&(u, v, _)| {
+                (u == selected_id && v == clicked_id) || (v == selected_id && u == clicked_id)
             });
-            if !exists_same {
-                self.push_undo_snapshot();
-                let _ = self.upsert_signed_edge(selected_id, clicked_id, weight);
+            let same_weight = existing.is_some_and(|&(_, _, w)| (w - weight).abs() < 1e-9);
+            if !same_weight {
+                if existing.is_none() && self.edges.len() >= MAX_GRAPH_EDGES {
+                    crate::accessibility::announce_status(
+                        "Cannot add edge: maximum graph edge limit reached",
+                    );
+                } else {
+                    self.push_undo_snapshot();
+                    let _ = self.upsert_signed_edge(selected_id, clicked_id, weight);
+                }
             }
         }
         self.selected_node = None;
