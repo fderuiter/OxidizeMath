@@ -268,7 +268,17 @@ fn render_default_tool_canvas<T: InteractiveTool + ?Sized>(tool: &mut T, ui: &mu
             }
         }
 
+        crate::accessibility::register_canvas_accessibility(
+            ui,
+            &response,
+            egui::accesskit::Role::GraphicsDocument,
+            tool.name(),
+            None,
+        );
         tool.draw(ui, &response, &painter);
+        if response.has_focus() {
+            crate::app::paint_focus_outline(&painter, ui.visuals(), response.rect);
+        }
     });
 }
 

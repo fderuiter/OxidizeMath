@@ -146,7 +146,8 @@ pub use sim_bus::{SharedGraphTopology, SharedPointCloud3D, SharedSimulationBus, 
 pub use state::{AppState, SplitLayoutMode};
 #[allow(unused_imports)]
 pub use theme::{
-    contrast_ratio, contrasting_text_color, relative_luminance, SemanticPalette, ThemeMode,
+    contrast_ratio, contrasting_text_color, focus_outline_color, paint_focus_outline,
+    relative_luminance, SemanticPalette, ThemeMode,
 };
 pub use viewport::compare_sync::ComparisonSyncConfig;
 pub use viewport::ViewportLayout;

@@ -73,6 +73,11 @@ impl GraphEditorTool {
                 ui.label("Click a node or an edge to remove it.");
             }
         }
+        ui.small(
+            "Keyboard (focused canvas): Tab/Shift+Tab exit focus · [ / ] cycle nodes · \
+             N/Enter add node · Space pin anchor, E connect, Esc clear · \
+             X cycle edges · Arrows (+Shift) move · Delete/Backspace remove · Ctrl/Cmd+Z undo.",
+        );
     }
 
     fn draw_graph_edges(
@@ -89,23 +94,32 @@ impl GraphEditorTool {
                     self.braess.config.enabled,
                     &self.mode,
                     self.hovered_edge,
+                    self.selected_edge,
                     i,
                 ) {
                     self.braess
                         .draw_congestion_edge(painter, palette, text_color, i, pos_u, pos_v);
                     continue;
                 }
+                let is_selected_edge = self.selected_edge == Some(i);
                 let is_cut_hover =
                     matches!(self.mode, EditorMode::Remove | EditorMode::SeverStroke)
                         && self.hovered_edge == Some(i);
-                let color = if is_cut_hover || weight < 0.0 {
+                let color = if is_selected_edge {
+                    palette.accent
+                } else if is_cut_hover || weight < 0.0 {
                     palette.error
                 } else {
                     palette.graph_edge
                 };
-                let stroke_width = (2.0_f32
+                let base_width = (2.0_f32
                     + (weight.abs() as f32 - 1.0_f32).clamp(0.0_f32, 2.0_f32) * 0.4_f32)
                     .max(2.0_f32);
+                let stroke_width = if is_selected_edge {
+                    base_width + 1.5_f32
+                } else {
+                    base_width
+                };
                 painter.line_segment([pos_u, pos_v], (stroke_width, color));
 
                 let mid_point = pos_u + (pos_v - pos_u) * 0.5_f32;
@@ -139,7 +153,12 @@ impl GraphEditorTool {
                 palette.series_color(0)
             };
 
-            painter.circle(pos, node_radius, fill_color, window_stroke);
+            let stroke = if self.edge_anchor == Some(id) {
+                egui::Stroke::new(2.5_f32, palette.accent)
+            } else {
+                window_stroke
+            };
+            painter.circle(pos, node_radius, fill_color, stroke);
             let label = if self.braess.config.enabled && id == self.braess.config.source_node {
                 format!("{id}:s")
             } else if self.braess.config.enabled && id == self.braess.config.sink_node {
@@ -157,6 +176,20 @@ impl GraphEditorTool {
         }
     }
 
+    fn canvas_accessibility_summary(&self) -> String {
+        let node_sel = self
+            .selected_node
+            .map_or_else(|| "none".to_string(), |id| id.to_string());
+        let anchor_sel = self
+            .edge_anchor
+            .map_or_else(|| "none".to_string(), |id| id.to_string());
+        format!(
+            "{} nodes, {} edges, selected node {node_sel}, anchor {anchor_sel}",
+            self.node_positions.len(),
+            self.edges.len()
+        )
+    }
+
     pub(super) fn draw_graph_canvas(
         &mut self,
         ui: &mut egui::Ui,
@@ -166,6 +199,14 @@ impl GraphEditorTool {
         self.sync_workspace_bus(ui.ctx());
         self.configure_canvas_focus(ui, response);
         self.sync_workspace_bus(ui.ctx());
+        let summary = self.canvas_accessibility_summary();
+        crate::accessibility::register_canvas_accessibility(
+            ui,
+            response,
+            egui::accesskit::Role::GraphicsDocument,
+            "Graph Editor Canvas",
+            Some(&summary),
+        );
         let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
         let text_color = ui.visuals().text_color();
         let window_stroke = ui.visuals().window_stroke();
@@ -187,6 +228,9 @@ impl GraphEditorTool {
         if self.braess.config.enabled {
             self.braess
                 .draw_canvas_banner(painter, response.rect, &palette);
+        }
+        if response.has_focus() {
+            crate::app::paint_focus_outline(painter, ui.visuals(), response.rect);
         }
         let _ = self.publish_shared_topology(ui.ctx());
         self.publish_dataflow_topology(ui.ctx());

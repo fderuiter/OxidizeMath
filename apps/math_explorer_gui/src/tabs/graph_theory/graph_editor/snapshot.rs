@@ -224,6 +224,10 @@ impl GraphEditorTool {
             serde_json::from_str(state).map_err(|e| format!("Invalid graph state: {e}"))?;
         loaded.validate()?;
         if self.matches_serialized_state(&loaded) {
+            self.edge_anchor = self
+                .edge_anchor
+                .filter(|id| self.node_positions.contains_key(id));
+            self.selected_edge = self.selected_edge.filter(|&idx| idx < self.edges.len());
             return Ok(());
         }
         self.node_positions = loaded
@@ -233,6 +237,8 @@ impl GraphEditorTool {
             .collect();
         self.edges = loaded.edges;
         self.selected_node = loaded.selected_node;
+        self.edge_anchor = None;
+        self.selected_edge = None;
         self.next_node_id = loaded.next_node_id;
         self.braess.edge_latencies = loaded
             .edge_latencies
@@ -300,6 +306,8 @@ impl GraphEditorTool {
         self.selected_node = snapshot
             .selected_node
             .filter(|id| self.node_positions.contains_key(id));
+        self.edge_anchor = None;
+        self.selected_edge = None;
         self.next_node_id = snapshot.next_node_id;
         self.braess.edge_latencies = snapshot.edge_latencies;
         self.braess.sync_with_edges(&self.edges);
