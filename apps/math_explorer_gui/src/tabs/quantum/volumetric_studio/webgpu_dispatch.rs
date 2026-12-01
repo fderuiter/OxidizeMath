@@ -107,6 +107,11 @@ impl WebGpuVolumetricRunner {
         }
         let u_bytes = pack_turing_uniform_bytes(dim, cfg);
         let extract = build_extract_spec(FieldSourceMode::TuringMorphogenesis, dim, ext_dim, cfg);
+        let seed_uv = if needs_seed {
+            self.uv_staging.get(..pair_len)
+        } else {
+            None
+        };
         let ok = self
             .gpu_dispatcher
             .submit_turing_resident(WebGpuTuringStepSpec {
@@ -116,7 +121,7 @@ impl WebGpuVolumetricRunner {
                 advance_time,
                 uniform_bytes: &u_bytes,
                 seed_revision: rev,
-                seed_uv: needs_seed.then_some(&self.uv_staging[..pair_len]),
+                seed_uv,
                 pulses: &self.pending_pulses,
                 extract,
             });
@@ -147,6 +152,11 @@ impl WebGpuVolumetricRunner {
         let needs_basis = self.gpu_dispatcher.needs_quantum_basis(basis_key, dim);
         let u_bytes = pack_orbital_uniform_bytes(dim, elapsed_time, cfg);
         let extract = build_extract_spec(FieldSourceMode::QuantumSuperposition, dim, ext_dim, cfg);
+        let basis_uv = if needs_basis {
+            self.quantum_basis_uv.get(..pair_len)
+        } else {
+            None
+        };
         let ok = self
             .gpu_dispatcher
             .submit_quantum_resident(WebGpuQuantumStepSpec {
@@ -155,7 +165,7 @@ impl WebGpuVolumetricRunner {
                 dim,
                 uniform_bytes: &u_bytes,
                 basis_key,
-                basis_uv: needs_basis.then_some(&self.quantum_basis_uv[..pair_len]),
+                basis_uv,
                 extract,
             });
         if ok {

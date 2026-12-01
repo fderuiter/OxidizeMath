@@ -8,8 +8,8 @@ use super::atlas::{
 };
 use super::{KellyEdgeBadge, ParrondoParadoxTool};
 use crate::accessibility::{
-    announce_live_status, lock_canvas_arrow_keys, paint_canvas_focus_ring,
-    register_canvas_accessibility,
+    announce_live_status, lock_canvas_arrow_keys, mark_tooltip_announced, paint_canvas_focus_ring,
+    register_canvas_accessibility, AccessibleHoverText,
 };
 use crate::app::SemanticPalette;
 use crate::async_sim::atlas::AtlasTeleportEvent;
@@ -212,6 +212,7 @@ impl ParrondoParadoxTool {
         let clicked_coord = hover_coord.filter(|_| plot_resp.response.clicked());
         self.handle_wedge_keyboard(ui, &plot_resp.response, active_pa);
         if let Some([pa, eps]) = clicked_coord {
+            mark_tooltip_announced(ui.ctx(), plot_resp.response.id);
             let _ = self.teleport_phase_wedge(pa, eps, Some(ui.ctx()));
         }
 
@@ -261,11 +262,13 @@ impl ParrondoParadoxTool {
             cur[0] = (cur[0] + f64::from(dx) * WEDGE_NUDGE_PA).clamp(WEDGE_PA_MIN, WEDGE_PA_MAX);
             cur[1] = (cur[1] + f64::from(dy) * WEDGE_NUDGE_EPS).clamp(WEDGE_EPS_MIN, WEDGE_EPS_MAX);
             self.wedge_cursor = Some(cur);
+            mark_tooltip_announced(ui.ctx(), resp.id);
             if let Some(msg) = self.format_wedge_preview(cur[0], cur[1]) {
                 announce_live_status(ui.ctx(), msg);
             }
         }
         if activate {
+            mark_tooltip_announced(ui.ctx(), resp.id);
             let _ = self.teleport_phase_wedge(cur[0], cur[1], Some(ui.ctx()));
         }
     }
@@ -307,12 +310,20 @@ impl ParrondoParadoxTool {
         if let Some([pa, eps]) = inspect_target {
             if let Some(msg) = self.format_wedge_preview(pa, eps) {
                 ui.colored_label(palette.accent, &msg);
-                if resp.hovered() {
-                    resp.clone().on_hover_text(msg);
-                }
+                let _ = resp.clone().accessible_hover_text(msg);
                 return;
             }
         }
+        ui.ctx().data_mut(|d| {
+            d.insert_temp(
+                resp.id.with(crate::accessibility::TOOLTIP_DISMISSED_KEY),
+                false,
+            );
+            d.insert_temp(
+                resp.id.with(crate::accessibility::TOOLTIP_ANNOUNCED_KEY),
+                false,
+            );
+        });
         ui.small(format!(
             "Click any (p_A, ε) point or focus plot & press Arrows + Enter to teleport {sched_str} parameters."
         ));

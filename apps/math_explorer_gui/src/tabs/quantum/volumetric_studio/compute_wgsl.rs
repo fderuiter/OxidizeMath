@@ -8,6 +8,7 @@ use super::state::{
     FieldSourceMode, ImplicitClosureMode, QuantumObservableChoice, VolumetricStudioConfig,
     STUDIO_VIEWPORT_EXTENT,
 };
+use crate::accessibility::AccessibleHoverText;
 use crate::app::SemanticPalette;
 use eframe::egui;
 use math_commons::ast::{
@@ -234,7 +235,7 @@ pub fn draw_gpu_shader_preview_section(
                 if let Ok(ref full_wgsl) = wgsl_res {
                     if ui
                         .small_button("Copy WGSL")
-                        .on_hover_text("Copy active WGSL shader source to clipboard")
+                        .accessible_hover_text("Copy active WGSL shader source to clipboard")
                         .clicked()
                     {
                         ui.ctx().copy_text(full_wgsl.clone());

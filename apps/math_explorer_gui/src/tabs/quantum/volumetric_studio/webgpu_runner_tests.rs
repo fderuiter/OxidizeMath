@@ -395,3 +395,29 @@ fn wasm_probe_webgpu_and_run_64_cubed_volumetric_step() {
     assert_eq!(tool.active_voxel_dimension(), 64);
     assert!(tool.webgpu_runner.is_finite());
 }
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen_test]
+fn wasm_resident_modes_and_pulse_avoid_uninitialized_staging_panic() {
+    let mut tool = VolumetricFieldStudioTool::default();
+    tool.config.compute_backend = ComputeBackend::WebGpuCompute;
+    tool.config.grid_resolution = 56;
+    for mode in [
+        FieldSourceMode::TuringMorphogenesis,
+        FieldSourceMode::QuantumSuperposition,
+        FieldSourceMode::CustomImplicit,
+        FieldSourceMode::CustomImplicitAst,
+    ] {
+        tool.config.source = mode;
+        tool.refresh_zero_alloc();
+        assert_eq!(tool.active_voxel_dimension(), 56);
+        assert_eq!(tool.engine.voxel_grid.width(), 48);
+        assert!(tool.webgpu_runner.is_finite());
+    }
+    tool.config.source = FieldSourceMode::TuringMorphogenesis;
+    tool.refresh_zero_alloc();
+    tool.step_zero_alloc();
+    let readout = tool.apply_viewport_probe_or_pulse([0.0, 0.0, 0.0]);
+    assert!(readout.scalar_value.is_finite());
+    assert!(tool.webgpu_runner.is_finite());
+}

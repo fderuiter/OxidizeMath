@@ -1,5 +1,15 @@
-use eframe::egui::{Response, WidgetText};
-use scientific_metadata::theory::TheoryDescribable;
+/// WCAG 2.2 SC 1.4.13 & SC 4.1.3 widget tooltip traits and state helpers.
+pub mod tooltip;
+
+#[cfg(test)]
+use eframe::egui::WidgetText;
+
+pub use self::tooltip::{
+    dismiss_widget_tooltip, is_action_announcement_active, is_tooltip_dismissed,
+    layer_may_handle_escape, mark_tooltip_announced, set_action_announcement_active,
+    show_accessible_widget_tooltip, AccessibleHoverText, AccessibleTheoryHover,
+    ACTION_ANNOUNCED_KEY, TOOLTIP_ANNOUNCED_KEY, TOOLTIP_DISMISSED_KEY, TOOLTIP_HOVER_MARGIN,
+};
 
 /// State container modeling WAI-ARIA twin-slot ping-pong live-region alternation.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -40,6 +50,7 @@ static POLITE_SLOT_TOGGLE: std::sync::atomic::AtomicBool =
 static ASSERTIVE_SLOT_TOGGLE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// Initializes the WAI-ARIA polite and assertive live-region DOM containers on WebAssembly targets.
 #[cfg(target_arch = "wasm32")]
 pub fn init_accessibility_bridge() {
     if let Some(window) = web_sys::window() {
@@ -108,8 +119,8 @@ thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
 }
 
+/// Initializes the `egui_plot` live-region announcer bridge on native targets.
 #[cfg(not(target_arch = "wasm32"))]
-#[allow(missing_docs)]
 pub fn init_accessibility_bridge() {
     ensure_plot_live_bridge();
 }
@@ -128,6 +139,10 @@ pub fn ensure_plot_live_bridge() {
 /// Synchronizes `aria_live_message` and `aria_live_assertive_message` temp keys on `ctx`
 /// with [`TwinSlotLiveRegion`], optionally clearing previous-frame keys after dispatch.
 pub fn sync_context_live_messages(ctx: &eframe::egui::Context, clear_keys: bool) {
+    let should_clear = clear_keys && ctx.current_pass_index() == 0;
+    if should_clear {
+        set_action_announcement_active(ctx, false);
+    }
     for (msg_key, flag_key, priority) in [
         ("aria_live_message", "aria_live_dispatched", "polite"),
         (
@@ -141,7 +156,7 @@ pub fn sync_context_live_messages(ctx: &eframe::egui::Context, clear_keys: bool)
             let f_id = eframe::egui::Id::new(flag_key);
             let msg = d.get_temp::<String>(m_id);
             let dispatched = d.get_temp::<bool>(f_id).unwrap_or(false);
-            if clear_keys {
+            if should_clear {
                 d.remove::<String>(m_id);
                 d.remove::<bool>(f_id);
             } else if msg.is_some() && !dispatched {
@@ -151,7 +166,7 @@ pub fn sync_context_live_messages(ctx: &eframe::egui::Context, clear_keys: bool)
         });
         if let Some(msg) = pending {
             announce_status_with_priority(&msg, priority);
-            if !clear_keys {
+            if !should_clear {
                 let slot = with_live_region(|r| r.active_slot);
                 ctx.data_mut(|d| d.insert_temp(eframe::egui::Id::new("aria_live_slot"), slot));
             }
@@ -169,11 +184,13 @@ pub fn with_live_region<R>(f: impl FnOnce(&TwinSlotLiveRegion) -> R) -> R {
     LIVE_REGION.with(|region| f(&region.borrow()))
 }
 
+/// Dispatches a polite status message to the WAI-ARIA twin-slot live region.
 #[cfg(target_arch = "wasm32")]
 pub fn announce_status(message: &str) {
     announce_status_with_priority(message, "polite");
 }
 
+/// Dispatches a `"polite"` or `"assertive"` message to the WAI-ARIA twin-slot live region.
 #[cfg(target_arch = "wasm32")]
 pub fn announce_status_with_priority(message: &str, priority: &str) {
     #[cfg(test)]
@@ -224,14 +241,14 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
     }
 }
 
+/// Dispatches a polite status message to the thread-local [`TwinSlotLiveRegion`].
 #[cfg(not(target_arch = "wasm32"))]
-#[allow(missing_docs)]
 pub fn announce_status(message: &str) {
     announce_status_with_priority(message, "polite");
 }
 
+/// Dispatches a `"polite"` or `"assertive"` status message to the thread-local [`TwinSlotLiveRegion`].
 #[cfg(not(target_arch = "wasm32"))]
-#[allow(missing_docs)]
 pub fn announce_status_with_priority(message: &str, priority: &str) {
     LIVE_REGION.with(|region| {
         let mut r = region.borrow_mut();
@@ -262,145 +279,24 @@ pub(crate) fn clear_test_announcements() {
     TEST_ANNOUNCEMENTS.with(|a| a.borrow_mut().clear());
 }
 
-#[allow(missing_docs)]
-pub trait AccessibleHoverText {
-    #[allow(missing_docs)]
-    fn accessible_hover_text(self, text: impl Into<WidgetText>) -> Self;
+pub(crate) fn announce_tooltip_status(ctx: &eframe::egui::Context, message: &str) {
+    announce_status(message);
+    let active_slot = with_live_region(|r| r.active_slot);
+    ctx.data_mut(|d| {
+        d.insert_temp(
+            eframe::egui::Id::new("aria_live_message"),
+            message.to_owned(),
+        );
+        d.insert_temp(eframe::egui::Id::new("aria_live_slot"), active_slot);
+        d.insert_temp(eframe::egui::Id::new("aria_live_dispatched"), true);
+    });
 }
 
-impl AccessibleHoverText for Response {
-    fn accessible_hover_text(self, text: impl Into<WidgetText>) -> Self {
-        let is_hovered = if self.enabled() {
-            self.hovered()
-        } else {
-            self.contains_pointer()
-        };
-        let dismiss_id = self.id.with("tooltip_dismissed");
-        let mut dismissed = self
-            .ctx
-            .data(|d| d.get_temp::<bool>(dismiss_id))
-            .unwrap_or(false);
-
-        let escape_pressed = self.ctx.input(|i| i.key_pressed(eframe::egui::Key::Escape));
-        if escape_pressed && !dismissed && self.lost_focus() {
-            self.request_focus();
-            dismissed = true;
-            self.ctx.data_mut(|d| d.insert_temp(dismiss_id, true));
-        }
-
-        let is_focused = self.has_focus() || self.ctx.memory(|mem| mem.has_focus(self.id));
-        let is_active = is_hovered || is_focused;
-
-        if is_active {
-            if escape_pressed && !dismissed {
-                dismissed = true;
-                self.ctx.data_mut(|d| d.insert_temp(dismiss_id, true));
-            }
-        } else {
-            if dismissed {
-                self.ctx.data_mut(|d| d.insert_temp(dismiss_id, false));
-            }
-            return if self.enabled() {
-                self.on_hover_text(text)
-            } else {
-                self.on_disabled_hover_text(text)
-            };
-        }
-
-        if !dismissed {
-            let text_into = text.into();
-            let text_str = text_into.text().to_string();
-            announce_status(&text_str);
-            let active_slot = with_live_region(|r| r.active_slot);
-            self.ctx.data_mut(|d| {
-                d.insert_temp(eframe::egui::Id::new("aria_live_message"), text_str);
-                d.insert_temp(eframe::egui::Id::new("aria_live_slot"), active_slot);
-                d.insert_temp(eframe::egui::Id::new("aria_live_dispatched"), true);
-            });
-            if self.enabled() {
-                self.on_hover_text(text_into)
-            } else {
-                self.on_disabled_hover_text(text_into)
-            }
-        } else {
-            self
-        }
-    }
-}
-
-#[allow(missing_docs)]
-pub trait AccessibleTheoryHover {
-    #[allow(missing_docs)]
-    fn accessible_theory_hover(self, theory: &impl TheoryDescribable) -> Self;
-}
-
-impl AccessibleTheoryHover for Response {
-    fn accessible_theory_hover(self, theory: &impl TheoryDescribable) -> Self {
-        let is_hovered = if self.enabled() {
-            self.hovered()
-        } else {
-            self.contains_pointer()
-        };
-        let dismiss_id = self.id.with("tooltip_dismissed");
-        let mut dismissed = self
-            .ctx
-            .data(|d| d.get_temp::<bool>(dismiss_id))
-            .unwrap_or(false);
-
-        let escape_pressed = self.ctx.input(|i| i.key_pressed(eframe::egui::Key::Escape));
-        if escape_pressed && !dismissed && self.lost_focus() {
-            self.request_focus();
-            dismissed = true;
-            self.ctx.data_mut(|d| d.insert_temp(dismiss_id, true));
-        }
-
-        let is_focused = self.has_focus() || self.ctx.memory(|mem| mem.has_focus(self.id));
-        let is_active = is_hovered || is_focused;
-
-        if is_active {
-            if escape_pressed && !dismissed {
-                dismissed = true;
-                self.ctx.data_mut(|d| d.insert_temp(dismiss_id, true));
-            }
-        } else {
-            if dismissed {
-                self.ctx.data_mut(|d| d.insert_temp(dismiss_id, false));
-            }
-            if self.ctx.memory(|mem| mem.everything_is_visible()) {
-                let raw_text = theory.theory_description();
-                return if self.enabled() {
-                    self.on_hover_text(raw_text)
-                } else {
-                    self.on_disabled_hover_text(raw_text)
-                };
-            }
-            return self;
-        }
-
-        if !dismissed {
-            let raw_text = theory.theory_description();
-            let speech_text = theory.phonetic_description();
-            announce_status(&speech_text);
-            let active_slot = with_live_region(|r| r.active_slot);
-            self.ctx.data_mut(|d| {
-                d.insert_temp(eframe::egui::Id::new("aria_live_message"), speech_text);
-                d.insert_temp(eframe::egui::Id::new("aria_live_slot"), active_slot);
-                d.insert_temp(eframe::egui::Id::new("aria_live_dispatched"), true);
-            });
-            if self.enabled() {
-                self.on_hover_text(raw_text)
-            } else {
-                self.on_disabled_hover_text(raw_text)
-            }
-        } else {
-            self
-        }
-    }
-}
-
-/// Announces a polite status message to the live region and stores it in `ctx` temp data.
+/// Announces a polite status message to the live region, records the action-announcement
+/// guard for the current frame, and stores the message in `ctx` temp data.
 pub fn announce_live_status(ctx: &eframe::egui::Context, message: impl Into<String>) {
     let message = message.into();
+    set_action_announcement_active(ctx, true);
     announce_status(&message);
     let active_slot = with_live_region(|r| r.active_slot);
     ctx.data_mut(|d| {
@@ -410,9 +306,11 @@ pub fn announce_live_status(ctx: &eframe::egui::Context, message: impl Into<Stri
     });
 }
 
-/// Announces an assertive alert message to the live region and stores it in `ctx` temp data.
+/// Announces an assertive alert message to the live region, records the action-announcement
+/// guard for the current frame, and stores the message in `ctx` temp data.
 pub fn announce_live_assertive_status(ctx: &eframe::egui::Context, message: impl Into<String>) {
     let message = message.into();
+    set_action_announcement_active(ctx, true);
     announce_status_with_priority(&message, "assertive");
     let active_slot = with_live_region(|r| r.active_slot);
     ctx.data_mut(|d| {

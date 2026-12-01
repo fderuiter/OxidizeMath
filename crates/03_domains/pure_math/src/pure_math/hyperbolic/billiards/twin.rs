@@ -1,6 +1,6 @@
 use super::physics::{
-    FixedRing, find_next_table_hit, propagate_by_tau, reflect_direction_on_edge,
-    tangent_bundle_separation, uniform_unit_f64,
+    FixedRing, find_next_table_hit, propagate_by_tau, reflect_on_hit, tangent_bundle_separation,
+    uniform_unit_f64,
 };
 use super::*;
 use oxidize_core::rng::OxidizeRng;
@@ -126,6 +126,11 @@ impl TwinBilliardSystem {
                 reason: "launch angle must be finite and perturbation strictly positive",
             });
         }
+        if !self.table.contains_point(position) {
+            return Err(HyperbolicError::InvalidBilliardConfig {
+                reason: "launch position must lie strictly inside the billiard table",
+            });
+        }
         let eps = angular_perturbation.clamp(1.0e-12, 0.25);
         self.primary =
             GeodesicRay::new(position, Complex64::new(angle_rad.cos(), angle_rad.sin()))?;
@@ -163,9 +168,15 @@ impl TwinBilliardSystem {
             if remaining <= 1.0e-12 {
                 break;
             }
-            let exit = find_next_table_hit(table, *ray);
+            let Some(exit) = find_next_table_hit(table, *ray) else {
+                let tau_part = (0.5 * remaining).tanh().min(1.0 - 1.0e-12);
+                let (next_pos, next_dir) = propagate_by_tau(ray.position, ray.direction, tau_part);
+                ray.position = next_pos;
+                ray.direction = next_dir;
+                break;
+            };
             if remaining < exit.arc_len {
-                let tau_part = (0.5 * remaining).tanh();
+                let tau_part = (0.5 * remaining).tanh().min(1.0 - 1.0e-12);
                 let (next_pos, next_dir) = propagate_by_tau(ray.position, ray.direction, tau_part);
                 ray.position = next_pos;
                 ray.direction = next_dir;
@@ -173,8 +184,7 @@ impl TwinBilliardSystem {
             }
             let start = ray.position;
             let (hit_pos, u_in) = propagate_by_tau(ray.position, ray.direction, exit.tau);
-            let (snapped_pos, u_out) =
-                reflect_direction_on_edge(table, hit_pos, u_in, exit.hit_edge);
+            let (snapped_pos, u_out) = reflect_on_hit(table, hit_pos, u_in, exit);
             seg_ring.push(GeodesicSegment {
                 start,
                 end: snapped_pos,
@@ -192,16 +202,8 @@ impl TwinBilliardSystem {
         }
     }
 
-    /// Fallible companion to [`step`](Self::step).
     #[verified_engine::verified]
-    pub fn try_step(
-        &mut self,
-        ds: f64,
-    ) -> core::result::Result<(), math_commons::error::MathError> {
-        if !ds.is_finite() || ds <= 0.0 {
-            return Ok(());
-        }
-        let step_len = ds.min(4.0);
+    fn step_by_length(&mut self, step_len: f64) -> f64 {
         let mut primary_bounces = 0u64;
         let mut dummy_bounces = 0u64;
         Self::advance_ray_by_length(
@@ -224,12 +226,25 @@ impl TwinBilliardSystem {
         self.elapsed_length += step_len;
         let log_sep = self.current_log_separation();
         self.separation_log.push([self.elapsed_length, log_sep]);
+        debug_assert!(self.elapsed_length >= step_len);
+        debug_assert!(log_sep.is_finite());
+        log_sep
+    }
+
+    /// Fallible companion to [`step`](Self::step).
+    #[verified_engine::verified]
+    pub fn try_step(
+        &mut self,
+        ds: f64,
+    ) -> core::result::Result<(), math_commons::error::MathError> {
+        if !ds.is_finite() || ds <= 0.0 {
+            return Ok(());
+        }
+        let log_sep = self.step_by_length(ds.min(4.0));
         crate::error::ensure_math(
             log_sep.is_finite(),
             "step: precondition or invariant violated",
         )?;
-        debug_assert!(self.elapsed_length >= step_len);
-        debug_assert!(log_sep.is_finite());
         Ok(())
     }
 
@@ -244,8 +259,10 @@ impl TwinBilliardSystem {
     pub fn advance_reflections(&mut self, reflections: usize) {
         let capped = reflections.min(MAX_BILLIARD_SEGMENTS);
         for _ in 0..capped {
-            let exit = find_next_table_hit(&self.table, self.primary);
-            self.step(exit.arc_len + 1.0e-9);
+            let Some(exit) = find_next_table_hit(&self.table, self.primary) else {
+                break;
+            };
+            let _ = self.step_by_length(exit.arc_len + 1.0e-9);
         }
         debug_assert!(self.elapsed_length >= 0.0);
     }

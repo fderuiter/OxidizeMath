@@ -11,6 +11,7 @@ use super::state::{
 };
 use super::webgpu_runner::{ComputeBackend, WebGpuAdapterStatus};
 use super::VolumetricFieldStudioTool;
+use crate::accessibility::AccessibleHoverText;
 use crate::app::SemanticPalette;
 use crate::framework::{scoped_panel_id, PaneSidePanel, PlaybackAction, PlaybackTransport};
 use crate::volumetric_scene::OPACITY_THRESHOLD;
@@ -412,14 +413,16 @@ impl VolumetricFieldStudioTool {
         ui.label("Compute Backend");
         ui.horizontal(|ui| {
             ui.add_enabled_ui(gpu_available, |ui| {
-                ui.selectable_value(
+                let resp = ui.selectable_value(
                     &mut self.config.compute_backend,
                     ComputeBackend::WebGpuCompute,
                     ComputeBackend::WebGpuCompute.label(),
-                )
-                .on_disabled_hover_text(
-                    "navigator.gpu unavailable in this browser; clamped to <= 48³ CPU Zero-Alloc",
                 );
+                if !gpu_available {
+                    resp.accessible_hover_text(
+                        "navigator.gpu unavailable in this browser; clamped to <= 48³ CPU Zero-Alloc",
+                    );
+                }
             });
             ui.selectable_value(
                 &mut self.config.compute_backend,

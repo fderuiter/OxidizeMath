@@ -154,6 +154,246 @@ fn test_accessible_hover_text_focus_escape_preserves_focus() {
     assert!(all_announcements().is_empty());
 }
 
+struct CountingTheory<'a> {
+    visual: &'a str,
+    phonetic: &'a str,
+    visual_calls: &'a AtomicUsize,
+    phonetic_calls: &'a AtomicUsize,
+}
+
+impl scientific_metadata::theory::TheoryDescribable for CountingTheory<'_> {
+    fn theory_description(&self) -> String {
+        self.visual_calls.fetch_add(1, Ordering::SeqCst);
+        self.visual.to_string()
+    }
+
+    fn phonetic_description(&self) -> String {
+        self.phonetic_calls.fetch_add(1, Ordering::SeqCst);
+        self.phonetic.to_string()
+    }
+
+    fn theory_citation(&self) -> String {
+        "Test (2026)".to_string()
+    }
+
+    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
+        std::collections::HashMap::new()
+    }
+}
+
+fn raw_frame_input(hover_pos: Option<egui::Pos2>, events: Vec<egui::Event>) -> egui::RawInput {
+    let mut all_events = events;
+    if let Some(pos) = hover_pos {
+        all_events.insert(0, egui::Event::PointerMoved(pos));
+    }
+    egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(800.0, 600.0),
+        )),
+        focused: true,
+        events: all_events,
+        ..Default::default()
+    }
+}
+
+fn escape_key_events() -> Vec<egui::Event> {
+    vec![egui::Event::Key {
+        key: egui::Key::Escape,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    }]
+}
+
+fn run_hover_button_frame(
+    ctx: &egui::Context,
+    hover_pos: Option<egui::Pos2>,
+    events: Vec<egui::Event>,
+) -> egui::Response {
+    let mut out = None;
+    let _ = ctx.run(raw_frame_input(hover_pos, events), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let resp = ui
+                .button("Action")
+                .accessible_hover_text("Helpful guidance");
+            out = Some(resp);
+        });
+    });
+    out.expect("button rendered")
+}
+
+#[test]
+fn test_accessible_hover_text_120_frames_focus_and_hover_single_shot() {
+    let ctx = egui::Context::default();
+    clear_test_announcements();
+
+    let init = run_hover_button_frame(&ctx, None, Vec::new());
+    ctx.memory_mut(|m| m.request_focus(init.id));
+    for _ in 0..120 {
+        let resp = run_hover_button_frame(&ctx, None, Vec::new());
+        assert!(resp.has_focus());
+    }
+    assert!(egui::Tooltip::was_tooltip_open_last_frame(&ctx, init.id));
+    assert_eq!(
+        all_announcements(),
+        vec![("Helpful guidance".to_string(), "polite".to_string())],
+        "120 focused frames must emit exactly one entry announcement"
+    );
+
+    ctx.memory_mut(|m| m.surrender_focus(init.id));
+    let _ = run_hover_button_frame(&ctx, Some(egui::pos2(750.0, 550.0)), Vec::new());
+    assert!(!ctx
+        .data(|d| d.get_temp::<bool>(init.id.with(TOOLTIP_ANNOUNCED_KEY)))
+        .unwrap_or(false));
+
+    clear_test_announcements();
+    let center = init.rect.center();
+    for _ in 0..120 {
+        let _ = run_hover_button_frame(&ctx, Some(center), Vec::new());
+    }
+    assert_eq!(
+        all_announcements(),
+        vec![("Helpful guidance".to_string(), "polite".to_string())],
+        "120 hovered frames must emit exactly one entry announcement"
+    );
+}
+
+#[test]
+fn test_accessible_theory_hover_zero_inactive_and_120_frame_phonetic_speech() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let visual_calls = AtomicUsize::new(0);
+    let phonetic_calls = AtomicUsize::new(0);
+    let theory = CountingTheory {
+        visual: "∂u/∂t = α∇²u",
+        phonetic: "partial u over partial t equals alpha del squared u",
+        visual_calls: &visual_calls,
+        phonetic_calls: &phonetic_calls,
+    };
+    clear_test_announcements();
+
+    let mut btn_id = egui::Id::NULL;
+    let mut btn_center = egui::Pos2::ZERO;
+    let _ = ctx.run(raw_frame_input(None, Vec::new()), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let r = ui.button("Heat PDE").accessible_theory_hover(&theory);
+            btn_id = r.id;
+            btn_center = r.rect.center();
+        });
+    });
+    assert_eq!(visual_calls.load(Ordering::SeqCst), 0);
+    assert_eq!(phonetic_calls.load(Ordering::SeqCst), 0);
+    assert!(all_announcements().is_empty());
+
+    ctx.memory_mut(|m| m.request_focus(btn_id));
+    let mut last_out = egui::FullOutput::default();
+    for _ in 0..120 {
+        last_out = ctx.run(raw_frame_input(Some(btn_center), Vec::new()), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                ui.button("Heat PDE").accessible_theory_hover(&theory);
+            });
+        });
+    }
+    assert!(egui::Tooltip::was_tooltip_open_last_frame(&ctx, btn_id));
+    let has_visual_popup = last_out
+        .platform_output
+        .accesskit_update
+        .as_ref()
+        .is_some_and(|ak| {
+            ak.nodes
+                .iter()
+                .any(|(_, n)| n.value().is_some_and(|v| v.contains("∂u/∂t = α∇²u")))
+        });
+    assert!(
+        has_visual_popup,
+        "Visual popup must render theory_description"
+    );
+    assert_eq!(
+        all_announcements(),
+        vec![(
+            "partial u over partial t equals alpha del squared u".to_string(),
+            "polite".to_string()
+        )]
+    );
+}
+
+#[test]
+fn test_disabled_control_hover_shows_popup_and_speaks_once() {
+    let ctx = egui::Context::default();
+    clear_test_announcements();
+    let mut btn_id = egui::Id::NULL;
+    let mut center = egui::Pos2::ZERO;
+    let _ = ctx.run(raw_frame_input(None, Vec::new()), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let r = ui
+                .add_enabled(false, egui::Button::new("Log Fit"))
+                .accessible_hover_text("Requires positive Y values");
+            btn_id = r.id;
+            center = r.rect.center();
+        });
+    });
+
+    for _ in 0..15 {
+        let _ = ctx.run(raw_frame_input(Some(center), Vec::new()), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                ui.add_enabled(false, egui::Button::new("Log Fit"))
+                    .accessible_hover_text("Requires positive Y values");
+            });
+        });
+    }
+    assert!(egui::Tooltip::was_tooltip_open_last_frame(&ctx, btn_id));
+    assert_eq!(
+        all_announcements(),
+        vec![(
+            "Requires positive Y values".to_string(),
+            "polite".to_string()
+        )]
+    );
+}
+
+#[test]
+fn test_scr39_pointer_hover_persistence_on_popup_without_reannouncement() {
+    let ctx = egui::Context::default();
+    clear_test_announcements();
+
+    let init = run_hover_button_frame(&ctx, None, Vec::new());
+    let _ = run_hover_button_frame(&ctx, Some(init.rect.center()), Vec::new());
+    let _ = run_hover_button_frame(&ctx, Some(init.rect.center()), Vec::new());
+    assert!(egui::Tooltip::was_tooltip_open_last_frame(&ctx, init.id));
+
+    let tooltip_id = egui::Tooltip::tooltip_id(init.id, 0);
+    let area = egui::AreaState::load(&ctx, tooltip_id).expect("tooltip area state must exist");
+    let popup_pos = area.rect().center();
+    assert!(!init.rect.contains(popup_pos));
+
+    for _ in 0..12 {
+        let _ = run_hover_button_frame(&ctx, Some(popup_pos), Vec::new());
+        assert!(
+            egui::Tooltip::was_tooltip_open_last_frame(&ctx, init.id),
+            "Moving pointer onto tooltip popup must keep popup open per SCR39"
+        );
+    }
+    let margin_pos = egui::pos2(area.rect().center().x, area.rect().max.y + 5.0);
+    let _ = run_hover_button_frame(&ctx, Some(margin_pos), Vec::new());
+    assert!(egui::Tooltip::was_tooltip_open_last_frame(&ctx, init.id));
+    assert_eq!(all_announcements().len(), 1);
+
+    let _ = run_hover_button_frame(&ctx, Some(egui::pos2(760.0, 560.0)), Vec::new());
+    let _ = run_hover_button_frame(&ctx, Some(egui::pos2(760.0, 560.0)), Vec::new());
+    assert!(!egui::Tooltip::was_tooltip_open_last_frame(&ctx, init.id));
+    assert!(!ctx
+        .data(|d| d.get_temp::<bool>(init.id.with(TOOLTIP_ANNOUNCED_KEY)))
+        .unwrap_or(false));
+}
+
+#[path = "accessibility_modal_tests.rs"]
+mod modal_tests;
+
+#[path = "accessibility_status_tests.rs"]
+mod status_tests;
+
 #[cfg(target_arch = "wasm32")]
 #[path = "accessibility_wasm_tests.rs"]
 mod wasm_tests;

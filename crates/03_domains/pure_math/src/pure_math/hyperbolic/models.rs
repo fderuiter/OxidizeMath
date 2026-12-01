@@ -140,7 +140,7 @@ impl DiskPoint {
     #[must_use]
     #[verified_engine::verified]
     pub fn modulus(self) -> f64 {
-        let m = self.re.hypot(self.im);
+        let m = self.re.hypot(self.im).min(1.0_f64.next_down());
         debug_assert!(m.is_finite() && m < 1.0);
         m
     }

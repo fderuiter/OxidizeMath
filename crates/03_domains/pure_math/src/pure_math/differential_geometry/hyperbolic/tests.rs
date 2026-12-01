@@ -194,4 +194,86 @@ fn test_geodesic_billiards_reflection_invariants_and_lyapunov_divergence() {
     assert!(latest.ftle > 0.2);
 }
 
+#[test]
+fn test_rim_liouville_curvature_reflex_angles_and_winding_invariance() {
+    for r in [0.999, 0.999_999, 1.0 - 1.0e-9, 1.0 - 1.0e-12, 1.0 - 1.0e-15] {
+        let z = Complex64::new(r * 0.8, r * 0.6);
+        assert_relative_eq!(intrinsic_gaussian_curvature(z), -1.0, epsilon = 1e-12);
+    }
+
+    let a = Complex64::new(0.12, -0.08);
+    let b = Complex64::new(0.54, 0.11);
+    let c = Complex64::new(-0.21, 0.49);
+    let ccw = gauss_bonnet_triangle(a, b, c);
+    let cw = gauss_bonnet_triangle(a, c, b);
+    assert_relative_eq!(ccw.area, cw.area, epsilon = 1e-12);
+    assert_relative_eq!(ccw.angular_defect, cw.angular_defect, epsilon = 1e-12);
+    assert_relative_eq!(ccw.angles[0], cw.angles[0], epsilon = 1e-12);
+    assert_relative_eq!(ccw.angles[1], cw.angles[2], epsilon = 1e-12);
+    assert_relative_eq!(ccw.angles[2], cw.angles[1], epsilon = 1e-12);
+
+    let collinear = gauss_bonnet_triangle(
+        Complex64::new(-0.3, 0.0),
+        Complex64::new(0.0, 0.0),
+        Complex64::new(0.4, 0.0),
+    );
+    assert_relative_eq!(collinear.area, 0.0, epsilon = 1e-12);
+
+    // Reflex interior angle at indented vertex v1 in CCW dart 4-gon.
+    let dart = [
+        Complex64::new(0.45, -0.4),
+        Complex64::new(0.10, 0.0),
+        Complex64::new(0.45, 0.4),
+        Complex64::new(-0.45, 0.0),
+    ];
+    let mut sum_angles = 0.0;
+    for k in 0..4 {
+        let prev = dart[(k + 3) % 4];
+        let next = dart[(k + 1) % 4];
+        let ang = geodesic_interior_angle(dart[k], next, prev);
+        if k == 1 {
+            assert!(
+                ang > PI && ang < 2.0 * PI,
+                "expected reflex angle, got {ang}"
+            );
+        }
+        sum_angles += ang;
+    }
+    let quad_area = 2.0 * PI - sum_angles;
+    let two_tri_area = gauss_bonnet_triangle(dart[0], dart[1], dart[3]).area
+        + gauss_bonnet_triangle(dart[1], dart[2], dart[3]).area;
+    assert_relative_eq!(quad_area, two_tri_area, epsilon = 1e-11);
+}
+
+#[test]
+fn test_su11_billiard_corner_retroreflection_and_near_vertex_diameter_wall() {
+    let mut sys = HyperbolicBilliardSystem::new(HyperbolicBilliardConfig {
+        p: 5,
+        q: 4,
+        initial_pos: Complex64::new(0.0, 0.0),
+        initial_angle: 0.0,
+        epsilon: 1e-6,
+    })
+    .expect("valid {5,4} billiard");
+    let v0 = sys.walls()[0].v0;
+    let angle_to_corner = v0.im.atan2(v0.re);
+    sys.reconfigure(HyperbolicBilliardConfig {
+        p: 5,
+        q: 4,
+        initial_pos: Complex64::new(0.0, 0.0),
+        initial_angle: angle_to_corner,
+        epsilon: 1e-6,
+    })
+    .expect("reconfigure corner aim");
+
+    for _ in 0..80 {
+        sys.step(0.05);
+        for wall in sys.walls() {
+            let d = (sys.primary().pos - wall.arc.circle_center).norm();
+            assert!(d + 1e-9 >= wall.arc.circle_radius);
+        }
+    }
+    assert!(sys.primary_bounces() >= 2);
+}
+
 // [cite:modular_polynomials_review]

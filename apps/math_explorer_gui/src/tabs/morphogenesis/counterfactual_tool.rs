@@ -8,7 +8,7 @@ use super::counterfactual::{
 };
 use super::sculpt::overlay_cell_mask_colors;
 use super::MorphogenesisTool;
-use crate::accessibility::{announce_status, AccessibleHoverText};
+use crate::accessibility::{announce_live_status, mark_tooltip_announced, AccessibleHoverText};
 use crate::app::ThemeMode;
 use crate::async_sim::{SimCommand, SimulationRunner};
 use crate::framework::BranchControlAction;
@@ -360,13 +360,13 @@ impl MorphogenesisTool {
         let active_mode = self.heatmap_mode();
         ui.horizontal_wrapped(|ui| {
             for mode in MorphogenesisHeatmapMode::ALL {
-                if ui
+                let resp = ui
                     .selectable_label(active_mode == mode, mode.label())
-                    .accessible_hover_text("Switch counterfactual Turing spatial heatmap mode")
-                    .clicked()
-                {
+                    .accessible_hover_text("Switch counterfactual Turing spatial heatmap mode");
+                if resp.clicked() {
                     self.set_heatmap_mode(mode);
-                    announce_status(&format!("Heatmap mode set to {}", mode.label()));
+                    mark_tooltip_announced(ui.ctx(), resp.id);
+                    announce_live_status(ui.ctx(), format!("Heatmap mode set to {}", mode.label()));
                 }
             }
         });
