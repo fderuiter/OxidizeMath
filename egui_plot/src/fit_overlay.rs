@@ -642,7 +642,9 @@ pub(crate) fn render_fit_curve_menu(
         .is_none_or(FitType::supports_log_mode);
     ui.add_enabled_ui(log_supported, |ui| {
         ui.checkbox(&mut access_state.fit_log_mode, "Log Mode (Transformed)")
-            .on_hover_text("Fit Exponential or Power Law via linearized logarithmic least squares");
+            .accessible_tooltip(
+                "Fit Exponential or Power Law via linearized logarithmic least squares",
+            );
     });
     if in_context_menu && access_state.fit_model.is_some() {
         render_context_fit_actions(ui, access_state, fit_status);

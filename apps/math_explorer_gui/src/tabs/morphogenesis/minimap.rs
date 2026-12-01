@@ -3,6 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::MorphogenesisTool;
+use crate::accessibility::AccessibleHoverText;
 use crate::app::{SemanticPalette, ThemeMode};
 use crate::presets::MorphogenesisKineticsMode;
 use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, Stroke};
@@ -364,7 +365,9 @@ impl MorphogenesisTool {
             );
             if ui
                 .checkbox(&mut auto_dt, "Auto CFL Substepping")
-                .on_hover_text("Automatically splits dt into 2D Forward Euler CFL-safe substeps.")
+                .accessible_hover_text(
+                    "Automatically splits dt into 2D Forward Euler CFL-safe substeps.",
+                )
                 .changed()
             {
                 self.auto_dt.store(auto_dt, Ordering::Relaxed);

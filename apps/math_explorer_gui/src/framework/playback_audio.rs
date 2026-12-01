@@ -2,7 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use crate::accessibility::{announce_status, AccessibleHoverText};
+use crate::accessibility::{announce_live_status, mark_tooltip_announced, AccessibleHoverText};
 use crate::audio::AcousticSettings;
 use eframe::egui;
 
@@ -55,7 +55,7 @@ pub(super) fn render_audio_controls(
             } else {
                 format!("Audio unmuted for {tool_name}")
             };
-            announce_status(&msg);
+            announce_live_status(ui.ctx(), msg);
             ui.ctx()
                 .data_mut(|d| d.insert_temp(standalone_id, next_muted));
         }
@@ -111,7 +111,12 @@ fn render_mute_toggle(
     ui.ctx().data_mut(|d| {
         d.insert_temp(base_id.with("mute_button_info"), info);
     });
-    resp.accessible_hover_text(&a11y).clicked()
+    let resp_id = resp.id;
+    let clicked = resp.accessible_hover_text(&a11y).clicked();
+    if clicked {
+        mark_tooltip_announced(ui.ctx(), resp_id);
+    }
+    clicked
 }
 
 fn render_gain_slider(

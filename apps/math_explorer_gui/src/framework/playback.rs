@@ -5,7 +5,7 @@ mod audio;
 #[path = "playback_helpers.rs"]
 mod helpers;
 
-use crate::accessibility::{announce_status, AccessibleHoverText};
+use crate::accessibility::{announce_live_status, mark_tooltip_announced, AccessibleHoverText};
 use crate::async_sim::{SimWorkerState, TimelineMetadata};
 use eframe::egui;
 
@@ -363,10 +363,16 @@ impl<'a> PlaybackTransport<'a> {
             let info = info.clone();
             move || info.clone()
         });
+        let resp_id = resp.id;
         ui.ctx().data_mut(|d| {
             d.insert_temp(base_id.with("play_button_info"), info);
+            d.insert_temp(base_id.with("play_button_widget_id"), resp_id);
         });
-        resp.accessible_hover_text(&a11y_label).clicked()
+        let clicked = resp.accessible_hover_text(&a11y_label).clicked();
+        if clicked {
+            mark_tooltip_announced(ui.ctx(), resp_id);
+        }
+        clicked
     }
 
     fn check_dispatched_playback_commands(&self, ctx: &egui::Context) -> Option<PlaybackAction> {
@@ -441,11 +447,14 @@ impl<'a> PlaybackTransport<'a> {
                 self.timeline,
                 action,
             );
-            announce_status(&announcement);
-            ctx.data_mut(|d| {
-                d.insert_temp(egui::Id::new("aria_live_message"), announcement);
-                d.insert_temp(egui::Id::new("aria_live_dispatched"), true);
-            });
+            announce_live_status(ctx, announcement);
+        }
+        if let Some(toggle_id) =
+            ctx.data(|d| d.get_temp::<egui::Id>(base_id.with("play_button_widget_id")))
+        {
+            if matches!(action, PlaybackAction::Play | PlaybackAction::Pause) {
+                mark_tooltip_announced(ctx, toggle_id);
+            }
         }
         if matches!(action, PlaybackAction::Play | PlaybackAction::Pause) {
             ctx.data_mut(|d| {
