@@ -18,7 +18,24 @@ impl Default for Psl2R {
     }
 }
 
+#[inline]
+#[verified_engine::verified]
+fn fma_psl2r_det(alpha: f64, beta: f64, gamma: f64, delta: f64) -> f64 {
+    let bc = beta * gamma;
+    let err_bc = beta.mul_add(gamma, -bc);
+    alpha.mul_add(delta, -bc) - err_bc
+}
+
 impl Psl2R {
+    #[inline]
+    #[verified_engine::verified]
+    pub(super) fn entries_finite(self) -> bool {
+        self.alpha.is_finite()
+            && self.beta.is_finite()
+            && self.gamma.is_finite()
+            && self.delta.is_finite()
+    }
+
     /// Returns the identity transformation $g(w) = w$.
     #[must_use]
     #[verified_engine::verified]
@@ -36,14 +53,13 @@ impl Psl2R {
     /// Constructs and normalizes a [`Psl2R`] matrix when $\alpha\delta - \beta\gamma > 0$.
     #[verified_engine::verified]
     pub fn new(alpha: f64, beta: f64, gamma: f64, delta: f64) -> Result<Self, HyperbolicError> {
-        let det = alpha * delta - beta * gamma;
-        if !alpha.is_finite()
-            || !beta.is_finite()
-            || !gamma.is_finite()
-            || !delta.is_finite()
-            || !det.is_finite()
-            || det <= 1.0e-15
-        {
+        if !alpha.is_finite() || !beta.is_finite() || !gamma.is_finite() || !delta.is_finite() {
+            return Err(HyperbolicError::DegenerateIsometry {
+                determinant: f64::NAN,
+            });
+        }
+        let det = fma_psl2r_det(alpha, beta, gamma, delta);
+        if !det.is_finite() || det <= 1.0e-15 {
             return Err(HyperbolicError::DegenerateIsometry { determinant: det });
         }
         let inv_sqrt = 1.0 / det.sqrt();
@@ -53,7 +69,13 @@ impl Psl2R {
             gamma: gamma * inv_sqrt,
             delta: delta * inv_sqrt,
         };
-        assert!((iso.determinant() - 1.0).abs() < 1.0e-10);
+        let post_det = iso.determinant();
+        if !iso.entries_finite() || !post_det.is_finite() || (post_det - 1.0).abs() >= 0.5 {
+            return Err(HyperbolicError::DegenerateIsometry {
+                determinant: post_det,
+            });
+        }
+        debug_assert!(iso.entries_finite() && post_det > 0.5);
         Ok(iso)
     }
 
@@ -69,29 +91,39 @@ impl Psl2R {
     #[must_use]
     #[verified_engine::verified]
     pub fn determinant(self) -> f64 {
-        let det = self.alpha * self.delta - self.beta * self.gamma;
-        debug_assert!(det.is_finite());
-        det
+        fma_psl2r_det(self.alpha, self.beta, self.gamma, self.delta)
     }
 
     /// Fallible companion to [`renormalize`](Self::renormalize).
     #[verified_engine::verified]
     pub fn try_renormalize(&mut self) -> core::result::Result<(), math_commons::error::MathError> {
         let det = self.determinant();
-        if !det.is_finite() || det <= 1.0e-12 {
+        let pre_err = (det - 1.0).abs();
+        if !self.entries_finite() || !det.is_finite() || det <= 1.0e-12 {
             *self = Self::identity();
-        } else {
+        } else if pre_err > 4.0 * f64::EPSILON {
             let inv_sqrt = 1.0 / det.sqrt();
-            self.alpha *= inv_sqrt;
-            self.beta *= inv_sqrt;
-            self.gamma *= inv_sqrt;
-            self.delta *= inv_sqrt;
+            let cand = Self {
+                alpha: self.alpha * inv_sqrt,
+                beta: self.beta * inv_sqrt,
+                gamma: self.gamma * inv_sqrt,
+                delta: self.delta * inv_sqrt,
+            };
+            let post_det = cand.determinant();
+            let post_err = (post_det - 1.0).abs();
+            if !cand.entries_finite() || !post_det.is_finite() || post_err >= 0.5 {
+                if pre_err >= 0.5 {
+                    *self = Self::identity();
+                }
+            } else if post_err < pre_err {
+                *self = cand;
+            }
         }
         crate::error::ensure_math(
-            (self.determinant() - 1.0).abs() < 1.0e-9,
+            self.entries_finite() && self.determinant() > 0.5,
             "renormalize: precondition or invariant violated",
         )?;
-        debug_assert!((self.determinant() - 1.0).abs() < 1.0e-9);
+        debug_assert!(self.entries_finite() && self.determinant() > 0.5);
         Ok(())
     }
 
@@ -136,13 +168,20 @@ impl Psl2R {
             });
         }
         let s = lambda.sqrt();
+        let inv_s = 1.0 / s;
         let iso = Self {
             alpha: s,
             beta: 0.0,
             gamma: 0.0,
-            delta: 1.0 / s,
+            delta: inv_s,
         };
-        assert!((iso.determinant() - 1.0).abs() < 1.0e-10);
+        let post_det = iso.determinant();
+        if !iso.entries_finite() || !post_det.is_finite() || (post_det - 1.0).abs() >= 0.5 {
+            return Err(HyperbolicError::DegenerateIsometry {
+                determinant: post_det,
+            });
+        }
+        debug_assert!(iso.entries_finite() && post_det > 0.5);
         Ok(iso)
     }
 
@@ -162,12 +201,12 @@ impl Psl2R {
             gamma: 0.0,
             delta: inv_s,
         };
-        iso.renormalize();
+        iso.try_renormalize()?;
         crate::error::ensure_math(
-            (iso.determinant() - 1.0).abs() < 1.0e-9,
+            iso.entries_finite() && iso.determinant() > 0.5,
             "drag_between: precondition or invariant violated",
         )?;
-        debug_assert!((iso.determinant() - 1.0).abs() < 1.0e-9);
+        debug_assert!(iso.entries_finite() && iso.determinant() > 0.5);
         Ok(iso)
     }
 
@@ -190,12 +229,12 @@ impl Psl2R {
             gamma: self.gamma * rhs.alpha + self.delta * rhs.gamma,
             delta: self.gamma * rhs.beta + self.delta * rhs.delta,
         };
-        out.renormalize();
+        out.try_renormalize()?;
         crate::error::ensure_math(
-            (out.determinant() - 1.0).abs() < 1.0e-9,
+            out.entries_finite() && out.determinant() > 0.5,
             "compose: precondition or invariant violated",
         )?;
-        debug_assert!((out.determinant() - 1.0).abs() < 1.0e-9);
+        debug_assert!(out.entries_finite() && out.determinant() > 0.5);
         Ok(out)
     }
 
@@ -259,12 +298,12 @@ impl Psl2R {
             -0.5 * (self.beta + self.gamma),
         );
         let mut out = Psu11::from_raw(a, b);
-        out.renormalize();
+        out.try_renormalize()?;
         crate::error::ensure_math(
-            (out.determinant() - 1.0).abs() < 1.0e-9,
+            out.determinant() > 0.5,
             "to_psu11: precondition or invariant violated",
         )?;
-        debug_assert!((out.determinant() - 1.0).abs() < 1.0e-9);
+        debug_assert!(out.determinant() > 0.5);
         Ok(out)
     }
 

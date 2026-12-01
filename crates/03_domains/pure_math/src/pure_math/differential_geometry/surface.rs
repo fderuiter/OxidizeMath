@@ -63,13 +63,131 @@ pub trait SurfaceAnalysis {
     fn area_element(&self, u: f64, v: f64) -> f64;
 }
 
+#[verified_engine::verified]
+fn raw_unit_normal<T: ?Sized + ParametricSurface>(
+    surf: &T,
+    u: f64,
+    v: f64,
+) -> Option<Vector3<f64>> {
+    let ru = surf.partial_u(u, v);
+    let rv = surf.partial_v(u, v);
+    let cross = ru.cross(&rv);
+    let norm = cross.norm();
+    if norm.is_finite() && norm > 1.0e-12 {
+        Some(cross / norm)
+    } else {
+        None
+    }
+}
+
+#[verified_engine::verified]
+fn raw_second_form_with_normal<T: ?Sized + ParametricSurface>(
+    surf: &T,
+    u: f64,
+    v: f64,
+    n: &Vector3<f64>,
+) -> (f64, f64, f64) {
+    let h = 1e-5;
+    let p = surf.position(u, v);
+    let pu_plus = surf.position(u + h, v);
+    let pu_minus = surf.position(u - h, v);
+    let ruu = (pu_plus.coords - p.coords * 2.0 + pu_minus.coords) / (h * h);
+
+    let pv_plus = surf.position(u, v + h);
+    let pv_minus = surf.position(u, v - h);
+    let rvv = (pv_plus.coords - p.coords * 2.0 + pv_minus.coords) / (h * h);
+
+    let puv_pp = surf.position(u + h, v + h);
+    let puv_mm = surf.position(u - h, v - h);
+    let puv_pm = surf.position(u + h, v - h);
+    let puv_mp = surf.position(u - h, v + h);
+    let ruv = (puv_pp.coords - puv_mp.coords - puv_pm.coords + puv_mm.coords) / (4.0 * h * h);
+
+    (ruu.dot(n), ruv.dot(n), rvv.dot(n))
+}
+
+#[verified_engine::verified]
+fn raw_curvatures<T: ?Sized + ParametricSurface>(surf: &T, u: f64, v: f64) -> Option<(f64, f64)> {
+    let ru = surf.partial_u(u, v);
+    let rv = surf.partial_v(u, v);
+    let (e, f, g) = (ru.dot(&ru), ru.dot(&rv), rv.dot(&rv));
+    let det_g = e * g - f * f;
+    if !det_g.is_finite() || det_g.abs() <= 1.0e-20 {
+        return None;
+    }
+    let n = raw_unit_normal(surf, u, v)?;
+    let (l, m, nn) = raw_second_form_with_normal(surf, u, v, &n);
+    let k = (l * nn - m * m) / det_g;
+    let h_curv = (e * nn - 2.0 * f * m + g * l) / (2.0 * det_g);
+    if k.is_finite() && h_curv.is_finite() {
+        Some((k, h_curv))
+    } else {
+        None
+    }
+}
+
+#[verified_engine::verified]
+fn is_polar_u_seam<T: ?Sized + ParametricSurface>(surf: &T, u: f64, v: f64) -> bool {
+    surf.partial_u(u, v).norm() <= 1.0e-10
+        && (surf.position(u, v) - surf.position(u + std::f64::consts::PI, v)).norm() <= 1.0e-10
+}
+
+#[verified_engine::verified]
+fn fallback_curvatures<T: ?Sized + ParametricSurface>(surf: &T, u: f64, v: f64) -> (f64, f64) {
+    let dv = if v <= 1.0e-3 { 1.0e-3 } else { -1.0e-3 };
+    if is_polar_u_seam(surf, u, v)
+        && let (Some((k1, h1)), Some((k2, h2))) = (
+            raw_curvatures(surf, u, v + dv),
+            raw_curvatures(surf, u + std::f64::consts::PI, v + dv),
+        )
+    {
+        return (0.5 * (k1 + k2), 0.5 * (h1 + h2));
+    }
+    for (du, dv_try) in [
+        (0.0, dv),
+        (0.0, -dv),
+        (1.0e-3, 0.0),
+        (-1.0e-3, 0.0),
+        (1.0e-3, dv),
+    ] {
+        if let Some(pair) = raw_curvatures(surf, u + du, v + dv_try) {
+            return pair;
+        }
+    }
+    (0.0, 0.0)
+}
+
 impl<T: ?Sized + ParametricSurface> SurfaceAnalysis for T {
     #[verified_engine::verified]
     fn unit_normal(&self, u: f64, v: f64) -> Vector3<f64> {
-        let ru = self.partial_u(u, v);
-        let rv = self.partial_v(u, v);
-        let cross = ru.cross(&rv);
-        cross.normalize()
+        if let Some(n) = raw_unit_normal(self, u, v) {
+            return n;
+        }
+        let dv = if v <= 1.0e-3 { 1.0e-4 } else { -1.0e-4 };
+        if is_polar_u_seam(self, u, v)
+            && let (Some(n1), Some(n2)) = (
+                raw_unit_normal(self, u, v + dv),
+                raw_unit_normal(self, u + std::f64::consts::PI, v + dv),
+            )
+        {
+            let sum = n1 + n2;
+            let s_norm = sum.norm();
+            if s_norm > 1.0e-12 {
+                return sum / s_norm;
+            }
+        }
+        for (du, dv_try) in [
+            (0.0, dv),
+            (0.0, -dv),
+            (1.0e-4, 0.0),
+            (-1.0e-4, 0.0),
+            (1.0e-4, dv),
+        ] {
+            if let Some(n) = raw_unit_normal(self, u + du, v + dv_try) {
+                return n;
+            }
+        }
+        Vector3::new(0.0, 0.0, 1.0)
     }
 
     #[verified_engine::verified]
@@ -81,53 +199,31 @@ impl<T: ?Sized + ParametricSurface> SurfaceAnalysis for T {
 
     #[verified_engine::verified]
     fn second_fundamental_form(&self, u: f64, v: f64) -> (f64, f64, f64) {
-        let h = 1e-5;
         let n = self.unit_normal(u, v);
-
-        // Second derivatives via finite differences
-        let p = self.position(u, v);
-        let pu_plus = self.position(u + h, v);
-        let pu_minus = self.position(u - h, v);
-        let ruu = (pu_plus.coords - p.coords * 2.0 + pu_minus.coords) / (h * h);
-
-        let pv_plus = self.position(u, v + h);
-        let pv_minus = self.position(u, v - h);
-        let rvv = (pv_plus.coords - p.coords * 2.0 + pv_minus.coords) / (h * h);
-
-        let puv_pp = self.position(u + h, v + h);
-        let puv_mm = self.position(u - h, v - h);
-        let puv_pm = self.position(u + h, v - h);
-        let puv_mp = self.position(u - h, v + h);
-        let ruv = (puv_pp.coords - puv_mp.coords - puv_pm.coords + puv_mm.coords) / (4.0 * h * h); // Central difference mixed
-
-        (ruu.dot(&n), ruv.dot(&n), rvv.dot(&n))
+        raw_second_form_with_normal(self, u, v, &n)
     }
 
     #[verified_engine::verified]
     fn gaussian_curvature(&self, u: f64, v: f64) -> f64 {
-        let (e, f, g) = self.first_fundamental_form(u, v);
-        let (l, m, n) = self.second_fundamental_form(u, v);
-
-        let det_g = e * g - f * f;
-        let det_ii = l * n - m * m;
-
-        det_ii / det_g
+        raw_curvatures(self, u, v)
+            .unwrap_or_else(|| fallback_curvatures(self, u, v))
+            .0
     }
 
     #[verified_engine::verified]
     fn mean_curvature(&self, u: f64, v: f64) -> f64 {
-        let (e, f, g) = self.first_fundamental_form(u, v);
-        let (l, m, n) = self.second_fundamental_form(u, v);
-
-        let det_g = e * g - f * f;
-
-        (e * n - 2.0 * f * m + g * l) / (2.0 * det_g)
+        raw_curvatures(self, u, v)
+            .unwrap_or_else(|| fallback_curvatures(self, u, v))
+            .1
     }
 
     #[verified_engine::verified]
     fn metric_tensor_inverse(&self, u: f64, v: f64) -> (f64, Matrix2<f64>) {
         let (e, f, g) = self.first_fundamental_form(u, v);
         let det = e * g - f * f;
+        if !det.is_finite() || det.abs() <= 1.0e-20 {
+            return (det, Matrix2::zeros());
+        }
         let inv = Matrix2::new(g, -f, -f, e) / det;
         (det, inv)
     }
@@ -135,7 +231,12 @@ impl<T: ?Sized + ParametricSurface> SurfaceAnalysis for T {
     #[verified_engine::verified]
     fn area_element(&self, u: f64, v: f64) -> f64 {
         let (e, f, g) = self.first_fundamental_form(u, v);
-        (e * g - f * f).sqrt()
+        let det = e * g - f * f;
+        if det.is_finite() {
+            det.max(0.0).sqrt()
+        } else {
+            0.0
+        }
     }
 }
 

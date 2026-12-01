@@ -286,3 +286,38 @@ fn test_mean_curvature_flow_sphere_exact_radius_convergence() {
         "Expected 2nd-order MCF sphere convergence, got ({order_1:.3}, {order_2:.3})"
     );
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_sphere_poles_singularity_guards_finite_curvature_and_normals() {
+    let radius = 2.0;
+    let sphere = Sphere { radius };
+    let expected_k = 1.0 / (radius * radius);
+    let expected_h = 1.0 / radius;
+
+    for v_pole in [0.0, PI] {
+        for u in [0.0, 0.7, 2.3] {
+            let n = sphere.unit_normal(u, v_pole);
+            assert!(n.iter().all(|c| c.is_finite()));
+            assert!((n.norm() - 1.0).abs() < 1e-12);
+            assert!(n.z.abs() > 0.999_999);
+
+            let k = sphere.gaussian_curvature(u, v_pole);
+            let h = sphere.mean_curvature(u, v_pole);
+            assert!(
+                k.is_finite() && (k - expected_k).abs() < 1e-3,
+                "pole v={v_pole} K={k}, expected {expected_k}"
+            );
+            assert!(
+                h.is_finite() && (h.abs() - expected_h).abs() < 1e-3,
+                "pole v={v_pole} |H|={}, expected {expected_h}",
+                h.abs()
+            );
+
+            let (det, inv) = sphere.metric_tensor_inverse(u, v_pole);
+            assert!(det.abs() <= 1e-20);
+            assert!(inv.iter().all(|&entry| entry == 0.0));
+            assert!(sphere.area_element(u, v_pole) < 1e-12);
+        }
+    }
+}

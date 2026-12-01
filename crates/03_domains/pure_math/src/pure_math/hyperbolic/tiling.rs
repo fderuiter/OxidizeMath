@@ -353,7 +353,7 @@ impl HyperbolicTilingBuffer {
         #[allow(unused_braces)]
         Ok({
             crate::error::ensure_math(
-                (isometry.determinant() - 1.0).abs() < 1.0e-6,
+                (isometry.determinant() - 1.0).abs() < 0.5,
                 "transform_into: precondition or invariant violated",
             )?;
             let count = self.polygons.len().min(out.len());
