@@ -28,7 +28,7 @@ pub fn glm_workspace_bytes<T: Scalar>(nrows: usize, ncols: usize) -> usize {
     let _ = layout.reserve::<T>(nrows);
     let _ = layout.reserve::<T>(ncols);
     let _ = layout.reserve::<T>(qr_factor_workspace_len(ncols));
-    layout.total_bytes().saturating_add(64)
+    layout.padded_bytes_for_unaligned()
 }
 
 fn copy_dmatrix_row_major<T: RealField + Scalar>(x: &DMatrix<T>, out: &mut [T]) {

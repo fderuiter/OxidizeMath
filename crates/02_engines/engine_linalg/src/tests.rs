@@ -304,3 +304,27 @@ fn test_streaming_qr_solves_accurately_at_1e150_and_mixed_column_scales() {
         assert!((sol_prog[1] - beta[1]).abs() < 1e-11);
     });
 }
+
+#[test]
+fn test_linalg_workspace_non_destructive_cursor_and_reset() {
+    let mut backing = [3.0_f64; 4];
+    let mut ws = LinalgWorkspace::new(&mut backing);
+    assert_eq!(ws.byte_capacity(), 32);
+    assert_eq!(ws.remaining_bytes(), 32);
+    {
+        let first = ws.alloc_slice::<f64>(2).expect("first 2 f64");
+        assert_eq!(first, &[0.0, 0.0]);
+        first[1] = 5.5;
+    }
+    assert_eq!(ws.remaining_bytes(), 16);
+    assert_eq!(ws.byte_capacity(), 32);
+    assert_eq!(ws.len(), 2);
+    ws.reset();
+    assert_eq!(ws.remaining_bytes(), 32);
+    assert_eq!(ws.byte_capacity(), 32);
+    assert_eq!(ws.len(), 4);
+    assert_eq!(ws.alloc_slice::<f64>(4).expect("full 4 f64").len(), 4);
+
+    let mut empty = LinalgWorkspace::<f64>::empty();
+    assert!(empty.alloc_slice::<f64>(0).expect("empty 0-len").is_empty());
+}

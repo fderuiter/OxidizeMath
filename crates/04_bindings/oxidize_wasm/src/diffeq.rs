@@ -7,6 +7,7 @@ use engine_diffeq::{
     OxidizeRng, SdeSystem, StochasticCalculus,
 };
 use math_commons::math_kernel::types::flatten_2d_index;
+use math_scalars::ArenaLayout;
 use wasm_bindgen::prelude::*;
 
 /// Maximum state or Wiener dimension supported by `WasmSdeWorkspace`.
@@ -121,11 +122,9 @@ impl WasmSdeWorkspace {
         let strat = EulerMaruyamaSolver::new(StochasticCalculus::Stratonovich);
         let sde_cap = strat.scratch_len(state_dim, wiener_dim);
         let baoab_cap = BaoabLangevinSolver::<f64>::scratch_len(state_dim);
-        let byte_cap = sde_cap
-            .max(baoab_cap)
-            .saturating_add(16)
-            .saturating_mul(std::mem::size_of::<f64>());
-        let scratch = OwnedByteArena::try_with_capacity(byte_cap)?;
+        let mut layout = ArenaLayout::new();
+        layout.reserve::<f64>(sde_cap.max(baoab_cap))?;
+        let scratch = OwnedByteArena::try_with_capacity(layout.total_bytes())?;
         Ok(Self {
             state_dim,
             wiener_dim,

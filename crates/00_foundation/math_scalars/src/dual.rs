@@ -10,6 +10,7 @@ use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAss
 /// Evaluating any generic [`crate::ComplexField`] expression at `Dual::variable(x)` propagates
 /// both the primal value $f(x)$ in `re` and the exact first derivative $f'(x)$ in `eps`
 /// with zero truncation error and zero heap allocations.
+#[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Dual<T = f64> {
@@ -18,6 +19,14 @@ pub struct Dual<T = f64> {
     /// Infinitesimal tangent / directional derivative $f'(x)$.
     pub eps: T,
 }
+
+// SAFETY: `Dual<T>` is `#[repr(C)]` containing solely two `T` fields (`re`, `eps`) with zero
+// padding between or after identical `T` fields; when `T: Zeroable`, all-zero bytes are valid.
+unsafe impl<T: bytemuck::Zeroable> bytemuck::Zeroable for Dual<T> {}
+
+// SAFETY: `Dual<T>` is `#[repr(C)]` with two contiguous `T` fields and zero uninitialized
+// padding whenever `T: Pod`, and satisfies `Copy + 'static`.
+unsafe impl<T: bytemuck::Pod> bytemuck::Pod for Dual<T> {}
 
 impl<T> Dual<T> {
     /// Constructs a dual number `re + eps * ε`.

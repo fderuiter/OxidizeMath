@@ -35,8 +35,8 @@ pub use traits::{ComplexField, Field, RealField, RefOps, Ring, Scalar};
 #[cfg(feature = "alloc")]
 pub use workspace::OwnedByteArena;
 pub use workspace::{
-    ArenaCheckpoint, ArenaError, ByteArena, ByteCursor, Dimension, GridIndex, ScalarWorkspace,
-    SolverWorkspace, StepSize, flatten_2d_index, flatten_3d_index,
+    AlignedBytes, ArenaCheckpoint, ArenaError, ArenaLayout, ByteArena, ByteCursor, Dimension,
+    GridIndex, ScalarWorkspace, SolverWorkspace, StepSize, flatten_2d_index, flatten_3d_index,
 };
 
 #[cfg(test)]
