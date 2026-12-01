@@ -129,6 +129,11 @@ pub trait Stepper {
         self.step_signature(dt) + 1.0
     }
 }
+
+#[verified]
+pub fn runtime_kernel(xs: &[f64], scale: f64, bias: f64) -> f64 {
+    xs[0] * scale + bias
+}
 "#;
     let ok = compile_snippet("pos_const_and_trait", valid_code);
     assert_succeeded(&ok);

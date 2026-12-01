@@ -132,21 +132,21 @@ impl<const N: usize> SpatialDiffusion<N> for FiniteDifference2D {
             return;
         }
         let stepper = SpatialDiffusion::<N>::stepper(self);
-        if N == 2 {
-            if let [nu, nv] = &mut next_state[..] {
-                fused_pair::step_fused_pair(
-                    (*self.geometry.width, *self.geometry.height),
-                    state[0],
-                    state[1],
-                    nu,
-                    nv,
-                    dt,
-                    [coeffs[0], coeffs[1]],
-                    &stepper.ops,
-                    kinetics,
-                );
-                return;
-            }
+        if N == 2
+            && let [nu, nv] = &mut next_state[..]
+        {
+            fused_pair::step_fused_pair(
+                (*self.geometry.width, *self.geometry.height),
+                state[0],
+                state[1],
+                nu,
+                nv,
+                dt,
+                [coeffs[0], coeffs[1]],
+                &stepper.ops,
+                kinetics,
+            );
+            return;
         }
 
         stepper.step_2d_coupled_neumann(

@@ -165,6 +165,7 @@ The [`docs/adr/`](adr/0001-dynamic-workspace-discovery.md) directory documents a
 - [ADR 20261130: Intrinsic Delaunay Flips and Exact Hyperbolic Guards](adr/20261130-intrinsic-delaunay-flips-and-hyperbolic-guards.md)
 - [ADR 20261130: Rescale Scalar Kernels and Guard Singular Tangents](adr/20261130-rescale-scalar-kernels-and-guard-singular-tangents.md)
 - [ADR 20261130: Resumable QMC Views, Error-Free `TwoSum` Torus Shifts, and Bit-Parallel `GF(2)` Synthesis](adr/20261130-resumable-qmc-views-and-gf2-synthesis.md)
+- [ADR 20261201: Gate `#[verified]` Runtime Counter Injection Behind Opt-In `runtime-metrics` Feature](adr/20261201-gate-verified-runtime-metrics.md)
 
 ## Contributing
 

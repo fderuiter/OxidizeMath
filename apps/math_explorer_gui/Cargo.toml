@@ -151,6 +151,7 @@ wasm-bindgen-futures = { workspace = true }
 [dev-dependencies]
 png = { workspace = true }
 rustfft = { workspace = true }
+verified_engine = { path = "../../crates/00_foundation/verified_engine", features = ["runtime-metrics"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 eframe = { workspace = true, features = ["default_fonts"] }

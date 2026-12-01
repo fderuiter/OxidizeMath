@@ -72,14 +72,18 @@ pub fn embed_theory(attr: TokenStream, item: TokenStream) -> TokenStream {
     embed_theory::embed_theory_impl(attr.into(), item.into()).into()
 }
 
-/// Enforces NASA Power of 10 static safety invariants on functions and methods and injects
-/// runtime complexity instrumentation on non-`const` bodies.
+/// Enforces NASA Power of 10 static safety invariants on functions and methods and, when the
+/// `runtime-metrics` Cargo feature is enabled, injects runtime complexity instrumentation on
+/// non-`const` bodies.
 ///
 /// # Compile-Time Invariants
-/// - **Rule 1 (No Direct Recursion)**: Rejects direct self-calls unless `allow_recursion = "reason"`
-///   (for inherent delegation) or `opt_out = "reason"` is explicitly supplied.
-/// - **Rule 4 (Bounded Function Size)**: Rejects function bodies exceeding 60 statements unless
-///   `opt_out = "reason"` is supplied.
+/// - **Rule 1 (No Direct Recursion)**: Rejects direct self-calls unconditionally across all
+///   feature modes unless `allow_recursion = "reason"` (for inherent delegation) or
+///   `opt_out = "reason"` is explicitly supplied.
+/// - **Rule 4 (Bounded Function Size)**: Rejects function bodies exceeding 60 statements
+///   unconditionally across all feature modes unless `opt_out = "reason"` is supplied.
+/// - **Zero-Overhead Production Expansion**: When `runtime-metrics` is disabled (the default),
+///   preserves the original function block without entry or statement counter branches.
 ///
 /// # Examples
 /// ```rust

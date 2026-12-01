@@ -9,6 +9,10 @@ release_role = "internal"
 facade_role = "none"
 traceability = false
 
+[features]
+default = []
+runtime-metrics = []
+
 [dependencies]
 proc-macro2 = { workspace = true, features = ["span-locations"] }
 quote = { workspace = true }
