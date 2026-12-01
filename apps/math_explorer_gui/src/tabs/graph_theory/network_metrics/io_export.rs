@@ -179,10 +179,12 @@ impl NetworkMetricsTool {
         let interchange = self.export_shared_topology().to_interchange_graph()?;
         let palette = crate::app::SemanticPalette::for_theme(crate::app::ThemeMode::Dark);
         let (min_val, range) = self.metric_min_and_range();
+        let diam_label = self
+            .global_diameter
+            .map_or_else(|| "undefined".to_string(), |d| d.to_string());
         let mut overlay = DotStyleOverlay {
             graph_label: Some(format!(
-                "Diameter={} | Degeneracy={} | VertexCover={} | Treewidth={}",
-                self.global_diameter.unwrap_or(0),
+                "Diameter={diam_label} | Degeneracy={} | VertexCover={} | Treewidth={}",
                 self.global_degeneracy,
                 self.vertex_cover_nodes.len(),
                 self.global_treewidth
@@ -233,9 +235,11 @@ impl NetworkMetricsTool {
         let deg_map = degree_centrality(&self.graph);
         let close_map = closeness_centrality(&self.graph);
         let clust_map = clustering_coefficients(&self.graph);
+        let diam_str = self
+            .global_diameter
+            .map_or_else(|| "undefined".to_string(), |d| d.to_string());
         let mut out = format!(
-            "# diameter={},avg_clustering={:.6},degeneracy={},vertex_cover_size={},treewidth={}\n",
-            self.global_diameter.unwrap_or(0),
+            "# diameter={diam_str},avg_clustering={:.6},degeneracy={},vertex_cover_size={},treewidth={}\n",
             self.global_clustering.unwrap_or(0.0),
             self.global_degeneracy,
             self.vertex_cover_nodes.len(),

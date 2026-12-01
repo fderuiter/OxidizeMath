@@ -227,3 +227,110 @@ fn test_interchange_rejects_non_finite_and_oversized_inputs() {
         })
     ));
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_max_flow_min_cut_2048_parallel_picoflow_edges_exact_duality() {
+    let edges: Vec<(usize, usize, f64)> = (0..2048).map(|_| (0, 1, 1e-12)).collect();
+    let mut scratch = EdmondsKarpScratch::with_capacity(2, edges.len());
+    scratch
+        .prepare(2, &edges, true)
+        .expect("2048 parallel edges fit within MAX_FLOW_EDGES");
+    let mut flows = vec![0.0; edges.len()];
+    let mut cut_mask = [false; 2];
+
+    let (in_place, _) = VerifiedEngine::run_verified(|| {
+        solve_max_flow_min_cut_in_place(&mut scratch, 0, 1, &mut flows, &mut cut_mask)
+    });
+    let summary = in_place.expect("in-place picoflow succeeded");
+    let expected = 2048.0 * 1e-12;
+    assert!((summary.max_flow - expected).abs() <= 1e-15 * expected.max(1.0));
+    assert!(
+        (summary.max_flow - summary.min_cut_capacity).abs() <= 1e-15 * summary.max_flow.max(1.0)
+    );
+    assert_eq!(cut_mask, [true, false]);
+
+    let full = max_flow_min_cut(2, &edges, 0, 1, true).expect("full picoflow succeeded");
+    assert!((full.max_flow - full.min_cut_capacity).abs() <= 1e-15 * full.max_flow.max(1.0));
+    assert_eq!(full.cut_edge_indices.len(), 2048);
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_interchange_token_collisions_utf8_comments_and_small_weights() {
+    let dot_src = "// UTF-8 line comment: café — λ → ∞\n\
+        digraph G {\n\
+          /* multi-byte block comment: α β γ */\n\
+          alpha -> 0 [weight=1e-7];\n\
+          0 -> n0 [weight=-2.5e-8];\n\
+          n0 -> n1 [weight=1.0];\n\
+        }";
+    let parsed_dot = parse_dot(dot_src).expect("UTF-8 DOT parsed");
+    assert_eq!(parsed_dot.nodes.len(), 4);
+    assert_eq!(parsed_dot.edges.len(), 3);
+    assert_eq!(parsed_dot.nodes[&0].label, None);
+    assert_eq!(parsed_dot.nodes[&1].label, None);
+    assert!((parsed_dot.edges[0].weight - 1e-7).abs() < 1e-20);
+    assert!((parsed_dot.edges[1].weight - (-2.5e-8)).abs() < 1e-20);
+    let sym_labels: Vec<_> = parsed_dot
+        .nodes
+        .values()
+        .filter_map(|n| n.label.as_deref())
+        .collect();
+    assert_eq!(sym_labels, vec!["alpha", "n0"]);
+
+    let xml_src = r#"<?xml version="1.0" encoding="UTF-8"?>
+<graphml><graph edgedefault="undirected">
+  <node id="hub"/><node id="0"/><node id="n0"/>
+  <edge source="hub" target="0"><data key="weight">1e-7</data></edge>
+</graph></graphml>"#;
+    let parsed_xml = parse_graphml(xml_src).expect("symbolic GraphML parsed");
+    assert_eq!(parsed_xml.nodes.len(), 3);
+    assert!((parsed_xml.edges[0].weight - 1e-7).abs() < 1e-20);
+    assert!(
+        parsed_xml
+            .nodes
+            .values()
+            .any(|n| n.label.as_deref() == Some("hub"))
+    );
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_csv_headerless_u_src_isolated_nodes_and_utf8_labels_round_trip() {
+    let headerless = "u,v,1e-7\nsrc,dst,-0.25\n";
+    let from_headerless = parse_edge_csv(headerless).expect("headerless u/src rows preserved");
+    assert_eq!(from_headerless.edges.len(), 2);
+    assert_eq!(from_headerless.nodes.len(), 4);
+    assert!((from_headerless.edges[0].weight - 1e-7).abs() < 1e-20);
+
+    let mut g = InterchangeGraph::new(false);
+    g.insert_node(InterchangeNode {
+        id: 0,
+        pos: None,
+        label: Some("α, \"β\"\nγ".to_string()),
+    })
+    .expect("isolated labeled node 0");
+    g.insert_node(InterchangeNode {
+        id: 7,
+        pos: Some((12.5, -3.25)),
+        label: Some("noeud_é".to_string()),
+    })
+    .expect("node 7");
+    g.insert_node(InterchangeNode {
+        id: 9,
+        pos: None,
+        label: None,
+    })
+    .expect("coordinate-free node 9");
+    g.push_edge(7, 9, 1e-7).expect("tiny weight edge");
+
+    for round in [
+        parse_dot(&to_dot(&g).expect("dot")).expect("reparse dot"),
+        parse_graphml(&to_graphml(&g).expect("xml")).expect("reparse xml"),
+        parse_edge_csv(&to_edge_csv(&g).expect("csv")).expect("reparse csv"),
+    ] {
+        assert_eq!(round.nodes, g.nodes);
+        assert_eq!(round.edges, g.edges);
+    }
+}

@@ -7,12 +7,14 @@ use eframe::egui::{self, Pos2};
 impl GraphEditorTool {
     /// Recomputes Wardrop congestion routing on the active graph.
     pub fn recompute_braess(&mut self) {
+        self.braess.directed = self.directed_edges;
         self.braess.recompute(&self.node_positions, &self.edges);
     }
 
     /// Populates the 4-node Braess diamond network (`s=0, u=1, v=2, t=3`) with optional shortcut.
     pub fn load_braess_preset(&mut self, shortcut_enabled: bool) {
         self.push_undo_snapshot();
+        self.directed_edges = true;
         self.node_positions.clear();
         self.node_positions.insert(0, Pos2::new(140.0, 260.0));
         self.node_positions.insert(1, Pos2::new(360.0, 120.0));
@@ -118,7 +120,7 @@ impl GraphEditorTool {
         };
         if selected_id != clicked_id {
             let edge_exists = self.edges.iter().any(|&(u, v, _)| {
-                if self.braess.config.enabled {
+                if self.directed_edges {
                     u == selected_id && v == clicked_id
                 } else {
                     (u == selected_id && v == clicked_id) || (v == selected_id && u == clicked_id)
@@ -250,6 +252,14 @@ impl BraessCongestionLab {
             Err(WardropError::MissingTerminal) => (
                 "Select existing Source s and Sink t node IDs".to_string(),
                 palette.warning,
+            ),
+            Err(WardropError::InvalidDemand) => (
+                "Demand D must be finite and non-negative".to_string(),
+                palette.error,
+            ),
+            Err(WardropError::OutputSliceTooSmall) => (
+                "Wardrop output slice smaller than edge count".to_string(),
+                palette.error,
             ),
         };
         painter.text(

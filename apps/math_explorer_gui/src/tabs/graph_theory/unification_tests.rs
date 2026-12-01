@@ -117,4 +117,81 @@ fn test_file_import_parsers_and_url_bounds_round_trip() {
     assert_eq!(from_json.edges.len(), 5);
 }
 
+#[test]
+fn test_inhibitory_brush_signed_edges_handoff_without_hanging() {
+    // 1. Undirected negative InhibitoryBrush edge is rejected cleanly without hanging.
+    let mut editor = GraphEditorTool::default();
+    let n0 = editor.insert_node_at(egui::Pos2::new(80.0, 120.0));
+    let n1 = editor.insert_node_at(egui::Pos2::new(220.0, 120.0));
+    let n2 = editor.insert_node_at(egui::Pos2::new(360.0, 120.0));
+    assert!(editor.upsert_weighted_edge(n0, n1, -2.5));
+    assert!(editor.upsert_weighted_edge(n1, n2, 1.0));
+    let undir_shared = editor.export_shared_topology();
+    assert!(!undir_shared.directed);
+
+    let mut vis = AlgorithmVisualizerTool::default();
+    vis.apply_shared_topology(&undir_shared);
+    assert_eq!(vis.total_steps(), 0);
+    assert!(vis
+        .last_error_status()
+        .is_some_and(|msg| msg.contains("undirected")));
+
+    // 2. Directed signed DAG routes through Bellman-Ford and preserves negative weights.
+    editor.directed_edges = true;
+    assert!(editor.upsert_weighted_edge(n0, n1, 4.0));
+    assert!(editor.upsert_weighted_edge(n1, n2, -2.5));
+    assert!(editor.upsert_weighted_edge(n0, n2, 3.0));
+    let dir_shared = editor.export_shared_topology();
+    let state_json =
+        super::algorithm_visualizer::visualizer_state_json_from_shared(&dir_shared).expect("state");
+    let mut dir_vis = AlgorithmVisualizerTool::default();
+    dir_vis.try_load_state(&state_json).expect("load signed");
+    assert!((dir_vis.distance_to(n2).expect("dist n2") - 1.5).abs() < 1e-9);
+
+    // 3. Directed reachable negative cycle reports error without hanging.
+    assert!(editor.upsert_weighted_edge(n2, n1, -1.0));
+    let cyc_shared = editor.export_shared_topology();
+    dir_vis.apply_shared_topology(&cyc_shared);
+    assert_eq!(dir_vis.total_steps(), 0);
+    assert!(dir_vis
+        .last_error_status()
+        .is_some_and(|msg| msg.contains("negative-weight cycle")));
+}
+
+#[test]
+fn test_network_metrics_disconnected_multigraph_undefined_diameter() {
+    let mut nodes = std::collections::BTreeMap::new();
+    for id in 0..5 {
+        nodes.insert(id, (50.0 * id as f32, 100.0));
+    }
+    let topo = super::SharedGraphTopology {
+        nodes,
+        edges: vec![
+            (0, 1, 1.0),
+            (0, 1, 2.0),
+            (0, 1, 3.0),
+            (1, 2, 1.0),
+            (2, 0, 1.0),
+            (3, 4, 1.0),
+            (3, 4, 1.0),
+        ],
+        directed: false,
+        source_node: Some(0),
+        sink_node: Some(4),
+        edge_latencies: Vec::new(),
+        revision: 7,
+    };
+    let mut metrics = NetworkMetricsTool::default();
+    metrics.apply_shared_topology(&topo);
+    assert_eq!(metrics.diameter_value(), None);
+    assert_eq!(metrics.degeneracy_value(), 2);
+    assert_eq!(metrics.treewidth_value(), 2);
+    assert!(metrics.degeneracy_value() <= metrics.treewidth_value());
+
+    let dot = metrics.to_styled_dot_string().expect("dot");
+    assert!(dot.contains("Diameter=undefined"));
+    let csv = metrics.to_invariants_csv_string().expect("csv");
+    assert!(csv.contains("# diameter=undefined,"));
+}
+
 // [cite:graph_parameters_rust]

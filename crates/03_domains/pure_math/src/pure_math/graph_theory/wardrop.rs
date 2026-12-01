@@ -52,12 +52,18 @@ impl AffineLatency {
 /// Failure modes when solving for Wardrop equilibrium on a directed network.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Error)]
 pub enum WardropError {
-    /// Source or sink node does not exist in the graph or output slices are undersized.
+    /// Source or sink node does not exist in the graph.
     #[error("source or sink node does not exist in the graph")]
     MissingTerminal,
     /// No directed path connects `s` to `t`.
     #[error("no directed path connects source to sink")]
     Unreachable,
+    /// Commuter demand is negative, `NaN`, or infinite.
+    #[error("commuter demand must be finite and non-negative")]
+    InvalidDemand,
+    /// Output flow or latency slice is shorter than the prepared edge count.
+    #[error("output flow or latency slice is shorter than the prepared edge count")]
+    OutputSliceTooSmall,
 }
 
 /// Summary metrics from a converged Frank-Wolfe Wardrop equilibrium run.
@@ -299,7 +305,10 @@ pub fn solve_wardrop_in_place(
 ) -> Result<WardropSummary, WardropError> {
     let m = scratch.edge_u.len();
     if out_flows.len() < m || out_latencies.len() < m {
-        return Err(WardropError::MissingTerminal);
+        return Err(WardropError::OutputSliceTooSmall);
+    }
+    if !demand.is_finite() || demand < 0.0 {
+        return Err(WardropError::InvalidDemand);
     }
     let Ok(s_idx) = scratch.dense_nodes.binary_search(&source_id) else {
         return Err(WardropError::MissingTerminal);
@@ -307,15 +316,10 @@ pub fn solve_wardrop_in_place(
     let Ok(t_idx) = scratch.dense_nodes.binary_search(&sink_id) else {
         return Err(WardropError::MissingTerminal);
     };
-    let d_pos = if demand.is_finite() {
-        demand.max(0.0)
-    } else {
-        0.0
-    };
     out_flows[..m].fill(0.0);
 
     if !scratch.shortest_path_in_place(s_idx, t_idx, &out_flows[..m], skip_edge)
-        || !scratch.route_demand_along_tree(s_idx, t_idx, d_pos)
+        || !scratch.route_demand_along_tree(s_idx, t_idx, demand)
     {
         return Err(WardropError::Unreachable);
     }
@@ -326,12 +330,13 @@ pub fn solve_wardrop_in_place(
     for iter in 0..MAX_FW_ITERS {
         iters = iter + 1;
         if !scratch.shortest_path_in_place(s_idx, t_idx, &out_flows[..m], skip_edge)
-            || !scratch.route_demand_along_tree(s_idx, t_idx, d_pos)
+            || !scratch.route_demand_along_tree(s_idx, t_idx, demand)
         {
             return Err(WardropError::Unreachable);
         }
-        gap = compute_fw_gap(scratch, &out_flows[..m], skip_edge);
-        if gap <= 1e-10 {
+        let total_cost;
+        (gap, total_cost) = compute_fw_gap_and_cost(scratch, &out_flows[..m], skip_edge);
+        if gap <= 1e-10 * total_cost {
             break;
         }
         let gamma = exact_line_search_step(scratch, &out_flows[..m], gap, skip_edge);
@@ -342,9 +347,8 @@ pub fn solve_wardrop_in_place(
 
     Ok(summarize_equilibrium(
         scratch,
-        d_pos,
-        gap,
-        iters,
+        t_idx,
+        (demand, gap, iters),
         skip_edge,
         &out_flows[..m],
         &mut out_latencies[..m],
@@ -352,16 +356,22 @@ pub fn solve_wardrop_in_place(
 }
 
 #[verified_engine::verified]
-fn compute_fw_gap(scratch: &FrankWolfeScratch, flows: &[f64], skip_edge: Option<usize>) -> f64 {
+fn compute_fw_gap_and_cost(
+    scratch: &FrankWolfeScratch,
+    flows: &[f64],
+    skip_edge: Option<usize>,
+) -> (f64, f64) {
     let mut gap = 0.0;
+    let mut total_cost = 0.0;
     for (e, flow) in flows.iter().copied().enumerate() {
         if !scratch.edge_active[e] || skip_edge == Some(e) {
             continue;
         }
         let lat = scratch.clamped_a[e] * flow + scratch.clamped_b[e];
+        total_cost += flow * lat;
         gap += (flow - scratch.aux_flow[e]) * lat;
     }
-    gap.max(0.0)
+    (gap.max(0.0), total_cost.max(0.0))
 }
 
 #[verified_engine::verified]
@@ -379,8 +389,13 @@ fn exact_line_search_step(
         let diff = scratch.aux_flow[e] - flow;
         curvature += scratch.clamped_a[e] * diff * diff;
     }
-    if curvature > 1e-15 {
-        (gap / curvature).clamp(0.0, 1.0)
+    let ratio = if curvature > 0.0 {
+        gap / curvature
+    } else {
+        f64::NAN
+    };
+    if ratio.is_finite() {
+        ratio.clamp(0.0, 1.0)
     } else if gap > 0.0 {
         1.0
     } else {
@@ -391,9 +406,8 @@ fn exact_line_search_step(
 #[verified_engine::verified]
 fn summarize_equilibrium(
     scratch: &FrankWolfeScratch,
-    demand: f64,
-    gap: f64,
-    iterations: usize,
+    t_idx: usize,
+    (demand, gap, iterations): (f64, f64, usize),
     skip_edge: Option<usize>,
     flows: &[f64],
     out_latencies: &mut [f64],
@@ -413,10 +427,10 @@ fn summarize_equilibrium(
         total_cost += f * lat;
         potential += 0.5 * a * f * f + b * f;
     }
-    let commuter_latency = if demand > 1e-12 {
+    let commuter_latency = if demand > 1e-30 {
         total_cost / demand
     } else {
-        scratch.dist.first().copied().unwrap_or(0.0)
+        scratch.dist.get(t_idx).copied().unwrap_or(0.0)
     };
     debug_assert!(commuter_latency.is_finite());
     WardropSummary {
@@ -428,45 +442,7 @@ fn summarize_equilibrium(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use verified_engine::engine::VerifiedEngine;
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_wardrop_frank_wolfe_braess_paradox_and_zero_alloc() {
-        let edges = [
-            (0, 1, 0.0),
-            (1, 3, 1.0),
-            (0, 2, 1.0),
-            (2, 3, 0.0),
-            (1, 2, 0.0),
-        ];
-        let latencies = [
-            AffineLatency::clamped(1.0, 0.0),
-            AffineLatency::clamped(0.0, 1.0),
-            AffineLatency::clamped(0.0, 1.0),
-            AffineLatency::clamped(1.0, 0.0),
-            AffineLatency::clamped(0.0, 0.0),
-        ];
-        let mut scratch = FrankWolfeScratch::new();
-        scratch.prepare_topology([3, 1, 0, 2], &edges, &latencies);
-        let mut flows = [0.0; 5];
-        let mut lats = [0.0; 5];
-
-        let closed =
-            solve_wardrop_in_place(&mut scratch, 0, 3, 1.0, Some(4), &mut flows, &mut lats)
-                .expect("closed network solvable");
-        assert!((closed.commuter_latency - 1.50).abs() < 1e-6);
-        assert!((closed.beckmann_potential - 1.25).abs() < 1e-6);
-
-        let (opened_res, _) = VerifiedEngine::run_verified(|| {
-            solve_wardrop_in_place(&mut scratch, 0, 3, 1.0, None, &mut flows, &mut lats)
-        });
-        let opened = opened_res.expect("opened network solvable");
-        assert!((opened.commuter_latency - 2.00).abs() < 1e-6);
-        assert!((opened.beckmann_potential - 1.00).abs() < 1e-6);
-    }
-}
+#[path = "wardrop_tests.rs"]
+mod tests;
 
 // [cite:dijkstra]

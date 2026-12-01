@@ -65,6 +65,9 @@ impl GraphEditorTool {
             .changed()
             && self.directed_edges != prev
         {
+            if self.braess.config.enabled {
+                self.recompute_braess();
+            }
             self.bump_revision();
         }
         if self.node_positions.len() > MAX_SHARED_GRAPH_NODES

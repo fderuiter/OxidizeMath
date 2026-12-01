@@ -16,8 +16,8 @@ use math_explorer::pure_math::graph_theory::parameters::{
     degree::degeneracy,
     modulator::vertex_cover,
     network_metrics::{
-        average_clustering_coefficient, closeness_centrality, clustering_coefficients,
-        degree_centrality, diameter,
+        average_clustering_coefficient, checked_diameter, closeness_centrality,
+        clustering_coefficients, degree_centrality,
     },
     treewidth::{treewidth_in_place, TreewidthScratch},
 };
@@ -220,7 +220,7 @@ impl NetworkMetricsTool {
                 self.metric_values.insert(id, val);
             }
         }
-        self.global_diameter = Some(diameter(&self.graph));
+        self.global_diameter = checked_diameter(&self.graph);
         self.global_clustering = Some(average_clustering_coefficient(&self.graph));
         self.global_degeneracy = degeneracy(&self.graph);
         self.global_treewidth = treewidth_in_place(&self.graph, &mut self.tw_scratch);

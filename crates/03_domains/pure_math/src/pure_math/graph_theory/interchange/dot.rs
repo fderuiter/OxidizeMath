@@ -1,6 +1,6 @@
 //! Deterministic Graphviz `.dot` parser and styled serializer.
 
-use super::{GraphTheoryError, InterchangeGraph, InterchangeNode, resolve_token_id};
+use super::{GraphTheoryError, InterchangeGraph, InterchangeNode, TokenResolver};
 use std::collections::BTreeMap;
 
 #[path = "dot_emit.rs"]
@@ -31,48 +31,87 @@ pub fn parse_dot(input: &str) -> Result<InterchangeGraph, GraphTheoryError> {
     }
     let directed = parse_dot_header(&cleaned[..open_brace])?;
     let body = &cleaned[(open_brace + 1)..close_brace];
+    let stmts = split_dot_statements(body);
+    let mut resolver = TokenResolver::default();
+    let edge_op = if directed { "->" } else { "--" };
+    resolver.observe_all(collect_dot_tokens(&stmts, edge_op));
     let mut graph = InterchangeGraph::new(directed);
-    let mut sym_table = BTreeMap::new();
-    let mut next_sym_id = 0usize;
-    for stmt in split_dot_statements(body) {
-        parse_dot_statement(&stmt, &mut graph, &mut sym_table, &mut next_sym_id)?;
+    for stmt in stmts {
+        parse_dot_statement(&stmt, &mut graph, &mut resolver)?;
     }
     graph.validate()?;
     Ok(graph)
 }
 
 #[verified_engine::verified]
-fn strip_dot_comments(input: &str) -> String {
-    let bytes = input.as_bytes();
-    let mut out = String::with_capacity(input.len());
-    let mut i = 0usize;
-    let mut in_quotes = false;
-    while i < bytes.len() {
-        let ch = bytes[i] as char;
-        if ch == '"' && (i == 0 || bytes[i - 1] != b'\\') {
-            in_quotes = !in_quotes;
-            out.push(ch);
-            i += 1;
-        } else if !in_quotes && i + 1 < bytes.len() && bytes[i] == b'/' && bytes[i + 1] == b'/' {
-            while i < bytes.len() && bytes[i] != b'\n' {
-                i += 1;
-            }
-        } else if !in_quotes && i + 1 < bytes.len() && bytes[i] == b'/' && bytes[i + 1] == b'*' {
-            i += 2;
-            while i + 1 < bytes.len() && !(bytes[i] == b'*' && bytes[i + 1] == b'/') {
-                i += 1;
-            }
-            i = (i + 2).min(bytes.len());
-        } else if !in_quotes && bytes[i] == b'#' {
-            while i < bytes.len() && bytes[i] != b'\n' {
-                i += 1;
+fn collect_dot_tokens(stmts: &[String], edge_op: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    for stmt in stmts {
+        let (head, attrs_raw) = split_head_and_attrs(stmt);
+        let head = head.trim();
+        if head.is_empty() || is_global_dot_attr(head, attrs_raw.is_some()) {
+            continue;
+        }
+        if head.contains(edge_op) {
+            for raw_ep in head.split(edge_op) {
+                let ep = unquote_dot(raw_ep);
+                if !ep.is_empty() {
+                    tokens.push(ep);
+                }
             }
         } else {
+            let name = unquote_dot(head);
+            if !name.is_empty() {
+                tokens.push(name);
+            }
+        }
+    }
+    tokens
+}
+
+#[verified_engine::verified]
+fn strip_dot_comments(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut chars = input.char_indices().peekable();
+    let mut in_quotes = false;
+    let mut prev_backslash = false;
+    while let Some((_, ch)) = chars.next() {
+        if ch == '"' && !prev_backslash {
+            in_quotes = !in_quotes;
+            prev_backslash = false;
             out.push(ch);
-            i += 1;
+        } else if in_quotes {
+            prev_backslash = ch == '\\' && !prev_backslash;
+            out.push(ch);
+        } else if ch == '/' && chars.peek().is_some_and(|&(_, next)| next == '/') {
+            skip_line_comment(&mut chars);
+        } else if ch == '/' && chars.peek().is_some_and(|&(_, next)| next == '*') {
+            let _ = chars.next();
+            skip_block_comment(&mut chars);
+        } else if ch == '#' {
+            skip_line_comment(&mut chars);
+        } else {
+            out.push(ch);
         }
     }
     out
+}
+
+#[verified_engine::verified]
+fn skip_line_comment(chars: &mut std::iter::Peekable<std::str::CharIndices<'_>>) {
+    while chars.peek().is_some_and(|&(_, ch)| ch != '\n') {
+        let _ = chars.next();
+    }
+}
+
+#[verified_engine::verified]
+fn skip_block_comment(chars: &mut std::iter::Peekable<std::str::CharIndices<'_>>) {
+    while let Some((_, ch)) = chars.next() {
+        if ch == '*' && chars.peek().is_some_and(|&(_, next)| next == '/') {
+            let _ = chars.next();
+            break;
+        }
+    }
 }
 
 #[verified_engine::verified]
@@ -139,8 +178,7 @@ fn split_dot_statements(body: &str) -> Vec<String> {
 fn parse_dot_statement(
     stmt: &str,
     graph: &mut InterchangeGraph,
-    sym_table: &mut BTreeMap<String, usize>,
-    next_sym_id: &mut usize,
+    resolver: &mut TokenResolver,
 ) -> Result<(), GraphTheoryError> {
     let (head, attrs_raw) = split_head_and_attrs(stmt);
     let head = head.trim();
@@ -157,9 +195,9 @@ fn parse_dot_statement(
         });
     }
     if head.contains(edge_op) {
-        return apply_dot_edge_chain(head, edge_op, &attrs, graph, sym_table, next_sym_id);
+        return apply_dot_edge_chain(head, edge_op, &attrs, graph, resolver);
     }
-    apply_dot_node(head, &attrs, graph, sym_table, next_sym_id)
+    apply_dot_node(head, &attrs, graph, resolver)
 }
 
 #[verified_engine::verified]
@@ -229,13 +267,31 @@ fn parse_dot_attrs(raw: &str) -> BTreeMap<String, String> {
 #[verified_engine::verified]
 fn unquote_dot(raw: &str) -> String {
     let trimmed = raw.trim();
-    if trimmed.len() >= 2 && trimmed.starts_with('"') && trimmed.ends_with('"') {
-        trimmed[1..(trimmed.len() - 1)]
-            .replace("\\\"", "\"")
-            .replace("\\\\", "\\")
-    } else {
-        trimmed.to_string()
+    if trimmed.len() < 2 || !trimmed.starts_with('"') || !trimmed.ends_with('"') {
+        return trimmed.to_string();
     }
+    let inner = &trimmed[1..(trimmed.len() - 1)];
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(ch) = chars.next() {
+        if ch == '\\' {
+            match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('r') => out.push('\r'),
+                Some('t') => out.push('\t'),
+                Some('"') => out.push('"'),
+                Some('\\') => out.push('\\'),
+                Some(other) => {
+                    out.push('\\');
+                    out.push(other);
+                }
+                None => out.push('\\'),
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    out
 }
 
 #[verified_engine::verified]
@@ -243,14 +299,13 @@ fn apply_dot_node(
     head: &str,
     attrs: &BTreeMap<String, String>,
     graph: &mut InterchangeGraph,
-    sym_table: &mut BTreeMap<String, usize>,
-    next_sym_id: &mut usize,
+    resolver: &mut TokenResolver,
 ) -> Result<(), GraphTheoryError> {
     let clean_name = unquote_dot(head);
     if clean_name.is_empty() {
         return Ok(());
     }
-    let id = resolve_token_id(&clean_name, sym_table, next_sym_id);
+    let (id, sym_label) = resolver.resolve(&clean_name);
     let pos = match attrs.get("pos") {
         Some(pos_str) => Some(parse_dot_pos(id, pos_str)?),
         None => graph.nodes.get(&id).and_then(|n| n.pos),
@@ -258,7 +313,8 @@ fn apply_dot_node(
     let label = attrs
         .get("label")
         .cloned()
-        .or_else(|| graph.nodes.get(&id).and_then(|n| n.label.clone()));
+        .or_else(|| graph.nodes.get(&id).and_then(|n| n.label.clone()))
+        .or(sym_label);
     graph.insert_node(InterchangeNode { id, pos, label })
 }
 
@@ -297,8 +353,7 @@ fn apply_dot_edge_chain(
     edge_op: &str,
     attrs: &BTreeMap<String, String>,
     graph: &mut InterchangeGraph,
-    sym_table: &mut BTreeMap<String, usize>,
-    next_sym_id: &mut usize,
+    resolver: &mut TokenResolver,
 ) -> Result<(), GraphTheoryError> {
     let weight = extract_dot_edge_weight(attrs)?;
     let endpoints: Vec<&str> = head.split(edge_op).collect();
@@ -317,7 +372,9 @@ fn apply_dot_edge_chain(
                 message: "empty endpoint in edge chain".to_string(),
             });
         }
-        ids.push(resolve_token_id(&ep, sym_table, next_sym_id));
+        let (id, sym_label) = resolver.resolve(&ep);
+        graph.ensure_node_with_label(id, sym_label)?;
+        ids.push(id);
     }
     let mut i = 0usize;
     while i + 1 < ids.len() {
