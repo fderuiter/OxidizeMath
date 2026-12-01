@@ -59,7 +59,7 @@ pub(super) fn render_status_row(
     if let Some(detail) = err_detail {
         let err_msg = format!("Syntax Error: {detail}");
         if last_announced_error.as_deref() != Some(&err_msg) {
-            crate::accessibility::announce_status_with_priority(&err_msg, "assertive");
+            crate::accessibility::announce_live_assertive_status(ui.ctx(), &err_msg);
             *had_error = true;
             *last_announced_error = Some(err_msg);
         }
@@ -73,7 +73,10 @@ pub(super) fn render_status_row(
         });
     } else if let Some(expr) = valid_expr {
         if *had_error {
-            crate::accessibility::announce_status("Mathematical expression is valid");
+            crate::accessibility::announce_live_status(
+                ui.ctx(),
+                "Mathematical expression is valid",
+            );
             *had_error = false;
             *last_announced_error = None;
         }
@@ -176,7 +179,7 @@ fn render_expr_export_actions(
             "LaTeX Document",
             &["tex"],
         );
-        crate::accessibility::announce_status("Saved expression.tex");
+        crate::accessibility::announce_live_status(ui.ctx(), "Saved expression.tex");
     }
 }
 
@@ -184,5 +187,5 @@ fn copy_expr_snippet(ui: &egui::Ui, text: &str, announcement: &str) {
     ui.ctx().copy_text(text.to_string());
     #[cfg(not(test))]
     let _ = egui_plot::export::copy_text_to_clipboard(text);
-    crate::accessibility::announce_status(announcement);
+    crate::accessibility::announce_live_status(ui.ctx(), announcement);
 }

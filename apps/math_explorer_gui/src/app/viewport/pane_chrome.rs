@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{focus, CURRENT_PANE_RECT_KEY};
+use crate::accessibility::{dismiss_widget_tooltip, AccessibleHoverText};
 use crate::app::dataflow_bus::{
     commit_pane_outputs, compatible_stream_kind, stage_pane_inputs, tool_accepted_streams,
     tool_produced_stream,
@@ -73,7 +74,7 @@ fn render_dual_pane_header_actions(
             };
             if ops_ui
                 .small_button(swap_lbl)
-                .on_hover_text("Swap panes")
+                .accessible_hover_text("Swap panes")
                 .clicked()
             {
                 app.swap_panes();
@@ -86,7 +87,7 @@ fn render_dual_pane_header_actions(
         };
         if ops_ui
             .small_button(dup_lbl)
-            .on_hover_text("Duplicate this pane into the other split pane")
+            .accessible_hover_text("Duplicate this pane into the other split pane")
             .clicked()
         {
             let _ = app.clone_pane_interactive(ctx, pane_idx, 1 - pane_idx);
@@ -157,7 +158,7 @@ fn render_pane_header_layout_actions(
         if header_width >= 360.0
             && ops_ui
                 .small_button("⧉")
-                .on_hover_text("Duplicate this pane to next quadrant")
+                .accessible_hover_text("Duplicate this pane to next quadrant")
                 .clicked()
         {
             let _ = app.clone_pane_interactive(ctx, pane_idx, (pane_idx + 1) % 4);
@@ -165,14 +166,14 @@ fn render_pane_header_layout_actions(
         if pane_idx == 0 && header_width >= 320.0 {
             if ops_ui
                 .small_button("↻")
-                .on_hover_text("Rotate panes clockwise")
+                .accessible_hover_text("Rotate panes clockwise")
                 .clicked()
             {
                 app.rotate_panes_clockwise();
             }
             if ops_ui
                 .small_button("↺")
-                .on_hover_text("Rotate panes counter-clockwise")
+                .accessible_hover_text("Rotate panes counter-clockwise")
                 .clicked()
             {
                 app.rotate_panes_counter_clockwise();
@@ -229,10 +230,9 @@ pub(super) fn render_pane_header(
             );
         });
         if suppress_focus_hint {
-            menu_resp
-                .response
-                .on_hover_text(format!("Select simulation module for {label}"));
-        } else {
+            dismiss_widget_tooltip(ctx, menu_resp.response.id);
+        }
+        if menu_resp.inner.is_none() {
             crate::app::domain_bar::attach_hover_hint(menu_resp.response, || {
                 format!("Select simulation module for {label}")
             });
@@ -302,8 +302,11 @@ fn render_pipeline_source_menu(
         let resp = pipe_ui.menu_button(rich, |menu_ui| {
             render_pipeline_menu_entries(app, ctx, menu_ui, pane_idx, my_tool.as_deref(), palette);
         });
-        resp.response
-            .on_hover_text(format!("Configure live dataflow pipeline for {pane_label}"));
+        if resp.inner.is_none() {
+            crate::app::domain_bar::attach_hover_hint(resp.response, || {
+                format!("Configure live dataflow pipeline for {pane_label}")
+            });
+        }
     });
 }
 

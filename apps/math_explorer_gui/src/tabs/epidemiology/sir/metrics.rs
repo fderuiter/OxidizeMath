@@ -6,6 +6,7 @@ use math_explorer::epidemiology::compartmental::SIRModel;
 use std::sync::Arc;
 
 use super::{SirForkDescriptor, SirTool, SIR_STEP_DT};
+use crate::accessibility::{mark_tooltip_announced, AccessibleHoverText};
 use crate::app::SemanticPalette;
 use crate::framework::{
     branch_a_ghost_line, branch_b_solid_line, fork_marker_callout, fork_marker_vline,
@@ -216,10 +217,11 @@ fn render_network_overlay_controls(
             &mut tool.show_network_overlay,
             "Overlay Network Epidemic Trace",
         )
-        .on_hover_text(
+        .accessible_hover_text(
             "Plot live empirical S(t), I(t), and R(t) trajectories streamed from Network Propagation.",
         );
     if resp.changed() {
+        mark_tooltip_announced(ui.ctx(), resp.id);
         let status = if tool.show_network_overlay {
             "SIR Model: Network epidemic overlay enabled"
         } else {

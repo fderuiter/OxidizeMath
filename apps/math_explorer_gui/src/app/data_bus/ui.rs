@@ -3,6 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{read_pane_sync_meta, write_pane_sync_meta};
+use crate::accessibility::{mark_tooltip_announced, AccessibleHoverText};
 #[cfg(any(
     test,
     feature = "applied",
@@ -113,11 +114,12 @@ pub fn render_follow_workspace_toggle(
     ui.horizontal_wrapped(|ui| {
         let resp = ui
             .checkbox(follow, "Follow Workspace Graph")
-            .on_hover_text(
+            .accessible_hover_text(
                 "Subscribe to live signed-graph edits from Graph Editor across panes, or uncheck to isolate this pane.",
             );
         if resp.changed() {
             clicked = true;
+            mark_tooltip_announced(ui.ctx(), resp.id);
             let (pane, tab_idx) = current_pane_and_tab(ui.ctx());
             let mut meta = read_pane_sync_meta(ui.ctx());
             meta.active_status[pane] = Some((tab_idx, *follow));
@@ -214,8 +216,9 @@ pub(crate) fn render_pane_header_graph_sync(
     };
     let resp = header_ui
         .selectable_label(is_following, label)
-        .on_hover_text("Toggle Follow Workspace Graph for this pane");
+        .accessible_hover_text("Toggle Follow Workspace Graph for this pane");
     if resp.clicked() {
+        mark_tooltip_announced(ctx, resp.id);
         let next = !is_following;
         meta.pending_toggle[pane_idx] = Some(next);
         meta.active_status[pane_idx] = Some((assigned_tab_idx, next));

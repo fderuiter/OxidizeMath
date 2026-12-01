@@ -20,13 +20,16 @@ impl SimulationFramework {
         ui: &mut egui::Ui,
         close_on_click: bool,
     ) {
-        if ui
+        let resp = ui
             .button("↻ Reset Parameters")
-            .accessible_hover_text("Restore default baseline parameters")
-            .clicked()
-        {
+            .accessible_hover_text("Restore default baseline parameters");
+        if resp.clicked() {
             self.reset_parameters();
-            crate::accessibility::announce_status("Parameters reset to baseline defaults");
+            crate::accessibility::announce_live_status(
+                ui.ctx(),
+                "Parameters reset to baseline defaults",
+            );
+            crate::accessibility::mark_tooltip_announced(ui.ctx(), resp.id);
             ui.ctx().request_repaint();
             if close_on_click {
                 ui.close();
