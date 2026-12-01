@@ -53,6 +53,8 @@ impl GraphEditorTool {
 
         self.next_node_id = max_id;
         self.selected_node = None;
+        self.edge_anchor = None;
+        self.selected_edge = None;
         self.rebuild_graph();
         self.bump_revision();
         self.last_published_revision = self.revision;
