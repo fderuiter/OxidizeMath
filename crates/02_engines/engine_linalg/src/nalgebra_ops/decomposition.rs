@@ -36,7 +36,7 @@ pub fn svd_decomposition_workspace_bytes(nrows: usize, ncols: usize) -> usize {
         mn.saturating_mul(2)
             .saturating_add(svd_ops_workspace_len(nrows, ncols)),
     );
-    layout.total_bytes().saturating_add(64)
+    layout.padded_bytes_for_unaligned()
 }
 
 /// Computes the effective rank of `matrix` using caller-supplied `workspace` (`0` heap allocations).

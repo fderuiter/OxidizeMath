@@ -82,7 +82,7 @@ impl SliceEdgeCache {
     fn allocate_buffers(&mut self) {
         let (layout, curr_xy, next_xy, curr_z_row, next_z_row) =
             build_edge_layout(self.xy_len, self.width);
-        self.arena.ensure_capacity(layout.total_bytes());
+        self.arena.ensure_layout(&layout);
         self.curr_xy = curr_xy;
         self.next_xy = next_xy;
         self.curr_z_row = curr_z_row;
