@@ -127,10 +127,21 @@ fn render_required_size_banner(tool: &SampleSizeCalculatorTool, ui: &mut egui::U
     let palette = SemanticPalette::from_visuals(ui.visuals());
     match &tool.result {
         Ok(n) => {
-            render_copyable_metric(ui, "Required per Arm (N)", &n.to_string());
-            render_copyable_metric(ui, "Total Enrollment (2N)", &(n * 2).to_string());
-            if let Some(achieved) = tool.evaluate_power_at(*n) {
-                render_copyable_metric(ui, "Achieved Power", &format!("{:.1}%", achieved * 100.0));
+            if let Some(total_n) = n.checked_mul(2) {
+                render_copyable_metric(ui, "Required per Arm (N)", &n.to_string());
+                render_copyable_metric(ui, "Total Enrollment (2N)", &total_n.to_string());
+                if let Some(achieved) = tool.evaluate_power_at(*n) {
+                    render_copyable_metric(
+                        ui,
+                        "Achieved Power",
+                        &format!("{:.1}%", achieved * 100.0),
+                    );
+                }
+            } else {
+                ui.colored_label(
+                    palette.error,
+                    "⚠ Error: Total enrollment (2N) overflows maximum sample size",
+                );
             }
         }
         Err(err) => {
@@ -192,11 +203,17 @@ fn render_power_curve_plot(tool: &mut SampleSizeCalculatorTool, ui: &mut egui::U
             .result
             .as_ref()
             .ok()
+            .filter(|&&n| n.checked_mul(2).is_some())
             .and_then(|&n| tool.evaluate_power_at(n).map(|p| vec![[n as f64, p]]))
             .unwrap_or_default();
         draw_analytical_power_plot(ui, tool.power_curve.clone(), req_marker, tool.power);
     } else {
-        let operating_pt = tool.result.as_ref().ok().map(|&n| [tool.power, n as f64]);
+        let operating_pt = tool
+            .result
+            .as_ref()
+            .ok()
+            .filter(|&&n| n.checked_mul(2).is_some())
+            .map(|&n| [tool.power, n as f64]);
         draw_required_n_curve_plot(ui, &tool.per_arm_curve, &tool.total_curve, operating_pt);
     }
 }

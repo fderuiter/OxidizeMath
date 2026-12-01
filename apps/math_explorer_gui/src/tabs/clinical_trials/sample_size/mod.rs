@@ -201,19 +201,23 @@ impl SampleSizeCalculatorTool {
         for idx in 0..=steps {
             let pwr = 0.50 + 0.48 * (idx as f64 / steps as f64);
             if let Ok(n) = self.evaluate_at_power(pwr) {
-                self.per_arm_curve.push([pwr, n as f64]);
-                self.total_curve.push([pwr, (n * 2) as f64]);
+                if let Some(total_n) = n.checked_mul(2) {
+                    self.per_arm_curve.push([pwr, n as f64]);
+                    self.total_curve.push([pwr, total_n as f64]);
+                }
             }
         }
 
         for &p in &POWER_MILESTONES {
             if let Ok(n) = self.evaluate_at_power(p) {
-                self.protocol_rows.push(ProtocolSizingRow {
-                    power: p,
-                    n_per_arm: n,
-                    total_n: n.saturating_mul(2),
-                    achieved_power: self.evaluate_power_at(n).unwrap_or(p),
-                });
+                if let Some(total_n) = n.checked_mul(2) {
+                    self.protocol_rows.push(ProtocolSizingRow {
+                        power: p,
+                        n_per_arm: n,
+                        total_n,
+                        achieved_power: self.evaluate_power_at(n).unwrap_or(p),
+                    });
+                }
             }
         }
     }
@@ -314,6 +318,9 @@ impl InteractiveTool for SampleSizeCalculatorTool {
                     .map_err(|e| e.to_string())?
             }
         };
+        let _ = result.checked_mul(2).ok_or_else(|| {
+            "Total two-arm sample size overflows representable bounds".to_string()
+        })?;
         self.mode = s.mode;
         self.alpha = s.alpha;
         self.power = s.power;

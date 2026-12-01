@@ -53,6 +53,36 @@ fn test_sample_size_calculation() {
 
 #[test]
 #[verified_engine::verified]
+fn test_sample_size_rejects_overflow_and_invalid_inputs() {
+    assert!(
+        sample_size::calculate_sample_size_proportions(0.001, 0.999, 0.5, 0.5000000014).is_err()
+    );
+    assert!(sample_size::calculate_sample_size_means(0.001, 0.999, 1e-10, 10.0).is_err());
+
+    // Non-finite parameters (NaN bypasses <= / >= comparisons unless checked explicitly)
+    assert!(sample_size::calculate_sample_size_means(f64::NAN, 0.8, 0.5, 1.0).is_err());
+    assert!(sample_size::calculate_sample_size_means(0.05, f64::NAN, 0.5, 1.0).is_err());
+    assert!(sample_size::calculate_sample_size_means(0.05, 0.8, f64::NAN, 1.0).is_err());
+    assert!(sample_size::calculate_sample_size_means(0.05, 0.8, 0.5, f64::INFINITY).is_err());
+    assert!(sample_size::calculate_sample_size_proportions(f64::NAN, 0.8, 0.3, 0.5).is_err());
+    assert!(sample_size::calculate_sample_size_proportions(0.05, f64::NAN, 0.3, 0.5).is_err());
+    assert!(sample_size::calculate_sample_size_proportions(0.05, 0.8, f64::NAN, 0.5).is_err());
+    assert!(sample_size::calculate_sample_size_proportions(0.05, 0.8, 0.3, f64::INFINITY).is_err());
+
+    // Non-positive delta or sigma
+    assert!(sample_size::calculate_sample_size_means(0.05, 0.8, 0.0, 1.0).is_err());
+    assert!(sample_size::calculate_sample_size_means(0.05, 0.8, -0.5, 1.0).is_err());
+    assert!(sample_size::calculate_sample_size_means(0.05, 0.8, 0.5, 0.0).is_err());
+    assert!(sample_size::calculate_sample_size_means(0.05, 0.8, 0.5, -1.0).is_err());
+
+    // Extreme scale where sigma / delta remains well-conditioned
+    let scaled_n = sample_size::calculate_sample_size_means(0.05, 0.8, 1e200, 2e200).unwrap();
+    assert_eq!(scaled_n, 63);
+    assert!(scaled_n.checked_mul(2).is_some());
+}
+
+#[test]
+#[verified_engine::verified]
 fn test_t_test_independent() {
     let raw_group1 = vec![10.0, 12.0, 11.0, 13.0, 10.5]; // Mean 11.3
     let raw_group2 = vec![15.0, 16.0, 14.0, 15.5, 14.5]; // Mean 15.0

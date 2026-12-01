@@ -56,6 +56,46 @@ fn test_sample_size_preset_and_bounds_validation() {
 
     let equal_props = r#"{"mode":"Proportions","alpha":0.05,"power":0.8,"delta":0.5,"sigma":1.0,"p1":0.4,"p2":0.4}"#;
     assert!(tool.try_load_state(equal_props).is_err());
+
+    let overflow_props = r#"{"mode":"Proportions","alpha":0.001,"power":0.999,"delta":0.5,"sigma":1.0,"p1":0.5,"p2":0.5000000014}"#;
+    let before = tool.save_state();
+    assert!(tool.try_load_state(overflow_props).is_err());
+    assert_eq!(tool.save_state(), before);
+
+    tool.result = Ok(usize::MAX);
+    let ctx = egui::Context::default();
+    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            tool.show_inside(ui);
+        });
+    });
+    assert!(format_protocol_markdown(&tool).contains("overflows maximum sample size"));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn test_sample_size_ui_rasterizes_valid_and_overflow_banners() {
+    let out_dir = std::env::temp_dir();
+    let valid_png = out_dir.join("sample_size_default_valid.png");
+    let overflow_png = out_dir.join("sample_size_overflow_error.png");
+
+    let mut tool = SampleSizeCalculatorTool::default();
+    crate::test_rasterizer::render_ui_to_png(
+        crate::app::ThemeMode::Dark,
+        [1280, 800],
+        &valid_png,
+        |ui| tool.show_inside(ui),
+    );
+    assert!(valid_png.is_file());
+
+    tool.result = Ok(usize::MAX);
+    crate::test_rasterizer::render_ui_to_png(
+        crate::app::ThemeMode::Dark,
+        [1280, 800],
+        &overflow_png,
+        |ui| tool.show_inside(ui),
+    );
+    assert!(overflow_png.is_file());
 }
 
 #[test]
