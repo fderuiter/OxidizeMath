@@ -252,3 +252,53 @@ fn test_kelly_validation_and_solvency_variants_umbrella_and_diagnostics() {
         bus.emit_diagnostic(&umbrella);
     }
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_graph_theory_and_wardrop_hardened_variants_umbrella_and_zero_alloc() {
+    let graph_variants = [
+        GraphTheoryError::NegativeCycle,
+        GraphTheoryError::InvalidLayoutBounds {
+            min_x: 10.0,
+            min_y: 10.0,
+            max_x: 2.0,
+            max_y: 2.0,
+        },
+        GraphTheoryError::InvalidWeight { value: -1.5 },
+    ];
+    let wardrop_variants = [
+        WardropError::InvalidDemand,
+        WardropError::OutputSliceTooSmall,
+    ];
+    let bus = DiagnosticBus::new();
+    for leaf in graph_variants {
+        let msg = leaf.to_string();
+        let (res, _) =
+            VerifiedEngine::run_verified(|| -> std::result::Result<(), PureMathError> {
+                Err(leaf)?
+            });
+        let umbrella = res.expect_err("GraphTheoryError converts into PureMathError");
+        assert!(umbrella.source().is_some());
+        assert_eq!(umbrella.to_string(), msg);
+        assert_eq!(
+            umbrella.metadata().get("error_type").map(String::as_str),
+            Some("GraphTheoryError")
+        );
+        bus.emit_diagnostic(&umbrella);
+    }
+    for leaf in wardrop_variants {
+        let msg = leaf.to_string();
+        let (res, _) =
+            VerifiedEngine::run_verified(|| -> std::result::Result<(), PureMathError> {
+                Err(leaf)?
+            });
+        let umbrella = res.expect_err("WardropError converts into PureMathError");
+        assert!(umbrella.source().is_some());
+        assert_eq!(umbrella.to_string(), msg);
+        assert_eq!(
+            umbrella.metadata().get("error_type").map(String::as_str),
+            Some("WardropError")
+        );
+        bus.emit_diagnostic(&umbrella);
+    }
+}

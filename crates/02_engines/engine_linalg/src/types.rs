@@ -48,6 +48,7 @@ pub(crate) fn carve_scalars<'a, T: Scalar>(
 #[derive(Debug)]
 pub struct LinalgWorkspace<'a, T: Scalar> {
     bytes: &'a mut [u8],
+    byte_offset: usize,
     _marker: PhantomData<&'a mut [T]>,
 }
 
@@ -58,6 +59,7 @@ impl<'a, T: Scalar> LinalgWorkspace<'a, T> {
     pub fn new(buf: &'a mut [T]) -> Self {
         Self {
             bytes: bytemuck::cast_slice_mut(buf),
+            byte_offset: 0,
             _marker: PhantomData,
         }
     }
@@ -68,6 +70,7 @@ impl<'a, T: Scalar> LinalgWorkspace<'a, T> {
     pub fn empty() -> Self {
         Self {
             bytes: &mut [],
+            byte_offset: 0,
             _marker: PhantomData,
         }
     }
@@ -76,7 +79,9 @@ impl<'a, T: Scalar> LinalgWorkspace<'a, T> {
     #[inline]
     #[must_use]
     pub fn len(&self) -> usize {
-        bytemuck::pod_align_to::<u8, T>(self.bytes).1.len()
+        bytemuck::pod_align_to::<u8, T>(&self.bytes[self.byte_offset..])
+            .1
+            .len()
     }
 
     /// Returns `true` if the workspace holds zero aligned scalar `T` elements.
@@ -99,13 +104,14 @@ impl<'a, T: Scalar> LinalgWorkspace<'a, T> {
                 available,
             });
         }
-        let mut cur = ByteCursor::new(self.bytes);
+        let mut cur = ByteCursor::new(&mut self.bytes[self.byte_offset..]);
         let head = carve_scalars::<T>(&mut cur, count)?;
         let rest_bytes = cur.into_bytes();
         Ok((
             head,
             LinalgWorkspace {
                 bytes: rest_bytes,
+                byte_offset: 0,
                 _marker: PhantomData,
             },
         ))
@@ -120,38 +126,34 @@ impl<T: Scalar> SolverWorkspace for LinalgWorkspace<'_, T> {
 
     #[inline]
     fn remaining_bytes(&self) -> usize {
-        self.bytes.len()
+        self.bytes.len().saturating_sub(self.byte_offset)
     }
 
     #[inline]
-    fn reset(&mut self) {}
+    fn reset(&mut self) {
+        self.byte_offset = 0;
+    }
 
     #[inline]
     fn reborrow(&mut self) -> ByteArena<'_> {
-        ByteArena::new(self.bytes)
+        ByteArena::new(&mut self.bytes[self.byte_offset..])
     }
 
     #[inline]
     fn cursor(&mut self) -> ByteCursor<'_> {
-        ByteCursor::new(self.bytes)
+        ByteCursor::new(&mut self.bytes[self.byte_offset..])
     }
 
     fn alloc_slice<U: bytemuck::Pod + bytemuck::Zeroable>(
         &mut self,
         len: usize,
     ) -> Result<&mut [U], ArenaError> {
-        let full = core::mem::take(&mut self.bytes);
-        let mut cur = ByteCursor::new(full);
-        match cur.alloc_slice::<U>(len) {
-            Ok(slice) => {
-                self.bytes = cur.into_bytes();
-                Ok(slice)
-            }
-            Err(err) => {
-                self.bytes = cur.into_bytes();
-                Err(err)
-            }
-        }
+        let unallocated = &mut self.bytes[self.byte_offset..];
+        let initial_rem = unallocated.len();
+        let mut cursor = ByteCursor::new(unallocated);
+        let out = cursor.alloc_slice::<U>(len)?;
+        self.byte_offset += initial_rem - cursor.remaining_bytes();
+        Ok(out)
     }
 }
 

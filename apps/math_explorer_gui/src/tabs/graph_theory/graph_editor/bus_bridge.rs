@@ -68,6 +68,9 @@ impl GraphEditorTool {
             .changed()
             && self.directed_edges != prev
         {
+            if self.braess.config.enabled {
+                self.recompute_braess();
+            }
             self.bump_revision();
         }
         if self.node_positions.len() > MAX_SHARED_GRAPH_NODES
@@ -144,6 +147,7 @@ impl GraphEditorTool {
         if pos < self.braess.edge_latencies.len() {
             self.braess.edge_latencies.remove(pos);
         }
+        self.selected_edge = None;
         self.rebuild_graph();
         if self.braess.config.enabled {
             self.recompute_braess();

@@ -2,8 +2,6 @@
 
 use super::error::GraphTheoryError;
 
-const FLOW_EPS: f64 = 1e-12;
-
 /// Summary of a single shortest augmenting path step discovered by Edmonds-Karp BFS.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AugmentingPathStep {
@@ -193,7 +191,7 @@ impl EdmondsKarpScratch {
             while cur < end {
                 let arc = self.csr_arcs[cur];
                 let (_, v) = self.arc_endpoints(arc);
-                if self.parent_arc[v] == usize::MAX && self.residual[arc] > FLOW_EPS {
+                if self.parent_arc[v] == usize::MAX && self.residual[arc] > 0.0 {
                     self.parent_arc[v] = arc;
                     self.bfs_queue[tail] = v;
                     tail += 1;
@@ -220,7 +218,8 @@ impl EdmondsKarpScratch {
         guard = 0;
         while cur != source && guard < self.num_nodes {
             let arc = self.parent_arc[cur];
-            self.residual[arc] -= bottleneck;
+            let rem = self.residual[arc] - bottleneck;
+            self.residual[arc] = if rem > 0.0 { rem } else { 0.0 };
             self.residual[arc ^ 1] += bottleneck;
             let (u, _) = self.arc_endpoints(arc);
             cur = u;
@@ -244,7 +243,7 @@ impl EdmondsKarpScratch {
             while cur < end {
                 let arc = self.csr_arcs[cur];
                 let (_, v) = self.arc_endpoints(arc);
-                if !out_source_side[v] && self.residual[arc] > FLOW_EPS {
+                if !out_source_side[v] && self.residual[arc] > 0.0 {
                     out_source_side[v] = true;
                     self.bfs_queue[tail] = v;
                     tail += 1;
@@ -391,8 +390,10 @@ fn extract_flows_and_cut_capacity(
         let cap = scratch.edge_cap[e];
         out_edge_flows[e] = if u == v {
             0.0
+        } else if scratch.directed {
+            (cap - scratch.residual[2 * e]).clamp(0.0, cap)
         } else {
-            cap - scratch.residual[2 * e]
+            (cap - scratch.residual[2 * e]).clamp(-cap, cap)
         };
         let crosses = if scratch.directed {
             source_side[u] && !source_side[v]

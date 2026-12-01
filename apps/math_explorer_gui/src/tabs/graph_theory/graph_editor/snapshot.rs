@@ -20,10 +20,18 @@ pub struct GraphSnapshot {
     pub edge_latencies: Vec<AffineLatency>,
     /// Congestion routing settings.
     pub congestion: BraessCongestionConfig,
+    /// Whether editor edges are directed (`u -> v`) or undirected.
+    pub directed_edges: bool,
 }
 
 /// Maximum undo history entries retained per `GraphEditorTool`.
 pub const MAX_SNAPSHOTS: usize = 50;
+
+/// Maximum number of vertices permitted in `GraphEditorTool` to keep $O(|V|^2)$ force-directed layouts responsive.
+pub const MAX_GRAPH_NODES: usize = 500;
+
+/// Maximum number of edges permitted in `GraphEditorTool` presets, sessions, and interactive edits.
+pub const MAX_GRAPH_EDGES: usize = 2_000;
 
 /// Reserved headroom below `u32::MAX` for loaded graph node counters.
 pub(crate) const NODE_ID_HEADROOM: usize = 65_536;
@@ -76,8 +84,20 @@ pub struct SerializedGraphState {
 }
 
 impl SerializedGraphState {
-    /// Validates finiteness, node counter headroom, node index existence, and affine latency bounds.
+    /// Validates node/edge count caps, finiteness, node counter headroom, node index existence, and affine latency bounds.
     pub fn validate(&self) -> Result<(), String> {
+        if self.node_positions.len() > MAX_GRAPH_NODES {
+            return Err(format!(
+                "Graph node count ({}) exceeds maximum allowed limit ({MAX_GRAPH_NODES})",
+                self.node_positions.len()
+            ));
+        }
+        if self.edges.len() > MAX_GRAPH_EDGES {
+            return Err(format!(
+                "Graph edge count ({}) exceeds maximum allowed limit ({MAX_GRAPH_EDGES})",
+                self.edges.len()
+            ));
+        }
         if self.next_node_id > MAX_NEXT_NODE_ID {
             return Err(format!(
                 "next_node_id ({}) exceeds safe headroom limit ({MAX_NEXT_NODE_ID})",
@@ -135,6 +155,7 @@ impl GraphEditorTool {
         self.edges.len().hash(&mut h);
         self.selected_node.hash(&mut h);
         self.next_node_id.hash(&mut h);
+        self.directed_edges.hash(&mut h);
         self.braess.config.enabled.hash(&mut h);
         self.braess.config.shortcut_enabled.hash(&mut h);
         self.braess.config.source_node.hash(&mut h);
@@ -163,7 +184,9 @@ impl GraphEditorTool {
     }
 
     pub(crate) fn check_finite_graph(&self) -> bool {
-        self.next_node_id <= MAX_NEXT_NODE_ID
+        self.node_positions.len() <= MAX_GRAPH_NODES
+            && self.edges.len() <= MAX_GRAPH_EDGES
+            && self.next_node_id <= MAX_NEXT_NODE_ID
             && self
                 .node_positions
                 .keys()
@@ -199,10 +222,15 @@ impl GraphEditorTool {
     }
 
     pub(crate) fn load_serialized_state(&mut self, state: &str) -> Result<(), String> {
+        crate::framework::InteractiveTool::state_bounds(self).validate_json(state)?;
         let loaded: SerializedGraphState =
             serde_json::from_str(state).map_err(|e| format!("Invalid graph state: {e}"))?;
         loaded.validate()?;
         if self.matches_serialized_state(&loaded) {
+            self.edge_anchor = self
+                .edge_anchor
+                .filter(|id| self.node_positions.contains_key(id));
+            self.selected_edge = self.selected_edge.filter(|&idx| idx < self.edges.len());
             return Ok(());
         }
         self.node_positions = loaded
@@ -212,6 +240,8 @@ impl GraphEditorTool {
             .collect();
         self.edges = loaded.edges;
         self.selected_node = loaded.selected_node;
+        self.edge_anchor = None;
+        self.selected_edge = None;
         self.next_node_id = loaded.next_node_id;
         self.braess.edge_latencies = loaded
             .edge_latencies
@@ -221,6 +251,7 @@ impl GraphEditorTool {
         self.braess.sync_with_edges(&self.edges);
         self.braess.config = loaded.congestion;
         self.braess.config.total_demand = self.braess.config.total_demand.clamp(0.1, 10.0);
+        self.directed_edges = self.braess.config.enabled;
         self.dragged_node = None;
         self.undo_stack.clear();
         self.redo_stack.clear();
@@ -240,6 +271,7 @@ impl GraphEditorTool {
             next_node_id: self.next_node_id,
             edge_latencies: self.braess.edge_latencies.clone(),
             congestion: self.braess.config.clone(),
+            directed_edges: self.directed_edges,
         }
     }
 
@@ -279,10 +311,13 @@ impl GraphEditorTool {
         self.selected_node = snapshot
             .selected_node
             .filter(|id| self.node_positions.contains_key(id));
+        self.edge_anchor = None;
+        self.selected_edge = None;
         self.next_node_id = snapshot.next_node_id;
         self.braess.edge_latencies = snapshot.edge_latencies;
         self.braess.sync_with_edges(&self.edges);
         self.braess.config = snapshot.congestion;
+        self.directed_edges = snapshot.directed_edges;
         self.rebuild_graph();
         if self.braess.config.enabled {
             self.recompute_braess();

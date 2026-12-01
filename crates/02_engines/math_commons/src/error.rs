@@ -231,7 +231,8 @@ impl From<ArenaError> for MathError {
             | ArenaError::ArithmeticOverflow
             | ArenaError::InvalidCheckpoint { .. }
             | ArenaError::AllocationFailed { .. }
-            | ArenaError::RegionOutOfOrder { .. } => Self::WorkspaceTooSmall {
+            | ArenaError::RegionOutOfOrder { .. }
+            | ArenaError::UnalignedBuffer { .. } => Self::WorkspaceTooSmall {
                 required: usize::MAX,
                 available: 0,
             },

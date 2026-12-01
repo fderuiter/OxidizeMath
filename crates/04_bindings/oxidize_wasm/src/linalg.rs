@@ -9,6 +9,7 @@ use engine_linalg::{
     qr_least_squares_workspace_len, qr_solve_least_squares, svd_jacobi, svd_jacobi_workspace_len,
     tikhonov_solve, tikhonov_workspace_len,
 };
+use math_scalars::ArenaLayout;
 use wasm_bindgen::prelude::*;
 
 /// Maximum matrix dimension `max_dim` per axis for `WasmLinalgWorkspace` (`2,048 x 2,048`).
@@ -62,10 +63,9 @@ impl WasmLinalgWorkspace {
             ));
         }
         let scratch_len = required_linalg_scratch(max_dim);
-        let byte_cap = scratch_len
-            .saturating_add(16)
-            .saturating_mul(std::mem::size_of::<f64>());
-        let scratch = OwnedByteArena::try_with_capacity(byte_cap)?;
+        let mut layout = ArenaLayout::new();
+        layout.reserve::<f64>(scratch_len)?;
+        let scratch = OwnedByteArena::try_with_capacity(layout.total_bytes())?;
         let mat_cap = max_dim * max_dim;
         Ok(Self {
             max_dim,

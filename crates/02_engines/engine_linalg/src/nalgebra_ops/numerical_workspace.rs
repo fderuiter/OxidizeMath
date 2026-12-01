@@ -27,7 +27,7 @@ pub fn linalg_solve_workspace_bytes(nrows: usize, ncols: usize, gmres_restart: u
     let mut layout = ArenaLayout::new();
     let _ = layout.reserve::<usize>(nrows.saturating_add(1).saturating_add(mn).max(max_n));
     let _ = layout.reserve::<f64>(mn.saturating_mul(2).saturating_add(max_f64_scratch));
-    layout.total_bytes().saturating_add(128)
+    layout.padded_bytes_for_unaligned()
 }
 
 pub(crate) fn copy_dmatrix_to_row_major_slice(a: &DMatrix<f64>, out: &mut [f64]) {

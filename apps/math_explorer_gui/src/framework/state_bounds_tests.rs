@@ -52,6 +52,135 @@ fn test_tool_state_bounds_scanner_bytes_depth_arrays_and_strings() {
     assert!(zero_array_bounds.validate_json("[1]").is_err());
 }
 
+fn build_graph_config_json(node_count: usize) -> String {
+    use std::fmt::Write;
+    let mut out = String::with_capacity(node_count.saturating_mul(24).saturating_add(96));
+    out.push_str("{\"node_positions\":{");
+    for i in 0..node_count {
+        if i > 0 {
+            out.push(',');
+        }
+        let _ = write!(out, "\"{i}\":[{},{}]", (i % 97) as f32, (i / 97) as f32);
+    }
+    let _ = write!(
+        out,
+        "}},\"edges\":[],\"selected_node\":null,\"next_node_id\":{node_count}}}"
+    );
+    out
+}
+
+#[cfg(feature = "pure_math")]
+fn wrap_preset_envelope(domain: &str, title: &str, raw_config: &str) -> String {
+    format!(
+        "{{\"metadata\":{{\"schema_version\":\"1.0\",\"title\":\"{title}\",\"domain\":\"{domain}\",\"timestamp\":\"2026-11-30T00:00:00Z\"}},\"config\":{raw_config}}}"
+    )
+}
+
+#[cfg(feature = "pure_math")]
+fn wrap_session_json(tool_name: &str, raw_config: &str) -> String {
+    format!(
+        "{{\"selected_tool_index\":null,\"selected_tool_name\":\"{tool_name}\",\"show_theory_portal\":false,\"show_starter_gallery\":false,\"tool_states\":{{\"{tool_name}\":{raw_config}}}}}"
+    )
+}
+
+#[test]
+fn test_tool_state_bounds_object_member_limits_and_zero_alloc() {
+    let zero_obj = ToolStateBounds::new(128, 4, 4).with_max_object_len(0);
+    assert!(zero_obj.validate_json("{}").is_ok());
+    assert!(zero_obj.validate_json("\u{feff}[{}, {}]").is_ok());
+    assert!(zero_obj.validate_json("{\"a\":1}").is_err());
+
+    let two_obj = ToolStateBounds::new(256, 5, 4).with_max_object_len(2);
+    assert!(two_obj
+        .validate_json("{\"a,b:c{d}[e]\\\"f\":[1,2,3],\"nested\":{\"x\":1,\"y\":2}}")
+        .is_ok());
+    assert!(two_obj.validate_json("{\"a\":1,\"b\":2,\"c\":3}").is_err());
+    assert!(two_obj
+        .validate_json("{\"outer\":{\"a\":1,\"b\":2,\"c\":3}}")
+        .is_err());
+
+    assert!(
+        crate::url_state::json_validator::validate_json_streaming_with_bounds("{}", zero_obj,)
+            .is_ok()
+    );
+    assert!(
+        crate::url_state::json_validator::validate_json_streaming_with_bounds(
+            "{\"a\":1,\"b\":2,\"c\":3}",
+            two_obj,
+        )
+        .is_err()
+    );
+
+    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let sample = "{\"alpha\":[1,2,3],\"beta\":{\"x\":10,\"y\":20}}";
+    let (res, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+        ToolStateBounds::DEFAULT.validate_json(sample)
+    });
+    assert_eq!(res, Ok(()));
+}
+
+#[cfg(feature = "pure_math")]
+#[test]
+fn test_graph_editor_60k_object_cap_and_5k_node_cap_reproduction() {
+    let cfg_60k = build_graph_config_json(60_000);
+    let preset_60k = wrap_preset_envelope("graph_theory", "Unbounded Object Map", &cfg_60k);
+    assert!(ToolStateBounds::DEFAULT
+        .for_preset_envelope()
+        .validate_json(&preset_60k)
+        .is_err());
+
+    let mut fw = SimulationFramework::new("graph_theory");
+    assert!(fw.select_tool_by_name("GraphEditorTool"));
+    let baseline = fw.active_tool.as_ref().unwrap().save_state().unwrap();
+    assert!(fw
+        .active_tool
+        .as_mut()
+        .unwrap()
+        .import_preset_json(&preset_60k)
+        .is_err());
+
+    let cfg_5k = build_graph_config_json(5_000);
+    let preset_5k = wrap_preset_envelope("graph_theory", "Quadratic Force Layout", &cfg_5k);
+    assert!(fw
+        .active_tool
+        .as_mut()
+        .unwrap()
+        .import_preset_json(&preset_5k)
+        .is_err());
+    fw.load_state(&wrap_session_json("Graph Editor", &cfg_5k));
+    assert_eq!(
+        fw.active_tool.as_ref().unwrap().save_state().as_deref(),
+        Some(baseline.as_str())
+    );
+}
+
+#[test]
+fn test_workspace_session_parse_envelope_rejects_unbounded_payloads() {
+    let mut mgr = crate::app::WorkspaceSessionManager::new();
+    let valid_env = mgr.create_compact_envelope(crate::app::AppState::default());
+    assert!(mgr.parse_envelope(&valid_env).is_ok());
+
+    let obj_60k = build_graph_config_json(60_000);
+    let unbounded_mws = format!(
+        "{{\"schema_version\":\"1.0\",\"app_version\":\"0.1.0\",\"timestamp\":\"2026-11-30T00:00:00Z\",\"extra\":{obj_60k},\"app_state\":{{\"selected_tab\":0,\"selected_tab_name\":null,\"show_info\":true,\"show_warnings\":true,\"show_errors\":true,\"tab_states\":{{}}}}}}"
+    );
+    assert!(mgr.parse_envelope(&unbounded_mws).is_err());
+
+    let unbounded_legacy_json = format!(
+        "{{\"selected_tab\":0,\"selected_tab_name\":null,\"show_info\":true,\"show_warnings\":true,\"show_errors\":true,\"tab_states\":{},\"extra\":{obj_60k}}}",
+        "{}"
+    );
+    assert!(mgr.parse_envelope(&unbounded_legacy_json).is_err());
+
+    let escaped_smuggled = serde_json::to_string(&obj_60k).unwrap();
+    let smuggled_mws = format!(
+        "{{\"schema_version\":\"1.0\",\"app_version\":\"0.1.0\",\"timestamp\":\"2026-11-30T00:00:00Z\",\"app_state\":{{\"selected_tab\":0,\"selected_tab_name\":null,\"show_info\":true,\"show_warnings\":true,\"show_errors\":true,\"tab_states\":{{\"Graph Theory\":{escaped_smuggled}}}}}}}"
+    );
+    assert!(mgr.parse_envelope(&smuggled_mws).is_err());
+}
+
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_import_preset_and_framework_session_reject_bounds_before_deserialization() {

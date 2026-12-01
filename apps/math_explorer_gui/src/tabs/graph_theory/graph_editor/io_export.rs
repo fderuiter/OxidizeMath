@@ -2,7 +2,10 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use super::{AffineLatency, BraessCongestionConfig, GraphEditorTool, SerializedGraphState};
+use super::{
+    snapshot::MAX_NEXT_NODE_ID, AffineLatency, BraessCongestionConfig, GraphEditorTool,
+    SerializedGraphState, MAX_GRAPH_EDGES, MAX_GRAPH_NODES,
+};
 use crate::accessibility::AccessibleHoverText;
 use crate::tabs::graph_theory::{
     io_helpers::{color32_to_hex, render_handoff_buttons},
@@ -100,20 +103,38 @@ impl GraphEditorTool {
         self.node_positions = topo
             .nodes
             .iter()
+            .filter(|(&id, &(x, y))| id < MAX_NEXT_NODE_ID && x.is_finite() && y.is_finite())
+            .take(MAX_GRAPH_NODES)
             .map(|(&id, &(x, y))| (id, Pos2::new(x, y)))
             .collect();
-        self.edges = topo.edges.clone();
+        let has_lats = topo.edge_latencies.len() == topo.edges.len();
+        self.edges.clear();
+        self.braess.edge_latencies.clear();
+        for (idx, &(u, v, w)) in topo.edges.iter().enumerate() {
+            if self.edges.len() >= MAX_GRAPH_EDGES {
+                break;
+            }
+            if w.is_finite()
+                && self.node_positions.contains_key(&u)
+                && self.node_positions.contains_key(&v)
+            {
+                self.edges.push((u, v, w));
+                if has_lats {
+                    let l = topo.edge_latencies[idx];
+                    self.braess
+                        .edge_latencies
+                        .push(AffineLatency::clamped(l.a, l.b));
+                }
+            }
+        }
         self.selected_node = None;
+        self.edge_anchor = None;
+        self.selected_edge = None;
         self.next_node_id = self
             .node_positions
             .keys()
             .next_back()
             .map_or(0, |max_id| max_id.saturating_add(1));
-        self.braess.edge_latencies = topo
-            .edge_latencies
-            .iter()
-            .map(|l| AffineLatency::clamped(l.a, l.b))
-            .collect();
         self.braess.sync_with_edges(&self.edges);
         self.directed_edges = topo.directed;
         self.braess.config.enabled = topo.directed;

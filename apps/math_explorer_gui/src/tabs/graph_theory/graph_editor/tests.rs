@@ -198,7 +198,7 @@ fn test_canvas_draw_resolves_dynamic_theme_colors() {
     assert_ne!(dark_weight_color, light_weight_color);
 }
 
-fn dispatch_key(tool: &mut GraphEditorTool, key: egui::Key, modifiers: egui::Modifiers) {
+pub(super) fn dispatch_key(tool: &mut GraphEditorTool, key: egui::Key, modifiers: egui::Modifiers) {
     let ctx = egui::Context::default();
     let viewport = egui::vec2(400.0, 300.0);
     let raw = egui::RawInput {
@@ -230,7 +230,7 @@ fn dispatch_key(tool: &mut GraphEditorTool, key: egui::Key, modifiers: egui::Mod
     });
 }
 
-fn last_announcement() -> Option<String> {
+pub(super) fn last_announcement() -> Option<String> {
     crate::accessibility::all_announcements()
         .pop()
         .map(|(msg, _)| msg)
@@ -269,7 +269,7 @@ fn test_keyboard_selection_traversal_forward_and_reverse() {
     tool.selected_node = None;
     crate::accessibility::clear_test_announcements();
 
-    dispatch_key(&mut tool, egui::Key::Tab, egui::Modifiers::NONE);
+    dispatch_key(&mut tool, egui::Key::OpenBracket, egui::Modifiers::NONE);
     assert_eq!(tool.selected_node, Some(0));
     assert_eq!(last_announcement().as_deref(), Some("Selected node 0"));
 
@@ -277,12 +277,18 @@ fn test_keyboard_selection_traversal_forward_and_reverse() {
     assert_eq!(tool.selected_node, Some(1));
     assert_eq!(last_announcement().as_deref(), Some("Selected node 1"));
 
-    dispatch_key(&mut tool, egui::Key::Tab, egui::Modifiers::NONE);
+    dispatch_key(&mut tool, egui::Key::OpenBracket, egui::Modifiers::NONE);
     assert_eq!(tool.selected_node, Some(2));
-    dispatch_key(&mut tool, egui::Key::Tab, egui::Modifiers::NONE);
+    dispatch_key(&mut tool, egui::Key::OpenBracket, egui::Modifiers::NONE);
     assert_eq!(tool.selected_node, Some(0));
 
+    // Tab and Shift+Tab must not cycle node selection
+    dispatch_key(&mut tool, egui::Key::Tab, egui::Modifiers::NONE);
+    assert_eq!(tool.selected_node, Some(0));
     dispatch_key(&mut tool, egui::Key::Tab, egui::Modifiers::SHIFT);
+    assert_eq!(tool.selected_node, Some(0));
+
+    dispatch_key(&mut tool, egui::Key::CloseBracket, egui::Modifiers::NONE);
     assert_eq!(tool.selected_node, Some(2));
     assert_eq!(last_announcement().as_deref(), Some("Selected node 2"));
 
@@ -339,7 +345,7 @@ fn test_keyboard_edge_connection_duplicate_and_self_loop() {
 
     // Add second node, select node 0, and connect 0 -> 1
     dispatch_key(&mut tool, egui::Key::N, egui::Modifiers::NONE);
-    dispatch_key(&mut tool, egui::Key::Tab, egui::Modifiers::NONE);
+    dispatch_key(&mut tool, egui::Key::OpenBracket, egui::Modifiers::NONE);
     assert_eq!(tool.selected_node, Some(0));
     crate::accessibility::clear_test_announcements();
 
@@ -361,7 +367,7 @@ fn test_keyboard_edge_connection_duplicate_and_self_loop() {
         .contains("Duplicate edge"));
 
     // Reverse direction (1 -> 0) on undirected graph is also rejected as duplicate
-    dispatch_key(&mut tool, egui::Key::Tab, egui::Modifiers::NONE);
+    dispatch_key(&mut tool, egui::Key::OpenBracket, egui::Modifiers::NONE);
     dispatch_key(&mut tool, egui::Key::E, egui::Modifiers::NONE);
     assert_eq!(tool.edges.len(), 1);
 }
@@ -371,8 +377,8 @@ fn test_keyboard_empty_graph_and_undo_redo_shortcuts() {
     crate::accessibility::clear_test_announcements();
     let mut tool = GraphEditorTool::default();
 
-    dispatch_key(&mut tool, egui::Key::Tab, egui::Modifiers::NONE);
-    dispatch_key(&mut tool, egui::Key::Tab, egui::Modifiers::SHIFT);
+    dispatch_key(&mut tool, egui::Key::OpenBracket, egui::Modifiers::NONE);
+    dispatch_key(&mut tool, egui::Key::CloseBracket, egui::Modifiers::NONE);
     dispatch_key(&mut tool, egui::Key::ArrowUp, egui::Modifiers::NONE);
     assert!(tool.selected_node.is_none());
     assert!(!tool.can_undo());
@@ -404,7 +410,11 @@ fn test_keyboard_empty_graph_and_undo_redo_shortcuts() {
     assert_eq!(tool.edges.len(), 1);
 }
 
-fn run_tool_frame(ctx: &egui::Context, tool: &mut GraphEditorTool, events: Vec<egui::Event>) {
+pub(super) fn run_tool_frame(
+    ctx: &egui::Context,
+    tool: &mut GraphEditorTool,
+    events: Vec<egui::Event>,
+) {
     let rect = egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
     let raw = egui::RawInput {
         screen_rect: Some(rect),
@@ -412,53 +422,6 @@ fn run_tool_frame(ctx: &egui::Context, tool: &mut GraphEditorTool, events: Vec<e
         ..Default::default()
     };
     let _ = ctx.run(raw, |ctx| tool.show(ctx));
-}
-
-#[test]
-fn test_focused_canvas_prevents_held_key_repeat_and_locks_tab() {
-    let ctx = egui::Context::default();
-    let mut tool = GraphEditorTool::default();
-
-    run_tool_frame(&ctx, &mut tool, Vec::new());
-
-    let click_pos = Pos2::new(500.0, 300.0);
-    run_tool_frame(
-        &ctx,
-        &mut tool,
-        vec![
-            egui::Event::PointerMoved(click_pos),
-            egui::Event::PointerButton {
-                pos: click_pos,
-                button: egui::PointerButton::Primary,
-                pressed: true,
-                modifiers: egui::Modifiers::NONE,
-            },
-            egui::Event::PointerButton {
-                pos: click_pos,
-                button: egui::PointerButton::Primary,
-                pressed: false,
-                modifiers: egui::Modifiers::NONE,
-            },
-        ],
-    );
-    assert!(ctx.memory(|m| m.focused().is_some()));
-
-    run_tool_frame(
-        &ctx,
-        &mut tool,
-        vec![egui::Event::Key {
-            key: egui::Key::N,
-            physical_key: None,
-            pressed: true,
-            repeat: false,
-            modifiers: egui::Modifiers::NONE,
-        }],
-    );
-    let count_after_press = tool.node_positions.len();
-
-    // N remains held down with no new Event::Key -> must NOT insert duplicate node
-    run_tool_frame(&ctx, &mut tool, Vec::new());
-    assert_eq!(tool.node_positions.len(), count_after_press);
 }
 
 #[test]

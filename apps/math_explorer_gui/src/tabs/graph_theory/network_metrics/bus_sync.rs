@@ -41,6 +41,8 @@ impl NetworkMetricsTool {
         ui.heading("Structural Invariants");
         if let Some(d) = self.global_diameter {
             ui.label(format!("Diameter: {d}"));
+        } else {
+            ui.label("Diameter: undefined (disconnected)");
         }
         if let Some(c) = self.global_clustering {
             ui.label(format!("Avg Clustering Coefficient: {c:.3}"));

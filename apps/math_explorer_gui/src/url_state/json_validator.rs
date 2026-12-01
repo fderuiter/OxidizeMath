@@ -41,6 +41,7 @@ struct StreamingJsonValidator {
     depth: usize,
     max_depth: usize,
     max_array_len: usize,
+    max_object_len: usize,
 }
 
 struct ArrayElementSeed {
@@ -164,7 +165,15 @@ impl<'de> Visitor<'de> for StreamingJsonValidator {
 
     fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<(), M::Error> {
         let child = self.descend()?;
+        let mut len = 0_usize;
         while map.next_key_seed(IgnoredKeySeed)?.is_some() {
+            len = len.saturating_add(1);
+            if len > self.max_object_len {
+                return Err(M::Error::custom(format!(
+                    "JSON object member count ({len}) exceeds maximum allowed limit ({})",
+                    self.max_object_len
+                )));
+            }
             map.next_value_seed(child)?;
         }
         Ok(())
@@ -195,6 +204,7 @@ pub(crate) fn validate_json_streaming_with_bounds(
         depth: 0,
         max_depth: bounds.max_depth,
         max_array_len: bounds.max_array_len,
+        max_object_len: bounds.max_object_len,
     };
     validator
         .deserialize(&mut de)

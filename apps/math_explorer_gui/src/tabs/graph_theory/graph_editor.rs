@@ -27,7 +27,9 @@ pub use io_export::editor_state_json_from_shared;
 #[allow(unused_imports)]
 pub use keyboard::{TRANSLATE_STEP_NORMAL, TRANSLATE_STEP_SHIFT};
 #[allow(unused_imports)]
-pub use snapshot::{GraphSnapshot, SerializedGraphState, MAX_SNAPSHOTS};
+pub use snapshot::{
+    GraphSnapshot, SerializedGraphState, MAX_GRAPH_EDGES, MAX_GRAPH_NODES, MAX_SNAPSHOTS,
+};
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug, Default)]
 pub(crate) enum EditorMode {
@@ -47,6 +49,9 @@ pub struct GraphEditorTool {
     node_indices: HashMap<usize, NodeIndex>,
     node_positions: BTreeMap<usize, Pos2>,
     selected_node: Option<usize>,
+    pub(crate) edge_anchor: Option<usize>,
+    pub(crate) selected_edge: Option<usize>,
+    pub(crate) focused_canvas_id: Option<egui::Id>,
     next_node_id: usize,
     pub(crate) edges: Vec<(usize, usize, f64)>,
     dragged_node: Option<usize>,
@@ -77,6 +82,9 @@ impl Default for GraphEditorTool {
             node_indices: HashMap::new(),
             node_positions: BTreeMap::new(),
             selected_node: None,
+            edge_anchor: None,
+            selected_edge: None,
+            focused_canvas_id: None,
             next_node_id: 0,
             edges: Vec::new(),
             dragged_node: None,
@@ -126,6 +134,10 @@ impl InteractiveTool for GraphEditorTool {
 
     fn state_revision(&self) -> u64 {
         self.compute_state_revision()
+    }
+
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.focused_canvas_id
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -222,7 +234,11 @@ impl InteractiveTool for GraphEditorTool {
     }
 
     fn on_click(&mut self, ctx: &InteractionContext) {
-        if !ctx.is_clicked || self.dragged_node.is_some() {
+        if !ctx.is_clicked
+            || self.dragged_node.is_some()
+            || ctx.keys_down.contains(&egui::Key::Space)
+            || ctx.keys_down.contains(&egui::Key::Enter)
+        {
             return;
         }
         let Some(pos) = ctx.pointer_pos else {
@@ -264,6 +280,12 @@ impl GraphEditorTool {
 
     fn click_add_node(&mut self, pos: Pos2) {
         if self.hovered_node.is_none() {
+            if self.node_positions.len() >= MAX_GRAPH_NODES {
+                crate::accessibility::announce_status(
+                    "Cannot add node: maximum graph node limit reached",
+                );
+                return;
+            }
             let Some(next_id) = self
                 .next_node_id
                 .checked_add(1)
@@ -295,13 +317,19 @@ impl GraphEditorTool {
         };
         if selected_id != clicked_id {
             let weight = self.active_signed_weight();
-            let exists_same = self.edges.iter().any(|&(u, v, w)| {
-                ((u == selected_id && v == clicked_id) || (v == selected_id && u == clicked_id))
-                    && (w - weight).abs() < 1e-9
+            let existing = self.edges.iter().find(|&&(u, v, _)| {
+                (u == selected_id && v == clicked_id) || (v == selected_id && u == clicked_id)
             });
-            if !exists_same {
-                self.push_undo_snapshot();
-                let _ = self.upsert_signed_edge(selected_id, clicked_id, weight);
+            let same_weight = existing.is_some_and(|&(_, _, w)| (w - weight).abs() < 1e-9);
+            if !same_weight {
+                if existing.is_none() && self.edges.len() >= MAX_GRAPH_EDGES {
+                    crate::accessibility::announce_status(
+                        "Cannot add edge: maximum graph edge limit reached",
+                    );
+                } else {
+                    self.push_undo_snapshot();
+                    let _ = self.upsert_signed_edge(selected_id, clicked_id, weight);
+                }
             }
         }
         self.selected_node = None;
@@ -348,6 +376,8 @@ impl GraphEditorTool {
             self.edges.clear();
             self.braess.edge_latencies.clear();
             self.selected_node = None;
+            self.edge_anchor = None;
+            self.selected_edge = None;
             self.next_node_id = 0;
             self.bump_revision();
             if self.braess.config.enabled {
@@ -426,5 +456,7 @@ impl GraphEditorTool {
 mod bounds_tests;
 #[cfg(test)]
 mod brush_tests;
+#[cfg(test)]
+mod keyboard_tests;
 #[cfg(test)]
 mod tests;

@@ -94,14 +94,75 @@ fn migrate_legacy_callout_manager(
     }
 }
 
+const MAX_WORKSPACE_HISTORY_ENTRIES: usize = 64;
+const MAX_WORKSPACE_PANES: usize = 8;
+
+#[derive(serde::Deserialize)]
+struct EnvelopeSchemaProbe {
+    #[serde(default)]
+    schema_version: Option<serde::de::IgnoredAny>,
+}
+
+fn validate_tab_json_map(
+    map: &std::collections::HashMap<String, SharedTabJson>,
+) -> Result<(), String> {
+    if map.len() > crate::framework::MAX_SESSION_TOOL_ENTRIES {
+        return Err(format!(
+            "Workspace tab_states count ({}) exceeds maximum allowed limit ({})",
+            map.len(),
+            crate::framework::MAX_SESSION_TOOL_ENTRIES
+        ));
+    }
+    for (key, tab_json) in map {
+        if key.len() > crate::framework::MAX_TOOL_KEY_BYTES {
+            return Err(format!(
+                "Workspace tab identifier length ({} bytes) exceeds maximum allowed limit ({} bytes)",
+                key.len(),
+                crate::framework::MAX_TOOL_KEY_BYTES
+            ));
+        }
+        crate::framework::ToolStateBounds::SESSION.validate_json(tab_json.as_str())?;
+    }
+    Ok(())
+}
+
+fn validate_app_state_bounds(state: &AppState) -> Result<(), String> {
+    state.data_bus.validate_session_bounds()?;
+    validate_tab_json_map(&state.tab_states)?;
+    if state.pane_tab_states.len() > MAX_WORKSPACE_PANES {
+        return Err(format!(
+            "Workspace pane_tab_states count ({}) exceeds maximum allowed limit ({MAX_WORKSPACE_PANES})",
+            state.pane_tab_states.len()
+        ));
+    }
+    for pane_map in &state.pane_tab_states {
+        validate_tab_json_map(pane_map)?;
+    }
+    if state.pipeline_links.len() > crate::framework::MAX_SESSION_TOOL_ENTRIES {
+        return Err(format!(
+            "Workspace pipeline_links count ({}) exceeds maximum allowed limit ({})",
+            state.pipeline_links.len(),
+            crate::framework::MAX_SESSION_TOOL_ENTRIES
+        ));
+    }
+    Ok(())
+}
+
 fn validate_envelope_bounds(envelope: &WorkspaceEnvelope) -> Result<(), String> {
-    envelope.app_state.data_bus.validate_session_bounds()?;
+    if envelope.history_undo_stack.len() > MAX_WORKSPACE_HISTORY_ENTRIES
+        || envelope.history_redo_stack.len() > MAX_WORKSPACE_HISTORY_ENTRIES
+    {
+        return Err(format!(
+            "Workspace history stack exceeds maximum allowed limit ({MAX_WORKSPACE_HISTORY_ENTRIES})"
+        ));
+    }
+    validate_app_state_bounds(&envelope.app_state)?;
     for hist in envelope
         .history_undo_stack
         .iter()
         .chain(envelope.history_redo_stack.iter())
     {
-        hist.data_bus.validate_session_bounds()?;
+        validate_app_state_bounds(hist)?;
     }
     Ok(())
 }
@@ -135,12 +196,12 @@ impl WorkspaceSessionManager {
     pub fn parse_envelope(&mut self, json_str: &str) -> Result<AppState, String> {
         let cleaned = egui_plot::export::strip_utf8_bom(json_str);
         crate::framework::ToolStateBounds::SESSION.validate_json(cleaned)?;
-        let val: serde_json::Value = serde_json::from_str(cleaned)
-            .map_err(|e| format!("Invalid workspace file format: {}", e))?;
+        let probe: EnvelopeSchemaProbe = serde_json::from_str(cleaned)
+            .map_err(|e| format!("Invalid workspace file format: {e}"))?;
 
-        if val.get("schema_version").is_some() {
-            let envelope: WorkspaceEnvelope = serde_json::from_value(val)
-                .map_err(|e| format!("Corrupted workspace envelope metadata: {}", e))?;
+        if probe.schema_version.is_some() {
+            let envelope: WorkspaceEnvelope = serde_json::from_str(cleaned)
+                .map_err(|e| format!("Corrupted workspace envelope metadata: {e}"))?;
 
             let major_ver = envelope
                 .schema_version
@@ -167,11 +228,11 @@ impl WorkspaceSessionManager {
             self.set_is_restoring(true);
             Ok(app_state)
         } else {
+            let state: AppState = serde_json::from_str(cleaned)
+                .map_err(|e| format!("Corrupted workspace state JSON: {e}"))?;
+            validate_app_state_bounds(&state)?;
             self.undo_stack.clear();
             self.redo_stack.clear();
-            let state: AppState = serde_json::from_str(cleaned)
-                .map_err(|e| format!("Corrupted workspace state JSON: {}", e))?;
-            state.data_bus.validate_session_bounds()?;
             self.last_committed_state = Some(state.clone());
             self.last_committed_fingerprint = None;
             self.set_is_restoring(true);

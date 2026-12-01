@@ -422,3 +422,59 @@ fn test_copy_share_link_populates_clipboard_and_confirmation_toast() {
         assert_eq!(parsed["config"]["repo_path"], serde_json::json!("papers"));
     }
 }
+
+#[test]
+fn test_sample_size_overflow_share_link_emits_warning_toast_and_updates_without_panic() {
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let ctx = egui::Context::default();
+    let cc = eframe::CreationContext::_new_kittest(ctx.clone());
+    let mut app = MathExplorerApp::new(&cc);
+    let mut frame = eframe::Frame::_new_kittest();
+
+    let clinical_idx = app
+        .tabs
+        .iter()
+        .position(|t| t.url_slug() == "clinical_trials")
+        .unwrap();
+    app.selected_tab = clinical_idx;
+    assert!(app.tabs[clinical_idx].select_tool_by_name("SampleSizeCalculatorTool"));
+    let baseline_json = app.tabs[clinical_idx].export_url_preset_json().unwrap();
+
+    let boundary_preset = crate::presets::serialize_compact_preset_envelope(
+        "Overflowing Proportions",
+        "clinical_trials",
+        serde_json::json!({
+            "mode": "Proportions",
+            "alpha": 0.001,
+            "power": 0.999,
+            "delta": 0.5,
+            "sigma": 1.0,
+            "p1": 0.5,
+            "p2": 0.5000000014
+        }),
+    )
+    .unwrap();
+    let frag = encode_share_fragment(
+        "clinical_trials",
+        Some("SampleSizeCalculatorTool"),
+        Some(&boundary_preset),
+    )
+    .unwrap();
+
+    let res = app.apply_share_location_strings(&frag, "", Some(&ctx));
+    assert!(res.is_err());
+    assert_eq!(
+        app.tabs[clinical_idx].export_url_preset_json().unwrap(),
+        baseline_json
+    );
+    let (toast_msg, is_err) = app
+        .session_manager
+        .toast()
+        .expect("Warning toast must be emitted for overflowing sample size share link");
+    assert!(*is_err);
+    assert!(toast_msg.contains("Invalid shared simulation link ignored"));
+
+    let _ = ctx.run(egui::RawInput::default(), |ctx| {
+        eframe::App::update(&mut app, ctx, &mut frame);
+    });
+}

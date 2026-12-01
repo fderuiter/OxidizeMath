@@ -269,11 +269,7 @@ impl InteractiveTool for FraunhoferDiffractionTool {
         self.revision
     }
     fn state_bounds(&self) -> ToolStateBounds {
-        ToolStateBounds {
-            max_bytes: 4_096,
-            max_depth: 5,
-            max_array_len: 16,
-        }
+        ToolStateBounds::new(4_096, 5, 16)
     }
     fn has_finite_parameters(&self) -> bool {
         FiniteStateGuard::is_finite_state(self)

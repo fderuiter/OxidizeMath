@@ -6,9 +6,89 @@ use crate::error::ArenaError;
 use crate::views::{BitSlice, FlagSlice};
 use bytemuck::{Pod, Zeroable};
 use core::marker::PhantomData;
+use core::ops::{Deref, DerefMut};
 
-/// Base alignment guaranteed by `OwnedByteArena` (`>= 8` on `wasm32`, `16` on 64-bit targets).
-pub const MAX_ARENA_ALIGN: usize = core::mem::align_of::<u128>();
+/// Base alignment (`16` bytes) guaranteed by [`AlignedBytes`] and `OwnedByteArena` across all targets.
+pub const MAX_ARENA_ALIGN: usize = 16;
+
+/// Stack-allocated byte array aligned to [`MAX_ARENA_ALIGN`] (`16` bytes) on 32-bit and 64-bit targets.
+#[repr(C, align(16))]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct AlignedBytes<const N: usize>(pub [u8; N]);
+
+impl<const N: usize> AlignedBytes<N> {
+    /// Creates a zero-initialized 16-byte aligned buffer of `N` bytes.
+    #[inline]
+    #[must_use]
+    pub const fn new() -> Self {
+        Self([0_u8; N])
+    }
+
+    /// Creates a zero-initialized 16-byte aligned buffer of `N` bytes.
+    #[inline]
+    #[must_use]
+    pub const fn zeroed() -> Self {
+        Self([0_u8; N])
+    }
+
+    /// Wraps an existing `[u8; N]` array in a 16-byte aligned container.
+    #[inline]
+    #[must_use]
+    pub const fn from_array(bytes: [u8; N]) -> Self {
+        Self(bytes)
+    }
+
+    /// Borrows the underlying `N` bytes as a shared slice.
+    #[inline]
+    #[must_use]
+    pub const fn as_slice(&self) -> &[u8] {
+        &self.0
+    }
+
+    /// Borrows the underlying `N` bytes as a mutable slice.
+    #[inline]
+    #[must_use]
+    pub const fn as_mut_slice(&mut self) -> &mut [u8] {
+        &mut self.0
+    }
+}
+
+impl<const N: usize> Default for AlignedBytes<N> {
+    #[inline]
+    fn default() -> Self {
+        Self::zeroed()
+    }
+}
+
+impl<const N: usize> Deref for AlignedBytes<N> {
+    type Target = [u8];
+
+    #[inline]
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl<const N: usize> DerefMut for AlignedBytes<N> {
+    #[inline]
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
+impl<const N: usize> AsRef<[u8]> for AlignedBytes<N> {
+    #[inline]
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+impl<const N: usize> AsMut<[u8]> for AlignedBytes<N> {
+    #[inline]
+    fn as_mut(&mut self) -> &mut [u8] {
+        &mut self.0
+    }
+}
 
 /// Typed byte-offset handle for a persistent `[T]` slice inside an `OwnedByteArena`.
 pub struct ArenaRegion<T> {
@@ -150,17 +230,28 @@ impl BitRegion {
 }
 
 /// Pure `#![no_std]` layout planner computing aligned, non-overlapping [`ArenaRegion`] offsets.
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct ArenaLayout {
     total_bytes: usize,
+    max_align: usize,
+}
+
+impl Default for ArenaLayout {
+    #[inline]
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ArenaLayout {
-    /// Creates an empty layout starting at byte offset `0`.
+    /// Creates an empty layout starting at byte offset `0` with base alignment `1`.
     #[inline]
     #[must_use]
     pub const fn new() -> Self {
-        Self { total_bytes: 0 }
+        Self {
+            total_bytes: 0,
+            max_align: 1,
+        }
     }
 
     /// Total aligned byte capacity required to hold all reserved regions.
@@ -168,6 +259,26 @@ impl ArenaLayout {
     #[must_use]
     pub const fn total_bytes(&self) -> usize {
         self.total_bytes
+    }
+
+    /// Maximum element alignment (`>= 1`) across all non-empty regions reserved in this layout.
+    #[inline]
+    #[must_use]
+    pub const fn max_align(&self) -> usize {
+        self.max_align
+    }
+
+    /// Tight byte bound (`total_bytes + max_align - 1`, or `0` when empty) sufficient to carve all
+    /// reserved regions from an arbitrarily misaligned `&mut [u8]` slice.
+    #[inline]
+    #[must_use]
+    pub const fn padded_bytes_for_unaligned(&self) -> usize {
+        if self.total_bytes == 0 {
+            0
+        } else {
+            self.total_bytes
+                .saturating_add(self.max_align.saturating_sub(1))
+        }
     }
 
     /// Reserves an aligned region of `len` elements of `T` (`align_of::<T>() <= MAX_ARENA_ALIGN`).
@@ -197,6 +308,9 @@ impl ArenaLayout {
         self.total_bytes = start
             .checked_add(byte_len)
             .ok_or(ArenaError::ArithmeticOverflow)?;
+        if align > self.max_align {
+            self.max_align = align;
+        }
         Ok(ArenaRegion {
             byte_offset: start,
             len,
@@ -246,6 +360,20 @@ impl<'a> RawByteCursor<'a> {
         }
     }
 
+    /// Current logical byte offset relative to the start of the underlying layout buffer.
+    #[inline]
+    #[must_use]
+    pub const fn base_offset(&self) -> usize {
+        self.base_offset
+    }
+
+    /// Unsplit trailing byte count remaining in this cursor.
+    #[inline]
+    #[must_use]
+    pub const fn remaining_bytes(&self) -> usize {
+        self.tail.len()
+    }
+
     /// Fallibly splits off `&'a mut [T]` for `region` without zeroing existing values.
     ///
     /// # Errors
@@ -254,6 +382,10 @@ impl<'a> RawByteCursor<'a> {
         &mut self,
         region: ArenaRegion<T>,
     ) -> Result<&'a mut [T], ArenaError> {
+        let align = core::mem::align_of::<T>();
+        if !align.is_power_of_two() {
+            return Err(ArenaError::InvalidAlignment { align });
+        }
         let byte_len = region.byte_len();
         if byte_len == 0 {
             return Ok(&mut []);
@@ -272,7 +404,15 @@ impl<'a> RawByteCursor<'a> {
             return Err(ArenaError::InsufficientBytes {
                 required,
                 available: self.tail.len(),
-                align: core::mem::align_of::<T>(),
+                align,
+            });
+        }
+        let candidate_addr = self.tail[skip..required].as_ptr() as usize;
+        let misalignment = candidate_addr & (align - 1);
+        if misalignment != 0 {
+            return Err(ArenaError::UnalignedBuffer {
+                align,
+                misalignment,
             });
         }
         let full = core::mem::take(&mut self.tail);
@@ -280,8 +420,9 @@ impl<'a> RawByteCursor<'a> {
         let (carved, rest) = after_skip.split_at_mut(byte_len);
         self.tail = rest;
         self.base_offset = region.byte_offset + byte_len;
-        bytemuck::try_cast_slice_mut(carved).map_err(|_| ArenaError::InvalidAlignment {
-            align: core::mem::align_of::<T>(),
+        bytemuck::try_cast_slice_mut(carved).map_err(|_| ArenaError::UnalignedBuffer {
+            align,
+            misalignment: 0,
         })
     }
 

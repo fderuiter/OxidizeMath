@@ -23,7 +23,8 @@ use std::collections::BTreeMap;
 /// Serializes a [`SharedGraphTopology`] into an `AlgorithmVisualizerState` JSON payload.
 #[must_use]
 pub fn visualizer_state_json_from_shared(topo: &SharedGraphTopology) -> Option<String> {
-    let algo = if topo.directed && topo.sink_node.is_some() {
+    let has_negative_edge = topo.edges.iter().any(|&(_, _, w)| w < 0.0);
+    let algo = if topo.directed && topo.sink_node.is_some() && !has_negative_edge {
         Algorithm::MaxFlowMinCut
     } else {
         Algorithm::Dijkstra
@@ -108,6 +109,9 @@ impl AlgorithmVisualizerTool {
             self.node_positions.insert(id, pos);
         }
         for &(u, v, w) in &compact.edges {
+            if !w.is_finite() {
+                continue;
+            }
             self.edges.push((u, v, w));
             if let (Some(&ui), Some(&vi)) = (self.node_indices.get(&u), self.node_indices.get(&v)) {
                 self.graph.add_edge(ui, vi, w);
