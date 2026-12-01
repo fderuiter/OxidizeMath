@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::sash::{
-    apply_accesskit_actions, apply_keyboard_adjustments, focus_outline_color,
-    quad_horizontal_sash_id, quad_vertical_sash_id, register_axis_splitter_accessibility,
-    SashFrameState, MAX_SPLIT_RATIO, MIN_SPLIT_RATIO,
+    apply_accesskit_actions, apply_keyboard_adjustments, quad_horizontal_sash_id,
+    quad_vertical_sash_id, register_axis_splitter_accessibility, SashFrameState, MAX_SPLIT_RATIO,
+    MIN_SPLIT_RATIO,
 };
 use crate::app::MathExplorerApp;
 use eframe::egui;
@@ -294,12 +294,7 @@ fn paint_single_quad_bar(
 
     if state.has_focus {
         let focus_rect = bar_rect.expand(1.5).intersect(total_rect);
-        ui.painter().rect_stroke(
-            focus_rect,
-            1.0,
-            egui::Stroke::new(2.0_f32, focus_outline_color(ui.visuals())),
-            egui::StrokeKind::Inside,
-        );
+        crate::app::paint_focus_outline(ui.painter(), ui.visuals(), focus_rect);
     }
 }
 

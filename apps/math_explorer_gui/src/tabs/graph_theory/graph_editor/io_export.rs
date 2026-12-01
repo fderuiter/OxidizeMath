@@ -104,6 +104,8 @@ impl GraphEditorTool {
             .collect();
         self.edges = topo.edges.clone();
         self.selected_node = None;
+        self.edge_anchor = None;
+        self.selected_edge = None;
         self.next_node_id = self
             .node_positions
             .keys()
