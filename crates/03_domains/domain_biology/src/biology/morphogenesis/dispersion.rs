@@ -474,10 +474,12 @@ pub fn classify_gray_scott(f: f64, k: f64, d_u: f64, d_v: f64) -> GrayScottMinim
         }
         return GrayScottMinimapRegime::UniformStable;
     }
-    if let Some(k_fold) = gray_scott_fold_k(f) {
-        if (0.018..=0.0625).contains(&f) && k > k_fold && k <= k_fold + 0.0065 {
-            return GrayScottMinimapRegime::SubcriticalPattern;
-        }
+    if let Some(k_fold) = gray_scott_fold_k(f)
+        && (0.018..=0.0625).contains(&f)
+        && k > k_fold
+        && k <= k_fold + 0.0065
+    {
+        return GrayScottMinimapRegime::SubcriticalPattern;
     }
     GrayScottMinimapRegime::UniformStable
 }
