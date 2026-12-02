@@ -1,11 +1,14 @@
 // [cite:engine_diffeq]
+mod stages;
+
 use crate::error::{DiffeqError, carve_scalars};
-use crate::system::{
-    SdeSystem, StochasticCalculus, ito_drift_scratch_len, try_eval_ito_effective_drift,
-};
-use math_commons::math_kernel::types::{Scalar, flatten_2d_index, sample_standard_normal_pair};
+use crate::system::{SdeSystem, StochasticCalculus, ito_drift_scratch_len};
+use math_commons::math_kernel::types::{Scalar, sample_standard_normal_pair};
 use math_memory::{ByteArena, SolverWorkspace};
 use rand_core::RngCore;
+use stages::{
+    accumulate_sriw1_diffusion, carve_sriw1_work, eval_sriw1_drift_stages, validate_sriw1_inputs,
+};
 
 /// Correlated Gaussian increments $(\Delta W_j, \Delta Z_j)$ for strong-order-1.5 Stochastic Runge-Kutta,
 /// where $\Delta W_j = \int_{t_n}^{t_{n+1}} dW_s^j$ and $\Delta Z_j = \int_{t_n}^{t_{n+1}} (W_s^j - W_{t_n}^j)\,ds$.
@@ -102,7 +105,7 @@ impl Sriw1Solver {
                 actual: state.len(),
             });
         }
-        if dt <= T::EPSILON {
+        if dt <= T::ZERO || !(T::ONE / dt).is_finite() {
             return Ok(());
         }
 
@@ -158,24 +161,14 @@ impl Sriw1Solver {
         let d = system.state_dim();
         let m = system.wiener_dim();
         validate_sriw1_inputs(dt, d, m, state, dw, dz)?;
-        if dt <= T::EPSILON {
+        if dt <= T::ZERO || !(T::ONE / dt).is_finite() {
             return Ok(());
         }
 
         let dm = d * m;
         let mut ws = workspace.reborrow();
         let mut cur = ws.cursor();
-        let a1 = carve_scalars::<T>(&mut cur, d)?;
-        let a2 = carve_scalars::<T>(&mut cur, d)?;
-        let h0 = carve_scalars::<T>(&mut cur, d)?;
-        let y_plus = carve_scalars::<T>(&mut cur, d)?;
-        let y_minus = carve_scalars::<T>(&mut cur, d)?;
-        let psi_plus = carve_scalars::<T>(&mut cur, d)?;
-        let delta_x = carve_scalars::<T>(&mut cur, d)?;
-        let g1 = carve_scalars::<T>(&mut cur, dm)?;
-        let g_yp = carve_scalars::<T>(&mut cur, dm)?;
-        let g_ym = carve_scalars::<T>(&mut cur, dm)?;
-        let g_phi = carve_scalars::<T>(&mut cur, dm)?;
+        let mut work = carve_sriw1_work::<T>(&mut cur, d, dm)?;
         let mut drift_ws = ByteArena::new(cur.into_bytes());
 
         eval_sriw1_drift_stages(
@@ -185,20 +178,12 @@ impl Sriw1Solver {
             dt,
             dz,
             state,
-            a1,
-            a2,
-            h0,
-            g1,
-            delta_x,
+            &mut work,
             &mut drift_ws,
         )?;
-
-        accumulate_sriw1_diffusion(
-            system, t, dt, dw, dz, state, a1, g1, y_plus, y_minus, psi_plus, g_yp, g_ym, g_phi,
-            delta_x,
-        );
-        for i in 0..d {
-            state[i] += delta_x[i];
+        accumulate_sriw1_diffusion(system, t, dt, dw, dz, state, &mut work);
+        for (st_i, &dx_i) in state.iter_mut().zip(work.delta_x.iter()).take(d) {
+            *st_i += dx_i;
         }
         debug_assert!(state.len() >= d);
         Ok(())
@@ -223,164 +208,5 @@ impl Sriw1Solver {
     ) {
         self.try_step_with_correlated_increments(system, t, dt, dw, dz, state, workspace)
             .expect("Sriw1Solver::step_with_correlated_increments preconditions violated");
-    }
-}
-
-#[verified_engine::verified]
-fn validate_sriw1_inputs<T: Scalar>(
-    dt: T,
-    d: usize,
-    m: usize,
-    state: &[T],
-    dw: &[T],
-    dz: &[T],
-) -> Result<(), DiffeqError> {
-    if !(dt >= T::ZERO && dt.is_finite()) {
-        return Err(DiffeqError::InvalidStepSize);
-    }
-    if state.len() < d {
-        return Err(DiffeqError::BufferTooSmall {
-            buffer: "state",
-            required: d,
-            actual: state.len(),
-        });
-    }
-    if dw.len() < m {
-        return Err(DiffeqError::BufferTooSmall {
-            buffer: "dw",
-            required: m,
-            actual: dw.len(),
-        });
-    }
-    if dz.len() < m {
-        return Err(DiffeqError::BufferTooSmall {
-            buffer: "dz",
-            required: m,
-            actual: dz.len(),
-        });
-    }
-    debug_assert!(state.len() >= d && dw.len() >= m && dz.len() >= m);
-    Ok(())
-}
-
-#[allow(clippy::too_many_arguments)]
-#[verified_engine::verified]
-fn eval_sriw1_drift_stages<T: Scalar, S: SdeSystem<T> + ?Sized>(
-    system: &S,
-    calculus: StochasticCalculus,
-    t: T,
-    dt: T,
-    dz: &[T],
-    state: &[T],
-    a1: &mut [T],
-    a2: &mut [T],
-    h0: &mut [T],
-    g1: &mut [T],
-    delta_x: &mut [T],
-    ws: &mut (impl SolverWorkspace + ?Sized),
-) -> Result<(), DiffeqError> {
-    let d = system.state_dim();
-    let m = system.wiener_dim();
-    debug_assert!(dt > T::EPSILON && state.len() >= d);
-    try_eval_ito_effective_drift(system, calculus, t, state, a1, ws)?;
-    system.diffusion(t, state, g1);
-
-    let three_quarters = T::from_f64(0.75);
-    let three_halves_inv_dt = T::from_f64(1.5) / dt;
-    for i in 0..d {
-        let mut b_dz = T::ZERO;
-        for j in 0..m {
-            b_dz += g1[flatten_2d_index(j, i, m)] * dz[j];
-        }
-        h0[i] = state[i] + three_quarters * a1[i] * dt + three_halves_inv_dt * b_dz;
-    }
-    try_eval_ito_effective_drift(system, calculus, t + three_quarters * dt, h0, a2, ws)?;
-
-    let one_third = T::ONE / T::from_f64(3.0);
-    let two_thirds = T::TWO * one_third;
-    for i in 0..d {
-        delta_x[i] = (one_third * a1[i] + two_thirds * a2[i]) * dt;
-    }
-    Ok(())
-}
-
-#[allow(clippy::too_many_arguments)]
-#[verified_engine::verified]
-fn accumulate_sriw1_diffusion<T: Scalar, S: SdeSystem<T> + ?Sized>(
-    system: &S,
-    t: T,
-    dt: T,
-    dw: &[T],
-    dz: &[T],
-    state: &[T],
-    a1: &[T],
-    g1: &[T],
-    y_plus: &mut [T],
-    y_minus: &mut [T],
-    psi_plus: &mut [T],
-    g_yp: &mut [T],
-    g_ym: &mut [T],
-    g_phi: &mut [T],
-    delta_x: &mut [T],
-) {
-    let d = system.state_dim();
-    let m = system.wiener_dim();
-    debug_assert!(state.len() >= d && delta_x.len() >= d);
-    let sqrt_dt = dt.sqrt();
-    let inv_two_sqrt_dt = T::HALF / sqrt_dt;
-    let inv_two_dt = T::HALF / dt;
-    let inv_dt = T::ONE / dt;
-    let one_sixth = T::ONE / T::from_f64(6.0);
-
-    for j in 0..m {
-        let dw_j = dw[j];
-        let i_11 = T::HALF * (dw_j * dw_j - dt);
-        let i_01 = dw_j * dt - dz[j];
-        let i_111 = one_sixth * (dw_j * dw_j - T::from_f64(3.0) * dt) * dw_j;
-
-        for i in 0..d {
-            let b_ij = g1[flatten_2d_index(j, i, m)];
-            y_plus[i] = state[i] + a1[i] * dt + b_ij * sqrt_dt;
-            y_minus[i] = state[i] + a1[i] * dt - b_ij * sqrt_dt;
-        }
-        system.diffusion(t + dt, y_plus, g_yp);
-        system.diffusion(t + dt, y_minus, g_ym);
-
-        for i in 0..d {
-            let b_ij = g1[flatten_2d_index(j, i, m)];
-            y_plus[i] = state[i] + b_ij * sqrt_dt;
-            y_minus[i] = state[i] - b_ij * sqrt_dt;
-        }
-        system.diffusion(t, y_plus, g_phi);
-        for i in 0..d {
-            psi_plus[i] = state[i] + g_phi[flatten_2d_index(j, i, m)] * sqrt_dt;
-        }
-        // Reuse g_phi for b(t, psi_plus) and g_yp/g_ym before overwriting
-        for (i, dx_i) in delta_x.iter_mut().enumerate().take(d) {
-            let idx = flatten_2d_index(j, i, m);
-            let b0 = g1[idx];
-            let bp = g_yp[idx];
-            let bm = g_ym[idx];
-            *dx_i += b0 * dw_j
-                + (bp - bm) * inv_two_sqrt_dt * i_11
-                + (bp + bm - T::TWO * b0) * inv_two_dt * i_01;
-        }
-
-        // Cross-channel commutative Milstein terms for j2 > j using g_phi = b(t, state + b_j sqrt(dt))
-        system.diffusion(t, y_minus, g_ym);
-        for (j2, &dw_j2) in dw.iter().enumerate().take(m).skip(j + 1) {
-            let cross_w = dw_j * dw_j2;
-            for (i, dx_i) in delta_x.iter_mut().enumerate().take(d) {
-                let idx2 = flatten_2d_index(j2, i, m);
-                *dx_i += (g_phi[idx2] - g_ym[idx2]) * inv_two_sqrt_dt * cross_w;
-            }
-        }
-
-        system.diffusion(t, psi_plus, g_yp);
-        for (i, dx_i) in delta_x.iter_mut().enumerate().take(d) {
-            let idx = flatten_2d_index(j, i, m);
-            let triple = (g_yp[idx] + g_ym[idx] - T::TWO * g1[idx]) * inv_dt;
-            *dx_i += triple * i_111;
-        }
     }
 }
