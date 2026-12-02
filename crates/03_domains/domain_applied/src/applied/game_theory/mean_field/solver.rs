@@ -171,7 +171,7 @@ impl<H: Hamiltonian> FixedPointSolver<H> {
 }
 
 impl<H: Hamiltonian> MFGSolver for FixedPointSolver<H> {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn solve(
         &self,
         config: &MFGConfig,

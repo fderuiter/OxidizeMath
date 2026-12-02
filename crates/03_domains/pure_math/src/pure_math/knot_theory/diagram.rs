@@ -153,7 +153,7 @@ impl Default for PlanarDiagram {
 impl PlanarDiagram {
     /// Single 0-crossing unknot diagram.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn unknot() -> Self {
         let d = Self {
             crossings: Vec::new(),
@@ -168,7 +168,7 @@ impl PlanarDiagram {
     ///
     /// # Errors
     /// Returns [`KnotError::InvalidDiagram`] if `count == 0` or `count > MAX_DIAGRAM_CROSSINGS`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn unlink(count: usize) -> Result<Self, KnotError> {
         if count == 0 || count > MAX_DIAGRAM_CROSSINGS {
             return Err(KnotError::InvalidDiagram {
@@ -248,7 +248,7 @@ impl PlanarDiagram {
     /// Maps every segment to its connected link component index `0..component_count`,
     /// returning `(total_components, component_of_segment)`.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn segment_components(&self) -> (usize, Vec<usize>) {
         let m = self.segments.len();
         let mut comp_of = vec![usize::MAX; m];
@@ -284,10 +284,13 @@ impl PlanarDiagram {
 
     /// Exact combinatorial pairwise linking matrix $\operatorname{Lk}(C_i, C_j) = \frac{1}{2} \sum_{c \in C_i \cap C_j} \epsilon(c)$.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn combinatorial_linking_matrix(&self) -> Vec<Vec<i64>> {
         let (k, comp_of) = self.segment_components();
-        let mut double_lk = vec![0_i64; k * k];
+        let Some(total) = k.checked_mul(k) else {
+            return Vec::new();
+        };
+        let mut double_lk = vec![0_i64; total];
         for c in &self.crossings {
             let c_over = comp_of[c.over_in()];
             let c_under = comp_of[c.under_in()];
@@ -310,7 +313,7 @@ impl PlanarDiagram {
 
     /// Constructs the exact oriented planar closure diagram of an Artin [`BraidWord`].
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn from_braid(braid: &BraidWord) -> Self {
         let n = braid.strands();
         let gens = braid.generators();

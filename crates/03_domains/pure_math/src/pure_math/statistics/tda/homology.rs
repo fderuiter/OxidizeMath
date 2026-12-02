@@ -188,7 +188,7 @@ fn betti_0_dense(n: usize, edges: Option<&HashSet<Simplex>>) -> Result<usize, Td
     Ok(uf.count_components())
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn betti_0_sparse(
     vertices: &HashSet<Simplex>,
     edges: Option<&HashSet<Simplex>>,
@@ -298,7 +298,7 @@ fn betti_number_1_with_beta0(complex: &SimplicialComplex, beta0: usize) -> Resul
     Ok(betti_1_from_counts(v, e, beta0, rank_partial_2))
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn collect_sorted_edge_pairs(edge_set: &HashSet<Simplex>) -> Result<Vec<[usize; 2]>, TdaError> {
     let mut edges = Vec::with_capacity(edge_set.len());
     for edge in edge_set {
@@ -316,7 +316,7 @@ fn collect_sorted_edge_pairs(edge_set: &HashSet<Simplex>) -> Result<Vec<[usize; 
     Ok(edges)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn collect_sorted_tri_triples(tri_set: &HashSet<Simplex>) -> Result<Vec<[usize; 3]>, TdaError> {
     let mut triangles = Vec::with_capacity(tri_set.len());
     for tri in tri_set {

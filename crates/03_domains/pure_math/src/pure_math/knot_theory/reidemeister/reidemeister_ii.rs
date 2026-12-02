@@ -29,7 +29,7 @@ pub(super) fn insert_rii_on_free_loops(
     Ok((0, 1))
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn insert_single_loop_rii_dumbbell(diagram: &mut PlanarDiagram) {
     diagram.crossings.push(Crossing {
         sign: CrossingSign::Negative,
@@ -67,7 +67,7 @@ fn insert_single_loop_rii_dumbbell(diagram: &mut PlanarDiagram) {
     }
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn insert_two_loop_rii_lens(diagram: &mut PlanarDiagram) {
     diagram.crossings.push(Crossing {
         sign: CrossingSign::Negative,
@@ -187,7 +187,7 @@ fn insert_rii_bigon_oriented(
     (c_a, c_b)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn append_rii_bigon_segments(
     diagram: &mut PlanarDiagram,
     segs: (usize, usize),

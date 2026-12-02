@@ -56,10 +56,24 @@ impl RenderContext {
         }
     }
 
-    /// Resizes scratch buffers to accommodate a `width` by `height` image with `n_samples` per ray.
-    pub fn resize(&mut self, width: usize, height: usize, n_samples: usize) {
+    /// Fallibly resizes scratch buffers, returning [`crate::error::AIError`] if `width * height` overflows.
+    #[verified_engine::verified(alloc_ok = "workspace_resize")]
+    pub fn try_resize(
+        &mut self,
+        width: usize,
+        height: usize,
+        n_samples: usize,
+    ) -> Result<(), crate::error::AIError> {
+        let total_pixels = width
+            .checked_mul(height)
+            .ok_or(crate::error::AIError::Math(
+                math_commons::error::MathError::DimensionMismatch {
+                    expected: math_commons::math_kernel::types::Dimension(width),
+                    actual: math_commons::math_kernel::types::Dimension(height),
+                },
+            ))?;
         if self.width != width || self.height != height {
-            self.image_data.resize(width * height, Vector3::zeros());
+            self.image_data.resize(total_pixels, Vector3::zeros());
             self.width = width;
             self.height = height;
         }
@@ -70,6 +84,16 @@ impl RenderContext {
             self.deltas.resize(n_samples, 0.0);
             self.n_samples = n_samples;
         }
+        Ok(())
+    }
+
+    /// Resizes scratch buffers to accommodate a `width` by `height` image with `n_samples` per ray.
+    pub fn resize(&mut self, width: usize, height: usize, n_samples: usize) {
+        if self.try_resize(width, height, n_samples).is_err() {
+            self.image_data.clear();
+            self.width = 0;
+            self.height = 0;
+        }
     }
 }
 
@@ -79,34 +103,61 @@ impl Default for RenderContext {
     }
 }
 
-/// Module 1.1: Ray Bundle Generation
-#[verified_engine::verified]
-pub fn generate_ray_bundle(
+/// Fallibly generates a pinhole camera ray bundle with `checked_mul` and finite parameter validation.
+#[verified_engine::verified(alloc_ok = "ray_bundle_builder")]
+pub fn try_generate_ray_bundle(
     pose: &Matrix4<f64>,
     width: usize,
     height: usize,
     fov_y: f64,
-) -> RayBundle {
-    let mut rays = Vec::with_capacity(width * height);
+) -> Result<RayBundle, crate::error::AIError> {
+    if !fov_y.is_finite() || fov_y <= 0.0 || fov_y >= PI {
+        return Err(crate::error::AIError::InvalidParameter {
+            name: "fov_y".to_string(),
+            value: fov_y,
+        });
+    }
+    if !pose.iter().all(|v| v.is_finite()) {
+        return Err(crate::error::AIError::InvalidParameter {
+            name: "pose".to_string(),
+            value: f64::NAN,
+        });
+    }
+    let total_pixels = width
+        .checked_mul(height)
+        .ok_or(crate::error::AIError::Math(
+            math_commons::error::MathError::DimensionMismatch {
+                expected: math_commons::math_kernel::types::Dimension(width),
+                actual: math_commons::math_kernel::types::Dimension(height),
+            },
+        ))?;
+    if total_pixels == 0 {
+        return Ok(RayBundle {
+            rays: Vec::new(),
+            width,
+            height,
+        });
+    }
+    let mut rays = Vec::with_capacity(total_pixels);
     let aspect_ratio = width as f64 / height as f64;
-
     let half_height = (fov_y / 2.0).tan();
     let half_width = aspect_ratio * half_height;
-
     let origin = pose.transform_point(&nalgebra::Point3::origin()).coords;
 
-    // Iterate in column-major order (x then y)
     for x in 0..width {
         for y in 0..height {
             let u = (x as f64 + 0.5) / width as f64;
             let v = (y as f64 + 0.5) / height as f64;
-
             let screen_x = (2.0 * u - 1.0) * half_width;
             let screen_y = (1.0 - 2.0 * v) * half_height;
-
             let dir_cam = Vector3::new(screen_x, screen_y, -1.0);
-            let dir_world = pose.transform_vector(&dir_cam).normalize();
-
+            let raw_world = pose.transform_vector(&dir_cam);
+            let norm = raw_world.norm();
+            let dir_world = if norm.is_finite() && norm > 0.0 {
+                raw_world / norm
+            } else {
+                Vector3::new(0.0, 0.0, -1.0)
+            };
             rays.push(Ray {
                 origin,
                 direction: dir_world,
@@ -114,11 +165,26 @@ pub fn generate_ray_bundle(
         }
     }
 
-    RayBundle {
+    Ok(RayBundle {
         rays,
         width,
         height,
-    }
+    })
+}
+
+/// Module 1.1: Ray Bundle Generation
+#[verified_engine::verified(alloc_ok = "ray_bundle_builder")]
+pub fn generate_ray_bundle(
+    pose: &Matrix4<f64>,
+    width: usize,
+    height: usize,
+    fov_y: f64,
+) -> RayBundle {
+    try_generate_ray_bundle(pose, width, height, fov_y).unwrap_or(RayBundle {
+        rays: Vec::new(),
+        width: 0,
+        height: 0,
+    })
 }
 
 /// Module 1.2: Stratified Sampling
@@ -137,17 +203,28 @@ pub fn stratified_sampling_with_rng<R: Rng + ?Sized>(
     rng: &mut R,
     out: &mut [f64],
 ) {
+    let count = n_samples.min(out.len());
+    if count == 0 || !t_near.is_finite() || !t_far.is_finite() {
+        out.iter_mut().take(count).for_each(|v| *v = 0.0);
+        return;
+    }
     let bin_size = (t_far - t_near) / n_samples as f64;
-    for (i, item) in out.iter_mut().enumerate().take(n_samples) {
+    for (i, item) in out.iter_mut().enumerate().take(count) {
         let bin_start = t_near + i as f64 * bin_size;
         *item = bin_start + rng.r#gen::<f64>() * bin_size;
     }
 }
 
 /// Module 1.3: MLP Query & Positional Encoding (Helper)
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "feature_vector_builder")]
 pub fn positional_encoding(p: f64, l: usize) -> Vec<f64> {
-    let mut encoded = Vec::with_capacity(2 * l);
+    let Some(cap) = l.checked_mul(2) else {
+        return Vec::new();
+    };
+    if !p.is_finite() {
+        return vec![0.0; cap];
+    }
+    let mut encoded = Vec::with_capacity(cap);
     for i in 0..l {
         let freq = 2.0_f64.powi(i as i32) * PI;
         encoded.push((freq * p).sin());
@@ -207,7 +284,7 @@ pub fn volume_integration(
 }
 
 /// Module 1.4: Volume Integration (Full Image)
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "image_matrix_builder")]
 pub fn render_image<M: NeRFModel + ?Sized>(
     ctx: &mut RenderContext,
     bundle: &RayBundle,
@@ -221,7 +298,7 @@ pub fn render_image<M: NeRFModel + ?Sized>(
 }
 
 /// Module 1.4: Volume Integration (Full Image) using an injected RNG.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "image_matrix_builder")]
 pub fn render_image_with_rng<M: NeRFModel + ?Sized, R: Rng + ?Sized>(
     ctx: &mut RenderContext,
     bundle: &RayBundle,
@@ -231,7 +308,20 @@ pub fn render_image_with_rng<M: NeRFModel + ?Sized, R: Rng + ?Sized>(
     n_samples: usize,
     rng: &mut R,
 ) -> DMatrix<Vector3<f64>> {
-    ctx.resize(bundle.width, bundle.height, n_samples);
+    let Some(expected_rays) = bundle.width.checked_mul(bundle.height) else {
+        return DMatrix::zeros(0, 0);
+    };
+    if expected_rays == 0
+        || n_samples == 0
+        || bundle.rays.len() != expected_rays
+        || !t_near.is_finite()
+        || !t_far.is_finite()
+        || ctx
+            .try_resize(bundle.width, bundle.height, n_samples)
+            .is_err()
+    {
+        return DMatrix::from_element(bundle.height, bundle.width, Vector3::zeros());
+    }
 
     // Explicitly lock the global allocator for zero-allocation compliance during the hot path
     verified_engine::allocator::lock_allocations();
@@ -257,12 +347,12 @@ pub fn render_image_with_rng<M: NeRFModel + ?Sized, R: Rng + ?Sized>(
             ctx.densities[i] = sigma;
             ctx.colors[i] = c;
 
-            let next_t = if i < n_samples - 1 {
+            let next_t = if i + 1 < n_samples {
                 ctx.ts[i + 1]
             } else if i > 0 {
                 t + (t - ctx.ts[i - 1])
             } else {
-                t + 1.0
+                t + (t_far - t_near).max(0.0)
             };
             ctx.deltas[i] = next_t - t;
         }

@@ -136,7 +136,7 @@ impl EnantiomerModel {
     }
 
     /// Calculates the total concentration for multiple IR doses using superposition.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn concentration_ir_multiple_doses(&self, dose_times: &[f64], t: f64) -> f64 {
         let model = SuperpositionModel::new(*self, dose_times.to_vec());
         model.concentration(t)
@@ -150,7 +150,7 @@ impl EnantiomerModel {
     }
 
     /// Calculates the total concentration for multiple XR doses using superposition.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn concentration_xr_multiple_doses(
         &self,
         dose_times: &[f64],

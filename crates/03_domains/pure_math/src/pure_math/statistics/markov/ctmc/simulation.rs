@@ -33,7 +33,7 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
     /// assert!(!trajectory.is_empty());
     /// assert_eq!(trajectory[0], (0.0, 0));
     /// ```
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn simulate_trajectory<R: rand::Rng>(
         &self,
         initial_state: usize,

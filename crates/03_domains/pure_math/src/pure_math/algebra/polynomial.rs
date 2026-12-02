@@ -71,7 +71,7 @@ impl<T: Ring> Polynomial<T> {
     }
 
     /// Scale polynomial by a scalar.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn scale(&self, scalar: &T) -> Self {
         if self.coeffs.is_empty() || scalar.is_zero() {
             return Polynomial::new(vec![]);
@@ -123,7 +123,7 @@ impl<T: Ring> Add<Polynomial<T>> for &Polynomial<T> {
 
 impl<T: Ring> Mul for Polynomial<T> {
     type Output = Self;
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn mul(self, other: Self) -> Self {
         if self.coeffs.is_empty() || other.coeffs.is_empty() {
             return Polynomial::new(vec![]);
@@ -147,7 +147,7 @@ impl<T: Ring> Mul for Polynomial<T> {
 
 impl<'b, T: Ring> Mul<&'b Polynomial<T>> for &Polynomial<T> {
     type Output = Polynomial<T>;
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn mul(self, other: &'b Polynomial<T>) -> Polynomial<T> {
         if self.coeffs.is_empty() || other.coeffs.is_empty() {
             return Polynomial::new(vec![]);
@@ -167,7 +167,7 @@ impl<'b, T: Ring> Mul<&'b Polynomial<T>> for &Polynomial<T> {
 
 impl<'b, T: Ring> Mul<&'b Polynomial<T>> for Polynomial<T> {
     type Output = Polynomial<T>;
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn mul(self, other: &'b Polynomial<T>) -> Polynomial<T> {
         if self.coeffs.is_empty() || other.coeffs.is_empty() {
             return Polynomial::new(vec![]);
@@ -199,7 +199,7 @@ impl<T: Ring> Mul<Polynomial<T>> for &Polynomial<T> {
 
 impl<T: Ring> Mul<T> for Polynomial<T> {
     type Output = Self;
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn mul(mut self, scalar: T) -> Self {
         if self.coeffs.is_empty() || scalar.is_zero() {
             return Polynomial::new(vec![]);
@@ -248,11 +248,11 @@ impl<T: Ring> Mul<T> for &Polynomial<T> {
 // Note: To implement `Ring` trait for `Polynomial<T>`, we need all of them.
 
 impl<T: Ring> Ring for Polynomial<T> {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     fn zero() -> Self {
         Polynomial::new(vec![])
     }
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     fn one() -> Self {
         Polynomial::new(vec![T::one()])
     }

@@ -96,7 +96,7 @@ pub struct Wave2DSolver {
 
 impl Wave2DSolver {
     /// Fallibly constructs a pre-allocated 2D solver with explicit cell spacings `dx` and `dy`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(width: usize, height: usize, dx: f64, dy: f64) -> Result<Self, MathError> {
         if width < 4 || height < 4 {
             return Err(MathError::NumericalError {

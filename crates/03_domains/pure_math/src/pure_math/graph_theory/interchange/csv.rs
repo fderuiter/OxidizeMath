@@ -20,7 +20,7 @@ use super::{GraphTheoryError, InterchangeGraph, InterchangeNode, TokenResolver, 
 /// assert!((round_trip.edges[1].weight - 3.25).abs() < 1e-9);
 /// # Ok::<(), math_explorer::error::Error>(())
 /// ```
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "formatter")]
 pub fn to_edge_csv(graph: &InterchangeGraph) -> Result<String, GraphTheoryError> {
     graph.validate()?;
     let mut out = String::new();
@@ -53,7 +53,7 @@ pub fn to_edge_csv(graph: &InterchangeGraph) -> Result<String, GraphTheoryError>
     Ok(out)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "formatter")]
 fn escape_csv_label(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     for ch in raw.chars() {
@@ -68,7 +68,7 @@ fn escape_csv_label(raw: &str) -> String {
     out
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "formatter")]
 fn unescape_csv_field(raw: &str) -> String {
     let trimmed = raw.trim();
     let inner = if trimmed.len() >= 2 && trimmed.starts_with('"') && trimmed.ends_with('"') {
@@ -98,7 +98,7 @@ fn unescape_csv_field(raw: &str) -> String {
     out
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn split_csv_fields(line: &str) -> Vec<String> {
     let mut fields = Vec::new();
     let mut cur = String::new();
@@ -150,7 +150,7 @@ pub fn parse_edge_csv(input: &str) -> Result<InterchangeGraph, GraphTheoryError>
     Ok(graph)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn collect_csv_tokens(input: &str) -> Vec<String> {
     let mut tokens = Vec::new();
     let mut saw_data_row = false;

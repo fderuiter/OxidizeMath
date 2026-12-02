@@ -9,7 +9,7 @@ use rustfft::FftPlanner;
 use std::f64::consts::PI;
 
 /// Calculates direct summation CZT as a zero-overhead fallback for tiny bin counts or signals.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn direct_chirp_z_transform(
     signal: &[Complex<f64>],
     start_freq: f64,
@@ -73,7 +73,7 @@ fn direct_chirp_z_transform(
 /// # Domain of Validity
 /// Non-empty complex baseband signals (`!signal.is_empty()`), strictly positive sampling rate
 /// $f_s > 0$, and zoom bands $[f_0, f_0 + B]$ within Nyquist limits.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn chirp_z_transform(
     signal: &[Complex<f64>],
     start_freq: f64,

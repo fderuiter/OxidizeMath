@@ -76,7 +76,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
             })
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn class_bfs_period(&self, root: usize, class_states: &[usize], eps: T) -> usize {
         let n = self.num_states();
         let mut in_class = vec![false; n];

@@ -43,7 +43,7 @@ pub fn parse_dot(input: &str) -> Result<InterchangeGraph, GraphTheoryError> {
     Ok(graph)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn collect_dot_tokens(stmts: &[String], edge_op: &str) -> Vec<String> {
     let mut tokens = Vec::new();
     for stmt in stmts {
@@ -69,7 +69,7 @@ fn collect_dot_tokens(stmts: &[String], edge_op: &str) -> Vec<String> {
     tokens
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "formatter")]
 fn strip_dot_comments(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let mut chars = input.char_indices().peekable();
@@ -141,7 +141,7 @@ fn parse_dot_header(prefix: &str) -> Result<bool, GraphTheoryError> {
     }
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn split_dot_statements(body: &str) -> Vec<String> {
     let mut stmts = Vec::new();
     let mut cur = String::new();
@@ -235,7 +235,7 @@ fn split_head_and_attrs(stmt: &str) -> (&str, Option<&str>) {
     (stmt, None)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn parse_dot_attrs(raw: &str) -> BTreeMap<String, String> {
     let mut map = BTreeMap::new();
     let mut parts = Vec::new();
@@ -264,7 +264,7 @@ fn parse_dot_attrs(raw: &str) -> BTreeMap<String, String> {
     map
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "formatter")]
 fn unquote_dot(raw: &str) -> String {
     let trimmed = raw.trim();
     if trimmed.len() < 2 || !trimmed.starts_with('"') || !trimmed.ends_with('"') {
@@ -347,7 +347,7 @@ fn parse_dot_pos(node: usize, raw: &str) -> Result<(f64, f64), GraphTheoryError>
     Ok((x, y))
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn apply_dot_edge_chain(
     head: &str,
     edge_op: &str,

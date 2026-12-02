@@ -55,7 +55,7 @@ fn build_edge_layout(
 impl SliceEdgeCache {
     /// Creates an unallocated rolling cache for a grid of `width x height` XY dimensions.
     #[inline]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub(super) fn new(width: usize, height: usize) -> Self {
         debug_assert!(width >= 2 && height >= 2);
         let xy_len = width * height * 2;

@@ -14,9 +14,14 @@ use nalgebra::{DVector, Point3};
 #[verified_engine::verified]
 pub fn radar_surface_workspace_bytes(num_points: usize) -> usize {
     let mut layout = ArenaLayout::new();
-    let _ = layout.reserve::<f64>(num_points.saturating_mul(6));
-    let _ = layout.reserve::<f64>(num_points);
-    let _ = layout.reserve::<f64>(svd_ops_workspace_len(num_points, 6));
+    if layout.reserve::<f64>(num_points.saturating_mul(6)).is_err()
+        || layout.reserve::<f64>(num_points).is_err()
+        || layout
+            .reserve::<f64>(svd_ops_workspace_len(num_points, 6))
+            .is_err()
+    {
+        return usize::MAX;
+    }
     layout.padded_bytes_for_unaligned()
 }
 
@@ -43,7 +48,11 @@ impl BiQuadraticSurface {
         workspace: &mut (impl SolverWorkspace + ?Sized),
     ) -> Option<[f64; 6]> {
         let n = points.len();
-        if n < 6 {
+        if n < 6
+            || !points
+                .iter()
+                .all(|p| p.x.is_finite() && p.y.is_finite() && p.z.is_finite())
+        {
             return None;
         }
         let mut cur = workspace.cursor();
@@ -63,6 +72,9 @@ impl BiQuadraticSurface {
         let mut coeffs = [0.0_f64; 6];
         let mut sub = cur.into_arena();
         svd_solve_least_squares(a_data, n, 6, b_data, epsilon, &mut coeffs, &mut sub).ok()?;
+        if !coeffs.iter().all(|c| c.is_finite()) {
+            return None;
+        }
         Some(coeffs)
     }
 
@@ -84,7 +96,7 @@ impl BiQuadraticSurface {
     }
 
     /// Fits a bi-quadratic surface to a set of 3D points using Least Squares.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper_arena")]
     pub fn fit(points: &[Point3<f64>]) -> Option<Self> {
         let mut arena = OwnedByteArena::with_capacity(radar_surface_workspace_bytes(points.len()));
         let coeffs = Self::fit_with_workspace(points, &mut arena)?;
@@ -96,21 +108,50 @@ impl BiQuadraticSurface {
     /// Evaluates the surface height $z$ at a given $(x, y)$.
     #[verified_engine::verified]
     pub fn evaluate(&self, x: f64, y: f64) -> f64 {
+        if self.coefficients.len() < 6 || !x.is_finite() || !y.is_finite() {
+            return f64::NAN;
+        }
         let c = &self.coefficients;
         c[0] + c[1] * x + c[2] * y + c[3] * x * y + c[4] * x.powi(2) + c[5] * y.powi(2)
     }
 
-    /// Generates a dense grid of points from the fitted surface.
-    #[verified_engine::verified]
-    pub fn generate_mesh(
+    /// Fallibly generates a dense grid of points from the fitted surface, checking `resolution * resolution`.
+    #[verified_engine::verified(alloc_ok = "mesh_builder")]
+    pub fn try_generate_mesh(
         &self,
         x_range: (f64, f64),
         y_range: (f64, f64),
         resolution: usize,
-    ) -> Vec<Point3<f64>> {
-        let mut mesh = Vec::with_capacity(resolution * resolution);
-        let dx = (x_range.1 - x_range.0) / (resolution as f64 - 1.0);
-        let dy = (y_range.1 - y_range.0) / (resolution as f64 - 1.0);
+    ) -> Result<Vec<Point3<f64>>, crate::error::RadarError> {
+        if !x_range.0.is_finite()
+            || !x_range.1.is_finite()
+            || !y_range.0.is_finite()
+            || !y_range.1.is_finite()
+        {
+            return Err(crate::error::RadarError::InvalidTrackingParameter {
+                parameter: "mesh_range",
+                value: f64::NAN,
+            });
+        }
+        let cap = resolution
+            .checked_mul(resolution)
+            .ok_or(crate::error::RadarError::Math(
+                math_commons::error::MathError::DimensionMismatch {
+                    expected: math_commons::math_kernel::types::Dimension(resolution),
+                    actual: math_commons::math_kernel::types::Dimension(resolution),
+                },
+            ))?;
+        if resolution == 0 {
+            return Ok(Vec::new());
+        }
+        if resolution == 1 {
+            let z = self.evaluate(x_range.0, y_range.0);
+            return Ok(vec![Point3::new(x_range.0, y_range.0, z)]);
+        }
+        let mut mesh = Vec::with_capacity(cap);
+        let denom = (resolution - 1) as f64;
+        let dx = (x_range.1 - x_range.0) / denom;
+        let dy = (y_range.1 - y_range.0) / denom;
         for i in 0..resolution {
             for j in 0..resolution {
                 let x = x_range.0 + i as f64 * dx;
@@ -119,7 +160,19 @@ impl BiQuadraticSurface {
                 mesh.push(Point3::new(x, y, z));
             }
         }
-        mesh
+        Ok(mesh)
+    }
+
+    /// Generates a dense grid of points from the fitted surface.
+    #[verified_engine::verified(alloc_ok = "mesh_builder")]
+    pub fn generate_mesh(
+        &self,
+        x_range: (f64, f64),
+        y_range: (f64, f64),
+        resolution: usize,
+    ) -> Vec<Point3<f64>> {
+        self.try_generate_mesh(x_range, y_range, resolution)
+            .unwrap_or_default()
     }
 }
 

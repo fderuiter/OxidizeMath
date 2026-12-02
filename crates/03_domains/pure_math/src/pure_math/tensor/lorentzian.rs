@@ -299,7 +299,7 @@ impl StaticMetric<4> for SchwarzschildConnection4D {
 }
 
 impl Metric for SchwarzschildConnection4D {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn metric_at(&self, point: &DVector<f64>) -> Result<DMatrix<f64>, TensorError> {
         if point.len() != 4 {
             return Err(TensorError::Math(

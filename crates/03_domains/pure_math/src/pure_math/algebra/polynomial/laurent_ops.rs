@@ -7,7 +7,7 @@ use crate::pure_math::algebra::traits::Ring;
 use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 impl<T: Ring> Ring for LaurentPolynomial<T> {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     fn zero() -> Self {
         let z = Self {
             min_exp: 0,
@@ -43,7 +43,7 @@ impl<T: Ring> Ring for LaurentPolynomial<T> {
     }
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn try_combine_linear<T: Ring>(
     lhs: &LaurentPolynomial<T>,
     rhs: &LaurentPolynomial<T>,
@@ -78,7 +78,7 @@ pub(super) fn try_combine_linear<T: Ring>(
     LaurentPolynomial::try_new(min_e, out)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn checked_combine_i64(
     lhs: &LaurentPolynomial<i64>,
     rhs: &LaurentPolynomial<i64>,
@@ -118,7 +118,7 @@ pub(super) fn checked_combine_i64(
     LaurentPolynomial::try_new(min_e, out)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn try_convolve<T: Ring>(
     lhs: &LaurentPolynomial<T>,
     rhs: &LaurentPolynomial<T>,
@@ -155,7 +155,7 @@ pub(super) fn try_convolve<T: Ring>(
     LaurentPolynomial::try_new(min_e, out)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn checked_convolve_i64(
     lhs: &LaurentPolynomial<i64>,
     rhs: &LaurentPolynomial<i64>,

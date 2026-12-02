@@ -110,7 +110,7 @@ fn dimension_mismatch_display_omits_debug_wrappers_and_failures_do_not_allocate(
         Some("4")
     );
 
-    let (ok, _) = VerifiedEngine::run_verified(|| {
+    let (ok, metrics) = VerifiedEngine::run_verified(|| {
         let e1 = UnitInterval::new(2.0).unwrap_err();
         let e2 = PositiveFloat::new(0.0).unwrap_err();
         let e3 = NonNegativeFloat::new(-1.0).unwrap_err();
@@ -119,6 +119,8 @@ fn dimension_mismatch_display_omits_debug_wrappers_and_failures_do_not_allocate(
             && matches!(e3, MathError::OutOfBounds { .. })
     });
     assert!(ok);
+    assert_eq!(metrics.heap_allocations, 0);
+    assert_eq!(metrics.allocated_bytes, 0);
 }
 
 #[test]

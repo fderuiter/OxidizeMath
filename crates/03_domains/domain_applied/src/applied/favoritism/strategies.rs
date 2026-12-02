@@ -63,7 +63,7 @@ pub struct UnifiedFavoritismModel<I: Integrator + ?Sized> {
 }
 
 impl<I: Integrator + ?Sized> Default for UnifiedFavoritismModel<I> {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     fn default() -> Self {
         Self {
             numerator_strategies: vec![
@@ -146,7 +146,7 @@ impl<I: Integrator + ?Sized> ScoringStrategy<I> for EmotionalSupportStrategy {
 /// Computes the $2 \times 2$ diagonal gift matrix determinant $g_{\mathrm{emotional}} \cdot g_{\mathrm{practical}}$.
 pub struct GiftStrategy;
 impl<I: Integrator + ?Sized> ScoringStrategy<I> for GiftStrategy {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn calculate(&self, inputs: &FavoritismInputs, _ctx: &mut ScoringContext<I>) -> f64 {
         let gift_matrix = DMatrix::from_diagonal(&DVector::from_vec(vec![
             inputs.gifts.g_emotional,

@@ -59,7 +59,7 @@ pub struct TimePoint {
 /// assert_eq!(curve[1].survival_probability, 0.5);
 /// assert_eq!(curve[2].survival_probability, 0.0);
 /// ```
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn kaplan_meier(observations: &[Observation]) -> Vec<TimePoint> {
     let mut obs = observations.to_vec();
     obs.sort_unstable_by(|a, b| a.time.as_f64().total_cmp(&b.time.as_f64()));
@@ -268,7 +268,7 @@ pub fn log_rank_test_into(
 ///
 /// Preallocates sorted observation buffers outside the time-step scan before delegating to
 /// [`log_rank_test_into`].
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn log_rank_test(
     group1: &[Observation],
     group2: &[Observation],

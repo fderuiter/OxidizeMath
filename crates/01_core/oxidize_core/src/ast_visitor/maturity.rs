@@ -160,9 +160,119 @@ pub(super) fn collect_item_maturity_decls(
     }
 }
 
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Checks whether a `static` item installs `VerifiedAllocator` (or `CountingVerifiedAllocator`) via `#[global_allocator]`.
+pub(crate) fn item_static_installs_verified_allocator(item: &syn::ItemStatic) -> bool {
+    let has_ga_attr = item.attrs.iter().any(|attr| {
+        if attr.path().is_ident("global_allocator") {
+            return true;
+        }
+        if attr.path().is_ident("cfg_attr")
+            && let Ok(nested) = attr.parse_args_with(
+                syn::punctuated::Punctuated::<syn::Meta, syn::Token![,]>::parse_terminated,
+            )
+        {
+            return nested
+                .iter()
+                .skip(1)
+                .any(|m| matches!(m, syn::Meta::Path(p) if p.is_ident("global_allocator")));
+        }
+        false
+    });
+    if !has_ga_attr {
+        return false;
+    }
+    struct AllocIdentVisitor(bool);
+    impl<'ast> syn::visit::Visit<'ast> for AllocIdentVisitor {
+        fn visit_ident(&mut self, ident: &'ast syn::Ident) {
+            if ident == "VerifiedAllocator" || ident == "CountingVerifiedAllocator" {
+                self.0 = true;
+            }
+        }
+    }
+    let mut visitor = AllocIdentVisitor(false);
+    syn::visit::Visit::visit_type(&mut visitor, &item.ty);
+    syn::visit::Visit::visit_expr(&mut visitor, &item.expr);
+    visitor.0
+}
+
+/// Tracks which crate `--lib` targets and integration test targets install `#[global_allocator]`
+/// so `has_zero_alloc_proof` is only credited when `run_verified` / `lock_allocations` executes
+/// under `VerifiedAllocator`.
+#[derive(Default)]
+pub(crate) struct ZeroAllocTargetTracker {
+    installed_targets: BTreeSet<String>,
+    pending_calls: Vec<(String, Option<String>, Vec<String>)>,
+}
+
+impl ZeroAllocTargetTracker {
+    fn target_key(rel_path: &str, crate_name: Option<&str>) -> String {
+        if let Some((prefix, rest)) = rel_path.split_once("/tests/") {
+            let first = rest.split('/').next().unwrap_or(rest);
+            let stem = first.strip_suffix(".rs").unwrap_or(first);
+            return format!("test:{prefix}/tests/{stem}");
+        }
+        if let Some(rest) = rel_path.strip_prefix("tests/") {
+            let first = rest.split('/').next().unwrap_or(rest);
+            let stem = first.strip_suffix(".rs").unwrap_or(first);
+            return format!("test:tests/{stem}");
+        }
+        format!("lib:{}", crate_name.unwrap_or("<root>"))
+    }
+
+    pub(crate) fn record_file(
+        &mut self,
+        rel_path: &str,
+        crate_name: Option<&str>,
+        path_mods: &[String],
+        has_global_allocator: bool,
+        has_zero_alloc_call: bool,
+    ) {
+        if has_global_allocator {
+            self.installed_targets
+                .insert(Self::target_key(rel_path, crate_name));
+        }
+        if has_zero_alloc_call {
+            self.pending_calls.push((
+                rel_path.to_string(),
+                crate_name.map(str::to_string),
+                path_mods.to_vec(),
+            ));
+        }
+    }
+
+    pub(crate) fn apply_verified_proofs(
+        &self,
+        crate_evidence: &mut BTreeMap<String, crate::traceability::MaturityEvidence>,
+        module_evidence: &mut BTreeMap<String, crate::traceability::MaturityEvidence>,
+    ) {
+        for (rel_path, crate_name, path_mods) in &self.pending_calls {
+            let key = Self::target_key(rel_path, crate_name.as_deref());
+            if !self.installed_targets.contains(&key) {
+                continue;
+            }
+            if let Some(c) = crate_name {
+                crate_evidence
+                    .entry(c.clone())
+                    .or_default()
+                    .has_zero_alloc_proof = true;
+            }
+            for m in path_mods {
+                module_evidence
+                    .entry(m.clone())
+                    .or_default()
+                    .has_zero_alloc_proof = true;
+            }
+        }
+    }
+}
+
 /// Visitor scanning a file or function AST for zero-allocation, RNG seeding, golden fixtures, and assertions.
 #[derive(Default)]
 pub(super) struct FileEvidenceScanner {
+    pub has_global_allocator: bool,
+    pub has_zero_alloc_call: bool,
     pub has_zero_alloc_proof: bool,
     pub has_seeded_rng: bool,
     pub has_unseeded_rng: bool,
@@ -173,9 +283,6 @@ pub(super) struct FileEvidenceScanner {
 impl FileEvidenceScanner {
     fn inspect_ident(&mut self, ident: &str) {
         match ident {
-            "VerifiedAllocator" | "run_verified" | "lock_allocations" => {
-                self.has_zero_alloc_proof = true;
-            }
             "from_seed" | "seed_from_u64" | "OxidizeRng" | "ChaCha8Rng" => {
                 self.has_seeded_rng = true;
             }
@@ -185,9 +292,37 @@ impl FileEvidenceScanner {
             _ => {}
         }
     }
+
+    fn inspect_call_ident(&mut self, ident: &str) {
+        if matches!(ident, "run_verified" | "lock_allocations") {
+            self.has_zero_alloc_call = true;
+            if self.has_global_allocator {
+                self.has_zero_alloc_proof = true;
+            }
+        }
+    }
 }
 
 impl<'ast> Visit<'ast> for FileEvidenceScanner {
+    fn visit_item_static(&mut self, node: &'ast syn::ItemStatic) {
+        if item_static_installs_verified_allocator(node) {
+            self.has_global_allocator = true;
+            if self.has_zero_alloc_call {
+                self.has_zero_alloc_proof = true;
+            }
+        }
+        visit::visit_item_static(self, node);
+    }
+
+    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
+        if let syn::Expr::Path(ref expr_path) = *node.func
+            && let Some(seg) = expr_path.path.segments.last()
+        {
+            self.inspect_call_ident(&seg.ident.to_string());
+        }
+        visit::visit_expr_call(self, node);
+    }
+
     fn visit_path(&mut self, node: &'ast syn::Path) {
         for seg in &node.segments {
             self.inspect_ident(&seg.ident.to_string());
@@ -196,7 +331,9 @@ impl<'ast> Visit<'ast> for FileEvidenceScanner {
     }
 
     fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
-        self.inspect_ident(&node.method.to_string());
+        let m = node.method.to_string();
+        self.inspect_ident(&m);
+        self.inspect_call_ident(&m);
         visit::visit_expr_method_call(self, node);
     }
 

@@ -28,7 +28,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
     ///
     /// Returns an error if `targets` is empty, contains an out-of-bounds index, or is not
     /// reachable from all non-target states.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn mean_hitting_times_to_set(&self, targets: &[usize]) -> Result<DVector<T>> {
         let n = self.num_states();
         let is_target = self.validate_target_mask(targets)?;
@@ -66,7 +66,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
         Ok(hitting)
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn validate_target_mask(&self, targets: &[usize]) -> Result<Vec<bool>> {
         let n = self.num_states();
         if targets.is_empty() {
@@ -86,7 +86,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
         Ok(mask)
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn targets_reachable_from_all(&self, is_target: &[bool]) -> bool {
         let n = self.num_states();
         let eps = T::from_f64(1e-15).unwrap();

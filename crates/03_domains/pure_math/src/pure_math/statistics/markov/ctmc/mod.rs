@@ -102,7 +102,7 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
     ///
     /// - `InvalidState`: If $t$ is negative or non-finite
     /// - `NumericalError`: If Padé matrix exponential inversion fails
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn transition_probabilities(&self, t: T) -> Result<DMatrix<T>> {
         if !t.is_finite() || t < T::zero() {
             return Err(MarkovError::InvalidState {
@@ -122,7 +122,7 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
     }
 
     /// Computes the matrix exponential using Padé(6,6) approximation with scaling and squaring.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn matrix_exponential(&self, a: &DMatrix<T>) -> Result<DMatrix<T>> {
         let n = a.nrows();
         let norm = self.matrix_norm_1(a);
@@ -185,7 +185,7 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
     /// # Errors
     ///
     /// Returns an error if `transient_states` is empty or $Q$ is singular.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn expected_absorption_times(&self, transient_states: &[usize]) -> Result<DVector<T>> {
         let n_t = transient_states.len();
         if n_t == 0 {

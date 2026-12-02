@@ -5,7 +5,7 @@
 use super::lift_spline::CrossingFrame;
 use crate::pure_math::knot_theory::diagram::PlanarDiagram;
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn compute_segment_z_tiers(
     diagram: &PlanarDiagram,
     polylines: &[Vec<[f64; 2]>],
@@ -47,7 +47,7 @@ pub(super) fn compute_segment_z_tiers(
     tiers
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn assign_greedy_tiers(
     diagram: &PlanarDiagram,
     order: &[usize],

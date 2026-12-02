@@ -6,6 +6,11 @@
 #[cfg(feature = "alloc")]
 extern crate alloc;
 
+#[cfg(all(test, feature = "std"))]
+#[global_allocator]
+static ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
+    verified_engine::allocator::VerifiedAllocator;
+
 mod arena;
 mod error;
 #[cfg(feature = "alloc")]

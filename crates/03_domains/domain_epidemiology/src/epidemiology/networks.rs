@@ -9,7 +9,13 @@ use std::f32::consts::TAU;
 /// $R_0 = \frac{\beta}{\gamma} \frac{\langle k^2 \rangle - \langle k \rangle}{\langle k \rangle}$
 #[verified_engine::verified]
 pub fn heterogeneous_r0(beta: f64, gamma: f64, mean_degree: f64, degree_variance: f64) -> f64 {
-    if mean_degree == 0.0 || gamma == 0.0 {
+    if !beta.is_finite()
+        || !gamma.is_finite()
+        || !mean_degree.is_finite()
+        || !degree_variance.is_finite()
+        || mean_degree <= 0.0
+        || gamma <= 0.0
+    {
         return 0.0;
     }
 
@@ -78,7 +84,7 @@ pub struct NetworkEpidemicModel {
     pub(super) gamma: f64,
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn canonical_edges_from_adjacency(
     num_nodes: usize,
     adjacency: &[Vec<usize>],
@@ -320,7 +326,7 @@ impl NetworkEpidemicModel {
 
     /// Creates a new network epidemic model and initializes it with a geometric graph
     /// using an injected RNG.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new_with_rng<R: Rng>(num_nodes: usize, beta: f64, gamma: f64, rng: &mut R) -> Self {
         let mut model = Self {
             num_nodes,
@@ -364,7 +370,7 @@ impl NetworkEpidemicModel {
     }
 
     /// Initializes a geometric graph using an injected RNG.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn initialize_geometric_graph_with_rng<R: Rng>(&mut self, rng: &mut R) {
         self.states = vec![NodeState::Susceptible; self.num_nodes];
         self.scratch_states = vec![NodeState::Susceptible; self.num_nodes];

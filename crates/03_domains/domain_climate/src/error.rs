@@ -55,6 +55,13 @@ pub enum ClimateError {
         actual: (usize, usize),
     },
 
+    /// Arithmetic overflow while computing flattened or batched tensor dimensions.
+    #[error("Dimension multiplication overflow in {context}")]
+    DimensionOverflow {
+        /// Human-readable dimension calculation context.
+        context: &'static str,
+    },
+
     /// Shared mathematical error forwarded from `math_commons`.
     #[error("{0}")]
     Math(#[from] MathError),

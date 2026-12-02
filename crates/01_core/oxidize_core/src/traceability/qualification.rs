@@ -192,7 +192,6 @@ fn record_visitor_into_crate(
     ev.has_deterministic_contract |= !visitor.non_vacuous_deterministic_modules.is_empty();
     ev.has_vacuous_contract |= !visitor.vacuous_deterministic_modules.is_empty();
     ev.has_stochastic_contract |= !visitor.stochastic_modules.is_empty();
-    ev.has_zero_alloc_proof |= visitor.has_zero_alloc_proof;
     ev.has_seeded_determinism |= visitor.has_seeded_rng || !visitor.has_unseeded_rng;
     ev.has_unseeded_rng |= visitor.has_unseeded_rng;
     ev.has_golden_fixture |= visitor.has_golden_fixture;
@@ -202,7 +201,6 @@ fn record_visitor_into_crate(
 fn record_visitor_into_module(
     ev: &mut MaturityEvidence,
     mod_name: &str,
-    path_mods: &[String],
     visitor: &AstVisitor,
     valid_formal_modules: &BTreeSet<String>,
 ) {
@@ -226,9 +224,6 @@ fn record_visitor_into_module(
     }
     if visitor.stochastic_modules.iter().any(|x| x == mod_name) {
         ev.has_stochastic_contract = true;
-    }
-    if path_mods.iter().any(|pm| pm == mod_name) {
-        ev.has_zero_alloc_proof |= visitor.has_zero_alloc_proof;
     }
     ev.has_seeded_determinism |= visitor.has_seeded_rng || !visitor.has_unseeded_rng;
     ev.has_unseeded_rng |= visitor.has_unseeded_rng;
@@ -265,12 +260,30 @@ fn audit_file_items_and_proofs(
     valid_formal_modules
 }
 
+fn record_file_syntax_error(
+    crate_name: Option<&str>,
+    all_mods: BTreeSet<String>,
+    report: &mut MaturityGateReport,
+) {
+    if let Some(c) = crate_name {
+        let ev = report.crate_evidence.entry(c.to_string()).or_default();
+        ev.files_scanned += 1;
+        ev.syntax_errors += 1;
+    }
+    for m in all_mods {
+        let ev = report.module_evidence.entry(m).or_default();
+        ev.files_scanned += 1;
+        ev.syntax_errors += 1;
+    }
+}
+
 fn accumulate_file_evidence(
     rel_path: &str,
     content: &str,
     ast: Option<&syn::File>,
     registry: &MaturityRegistry,
     proof_catalog: &proof_gate::WorkspaceProofCatalog,
+    alloc_tracker: &mut crate::ast_visitor::ZeroAllocTargetTracker,
     report: &mut MaturityGateReport,
 ) {
     let crate_name = MaturityRegistry::crate_for_repo_path(rel_path).map(str::to_string);
@@ -283,16 +296,7 @@ fn accumulate_file_evidence(
     }
 
     let Some(parsed) = ast else {
-        if let Some(c) = &crate_name {
-            let ev = report.crate_evidence.entry(c.clone()).or_default();
-            ev.files_scanned += 1;
-            ev.syntax_errors += 1;
-        }
-        for m in all_mods {
-            let ev = report.module_evidence.entry(m).or_default();
-            ev.files_scanned += 1;
-            ev.syntax_errors += 1;
-        }
+        record_file_syntax_error(crate_name.as_deref(), all_mods, report);
         return;
     };
 
@@ -318,6 +322,13 @@ fn accumulate_file_evidence(
     {
         return;
     }
+    alloc_tracker.record_file(
+        rel_path,
+        crate_name.as_deref(),
+        &path_mods,
+        visitor.has_global_allocator,
+        visitor.has_zero_alloc_call,
+    );
     if let Some(c) = crate_name {
         record_visitor_into_crate(
             report.crate_evidence.entry(c).or_default(),
@@ -329,7 +340,6 @@ fn accumulate_file_evidence(
         record_visitor_into_module(
             report.module_evidence.entry(m.clone()).or_default(),
             m,
-            &path_mods,
             &visitor,
             &valid_formal_modules,
         );
@@ -417,6 +427,7 @@ pub fn evaluate_maturity_with_registry_and_cache(
     let files = discover_maturity_scan_files(workspace_root);
     cache.preload_sources(&files);
     let registry_snapshot = report.registry.clone();
+    let mut alloc_tracker = crate::ast_visitor::ZeroAllocTargetTracker::default();
     for abs_path in &files {
         let rel = abs_path
             .strip_prefix(workspace_root)
@@ -431,10 +442,12 @@ pub fn evaluate_maturity_with_registry_and_cache(
                 ast_clone.as_ref(),
                 &registry_snapshot,
                 &proof_catalog,
+                &mut alloc_tracker,
                 &mut report,
             );
         }
     }
+    alloc_tracker.apply_verified_proofs(&mut report.crate_evidence, &mut report.module_evidence);
 
     for (crate_name, &tier) in &registry_snapshot.crates {
         let ev = report

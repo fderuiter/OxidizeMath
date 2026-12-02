@@ -240,6 +240,9 @@ jobs:
       - name: Security Audit
         run: cargo audit
 
+      - name: Run Security and Lockfile Policy Gate
+        run: cargo run -p xtask -- check-security
+
       - name: Check Formatting
         run: cargo fmt --all -- --check
 

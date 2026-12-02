@@ -32,7 +32,7 @@ where
     A: Action + Hash + Eq,
 {
     /// Constructs an empty hash-backed Q-table defaulting unseen `(state, action)` pairs to `0.0`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new() -> Self {
         Self {
             table: HashMap::new(),

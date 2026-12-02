@@ -97,7 +97,7 @@ impl MarkovDecisionProcess for GridWorldEnv {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn actions(&self, state: &Self::S) -> Vec<Self::A> {
         if self.is_terminal(state) {
             vec![]

@@ -173,6 +173,7 @@ fn test_verification_gates() {
         "check-no-std",
         "check-profiles",
         "check-release-tag",
+        "check-security",
         "lint-workflows",
         "check-docs",
         "check-cargo-docs",
@@ -254,6 +255,7 @@ fn test_wasm_clippy_args_and_ci_parity() {
     assert!(ci_yaml.contains(
         "- name: Run Workspace Tests (Native)\n        if: runner.os != 'Linux' && matrix.target != 'wasm32-unknown-unknown'\n        run: cargo test --workspace --lib --tests --all-features"
     ));
+    assert!(ci_yaml.contains("run: cargo run -p xtask -- check-security"));
     crate::ci_filter_tests::assert_ci_static_and_dedup_parity(&ci_yaml);
 }
 

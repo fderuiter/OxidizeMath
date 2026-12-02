@@ -23,7 +23,7 @@ use std::f64::consts::PI;
 /// * `l` - Half-period $L$. The function is assumed periodic over $[-L, L]$.
 /// * `n_terms` - Number of terms $N$ to calculate (for $n=1$ to $N$).
 /// * `integrator` - The integration strategy.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn calculate_fourier_coefficients_real<F, I>(
     f: F,
     l: f64,
@@ -84,7 +84,7 @@ pub fn evaluate_fourier_series_real(x: f64, l: f64, a0: f64, an: &[f64], bn: &[f
 /// * `l` - Half-period $L$.
 /// * `n_terms` - Number of terms to calculate (from $-N$ to $N$).
 /// * `integrator` - The integration strategy.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn calculate_fourier_coefficients_complex<F, I>(
     f: F,
     l: f64,
@@ -98,8 +98,13 @@ where
     let min = -l;
     let max = l;
     let eps = math_commons::registry::TOLERANCE_FAST;
-    let range = n_terms as isize;
-    let mut coeffs = Vec::with_capacity(2 * n_terms + 1);
+    let Some(cap) = n_terms.checked_mul(2).and_then(|v| v.checked_add(1)) else {
+        return Vec::new();
+    };
+    let Ok(range) = isize::try_from(n_terms) else {
+        return Vec::new();
+    };
+    let mut coeffs = Vec::with_capacity(cap);
 
     for n in -range..=range {
         let n_f = n as f64;

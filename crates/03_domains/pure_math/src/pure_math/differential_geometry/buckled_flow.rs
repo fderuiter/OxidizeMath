@@ -69,7 +69,7 @@ impl SurfaceTopology {
 
 /// Detects the $v$-index bijection across $u_{\min} \leftrightarrow u_{\max}$ on a twisted seam.
 #[must_use]
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn detect_twisted_seam_map<S: ParametricSurface + ?Sized>(
     surface: &S,
     range_u: (f64, f64),
@@ -132,7 +132,7 @@ pub struct BuckledSurfaceFlow {
 impl BuckledSurfaceFlow {
     /// Samples `surface` onto a pre-allocated flat `nu * nv` grid with topology-aware normals and stencils.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn from_parametric<S: ParametricSurface + ?Sized>(
         surface: &S,
         topology: SurfaceTopology,

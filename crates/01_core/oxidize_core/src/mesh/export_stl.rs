@@ -79,7 +79,12 @@ pub fn export_mesh_to_stl_binary(mesh: &Mesh) -> Result<Vec<u8>, Error> {
     let face_count = u32::try_from(triangles.len())
         .map_err(|_| invalid_mesh_error("STL triangle count exceeds u32::MAX"))?;
 
-    let mut out = Vec::with_capacity(84 + 50 * triangles.len());
+    let byte_cap = triangles
+        .len()
+        .checked_mul(50)
+        .and_then(|v| v.checked_add(84))
+        .ok_or_else(|| invalid_mesh_error("STL binary byte buffer overflow"))?;
+    let mut out = Vec::with_capacity(byte_cap);
     let mut header = [0_u8; 80];
     let copy_len = STL_HEADER_TEXT.len().min(header.len());
     header[..copy_len].copy_from_slice(&STL_HEADER_TEXT[..copy_len]);
@@ -102,7 +107,12 @@ pub fn export_mesh_to_stl_binary(mesh: &Mesh) -> Result<Vec<u8>, Error> {
 pub fn export_mesh_to_stl_ascii(mesh: &Mesh) -> Result<String, Error> {
     validate_mesh_geometry(mesh, true)?;
     let (triangles, _) = mesh.indices.as_chunks::<3>();
-    let mut out = String::with_capacity(64 + triangles.len() * 180);
+    let char_cap = triangles
+        .len()
+        .checked_mul(180)
+        .and_then(|v| v.checked_add(64))
+        .ok_or_else(|| invalid_mesh_error("STL ASCII buffer overflow"))?;
+    let mut out = String::with_capacity(char_cap);
     out.push_str("solid oxidize_mesh\n");
 
     for &[i0, i1, i2] in triangles {

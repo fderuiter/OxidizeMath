@@ -108,7 +108,10 @@ fn build_neighbor_table(
     seam_fwd: &[usize],
     seam_rev: &[usize],
 ) -> Vec<StencilNeighbors> {
-    let mut out = Vec::with_capacity(nu * nv);
+    let Some(cap) = nu.checked_mul(nv) else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(cap);
     for i in 0..nu {
         let ii = i as isize;
         for j in 0..nv {
@@ -154,8 +157,11 @@ fn sample_reference_geometry<S: ParametricSurface + ?Sized>(
     nu: usize,
     nv: usize,
 ) -> (Vec<Point3<f64>>, Vec<Vector3<f64>>, f64) {
-    let mut pts = Vec::with_capacity(nu * nv);
-    let mut normals = Vec::with_capacity(nu * nv);
+    let Some(cap) = nu.checked_mul(nv) else {
+        return (Vec::new(), Vec::new(), f64::INFINITY);
+    };
+    let mut pts = Vec::with_capacity(cap);
+    let mut normals = Vec::with_capacity(cap);
     let mut min_area = f64::INFINITY;
     let u_span = (range_u.1 - range_u.0).max(1e-9);
     let (du, dv) = topology.grid_spacings(range_u, range_v, nu, nv);

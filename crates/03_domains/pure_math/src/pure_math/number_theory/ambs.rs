@@ -43,7 +43,7 @@ pub fn modular_inverse(a: &Integer, m: &Integer) -> Option<Integer> {
 }
 
 /// Factors $n$ into sorted `(prime, multiplicity)` pairs via trial division.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn prime_factors(mut n: u64) -> Vec<(u64, u32)> {
     let mut factors = Vec::new();
     let mut count = 0;
@@ -74,7 +74,7 @@ pub fn prime_factors(mut n: u64) -> Vec<(u64, u32)> {
 }
 
 /// Precomputes odd prime squares $p^{2e}$ whose divisor sums satisfy the Euler-congruence filter.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn precompute_valid_prime_powers(limit_p: u64, max_e: u32) -> Vec<(u64, u32, u64)> {
     let mut valid = Vec::new();
     for p in 3..=limit_p {
@@ -117,7 +117,7 @@ pub struct AmbsDsp {
 
 impl AmbsDsp {
     /// Initializes an AMBS divisor-sum prefix searcher up to prime bound `limit_p`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(limit_p: u64, max_e: u32, b_stop: f64) -> Self {
         Self {
             valid_powers: precompute_valid_prime_powers(limit_p, max_e),
@@ -127,7 +127,7 @@ impl AmbsDsp {
     }
 
     /// Expands admissible prime-power prefixes under the abundancy upper bound `h_max_remaining`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn build_prefix(&mut self, current_p: u64, last_p_index: usize, h_max_remaining: f64) {
         let mut stack = vec![(current_p, last_p_index, h_max_remaining)];
 
@@ -159,7 +159,7 @@ impl AmbsDsp {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn pair_modular_roots(root: Integer, p: &Integer) -> Vec<Integer> {
         debug_assert!(*p > 1, "modulus p must exceed 1");
         debug_assert!(root >= 0 && root < *p, "root must be reduced modulo p");
@@ -196,7 +196,7 @@ impl AmbsDsp {
         Ok((q, s, z))
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn tonelli_refine_root(
         mut m: u32,
         mut c: Integer,
@@ -239,7 +239,7 @@ impl AmbsDsp {
     }
 
     /// Computes square roots of `n` modulo prime `p` via the Tonelli-Shanks algorithm.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn tonelli_shanks(n: &Integer, p: &Integer) -> Result<Vec<Integer>, AmbsError> {
         if *p < 2 {
             return Err(AmbsError::ModuloError);
@@ -282,7 +282,7 @@ impl AmbsDsp {
         Self::tonelli_refine_root(s, c, t, r, p)
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn hensels_lifting(a: &Integer, p: &Integer, k: u32) -> Result<Vec<Integer>, AmbsError> {
         let roots_mod_p = Self::tonelli_shanks(a, p)?;
         let mut final_roots = Vec::new();
@@ -345,7 +345,7 @@ impl AmbsDsp {
         Some(result.rem_euc(&total_modulus))
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn cartesian_product(lists: &[Vec<Integer>]) -> Vec<Vec<Integer>> {
         let mut res = vec![vec![]];
         for list in lists {
@@ -363,7 +363,7 @@ impl AmbsDsp {
     }
 
     /// Lifts prime-power square roots of `x_l` modulo `s_l` via Hensel lifting and CRT.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn compute_modular_square_roots(
         x_l: &Integer,
         s_l: &Integer,
@@ -399,7 +399,7 @@ impl AmbsDsp {
         Ok(final_roots)
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn sieve_candidate_offsets(
         &self,
         n_l: u64,
@@ -472,7 +472,7 @@ impl AmbsDsp {
 }
 
 #[doc = include_str!("../../../../../../docs/math_specs/snippets/ambs_qp.md")]
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "formatter")]
 pub fn solve_quasiperfect_modularity(
     _s_l_str: &str,
     _n_l_str: &str,

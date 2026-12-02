@@ -39,7 +39,7 @@ pub struct KpzModel1D {
 
 impl KpzModel1D {
     /// Creates a validated 1D KPZ solver with pre-allocated zero-allocation workspace.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(
         n: usize,
         dx: f64,
@@ -256,7 +256,7 @@ pub struct KpzModel2D {
 impl KpzModel2D {
     /// Creates a validated 2D KPZ solver with pre-allocated zero-allocation workspace.
     #[allow(clippy::too_many_arguments)]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(
         width: usize,
         height: usize,
@@ -291,15 +291,21 @@ impl KpzModel2D {
             .into());
         }
         let _ = StencilOperators::try_new_2d(StepSize(dx), StepSize(dy))?;
+        let grid_len = width
+            .checked_mul(height)
+            .ok_or(MathError::DimensionMismatch {
+                expected: math_commons::math_kernel::types::Dimension(width),
+                actual: math_commons::math_kernel::types::Dimension(height),
+            })?;
         let fourier_len = if width.is_power_of_two() && height.is_power_of_two() {
             SemiImplicitFourierStepper::scratch_len_2d(width, height)
         } else {
             0
         };
         let cap = ExplicitSpdeStencilStepper::scratch_len_2d(width, height).max(fourier_len);
-        debug_assert!(width >= 4 && height >= 4 && cap >= width * height);
+        debug_assert!(width >= 4 && height >= 4 && cap >= grid_len);
         Ok(Self {
-            h: vec![0.0; width * height],
+            h: vec![0.0; grid_len],
             width,
             height,
             dx,

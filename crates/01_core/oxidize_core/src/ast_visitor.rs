@@ -12,6 +12,7 @@ use attrs::{
     attrs_require_cfg_test_filtered, count_block_assertions, extract_opt_outs_filtered,
     non_fn_impl_item_attrs, non_fn_item_attrs, non_fn_trait_item_attrs, scan_attributes,
 };
+pub(crate) use maturity::ZeroAllocTargetTracker;
 use maturity::{FileEvidenceScanner, collect_item_maturity_decls};
 use scientific_metadata::theory::MaturityTier;
 use std::collections::{BTreeMap, HashMap};
@@ -54,7 +55,11 @@ pub struct AstVisitor {
     pub stochastic_modules: Vec<String>,
     /// Explicit item-level `MaturityTier` declarations (`(type_name, tier, line)`).
     pub declared_item_maturities: Vec<(String, MaturityTier, usize)>,
-    /// Whether this file contains a `VerifiedAllocator` or `VerifiedEngine::run_verified` proof.
+    /// Whether this file installs `VerifiedAllocator` via `#[global_allocator]`.
+    pub has_global_allocator: bool,
+    /// Whether this file invokes `VerifiedEngine::run_verified` or `lock_allocations`.
+    pub has_zero_alloc_call: bool,
+    /// Whether this file contains both `#[global_allocator]` and a `run_verified`/`lock_allocations` call.
     pub has_zero_alloc_proof: bool,
     /// Whether this file initializes a deterministic seeded RNG or deterministic contract.
     pub has_seeded_rng: bool,
@@ -138,6 +143,8 @@ impl AstVisitor {
             vacuous_deterministic_modules: Vec::new(),
             stochastic_modules: Vec::new(),
             declared_item_maturities: Vec::new(),
+            has_global_allocator: false,
+            has_zero_alloc_call: false,
             has_zero_alloc_proof: false,
             has_seeded_rng: false,
             has_unseeded_rng: false,
@@ -267,7 +274,9 @@ impl<'ast> Visit<'ast> for AstVisitor {
         }
         let mut scanner = FileEvidenceScanner::default();
         scanner.visit_file(node);
-        self.has_zero_alloc_proof |= scanner.has_zero_alloc_proof;
+        self.has_global_allocator |= scanner.has_global_allocator;
+        self.has_zero_alloc_call |= scanner.has_zero_alloc_call;
+        self.has_zero_alloc_proof = self.has_global_allocator && self.has_zero_alloc_call;
         self.has_seeded_rng |= scanner.has_seeded_rng;
         self.has_unseeded_rng |= scanner.has_unseeded_rng;
         self.has_golden_fixture |= scanner.has_golden_fixture;

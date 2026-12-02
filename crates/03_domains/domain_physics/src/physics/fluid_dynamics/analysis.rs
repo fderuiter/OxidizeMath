@@ -163,7 +163,7 @@ fn append_cell_contours(
 }
 
 /// Extracts iso-$\psi$ contour line segments over `(x_min, x_max, y_min, y_max)` via marching squares.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn march_streamlines(
     field: &PotentialFlowField,
     bounds: (f64, f64, f64, f64),
@@ -176,10 +176,18 @@ pub fn march_streamlines(
     let (x_min, x_max, y_min, y_max) = bounds;
     let nx = resolution;
     let ny = resolution;
+    let Some(stride) = nx.checked_add(1) else {
+        return Vec::new();
+    };
+    let Some(rows) = ny.checked_add(1) else {
+        return Vec::new();
+    };
+    let Some(grid_len) = stride.checked_mul(rows) else {
+        return Vec::new();
+    };
     let dx = (x_max - x_min) / nx as f64;
     let dy = (y_max - y_min) / ny as f64;
-    let stride = nx + 1;
-    let mut grid = vec![0.0; stride * (ny + 1)];
+    let mut grid = vec![0.0; grid_len];
     for j in 0..=ny {
         let y = y_min + j as f64 * dy;
         for i in 0..=nx {
@@ -261,7 +269,7 @@ fn refine_stagnation(
 }
 
 /// Detects stagnation points ($\mathbf{V} = \mathbf{0}$) outside singularity cores via damped Newton refinement.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn find_stagnation_points(
     field: &PotentialFlowField,
     bounds: (f64, f64, f64, f64),

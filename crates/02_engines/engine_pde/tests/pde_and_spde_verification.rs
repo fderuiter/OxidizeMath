@@ -9,7 +9,11 @@ use engine_pde::{
 use math_commons::math_kernel::types::{StepSize, flatten_2d_index, flatten_3d_index};
 use math_commons::registry::TOLERANCE_STANDARD;
 use math_rng::OxidizeRng;
+use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
+
+#[global_allocator]
+static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 
 fn ginzburg_landau_energy_2d(
     phi: &[f64],

@@ -26,7 +26,7 @@ const DEFAULT_GENZ_SOBOL_SAMPLES: usize = 2048;
 const DEFAULT_GENZ_SEED: u64 = 0x4745_4E5A_534F_424F;
 
 /// Evaluates `C(u; corr)` using stack scratch up to [`MAX_STACK_LEGS`] and heap fallback above.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(crate) fn evaluate_copula_cdf(
     u: &[Probability],
     corr: &CorrelationMatrix,
@@ -250,7 +250,7 @@ impl GaussianCopula {
 }
 
 /// Orders active variables by ascending upper normal quantile $b_i$ and computes Cholesky factor $L$.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn build_ordered_cholesky(
     cov: &DMatrix<f64>,
     u: &[Probability],
@@ -276,7 +276,7 @@ fn build_ordered_cholesky(
 }
 
 /// Executes Genz's $(m - 1)$-dimensional separation-of-variables integrand on `MultivariateIntegrator`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn integrate_genz_sobol(
     chol_l: &DMatrix<f64>,
     bounds: &[f64],

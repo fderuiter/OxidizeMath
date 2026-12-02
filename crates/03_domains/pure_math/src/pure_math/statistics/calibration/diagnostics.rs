@@ -171,7 +171,7 @@ fn build_quantile_bins(
 
 /// Computes reliability curve bins under either [`BinningStrategy::Uniform`] or
 /// [`BinningStrategy::Quantile`].
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn reliability_curve(
     probs: &[UnitInterval],
     outcomes: &[bool],

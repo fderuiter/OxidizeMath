@@ -437,7 +437,7 @@ impl<T: RealField + Copy + ToPrimitive + Pod + Zeroable> HiddenMarkovModel<T> {
 
     /// Convenience wrapper around [`HiddenMarkovModel::fit_baum_welch_into`] that allocates a
     /// [`BaumWelchWorkspace`] and returns the convergence report plus per-iteration log-likelihoods.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn fit_baum_welch(
         &mut self,
         observations: &[usize],

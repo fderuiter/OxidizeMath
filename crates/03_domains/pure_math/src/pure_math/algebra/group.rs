@@ -207,7 +207,7 @@ impl Permutation {
     /// # Errors
     ///
     /// Returns [`MathError::InvalidPermutation`] if any entry is `>= map.len()` or duplicated.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(map: Vec<usize>) -> Result<Self, MathError> {
         let n = map.len();
         let mut seen = vec![false; n];
@@ -229,7 +229,7 @@ impl Permutation {
     /// # Errors
     ///
     /// Returns [`MathError::DimensionMismatch`] when `a.map.len() != b.map.len()`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn try_operate(a: &Self, b: &Self) -> Result<Self, MathError> {
         if a.map.len() != b.map.len() {
             return Err(MathError::DimensionMismatch {

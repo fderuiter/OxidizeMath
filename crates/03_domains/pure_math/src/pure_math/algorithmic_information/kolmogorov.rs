@@ -131,7 +131,7 @@ pub fn k_floor_r(point: &Point2D, r: u32) -> f64 {
 
 /// Extracts the big-endian binary digits (`0` or `1`) of $|n|$.
 #[must_use]
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn integer_to_bits(n: &Integer) -> Vec<u8> {
     let mag = n.0.clone().abs();
     let bit_len = mag.bit_len();
@@ -148,7 +148,7 @@ pub fn integer_to_bits(n: &Integer) -> Vec<u8> {
 
 /// Encodes active prime-exponent registers into a self-delimiting binary bitstring.
 #[must_use]
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn exponents_to_bits(exponents: &[u32]) -> Vec<u8> {
     let active_len = exponents
         .iter()
@@ -157,7 +157,7 @@ pub fn exponents_to_bits(exponents: &[u32]) -> Vec<u8> {
     if active_len == 0 {
         return vec![0];
     }
-    let mut bits = Vec::with_capacity(active_len * 4);
+    let mut bits = Vec::with_capacity(active_len.saturating_mul(4));
     for &exp in &exponents[..active_len] {
         if exp == 0 {
             bits.push(0);
@@ -331,7 +331,7 @@ fn ctm_block_complexity(word: u16, len: usize) -> f64 {
 /// assert!(bdm_complexity(periodic) < bdm_complexity(complex));
 /// ```
 #[must_use]
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn bdm_complexity(bits: &[u8]) -> f64 {
     let norm = normalize_bits(bits);
     if norm.is_empty() {

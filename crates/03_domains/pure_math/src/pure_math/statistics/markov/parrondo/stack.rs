@@ -28,7 +28,7 @@ pub(super) fn solve_stationary_exact(
         })
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn evaluate_schedule_cycle(
     p_a: &DMatrix<f64>,
     p_b: &DMatrix<f64>,

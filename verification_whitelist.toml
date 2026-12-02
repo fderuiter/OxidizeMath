@@ -404,3 +404,73 @@ vendored_crates = [
 "math_explorer_gui:src/tabs/solid_state/ising/runner.rs" = 2
 "math_explorer_gui:src/tabs/traceability.rs" = 1
 "math_explorer_gui:src/tabs/traceability/presets.rs" = 2
+
+[security]
+allowed_sources = [
+    "registry+https://github.com/rust-lang/crates.io-index",
+]
+allowed_licenses = [
+    "0BSD",
+    "AGPL-3.0-or-later",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+max_duplicate_crate_families = 39
+required_security_crates = [
+    "domain_ai",
+    "domain_applied",
+    "domain_biology",
+    "domain_climate",
+    "domain_engineering",
+    "domain_epidemiology",
+    "domain_physics",
+    "pure_math",
+]
+
+[[security.ignored_advisories]]
+id = "RUSTSEC-2024-0436"
+crate = "paste"
+reason = "Informational unmaintained notice; transitive dependency required by nalgebra with no security vulnerability"
+
+[[security.ignored_advisories]]
+id = "RUSTSEC-2024-0370"
+crate = "proc-macro-error"
+reason = "Informational unmaintained notice; compile-time proc-macro helper with no runtime or security impact"
+
+[[security.ignored_advisories]]
+id = "RUSTSEC-2026-0192"
+crate = "ttf-parser"
+reason = "Informational unmaintained notice; transitive font parser required by egui and ab_glyph"
+
+[[security.ignored_advisories]]
+id = "RUSTSEC-2026-0370"
+crate = "zvariant"
+reason = "Informational unmaintained notice; standalone crate merged upstream into zbus workspace"
+
+[[security.ignored_advisories]]
+id = "RUSTSEC-2026-0371"
+crate = "zbus_names"
+reason = "Informational unmaintained notice; standalone crate merged upstream into zbus workspace"
+
+[[security.ignored_advisories]]
+id = "RUSTSEC-2026-0372"
+crate = "zvariant_derive"
+reason = "Informational unmaintained notice; standalone proc-macro crate merged upstream into zbus workspace"
+
+[[security.ignored_advisories]]
+id = "RUSTSEC-2026-0543"
+crate = "chrono"
+reason = "Informational maintenance notice tracked upstream; used only in CLI and verification tooling"
+

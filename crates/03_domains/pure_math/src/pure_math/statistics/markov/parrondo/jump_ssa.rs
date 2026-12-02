@@ -164,7 +164,7 @@ pub fn parrondo_variant_win_probs(
 }
 
 /// Evaluates `(drift_abb, tensor_avg_p01, tensor_mid_p01)` via [`TransitionTensor`] and [`MarkovChain`].
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn compute_abb_tensor_metrics(
     p_a: &DMatrix<f64>,
     p_b: &DMatrix<f64>,
@@ -202,7 +202,7 @@ pub fn compute_abb_tensor_metrics(
 }
 
 /// Computes exact stationary drifts and [`TransitionTensor`] observables for `variant`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn compute_parrondo_jump_metrics(
     variant: ParrondoVariant,
     bias_epsilon: f64,

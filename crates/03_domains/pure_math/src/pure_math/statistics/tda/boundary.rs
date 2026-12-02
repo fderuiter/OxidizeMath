@@ -56,7 +56,7 @@ impl Z2BoundaryWorkspace {
     /// # Errors
     ///
     /// Returns [`TdaError::MatrixError`] if dimensions overflow `u32` face indexing.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(num_rows: usize, num_cols: usize) -> Result<Self, TdaError> {
         if num_rows >= EMPTY_FACE as usize {
             return Err(TdaError::MatrixError {

@@ -88,7 +88,7 @@ pub struct DotStyleOverlay {
 impl InterchangeGraph {
     /// Creates an empty undirected (`directed == false`) or directed (`directed == true`) topology.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(directed: bool) -> Self {
         Self {
             directed,
@@ -220,7 +220,7 @@ pub(super) struct TokenResolver {
 }
 
 impl TokenResolver {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "formatter")]
     pub(super) fn observe_all<I, S>(&mut self, tokens: I)
     where
         I: IntoIterator<Item = S>,
@@ -248,7 +248,7 @@ impl TokenResolver {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "formatter")]
     pub(super) fn resolve(&mut self, raw: &str) -> (usize, Option<String>) {
         let trimmed = raw.trim();
         if let Ok(id) = trimmed.parse::<usize>()
@@ -277,7 +277,7 @@ impl TokenResolver {
     }
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "formatter")]
 pub(super) fn format_f64(val: f64) -> String {
     let clean = if val == 0.0 { 0.0 } else { val };
     let s = clean.to_string();

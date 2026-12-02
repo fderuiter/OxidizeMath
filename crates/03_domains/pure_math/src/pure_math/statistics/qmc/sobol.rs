@@ -20,7 +20,7 @@ pub struct SobolSequence {
 
 impl SobolSequence {
     /// Constructs an unshifted `dimension`-dimensional 53-bit Joe-Kuo Sobol sequence (`1..=64`).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(dimension: usize) -> Result<Self, MonteCarloError> {
         if dimension == 0 || dimension > MAX_SOBOL_DIM {
             return Err(MonteCarloError::InvalidDimension {

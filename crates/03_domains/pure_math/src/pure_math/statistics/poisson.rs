@@ -141,7 +141,7 @@ impl HomogeneousPoisson {
     /// # Errors
     ///
     /// Returns [`PoissonError::InvalidHorizon`] if `horizon < 0.0` or non-finite.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn simulate_arrivals(
         &self,
         horizon: f64,
@@ -412,7 +412,7 @@ impl InhomogeneousPoisson {
     /// # Errors
     ///
     /// Returns [`PoissonError::InvalidHorizon`] if `horizon < 0.0` or non-finite.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn simulate_arrivals(
         &self,
         horizon: f64,
