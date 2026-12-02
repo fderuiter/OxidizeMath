@@ -350,5 +350,7 @@ fn scalar_workspace_exact_fit_zero_len_reset_and_dual_pod_arena() {
     assert_eq!(dual64, &[Dual::new(0.0, 0.0); 2]);
 }
 
+#[path = "tests_accumulators.rs"]
+mod tests_accumulators;
 #[path = "tests_rescaled.rs"]
 mod tests_rescaled;

@@ -302,6 +302,134 @@ pub trait RealField:
         a * b - c * d
     }
 
+    /// Symmetric Knuth error-free addition returning `(s, err)` with $s + \text{err} = a + b$.
+    #[inline(always)]
+    fn two_sum(self, rhs: Self) -> (Self, Self) {
+        let s = self + rhs;
+        if !s.is_finite() {
+            return (s, if s.is_nan() { Self::NAN } else { Self::ZERO });
+        }
+        let a_prime = s - rhs;
+        let b_prime = s - a_prime;
+        let da = self - a_prime;
+        let db = rhs - b_prime;
+        (s, da + db)
+    }
+
+    /// Dekker fast error-free addition returning `(s, err)` when `|self| >= |rhs|` (or `self == 0`).
+    #[inline(always)]
+    fn fast_two_sum(self, rhs: Self) -> (Self, Self) {
+        let s = self + rhs;
+        if !s.is_finite() {
+            return (s, if s.is_nan() { Self::NAN } else { Self::ZERO });
+        }
+        (s, rhs - (s - self))
+    }
+
+    /// Dekker error-free product returning `(p, err)` with $p + \text{err} = a \cdot b$.
+    #[inline]
+    fn two_prod(self, rhs: Self) -> (Self, Self) {
+        let (p, err) = crate::ieee::dekker::two_prod_f64(self.to_f64(), rhs.to_f64());
+        (
+            <Self as ComplexField>::from_f64(p),
+            <Self as ComplexField>::from_f64(err),
+        )
+    }
+
+    /// Dekker error-free squaring returning `(p, err)` with $p + \text{err} = a^2$.
+    #[inline]
+    fn two_sq(self) -> (Self, Self) {
+        let (p, err) = crate::ieee::dekker::two_sq_f64(self.to_f64());
+        (
+            <Self as ComplexField>::from_f64(p),
+            <Self as ComplexField>::from_f64(err),
+        )
+    }
+
+    /// Concrete-specialized Neumaier compensated sum step used by [`crate::CompensatedSum`].
+    #[doc(hidden)]
+    #[inline(always)]
+    fn neumaier_push(sum: &mut Self, comp: &mut Self, value: Self) {
+        let t = *sum + value;
+        if !t.is_finite() {
+            *sum = t;
+            *comp = if t.is_nan() { Self::NAN } else { Self::ZERO };
+            return;
+        }
+        if sum.abs() >= value.abs() {
+            *comp += (*sum - t) + value;
+        } else {
+            *comp += (value - t) + *sum;
+        }
+        *sum = t;
+    }
+
+    /// Concrete-specialized normal-range `Dot2` fast path used by [`crate::CompensatedDot`].
+    #[doc(hidden)]
+    #[inline(always)]
+    fn dot2_push_fast(
+        _sum: &mut Self,
+        _comp: &mut Self,
+        _scale_exp: i32,
+        _a: Self,
+        _b: Self,
+    ) -> bool {
+        false
+    }
+
+    /// Scale-relative tolerance $\max(\text{DEFAULT\_TOL\_SCALE} \cdot \varepsilon \cdot |x|, \text{MIN\_POSITIVE})$.
+    #[inline(always)]
+    fn rel_tol(self) -> Self {
+        if self.is_nan() {
+            return Self::NAN;
+        }
+        (Self::DEFAULT_TOL_SCALE * Self::EPSILON * self.abs()).max(Self::MIN_POSITIVE)
+    }
+
+    /// Scale-relative approximate equality $|a - b| \le \max(|a|, |b|).\text{rel\_tol}()$.
+    #[inline]
+    fn approx_eq_rel(self, other: Self) -> bool {
+        if self == other {
+            return true;
+        }
+        if !self.is_finite() || !other.is_finite() {
+            return false;
+        }
+        let scale = self.abs().max(other.abs());
+        (self - other).abs() <= scale.rel_tol()
+    }
+
+    /// Returns `true` when `|self|` lies within `scale.rel_tol()`.
+    #[inline]
+    fn is_negligible_rel(self, scale: Self) -> bool {
+        if !self.is_finite() || scale.is_nan() {
+            return false;
+        }
+        self.abs() <= scale.rel_tol()
+    }
+
+    /// Accurate $\ln(1 + x)$ for small $|x|$ without $1 + x$ cancellation.
+    #[inline]
+    fn ln_1p(self) -> Self {
+        <Self as ComplexField>::from_f64(libm::log1p(self.to_f64()))
+    }
+
+    /// Unbiased base-2 exponent $\lfloor \log_2 |x| \rfloor$ for finite nonzero `self` (`0` for `0`).
+    #[inline]
+    fn ilogb_exp(self) -> i32 {
+        if self == Self::ZERO || !self.is_finite() {
+            0
+        } else {
+            libm::ilogb(self.to_f64())
+        }
+    }
+
+    /// Exact dyadic scaling `self * 2^exp` via IEEE-754 exponent adjustment.
+    #[inline]
+    fn ldexp(self, exp: i32) -> Self {
+        <Self as ComplexField>::from_f64(libm::scalbn(self.to_f64(), exp))
+    }
+
     /// Four-quadrant inverse tangent $\operatorname{atan2}(y, x) \in [-\pi, \pi]$.
     fn atan2(self, other: Self) -> Self;
 
