@@ -59,7 +59,7 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo clippy --workspace --lib --bins --tests --target wasm32-unknown-unknown --all-features -- -D warnings
 
-# Check Cargo release profile invariants (overflow-checks = true, zero member [profile.release] overrides, [lints] workspace = true, [workspace.package].version inheritance, zero [package.metadata.packager].version overrides, and README.md version parity)
+# Check Cargo release profile invariants (overflow-checks = true, [profile.wasm-release] inheritance, zero member profile overrides, [lints] workspace = true, [workspace.package].version inheritance, zero [package.metadata.packager].version overrides, and README.md version parity)
 cargo run -p unified_verification --release -- check-profiles
 cargo run -p xtask -- check-profiles
 
