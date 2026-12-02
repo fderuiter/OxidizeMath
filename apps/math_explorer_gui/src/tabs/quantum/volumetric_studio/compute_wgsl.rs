@@ -2,6 +2,7 @@
 //! Standalone WebGPU `@compute @workgroup_size(4, 4, 4)` and `@fragment` WGSL code generation
 //! plus collapsible `GPU Shader Preview` drawer for [`super::VolumetricFieldStudioTool`].
 
+use super::ast_field::default_custom_ast_param_value;
 use super::implicit::default_implicit_param_value;
 use super::state::{
     FieldSourceMode, ImplicitClosureMode, QuantumObservableChoice, VolumetricStudioConfig,
@@ -11,7 +12,8 @@ use crate::accessibility::AccessibleHoverText;
 use crate::app::SemanticPalette;
 use eframe::egui;
 use math_commons::ast::{
-    emit_wgsl_3d_compute_kernel, parse as parse_expr, CompiledExpr, ComputeKernelConfig,
+    emit_wgsl_3d_compute_kernel, parse as parse_expr, parse_equation, CompiledExpr,
+    ComputeKernelConfig, Expr,
 };
 
 /// Active WGSL stage displayed in the sidebar `GPU Shader Preview` drawer.
@@ -141,17 +143,22 @@ fn cs_main(@builtin(global_invocation_id) gid: vec3<u32>) {{\n\
 }
 
 fn emit_implicit_cad_compute_wgsl(cfg: &VolumetricStudioConfig) -> Result<String, String> {
-    let formula = strip_optional_rhs(&cfg.implicit_expr);
-    let base_expr = parse_expr(formula).map_err(|e| format!("Implicit AST error: {e}"))?;
-    let level_lit = format!("({formula}) - ({:.6})", cfg.implicit_level);
-    let wrapped = match cfg.implicit_closure {
-        ImplicitClosureMode::HalfSpaceSolid => format!("-({level_lit})"),
-        ImplicitClosureMode::ThickenedWall => {
-            let half_w = 0.5 * cfg.wall_thickness;
-            format!("({half_w:.6}) - abs({level_lit})")
+    let base_expr = parse_implicit_or_lhs(&cfg.implicit_expr)?;
+    let level = Expr::Number(cfg.implicit_level);
+    let shifted = Expr::binary(math_commons::ast::BinaryOp::Sub, base_expr, level);
+    let final_expr = match cfg.implicit_closure {
+        ImplicitClosureMode::HalfSpaceSolid => {
+            Expr::unary(math_commons::ast::UnaryOp::Neg, shifted)
         }
+        ImplicitClosureMode::ThickenedWall => Expr::binary(
+            math_commons::ast::BinaryOp::Sub,
+            Expr::Number(0.5 * cfg.wall_thickness),
+            Expr::Function {
+                func: math_commons::ast::Func::Abs,
+                args: vec![shifted],
+            },
+        ),
     };
-    let final_expr = parse_expr(&wrapped).unwrap_or(base_expr);
     let compiled = CompiledExpr::compile_with_vars(&final_expr, &["x", "y", "z", "t"])
         .map_err(|e| e.to_string())?;
     let dim = cfg.grid_resolution.max(2) as u32;
@@ -175,23 +182,33 @@ fn emit_implicit_cad_compute_wgsl(cfg: &VolumetricStudioConfig) -> Result<String
 }
 
 fn emit_custom_ast_compute_wgsl(cfg: &VolumetricStudioConfig) -> Result<String, String> {
-    let expr = parse_expr(&cfg.custom_expr).map_err(|e| format!("Custom 3D AST error: {e}"))?;
+    let (_, expr) = parse_equation(cfg.custom_expr.trim())
+        .map_err(|e| format!("Custom 3D AST error: {e:?}"))?;
     let compiled =
         CompiledExpr::compile_with_vars(&expr, &["x", "y", "z", "t"]).map_err(|e| e.to_string())?;
     let dim = cfg.grid_resolution.max(2) as u32;
     let mut kernel_cfg = ComputeKernelConfig::new_3d(dim, STUDIO_VIEWPORT_EXTENT);
     for name in compiled.param_names() {
-        let val = cfg.custom_params.get(name).copied().unwrap_or(1.0);
+        let val = cfg
+            .custom_params
+            .get(name)
+            .copied()
+            .unwrap_or_else(|| default_custom_ast_param_value(name));
         kernel_cfg.params.push((name.clone(), val));
     }
     emit_wgsl_3d_compute_kernel(&expr, &kernel_cfg).map_err(|e| e.to_string())
 }
 
-fn strip_optional_rhs(raw: &str) -> &str {
-    match raw.split_once('=') {
-        Some((lhs, _)) => lhs.trim(),
-        None => raw.trim(),
+fn parse_implicit_or_lhs(raw: &str) -> Result<Expr, String> {
+    let trimmed = raw.trim();
+    if let Ok((_, ast)) = parse_equation(trimmed) {
+        return Ok(ast);
     }
+    let lhs = match trimmed.split_once('=') {
+        Some((l, _)) => l.trim(),
+        None => trimmed,
+    };
+    parse_expr(lhs).map_err(|e| format!("Implicit AST error: {e}"))
 }
 
 /// Renders the collapsible `GPU Shader Preview` drawer (`Compute WGSL` / `Fragment WGSL` + 6-row snippet).

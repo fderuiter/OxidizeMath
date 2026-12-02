@@ -3,16 +3,22 @@
 // [cite:isosurface_extraction]
 // [cite:gaussian_splatting]
 
+use super::engine::mesh_ops::sample_voxel_nearest;
+use super::engine::ProbeReadout;
 use super::hud::draw_viewport_hud_overlays;
 use super::state::{
-    SliceAxis, VolumetricRenderMode, VolumetricStudioConfig, STUDIO_VIEWPORT_EXTENT,
+    FieldSourceMode, SliceAxis, VolumetricRenderMode, VolumetricStudioConfig,
+    STUDIO_VIEWPORT_EXTENT,
 };
+use super::webgpu_runner::ComputeBackend;
 use super::VolumetricFieldStudioTool;
 use crate::accessibility::AccessibleTheoryHover;
 use crate::camera::{Camera3D, Plot3DViewport};
 use crate::volumetric_scene::SPLAT_GRID_SIZE;
 use eframe::egui;
 use egui_plot::{Line, PlotImage, PlotPoint, PlotPoints, Points, Polygon};
+use math_explorer::physics::quantum::OrbitalQuantumNumbers;
+use math_explorer::pure_math::special_functions::legendre::legendre_p_associated;
 
 const VIEWPORT_HELPER: &str =
     "Drag or WASD to orbit, scroll or Q/E to zoom, click volume to probe/perturb, double-click or R to reset.";
@@ -51,7 +57,7 @@ impl VolumetricFieldStudioTool {
             if response.clicked() && !response.dragged() {
                 if let Some(pt2d) = hover_plot_coord {
                     let world_pt = unproject_click_to_world([pt2d.x, pt2d.y], &self.config);
-                    self.engine.apply_probe_or_pulse(&mut self.config, world_pt);
+                    let _ = self.apply_viewport_probe_or_pulse(world_pt);
                     self.splat_dirty = true;
                     ui.ctx().request_repaint();
                 }
@@ -122,6 +128,56 @@ impl VolumetricFieldStudioTool {
             }
         }
         draw_axes_and_overlays(self, plot_ui, camera, palette);
+    }
+
+    /// Applies an interactive viewport probe or activator/phase pulse on the active compute backend.
+    pub fn apply_viewport_probe_or_pulse(&mut self, world_pt: [f64; 3]) -> ProbeReadout {
+        if self.config.compute_backend != ComputeBackend::WebGpuCompute {
+            return self.engine.apply_probe_or_pulse(&mut self.config, world_pt);
+        }
+        let ext = self.config.viewport_half_extents();
+        let clamped = [
+            world_pt[0].clamp(-ext[0], ext[0]),
+            world_pt[1].clamp(-ext[1], ext[1]),
+            world_pt[2].clamp(-ext[2], ext[2]),
+        ];
+        if self.config.probe_brush_enabled {
+            match self.config.source {
+                FieldSourceMode::TuringMorphogenesis => {
+                    self.webgpu_runner.apply_turing_pulse(
+                        &self.config,
+                        clamped,
+                        &mut self.engine.voxel_grid,
+                    );
+                    self.engine.extract_current_grid_zero_alloc(&self.config);
+                }
+                FieldSourceMode::QuantumSuperposition => {
+                    let pi = std::f64::consts::PI;
+                    self.config.relative_phase = ((self.config.relative_phase + 0.45 + pi)
+                        .rem_euclid(std::f64::consts::TAU))
+                        - pi;
+                    self.refresh_zero_alloc();
+                }
+                FieldSourceMode::CustomImplicit | FieldSourceMode::CustomImplicitAst => {}
+            }
+        }
+        let scalar_value = sample_voxel_nearest(&self.engine.voxel_grid, clamped);
+        let r =
+            (clamped[0] * clamped[0] + clamped[1] * clamped[1] + clamped[2] * clamped[2]).sqrt();
+        let cos_theta = if r > 1e-9 {
+            (clamped[2] / r).clamp(-1.0, 1.0)
+        } else {
+            1.0
+        };
+        let q1 = OrbitalQuantumNumbers::clamped(self.config.n1, self.config.l1, self.config.m1);
+        let legendre_polar = legendre_p_associated(q1.l as u64, q1.m as i64, cos_theta);
+        let readout = ProbeReadout {
+            world_pos: clamped,
+            scalar_value,
+            legendre_polar,
+        };
+        self.engine.probe = Some(readout);
+        readout
     }
 }
 
