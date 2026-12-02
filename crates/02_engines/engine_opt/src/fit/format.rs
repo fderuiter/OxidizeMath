@@ -78,7 +78,11 @@ pub(super) fn format_polynomial_with_scale(
         let c0 = coeffs.first().copied().unwrap_or(0.0);
         return format!("{lhs} = {}", fmt_param_sig4(c0));
     }
-    let scale = u_scale.abs().max(1.0);
+    let scale = if u_scale.abs() > 0.0 {
+        u_scale.abs()
+    } else {
+        1.0
+    };
     let max_contrib = coeffs
         .iter()
         .enumerate()

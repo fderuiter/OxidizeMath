@@ -2,8 +2,9 @@
 //! quantile/ensemble summary statistics.
 // [cite:math_commons]
 
+use math_scalars::{CompensatedSum, WeightedMoments};
+
 const MIN_THETA: f64 = 1e-6;
-const CONSTANT_SERIES_VAR_TOL: f64 = 1e-30;
 
 /// Calibrated Ornstein-Uhlenbeck parameters $(\mu, \theta, \sigma)$ for
 /// $dX_t = \theta(\mu - X_t)\,dt + \sigma\,dW_t$.
@@ -51,14 +52,17 @@ pub fn calibrate_ou(observations: &[f64], dt: f64) -> Option<OuCalibration> {
         return None;
     }
 
-    let mean_all = observations.iter().copied().sum::<f64>() / (n as f64);
-    let centered_ss = observations
-        .iter()
-        .map(|&x| (x - mean_all) * (x - mean_all))
-        .sum::<f64>();
-    let sample_var = centered_ss / ((n - 1) as f64);
+    let mut all_moments = WeightedMoments::<f64>::new();
+    for &x in observations {
+        all_moments.push_value(x);
+    }
+    let mean_all = all_moments.mean_x();
+    let centered_ss = all_moments.sum_sq_x();
+    let sample_var = all_moments.sample_variance_x();
+    let rel_noise = 4.0 * f64::EPSILON * mean_all.abs();
+    let var_floor = rel_noise * rel_noise;
 
-    if sample_var <= CONSTANT_SERIES_VAR_TOL {
+    if sample_var <= var_floor || centered_ss <= 0.0 {
         return Some(OuCalibration {
             mu: mean_all,
             theta: 1.0,
@@ -69,9 +73,8 @@ pub fn calibrate_ou(observations: &[f64], dt: f64) -> Option<OuCalibration> {
     Some(calibrate_nonconstant_ar1(
         observations,
         dt,
-        mean_all,
-        centered_ss,
-        sample_var,
+        &all_moments,
+        var_floor,
     ))
 }
 
@@ -79,36 +82,35 @@ pub fn calibrate_ou(observations: &[f64], dt: f64) -> Option<OuCalibration> {
 fn calibrate_nonconstant_ar1(
     observations: &[f64],
     dt: f64,
-    mean_all: f64,
-    centered_ss: f64,
-    sample_var: f64,
+    all_moments: &WeightedMoments<f64>,
+    var_floor: f64,
 ) -> OuCalibration {
-    let n = observations.len();
-    let m = n - 1;
+    let m = observations.len() - 1;
     debug_assert!(m >= 2 && dt > 0.0);
 
     let x_slice = &observations[..m];
     let y_slice = &observations[1..];
-    let mean_x = x_slice.iter().copied().sum::<f64>() / (m as f64);
-    let mean_y = y_slice.iter().copied().sum::<f64>() / (m as f64);
+    let mean_all = all_moments.mean_x();
+    let (ma_hi, ma_lo) = all_moments.mean_x_parts();
+    let centered_ss = all_moments.sum_sq_x();
+    let sample_var = all_moments.sample_variance_x();
 
-    let mut s_xx = 0.0_f64;
-    let mut s_xy = 0.0_f64;
-    let mut c_1 = 0.0_f64;
-    let mut diff_ss = 0.0_f64;
+    let mut lag_moments = WeightedMoments::<f64>::new();
+    let mut c_1 = CompensatedSum::<f64>::new();
+    let mut diff_ss = CompensatedSum::<f64>::new();
     for (&xi, &yi) in x_slice.iter().zip(y_slice.iter()) {
-        let dx = xi - mean_x;
-        let dy = yi - mean_y;
-        s_xx += dx * dx;
-        s_xy += dx * dy;
-        c_1 += (xi - mean_all) * (yi - mean_all);
+        lag_moments.push_unweighted(xi, yi);
+        let dxa = (xi - ma_hi) - ma_lo;
+        let dya = (yi - ma_hi) - ma_lo;
+        c_1.push(dxa * dya);
         let step_d = yi - xi;
-        diff_ss += step_d * step_d;
+        diff_ss.push(step_d * step_d);
     }
 
-    let r1 = c_1 / centered_ss;
-    let phi_ols = if s_xx > CONSTANT_SERIES_VAR_TOL {
-        s_xy / s_xx
+    let r1 = c_1.total() / centered_ss;
+    let s_xx = lag_moments.sum_sq_x();
+    let phi_ols = if s_xx > (m as f64) * var_floor && s_xx > 0.0 {
+        lag_moments.co_moment_xy() / s_xx
     } else {
         r1
     };
@@ -118,22 +120,21 @@ fn calibrate_nonconstant_ar1(
             x_slice,
             y_slice,
             dt,
-            (mean_all, mean_x, mean_y),
+            mean_all,
+            &lag_moments,
             phi_ols,
             sample_var,
         )
     } else if phi_ols >= 1.0 - 1e-6 {
         let phi_yw = r1.clamp(1e-6, 1.0 - 1e-6);
         let theta = (-libm::log(phi_yw) / dt).max(MIN_THETA);
-        let sigma = libm::sqrt((diff_ss / (m as f64)) / dt);
+        let sigma = libm::sqrt((diff_ss.total().max(0.0) / (m as f64)) / dt);
         OuCalibration {
             mu: mean_all,
             theta,
             sigma: sigma.max(0.0),
         }
     } else {
-        // Ultra-fast mean reversion (e.g. theta * dt >> 1 where lag-1 correlation ~ 0):
-        // stationary variance is sigma^2 / (2 * theta), so sigma = sqrt(2 * theta * sample_var).
         let phi_pos = r1.clamp(1e-3, 1.0 - 1e-6);
         let theta = (-libm::log(phi_pos) / dt).max(MIN_THETA);
         let sigma = libm::sqrt(2.0 * theta * sample_var);
@@ -150,35 +151,34 @@ fn calibrate_interior_ar1(
     x_slice: &[f64],
     y_slice: &[f64],
     dt: f64,
-    means: (f64, f64, f64),
+    mean_all: f64,
+    lag_moments: &WeightedMoments<f64>,
     phi: f64,
     sample_var: f64,
 ) -> OuCalibration {
     let m = x_slice.len();
     debug_assert!(m >= 2 && phi > 0.0 && phi < 1.0);
-    let (mean_all, mean_x, mean_y) = means;
     let theta = (-libm::log(phi) / dt).max(MIN_THETA);
+    let (mx_hi, mx_lo) = lag_moments.mean_x_parts();
+    let (my_hi, my_lo) = lag_moments.mean_y_parts();
+    let mean_diff = (my_hi - mx_hi) + (my_lo - mx_lo);
 
     let mu = if 1.0 - phi >= 0.05 {
-        (mean_y - phi * mean_x) / (1.0 - phi)
+        (mx_hi + mx_lo) + mean_diff / (1.0 - phi)
     } else {
         mean_all
     };
 
-    let c_hat = mean_y - phi * mean_x;
-    let rss = x_slice
-        .iter()
-        .zip(y_slice.iter())
-        .map(|(&xi, &yi)| {
-            let eps = yi - (c_hat + phi * xi);
-            eps * eps
-        })
-        .sum::<f64>();
+    let mut rss = CompensatedSum::<f64>::new();
+    for (&xi, &yi) in x_slice.iter().zip(y_slice.iter()) {
+        let dx = (xi - mx_hi) - mx_lo;
+        let dy = (yi - my_hi) - my_lo;
+        let eps = dy - phi * dx;
+        rss.push(eps * eps);
+    }
     let dof = if m > 2 { (m - 2) as f64 } else { m as f64 };
-    let sigma_eps_sq = rss / dof;
+    let sigma_eps_sq = rss.total().max(0.0) / dof;
 
-    // Exact transition variance: sigma_eps^2 = (sigma^2 / (2 * theta)) * (1 - exp(-2 * theta * dt))
-    // Equivalently sigma = sqrt(2 * theta * V_stat) with V_stat = sigma_eps^2 / (1 - phi^2).
     let one_minus_exp = -libm::expm1(-2.0 * theta * dt);
     let sigma_sq = if one_minus_exp > 0.0 && sigma_eps_sq > 0.0 {
         sigma_eps_sq * (2.0 * theta / one_minus_exp)
@@ -211,18 +211,17 @@ pub(super) fn summarize_samples_into(
     sorted.copy_from_slice(samples);
     sorted.sort_unstable_by(f64::total_cmp);
 
-    let mean = sorted.iter().copied().sum::<f64>() / (n as f64);
-    let std_dev = if n > 1 {
-        let var = sorted.iter().map(|&v| (v - mean) * (v - mean)).sum::<f64>() / ((n - 1) as f64);
-        libm::sqrt(var.max(0.0))
-    } else {
-        0.0
-    };
+    let mut moments = WeightedMoments::<f64>::new();
+    for &v in sorted.iter() {
+        moments.push_value(v);
+    }
+    let mean = moments.mean_x();
+    let std_dev = libm::sqrt(moments.sample_variance_x());
 
     let median = if n % 2 == 1 {
         sorted[n / 2]
     } else {
-        0.5 * (sorted[n / 2 - 1] + sorted[n / 2])
+        sorted[n / 2 - 1] + 0.5 * (sorted[n / 2] - sorted[n / 2 - 1])
     };
     let idx05 = (((n - 1) as f64) * 0.05) as usize;
     let idx95 = (((n - 1) as f64) * 0.95) as usize;

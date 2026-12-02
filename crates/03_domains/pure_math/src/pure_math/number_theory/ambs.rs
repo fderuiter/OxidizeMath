@@ -1,20 +1,32 @@
 use crate::math_types::{Integer, ops::Pow, ops::RemRounding};
-use crate::pure_math::number_theory::primes::is_prime;
+use crate::pure_math::number_theory::primes::{factor_u64_into, is_prime};
 use thiserror::Error;
 
-/// Computes the sum-of-divisors arithmetic function $\sigma(n) = \sum_{d \mid n} d$.
+/// Computes the sum-of-divisors arithmetic function $\sigma(n) = \sum_{d \mid n} d$,
+/// evaluating prime-power geometric sums in `u128` and saturating to `u64::MAX` on overflow.
+#[must_use]
 #[verified_engine::verified]
 pub fn sigma(n: u64) -> u64 {
-    let mut sum = 0;
-    for i in 1..=(n as f64).sqrt() as u64 {
-        if n.is_multiple_of(i) {
-            sum += i;
-            if i * i != n {
-                sum += n / i;
-            }
-        }
+    if n == 0 {
+        return 0;
     }
-    sum
+    if n == 1 {
+        return 1;
+    }
+    let mut factors = [(0_u64, 0_u32); 64];
+    let len = factor_u64_into(n, &mut factors);
+    let mut total = 1_u128;
+    for &(p, exp) in &factors[..len] {
+        let p128 = u128::from(p);
+        let mut p_pow = 1_u128;
+        let mut term_sum = 1_u128;
+        for _ in 0..exp {
+            p_pow = p_pow.saturating_mul(p128);
+            term_sum = term_sum.saturating_add(p_pow);
+        }
+        total = total.saturating_mul(term_sum);
+    }
+    u64::try_from(total).unwrap_or(u64::MAX)
 }
 
 /// Enumeration `AmbsError` classifying AmbsError variants.
@@ -42,35 +54,17 @@ pub fn modular_inverse(a: &Integer, m: &Integer) -> Option<Integer> {
     a_copy.invert(m).ok()
 }
 
-/// Factors $n$ into sorted `(prime, multiplicity)` pairs via trial division.
+/// Factors $n$ into sorted `(prime, multiplicity)` pairs across `0..=u64::MAX` using
+/// deterministic 64-bit Miller-Rabin and iterative Brent-Pollard rho (`0` and `1` return empty).
+#[must_use]
 #[verified_engine::verified]
-pub fn prime_factors(mut n: u64) -> Vec<(u64, u32)> {
-    let mut factors = Vec::new();
-    let mut count = 0;
-    while n.is_multiple_of(2) {
-        count += 1;
-        n /= 2;
+pub fn prime_factors(n: u64) -> Vec<(u64, u32)> {
+    if n < 2 {
+        return Vec::new();
     }
-    if count > 0 {
-        factors.push((2, count));
-    }
-
-    let mut i = 3;
-    while i * i <= n {
-        count = 0;
-        while n.is_multiple_of(i) {
-            count += 1;
-            n /= i;
-        }
-        if count > 0 {
-            factors.push((i, count));
-        }
-        i += 2;
-    }
-    if n > 2 {
-        factors.push((n, 1));
-    }
-    factors
+    let mut buf = [(0_u64, 0_u32); 64];
+    let len = factor_u64_into(n, &mut buf);
+    buf[..len].to_vec()
 }
 
 /// Precomputes odd prime squares $p^{2e}$ whose divisor sums satisfy the Euler-congruence filter.

@@ -239,3 +239,32 @@ fn test_eigenmodes_and_lorentzian_spectrum_zero_allocations() {
     assert!(resp > 100.0);
     assert!(metrics.function_calls > 0);
 }
+
+#[test]
+fn test_bessel_jn_miller_and_hankel_match_bessel_j_across_orders() {
+    use crate::pure_math::special_functions::bessel::bessel_j;
+
+    for &(m, z) in &[
+        (0_usize, 14.01_f64),
+        (6, 13.99),
+        (6, 14.01),
+        (10, 13.99),
+        (10, 14.01),
+        (10, 25.0),
+        (10, 120.0),
+        (25, 18.5),
+        (25, 450.0),
+    ] {
+        let reference = bessel_j(m as f64, z);
+        let (got, _) = verified_engine::engine::VerifiedEngine::run_verified(|| bessel_jn(m, z));
+        assert!(
+            (got - reference).abs() <= 1e-12,
+            "bessel_jn({m}, {z}) = {got} vs bessel_j = {reference} (diff = {:e})",
+            (got - reference).abs()
+        );
+        let (got_neg, _) =
+            verified_engine::engine::VerifiedEngine::run_verified(|| bessel_jn(m, -z));
+        let expected_neg = if m.is_multiple_of(2) { got } else { -got };
+        assert!((got_neg - expected_neg).abs() <= 1e-15);
+    }
+}
