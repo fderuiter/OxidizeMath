@@ -292,65 +292,7 @@ impl WorkspaceManifestModel {
 
     /// Audits acyclic 5-tier dependency ordering (`00_foundation <= ... <= 04_bindings <= apps`).
     pub fn audit_tier_dependencies(&self) -> Vec<String> {
-        let mut violations = Vec::new();
-        for pkg in self.packages_by_name.values() {
-            if pkg.effective_release_role == Some(ReleaseRole::Vendored) {
-                continue;
-            }
-            if let Some(dir_tier) = TierKind::from_member_path(&pkg.member_dir)
-                && let Some(decl_tier) = pkg.metadata.tier
-                && dir_tier != decl_tier
-            {
-                violations.push(format!(
-                    "{}/Cargo.toml: [package.metadata.oxidize].tier `{}` conflicts with directory tier `{}`",
-                    pkg.member_dir,
-                    decl_tier.as_str(),
-                    dir_tier.as_str()
-                ));
-            }
-            let Some(pkg_tier) = pkg.effective_tier else {
-                continue;
-            };
-            for (kind, deps) in [
-                ("dependencies", &pkg.normal_deps),
-                ("build-dependencies", &pkg.build_deps),
-                ("dev-dependencies", &pkg.dev_deps),
-            ] {
-                for dep_name in deps {
-                    if dep_name == &pkg.name {
-                        continue;
-                    }
-                    let Some(dep_pkg) = self.packages_by_name.get(dep_name) else {
-                        continue;
-                    };
-                    if dep_pkg.effective_release_role == Some(ReleaseRole::Vendored) {
-                        continue;
-                    }
-                    if let Some(dep_tier) = dep_pkg.effective_tier {
-                        if dep_tier > pkg_tier {
-                            violations.push(format!(
-                                "{}/Cargo.toml: Tier violation in [{kind}]: `{}` ({}) cannot depend on higher-tier `{}` ({})",
-                                pkg.member_dir,
-                                pkg.name,
-                                pkg_tier.as_str(),
-                                dep_pkg.name,
-                                dep_tier.as_str()
-                            ));
-                        } else if pkg_tier == TierKind::Domains03
-                            && dep_tier == TierKind::Domains03
-                            && dep_pkg.name.starts_with("domain_")
-                        {
-                            violations.push(format!(
-                                "{}/Cargo.toml: Cross-domain dependency violation in [{kind}]: Tier 3 crate `{}` cannot depend on sibling domain crate `{}` (promote shared math primitives to `pure_math` or lower-tier engines instead)",
-                                pkg.member_dir, pkg.name, dep_pkg.name
-                            ));
-                        }
-                    }
-                }
-            }
-        }
-        detect_normal_dep_cycles(&self.packages_by_name, &mut violations);
-        violations
+        super::manifest_dag_checks::audit_manifest_tier_dependencies(&self.packages_by_name)
     }
 
     /// Resolves the transitive set of local package features enabled by Cargo feature flags.
@@ -421,57 +363,6 @@ impl WorkspaceManifestModel {
         }
         required_features.first().cloned()
     }
-}
-
-fn detect_normal_dep_cycles(
-    packages: &BTreeMap<String, PackageManifest>,
-    violations: &mut Vec<String>,
-) {
-    let mut state: BTreeMap<&str, u8> = BTreeMap::new();
-    for name in packages.keys() {
-        if state.get(name.as_str()).copied().unwrap_or(0) == 0 {
-            let mut stack = Vec::new();
-            dfs_cycle(name, packages, &mut state, &mut stack, violations);
-        }
-    }
-}
-
-fn dfs_cycle<'a>(
-    curr: &'a str,
-    packages: &'a BTreeMap<String, PackageManifest>,
-    state: &mut BTreeMap<&'a str, u8>,
-    stack: &mut Vec<&'a str>,
-    violations: &mut Vec<String>,
-) {
-    state.insert(curr, 1);
-    stack.push(curr);
-    if let Some(pkg) = packages.get(curr)
-        && pkg.effective_release_role != Some(ReleaseRole::Vendored)
-    {
-        for dep in &pkg.normal_deps {
-            let Some(dep_pkg) = packages.get(dep) else {
-                continue;
-            };
-            if dep_pkg.effective_release_role == Some(ReleaseRole::Vendored) {
-                continue;
-            }
-            let dep_key = dep_pkg.name.as_str();
-            match state.get(dep_key).copied().unwrap_or(0) {
-                0 => dfs_cycle(dep_key, packages, state, stack, violations),
-                1 => {
-                    violations.push(format!(
-                        "Workspace dependency cycle detected involving `{}` -> `{}` ({})",
-                        curr,
-                        dep_key,
-                        stack.join(" -> ")
-                    ));
-                }
-                _ => {}
-            }
-        }
-    }
-    stack.pop();
-    state.insert(curr, 2);
 }
 
 fn extend_local_feature_deps(

@@ -7,15 +7,15 @@ members = [
     "crates/00_foundation/scientific_metadata",
     "crates/00_foundation/verified_engine_macros",
     "crates/00_foundation/verified_engine",
-    "crates/01_core/diagnostics",
-    "crates/01_core/federated_registry",
-    "crates/01_core/oxidize_core",
+    "crates/01_pure/diagnostics",
+    "crates/01_pure/federated_registry",
+    "crates/01_pure/oxidize_core",
+    "crates/01_pure/math_commons",
+    "crates/01_pure/pure_math",
     "crates/02_engines/engine_linalg",
     "crates/02_engines/engine_opt",
-    "crates/02_engines/math_commons",
     "crates/02_engines/engine_diffeq",
     "crates/02_engines/engine_pde",
-    "crates/03_domains/pure_math",
     "crates/03_domains/domain_ai",
     "crates/03_domains/domain_applied",
     "crates/03_domains/domain_biology",
@@ -23,6 +23,7 @@ members = [
     "crates/03_domains/domain_engineering",
     "crates/03_domains/domain_epidemiology",
     "crates/03_domains/domain_physics",
+    "crates/04_bindings/egui_plot",
     "crates/04_bindings/oxidizemath",
     "crates/04_bindings/oxidize_wasm",
     "crates/04_bindings/math_explorer",
@@ -32,7 +33,6 @@ members = [
     "apps/math_explorer_gui",
     "apps/unified_verification",
     "apps/xtask",
-    "egui_plot",
 ]
 resolver = "2"
 
@@ -97,7 +97,7 @@ web-sys = { version = "0.3.107", features = ["Window", "Document", "History", "L
 
 
 [patch.crates-io]
-egui_plot = { path = "egui_plot" }
+egui_plot = { path = "crates/04_bindings/egui_plot" }
 
 [workspace.dependencies.criterion]
 version = "0.5.1"

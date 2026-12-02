@@ -324,8 +324,8 @@ const EXPECTED_SCOPED_CASES: &[(&str, bool, bool)] = &[
     ("apps/oxidize-cli/src/main.rs", false, true),
     ("crates/04_bindings/oxidizemath/src/lib.rs", false, true),
     ("crates/04_bindings/math_explorer/src/lib.rs", false, true),
-    ("egui_plot/src/lib.rs", false, true),
-    ("crates/01_core/oxidize_core/build.rs", false, true),
+    ("crates/04_bindings/egui_plot/src/lib.rs", false, true),
+    ("crates/01_pure/oxidize_core/build.rs", false, true),
     (
         "crates/00_foundation/verified_engine_macros/src/embed_theory.rs",
         false,
@@ -377,7 +377,10 @@ pub(super) fn assert_scoped_triggers_and_skips(blocks: &[Vec<CaseArm>]) {
 
 #[test]
 fn test_glob_matcher_and_agents_md_parity() {
-    assert!(glob_matches("crates/*", "crates/oxidize_core/src/lib.rs"));
+    assert!(glob_matches(
+        "crates/*",
+        "crates/01_pure/oxidize_core/src/lib.rs"
+    ));
     assert!(glob_matches(
         "apps/xtask/*",
         "apps/xtask/src/papers/bundle.rs"
@@ -393,7 +396,6 @@ fn test_glob_matcher_and_agents_md_parity() {
         "apps/unified_verification/*",
         "crates/*",
         "apps/*",
-        "egui_plot/*",
         "LICENSE",
         "papers/*",
         "apps/xtask/*",
@@ -448,7 +450,7 @@ fn test_detect_changes_bash_case_equivalence() {
         ".github/actions/cargo-cache/action.yml",
         ".github/actions/ci-tool-cache/action.yml",
         "docs/README.md",
-        "crates/03_domains/pure_math/src/lib.rs\napps/unified_verification/src/main.rs",
+        "crates/01_pure/pure_math/src/lib.rs\napps/unified_verification/src/main.rs",
     ] {
         let out = Command::new("bash")
             .arg("-c")

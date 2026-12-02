@@ -50,10 +50,10 @@ graph TD
         Verify[unified_verification]
         Cli["oxidize-cli"]
         GUI[math_explorer_gui]
-        Plot[egui_plot]
     end
 
     subgraph Tier_04_Bindings["crates/04_bindings"]
+        Plot[egui_plot]
         Facade[oxidizemath]
         WasmSdk[oxidize_wasm]
         Explorer[math_explorer]
@@ -154,15 +154,15 @@ The workspace contains all 33 member crates declared in `Cargo.toml`:
 | `crates/00_foundation/scientific_metadata` | Theory descriptors and citation metadata | [scientific_metadata](../../crates/00_foundation/scientific_metadata/README.md) |
 | `crates/00_foundation/verified_engine_macros` | Attribute macros (`#[theory]`, `#[verified]`, `#[embed_theory]`) | [verified_engine_macros](../../crates/00_foundation/verified_engine_macros/README.md) |
 | `crates/00_foundation/verified_engine` | Zero-allocation runtime and execution tracking | [zero_allocation_runtime](zero_allocation_runtime.md) |
-| `crates/01_core/diagnostics` | Static analysis diagnostics and reporting | [diagnostics](../../crates/01_core/diagnostics/README.md) |
-| `crates/01_core/federated_registry` | Distributed model discovery and registration | [federated_registry](../../crates/01_core/federated_registry/README.md) |
-| `crates/01_core/oxidize_core` | Core utilities, file systems, and traceability | [oxidize_core](../../crates/01_core/oxidize_core/README.md) |
+| `crates/01_pure/diagnostics` | Static analysis diagnostics and reporting | [diagnostics](../../crates/01_pure/diagnostics/README.md) |
+| `crates/01_pure/federated_registry` | Distributed model discovery and registration | [federated_registry](../../crates/01_pure/federated_registry/README.md) |
+| `crates/01_pure/oxidize_core` | Core utilities, file systems, and traceability | [oxidize_core](../../crates/01_pure/oxidize_core/README.md) |
+| `crates/01_pure/math_commons` | Tolerances, constant registries, numeric traits | [math_commons](../../crates/01_pure/math_commons/README.md) |
+| `crates/01_pure/pure_math` | Pure mathematics and numerical algorithms | [pure_math](../../crates/01_pure/pure_math/README.md) |
 | `crates/02_engines/engine_linalg` | `#![no_std]` numerical linear algebra engine | [engine_linalg](../../crates/02_engines/engine_linalg/README.md) |
 | `crates/02_engines/engine_opt` | `#![no_std]` zero-allocation curve-fitting, shooting `iLQR`/`MPC`, Howard `DP`, Mann `MFG`, and Nash equilibrium engine | [engine_opt](../../crates/02_engines/engine_opt/README.md) |
-| `crates/02_engines/math_commons` | Tolerances, constant registries, numeric traits | [math_commons](../../crates/02_engines/math_commons/README.md) |
 | `crates/02_engines/engine_diffeq` | `#![no_std]` Itô/Stratonovich SDE and BAOAB Langevin solvers | [engine_diffeq](../../crates/02_engines/engine_diffeq/README.md) |
 | `crates/02_engines/engine_pde` | `#![no_std]` 1D/2D/3D stencils, SPDE steppers, and radix-2 Fourier solvers | [engine_pde](../../crates/02_engines/engine_pde/README.md) |
-| `crates/03_domains/pure_math` | Pure mathematics and numerical algorithms | [pure_math](../../crates/03_domains/pure_math/README.md) |
 | `crates/03_domains/domain_ai` | Neural networks, transformers, and RL models | [domain_ai](../../crates/03_domains/domain_ai/README.md) |
 | `crates/03_domains/domain_applied` | Clinical trials, portfolio QP, mean-field games, isosurfaces | [domain_applied](../../crates/03_domains/domain_applied/README.md) |
 | `crates/03_domains/domain_biology` | Neuroscience, morphogenesis, and kinetics | [domain_biology](../../crates/03_domains/domain_biology/README.md) |
@@ -170,6 +170,7 @@ The workspace contains all 33 member crates declared in `Cargo.toml`:
 | `crates/03_domains/domain_engineering` | FMCW/MUSIC radar, battery degradation, and CNC/UART calculators | [domain_engineering](../../crates/03_domains/domain_engineering/README.md) |
 | `crates/03_domains/domain_epidemiology` | Compartmental disease transmission models | [domain_epidemiology](../../crates/03_domains/domain_epidemiology/README.md) |
 | `crates/03_domains/domain_physics` | Fluid dynamics, quantum, and MRI models | [domain_physics](../../crates/03_domains/domain_physics/README.md) |
+| `crates/04_bindings/egui_plot` | Interactive plotting library | [egui_plot](../../crates/04_bindings/egui_plot/Cargo.toml) |
 | `crates/04_bindings/oxidizemath` | Primary `default = []` library facade unifying engines and domain modules | [oxidizemath](../../crates/04_bindings/oxidizemath/README.md) |
 | `crates/04_bindings/oxidize_wasm` | Standalone `wasm-bindgen` JS/TS WebAssembly numerical SDK wrapping Tier 2 engines | [oxidize_wasm](../../crates/04_bindings/oxidize_wasm/README.md) |
 | `crates/04_bindings/math_explorer` | Transitional compatibility facade re-exporting `oxidizemath` | [math_explorer](../../crates/04_bindings/math_explorer/README.md) |
@@ -179,7 +180,6 @@ The workspace contains all 33 member crates declared in `Cargo.toml`:
 | `apps/math_explorer_gui` | Interactive GUI for visualization and simulation | [interactive_tool_walkthrough](interactive_tool_walkthrough.md) |
 | `apps/unified_verification` | Unified verification and compliance gate | [unified_verification](../../apps/unified_verification/README.md) |
 | `apps/xtask` | Build automation, code generation, and linting | [xtask](../../apps/xtask/README.md) |
-| `egui_plot` | Interactive plotting library | [egui_plot](../../egui_plot/Cargo.toml) |
 
 ## Related Documentation
 

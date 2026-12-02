@@ -12,11 +12,11 @@ use std::path::Path;
 pub enum TierKind {
     /// Tier 0 (`crates/00_foundation`): zero-dependency / foundational primitives and proc-macros.
     Foundation00,
-    /// Tier 1 (`crates/01_core`): core diagnostics, registries, VFS, and AST infrastructure.
-    Core01,
+    /// Tier 1 (`crates/01_pure`): pure mathematical substrates, core diagnostics, registries, VFS, and AST infrastructure.
+    Pure01,
     /// Tier 2 (`crates/02_engines`): `#![no_std]`-capable mathematical and numerical engines.
     Engines02,
-    /// Tier 3 (`crates/03_domains`): scientific and pure-mathematics domain crates.
+    /// Tier 3 (`crates/03_domains`): scientific and applied domain crates.
     Domains03,
     /// Tier 4 (`crates/04_bindings`): library facades, doctest harnesses, and verification bindings.
     Bindings04,
@@ -32,7 +32,7 @@ impl TierKind {
     pub fn parse_str(raw: &str) -> Option<Self> {
         match raw.trim() {
             "00_foundation" => Some(Self::Foundation00),
-            "01_core" => Some(Self::Core01),
+            "01_pure" => Some(Self::Pure01),
             "02_engines" => Some(Self::Engines02),
             "03_domains" => Some(Self::Domains03),
             "04_bindings" => Some(Self::Bindings04),
@@ -47,7 +47,7 @@ impl TierKind {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Foundation00 => "00_foundation",
-            Self::Core01 => "01_core",
+            Self::Pure01 => "01_pure",
             Self::Engines02 => "02_engines",
             Self::Domains03 => "03_domains",
             Self::Bindings04 => "04_bindings",
@@ -61,7 +61,7 @@ impl TierKind {
     pub const fn rank(self) -> u8 {
         match self {
             Self::Foundation00 => 0,
-            Self::Core01 => 1,
+            Self::Pure01 => 1,
             Self::Engines02 => 2,
             Self::Domains03 => 3,
             Self::Bindings04 => 4,
@@ -75,7 +75,7 @@ impl TierKind {
     pub const fn expected_dir_prefix(self) -> Option<&'static str> {
         match self {
             Self::Foundation00 => Some("crates/00_foundation/"),
-            Self::Core01 => Some("crates/01_core/"),
+            Self::Pure01 => Some("crates/01_pure/"),
             Self::Engines02 => Some("crates/02_engines/"),
             Self::Domains03 => Some("crates/03_domains/"),
             Self::Bindings04 => Some("crates/04_bindings/"),

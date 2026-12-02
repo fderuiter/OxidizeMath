@@ -323,4 +323,6 @@ fn remove_profile_section(content: &str, profile_name: &str) -> String {
 }
 
 #[cfg(test)]
+mod dag_tests;
+#[cfg(test)]
 mod tests;
