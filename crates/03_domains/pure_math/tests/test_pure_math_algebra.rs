@@ -14,7 +14,7 @@ fn test_cyclic_group_z5() {
 
     // Closure: 2 + 3 = 5 = 0 mod 5
     let c = Zn::<5>::operate(&a, &b);
-    assert_eq!(c.value, 0);
+    assert_eq!(c.value(), 0);
     assert_eq!(c, Zn::<5>::identity());
 
     // Inverse: 2 + 3 = 0, so 3 is inverse of 2
@@ -127,7 +127,7 @@ fn test_lagrange_theorem_check() {
     let coset1 = generate_right_coset(&h, &Zn::new(1));
     assert_eq!(coset1.len(), 3);
     // Check elements
-    let coset1_vals: Vec<usize> = coset1.iter().map(|x| x.value).collect();
+    let coset1_vals: Vec<usize> = coset1.iter().map(Zn::value).collect();
     // Since map order is preserved (0+1, 2+1, 4+1) -> 1, 3, 5
     // Order might depend on input order.
     assert!(coset1_vals.contains(&1));

@@ -4,21 +4,15 @@ use eframe::egui;
 use math_explorer::pure_math::number_theory::ambs::prime_factors;
 use math_explorer::pure_math::number_theory::primes::is_prime;
 
-/// Maximum integer accepted for synchronous trial-division primality and factorization.
-///
-/// Prevents UI-thread stalls and avoids `i * i` `u64` multiplication overflow in trial division.
-pub const MAX_SYNC_FACTORIZATION_INPUT: u64 = 10_000_000_000_000;
+/// Maximum 64-bit integer accepted for synchronous deterministic Miller-Rabin primality
+/// and Brent-Pollard rho factorization.
+pub const MAX_SYNC_FACTORIZATION_INPUT: u64 = u64::MAX;
 
 type FactorizationResult = Result<(u64, bool, Vec<(u64, u32)>), String>;
 
 fn factorize_bounded(num: u64) -> FactorizationResult {
     if num < 2 {
         return Err("Number must be at least 2.".to_string());
-    }
-    if num > MAX_SYNC_FACTORIZATION_INPUT {
-        return Err(format!(
-            "Number exceeds maximum synchronous limit ({MAX_SYNC_FACTORIZATION_INPUT})."
-        ));
     }
     Ok((num, is_prime(num), prime_factors(num)))
 }
@@ -130,12 +124,12 @@ impl FactorizationTool {
             let ratio = crate::audio::mappings::just_intonation_ratio(p);
             let power = p.saturating_pow(exp);
             rows.push(vec![
-                ExportCell::Int(num as i64),
+                u64_export_cell(num),
                 ExportCell::text(status),
                 ExportCell::Bool(prime_check),
-                ExportCell::Int(p as i64),
+                u64_export_cell(p),
                 ExportCell::Int(i64::from(exp)),
-                ExportCell::Int(power as i64),
+                u64_export_cell(power),
                 ExportCell::Float(f64::from(ratio)),
             ]);
         }
@@ -157,7 +151,9 @@ impl FactorizationTool {
     fn analyze_current_input(&mut self) {
         self.results = Some(match self.input_text.trim().parse::<u64>() {
             Ok(num) => factorize_bounded(num),
-            Err(_) => Err("Please enter a valid positive integer (max 64-bit).".to_string()),
+            Err(_) => Err(format!(
+                "Please enter a valid integer in 2..={MAX_SYNC_FACTORIZATION_INPUT}."
+            )),
         });
     }
 
@@ -245,6 +241,10 @@ impl FactorizationTool {
     }
 }
 
+fn u64_export_cell(value: u64) -> ExportCell {
+    i64::try_from(value).map_or_else(|_| ExportCell::text(value.to_string()), ExportCell::Int)
+}
+
 fn render_factorization_summary(
     ui: &mut egui::Ui,
     num: u64,
@@ -300,7 +300,7 @@ inventory::submit! {
 
 impl scientific_metadata::theory::TheoryDescribable for FactorizationTool {
     fn theory_description(&self) -> String {
-        "Integer factorization into unique prime powers by the Fundamental Theorem of Arithmetic: $n = \\prod_{i=1}^k p_i^{a_i}$, with deterministic trial division and probabilistic Miller-Rabin primality certification.".into()
+        "Integer factorization into unique prime powers by the Fundamental Theorem of Arithmetic: $n = \\prod_{i=1}^k p_i^{a_i}$, with deterministic 64-bit Miller-Rabin primality certification and Brent-Pollard rho factorization.".into()
     }
     fn phonetic_description(&self) -> String {
         "Fundamental Theorem of Arithmetic prime factorization theory".into()
@@ -397,19 +397,52 @@ mod tests {
 
     #[test]
     fn test_factorization_synchronous_cap_and_ui_analyze() {
+        assert!(factorize_bounded(0).is_err());
         assert!(factorize_bounded(1).is_err());
-        assert!(factorize_bounded(18_446_744_073_709_551_557).is_err());
         assert_eq!(
             factorize_bounded(42).unwrap(),
             (42, false, vec![(2, 1), (3, 1), (7, 1)])
         );
 
+        let max_prime = 18_446_744_073_709_551_557_u64;
+        assert_eq!(
+            factorize_bounded(max_prime).unwrap(),
+            (max_prime, true, vec![(max_prime, 1)])
+        );
+        assert_eq!(
+            factorize_bounded(u64::MAX).unwrap(),
+            (
+                u64::MAX,
+                false,
+                vec![
+                    (3, 1),
+                    (5, 1),
+                    (17, 1),
+                    (257, 1),
+                    (641, 1),
+                    (65_537, 1),
+                    (6_700_417, 1),
+                ]
+            )
+        );
+
         let mut tool = FactorizationTool {
-            input_text: "18446744073709551557".to_string(),
+            input_text: max_prime.to_string(),
             results: None,
         };
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
+        click_analyze_button(&ctx, &mut tool);
+        assert_eq!(
+            tool.results,
+            Some(Ok((max_prime, true, vec![(max_prime, 1)])))
+        );
+        assert_eq!(
+            tool.export_tables()[0].rows[0][0],
+            ExportCell::text(max_prime.to_string())
+        );
+
+        tool.set_test_input("18446744073709551616");
         click_analyze_button(&ctx, &mut tool);
         assert!(matches!(tool.results, Some(Err(_))));
 
@@ -417,5 +450,34 @@ mod tests {
         assert_eq!(tool.export_tables()[0].rows.len(), 3);
         tool.set_test_input("invalid");
         assert!(tool.export_tables().is_empty());
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn test_factorization_64bit_ui_rasterizes_prime_and_u64_max() {
+        let out_dir = std::env::temp_dir();
+        let prime_png = out_dir.join("factorization_64bit_max_prime.png");
+        let u64_max_png = out_dir.join("factorization_64bit_u64_max.png");
+
+        let mut tool = FactorizationTool::default();
+        tool.try_load_state(r#"{"input_text":"18446744073709551557"}"#)
+            .expect("largest 64-bit prime loads");
+        crate::test_rasterizer::render_ui_to_png(
+            crate::app::ThemeMode::Dark,
+            [1100, 620],
+            &prime_png,
+            |ui| tool.show_inside(ui),
+        );
+        assert!(prime_png.is_file());
+
+        tool.try_load_state(&format!(r#"{{"input_text":"{}"}}"#, u64::MAX))
+            .expect("u64::MAX composite loads");
+        crate::test_rasterizer::render_ui_to_png(
+            crate::app::ThemeMode::Dark,
+            [1100, 620],
+            &u64_max_png,
+            |ui| tool.show_inside(ui),
+        );
+        assert!(u64_max_png.is_file());
     }
 }
