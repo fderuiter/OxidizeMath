@@ -15,10 +15,11 @@ pub mod metrics;
 static TEST_ALLOCATOR: allocator::VerifiedAllocator = allocator::VerifiedAllocator;
 
 /// Attribute macro to enforce high-integrity verification rules (NASA Power of 10)
-/// and track runtime metrics (call counts, arithmetic operations, and indexed loads/stores).
+/// and, when the `runtime-metrics` Cargo feature is enabled, track runtime metrics
+/// (call counts, arithmetic operations, and indexed loads/stores).
 ///
-/// Functions marked with `#[verified]` are checked for direct recursion and statement
-/// limits, and instrumented for verification metrics collection.
+/// Functions marked with `#[verified]` are unconditionally checked at compile time for direct
+/// recursion and statement limits, and preserve zero-overhead bodies in default production builds.
 ///
 /// # Example
 /// ```

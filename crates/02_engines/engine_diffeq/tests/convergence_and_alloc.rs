@@ -336,3 +336,5 @@ fn test_all_engine_diffeq_solvers_zero_heap_allocations_under_verified_lock() {
     assert!(state[0].is_finite() && q[0].is_finite() && p[0].is_finite());
     assert!(receipt.function_calls > 0);
 }
+
+mod sriw1_multichannel;

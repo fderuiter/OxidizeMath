@@ -1,21 +1,16 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-//! Uniform packing, interleaved `vec2<f32>` staging, and `WebGpuComputeDispatcher` submission
-//! helpers across all four [`FieldSourceMode`] kernels for [`super::WebGpuVolumetricRunner`].
+//! Uniform packing, conditional seed/basis staging, resident `WebGpuComputeDispatcher` submission
+//! helpers, and nearest-neighbor downsampling across all four [`FieldSourceMode`] kernels.
 
 use super::super::compute_wgsl::build_volumetric_compute_wgsl;
 use super::super::state::{FieldSourceMode, QuantumObservableChoice, VolumetricStudioConfig};
+use super::webgpu_buffers::build_extract_spec;
 use super::{WebGpuAdapterStatus, WebGpuVolumetricRunner};
-use crate::async_sim::webgpu::{compute_workgroup_counts, WebGpuDispatchSpec};
+use crate::async_sim::webgpu::{
+    WebGpuFormulaStepSpec, WebGpuQuantumStepSpec, WebGpuTuringStepSpec,
+};
 use math_commons::math_kernel::types::flatten_3d_index;
 use math_explorer::applied::isosurface::{Point3D, VoxelGrid};
-
-/// Tracks how the next completed `MAP_READ` staging buffer should be unpacked.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) enum PendingGpuReadback {
-    #[default]
-    ScalarField,
-    TuringInterleavedUv(usize),
-}
 
 /// Packs the 32-byte `TuringParams` uniform block matching `emit_turing_3d_compute_wgsl`.
 #[must_use]
@@ -75,6 +70,7 @@ pub(super) fn interleave_uv_into(u: &[f32], v: &[f32], dst: &mut [f32]) {
 }
 
 /// De-interleaves `src` (`[u0, v0, u1, v1, ...]`) back into `u` and `v` slices without reallocating.
+#[cfg(test)]
 pub(super) fn deinterleave_uv_into(src: &[f32], u: &mut [f32], v: &mut [f32]) {
     let n = u.len().min(v.len()).min(src.len() / 2);
     for i in 0..n {
@@ -88,6 +84,8 @@ impl WebGpuVolumetricRunner {
         &mut self,
         cfg: &VolumetricStudioConfig,
         dim: usize,
+        ext_dim: usize,
+        advance_time: bool,
     ) -> bool {
         if self.adapter_status != WebGpuAdapterStatus::NavigatorGpuAvailable {
             return false;
@@ -95,25 +93,41 @@ impl WebGpuVolumetricRunner {
         let Ok(wgsl) = build_volumetric_compute_wgsl(cfg) else {
             return false;
         };
-        let total = dim * dim * dim;
-        let pair_len = total * 2;
-        if self.uv_staging.len() != pair_len {
-            self.uv_staging.resize(pair_len, 0.0);
+        let rev = self.seed_revision();
+        let needs_seed = self.gpu_dispatcher.needs_turing_seed(rev, dim);
+        let pair_len = dim * dim * dim * 2;
+        if needs_seed {
+            if self.uv_staging.len() != pair_len {
+                self.uv_staging.resize(pair_len, 0.0);
+            }
+            if self.seed_tracker.needs_staging_interleave() {
+                interleave_uv_into(&self.u_buf, &self.v_buf, &mut self.uv_staging);
+                self.seed_tracker.mark_staged();
+            }
         }
-        interleave_uv_into(&self.u_buf, &self.v_buf, &mut self.uv_staging);
         let u_bytes = pack_turing_uniform_bytes(dim, cfg);
-        let d32 = dim as u32;
-        let ok = self.gpu_dispatcher.submit_compute(WebGpuDispatchSpec {
-            shader_label: "volumetric_3d_turing_compute",
-            wgsl_source: &wgsl,
-            entry_point: "cs_main",
-            workgroups: compute_workgroup_counts([d32, d32, d32], [4, 4, 4]),
-            uniform_bytes: &u_bytes,
-            input_f32: &self.uv_staging,
-            output_len: pair_len,
-        });
+        let extract = build_extract_spec(FieldSourceMode::TuringMorphogenesis, dim, ext_dim, cfg);
+        let seed_uv = if needs_seed {
+            self.uv_staging.get(..pair_len)
+        } else {
+            None
+        };
+        let ok = self
+            .gpu_dispatcher
+            .submit_turing_resident(WebGpuTuringStepSpec {
+                shader_label: "volumetric_3d_turing_compute",
+                wgsl_source: &wgsl,
+                dim,
+                advance_time,
+                uniform_bytes: &u_bytes,
+                seed_revision: rev,
+                seed_uv,
+                pulses: &self.pending_pulses,
+                extract,
+            });
         if ok {
-            self.pending_readback = PendingGpuReadback::TuringInterleavedUv(total);
+            self.pending_pulses.clear();
+            self.pending_gpu_extract = Some((ext_dim, FieldSourceMode::TuringMorphogenesis));
         }
         ok
     }
@@ -122,29 +136,40 @@ impl WebGpuVolumetricRunner {
         &mut self,
         cfg: &VolumetricStudioConfig,
         dim: usize,
+        ext_dim: usize,
         elapsed_time: f64,
     ) -> bool {
+        let pair_len = dim * dim * dim * 2;
         if self.adapter_status != WebGpuAdapterStatus::NavigatorGpuAvailable
-            || self.quantum_basis_uv.len() != dim * dim * dim * 2
+            || self.quantum_basis_uv.len() != pair_len
         {
             return false;
         }
         let Ok(wgsl) = build_volumetric_compute_wgsl(cfg) else {
             return false;
         };
+        let basis_key = self.cached_quantum_basis_key();
+        let needs_basis = self.gpu_dispatcher.needs_quantum_basis(basis_key, dim);
         let u_bytes = pack_orbital_uniform_bytes(dim, elapsed_time, cfg);
-        let d32 = dim as u32;
-        let ok = self.gpu_dispatcher.submit_compute(WebGpuDispatchSpec {
-            shader_label: "volumetric_3d_quantum_compute",
-            wgsl_source: &wgsl,
-            entry_point: "cs_main",
-            workgroups: compute_workgroup_counts([d32, d32, d32], [4, 4, 4]),
-            uniform_bytes: &u_bytes,
-            input_f32: &self.quantum_basis_uv,
-            output_len: dim * dim * dim,
-        });
+        let extract = build_extract_spec(FieldSourceMode::QuantumSuperposition, dim, ext_dim, cfg);
+        let basis_uv = if needs_basis {
+            self.quantum_basis_uv.get(..pair_len)
+        } else {
+            None
+        };
+        let ok = self
+            .gpu_dispatcher
+            .submit_quantum_resident(WebGpuQuantumStepSpec {
+                shader_label: "volumetric_3d_quantum_compute",
+                wgsl_source: &wgsl,
+                dim,
+                uniform_bytes: &u_bytes,
+                basis_key,
+                basis_uv,
+                extract,
+            });
         if ok {
-            self.pending_readback = PendingGpuReadback::ScalarField;
+            self.pending_gpu_extract = Some((ext_dim, FieldSourceMode::QuantumSuperposition));
         }
         ok
     }
@@ -153,6 +178,7 @@ impl WebGpuVolumetricRunner {
         &mut self,
         cfg: &VolumetricStudioConfig,
         dim: usize,
+        ext_dim: usize,
     ) -> bool {
         if self.adapter_status != WebGpuAdapterStatus::NavigatorGpuAvailable {
             return false;
@@ -166,18 +192,18 @@ impl WebGpuVolumetricRunner {
             "volumetric_3d_ast_compute"
         };
         let u_bytes = pack_volume_ast_uniform_bytes(dim);
-        let d32 = dim as u32;
-        let ok = self.gpu_dispatcher.submit_compute(WebGpuDispatchSpec {
-            shader_label: label,
-            wgsl_source: &wgsl,
-            entry_point: "cs_main",
-            workgroups: compute_workgroup_counts([d32, d32, d32], [4, 4, 4]),
-            uniform_bytes: &u_bytes,
-            input_f32: &[0.0_f32; 4],
-            output_len: dim * dim * dim,
-        });
+        let extract = build_extract_spec(cfg.source, dim, ext_dim, cfg);
+        let ok = self
+            .gpu_dispatcher
+            .submit_formula_resident(WebGpuFormulaStepSpec {
+                shader_label: label,
+                wgsl_source: &wgsl,
+                dim,
+                uniform_bytes: &u_bytes,
+                extract,
+            });
         if ok {
-            self.pending_readback = PendingGpuReadback::ScalarField;
+            self.pending_gpu_extract = Some((ext_dim, cfg.source));
         }
         ok
     }

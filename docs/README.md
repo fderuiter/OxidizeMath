@@ -165,7 +165,12 @@ The [`docs/adr/`](adr/0001-dynamic-workspace-discovery.md) directory documents a
 - [ADR 20261130: Intrinsic Delaunay Flips and Exact Hyperbolic Guards](adr/20261130-intrinsic-delaunay-flips-and-hyperbolic-guards.md)
 - [ADR 20261130: Rescale Scalar Kernels and Guard Singular Tangents](adr/20261130-rescale-scalar-kernels-and-guard-singular-tangents.md)
 - [ADR 20261130: Resumable QMC Views, Error-Free `TwoSum` Torus Shifts, and Bit-Parallel `GF(2)` Synthesis](adr/20261130-resumable-qmc-views-and-gf2-synthesis.md)
+- [ADR 20261201: Dedicated `wasm-release` Cargo Profile and Native `opt-level = 3` Vectorization](adr/20261201-add-wasm-release-profile.md)
+- [ADR 20261201: Compensated Accumulators, Scale-Relative Tolerances, and Rescaled Recurrences](adr/20261201-compensated-accumulators-and-relative-tolerances.md)
+- [ADR 20261201: Gate `#[verified]` Runtime Counter Injection Behind Opt-In `runtime-metrics` Feature](adr/20261201-gate-verified-runtime-metrics.md)
 - [ADR 20261201: Fail-Closed Allocator Verification, Thread-Local Depths, `#![no_std]` Atomic Metrics, and Static Theory Descriptors](adr/20261201-thread-local-depths-and-static-theory-descriptors.md)
+- [ADR 20261201: Widen Modular Arithmetic and Add 64-Bit Primality](adr/20261201-widen-modular-arithmetic-and-64bit-primality.md)
+- [ADR 20261202: Stabilize Kalman Covariances and Multi-Channel SRIW1 Stages](adr/20261202-stabilize-kalman-covariances-and-sriw1-stages.md)
 
 ## Contributing
 

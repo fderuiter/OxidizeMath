@@ -1,3 +1,4 @@
+#[cfg(any(test, feature = "runtime-metrics"))]
 #[path = "verified_instrument.rs"]
 mod verified_instrument;
 
@@ -5,7 +6,9 @@ use proc_macro2::{Span, TokenStream};
 use quote::{ToTokens, quote};
 use syn::spanned::Spanned;
 use syn::visit::Visit;
+#[cfg(any(test, feature = "runtime-metrics"))]
 use syn::visit_mut::VisitMut;
+#[cfg(any(test, feature = "runtime-metrics"))]
 use verified_instrument::InjectorVisitor;
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -114,11 +117,10 @@ impl<'ast> Visit<'ast> for DeepAstVisitor {
     }
 }
 
-fn verify_and_instrument_block(
+fn verify_static_rules(
     sig: &syn::Signature,
-    block: &mut syn::Block,
+    block: &syn::Block,
     args: &VerifiedArgs,
-    ve_path: &TokenStream,
 ) -> syn::Result<()> {
     let mut visitor = DeepAstVisitor {
         statements: 0,
@@ -147,6 +149,11 @@ fn verify_and_instrument_block(
         ));
     }
 
+    Ok(())
+}
+
+#[cfg(any(test, feature = "runtime-metrics"))]
+fn instrument_block(sig: &syn::Signature, block: &mut syn::Block, ve_path: &TokenStream) {
     if sig.constness.is_none() {
         let mut injector = InjectorVisitor {
             ve_path: ve_path.clone(),
@@ -166,7 +173,6 @@ fn verify_and_instrument_block(
             }
         };
     }
-    Ok(())
 }
 
 fn unsupported_item_error(item: TokenStream) -> syn::Error {
@@ -220,29 +226,24 @@ fn unsupported_item_error(item: TokenStream) -> syn::Error {
     )
 }
 
-pub(crate) fn verified_impl_with_path(
-    attr: TokenStream,
-    item: TokenStream,
-    ve_path: &TokenStream,
-) -> TokenStream {
+fn expand_verified_item<F>(attr: TokenStream, item: TokenStream, mut on_block: F) -> TokenStream
+where
+    F: FnMut(&syn::Signature, &mut syn::Block, &VerifiedArgs) -> syn::Result<()>,
+{
     let args = match parse_verified_args(attr) {
         Ok(parsed) => parsed,
         Err(err) => return err.to_compile_error(),
     };
 
     if let Ok(mut item_fn) = syn::parse2::<syn::ItemFn>(item.clone()) {
-        if let Err(err) =
-            verify_and_instrument_block(&item_fn.sig, &mut item_fn.block, &args, ve_path)
-        {
+        if let Err(err) = on_block(&item_fn.sig, &mut item_fn.block, &args) {
             return err.to_compile_error();
         }
         return quote! { #item_fn };
     }
 
     if let Ok(mut impl_fn) = syn::parse2::<syn::ImplItemFn>(item.clone()) {
-        if let Err(err) =
-            verify_and_instrument_block(&impl_fn.sig, &mut impl_fn.block, &args, ve_path)
-        {
+        if let Err(err) = on_block(&impl_fn.sig, &mut impl_fn.block, &args) {
             return err.to_compile_error();
         }
         return quote! { #impl_fn };
@@ -250,7 +251,7 @@ pub(crate) fn verified_impl_with_path(
 
     if let Ok(mut trait_fn) = syn::parse2::<syn::TraitItemFn>(item.clone()) {
         if let Some(ref mut block) = trait_fn.default
-            && let Err(err) = verify_and_instrument_block(&trait_fn.sig, block, &args, ve_path)
+            && let Err(err) = on_block(&trait_fn.sig, block, &args)
         {
             return err.to_compile_error();
         }
@@ -260,9 +261,39 @@ pub(crate) fn verified_impl_with_path(
     unsupported_item_error(item).to_compile_error()
 }
 
+#[cfg(any(test, feature = "runtime-metrics"))]
+pub(crate) fn verified_impl_with_mode(
+    attr: TokenStream,
+    item: TokenStream,
+    ve_path: &TokenStream,
+    runtime_metrics: bool,
+) -> TokenStream {
+    expand_verified_item(attr, item, |sig, block, args| {
+        verify_static_rules(sig, block, args)?;
+        if runtime_metrics {
+            instrument_block(sig, block, ve_path);
+        } else if sig.constness.is_none() {
+            block.brace_token = syn::token::Brace::default();
+        }
+        Ok(())
+    })
+}
+
+#[cfg(feature = "runtime-metrics")]
 pub(crate) fn verified_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
     let ve_path = crate::crate_paths::resolve_verified_engine_path();
-    verified_impl_with_path(attr, item, &ve_path)
+    verified_impl_with_mode(attr, item, &ve_path, true)
+}
+
+#[cfg(not(feature = "runtime-metrics"))]
+pub(crate) fn verified_impl(attr: TokenStream, item: TokenStream) -> TokenStream {
+    expand_verified_item(attr, item, |sig, block, args| {
+        verify_static_rules(sig, block, args)?;
+        if sig.constness.is_none() {
+            block.brace_token = syn::token::Brace::default();
+        }
+        Ok(())
+    })
 }
 
 #[cfg(test)]
@@ -294,42 +325,95 @@ mod tests {
     #[test]
     fn test_const_fn_skips_metrics_but_enforces_static_rules() {
         let ve = quote! { ::verified_engine };
-        let ok_out = verified_impl_with_path(
-            quote! {},
-            quote! { pub const fn double(x: i32) -> i32 { x + x } },
-            &ve,
-        )
-        .to_string();
-        assert!(!ok_out.contains("increment_calls"));
-        assert!(!ok_out.contains("compile_error"));
+        for runtime_metrics in [false, true] {
+            let ok_out = verified_impl_with_mode(
+                quote! {},
+                quote! { pub const fn double(x: i32) -> i32 { x + x } },
+                &ve,
+                runtime_metrics,
+            )
+            .to_string();
+            assert!(!ok_out.contains("increment_calls"));
+            assert!(!ok_out.contains("compile_error"));
 
-        let rec_out = verified_impl_with_path(
+            let rec_out = verified_impl_with_mode(
+                quote! {},
+                quote! { pub const fn bad(n: u32) -> u32 { bad(n) } },
+                &ve,
+                runtime_metrics,
+            )
+            .to_string();
+            assert!(rec_out.contains("compile_error"));
+            assert!(!rec_out.contains("severity"));
+        }
+    }
+
+    #[test]
+    fn test_runtime_metrics_flag_controls_counter_injection_and_preserves_static_checks() {
+        let ve = quote! { ::verified_engine };
+        let input = quote! {
+            pub fn affine_load(xs: &mut [f64], scale: f64, bias: f64) -> f64 {
+                xs[0] += bias;
+                xs[0] * scale + bias
+            }
+        };
+
+        let plain = verified_impl_with_mode(quote! {}, input.clone(), &ve, false);
+        let plain_str = plain.to_string();
+        assert_eq!(plain_str, input.to_string());
+        assert!(!plain_str.contains("is_verification_enabled"));
+        assert!(!plain_str.contains("increment_calls"));
+        assert!(!plain_str.contains("increment_arithmetic"));
+        assert!(!plain_str.contains("increment_memory_loads"));
+        assert!(!plain_str.contains("increment_memory_stores"));
+
+        let instrumented = verified_impl_with_mode(quote! {}, input.clone(), &ve, true).to_string();
+        assert!(instrumented.contains("is_verification_enabled"));
+        assert!(instrumented.contains("increment_calls"));
+        assert!(instrumented.contains("increment_arithmetic"));
+        assert!(instrumented.contains("increment_memory_loads"));
+        assert!(instrumented.contains("increment_memory_stores"));
+
+        let default_mode = verified_impl(quote! {}, input).to_string();
+        assert_eq!(
+            default_mode.contains("increment_calls"),
+            cfg!(feature = "runtime-metrics")
+        );
+
+        let rec_plain = verified_impl_with_mode(
             quote! {},
-            quote! { pub const fn bad(n: u32) -> u32 { bad(n) } },
+            quote! { pub fn bad_rec(n: u32) -> u32 { bad_rec(n) } },
             &ve,
+            false,
         )
         .to_string();
-        assert!(rec_out.contains("compile_error"));
-        assert!(!rec_out.contains("severity"));
+        assert!(rec_plain.contains("compile_error"));
     }
 
     #[test]
     fn test_trait_signature_and_container_rejection() {
         let ve = quote! { ::verified_engine };
-        let sig_out =
-            verified_impl_with_path(quote! {}, quote! { fn apply(&self, x: f64) -> f64; }, &ve)
-                .to_string();
-        assert!(!sig_out.contains("compile_error"));
+        for runtime_metrics in [false, true] {
+            let sig_out = verified_impl_with_mode(
+                quote! {},
+                quote! { fn apply(&self, x: f64) -> f64; },
+                &ve,
+                runtime_metrics,
+            )
+            .to_string();
+            assert!(!sig_out.contains("compile_error"));
 
-        for bad in [
-            quote! { struct S { a: i32 } },
-            quote! { enum E { A } },
-            quote! { mod m {} },
-            quote! { impl S {} },
-        ] {
-            let err_out = verified_impl_with_path(quote! {}, bad, &ve).to_string();
-            assert!(err_out.contains("compile_error"));
-            assert!(!err_out.contains("severity"));
+            for bad in [
+                quote! { struct S { a: i32 } },
+                quote! { enum E { A } },
+                quote! { mod m {} },
+                quote! { impl S {} },
+            ] {
+                let err_out =
+                    verified_impl_with_mode(quote! {}, bad, &ve, runtime_metrics).to_string();
+                assert!(err_out.contains("compile_error"));
+                assert!(!err_out.contains("severity"));
+            }
         }
     }
 }

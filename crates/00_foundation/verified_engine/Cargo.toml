@@ -12,6 +12,7 @@ traceability = false
 [features]
 default = ["std"]
 std = ["scientific_metadata/std", "dep:serde", "serde/std"]
+runtime-metrics = ["verified_engine_macros/runtime-metrics"]
 
 [dependencies]
 scientific_metadata = { path = "../scientific_metadata", default-features = false }
@@ -20,6 +21,7 @@ verified_engine_macros = { version = "0.1.0", path = "../verified_engine_macros"
 
 [dev-dependencies]
 approx = { workspace = true }
+verified_engine_macros = { version = "0.1.0", path = "../verified_engine_macros", features = ["runtime-metrics"] }
 
 [[test]]
 name = "allocator_trap"

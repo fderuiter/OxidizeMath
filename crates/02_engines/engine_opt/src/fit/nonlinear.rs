@@ -4,15 +4,15 @@
 
 #[cfg(feature = "alloc")]
 pub use super::format::format_nonlinear_formula;
-use super::lm::{levenberg_marquardt, levenberg_marquardt_filtered};
+use super::lm::{levenberg_marquardt, levenberg_marquardt_filtered, lm_core};
 use super::seeds::{
-    WeightedOlsAccum, seed_exponential_shifted, seed_logarithmic, seed_logistic, seed_power_law,
-    seed_sinusoidal,
+    WeightedOlsAccum, scan_positive_xy_bounds, seed_exponential_shifted, seed_logarithmic,
+    seed_logistic, seed_power_law, seed_sinusoidal,
 };
 use super::{CurveFit, FitModel};
 use crate::error::FitError;
 use math_scalars::series::PointSeries;
-use math_scalars::{ComplexField, RealField};
+use math_scalars::{CompensatedSum, ComplexField, RealField, WeightedMoments};
 
 /// Fits a nonlinear [`FitModel`] to `points` on the stack, returning [`FitError`] on failure.
 #[verified_engine::verified]
@@ -83,11 +83,15 @@ fn fit_exponential<P: PointSeries + ?Sized>(
 fn fit_exponential_log_mode<P: PointSeries + ?Sized>(points: &P) -> Result<CurveFit, FitError> {
     let mut finite_n = 0usize;
     let mut x_min = f64::INFINITY;
+    let mut y_min = f64::INFINITY;
     for i in 0..points.len() {
         let p = points.point_at(i);
         if p[0].is_finite() && p[1].is_finite() {
             finite_n += 1;
             x_min = x_min.min(p[0]);
+            if p[1] > 0.0 {
+                y_min = y_min.min(p[1]);
+            }
         }
     }
     if finite_n < 2 {
@@ -96,12 +100,17 @@ fn fit_exponential_log_mode<P: PointSeries + ?Sized>(points: &P) -> Result<Curve
             actual: finite_n,
         });
     }
+    if !y_min.is_finite() {
+        return Err(FitError::InvalidDomain {
+            reason: "exponential log-space fit requires at least 2 points with y > 0",
+        });
+    }
     let x0 = if x_min.is_finite() { x_min } else { 0.0 };
     let mut acc = WeightedOlsAccum::default();
     for i in 0..points.len() {
         let p = points.point_at(i);
         if p[0].is_finite() && p[1].is_finite() && p[1] > 0.0 {
-            acc.push(p[0] - x0, ComplexField::ln(p[1]), 1.0);
+            acc.push(p[0] - x0, RealField::ln_1p((p[1] - y_min) / y_min), 1.0);
         }
     }
     if acc.sample_count() < 2 {
@@ -109,8 +118,8 @@ fn fit_exponential_log_mode<P: PointSeries + ?Sized>(points: &P) -> Result<Curve
             reason: "exponential log-space fit requires at least 2 points with y > 0",
         });
     }
-    let (ln_a, b) = acc.solve()?;
-    let (coeffs, coeff_len) = pack_exponential_coeffs(ComplexField::exp(ln_a), b, x0);
+    let (alpha, b) = acc.solve()?;
+    let (coeffs, coeff_len) = pack_exponential_coeffs(y_min * ComplexField::exp(alpha), b, x0);
     let (r_squared, rmse, valid_n) = compute_nonlinear_metrics(
         points,
         FitModel::Exponential,
@@ -162,30 +171,37 @@ fn fit_power_law<P: PointSeries + ?Sized>(
 }
 
 fn fit_power_law_log_mode<P: PointSeries + ?Sized>(points: &P) -> Result<CurveFit, FitError> {
-    let mut finite_n = 0usize;
-    let mut acc = WeightedOlsAccum::default();
-    for i in 0..points.len() {
-        let p = points.point_at(i);
-        if !p[0].is_finite() || !p[1].is_finite() {
-            continue;
-        }
-        finite_n += 1;
-        if p[0] > 0.0 && p[1] > 0.0 {
-            acc.push(ComplexField::ln(p[0]), ComplexField::ln(p[1]), 1.0);
-        }
-    }
+    let (finite_n, pos_n, x_min, y_min, _) = scan_positive_xy_bounds(points);
     if finite_n < 2 {
         return Err(FitError::InsufficientPoints {
             required: 2,
             actual: finite_n,
         });
     }
+    if pos_n < 2 || !x_min.is_finite() || !y_min.is_finite() {
+        return Err(FitError::InvalidDomain {
+            reason: "power-law log-space fit requires at least 2 points with x > 0 and y > 0",
+        });
+    }
+    let mut acc = WeightedOlsAccum::default();
+    for i in 0..points.len() {
+        let p = points.point_at(i);
+        if p[0].is_finite() && p[1].is_finite() && p[0] > 0.0 && p[1] > 0.0 {
+            let u = RealField::ln_1p((p[0] - x_min) / x_min);
+            let v = RealField::ln_1p((p[1] - y_min) / y_min);
+            acc.push(u, v, 1.0);
+        }
+    }
     if acc.sample_count() < 2 {
         return Err(FitError::InvalidDomain {
             reason: "power-law log-space fit requires at least 2 points with x > 0 and y > 0",
         });
     }
-    let (ln_a, b) = acc.solve()?;
+    let (alpha, b) = acc.solve()?;
+    let (s0, e0) = alpha.two_sum(ComplexField::ln(y_min));
+    let (prod, prod_err) = b.two_prod(ComplexField::ln(x_min));
+    let (s1, e1) = s0.two_sum(-prod);
+    let ln_a = s1 + (e0 + e1 - prod_err);
     let coeffs = [ComplexField::exp(ln_a), b, 0.0, 0.0, 0.0];
     let (r_squared, rmse, valid_n) =
         compute_nonlinear_metrics(points, FitModel::PowerLaw, &coeffs[..2], positive_x_xy);
@@ -268,11 +284,18 @@ fn fit_sinusoidal<P: PointSeries + ?Sized>(points: &P) -> Result<CurveFit, FitEr
         phase_u -= core::f64::consts::TAU;
     }
     let shifted_seed = [seed[0], seed[1], phase_u, seed[3]];
-    let refined = levenberg_marquardt(points, &shifted_seed, |x, p| {
-        let u = x - x0;
-        let (s, c) = ComplexField::sin_cos(p[1] * u + p[2]);
-        (p[0] * s + p[3], [s, p[0] * u * c, p[0] * c, 1.0])
-    })?;
+    let refined = lm_core::<4, P, _, _>(
+        points,
+        &shifted_seed,
+        finite_xy,
+        false,
+        &|x, p| p[0] * ComplexField::sin(p[1] * (x - x0) + p[2]) + p[3],
+        &|x, p| {
+            let u = x - x0;
+            let (s, c) = ComplexField::sin_cos(p[1] * u + p[2]);
+            (p[0] * s + p[3], [s, p[0] * u * c, p[0] * c, 1.0])
+        },
+    )?;
     let mut amp = refined[0];
     let mut phase = refined[2] - refined[1] * x0;
     if amp < 0.0 {
@@ -316,21 +339,9 @@ fn compute_nonlinear_metrics<P: PointSeries + ?Sized>(
     params: &[f64],
     domain_ok: fn(f64, f64) -> bool,
 ) -> (f64, f64, usize) {
-    let mut count = 0usize;
-    let mut sum_y = 0.0_f64;
-    for i in 0..points.len() {
-        let p = points.point_at(i);
-        if domain_ok(p[0], p[1]) {
-            count += 1;
-            sum_y += p[1];
-        }
-    }
-    if count == 0 {
-        return (0.0, f64::NAN, 0);
-    }
-    let mean_y = sum_y / (count as f64);
-    let mut ss_tot = 0.0_f64;
-    let mut ss_res = 0.0_f64;
+    let mut moments = WeightedMoments::<f64>::new();
+    let mut ss_res_acc = CompensatedSum::<f64>::new();
+    let mut max_abs_y = 0.0_f64;
     for i in 0..points.len() {
         let p = points.point_at(i);
         if !domain_ok(p[0], p[1]) {
@@ -338,15 +349,23 @@ fn compute_nonlinear_metrics<P: PointSeries + ?Sized>(
         }
         let y_hat = eval_nonlinear_raw(model, params, p[0]);
         if y_hat.is_finite() {
+            moments.push_value(p[1]);
+            max_abs_y = max_abs_y.max(p[1].abs());
             let diff = p[1] - y_hat;
-            let tot = p[1] - mean_y;
-            ss_res += diff * diff;
-            ss_tot += tot * tot;
+            ss_res_acc.push(diff * diff);
         }
     }
-    let r_squared = if ss_tot > 1e-15 {
+    let count = moments.count();
+    if count == 0 {
+        return (0.0, f64::NAN, 0);
+    }
+    let ss_tot = moments.sum_sq_x();
+    let ss_res = ss_res_acc.total().max(0.0);
+    let y_tol = max_abs_y.rel_tol();
+    let ss_floor = (count as f64) * y_tol * y_tol;
+    let r_squared = if ss_tot > ss_floor {
         (1.0 - ss_res / ss_tot).clamp(-10.0, 1.0)
-    } else if ss_res <= 1e-12 {
+    } else if ss_res <= ss_floor {
         1.0
     } else {
         0.0

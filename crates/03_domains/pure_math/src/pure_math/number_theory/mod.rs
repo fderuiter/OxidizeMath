@@ -41,7 +41,7 @@ pub mod ualbf;
 // Re-exports for convenience
 pub use crate::error::NumberTheoryError;
 pub use ambs::AmbsError;
-pub use primes::{is_prime, primes_up_to};
+pub use primes::{MAX_SIEVE_LIMIT, is_prime, primes_up_to, try_primes_up_to};
 
 // [cite:mmwave_radiotherapy_setup]
 // [cite:hurwitz_kronecker]

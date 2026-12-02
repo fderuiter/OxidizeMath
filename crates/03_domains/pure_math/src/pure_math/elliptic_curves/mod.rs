@@ -86,28 +86,12 @@ pub enum EllipticCurveError {
 /// assert_eq!(factors.get(&7), Some(&1));
 /// assert_eq!(factors.get(&5), None);
 /// ```
+#[must_use]
 #[verified_engine::verified]
-pub fn prime_factors(mut n: u64) -> HashMap<u64, u32> {
-    let mut factors = HashMap::new();
-    if n == 0 {
-        return factors;
-    }
-    while n.is_multiple_of(2) {
-        *factors.entry(2).or_insert(0) += 1;
-        n /= 2;
-    }
-    let mut i = 3;
-    while i * i <= n {
-        while n.is_multiple_of(i) {
-            *factors.entry(i).or_insert(0) += 1;
-            n /= i;
-        }
-        i += 2;
-    }
-    if n > 2 {
-        *factors.entry(n).or_insert(0) += 1;
-    }
-    factors
+pub fn prime_factors(n: u64) -> HashMap<u64, u32> {
+    crate::pure_math::number_theory::ambs::prime_factors(n)
+        .into_iter()
+        .collect()
 }
 
 /// Computes the function `ψ(N)`, which gives the degree of the classical modular polynomial `Φ_N`.

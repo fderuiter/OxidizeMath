@@ -8,7 +8,7 @@
 //! (`hurwitz_class_number`, `weighted_class_number`, `verify_summation_formula`), and
 //! truncated modular $q$-series (`QSeries<i64>`).
 
-use super::modular_fp::{mod_inv_fp, mod_mul};
+use super::modular_fp::{mod_inv_fp, mod_mul, mod_reduce};
 use super::weierstrass::{FpWeierstrassCurve, PrimeWeierstrassCurve, WeierstrassCurve};
 use super::{
     EllipticCurveError, Theorem11Bounds, Theorem12Bounds, psi, theorem_1_1_bounds,
@@ -88,7 +88,7 @@ pub fn j_invariant_mod_p(curve: &PrimeWeierstrassCurve) -> i64 {
     let a3 = mod_mul(mod_mul(curve.a, curve.a, p), curve.a, p);
     let four_a3 = mod_mul(4, a3, p);
     let b2 = mod_mul(curve.b, curve.b, p);
-    let denom = (four_a3 + mod_mul(27, b2, p)).rem_euclid(p);
+    let denom = mod_reduce(i128::from(four_a3) + i128::from(mod_mul(27, b2, p)), p);
     let inv = mod_inv_fp(denom, p).unwrap_or(0);
     mod_mul(mod_mul(1728, four_a3, p), inv, p)
 }
@@ -120,7 +120,8 @@ pub fn modular_valuation_summary(
 #[must_use]
 #[verified_engine::verified]
 pub fn frobenius_discriminant(frobenius_trace: i64, p: u64) -> i64 {
-    frobenius_trace * frobenius_trace - 4 * (p as i64)
+    let disc = i128::from(frobenius_trace) * i128::from(frobenius_trace) - 4 * i128::from(p);
+    disc.clamp(i128::from(i64::MIN), i128::from(i64::MAX)) as i64
 }
 
 /// Constructs the reduced principal positive-definite [`BQF`] for imaginary quadratic discriminant $D < 0$.

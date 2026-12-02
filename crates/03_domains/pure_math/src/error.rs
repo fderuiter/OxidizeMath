@@ -24,6 +24,12 @@ pub enum NumberTheoryError {
     /// Modular arithmetic operation received a zero modulus.
     #[error("Modulus must be non-zero")]
     ZeroModulus,
+    /// Prime-field modulus `P` was less than `2` or composite.
+    #[error("Modulus {modulus} must be a prime integer greater than 1")]
+    InvalidPrimeModulus {
+        /// Rejected prime-field modulus.
+        modulus: i64,
+    },
     /// Integer element is not coprime to the modulus and has no multiplicative inverse.
     #[error("Element has no multiplicative inverse for the given modulus")]
     NoModularInverse,

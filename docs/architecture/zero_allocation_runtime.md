@@ -57,7 +57,7 @@ The module [`crates/00_foundation/verified_engine/src/allocator.rs`](../../crate
 
 ### Complexity Metrics
 
-The verified runtime tracks arithmetic and indexed memory complexity in both `std` (via `thread_local!` counters) and `#![no_std]` (via `core::sync::atomic` counters: `AtomicU64` on 64-bit targets, `AtomicUsize` on 32-bit targets):
+When the opt-in `runtime-metrics` Cargo feature is enabled on `verified_engine` (or `oxidizemath`)—as in `scientific_verification` and crate `[dev-dependencies]`—`#[verified]` instruments non-`const` functions to record arithmetic and indexed memory complexity in both `std` (via `thread_local!` counters) and `#![no_std]` (via `core::sync::atomic` counters: `AtomicU64` on 64-bit targets, `AtomicUsize` on 32-bit targets; see [ADR 20261201](../adr/20261201-gate-verified-runtime-metrics.md) and [ADR 20261201](../adr/20261201-thread-local-depths-and-static-theory-descriptors.md)). In default production builds, `#[verified]` still enforces NASA Power of 10 static checks and `VerifiedAllocator` still traps dynamic heap allocations inside `VerifiedEngine::run_verified`, while omitting counter branches so LLVM SIMD auto-vectorization operates unimpeded:
 
 | Metric | Field | Description |
 | :--- | :--- | :--- |

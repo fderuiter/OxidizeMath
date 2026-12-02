@@ -8,6 +8,7 @@ use super::interp::{push_unique_vec, segment_threshold_hit, segment_vertical_hit
 use crate::series::PointSeries;
 #[cfg(feature = "alloc")]
 use alloc::vec::Vec;
+use math_scalars::RealField;
 
 /// Output of a fused single-pass critical-point scan over a single 2D series.
 #[cfg(feature = "alloc")]
@@ -131,7 +132,10 @@ impl PlateauTracker {
         let point = if self.mode == 1 {
             parabolic_vertex_raw(self.prev, self.start, after)
         } else {
-            [0.5 * (self.start[0] + self.last[0]), self.start[1]]
+            [
+                self.start[0] + 0.5 * (self.last[0] - self.start[0]),
+                self.start[1],
+            ]
         };
         Some(LocalExtremum { point, is_max })
     }
@@ -150,10 +154,10 @@ fn fast_forward_plateau<P: PointSeries + ?Sized>(
     let flat_y = p0[1];
     let (x_min, x_max) = if !want_y_intercepts {
         (f64::MIN, f64::MAX)
-    } else if p0[0] > 1e-12 {
-        ((1e-12_f64).next_up(), f64::MAX)
-    } else if p0[0] < -1e-12 {
-        (f64::MIN, (-1e-12_f64).next_down())
+    } else if p0[0] > 0.0 {
+        (0.0_f64.next_up(), f64::MAX)
+    } else if p0[0] < 0.0 {
+        (f64::MIN, (-0.0_f64).next_down())
     } else {
         return i;
     };
@@ -204,8 +208,8 @@ pub fn scan_line_pois<P: PointSeries + ?Sized>(
             }
             if want_y_intercepts
                 && p0[0] != p1[0]
-                && !(p0[0] > 1e-12 && p1[0] > 1e-12)
-                && !(p0[0] < -1e-12 && p1[0] < -1e-12)
+                && !(p0[0] > 0.0 && p1[0] > 0.0)
+                && !(p0[0] < 0.0 && p1[0] < 0.0)
                 && let Some(yi) = segment_vertical_hit(idx, n, p0, p1, 0.0)
             {
                 push_unique_vec(&mut out.y_intercepts, yi);
@@ -312,26 +316,37 @@ pub fn parabolic_vertex(p0: [f64; 2], p1: [f64; 2], p2: [f64; 2]) -> [f64; 2] {
 }
 
 pub(super) fn parabolic_vertex_raw(p0: [f64; 2], p1: [f64; 2], p2: [f64; 2]) -> [f64; 2] {
-    let (x0, y0) = (p0[0], p0[1]);
-    let (x1, y1) = (p1[0], p1[1]);
-    let (x2, y2) = (p2[0], p2[1]);
-    let denom = (x0 - x1) * (x0 - x2) * (x1 - x2);
-    if denom.abs() <= 1e-15 || x2 <= x0 {
+    if !is_finite_pair(p0) || !is_finite_pair(p1) || !is_finite_pair(p2) || p2[0] <= p0[0] {
         return p1;
     }
-    let a = (x2 * (y1 - y0) + x1 * (y0 - y2) + x0 * (y2 - y1)) / denom;
-    let b = (x2 * x2 * (y0 - y1) + x1 * x1 * (y2 - y0) + x0 * x0 * (y1 - y2)) / denom;
-    if a.abs() <= 1e-15 {
+    let u0 = p0[0] - p1[0];
+    let u2 = p2[0] - p1[0];
+    let h = u0.abs().max(u2.abs());
+    let x_mag = p0[0].abs().max(p1[0].abs()).max(p2[0].abs());
+    if h <= 0.0 || u0 == 0.0 || u2 == 0.0 || (u2 - u0).abs() <= 0.5 * f64::EPSILON * x_mag {
         return p1;
     }
-    let vx = (-b / (2.0 * a)).clamp(x0, x2);
-    let d01 = x0 - x1;
-    let d02 = x0 - x2;
-    let d12 = x1 - x2;
-    let l0 = ((vx - x1) * (vx - x2)) / (d01 * d02);
-    let l1 = ((vx - x0) * (vx - x2)) / (-d01 * d12);
-    let l2 = ((vx - x0) * (vx - x1)) / (d02 * d12);
-    let vy = y0 * l0 + y1 * l1 + y2 * l2;
+    let xi0 = u0 / h;
+    let xi2 = u2 / h;
+    let v0 = p0[1] - p1[1];
+    let v2 = p2[1] - p1[1];
+    let v_scale = v0.abs().max(v2.abs());
+    if v_scale == 0.0 {
+        return p1;
+    }
+    let num_a = RealField::diff_of_products(xi2, v0, xi0, v2);
+    if !num_a.is_finite() || num_a.abs() <= f64::EPSILON * v_scale {
+        return p1;
+    }
+    let num_b = RealField::diff_of_products(xi0 * xi0, v2, xi2 * xi2, v0);
+    let xi_min = xi0.min(xi2);
+    let xi_max = xi0.max(xi2);
+    let xi_v = (-num_b / (2.0 * num_a)).clamp(xi_min, xi_max);
+    let vx = (p1[0] + xi_v * h).clamp(p0[0], p2[0]);
+    let d02 = xi0 - xi2;
+    let l0 = (xi_v * (xi_v - xi2)) / (xi0 * d02);
+    let l2 = (xi_v * (xi_v - xi0)) / (-xi2 * d02);
+    let vy = p1[1] + (v0 * l0 + v2 * l2);
     if vx.is_finite() && vy.is_finite() {
         [vx, vy]
     } else {

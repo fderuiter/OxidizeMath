@@ -130,7 +130,10 @@ fn test_fp_and_runtime_prime_group_laws_agree() {
 
     assert!(fp_curve.is_on_curve(p_fp) && fp_curve.is_on_curve(q_fp));
     assert!(rt_curve.is_on_curve(p_rt) && rt_curve.is_on_curve(q_rt));
-    assert_eq!(fp_curve.discriminant().value, rt_curve.discriminant_mod_p());
+    assert_eq!(
+        fp_curve.discriminant().value(),
+        rt_curve.discriminant_mod_p()
+    );
 
     // 2-torsion tangent at y = 0: on y^2 = x^3 + x + 1 mod 23, x = 4 -> 64+4+1 = 69 = 0 mod 23
     let torsion_fp = CurvePoint::Affine {
@@ -151,7 +154,7 @@ fn test_fp_and_runtime_prime_group_laws_agree() {
         let m_fp = fp_curve.scalar_mul(k, p_fp);
         let m_rt = rt_curve.scalar_mul(k, p_rt);
         assert_eq!(
-            m_fp.coords().map(|(x, y)| (x.value, y.value)),
+            m_fp.coords().map(|(x, y)| (x.value(), y.value())),
             m_rt.coords()
         );
     }
@@ -233,8 +236,26 @@ fn test_modular_bridge_invariants_class_numbers_and_q_series() {
 
     let fp_cm = FpWeierstrassCurve::<29>::new(-1, 0).unwrap();
     let rt_cm = PrimeWeierstrassCurve::new(-1, 0, 29).unwrap();
-    assert_eq!(j_invariant_fp(&fp_cm).value, 1728_i64.rem_euclid(29));
+    assert_eq!(j_invariant_fp(&fp_cm).value(), 1728_i64.rem_euclid(29));
     assert_eq!(j_invariant_mod_p(&rt_cm), 1728_i64.rem_euclid(29));
+
+    const P32: i64 = 4_294_967_291;
+    let fp_large = FpWeierstrassCurve::<P32>::new(P32 - 2, P32 - 3).unwrap();
+    let rt_large = PrimeWeierstrassCurve::new(P32 - 2, P32 - 3, P32).unwrap();
+    assert_eq!(
+        fp_large.discriminant().value(),
+        rt_large.discriminant_mod_p()
+    );
+    assert_eq!(
+        j_invariant_fp(&fp_large).value(),
+        j_invariant_mod_p(&rt_large)
+    );
+
+    const P63: i64 = 9_223_372_036_854_775_783;
+    let fp_max = FpWeierstrassCurve::<P63>::new(P63 - 5, P63 - 7).unwrap();
+    let rt_max = PrimeWeierstrassCurve::new(P63 - 5, P63 - 7, P63).unwrap();
+    assert_eq!(fp_max.discriminant().value(), rt_max.discriminant_mod_p());
+    assert_eq!(j_invariant_fp(&fp_max).value(), j_invariant_mod_p(&rt_max));
 
     let mod_summary = modular_valuation_summary(&rt_cm, 5, 1, 1).unwrap();
     assert_eq!(mod_summary.psi_n, 6);
