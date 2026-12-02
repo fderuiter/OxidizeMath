@@ -1,9 +1,11 @@
 //! # Finite Fields
 //!
-//! Implementation of Finite Fields (Integers Modulo Prime P).
+//! Implementation of Prime Finite Fields $\mathbb{F}_p$ (Integers Modulo Prime $P > 1$)
+//! with validated prime moduli and `i128`-widened residue reduction.
 
 use crate::error::NumberTheoryError;
 use crate::pure_math::algebra::traits::{Field, Ring};
+use crate::pure_math::number_theory::primes::is_prime;
 use std::fmt;
 use std::ops::{Add, AddAssign, Div, Mul, MulAssign, Neg, Sub, SubAssign};
 
@@ -11,21 +13,62 @@ use std::ops::{Add, AddAssign, Div, Mul, MulAssign, Neg, Sub, SubAssign};
 // Finite Fields (Integers Modulo Prime P)
 // ============================================================================
 
-/// A generic finite field $\mathbb{F}_p$.
-/// P must be prime. This is not checked at compile time but expected.
+/// A generic prime finite field $\mathbb{F}_P$ with canonical residues in `0..P`.
+///
+/// Requires $P > 1$ to be prime (validated via deterministic 64-bit Miller-Rabin).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Fp<const P: i64> {
-    /// Value for `value` (value).
-    pub value: i64,
+    value: i64,
 }
 
 impl<const P: i64> Fp<P> {
+    const IS_VALID_PRIME: bool = P > 1 && is_prime(P as u64);
+
+    #[inline]
+    #[verified_engine::verified]
+    const fn has_valid_prime_modulus() -> bool {
+        Self::IS_VALID_PRIME
+    }
+
+    #[inline]
+    #[verified_engine::verified]
+    const fn reduce_i128(val: i128) -> Self {
+        Fp {
+            value: (val.rem_euclid(P as i128)) as i64,
+        }
+    }
+
+    /// Returns the canonical residue representative in `0..P`.
+    #[inline]
+    #[must_use]
+    #[verified_engine::verified]
+    pub const fn value(&self) -> i64 {
+        self.value
+    }
+
+    /// Reduces `value` into the canonical residue representative in `0..P` after verifying
+    /// that `P > 1` is prime.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`NumberTheoryError::InvalidPrimeModulus`] if `P <= 1` or `P` is composite.
+    #[verified_engine::verified]
+    pub fn try_new(value: i64) -> Result<Self, NumberTheoryError> {
+        if !Self::has_valid_prime_modulus() {
+            return Err(NumberTheoryError::InvalidPrimeModulus { modulus: P });
+        }
+        Ok(Self::reduce_i128(i128::from(value)))
+    }
+
     /// Reduces `value` into the canonical residue representative in `0..P` via Euclidean remainder.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `P <= 1` or `P` is composite. Prefer [`Self::try_new`] for untrusted moduli.
+    #[must_use]
     #[verified_engine::verified]
     pub fn new(value: i64) -> Self {
-        Fp {
-            value: value.rem_euclid(P),
-        }
+        Self::try_new(value).expect("Fp<P> modulus P must be a prime > 1")
     }
 
     /// Computes the multiplicative inverse of `self` modulo `P` without panicking.
@@ -33,30 +76,43 @@ impl<const P: i64> Fp<P> {
     /// # Errors
     ///
     /// Returns [`NumberTheoryError::ZeroModulus`] if `P <= 0`,
+    /// [`NumberTheoryError::InvalidPrimeModulus`] if `P` is not prime,
     /// [`NumberTheoryError::DivisionByZeroFieldElement`] if `self` is zero, or
-    /// [`NumberTheoryError::NoModularInverse`] if `gcd(self.value, P) != 1`.
+    /// [`NumberTheoryError::NoModularInverse`] if `gcd(self.value(), P) != 1`.
     #[verified_engine::verified]
     pub fn checked_inverse(&self) -> Result<Self, NumberTheoryError> {
         if P <= 0 {
             return Err(NumberTheoryError::ZeroModulus);
         }
-        if self.is_zero() {
+        if !Self::has_valid_prime_modulus() {
+            return Err(NumberTheoryError::InvalidPrimeModulus { modulus: P });
+        }
+        if self.value == 0 {
             return Err(NumberTheoryError::DivisionByZeroFieldElement);
         }
-        let (g, x, _) = extended_gcd(self.value, P);
+        let (g, x, _) = extended_gcd(i128::from(self.value), i128::from(P));
         if g != 1 {
             return Err(NumberTheoryError::NoModularInverse);
         }
-        Ok(Fp::new(x))
+        Ok(Self::reduce_i128(x))
+    }
+
+    /// Fallibly divides `self` by `other` in $\mathbb{F}_P$, returning an error when `other` is not invertible.
+    #[verified_engine::verified]
+    pub fn checked_div(self, other: Self) -> Result<Self, NumberTheoryError> {
+        Ok(self * other.checked_inverse()?)
     }
 }
 
-// Implement Operations
 impl<const P: i64> Add for Fp<P> {
     type Output = Self;
     #[verified_engine::verified]
     fn add(self, other: Self) -> Self {
-        Fp::new(self.value + other.value)
+        assert!(
+            Self::has_valid_prime_modulus(),
+            "Fp<P> modulus P must be a prime > 1"
+        );
+        Self::reduce_i128(i128::from(self.value) + i128::from(other.value))
     }
 }
 
@@ -71,7 +127,11 @@ impl<const P: i64> Sub for Fp<P> {
     type Output = Self;
     #[verified_engine::verified]
     fn sub(self, other: Self) -> Self {
-        Fp::new(self.value - other.value)
+        assert!(
+            Self::has_valid_prime_modulus(),
+            "Fp<P> modulus P must be a prime > 1"
+        );
+        Self::reduce_i128(i128::from(self.value) - i128::from(other.value))
     }
 }
 
@@ -86,7 +146,11 @@ impl<const P: i64> Mul for Fp<P> {
     type Output = Self;
     #[verified_engine::verified]
     fn mul(self, other: Self) -> Self {
-        Fp::new(self.value * other.value)
+        assert!(
+            Self::has_valid_prime_modulus(),
+            "Fp<P> modulus P must be a prime > 1"
+        );
+        Self::reduce_i128(i128::from(self.value) * i128::from(other.value))
     }
 }
 
@@ -101,7 +165,11 @@ impl<const P: i64> Neg for Fp<P> {
     type Output = Self;
     #[verified_engine::verified]
     fn neg(self) -> Self {
-        Fp::new(-self.value)
+        assert!(
+            Self::has_valid_prime_modulus(),
+            "Fp<P> modulus P must be a prime > 1"
+        );
+        Self::reduce_i128(-i128::from(self.value))
     }
 }
 
@@ -113,14 +181,6 @@ impl<const P: i64> Ring for Fp<P> {
     #[verified_engine::verified]
     fn one() -> Self {
         Fp::new(1)
-    }
-}
-
-impl<const P: i64> Fp<P> {
-    /// Fallibly divides `self` by `other` in $\mathbb{F}_p$, returning an error when `other` is not invertible.
-    #[verified_engine::verified]
-    pub fn checked_div(self, other: Self) -> Result<Self, NumberTheoryError> {
-        Ok(self * other.checked_inverse()?)
     }
 }
 
@@ -162,13 +222,12 @@ impl<const P: i64> Field for Fp<P> {
     }
 }
 
-// Helper for Extended Euclidean Algorithm
 #[verified_engine::verified]
-fn extended_gcd(a: i64, b: i64) -> (i64, i64, i64) {
-    let mut s = 0;
-    let mut old_s = 1;
-    let mut t = 1;
-    let mut old_t = 0;
+fn extended_gcd(a: i128, b: i128) -> (i128, i128, i128) {
+    let mut s = 0_i128;
+    let mut old_s = 1_i128;
+    let mut t = 1_i128;
+    let mut old_t = 0_i128;
     let mut r = b;
     let mut old_r = a;
 

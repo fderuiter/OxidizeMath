@@ -154,7 +154,7 @@ impl CompiledAstFieldKernel {
         let len = names.len().min(MAX_SYNTHESIZED_PARAMS);
         let mut next_params = [0.0; MAX_SYNTHESIZED_PARAMS];
         for (i, name) in names.iter().take(len).enumerate() {
-            let fallback = default_param_value(name);
+            let fallback = default_custom_ast_param_value(name);
             let raw_val = param_map.get(name).copied().unwrap_or(fallback);
             next_params[i] = if raw_val.is_finite() {
                 raw_val.clamp(-1.0e4, 1.0e4)
@@ -220,19 +220,16 @@ pub struct CustomAstFieldController {
 
 impl Default for CustomAstFieldController {
     fn default() -> Self {
-        let bar = MathExpressionInputBar::new(
-            "f(x, y, z)",
-            DEFAULT_CUSTOM_3D_EXPR,
-            custom_3d_formula_templates(),
-        )
-        .with_axes(&["x", "y", "z"])
-        .with_param_range(-4.0..=4.0, 1.0)
-        .with_param_spec("k", "Spatial Frequency k", 0.4..=4.0, 2.5)
-        .with_param_spec("a", "Radial Decay a", 0.2..=3.5, 1.5)
-        .with_param_spec("b", "Coupling b", -4.0..=4.0, 1.0)
-        .with_param_spec("c", "Offset c", -2.0..=2.0, 0.0)
-        .with_param_spec("r0", "Shell Radius r0", 0.2..=2.4, 1.2)
-        .with_param_spec("w", "Scale w", 0.2..=4.0, 1.0);
+        let mut bar = MathExpressionInputBar::new("f(x, y, z)", "", custom_3d_formula_templates())
+            .with_axes(&["x", "y", "z"])
+            .with_param_range(-4.0..=4.0, 1.0)
+            .with_param_spec("k", "Spatial Frequency k", 0.4..=4.0, 2.5)
+            .with_param_spec("a", "Radial Decay a", 0.2..=3.5, 1.5)
+            .with_param_spec("b", "Coupling b", -4.0..=4.0, 1.0)
+            .with_param_spec("c", "Offset c", -2.0..=2.0, 0.0)
+            .with_param_spec("r0", "Shell Radius r0", 0.2..=2.4, 1.2)
+            .with_param_spec("w", "Scale w", 0.2..=4.0, 1.0);
+        bar.set_expression(DEFAULT_CUSTOM_3D_EXPR);
         Self { bar }
     }
 }
@@ -243,8 +240,12 @@ impl CustomAstFieldController {
         if self.bar.raw_text != expr {
             self.bar.set_expression(expr);
         }
-        if !params.is_empty() {
-            self.bar.set_params_map(params);
+        for name in self.bar.active_param_names().to_vec() {
+            let val = params
+                .get(&name)
+                .copied()
+                .unwrap_or_else(|| default_custom_ast_param_value(&name));
+            self.bar.set_param(&name, val);
         }
     }
 
@@ -268,7 +269,7 @@ impl CustomAstFieldController {
     }
 }
 
-fn default_param_value(name: &str) -> f64 {
+pub(super) fn default_custom_ast_param_value(name: &str) -> f64 {
     match name {
         "k" => 2.5,
         "a" => 1.5,

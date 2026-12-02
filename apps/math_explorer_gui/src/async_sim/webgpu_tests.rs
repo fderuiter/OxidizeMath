@@ -46,6 +46,95 @@ fn test_workgroup_counts_and_double_buffered_staging_slot_rotation() {
     assert!(dispatcher.poll_readback(&mut out).is_none());
 }
 
+#[test]
+fn test_staging_readback_cap_442kb_and_resident_ping_pong_specs() {
+    assert_eq!(MAX_EXTRACTED_VOLUMETRIC_DIM, 48);
+    assert_eq!(MAX_STAGING_READBACK_SCALARS, 110_592);
+    assert_eq!(MAX_STAGING_READBACK_BYTES, 442_368);
+    assert!(PULSE_COMPUTE_WGSL.contains("@compute @workgroup_size(4, 4, 4)"));
+    assert!(PULSE_COMPUTE_WGSL.contains("fn cs_pulse("));
+    assert!(EXTRACT_DOWNSAMPLE_WGSL.contains("@compute @workgroup_size(4, 4, 4)"));
+    assert!(EXTRACT_DOWNSAMPLE_WGSL.contains("fn cs_extract("));
+
+    let pulse = GpuPulseSpec {
+        dim: 128,
+        rad: 18,
+        center: [64, 64, 64],
+        inv_sigma_sq: 0.0073,
+        du_amp: 0.85,
+        dv_amp: -0.25,
+    };
+    assert_eq!(pulse.to_uniform_bytes().len(), 32);
+    assert_eq!(pulse.workgroups(), [10, 10, 10]);
+
+    let extract = GpuExtractSpec {
+        src_dim: 128,
+        dst_dim: 48,
+        src_stride: 2,
+        offset_bias: 1.0,
+        clamp_min: -3.4e38,
+        clamp_max: 3.4e38,
+    };
+    assert_eq!(extract.to_uniform_bytes().len(), 32);
+    assert_eq!(extract.output_scalars(), 110_592);
+    assert_eq!(extract.output_bytes(), 442_368);
+    assert_eq!(extract.workgroups(), [12, 12, 12]);
+    assert_resident_dispatcher_contracts(pulse, extract);
+}
+
+fn assert_resident_dispatcher_contracts(pulse: GpuPulseSpec, extract: GpuExtractSpec) {
+    let mut dispatcher = WebGpuComputeDispatcher::new();
+    assert!(!dispatcher.has_pending_readback());
+    assert!(!dispatcher.needs_turing_seed(1, 128));
+    assert!(!dispatcher.needs_quantum_basis(1, 128));
+    let oversized = WebGpuDispatchSpec {
+        shader_label: "oversized_16mb_rejected",
+        wgsl_source: MINIMAL_COMPUTE_WGSL,
+        entry_point: "cs_main",
+        workgroups: [1, 1, 1],
+        uniform_bytes: &[0u8; 16],
+        input_f32: &[1.0_f32; 4],
+        output_len: 128 * 128 * 128 * 2,
+    };
+    assert!(!dispatcher.submit_compute(oversized));
+
+    let u32_bytes = [0u8; 32];
+    let u48_bytes = [0u8; 48];
+    let pulses = [pulse];
+    assert_eq!(dispatcher.turing_ping_pong_parity(), 0);
+    let _ = dispatcher.submit_turing_resident(WebGpuTuringStepSpec {
+        shader_label: "turing_step",
+        wgsl_source: MINIMAL_COMPUTE_WGSL,
+        dim: 128,
+        advance_time: true,
+        uniform_bytes: &u32_bytes,
+        seed_revision: 1,
+        seed_uv: None,
+        pulses: &pulses,
+        extract,
+    });
+    assert_eq!(dispatcher.turing_ping_pong_parity(), 1);
+    assert_eq!(dispatcher.last_staging_copy_bytes(), 442_368);
+
+    let _ = dispatcher.submit_quantum_resident(WebGpuQuantumStepSpec {
+        shader_label: "quantum_step",
+        wgsl_source: MINIMAL_COMPUTE_WGSL,
+        dim: 128,
+        uniform_bytes: &u32_bytes,
+        basis_key: 7,
+        basis_uv: None,
+        extract,
+    });
+    let _ = dispatcher.submit_formula_resident(WebGpuFormulaStepSpec {
+        shader_label: "formula_step",
+        wgsl_source: MINIMAL_COMPUTE_WGSL,
+        dim: 128,
+        uniform_bytes: &u48_bytes,
+        extract,
+    });
+    assert_eq!(dispatcher.last_staging_copy_bytes(), 442_368);
+}
+
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen_test]
 fn wasm_webgpu_dispatcher_probes_navigator_gpu_and_handles_missing_adapter_cleanly() {
