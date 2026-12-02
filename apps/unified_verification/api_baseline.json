@@ -17408,6 +17408,9 @@
       "signature": "pub trait RealField { fn diff_of_products (_ : Self , _ : Self , _ : Self , _ : Self) -> Self }"
     },
     {
+      "signature": "pub trait RealField { fn dot2_push_fast (_ : & mut Self , _ : & mut Self , _ : i32 , _ : Self , _ : Self ,) -> bool }"
+    },
+    {
       "signature": "pub trait RealField { fn expm1 (self) -> Self }"
     },
     {
@@ -17445,6 +17448,9 @@
     },
     {
       "signature": "pub trait RealField { fn min (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn neumaier_push (_ : & mut Self , _ : & mut Self , _ : Self) }"
     },
     {
       "signature": "pub trait RealField { fn next_down (self) -> Self }"

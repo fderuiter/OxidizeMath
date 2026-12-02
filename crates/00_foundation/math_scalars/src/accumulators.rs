@@ -17,7 +17,7 @@ pub struct CompensatedSum<T> {
 
 impl<T: RealField> CompensatedSum<T> {
     /// Creates an empty zero-initialized compensated accumulator.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -27,7 +27,7 @@ impl<T: RealField> CompensatedSum<T> {
     }
 
     /// Creates a compensated accumulator initialized with `initial`.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub const fn with_initial(initial: T) -> Self {
         Self {
@@ -37,27 +37,16 @@ impl<T: RealField> CompensatedSum<T> {
     }
 
     /// Resets both running sum and compensation term to `0.0`.
-    #[inline]
+    #[inline(always)]
     pub fn reset(&mut self) {
         self.sum = T::ZERO;
         self.comp = T::ZERO;
     }
 
     /// Accumulates `value` using Neumaier's magnitude-ordered error compensation.
-    #[inline]
+    #[inline(always)]
     pub fn push(&mut self, value: T) {
-        let t = self.sum + value;
-        if !t.is_finite() {
-            self.sum = t;
-            self.comp = if t.is_nan() { T::NAN } else { T::ZERO };
-            return;
-        }
-        if self.sum.abs() >= value.abs() {
-            self.comp += (self.sum - t) + value;
-        } else {
-            self.comp += (value - t) + self.sum;
-        }
-        self.sum = t;
+        T::neumaier_push(&mut self.sum, &mut self.comp, value);
     }
 
     /// Merges another [`CompensatedSum`] into `self`.
@@ -75,7 +64,7 @@ impl<T: RealField> CompensatedSum<T> {
     }
 
     /// Evaluates the compensated total `sum + comp`.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub fn total(&self) -> T {
         self.sum + self.comp
@@ -121,7 +110,7 @@ pub struct CompensatedDot<T> {
 
 impl<T: RealField> CompensatedDot<T> {
     /// Creates an empty zero-initialized compensated dot-product accumulator.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -143,7 +132,7 @@ impl<T: RealField> CompensatedDot<T> {
     }
 
     /// Resets the accumulator to zero.
-    #[inline]
+    #[inline(always)]
     pub fn reset(&mut self) {
         self.sum = T::ZERO;
         self.comp = T::ZERO;
@@ -151,8 +140,16 @@ impl<T: RealField> CompensatedDot<T> {
     }
 
     /// Accumulates one product pair `a * b` with `Dot2` error-free compensation and dyadic rescaling.
-    #[inline]
+    #[inline(always)]
     pub fn push(&mut self, a: T, b: T) {
+        if T::dot2_push_fast(&mut self.sum, &mut self.comp, self.scale_exp, a, b) {
+            return;
+        }
+        self.push_slow(a, b);
+    }
+
+    #[cold]
+    fn push_slow(&mut self, a: T, b: T) {
         if !a.is_finite() || !b.is_finite() || !self.sum.is_finite() {
             self.sum += a * b;
             self.comp = if self.sum.is_nan() { T::NAN } else { T::ZERO };

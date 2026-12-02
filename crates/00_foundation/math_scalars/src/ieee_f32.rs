@@ -78,17 +78,17 @@ impl ComplexField for f32 {
     fn scale_real(&self, factor: Self) -> Self {
         *self * factor
     }
-    #[inline]
+    #[inline(always)]
     fn is_finite(&self) -> bool {
         f32::is_finite(*self)
     }
-    #[inline]
+    #[inline(always)]
     fn is_nan(&self) -> bool {
         f32::is_nan(*self)
     }
-    #[inline]
+    #[inline(always)]
     fn abs(self) -> Self {
-        libm::fabsf(self)
+        f32::abs(self)
     }
     #[inline]
     fn sqrt(self) -> Self {
@@ -184,11 +184,11 @@ impl RealField for f32 {
     fn from_usize(value: usize) -> Self {
         value as f32
     }
-    #[inline]
+    #[inline(always)]
     fn min(self, other: Self) -> Self {
         f32::min(self, other)
     }
-    #[inline]
+    #[inline(always)]
     fn max(self, other: Self) -> Self {
         f32::max(self, other)
     }
@@ -208,13 +208,21 @@ impl RealField for f32 {
     fn diff_of_products(a: Self, b: Self, c: Self, d: Self) -> Self {
         dekker::diff_of_products_f32(a, b, c, d)
     }
-    #[inline]
+    #[inline(always)]
     fn two_prod(self, rhs: Self) -> (Self, Self) {
         dekker::two_prod_f32(self, rhs)
     }
-    #[inline]
+    #[inline(always)]
     fn two_sq(self) -> (Self, Self) {
         dekker::two_sq_f32(self)
+    }
+    #[inline(always)]
+    fn neumaier_push(sum: &mut Self, comp: &mut Self, value: Self) {
+        dekker::neumaier_push_f32(sum, comp, value);
+    }
+    #[inline(always)]
+    fn dot2_push_fast(sum: &mut Self, comp: &mut Self, scale_exp: i32, a: Self, b: Self) -> bool {
+        dekker::dot2_push_fast_f32(sum, comp, scale_exp, a, b)
     }
     #[inline]
     fn ln_1p(self) -> Self {

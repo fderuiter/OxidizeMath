@@ -4,7 +4,7 @@
 
 #[cfg(feature = "alloc")]
 pub use super::format::format_nonlinear_formula;
-use super::lm::{levenberg_marquardt, levenberg_marquardt_filtered};
+use super::lm::{levenberg_marquardt, levenberg_marquardt_filtered, lm_core};
 use super::seeds::{
     WeightedOlsAccum, scan_positive_xy_bounds, seed_exponential_shifted, seed_logarithmic,
     seed_logistic, seed_power_law, seed_sinusoidal,
@@ -284,11 +284,18 @@ fn fit_sinusoidal<P: PointSeries + ?Sized>(points: &P) -> Result<CurveFit, FitEr
         phase_u -= core::f64::consts::TAU;
     }
     let shifted_seed = [seed[0], seed[1], phase_u, seed[3]];
-    let refined = levenberg_marquardt(points, &shifted_seed, |x, p| {
-        let u = x - x0;
-        let (s, c) = ComplexField::sin_cos(p[1] * u + p[2]);
-        (p[0] * s + p[3], [s, p[0] * u * c, p[0] * c, 1.0])
-    })?;
+    let refined = lm_core::<4, P, _, _>(
+        points,
+        &shifted_seed,
+        finite_xy,
+        false,
+        &|x, p| p[0] * ComplexField::sin(p[1] * (x - x0) + p[2]) + p[3],
+        &|x, p| {
+            let u = x - x0;
+            let (s, c) = ComplexField::sin_cos(p[1] * u + p[2]);
+            (p[0] * s + p[3], [s, p[0] * u * c, p[0] * c, 1.0])
+        },
+    )?;
     let mut amp = refined[0];
     let mut phase = refined[2] - refined[1] * x0;
     if amp < 0.0 {
@@ -342,7 +349,7 @@ fn compute_nonlinear_metrics<P: PointSeries + ?Sized>(
         }
         let y_hat = eval_nonlinear_raw(model, params, p[0]);
         if y_hat.is_finite() {
-            moments.push_unweighted(p[0], p[1]);
+            moments.push_value(p[1]);
             max_abs_y = max_abs_y.max(p[1].abs());
             let diff = p[1] - y_hat;
             ss_res_acc.push(diff * diff);
@@ -352,7 +359,7 @@ fn compute_nonlinear_metrics<P: PointSeries + ?Sized>(
     if count == 0 {
         return (0.0, f64::NAN, 0);
     }
-    let ss_tot = moments.sum_sq_y();
+    let ss_tot = moments.sum_sq_x();
     let ss_res = ss_res_acc.total().max(0.0);
     let y_tol = max_abs_y.rel_tol();
     let ss_floor = (count as f64) * y_tol * y_tol;

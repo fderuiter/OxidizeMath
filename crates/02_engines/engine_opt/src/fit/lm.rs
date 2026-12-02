@@ -176,7 +176,7 @@ where
     (y0, jac)
 }
 
-fn lm_core<const M: usize, P, V, J>(
+pub(super) fn lm_core<const M: usize, P, V, J>(
     points: &P,
     initial_params: &[f64],
     domain_ok: fn(f64, f64) -> bool,
@@ -299,13 +299,26 @@ where
     if k == 0 || k > M {
         return Err(FitError::UnsupportedDegree { degree: k });
     }
+    let mut theta = [0.0_f64; M];
+    theta[..k].copy_from_slice(initial_params);
     let mut valid_n = 0usize;
     let mut y_sq = CompensatedDot::<f64>::new();
+    let mut sse = CompensatedSum::<f64>::new();
+    let mut sse_ok = true;
     for i in 0..points.len() {
         let p = points.point_at(i);
         if domain_ok(p[0], p[1]) {
             valid_n += 1;
             y_sq.push(p[1], p[1]);
+            if sse_ok {
+                let f_hat = eval_val(p[0], &theta);
+                if f_hat.is_finite() {
+                    let r = p[1] - f_hat;
+                    sse.push(r * r);
+                } else {
+                    sse_ok = false;
+                }
+            }
         }
     }
     if valid_n < k {
@@ -314,9 +327,11 @@ where
             actual: valid_n,
         });
     }
-    let mut theta = [0.0_f64; M];
-    theta[..k].copy_from_slice(initial_params);
-    let current_sse = sum_squared_errors(points, domain_ok, &theta, eval_val);
+    let current_sse = if sse_ok {
+        sse.total().max(0.0)
+    } else {
+        f64::NAN
+    };
     if !current_sse.is_finite() {
         return Err(FitError::InvalidDomain {
             reason: "non-finite initial residual sum of squares",
@@ -402,9 +417,11 @@ where
         }
         let r = p[1] - f_hat;
         sse.push(r * r);
-        if !sse.total().is_finite() {
-            return f64::NAN;
-        }
     }
-    sse.total().max(0.0)
+    let total = sse.total();
+    if total.is_finite() {
+        total.max(0.0)
+    } else {
+        f64::NAN
+    }
 }

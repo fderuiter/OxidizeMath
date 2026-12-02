@@ -250,17 +250,17 @@ impl ComplexField for f64 {
     fn scale_real(&self, factor: Self) -> Self {
         *self * factor
     }
-    #[inline]
+    #[inline(always)]
     fn is_finite(&self) -> bool {
         f64::is_finite(*self)
     }
-    #[inline]
+    #[inline(always)]
     fn is_nan(&self) -> bool {
         f64::is_nan(*self)
     }
-    #[inline]
+    #[inline(always)]
     fn abs(self) -> Self {
-        libm::fabs(self)
+        f64::abs(self)
     }
     #[inline]
     fn sqrt(self) -> Self {
@@ -356,11 +356,11 @@ impl RealField for f64 {
     fn from_usize(value: usize) -> Self {
         value as f64
     }
-    #[inline]
+    #[inline(always)]
     fn min(self, other: Self) -> Self {
         f64::min(self, other)
     }
-    #[inline]
+    #[inline(always)]
     fn max(self, other: Self) -> Self {
         f64::max(self, other)
     }
@@ -380,21 +380,29 @@ impl RealField for f64 {
     fn diff_of_products(a: Self, b: Self, c: Self, d: Self) -> Self {
         dekker::diff_of_products_f64(a, b, c, d)
     }
-    #[inline]
+    #[inline(always)]
     fn two_sum(self, rhs: Self) -> (Self, Self) {
         dekker::knuth_two_sum(self, rhs)
     }
-    #[inline]
+    #[inline(always)]
     fn fast_two_sum(self, rhs: Self) -> (Self, Self) {
         dekker::fast_two_sum_f64(self, rhs)
     }
-    #[inline]
+    #[inline(always)]
     fn two_prod(self, rhs: Self) -> (Self, Self) {
         dekker::two_prod_f64(self, rhs)
     }
-    #[inline]
+    #[inline(always)]
     fn two_sq(self) -> (Self, Self) {
         dekker::two_sq_f64(self)
+    }
+    #[inline(always)]
+    fn neumaier_push(sum: &mut Self, comp: &mut Self, value: Self) {
+        dekker::neumaier_push_f64(sum, comp, value);
+    }
+    #[inline(always)]
+    fn dot2_push_fast(sum: &mut Self, comp: &mut Self, scale_exp: i32, a: Self, b: Self) -> bool {
+        dekker::dot2_push_fast_f64(sum, comp, scale_exp, a, b)
     }
     #[inline]
     fn ln_1p(self) -> Self {

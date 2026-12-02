@@ -29,7 +29,7 @@ pub struct WeightedMoments<T> {
 
 impl<T: RealField> WeightedMoments<T> {
     /// Creates an empty zero-initialized moment accumulator.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub const fn new() -> Self {
         Self {
@@ -46,14 +46,14 @@ impl<T: RealField> WeightedMoments<T> {
     }
 
     /// Number of valid positive-weight observations accumulated so far.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub const fn count(&self) -> usize {
         self.count
     }
 
     /// Total accumulated positive weight $\sum_i w_i$.
-    #[inline]
+    #[inline(always)]
     #[must_use]
     pub fn weight_sum(&self) -> T {
         self.weight_sum.total()
@@ -81,26 +81,27 @@ impl<T: RealField> WeightedMoments<T> {
             return;
         }
         let dx = (x - self.mean_x) - self.mean_x_comp;
-        let dy = (y - self.mean_y) - self.mean_y_comp;
         let ratio = weight / w_new;
         let q = w_old * ratio;
 
         let (mx, ex) = self.mean_x.two_sum(dx * ratio);
         self.mean_x = mx;
         self.mean_x_comp += ex;
-
-        let (my, ey) = self.mean_y.two_sum(dy * ratio);
-        self.mean_y = my;
-        self.mean_y_comp += ey;
-
         self.m2_xx.push(q * dx * dx);
-        self.m2_yy.push(q * dy * dy);
-        self.m2_xy.push(q * dx * dy);
+
+        if y != T::ZERO || self.mean_y != T::ZERO || self.mean_y_comp != T::ZERO {
+            let dy = (y - self.mean_y) - self.mean_y_comp;
+            let (my, ey) = self.mean_y.two_sum(dy * ratio);
+            self.mean_y = my;
+            self.mean_y_comp += ey;
+            self.m2_yy.push(q * dy * dy);
+            self.m2_xy.push(q * dx * dy);
+        }
         self.count += 1;
     }
 
     /// Adds an unweighted `(x, y)` observation (`weight = 1`).
-    #[inline]
+    #[inline(always)]
     pub fn push_unweighted(&mut self, x: T, y: T) {
         self.push(x, y, T::ONE);
     }
@@ -108,11 +109,44 @@ impl<T: RealField> WeightedMoments<T> {
     /// Adds a univariate scalar sample `x` (`y = 0`, `weight = 1`).
     #[inline]
     pub fn push_value(&mut self, x: T) {
-        self.push(x, T::ZERO, T::ONE);
+        if !x.is_finite() {
+            return;
+        }
+        if self.count == 0 {
+            self.weight_sum = CompensatedSum::with_initial(T::ONE);
+            self.mean_x = x;
+            self.mean_x_comp = T::ZERO;
+            self.mean_y = T::ZERO;
+            self.mean_y_comp = T::ZERO;
+            self.count = 1;
+            return;
+        }
+        let w_old = self.weight_sum.total();
+        self.weight_sum.push(T::ONE);
+        let w_new = self.weight_sum.total();
+        if !w_new.is_finite() || w_new <= T::ZERO {
+            return;
+        }
+        let dx = (x - self.mean_x) - self.mean_x_comp;
+        let ratio = T::ONE / w_new;
+        let q = w_old * ratio;
+        let (mx, ex) = self.mean_x.two_sum(dx * ratio);
+        self.mean_x = mx;
+        self.mean_x_comp += ex;
+        self.m2_xx.push(q * dx * dx);
+        if self.mean_y != T::ZERO || self.mean_y_comp != T::ZERO {
+            let dy = -self.mean_y - self.mean_y_comp;
+            let (my, ey) = self.mean_y.two_sum(dy * ratio);
+            self.mean_y = my;
+            self.mean_y_comp += ey;
+            self.m2_yy.push(q * dy * dy);
+            self.m2_xy.push(q * dx * dy);
+        }
+        self.count += 1;
     }
 
     /// Adds a weighted univariate scalar sample `(x, weight)` (`y = 0`).
-    #[inline]
+    #[inline(always)]
     pub fn push_weighted_value(&mut self, x: T, weight: T) {
         self.push(x, T::ZERO, weight);
     }

@@ -303,7 +303,7 @@ pub trait RealField:
     }
 
     /// Symmetric Knuth error-free addition returning `(s, err)` with $s + \text{err} = a + b$.
-    #[inline]
+    #[inline(always)]
     fn two_sum(self, rhs: Self) -> (Self, Self) {
         let s = self + rhs;
         if !s.is_finite() {
@@ -317,7 +317,7 @@ pub trait RealField:
     }
 
     /// Dekker fast error-free addition returning `(s, err)` when `|self| >= |rhs|` (or `self == 0`).
-    #[inline]
+    #[inline(always)]
     fn fast_two_sum(self, rhs: Self) -> (Self, Self) {
         let s = self + rhs;
         if !s.is_finite() {
@@ -346,8 +346,39 @@ pub trait RealField:
         )
     }
 
+    /// Concrete-specialized Neumaier compensated sum step used by [`crate::CompensatedSum`].
+    #[doc(hidden)]
+    #[inline(always)]
+    fn neumaier_push(sum: &mut Self, comp: &mut Self, value: Self) {
+        let t = *sum + value;
+        if !t.is_finite() {
+            *sum = t;
+            *comp = if t.is_nan() { Self::NAN } else { Self::ZERO };
+            return;
+        }
+        if sum.abs() >= value.abs() {
+            *comp += (*sum - t) + value;
+        } else {
+            *comp += (value - t) + *sum;
+        }
+        *sum = t;
+    }
+
+    /// Concrete-specialized normal-range `Dot2` fast path used by [`crate::CompensatedDot`].
+    #[doc(hidden)]
+    #[inline(always)]
+    fn dot2_push_fast(
+        _sum: &mut Self,
+        _comp: &mut Self,
+        _scale_exp: i32,
+        _a: Self,
+        _b: Self,
+    ) -> bool {
+        false
+    }
+
     /// Scale-relative tolerance $\max(\text{DEFAULT\_TOL\_SCALE} \cdot \varepsilon \cdot |x|, \text{MIN\_POSITIVE})$.
-    #[inline]
+    #[inline(always)]
     fn rel_tol(self) -> Self {
         if self.is_nan() {
             return Self::NAN;
