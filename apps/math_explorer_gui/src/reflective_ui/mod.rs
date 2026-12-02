@@ -69,11 +69,11 @@ fn copy_formula_text(ui: &egui::Ui, text: &str, status: &str) {
     ui.ctx().copy_text(text.to_string());
     #[cfg(not(test))]
     let _ = egui_plot::export::copy_text_to_clipboard(text);
-    crate::accessibility::announce_status(status);
+    crate::accessibility::announce_live_status(ui.ctx(), status);
 }
 
 #[cfg(any(feature = "ai", feature = "physics", feature = "pure_math"))]
-fn save_formula_tex(latex_str: &str) {
+fn save_formula_tex(ctx: &egui::Context, latex_str: &str) {
     #[cfg(test)]
     let _ = latex_str;
     #[cfg(not(test))]
@@ -83,7 +83,7 @@ fn save_formula_tex(latex_str: &str) {
         "LaTeX Document",
         &["tex"],
     );
-    crate::accessibility::announce_status("Saved formula.tex");
+    crate::accessibility::announce_live_status(ctx, "Saved formula.tex");
 }
 
 /// Renders a mathematical formula (LaTeX with optional plain text) alongside inline export buttons and a right-click context menu.
@@ -124,7 +124,7 @@ pub fn render_formula_with_export(
                 .accessible_hover_text("Save LaTeX formula to .tex file")
                 .clicked()
             {
-                save_formula_tex(latex_str);
+                save_formula_tex(ui.ctx(), latex_str);
             }
         })
         .response;
@@ -159,7 +159,7 @@ fn attach_formula_context_menu(
             .add_enabled(!is_latex_empty, egui::Button::new("Save LaTeX (.tex)"))
             .clicked()
         {
-            save_formula_tex(latex_str);
+            save_formula_tex(ui.ctx(), latex_str);
             ui.close_kind(egui::UiKind::Menu);
         }
         if !is_latex_empty

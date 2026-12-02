@@ -4,6 +4,7 @@
 
 use super::model::{DiagramEditOp, StudioFamily};
 use super::KnotBraidStudioTool;
+use crate::accessibility::AccessibleHoverText;
 use crate::app::SemanticPalette;
 use eframe::egui;
 use math_explorer::pure_math::algebra::BraidWord;
@@ -95,7 +96,9 @@ impl KnotBraidStudioTool {
                 let g = i as i32;
                 if ui
                     .button(format!("+s{i}"))
-                    .on_hover_text(format!("Append positive Artin generator sigma_{i}"))
+                    .accessible_hover_text_with(|| {
+                        format!("Append positive Artin generator sigma_{i}")
+                    })
                     .clicked()
                     && self.braid_generators.len() < 64
                 {
@@ -104,7 +107,9 @@ impl KnotBraidStudioTool {
                 }
                 if ui
                     .button(format!("-s{i}"))
-                    .on_hover_text(format!("Append inverse Artin generator sigma_{i}^-1"))
+                    .accessible_hover_text_with(|| {
+                        format!("Append inverse Artin generator sigma_{i}^-1")
+                    })
                     .clicked()
                     && self.braid_generators.len() < 64
                 {

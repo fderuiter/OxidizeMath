@@ -430,14 +430,17 @@ impl PlanarCustomBank {
         if let Some(ref err) = self.bank_error {
             let announced = format!("Syntax Error: {err}");
             if self.last_announced_bank_error.as_deref() != Some(&announced) {
-                crate::accessibility::announce_status_with_priority(&announced, "assertive");
+                crate::accessibility::announce_live_assertive_status(ui.ctx(), &announced);
                 self.had_bank_error = true;
                 self.last_announced_bank_error = Some(announced);
             }
             let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
             ui.colored_label(palette.error, format!("⚠️ Syntax Error: {err}"));
         } else if self.had_bank_error && self.is_valid(px, py) {
-            crate::accessibility::announce_status("Planar mathematical expressions are valid");
+            crate::accessibility::announce_live_status(
+                ui.ctx(),
+                "Planar mathematical expressions are valid",
+            );
             self.had_bank_error = false;
             self.last_announced_bank_error = None;
         }

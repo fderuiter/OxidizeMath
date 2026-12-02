@@ -335,10 +335,100 @@ fn test_workspace_root_dev_and_test_profiles_configured() {
 
     let release = profile.get("release").expect("[profile.release]");
     assert_eq!(
+        release.get("opt-level").and_then(Value::as_integer),
+        Some(3)
+    );
+    assert_eq!(
         release.get("overflow-checks").and_then(Value::as_bool),
         Some(true)
     );
     assert_eq!(release.get("lto").and_then(Value::as_bool), Some(true));
+    assert_eq!(
+        release.get("codegen-units").and_then(Value::as_integer),
+        Some(1)
+    );
+    assert_eq!(release.get("strip").and_then(Value::as_bool), Some(true));
+    assert_eq!(release.get("panic").and_then(Value::as_str), Some("abort"));
+
+    let wasm_release = profile.get("wasm-release").expect("[profile.wasm-release]");
+    assert_eq!(
+        wasm_release.get("inherits").and_then(Value::as_str),
+        Some("release")
+    );
+    assert_eq!(
+        wasm_release.get("opt-level").and_then(Value::as_str),
+        Some("z")
+    );
+    assert_ne!(
+        wasm_release.get("overflow-checks").and_then(Value::as_bool),
+        Some(false)
+    );
+}
+
+#[test]
+fn test_wasm_release_profile_inheritance_and_member_override_ban() {
+    let _lock = crate::DIR_LOCK.lock().unwrap();
+    let temp_dir = TempTestDir::new("unified_verification_wasm_release_profile");
+    let _cwd_guard = CurrentDirGuard(env::current_dir().unwrap());
+    env::set_current_dir(&*temp_dir).unwrap();
+
+    fs::create_dir_all("crates/oxidize_wasm").unwrap();
+    fs::write(
+        "crates/oxidize_wasm/Cargo.toml",
+        "[package]\nname = \"oxidize_wasm\"\nversion = \"0.1.0\"\n\n[lints]\nworkspace = true\n",
+    )
+    .unwrap();
+
+    // Missing [profile.wasm-release] when oxidize_wasm is present must fail
+    fs::write(
+        "Cargo.toml",
+        "[workspace]\nmembers = [\"crates/oxidize_wasm\"]\n[profile.release]\nopt-level = 3\noverflow-checks = true\n",
+    )
+    .unwrap();
+    assert!(!check_profiles(&["crates/oxidize_wasm"], false));
+
+    // Invalid inherits, opt-level, or overflow-checks on [profile.wasm-release] must fail
+    for bad_wasm in [
+        "[profile.wasm-release]\ninherits = \"dev\"\nopt-level = \"z\"\n",
+        "[profile.wasm-release]\ninherits = \"release\"\nopt-level = 3\n",
+        "[profile.wasm-release]\ninherits = \"release\"\nopt-level = \"z\"\noverflow-checks = false\n",
+    ] {
+        fs::write(
+            "Cargo.toml",
+            format!(
+                "[workspace]\nmembers = [\"crates/oxidize_wasm\"]\n[profile.release]\nopt-level = 3\noverflow-checks = true\n{bad_wasm}"
+            ),
+        )
+        .unwrap();
+        assert!(!check_profiles(&["crates/oxidize_wasm"], false));
+    }
+
+    // Valid root [profile.release] + [profile.wasm-release] passes, while member [profile.wasm-release] fails and autofixes
+    fs::write(
+        "Cargo.toml",
+        "[workspace]\nmembers = [\"crates/oxidize_wasm\"]\n[profile.release]\nopt-level = 3\noverflow-checks = true\n[profile.wasm-release]\ninherits = \"release\"\nopt-level = \"z\"\n",
+    )
+    .unwrap();
+    assert!(check_profiles(&["crates/oxidize_wasm"], false));
+
+    fs::write(
+        "crates/oxidize_wasm/Cargo.toml",
+        "[package]\nname = \"oxidize_wasm\"\nversion = \"0.1.0\"\n\n[lints]\nworkspace = true\n\n[profile.wasm-release]\nopt-level = 3\n\n[profile.wasm-release.package.\"*\"]\nopt-level = 2\n",
+    )
+    .unwrap();
+    assert!(!check_profiles(&["crates/oxidize_wasm"], false));
+
+    let mut cache = ManifestCache::new();
+    assert!(check_profiles_with_cache(
+        &["crates/oxidize_wasm"],
+        true,
+        &mut cache
+    ));
+    assert!(check_profiles_with_cache(
+        &["crates/oxidize_wasm"],
+        false,
+        &mut cache
+    ));
 }
 
 #[test]
