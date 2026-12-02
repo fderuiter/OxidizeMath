@@ -111,13 +111,16 @@ impl<T: RealField + Copy, M: KalmanModel<T>> KalmanSystem<T> for M {
 /// Propagates state mean $\hat{\mathbf{x}}$ and error covariance $\mathbf{P}$ via predict-update recursion:
 ///
 /// $$\hat{\mathbf{x}}_{k|k-1} = f(\hat{\mathbf{x}}_{k-1|k-1}), \quad \mathbf{P}_{k|k-1} = \mathbf{F}_k \mathbf{P}_{k-1|k-1}\mathbf{F}_k^\top + \mathbf{Q}_k, \quad \mathbf{K}_k = \mathbf{P}_{k|k-1}\mathbf{H}_k^\top\left(\mathbf{H}_k\mathbf{P}_{k|k-1}\mathbf{H}_k^\top + \mathbf{R}_k\right)^{-1}$$
+/// $$\mathbf{P}_{k|k} = (\mathbf{I} - \mathbf{K}_k \mathbf{H}_k)\mathbf{P}_{k|k-1}(\mathbf{I} - \mathbf{K}_k \mathbf{H}_k)^\top + \mathbf{K}_k \mathbf{R}_k \mathbf{K}_k^\top$$
 ///
 /// Reference: Kalman (1960), DOI: 10.1115/1.3662552; see
 /// [`docs/math_specs/domain_applied.md`](../../../../docs/math_specs/domain_applied.md).
 ///
 /// # Stability
-/// Exact MMSE optimal for linear-Gaussian systems; returns [`KalmanError::MatrixInversionError`] if
-/// $\mathbf{S}_k$ becomes singular, and requires small linearization error over `dt` in EKF mode.
+/// Exact MMSE optimal for linear-Gaussian systems; propagates posterior covariance via the symmetrized
+/// Bucy-Joseph quadratic form to preserve symmetry and positive-semidefiniteness under diffuse priors,
+/// returns [`KalmanError::MatrixInversionError`] if $\mathbf{S}_k$ becomes singular, and requires small
+/// linearization error over `dt` in EKF mode.
 ///
 /// # Domain of Validity
 /// State vector `state` $\in \mathbb{R}^n$ aligned with symmetric positive-semidefinite
@@ -214,29 +217,151 @@ impl<T: RealField + Copy, M: KalmanSystem<T>> KalmanFilter<T, M> {
     /// $$ \hat{x}_{k|k-1} = f(\hat{x}_{k-1|k-1}), \quad P_{k|k-1} = F_k P_{k-1|k-1} F_k^T + Q_k $$
     #[verified_engine::verified]
     pub fn predict(&mut self) {
+        if !self.dt.is_finite() || self.dt <= T::zero() {
+            return;
+        }
+        let n = self.state.len();
+        if self.covariance.nrows() != n || self.covariance.ncols() != n {
+            return;
+        }
         let (x_pred, f) = self.model.predict_state(&self.state, self.dt);
         let q = self.model.process_noise(self.dt);
+        if x_pred.len() != n
+            || f.nrows() != n
+            || f.ncols() != n
+            || q.nrows() != n
+            || q.ncols() != n
+            || !all_finite_vec(&x_pred)
+            || !all_finite_mat(&f)
+            || !all_finite_mat(&q)
+        {
+            return;
+        }
+        let mut next_cov = &f * &self.covariance * f.transpose() + q;
+        symmetrize_in_place(&mut next_cov);
+        if !all_finite_mat(&next_cov) {
+            return;
+        }
         self.state = x_pred;
-        self.covariance = &f * &self.covariance * f.transpose() + q;
+        self.covariance = next_cov;
     }
 
     /// Performs the **Update Step** with a new measurement $z_k$.
     ///
     /// # Errors
-    /// Returns [`KalmanError::MatrixInversionError`] if the innovation covariance $S_k$ is singular.
+    /// Returns [`KalmanError::Math`] on measurement/Jacobian/noise dimension mismatch or non-finite
+    /// innovations, or [`KalmanError::MatrixInversionError`] if the innovation covariance $S_k$ is singular.
     #[verified_engine::verified]
     pub fn update(&mut self, measurement: &DVector<T>) -> Result<(), KalmanError> {
+        let n = self.state.len();
+        if self.covariance.nrows() != n || self.covariance.ncols() != n {
+            return Err(dim_mismatch(
+                n,
+                self.covariance.nrows() * self.covariance.ncols(),
+            ));
+        }
         let (z_pred, h) = self.model.predict_measurement(&self.state);
         let r = self.model.measurement_noise();
+        validate_update_dimensions(n, measurement, &z_pred, &h, &r)?;
+        if !all_finite_vec(measurement)
+            || !all_finite_vec(&z_pred)
+            || !all_finite_mat(&h)
+            || !all_finite_mat(&r)
+        {
+            return Err(non_finite_kalman_err());
+        }
         let y = measurement - z_pred;
+        if !all_finite_vec(&y) {
+            return Err(non_finite_kalman_err());
+        }
         let h_t = h.transpose();
-        let s = &h * &self.covariance * &h_t + r;
+        let s = &h * &self.covariance * &h_t + &r;
+        if !all_finite_mat(&s) {
+            return Err(KalmanError::MatrixInversionError);
+        }
         let s_inv = s.try_inverse().ok_or(KalmanError::MatrixInversionError)?;
+        if !all_finite_mat(&s_inv) {
+            return Err(KalmanError::MatrixInversionError);
+        }
         let k = &self.covariance * &h_t * s_inv;
-        self.state = &self.state + &k * y;
-        let identity = DMatrix::identity(self.state.len(), self.state.len());
-        self.covariance = (identity - &k * &h) * &self.covariance;
+        let next_state = &self.state + &k * y;
+        let i_kh = DMatrix::identity(n, n) - &k * &h;
+        let mut next_cov = &i_kh * &self.covariance * i_kh.transpose() + &k * &r * k.transpose();
+        symmetrize_in_place(&mut next_cov);
+        if !all_finite_vec(&next_state) || !all_finite_mat(&next_cov) {
+            return Err(non_finite_kalman_err());
+        }
+        self.state = next_state;
+        self.covariance = next_cov;
         Ok(())
+    }
+}
+
+#[inline]
+#[verified_engine::verified]
+fn dim_mismatch(expected: usize, actual: usize) -> KalmanError {
+    KalmanError::Math(math_commons::error::MathError::DimensionMismatch {
+        expected: math_commons::math_kernel::types::Dimension(expected),
+        actual: math_commons::math_kernel::types::Dimension(actual),
+    })
+}
+
+#[inline]
+#[verified_engine::verified]
+fn non_finite_kalman_err() -> KalmanError {
+    KalmanError::Math(math_commons::error::MathError::NumericalError {
+        reason: "numerical computation failure",
+    })
+}
+
+#[verified_engine::verified]
+fn validate_update_dimensions<T: RealField + Copy>(
+    n: usize,
+    measurement: &DVector<T>,
+    z_pred: &DVector<T>,
+    h: &DMatrix<T>,
+    r: &DMatrix<T>,
+) -> Result<(), KalmanError> {
+    let m = z_pred.len();
+    if measurement.len() != m {
+        return Err(dim_mismatch(m, measurement.len()));
+    }
+    if h.nrows() != m {
+        return Err(dim_mismatch(m, h.nrows()));
+    }
+    if h.ncols() != n {
+        return Err(dim_mismatch(n, h.ncols()));
+    }
+    if r.nrows() != m {
+        return Err(dim_mismatch(m, r.nrows()));
+    }
+    if r.ncols() != m {
+        return Err(dim_mismatch(m, r.ncols()));
+    }
+    Ok(())
+}
+
+#[verified_engine::verified]
+fn all_finite_vec<T: RealField + Copy>(vec: &DVector<T>) -> bool {
+    vec.iter().all(|v| v.is_finite())
+}
+
+#[verified_engine::verified]
+fn all_finite_mat<T: RealField + Copy>(mat: &DMatrix<T>) -> bool {
+    mat.iter().all(|v| v.is_finite())
+}
+
+#[verified_engine::verified]
+fn symmetrize_in_place<T: RealField + Copy>(mat: &mut DMatrix<T>) {
+    let n = mat.nrows();
+    debug_assert_eq!(n, mat.ncols());
+    let half = T::one() / (T::one() + T::one());
+    for i in 0..n {
+        for j in (i + 1)..n {
+            let sym = (mat[(i, j)] + mat[(j, i)]) * half;
+            mat[(i, j)] = sym;
+            mat[(j, i)] = sym;
+        }
     }
 }
 

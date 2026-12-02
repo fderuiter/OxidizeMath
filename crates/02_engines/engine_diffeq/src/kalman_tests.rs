@@ -184,3 +184,157 @@ fn test_builder_missing_fields() {
         _ => panic!("Expected InitializationError, got {result:?}"),
     }
 }
+
+struct GenericCvModel<T> {
+    q: T,
+    r: T,
+}
+
+impl<T: RealField + Copy> KalmanModel<T> for GenericCvModel<T> {
+    #[verified_engine::verified]
+    fn transition_matrix(&self, dt: T) -> DMatrix<T> {
+        DMatrix::from_row_slice(2, 2, &[T::one(), dt, T::zero(), T::one()])
+    }
+
+    #[verified_engine::verified]
+    fn measurement_matrix(&self) -> DMatrix<T> {
+        DMatrix::from_row_slice(1, 2, &[T::one(), T::zero()])
+    }
+
+    #[verified_engine::verified]
+    fn process_noise(&self, dt: T) -> DMatrix<T> {
+        DMatrix::identity(2, 2) * (self.q * dt)
+    }
+
+    #[verified_engine::verified]
+    fn measurement_noise(&self) -> DMatrix<T> {
+        DMatrix::from_element(1, 1, self.r)
+    }
+}
+
+#[verified_engine::verified]
+fn assert_diffuse_prior_spd<T: RealField + Copy>(prior_scale: T, dt: T, q: T, r: T, z1: T, z2: T) {
+    let model = GenericCvModel { q, r };
+    let mut kf = KalmanFilter::builder(model, dt)
+        .initial_state(DVector::from_element(2, T::zero()))
+        .initial_covariance(DMatrix::identity(2, 2) * prior_scale)
+        .build()
+        .expect("valid filter");
+    kf.predict();
+    assert_eq!(kf.covariance[(0, 1)], kf.covariance[(1, 0)]);
+
+    kf.update(&DVector::from_element(1, z1))
+        .expect("first diffuse update succeeds");
+    let p00 = kf.covariance[(0, 0)];
+    let p01 = kf.covariance[(0, 1)];
+    let p10 = kf.covariance[(1, 0)];
+    let p11 = kf.covariance[(1, 1)];
+    assert_eq!(p01, p10);
+    assert!(p00 > T::zero() && p11 > T::zero());
+    assert!(p00 * p11 - p01 * p10 > T::zero());
+
+    let prev_pos = kf.state[0];
+    kf.update(&DVector::from_element(1, z2))
+        .expect("second update succeeds");
+    assert!(kf.state[0] > prev_pos);
+    assert_eq!(kf.covariance[(0, 1)], kf.covariance[(1, 0)]);
+    let det2 = kf.covariance[(0, 0)] * kf.covariance[(1, 1)]
+        - kf.covariance[(0, 1)] * kf.covariance[(1, 0)];
+    assert!(det2 > T::zero());
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_diffuse_prior_bucy_joseph_spd_f32_and_f64() {
+    assert_diffuse_prior_spd::<f32>(1.0e7_f32, 0.5_f32, 1.0e-3_f32, 1.0_f32, 10.0_f32, 14.0_f32);
+    assert_diffuse_prior_spd::<f64>(1.0e15_f64, 0.5_f64, 1.0e-3_f64, 1.0_f64, 10.0_f64, 14.0_f64);
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_update_mismatched_measurement_and_bad_model_shapes() -> Result<(), KalmanError> {
+    let model = MockCvModel {
+        process_noise: 0.1,
+        measurement_noise: 1.0,
+    };
+    let mut kf = KalmanFilter::builder(model, 0.1)
+        .initial_state(DVector::from_vec(vec![2.0, -1.0]))
+        .initial_covariance(DMatrix::identity(2, 2))
+        .build()?;
+    let saved_state = kf.state.clone();
+    let saved_cov = kf.covariance.clone();
+
+    let bad_meas = DVector::from_vec(vec![1.0, 2.0]);
+    let err = kf
+        .update(&bad_meas)
+        .expect_err("mismatched measurement must error");
+    assert_eq!(
+        err,
+        KalmanError::Math(math_commons::error::MathError::DimensionMismatch {
+            expected: math_commons::math_kernel::types::Dimension(1),
+            actual: math_commons::math_kernel::types::Dimension(2),
+        })
+    );
+    assert_eq!(kf.state, saved_state);
+    assert_eq!(kf.covariance, saved_cov);
+
+    let nan_meas = DVector::from_element(1, f64::NAN);
+    assert!(kf.update(&nan_meas).is_err());
+    assert_eq!(kf.state, saved_state);
+    assert_eq!(kf.covariance, saved_cov);
+
+    kf.dt = 0.0;
+    kf.predict();
+    assert_eq!(kf.state, saved_state);
+    assert_eq!(kf.covariance, saved_cov);
+    kf.dt = -0.5;
+    kf.predict();
+    assert_eq!(kf.state, saved_state);
+    Ok(())
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_update_mismatched_h_and_r_dimensions() -> Result<(), KalmanError> {
+    struct BadShapesModel {
+        bad_r: bool,
+    }
+    impl KalmanSystem<f64> for BadShapesModel {
+        fn predict_state(&self, state: &DVector<f64>, _dt: f64) -> (DVector<f64>, DMatrix<f64>) {
+            (state.clone(), DMatrix::identity(2, 2))
+        }
+        fn predict_measurement(&self, _state: &DVector<f64>) -> (DVector<f64>, DMatrix<f64>) {
+            let h = if self.bad_r {
+                DMatrix::from_row_slice(1, 2, &[1.0, 0.0])
+            } else {
+                DMatrix::identity(2, 2)
+            };
+            (DVector::from_element(1, 0.0), h)
+        }
+        fn process_noise(&self, _dt: f64) -> DMatrix<f64> {
+            DMatrix::identity(2, 2)
+        }
+        fn measurement_noise(&self) -> DMatrix<f64> {
+            if self.bad_r {
+                DMatrix::identity(2, 2)
+            } else {
+                DMatrix::identity(1, 1)
+            }
+        }
+    }
+
+    for bad_r in [false, true] {
+        let mut kf = KalmanFilter::builder(BadShapesModel { bad_r }, 0.1)
+            .initial_state(DVector::from_element(2, 1.0))
+            .initial_covariance(DMatrix::identity(2, 2))
+            .build()?;
+        let res = kf.update(&DVector::from_element(1, 3.0));
+        assert!(matches!(
+            res,
+            Err(KalmanError::Math(
+                math_commons::error::MathError::DimensionMismatch { .. }
+            ))
+        ));
+    }
+    Ok(())
+}
