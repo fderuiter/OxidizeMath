@@ -113,22 +113,8 @@ pub(crate) fn is_safe_mode_quarantine_active() -> bool {
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn notify_first_interactive_frame_rendered() {
-    use std::cell::Cell;
     use wasm_bindgen::JsCast;
 
-    thread_local! {
-        static FIRST_FRAME_MARKED: Cell<bool> = const { Cell::new(false) };
-    }
-    if FIRST_FRAME_MARKED.with(|flag| {
-        if flag.get() {
-            true
-        } else {
-            flag.set(true);
-            false
-        }
-    }) {
-        return;
-    }
     let Some(win) = web_sys::window() else {
         return;
     };

@@ -445,10 +445,12 @@ fn wasm_finish_startup_routes_runtime_trap_to_runtime_category() {
         .get_element_by_id("error_details")
         .and_then(|el| el.text_content())
         .is_some_and(|txt| txt.contains("unreachable")));
+    let _ = reset_startup_dom();
 }
 
 #[wasm_bindgen_test]
 fn wasm_safe_mode_flag_and_first_frame_sentinel_clear_work() {
+    notify_first_interactive_frame_rendered();
     let (window, doc) = reset_startup_dom();
     let root = doc.document_element().unwrap();
     let _ = root.remove_attribute("data-safe-mode");
@@ -483,4 +485,5 @@ fn wasm_safe_mode_flag_and_first_frame_sentinel_clear_work() {
             .as_deref(),
         Some("runtime")
     );
+    let _ = reset_startup_dom();
 }
