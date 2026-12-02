@@ -328,3 +328,70 @@ fn test_linalg_workspace_non_destructive_cursor_and_reset() {
     let mut empty = LinalgWorkspace::<f64>::empty();
     assert!(empty.alloc_slice::<f64>(0).expect("empty 0-len").is_empty());
 }
+
+#[test]
+fn test_compensated_norm_l1_and_spmv_cancellation() {
+    let ((), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+        let mut col = [1.0_f64; 10_001];
+        col[0] = 1.0e16;
+        let l1 = norm_l1(&col, 10_001, 1).unwrap();
+        assert_eq!(l1, 1.0e16 + 10_000.0);
+
+        let row_ptr = [0_usize, 4];
+        let col_ind = [0_usize, 1, 2, 3];
+        let values = [1.0e8_f64, 1.0, -1.0e8, 2.0];
+        let csr_cancel = CsrMatrixView::new(1, 4, &row_ptr, &col_ind, &values).unwrap();
+        let x_cancel = [1.0e8_f64, 1.0, 1.0e8, 1.0];
+        let mut y_cancel = [0.0_f64; 1];
+        csr_cancel.spmv(&x_cancel, &mut y_cancel).unwrap();
+        assert_eq!(y_cancel[0], 3.0);
+    });
+}
+
+#[test]
+fn test_krylov_solvers_extreme_scales_1e_10_and_1e160() {
+    let ((), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+        let spd_ptr = [0_usize, 2, 5, 7];
+        let spd_col = [0_usize, 1, 0, 1, 2, 1, 2];
+        let spd_val = [4.0_f64, -1.0, -1.0, 4.0, -1.0, -1.0, 4.0];
+        let a_spd = CsrMatrixView::new(3, 3, &spd_ptr, &spd_col, &spd_val).unwrap();
+        let x_ref = [1.0_f64, -2.0, 3.0];
+
+        for scale in [1.0e-10_f64, 1.0e160_f64] {
+            let x_exact = [x_ref[0] * scale, x_ref[1] * scale, x_ref[2] * scale];
+            let mut b = [0.0_f64; 3];
+            a_spd.spmv(&x_exact, &mut b).unwrap();
+
+            let (mut x_cg, mut scratch_cg) = ([0.0_f64; 3], [0.0_f64; 32]);
+            let rep_cg = cg_solve(
+                &a_spd,
+                &b,
+                &mut x_cg,
+                1e-12,
+                20,
+                &mut LinalgWorkspace::new(&mut scratch_cg),
+            )
+            .unwrap();
+            assert!(rep_cg.iterations > 0);
+            for i in 0..3 {
+                assert!((x_cg[i] - x_exact[i]).abs() <= 1e-11 * x_exact[i].abs());
+            }
+
+            let (mut x_gm, mut scratch_gm) = ([0.0_f64; 3], [0.0_f64; 64]);
+            let rep_gm = gmres_solve(
+                &a_spd,
+                &b,
+                &mut x_gm,
+                3,
+                1e-12,
+                5,
+                &mut LinalgWorkspace::new(&mut scratch_gm),
+            )
+            .unwrap();
+            assert!(rep_gm.iterations > 0);
+            for i in 0..3 {
+                assert!((x_gm[i] - x_exact[i]).abs() <= 1e-11 * x_exact[i].abs());
+            }
+        }
+    });
+}

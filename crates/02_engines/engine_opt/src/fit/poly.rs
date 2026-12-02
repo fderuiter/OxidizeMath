@@ -4,7 +4,7 @@
 use super::{CurveFit, FitModel};
 use crate::error::FitError;
 use math_scalars::series::PointSeries;
-use math_scalars::{ComplexField, RealField};
+use math_scalars::{CompensatedSum, ComplexField, RealField, WeightedMoments};
 
 /// Fits a polynomial of `degree` (`1..=4`) in linear coordinates with zero heap allocations.
 #[cfg_attr(feature = "std", verified_engine::verified)]
@@ -25,36 +25,46 @@ pub fn fit_polynomial_scaled<P: PointSeries + ?Sized>(
 ) -> Result<CurveFit, FitError> {
     let fit_model = FitModel::from_degree(degree)?;
     let required = degree + 1;
-    let (finite_count, valid_count, sum_tx, sum_ty, min_tx, max_tx) =
-        scan_poly_domain(points, log_x, log_y);
+    let domain = scan_poly_domain(points, log_x, log_y);
 
-    if finite_count < required {
+    if domain.finite_count < required {
         return Err(FitError::InsufficientPoints {
             required,
-            actual: finite_count,
+            actual: domain.finite_count,
         });
     }
+    let valid_count = domain.moments.count();
     if valid_count < required {
         return Err(FitError::InvalidDomain {
             reason: "insufficient positive coordinates for logarithmic polynomial fit",
         });
     }
 
-    let u_mean = sum_tx / (valid_count as f64);
-    let u_scale = (u_mean - min_tx).abs().max((max_tx - u_mean).abs());
-    if !u_mean.is_finite() || !u_scale.is_finite() || u_scale <= 1e-12 {
+    let u_mean = domain.moments.mean_x();
+    let x_mag = u_mean
+        .abs()
+        .max(domain.min_tx.abs())
+        .max(domain.max_tx.abs());
+    let u_scale = (u_mean - domain.min_tx)
+        .abs()
+        .max((domain.max_tx - u_mean).abs());
+    if !u_mean.is_finite()
+        || !u_scale.is_finite()
+        || u_scale <= 0.0
+        || u_scale <= 0.5 * f64::EPSILON * x_mag
+    {
         return Err(FitError::SingularMatrix);
     }
 
     let centered = solve_centered_poly_system(points, degree, (log_x, log_y), (u_mean, u_scale))?;
     let coeffs = uncenter_polynomial_coeffs(u_mean, u_scale, &centered, required);
-    let mean_ty = sum_ty / (valid_count as f64);
     let (r_squared, rmse) = compute_poly_metrics(
         points,
         &centered[..required],
         (u_mean, u_scale),
         (log_x, log_y),
-        mean_ty,
+        domain.moments.sum_sq_y(),
+        domain.max_abs_ty,
         valid_count,
     );
 
@@ -73,17 +83,24 @@ pub fn fit_polynomial_scaled<P: PointSeries + ?Sized>(
     .with_centered_poly(u_mean, u_scale, centered))
 }
 
+struct PolyDomainScan {
+    finite_count: usize,
+    moments: WeightedMoments<f64>,
+    min_tx: f64,
+    max_tx: f64,
+    max_abs_ty: f64,
+}
+
 fn scan_poly_domain<P: PointSeries + ?Sized>(
     points: &P,
     log_x: bool,
     log_y: bool,
-) -> (usize, usize, f64, f64, f64, f64) {
+) -> PolyDomainScan {
     let mut finite_count = 0usize;
-    let mut valid_count = 0usize;
-    let mut sum_tx = 0.0_f64;
-    let mut sum_ty = 0.0_f64;
+    let mut moments = WeightedMoments::<f64>::new();
     let mut min_tx = f64::INFINITY;
     let mut max_tx = f64::NEG_INFINITY;
+    let mut max_abs_ty = 0.0_f64;
 
     for idx in 0..points.len() {
         let p = points.point_at(idx);
@@ -104,13 +121,18 @@ fn scan_poly_domain<P: PointSeries + ?Sized>(
         } else {
             p[1]
         };
-        valid_count += 1;
-        sum_tx += tx;
-        sum_ty += ty;
+        moments.push_unweighted(tx, ty);
         min_tx = min_tx.min(tx);
         max_tx = max_tx.max(tx);
+        max_abs_ty = max_abs_ty.max(ty.abs());
     }
-    (finite_count, valid_count, sum_tx, sum_ty, min_tx, max_tx)
+    PolyDomainScan {
+        finite_count,
+        moments,
+        min_tx,
+        max_tx,
+        max_abs_ty,
+    }
 }
 
 fn solve_centered_poly_system<P: PointSeries + ?Sized>(
@@ -155,27 +177,63 @@ fn solve_centered_poly_system<P: PointSeries + ?Sized>(
     Ok(qr.solve(1e-13)?)
 }
 
+#[inline]
+fn dd_add(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
+    let (s, e) = a.0.two_sum(b.0);
+    s.fast_two_sum(e + a.1 + b.1)
+}
+
+#[inline]
+fn dd_mul_f64(a: (f64, f64), b: f64) -> (f64, f64) {
+    let (p, e) = a.0.two_prod(b);
+    p.fast_two_sum(e + a.1 * b)
+}
+
+#[inline]
+fn dd_div_f64(a: (f64, f64), b: f64) -> (f64, f64) {
+    let q1 = a.0 / b;
+    if !q1.is_finite() {
+        return (q1, 0.0);
+    }
+    let (p, e) = q1.two_prod(b);
+    let (rem_hi, rem_lo) = a.0.two_sum(-p);
+    let q2 = (rem_hi + (rem_lo + a.1 - e)) / b;
+    q1.fast_two_sum(q2)
+}
+
 fn uncenter_polynomial_coeffs(
     u_mean: f64,
     u_scale: f64,
     centered: &[f64; 5],
     count: usize,
 ) -> [f64; 5] {
-    let mut out = [0.0_f64; 5];
+    let mut hi = [0.0_f64; 5];
+    let mut lo = [0.0_f64; 5];
     if count == 0 {
-        return out;
+        return hi;
     }
     let deg = count - 1;
     let mut k = count;
     while k > 0 {
         k -= 1;
-        let b_k = centered[k];
+        let b_k = (centered[k], 0.0);
         let mut j = deg;
         while j >= 1 {
-            out[j] = (out[j - 1] - u_mean * out[j]) / u_scale;
+            let shifted = dd_mul_f64((hi[j], lo[j]), -u_mean);
+            let numer = dd_add((hi[j - 1], lo[j - 1]), shifted);
+            let (nh, nl) = dd_div_f64(numer, u_scale);
+            hi[j] = nh;
+            lo[j] = nl;
             j -= 1;
         }
-        out[0] = (-u_mean * out[0]) / u_scale + b_k;
+        let c0_shift = dd_div_f64(dd_mul_f64((hi[0], lo[0]), -u_mean), u_scale);
+        let (c0_h, c0_l) = dd_add(c0_shift, b_k);
+        hi[0] = c0_h;
+        lo[0] = c0_l;
+    }
+    let mut out = [0.0_f64; 5];
+    for idx in 0..count {
+        out[idx] = hi[idx] + lo[idx];
     }
     out
 }
@@ -185,13 +243,13 @@ fn compute_poly_metrics<P: PointSeries + ?Sized>(
     centered_coeffs: &[f64],
     center_scale: (f64, f64),
     axes: (bool, bool),
-    mean_ty: f64,
+    ss_tot: f64,
+    max_abs_ty: f64,
     valid_count: usize,
 ) -> (f64, f64) {
     let (u_mean, u_scale) = center_scale;
     let (log_x, log_y) = axes;
-    let mut ss_tot = 0.0_f64;
-    let mut ss_res = 0.0_f64;
+    let mut ss_res_acc = CompensatedSum::<f64>::new();
     for idx in 0..points.len() {
         let p = points.point_at(idx);
         if !p[0].is_finite() || !p[1].is_finite() {
@@ -213,13 +271,14 @@ fn compute_poly_metrics<P: PointSeries + ?Sized>(
         let z = (tx - u_mean) / u_scale;
         let pred = eval_polynomial_horner_raw(centered_coeffs, z);
         let diff = ty - pred;
-        let tot = ty - mean_ty;
-        ss_res += diff * diff;
-        ss_tot += tot * tot;
+        ss_res_acc.push(diff * diff);
     }
-    let r_squared = if ss_tot > 1e-15 {
+    let ss_res = ss_res_acc.total().max(0.0);
+    let y_tol = max_abs_ty.rel_tol();
+    let ss_floor = (valid_count as f64) * y_tol * y_tol;
+    let r_squared = if ss_tot > ss_floor {
         (1.0 - ss_res / ss_tot).clamp(-10.0, 1.0)
-    } else if ss_res <= 1e-12 {
+    } else if ss_res <= ss_floor {
         1.0
     } else {
         0.0
@@ -262,7 +321,7 @@ pub fn solve_dense_small(
     rhs: &[f64; 5],
     n: usize,
 ) -> Result<[f64; 5], FitError> {
-    solve_dense_n_raw(mat, rhs, n)
+    solve_dense_n_with_tol(mat, rhs, n, 1e-12)
 }
 
 pub(super) fn solve_dense_small_raw(
@@ -270,24 +329,25 @@ pub(super) fn solve_dense_small_raw(
     rhs: &[f64; 5],
     n: usize,
 ) -> Result<[f64; 5], FitError> {
-    solve_dense_n_raw(mat, rhs, n)
+    solve_dense_n_with_tol(mat, rhs, n, 0.0)
 }
 
-pub(super) fn solve_dense_n_raw<const N: usize>(
+fn solve_dense_n_with_tol<const N: usize>(
     mat: &mut [[f64; N]; N],
     rhs: &[f64; N],
     n: usize,
+    pivot_floor: f64,
 ) -> Result<[f64; N], FitError> {
     if n == 0 || n > N || n > 16 {
         return Err(FitError::SingularMatrix);
     }
     let mut flat = [0.0_f64; 256];
     for (r, row) in mat.iter().enumerate().take(n) {
-        let dst_start = r * n;
+        let dst_start = engine_linalg::mat_idx(r, 0, n);
         flat[dst_start..(dst_start + n)].copy_from_slice(&row[..n]);
     }
     let mut pivots = [0_usize; 16];
-    engine_linalg::lu_factor_in_place(&mut flat[..(n * n)], n, &mut pivots[..n], 1e-12)?;
+    engine_linalg::lu_factor_in_place(&mut flat[..(n * n)], n, &mut pivots[..n], pivot_floor)?;
     let mut x = [0.0_f64; N];
     engine_linalg::lu_solve_factored(&flat[..(n * n)], n, &pivots[..n], &rhs[..n], &mut x[..n])?;
     Ok(x)

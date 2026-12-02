@@ -16893,6 +16893,65 @@
       "signature": "pub fn torus_shift_open < T : RngScalar > (_ : f64 , _ : f64) -> T"
     }
   ],
+  "math_scalars:src/accumulators.rs": [
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn from_slices (_ : & [T] , _ : & [T]) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn is_positive (& self) -> bool }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn push (& mut self , _ : T , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn ratio (_ : Self , _ : Self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn reset (& mut self) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn scaled_parts (& self) -> (T , i32) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn sqrt_nonneg (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn total (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub const fn parts (& self) -> (T , T) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub const fn with_initial (_ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub fn merge (& mut self , _ : Self) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub fn push (& mut self , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub fn reset (& mut self) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub fn scale (& mut self , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub fn total (& self) -> T }"
+    },
+    {
+      "signature": "pub struct CompensatedDot < T >"
+    },
+    {
+      "signature": "pub struct CompensatedSum < T >"
+    }
+  ],
   "math_scalars:src/complex.rs": [
     {
       "signature": "pub use num_complex :: Complex"
@@ -16945,6 +17004,12 @@
   ],
   "math_scalars:src/lib.rs": [
     {
+      "signature": "pub use accumulators :: CompensatedDot"
+    },
+    {
+      "signature": "pub use accumulators :: CompensatedSum"
+    },
+    {
       "signature": "pub use complex :: Complex"
     },
     {
@@ -16979,6 +17044,9 @@
     },
     {
       "signature": "pub use linalg_error :: mat_idx"
+    },
+    {
+      "signature": "pub use moments :: WeightedMoments"
     },
     {
       "signature": "pub use series :: PointSeries"
@@ -17056,6 +17124,77 @@
     },
     {
       "signature": "pub enum LinearAlgebraError"
+    }
+  ],
+  "math_scalars:src/moments.rs": [
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub const fn count (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub const fn mean_x_parts (& self) -> (T , T) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub const fn mean_y_parts (& self) -> (T , T) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn co_moment_xy (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn mean_x (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn mean_y (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn merge (& mut self , _ : Self) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn ols_slope_intercept (& self) -> Option < (T , T) > }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn population_covariance (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn population_variance_x (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn population_variance_y (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn push (& mut self , _ : T , _ : T , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn push_unweighted (& mut self , _ : T , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn push_value (& mut self , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn push_weighted_value (& mut self , _ : T , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sample_covariance (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sample_variance_x (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sample_variance_y (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sum_sq_x (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sum_sq_y (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn weight_sum (& self) -> T }"
+    },
+    {
+      "signature": "pub struct WeightedMoments < T >"
     }
   ],
   "math_scalars:src/series.rs": [
@@ -17251,6 +17390,9 @@
       "signature": "pub trait RealField { const ZERO : Self }"
     },
     {
+      "signature": "pub trait RealField { fn approx_eq_rel (self , _ : Self) -> bool }"
+    },
+    {
       "signature": "pub trait RealField { fn atan2 (self , _ : Self) -> Self }"
     },
     {
@@ -17266,7 +17408,13 @@
       "signature": "pub trait RealField { fn diff_of_products (_ : Self , _ : Self , _ : Self , _ : Self) -> Self }"
     },
     {
+      "signature": "pub trait RealField { fn dot2_push_fast (_ : & mut Self , _ : & mut Self , _ : i32 , _ : Self , _ : Self ,) -> bool }"
+    },
+    {
       "signature": "pub trait RealField { fn expm1 (self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn fast_two_sum (self , _ : Self) -> (Self , Self) }"
     },
     {
       "signature": "pub trait RealField { fn floor (self) -> Self }"
@@ -17281,6 +17429,18 @@
       "signature": "pub trait RealField { fn hypot (self , _ : Self) -> Self }"
     },
     {
+      "signature": "pub trait RealField { fn ilogb_exp (self) -> i32 }"
+    },
+    {
+      "signature": "pub trait RealField { fn is_negligible_rel (self , _ : Self) -> bool }"
+    },
+    {
+      "signature": "pub trait RealField { fn ldexp (self , _ : i32) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn ln_1p (self) -> Self }"
+    },
+    {
       "signature": "pub trait RealField { fn log2 (self) -> Self }"
     },
     {
@@ -17290,6 +17450,9 @@
       "signature": "pub trait RealField { fn min (self , _ : Self) -> Self }"
     },
     {
+      "signature": "pub trait RealField { fn neumaier_push (_ : & mut Self , _ : & mut Self , _ : Self) }"
+    },
+    {
       "signature": "pub trait RealField { fn next_down (self) -> Self }"
     },
     {
@@ -17297,6 +17460,9 @@
     },
     {
       "signature": "pub trait RealField { fn open_unit_from_f64 (_ : f64) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn rel_tol (self) -> Self }"
     },
     {
       "signature": "pub trait RealField { fn rem_euclid (self , _ : Self) -> Self }"
@@ -17309,6 +17475,15 @@
     },
     {
       "signature": "pub trait RealField { fn total_cmp (& self , _ : & Self) -> Ordering }"
+    },
+    {
+      "signature": "pub trait RealField { fn two_prod (self , _ : Self) -> (Self , Self) }"
+    },
+    {
+      "signature": "pub trait RealField { fn two_sq (self) -> (Self , Self) }"
+    },
+    {
+      "signature": "pub trait RealField { fn two_sum (self , _ : Self) -> (Self , Self) }"
     },
     {
       "signature": "pub trait RealField { fn uniform_closed_open_from_u64 (_ : u64) -> Self }"
