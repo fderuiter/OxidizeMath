@@ -20274,6 +20274,9 @@
   ],
   "pure_math:src/pure_math/algebra/fields.rs": [
     {
+      "signature": "impl < const P : i64 > Fp < P > { pub const fn value (& self) -> i64 }"
+    },
+    {
       "signature": "impl < const P : i64 > Fp < P > { pub fn checked_div (self , _ : Self) -> Result < Self , NumberTheoryError > }"
     },
     {
@@ -20283,15 +20286,27 @@
       "signature": "impl < const P : i64 > Fp < P > { pub fn new (_ : i64) -> Self }"
     },
     {
+      "signature": "impl < const P : i64 > Fp < P > { pub fn try_new (_ : i64) -> Result < Self , NumberTheoryError > }"
+    },
+    {
       "signature": "pub struct Fp < const P : i64 >"
     }
   ],
   "pure_math:src/pure_math/algebra/group.rs": [
     {
+      "signature": "impl < const N : usize > Zn < N > { pub const fn value (& self) -> usize }"
+    },
+    {
       "signature": "impl < const N : usize > Zn < N > { pub fn new (_ : usize) -> Self }"
     },
     {
       "signature": "impl < const N : usize > Zn < N > { pub fn try_new (_ : usize) -> Result < Self , NumberTheoryError > }"
+    },
+    {
+      "signature": "impl CyclicElement { pub const fn modulo (& self) -> usize }"
+    },
+    {
+      "signature": "impl CyclicElement { pub const fn value (& self) -> usize }"
     },
     {
       "signature": "impl CyclicElement { pub fn new (_ : usize , _ : usize) -> Self }"
@@ -24832,10 +24847,16 @@
       "signature": "pub use crate :: error :: NumberTheoryError"
     },
     {
+      "signature": "pub use primes :: MAX_SIEVE_LIMIT"
+    },
+    {
       "signature": "pub use primes :: is_prime"
     },
     {
       "signature": "pub use primes :: primes_up_to"
+    },
+    {
+      "signature": "pub use primes :: try_primes_up_to"
     }
   ],
   "pure_math:src/pure_math/number_theory/partitions.rs": [
@@ -24869,10 +24890,16 @@
   ],
   "pure_math:src/pure_math/number_theory/primes.rs": [
     {
-      "signature": "pub fn is_prime (_ : u64) -> bool"
+      "signature": "pub const MAX_SIEVE_LIMIT : u64"
+    },
+    {
+      "signature": "pub const fn is_prime (_ : u64) -> bool"
     },
     {
       "signature": "pub fn primes_up_to (_ : u64) -> Vec < u64 >"
+    },
+    {
+      "signature": "pub fn try_primes_up_to (_ : u64) -> Result < Vec < u64 > , NumberTheoryError >"
     }
   ],
   "pure_math:src/pure_math/number_theory/q_series.rs": [
