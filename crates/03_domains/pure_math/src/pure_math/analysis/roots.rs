@@ -469,6 +469,10 @@ impl RootFinder for Brent {
     }
 }
 
+#[path = "brent_min.rs"]
+mod brent_min;
+pub use brent_min::{BrentMinimizer, MinimizationResult1D, Minimizer1D};
+
 #[cfg(test)]
 #[path = "roots_tests.rs"]
 mod tests;

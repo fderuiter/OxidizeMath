@@ -1,9 +1,12 @@
 use nalgebra::{DVector, RealField};
 
-// Re-export the core trait and implementations from pure_math
+// Re-export the core trait and constrained/proximal solvers from pure_math
 pub use pure_math::pure_math::analysis::optimization::{
-    Adam as GenericAdam, ModelOptimizer as Optimizer, OptimizationError,
-    Optimizer as GenericOptimizer, ParamType, SGD,
+    Adam as GenericAdam, BoxBounds, ConstrainedSolution, ConstrainedStats,
+    L1RegularizedLeastSquares, LbfgsBConfig, LbfgsBSolver, LbfgsBWorkspace,
+    ModelOptimizer as Optimizer, OptimizationError, Optimizer as GenericOptimizer, ParamType,
+    ProjectedGradientConfig, ProjectedGradientSolver, ProjectedGradientWorkspace, ProximalConfig,
+    ProximalSolution, ProximalStats, ProximalWorkspace, SGD, soft_threshold,
 };
 
 use crate::error::AIError;

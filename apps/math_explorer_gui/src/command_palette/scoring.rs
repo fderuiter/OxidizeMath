@@ -33,6 +33,7 @@ pub fn format_domain_title(domain: &str) -> Cow<'static, str> {
         "number_theory" => Cow::Borrowed("Number Theory"),
         "optics" => Cow::Borrowed("Optics & Caustics"),
         "optics_waves" => Cow::Borrowed("Optics & Waves"),
+        "optimization" => Cow::Borrowed("Optimization"),
         "paradox_lab" => Cow::Borrowed("Paradox Lab"),
         "quantum" => Cow::Borrowed("Quantum Mechanics"),
         "relativity" => Cow::Borrowed("General Relativity"),

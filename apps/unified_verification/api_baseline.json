@@ -401,6 +401,27 @@
       "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: Adam as GenericAdam"
     },
     {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: BoxBounds"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ConstrainedSolution"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ConstrainedStats"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: L1RegularizedLeastSquares"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: LbfgsBConfig"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: LbfgsBSolver"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: LbfgsBWorkspace"
+    },
+    {
       "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ModelOptimizer as Optimizer"
     },
     {
@@ -413,7 +434,31 @@
       "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ParamType"
     },
     {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProjectedGradientConfig"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProjectedGradientSolver"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProjectedGradientWorkspace"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProximalConfig"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProximalSolution"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProximalStats"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProximalWorkspace"
+    },
+    {
       "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: SGD"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: soft_threshold"
     }
   ],
   "domain_ai:src/ai/reinforcement_learning/algorithms.rs": [
@@ -2499,6 +2544,15 @@
       "signature": "impl BoxSet { pub fn new (_ : Vec < f64 > , _ : Vec < f64 >) -> Self }"
     },
     {
+      "signature": "impl BoxSet { pub fn project (& self , _ : & DVector < f64 >) -> Result < DVector < f64 > , GameTheoryError > }"
+    },
+    {
+      "signature": "impl BoxSet { pub fn project_in_place (& self , _ : & mut DVector < f64 >) -> Result < () , GameTheoryError > }"
+    },
+    {
+      "signature": "impl BoxSet { pub fn project_into (& self , _ : & DVector < f64 > , _ : & mut DVector < f64 > ,) -> Result < () , GameTheoryError > }"
+    },
+    {
       "signature": "impl BoxSet { pub fn try_new (_ : Vec < f64 > , _ : Vec < f64 >) -> Result < Self , GameTheoryError > }"
     },
     {
@@ -3231,7 +3285,27 @@
       "signature": "pub use ensemble :: LoraEnsemble"
     },
     {
+      "signature": "pub use optimization :: LoraWeightOptConfig"
+    },
+    {
+      "signature": "pub use optimization :: LoraWeightOptResult"
+    },
+    {
       "signature": "pub use types :: LoraStateDict"
+    }
+  ],
+  "domain_applied:src/applied/lorahub/optimization.rs": [
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn optimize_weights_fista (& self , _ : & LoraStateDict , _ : f64 , _ : & LoraWeightOptConfig ,) -> Result < LoraWeightOptResult , LoraError > }"
+    },
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn optimize_weights_nelder_mead < F > (& self , _ : F , _ : f64 , _ : & LoraWeightOptConfig ,) -> Result < LoraWeightOptResult , LoraError > where F : FnMut (& LoraStateDict) -> f64 , }"
+    },
+    {
+      "signature": "pub struct LoraWeightOptConfig"
+    },
+    {
+      "signature": "pub struct LoraWeightOptResult"
     }
   ],
   "domain_applied:src/applied/lorahub/strategies.rs": [
@@ -10097,10 +10171,37 @@
   ],
   "domain_physics:src/physics/medical/optimization.rs": [
     {
+      "signature": "impl ImrtOptWorkspace { pub fn new (_ : usize , _ : usize , _ : f64) -> Self }"
+    },
+    {
       "signature": "pub fn calculate_cost (_ : & DVector < f64 > , _ : & [usize] , _ : & [usize] , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
     },
     {
+      "signature": "pub fn solve_imrt_weights (_ : & ImrtProblem < '_ > , _ : f64 , _ : & DVector < f64 > , _ : & ImrtOptConfig ,) -> Result < ImrtOptSolution , OptimizationError >"
+    },
+    {
+      "signature": "pub fn solve_imrt_weights_with_workspace (_ : & ImrtProblem < '_ > , _ : f64 , _ : & DVector < f64 > , _ : & ImrtOptConfig , _ : & mut ImrtOptWorkspace , _ : & mut DVector < f64 > ,) -> Result < (f64 , usize , bool) , OptimizationError >"
+    },
+    {
+      "signature": "pub fn sweep_imrt_pareto_frontier (_ : & ImrtProblem < '_ > , _ : & [f64] , _ : & ImrtOptConfig ,) -> Result < Vec < ImrtParetoPoint > , OptimizationError >"
+    },
+    {
       "signature": "pub fn update_weights (_ : & DVector < f64 > , _ : & DVector < f64 > , _ : f64 ,) -> DVector < f64 >"
+    },
+    {
+      "signature": "pub struct ImrtOptConfig"
+    },
+    {
+      "signature": "pub struct ImrtOptSolution"
+    },
+    {
+      "signature": "pub struct ImrtOptWorkspace"
+    },
+    {
+      "signature": "pub struct ImrtParetoPoint"
+    },
+    {
+      "signature": "pub struct ImrtProblem < 'a >"
     }
   ],
   "domain_physics:src/physics/medical/radar_gating/gating.rs": [
@@ -21594,6 +21695,294 @@
   ],
   "pure_math:src/pure_math/analysis/optimization.rs": [
     {
+      "signature": "pub enum OptimizationError"
+    },
+    {
+      "signature": "pub use constrained :: AugmentedLagrangianConfig"
+    },
+    {
+      "signature": "pub use constrained :: AugmentedLagrangianSolution"
+    },
+    {
+      "signature": "pub use constrained :: AugmentedLagrangianSolver"
+    },
+    {
+      "signature": "pub use constrained :: AugmentedLagrangianStats"
+    },
+    {
+      "signature": "pub use constrained :: AugmentedLagrangianWorkspace"
+    },
+    {
+      "signature": "pub use constrained :: BoxBounds"
+    },
+    {
+      "signature": "pub use constrained :: ConstrainedSolution"
+    },
+    {
+      "signature": "pub use constrained :: ConstrainedStats"
+    },
+    {
+      "signature": "pub use constrained :: LbfgsBConfig"
+    },
+    {
+      "signature": "pub use constrained :: LbfgsBSolver"
+    },
+    {
+      "signature": "pub use constrained :: LbfgsBWorkspace"
+    },
+    {
+      "signature": "pub use constrained :: ProjectedGradientConfig"
+    },
+    {
+      "signature": "pub use constrained :: ProjectedGradientSolver"
+    },
+    {
+      "signature": "pub use constrained :: ProjectedGradientWorkspace"
+    },
+    {
+      "signature": "pub use constrained :: project_box_in_place"
+    },
+    {
+      "signature": "pub use constrained :: project_box_slice"
+    },
+    {
+      "signature": "pub use direct_search :: NelderMeadConfig"
+    },
+    {
+      "signature": "pub use direct_search :: NelderMeadSolution"
+    },
+    {
+      "signature": "pub use direct_search :: NelderMeadSolver"
+    },
+    {
+      "signature": "pub use direct_search :: NelderMeadStats"
+    },
+    {
+      "signature": "pub use direct_search :: NelderMeadWorkspace"
+    },
+    {
+      "signature": "pub use first_order :: Adam"
+    },
+    {
+      "signature": "pub use first_order :: AdamState"
+    },
+    {
+      "signature": "pub use first_order :: AdamState2D"
+    },
+    {
+      "signature": "pub use first_order :: ModelOptimizer"
+    },
+    {
+      "signature": "pub use first_order :: Optimizer"
+    },
+    {
+      "signature": "pub use first_order :: ParamType"
+    },
+    {
+      "signature": "pub use first_order :: SGD"
+    },
+    {
+      "signature": "pub use first_order :: Trainable"
+    },
+    {
+      "signature": "pub use lp :: LinearProgram"
+    },
+    {
+      "signature": "pub use lp :: LpConstraintSense"
+    },
+    {
+      "signature": "pub use lp :: LpPivotStep"
+    },
+    {
+      "signature": "pub use lp :: LpSolution"
+    },
+    {
+      "signature": "pub use lp :: LpStats"
+    },
+    {
+      "signature": "pub use lp :: LpStatus"
+    },
+    {
+      "signature": "pub use lp :: SimplexConfig"
+    },
+    {
+      "signature": "pub use lp :: SimplexSolver"
+    },
+    {
+      "signature": "pub use lp :: SimplexWorkspace"
+    },
+    {
+      "signature": "pub use pareto :: ParetoPoint"
+    },
+    {
+      "signature": "pub use pareto :: ParetoWorkspace"
+    },
+    {
+      "signature": "pub use pareto :: dominates"
+    },
+    {
+      "signature": "pub use pareto :: extract_pareto_frontier"
+    },
+    {
+      "signature": "pub use pareto :: extract_pareto_frontier_indices_into"
+    },
+    {
+      "signature": "pub use pareto :: sweep_epsilon_constraint_2d"
+    },
+    {
+      "signature": "pub use pareto :: sweep_weighted_sum"
+    },
+    {
+      "signature": "pub use proximal :: L1RegularizedLeastSquares"
+    },
+    {
+      "signature": "pub use proximal :: ProximalConfig"
+    },
+    {
+      "signature": "pub use proximal :: ProximalSolution"
+    },
+    {
+      "signature": "pub use proximal :: ProximalStats"
+    },
+    {
+      "signature": "pub use proximal :: ProximalWorkspace"
+    },
+    {
+      "signature": "pub use proximal :: soft_threshold"
+    },
+    {
+      "signature": "pub use qp :: QpConfig"
+    },
+    {
+      "signature": "pub use qp :: QpSolution"
+    },
+    {
+      "signature": "pub use qp :: QpStats"
+    },
+    {
+      "signature": "pub use qp :: QpStatus"
+    },
+    {
+      "signature": "pub use qp :: QpWorkspace"
+    },
+    {
+      "signature": "pub use qp :: QuadraticProgram"
+    },
+    {
+      "signature": "pub use super :: roots :: BrentMinimizer"
+    },
+    {
+      "signature": "pub use super :: roots :: MinimizationResult1D"
+    },
+    {
+      "signature": "pub use super :: roots :: Minimizer1D"
+    }
+  ],
+  "pure_math:src/pure_math/analysis/optimization/constrained.rs": [
+    {
+      "signature": "impl BoxBounds { pub fn dim (& self) -> usize }"
+    },
+    {
+      "signature": "impl BoxBounds { pub fn new (_ : DVector < f64 > , _ : DVector < f64 >) -> Result < Self , OptimizationError > }"
+    },
+    {
+      "signature": "impl BoxBounds { pub fn unbounded (_ : usize) -> Result < Self , OptimizationError > }"
+    },
+    {
+      "signature": "impl BoxBounds { pub fn uniform (_ : usize , _ : f64 , _ : f64) -> Result < Self , OptimizationError > }"
+    },
+    {
+      "signature": "impl ProjectedGradientSolver { pub const fn new (_ : ProjectedGradientConfig) -> Self }"
+    },
+    {
+      "signature": "impl ProjectedGradientSolver { pub fn solve < F > (& self , _ : F , _ : & DVector < f64 > , _ : & BoxBounds ,) -> Result < ConstrainedSolution , OptimizationError > where F : FnMut (& [f64] , & mut [f64]) -> f64 , }"
+    },
+    {
+      "signature": "impl ProjectedGradientSolver { pub fn solve_with_workspace < F > (& self , _ : F , _ : & DVector < f64 > , _ : & BoxBounds , _ : & mut ProjectedGradientWorkspace , _ : & mut DVector < f64 > ,) -> Result < ConstrainedStats , OptimizationError > where F : FnMut (& [f64] , & mut [f64]) -> f64 , }"
+    },
+    {
+      "signature": "impl ProjectedGradientWorkspace { pub fn new (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub fn project_box_in_place (_ : & mut [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < () , OptimizationError >"
+    },
+    {
+      "signature": "pub fn project_box_slice (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : & mut [f64] ,) -> Result < () , OptimizationError >"
+    },
+    {
+      "signature": "pub struct BoxBounds"
+    },
+    {
+      "signature": "pub struct ConstrainedSolution"
+    },
+    {
+      "signature": "pub struct ConstrainedStats"
+    },
+    {
+      "signature": "pub struct ProjectedGradientConfig"
+    },
+    {
+      "signature": "pub struct ProjectedGradientSolver"
+    },
+    {
+      "signature": "pub struct ProjectedGradientWorkspace"
+    },
+    {
+      "signature": "pub use aug_lagrangian :: AugmentedLagrangianConfig"
+    },
+    {
+      "signature": "pub use aug_lagrangian :: AugmentedLagrangianSolution"
+    },
+    {
+      "signature": "pub use aug_lagrangian :: AugmentedLagrangianSolver"
+    },
+    {
+      "signature": "pub use aug_lagrangian :: AugmentedLagrangianStats"
+    },
+    {
+      "signature": "pub use aug_lagrangian :: AugmentedLagrangianWorkspace"
+    },
+    {
+      "signature": "pub use lbfgsb :: LbfgsBConfig"
+    },
+    {
+      "signature": "pub use lbfgsb :: LbfgsBSolver"
+    },
+    {
+      "signature": "pub use lbfgsb :: LbfgsBWorkspace"
+    }
+  ],
+  "pure_math:src/pure_math/analysis/optimization/direct_search.rs": [
+    {
+      "signature": "impl NelderMeadSolver { pub const fn new (_ : NelderMeadConfig) -> Self }"
+    },
+    {
+      "signature": "impl NelderMeadSolver { pub fn solve < F > (& self , _ : F , _ : & DVector < f64 >) -> Result < NelderMeadSolution , OptimizationError > where F : FnMut (& [f64]) -> f64 , }"
+    },
+    {
+      "signature": "impl NelderMeadSolver { pub fn solve_with_workspace < F > (& self , _ : F , _ : & DVector < f64 > , _ : & mut NelderMeadWorkspace , _ : & mut DVector < f64 > ,) -> Result < NelderMeadStats , OptimizationError > where F : FnMut (& [f64]) -> f64 , }"
+    },
+    {
+      "signature": "impl NelderMeadWorkspace { pub fn new (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub struct NelderMeadConfig"
+    },
+    {
+      "signature": "pub struct NelderMeadSolution"
+    },
+    {
+      "signature": "pub struct NelderMeadSolver"
+    },
+    {
+      "signature": "pub struct NelderMeadStats"
+    },
+    {
+      "signature": "pub struct NelderMeadWorkspace"
+    }
+  ],
+  "pure_math:src/pure_math/analysis/optimization/first_order.rs": [
+    {
       "signature": "impl < T : RealField + Copy , Key > Adam < T , Key > where Key : Eq + std :: hash :: Hash + Clone , { pub fn get_state (& mut self , _ : Key , _ : (usize , usize)) -> & mut AdamState < T > }"
     },
     {
@@ -21606,15 +21995,6 @@
       "signature": "impl < T : RealField + Copy > SGD < T > { pub fn new (_ : T) -> Self }"
     },
     {
-      "signature": "impl L1RegularizedLeastSquares { pub fn cost (& mut self , _ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 >) -> f64 }"
-    },
-    {
-      "signature": "impl L1RegularizedLeastSquares { pub fn new (_ : f64) -> Self }"
-    },
-    {
-      "signature": "pub enum OptimizationError"
-    },
-    {
       "signature": "pub enum ParamType"
     },
     {
@@ -21625,9 +22005,6 @@
     },
     {
       "signature": "pub struct AdamState2D < T >"
-    },
-    {
-      "signature": "pub struct L1RegularizedLeastSquares"
     },
     {
       "signature": "pub struct SGD < T >"
@@ -21652,6 +22029,164 @@
     },
     {
       "signature": "pub trait Trainable < T : nalgebra :: RealField + Copy = f64 > { fn forward (& self , _ : & nalgebra :: DVector < T >) -> nalgebra :: DVector < T > }"
+    }
+  ],
+  "pure_math:src/pure_math/analysis/optimization/lp.rs": [
+    {
+      "signature": "impl LinearProgram { pub fn new (_ : DVector < f64 > , _ : DMatrix < f64 > , _ : DVector < f64 > , _ : Vec < LpConstraintSense > ,) -> Result < Self , OptimizationError > }"
+    },
+    {
+      "signature": "impl LinearProgram { pub fn standard_le (_ : DVector < f64 > , _ : DMatrix < f64 > , _ : DVector < f64 > ,) -> Result < Self , OptimizationError > }"
+    },
+    {
+      "signature": "impl SimplexSolver { pub const fn new (_ : SimplexConfig) -> Self }"
+    },
+    {
+      "signature": "impl SimplexSolver { pub fn solve (& self , _ : & LinearProgram) -> Result < LpSolution , OptimizationError > }"
+    },
+    {
+      "signature": "impl SimplexSolver { pub fn solve_with_workspace (& self , _ : & LinearProgram , _ : & mut SimplexWorkspace , _ : & mut DVector < f64 > , _ : & mut DVector < f64 > ,) -> Result < LpStats , OptimizationError > }"
+    },
+    {
+      "signature": "impl SimplexWorkspace { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl SimplexWorkspace { pub fn pivot_history (& self) -> & [LpPivotStep] }"
+    },
+    {
+      "signature": "pub enum LpConstraintSense"
+    },
+    {
+      "signature": "pub enum LpStatus"
+    },
+    {
+      "signature": "pub struct LinearProgram"
+    },
+    {
+      "signature": "pub struct LpPivotStep"
+    },
+    {
+      "signature": "pub struct LpSolution"
+    },
+    {
+      "signature": "pub struct LpStats"
+    },
+    {
+      "signature": "pub struct SimplexConfig"
+    },
+    {
+      "signature": "pub struct SimplexSolver"
+    },
+    {
+      "signature": "pub struct SimplexWorkspace"
+    }
+  ],
+  "pure_math:src/pure_math/analysis/optimization/pareto.rs": [
+    {
+      "signature": "impl ParetoWorkspace { pub fn new (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub fn dominates (_ : & [f64] , _ : & [f64] , _ : f64) -> bool"
+    },
+    {
+      "signature": "pub fn extract_pareto_frontier (_ : & [ParetoPoint] , _ : f64 ,) -> Result < Vec < ParetoPoint > , OptimizationError >"
+    },
+    {
+      "signature": "pub fn extract_pareto_frontier_indices_into (_ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : & mut ParetoWorkspace , _ : & mut [usize] ,) -> Result < usize , OptimizationError >"
+    },
+    {
+      "signature": "pub fn sweep_epsilon_constraint_2d < E > (_ : E , _ : & DVector < f64 > , _ : & BoxBounds , _ : & [f64] , _ : f64 ,) -> Result < Vec < ParetoPoint > , OptimizationError > where E : FnMut (& [f64] , & mut [f64 ; 2] , & mut DMatrix < f64 >) ,"
+    },
+    {
+      "signature": "pub fn sweep_weighted_sum < E > (_ : E , _ : & DVector < f64 > , _ : & BoxBounds , _ : & [Vec < f64 >] , _ : f64 ,) -> Result < Vec < ParetoPoint > , OptimizationError > where E : FnMut (& [f64] , & mut [f64] , & mut DMatrix < f64 >) ,"
+    },
+    {
+      "signature": "pub struct ParetoPoint"
+    },
+    {
+      "signature": "pub struct ParetoWorkspace"
+    }
+  ],
+  "pure_math:src/pure_math/analysis/optimization/proximal.rs": [
+    {
+      "signature": "impl L1RegularizedLeastSquares { pub const fn lambda (& self) -> f64 }"
+    },
+    {
+      "signature": "impl L1RegularizedLeastSquares { pub fn cost (& mut self , _ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 >) -> f64 }"
+    },
+    {
+      "signature": "impl L1RegularizedLeastSquares { pub fn new (_ : f64) -> Self }"
+    },
+    {
+      "signature": "impl L1RegularizedLeastSquares { pub fn solve_fista (& self , _ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 > , _ : & ProximalConfig ,) -> Result < ProximalSolution , OptimizationError > }"
+    },
+    {
+      "signature": "impl L1RegularizedLeastSquares { pub fn solve_fista_with_workspace (& self , _ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 > , _ : & ProximalConfig , _ : & mut ProximalWorkspace , _ : & mut DVector < f64 > ,) -> Result < ProximalStats , OptimizationError > }"
+    },
+    {
+      "signature": "impl L1RegularizedLeastSquares { pub fn solve_ista (& self , _ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 > , _ : & ProximalConfig ,) -> Result < ProximalSolution , OptimizationError > }"
+    },
+    {
+      "signature": "impl L1RegularizedLeastSquares { pub fn solve_ista_with_workspace (& self , _ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 > , _ : & ProximalConfig , _ : & mut ProximalWorkspace , _ : & mut DVector < f64 > ,) -> Result < ProximalStats , OptimizationError > }"
+    },
+    {
+      "signature": "impl ProximalWorkspace { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "pub fn soft_threshold (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct L1RegularizedLeastSquares"
+    },
+    {
+      "signature": "pub struct ProximalConfig"
+    },
+    {
+      "signature": "pub struct ProximalSolution"
+    },
+    {
+      "signature": "pub struct ProximalStats"
+    },
+    {
+      "signature": "pub struct ProximalWorkspace"
+    }
+  ],
+  "pure_math:src/pure_math/analysis/optimization/qp.rs": [
+    {
+      "signature": "impl QpWorkspace { pub fn active_inequalities (& self) -> & [usize] }"
+    },
+    {
+      "signature": "impl QpWorkspace { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl QuadraticProgram { pub fn inequality_constrained (_ : DMatrix < f64 > , _ : DVector < f64 > , _ : DMatrix < f64 > , _ : DVector < f64 > ,) -> Result < Self , OptimizationError > }"
+    },
+    {
+      "signature": "impl QuadraticProgram { pub fn new (_ : DMatrix < f64 > , _ : DVector < f64 > , _ : DMatrix < f64 > , _ : DVector < f64 > , _ : DMatrix < f64 > , _ : DVector < f64 > ,) -> Result < Self , OptimizationError > }"
+    },
+    {
+      "signature": "impl QuadraticProgram { pub fn solve (& self , _ : & QpConfig) -> Result < QpSolution , OptimizationError > }"
+    },
+    {
+      "signature": "impl QuadraticProgram { pub fn solve_with_workspace (& self , _ : & DVector < f64 > , _ : & QpConfig , _ : & mut QpWorkspace , _ : & mut DVector < f64 > , _ : & mut DVector < f64 > , _ : & mut DVector < f64 > ,) -> Result < QpStats , OptimizationError > }"
+    },
+    {
+      "signature": "pub enum QpStatus"
+    },
+    {
+      "signature": "pub struct QpConfig"
+    },
+    {
+      "signature": "pub struct QpSolution"
+    },
+    {
+      "signature": "pub struct QpStats"
+    },
+    {
+      "signature": "pub struct QpWorkspace"
+    },
+    {
+      "signature": "pub struct QuadraticProgram"
     }
   ],
   "pure_math:src/pure_math/analysis/pde/greens.rs": [
@@ -22291,6 +22826,15 @@
     },
     {
       "signature": "pub trait RootFinder { fn find_root < F > (& self , _ : F , _ : f64 , _ : f64) -> Result < f64 , AnalysisError > where F : Fn (f64) -> f64 }"
+    },
+    {
+      "signature": "pub use brent_min :: BrentMinimizer"
+    },
+    {
+      "signature": "pub use brent_min :: MinimizationResult1D"
+    },
+    {
+      "signature": "pub use brent_min :: Minimizer1D"
     }
   ],
   "pure_math:src/pure_math/analysis/stochastic.rs": [
