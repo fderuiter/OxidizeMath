@@ -11,10 +11,11 @@ pub mod engine;
 pub mod metrics;
 
 /// Attribute macro to enforce high-integrity verification rules (NASA Power of 10)
-/// and track runtime metrics (call counts and arithmetic operations).
+/// and, when the `runtime-metrics` Cargo feature is enabled, track runtime metrics
+/// (call counts, arithmetic operations, and memory loads).
 ///
-/// Functions marked with `#[verified]` are checked for direct recursion and statement
-/// limits, and instrumented for verification metrics collection.
+/// Functions marked with `#[verified]` are unconditionally checked at compile time for direct
+/// recursion and statement limits, and preserve zero-overhead bodies in default production builds.
 ///
 /// # Example
 /// ```

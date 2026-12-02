@@ -47,7 +47,7 @@ pub use spde_noise::{
 pub use spde_stencil::{ExplicitSpdeStencilStepper, SplitStepSpdeStencilStepper};
 pub use stencil::{StencilNeighbors3D, StencilOperators};
 
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 #[global_allocator]
 static TEST_ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
     verified_engine::allocator::VerifiedAllocator;

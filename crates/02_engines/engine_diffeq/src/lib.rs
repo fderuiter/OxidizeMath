@@ -44,7 +44,7 @@ pub use system::{
     try_eval_ito_effective_drift,
 };
 
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 #[global_allocator]
 static TEST_ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
     verified_engine::allocator::VerifiedAllocator;
