@@ -171,3 +171,98 @@ fn test_vandermonde_qr_conditioning_at_eps_1e8() {
         (eval_polynomial_horner(&[1.0_f32, 2.0_f32, 3.0_f32], 2.0_f32) - 17.0_f32).abs() < 1e-6
     );
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_shifted_ols_logarithmic_and_power_law_seeds_at_1e8_and_1e9() {
+    for shift in [1.0e8_f64, 1.0e9_f64] {
+        let mut ols_samples = [[0.0_f64; 3]; 16];
+        let mut log_pts = [[0.0_f64; 2]; 16];
+        let mut pow_pts = [[0.0_f64; 2]; 16];
+        let x_ref = shift;
+        let y_pow_ref = 2.4 * x_ref.sqrt();
+        for i in 0..16 {
+            let dx = i as f64;
+            let x = shift + dx;
+            ols_samples[i] = [x, -1.75 + 3.25 * dx, 1.0 + 0.05 * dx];
+            // Exact shifted logarithmic: y = 1.5 + 2.75 * ln(x)
+            log_pts[i] = [x, 1.5 + 2.75 * (x_ref.ln() + (dx / x_ref).ln_1p())];
+            // Exact shifted power-law: y = 2.4 * x^0.5
+            pow_pts[i] = [x, y_pow_ref * (1.0 + dx / x_ref).sqrt()];
+        }
+        let (_, ols_slope) = weighted_ols_line(&ols_samples).expect("shifted weighted OLS");
+        assert!((ols_slope - 3.25).abs() < 1e-11);
+
+        let [log_a, log_b] = seed_logarithmic(&log_pts).expect("shifted seed_logarithmic");
+        assert!(
+            (log_b - 2.75).abs() < 1e-6,
+            "log_b={log_b} at shift={shift:e}"
+        );
+        assert!(
+            (log_a - 1.5).abs() < 2e-5,
+            "log_a={log_a} at shift={shift:e}"
+        );
+
+        let [pow_a, pow_b] = seed_power_law(&pow_pts).expect("shifted seed_power_law");
+        assert!(
+            (pow_b - 0.5).abs() < 1e-6,
+            "pow_b={pow_b} at shift={shift:e}"
+        );
+        assert!(
+            (pow_a - 2.4).abs() < 1e-4,
+            "pow_a={pow_a} at shift={shift:e}"
+        );
+
+        let pow_log_fit =
+            fit_model(&pow_pts, FitModel::PowerLaw, true).expect("shifted power-law log mode");
+        assert!((pow_log_fit.coefficients()[1] - 0.5).abs() < 1e-6);
+    }
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_micro_scale_1e_13_and_shifted_1e16_poly_and_lm() {
+    let s = 1.0e-13_f64;
+    let mut micro_poly = [[0.0_f64; 2]; 9];
+    for (i, slot) in micro_poly.iter_mut().enumerate() {
+        let u = (i as f64 - 4.0) * s;
+        *slot = [u, 1.5 * s - 2.0 * u + (0.75 / s) * u * u];
+    }
+    let poly_fit = fit_polynomial(&micro_poly, 2).expect("1e-13 polynomial fit");
+    assert!(poly_fit.centered_polynomial().is_some());
+    assert!(poly_fit.r_squared > 0.999_999);
+    assert!((poly_fit.eval(0.0) - 1.5 * s).abs() <= 1e-24);
+    assert!((poly_fit.coefficients()[1] + 2.0).abs() < 1e-9);
+
+    let mut micro_exp = [[0.0_f64; 2]; 15];
+    for (i, slot) in micro_exp.iter_mut().enumerate() {
+        let x = (i as f64) * 0.2;
+        *slot = [x, 2.5 * s * (-0.4 * x).exp()];
+    }
+    let lm_params = levenberg_marquardt(&micro_exp, &[s, -0.1], |x, p| {
+        let e = (-p[1] * x).exp();
+        (p[0] * e, [e, -p[0] * x * e, 0.0, 0.0])
+    })
+    .expect("1e-13 Levenberg-Marquardt");
+    assert!((lm_params[0] - 2.5 * s).abs() <= 1e-10 * s);
+    assert!((lm_params[1] - 0.4).abs() <= 1e-9);
+
+    let mut micro_sin = [[0.0_f64; 2]; 64];
+    for (i, slot) in micro_sin.iter_mut().enumerate() {
+        let x = (i as f64) * 0.1;
+        *slot = [x, 3.2 * s * (1.7 * x + 0.4).sin() - 1.1 * s];
+    }
+    let sin_fit = fit_model(&micro_sin, FitModel::Sinusoidal, false).expect("1e-13 sinusoidal");
+    assert!((sin_fit.coefficients()[0] - 3.2 * s).abs() <= 1e-5 * s);
+    assert!((sin_fit.coefficients()[1] - 1.7).abs() <= 1e-5);
+
+    let mut big_shift = [[0.0_f64; 2]; 9];
+    let base = 1.0e16_f64;
+    for (i, slot) in big_shift.iter_mut().enumerate() {
+        let dx = (i as f64) * 4.0;
+        *slot = [base + dx, base + 2.0 * dx];
+    }
+    let big_fit = fit_polynomial(&big_shift, 1).expect("1e16 shifted linear fit");
+    assert!(big_fit.r_squared > 0.999_999);
+    assert!((big_fit.eval(base + 8.0) - (base + 16.0)).abs() <= 8.0);
+}

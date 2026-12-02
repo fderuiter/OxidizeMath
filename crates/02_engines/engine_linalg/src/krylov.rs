@@ -6,6 +6,7 @@
 use crate::scalar::Scalar;
 use crate::sparse::CsrMatrixView;
 use crate::types::{LinalgError, SolverWorkspace, carve_scalars, check_all_finite, mat_idx};
+use math_scalars::{CompensatedDot, CompensatedSum};
 
 /// Convergence summary returned by [`cg_solve`] and [`gmres_solve`].
 #[derive(Copy, Clone, Debug, PartialEq)]
@@ -33,31 +34,12 @@ pub const fn gmres_workspace_len(n: usize, restart: usize) -> usize {
 
 #[inline]
 fn dot_vec<T: Scalar>(a: &[T], b: &[T]) -> T {
-    let mut sum = T::ZERO;
-    for (&x, &y) in a.iter().zip(b.iter()) {
-        sum += x * y;
-    }
-    sum
+    CompensatedDot::from_slices(a, b).total()
 }
 
 #[inline]
 fn norm2_vec<T: Scalar>(v: &[T]) -> T {
-    let mut scale = T::ZERO;
-    let mut ssq = T::ONE;
-    for &x in v {
-        let ax = x.abs();
-        if ax > T::ZERO {
-            if scale < ax {
-                let ratio = scale / ax;
-                ssq = T::ONE + ssq * ratio * ratio;
-                scale = ax;
-            } else {
-                let ratio = ax / scale;
-                ssq += ratio * ratio;
-            }
-        }
-    }
-    scale * ssq.sqrt()
+    CompensatedDot::from_slices(v, v).sqrt_nonneg()
 }
 
 /// Solves a symmetric positive-definite sparse system $A x = b$ via preallocated Conjugate Gradient.
@@ -89,57 +71,66 @@ pub fn cg_solve<T: Scalar>(
     }
     check_all_finite(b)?;
     check_all_finite(x)?;
-
     let mut sub = ws.reborrow();
     let mut cur = sub.cursor();
     let r = carve_scalars::<T>(&mut cur, n)?;
     let p = carve_scalars::<T>(&mut cur, n)?;
     let ap = carve_scalars::<T>(&mut cur, n)?;
-
     a.spmv(x, ap)?;
     for i in 0..n {
         r[i] = b[i] - ap[i];
         p[i] = r[i];
     }
-
-    let b_norm = norm2_vec(b).max(T::ONE);
-    let stop = tol * b_norm;
-    let mut rs_old = dot_vec(r, r);
-    let mut res_norm = rs_old.sqrt();
+    let b_norm = norm2_vec(b);
+    let mut rs_old = CompensatedDot::from_slices(r, r);
+    let mut res_norm = rs_old.sqrt_nonneg();
+    let stop = tol * if b_norm > T::ZERO { b_norm } else { res_norm };
     if res_norm <= stop {
         return Ok(KrylovReport {
             iterations: 0,
             residual_norm: res_norm,
         });
     }
-
     for iter in 1..=max_iter {
-        a.spmv(p, ap)?;
-        let p_ap = dot_vec(p, ap);
-        if p_ap <= T::ZERO || !p_ap.is_finite() {
-            return Err(LinalgError::NotPositiveDefinite);
-        }
-        let alpha = rs_old / p_ap;
+        let alpha = cg_step_alpha(a, p, ap, rs_old)?;
         for i in 0..n {
             x[i] += alpha * p[i];
             r[i] -= alpha * ap[i];
         }
-        let rs_new = dot_vec(r, r);
-        res_norm = rs_new.sqrt();
+        let rs_new = CompensatedDot::from_slices(r, r);
+        res_norm = rs_new.sqrt_nonneg();
         if res_norm <= stop {
             return Ok(KrylovReport {
                 iterations: iter,
                 residual_norm: res_norm,
             });
         }
-        let beta = rs_new / rs_old;
+        let beta = CompensatedDot::ratio(rs_new, rs_old);
         for i in 0..n {
             p[i] = r[i] + beta * p[i];
         }
         rs_old = rs_new;
     }
-
     Err(LinalgError::NonConvergence)
+}
+
+#[inline]
+fn cg_step_alpha<T: Scalar>(
+    a: &CsrMatrixView<'_, T>,
+    p: &[T],
+    ap: &mut [T],
+    rs_old: CompensatedDot<T>,
+) -> Result<T, LinalgError> {
+    a.spmv(p, ap)?;
+    let p_ap = CompensatedDot::from_slices(p, ap);
+    if !p_ap.is_positive() {
+        return Err(LinalgError::NotPositiveDefinite);
+    }
+    let alpha = CompensatedDot::ratio(rs_old, p_ap);
+    alpha
+        .is_finite()
+        .then_some(alpha)
+        .ok_or(LinalgError::NotPositiveDefinite)
 }
 
 fn arnoldi_mgs_step<T: Scalar>(
@@ -214,15 +205,15 @@ fn update_gmres_x<T: Scalar>(
 ) -> Result<(), LinalgError> {
     let (n, m, steps) = dims;
     for i in (0..steps).rev() {
-        let mut sum = g[i];
+        let mut acc = CompensatedSum::with_initial(g[i]);
         for (k, &yk) in y.iter().enumerate().take(steps).skip(i + 1) {
-            sum -= h_mat[mat_idx(i, k, m)] * yk;
+            acc.push(-(h_mat[mat_idx(i, k, m)] * yk));
         }
         let diag = h_mat[mat_idx(i, i, m)];
         if diag == T::ZERO {
             return Err(LinalgError::SingularMatrix);
         }
-        y[i] = sum / diag;
+        y[i] = acc.total() / diag;
     }
     for (j, &yj) in y.iter().enumerate().take(steps) {
         let vj_start = j * n;
@@ -263,7 +254,6 @@ pub fn gmres_solve<T: Scalar>(
     }
     check_all_finite(b)?;
     check_all_finite(x)?;
-
     let m = restart;
     let mut sub = ws.reborrow();
     let mut cur = sub.cursor();
@@ -275,29 +265,19 @@ pub fn gmres_solve<T: Scalar>(
     let y = carve_scalars::<T>(&mut cur, m)?;
     let w = carve_scalars::<T>(&mut cur, n)?;
 
-    let stop = tol * norm2_vec(b).max(T::ONE);
+    let b_norm = norm2_vec(b);
+    let mut stop_opt = (b_norm > T::ZERO).then_some(tol * b_norm);
     let mut total_iters = 0;
 
     for _cycle in 0..max_restarts {
-        a.spmv(x, w)?;
-        for k in 0..n {
-            w[k] = b[k] - w[k];
-        }
-        let beta = norm2_vec(&w[..n]);
+        let beta = init_gmres_cycle(a, b, x, v_basis, h_mat, g, w)?;
+        let stop = *stop_opt.get_or_insert_with(|| tol * beta);
         if beta <= stop {
             return Ok(KrylovReport {
                 iterations: total_iters,
                 residual_norm: beta,
             });
         }
-        v_basis.fill(T::ZERO);
-        h_mat.fill(T::ZERO);
-        g.fill(T::ZERO);
-        for k in 0..n {
-            v_basis[k] = w[k] / beta;
-        }
-        g[0] = beta;
-
         let mut inner_steps = 0;
         for j in 0..m {
             arnoldi_mgs_step(a, v_basis, h_mat, w, n, m, j)?;
@@ -314,6 +294,32 @@ pub fn gmres_solve<T: Scalar>(
         }
         update_gmres_x(h_mat, v_basis, g, y, x, (n, m, inner_steps))?;
     }
-
     Err(LinalgError::NonConvergence)
+}
+
+fn init_gmres_cycle<T: Scalar>(
+    a: &CsrMatrixView<'_, T>,
+    b: &[T],
+    x: &[T],
+    v_basis: &mut [T],
+    h_mat: &mut [T],
+    g: &mut [T],
+    w: &mut [T],
+) -> Result<T, LinalgError> {
+    let n = b.len();
+    a.spmv(x, w)?;
+    for k in 0..n {
+        w[k] = b[k] - w[k];
+    }
+    let beta = norm2_vec(&w[..n]);
+    if beta > T::ZERO {
+        v_basis.fill(T::ZERO);
+        h_mat.fill(T::ZERO);
+        g.fill(T::ZERO);
+        for k in 0..n {
+            v_basis[k] = w[k] / beta;
+        }
+        g[0] = beta;
+    }
+    Ok(beta)
 }

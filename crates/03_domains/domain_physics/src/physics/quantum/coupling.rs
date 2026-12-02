@@ -4,6 +4,23 @@
 //! in quantum mechanics.
 use math_commons::wigner::ClebschGordan;
 
+#[inline]
+fn to_twice_quantum(val: f64) -> Option<i32> {
+    if !val.is_finite() {
+        return None;
+    }
+    let twice = val * 2.0;
+    let rounded = twice.round();
+    let tol = (16.0 * f64::EPSILON * twice.abs()).max(1e-12);
+    if (twice - rounded).abs() > tol
+        || rounded < f64::from(i32::MIN)
+        || rounded > f64::from(i32::MAX)
+    {
+        return None;
+    }
+    Some(rounded as i32)
+}
+
 /// Calculates the Clebsch-Gordan coefficient for coupling two angular momenta.
 ///
 /// In quantum mechanics, when combining two angular momenta, j1 and j2, the
@@ -54,26 +71,42 @@ use math_commons::wigner::ClebschGordan;
 /// ```
 #[verified_engine::verified]
 pub fn clebsch_gordan(j1: f64, m1: f64, j2: f64, m2: f64, j: f64, m: f64) -> f64 {
-    // The wigner_symbols crate uses integers to represent half-integer spins,
-    // by storing twice the value.
-    let tj1 = (j1 * 2.0).round() as i32;
-    let tm1 = (m1 * 2.0).round() as i32;
-    let tj2 = (j2 * 2.0).round() as i32;
-    let tm2 = (m2 * 2.0).round() as i32;
-    let tj = (j * 2.0).round() as i32;
-    let tm = (m * 2.0).round() as i32;
+    let (Some(tj1), Some(tm1), Some(tj2), Some(tm2), Some(tj), Some(tm)) = (
+        to_twice_quantum(j1),
+        to_twice_quantum(m1),
+        to_twice_quantum(j2),
+        to_twice_quantum(m2),
+        to_twice_quantum(j),
+        to_twice_quantum(m),
+    ) else {
+        return 0.0;
+    };
 
-    let cg = ClebschGordan {
+    ClebschGordan {
         tj1,
         tm1,
         tj2,
         tm2,
         tj12: tj,
         tm12: tm,
-    };
+    }
+    .value()
+}
 
-    // The .value() method returns a SignedSqrt type, which can be converted
-    // directly into an f64 via the From trait.
-    #[allow(clippy::useless_conversion)]
-    cg.value().into()
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_clebsch_gordan_selection_guards_and_high_spin() {
+        assert!((clebsch_gordan(1.5, -0.5, 1.0, 1.0, 2.5, 0.5) - (0.3_f64).sqrt()).abs() < 1e-14);
+        assert_eq!(clebsch_gordan(-0.5, 0.5, 0.5, 0.5, 1.0, 1.0), 0.0);
+        assert_eq!(clebsch_gordan(0.3, 0.3, 0.5, 0.5, 0.8, 0.8), 0.0);
+        assert_eq!(clebsch_gordan(1.0, 0.5, 1.0, 0.5, 2.0, 1.0), 0.0);
+        assert_eq!(clebsch_gordan(1.0, 2.0, 1.0, -1.0, 1.0, 1.0), 0.0);
+        assert_eq!(clebsch_gordan(f64::NAN, 0.0, 1.0, 0.0, 1.0, 0.0), 0.0);
+
+        let high = clebsch_gordan(90.0, 20.0, 90.0, -20.0, 0.0, 0.0);
+        assert!((high - 1.0 / (181.0_f64).sqrt()).abs() < 1e-14);
+    }
 }

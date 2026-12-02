@@ -5,6 +5,7 @@
 
 use crate::scalar::Scalar;
 use crate::types::{LinalgError, check_all_finite};
+use math_scalars::CompensatedDot;
 
 /// Immutable `#![no_std]` Compressed Sparse Row (CSR) matrix view over caller slices.
 #[derive(Copy, Clone, Debug)]
@@ -96,11 +97,11 @@ impl<'a, T: Scalar> CsrMatrixView<'a, T> {
         for (r, slot) in y.iter_mut().enumerate() {
             let start = self.row_ptr[r];
             let end = self.row_ptr[r + 1];
-            let mut sum = T::ZERO;
+            let mut dot = CompensatedDot::<T>::new();
             for idx in start..end {
-                sum += self.values[idx] * x[self.col_ind[idx]];
+                dot.push(self.values[idx], x[self.col_ind[idx]]);
             }
-            *slot = sum;
+            *slot = dot.total();
         }
         Ok(())
     }

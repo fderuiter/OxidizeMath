@@ -130,3 +130,67 @@ fn test_plateau_crossing_y_intercept_and_nan_break() {
     assert_eq!(nan_scan.y_intercepts.len(), 1);
     assert!((nan_scan.y_intercepts[0] - 3.0).abs() < 1e-9);
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_poi_parabolic_vertex_across_1e8_1e16_and_1e_16() {
+    let x8 = 1.0e8_f64;
+    let v8 = parabolic_vertex(
+        [x8 - 1.0, -(1.25_f64).powi(2) + 3.0],
+        [x8, -(0.25_f64).powi(2) + 3.0],
+        [x8 + 1.0, -(0.75_f64).powi(2) + 3.0],
+    );
+    assert!((v8[0] - (x8 + 0.25)).abs() < 1e-7);
+    assert!((v8[1] - 3.0).abs() < 1e-12);
+
+    let y16 = 1.0e16_f64;
+    let v16 = parabolic_vertex([0.0, y16 - 4.0], [1.0, y16], [2.0, y16 - 4.0]);
+    assert!((v16[0] - 1.0).abs() < 1e-12);
+    assert_eq!(v16[1], y16);
+
+    let sm = 1.0e-16_f64;
+    let vm = parabolic_vertex([0.0, 0.0], [sm, 2.0 * sm], [2.0 * sm, 0.0]);
+    assert!((vm[0] - sm).abs() <= 1e-14 * sm);
+    assert!((vm[1] - 2.0 * sm).abs() <= 1e-14 * sm);
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_poi_crossings_and_intersections_at_1e_16_and_1e16() {
+    let sm = 1.0e-16_f64;
+    let unit_pts = [[0.0, -1.0], [1.0, 1.0], [2.0, -1.0]];
+    let micro_pts = [[0.0, -sm], [sm, sm], [2.0 * sm, -sm]];
+    let (mut unit_hits, mut micro_hits) = ([0.0_f64; 4], [0.0_f64; 4]);
+    assert_eq!(threshold_crossings_into(&unit_pts, 0.0, &mut unit_hits), 2);
+    assert_eq!(
+        threshold_crossings_into(&micro_pts, 0.0, &mut micro_hits),
+        2
+    );
+    assert!((micro_hits[0] - unit_hits[0] * sm).abs() <= 1e-13 * sm);
+    assert!((micro_hits[1] - unit_hits[1] * sm).abs() <= 1e-13 * sm);
+
+    let (micro_a, micro_b) = (
+        [[0.0, 0.0], [2.0 * sm, 2.0 * sm]],
+        [[0.0, 2.0 * sm], [2.0 * sm, 0.0]],
+    );
+    let seg_micro =
+        segment_intersection_2d(micro_a[0], micro_a[1], micro_b[0], micro_b[1]).expect("1e-16 seg");
+    assert!((seg_micro[0] - sm).abs() <= 1e-14 * sm);
+    let mut poly_micro = [[0.0_f64; 2]; 4];
+    assert_eq!(
+        intersect_polylines_into(&micro_a, &micro_b, [0.0, 2.0 * sm], &mut poly_micro),
+        1
+    );
+    assert!((poly_micro[0][0] - sm).abs() <= 1e-14 * sm);
+
+    let hi = 1.0e16_f64;
+    let (hi_pts, hi_b) = (
+        [[hi, hi - 8.0], [hi + 8.0, hi + 8.0]],
+        [[hi, hi + 8.0], [hi + 8.0, hi - 8.0]],
+    );
+    let mut hi_hits = [0.0_f64; 4];
+    assert_eq!(threshold_crossings_into(&hi_pts, hi, &mut hi_hits), 1);
+    assert!((hi_hits[0] - (hi + 4.0)).abs() <= 4.0);
+    let seg_hi = segment_intersection_2d(hi_pts[0], hi_pts[1], hi_b[0], hi_b[1]).expect("1e16 seg");
+    assert!((seg_hi[0] - (hi + 4.0)).abs() <= 4.0);
+}

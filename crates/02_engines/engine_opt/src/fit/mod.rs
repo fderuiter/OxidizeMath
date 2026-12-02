@@ -389,7 +389,8 @@ impl CurveFit {
         match self.fit_model {
             FitModel::Linear | FitModel::Quadratic | FitModel::Cubic | FitModel::Quartic => {
                 let u_scale = self.poly_center_scale.map_or(1.0, |(u_mean, u_span, _)| {
-                    (u_mean.abs() + u_span.abs()).max(1.0)
+                    let s = u_mean.abs() + u_span.abs();
+                    if s > 0.0 { s } else { 1.0 }
                 });
                 format::format_polynomial_with_scale(
                     self.coefficients(),
