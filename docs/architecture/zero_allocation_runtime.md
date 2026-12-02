@@ -62,11 +62,11 @@ When the opt-in `runtime-metrics` Cargo feature is enabled on `verified_engine` 
 
 | Metric | Field | Description |
 | :--- | :--- | :--- |
-| Arithmetic Operations | `ComplexityMetrics.arithmetic_ops` | Counter of floating-point operations executed. |
-| Memory Loads | `ComplexityMetrics.memory_loads` | Counter of memory reads recorded in critical paths. |
-| Function Calls | `ComplexityMetrics.function_calls` | Counter of internal solver invocations. |
-| Heap Allocations | `ComplexityMetrics.heap_allocations` | Thread-local count of heap allocations observed by `VerifiedAllocator`. |
-| Allocated Bytes | `ComplexityMetrics.allocated_bytes` | Thread-local byte total of heap requests observed by `VerifiedAllocator`. |
+| Arithmetic Operations | `ComplexityMetrics.arithmetic_ops` | Counter of floating-point operations executed (`runtime-metrics` feature). |
+| Memory Loads | `ComplexityMetrics.memory_loads` | Counter of memory reads recorded in critical paths (`runtime-metrics` feature). |
+| Function Calls | `ComplexityMetrics.function_calls` | Counter of internal solver invocations (`runtime-metrics` feature). |
+| Heap Allocations | `ComplexityMetrics.heap_allocations` | Thread-local count of heap allocations observed by `VerifiedAllocator` (all `std` builds). |
+| Allocated Bytes | `ComplexityMetrics.allocated_bytes` | Thread-local byte total of heap requests observed by `VerifiedAllocator` (all `std` builds). |
 
 ## Code Example
 
