@@ -27,7 +27,7 @@ oxidize_core = { path = "../../01_core/oxidize_core" }
 pure_math = { path = "../../03_domains/pure_math" }
 serde = { workspace = true, features = ["std", "derive"] }
 serde_json = { workspace = true }
-verified_engine = { path = "../../00_foundation/verified_engine" }
+verified_engine = { path = "../../00_foundation/verified_engine", features = ["runtime-metrics"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 oxidize_core = { path = "../../01_core/oxidize_core", features = ["ast-analysis"] }

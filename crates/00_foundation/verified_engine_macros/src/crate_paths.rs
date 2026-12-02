@@ -108,6 +108,7 @@ fn current_crate_env() -> CrateEnv {
     detect_crate_env_from_slice(&args, cargo_crate.as_deref())
 }
 
+#[cfg(any(test, feature = "runtime-metrics"))]
 pub(crate) fn verified_engine_path_for(env: &CrateEnv) -> TokenStream {
     if env.has_verified_engine {
         quote! { ::verified_engine }
@@ -140,6 +141,7 @@ pub(crate) fn scientific_metadata_path_for(env: &CrateEnv) -> TokenStream {
     }
 }
 
+#[cfg(feature = "runtime-metrics")]
 pub(crate) fn resolve_verified_engine_path() -> TokenStream {
     verified_engine_path_for(&current_crate_env())
 }

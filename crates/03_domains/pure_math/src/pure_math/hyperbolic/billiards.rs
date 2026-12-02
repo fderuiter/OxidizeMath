@@ -59,9 +59,7 @@ impl BilliardTable {
         let mut edges = [GeodesicDisk::Diameter {
             unit_dir: Complex64::new(1.0, 0.0),
         }; MAX_POLYGON_VERTICES];
-        for k in 0..n {
-            vertices[k] = raw_verts[k];
-        }
+        vertices[..n].copy_from_slice(&raw_verts[..n]);
         for k in 0..n {
             let v0 = vertices[k];
             let v1 = vertices[(k + 1) % n];

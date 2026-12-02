@@ -14,10 +14,10 @@ In mission-critical mathematical modeling, computational kernels must avoid non-
   - `lock_allocations`: Engages post-initialization allocation lockouts to detect unintended heap allocations in critical calculation loops.
   - `unlock_allocations`: Disengages allocation lockouts upon exiting verified execution blocks.
 - **`engine`**: The `VerifiedEngine` execution harness.
-  - `run_verified`: Executes computational closures inside memory-locked and instrumented contexts, returning the result alongside execution metrics.
+  - `run_verified`: Executes computational closures inside memory-locked contexts (enforcing `VerifiedAllocator` heap traps in all `std` builds) and returns the result alongside execution metrics.
   - `register_cpp_dependency`: Records external native dependencies for traceability compliance.
-- **`metrics`**: Real-time complexity tracking counters.
-  - `ComplexityMetrics`: Captures function call counts, arithmetic operation counts, and memory load frequencies.
+- **`metrics`**: Opt-in complexity tracking counters (`runtime-metrics` feature).
+  - `ComplexityMetrics`: Captures function call counts, arithmetic operation counts, and memory load frequencies when `verified_engine/runtime-metrics` is enabled during test and certification runs, while compiling out counter branches in default production builds.
 
 ---
 

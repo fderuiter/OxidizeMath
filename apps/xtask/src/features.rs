@@ -40,6 +40,31 @@ impl FeatureSelector {
             ],
         }
     }
+
+    fn oxidizemath_test_feature_flags(&self) -> Vec<String> {
+        match self {
+            Self::CoreOnly => vec![
+                "--no-default-features".to_string(),
+                "--features".to_string(),
+                "runtime-metrics".to_string(),
+            ],
+            Self::AllFeatures => vec!["--all-features".to_string()],
+            Self::Features(list) => {
+                let mut features = list.clone();
+                if !features
+                    .iter()
+                    .any(|existing| existing == "runtime-metrics")
+                {
+                    features.push("runtime-metrics".to_string());
+                }
+                vec![
+                    "--no-default-features".to_string(),
+                    "--features".to_string(),
+                    features.join(","),
+                ]
+            }
+        }
+    }
 }
 
 pub(crate) fn parse_selectors(args: &[String]) -> Vec<FeatureSelector> {
@@ -87,7 +112,7 @@ pub(crate) fn cargo_invocations_for_selector(selector: &FeatureSelector) -> Vec<
         "-p".to_string(),
         "oxidizemath".to_string(),
     ];
-    lib_test.extend(flags.iter().cloned());
+    lib_test.extend(selector.oxidizemath_test_feature_flags());
 
     let mut lib_benches = vec![
         "test".to_string(),
@@ -157,7 +182,14 @@ mod tests {
             assert_eq!(
                 cmds,
                 vec![
-                    strs(&["test", "-p", "oxidizemath", "--no-default-features"]),
+                    strs(&[
+                        "test",
+                        "-p",
+                        "oxidizemath",
+                        "--no-default-features",
+                        "--features",
+                        "runtime-metrics",
+                    ]),
                     strs(&[
                         "test",
                         "-p",
@@ -207,7 +239,7 @@ mod tests {
                     "oxidizemath",
                     "--no-default-features",
                     "--features",
-                    "physics",
+                    "physics,runtime-metrics",
                 ]),
                 strs(&[
                     "test",
@@ -265,7 +297,9 @@ mod tests {
         assert_eq!(
             cmds,
             vec![
-                words("test -p oxidizemath --no-default-features --features biology,epidemiology"),
+                words(
+                    "test -p oxidizemath --no-default-features --features biology,epidemiology,runtime-metrics"
+                ),
                 words(
                     "test -p math_explorer --benches --no-default-features --features biology,epidemiology"
                 ),

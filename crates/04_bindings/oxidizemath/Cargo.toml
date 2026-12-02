@@ -38,6 +38,7 @@ verified_engine = { path = "../../00_foundation/verified_engine" }
 
 [features]
 default = []
+runtime-metrics = ["verified_engine/runtime-metrics"]
 pure_math = [
     "dep:pure_math",
     "dep:nalgebra",
@@ -74,6 +75,7 @@ serde = [
 [dev-dependencies]
 approx = { workspace = true }
 serde_json = { workspace = true, features = ["float_roundtrip"] }
+verified_engine = { path = "../../00_foundation/verified_engine", features = ["runtime-metrics"] }
 
 [lints]
 workspace = true
