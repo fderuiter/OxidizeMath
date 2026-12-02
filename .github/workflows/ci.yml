@@ -448,13 +448,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo build --target wasm32-unknown-unknown --release -p oxidize_wasm
+          cargo build --target wasm32-unknown-unknown --profile wasm-release -p oxidize_wasm
           rm -rf target/wasm-sdk-pkg target/wasm-sdk-release
           mkdir -p target/wasm-sdk-pkg target/wasm-sdk-release
           wasm-bindgen --target web --typescript \
             --out-dir target/wasm-sdk-pkg \
             --out-name oxidize_wasm \
-            target/wasm32-unknown-unknown/release/oxidize_wasm.wasm
+            target/wasm32-unknown-unknown/wasm-release/oxidize_wasm.wasm
           cp crates/04_bindings/oxidize_wasm/package.json target/wasm-sdk-pkg/package.json
           cp crates/04_bindings/oxidize_wasm/README.md target/wasm-sdk-pkg/README.md
           cp LICENSE target/wasm-sdk-pkg/LICENSE

@@ -3,8 +3,8 @@
 use super::controller::{AtlasTeleportEvent, ParameterAtlasController};
 use super::{AtlasAxisPair, RegimeCartographer};
 use crate::accessibility::{
-    lock_canvas_arrow_keys, paint_canvas_focus_ring, register_canvas_accessibility,
-    AccessibleHoverText,
+    lock_canvas_arrow_keys, mark_tooltip_announced, paint_canvas_focus_ring,
+    register_canvas_accessibility, AccessibleHoverText,
 };
 use eframe::egui;
 use egui_plot::{HLine, Line, LineStyle, Plot, PlotImage, PlotPoint, PlotPoints, Points, VLine};
@@ -25,6 +25,7 @@ impl ParameterAtlasController {
         if resp.clicked() {
             let next = !self.is_visible();
             self.set_visible(next);
+            mark_tooltip_announced(ui.ctx(), resp.id);
             let msg = if next {
                 "2D Parameter Atlas opened"
             } else {
@@ -260,11 +261,13 @@ impl ParameterAtlasController {
         let mut teleport = None;
         if focus_resp.clicked() {
             focus_resp.request_focus();
+            mark_tooltip_announced(&ctx, focus_resp.id);
             if let Some([hx, hy]) = hover_coord {
                 teleport = self.teleport_to(Some(&ctx), hx, hy);
             }
         } else if focus_resp.has_focus() {
             if let Some(activate) = self.step_keyboard_cursor(ui, &axes, clamped[0], clamped[1]) {
+                mark_tooltip_announced(&ctx, focus_resp.id);
                 if let Some([kx, ky]) = self.keyboard_cursor {
                     if activate {
                         teleport = self.teleport_to(Some(&ctx), kx, ky);
@@ -286,7 +289,7 @@ impl ParameterAtlasController {
             if let Some(cell) = self.lookup_or_evaluate_cell(px, py) {
                 let tooltip = cartographer.format_hover_tooltip(px, py, cell);
                 ui.small(tooltip.replace('\n', "  |  "));
-                let _ = focus_resp.on_hover_text(tooltip);
+                let _ = focus_resp.accessible_hover_text(tooltip);
             }
         }
         teleport

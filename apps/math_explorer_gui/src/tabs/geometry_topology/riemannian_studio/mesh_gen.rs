@@ -172,10 +172,7 @@ fn build_polar_manifold(
             (w, k_est)
         } else {
             let p = sphere.position(u, v);
-            (
-                [p.x, p.y, p.z],
-                sphere.gaussian_curvature(u, v.clamp(1e-3, PI - 1e-3)),
-            )
+            ([p.x, p.y, p.z], sphere.gaussian_curvature(u, v))
         }
     };
 
@@ -390,6 +387,34 @@ struct RawManifoldPatch {
     discrete_surface: DiscreteSurface,
 }
 
+fn smooth_open_patch_boundary_curvature(
+    grid_dims: (usize, usize),
+    vertex_grid_ij: &[(usize, usize)],
+    laplacian: &CotangentLaplacian,
+    mean_curvature: &mut [f64],
+) {
+    let (rows, cols) = grid_dims;
+    if rows < 3 || cols < 3 {
+        return;
+    }
+    let src = mean_curvature.to_vec();
+    for (v, &(i, j)) in vertex_grid_ij.iter().enumerate() {
+        let on_rim = i == 0 || i + 1 == rows || j == 0 || j + 1 == cols;
+        if !on_rim {
+            continue;
+        }
+        let mut sum = src[v];
+        let mut count = 1_usize;
+        for &nb in laplacian.neighbors(v) {
+            if src[nb].is_finite() {
+                sum += src[nb];
+                count += 1;
+            }
+        }
+        mean_curvature[v] = sum / count as f64;
+    }
+}
+
 fn finalize_geometry(patch: RawManifoldPatch) -> ManifoldGeometry {
     let n = patch.positions.len();
     let mut normals = vec![[0.0, 0.0, 1.0]; n];
@@ -397,6 +422,14 @@ fn finalize_geometry(patch: RawManifoldPatch) -> ManifoldGeometry {
     let laplacian = CotangentLaplacian::from_indexed(&patch.positions, &patch.triangles);
     let mut mean_curvature = vec![0.0; n];
     laplacian.compute_mean_curvature(&patch.positions, &mut mean_curvature);
+    if patch.two_sided {
+        smooth_open_patch_boundary_curvature(
+            patch.grid_dims,
+            &patch.vertex_grid_ij,
+            &laplacian,
+            &mut mean_curvature,
+        );
+    }
     ManifoldGeometry {
         positions: patch.positions,
         normals,
@@ -410,6 +443,38 @@ fn finalize_geometry(patch: RawManifoldPatch) -> ManifoldGeometry {
         gaussian_curvature: patch.gaussian_curvature,
         laplacian,
         discrete_surface: patch.discrete_surface,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use math_commons::ast::{parse, CompiledExpr};
+    use math_explorer::pure_math::differential_geometry::surface::CompiledHeightfieldSurface;
+
+    #[test]
+    fn test_flat_open_heightfield_patch_has_zero_rim_and_interior_curvature() {
+        let expr = parse("0.25 * x - 0.15 * y").expect("parse planar heightfield");
+        let compiled = CompiledExpr::compile_with_vars(&expr, &["x", "y"]).expect("compile");
+        let flat_plane = CompiledHeightfieldSurface::new(compiled, &[]);
+        let geom =
+            build_open_or_klein_manifold(&flat_plane, ((-2.0, 2.0), (-2.0, 2.0)), 12, 12, false);
+        assert!(geom.two_sided);
+        for (v, (&h, &k)) in geom
+            .mean_curvature
+            .iter()
+            .zip(geom.gaussian_curvature.iter())
+            .enumerate()
+        {
+            assert!(
+                h.is_finite() && h.abs() < 1e-11,
+                "rim/interior H spike at {v}: {h}"
+            );
+            assert!(
+                k.is_finite() && k.abs() < 1e-8,
+                "planar K drift at {v}: {k}"
+            );
+        }
     }
 }
 

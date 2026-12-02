@@ -8,6 +8,7 @@ use math_explorer::pure_math::analysis::pde::wave_2d::young_double_slit_fringe_s
 
 use super::export::populate_field_pixels;
 use super::*;
+use crate::accessibility::AccessibleHoverText;
 use crate::app::{palette::DARK_PALETTE, SemanticPalette};
 
 impl ChladniWaveTankTool {
@@ -336,19 +337,42 @@ impl ChladniWaveTankTool {
                 self.callout_manager.render_on_plot(plot_ui);
                 ptr_k = plot_ui.pointer_coordinate().map(|c| c.x);
             });
-        if let Some(kx) = ptr_k {
-            if plot_resp.response.clicked() {
-                let ctx = ui.ctx().clone();
-                let _ = self.lock_nearest_fft_eigenmode(kx, Some(&ctx));
-            } else if let Some(m) = modes[..count]
+        let hovered_mode = ptr_k.and_then(|kx| {
+            modes[..count]
                 .iter()
                 .find(|m| (m.fft_radial_bin(GRID_SIZE, dom_len) - kx).abs() <= 1.5)
-            {
-                plot_resp.response.on_hover_text(format!(
-                    "Eigenmode ({}, {}): {:.3} Hz — Click to lock resonance & snap antinode",
-                    m.m, m.n, m.frequency_hz
-                ));
+                .map(|m| (m.m, m.n, m.frequency_hz))
+        });
+        self.handle_radial_fft_hover_and_click(ui, plot_resp.response, ptr_k, hovered_mode);
+    }
+
+    fn handle_radial_fft_hover_and_click(
+        &mut self,
+        ui: &egui::Ui,
+        response: egui::Response,
+        ptr_k: Option<f64>,
+        hovered_mode: Option<(usize, usize, f64)>,
+    ) {
+        if let Some(kx) = ptr_k {
+            if response.clicked() {
+                let ctx = ui.ctx().clone();
+                let _ = self.lock_nearest_fft_eigenmode(kx, Some(&ctx));
+                crate::accessibility::mark_tooltip_announced(&ctx, response.id);
+                return;
             }
+        }
+        if let Some((mm, nn, freq_hz)) = hovered_mode {
+            response.accessible_hover_text_with(|| {
+                format!(
+                    "Eigenmode ({mm}, {nn}): {freq_hz:.3} Hz — Click to lock resonance & snap antinode"
+                )
+            });
+        } else {
+            let id = response.id;
+            ui.ctx().data_mut(|d| {
+                d.insert_temp(id.with(crate::accessibility::TOOLTIP_DISMISSED_KEY), false);
+                d.insert_temp(id.with(crate::accessibility::TOOLTIP_ANNOUNCED_KEY), false);
+            });
         }
     }
 

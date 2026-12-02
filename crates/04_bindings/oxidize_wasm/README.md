@@ -22,9 +22,9 @@ The `oxidize_wasm` crate (`@oxidizemath/wasm`) provides an ergonomic, zero-alloc
 ### Building the Standalone WebAssembly Package
 
 ```bash
-cargo build --target wasm32-unknown-unknown --release -p oxidize_wasm
+cargo build --target wasm32-unknown-unknown --profile wasm-release -p oxidize_wasm
 wasm-bindgen --target web --typescript --out-dir target/wasm-sdk-pkg --out-name oxidize_wasm \
-  target/wasm32-unknown-unknown/release/oxidize_wasm.wasm
+  target/wasm32-unknown-unknown/wasm-release/oxidize_wasm.wasm
 bash scripts/verify_wasm_budget.sh --sdk target/wasm-sdk-pkg 256000
 ```
 

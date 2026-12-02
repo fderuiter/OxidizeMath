@@ -5,9 +5,13 @@
 //! mixed Voronoi vertex areas and cotangent edge weights with `1e-12` denominator guards.
 // [cite:freesurfer]
 
+mod delaunay;
+
+use delaunay::assemble_intrinsic_delaunay;
 use oxidize_core::mesh::Mesh;
 
-const MIN_DENOM: f64 = 1e-12;
+const MAX_STACK_SUBSTEP_VERTS: usize = 4096;
+const CFL_SAFETY_LIMIT: f64 = 0.8;
 
 /// Compressed Sparse Row (CSR) discrete cotangent Laplace-Beltrami operator over a 3D triangle mesh.
 ///
@@ -17,7 +21,7 @@ const MIN_DENOM: f64 = 1e-12;
 /// Reference: Meyer, Desbrun, Schröder & Barr (2003), DOI: 10.1007/978-3-662-05105-4_2; [`docs/math_specs/pure_math.md`](../../../../../../docs/math_specs/pure_math.md).
 ///
 /// # Stability
-/// Mixed Voronoi vertex areas $A_i \ge 10^{-12}$ and clamped cotangent denominators guard against obtuse-triangle negative area inversions and degenerate sliver division-by-zero; explicit heat stepping requires $\alpha \Delta t \max_i \frac{1}{A_i}\sum_j |w_{ij}| \le 1$.
+/// Intrinsic Delaunay edge flips (Bobenko & Springborn 2007), mixed Voronoi vertex areas $A_i \ge 10^{-12}$, non-negative CSR weights, and automatic CFL substepping preserve discrete maximum-principle positivity and mass conservation.
 ///
 /// # Domain of Validity
 /// Valid on orientable 2-manifold triangle meshes in $\mathbb{R}^3$ with non-degenerate face areas and finite vertex coordinates.
@@ -29,161 +33,31 @@ pub struct CotangentLaplacian {
     areas: Vec<f64>,
     inv_areas: Vec<f64>,
     mean_edge_length: f64,
-}
-
-#[verified_engine::verified]
-fn sub3(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-
-#[verified_engine::verified]
-fn dot3(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
-#[verified_engine::verified]
-fn cross3(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    ]
-}
-
-#[verified_engine::verified]
-fn accumulate_mixed_voronoi_area(
-    areas: &mut [f64],
-    tri: [usize; 3],
-    l_sq: [f64; 3],
-    cot: [f64; 3],
-    tri_area: f64,
-) {
-    let [i0, i1, i2] = tri;
-    if cot[0] < 0.0 {
-        areas[i0] += 0.5 * tri_area;
-        areas[i1] += 0.25 * tri_area;
-        areas[i2] += 0.25 * tri_area;
-    } else if cot[1] < 0.0 {
-        areas[i1] += 0.5 * tri_area;
-        areas[i0] += 0.25 * tri_area;
-        areas[i2] += 0.25 * tri_area;
-    } else if cot[2] < 0.0 {
-        areas[i2] += 0.5 * tri_area;
-        areas[i0] += 0.25 * tri_area;
-        areas[i1] += 0.25 * tri_area;
-    } else {
-        areas[i0] += 0.125 * (l_sq[1] * cot[1] + l_sq[2] * cot[2]);
-        areas[i1] += 0.125 * (l_sq[2] * cot[2] + l_sq[0] * cot[0]);
-        areas[i2] += 0.125 * (l_sq[0] * cot[0] + l_sq[1] * cot[1]);
-    }
-}
-
-fn coalesce_csr_entries(
-    num_vertices: usize,
-    mut half_edges: Vec<(usize, usize, f64, f64)>,
-) -> (Vec<usize>, Vec<usize>, Vec<f64>, f64) {
-    half_edges.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-    let mut row_ptr = vec![0_usize; num_vertices + 1];
-    let mut col_idx = Vec::with_capacity(half_edges.len() / 2);
-    let mut weights = Vec::with_capacity(half_edges.len() / 2);
-    let mut edge_len_sum = 0.0;
-    let mut edge_count = 0_usize;
-
-    for (r, c, w, len) in half_edges {
-        if r == c || r >= num_vertices || c >= num_vertices {
-            continue;
-        }
-        if let Some(&last_c) = col_idx.last()
-            && weights.len() > row_ptr[r]
-            && last_c == c
-        {
-            if let Some(last_w) = weights.last_mut() {
-                *last_w += w;
-            }
-        } else {
-            col_idx.push(c);
-            weights.push(w);
-            row_ptr[r + 1] += 1;
-            if r < c {
-                edge_len_sum += len;
-                edge_count += 1;
-            }
-        }
-    }
-
-    for r in 0..num_vertices {
-        row_ptr[r + 1] += row_ptr[r];
-    }
-    let mean_len = if edge_count > 0 {
-        (edge_len_sum / edge_count as f64).max(1e-6)
-    } else {
-        1.0
-    };
-    (row_ptr, col_idx, weights, mean_len)
+    is_boundary: Vec<bool>,
+    has_boundary: bool,
+    has_interior: bool,
+    max_cfl_rate: f64,
 }
 
 impl CotangentLaplacian {
     /// Builds a CSR cotangent Laplace-Beltrami operator from indexed 3D vertex positions and triangles.
     ///
-    /// Degenerate triangles (`2 * area < 1e-12`) are safely skipped and vertex mixed Voronoi areas
-    /// are clamped to at least `1e-12` so polar or isolated vertices never emit `NaN` or `Inf`.
+    /// Performs intrinsic Delaunay edge flips on negative-cotangent interior edges, skips degenerate
+    /// triangles (`2 * area < 1e-12`), and clamps mixed Voronoi areas to at least `1e-12`.
     #[must_use]
     pub fn from_indexed(positions: &[[f64; 3]], triangles: &[[usize; 3]]) -> Self {
-        let n = positions.len();
-        let mut areas = vec![0.0_f64; n];
-        let mut half_edges = Vec::with_capacity(triangles.len() * 6);
-
-        for &[i0, i1, i2] in triangles {
-            if i0 >= n || i1 >= n || i2 >= n || i0 == i1 || i1 == i2 || i2 == i0 {
-                continue;
-            }
-            let (p0, p1, p2) = (positions[i0], positions[i1], positions[i2]);
-            let (e01, e02, e12) = (sub3(p1, p0), sub3(p2, p0), sub3(p2, p1));
-            let cross = cross3(e01, e02);
-            let double_area = dot3(cross, cross).sqrt();
-            if !double_area.is_finite() || double_area < MIN_DENOM {
-                continue;
-            }
-
-            let l_sq = [dot3(e12, e12), dot3(e02, e02), dot3(e01, e01)];
-            let cots = [
-                dot3(e01, e02) / double_area,
-                dot3(sub3(p2, p1), sub3(p0, p1)) / double_area,
-                dot3(sub3(p0, p2), sub3(p1, p2)) / double_area,
-            ];
-            accumulate_mixed_voronoi_area(&mut areas, [i0, i1, i2], l_sq, cots, 0.5 * double_area);
-
-            let (w12, w20, w01) = (0.5 * cots[0], 0.5 * cots[1], 0.5 * cots[2]);
-            let (len0, len1, len2) = (l_sq[0].sqrt(), l_sq[1].sqrt(), l_sq[2].sqrt());
-            half_edges.extend([
-                (i1, i2, w12, len0),
-                (i2, i1, w12, len0),
-                (i2, i0, w20, len1),
-                (i0, i2, w20, len1),
-                (i0, i1, w01, len2),
-                (i1, i0, w01, len2),
-            ]);
-        }
-
-        let (row_ptr, col_idx, weights, mean_edge_length) = coalesce_csr_entries(n, half_edges);
-        let mut inv_areas = vec![0.0_f64; n];
-        for (area, inv) in areas.iter_mut().zip(inv_areas.iter_mut()) {
-            let clamped = if area.is_finite() {
-                (*area).max(MIN_DENOM)
-            } else {
-                MIN_DENOM
-            };
-            *area = clamped;
-            *inv = 1.0 / clamped;
-        }
-
+        let assembled = assemble_intrinsic_delaunay(positions, triangles);
         Self {
-            row_ptr,
-            col_idx,
-            weights,
-            areas,
-            inv_areas,
-            mean_edge_length,
+            row_ptr: assembled.row_ptr,
+            col_idx: assembled.col_idx,
+            weights: assembled.weights,
+            areas: assembled.areas,
+            inv_areas: assembled.inv_areas,
+            mean_edge_length: assembled.mean_edge_length,
+            is_boundary: assembled.is_boundary,
+            has_boundary: assembled.has_boundary,
+            has_interior: assembled.has_interior,
+            max_cfl_rate: assembled.max_cfl_rate,
         }
     }
 
@@ -315,6 +189,13 @@ impl CotangentLaplacian {
             .expect("apply preconditions must hold");
     }
 
+    #[verified_engine::verified]
+    fn euler_substep(&self, src: &[f64], dst: &mut [f64], scale: f64) {
+        for (v, slot) in dst.iter_mut().enumerate().take(self.num_vertices()) {
+            *slot = src[v] + scale * self.apply_at(src, v);
+        }
+    }
+
     /// Fallible companion to [`step_heat_euler`](Self::step_heat_euler).
     #[verified_engine::verified]
     pub fn try_step_heat_euler(
@@ -336,10 +217,42 @@ impl CotangentLaplacian {
             "step_heat_euler: equality invariant violated",
         )?;
         let scale = dt * diffusivity;
-        for v in 0..n {
-            next[v] = field[v] + scale * self.apply_at(field, v);
+        if !scale.is_finite() || scale == 0.0 || n == 0 {
+            next.copy_from_slice(field);
+            return Ok(());
         }
-        debug_assert_eq!(next.len(), n);
+        let cfl = scale.abs() * self.max_cfl_rate;
+        if scale < 0.0 || cfl <= CFL_SAFETY_LIMIT {
+            self.euler_substep(field, next, scale);
+            return Ok(());
+        }
+        let substeps = ((cfl / CFL_SAFETY_LIMIT).ceil() as usize).clamp(2, 4096);
+        let sub_scale = scale / (substeps as f64);
+        if n <= MAX_STACK_SUBSTEP_VERTS {
+            let mut scratch = [0.0_f64; MAX_STACK_SUBSTEP_VERTS];
+            let buf = &mut scratch[..n];
+            if substeps.is_multiple_of(2) {
+                self.euler_substep(field, buf, sub_scale);
+                for _ in 0..((substeps - 2) / 2) {
+                    self.euler_substep(buf, next, sub_scale);
+                    self.euler_substep(next, buf, sub_scale);
+                }
+                self.euler_substep(buf, next, sub_scale);
+            } else {
+                self.euler_substep(field, next, sub_scale);
+                for _ in 0..((substeps - 1) / 2) {
+                    self.euler_substep(next, buf, sub_scale);
+                    self.euler_substep(buf, next, sub_scale);
+                }
+            }
+        } else {
+            let mut buf = vec![0.0_f64; n];
+            self.euler_substep(field, next, sub_scale);
+            for _ in 1..substeps {
+                self.euler_substep(next, &mut buf, sub_scale);
+                next.copy_from_slice(&buf);
+            }
+        }
         Ok(())
     }
 
@@ -348,6 +261,37 @@ impl CotangentLaplacian {
     pub fn step_heat_euler(&self, field: &[f64], next: &mut [f64], diffusivity: f64, dt: f64) {
         self.try_step_heat_euler(field, next, diffusivity, dt)
             .expect("step_heat_euler preconditions must hold");
+    }
+
+    #[verified_engine::verified]
+    fn mask_boundary_mean_curvature(&self, out: &mut [f64]) {
+        let n = self.num_vertices();
+        for v in 0..n {
+            if !self.is_boundary[v] {
+                continue;
+            }
+            let (mut sum, mut count) = (0.0, 0_usize);
+            for &j in self.neighbors(v) {
+                if !self.is_boundary[j] {
+                    sum += out[j];
+                    count += 1;
+                }
+            }
+            out[v] = if count > 0 { sum / count as f64 } else { -1.0 };
+        }
+        for v in 0..n {
+            if out[v] >= 0.0 {
+                continue;
+            }
+            let (mut sum, mut count) = (0.0, 0_usize);
+            for &j in self.neighbors(v) {
+                if out[j] >= 0.0 {
+                    sum += out[j];
+                    count += 1;
+                }
+            }
+            out[v] = if count > 0 { sum / count as f64 } else { 0.0 };
+        }
     }
 
     /// Fallible companion to [`compute_mean_curvature`](Self::compute_mean_curvature).
@@ -368,13 +312,19 @@ impl CotangentLaplacian {
             &(n),
             "compute_mean_curvature: equality invariant violated",
         )?;
+        if self.has_boundary && !self.has_interior {
+            out.fill(0.0);
+            return Ok(());
+        }
         for v in 0..n {
+            if self.has_boundary && self.is_boundary[v] {
+                out[v] = -1.0;
+                continue;
+            }
             let p_v = positions[v];
             let start = self.row_ptr[v];
             let end = self.row_ptr[v + 1];
-            let mut lx = 0.0;
-            let mut ly = 0.0;
-            let mut lz = 0.0;
+            let (mut lx, mut ly, mut lz) = (0.0, 0.0, 0.0);
             for idx in start..end {
                 let p_j = positions[self.col_idx[idx]];
                 let w = self.weights[idx];
@@ -385,6 +335,9 @@ impl CotangentLaplacian {
             let inv_a = self.inv_areas[v];
             let norm = ((lx * inv_a).powi(2) + (ly * inv_a).powi(2) + (lz * inv_a).powi(2)).sqrt();
             out[v] = 0.5 * norm;
+        }
+        if self.has_boundary {
+            self.mask_boundary_mean_curvature(out);
         }
         debug_assert_eq!(out.len(), n);
         Ok(())

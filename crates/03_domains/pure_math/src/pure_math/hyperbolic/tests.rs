@@ -210,3 +210,155 @@ fn test_chaotic_twin_billiards_divergence_and_symbolic_dynamics() {
     assert!(ideal_sys.total_bounces() >= 20);
     assert!(ideal_sys.current_log_separation() > 1.5);
 }
+
+#[test]
+fn test_psu11_and_psl2r_extreme_boosts_and_overflow_guards() {
+    let ch = 18.0_f64.cosh();
+    let sh = 18.0_f64.sinh();
+    let psu_big =
+        Psu11::new(Complex64::new(ch, 0.0), Complex64::new(sh, 0.0)).expect("valid boost");
+    assert!(psu_big.determinant() > 0.5 && (psu_big.determinant() - 1.0).abs() < 0.5);
+    assert!(matches!(
+        Psu11::new(Complex64::new(1.0, 0.0), Complex64::new(2.0, 0.0)),
+        Err(HyperbolicError::DegenerateIsometry { .. })
+    ));
+
+    let psl_big = Psl2R::new(1.0e7, 0.0, 0.0, 1.0e-7).expect("valid psl2r");
+    assert!((psl_big.determinant() - 1.0).abs() < 1.0e-9);
+    assert!(matches!(
+        Psl2R::new(1.0, 0.0, 0.0, -1.0),
+        Err(HyperbolicError::DegenerateIsometry { .. })
+    ));
+
+    let dil = Psl2R::dilation(1.0e14).expect("large dilation");
+    let dil_psu = dil.to_psu11();
+    let dil_back = dil_psu.to_psl2r();
+    assert!(dil.determinant() > 0.5 && dil_psu.determinant() > 0.5 && dil_back.determinant() > 0.5);
+
+    for eps in [1.0e-9, 1.0e-12, 1.0e-15] {
+        let rim = DiskPoint::new(1.0 - eps, 0.0).expect("strictly inside unit disk");
+        let opp = DiskPoint::new(-(1.0 - eps), 0.0).expect("opposite rim point");
+        let to_orig = Psu11::translation_to_origin(rim);
+        let from_orig = Psu11::translation_from_origin(rim);
+        let drag = Psu11::drag_between(opp, rim);
+        let chained = to_orig.compose(from_orig);
+        let psl = to_orig.to_psl2r();
+        let psu = psl.to_psu11();
+        assert!(drag.determinant() > 0.5 && chained.determinant() > 0.5 && psu.determinant() > 0.5);
+    }
+
+    let hp_lo = HalfPlanePoint::new(-1.0e4, 1.0e-12).expect("valid low half-plane");
+    let hp_hi = HalfPlanePoint::new(1.0e4, 1.0e12).expect("valid high half-plane");
+    let hp_drag =
+        Psl2R::drag_between(hp_lo, hp_hi).compose(Psl2R::dilation(1.0e6).expect("dilation"));
+    assert!(hp_drag.determinant() > 0.5);
+
+    let mut overflow_psu =
+        Psu11::translation_from_origin(DiskPoint::new(1.0 - 1.0e-15, 0.0).unwrap());
+    for _ in 0..32 {
+        overflow_psu = overflow_psu.compose(overflow_psu);
+    }
+    assert_eq!(overflow_psu, Psu11::identity());
+
+    let mut overflow_psl = Psl2R::dilation(1.0e25).expect("extreme dilation");
+    for _ in 0..16 {
+        overflow_psl = overflow_psl.compose(overflow_psl);
+    }
+    assert_eq!(overflow_psl, Psl2R::identity());
+}
+
+#[test]
+fn test_psu11_and_psl2r_renormalize_idempotency() {
+    let mut psu = Psu11::new(Complex64::new(1.0235, 0.0), Complex64::new(0.18, 0.125589))
+        .expect("valid preset isometry");
+    psu.renormalize();
+    let snap_psu = psu;
+    psu.renormalize();
+    assert_eq!(psu, snap_psu);
+
+    let mut psl = Psl2R::new(1.24, 0.31, 0.19, 0.88).expect("valid psl2r");
+    psl.renormalize();
+    let snap_psl = psl;
+    psl.renormalize();
+    assert_eq!(psl, snap_psl);
+}
+
+#[test]
+fn test_near_rim_and_reflex_polygon_gauss_bonnet() {
+    let verts = regular_polygon_vertices(7, 3).expect("{7,3}");
+    let boost =
+        Psu11::translation_from_origin(DiskPoint::new(1.0 - 1.0e-9, 0.0).expect("near rim"));
+    let rim_verts: Vec<Complex64> = verts.iter().map(|&v| boost.apply_complex(v)).collect();
+    let mut angles = [0.0; 7];
+    let n_ang = hyperbolic_polygon_angles(&rim_verts, &mut angles).expect("rim angles");
+    assert_eq!(n_ang, 7);
+    for &ang in &angles {
+        assert!((ang - 2.0 * PI / 3.0).abs() < 1.0e-5, "got angle {ang}");
+    }
+    let rim_area = gauss_bonnet_polygon_area(&rim_verts).expect("rim area");
+    assert!((rim_area - PI / 3.0).abs() < 1.0e-4);
+
+    // Non-convex dart 4-gon with reflex interior angle at v1 = (0.1, 0.0).
+    let dart = [
+        Complex64::new(0.45, -0.4),
+        Complex64::new(0.10, 0.0),
+        Complex64::new(0.45, 0.4),
+        Complex64::new(-0.45, 0.0),
+    ];
+    let mut dart_angles = [0.0; 4];
+    hyperbolic_polygon_angles(&dart, &mut dart_angles).expect("dart angles");
+    assert!(dart_angles[1] > PI && dart_angles[1] < 2.0 * PI);
+    let dart_area = gauss_bonnet_polygon_area(&dart).expect("dart area");
+    let split_area = gauss_bonnet_polygon_area(&[dart[0], dart[1], dart[3]]).unwrap()
+        + gauss_bonnet_polygon_area(&[dart[1], dart[2], dart[3]]).unwrap();
+    assert!((dart_area - split_area).abs() < 1.0e-11);
+}
+
+#[test]
+fn test_billiard_corner_retroreflection_launch_bounds_and_cusp_escape() {
+    let mut sys_54 = TwinBilliardSystem::new(
+        BilliardDomainKind::RegularPolygon { p: 5, q: 4 },
+        11,
+        1.0e-6,
+    )
+    .expect("{5,4} table");
+
+    let outside = DiskPoint::new(0.95, 0.0).expect("disk point outside {5,4}");
+    assert!(matches!(
+        sys_54.set_launch_state(outside, 0.0, 1.0e-6),
+        Err(HyperbolicError::InvalidBilliardConfig { .. })
+    ));
+
+    let v0 = sys_54.table().vertices()[0];
+    let corner_angle = v0.im.atan2(v0.re);
+    sys_54
+        .set_launch_state(DiskPoint::origin(), corner_angle, 1.0e-6)
+        .expect("origin inside {5,4}");
+    let init_dir = sys_54.primary_ray().direction;
+    sys_54.advance_reflections(1);
+    assert_eq!(sys_54.total_bounces(), 1);
+    let post_dir = sys_54.primary_ray().direction;
+    assert!(
+        (post_dir + init_dir).norm() < 1.0e-6,
+        "right-angled {{5,4}} corner must retroreflect: in={init_dir}, out={post_dir}"
+    );
+    sys_54.advance_reflections(15);
+    assert_eq!(sys_54.total_bounces(), 16);
+
+    let mut ideal =
+        TwinBilliardSystem::new(BilliardDomainKind::IdealPolygon { sides: 3 }, 3, 1.0e-6)
+            .expect("ideal 3-gon");
+    ideal
+        .set_launch_state(DiskPoint::origin(), 0.0, 1.0e-6)
+        .expect("origin inside ideal 3-gon");
+    ideal.advance_reflections(5);
+    assert_eq!(ideal.total_bounces(), 0);
+
+    // Near-cusp ray with hyperbolic segment length > 4.0 must complete 1 bounce in 1 call.
+    ideal
+        .set_launch_state(DiskPoint::origin(), 1.0e-5, 1.0e-6)
+        .expect("near-cusp launch");
+    ideal.advance_reflections(1);
+    assert_eq!(ideal.total_bounces(), 1);
+    assert!(ideal.elapsed_length() > 4.0);
+}
