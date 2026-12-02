@@ -1,5 +1,6 @@
 //! Thin `web-sys` / `wasm-bindgen` WebGPU `@compute` dispatcher (`GpuAdapter`, `GpuDevice`,
-//! `GpuComputePipeline`, and double-buffered `MAP_READ` staging `GpuBuffer`s) alongside
+//! `GpuComputePipeline`, persistent GPU-resident ping-pong/basis buffers, WGSL extraction
+//! downsampling, and `442,368`-byte double-buffered `MAP_READ` staging `GpuBuffer`s) alongside
 //! `async_sim::wasm` while leaving `eframe::WebRunner` on WebGL2.
 
 /// WebGPU `GPUBufferUsage.MAP_READ` bitflag (`0x0001`).
@@ -15,52 +16,19 @@ pub const GPU_BUFFER_USAGE_STORAGE: u32 = 0x0080;
 /// WebGPU `GPUMapMode.READ` bitflag (`0x0001`).
 pub const GPU_MAP_MODE_READ: u32 = 0x0001;
 
-/// Lifecycle state of the thin browser [`WebGpuComputeDispatcher`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WebGpuDispatcherState {
-    /// Adapter/device handshake has not been requested yet.
-    Uninitialized,
-    /// Asynchronous `navigator.gpu.requestAdapter()` / `requestDevice()` is in flight.
-    Initializing,
-    /// `GpuAdapter` and `GpuDevice` are active with double-buffered `MAP_READ` staging buffers.
-    Ready,
-    /// `navigator.gpu` is absent or adapter acquisition failed; callers fall back to CPU/Worker.
-    Unavailable,
-}
+/// Maximum extracted cubic grid dimension (`48^3 = 110,592` voxels) matching `MAX_VOLUMETRIC_GRID`.
+pub const MAX_EXTRACTED_VOLUMETRIC_DIM: usize = 48;
+/// Maximum `f32` scalar count read back per `MAP_READ` staging slot (`48^3 = 110,592` scalars).
+pub const MAX_STAGING_READBACK_SCALARS: usize =
+    MAX_EXTRACTED_VOLUMETRIC_DIM * MAX_EXTRACTED_VOLUMETRIC_DIM * MAX_EXTRACTED_VOLUMETRIC_DIM;
+/// Byte capacity of each double-buffered `MAP_READ` staging `GpuBuffer` (`442,368` bytes).
+pub const MAX_STAGING_READBACK_BYTES: usize = MAX_STAGING_READBACK_SCALARS * 4;
+/// Maximum localized WGSL activator pulses encoded in a single command submission.
+pub const MAX_PULSES_PER_SUBMIT: usize = 4;
 
-/// Parameters for a single `@compute` kernel dispatch and double-buffered staging readback.
-#[derive(Clone, Copy, Debug)]
-pub struct WebGpuDispatchSpec<'a> {
-    /// Diagnostic label attached to the `GPUShaderModule` and `GPUComputePipeline`.
-    pub shader_label: &'static str,
-    /// Complete `@compute` WGSL module source.
-    pub wgsl_source: &'a str,
-    /// Compute entry-point identifier (typically `"cs_main"`).
-    pub entry_point: &'static str,
-    /// Workgroup counts `[wx, wy, wz]` passed to `dispatchWorkgroups`.
-    pub workgroups: [u32; 3],
-    /// Uniform block payload written to `@group(0) @binding(0)` (`16`-byte aligned).
-    pub uniform_bytes: &'a [u8],
-    /// Input `f32` storage slice uploaded to `@group(0) @binding(1)`.
-    pub input_f32: &'a [f32],
-    /// Number of `f32` scalars expected back from `@group(0) @binding(2)`.
-    pub output_len: usize,
-}
-
-/// Computes `ceil(dim / tile)` workgroup counts along each 3D axis (`>= 1`).
-#[must_use]
-pub const fn compute_workgroup_counts(dims: [u32; 3], workgroup_size: [u32; 3]) -> [u32; 3] {
-    let wx = workgroup_size[0];
-    let wy = workgroup_size[1];
-    let wz = workgroup_size[2];
-    if wx == 0 || wy == 0 || wz == 0 {
-        return [1, 1, 1];
-    }
-    let dx = if dims[0] == 0 { 1 } else { dims[0] };
-    let dy = if dims[1] == 0 { 1 } else { dims[1] };
-    let dz = if dims[2] == 0 { 1 } else { dims[2] };
-    [dx.div_ceil(wx), dy.div_ceil(wy), dz.div_ceil(wz)]
-}
+#[path = "webgpu_specs.rs"]
+mod specs;
+pub use specs::*;
 
 /// Thin `web-sys` / `wasm-bindgen` WebGPU `@compute` pipeline & double-buffered staging dispatcher.
 pub struct WebGpuComputeDispatcher {
@@ -127,10 +95,66 @@ impl WebGpuComputeDispatcher {
         }
     }
 
-    /// Submits a non-blocking WebGPU `@compute` pass and schedules `mapAsync` staging readback.
-    /// Returns `true` if a dispatch was enqueued on an active `GpuDevice`.
+    /// Active Turing ping-pong parity (`0` or `1`) on the resident GPU state pair.
+    #[must_use]
+    pub fn turing_ping_pong_parity(&self) -> usize {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.inner.turing_ping_pong_parity()
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.host.turing_parity
+        }
+    }
+
+    /// Byte count copied into the `MAP_READ` staging buffer on the most recent submission.
+    #[must_use]
+    pub fn last_staging_copy_bytes(&self) -> usize {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.inner.last_staging_copy_bytes()
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.host.last_copy_bytes
+        }
+    }
+
+    /// Returns `true` when an active `GpuDevice` requires uploading `(u, v)` for `(seed_revision, dim)`.
+    #[must_use]
+    pub fn needs_turing_seed(&self, seed_revision: u64, dim: usize) -> bool {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.inner.needs_turing_seed(seed_revision, dim)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = (seed_revision, dim);
+            false
+        }
+    }
+
+    /// Returns `true` when an active `GpuDevice` requires uploading `quantum_basis_uv` for `(basis_key, dim)`.
+    #[must_use]
+    pub fn needs_quantum_basis(&self, basis_key: u64, dim: usize) -> bool {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.inner.needs_quantum_basis(basis_key, dim)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = (basis_key, dim);
+            false
+        }
+    }
+
+    /// Submits a standalone `@compute` pass and schedules `mapAsync` staging readback (`<= 442,368` B).
     pub fn submit_compute(&mut self, spec: WebGpuDispatchSpec<'_>) -> bool {
-        if spec.output_len == 0 || spec.wgsl_source.is_empty() {
+        if spec.output_len == 0
+            || spec.output_len > MAX_STAGING_READBACK_SCALARS
+            || spec.wgsl_source.is_empty()
+        {
             return false;
         }
         #[cfg(target_arch = "wasm32")]
@@ -139,7 +163,79 @@ impl WebGpuComputeDispatcher {
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-            self.host.submit_stub()
+            self.host.submit_stub(spec.output_len * 4, false)
+        }
+    }
+
+    /// Submits a GPU-resident 3D Turing step + optional WGSL pulses + WGSL extraction (`<= 442,368` B).
+    pub fn submit_turing_resident(&mut self, spec: WebGpuTuringStepSpec<'_>) -> bool {
+        let out_scalars = spec.extract.output_scalars();
+        if out_scalars == 0
+            || out_scalars > MAX_STAGING_READBACK_SCALARS
+            || spec.wgsl_source.is_empty()
+        {
+            return false;
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.inner.submit_turing_resident(spec)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.host
+                .submit_stub(spec.extract.output_bytes(), spec.advance_time)
+        }
+    }
+
+    /// Submits a GPU-resident 3D quantum step (`32` uniform bytes on cached basis) + WGSL extraction.
+    pub fn submit_quantum_resident(&mut self, spec: WebGpuQuantumStepSpec<'_>) -> bool {
+        let out_scalars = spec.extract.output_scalars();
+        if out_scalars == 0
+            || out_scalars > MAX_STAGING_READBACK_SCALARS
+            || spec.wgsl_source.is_empty()
+        {
+            return false;
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.inner.submit_quantum_resident(spec)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.host.submit_stub(spec.extract.output_bytes(), false)
+        }
+    }
+
+    /// Submits a GPU-resident 3D implicit/AST pass (`48` uniform bytes) + WGSL extraction.
+    pub fn submit_formula_resident(&mut self, spec: WebGpuFormulaStepSpec<'_>) -> bool {
+        let out_scalars = spec.extract.output_scalars();
+        if out_scalars == 0
+            || out_scalars > MAX_STAGING_READBACK_SCALARS
+            || spec.wgsl_source.is_empty()
+        {
+            return false;
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.inner.submit_formula_resident(spec)
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.host.submit_stub(spec.extract.output_bytes(), false)
+        }
+    }
+
+    /// Returns `true` when async adapter setup or a `MAP_READ` staging readback is in flight.
+    #[must_use]
+    pub fn has_pending_readback(&self) -> bool {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.inner.has_pending_readback()
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = self;
+            false
         }
     }
 
@@ -161,6 +257,8 @@ impl WebGpuComputeDispatcher {
 struct HostWebGpuStub {
     state: WebGpuDispatcherState,
     staging_slot: usize,
+    turing_parity: usize,
+    last_copy_bytes: usize,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -174,11 +272,17 @@ impl HostWebGpuStub {
         Self {
             state,
             staging_slot: 0,
+            turing_parity: 0,
+            last_copy_bytes: 0,
         }
     }
 
-    fn submit_stub(&mut self) -> bool {
+    fn submit_stub(&mut self, copy_bytes: usize, flip_turing: bool) -> bool {
         self.staging_slot ^= 1;
+        if flip_turing {
+            self.turing_parity ^= 1;
+        }
+        self.last_copy_bytes = copy_bytes;
         if self.state == WebGpuDispatcherState::Uninitialized {
             self.state = WebGpuDispatcherState::Unavailable;
         }
