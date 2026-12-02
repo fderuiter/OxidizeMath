@@ -169,6 +169,7 @@ The [`docs/adr/`](adr/0001-dynamic-workspace-discovery.md) directory documents a
 - [ADR 20261201: Compensated Accumulators, Scale-Relative Tolerances, and Rescaled Recurrences](adr/20261201-compensated-accumulators-and-relative-tolerances.md)
 - [ADR 20261201: Gate `#[verified]` Runtime Counter Injection Behind Opt-In `runtime-metrics` Feature](adr/20261201-gate-verified-runtime-metrics.md)
 - [ADR 20261201: Widen Modular Arithmetic and Add 64-Bit Primality](adr/20261201-widen-modular-arithmetic-and-64bit-primality.md)
+- [ADR 20261202: Stabilize Kalman Covariances and Multi-Channel SRIW1 Stages](adr/20261202-stabilize-kalman-covariances-and-sriw1-stages.md)
 
 ## Contributing
 

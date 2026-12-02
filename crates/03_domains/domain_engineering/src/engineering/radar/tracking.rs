@@ -20,7 +20,7 @@ use nalgebra::{DMatrix, DVector};
 /// [`docs/math_specs/domain_engineering.md`](../../../../../../docs/math_specs/domain_engineering.md).
 ///
 /// # Stability
-/// Detectable and stabilizable for $\Delta t > 0$ with $Q = \sigma_w^2 I_2 \succeq 0$ and
+/// Detectable and stabilizable for $\Delta t > 0$ with $Q = \sigma_w^2 \Delta t \, I_2 \succeq 0$ and
 /// $R = \sigma_v^2 > 0$, ensuring positive innovation variance $S_k = P_{k|k-1}^{(0,0)} + \sigma_v^2 > 0$.
 ///
 /// # Domain of Validity
@@ -28,7 +28,7 @@ use nalgebra::{DMatrix, DVector};
 /// $\sigma_w^2 \ge 0$ and $\sigma_v^2 > 0$.
 #[derive(Debug, Clone)]
 pub struct ConstantVelocityModel {
-    /// Isotropic state-transition process noise variance $\sigma_w^2 \ge 0$.
+    /// Isotropic state-transition process noise variance rate $\sigma_w^2 \ge 0$.
     pub process_noise_var: f64,
     /// Scalar position measurement noise variance $\sigma_v^2 \ge 0$.
     pub measurement_noise_var: f64,
@@ -48,8 +48,9 @@ impl ConstantVelocityModel {
 impl KalmanModel<f64> for ConstantVelocityModel {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn transition_matrix(&self, dt: f64) -> DMatrix<f64> {
-        // [1, dt]
-        // [0, 1 ]
+        if !dt.is_finite() || dt <= 0.0 {
+            return DMatrix::identity(2, 2);
+        }
         DMatrix::from_row_slice(2, 2, &[1.0, dt, 0.0, 1.0])
     }
 
@@ -60,9 +61,15 @@ impl KalmanModel<f64> for ConstantVelocityModel {
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    fn process_noise(&self, _dt: f64) -> DMatrix<f64> {
-        // Simplified Q: I * var
-        DMatrix::identity(2, 2) * self.process_noise_var
+    fn process_noise(&self, dt: f64) -> DMatrix<f64> {
+        if !dt.is_finite()
+            || dt <= 0.0
+            || !self.process_noise_var.is_finite()
+            || self.process_noise_var < 0.0
+        {
+            return DMatrix::zeros(2, 2);
+        }
+        DMatrix::identity(2, 2) * (self.process_noise_var * dt)
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
