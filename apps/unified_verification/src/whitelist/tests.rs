@@ -216,3 +216,25 @@ fn test_crate_prefix_for_file_supports_nested_multi_segment_crates() {
         "crates/02_engines/engine_linalg"
     );
 }
+
+#[test]
+fn test_path_matches_lossy_supports_package_keyed_directory_prefixes() {
+    let entropy_opts = PathMatchOptions {
+        trim_dot_slash: true,
+        require_non_empty: false,
+        match_file_name: true,
+    };
+    let ws_root = crate::manifest_cache::workspace_root_dir();
+    let shard_file = ws_root.join("apps/unified_verification/api_baseline/pure_math.json");
+    assert!(path_matches_lossy(
+        &shard_file,
+        "unified_verification:api_baseline/",
+        entropy_opts
+    ));
+    assert!(!path_matches_lossy(
+        &ws_root.join("apps/unified_verification/src/main.rs"),
+        "unified_verification:api_baseline/",
+        entropy_opts
+    ));
+    assert!(!path_matches_lossy(&shard_file, "/", entropy_opts));
+}

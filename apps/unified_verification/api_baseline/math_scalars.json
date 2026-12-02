@@ -1,0 +1,729 @@
+{
+  "math_scalars:src/accumulators.rs": [
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn from_slices (_ : & [T] , _ : & [T]) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn is_positive (& self) -> bool }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn push (& mut self , _ : T , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn ratio (_ : Self , _ : Self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn reset (& mut self) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn scaled_parts (& self) -> (T , i32) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn sqrt_nonneg (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedDot < T > { pub fn total (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub const fn parts (& self) -> (T , T) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub const fn with_initial (_ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub fn merge (& mut self , _ : Self) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub fn push (& mut self , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub fn reset (& mut self) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub fn scale (& mut self , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > CompensatedSum < T > { pub fn total (& self) -> T }"
+    },
+    {
+      "signature": "pub struct CompensatedDot < T >"
+    },
+    {
+      "signature": "pub struct CompensatedSum < T >"
+    }
+  ],
+  "math_scalars:src/complex.rs": [
+    {
+      "signature": "pub use num_complex :: Complex"
+    },
+    {
+      "signature": "pub use num_complex :: Complex32"
+    },
+    {
+      "signature": "pub use num_complex :: Complex64"
+    }
+  ],
+  "math_scalars:src/dual.rs": [
+    {
+      "signature": "impl < T : Ring > Dual < T > { pub fn constant (_ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring > Dual < T > { pub fn variable (_ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T > Dual < T > { pub const fn new (_ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "pub struct Dual < T = f64 >"
+    }
+  ],
+  "math_scalars:src/error.rs": [
+    {
+      "signature": "impl ScalarError { pub const fn code (& self) -> & 'static str }"
+    },
+    {
+      "signature": "impl ScalarError { pub const fn error_type (& self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum ScalarError"
+    }
+  ],
+  "math_scalars:src/ieee.rs": [
+    {
+      "signature": "pub fn hypot_f32 (_ : f32 , _ : f32) -> f32"
+    },
+    {
+      "signature": "pub fn hypot_f64 (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn sqrt_f32 (_ : f32) -> f32"
+    },
+    {
+      "signature": "pub fn sqrt_f64 (_ : f64) -> f64"
+    }
+  ],
+  "math_scalars:src/lib.rs": [
+    {
+      "signature": "pub use accumulators :: CompensatedDot"
+    },
+    {
+      "signature": "pub use accumulators :: CompensatedSum"
+    },
+    {
+      "signature": "pub use complex :: Complex"
+    },
+    {
+      "signature": "pub use complex :: Complex32"
+    },
+    {
+      "signature": "pub use complex :: Complex64"
+    },
+    {
+      "signature": "pub use dual :: Dual"
+    },
+    {
+      "signature": "pub use error :: ScalarError"
+    },
+    {
+      "signature": "pub use ieee :: hypot_f32"
+    },
+    {
+      "signature": "pub use ieee :: hypot_f64"
+    },
+    {
+      "signature": "pub use ieee :: sqrt_f32"
+    },
+    {
+      "signature": "pub use ieee :: sqrt_f64"
+    },
+    {
+      "signature": "pub use linalg_error :: LinalgError"
+    },
+    {
+      "signature": "pub use linalg_error :: LinearAlgebraError"
+    },
+    {
+      "signature": "pub use linalg_error :: mat_idx"
+    },
+    {
+      "signature": "pub use moments :: WeightedMoments"
+    },
+    {
+      "signature": "pub use series :: PointSeries"
+    },
+    {
+      "signature": "pub use series :: Sample2D"
+    },
+    {
+      "signature": "pub use traits :: ComplexField"
+    },
+    {
+      "signature": "pub use traits :: Field"
+    },
+    {
+      "signature": "pub use traits :: RealField"
+    },
+    {
+      "signature": "pub use traits :: RefOps"
+    },
+    {
+      "signature": "pub use traits :: Ring"
+    },
+    {
+      "signature": "pub use traits :: Scalar"
+    },
+    {
+      "signature": "pub use workspace :: AlignedBytes"
+    },
+    {
+      "signature": "pub use workspace :: ArenaCheckpoint"
+    },
+    {
+      "signature": "pub use workspace :: ArenaError"
+    },
+    {
+      "signature": "pub use workspace :: ArenaLayout"
+    },
+    {
+      "signature": "pub use workspace :: ByteArena"
+    },
+    {
+      "signature": "pub use workspace :: ByteCursor"
+    },
+    {
+      "signature": "pub use workspace :: Dimension"
+    },
+    {
+      "signature": "pub use workspace :: GridIndex"
+    },
+    {
+      "signature": "pub use workspace :: OwnedByteArena"
+    },
+    {
+      "signature": "pub use workspace :: ScalarWorkspace"
+    },
+    {
+      "signature": "pub use workspace :: SolverWorkspace"
+    },
+    {
+      "signature": "pub use workspace :: StepSize"
+    },
+    {
+      "signature": "pub use workspace :: flatten_2d_index"
+    },
+    {
+      "signature": "pub use workspace :: flatten_3d_index"
+    }
+  ],
+  "math_scalars:src/linalg_error.rs": [
+    {
+      "signature": "pub const fn mat_idx (_ : usize , _ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub enum LinalgError"
+    },
+    {
+      "signature": "pub enum LinearAlgebraError"
+    }
+  ],
+  "math_scalars:src/moments.rs": [
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub const fn count (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub const fn mean_x_parts (& self) -> (T , T) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub const fn mean_y_parts (& self) -> (T , T) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn co_moment_xy (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn mean_x (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn mean_y (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn merge (& mut self , _ : Self) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn ols_slope_intercept (& self) -> Option < (T , T) > }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn population_covariance (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn population_variance_x (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn population_variance_y (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn push (& mut self , _ : T , _ : T , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn push_unweighted (& mut self , _ : T , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn push_value (& mut self , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn push_weighted_value (& mut self , _ : T , _ : T) }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sample_covariance (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sample_variance_x (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sample_variance_y (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sum_sq_x (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sum_sq_y (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > WeightedMoments < T > { pub fn weight_sum (& self) -> T }"
+    },
+    {
+      "signature": "pub struct WeightedMoments < T >"
+    }
+  ],
+  "math_scalars:src/series.rs": [
+    {
+      "signature": "pub trait PointSeries < T : RealField = f64 >"
+    },
+    {
+      "signature": "pub trait PointSeries < T : RealField = f64 > { fn advance_plateau_run (& self , _ : usize , _ : T , _ : T , _ : T) -> usize }"
+    },
+    {
+      "signature": "pub trait PointSeries < T : RealField = f64 > { fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "pub trait PointSeries < T : RealField = f64 > { fn len (& self) -> usize }"
+    },
+    {
+      "signature": "pub trait PointSeries < T : RealField = f64 > { fn point_at (& self , _ : usize) -> [T ; 2] }"
+    },
+    {
+      "signature": "pub trait PointSeries < T : RealField = f64 > { fn x_at (& self , _ : usize) -> T }"
+    },
+    {
+      "signature": "pub trait PointSeries < T : RealField = f64 > { fn y_at (& self , _ : usize) -> T }"
+    },
+    {
+      "signature": "pub trait Sample2D < T : RealField = f64 >"
+    },
+    {
+      "signature": "pub trait Sample2D < T : RealField = f64 > { fn advance_slice_plateau (_ : & [Self] , _ : usize , _ : usize , _ : T , _ : T , _ : T ,) -> usize where Self : Sized , }"
+    },
+    {
+      "signature": "pub trait Sample2D < T : RealField = f64 > { fn sample_x (& self) -> T }"
+    },
+    {
+      "signature": "pub trait Sample2D < T : RealField = f64 > { fn sample_y (& self) -> T }"
+    }
+  ],
+  "math_scalars:src/traits.rs": [
+    {
+      "signature": "pub trait ComplexField : Field + DivAssign"
+    },
+    {
+      "signature": "pub trait ComplexField { fn abs (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn acos (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn asin (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn atan (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn conj (& self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn cos (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn cosh (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn exp (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn from_f64 (_ : f64) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn from_real (_ : Self :: Real) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn imag (& self) -> Self :: Real }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn imag_unit () -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn is_finite (& self) -> bool }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn is_nan (& self) -> bool }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn ln (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn log10 (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn modulus (& self) -> Self :: Real }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn nan () -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn norm_sqr (& self) -> Self :: Real }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn powc (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn powf (self , _ : Self :: Real) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn powi (self , _ : i32) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn real (& self) -> Self :: Real }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn scale_real (& self , _ : Self :: Real) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn sin (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn sin_cos (self) -> (Self , Self) }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn sinh (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn sqrt (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn tan (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { fn tanh (self) -> Self }"
+    },
+    {
+      "signature": "pub trait ComplexField { type Real : RealField }"
+    },
+    {
+      "signature": "pub trait Field : Ring + Div < Output = Self >"
+    },
+    {
+      "signature": "pub trait Field { fn inv (& self) -> Self }"
+    },
+    {
+      "signature": "pub trait Field { fn multiplicative_inverse (& self) -> Self }"
+    },
+    {
+      "signature": "pub trait Field { fn ref_div (& self , _ : & Self) -> Self }"
+    },
+    {
+      "signature": "pub trait Field { fn try_inv (& self) -> Option < Self > }"
+    },
+    {
+      "signature": "pub trait RealField : ComplexField < Real = Self > + Copy + bytemuck :: Pod + bytemuck :: Zeroable + PartialOrd + Default + Display + Sum + Rem < Output = Self > + RemAssign"
+    },
+    {
+      "signature": "pub trait RealField { const DEFAULT_TOL_SCALE : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const E : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const EPSILON : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const HALF : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const INFINITY : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const MAX_VALUE : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const MIN_POSITIVE : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const NAN : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const NEG_INFINITY : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const ONE : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const PI : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const TAU : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const TWO : Self }"
+    },
+    {
+      "signature": "pub trait RealField { const ZERO : Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn approx_eq_rel (self , _ : Self) -> bool }"
+    },
+    {
+      "signature": "pub trait RealField { fn atan2 (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn ceil (self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn clamp (self , _ : Self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn copysign (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn diff_of_products (_ : Self , _ : Self , _ : Self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn dot2_push_fast (_ : & mut Self , _ : & mut Self , _ : i32 , _ : Self , _ : Self ,) -> bool }"
+    },
+    {
+      "signature": "pub trait RealField { fn expm1 (self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn fast_two_sum (self , _ : Self) -> (Self , Self) }"
+    },
+    {
+      "signature": "pub trait RealField { fn floor (self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn fract (self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn from_usize (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn hypot (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn ilogb_exp (self) -> i32 }"
+    },
+    {
+      "signature": "pub trait RealField { fn is_negligible_rel (self , _ : Self) -> bool }"
+    },
+    {
+      "signature": "pub trait RealField { fn ldexp (self , _ : i32) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn ln_1p (self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn log2 (self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn max (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn min (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn neumaier_push (_ : & mut Self , _ : & mut Self , _ : Self) }"
+    },
+    {
+      "signature": "pub trait RealField { fn next_down (self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn next_up (self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn open_unit_from_f64 (_ : f64) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn rel_tol (self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn rem_euclid (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn round (self) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn to_f64 (self) -> f64 }"
+    },
+    {
+      "signature": "pub trait RealField { fn total_cmp (& self , _ : & Self) -> Ordering }"
+    },
+    {
+      "signature": "pub trait RealField { fn two_prod (self , _ : Self) -> (Self , Self) }"
+    },
+    {
+      "signature": "pub trait RealField { fn two_sq (self) -> (Self , Self) }"
+    },
+    {
+      "signature": "pub trait RealField { fn two_sum (self , _ : Self) -> (Self , Self) }"
+    },
+    {
+      "signature": "pub trait RealField { fn uniform_closed_open_from_u64 (_ : u64) -> Self }"
+    },
+    {
+      "signature": "pub trait RealField { fn uniform_open_from_u64 (_ : u64) -> Self }"
+    },
+    {
+      "signature": "pub trait RefOps < Output = Self > : Sized"
+    },
+    {
+      "signature": "pub trait RefOps < Output = Self > { fn ref_add (& self , _ : & Self) -> Output }"
+    },
+    {
+      "signature": "pub trait RefOps < Output = Self > { fn ref_mul (& self , _ : & Self) -> Output }"
+    },
+    {
+      "signature": "pub trait RefOps < Output = Self > { fn ref_neg (& self) -> Output }"
+    },
+    {
+      "signature": "pub trait RefOps < Output = Self > { fn ref_sub (& self , _ : & Self) -> Output }"
+    },
+    {
+      "signature": "pub trait Ring : Scalar + Add < Output = Self > + Sub < Output = Self > + Mul < Output = Self > + Neg < Output = Self > + AddAssign + SubAssign + MulAssign"
+    },
+    {
+      "signature": "pub trait Ring { fn is_zero (& self) -> bool }"
+    },
+    {
+      "signature": "pub trait Ring { fn one () -> Self }"
+    },
+    {
+      "signature": "pub trait Ring { fn ring_ref_add (& self , _ : & Self) -> Self }"
+    },
+    {
+      "signature": "pub trait Ring { fn ring_ref_mul (& self , _ : & Self) -> Self }"
+    },
+    {
+      "signature": "pub trait Ring { fn ring_ref_neg (& self) -> Self }"
+    },
+    {
+      "signature": "pub trait Ring { fn ring_ref_sub (& self , _ : & Self) -> Self }"
+    },
+    {
+      "signature": "pub trait Ring { fn zero () -> Self }"
+    },
+    {
+      "signature": "pub trait Scalar : Sized + Clone + PartialEq + Debug + Send + Sync + 'static"
+    }
+  ],
+  "math_scalars:src/workspace.rs": [
+    {
+      "signature": "impl < 'a , T : RealField > ScalarWorkspace < 'a , T > { pub fn try_split (& mut self , _ : usize ,) -> Result < (& mut [T] , ScalarWorkspace < '_ , T >) , ScalarError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ScalarWorkspace < 'a , T > { pub fn zero_fill (& mut self) }"
+    },
+    {
+      "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+    },
+    {
+      "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn as_slice (& self) -> & [T] }"
+    },
+    {
+      "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn empty () -> Self }"
+    },
+    {
+      "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn new (_ : & 'a mut [T]) -> Self }"
+    },
+    {
+      "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn reborrow_scalars (& mut self) -> ScalarWorkspace < '_ , T > }"
+    },
+    {
+      "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn take_slice (& mut self , _ : usize) -> & 'a mut [T] }"
+    },
+    {
+      "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn try_take_slice (& mut self , _ : usize) -> Result < & 'a mut [T] , ScalarError > }"
+    },
+    {
+      "signature": "impl < T : RealField > StepSize < T > { pub const fn value (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField > StepSize < T > { pub fn try_new (_ : T) -> Result < Self , ScalarError > }"
+    },
+    {
+      "signature": "impl < T : RealField > StepSize < T > { pub fn try_new_checked (_ : T) -> Option < Self > }"
+    },
+    {
+      "signature": "pub const fn flatten_2d_index (_ : usize , _ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn flatten_3d_index (_ : usize , _ : usize , _ : usize , _ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub struct Dimension"
+    },
+    {
+      "signature": "pub struct GridIndex"
+    },
+    {
+      "signature": "pub struct ScalarWorkspace < 'a , T >"
+    },
+    {
+      "signature": "pub struct StepSize < T = f64 >"
+    },
+    {
+      "signature": "pub use math_memory :: AlignedBytes"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaCheckpoint"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaError"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaLayout"
+    },
+    {
+      "signature": "pub use math_memory :: ByteArena"
+    },
+    {
+      "signature": "pub use math_memory :: ByteCursor"
+    },
+    {
+      "signature": "pub use math_memory :: OwnedByteArena"
+    },
+    {
+      "signature": "pub use math_memory :: SolverWorkspace"
+    }
+  ]
+}

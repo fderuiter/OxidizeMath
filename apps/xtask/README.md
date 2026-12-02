@@ -10,7 +10,7 @@ The `xtask` binary (`apps/xtask`) implements the cargo-xtask automation pattern 
 
 | Command | Operational Role | Status |
 |---|---|---|
-| `check-api-drift` | Validates public API surface against `api_baseline.json`. | Active |
+| `check-api-drift` | Validates public API surface against `api_baseline.json` and per-crate `api_baseline/<crate>.json` shards. | Active |
 | `check-benches` | Builds and runs all workspace benchmark targets in test mode (`cargo test --workspace --benches --all-features`). | Active |
 | `check-cargo-docs` | Verifies workspace documentation builds with `--all-features` and zero warnings. | Active |
 | `check-certificate` | Verifies `Verification_Certificate.json` 15-key schema, deterministic/pyramid/theorem-binding parity, `README.md` badge validity, and ratcheted `[verify_suite]` quality floors (`--strict-parity` and `--write` supported). | Active |
@@ -46,7 +46,7 @@ The `xtask` binary (`apps/xtask`) implements the cargo-xtask automation pattern 
 
 | Command | Operational Role | Status |
 |---|---|---|
-| `regenerate-baseline` | Regenerates `apps/unified_verification/api_baseline.json`. | Maintenance |
+| `regenerate-baseline` | Regenerates `apps/unified_verification/api_baseline.json` and per-crate `apps/unified_verification/api_baseline/<crate>.json` shards. | Maintenance |
 | `setup` | Configures `.githooks/pre-commit` and `.githooks/pre-push` (`0755` executable permissions) first, then (unless `--hooks-only`) probes pinned Lean 4 (`elan`, `lean`, `lake` `4.14.0`, enforceable with `--lean`), adds `wasm32-unknown-unknown`, checks `wasm-bindgen` `0.2.130`, `trunk`, `brotli`, and Playwright Chromium prerequisites (warning by default or enforcing with `--web`), and runs `cargo check --workspace` (unless `--check-only`). | Maintenance |
 
 ---

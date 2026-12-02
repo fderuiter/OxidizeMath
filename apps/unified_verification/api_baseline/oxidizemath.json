@@ -1,0 +1,1237 @@
+{
+  "oxidizemath:src/error.rs": [
+    {
+      "signature": "pub enum Error"
+    },
+    {
+      "signature": "pub type Result < T , E = Error > = std :: result :: Result < T , E >"
+    },
+    {
+      "signature": "pub use diagnostics :: DiagnosticError"
+    },
+    {
+      "signature": "pub use domain_ai :: error :: AIError"
+    },
+    {
+      "signature": "pub use domain_applied :: error :: AppliedError"
+    },
+    {
+      "signature": "pub use domain_applied :: error :: ClinicalTrialError"
+    },
+    {
+      "signature": "pub use domain_applied :: error :: EngineeringError"
+    },
+    {
+      "signature": "pub use domain_applied :: error :: IsosurfaceError"
+    },
+    {
+      "signature": "pub use domain_applied :: error :: LoraError"
+    },
+    {
+      "signature": "pub use domain_applied :: error :: PharmacokineticsError"
+    },
+    {
+      "signature": "pub use domain_applied :: error :: PortfolioError"
+    },
+    {
+      "signature": "pub use domain_applied :: error :: VoxelGridError"
+    },
+    {
+      "signature": "pub use domain_biology :: error :: BiologyError"
+    },
+    {
+      "signature": "pub use domain_biology :: error :: BotanicalError"
+    },
+    {
+      "signature": "pub use domain_biology :: error :: HodgkinHuxleyError"
+    },
+    {
+      "signature": "pub use domain_biology :: error :: KineticsError"
+    },
+    {
+      "signature": "pub use domain_biology :: error :: ReactionDiffusionError"
+    },
+    {
+      "signature": "pub use domain_climate :: error :: ClimateError"
+    },
+    {
+      "signature": "pub use domain_engineering :: error :: BatteryError"
+    },
+    {
+      "signature": "pub use domain_engineering :: error :: EngineeringDomainError"
+    },
+    {
+      "signature": "pub use domain_engineering :: error :: HardwareError"
+    },
+    {
+      "signature": "pub use domain_engineering :: error :: RadarError"
+    },
+    {
+      "signature": "pub use domain_epidemiology :: error :: EpidemiologyDomainError"
+    },
+    {
+      "signature": "pub use domain_epidemiology :: error :: EpidemiologyError"
+    },
+    {
+      "signature": "pub use domain_epidemiology :: error :: NetworkModelError"
+    },
+    {
+      "signature": "pub use domain_physics :: error :: ChaosError"
+    },
+    {
+      "signature": "pub use domain_physics :: error :: DoseFluenceError"
+    },
+    {
+      "signature": "pub use domain_physics :: error :: FluidError"
+    },
+    {
+      "signature": "pub use domain_physics :: error :: GatingError"
+    },
+    {
+      "signature": "pub use domain_physics :: error :: HighEnergyError"
+    },
+    {
+      "signature": "pub use domain_physics :: error :: NuclearError"
+    },
+    {
+      "signature": "pub use domain_physics :: error :: PhysicsError"
+    },
+    {
+      "signature": "pub use domain_physics :: error :: QuantumError"
+    },
+    {
+      "signature": "pub use domain_physics :: error :: SandpileError"
+    },
+    {
+      "signature": "pub use domain_physics :: error :: SolidStateError"
+    },
+    {
+      "signature": "pub use domain_physics :: error :: StandardModelError"
+    },
+    {
+      "signature": "pub use domain_physics :: error :: StatMechError"
+    },
+    {
+      "signature": "pub use engine_diffeq :: DiffeqError"
+    },
+    {
+      "signature": "pub use engine_diffeq :: KalmanError"
+    },
+    {
+      "signature": "pub use engine_linalg :: LinalgError"
+    },
+    {
+      "signature": "pub use engine_opt :: error :: FitError"
+    },
+    {
+      "signature": "pub use engine_opt :: error :: OptError"
+    },
+    {
+      "signature": "pub use engine_pde :: PdeError"
+    },
+    {
+      "signature": "pub use math_commons :: error :: EvalError"
+    },
+    {
+      "signature": "pub use math_commons :: error :: GlslError"
+    },
+    {
+      "signature": "pub use math_commons :: error :: LexError"
+    },
+    {
+      "signature": "pub use math_commons :: error :: MathCommonsError"
+    },
+    {
+      "signature": "pub use math_commons :: error :: MathError"
+    },
+    {
+      "signature": "pub use math_commons :: error :: MathResult"
+    },
+    {
+      "signature": "pub use math_commons :: error :: ParseError"
+    },
+    {
+      "signature": "pub use math_commons :: error :: ShaderEmitError"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaError"
+    },
+    {
+      "signature": "pub use math_rng :: QmcError"
+    },
+    {
+      "signature": "pub use math_rng :: RngError"
+    },
+    {
+      "signature": "pub use math_scalars :: ScalarError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: AmbsError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: AnalysisError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: BraidError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: CopulaError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: EllipticCurveError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: EloError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: EvolutionError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: FractranError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: GameTheoryError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: Glicko2Error"
+    },
+    {
+      "signature": "pub use pure_math :: error :: GraphTheoryError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: HyperbolicError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: KellyError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: KnotError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: LaurentError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: LinearAlgebraError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: MarketPricingError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: MarkovError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: MatchModelError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: MonteCarloError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: NumberTheoryError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: OptimizationError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: OptionPricingError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: OuError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: PoissonError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: PureMathError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: QueueingError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: RiskError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: StochasticError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: Su11HyperbolicError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: TdaError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: TensorError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: TransformError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: WardropError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: ZipError"
+    }
+  ],
+  "oxidizemath:src/lib.rs": [
+    {
+      "signature": "pub mod applied"
+    },
+    {
+      "signature": "pub mod applied { pub mod engineering { pub use domain_applied :: applied :: engineering :: * } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod engineering { pub use domain_engineering :: engineering :: cnc :: * } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod engineering { pub use domain_engineering :: engineering :: cnc } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod engineering { pub use domain_engineering :: engineering :: uart :: * } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod engineering { pub use domain_engineering :: engineering :: uart } }"
+    },
+    {
+      "signature": "pub mod applied { pub mod engineering }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: algorithms }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: cannibalism }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: clinical_trials }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: error }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: favoritism }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: freesurfer }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: game_theory }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: grpo }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: isosurface }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: lorahub }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: pharmacokinetics }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: portfolio }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_applied :: applied :: win_ratio }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_engineering :: engineering :: battery_degradation }"
+    },
+    {
+      "signature": "pub mod physics"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub mod radar_gating { pub use domain_engineering :: engineering :: radar :: * } } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub mod radar_gating { pub use domain_physics :: physics :: medical :: radar_gating :: * } } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub mod radar_gating } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: GatingError } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: accelerator } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: calibration } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: dose } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: evaluation } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: imaging } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: optical_motion } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: optimization } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: signal } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: thermodynamics } }"
+    },
+    {
+      "signature": "pub mod physics { pub mod medical }"
+    },
+    {
+      "signature": "pub mod physics { pub use domain_physics :: physics :: astrophysics }"
+    },
+    {
+      "signature": "pub mod physics { pub use domain_physics :: physics :: chaos }"
+    },
+    {
+      "signature": "pub mod physics { pub use domain_physics :: physics :: error }"
+    },
+    {
+      "signature": "pub mod physics { pub use domain_physics :: physics :: fluid_dynamics }"
+    },
+    {
+      "signature": "pub mod physics { pub use domain_physics :: physics :: high_energy }"
+    },
+    {
+      "signature": "pub mod physics { pub use domain_physics :: physics :: mri }"
+    },
+    {
+      "signature": "pub mod physics { pub use domain_physics :: physics :: nuclear }"
+    },
+    {
+      "signature": "pub mod physics { pub use domain_physics :: physics :: optics }"
+    },
+    {
+      "signature": "pub mod physics { pub use domain_physics :: physics :: quantum }"
+    },
+    {
+      "signature": "pub mod physics { pub use domain_physics :: physics :: solid_state }"
+    },
+    {
+      "signature": "pub mod physics { pub use domain_physics :: physics :: standard_model }"
+    },
+    {
+      "signature": "pub mod physics { pub use domain_physics :: physics :: stat_mech }"
+    },
+    {
+      "signature": "pub use diagnostics"
+    },
+    {
+      "signature": "pub use domain_ai :: ai"
+    },
+    {
+      "signature": "pub use domain_biology :: biology"
+    },
+    {
+      "signature": "pub use domain_climate :: climate"
+    },
+    {
+      "signature": "pub use domain_engineering :: engineering"
+    },
+    {
+      "signature": "pub use domain_epidemiology :: epidemiology"
+    },
+    {
+      "signature": "pub use engine_diffeq"
+    },
+    {
+      "signature": "pub use engine_linalg"
+    },
+    {
+      "signature": "pub use engine_opt"
+    },
+    {
+      "signature": "pub use engine_opt :: fit"
+    },
+    {
+      "signature": "pub use engine_pde"
+    },
+    {
+      "signature": "pub use math_commons :: ast"
+    },
+    {
+      "signature": "pub use math_commons :: constants"
+    },
+    {
+      "signature": "pub use math_commons :: math_kernel"
+    },
+    {
+      "signature": "pub use math_commons :: poi"
+    },
+    {
+      "signature": "pub use math_commons :: primitives"
+    },
+    {
+      "signature": "pub use math_commons :: registry"
+    },
+    {
+      "signature": "pub use math_commons :: series"
+    },
+    {
+      "signature": "pub use math_commons :: stochastic"
+    },
+    {
+      "signature": "pub use math_commons :: wigner"
+    },
+    {
+      "signature": "pub use math_memory"
+    },
+    {
+      "signature": "pub use math_scalars"
+    },
+    {
+      "signature": "pub use nalgebra"
+    },
+    {
+      "signature": "pub use num_complex"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh"
+    },
+    {
+      "signature": "pub use oxidize_core :: rng"
+    },
+    {
+      "signature": "pub use petgraph"
+    },
+    {
+      "signature": "pub use pure_math :: math_types"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: statistics :: bootstrap"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: statistics :: monte_carlo"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: statistics :: qmc"
+    },
+    {
+      "signature": "pub use rand"
+    },
+    {
+      "signature": "pub use scientific_metadata"
+    },
+    {
+      "signature": "pub use verified_engine"
+    }
+  ],
+  "oxidizemath:src/prelude.rs": [
+    {
+      "signature": "pub use crate :: error :: *"
+    },
+    {
+      "signature": "pub use diagnostics :: Diagnostic"
+    },
+    {
+      "signature": "pub use diagnostics :: DiagnosticVisitor"
+    },
+    {
+      "signature": "pub use diagnostics :: Severity"
+    },
+    {
+      "signature": "pub use domain_biology :: biology :: diffusion :: CotangentMeshDiffusion"
+    },
+    {
+      "signature": "pub use domain_biology :: biology :: neuroscience :: CorticalSheetRunner"
+    },
+    {
+      "signature": "pub use engine_opt :: fit :: FitModel"
+    },
+    {
+      "signature": "pub use math_commons :: primitives :: Interval"
+    },
+    {
+      "signature": "pub use math_commons :: primitives :: NonNegativeFloat"
+    },
+    {
+      "signature": "pub use math_commons :: primitives :: NonNegativeInterval"
+    },
+    {
+      "signature": "pub use math_commons :: primitives :: PositiveFloat"
+    },
+    {
+      "signature": "pub use math_commons :: primitives :: PositiveInterval"
+    },
+    {
+      "signature": "pub use math_commons :: primitives :: UnitInterval"
+    },
+    {
+      "signature": "pub use math_commons :: primitives :: UnitIntervalEnclosure"
+    },
+    {
+      "signature": "pub use math_commons :: series :: PointSeries"
+    },
+    {
+      "signature": "pub use math_commons :: series :: Sample2D"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaCheckpoint"
+    },
+    {
+      "signature": "pub use math_memory :: BitSlice"
+    },
+    {
+      "signature": "pub use math_memory :: ByteArena"
+    },
+    {
+      "signature": "pub use math_memory :: FlagSlice"
+    },
+    {
+      "signature": "pub use math_memory :: OwnedByteArena"
+    },
+    {
+      "signature": "pub use math_memory :: SolverWorkspace"
+    },
+    {
+      "signature": "pub use math_scalars :: ComplexField"
+    },
+    {
+      "signature": "pub use math_scalars :: Dual"
+    },
+    {
+      "signature": "pub use math_scalars :: Field"
+    },
+    {
+      "signature": "pub use math_scalars :: RealField"
+    },
+    {
+      "signature": "pub use math_scalars :: RefOps"
+    },
+    {
+      "signature": "pub use math_scalars :: Ring"
+    },
+    {
+      "signature": "pub use math_scalars :: Scalar"
+    },
+    {
+      "signature": "pub use nalgebra :: DMatrix"
+    },
+    {
+      "signature": "pub use nalgebra :: DVector"
+    },
+    {
+      "signature": "pub use nalgebra :: self"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: ColoredMesh"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: Mesh"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: Point3D"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: VertexColor"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: cortical_thickness_batch"
+    },
+    {
+      "signature": "pub use oxidize_core :: rng :: BASE_SEED"
+    },
+    {
+      "signature": "pub use oxidize_core :: rng :: HaltonView"
+    },
+    {
+      "signature": "pub use oxidize_core :: rng :: NiederreiterView"
+    },
+    {
+      "signature": "pub use oxidize_core :: rng :: OxidizeRng"
+    },
+    {
+      "signature": "pub use oxidize_core :: rng :: RngScalar"
+    },
+    {
+      "signature": "pub use oxidize_core :: rng :: SobolView"
+    },
+    {
+      "signature": "pub use pure_math :: math_types :: Float"
+    },
+    {
+      "signature": "pub use pure_math :: math_types :: Integer"
+    },
+    {
+      "signature": "pub use pure_math :: math_types :: Rational"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: differential_geometry :: CotangentLaplacian"
+    },
+    {
+      "signature": "pub use scientific_metadata :: theory :: MaturityTier"
+    },
+    {
+      "signature": "pub use scientific_metadata :: theory :: ParameterConstraint"
+    },
+    {
+      "signature": "pub use scientific_metadata :: theory :: TheoryDescribable"
+    }
+  ],
+  "oxidizemath:src/pure_math_facade.rs": [
+    {
+      "signature": "pub mod algebra"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: decomposition } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: effective_rank } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: effective_rank_with_workspace } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: linalg_solve_workspace_bytes } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: low_rank_approximation } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: moore_penrose_pseudoinverse } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: numerical } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: solve_cholesky_system } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: solve_cholesky_system_with_workspace } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: solve_conjugate_gradient } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: solve_conjugate_gradient_with_workspace } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: solve_gmres_restarted } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: solve_gmres_restarted_with_workspace } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: solve_linear_system } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: solve_linear_system_with_workspace } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: solve_normal_equation } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: solve_normal_equation_with_workspace } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: solve_tikhonov_system } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: solve_tikhonov_system_with_workspace } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: svd_decomposition_workspace_bytes } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: try_low_rank_approximation } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: try_low_rank_approximation_with_workspace } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: try_moore_penrose_pseudoinverse } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: try_moore_penrose_pseudoinverse_with_workspace } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use pure_math :: pure_math :: algebra :: linear_algebra :: LinearAlgebraError } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use pure_math :: pure_math :: algebra :: linear_algebra :: canonical } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use pure_math :: pure_math :: algebra :: linear_algebra :: eigen } }"
+    },
+    {
+      "signature": "pub mod algebra { pub mod linear_algebra }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: AbelianGroup }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: BraidError }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: BraidWord }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: CyclicElement }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: EuclideanDomain }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: Field }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: Fp }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: Group }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: LaurentError }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: LaurentPolynomial }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: LinearAlgebraError }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: MAX_BRAID_STRANDS }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: MAX_BRAID_WORD_LEN }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: MAX_LAURENT_SPAN }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: Monoid }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: Permutation }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: Polynomial }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: RefOps }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: Ring }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: Scalar }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: Semigroup }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: Zn }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: fields }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: generate_left_coset }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: generate_right_coset }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: group }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: is_normal_subgroup }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: is_subgroup }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: polynomial }"
+    },
+    {
+      "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: traits }"
+    },
+    {
+      "signature": "pub mod analysis"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub mod fused_stepper { pub use engine_pde :: * } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub mod fused_stepper } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use engine_pde :: advection_2d } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: BoundaryCondition } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: DirichletBoundary } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: NeumannBoundary } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: PdeClassification } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: SecondOrderLinearPde2D } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: greens } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: heat } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: laplace } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: tridiagonal } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: wave } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: wave_2d } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: wave_fdtd } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: KalmanError }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: kalman :: KalmanFilter }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: kalman :: KalmanFilterBuilder }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: kalman :: KalmanModel }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: kalman :: KalmanSystem }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: kalman }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: AnalysisError }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: EvolutionError }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: FitnessStrategy }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: GameTheoryError }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: MatrixPayoff }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: OptimizationError }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: ReplicatorDynamics }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: StochasticError }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: TransformError }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: complex }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: evolution }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: evolutionary }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: integration }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: momentum_dynamics }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: ode }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: optimization }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: roots }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: stochastic }"
+    },
+    {
+      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: transforms }"
+    },
+    {
+      "signature": "pub mod statistics"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use engine_opt :: almgren_chriss :: AlmgrenChrissConfig } } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use engine_opt :: almgren_chriss :: almgren_chriss_analytical_trajectory_into } } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use engine_opt :: almgren_chriss :: almgren_chriss_workspace_len } } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use engine_opt :: almgren_chriss :: solve_almgren_chriss_mpc_into } } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use pure_math :: pure_math :: statistics :: market_pricing :: execution :: * } } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub mod execution } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use engine_opt :: almgren_chriss :: AlmgrenChrissConfig } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use engine_opt :: almgren_chriss :: almgren_chriss_analytical_trajectory_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use engine_opt :: almgren_chriss :: almgren_chriss_workspace_len } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use engine_opt :: almgren_chriss :: solve_almgren_chriss_mpc_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: AllMethodsEvReport } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: ArbitrageReport } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: DevigMetadata } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: DevigMethod } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: DutchingMode } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: DutchingReport } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: EvEvaluation } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: HedgeMode } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: HedgeReport } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: MAX_MARKET_OUTCOMES } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: MarketOverround } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: MarketPricingError } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: MiddleReport } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: SimplexViolationDiagnostic } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: booksum } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: compare_outcome_ev_all_methods } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: devig } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: devig_additive_detailed_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: devig_additive_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: devig_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: devig_multiplicative_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: devig_power_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: devig_shin_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: dutch_outcomes_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: dutch_subset_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: dutching } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: ev } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: evaluate_arbitrage_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: evaluate_ev_from_probability } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: evaluate_hedge } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: evaluate_middle } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: evaluate_middle_custom_stakes } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: evaluate_outcome_ev } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: evaluate_two_way_arbitrage } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: fair_decimal_odds_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: fair_odds_from_probabilities_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: implied_probabilities_into } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: is_arbitrage } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: market_overround } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: overround } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: turnover_margin } }"
+    },
+    {
+      "signature": "pub mod statistics { pub mod market_pricing }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: black_scholes }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: bootstrap }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: calibration }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: copula }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: elo }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: glicko2 }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: kelly }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: markov }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: match_models }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: monte_carlo }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: ou_process }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: poisson }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: qmc }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: queueing }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: regression }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: risk }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: ruin }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: tda }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: validation }"
+    },
+    {
+      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: zip_regression }"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: algorithmic_information"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: differential_geometry"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: elliptic_curves"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: error"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: game_theory"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: graph_theory"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: hyperbolic"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: knot_theory"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: logic"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: number_theory"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: special_functions"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: tensor"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: vector_calculus"
+    }
+  ]
+}

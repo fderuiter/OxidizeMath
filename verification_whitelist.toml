@@ -27,6 +27,7 @@ target_extensions = ["rs", "toml", "yml", "yaml", "json", "sh", "js", "html"]
 allowlist = [
     "unified_verification:src/entropy_guard/tests.rs",
     "unified_verification:api_baseline.json",
+    "unified_verification:api_baseline/",
 ]
 
 [[workflow_linter.exceptions]]

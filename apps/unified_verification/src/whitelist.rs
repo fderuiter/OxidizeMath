@@ -277,6 +277,18 @@ pub(crate) fn expand_package_pattern(pattern: &str) -> Option<String> {
     expand_package_pattern_in_ws(&ws_root, pattern)
 }
 
+fn matches_dir_or_exact(norm_actual: &str, candidate: &str, is_dir_prefix: bool) -> bool {
+    let trimmed = candidate.trim_end_matches('/');
+    if is_dir_prefix {
+        !trimmed.is_empty()
+            && (norm_actual == trimmed
+                || norm_actual.starts_with(&format!("{trimmed}/"))
+                || norm_actual.contains(&format!("/{trimmed}/")))
+    } else {
+        norm_actual == candidate || norm_actual.ends_with(&format!("/{candidate}"))
+    }
+}
+
 /// Matches `path` against `pattern` using lossy slash normalization, package-keyed expansion, and per-gate matching flags.
 pub(crate) fn path_matches_lossy(path: &Path, pattern: &str, opts: PathMatchOptions) -> bool {
     let raw_actual = lossy_slash_path(path);
@@ -297,9 +309,10 @@ pub(crate) fn path_matches_lossy(path: &Path, pattern: &str, opts: PathMatchOpti
         return false;
     }
 
-    if norm_actual == norm_expected
-        || norm_actual.ends_with(&format!("/{norm_expected}"))
-        || (opts.match_file_name
+    let is_dir_prefix = norm_expected.ends_with('/');
+    if matches_dir_or_exact(norm_actual, norm_expected, is_dir_prefix)
+        || (!is_dir_prefix
+            && opts.match_file_name
             && path.file_name().and_then(|f| f.to_str()) == Some(norm_expected))
     {
         return true;
@@ -307,9 +320,14 @@ pub(crate) fn path_matches_lossy(path: &Path, pattern: &str, opts: PathMatchOpti
 
     let ws_root = oxidize_core::workspace::find_workspace_root_from(path)
         .unwrap_or_else(crate::manifest_cache::workspace_root_dir);
-    if let Some(expanded) = expand_package_pattern_in_ws(&ws_root, norm_expected) {
-        let exp_trimmed = expanded.trim_end_matches('/');
-        if norm_actual == exp_trimmed || norm_actual.ends_with(&format!("/{exp_trimmed}")) {
+    if let Some(expanded) = expand_package_pattern_in_ws(&ws_root, norm_expected)
+        && matches_dir_or_exact(norm_actual, &expanded, is_dir_prefix)
+    {
+        return true;
+    }
+    if let Some((pkg, rel)) = norm_expected.split_once(':') {
+        let fallback = format!("{}/{}", pkg.trim(), rel.trim_start_matches('/'));
+        if matches_dir_or_exact(norm_actual, &fallback, is_dir_prefix) {
             return true;
         }
     }

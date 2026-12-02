@@ -1,4 +1,5 @@
 use super::DiffSource;
+use super::adr_index::{is_adr_index_rel_path, validate_adr_index_for_source};
 use super::git_range::{commit_oid, git_stdout, inspect_staged_index, newly_added_files};
 use crate::whitelist::{VerificationWhitelist, WHITELIST_FILE_NAME, load_whitelist_strict};
 use std::collections::{BTreeMap, HashSet};
@@ -176,7 +177,7 @@ fn collect_staged_adrs(repo_dir: &Path) -> Result<BTreeMap<String, String>, Stri
     };
     for raw in out.lines() {
         let rel = raw.trim().replace('\\', "/");
-        if rel.is_empty() {
+        if rel.is_empty() || is_adr_index_rel_path(&rel) {
             continue;
         }
         let content = git_stdout(repo_dir, &["show", &format!(":{rel}")])
@@ -199,7 +200,7 @@ fn collect_commit_tree_adrs(
     };
     for raw in out.lines() {
         let rel = raw.trim().replace('\\', "/");
-        if rel.is_empty() {
+        if rel.is_empty() || is_adr_index_rel_path(&rel) {
             continue;
         }
         let content = git_stdout(repo_dir, &["show", &format!("{commit}:{rel}")])
@@ -233,6 +234,9 @@ fn collect_working_tree_adrs(
             let rel_os = entry.path().strip_prefix(repo_dir).unwrap_or(entry.path());
             let rel = rel_os.to_string_lossy().replace('\\', "/");
             let rel = rel.trim_start_matches("./").to_string();
+            if is_adr_index_rel_path(&rel) {
+                continue;
+            }
             let content = if staged_set.contains(&rel)
                 && let Some(blob) = git_stdout(repo_dir, &["show", &format!(":{rel}")])
             {
@@ -248,6 +252,7 @@ fn collect_working_tree_adrs(
     if prefer_staged_blobs {
         for rel in &staged_set {
             if rel.starts_with("docs/adr/")
+                && !is_adr_index_rel_path(rel)
                 && !files.contains_key(rel)
                 && let Some(blob) = git_stdout(repo_dir, &["show", &format!(":{rel}")])
             {
@@ -463,7 +468,14 @@ pub(crate) fn validate_repository_adrs(repo_dir: &Path, source: &DiffSource) -> 
         }
     };
 
-    let violations = collect_adr_violations(&adrs, &allowlist);
+    let mut violations = collect_adr_violations(&adrs, &allowlist);
+    match validate_adr_index_for_source(repo_dir, source, &adrs) {
+        Ok(index_violations) => violations.extend(index_violations),
+        Err(err) => {
+            eprintln!("ADR verification failed: {err}");
+            return false;
+        }
+    }
     if !violations.is_empty() {
         println!("ADR structural/numbering verification failed:");
         for v in &violations {
