@@ -403,7 +403,7 @@ fn append_mesh_component(src: &Mesh, dst: &mut Mesh) {
         .extend(src.indices.iter().map(|&idx| offset + idx));
 }
 
-pub(super) fn sample_voxel_nearest(grid: &VoxelGrid, world_pt: [f64; 3]) -> f32 {
+pub(crate) fn sample_voxel_nearest(grid: &VoxelGrid, world_pt: [f64; 3]) -> f32 {
     let orig = grid.origin();
     let vs = grid.voxel_size();
     let idx = |c: f64, o: f32, s: f32, len: usize| -> usize {
