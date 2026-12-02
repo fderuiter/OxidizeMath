@@ -4,6 +4,7 @@ filehash = false
 inject_scripts = false
 public_url = "./"
 rustflags = ["-C", "target-feature=+bulk-memory", "-C", "strip=debuginfo"]
+cargo_profile = "wasm-release"
 wasm-opt = "z"
 pattern_script = ""
 pattern_preload = ""

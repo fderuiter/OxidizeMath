@@ -1,5 +1,6 @@
 //! UI controls, `egui_plot` polytope & Simplex pivot-path rendering, `TheoryDescribable`,
 //! and starter presets for [`super::lp_tool::LpSimplexTool`].
+// [cite:pure_math]
 
 use super::clip_line_to_box;
 use super::lp_tool::{decode_sense, LpSimplexState, LpSimplexTool};

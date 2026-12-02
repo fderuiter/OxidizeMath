@@ -1,5 +1,6 @@
 //! 2D Strictly Convex Primal Active-Set Quadratic Programming tool (`QpActiveSetTool`)
 //! visualizing elliptical iso-contours, active KKT constraints, and Lagrange multipliers.
+// [cite:pure_math]
 
 use super::clip_polygon_le;
 use crate::framework::{CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool};

@@ -131,14 +131,18 @@ runs:
           target/*
           !target/debug/
           !target/release/
+          !target/wasm-release/
           !target/${{ steps.cache-meta.outputs.target }}/
           target/debug/*
           target/release/*
+          target/wasm-release/*
           target/${{ steps.cache-meta.outputs.target }}/*
           !target/${{ steps.cache-meta.outputs.target }}/debug/
           !target/${{ steps.cache-meta.outputs.target }}/release/
+          !target/${{ steps.cache-meta.outputs.target }}/wasm-release/
           target/${{ steps.cache-meta.outputs.target }}/debug/*
           target/${{ steps.cache-meta.outputs.target }}/release/*
+          target/${{ steps.cache-meta.outputs.target }}/wasm-release/*
           !target/incremental/
           !target/*/incremental/
           !target/*/*/incremental/
@@ -162,14 +166,18 @@ runs:
           target/*
           !target/debug/
           !target/release/
+          !target/wasm-release/
           !target/${{ steps.cache-meta.outputs.target }}/
           target/debug/*
           target/release/*
+          target/wasm-release/*
           target/${{ steps.cache-meta.outputs.target }}/*
           !target/${{ steps.cache-meta.outputs.target }}/debug/
           !target/${{ steps.cache-meta.outputs.target }}/release/
+          !target/${{ steps.cache-meta.outputs.target }}/wasm-release/
           target/${{ steps.cache-meta.outputs.target }}/debug/*
           target/${{ steps.cache-meta.outputs.target }}/release/*
+          target/${{ steps.cache-meta.outputs.target }}/wasm-release/*
           !target/incremental/
           !target/*/incremental/
           !target/*/*/incremental/

@@ -179,7 +179,13 @@ fn test_accessible_hover_escape_dismisses_tooltip() {
             let _ = PlaybackTransport::in_thread("esc_sim", "Escape Sim", false).show(ui);
         });
     });
-    // Settle focus frame so has_focus() is active during render
+    assert!(
+        all_announcements()
+            .iter()
+            .any(|(msg, _)| msg.contains("Play Escape Sim")),
+        "Focused/hovered play button must announce its tooltip on focus entry"
+    );
+    // Subsequent focused frame must not re-announce the same tooltip
     clear_test_announcements();
     let _ = ctx.run(
         egui::RawInput {
@@ -193,10 +199,8 @@ fn test_accessible_hover_escape_dismisses_tooltip() {
         },
     );
     assert!(
-        all_announcements()
-            .iter()
-            .any(|(msg, _)| msg.contains("Play Escape Sim")),
-        "Focused/hovered play button must announce its tooltip"
+        all_announcements().is_empty(),
+        "Sustained focus frame must not repeat tooltip speech"
     );
 
     // Next frame: press Escape while focused -> tooltip dismissed and not re-announced

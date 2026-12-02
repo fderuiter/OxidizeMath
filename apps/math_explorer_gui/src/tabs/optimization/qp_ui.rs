@@ -1,5 +1,6 @@
 //! UI controls, elliptical iso-contour & KKT multiplier visualization, `TheoryDescribable`,
 //! and starter preset for [`super::qp_tool::QpActiveSetTool`].
+// [cite:pure_math]
 
 use super::clip_line_to_box;
 use super::qp_tool::QpActiveSetTool;

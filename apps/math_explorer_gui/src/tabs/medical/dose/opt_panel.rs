@@ -1,8 +1,10 @@
 //! Constrained `L-BFGS-B` fluence solver and clinical Tumor-RMSE vs OAR-Max Pareto trade-off
 //! workbench panel for [`super::DoseCalculationTool`].
+// [cite:medical]
+// [cite:pure_math]
 
 use super::DoseCalculationTool;
-use crate::accessibility::{announce_live_status, AccessibleHoverText};
+use crate::accessibility::{announce_live_status, mark_tooltip_announced, AccessibleHoverText};
 use crate::app::SemanticPalette;
 use crate::framework::scoped_panel_id;
 use crate::tabs::medical::imrt::{
@@ -137,6 +139,7 @@ pub fn render_imrt_solver_and_pareto_panel(
                 .accessible_hover_text("Solve box-constrained non-negative beam weights w* in [0, 6]^4 via L-BFGS-B");
             if solve_btn.clicked() && solve_optimal_imrt_plan(tool) {
                 changed = true;
+                mark_tooltip_announced(ui.ctx(), solve_btn.id);
                 announce_live_status(
                     ui.ctx(),
                     format!(
@@ -150,6 +153,7 @@ pub fn render_imrt_solver_and_pareto_panel(
                 .accessible_hover_text("Sweep OAR penalty weights to extract the non-dominated Tumor RMSE vs OAR Max Dose frontier");
             if sweep_btn.clicked() {
                 recompute_imrt_pareto_frontier(tool);
+                mark_tooltip_announced(ui.ctx(), sweep_btn.id);
                 announce_live_status(
                     ui.ctx(),
                     format!(

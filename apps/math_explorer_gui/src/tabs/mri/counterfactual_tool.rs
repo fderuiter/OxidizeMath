@@ -7,7 +7,7 @@ use super::counterfactual::{
 };
 use super::runner::MriRunner;
 use super::tool::MriTool;
-use crate::accessibility::{announce_status, AccessibleHoverText};
+use crate::accessibility::{announce_live_status, mark_tooltip_announced, AccessibleHoverText};
 use crate::app::SemanticPalette;
 use crate::async_sim::SimCommand;
 use crate::framework::{
@@ -266,16 +266,20 @@ impl MriTool {
 
     pub(super) fn render_refocus_pulse_button(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let can_pulse = self.current_step_index() > 0 || self.twin.is_some();
+        let tip = if can_pulse {
+            "Apply a 180° RF spin-echo refocusing pulse to Branch B at the current decay step"
+        } else {
+            "Step or Play past t = 0 to apply a mid-decay 180° refocusing pulse"
+        };
         let resp = ui
             .add_enabled(can_pulse, egui::Button::new("🧲 180° Refocusing Pulse"))
-            .accessible_hover_text(
-                "Apply a 180° RF spin-echo refocusing pulse to Branch B at the current decay step",
-            )
-            .on_disabled_hover_text(
-                "Step or Play past t = 0 to apply a mid-decay 180° refocusing pulse",
-            );
+            .accessible_hover_text(tip);
         if resp.clicked() && self.apply_refocus_pulse_180() {
-            announce_status("Applied 180 degree spin-echo refocusing pulse on Branch B");
+            mark_tooltip_announced(ctx, resp.id);
+            announce_live_status(
+                ctx,
+                "Applied 180 degree spin-echo refocusing pulse on Branch B",
+            );
             ctx.request_repaint();
         }
     }

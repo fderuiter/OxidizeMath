@@ -1,5 +1,6 @@
 //! UI controls, objective-space Pareto frontier plotting, `TheoryDescribable`, and
 //! starter preset for [`super::pareto_tool::ParetoWorkbenchTool`].
+// [cite:pure_math]
 
 use super::pareto_tool::{ParetoBenchmarkKind, ParetoWorkbenchTool};
 use super::render_tool_header;

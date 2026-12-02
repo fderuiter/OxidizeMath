@@ -1,5 +1,6 @@
 //! Multi-Objective Pareto Frontier Workbench (`ParetoWorkbenchTool`) comparing
 //! `sweep_weighted_sum`, `sweep_epsilon_constraint_2d`, and `extract_pareto_frontier`.
+// [cite:pure_math]
 
 use crate::framework::{CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool};
 use eframe::egui;
