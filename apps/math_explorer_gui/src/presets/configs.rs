@@ -81,10 +81,11 @@ pub fn checked_ode_step_count(dt: f64, total_time: f64) -> Option<usize> {
         return None;
     }
     let steps = (total_time / dt).ceil();
-    if !steps.is_finite() || !(0.0..=MAX_ODE_STEPS as f64).contains(&steps) {
+    if !steps.is_finite() || steps <= 0.0 || steps > MAX_ODE_STEPS as f64 {
         return None;
     }
-    Some(steps as usize)
+    let steps_usize = steps as usize;
+    steps_usize.checked_add(1).map(|_| steps_usize)
 }
 
 /// Reaction kinetics model selector for 2D morphogenesis presets.

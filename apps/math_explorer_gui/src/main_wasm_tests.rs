@@ -1,7 +1,8 @@
 use super::{
     bind_fallback_reload_listener, clear_global_wasm_bindings, finish_wasm_startup,
-    handle_webgl_failure, is_error_boundary_active, mark_boot_initialized, notify_js_boot_complete,
-    select_webgl_error_category,
+    handle_runtime_failure, handle_webgl_failure, is_error_boundary_active,
+    is_safe_mode_quarantine_active, mark_boot_initialized, notify_first_interactive_frame_rendered,
+    notify_js_boot_complete, select_error_category_dom,
 };
 use std::cell::Cell;
 use std::rc::Rc;
@@ -16,6 +17,10 @@ fn reset_startup_dom() -> (web_sys::Window, web_sys::Document) {
     if let Some(root) = doc.document_element() {
         let _ = root.remove_attribute("data-boot-initialized");
         let _ = root.remove_attribute("data-boot-failed");
+        let _ = root.remove_attribute("data-safe-mode");
+        let _ = root.remove_attribute("data-preserved-theme");
+        let _ = root.remove_attribute("data-theme");
+        let _ = root.remove_attribute("data-first-frame-rendered");
     }
     let body = doc.body().expect("document body must exist");
     for id in ["loading_indicator", "the_canvas_id", "error_container"] {
@@ -113,7 +118,12 @@ fn wasm_preboot_dom_flags_and_js_boot_notifications_work() {
 #[wasm_bindgen_test]
 fn wasm_handle_webgl_failure_renders_accessible_alert_and_focuses_reload() {
     let (_window, doc) = reset_startup_dom();
-    select_webgl_error_category(&doc);
+    select_error_category_dom(
+        &doc,
+        "webgl",
+        "WebGL Initialization Failed",
+        "WebGL context unavailable",
+    );
     assert!(is_error_boundary_active(&doc));
 
     let (_window, doc) = reset_startup_dom();
@@ -397,4 +407,80 @@ fn wasm_lenia_studio_stepping_exports_and_url_roundtrip() {
         .position(|t| t.name() == "Morphogenesis")
         .unwrap();
     assert_eq!(restored.tabs[bio_idx].active_tool_id(), Some("LeniaTool"));
+}
+
+#[wasm_bindgen_test]
+fn wasm_finish_startup_routes_runtime_trap_to_runtime_category() {
+    let (window, doc) = reset_startup_dom();
+    let _ = js_sys::Reflect::delete_property(
+        window.as_ref(),
+        &wasm_bindgen::JsValue::from_str("__mathExplorerBoot"),
+    );
+    let canvas = doc
+        .get_element_by_id("the_canvas_id")
+        .unwrap()
+        .dyn_into::<web_sys::HtmlCanvasElement>()
+        .unwrap();
+    let runner = eframe::WebRunner::new();
+    finish_wasm_startup(
+        &doc,
+        Some(&window),
+        &canvas,
+        runner,
+        Err(wasm_bindgen::JsValue::from_str("RuntimeError: unreachable")),
+    );
+
+    let err_box = doc.get_element_by_id("error_container").unwrap();
+    assert_eq!(
+        err_box.get_attribute("data-error-category").as_deref(),
+        Some("runtime")
+    );
+    assert_eq!(
+        doc.get_element_by_id("error_title")
+            .and_then(|el| el.text_content())
+            .as_deref(),
+        Some("Application Runtime Error")
+    );
+    assert!(doc
+        .get_element_by_id("error_details")
+        .and_then(|el| el.text_content())
+        .is_some_and(|txt| txt.contains("unreachable")));
+}
+
+#[wasm_bindgen_test]
+fn wasm_safe_mode_flag_and_first_frame_sentinel_clear_work() {
+    let (window, doc) = reset_startup_dom();
+    let root = doc.document_element().unwrap();
+    let _ = root.remove_attribute("data-safe-mode");
+    assert!(!is_safe_mode_quarantine_active());
+    let _ = root.set_attribute("data-safe-mode", "true");
+    assert!(is_safe_mode_quarantine_active());
+    let _ = root.remove_attribute("data-safe-mode");
+
+    if let Ok(Some(storage)) = window.local_storage() {
+        let _ = storage.set_item("math_explorer_boot_sentinel", "{\"stage\":\"wasm_init\"}");
+    }
+    notify_first_interactive_frame_rendered();
+    assert_eq!(
+        root.get_attribute("data-first-frame-rendered").as_deref(),
+        Some("true")
+    );
+    if let Ok(Some(storage)) = window.local_storage() {
+        assert_eq!(
+            storage
+                .get_item("math_explorer_boot_sentinel")
+                .ok()
+                .flatten(),
+            None
+        );
+    }
+
+    let (_, doc2) = reset_startup_dom();
+    handle_runtime_failure(Some(&doc2), None, "Rust panic at app.rs:42: boom");
+    assert_eq!(
+        doc2.get_element_by_id("error_container")
+            .and_then(|el| el.get_attribute("data-error-category"))
+            .as_deref(),
+        Some("runtime")
+    );
 }

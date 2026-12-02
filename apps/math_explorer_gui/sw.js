@@ -8,7 +8,12 @@ const SHELL_CACHE_PREFIX = 'math-explorer-shell-';
 const CORE_SHELL_PATHS = [
     './',
     './index.html',
+    './shell_storage.js',
+    './error_catalog.js',
+    './webgl_recovery_ui.js',
     './reload.js',
+    './bootstrap_fallback.js',
+    './bootstrap_stream.js',
     './bootstrap.js',
     './initializer.js',
     './sw.js',

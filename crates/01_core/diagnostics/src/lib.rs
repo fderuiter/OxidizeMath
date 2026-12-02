@@ -1,11 +1,16 @@
 #![doc = include_str!("../README.md")]
 
+mod panic_bridge;
+
 pub use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity, collect_diagnostic_metadata};
+pub use panic_bridge::{
+    PanicBridgeFn, PanicReport, dispatch_panic_report, init_panic_hook, register_panic_bridge,
+};
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-fn current_thread_label() -> Option<String> {
+pub(crate) fn current_thread_label() -> Option<String> {
     let current = std::thread::current();
     Some(
         current
@@ -231,37 +236,6 @@ impl Default for DiagnosticBus {
 pub fn global_bus() -> &'static DiagnosticBus {
     static BUS: OnceLock<DiagnosticBus> = OnceLock::new();
     BUS.get_or_init(DiagnosticBus::new)
-}
-
-/// Installs a process-wide panic hook that emits a [`Severity::Fatal`] [`DiagnosticEvent`] on
-/// [`global_bus`] (including `location` and thread identity) before delegating to the prior panic hook.
-pub fn init_panic_hook() {
-    let default_hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |panic_info| {
-        let message = if let Some(s) = panic_info.payload().downcast_ref::<&str>() {
-            (*s).to_string()
-        } else if let Some(s) = panic_info.payload().downcast_ref::<String>() {
-            s.clone()
-        } else {
-            "Unknown panic".to_string()
-        };
-
-        let location = panic_info
-            .location()
-            .map(|l| format!("{}:{}", l.file(), l.line()))
-            .unwrap_or_default();
-        let mut metadata = HashMap::new();
-        metadata.insert("location".to_string(), location);
-
-        global_bus().emit(DiagnosticEvent {
-            severity: Severity::Fatal,
-            message: format!("Thread panicked: {}", message),
-            metadata,
-            thread_name: current_thread_label(),
-        });
-
-        default_hook(panic_info);
-    }));
 }
 
 #[cfg(test)]

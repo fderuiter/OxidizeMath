@@ -258,9 +258,15 @@ pub(super) fn notify_recovery_failed(
     sync_fallback_download_buttons(doc, envelope_json, storage_blocked);
 }
 
-pub(super) fn register_js_timeout_bridge<F>(window: Option<&web_sys::Window>, mut on_timeout: F)
-where
+pub(super) fn register_js_recovery_bridges<F, P, D>(
+    window: Option<&web_sys::Window>,
+    mut on_timeout: F,
+    mut inspect_panic: P,
+    mut on_runtime_teardown: D,
+) where
     F: FnMut(String) + 'static,
+    P: FnMut() -> String + 'static,
+    D: FnMut() + 'static,
 {
     let Some(boot) = boot_api(window) else {
         return;
@@ -280,6 +286,12 @@ where
             .unwrap_or_else(|| "WebGL context restoration timed out.".to_string());
         on_timeout(msg);
     }) as Box<dyn FnMut(JsValue)>);
+    let panic_cb = Closure::wrap(
+        Box::new(move || JsValue::from_str(&inspect_panic())) as Box<dyn FnMut() -> JsValue>
+    );
+    let teardown_cb = Closure::wrap(Box::new(move || {
+        on_runtime_teardown();
+    }) as Box<dyn FnMut()>);
 
     let handlers = js_sys::Object::new();
     let _ = js_sys::Reflect::set(
@@ -287,6 +299,18 @@ where
         &JsValue::from_str("onTimeout"),
         timeout_cb.as_ref(),
     );
+    let _ = js_sys::Reflect::set(
+        &handlers,
+        &JsValue::from_str("inspectPanicSummary"),
+        panic_cb.as_ref(),
+    );
+    let _ = js_sys::Reflect::set(
+        &handlers,
+        &JsValue::from_str("onRuntimeFailure"),
+        teardown_cb.as_ref(),
+    );
     let _ = reg_fn.call1(&boot, &handlers);
     timeout_cb.forget();
+    panic_cb.forget();
+    teardown_cb.forget();
 }

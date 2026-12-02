@@ -12,7 +12,7 @@ The `diagnostics` crate provides a unified `Diagnostic` error contract and centr
 - **`Diagnostic`**: Trait extending `std::error::Error + Send + Sync + 'static` with structured `severity()` and key-value `metadata()` inspection.
 - **`DiagnosticEvent`**: Thread-aware diagnostic payload carrying `severity`, human-readable `message`, `metadata` map, and optional `thread_name`.
 - **`DiagnosticBus` & `ListenerFn`**: Thread-safe synchronous pub-sub bus that recovers from poisoned listener mutexes and isolates panicking subscriber callbacks via `std::panic::catch_unwind`.
-- **`global_bus` & `init_panic_hook`**: Process-wide `OnceLock<DiagnosticBus>` singleton and panic hook forwarding unhandled thread panics (with `file:line` location metadata) as `Severity::Fatal` events before invoking the default panic hook.
+- **`global_bus`, `PanicReport`, `register_panic_bridge`, & `init_panic_hook`**: Process-wide `OnceLock<DiagnosticBus>` singleton and idempotent panic hook that synchronously forwards `PanicReport` summaries (`message` + `file:line`) to browser shell boundaries (`window.__mathExplorerBoot.recordFatalPanic` on `wasm32`), registered `PanicBridgeFn` callbacks, and `global_bus` as `Severity::Fatal` events before invoking the default panic hook.
 
 ---
 

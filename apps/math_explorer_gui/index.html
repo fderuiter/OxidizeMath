@@ -339,6 +339,7 @@
 
         #error_container[data-error-category="network"] #error_recovery_steps,
         #error_container[data-error-category="compile"] #error_recovery_steps,
+        #error_container[data-error-category="runtime"] #error_recovery_steps,
         #error_container[data-error-category="timeout"] #error_recovery_steps,
         #error_container[data-error-category="isolation"] #error_recovery_steps {
             display: block;
@@ -474,6 +475,51 @@
             box-sizing: border-box;
             word-break: break-all;
             text-align: left;
+        }
+
+        /* Non-blocking Safe Mode workspace quarantine banner */
+        #safe_mode_banner {
+            position: fixed;
+            bottom: 16px;
+            right: 16px;
+            max-width: min(440px, calc(100vw - 32px));
+            background-color: #1a1a1f;
+            border: 1px solid #3b82f6;
+            border-radius: 10px;
+            padding: 14px 16px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+            color: #e2e8f0;
+            z-index: 1200;
+            box-sizing: border-box;
+        }
+
+        #safe_mode_banner[hidden] {
+            display: none !important;
+        }
+
+        .safe-mode-title {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #93c5fd;
+            margin: 0 0 6px 0;
+        }
+
+        .safe-mode-message {
+            font-size: 0.84rem;
+            line-height: 1.45;
+            color: #cbd5e1;
+            margin: 0 0 10px 0;
+        }
+
+        .safe-mode-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .safe-mode-actions .secondary-btn {
+            padding: 6px 12px;
+            font-size: 0.82rem;
         }
 
         /* Pure-CSS delayed recovery fallback when all external startup JS fails to load */
@@ -691,6 +737,21 @@
                 background-color: #f8f8f8;
                 color: #b91c1c;
             }
+
+            html:not([data-theme]) #safe_mode_banner {
+                background-color: #ffffff;
+                border-color: #2563eb;
+                box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+                color: #18181b;
+            }
+
+            html:not([data-theme]) .safe-mode-title {
+                color: #1d4ed8;
+            }
+
+            html:not([data-theme]) .safe-mode-message {
+                color: #334155;
+            }
         }
 
         @media (prefers-contrast: more) {
@@ -838,6 +899,21 @@
                 color: #ffffff;
                 border: 2px solid #ffffff;
             }
+
+            html:not([data-theme]) #safe_mode_banner {
+                background-color: #000000;
+                border: 2px solid #ffffff;
+                box-shadow: none;
+                color: #ffffff;
+            }
+
+            html:not([data-theme]) .safe-mode-title {
+                color: #ffff00;
+            }
+
+            html:not([data-theme]) .safe-mode-message {
+                color: #ffffff;
+            }
         }
 
         /* Explicit data-theme overrides synchronized with localStorage["app"] and MathExplorerApp */
@@ -909,6 +985,12 @@
 
         html[data-theme="dark"] #webgl_recovery_overlay {
             background-color: rgba(18, 18, 20, 0.94);
+            color: #e2e8f0;
+        }
+
+        html[data-theme="dark"] #safe_mode_banner {
+            background-color: #1a1a1f;
+            border-color: #3b82f6;
             color: #e2e8f0;
         }
 
@@ -1076,6 +1158,21 @@
             color: #b91c1c;
         }
 
+        html[data-theme="light"] #safe_mode_banner {
+            background-color: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+            color: #18181b;
+        }
+
+        html[data-theme="light"] .safe-mode-title {
+            color: #1d4ed8;
+        }
+
+        html[data-theme="light"] .safe-mode-message {
+            color: #334155;
+        }
+
         html[data-theme="high-contrast"],
         html[data-theme="high-contrast"] body,
         html[data-theme="high-contrast"] #loading_indicator {
@@ -1224,6 +1321,21 @@
             border: 2px solid #ffffff;
         }
 
+        html[data-theme="high-contrast"] #safe_mode_banner {
+            background-color: #000000;
+            border: 2px solid #ffffff;
+            box-shadow: none;
+            color: #ffffff;
+        }
+
+        html[data-theme="high-contrast"] .safe-mode-title {
+            color: #ffff00;
+        }
+
+        html[data-theme="high-contrast"] .safe-mode-message {
+            color: #ffffff;
+        }
+
         @media (forced-colors: active) {
             html,
             html body,
@@ -1363,7 +1475,10 @@
             html[data-theme] #error_container,
             html #webgl_recovery_overlay,
             html:not([data-theme]) #webgl_recovery_overlay,
-            html[data-theme] #webgl_recovery_overlay {
+            html[data-theme] #webgl_recovery_overlay,
+            html #safe_mode_banner,
+            html:not([data-theme]) #safe_mode_banner,
+            html[data-theme] #safe_mode_banner {
                 background-color: Canvas;
                 color: CanvasText;
             }
@@ -1492,8 +1607,18 @@
             }
         }
     </style>
+    <script src="shell_storage.js" defer></script>
+    <script src="error_catalog.js" defer></script>
+    <script src="webgl_recovery_ui.js" defer></script>
     <script src="reload.js" defer></script>
+    <script src="bootstrap_fallback.js" defer></script>
+    <script src="bootstrap_stream.js" defer></script>
+    <link data-trunk rel="copy-file" href="shell_storage.js"/>
+    <link data-trunk rel="copy-file" href="error_catalog.js"/>
+    <link data-trunk rel="copy-file" href="webgl_recovery_ui.js"/>
     <link data-trunk rel="copy-file" href="reload.js"/>
+    <link data-trunk rel="copy-file" href="bootstrap_fallback.js"/>
+    <link data-trunk rel="copy-file" href="bootstrap_stream.js"/>
     <link data-trunk rel="copy-file" href="sw.js"/>
     <link rel="modulepreload" href="initializer.js">
     <link rel="modulepreload" href="math_explorer_gui.js">
@@ -1586,6 +1711,7 @@
             </div>
             <form class="action-buttons" method="get" action="">
                 <button type="submit" id="webgl_reload_button" class="reload-btn">Reload Page</button>
+                <button type="button" id="reset_workspace_button" class="secondary-btn">Reset Workspace &amp; Reload</button>
                 <button type="button" id="download_workspace_button" class="secondary-btn" hidden>Download Saved Workspace (.mws)</button>
             </form>
             <pre id="error_details" class="error-details" style="display: none;"></pre>
@@ -1606,5 +1732,18 @@
     <canvas id="the_canvas_id" tabindex="0" role="application" aria-label="Math Explorer Application">
         Math Explorer interactive scientific simulation and mathematical visualization canvas. Your browser does not support the HTML5 canvas element or WebGL.
     </canvas>
+
+    <!-- Non-blocking Safe Mode notice shown when startup quarantined local workspace state -->
+    <div id="safe_mode_banner" role="region" aria-labelledby="safe_mode_heading" hidden>
+        <div id="safe_mode_heading" class="safe-mode-title">Safe Mode Workspace Recovery</div>
+        <p id="safe_mode_message" class="safe-mode-message">
+            Safe Mode: Math Explorer quarantined saved workspace state after an interrupted startup so your session could open cleanly.
+        </p>
+        <div class="safe-mode-actions">
+            <button type="button" id="safe_mode_download_button" class="secondary-btn" hidden>Download Quarantined (.mws)</button>
+            <button type="button" id="safe_mode_reset_button" class="secondary-btn" hidden>Discard Backup</button>
+            <button type="button" id="safe_mode_dismiss_button" class="secondary-btn">Dismiss</button>
+        </div>
+    </div>
 </body>
 </html>
