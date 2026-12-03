@@ -44,6 +44,10 @@ pub struct ComplexityMetrics {
     pub memory_loads: u64,
     /// Total invocations of `#[verified]` functions recorded on the current thread.
     pub function_calls: u64,
+    /// Total heap allocation and reallocation requests recorded on the current thread.
+    pub heap_allocations: u64,
+    /// Total heap bytes requested on the current thread during the verified region.
+    pub allocated_bytes: u64,
 }
 
 impl ComplexityMetrics {
@@ -53,6 +57,8 @@ impl ComplexityMetrics {
             arithmetic_ops: 0,
             memory_loads: 0,
             function_calls: 0,
+            heap_allocations: 0,
+            allocated_bytes: 0,
         }
     }
 }
@@ -69,6 +75,10 @@ std::thread_local! {
     pub static MEMORY_LOADS: Cell<u64> = const { Cell::new(0) };
     /// Thread-local accumulator of `#[verified]` function entries in active verification regions.
     pub static FUNCTION_CALLS: Cell<u64> = const { Cell::new(0) };
+    /// Thread-local accumulator of heap allocation requests in active verification regions.
+    pub static HEAP_ALLOCATIONS: Cell<u64> = const { Cell::new(0) };
+    /// Thread-local accumulator of allocated heap bytes in active verification regions.
+    pub static ALLOCATED_BYTES: Cell<u64> = const { Cell::new(0) };
     /// Thread-local flag indicating whether verification instrumentation and allocator checks are active.
     pub static VERIFICATION_MODE: Cell<bool> = const { Cell::new(false) };
 }
@@ -94,7 +104,8 @@ pub fn disable_verification() {
 pub fn is_verification_enabled() -> bool {
     #[cfg(feature = "std")]
     {
-        ACTIVE_VERIFIERS.load(Ordering::Relaxed) != 0 && VERIFICATION_MODE.get()
+        ACTIVE_VERIFIERS.load(Ordering::Relaxed) != 0
+            && VERIFICATION_MODE.try_with(Cell::get).unwrap_or(false)
     }
     #[cfg(not(feature = "std"))]
     {
@@ -102,13 +113,15 @@ pub fn is_verification_enabled() -> bool {
     }
 }
 
-/// Resets all thread-local complexity counters (`ARITHMETIC_OPS`, `MEMORY_LOADS`, `FUNCTION_CALLS`) to zero.
+/// Resets all thread-local complexity counters (`ARITHMETIC_OPS`, `MEMORY_LOADS`, `FUNCTION_CALLS`, `HEAP_ALLOCATIONS`, `ALLOCATED_BYTES`) to zero.
 pub fn reset_metrics() {
     #[cfg(feature = "std")]
     {
         ARITHMETIC_OPS.set(0);
         MEMORY_LOADS.set(0);
         FUNCTION_CALLS.set(0);
+        HEAP_ALLOCATIONS.set(0);
+        ALLOCATED_BYTES.set(0);
     }
 }
 
@@ -120,12 +133,26 @@ pub fn get_metrics() -> ComplexityMetrics {
             arithmetic_ops: ARITHMETIC_OPS.get(),
             memory_loads: MEMORY_LOADS.get(),
             function_calls: FUNCTION_CALLS.get(),
+            heap_allocations: HEAP_ALLOCATIONS.get(),
+            allocated_bytes: ALLOCATED_BYTES.get(),
         }
     }
     #[cfg(not(feature = "std"))]
     {
         ComplexityMetrics::new()
     }
+}
+
+/// Records a single heap allocation of `bytes` on the calling thread when verification is enabled.
+#[inline(always)]
+pub fn increment_allocations(bytes: u64) {
+    #[cfg(feature = "std")]
+    if is_verification_enabled() {
+        let _ = HEAP_ALLOCATIONS.try_with(|c| c.set(c.get().saturating_add(1)));
+        let _ = ALLOCATED_BYTES.try_with(|c| c.set(c.get().saturating_add(bytes)));
+    }
+    #[cfg(not(feature = "std"))]
+    let _ = bytes;
 }
 
 /// Adds `count` arithmetic operations to the calling thread's counter when verification is enabled.

@@ -113,7 +113,7 @@ impl BraidWord {
     ///
     /// # Errors
     /// Returns [`BraidError::InvalidStrandCount`] if `strands` is outside `1..=MAX_BRAID_STRANDS`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn identity(strands: usize) -> Result<Self, BraidError> {
         Self::new(strands, Vec::new())
     }
@@ -173,7 +173,7 @@ impl BraidWord {
     ///
     /// # Errors
     /// Returns [`BraidError`] if strand counts differ or the combined length exceeds [`MAX_BRAID_WORD_LEN`].
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn compose(&self, other: &Self) -> Result<Self, BraidError> {
         if self.strands != other.strands {
             return Err(BraidError::StrandCountMismatch {
@@ -200,7 +200,7 @@ impl BraidWord {
     /// # Errors
     /// Returns [`BraidError::StrandCountMismatch`] if `self.strands != other.strands`, or
     /// [`BraidError::WordTooLong`] if the freely reduced product exceeds [`MAX_BRAID_WORD_LEN`].
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn try_operate(&self, other: &Self) -> Result<Self, BraidError> {
         if self.strands != other.strands {
             return Err(BraidError::StrandCountMismatch {
@@ -268,11 +268,17 @@ impl BraidWord {
     #[verified_engine::verified]
     pub fn free_reduce_in_place(&mut self) -> usize {
         let orig_len = self.generators.len();
-        let mut stack = Vec::with_capacity(orig_len);
-        for &g in &self.generators {
-            braid_equivalence::push_free_reduced(&mut stack, g);
+        let mut write = 0;
+        for read in 0..orig_len {
+            let g = self.generators[read];
+            if write > 0 && self.generators[write - 1] == -g {
+                write -= 1;
+            } else {
+                self.generators[write] = g;
+                write += 1;
+            }
         }
-        self.generators = stack;
+        self.generators.truncate(write);
         debug_assert!(self.generators.len() <= orig_len);
         debug_assert_eq!((orig_len - self.generators.len()) % 2, 0);
         (orig_len - self.generators.len()) / 2
@@ -383,7 +389,7 @@ impl BraidWord {
 
     /// Number of closed link components in the Alexander closure $\hat{\beta}$.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn component_count(&self) -> usize {
         let perm = self.strand_permutation();
         let mut visited = vec![false; self.strands];

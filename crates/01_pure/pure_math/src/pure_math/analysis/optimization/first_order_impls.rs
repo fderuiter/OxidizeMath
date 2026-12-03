@@ -222,6 +222,7 @@ impl<T: RealField + Copy, Key> Optimizer<T, Key> for SGD<T> {
 }
 
 impl<T: RealField + Copy, Key: Eq + std::hash::Hash> Adam<T, Key> {
+    #[verified_engine::verified]
     fn step_hyperparams(&self, dt: f64) -> Result<AdamHyperparams<T>, EvolutionError> {
         let lr = resolve_evolution_lr(dt, self.learning_rate)?;
         Ok(AdamHyperparams {
@@ -230,6 +231,22 @@ impl<T: RealField + Copy, Key: Eq + std::hash::Hash> Adam<T, Key> {
             beta2: self.beta2,
             epsilon: self.epsilon,
         })
+    }
+
+    /// Pre-allocates first- and second-moment buffers `(nrows, ncols)` for `key` prior to zero-allocation loops.
+    #[verified_engine::verified(alloc_ok = "state_preallocation")]
+    pub fn register_matrix(&mut self, key: Key, nrows: usize, ncols: usize) {
+        self.states.entry(key).or_insert_with(|| AdamState {
+            m: DMatrix::zeros(nrows, ncols),
+            v: DMatrix::zeros(nrows, ncols),
+            t: 0,
+        });
+    }
+
+    /// Pre-allocates first- and second-moment buffers of length `len` for `key` prior to zero-allocation loops.
+    #[verified_engine::verified(alloc_ok = "state_preallocation")]
+    pub fn register_vector(&mut self, key: Key, len: usize) {
+        self.register_matrix(key, len, 1);
     }
 }
 
@@ -319,7 +336,7 @@ impl<T: RealField + Copy, Key> Optimizer<T, Key> for Adam<T, Key>
 where
     Key: Eq + std::hash::Hash + Clone,
 {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "lazy_state_init")]
     fn update_matrix(
         &mut self,
         key: Key,
@@ -342,7 +359,7 @@ where
             .map_err(Into::into)
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "lazy_state_init")]
     fn update_vector(
         &mut self,
         key: Key,

@@ -18,7 +18,7 @@ pub struct UalbfSearchResult {
 }
 
 /// Runs the UALBF lattice-pruned quasiperfect search stub on portable targets.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "formatter")]
 pub fn ualbf_search(
     _limit_p: u64,
     _max_exponent: u32,

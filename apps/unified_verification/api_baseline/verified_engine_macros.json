@@ -1,0 +1,16 @@
+{
+  "verified_engine_macros:src/lib.rs": [
+    {
+      "signature": "pub fn derive_theory (_ : TokenStream) -> TokenStream"
+    },
+    {
+      "signature": "pub fn embed_theory (_ : TokenStream , _ : TokenStream) -> TokenStream"
+    },
+    {
+      "signature": "pub fn runtime_violation (_ : TokenStream) -> TokenStream"
+    },
+    {
+      "signature": "pub fn verified (_ : TokenStream , _ : TokenStream) -> TokenStream"
+    }
+  ]
+}

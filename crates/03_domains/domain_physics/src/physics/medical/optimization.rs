@@ -55,7 +55,7 @@ pub struct ImrtOptWorkspace {
 
 impl ImrtOptWorkspace {
     /// Allocates reusable dose and `L-BFGS-B` buffers for `num_voxels` and `num_beams`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn new(num_voxels: usize, num_beams: usize, max_beam_weight: f64) -> Self {
         let b_dim = num_beams.max(1);
         let bounds =
@@ -314,7 +314,7 @@ pub fn solve_imrt_weights_with_workspace(
 ///
 /// # Domain of Validity
 /// Valid for finite non-negative influence matrices $K \in \mathbb{R}_{\ge 0}^{M \times N}$ with $\alpha > 0$, $\beta \ge 0$, and $w_{\max} > 0$.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn solve_imrt_weights(
     problem: &ImrtProblem<'_>,
     beta: f64,
@@ -360,7 +360,7 @@ pub fn solve_imrt_weights(
 ///
 /// # Domain of Validity
 /// Requires non-empty `beta_values` with finite $\beta \ge 0$, $\alpha > 0$, and conformable `influence`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn sweep_imrt_pareto_frontier(
     problem: &ImrtProblem<'_>,
     beta_values: &[f64],

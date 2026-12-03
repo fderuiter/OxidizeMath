@@ -34,7 +34,7 @@ fn clamp_and_normalize_positive<T: RealField + Copy>(probs: &mut [T]) -> bool {
     true
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn project_floored_simplex<T: RealField + Copy>(probs: &mut [T], floor: T) {
     let zero = T::zero();
     if !clamp_and_normalize_positive(probs) || floor <= zero {
@@ -87,7 +87,7 @@ impl<T: RealField + Copy + ToPrimitive + Pod + Zeroable> HiddenMarkovModel<T> {
     ///
     /// Returns an error if `observations` is invalid, `max_iters == 0`, `tolerance < 0`,
     /// `prob_floor` exceeds $1 / \max(N, M)$, or the sequence has zero initial likelihood.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn baum_welch(
         &mut self,
         observations: &[usize],
@@ -174,7 +174,7 @@ impl<T: RealField + Copy + ToPrimitive + Pod + Zeroable> HiddenMarkovModel<T> {
         Ok(())
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn apply_parameter_floors(&mut self, floor: T) {
         if floor <= T::zero() {
             return;

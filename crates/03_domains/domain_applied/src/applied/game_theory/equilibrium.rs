@@ -49,7 +49,7 @@ impl BoxSet {
     /// Returns [`GameTheoryError::BoundsDimensionMismatch`] if `min_vals` and `max_vals` differ in
     /// length, or [`GameTheoryError::InvalidBoxBounds`] if any coordinate has non-finite bounds or
     /// `min_vals[i] > max_vals[i]`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(min_vals: Vec<f64>, max_vals: Vec<f64>) -> Result<Self, GameTheoryError> {
         if min_vals.len() != max_vals.len() {
             return Err(GameTheoryError::BoundsDimensionMismatch {
@@ -180,7 +180,7 @@ impl BoxSet {
     }
 
     /// Returns the Euclidean projection $\Pi_{[\mathbf{l}, \mathbf{u}]}(\text{point})$ as an owned vector.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn project(&self, point: &DVector<f64>) -> Result<DVector<f64>, GameTheoryError> {
         let mut out = DVector::zeros(self.min_bounds.len());
         self.project_into(point, &mut out)?;

@@ -236,7 +236,7 @@ pub fn solve_unconstrained_kelly_into(
 }
 
 /// Computes the unconstrained multi-asset covariance Kelly allocation `Sigma^-1 (mu - r * 1)`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn unconstrained_covariance_kelly(
     expected_returns: &[f64],
     covariance: &DMatrix<f64>,
@@ -295,7 +295,7 @@ pub fn independent_kelly_into(
 }
 
 /// Computes naive independent Kelly weights `w_i = (mu_i - r) / Sigma_ii` and evaluates true correlated growth.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn independent_kelly_weights(
     expected_returns: &[f64],
     covariance: &DMatrix<f64>,
@@ -452,7 +452,7 @@ pub fn solve_long_only_kelly_into(
 }
 
 /// Computes long-only Kelly weights via projected gradient ascent (`max_gross_leverage = Some(1.0)` for unlevered simplex).
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn long_only_kelly_projected_gradient(
     expected_returns: &[f64],
     covariance: &DMatrix<f64>,

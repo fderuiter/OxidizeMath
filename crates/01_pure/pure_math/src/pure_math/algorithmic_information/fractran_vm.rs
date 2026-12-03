@@ -98,6 +98,19 @@ impl FractranCompiledVm {
         self.num_rules
     }
 
+    /// Validates that `num_rules * basis_width` fits within `usize`.
+    pub fn check_table_capacity(
+        num_rules: usize,
+        basis_width: usize,
+    ) -> Result<usize, FractranError> {
+        num_rules
+            .checked_mul(basis_width)
+            .ok_or(FractranError::TableCapacityOverflow {
+                num_rules,
+                basis_width,
+            })
+    }
+
     /// Returns `(numerator_exponents, denominator_exponents)` for `rule_index`.
     #[must_use]
     pub fn rule_exponents(&self, rule_index: usize) -> Option<(&[u32], &[u32])> {
@@ -105,11 +118,11 @@ impl FractranCompiledVm {
             return None;
         }
         let width = self.primes.len();
-        let start = rule_index * width;
-        let end = start + width;
+        let start = rule_index.checked_mul(width)?;
+        let end = start.checked_add(width)?;
         Some((
-            &self.numer_exponents[start..end],
-            &self.denom_exponents[start..end],
+            self.numer_exponents.get(start..end)?,
+            self.denom_exponents.get(start..end)?,
         ))
     }
 
@@ -336,7 +349,7 @@ impl FractranState {
 
     /// Creates a live [`FractranState`] from an initial 64-prime exponent configuration.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn from_exponents(exponents: [u32; MAX_FRACTRAN_PRIMES]) -> Self {
         Self {
             state_primes: vec![11, 13, 17, 19, 23, 29],

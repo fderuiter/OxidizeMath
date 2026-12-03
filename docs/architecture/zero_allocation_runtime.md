@@ -51,8 +51,10 @@ sequenceDiagram
 The module [`crates/verified_engine/src/allocator.rs`](../../crates/00_foundation/verified_engine/src/allocator.rs) defines the `MEMORY_LOCK` atomic flag:
 
 - **Initialization Phase**: `MEMORY_LOCK` is `false`. Simulation setups allocate needed memory buffers, look-up tables, and state matrices.
-- **Verification Phase**: `lock_allocations()` sets `MEMORY_LOCK` to `true`. Any subsequent call to `alloc`, `alloc_zeroed`, or `realloc` immediately triggers a `runtime_violation!` panic when verification is enabled.
+- **Allocator Probe**: On first entry in unit and integration test binaries, `VerifiedEngine::run_verified` executes a `OnceLock` 1-byte probe allocation before arming `MEMORY_LOCK` to verify that `VerifiedAllocator` is installed as `#[global_allocator]` (standalone `rustdoc` doctest binaries are exempted automatically so documentation snippets remain concise).
+- **Verification Phase**: `lock_allocations()` sets `MEMORY_LOCK` to `true` and resets thread-local allocation counters. Any subsequent call to `alloc`, `alloc_zeroed`, or `realloc` immediately triggers a `runtime_violation!` panic when verification is enabled.
 - **Teardown Phase**: `unlock_allocations()` resets `MEMORY_LOCK` to `false` to permit normal deallocation.
+- **AST Gate (`alloc_ok`)**: Static verification (`unified_verification batch-ast`) rejects test files invoking `run_verified` or `lock_allocations` without `#[global_allocator]` and requires cold-path constructors, arena builders, or formatters marked `#[verified]` to declare an explicit `#[verified(alloc_ok = "<reason>")]` justification (see [ADR 20261201](../adr/20261201-allocator-probes-scratch-and-security-gates.md)).
 
 ### Complexity Metrics
 
@@ -60,9 +62,11 @@ When the opt-in `runtime-metrics` Cargo feature is enabled on `verified_engine` 
 
 | Metric | Field | Description |
 | :--- | :--- | :--- |
-| Arithmetic Operations | `ComplexityMetrics.arithmetic_ops` | Counter of floating-point operations executed. |
-| Memory Loads | `ComplexityMetrics.memory_loads` | Counter of memory reads recorded in critical paths. |
-| Function Calls | `ComplexityMetrics.function_calls` | Counter of internal solver invocations. |
+| Arithmetic Operations | `ComplexityMetrics.arithmetic_ops` | Counter of floating-point operations executed (`runtime-metrics` feature). |
+| Memory Loads | `ComplexityMetrics.memory_loads` | Counter of memory reads recorded in critical paths (`runtime-metrics` feature). |
+| Function Calls | `ComplexityMetrics.function_calls` | Counter of internal solver invocations (`runtime-metrics` feature). |
+| Heap Allocations | `ComplexityMetrics.heap_allocations` | Thread-local count of heap allocations observed by `VerifiedAllocator` (all `std` builds). |
+| Allocated Bytes | `ComplexityMetrics.allocated_bytes` | Thread-local byte total of heap requests observed by `VerifiedAllocator` (all `std` builds). |
 
 ## Code Example
 

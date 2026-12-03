@@ -93,7 +93,7 @@ pub const fn is_prime(n: u64) -> bool {
 ///
 /// Returns [`NumberTheoryError::ConversionError`] when `limit > MAX_SIEVE_LIMIT` or `limit + 1`
 /// overflows `usize`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn try_primes_up_to(limit: u64) -> Result<Vec<u64>, NumberTheoryError> {
     if limit < 2 {
         return Ok(Vec::new());
@@ -136,7 +136,7 @@ pub fn try_primes_up_to(limit: u64) -> Result<Vec<u64>, NumberTheoryError> {
 /// # Panics
 ///
 /// Panics if `limit > MAX_SIEVE_LIMIT` (`16,777,216`). Prefer [`try_primes_up_to`] for untrusted bounds.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn primes_up_to(limit: u64) -> Vec<u64> {
     try_primes_up_to(limit).expect("primes_up_to limit exceeds MAX_SIEVE_LIMIT")
 }

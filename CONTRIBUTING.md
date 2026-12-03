@@ -105,7 +105,7 @@ This command builds `unified_verification` once with Cargo's development profile
    - **File Length Constraints** (`check-file-lengths`): enforces the 500-line ceiling per source file.
    - **CI Workflows** (`lint-workflows`): validates GitHub Actions workflows, local reusable workflows, and `.github/actions` composite actions for read-only permissions, concurrency controls, job timeouts, commit-pinned actions, and safe `run` expressions.
    - **Crate Documentation Audit** (`check-docs`): verifies README files and entrypoint docs.
-   - **Single-Pass AST Verification** (`batch-ast`): parses each unique workspace `.rs` file at most once with `syn::parse_file` and runs AST clone detection (`check-duplicates`), public API drift against `apps/unified_verification/api_baseline.json` (`check-api-drift`), in-process literature/test traceability (`traceability`), entropy/secret scanning (`check-entropy`), and lint-bypass/unused-dependency policy auditing (`test-policy-audit`).
+   - **Single-Pass AST Verification** (`batch-ast`): parses each unique workspace `.rs` file at most once with `syn::parse_file` and runs AST clone detection (`check-duplicates`), public API drift against `apps/unified_verification/api_baseline.json` and per-crate `apps/unified_verification/api_baseline/<crate>.json` shards (`check-api-drift`), in-process literature/test traceability (`traceability`), entropy/secret scanning (`check-entropy`), and lint-bypass/unused-dependency policy auditing (`test-policy-audit`).
    - **Verification Certificate & Quality Floors** (`check-certificate`): verifies the checked-in 14-key `Verification_Certificate.json` schema and `README.md` coverage badge alongside workspace AST/WASM/pyramid metrics, ratcheted `[verify_suite]` assertion density and WASM path coverage floors, and whitelist debt rules without invoking `cargo llvm-cov` or failing when live PR metrics shift above ratcheted floors.
 3. **Clippy Lints (Host & WebAssembly)**:
    ```bash
@@ -126,7 +126,7 @@ cargo run -p xtask -- check-profiles
 cargo run -p xtask -- check-duplicates
 cargo run -p xtask -- check-api-drift
 
-# Regenerate api_baseline.json after intentional public API changes (must accompany an ADR in docs/adr/)
+# Regenerate api_baseline.json and per-crate api_baseline/<crate>.json shards after intentional public API changes (must accompany an ADR in docs/adr/)
 cargo run -p xtask -- regenerate-baseline
 cargo run -p unified_verification --release -- regenerate-baseline
 
@@ -246,7 +246,7 @@ Thank you for helping us fight Knowledge Rot!
 
 ## Architectural Decision Records (ADRs)
 
-Before making significant structural changes, please review our existing architectural decisions. For example, our approach to workspace design is detailed in the [Dynamic Workspace Discovery](docs/adr/0001-dynamic-workspace-discovery.md) ADR. New ADRs under `docs/adr/` must use `YYYYMMDD-slug.md` filenames with a valid calendar date, a unique lowercase kebab-case `<slug>`, and top-level `# <Title>` plus `## Status` headings; historical 4-digit `NNNN-slug.md` prefixes are frozen so existing links remain stable.
+Before making significant structural changes, please review our existing architectural decisions. For example, our approach to workspace design is detailed in the [Dynamic Workspace Discovery](docs/adr/0001-dynamic-workspace-discovery.md) ADR. New ADRs under `docs/adr/` must use `YYYYMMDD-slug.md` filenames with a valid calendar date, a unique lowercase kebab-case `<slug>`, and top-level `# <Title>` plus `## Status` headings, and be indexed in [docs/adr/README.md](docs/adr/README.md) (`merge=union`); historical 4-digit `NNNN-slug.md` prefixes are frozen so existing links remain stable.
 
 ## Critical Safety & Quality Standards (The NASA Power of 10)
 

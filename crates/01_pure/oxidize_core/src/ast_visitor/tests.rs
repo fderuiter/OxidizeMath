@@ -419,3 +419,59 @@ fn test_collect_ast_file_debt_detects_direct_and_cfg_attr_opt_outs_and_ignores_n
         ]
     );
 }
+
+#[test]
+fn test_zero_alloc_proof_requires_global_allocator_in_target() {
+    use crate::ast_visitor::maturity::{FileEvidenceScanner, ZeroAllocTargetTracker};
+    use std::collections::BTreeMap;
+
+    let call_only = syn::parse_file(
+        "#[test]\nfn check() { verified_engine::VerifiedEngine::run_verified(|| 1); }\n",
+    )
+    .unwrap();
+    let lib_with_ga = syn::parse_file(
+        "#[cfg(test)]\n#[global_allocator]\nstatic ALLOC: verified_engine::VerifiedAllocator = verified_engine::VerifiedAllocator;\n",
+    )
+    .unwrap();
+
+    let mut scanner_call = FileEvidenceScanner::default();
+    scanner_call.visit_file(&call_only);
+    assert!(scanner_call.has_zero_alloc_call);
+    assert!(!scanner_call.has_global_allocator);
+    assert!(!scanner_call.has_zero_alloc_proof);
+
+    let mut scanner_ga = FileEvidenceScanner::default();
+    scanner_ga.visit_file(&lib_with_ga);
+    assert!(scanner_ga.has_global_allocator);
+
+    let mut tracker = ZeroAllocTargetTracker::default();
+    tracker.record_file(
+        "crates/missing_ga/src/solver.rs",
+        Some("missing_ga"),
+        &["solver".to_string()],
+        false,
+        true,
+    );
+    tracker.record_file(
+        "crates/wired_ga/src/lib.rs",
+        Some("wired_ga"),
+        &[],
+        true,
+        false,
+    );
+    tracker.record_file(
+        "crates/wired_ga/src/solver.rs",
+        Some("wired_ga"),
+        &["solver".to_string()],
+        false,
+        true,
+    );
+
+    let mut crate_ev = BTreeMap::new();
+    let mut mod_ev = BTreeMap::new();
+    tracker.apply_verified_proofs(&mut crate_ev, &mut mod_ev);
+
+    assert!(!crate_ev.contains_key("missing_ga"));
+    assert!(crate_ev["wired_ga"].has_zero_alloc_proof);
+    assert!(mod_ev["solver"].has_zero_alloc_proof);
+}

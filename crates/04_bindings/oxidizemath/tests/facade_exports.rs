@@ -1,4 +1,7 @@
 //! Integration tests for facade exports.
+#[global_allocator]
+static ALLOCATOR: oxidizemath::verified_engine::allocator::VerifiedAllocator =
+    oxidizemath::verified_engine::allocator::VerifiedAllocator;
 
 #[cfg(all(
     feature = "pure_math",

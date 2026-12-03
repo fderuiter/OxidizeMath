@@ -166,10 +166,21 @@ pub(super) fn compile_exponent_tables(
     let primes: Vec<u64> = basis_set.into_iter().collect();
     let width = primes.len();
     let num_rules = factored_rules.len();
-    let mut numer_exponents = vec![0_u32; num_rules * width];
-    let mut denom_exponents = vec![0_u32; num_rules * width];
+    let table_len = num_rules
+        .checked_mul(width)
+        .ok_or(FractranError::TableCapacityOverflow {
+            num_rules,
+            basis_width: width,
+        })?;
+    let mut numer_exponents = vec![0_u32; table_len];
+    let mut denom_exponents = vec![0_u32; table_len];
     for (r, (nf, df)) in factored_rules.into_iter().enumerate() {
-        let row = r * width;
+        let row = r
+            .checked_mul(width)
+            .ok_or(FractranError::TableCapacityOverflow {
+                num_rules,
+                basis_width: width,
+            })?;
         for (p, exp) in nf {
             if let Ok(col) = primes.binary_search(&p) {
                 numer_exponents[row + col] = exp;

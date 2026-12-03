@@ -1,0 +1,241 @@
+use crate::vulnerabilities;
+use crate::whitelist::{SecurityConfig, WHITELIST_FILE_NAME, load_whitelist_strict};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct SecurityGateOptions {
+    pub skip_network: bool,
+    pub skip_tests: bool,
+    pub whitelist_path: Option<PathBuf>,
+}
+
+pub(crate) fn parse_check_security_args(args: &[String]) -> Result<SecurityGateOptions, String> {
+    let mut opts = SecurityGateOptions::default();
+    let mut idx = 0usize;
+    while idx < args.len() {
+        match args[idx].as_str() {
+            "--skip-network" => opts.skip_network = true,
+            "--skip-tests" => opts.skip_tests = true,
+            "--whitelist" => {
+                idx += 1;
+                let Some(raw) = args.get(idx) else {
+                    return Err("Missing value for --whitelist <path>".to_string());
+                };
+                if raw.trim().is_empty() {
+                    return Err("--whitelist requires a non-empty path".to_string());
+                }
+                opts.whitelist_path = Some(PathBuf::from(raw.trim()));
+            }
+            other => {
+                return Err(format!(
+                    "Unknown check-security flag `{other}` (expected `--skip-network`, `--skip-tests`, or `--whitelist <path>`)"
+                ));
+            }
+        }
+        idx += 1;
+    }
+    Ok(opts)
+}
+
+fn load_security_policy(
+    ws_root: &Path,
+    explicit_whitelist: Option<&Path>,
+) -> Result<SecurityConfig, String> {
+    let default_path = ws_root.join(WHITELIST_FILE_NAME);
+    let target_path = explicit_whitelist.unwrap_or(&default_path);
+    if !target_path.is_file() {
+        return Err(format!(
+            "[!] Missing required security policy file: {}",
+            target_path.display()
+        ));
+    }
+    let parsed = load_whitelist_strict(Some(target_path), &[] as &[&Path])?;
+    let Some(cfg) = parsed.security else {
+        return Err(format!(
+            "[!] {} is missing required `[security]` table",
+            target_path.display()
+        ));
+    };
+    if cfg.allowed_sources.is_empty()
+        || cfg.allowed_licenses.is_empty()
+        || cfg.required_security_crates.is_empty()
+        || cfg.max_duplicate_crate_families.is_none()
+    {
+        return Err(format!(
+            "[!] `[security]` in {} must specify allowed_sources, allowed_licenses, max_duplicate_crate_families, and required_security_crates",
+            target_path.display()
+        ));
+    }
+    Ok(cfg)
+}
+
+fn collect_security_test_stems(tests_dir: &Path) -> Vec<String> {
+    let Ok(entries) = fs::read_dir(tests_dir) else {
+        return Vec::new();
+    };
+    let mut stems = Vec::new();
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        if !path.is_file() || path.extension().and_then(|e| e.to_str()) != Some("rs") {
+            continue;
+        }
+        if let Some(stem) = path.file_stem().and_then(|s| s.to_str())
+            && stem.starts_with("security_")
+        {
+            stems.push(stem.to_string());
+        }
+    }
+    stems.sort();
+    stems
+}
+
+pub(crate) fn discover_crate_security_suites(
+    ws_root: &Path,
+    required_crates: &[String],
+) -> Result<Vec<(String, Vec<String>)>, Vec<String>> {
+    let mut suites = Vec::with_capacity(required_crates.len());
+    let mut violations = Vec::new();
+
+    for krate in required_crates {
+        let Some(member_rel) =
+            oxidize_core::workspace::find_package_member_path_std(ws_root, krate)
+        else {
+            violations.push(format!(
+                "[!] Required security crate `{krate}` was not found in workspace"
+            ));
+            continue;
+        };
+        let tests_dir = ws_root.join(&member_rel).join("tests");
+        let stems = collect_security_test_stems(&tests_dir);
+        if stems.is_empty() {
+            violations.push(format!(
+                "[!] Crate `{krate}` ({member_rel}) is missing `tests/security_*.rs` boundary suites"
+            ));
+        } else {
+            suites.push((krate.clone(), stems));
+        }
+    }
+
+    if violations.is_empty() {
+        Ok(suites)
+    } else {
+        Err(violations)
+    }
+}
+
+fn run_security_test_suites(ws_root: &Path, suites: &[(String, Vec<String>)]) -> bool {
+    for (krate, stems) in suites {
+        let mut args = vec!["test".to_string(), "-p".to_string(), krate.clone()];
+        for stem in stems {
+            args.push("--test".to_string());
+            args.push(stem.clone());
+        }
+        println!(
+            "Running Tier 5 security suites for `{krate}`: {}",
+            stems.join(", ")
+        );
+        let status = Command::new("cargo")
+            .current_dir(ws_root)
+            .args(&args)
+            .status();
+        if !status.is_ok_and(|s| s.success()) {
+            eprintln!("[!] Security test suite execution failed for `{krate}`");
+            return false;
+        }
+    }
+    true
+}
+
+fn check_lockfile_and_licenses(ws_root: &Path, lock_path: &Path, cfg: &SecurityConfig) -> bool {
+    let mut ok = true;
+    match vulnerabilities::lockfile::check_lockfile_sources_and_duplicates(lock_path, cfg) {
+        Ok(dups) => println!(
+            "[OK] Cargo.lock sources & SHA-256 checksums verified ({dups}/{} duplicate crate families).",
+            cfg.max_duplicate_crate_families.unwrap_or(0)
+        ),
+        Err(errs) => {
+            for err in errs {
+                eprintln!("{err}");
+            }
+            ok = false;
+        }
+    }
+    match vulnerabilities::lockfile::check_metadata_licenses(ws_root, &cfg.allowed_licenses) {
+        Ok(count) => println!("[OK] Verified SPDX licenses across {count} external crates."),
+        Err(errs) => {
+            for err in errs {
+                eprintln!("{err}");
+            }
+            ok = false;
+        }
+    }
+    ok
+}
+
+pub(crate) fn run_check_security_in_workspace(ws_root: &Path, opts: &SecurityGateOptions) -> bool {
+    let cfg = match load_security_policy(ws_root, opts.whitelist_path.as_deref()) {
+        Ok(cfg) => cfg,
+        Err(err) => {
+            eprintln!("{err}");
+            return false;
+        }
+    };
+
+    let lock_path = ws_root.join("Cargo.lock");
+    let mut all_passed = check_lockfile_and_licenses(ws_root, &lock_path, &cfg);
+
+    let suites = match discover_crate_security_suites(ws_root, &cfg.required_security_crates) {
+        Ok(suites) => {
+            let total_files: usize = suites.iter().map(|(_, s)| s.len()).sum();
+            println!(
+                "[OK] Discovered {total_files} `tests/security_*.rs` targets across {} math crates.",
+                suites.len()
+            );
+            Some(suites)
+        }
+        Err(errs) => {
+            for err in errs {
+                eprintln!("{err}");
+            }
+            all_passed = false;
+            None
+        }
+    };
+
+    if !opts.skip_network
+        && !vulnerabilities::check_osv_vulnerabilities_with_path_and_url(
+            &lock_path,
+            "https://api.osv.dev/v1/querybatch",
+        )
+    {
+        all_passed = false;
+    }
+
+    if !opts.skip_tests
+        && let Some(ref discovered) = suites
+        && !run_security_test_suites(ws_root, discovered)
+    {
+        all_passed = false;
+    }
+
+    all_passed
+}
+
+/// CLI entrypoint for `unified_verification check-security`.
+pub fn run_check_security_cli(args: &[String]) -> bool {
+    let opts = match parse_check_security_args(args) {
+        Ok(opts) => opts,
+        Err(err) => {
+            eprintln!("Error: {err}");
+            return false;
+        }
+    };
+    let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
+    let ws_root = crate::manifest_cache::workspace_root_dir();
+    run_check_security_in_workspace(&ws_root, &opts)
+}
+
+#[cfg(test)]
+mod tests;

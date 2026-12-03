@@ -248,7 +248,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn classify_sccs(&self, ws: &TarjanWorkspace, eps: T) -> Vec<CommunicatingClass> {
         let n = self.num_states();
         let members = ws.arena.region_slice(ws.scc_members);

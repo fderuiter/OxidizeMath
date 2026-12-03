@@ -63,7 +63,7 @@ pub struct EdmondsKarpScratch {
 impl EdmondsKarpScratch {
     /// Preallocates workspace buffers for graphs up to `max_nodes` vertices and `max_edges` edges.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_constructor")]
     pub fn with_capacity(max_nodes: usize, max_edges: usize) -> Self {
         Self {
             num_nodes: 0,
@@ -72,7 +72,7 @@ impl EdmondsKarpScratch {
             edge_u: Vec::with_capacity(max_edges),
             edge_v: Vec::with_capacity(max_edges),
             edge_cap: Vec::with_capacity(max_edges),
-            head_offsets: Vec::with_capacity(max_nodes + 1),
+            head_offsets: Vec::with_capacity(max_nodes.saturating_add(1)),
             csr_arcs: Vec::with_capacity(max_edges.saturating_mul(2)),
             write_cursor: Vec::with_capacity(max_nodes),
             residual: Vec::with_capacity(max_edges.saturating_mul(2)),
@@ -85,7 +85,7 @@ impl EdmondsKarpScratch {
     ///
     /// Call this setup method once per topology; subsequent [`solve_max_flow_min_cut_in_place`] calls
     /// perform zero heap allocations.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_prepare")]
     pub fn prepare(
         &mut self,
         vertex_count: usize,
@@ -93,24 +93,38 @@ impl EdmondsKarpScratch {
         directed: bool,
     ) -> Result<(), GraphTheoryError> {
         validate_flow_edges(vertex_count, edges)?;
+        let offsets_len =
+            vertex_count
+                .checked_add(1)
+                .ok_or(GraphTheoryError::VertexLimitExceeded {
+                    count: vertex_count,
+                    max: usize::MAX - 1,
+                })?;
+        let arc_len = edges
+            .len()
+            .checked_mul(2)
+            .ok_or(GraphTheoryError::EdgeLimitExceeded {
+                count: edges.len(),
+                max: usize::MAX / 2,
+            })?;
         self.num_nodes = vertex_count;
         self.num_edges = edges.len();
         self.directed = directed;
-        self.resize_topology_buffers(vertex_count, edges.len());
+        self.resize_topology_buffers(vertex_count, offsets_len, arc_len);
         self.populate_csr(edges);
         Ok(())
     }
 
-    #[verified_engine::verified]
-    fn resize_topology_buffers(&mut self, n: usize, m: usize) {
+    #[verified_engine::verified(alloc_ok = "workspace_prepare")]
+    fn resize_topology_buffers(&mut self, n: usize, offsets_len: usize, arc_len: usize) {
         self.edge_u.clear();
         self.edge_v.clear();
         self.edge_cap.clear();
         self.head_offsets.clear();
-        self.head_offsets.resize(n + 1, 0);
+        self.head_offsets.resize(offsets_len, 0);
         self.write_cursor.resize(n, 0);
-        self.csr_arcs.resize(m * 2, 0);
-        self.residual.resize(m * 2, 0.0);
+        self.csr_arcs.resize(arc_len, 0);
+        self.residual.resize(arc_len, 0.0);
         self.bfs_queue.resize(n, 0);
         self.parent_arc.resize(n, usize::MAX);
     }
@@ -421,7 +435,7 @@ fn extract_flows_and_cut_capacity(
 /// assert!((result.min_cut_capacity - 15.0).abs() < 1e-9);
 /// # Ok::<(), math_explorer::error::Error>(())
 /// ```
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn max_flow_min_cut(
     vertex_count: usize,
     edges: &[(usize, usize, f64)],

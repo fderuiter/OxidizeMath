@@ -111,7 +111,7 @@ impl Default for FrankWolfeScratch {
 impl FrankWolfeScratch {
     /// Allocates reusable scratch vectors with default node and edge capacities.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new() -> Self {
         Self {
             dense_nodes: Vec::with_capacity(INITIAL_NODE_CAP),

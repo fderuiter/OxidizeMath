@@ -140,7 +140,7 @@ impl<C: CombinationStrategy, O: ObjectiveStrategy> LoraEnsemble<C, O> {
     /// # Domain of Validity
     /// Requires a non-empty ensemble with matching tensor keys and shapes, $\alpha \ge 0$, and
     /// finite scalar `task_loss` evaluations.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn optimize_weights_nelder_mead<F>(
         &self,
         mut task_loss: F,
@@ -219,7 +219,7 @@ impl<C: CombinationStrategy, O: ObjectiveStrategy> LoraEnsemble<C, O> {
     /// # Domain of Validity
     /// Requires non-empty `self.modules` and `target` sharing identical parameter keys and shapes,
     /// with finite entries and regularization weight $\lambda \ge 0$.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn optimize_weights_fista(
         &self,
         target: &LoraStateDict,

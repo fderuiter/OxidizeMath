@@ -111,7 +111,7 @@ impl<const N: usize> FastEkf<N> {
     ///
     /// # Errors
     /// Returns [`KalmanError`] if [`KalmanFilter::builder`] dimension checks fail.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_from_validated_builder<M: KalmanSystem<f64>>(
         model: M,
         dt: f64,

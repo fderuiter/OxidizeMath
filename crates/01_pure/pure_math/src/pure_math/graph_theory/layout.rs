@@ -30,7 +30,7 @@ fn clamp_or_midpoint(val: f32, min_bound: f32, max_bound: f32) -> f32 {
 /// Computes a circular layout for the nodes in the graph inside the given bounds.
 ///
 /// Nodes are placed evenly along the perimeter of a circle centered within the bounds.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn circular_layout<N, E>(
     graph: &Graph<N, E>,
     bounds: LayoutBounds,
@@ -70,7 +70,7 @@ pub fn circular_layout<N, E>(
 /// Computes a grid layout for the nodes in the graph inside the given bounds.
 ///
 /// Nodes are arranged in a 2D rectangular grid.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn grid_layout<N, E>(
     graph: &Graph<N, E>,
     bounds: LayoutBounds,
@@ -268,7 +268,7 @@ pub fn try_force_directed_layout<N, E>(
     Ok(run_force_directed_sanitized(graph, bounds, iterations))
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn run_force_directed_sanitized<N, E>(
     graph: &Graph<N, E>,
     bounds: LayoutBounds,

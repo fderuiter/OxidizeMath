@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 /// assert!((round_trip.edges[0].weight - 4.25).abs() < 1e-9);
 /// # Ok::<(), math_explorer::error::Error>(())
 /// ```
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "formatter")]
 pub fn to_graphml(graph: &InterchangeGraph) -> Result<String, GraphTheoryError> {
     graph.validate()?;
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -52,7 +52,7 @@ pub fn to_graphml(graph: &InterchangeGraph) -> Result<String, GraphTheoryError> 
     Ok(out)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "formatter")]
 fn append_graphml_node(out: &mut String, id: usize, node: &InterchangeNode) {
     if node.label.is_none() && node.pos.is_none() {
         out.push_str(&format!("    <node id=\"n{id}\"/>\n"));
@@ -123,7 +123,7 @@ pub fn parse_graphml(input: &str) -> Result<InterchangeGraph, GraphTheoryError> 
     Ok(graph)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn collect_graphml_tokens(input: &str) -> Vec<String> {
     let mut tokens = Vec::new();
     for (tag, attr_keys) in [("<node", &["id"][..]), ("<edge", &["source", "target"][..])] {
@@ -375,7 +375,7 @@ fn extract_element_body<'a>(
     ))
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn parse_data_entries(inner: &str) -> BTreeMap<String, String> {
     let mut map = BTreeMap::new();
     let mut rest = inner;
@@ -416,7 +416,7 @@ fn lookup_data<'a>(
     None
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn parse_xml_attrs(raw: &str) -> BTreeMap<String, String> {
     let mut map = BTreeMap::new();
     let bytes = raw.as_bytes();

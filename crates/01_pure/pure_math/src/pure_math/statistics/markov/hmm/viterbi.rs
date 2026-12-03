@@ -320,7 +320,7 @@ impl<T: RealField + Copy + ToPrimitive + Pod + Zeroable> HiddenMarkovModel<T> {
     /// let hmm = HiddenMarkovModel::new(initial, transitions, emissions).unwrap();
     /// assert_eq!(hmm.viterbi(&[1, 0]).unwrap(), vec![1, 0]);
     /// ```
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn viterbi(&self, observations: &[usize]) -> Result<Vec<usize>> {
         if observations.is_empty() {
             return Err(MarkovError::InvalidObservation {

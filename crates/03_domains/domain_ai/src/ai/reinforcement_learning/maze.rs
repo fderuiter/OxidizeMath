@@ -166,13 +166,14 @@ impl SculptedGridMdp {
     }
     /// Creates an empty `width x height` sculpted grid with `start = (0, 0)` and `goal = (width - 1, height - 1)`.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(width: i32, height: i32, gamma: f64, wind_slip_prob: f64) -> Self {
         let w = width.clamp(MIN_RL_GRID_DIM, MAX_RL_GRID_DIM);
         let h = height.clamp(MIN_RL_GRID_DIM, MAX_RL_GRID_DIM);
         let start = GridState { x: 0, y: 0 };
         let goal = GridState { x: w - 1, y: h - 1 };
-        let mut cells = vec![GridCellRole::Free; (w as usize) * (h as usize)];
+        let total = (w as usize).checked_mul(h as usize).unwrap_or(0);
+        let mut cells = vec![GridCellRole::Free; total];
         cells[flatten_2d_index(goal.x as usize, goal.y as usize, w as usize)] = GridCellRole::Goal;
         let clamp01 = |v: f64, d: f64| if v.is_finite() { v.clamp(0.0, 1.0) } else { d };
         Self {
@@ -467,7 +468,7 @@ impl MarkovDecisionProcess for SculptedGridMdp {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn actions(&self, state: &Self::S) -> Vec<Self::A> {
         if !self.in_bounds(*state)
             || self.is_terminal(state)

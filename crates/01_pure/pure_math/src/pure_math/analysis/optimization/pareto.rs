@@ -25,7 +25,7 @@ pub struct ParetoWorkspace {
 
 impl ParetoWorkspace {
     /// Preallocates dominance flags for up to `max_candidates` objective vectors.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn new(max_candidates: usize) -> Self {
         Self {
             dominated: vec![false; max_candidates],
@@ -137,7 +137,7 @@ pub fn extract_pareto_frontier_indices_into(
 }
 
 /// Filters `candidates` down to its non-dominated Pareto frontier sorted by $f_0$.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn extract_pareto_frontier(
     candidates: &[ParetoPoint],
     tolerance: f64,
@@ -194,7 +194,7 @@ pub fn extract_pareto_frontier(
 /// # Domain of Validity
 /// Recovers all supported Pareto-optimal points on convex Pareto fronts over $C^1$ objectives
 /// $f_1, \dots, f_M$ with non-negative weight vectors $\mathbf{w} \ge \mathbf{0}, \sum_m w_m > 0$.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn sweep_weighted_sum<E>(
     mut eval_objectives: E,
     x0: &DVector<f64>,
@@ -287,7 +287,7 @@ where
 ///
 /// # Domain of Validity
 /// Valid for $C^1$ bi-objective functions $(f_0, f_1)$ over bounded hyper-rectangles $[\mathbf{l}, \mathbf{u}]$.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn sweep_epsilon_constraint_2d<E>(
     mut eval_bi_objective: E,
     x0: &DVector<f64>,

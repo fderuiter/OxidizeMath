@@ -270,7 +270,7 @@ impl<T> PairingStrategy<T> for MatchedPairing {
 
 impl<T> WinRatioAnalysis<T> {
     /// Creates a new analysis with no strategies.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new() -> Self {
         Self {
             strategies: Vec::new(),
@@ -382,7 +382,7 @@ impl<T> WinRatioAnalysis<T> {
     }
 
     /// Evaluates fallible per-tier win, loss, and tie waterfall counts across two subject groups.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn evaluate_tiers<P: PairingStrategy<T>>(
         &self,
         group1: &[Vec<T>],

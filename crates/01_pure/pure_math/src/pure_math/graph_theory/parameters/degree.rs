@@ -7,7 +7,7 @@ use std::collections::HashMap;
 ///
 /// Strips self-loops ($u = v$) and deduplicates parallel multiedges prior to Matula-Beck
 /// smallest-last vertex peeling so $k(G) \le \mathrm{tw}(G)$ holds across all multigraph inputs.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn degeneracy<N, E>(g: &Graph<N, E>) -> usize
 where
     N: Clone,

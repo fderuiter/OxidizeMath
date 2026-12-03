@@ -1,0 +1,4709 @@
+{
+  "domain_physics:src/error.rs": [
+    {
+      "signature": "pub enum ChaosError"
+    },
+    {
+      "signature": "pub enum DoseFluenceError"
+    },
+    {
+      "signature": "pub enum FluidError"
+    },
+    {
+      "signature": "pub enum HighEnergyError"
+    },
+    {
+      "signature": "pub enum SolidStateError"
+    },
+    {
+      "signature": "pub enum StandardModelError"
+    },
+    {
+      "signature": "pub enum StatMechError"
+    },
+    {
+      "signature": "pub use crate :: physics :: medical :: radar_gating :: GatingError"
+    },
+    {
+      "signature": "pub use crate :: physics :: nuclear :: types :: NuclearError"
+    },
+    {
+      "signature": "pub use crate :: physics :: quantum :: hydrogenic :: QuantumError"
+    },
+    {
+      "signature": "pub use crate :: physics :: stat_mech :: sandpile :: SandpileError"
+    },
+    {
+      "signature": "pub use umbrella :: PhysicsError"
+    }
+  ],
+  "domain_physics:src/error/umbrella.rs": [
+    {
+      "signature": "pub enum PhysicsError"
+    }
+  ],
+  "domain_physics:src/lib.rs": [
+    {
+      "signature": "pub mod __doctest_facade"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: ChaosError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: DoseFluenceError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: FluidError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: GatingError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: HighEnergyError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: NuclearError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PhysicsError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: QuantumError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: SandpileError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: SolidStateError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: StandardModelError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: StatMechError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use engine_diffeq :: KalmanError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use engine_opt :: error :: FitError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: ChaosError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: DoseFluenceError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: FluidError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: GatingError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: HighEnergyError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: NuclearError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: PhysicsError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: QuantumError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: SandpileError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: SolidStateError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: StandardModelError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: StatMechError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use engine_diffeq :: KalmanError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use engine_opt :: fit :: FitModel } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use crate :: physics }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use engine_opt :: fit }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: ast }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: bootstrap }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: constants }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: diagnostics }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_kernel }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_types }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: petgraph }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: poi }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: primitives }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: pure_math }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: qmc }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rand }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: registry }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rng }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: series }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: wigner }"
+    },
+    {
+      "signature": "pub mod prelude"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: error :: * }"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: physics :: * }"
+    }
+  ],
+  "domain_physics:src/physics/astrophysics/galaxies.rs": [
+    {
+      "signature": "impl Magnitude { pub fn as_f64 (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Mpc { pub fn as_f64 (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Redshift { pub fn as_f64 (& self) -> f64 }"
+    },
+    {
+      "signature": "impl SolarMassLog { pub fn as_f64 (& self) -> f64 }"
+    },
+    {
+      "signature": "pub struct GeneralIrregular"
+    },
+    {
+      "signature": "pub struct Magnitude"
+    },
+    {
+      "signature": "pub struct Mpc"
+    },
+    {
+      "signature": "pub struct Redshift"
+    },
+    {
+      "signature": "pub struct SolarMassLog"
+    },
+    {
+      "signature": "pub struct TypeCode10"
+    },
+    {
+      "signature": "pub struct TypeCode95To99"
+    },
+    {
+      "signature": "pub trait GalaxyModel"
+    },
+    {
+      "signature": "pub trait GalaxyModel { fn apparent_magnitude_from_distance (& self , _ : Mpc) -> Option < Magnitude > }"
+    },
+    {
+      "signature": "pub trait GalaxyModel { fn log_mass_from_absolute_magnitude (& self , _ : Magnitude) -> SolarMassLog }"
+    },
+    {
+      "signature": "pub trait GalaxyModel { fn log_mass_from_distance (& self , _ : Mpc) -> SolarMassLog }"
+    },
+    {
+      "signature": "pub trait GalaxyModel { fn redshift_from_log_mass (& self , _ : SolarMassLog) -> Redshift }"
+    }
+  ],
+  "domain_physics:src/physics/astrophysics/halo_lensing.rs": [
+    {
+      "signature": "pub fn halo_lens_deflection_and_jacobian (_ : Vector2 < f64 > , _ : Option < & BaryonicDiskConfig > , _ : & HaloProfile , _ : f64 ,) -> (Vector2 < f64 > , Matrix2 < f64 > , ThinLensSample)"
+    },
+    {
+      "signature": "pub fn halo_thin_lens_sample (_ : f64 , _ : Option < & BaryonicDiskConfig > , _ : & HaloProfile , _ : f64 ,) -> ThinLensSample"
+    },
+    {
+      "signature": "pub fn sample_halo_lensing_into (_ : f64 , _ : f64 , _ : Option < & BaryonicDiskConfig > , _ : & HaloProfile , _ : f64 , _ : & mut [ThinLensSample] ,)"
+    },
+    {
+      "signature": "pub fn tangential_critical_radius_kpc (_ : Option < & BaryonicDiskConfig > , _ : & HaloProfile , _ : f64 , _ : f64 ,) -> Option < f64 >"
+    }
+  ],
+  "domain_physics:src/physics/astrophysics/lensing.rs": [
+    {
+      "signature": "pub const EINSTEIN_SEPARATION_REL_FLOOR : f64"
+    },
+    {
+      "signature": "pub const JACOBIAN_EIGEN_FLOOR : f64"
+    },
+    {
+      "signature": "pub fn axisymmetric_lens_jacobian (_ : Vector2 < f64 > , _ : f64 , _ : f64 ,) -> Matrix2 < f64 >"
+    },
+    {
+      "signature": "pub fn clamp_einstein_separation (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn schwarzschild_deflection_angle (_ : & SchwarzschildBlackHole , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn schwarzschild_thin_lens_images (_ : & SchwarzschildBlackHole , _ : Vector2 < f64 > , _ : f64 , _ : f64 ,) -> Result < SchwarzschildDualImages , HighEnergyError >"
+    },
+    {
+      "signature": "pub struct SchwarzschildDualImages"
+    },
+    {
+      "signature": "pub struct SchwarzschildLensImage"
+    },
+    {
+      "signature": "pub struct ThinLensSample"
+    },
+    {
+      "signature": "pub use super :: halo_lensing :: halo_lens_deflection_and_jacobian"
+    },
+    {
+      "signature": "pub use super :: halo_lensing :: halo_thin_lens_sample"
+    },
+    {
+      "signature": "pub use super :: halo_lensing :: sample_halo_lensing_into"
+    },
+    {
+      "signature": "pub use super :: halo_lensing :: tangential_critical_radius_kpc"
+    }
+  ],
+  "domain_physics:src/physics/astrophysics/mod.rs": [
+    {
+      "signature": "pub use galaxies :: GalaxyModel"
+    },
+    {
+      "signature": "pub use galaxies :: GeneralIrregular"
+    },
+    {
+      "signature": "pub use galaxies :: Magnitude"
+    },
+    {
+      "signature": "pub use galaxies :: Mpc"
+    },
+    {
+      "signature": "pub use galaxies :: Redshift"
+    },
+    {
+      "signature": "pub use galaxies :: SolarMassLog"
+    },
+    {
+      "signature": "pub use galaxies :: TypeCode10"
+    },
+    {
+      "signature": "pub use galaxies :: TypeCode95To99"
+    },
+    {
+      "signature": "pub use lensing :: EINSTEIN_SEPARATION_REL_FLOOR"
+    },
+    {
+      "signature": "pub use lensing :: JACOBIAN_EIGEN_FLOOR"
+    },
+    {
+      "signature": "pub use lensing :: SchwarzschildDualImages"
+    },
+    {
+      "signature": "pub use lensing :: SchwarzschildLensImage"
+    },
+    {
+      "signature": "pub use lensing :: ThinLensSample"
+    },
+    {
+      "signature": "pub use lensing :: axisymmetric_lens_jacobian"
+    },
+    {
+      "signature": "pub use lensing :: clamp_einstein_separation"
+    },
+    {
+      "signature": "pub use lensing :: halo_lens_deflection_and_jacobian"
+    },
+    {
+      "signature": "pub use lensing :: halo_thin_lens_sample"
+    },
+    {
+      "signature": "pub use lensing :: sample_halo_lensing_into"
+    },
+    {
+      "signature": "pub use lensing :: schwarzschild_deflection_angle"
+    },
+    {
+      "signature": "pub use lensing :: schwarzschild_thin_lens_images"
+    },
+    {
+      "signature": "pub use lensing :: tangential_critical_radius_kpc"
+    },
+    {
+      "signature": "pub use orbits :: GalacticDiskSystem"
+    },
+    {
+      "signature": "pub use orbits :: KPC_PER_MYR_PER_KMS"
+    },
+    {
+      "signature": "pub use orbits :: OrbitParticleKind"
+    },
+    {
+      "signature": "pub use orbits :: OrbitPopulationConfig"
+    },
+    {
+      "signature": "pub use orbits :: OrbitalInvariants"
+    },
+    {
+      "signature": "pub use orbits :: OrbitalState"
+    },
+    {
+      "signature": "pub use orbits :: SECONDS_PER_MYR"
+    },
+    {
+      "signature": "pub use orbits :: SLINGSHOT_RING_CAPACITY"
+    },
+    {
+      "signature": "pub use orbits :: planar_acceleration"
+    },
+    {
+      "signature": "pub use paczynski_wiita :: CentralBlackHoleConfig"
+    },
+    {
+      "signature": "pub use paczynski_wiita :: HORIZON_CLEARANCE_FACTOR"
+    },
+    {
+      "signature": "pub use paczynski_wiita :: MAX_RELATIVISTIC_BETA"
+    },
+    {
+      "signature": "pub use paczynski_wiita :: RelativisticBeamingSample"
+    },
+    {
+      "signature": "pub use paczynski_wiita :: evaluate_relativistic_beaming"
+    },
+    {
+      "signature": "pub use paczynski_wiita :: is_captured_at_isco"
+    },
+    {
+      "signature": "pub use paczynski_wiita :: paczynski_wiita_acceleration_kpc"
+    },
+    {
+      "signature": "pub use paczynski_wiita :: paczynski_wiita_circular_speed_kms"
+    },
+    {
+      "signature": "pub use paczynski_wiita :: paczynski_wiita_potential_kpc"
+    },
+    {
+      "signature": "pub use paczynski_wiita :: validate_christoffel_radial_connection"
+    },
+    {
+      "signature": "pub use rotation_curves :: BaryonicDiskConfig"
+    },
+    {
+      "signature": "pub use rotation_curves :: DwarfMorphology"
+    },
+    {
+      "signature": "pub use rotation_curves :: G_KPC_KMS2_PER_SOLAR_MASS"
+    },
+    {
+      "signature": "pub use rotation_curves :: HaloProfile"
+    },
+    {
+      "signature": "pub use rotation_curves :: METERS_PER_KPC"
+    },
+    {
+      "signature": "pub use rotation_curves :: MIN_GALACTOCENTRIC_RADIUS_KPC"
+    },
+    {
+      "signature": "pub use rotation_curves :: TillaboevScalingSummary"
+    },
+    {
+      "signature": "pub use rotation_curves :: VelocityDecomposition"
+    },
+    {
+      "signature": "pub use rotation_curves :: baryons_from_absolute_magnitude"
+    },
+    {
+      "signature": "pub use rotation_curves :: baryons_from_distance"
+    },
+    {
+      "signature": "pub use rotation_curves :: clamp_radius_kpc"
+    },
+    {
+      "signature": "pub use rotation_curves :: decompose_rotation_curve"
+    },
+    {
+      "signature": "pub use rotation_curves :: sample_rotation_curve_into"
+    },
+    {
+      "signature": "pub use rotation_curves :: total_gravitational_potential"
+    }
+  ],
+  "domain_physics:src/physics/astrophysics/nbody.rs": [
+    {
+      "signature": "impl FigureEightThreeBody { pub fn angular_momentum_z (& self , _ : & ArrayState < 12 >) -> f64 }"
+    },
+    {
+      "signature": "impl FigureEightThreeBody { pub fn body_positions (_ : & ArrayState < 12 >) -> [[f64 ; 2] ; 3] }"
+    },
+    {
+      "signature": "impl FigureEightThreeBody { pub fn figure_eight_initial_state () -> ArrayState < 12 > }"
+    },
+    {
+      "signature": "impl FigureEightThreeBody { pub fn perturbed_figure_eight (_ : f64 , _ : f64) -> ArrayState < 12 > }"
+    },
+    {
+      "signature": "impl FigureEightThreeBody { pub fn seed_on_poincare_section (& self , _ : f64 , _ : f64) -> Option < ArrayState < 12 > > }"
+    },
+    {
+      "signature": "impl FigureEightThreeBody { pub fn total_linear_momentum (& self , _ : & ArrayState < 12 >) -> [f64 ; 2] }"
+    },
+    {
+      "signature": "pub const FIGURE_EIGHT_PERIOD : f64"
+    },
+    {
+      "signature": "pub struct FigureEightThreeBody"
+    }
+  ],
+  "domain_physics:src/physics/astrophysics/orbits.rs": [
+    {
+      "signature": "impl GalacticDiskSystem { pub fn copy_particle_trail (& self , _ : usize , _ : & mut [[f64 ; 2]]) -> usize }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn elapsed_myr (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn from_baryons (_ : BaryonicDiskConfig , _ : HaloProfile , _ : OrbitPopulationConfig ,) -> Self }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn from_galaxy_model < M : GalaxyModel > (_ : & M , _ : Mpc , _ : f64 , _ : f64 , _ : HaloProfile , _ : OrbitPopulationConfig ,) -> Self }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn from_morphology (_ : DwarfMorphology , _ : Mpc , _ : f64 , _ : f64 , _ : HaloProfile , _ : OrbitPopulationConfig ,) -> Self }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn particles (& self) -> & [OrbitalState] }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn reseed_orbits (& mut self , _ : usize , _ : usize , _ : f64 ,) }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn step_leapfrog (& mut self , _ : f64) }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn step_n_leapfrog (& mut self , _ : f64 , _ : usize) }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn step_n_verified (& mut self , _ : f64 , _ : usize) -> (u64 , u64) }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn trail_len (& self) -> usize }"
+    },
+    {
+      "signature": "pub const KPC_PER_MYR_PER_KMS : f64"
+    },
+    {
+      "signature": "pub const SECONDS_PER_MYR : f64"
+    },
+    {
+      "signature": "pub const SLINGSHOT_RING_CAPACITY : usize"
+    },
+    {
+      "signature": "pub enum OrbitParticleKind"
+    },
+    {
+      "signature": "pub fn planar_acceleration (_ : f64 , _ : f64 , _ : & BaryonicDiskConfig , _ : & HaloProfile ,) -> (f64 , f64)"
+    },
+    {
+      "signature": "pub struct GalacticDiskSystem"
+    },
+    {
+      "signature": "pub struct OrbitPopulationConfig"
+    },
+    {
+      "signature": "pub struct OrbitalInvariants"
+    },
+    {
+      "signature": "pub struct OrbitalState"
+    }
+  ],
+  "domain_physics:src/physics/astrophysics/paczynski_wiita.rs": [
+    {
+      "signature": "impl CentralBlackHoleConfig { pub fn enabled_preset () -> Self }"
+    },
+    {
+      "signature": "impl CentralBlackHoleConfig { pub fn horizon_radius_kpc (& self) -> f64 }"
+    },
+    {
+      "signature": "impl CentralBlackHoleConfig { pub fn is_default (& self) -> bool }"
+    },
+    {
+      "signature": "impl CentralBlackHoleConfig { pub fn isco_radius_kpc (& self) -> f64 }"
+    },
+    {
+      "signature": "impl CentralBlackHoleConfig { pub fn photon_sphere_radius_kpc (& self) -> f64 }"
+    },
+    {
+      "signature": "impl CentralBlackHoleConfig { pub fn to_schwarzschild_bh (& self) -> Result < SchwarzschildBlackHole , HighEnergyError > }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn captured_particle_count (& self) -> usize }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn particle_invariants (& self , _ : usize) -> Option < OrbitalInvariants > }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn relative_angular_momentum_drift (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn relative_energy_drift (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn set_central_black_hole (& mut self , _ : CentralBlackHoleConfig) }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn total_angular_momentum (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GalacticDiskSystem { pub fn total_energy (& self) -> f64 }"
+    },
+    {
+      "signature": "pub const HORIZON_CLEARANCE_FACTOR : f64"
+    },
+    {
+      "signature": "pub const MAX_RELATIVISTIC_BETA : f64"
+    },
+    {
+      "signature": "pub fn evaluate_relativistic_beaming (_ : & SchwarzschildBlackHole , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < RelativisticBeamingSample , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn is_captured_at_isco (_ : f64 , _ : f64 , _ : & CentralBlackHoleConfig) -> bool"
+    },
+    {
+      "signature": "pub fn paczynski_wiita_acceleration_kpc (_ : f64 , _ : f64 , _ : & CentralBlackHoleConfig ,) -> (f64 , f64)"
+    },
+    {
+      "signature": "pub fn paczynski_wiita_circular_speed_kms (_ : f64 , _ : & CentralBlackHoleConfig) -> f64"
+    },
+    {
+      "signature": "pub fn paczynski_wiita_potential_kpc (_ : f64 , _ : & CentralBlackHoleConfig) -> f64"
+    },
+    {
+      "signature": "pub fn validate_christoffel_radial_connection (_ : & SchwarzschildBlackHole , _ : f64 ,) -> Result < (f64 , f64) , HighEnergyError >"
+    },
+    {
+      "signature": "pub struct CentralBlackHoleConfig"
+    },
+    {
+      "signature": "pub struct RelativisticBeamingSample"
+    }
+  ],
+  "domain_physics:src/physics/astrophysics/rotation_curves.rs": [
+    {
+      "signature": "impl DwarfMorphology { pub fn apparent_magnitude_from_distance (& self , _ : Mpc) -> Option < Magnitude > }"
+    },
+    {
+      "signature": "impl DwarfMorphology { pub fn baryonic_config_from_distance (& self , _ : Mpc , _ : f64 , _ : f64 ,) -> BaryonicDiskConfig }"
+    },
+    {
+      "signature": "impl DwarfMorphology { pub fn baryonic_config_from_magnitude (& self , _ : Magnitude , _ : f64 , _ : f64 ,) -> BaryonicDiskConfig }"
+    },
+    {
+      "signature": "impl DwarfMorphology { pub fn label (& self) -> & 'static str }"
+    },
+    {
+      "signature": "impl DwarfMorphology { pub fn log_mass_from_absolute_magnitude (& self , _ : Magnitude) -> SolarMassLog }"
+    },
+    {
+      "signature": "impl DwarfMorphology { pub fn log_mass_from_distance (& self , _ : Mpc) -> SolarMassLog }"
+    },
+    {
+      "signature": "impl DwarfMorphology { pub fn redshift_from_log_mass (& self , _ : SolarMassLog) -> Redshift }"
+    },
+    {
+      "signature": "impl HaloProfile { pub fn label (& self) -> & 'static str }"
+    },
+    {
+      "signature": "pub const G_KPC_KMS2_PER_SOLAR_MASS : f64"
+    },
+    {
+      "signature": "pub const METERS_PER_KPC : f64"
+    },
+    {
+      "signature": "pub const MIN_GALACTOCENTRIC_RADIUS_KPC : f64"
+    },
+    {
+      "signature": "pub enum DwarfMorphology"
+    },
+    {
+      "signature": "pub enum HaloProfile"
+    },
+    {
+      "signature": "pub fn baryons_from_absolute_magnitude < M : GalaxyModel > (_ : & M , _ : Magnitude , _ : f64 , _ : f64 ,) -> BaryonicDiskConfig"
+    },
+    {
+      "signature": "pub fn baryons_from_distance < M : GalaxyModel > (_ : & M , _ : Mpc , _ : f64 , _ : f64 ,) -> BaryonicDiskConfig"
+    },
+    {
+      "signature": "pub fn clamp_radius_kpc (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn decompose_rotation_curve (_ : f64 , _ : & BaryonicDiskConfig , _ : & HaloProfile ,) -> VelocityDecomposition"
+    },
+    {
+      "signature": "pub fn sample_rotation_curve_into (_ : f64 , _ : f64 , _ : & BaryonicDiskConfig , _ : & HaloProfile , _ : & mut [VelocityDecomposition] ,)"
+    },
+    {
+      "signature": "pub fn total_gravitational_potential (_ : f64 , _ : & BaryonicDiskConfig , _ : & HaloProfile ,) -> f64"
+    },
+    {
+      "signature": "pub struct BaryonicDiskConfig"
+    },
+    {
+      "signature": "pub struct TillaboevScalingSummary"
+    },
+    {
+      "signature": "pub struct VelocityDecomposition"
+    }
+  ],
+  "domain_physics:src/physics/chaos/double_pendulum.rs": [
+    {
+      "signature": "impl DoublePendulum { pub fn angular_velocities (& self , _ : & ArrayState < 4 >) -> (f64 , f64) }"
+    },
+    {
+      "signature": "impl DoublePendulum { pub fn cartesian_positions (& self , _ : & ArrayState < 4 >) -> ([f64 ; 2] , [f64 ; 2]) }"
+    },
+    {
+      "signature": "impl DoublePendulum { pub fn default_chaotic_state () -> ArrayState < 4 > }"
+    },
+    {
+      "signature": "impl DoublePendulum { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl DoublePendulum { pub fn potential_energy (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl DoublePendulum { pub fn seed_on_poincare_section (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Option < ArrayState < 4 > > }"
+    },
+    {
+      "signature": "pub struct DoublePendulum"
+    }
+  ],
+  "domain_physics:src/physics/chaos/fractals.rs": [
+    {
+      "signature": "pub const SMOOTH_ESCAPE_RADIUS_SQR : f64"
+    },
+    {
+      "signature": "pub fn correlation_dimension (_ : & [Vector3 < f64 >] , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn correlation_dimension_in_place (_ : & mut [Vector3 < f64 >] , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn escape_time_julia (_ : Complex < f64 > , _ : Complex < f64 > , _ : u32) -> u32"
+    },
+    {
+      "signature": "pub fn escape_time_mandelbrot (_ : Complex < f64 > , _ : u32) -> u32"
+    },
+    {
+      "signature": "pub fn renormalize_escape_step (_ : u32 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn smooth_escape_julia (_ : Complex < f64 > , _ : Complex < f64 > , _ : u32) -> f64"
+    },
+    {
+      "signature": "pub fn smooth_escape_mandelbrot (_ : Complex < f64 > , _ : u32) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/chaos/henon_heiles.rs": [
+    {
+      "signature": "impl HenonHeiles { pub fn escape_energy (& self) -> f64 }"
+    },
+    {
+      "signature": "impl HenonHeiles { pub fn max_py_at_section (& self , _ : f64 , _ : f64) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl HenonHeiles { pub fn new (_ : f64) -> Self }"
+    },
+    {
+      "signature": "impl HenonHeiles { pub fn potential_xy (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl HenonHeiles { pub fn seed_on_poincare_section (& self , _ : f64 , _ : f64 , _ : f64) -> Option < ArrayState < 4 > > }"
+    },
+    {
+      "signature": "pub struct HenonHeiles"
+    },
+    {
+      "signature": "pub type HenonHeilesSystem = HenonHeiles"
+    }
+  ],
+  "domain_physics:src/physics/chaos/logistic.rs": [
+    {
+      "signature": "impl LogisticMap { pub fn new (_ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub const ATTRACTOR_POINTS : usize"
+    },
+    {
+      "signature": "pub const TRANSIENT_STEPS : usize"
+    },
+    {
+      "signature": "pub fn generate_bifurcation_diagram (_ : f64 , _ : f64 , _ : usize) -> Vec < (f64 , f64) >"
+    },
+    {
+      "signature": "pub struct LogisticMap"
+    }
+  ],
+  "domain_physics:src/physics/chaos/lorenz.rs": [
+    {
+      "signature": "impl LorenzBuilder { pub fn beta (self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl LorenzBuilder { pub fn build (self , _ : LorenzState) -> LorenzSystem }"
+    },
+    {
+      "signature": "impl LorenzBuilder { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl LorenzBuilder { pub fn rho (self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl LorenzBuilder { pub fn sigma (self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl LorenzState { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl LorenzSystem { pub fn default_chaotic (_ : LorenzState) -> Self }"
+    },
+    {
+      "signature": "impl LorenzSystem { pub fn step (& mut self , _ : f64) }"
+    },
+    {
+      "signature": "impl LorenzSystem { pub fn step_with < S : Solver < Vector3 < f64 > > > (& mut self , _ : & mut S , _ : f64) }"
+    },
+    {
+      "signature": "pub struct LorenzBuilder"
+    },
+    {
+      "signature": "pub struct LorenzState"
+    },
+    {
+      "signature": "pub struct LorenzSystem"
+    }
+  ],
+  "domain_physics:src/physics/chaos/metrics.rs": [
+    {
+      "signature": "pub fn array_lyapunov_exponent < const N : usize , S , Sol > (_ : & S , _ : & mut Sol , _ : ArrayState < N > , _ : f64 , _ : usize , _ : f64 ,) -> Option < f64 > where S : OdeSystem < ArrayState < N > > + ? Sized , Sol : Solver < ArrayState < N > > ,"
+    },
+    {
+      "signature": "pub fn logistic_lyapunov (_ : f64 , _ : f64 , _ : usize) -> f64"
+    },
+    {
+      "signature": "pub fn lorenz_lyapunov < S , Sol > (_ : & S , _ : & mut Sol , _ : Vector3 < f64 > , _ : f64 , _ : usize , _ : f64 ,) -> Result < f64 , ChaosError > where S : OdeSystem < Vector3 < f64 > > + ? Sized , Sol : Solver < Vector3 < f64 > > ,"
+    },
+    {
+      "signature": "pub fn lyapunov_exponent_4d < S , Sol > (_ : & S , _ : & mut Sol , _ : ArrayState < 4 > , _ : f64 , _ : usize , _ : f64 ,) -> Option < f64 > where S : OdeSystem < ArrayState < 4 > > + ? Sized , Sol : Solver < ArrayState < 4 > > ,"
+    },
+    {
+      "signature": "pub fn lyapunov_exponent_6d < S , Sol > (_ : & S , _ : & mut Sol , _ : ArrayState < 6 > , _ : f64 , _ : usize , _ : f64 ,) -> Option < f64 > where S : OdeSystem < ArrayState < 6 > > + ? Sized , Sol : Solver < ArrayState < 6 > > ,"
+    }
+  ],
+  "domain_physics:src/physics/chaos/mod.rs": [
+    {
+      "signature": "pub use double_pendulum :: DoublePendulum"
+    },
+    {
+      "signature": "pub use henon_heiles :: HenonHeiles"
+    },
+    {
+      "signature": "pub use henon_heiles :: HenonHeilesSystem"
+    },
+    {
+      "signature": "pub use three_body :: ThreeBodyChoreography"
+    }
+  ],
+  "domain_physics:src/physics/chaos/poincare.rs": [
+    {
+      "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub fn clear (& mut self) }"
+    },
+    {
+      "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub fn get (& self , _ : usize) -> Option < PoincarePoint > }"
+    },
+    {
+      "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub fn push (& mut self , _ : PoincarePoint) }"
+    },
+    {
+      "signature": "impl < const CAP : usize > PoincareRingBuffer < CAP > { pub fn push_crossing < const N : usize > (& mut self , _ : & PoincareCrossing < N >) }"
+    },
+    {
+      "signature": "impl < const N : usize > PoincareSection < N > { pub fn detect_crossing (& self , _ : f64 , _ : f64 , _ : & ArrayState < N > , _ : & ArrayState < N > , _ : & ArrayState < N > , _ : & ArrayState < N > ,) -> Option < PoincareCrossing < N > > }"
+    },
+    {
+      "signature": "impl PoincareSection < 12 > { pub fn figure_eight () -> Self }"
+    },
+    {
+      "signature": "impl PoincareSection < 4 > { pub fn double_pendulum () -> Self }"
+    },
+    {
+      "signature": "impl PoincareSection < 4 > { pub fn henon_heiles () -> Self }"
+    },
+    {
+      "signature": "pub enum CrossingDirection"
+    },
+    {
+      "signature": "pub struct PoincareCrossing < const N : usize >"
+    },
+    {
+      "signature": "pub struct PoincarePoint"
+    },
+    {
+      "signature": "pub struct PoincareRingBuffer < const CAP : usize >"
+    },
+    {
+      "signature": "pub struct PoincareSection < const N : usize >"
+    }
+  ],
+  "domain_physics:src/physics/chaos/three_body.rs": [
+    {
+      "signature": "pub use crate :: physics :: astrophysics :: nbody :: FIGURE_EIGHT_PERIOD"
+    },
+    {
+      "signature": "pub use crate :: physics :: astrophysics :: nbody :: FigureEightThreeBody"
+    },
+    {
+      "signature": "pub use crate :: physics :: astrophysics :: nbody :: FigureEightThreeBody as ThreeBodyChoreography"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/analysis.rs": [
+    {
+      "signature": "pub fn bernoulli_constant (_ : & FlowState , _ : & FluidProperties , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn find_stagnation_points (_ : & PotentialFlowField , _ : (f64 , f64 , f64 , f64) , _ : usize ,) -> Vec < Vector2 < f64 > >"
+    },
+    {
+      "signature": "pub fn march_streamlines (_ : & PotentialFlowField , _ : (f64 , f64 , f64 , f64) , _ : usize , _ : & [f64] ,) -> Vec < ([f64 ; 2] , [f64 ; 2]) >"
+    },
+    {
+      "signature": "pub fn reynolds_number (_ : & FluidProperties , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn shear_stress (_ : & FluidProperties , _ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/conservation.rs": [
+    {
+      "signature": "pub fn continuity_divergence (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn material_derivative_scalar (_ : f64 , _ : Vector3 < f64 > , _ : Vector3 < f64 > ,) -> f64"
+    },
+    {
+      "signature": "pub fn material_derivative_vector (_ : Vector3 < f64 > , _ : Vector3 < f64 > , _ : & nalgebra :: Matrix3 < f64 > ,) -> Vector3 < f64 >"
+    },
+    {
+      "signature": "pub struct Euler"
+    },
+    {
+      "signature": "pub struct NavierStokes"
+    },
+    {
+      "signature": "pub trait MomentumEquation"
+    },
+    {
+      "signature": "pub trait MomentumEquation { fn acceleration (& self , _ : & FluidProperties , _ : & FlowState , _ : & SpatialGradients , _ : Vector3 < f64 > ,) -> Vector3 < f64 > }"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/lattice_boltzmann/aerodynamics.rs": [
+    {
+      "signature": "impl Naca4Airfoil { pub fn contains_point (& self , _ : f64 , _ : f64) -> bool }"
+    },
+    {
+      "signature": "impl Naca4Airfoil { pub fn from_code (_ : u16 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Self }"
+    },
+    {
+      "signature": "pub const MAX_LATTICE_JET_SPEED : f64"
+    },
+    {
+      "signature": "pub fn advance_wind_tunnel_step (_ : & mut LatticeBoltzmannD2Q9 < BgkCollision > , _ : f64)"
+    },
+    {
+      "signature": "pub fn apply_outflow_right_boundary < C : CollisionModel < 9 , D2Q9 > > (_ : & mut LatticeBoltzmannD2Q9 < C > ,)"
+    },
+    {
+      "signature": "pub fn compute_aerodynamic_coefficients < C : CollisionModel < 9 , D2Q9 > > (_ : & LatticeBoltzmannD2Q9 < C > , _ : f64 , _ : f64 , _ : usize ,) -> AerodynamicCoefficients"
+    },
+    {
+      "signature": "pub fn compute_vorticity_into < C : CollisionModel < 9 , D2Q9 > > (_ : & LatticeBoltzmannD2Q9 < C > , _ : & mut [f64] ,)"
+    },
+    {
+      "signature": "pub fn inject_velocity_jet < C : CollisionModel < 9 , D2Q9 > > (_ : & mut LatticeBoltzmannD2Q9 < C > , _ : i32 , _ : i32 , _ : i32 , _ : f64 , _ : f64 ,)"
+    },
+    {
+      "signature": "pub fn stamp_naca4_airfoil < C : CollisionModel < 9 , D2Q9 > > (_ : & mut LatticeBoltzmannD2Q9 < C > , _ : & Naca4Airfoil ,)"
+    },
+    {
+      "signature": "pub fn stamp_venturi_nozzle < C : CollisionModel < 9 , D2Q9 > > (_ : & mut LatticeBoltzmannD2Q9 < C > , _ : f64 ,)"
+    },
+    {
+      "signature": "pub fn try_compute_vorticity_into < C : CollisionModel < 9 , D2Q9 > > (_ : & LatticeBoltzmannD2Q9 < C > , _ : & mut [f64] ,) -> Result < () , crate :: error :: FluidError >"
+    },
+    {
+      "signature": "pub struct AerodynamicCoefficients"
+    },
+    {
+      "signature": "pub struct Naca4Airfoil"
+    },
+    {
+      "signature": "pub use projection :: *"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/lattice_boltzmann/algorithms.rs": [
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn clear_obstacles (& mut self) }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn get_density (& self , _ : usize , _ : usize) -> f64 }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn get_velocity (& self , _ : usize , _ : usize) -> (f64 , f64) }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn get_velocity_magnitude (& self , _ : usize , _ : usize) -> f64 }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn height (& self) -> usize }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn init_equilibrium (& mut self) }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn is_obstacle (& self , _ : usize , _ : usize) -> bool }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn new_with_model (_ : usize , _ : usize , _ : C) -> Self }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn set_inlet (& mut self , _ : usize , _ : usize , _ : usize , _ : usize , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn set_obstacle (& mut self , _ : usize , _ : usize , _ : bool) }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn step (& mut self) }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn try_new_with_model (_ : usize , _ : usize , _ : C ,) -> Result < Self , crate :: error :: FluidError > }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn width (& self) -> usize }"
+    },
+    {
+      "signature": "impl LatticeBoltzmannD2Q9 < BgkCollision > { pub fn new (_ : usize , _ : usize , _ : f64) -> Self }"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/lattice_boltzmann/forces.rs": [
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn compute_bounce_back_forces (& self) -> (f64 , f64) }"
+    },
+    {
+      "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn hydrodynamic_forces (& self) -> (f64 , f64) }"
+    },
+    {
+      "signature": "pub fn compute_drag_coefficient (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/lattice_boltzmann/mod.rs": [
+    {
+      "signature": "pub use aerodynamics :: *"
+    },
+    {
+      "signature": "pub use forces :: compute_drag_coefficient"
+    },
+    {
+      "signature": "pub use model :: *"
+    },
+    {
+      "signature": "pub use state :: *"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/lattice_boltzmann/model.rs": [
+    {
+      "signature": "pub struct BgkCollision"
+    },
+    {
+      "signature": "pub struct D2Q9"
+    },
+    {
+      "signature": "pub struct LatticeBoltzmann < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > >"
+    },
+    {
+      "signature": "pub trait CollisionModel < const Q : usize , L : Lattice2D < Q > >"
+    },
+    {
+      "signature": "pub trait CollisionModel < const Q : usize , L : Lattice2D < Q > > { fn apply (& self , _ : & mut [f64 ; Q] , _ : f64 , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "pub trait Lattice2D < const Q : usize > : Copy + Clone + Send + Sync + 'static"
+    },
+    {
+      "signature": "pub trait Lattice2D < const Q : usize > { fn directions_x () -> [i32 ; Q] }"
+    },
+    {
+      "signature": "pub trait Lattice2D < const Q : usize > { fn directions_y () -> [i32 ; Q] }"
+    },
+    {
+      "signature": "pub trait Lattice2D < const Q : usize > { fn equilibrium (_ : f64 , _ : f64 , _ : f64) -> [f64 ; Q] }"
+    },
+    {
+      "signature": "pub trait Lattice2D < const Q : usize > { fn opposite_indices () -> [usize ; Q] }"
+    },
+    {
+      "signature": "pub trait Lattice2D < const Q : usize > { fn weights () -> [f64 ; Q] }"
+    },
+    {
+      "signature": "pub type LatticeBoltzmannD2Q9 < C > = LatticeBoltzmann < 9 , D2Q9 , C >"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/lattice_boltzmann/state.rs": [
+    {
+      "signature": "impl < const Q : usize > LatticeState < Q > { pub fn density (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl < const Q : usize > LatticeState < Q > { pub fn height (& self) -> usize }"
+    },
+    {
+      "signature": "impl < const Q : usize > LatticeState < Q > { pub fn is_valid (& self , _ : usize , _ : usize) -> bool }"
+    },
+    {
+      "signature": "impl < const Q : usize > LatticeState < Q > { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl < const Q : usize > LatticeState < Q > { pub fn obstacles (& self) -> & [bool] }"
+    },
+    {
+      "signature": "impl < const Q : usize > LatticeState < Q > { pub fn try_new (_ : usize , _ : usize) -> Result < Self , FluidError > }"
+    },
+    {
+      "signature": "impl < const Q : usize > LatticeState < Q > { pub fn velocity_x (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl < const Q : usize > LatticeState < Q > { pub fn velocity_y (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl < const Q : usize > LatticeState < Q > { pub fn width (& self) -> usize }"
+    },
+    {
+      "signature": "pub struct LatticeState < const Q : usize >"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/potential_flow.rs": [
+    {
+      "signature": "impl Doublet { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl PotentialFlowField { pub fn add (& mut self , _ : Box < dyn FlowElement >) }"
+    },
+    {
+      "signature": "impl PotentialFlowField { pub fn clear (& mut self) }"
+    },
+    {
+      "signature": "impl PotentialFlowField { pub fn detect_stagnation_points (& self , _ : (f64 , f64 , f64 , f64) , _ : usize ,) -> Vec < Vector2 < f64 > > }"
+    },
+    {
+      "signature": "impl PotentialFlowField { pub fn extract_streamline_segments (& self , _ : (f64 , f64 , f64 , f64) , _ : usize , _ : & [f64] ,) -> Vec < ([f64 ; 2] , [f64 ; 2]) > }"
+    },
+    {
+      "signature": "impl PotentialFlowField { pub fn is_near_singularity (& self , _ : f64 , _ : f64 , _ : f64) -> bool }"
+    },
+    {
+      "signature": "impl PotentialFlowField { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl Source { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl UniformFlow { pub fn new (_ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl Vortex { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub struct Doublet"
+    },
+    {
+      "signature": "pub struct PotentialFlowField"
+    },
+    {
+      "signature": "pub struct Source"
+    },
+    {
+      "signature": "pub struct UniformFlow"
+    },
+    {
+      "signature": "pub struct Vortex"
+    },
+    {
+      "signature": "pub trait FlowElement : Send + Sync"
+    },
+    {
+      "signature": "pub trait FlowElement { fn potential (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub trait FlowElement { fn singularity_center (& self) -> Option < Vector2 < f64 > > }"
+    },
+    {
+      "signature": "pub trait FlowElement { fn stream_function (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub trait FlowElement { fn velocity (& self , _ : f64 , _ : f64) -> Vector2 < f64 > }"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/regimes.rs": [
+    {
+      "signature": "pub enum FlowRegime"
+    },
+    {
+      "signature": "pub struct FlatPlateClassifier"
+    },
+    {
+      "signature": "pub struct PipeFlowClassifier"
+    },
+    {
+      "signature": "pub trait FlowClassifier"
+    },
+    {
+      "signature": "pub trait FlowClassifier { fn classify (& self , _ : f64) -> FlowRegime }"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/solver.rs": [
+    {
+      "signature": "impl < 'a , M : MomentumEquation > FluidParticleSystem < 'a , M > { pub fn new (_ : & 'a FluidProperties , _ : M , _ : SpatialGradients , _ : Vector3 < f64 > , _ : FlowState ,) -> Self }"
+    },
+    {
+      "signature": "impl < 'a > PotentialTracerSystem < 'a > { pub fn clamped_velocity (& self , _ : Vector2 < f64 >) -> Vector2 < f64 > }"
+    },
+    {
+      "signature": "impl < 'a > PotentialTracerSystem < 'a > { pub fn evaluate_probe (& self , _ : & FluidProperties , _ : f64 , _ : f64 , _ : f64 ,) -> TracerProbeReadout }"
+    },
+    {
+      "signature": "impl < 'a > PotentialTracerSystem < 'a > { pub fn new (_ : & 'a PotentialFlowField , _ : Vector2 < f64 > , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub struct FluidParticleSystem < 'a , M : MomentumEquation >"
+    },
+    {
+      "signature": "pub struct PotentialTracerSystem < 'a >"
+    },
+    {
+      "signature": "pub struct TracerProbeReadout"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/turbulence.rs": [
+    {
+      "signature": "impl ReynoldsDecomposition { pub fn instantaneous (& self) -> f64 }"
+    },
+    {
+      "signature": "impl ReynoldsDecomposition { pub fn new (_ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl ReynoldsStressTensor { pub fn from_fluctuations (_ : f64 , _ : Matrix3 < f64 >) -> Self }"
+    },
+    {
+      "signature": "pub struct ReynoldsDecomposition"
+    },
+    {
+      "signature": "pub struct ReynoldsStressTensor"
+    }
+  ],
+  "domain_physics:src/physics/fluid_dynamics/types.rs": [
+    {
+      "signature": "impl FlowState { pub fn new (_ : Vector3 < f64 > , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl FluidProperties { pub fn air () -> Self }"
+    },
+    {
+      "signature": "impl FluidProperties { pub fn builder () -> FluidPropertiesBuilder }"
+    },
+    {
+      "signature": "impl FluidProperties { pub fn density (& self) -> f64 }"
+    },
+    {
+      "signature": "impl FluidProperties { pub fn dynamic_viscosity (& self) -> f64 }"
+    },
+    {
+      "signature": "impl FluidProperties { pub fn kinematic_viscosity (& self) -> f64 }"
+    },
+    {
+      "signature": "impl FluidProperties { pub fn new (_ : f64 , _ : f64) -> Result < Self , FluidError > }"
+    },
+    {
+      "signature": "impl FluidProperties { pub fn try_air () -> Result < Self , FluidError > }"
+    },
+    {
+      "signature": "impl FluidProperties { pub fn try_water () -> Result < Self , FluidError > }"
+    },
+    {
+      "signature": "impl FluidProperties { pub fn water () -> Self }"
+    },
+    {
+      "signature": "impl FluidPropertiesBuilder { pub fn build (self) -> Result < FluidProperties , FluidError > }"
+    },
+    {
+      "signature": "impl FluidPropertiesBuilder { pub fn density (self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl FluidPropertiesBuilder { pub fn dynamic_viscosity (self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl SpatialGradients { pub fn new (_ : Matrix3 < f64 > , _ : Vector3 < f64 > , _ : Vector3 < f64 > ,) -> Self }"
+    },
+    {
+      "signature": "pub struct FlowState"
+    },
+    {
+      "signature": "pub struct FluidProperties"
+    },
+    {
+      "signature": "pub struct FluidPropertiesBuilder"
+    },
+    {
+      "signature": "pub struct SpatialGradients"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/fluid_dynamics.rs": [
+    {
+      "signature": "pub fn shock_compression_ratio (_ : f64) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn specific_enthalpy (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/general_relativity/custom_metric.rs": [
+    {
+      "signature": "pub const MIN_REGULAR_LAPSE : f64"
+    },
+    {
+      "signature": "pub const MIN_REGULAR_THROAT : f64"
+    },
+    {
+      "signature": "pub fn build_lapse_static_metric < 'a > (_ : & 'a CompiledExpr , _ : f64 , _ : & 'a [f64] ,) -> StaticRiemannianMetric < impl Fn (& SVector < f64 , 4 >) -> Result < SMatrix < f64 , 4 , 4 > , TensorError > + 'a , 4 , >"
+    },
+    {
+      "signature": "pub fn build_wormhole_static_metric < 'a > (_ : & 'a CompiledExpr , _ : f64 , _ : & 'a [f64] ,) -> StaticRiemannianMetric < impl Fn (& SVector < f64 , 3 >) -> Result < SMatrix < f64 , 3 , 3 > , TensorError > + 'a , 3 , >"
+    },
+    {
+      "signature": "pub fn estimate_compiled_lapse_horizon (_ : Option < & CompiledExpr > , _ : & [f64] , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn eval_custom_lapse_lensing_cell (_ : GeodesicKind , _ : f64 , _ : f64 , _ : & CompiledExpr , _ : & [f64] , _ : f64 , _ : f64 ,) -> RadialAtlasSummary"
+    },
+    {
+      "signature": "pub fn eval_wormhole_lensing_cell (_ : GeodesicKind , _ : f64 , _ : f64 , _ : Option < (& CompiledExpr , & [f64]) > , _ : f64 , _ : f64 ,) -> RadialAtlasSummary"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/general_relativity/geodesic_bundle.rs": [
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn copy_newtonian_trail (& self , _ : & mut [[f64 ; 2]]) -> usize }"
+    },
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn copy_trajectory_trail (& self , _ : usize , _ : & mut [[f64 ; 2]]) -> usize }"
+    },
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn max_killing_drift (& self) -> f64 }"
+    },
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn new (_ : f64 , _ : usize , _ : usize) -> Result < Self , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn newtonian_state (& self) -> & NewtonianOrbitState }"
+    },
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn probe_photon_deflection_rad (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn seed_mixed_ensemble (& mut self , _ : usize) }"
+    },
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn seed_photon_lensing_fan (& mut self , _ : usize , _ : f64 , _ : f64 , _ : f64 ,) }"
+    },
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn seed_timelike_isco_comparison (& mut self , _ : f64 , _ : f64 , _ : f64 ,) }"
+    },
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn step_n (& mut self , _ : f64 , _ : usize) }"
+    },
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn step_n_verified (& mut self , _ : f64 , _ : usize) -> (u64 , u64) }"
+    },
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn step_once (& mut self , _ : f64) }"
+    },
+    {
+      "signature": "impl SchwarzschildGeodesicBundle { pub fn trajectories (& self) -> & [GeodesicTrajectoryState] }"
+    },
+    {
+      "signature": "pub const MAX_GEODESIC_TRAJECTORIES : usize"
+    },
+    {
+      "signature": "pub fn newtonian_periapsis_radius (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct GeodesicTrajectoryState"
+    },
+    {
+      "signature": "pub struct NewtonianOrbitState"
+    },
+    {
+      "signature": "pub struct SchwarzschildGeodesicBundle"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/general_relativity/kerr.rs": [
+    {
+      "signature": "impl KerrEquatorialMetric { pub fn clock_dilation (& self , _ : f64 , _ : f64) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl KerrEquatorialMetric { pub fn critical_impact_parameter (& self , _ : bool) -> f64 }"
+    },
+    {
+      "signature": "impl KerrEquatorialMetric { pub fn effective_potential (& self , _ : f64 , _ : f64 , _ : f64 , _ : GeodesicKind ,) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl KerrEquatorialMetric { pub fn ergosphere_radius (& self) -> f64 }"
+    },
+    {
+      "signature": "impl KerrEquatorialMetric { pub fn frame_dragging_omega (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl KerrEquatorialMetric { pub fn from_mass_and_chi (_ : f64 , _ : f64) -> Result < Self , HighEnergyError > }"
+    },
+    {
+      "signature": "impl KerrEquatorialMetric { pub fn new (_ : f64 , _ : f64) -> Result < Self , HighEnergyError > }"
+    },
+    {
+      "signature": "impl KerrEquatorialMetric { pub fn outer_horizon_radius (& self) -> f64 }"
+    },
+    {
+      "signature": "impl KerrEquatorialMetric { pub fn photon_orbit_radius (& self , _ : bool) -> f64 }"
+    },
+    {
+      "signature": "impl KerrEquatorialMetric { pub fn worldline_clock_dilation (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl KerrEquatorialMetric { pub fn zamo_clock_dilation (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "pub struct KerrEquatorialMetric"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/general_relativity/kerr_radial.rs": [
+    {
+      "signature": "impl LensingRegime { pub const fn from_u8 (_ : u8) -> Self }"
+    },
+    {
+      "signature": "impl LensingRegime { pub const fn label (self , _ : bool) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum LensingRegime"
+    },
+    {
+      "signature": "pub fn eval_kerr_lensing_cell (_ : GeodesicKind , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> RadialAtlasSummary"
+    },
+    {
+      "signature": "pub fn kerr_bpt_isco (_ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn kerr_prograde_critical_b (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn kerr_radial_acc_and_dphi (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64)"
+    },
+    {
+      "signature": "pub fn kerr_radial_rk4_step (_ : KerrRadialOrbitParams , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64 , f64)"
+    },
+    {
+      "signature": "pub fn kerr_veff (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct KerrRadialOrbitParams"
+    },
+    {
+      "signature": "pub struct RadialAtlasSummary"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/general_relativity/lensing.rs": [
+    {
+      "signature": "impl DeflectionTable { pub fn build (_ : LensingMetricSpec , _ : f64 , _ : f64 , _ : usize ,) -> Result < Self , HighEnergyError > }"
+    },
+    {
+      "signature": "impl DeflectionTable { pub fn critical_impact_bounds (& self) -> (f64 , f64) }"
+    },
+    {
+      "signature": "impl DeflectionTable { pub fn map_image_uv (& self , _ : f64 , _ : f64 , _ : f64) -> LensedRayHit }"
+    },
+    {
+      "signature": "impl DeflectionTable { pub fn max_impact_b (& self) -> f64 }"
+    },
+    {
+      "signature": "impl DeflectionTable { pub fn rebuild_in_place (& mut self , _ : LensingMetricSpec , _ : f64 , _ : f64 ,) -> Result < () , HighEnergyError > }"
+    },
+    {
+      "signature": "impl DeflectionTable { pub fn sample_impact (& self , _ : f64) -> DeflectionSample }"
+    },
+    {
+      "signature": "impl DeflectionTable { pub fn samples (& self) -> & [DeflectionSample] }"
+    },
+    {
+      "signature": "impl DeflectionTable { pub fn spec (& self) -> LensingMetricSpec }"
+    },
+    {
+      "signature": "impl DeflectionTable { pub fn with_capacity (_ : LensingMetricSpec , _ : usize) -> Result < Self , HighEnergyError > }"
+    },
+    {
+      "signature": "impl LensingMetricSpec { pub fn critical_impact_bounds (& self) -> Result < (f64 , f64) , HighEnergyError > }"
+    },
+    {
+      "signature": "pub const DEFAULT_DEFLECTION_BINS : usize"
+    },
+    {
+      "signature": "pub const EINSTEIN_RING_IMPACT_FACTOR : f64"
+    },
+    {
+      "signature": "pub enum LensingMetricSpec"
+    },
+    {
+      "signature": "pub struct DeflectionSample"
+    },
+    {
+      "signature": "pub struct DeflectionTable"
+    },
+    {
+      "signature": "pub struct LensedRayHit"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/general_relativity/mod.rs": [
+    {
+      "signature": "pub use custom_metric :: MIN_REGULAR_LAPSE"
+    },
+    {
+      "signature": "pub use custom_metric :: MIN_REGULAR_THROAT"
+    },
+    {
+      "signature": "pub use custom_metric :: build_lapse_static_metric"
+    },
+    {
+      "signature": "pub use custom_metric :: build_wormhole_static_metric"
+    },
+    {
+      "signature": "pub use custom_metric :: estimate_compiled_lapse_horizon"
+    },
+    {
+      "signature": "pub use custom_metric :: eval_custom_lapse_lensing_cell"
+    },
+    {
+      "signature": "pub use custom_metric :: eval_wormhole_lensing_cell"
+    },
+    {
+      "signature": "pub use geodesic_bundle :: GeodesicTrajectoryState"
+    },
+    {
+      "signature": "pub use geodesic_bundle :: MAX_GEODESIC_TRAJECTORIES"
+    },
+    {
+      "signature": "pub use geodesic_bundle :: NewtonianOrbitState"
+    },
+    {
+      "signature": "pub use geodesic_bundle :: SchwarzschildGeodesicBundle"
+    },
+    {
+      "signature": "pub use geodesic_bundle :: newtonian_periapsis_radius"
+    },
+    {
+      "signature": "pub use kerr :: KerrEquatorialMetric"
+    },
+    {
+      "signature": "pub use kerr_radial :: KerrRadialOrbitParams"
+    },
+    {
+      "signature": "pub use kerr_radial :: LensingRegime"
+    },
+    {
+      "signature": "pub use kerr_radial :: RadialAtlasSummary"
+    },
+    {
+      "signature": "pub use kerr_radial :: eval_kerr_lensing_cell"
+    },
+    {
+      "signature": "pub use kerr_radial :: kerr_bpt_isco"
+    },
+    {
+      "signature": "pub use kerr_radial :: kerr_prograde_critical_b"
+    },
+    {
+      "signature": "pub use kerr_radial :: kerr_radial_acc_and_dphi"
+    },
+    {
+      "signature": "pub use kerr_radial :: kerr_radial_rk4_step"
+    },
+    {
+      "signature": "pub use kerr_radial :: kerr_veff"
+    },
+    {
+      "signature": "pub use lensing :: DEFAULT_DEFLECTION_BINS"
+    },
+    {
+      "signature": "pub use lensing :: DeflectionSample"
+    },
+    {
+      "signature": "pub use lensing :: DeflectionTable"
+    },
+    {
+      "signature": "pub use lensing :: EINSTEIN_RING_IMPACT_FACTOR"
+    },
+    {
+      "signature": "pub use lensing :: LensedRayHit"
+    },
+    {
+      "signature": "pub use lensing :: LensingMetricSpec"
+    },
+    {
+      "signature": "pub use schwarzschild :: GeodesicKind"
+    },
+    {
+      "signature": "pub use schwarzschild :: SchwarzschildBlackHole"
+    },
+    {
+      "signature": "pub use schwarzschild :: combined_clock_rate"
+    },
+    {
+      "signature": "pub use schwarzschild :: critical_impact_parameter"
+    },
+    {
+      "signature": "pub use schwarzschild :: effective_potential"
+    },
+    {
+      "signature": "pub use schwarzschild :: flamm_paraboloid_z"
+    },
+    {
+      "signature": "pub use schwarzschild :: photon_sphere_radius"
+    },
+    {
+      "signature": "pub use worldline :: BundleRay"
+    },
+    {
+      "signature": "pub use worldline :: MAX_BUNDLE_RAYS"
+    },
+    {
+      "signature": "pub use worldline :: MAX_TRAJECTORY_SAMPLES"
+    },
+    {
+      "signature": "pub use worldline :: TrajectorySample"
+    },
+    {
+      "signature": "pub use worldline :: compute_4d_clock_factors"
+    },
+    {
+      "signature": "pub use worldline :: initial_diagonal_4d_state"
+    },
+    {
+      "signature": "pub use worldline :: initial_kerr_4d_state"
+    },
+    {
+      "signature": "pub use worldline :: planar_velocity_beta"
+    },
+    {
+      "signature": "pub use worldline :: wormhole_initial_vel"
+    },
+    {
+      "signature": "pub use worldline_integrators :: WorldlineLaunchSpec"
+    },
+    {
+      "signature": "pub use worldline_integrators :: integrate_custom_lapse_worldline_into"
+    },
+    {
+      "signature": "pub use worldline_integrators :: integrate_custom_wormhole_worldline_into"
+    },
+    {
+      "signature": "pub use worldline_integrators :: integrate_kerr_worldline_into"
+    },
+    {
+      "signature": "pub use worldline_integrators :: integrate_photon_fan_bundle_into"
+    },
+    {
+      "signature": "pub use worldline_integrators :: integrate_schwarzschild_worldline_into"
+    },
+    {
+      "signature": "pub use worldline_integrators :: integrate_wormhole_worldline_into"
+    },
+    {
+      "signature": "pub use worldline_integrators :: refine_halt_4d"
+    },
+    {
+      "signature": "pub use wormhole :: MorrisThorneWormhole"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/general_relativity/schwarzschild.rs": [
+    {
+      "signature": "impl GeodesicKind { pub fn kappa (self) -> f64 }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn circular_shell_beta (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn combined_clock_rate (& self , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn connection_4d (& self) -> Result < SchwarzschildConnection4D , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn critical_impact_parameter (& self) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn effective_potential (& self , _ : f64 , _ : f64 , _ : GeodesicKind ,) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn flamm_paraboloid_z (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn from_schwarzschild_radius (_ : f64) -> Result < Self , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn gravitational_time_dilation (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn isco (& self) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn isco_specific_angular_momentum (& self) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn killing_invariants (& self , _ : & Vector4 < f64 > , _ : & Vector4 < f64 >) -> (f64 , f64) }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn new (_ : f64) -> Result < Self , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn photon_sphere_radius (& self) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn schwarzschild_radius (& self) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl SchwarzschildBlackHole { pub fn step_geodesic_rk4 (& self , _ : & mut Vector4 < f64 > , _ : & mut Vector4 < f64 > , _ : f64 ,) -> GeodesicStepStatus }"
+    },
+    {
+      "signature": "pub enum GeodesicKind"
+    },
+    {
+      "signature": "pub fn combined_clock_rate (_ : & SchwarzschildBlackHole , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn critical_impact_parameter (_ : f64) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn effective_potential (_ : f64 , _ : f64 , _ : f64 , _ : GeodesicKind ,) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn flamm_paraboloid_z (_ : f64 , _ : f64) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn photon_sphere_radius (_ : f64) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub struct SchwarzschildBlackHole"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/general_relativity/worldline.rs": [
+    {
+      "signature": "impl BundleRay { pub fn with_capacity (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub const MAX_BUNDLE_RAYS : usize"
+    },
+    {
+      "signature": "pub const MAX_TRAJECTORY_SAMPLES : usize"
+    },
+    {
+      "signature": "pub fn compute_4d_clock_factors (_ : Option < & SchwarzschildBlackHole > , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64 , f64)"
+    },
+    {
+      "signature": "pub fn initial_diagonal_4d_state (_ : GeodesicKind , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (SVector < f64 , 4 > , SVector < f64 , 4 > , f64)"
+    },
+    {
+      "signature": "pub fn initial_kerr_4d_state (_ : GeodesicKind , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (SVector < f64 , 4 > , SVector < f64 , 4 > , f64)"
+    },
+    {
+      "signature": "pub fn planar_velocity_beta (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> [f64 ; 3]"
+    },
+    {
+      "signature": "pub fn wormhole_initial_vel (_ : GeodesicKind , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64 , f64 , f64)"
+    },
+    {
+      "signature": "pub struct BundleRay"
+    },
+    {
+      "signature": "pub struct TrajectorySample"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/general_relativity/worldline_integrators.rs": [
+    {
+      "signature": "pub fn integrate_custom_lapse_worldline_into (_ : & WorldlineLaunchSpec , _ : & CompiledExpr , _ : & [f64] , _ : usize , _ : f64 , _ : & mut Vec < TrajectorySample > ,) -> (bool , f64)"
+    },
+    {
+      "signature": "pub fn integrate_custom_wormhole_worldline_into (_ : & WorldlineLaunchSpec , _ : & CompiledExpr , _ : & [f64] , _ : usize , _ : f64 , _ : & mut Vec < TrajectorySample > ,) -> (bool , f64)"
+    },
+    {
+      "signature": "pub fn integrate_kerr_worldline_into (_ : & WorldlineLaunchSpec , _ : usize , _ : f64 , _ : & mut Vec < TrajectorySample > ,) -> (bool , f64)"
+    },
+    {
+      "signature": "pub fn integrate_photon_fan_bundle_into < F > (_ : usize , _ : f64 , _ : f64 , _ : usize , _ : & mut [BundleRay] , _ : F ,) -> (usize , bool , f64) where F : FnMut (usize , f64 , & mut Vec < TrajectorySample >) -> (bool , f64) ,"
+    },
+    {
+      "signature": "pub fn integrate_schwarzschild_worldline_into (_ : & WorldlineLaunchSpec , _ : usize , _ : f64 , _ : & mut Vec < TrajectorySample > ,) -> (bool , f64)"
+    },
+    {
+      "signature": "pub fn integrate_wormhole_worldline_into (_ : & WorldlineLaunchSpec , _ : usize , _ : f64 , _ : & mut Vec < TrajectorySample > ,) -> (bool , f64)"
+    },
+    {
+      "signature": "pub fn refine_halt_4d < M > (_ : & GeodesicSystem < M , 4 > , _ : & mut RungeKutta4 < ArrayState < 8 > > , _ : f64 , _ : & mut ArrayState < 8 > , _ : f64 ,) -> (bool , f64) where M : StaticMetric < 4 > , GeodesicSystem < M , 4 > : OdeSystem < ArrayState < 8 > > ,"
+    },
+    {
+      "signature": "pub struct WorldlineLaunchSpec"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/general_relativity/wormhole.rs": [
+    {
+      "signature": "impl MorrisThorneWormhole { pub fn areal_radius (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl MorrisThorneWormhole { pub fn effective_potential (& self , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl MorrisThorneWormhole { pub fn embedding_xyz (& self , _ : f64 , _ : f64) -> Result < [f64 ; 3] , HighEnergyError > }"
+    },
+    {
+      "signature": "impl MorrisThorneWormhole { pub fn embedding_z (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl MorrisThorneWormhole { pub fn new (_ : f64) -> Result < Self , HighEnergyError > }"
+    },
+    {
+      "signature": "pub struct MorrisThorneWormhole"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/mod.rs": [
+    {
+      "signature": "pub use general_relativity :: BundleRay"
+    },
+    {
+      "signature": "pub use general_relativity :: DEFAULT_DEFLECTION_BINS"
+    },
+    {
+      "signature": "pub use general_relativity :: DeflectionSample"
+    },
+    {
+      "signature": "pub use general_relativity :: DeflectionTable"
+    },
+    {
+      "signature": "pub use general_relativity :: EINSTEIN_RING_IMPACT_FACTOR"
+    },
+    {
+      "signature": "pub use general_relativity :: GeodesicKind"
+    },
+    {
+      "signature": "pub use general_relativity :: GeodesicTrajectoryState"
+    },
+    {
+      "signature": "pub use general_relativity :: KerrEquatorialMetric"
+    },
+    {
+      "signature": "pub use general_relativity :: KerrRadialOrbitParams"
+    },
+    {
+      "signature": "pub use general_relativity :: LensedRayHit"
+    },
+    {
+      "signature": "pub use general_relativity :: LensingMetricSpec"
+    },
+    {
+      "signature": "pub use general_relativity :: LensingRegime"
+    },
+    {
+      "signature": "pub use general_relativity :: MAX_BUNDLE_RAYS"
+    },
+    {
+      "signature": "pub use general_relativity :: MAX_GEODESIC_TRAJECTORIES"
+    },
+    {
+      "signature": "pub use general_relativity :: MAX_TRAJECTORY_SAMPLES"
+    },
+    {
+      "signature": "pub use general_relativity :: MIN_REGULAR_LAPSE"
+    },
+    {
+      "signature": "pub use general_relativity :: MIN_REGULAR_THROAT"
+    },
+    {
+      "signature": "pub use general_relativity :: MorrisThorneWormhole"
+    },
+    {
+      "signature": "pub use general_relativity :: NewtonianOrbitState"
+    },
+    {
+      "signature": "pub use general_relativity :: RadialAtlasSummary"
+    },
+    {
+      "signature": "pub use general_relativity :: SchwarzschildBlackHole"
+    },
+    {
+      "signature": "pub use general_relativity :: SchwarzschildGeodesicBundle"
+    },
+    {
+      "signature": "pub use general_relativity :: TrajectorySample"
+    },
+    {
+      "signature": "pub use general_relativity :: WorldlineLaunchSpec"
+    },
+    {
+      "signature": "pub use general_relativity :: build_lapse_static_metric"
+    },
+    {
+      "signature": "pub use general_relativity :: build_wormhole_static_metric"
+    },
+    {
+      "signature": "pub use general_relativity :: combined_clock_rate"
+    },
+    {
+      "signature": "pub use general_relativity :: compute_4d_clock_factors"
+    },
+    {
+      "signature": "pub use general_relativity :: critical_impact_parameter"
+    },
+    {
+      "signature": "pub use general_relativity :: effective_potential"
+    },
+    {
+      "signature": "pub use general_relativity :: estimate_compiled_lapse_horizon"
+    },
+    {
+      "signature": "pub use general_relativity :: eval_custom_lapse_lensing_cell"
+    },
+    {
+      "signature": "pub use general_relativity :: eval_kerr_lensing_cell"
+    },
+    {
+      "signature": "pub use general_relativity :: eval_wormhole_lensing_cell"
+    },
+    {
+      "signature": "pub use general_relativity :: flamm_paraboloid_z"
+    },
+    {
+      "signature": "pub use general_relativity :: initial_diagonal_4d_state"
+    },
+    {
+      "signature": "pub use general_relativity :: initial_kerr_4d_state"
+    },
+    {
+      "signature": "pub use general_relativity :: integrate_custom_lapse_worldline_into"
+    },
+    {
+      "signature": "pub use general_relativity :: integrate_custom_wormhole_worldline_into"
+    },
+    {
+      "signature": "pub use general_relativity :: integrate_kerr_worldline_into"
+    },
+    {
+      "signature": "pub use general_relativity :: integrate_photon_fan_bundle_into"
+    },
+    {
+      "signature": "pub use general_relativity :: integrate_schwarzschild_worldline_into"
+    },
+    {
+      "signature": "pub use general_relativity :: integrate_wormhole_worldline_into"
+    },
+    {
+      "signature": "pub use general_relativity :: kerr_bpt_isco"
+    },
+    {
+      "signature": "pub use general_relativity :: kerr_prograde_critical_b"
+    },
+    {
+      "signature": "pub use general_relativity :: kerr_radial_acc_and_dphi"
+    },
+    {
+      "signature": "pub use general_relativity :: kerr_radial_rk4_step"
+    },
+    {
+      "signature": "pub use general_relativity :: kerr_veff"
+    },
+    {
+      "signature": "pub use general_relativity :: newtonian_periapsis_radius"
+    },
+    {
+      "signature": "pub use general_relativity :: photon_sphere_radius"
+    },
+    {
+      "signature": "pub use general_relativity :: planar_velocity_beta"
+    },
+    {
+      "signature": "pub use general_relativity :: refine_halt_4d"
+    },
+    {
+      "signature": "pub use general_relativity :: wormhole_initial_vel"
+    },
+    {
+      "signature": "pub use math_commons :: constants :: C"
+    },
+    {
+      "signature": "pub use math_commons :: constants :: G"
+    },
+    {
+      "signature": "pub use math_commons :: constants :: SIGMA_T"
+    },
+    {
+      "signature": "pub use math_commons :: constants :: SOLAR_MASS"
+    },
+    {
+      "signature": "pub use observer :: FourVector"
+    },
+    {
+      "signature": "pub use observer :: apparent_superluminal_beta"
+    },
+    {
+      "signature": "pub use observer :: calculate_lorentz_factor_from_beta"
+    },
+    {
+      "signature": "pub use observer :: relativistic_doppler_factor"
+    },
+    {
+      "signature": "pub use radiation :: JetKnotConfig"
+    },
+    {
+      "signature": "pub use radiation :: JetKnotObservables"
+    },
+    {
+      "signature": "pub use radiation :: accretion_ring_beaming_factor"
+    },
+    {
+      "signature": "pub use radiation :: accretion_ring_flux_asymmetry"
+    },
+    {
+      "signature": "pub use radiation :: beamed_synchrotron_flux_factor"
+    },
+    {
+      "signature": "pub use radiation :: evaluate_jet_knot_observables"
+    },
+    {
+      "signature": "pub use radiation :: inverse_compton_spectral_index"
+    },
+    {
+      "signature": "pub use radiation :: synchrotron_power"
+    },
+    {
+      "signature": "pub use radiation :: twin_jet_flux_asymmetry"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/observer.rs": [
+    {
+      "signature": "impl FourVector { pub fn invariant_interval (& self) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "impl FourVector { pub fn is_valid_momentum (& self , _ : f64) -> Result < bool , HighEnergyError > }"
+    },
+    {
+      "signature": "impl FourVector { pub fn lorentz_boost (& self , _ : [f64 ; 3]) -> Result < Self , HighEnergyError > }"
+    },
+    {
+      "signature": "impl FourVector { pub fn lorentz_boost_z (& self , _ : f64) -> Result < Self , HighEnergyError > }"
+    },
+    {
+      "signature": "impl FourVector { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl FourVector { pub fn relativistic_doppler_factor (& self , _ : [f64 ; 3] ,) -> Result < f64 , HighEnergyError > }"
+    },
+    {
+      "signature": "pub fn apparent_superluminal_beta (_ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn calculate_lorentz_factor (_ : f64) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn calculate_lorentz_factor_from_beta (_ : f64) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn relativistic_doppler_factor (_ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub struct FourVector"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/radiation.rs": [
+    {
+      "signature": "pub fn accretion_ring_beaming_factor (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn accretion_ring_flux_asymmetry (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn beamed_synchrotron_flux_factor (_ : f64 , _ : f64 , _ : bool ,) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn evaluate_jet_knot_observables (_ : & JetKnotConfig ,) -> Result < JetKnotObservables , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn inverse_compton_spectral_index (_ : f64) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn synchrotron_power (_ : f64 , _ : f64 , _ : f64) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub fn twin_jet_flux_asymmetry (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+    },
+    {
+      "signature": "pub struct JetKnotConfig"
+    },
+    {
+      "signature": "pub struct JetKnotObservables"
+    }
+  ],
+  "domain_physics:src/physics/high_energy/statistics.rs": [
+    {
+      "signature": "pub fn li_ma_significance (_ : f64 , _ : f64 , _ : f64) -> Result < f64 , HighEnergyError >"
+    }
+  ],
+  "domain_physics:src/physics/medical/accelerator.rs": [
+    {
+      "signature": "pub fn beam_loading_energy (_ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/medical/calibration.rs": [
+    {
+      "signature": "pub fn hu_to_density (_ : f64) -> Result < NonNegativeFloat , DoseFluenceError >"
+    }
+  ],
+  "domain_physics:src/physics/medical/dose/algorithm.rs": [
+    {
+      "signature": "pub fn calculate_terma (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , DoseFluenceError >"
+    }
+  ],
+  "domain_physics:src/physics/medical/dose/kernel.rs": [
+    {
+      "signature": "impl ExponentialKernel { pub fn new (_ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub struct ExponentialKernel"
+    },
+    {
+      "signature": "pub trait DoseKernel"
+    },
+    {
+      "signature": "pub trait DoseKernel { fn value_at (& self , _ : f64) -> Result < f64 , DoseFluenceError > }"
+    }
+  ],
+  "domain_physics:src/physics/medical/dose/mod.rs": [
+    {
+      "signature": "pub use algorithm :: calculate_terma"
+    },
+    {
+      "signature": "pub use kernel :: DoseKernel"
+    },
+    {
+      "signature": "pub use kernel :: ExponentialKernel"
+    }
+  ],
+  "domain_physics:src/physics/medical/evaluation.rs": [
+    {
+      "signature": "pub fn pearson_correlation (_ : & [f64] , _ : & [f64]) -> Option < f64 >"
+    },
+    {
+      "signature": "pub fn root_mean_square_error (_ : & [f64] , _ : & [f64]) -> Option < f64 >"
+    },
+    {
+      "signature": "pub fn spatial_accuracy_error (_ : f64 , _ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/medical/imaging.rs": [
+    {
+      "signature": "pub fn tracking_error (_ : f64 , _ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/medical/mod.rs": [
+    {
+      "signature": "pub use radar_gating :: GatingError"
+    }
+  ],
+  "domain_physics:src/physics/medical/optical_motion/calibration.rs": [
+    {
+      "signature": "impl LinearCalibrator { pub fn calibrate (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl LinearCalibrator { pub fn fit (_ : & [f64] , _ : & [f64]) -> Result < Self , DoseFluenceError > }"
+    },
+    {
+      "signature": "impl LinearCalibrator { pub fn new (_ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub struct LinearCalibrator"
+    }
+  ],
+  "domain_physics:src/physics/medical/optical_motion/physics.rs": [
+    {
+      "signature": "pub fn calculate_lambertian_order (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn calculate_photocurrent (_ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn calculate_received_power (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn calculate_tia_output (_ : f64 , _ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/medical/optical_motion/processing.rs": [
+    {
+      "signature": "impl LockInAmplifier { pub fn calculate_magnitude_phase (& self , _ : f64 , _ : f64) -> (f64 , f64) }"
+    },
+    {
+      "signature": "impl LockInAmplifier { pub fn mix_and_filter (& self , _ : f64 , _ : f64) -> (f64 , f64) }"
+    },
+    {
+      "signature": "impl LockInAmplifier { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl LockInAmplifier { pub fn scale_output (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub fn calculate_time_delay (_ : & [f64] , _ : & [f64] , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn lock_in_phase_sensitive_detection (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn optical_flow_velocity (_ : (f64 , f64) , _ : f64) -> (f64 , f64)"
+    },
+    {
+      "signature": "pub fn snr_improvement_factor (_ : usize) -> f64"
+    },
+    {
+      "signature": "pub fn weighted_average_height (_ : & [Point3 < f64 >]) -> f64"
+    },
+    {
+      "signature": "pub struct LockInAmplifier"
+    }
+  ],
+  "domain_physics:src/physics/medical/optical_motion/simulation.rs": [
+    {
+      "signature": "pub fn cosine_respiratory_curve (_ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn translation_stage_motion (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/medical/optical_motion/validation.rs": [
+    {
+      "signature": "pub fn dice_similarity_coefficient (_ : & [bool] , _ : & [bool]) -> f64"
+    },
+    {
+      "signature": "pub fn pearson_correlation (_ : & [f64] , _ : & [f64]) -> f64"
+    },
+    {
+      "signature": "pub fn percentage_error (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn root_mean_square_error (_ : & [f64] , _ : & [f64]) -> f64"
+    },
+    {
+      "signature": "pub fn time_shift_error (_ : & [f64] , _ : & [f64]) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/medical/optimization.rs": [
+    {
+      "signature": "impl ImrtOptWorkspace { pub fn new (_ : usize , _ : usize , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub fn calculate_cost (_ : & DVector < f64 > , _ : & [usize] , _ : & [usize] , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn solve_imrt_weights (_ : & ImrtProblem < '_ > , _ : f64 , _ : & DVector < f64 > , _ : & ImrtOptConfig ,) -> Result < ImrtOptSolution , OptimizationError >"
+    },
+    {
+      "signature": "pub fn solve_imrt_weights_with_workspace (_ : & ImrtProblem < '_ > , _ : f64 , _ : & DVector < f64 > , _ : & ImrtOptConfig , _ : & mut ImrtOptWorkspace , _ : & mut DVector < f64 > ,) -> Result < (f64 , usize , bool) , OptimizationError >"
+    },
+    {
+      "signature": "pub fn sweep_imrt_pareto_frontier (_ : & ImrtProblem < '_ > , _ : & [f64] , _ : & ImrtOptConfig ,) -> Result < Vec < ImrtParetoPoint > , OptimizationError >"
+    },
+    {
+      "signature": "pub fn update_weights (_ : & DVector < f64 > , _ : & DVector < f64 > , _ : f64 ,) -> DVector < f64 >"
+    },
+    {
+      "signature": "pub struct ImrtOptConfig"
+    },
+    {
+      "signature": "pub struct ImrtOptSolution"
+    },
+    {
+      "signature": "pub struct ImrtOptWorkspace"
+    },
+    {
+      "signature": "pub struct ImrtParetoPoint"
+    },
+    {
+      "signature": "pub struct ImrtProblem < 'a >"
+    }
+  ],
+  "domain_physics:src/physics/medical/radar_gating/gating.rs": [
+    {
+      "signature": "impl GatingLogic { pub fn arm (& mut self) -> Result < BeamState , GatingError > }"
+    },
+    {
+      "signature": "impl GatingLogic { pub fn disarm (& mut self) -> Result < BeamState , GatingError > }"
+    },
+    {
+      "signature": "impl GatingLogic { pub fn evaluate (& mut self , _ : f64 , _ : f64) -> BeamState }"
+    },
+    {
+      "signature": "impl GatingLogic { pub fn is_beam_active (& self) -> bool }"
+    },
+    {
+      "signature": "impl GatingLogic { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl GatingLogic { pub fn predict_amplitude (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl GatingLogic { pub fn reset_interlock (& mut self) -> Result < BeamState , GatingError > }"
+    },
+    {
+      "signature": "impl GatingLogic { pub fn solve_harmonic_lookahead_mpc (& self , _ : f64 , _ : f64 , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < f64 , OptError > }"
+    },
+    {
+      "signature": "impl GatingLogic { pub fn state (& self) -> BeamState }"
+    },
+    {
+      "signature": "impl GatingLogic { pub fn trigger_interlock (& mut self) -> BeamState }"
+    },
+    {
+      "signature": "impl GatingLogic { pub fn with_harmonic_mpc (self , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub const HARMONIC_MPC_HORIZON : usize"
+    },
+    {
+      "signature": "pub const fn harmonic_gating_mpc_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub enum BeamState"
+    },
+    {
+      "signature": "pub enum GatingError"
+    },
+    {
+      "signature": "pub struct GatingLogic"
+    }
+  ],
+  "domain_physics:src/physics/medical/radar_gating/mod.rs": [
+    {
+      "signature": "pub use gating :: BeamState"
+    },
+    {
+      "signature": "pub use gating :: GatingError"
+    },
+    {
+      "signature": "pub use gating :: GatingLogic"
+    }
+  ],
+  "domain_physics:src/physics/medical/signal.rs": [
+    {
+      "signature": "pub fn dirac_pulse_count (_ : f64 , _ : f64 , _ : f64) -> usize"
+    },
+    {
+      "signature": "pub fn signal_front_delay (_ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/medical/thermodynamics.rs": [
+    {
+      "signature": "pub fn bio_heat_transfer_rate (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn debye_permittivity (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64)"
+    }
+  ],
+  "domain_physics:src/physics/mod.rs": [
+    {
+      "signature": "pub use crate :: error"
+    }
+  ],
+  "domain_physics:src/physics/mri/bloch.rs": [
+    {
+      "signature": "impl BlochSimulator { pub fn advance_isochromat_grid < const K : usize > (& mut self , _ : & mut [[Vector3 < f64 > ; K]] , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 ,) }"
+    },
+    {
+      "signature": "impl BlochSimulator { pub fn new (_ : Vector3 < f64 > , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl BlochSimulator { pub fn set_b_field (& mut self , _ : Vector3 < f64 >) }"
+    },
+    {
+      "signature": "impl BlochSimulator { pub fn set_relaxation (& mut self , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "pub fn rotating_frame_effective_field (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Vector3 < f64 >"
+    },
+    {
+      "signature": "pub struct BlochSimulator"
+    }
+  ],
+  "domain_physics:src/physics/mri/mod.rs": [
+    {
+      "signature": "pub use bloch :: BlochSimulator"
+    },
+    {
+      "signature": "pub use reconstruction :: Fft2dWorkspace"
+    }
+  ],
+  "domain_physics:src/physics/mri/phantom.rs": [
+    {
+      "signature": "pub const MODIFIED_SHEPP_LOGAN_ELLIPSES : [SheppLoganEllipse ; 10]"
+    },
+    {
+      "signature": "pub fn fill_shepp_logan_grid (_ : usize , _ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,)"
+    },
+    {
+      "signature": "pub fn sample_shepp_logan_tissue (_ : f64 , _ : f64) -> TissueParameters"
+    },
+    {
+      "signature": "pub fn try_fill_shepp_logan_grid (_ : usize , _ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , math_commons :: error :: MathError >"
+    },
+    {
+      "signature": "pub struct SheppLoganEllipse"
+    },
+    {
+      "signature": "pub struct TissueParameters"
+    }
+  ],
+  "domain_physics:src/physics/mri/proton.rs": [
+    {
+      "signature": "pub const GYROMAGNETIC_RATIO : f64"
+    },
+    {
+      "signature": "pub const H_BAR : f64"
+    },
+    {
+      "signature": "pub const K_B : f64"
+    },
+    {
+      "signature": "pub fn boltzmann_ratio (_ : f64 , _ : f64) -> Result < f64 , StatMechError >"
+    },
+    {
+      "signature": "pub fn larmor_frequency (_ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/mri/reconstruction.rs": [
+    {
+      "signature": "impl Fft2dWorkspace { pub fn cols (& self) -> usize }"
+    },
+    {
+      "signature": "impl Fft2dWorkspace { pub fn filter_kspace_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & [f64] , _ : & [Complex < f64 >] , _ : bool , _ : & mut [Complex < f64 >] , _ : & mut DMatrix < Complex < f64 > > ,) }"
+    },
+    {
+      "signature": "impl Fft2dWorkspace { pub fn forward_transposed_in_place (& mut self , _ : & mut DMatrix < Complex < f64 > > , _ : & mut [Complex < f64 >] ,) }"
+    },
+    {
+      "signature": "impl Fft2dWorkspace { pub fn inverse_dft_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) }"
+    },
+    {
+      "signature": "impl Fft2dWorkspace { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl Fft2dWorkspace { pub fn reconstruct_normalized_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) }"
+    },
+    {
+      "signature": "impl Fft2dWorkspace { pub fn resize (& mut self , _ : usize , _ : usize) }"
+    },
+    {
+      "signature": "impl Fft2dWorkspace { pub fn rows (& self) -> usize }"
+    },
+    {
+      "signature": "impl Fft2dWorkspace { pub fn simulate_signal_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) }"
+    },
+    {
+      "signature": "impl Fft2dWorkspace { pub fn try_filter_kspace_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & [f64] , _ : & [Complex < f64 >] , _ : bool , _ : & mut [Complex < f64 >] , _ : & mut DMatrix < Complex < f64 > > ,) -> Result < () , math_commons :: error :: MathError > }"
+    },
+    {
+      "signature": "impl Fft2dWorkspace { pub fn try_forward_transposed_in_place (& mut self , _ : & mut DMatrix < Complex < f64 > > , _ : & mut [Complex < f64 >] ,) -> Result < () , math_commons :: error :: MathError > }"
+    },
+    {
+      "signature": "impl Fft2dWorkspace { pub fn try_new (_ : usize , _ : usize) -> Result < Self , math_memory :: ArenaError > }"
+    },
+    {
+      "signature": "pub fn fftshift_2d_into (_ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > >)"
+    },
+    {
+      "signature": "pub fn ifftshift_2d_into (_ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > >)"
+    },
+    {
+      "signature": "pub fn inverse_dft_2d (_ : & DMatrix < Complex < f64 > >) -> DMatrix < Complex < f64 > >"
+    },
+    {
+      "signature": "pub fn simulate_signal_2d (_ : & DMatrix < Complex < f64 > >) -> DMatrix < Complex < f64 > >"
+    },
+    {
+      "signature": "pub fn try_fftshift_2d_into (_ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) -> Result < () , math_commons :: error :: MathError >"
+    },
+    {
+      "signature": "pub fn try_ifftshift_2d_into (_ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) -> Result < () , math_commons :: error :: MathError >"
+    },
+    {
+      "signature": "pub struct Fft2dWorkspace"
+    },
+    {
+      "signature": "pub use kspace :: *"
+    }
+  ],
+  "domain_physics:src/physics/mri/scanner.rs": [
+    {
+      "signature": "pub fn accumulated_phase (_ : Vector3 < f64 > , _ : Vector3 < f64 >) -> f64"
+    },
+    {
+      "signature": "pub fn k_space_coordinate (_ : Vector3 < f64 >) -> Vector3 < f64 >"
+    }
+  ],
+  "domain_physics:src/physics/nuclear/decay.rs": [
+    {
+      "signature": "pub fn calculate_remaining (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , NuclearError >"
+    },
+    {
+      "signature": "pub fn gamow_factor (_ : AtomicNumber , _ : AtomicNumber , _ : f64 ,) -> Result < f64 , NuclearError >"
+    }
+  ],
+  "domain_physics:src/physics/nuclear/mod.rs": [
+    {
+      "signature": "pub use models :: BindingEnergyModel"
+    },
+    {
+      "signature": "pub use models :: LiquidDropModel"
+    },
+    {
+      "signature": "pub use types :: *"
+    }
+  ],
+  "domain_physics:src/physics/nuclear/models.rs": [
+    {
+      "signature": "impl LiquidDropModel { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl LiquidDropModel { pub fn with_constants (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub mod shell"
+    },
+    {
+      "signature": "pub mod shell { pub fn spin_orbit_coupling (_ : f64 , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub struct LiquidDropModel"
+    },
+    {
+      "signature": "pub trait BindingEnergyModel"
+    },
+    {
+      "signature": "pub trait BindingEnergyModel { fn binding_energy (& self , _ : AtomicNumber , _ : MassNumber ,) -> Result < f64 , NuclearError > }"
+    },
+    {
+      "signature": "pub trait BindingEnergyModel { fn binding_energy_per_nucleon (& self , _ : AtomicNumber , _ : MassNumber ,) -> Result < f64 , NuclearError > }"
+    }
+  ],
+  "domain_physics:src/physics/nuclear/properties.rs": [
+    {
+      "signature": "pub fn calculate_nucleon_density (_ : MassNumber) -> Result < f64 , NuclearError >"
+    },
+    {
+      "signature": "pub fn calculate_radius (_ : MassNumber) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/nuclear/reactions.rs": [
+    {
+      "signature": "pub fn breit_wigner (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , NuclearError >"
+    },
+    {
+      "signature": "pub fn q_value (_ : & [f64] , _ : & [f64]) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/nuclear/types.rs": [
+    {
+      "signature": "impl AtomicNumber { pub fn as_f64 (& self) -> f64 }"
+    },
+    {
+      "signature": "impl AtomicNumber { pub fn new (_ : u32) -> Self }"
+    },
+    {
+      "signature": "impl AtomicNumber { pub fn value (& self) -> u32 }"
+    },
+    {
+      "signature": "impl MassNumber { pub fn as_f64 (& self) -> f64 }"
+    },
+    {
+      "signature": "impl MassNumber { pub fn new (_ : u32) -> Result < Self , NuclearError > }"
+    },
+    {
+      "signature": "impl MassNumber { pub fn new_unchecked (_ : u32) -> Self }"
+    },
+    {
+      "signature": "impl MassNumber { pub fn value (& self) -> u32 }"
+    },
+    {
+      "signature": "pub enum NuclearError"
+    },
+    {
+      "signature": "pub struct AtomicNumber"
+    },
+    {
+      "signature": "pub struct MassNumber"
+    }
+  ],
+  "domain_physics:src/physics/optics/caustics.rs": [
+    {
+      "signature": "pub use envelope :: CausticEnvelopeBuffer"
+    },
+    {
+      "signature": "pub use envelope :: CausticPoint"
+    },
+    {
+      "signature": "pub use envelope :: coffee_cup_cusp_x"
+    },
+    {
+      "signature": "pub use envelope :: extract_caustic_envelope"
+    },
+    {
+      "signature": "pub use envelope :: nephroid_caustic_point"
+    },
+    {
+      "signature": "pub use envelope :: thin_biconvex_paraxial_focal_length"
+    },
+    {
+      "signature": "pub use hamiltonian :: HamiltonianRayTracer"
+    }
+  ],
+  "domain_physics:src/physics/optics/caustics/envelope.rs": [
+    {
+      "signature": "impl CausticEnvelopeBuffer { pub fn bin_center_y (& self , _ : usize) -> f64 }"
+    },
+    {
+      "signature": "impl CausticEnvelopeBuffer { pub fn detector_bins (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl CausticEnvelopeBuffer { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64 ,) -> Self }"
+    },
+    {
+      "signature": "impl CausticEnvelopeBuffer { pub fn points (& self) -> & [CausticPoint] }"
+    },
+    {
+      "signature": "impl CausticEnvelopeBuffer { pub fn set_detector_span (& mut self , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "pub fn coffee_cup_cusp_x (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn extract_caustic_envelope (_ : & RayFanWorkspace , _ : f64 , _ : f64 , _ : & mut CausticEnvelopeBuffer ,) -> usize"
+    },
+    {
+      "signature": "pub fn nephroid_caustic_point (_ : f64 , _ : f64) -> [f64 ; 2]"
+    },
+    {
+      "signature": "pub fn thin_biconvex_paraxial_focal_length (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct CausticEnvelopeBuffer"
+    },
+    {
+      "signature": "pub struct CausticPoint"
+    }
+  ],
+  "domain_physics:src/physics/optics/caustics/hamiltonian.rs": [
+    {
+      "signature": "impl HamiltonianRayTracer { pub fn caustic_points (& self) -> & [[f64 ; 2]] }"
+    },
+    {
+      "signature": "impl HamiltonianRayTracer { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl HamiltonianRayTracer { pub fn ray_count (& self) -> usize }"
+    },
+    {
+      "signature": "impl HamiltonianRayTracer { pub fn ray_points (& self , _ : usize) -> & [[f64 ; 2]] }"
+    },
+    {
+      "signature": "impl HamiltonianRayTracer { pub fn trace_in_place (& mut self , _ : & OpticalMediumConfig , _ : usize , _ : f64 ,) }"
+    },
+    {
+      "signature": "impl HamiltonianRayTracer { pub fn trace_single_ray_in_place (& mut self , _ : & OpticalMediumConfig , _ : usize , _ : [f64 ; 2] , _ : [f64 ; 2] , _ : f64 ,) }"
+    },
+    {
+      "signature": "pub struct HamiltonianRayTracer"
+    }
+  ],
+  "domain_physics:src/physics/optics/diffraction.rs": [
+    {
+      "signature": "impl DiffractionAperture { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl FraunhoferProfileBuffer { pub fn angles_rad (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl FraunhoferProfileBuffer { pub fn intensities (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl FraunhoferProfileBuffer { pub fn markers (& self) -> & [CriticalPointMarker] }"
+    },
+    {
+      "signature": "impl FraunhoferProfileBuffer { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl FraunhoferProfileBuffer { pub fn screen_y_mm (& self) -> & [f64] }"
+    },
+    {
+      "signature": "pub const AIRY_FIRST_ZERO_J1 : f64"
+    },
+    {
+      "signature": "pub const AIRY_SECOND_ZERO_J1 : f64"
+    },
+    {
+      "signature": "pub const AIRY_THIRD_ZERO_J1 : f64"
+    },
+    {
+      "signature": "pub enum CriticalPointKind"
+    },
+    {
+      "signature": "pub enum DiffractionAperture"
+    },
+    {
+      "signature": "pub fn airy_normalized_intensity (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn fraunhofer_intensity_at_angle (_ : DiffractionAperture , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn sample_fraunhofer_profile (_ : & FraunhoferConfig , _ : usize , _ : & mut FraunhoferProfileBuffer ,) -> usize"
+    },
+    {
+      "signature": "pub struct CriticalPointMarker"
+    },
+    {
+      "signature": "pub struct FraunhoferConfig"
+    },
+    {
+      "signature": "pub struct FraunhoferProfileBuffer"
+    }
+  ],
+  "domain_physics:src/physics/optics/mod.rs": [
+    {
+      "signature": "pub use caustics :: CausticEnvelopeBuffer"
+    },
+    {
+      "signature": "pub use caustics :: CausticPoint"
+    },
+    {
+      "signature": "pub use caustics :: HamiltonianRayTracer"
+    },
+    {
+      "signature": "pub use caustics :: coffee_cup_cusp_x"
+    },
+    {
+      "signature": "pub use caustics :: extract_caustic_envelope"
+    },
+    {
+      "signature": "pub use caustics :: nephroid_caustic_point"
+    },
+    {
+      "signature": "pub use caustics :: thin_biconvex_paraxial_focal_length"
+    },
+    {
+      "signature": "pub use diffraction :: AIRY_FIRST_ZERO_J1"
+    },
+    {
+      "signature": "pub use diffraction :: AIRY_SECOND_ZERO_J1"
+    },
+    {
+      "signature": "pub use diffraction :: AIRY_THIRD_ZERO_J1"
+    },
+    {
+      "signature": "pub use diffraction :: CriticalPointKind"
+    },
+    {
+      "signature": "pub use diffraction :: CriticalPointMarker"
+    },
+    {
+      "signature": "pub use diffraction :: DiffractionAperture"
+    },
+    {
+      "signature": "pub use diffraction :: FraunhoferConfig"
+    },
+    {
+      "signature": "pub use diffraction :: FraunhoferProfileBuffer"
+    },
+    {
+      "signature": "pub use diffraction :: airy_normalized_intensity"
+    },
+    {
+      "signature": "pub use diffraction :: fraunhofer_intensity_at_angle"
+    },
+    {
+      "signature": "pub use diffraction :: sample_fraunhofer_profile"
+    },
+    {
+      "signature": "pub use ray_tracing :: EikonalRaySystem"
+    },
+    {
+      "signature": "pub use ray_tracing :: GrinMedium"
+    },
+    {
+      "signature": "pub use ray_tracing :: OpticalBenchScene"
+    },
+    {
+      "signature": "pub use ray_tracing :: PolarizationMode"
+    },
+    {
+      "signature": "pub use ray_tracing :: RayFanConfig"
+    },
+    {
+      "signature": "pub use ray_tracing :: RayFanWorkspace"
+    },
+    {
+      "signature": "pub use ray_tracing :: TracedRayMeta"
+    },
+    {
+      "signature": "pub use ray_tracing :: trace_ray_fan"
+    },
+    {
+      "signature": "pub use refraction :: CauchyDispersion"
+    },
+    {
+      "signature": "pub use refraction :: FresnelCoefficients"
+    },
+    {
+      "signature": "pub use refraction :: GlassMaterial"
+    },
+    {
+      "signature": "pub use refraction :: OpticalMediumConfig"
+    },
+    {
+      "signature": "pub use refraction :: OpticsPreset"
+    },
+    {
+      "signature": "pub use refraction :: SnellOutcome"
+    },
+    {
+      "signature": "pub use refraction :: brewster_angle"
+    },
+    {
+      "signature": "pub use refraction :: cauchy_refractive_index"
+    },
+    {
+      "signature": "pub use refraction :: critical_angle"
+    },
+    {
+      "signature": "pub use refraction :: fresnel_polarized"
+    },
+    {
+      "signature": "pub use refraction :: intersect_ray_circle_arc"
+    },
+    {
+      "signature": "pub use refraction :: intersect_ray_segment"
+    },
+    {
+      "signature": "pub use refraction :: normalize_2d"
+    },
+    {
+      "signature": "pub use refraction :: reflect_vector_2d"
+    },
+    {
+      "signature": "pub use refraction :: snell_refract_angle"
+    },
+    {
+      "signature": "pub use refraction :: snell_refract_vector"
+    },
+    {
+      "signature": "pub use refraction :: snell_refracted_angle"
+    },
+    {
+      "signature": "pub use refraction :: snell_vector_2d"
+    },
+    {
+      "signature": "pub use sensing :: DetectorConfig"
+    },
+    {
+      "signature": "pub use sensing :: DetectorReadout"
+    },
+    {
+      "signature": "pub use sensing :: lambertian_intensity"
+    },
+    {
+      "signature": "pub use sensing :: lws_range_resolution"
+    },
+    {
+      "signature": "pub use sensing :: sample_detector_line_in_place"
+    }
+  ],
+  "domain_physics:src/physics/optics/ray_tracing/mod.rs": [
+    {
+      "signature": "impl GrinMedium { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl GrinMedium { pub fn grad_half_n_sq (self , _ : f64 , _ : f64) -> [f64 ; 2] }"
+    },
+    {
+      "signature": "impl GrinMedium { pub fn refractive_index_at (self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl PolarizationMode { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum GrinMedium"
+    },
+    {
+      "signature": "pub enum OpticalBenchScene"
+    },
+    {
+      "signature": "pub enum PolarizationMode"
+    },
+    {
+      "signature": "pub struct EikonalRaySystem"
+    },
+    {
+      "signature": "pub struct RayFanConfig"
+    },
+    {
+      "signature": "pub struct TracedRayMeta"
+    },
+    {
+      "signature": "pub use workspace :: RayFanWorkspace"
+    },
+    {
+      "signature": "pub use workspace :: trace_ray_fan"
+    }
+  ],
+  "domain_physics:src/physics/optics/ray_tracing/workspace.rs": [
+    {
+      "signature": "impl RayFanWorkspace { pub const fn ray_count (& self) -> usize }"
+    },
+    {
+      "signature": "impl RayFanWorkspace { pub fn iter_rays (& self) -> impl ExactSizeIterator < Item = TracedRayMeta > + '_ }"
+    },
+    {
+      "signature": "impl RayFanWorkspace { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl RayFanWorkspace { pub fn ray_meta (& self , _ : usize) -> TracedRayMeta }"
+    },
+    {
+      "signature": "impl RayFanWorkspace { pub fn ray_vertices (& self , _ : usize) -> & [[f64 ; 2]] }"
+    },
+    {
+      "signature": "impl RayFanWorkspace { pub fn try_new (_ : usize , _ : usize) -> Result < Self , ArenaError > }"
+    },
+    {
+      "signature": "impl RayFanWorkspace { pub fn try_ray_meta (& self , _ : usize) -> Result < TracedRayMeta , ArenaError > }"
+    },
+    {
+      "signature": "impl RayFanWorkspace { pub fn try_ray_vertices (& self , _ : usize) -> Result < & [[f64 ; 2]] , ArenaError > }"
+    },
+    {
+      "signature": "pub fn trace_ray_fan (_ : & RayFanConfig , _ : & mut RayFanWorkspace) -> usize"
+    },
+    {
+      "signature": "pub struct RayFanWorkspace"
+    }
+  ],
+  "domain_physics:src/physics/optics/refraction.rs": [
+    {
+      "signature": "pub use fresnel :: CauchyDispersion"
+    },
+    {
+      "signature": "pub use fresnel :: FresnelCoefficients"
+    },
+    {
+      "signature": "pub use fresnel :: GlassMaterial"
+    },
+    {
+      "signature": "pub use fresnel :: SnellOutcome"
+    },
+    {
+      "signature": "pub use fresnel :: brewster_angle"
+    },
+    {
+      "signature": "pub use fresnel :: cauchy_refractive_index"
+    },
+    {
+      "signature": "pub use fresnel :: critical_angle"
+    },
+    {
+      "signature": "pub use fresnel :: fresnel_polarized"
+    },
+    {
+      "signature": "pub use fresnel :: intersect_ray_circle_arc"
+    },
+    {
+      "signature": "pub use fresnel :: intersect_ray_segment"
+    },
+    {
+      "signature": "pub use fresnel :: normalize_2d"
+    },
+    {
+      "signature": "pub use fresnel :: reflect_vector_2d"
+    },
+    {
+      "signature": "pub use fresnel :: snell_refract_angle"
+    },
+    {
+      "signature": "pub use fresnel :: snell_vector_2d"
+    },
+    {
+      "signature": "pub use medium :: OpticalMediumConfig"
+    },
+    {
+      "signature": "pub use medium :: OpticsPreset"
+    },
+    {
+      "signature": "pub use medium :: snell_refract_vector"
+    },
+    {
+      "signature": "pub use medium :: snell_refracted_angle"
+    }
+  ],
+  "domain_physics:src/physics/optics/refraction/fresnel.rs": [
+    {
+      "signature": "impl GlassMaterial { pub const fn cauchy (self) -> CauchyDispersion }"
+    },
+    {
+      "signature": "impl GlassMaterial { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum GlassMaterial"
+    },
+    {
+      "signature": "pub enum SnellOutcome"
+    },
+    {
+      "signature": "pub fn brewster_angle (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn cauchy_refractive_index (_ : CauchyDispersion , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn critical_angle (_ : f64 , _ : f64) -> Option < f64 >"
+    },
+    {
+      "signature": "pub fn fresnel_polarized (_ : f64 , _ : f64 , _ : f64) -> FresnelCoefficients"
+    },
+    {
+      "signature": "pub fn intersect_ray_circle_arc (_ : [f64 ; 2] , _ : [f64 ; 2] , _ : [f64 ; 2] , _ : f64 , _ : Option < f64 > , _ : f64 ,) -> Option < (f64 , [f64 ; 2] , [f64 ; 2]) >"
+    },
+    {
+      "signature": "pub fn intersect_ray_segment (_ : [f64 ; 2] , _ : [f64 ; 2] , _ : [f64 ; 2] , _ : [f64 ; 2] ,) -> Option < (f64 , [f64 ; 2] , [f64 ; 2]) >"
+    },
+    {
+      "signature": "pub fn normalize_2d (_ : [f64 ; 2]) -> Option < [f64 ; 2] >"
+    },
+    {
+      "signature": "pub fn reflect_vector_2d (_ : [f64 ; 2] , _ : [f64 ; 2]) -> [f64 ; 2]"
+    },
+    {
+      "signature": "pub fn snell_refract_angle (_ : f64 , _ : f64 , _ : f64) -> Option < f64 >"
+    },
+    {
+      "signature": "pub fn snell_vector_2d (_ : [f64 ; 2] , _ : [f64 ; 2] , _ : f64 , _ : f64 ,) -> SnellOutcome"
+    },
+    {
+      "signature": "pub struct CauchyDispersion"
+    },
+    {
+      "signature": "pub struct FresnelCoefficients"
+    }
+  ],
+  "domain_physics:src/physics/optics/refraction/medium.rs": [
+    {
+      "signature": "impl OpticalMediumConfig { pub fn apply_to_wave_field (& self , _ : & mut WaveField2D) }"
+    },
+    {
+      "signature": "impl OpticalMediumConfig { pub fn default_wave_source (& self , _ : & WaveFieldConfig2D) -> WaveSource2D }"
+    },
+    {
+      "signature": "impl OpticalMediumConfig { pub fn discrete_region_id (& self , _ : f64 , _ : f64) -> u8 }"
+    },
+    {
+      "signature": "impl OpticalMediumConfig { pub fn grad_n_squared (& self , _ : f64 , _ : f64) -> [f64 ; 2] }"
+    },
+    {
+      "signature": "impl OpticalMediumConfig { pub fn interface_normal (& self , _ : f64 , _ : f64 , _ : [f64 ; 2]) -> [f64 ; 2] }"
+    },
+    {
+      "signature": "impl OpticalMediumConfig { pub fn is_obstacle_at (& self , _ : f64 , _ : f64 , _ : f64) -> bool }"
+    },
+    {
+      "signature": "impl OpticalMediumConfig { pub fn lens_center (& self) -> [f64 ; 2] }"
+    },
+    {
+      "signature": "impl OpticalMediumConfig { pub fn refractive_index_at (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl OpticalMediumConfig { pub fn slit_wall_x (& self) -> f64 }"
+    },
+    {
+      "signature": "impl OpticalMediumConfig { pub fn source_position (& self) -> [f64 ; 2] }"
+    },
+    {
+      "signature": "impl OpticalMediumConfig { pub fn veselago_slab_bounds (& self) -> [f64 ; 2] }"
+    },
+    {
+      "signature": "impl OpticsPreset { pub const ALL : [Self ; 5] }"
+    },
+    {
+      "signature": "impl OpticsPreset { pub const fn label (& self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum OpticsPreset"
+    },
+    {
+      "signature": "pub fn snell_refract_vector (_ : [f64 ; 2] , _ : [f64 ; 2] , _ : f64 , _ : f64 ,) -> [f64 ; 2]"
+    },
+    {
+      "signature": "pub fn snell_refracted_angle (_ : f64 , _ : f64 , _ : f64) -> Option < f64 >"
+    },
+    {
+      "signature": "pub struct OpticalMediumConfig"
+    }
+  ],
+  "domain_physics:src/physics/optics/sensing.rs": [
+    {
+      "signature": "pub fn lambertian_intensity (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn lws_range_resolution (_ : f64 , _ : f64 , _ : u32) -> f64"
+    },
+    {
+      "signature": "pub fn sample_detector_line_in_place (_ : & WaveField2D , _ : & DetectorConfig , _ : & mut [f64] ,) -> DetectorReadout"
+    },
+    {
+      "signature": "pub struct DetectorConfig"
+    },
+    {
+      "signature": "pub struct DetectorReadout"
+    }
+  ],
+  "domain_physics:src/physics/quantum/coupling.rs": [
+    {
+      "signature": "pub fn clebsch_gordan (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/quantum/crank_nicolson.rs": [
+    {
+      "signature": "impl CrankNicolson1D { pub fn configure (& mut self , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> bool }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn dt (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn dx (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn hamiltonian (& self) -> & TridiagonalHamiltonian1D }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn invalidate (& mut self) }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn is_valid (& self) -> bool }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn new (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn step_in_place (& mut self , _ : & mut QuantumState) -> bool }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn step_slice_in_place (& mut self , _ : & mut [Complex < f64 >]) -> bool }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn step_substeps_in_place (& mut self , _ : & mut QuantumState , _ : usize) -> bool }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn update_dt (& mut self , _ : f64 , _ : f64) -> bool }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn update_potential (& mut self , _ : & [f64] , _ : f64 , _ : f64 , _ : f64) -> bool }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn with_capacity (_ : usize) -> Self }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn workspace (& self) -> & TridiagonalWorkspace }"
+    },
+    {
+      "signature": "impl CrankNicolson1D { pub fn workspace_mut (& mut self) -> & mut TridiagonalWorkspace }"
+    },
+    {
+      "signature": "pub struct CrankNicolson1D"
+    }
+  ],
+  "domain_physics:src/physics/quantum/fourier.rs": [
+    {
+      "signature": "pub fn dft_operator (_ : usize) -> QuantumOperator"
+    },
+    {
+      "signature": "pub fn idft_operator (_ : usize) -> QuantumOperator"
+    }
+  ],
+  "domain_physics:src/physics/quantum/hamiltonian.rs": [
+    {
+      "signature": "pub fn construct_1d_hamiltonian (_ : & DVector < f64 > , _ : f64 , _ : f64 , _ : f64 ,) -> QuantumOperator"
+    },
+    {
+      "signature": "pub fn construct_1d_hamiltonian_into (_ : & DVector < f64 > , _ : f64 , _ : f64 , _ : f64 , _ : & mut QuantumOperator ,)"
+    },
+    {
+      "signature": "pub fn construct_two_state_eigen_hamiltonian (_ : f64 , _ : f64 , _ : f64) -> QuantumOperator"
+    },
+    {
+      "signature": "pub fn construct_two_state_eigen_hamiltonian_into (_ : f64 , _ : f64 , _ : f64 , _ : & mut QuantumOperator ,)"
+    },
+    {
+      "signature": "pub fn gaussian_wavepacket (_ : & [f64] , _ : f64 , _ : f64 , _ : f64) -> QuantumState"
+    },
+    {
+      "signature": "pub fn gaussian_wavepacket_into (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : & mut QuantumState ,)"
+    }
+  ],
+  "domain_physics:src/physics/quantum/hydrogenic.rs": [
+    {
+      "signature": "impl HydrogenicSuperposition3D { pub fn elapsed_time (& self) -> f64 }"
+    },
+    {
+      "signature": "impl HydrogenicSuperposition3D { pub fn new (_ : OrbitalQuantumNumbers , _ : OrbitalQuantumNumbers , _ : usize , _ : usize , _ : f64 , _ : f64 ,) -> Self }"
+    },
+    {
+      "signature": "impl HydrogenicSuperposition3D { pub fn rebuild_propagator (& mut self , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "impl HydrogenicSuperposition3D { pub fn reconfigure_basis (& mut self , _ : OrbitalQuantumNumbers , _ : OrbitalQuantumNumbers , _ : usize , _ : f64 , _ : f64 ,) }"
+    },
+    {
+      "signature": "impl HydrogenicSuperposition3D { pub fn set_superposition (& mut self , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "impl HydrogenicSuperposition3D { pub fn step_in_place (& mut self) }"
+    },
+    {
+      "signature": "impl HydrogenicSuperposition3D { pub fn write_field_into (& self , _ : QuantumFieldObservable , _ : & mut [f32]) }"
+    },
+    {
+      "signature": "impl OrbitalQuantumNumbers { pub fn clamped (_ : u32 , _ : u32 , _ : i32) -> Self }"
+    },
+    {
+      "signature": "impl OrbitalQuantumNumbers { pub fn new (_ : u32 , _ : u32 , _ : i32) -> Result < Self , QuantumError > }"
+    },
+    {
+      "signature": "pub enum QuantumError"
+    },
+    {
+      "signature": "pub enum QuantumFieldObservable"
+    },
+    {
+      "signature": "pub fn hydrogenic_energy_au (_ : u32) -> f64"
+    },
+    {
+      "signature": "pub fn hydrogenic_orbital_cartesian (_ : OrbitalQuantumNumbers , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn hydrogenic_radial_wavefunction (_ : u32 , _ : u32 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct HydrogenicSuperposition3D"
+    },
+    {
+      "signature": "pub struct OrbitalQuantumNumbers"
+    }
+  ],
+  "domain_physics:src/physics/quantum/lattice_scattering.rs": [
+    {
+      "signature": "pub const DEFAULT_PIXEL_K_SUPERSAMPLES : usize"
+    },
+    {
+      "signature": "pub const ROUNDING_K_MICRO_DELTA : f64"
+    },
+    {
+      "signature": "pub enum LatticePotentialKind"
+    },
+    {
+      "signature": "pub fn classify_lattice_scattering_regime (_ : f64 , _ : f64 , _ : f64) -> u8"
+    },
+    {
+      "signature": "pub fn compute_lattice_steady_transmission_from_slice (_ : & [f64] , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn exact_single_k_lattice_transmission (_ : & [f64] , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn populate_lattice_potential_into (_ : LatticePotentialKind , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : Option < & CompiledExpr > , _ : & [Option < f64 >] , _ : & mut [f64] ,)"
+    },
+    {
+      "signature": "pub fn supersampled_lattice_transmission (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : usize ,) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/quantum/mod.rs": [
+    {
+      "signature": "pub use coupling :: clebsch_gordan"
+    },
+    {
+      "signature": "pub use crank_nicolson :: CrankNicolson1D"
+    },
+    {
+      "signature": "pub use fourier :: dft_operator"
+    },
+    {
+      "signature": "pub use fourier :: idft_operator"
+    },
+    {
+      "signature": "pub use hamiltonian :: construct_1d_hamiltonian"
+    },
+    {
+      "signature": "pub use hamiltonian :: construct_1d_hamiltonian_into"
+    },
+    {
+      "signature": "pub use hamiltonian :: construct_two_state_eigen_hamiltonian"
+    },
+    {
+      "signature": "pub use hamiltonian :: construct_two_state_eigen_hamiltonian_into"
+    },
+    {
+      "signature": "pub use hamiltonian :: gaussian_wavepacket"
+    },
+    {
+      "signature": "pub use hamiltonian :: gaussian_wavepacket_into"
+    },
+    {
+      "signature": "pub use hydrogenic :: HydrogenicSuperposition3D"
+    },
+    {
+      "signature": "pub use hydrogenic :: OrbitalQuantumNumbers"
+    },
+    {
+      "signature": "pub use hydrogenic :: QuantumError"
+    },
+    {
+      "signature": "pub use hydrogenic :: QuantumFieldObservable"
+    },
+    {
+      "signature": "pub use hydrogenic :: hydrogenic_energy_au"
+    },
+    {
+      "signature": "pub use hydrogenic :: hydrogenic_orbital_cartesian"
+    },
+    {
+      "signature": "pub use hydrogenic :: hydrogenic_radial_wavefunction"
+    },
+    {
+      "signature": "pub use lattice_scattering :: DEFAULT_PIXEL_K_SUPERSAMPLES"
+    },
+    {
+      "signature": "pub use lattice_scattering :: LatticePotentialKind"
+    },
+    {
+      "signature": "pub use lattice_scattering :: ROUNDING_K_MICRO_DELTA"
+    },
+    {
+      "signature": "pub use lattice_scattering :: classify_lattice_scattering_regime"
+    },
+    {
+      "signature": "pub use lattice_scattering :: compute_lattice_steady_transmission_from_slice"
+    },
+    {
+      "signature": "pub use lattice_scattering :: exact_single_k_lattice_transmission"
+    },
+    {
+      "signature": "pub use lattice_scattering :: populate_lattice_potential_into"
+    },
+    {
+      "signature": "pub use lattice_scattering :: supersampled_lattice_transmission"
+    },
+    {
+      "signature": "pub use scattering :: TransferMatrix2x2"
+    },
+    {
+      "signature": "pub use scattering :: compiled_barrier_transmission"
+    },
+    {
+      "signature": "pub use scattering :: compiled_barrier_transmission_with_overrides"
+    },
+    {
+      "signature": "pub use scattering :: double_barrier_transmission"
+    },
+    {
+      "signature": "pub use scattering :: gauss_hermite_wavepacket_transmission"
+    },
+    {
+      "signature": "pub use scattering :: piecewise_potential_transmission"
+    },
+    {
+      "signature": "pub use scattering :: rectangular_barrier_transmission"
+    },
+    {
+      "signature": "pub use scattering :: symmetric_double_barrier_transmission"
+    },
+    {
+      "signature": "pub use schrodinger :: evolve_state"
+    },
+    {
+      "signature": "pub use schrodinger :: evolve_state_in_place"
+    },
+    {
+      "signature": "pub use schrodinger :: state_norm_squared"
+    },
+    {
+      "signature": "pub use schrodinger :: time_evolution_operator"
+    },
+    {
+      "signature": "pub use schrodinger :: time_evolution_operator_2x2_into"
+    },
+    {
+      "signature": "pub use schrodinger :: transmission_probability"
+    },
+    {
+      "signature": "pub use schrodinger :: try_evolve_state_in_place"
+    },
+    {
+      "signature": "pub use spin :: set_spin_bloch_angles_in_place"
+    },
+    {
+      "signature": "pub use spin :: sigma_x"
+    },
+    {
+      "signature": "pub use spin :: sigma_y"
+    },
+    {
+      "signature": "pub use spin :: sigma_z"
+    },
+    {
+      "signature": "pub use spin :: spin_from_bloch_angles"
+    },
+    {
+      "signature": "pub use tridiagonal :: CrankNicolsonPropagator1D"
+    },
+    {
+      "signature": "pub use tridiagonal :: TridiagonalHamiltonian1D"
+    },
+    {
+      "signature": "pub use tridiagonal :: TridiagonalWorkspace"
+    },
+    {
+      "signature": "pub use types :: QuantumOperator"
+    },
+    {
+      "signature": "pub use types :: QuantumState"
+    }
+  ],
+  "domain_physics:src/physics/quantum/scattering.rs": [
+    {
+      "signature": "impl TransferMatrix2x2 { pub const fn identity () -> Self }"
+    },
+    {
+      "signature": "impl TransferMatrix2x2 { pub fn compose (self , _ : Self) -> Option < Self > }"
+    },
+    {
+      "signature": "impl TransferMatrix2x2 { pub fn constant_slice (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Option < Self > }"
+    },
+    {
+      "signature": "impl TransferMatrix2x2 { pub fn transmission_for_wavenumber (self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub fn compiled_barrier_transmission (_ : f64 , _ : & CompiledExpr , _ : & [f64] , _ : (f64 , f64 , usize) , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn compiled_barrier_transmission_with_overrides (_ : f64 , _ : & CompiledExpr , _ : & [f64] , _ : (f64 , f64 , usize) , _ : & [(u16 , f64)] , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn double_barrier_transmission (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn gauss_hermite_wavepacket_transmission < F > (_ : f64 , _ : f64 , _ : F) -> f64 where F : Fn (f64) -> f64 ,"
+    },
+    {
+      "signature": "pub fn piecewise_potential_transmission (_ : f64 , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn rectangular_barrier_transmission (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn symmetric_double_barrier_transmission (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub struct TransferMatrix2x2"
+    }
+  ],
+  "domain_physics:src/physics/quantum/schrodinger.rs": [
+    {
+      "signature": "pub fn evolve_state (_ : & QuantumState , _ : & QuantumOperator , _ : f64 , _ : f64 ,) -> QuantumState"
+    },
+    {
+      "signature": "pub fn evolve_state_in_place (_ : & mut QuantumState , _ : & QuantumOperator , _ : & mut DVector < Complex < f64 > > ,)"
+    },
+    {
+      "signature": "pub fn state_norm_squared (_ : & QuantumState) -> f64"
+    },
+    {
+      "signature": "pub fn time_evolution_operator (_ : & QuantumOperator , _ : f64 , _ : f64 ,) -> QuantumOperator"
+    },
+    {
+      "signature": "pub fn time_evolution_operator_2x2_into (_ : & QuantumOperator , _ : f64 , _ : f64 , _ : & mut QuantumOperator ,) -> bool"
+    },
+    {
+      "signature": "pub fn transmission_probability (_ : & QuantumState , _ : usize) -> f64"
+    },
+    {
+      "signature": "pub fn try_evolve_state_in_place (_ : & mut QuantumState , _ : & QuantumOperator , _ : & mut DVector < Complex < f64 > > ,) -> Result < () , crate :: physics :: quantum :: QuantumError >"
+    }
+  ],
+  "domain_physics:src/physics/quantum/spin.rs": [
+    {
+      "signature": "pub fn set_spin_bloch_angles_in_place (_ : & mut QuantumState , _ : f64 , _ : f64)"
+    },
+    {
+      "signature": "pub fn sigma_x () -> QuantumOperator"
+    },
+    {
+      "signature": "pub fn sigma_y () -> QuantumOperator"
+    },
+    {
+      "signature": "pub fn sigma_z () -> QuantumOperator"
+    },
+    {
+      "signature": "pub fn spin_from_bloch_angles (_ : f64 , _ : f64) -> QuantumState"
+    }
+  ],
+  "domain_physics:src/physics/quantum/tridiagonal.rs": [
+    {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn configure_dt (& mut self , _ : & TridiagonalHamiltonian1D , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn dt (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn evolve_in_place (& mut self , _ : & mut QuantumState) }"
+    },
+    {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn evolve_substeps_in_place (& mut self , _ : & mut QuantumState , _ : usize) }"
+    },
+    {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn invalidate (& mut self) }"
+    },
+    {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn new (_ : & TridiagonalHamiltonian1D , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn try_evolve_in_place (& mut self , _ : & mut QuantumState) -> Result < () , QuantumError > }"
+    },
+    {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn try_evolve_substeps_in_place (& mut self , _ : & mut QuantumState , _ : usize ,) -> Result < () , QuantumError > }"
+    },
+    {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn with_capacity (_ : usize) -> Self }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn diagonal (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn expectation_value (& self , _ : & QuantumState) -> f64 }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn from_potential (_ : & DVector < f64 > , _ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn from_potential_slice (_ : & [f64] , _ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn new (_ : Vec < f64 > , _ : Vec < f64 >) -> Self }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn off_diagonal (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn try_expectation_value (& self , _ : & QuantumState) -> Result < f64 , QuantumError > }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn try_new (_ : Vec < f64 > , _ : Vec < f64 >) -> Result < Self , QuantumError > }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn update_from_potential (& mut self , _ : & DVector < f64 > , _ : f64 , _ : f64 , _ : f64 ,) }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn update_potential_in_place (& mut self , _ : & [f64] , _ : f64 , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "impl TridiagonalHamiltonian1D { pub fn with_capacity (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub struct CrankNicolsonPropagator1D"
+    },
+    {
+      "signature": "pub struct TridiagonalHamiltonian1D"
+    },
+    {
+      "signature": "pub use crate :: physics :: quantum :: crank_nicolson :: CrankNicolson1D"
+    },
+    {
+      "signature": "pub use workspace :: TridiagonalWorkspace"
+    }
+  ],
+  "domain_physics:src/physics/quantum/types.rs": [
+    {
+      "signature": "impl QuantumOperator { pub fn commutator (& self , _ : & QuantumOperator) -> QuantumOperator }"
+    },
+    {
+      "signature": "impl QuantumOperator { pub fn expectation_value (& self , _ : & QuantumState) -> Complex < f64 > }"
+    },
+    {
+      "signature": "impl QuantumOperator { pub fn is_hermitian (& self , _ : f64) -> bool }"
+    },
+    {
+      "signature": "impl QuantumOperator { pub fn new (_ : DMatrix < Complex < f64 > >) -> Self }"
+    },
+    {
+      "signature": "impl QuantumState { pub fn inner_product (& self , _ : & QuantumState) -> Complex < f64 > }"
+    },
+    {
+      "signature": "impl QuantumState { pub fn new (_ : DVector < Complex < f64 > >) -> Self }"
+    },
+    {
+      "signature": "impl QuantumState { pub fn norm (& self) -> f64 }"
+    },
+    {
+      "signature": "impl QuantumState { pub fn normalize (& self) -> Self }"
+    },
+    {
+      "signature": "impl QuantumState { pub fn normalize_in_place (& mut self) }"
+    },
+    {
+      "signature": "impl QuantumState { pub fn probability_density (& self) -> DVector < f64 > }"
+    },
+    {
+      "signature": "impl QuantumState { pub fn probability_density_in_place (& self , _ : & mut [f64]) }"
+    },
+    {
+      "signature": "impl QuantumState { pub fn project_spatial_modes < const M : usize > (& self) -> [Complex < f64 > ; M] }"
+    },
+    {
+      "signature": "impl QuantumState { pub fn spin_zero () -> Self }"
+    },
+    {
+      "signature": "impl QuantumState { pub fn try_probability_density_in_place (& self , _ : & mut [f64] ,) -> Result < () , crate :: physics :: quantum :: QuantumError > }"
+    },
+    {
+      "signature": "pub struct QuantumOperator"
+    },
+    {
+      "signature": "pub struct QuantumState"
+    }
+  ],
+  "domain_physics:src/physics/solid_state/band_theory.rs": [
+    {
+      "signature": "pub fn free_electron_1d (_ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn tight_binding_1d (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/solid_state/bcs.rs": [
+    {
+      "signature": "impl BcsGapSolver { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl BcsGapSolver { pub fn solve < M : GapEquation > (& self , _ : & M , _ : ElectronVolts ,) -> Result < ElectronVolts , SolidStateError > }"
+    },
+    {
+      "signature": "impl BcsGapSolver { pub fn with_max_iterations (self , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl BcsGapSolver { pub fn with_mixing_param (self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl BcsGapSolver { pub fn with_tolerance (self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl IsotropicBCSModel { pub fn critical_temperature (& self) -> Result < Kelvin , SolidStateError > }"
+    },
+    {
+      "signature": "impl IsotropicBCSModel { pub fn new (_ : Vec < f64 > , _ : f64 , _ : f64 ,) -> Result < Self , SolidStateError > }"
+    },
+    {
+      "signature": "impl IsotropicBCSModel { pub fn pairing_kernel (& self , _ : ElectronVolts) -> Result < f64 , SolidStateError > }"
+    },
+    {
+      "signature": "impl IsotropicBCSModel { pub fn with_temperature (self , _ : Kelvin) -> Self }"
+    },
+    {
+      "signature": "pub fn coherence_factors_normal_limit (_ : ElectronVolts , _ : ElectronVolts ,) -> Result < (f64 , f64) , SolidStateError >"
+    },
+    {
+      "signature": "pub fn coherence_factors_strong (_ : ElectronVolts , _ : ElectronVolts ,) -> Result < (f64 , f64) , SolidStateError >"
+    },
+    {
+      "signature": "pub fn quasiparticle_energy (_ : ElectronVolts , _ : ElectronVolts) -> ElectronVolts"
+    },
+    {
+      "signature": "pub struct BcsGapSolver"
+    },
+    {
+      "signature": "pub struct IsotropicBCSModel"
+    },
+    {
+      "signature": "pub trait GapEquation"
+    },
+    {
+      "signature": "pub trait GapEquation { fn calculate_next_gap (& self , _ : ElectronVolts ,) -> Result < ElectronVolts , SolidStateError > }"
+    },
+    {
+      "signature": "pub use tunneling :: dynes_dos_ratio"
+    },
+    {
+      "signature": "pub use tunneling :: nis_tunneling_conductance"
+    }
+  ],
+  "domain_physics:src/physics/solid_state/interactions.rs": [
+    {
+      "signature": "impl FrohlichVertex { pub fn amplitude (& self , _ : f64) -> Complex < f64 > }"
+    },
+    {
+      "signature": "impl FrohlichVertex { pub fn new (_ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub struct FrohlichVertex"
+    }
+  ],
+  "domain_physics:src/physics/solid_state/ising_atlas.rs": [
+    {
+      "signature": "impl IsingAtlasRegime { pub const fn from_u8 (_ : u8) -> Self }"
+    },
+    {
+      "signature": "impl IsingAtlasRegime { pub const fn label (self , _ : bool) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum IsingAtlasRegime"
+    },
+    {
+      "signature": "pub fn eval_ising_order_parameter (_ : f64 , _ : f64 , _ : f64) -> (IsingAtlasRegime , f64 , f64)"
+    },
+    {
+      "signature": "pub fn eval_spatial_dilemma_cell (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (IsingAtlasRegime , f64 , f64)"
+    },
+    {
+      "signature": "pub fn onsager_critical_temp (_ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/solid_state/lattice.rs": [
+    {
+      "signature": "pub struct BodyCenteredCubic"
+    },
+    {
+      "signature": "pub struct FaceCenteredCubic"
+    },
+    {
+      "signature": "pub struct SimpleCubic"
+    },
+    {
+      "signature": "pub struct UnitCell"
+    },
+    {
+      "signature": "pub trait CrystalSystem"
+    },
+    {
+      "signature": "pub trait CrystalSystem { fn generate (& self , _ : f64) -> UnitCell }"
+    }
+  ],
+  "domain_physics:src/physics/solid_state/magnetism.rs": [
+    {
+      "signature": "pub fn calculate_heisenberg_energy (_ : f64 , _ : & [Vector3 < f64 >] , _ : & [(usize , usize)] ,) -> f64"
+    },
+    {
+      "signature": "pub fn magnon_dispersion (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/solid_state/mod.rs": [
+    {
+      "signature": "pub use ising_atlas :: IsingAtlasRegime"
+    },
+    {
+      "signature": "pub use ising_atlas :: eval_ising_order_parameter"
+    },
+    {
+      "signature": "pub use ising_atlas :: eval_spatial_dilemma_cell"
+    },
+    {
+      "signature": "pub use ising_atlas :: onsager_critical_temp"
+    }
+  ],
+  "domain_physics:src/physics/solid_state/phonons.rs": [
+    {
+      "signature": "pub fn acoustic_dispersion (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn debye_heat_capacity_low_temp (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn optical_dispersion (_ : f64 , _ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/solid_state/screening.rs": [
+    {
+      "signature": "pub fn thomas_fermi_dielectric (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn yukawa_potential (_ : f64 , _ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/solid_state/second_quantization.rs": [
+    {
+      "signature": "impl FockState { pub fn create_particle < P : ParticleStatistics > (& mut self , _ : usize ,) -> Result < () , SolidStateError > }"
+    },
+    {
+      "signature": "impl FockState { pub fn new (_ : usize) -> Self }"
+    },
+    {
+      "signature": "impl FockState { pub fn set_occupation < P : ParticleStatistics > (& mut self , _ : usize , _ : u8 ,) -> Result < () , SolidStateError > }"
+    },
+    {
+      "signature": "impl Operator { pub fn new (_ : QuantumOperatorType , _ : usize) -> Self }"
+    },
+    {
+      "signature": "pub enum QuantumOperatorType"
+    },
+    {
+      "signature": "pub fn check_commutation < P : ParticleStatistics > (_ : & Operator , _ : & Operator) -> f64"
+    },
+    {
+      "signature": "pub struct Boson"
+    },
+    {
+      "signature": "pub struct Fermion"
+    },
+    {
+      "signature": "pub struct FockState"
+    },
+    {
+      "signature": "pub struct Operator"
+    },
+    {
+      "signature": "pub trait ParticleStatistics"
+    },
+    {
+      "signature": "pub trait ParticleStatistics { fn check_commutation (_ : & Operator , _ : & Operator) -> f64 }"
+    },
+    {
+      "signature": "pub trait ParticleStatistics { fn validate_create_particle (_ : u8) -> Result < u8 , SolidStateError > }"
+    },
+    {
+      "signature": "pub trait ParticleStatistics { fn validate_set_occupation (_ : u8 , _ : u8) -> Result < () , SolidStateError > }"
+    }
+  ],
+  "domain_physics:src/physics/solid_state/types.rs": [
+    {
+      "signature": "impl ElectronVolts { pub fn abs (self) -> Self }"
+    },
+    {
+      "signature": "impl ElectronVolts { pub fn as_f64 (& self) -> f64 }"
+    },
+    {
+      "signature": "impl ElectronVolts { pub fn exp (& self) -> Self }"
+    },
+    {
+      "signature": "impl ElectronVolts { pub fn from_joules (_ : f64) -> Self }"
+    },
+    {
+      "signature": "impl ElectronVolts { pub fn ln (& self) -> Self }"
+    },
+    {
+      "signature": "impl ElectronVolts { pub fn new (_ : f64) -> Self }"
+    },
+    {
+      "signature": "impl ElectronVolts { pub fn powf (& self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl ElectronVolts { pub fn sqrt (& self) -> Self }"
+    },
+    {
+      "signature": "impl ElectronVolts { pub fn to_joules (self) -> f64 }"
+    },
+    {
+      "signature": "impl Kelvin { pub fn abs (& self) -> Self }"
+    },
+    {
+      "signature": "impl Kelvin { pub fn as_f64 (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Kelvin { pub fn exp (& self) -> Self }"
+    },
+    {
+      "signature": "impl Kelvin { pub fn from_joules (_ : f64) -> Self }"
+    },
+    {
+      "signature": "impl Kelvin { pub fn from_thermal_energy_ev (_ : ElectronVolts) -> Self }"
+    },
+    {
+      "signature": "impl Kelvin { pub fn ln (& self) -> Self }"
+    },
+    {
+      "signature": "impl Kelvin { pub fn new (_ : f64) -> Self }"
+    },
+    {
+      "signature": "impl Kelvin { pub fn powf (& self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl Kelvin { pub fn sqrt (& self) -> Self }"
+    },
+    {
+      "signature": "impl Kelvin { pub fn thermal_energy_ev (self) -> ElectronVolts }"
+    },
+    {
+      "signature": "impl Kelvin { pub fn to_joules (self) -> f64 }"
+    },
+    {
+      "signature": "pub const ELEMENTARY_CHARGE_C : f64"
+    },
+    {
+      "signature": "pub struct ElectronVolts"
+    },
+    {
+      "signature": "pub struct Kelvin"
+    }
+  ],
+  "domain_physics:src/physics/standard_model/flavor.rs": [
+    {
+      "signature": "pub fn construct_ckm (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Matrix3 < Complex < f64 > >"
+    }
+  ],
+  "domain_physics:src/physics/standard_model/gauge.rs": [
+    {
+      "signature": "impl GaugeCouplings { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl GaugeCouplings { pub fn weak_mixing_angle (& self) -> (f64 , f64) }"
+    },
+    {
+      "signature": "pub struct GaugeCouplings"
+    }
+  ],
+  "domain_physics:src/physics/standard_model/higgs.rs": [
+    {
+      "signature": "impl HiggsPotential { pub fn vev (& self) -> Result < f64 , StandardModelError > }"
+    },
+    {
+      "signature": "pub fn boson_masses (_ : f64 , _ : & GaugeCouplings) -> (f64 , f64)"
+    },
+    {
+      "signature": "pub struct HiggsPotential"
+    }
+  ],
+  "domain_physics:src/physics/standard_model/neutrinos.rs": [
+    {
+      "signature": "pub fn oscillation_prob (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/standard_model/qcd.rs": [
+    {
+      "signature": "pub fn running_coupling (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , StandardModelError >"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/allen_cahn.rs": [
+    {
+      "signature": "impl AllenCahn2D { pub fn field (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl AllenCahn2D { pub fn field_mut (& mut self) -> & mut [f64] }"
+    },
+    {
+      "signature": "impl AllenCahn2D { pub fn ginzburg_landau_energy (& self) -> f64 }"
+    },
+    {
+      "signature": "impl AllenCahn2D { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
+    },
+    {
+      "signature": "impl AllenCahn2D { pub fn spatial_mean (& self) -> f64 }"
+    },
+    {
+      "signature": "impl AllenCahn2D { pub fn step_explicit < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+    },
+    {
+      "signature": "impl AllenCahn2D { pub fn step_split < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : usize , _ : & mut R ,) }"
+    },
+    {
+      "signature": "impl AllenCahn2D { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
+    },
+    {
+      "signature": "impl AllenCahn2D { pub fn try_step_explicit < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "impl AllenCahn2D { pub fn try_step_split < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : usize , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "pub fn ginzburg_landau_free_energy_2d (_ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> f64"
+    },
+    {
+      "signature": "pub fn try_ginzburg_landau_free_energy_2d (_ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < f64 , StatMechError >"
+    },
+    {
+      "signature": "pub struct AllenCahn2D"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/cahn_hilliard.rs": [
+    {
+      "signature": "impl CahnHilliard2D { pub fn field (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl CahnHilliard2D { pub fn field_mut (& mut self) -> & mut [f64] }"
+    },
+    {
+      "signature": "impl CahnHilliard2D { pub fn ginzburg_landau_energy (& self) -> f64 }"
+    },
+    {
+      "signature": "impl CahnHilliard2D { pub fn init_spinodal_perturbation < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : f64 , _ : & mut R ,) }"
+    },
+    {
+      "signature": "impl CahnHilliard2D { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
+    },
+    {
+      "signature": "impl CahnHilliard2D { pub fn spatial_mean (& self) -> f64 }"
+    },
+    {
+      "signature": "impl CahnHilliard2D { pub fn step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+    },
+    {
+      "signature": "impl CahnHilliard2D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+    },
+    {
+      "signature": "impl CahnHilliard2D { pub fn try_init_spinodal_perturbation < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "impl CahnHilliard2D { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
+    },
+    {
+      "signature": "impl CahnHilliard2D { pub fn try_step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "impl CahnHilliard2D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "pub struct CahnHilliard2D"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/dynamics.rs": [
+    {
+      "signature": "pub fn estimate_diffusion_coefficient (_ : usize , _ : usize) -> f64"
+    },
+    {
+      "signature": "pub fn estimate_diffusion_coefficient_with_rng < R : Rng + ? Sized > (_ : usize , _ : usize , _ : & mut R ,) -> f64"
+    },
+    {
+      "signature": "pub fn random_walk_1d (_ : usize) -> f64"
+    },
+    {
+      "signature": "pub fn random_walk_1d_with_rng < R : Rng + ? Sized > (_ : usize , _ : & mut R) -> f64"
+    },
+    {
+      "signature": "pub fn step_overdamped_brownian_1d < R : rand_core :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> f64"
+    },
+    {
+      "signature": "pub fn step_underdamped_langevin_1d < R : rand_core :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> (f64 , f64)"
+    },
+    {
+      "signature": "pub fn try_step_overdamped_brownian_1d < R : rand_core :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < f64 , StatMechError >"
+    },
+    {
+      "signature": "pub fn try_step_underdamped_langevin_1d < R : rand_core :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < (f64 , f64) , StatMechError >"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/edwards_wilkinson.rs": [
+    {
+      "signature": "impl EdwardsWilkinson1D { pub fn field (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson1D { pub fn field_mut (& mut self) -> & mut [f64] }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson1D { pub fn interface_roughness (& self) -> f64 }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson1D { pub fn mean_height (& self) -> f64 }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson1D { pub fn new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson1D { pub fn step_fourier < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson1D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson1D { pub fn try_new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson1D { pub fn try_step_fourier < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson1D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson2D { pub fn field (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson2D { pub fn interface_roughness (& self) -> f64 }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson2D { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson2D { pub fn step_fourier < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson2D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson2D { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson2D { pub fn try_step_fourier < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "impl EdwardsWilkinson2D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "pub fn interface_roughness (_ : & [f64]) -> f64"
+    },
+    {
+      "signature": "pub fn mean_field (_ : & [f64]) -> f64"
+    },
+    {
+      "signature": "pub fn theoretical_steady_state_roughness_sq_1d (_ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn try_theoretical_steady_state_roughness_sq_1d (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , StatMechError >"
+    },
+    {
+      "signature": "pub struct EdwardsWilkinson1D"
+    },
+    {
+      "signature": "pub struct EdwardsWilkinson2D"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/ensembles.rs": [
+    {
+      "signature": "pub fn average_energy (_ : & [f64] , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn average_energy_ev (_ : & [ElectronVolts] , _ : Kelvin) -> ElectronVolts"
+    },
+    {
+      "signature": "pub fn boltzmann_factor (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn boltzmann_factor_ev (_ : ElectronVolts , _ : Kelvin) -> f64"
+    },
+    {
+      "signature": "pub fn calculate_partition_function (_ : & [f64] , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn calculate_partition_function_ev (_ : & [ElectronVolts] , _ : Kelvin) -> f64"
+    },
+    {
+      "signature": "pub fn canonical_thermodynamics_ev (_ : & [ElectronVolts] , _ : Kelvin ,) -> Result < CanonicalThermodynamics , StatMechError >"
+    },
+    {
+      "signature": "pub fn entropy (_ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn entropy_ev_per_kelvin (_ : ElectronVolts , _ : ElectronVolts , _ : Kelvin ,) -> f64"
+    },
+    {
+      "signature": "pub fn helmholtz_free_energy (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn helmholtz_free_energy_ev (_ : & [ElectronVolts] , _ : Kelvin) -> ElectronVolts"
+    },
+    {
+      "signature": "pub struct CanonicalThermodynamics"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/graph_ising.rs": [
+    {
+      "signature": "impl GraphSpinSystem { pub fn col_idx (& self) -> & [usize] }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn cooperator_fraction (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn csr_len (& self) -> usize }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn evolve (& mut self , _ : usize , _ : f64 , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn evolve_fermi_game (& mut self , _ : usize , _ : f64 , _ : & MatrixPayoff) }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn flip_spin (& mut self , _ : usize) }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn frustrated_edge_count (& self , _ : f64) -> usize }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn hamiltonian (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn magnetization (& self) -> i64 }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn mean_game_payoff (& self , _ : & MatrixPayoff) -> f64 }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn mean_magnetization (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn metropolis_step (& mut self , _ : f64 , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn n_nodes (& self) -> usize }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn neighbors_of (& self , _ : usize) -> (& [usize] , & [f64]) }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn new (_ : usize , _ : & [(usize , usize , f64)] , _ : Option < u64 >) -> Self }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn new_with_spins (_ : Vec < i8 > , _ : & [(usize , usize , f64)] , _ : Option < u64 > ,) -> Self }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn normalized_magnetization (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn num_edges (& self) -> usize }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn num_nodes (& self) -> usize }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn randomize (& mut self) }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn reseed (& mut self , _ : u64) }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn row_ptr (& self) -> & [usize] }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn set_all_spins (& mut self , _ : i8) }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn set_spin (& mut self , _ : usize , _ : i8) }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn spins (& self) -> & [i8] }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn total_energy (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn try_from_csr (_ : usize , _ : Vec < usize > , _ : Vec < usize > , _ : Vec < f64 > , _ : Option < u64 > ,) -> Result < Self , MathError > }"
+    },
+    {
+      "signature": "impl GraphSpinSystem { pub fn weights (& self) -> & [f64] }"
+    },
+    {
+      "signature": "pub const MAX_GRAPH_SPIN_CSR_ENTRIES : usize"
+    },
+    {
+      "signature": "pub const MAX_GRAPH_SPIN_NODES : usize"
+    },
+    {
+      "signature": "pub struct GraphSpinSystem"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/ising.rs": [
+    {
+      "signature": "impl SpinLattice { pub fn clear_pinned (& mut self) }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn evolve (& mut self , _ : usize , _ : f64 , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn evolve_fermi_game (& mut self , _ : usize , _ : f64 , _ : & MatrixPayoff) }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn evolve_fermi_game_with_mutation (& mut self , _ : usize , _ : f64 , _ : & MatrixPayoff , _ : f64 ,) }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn get (& self , _ : usize , _ : usize) -> i8 }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn hamiltonian (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn height (& self) -> usize }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn is_pinned (& self , _ : usize , _ : usize) -> bool }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn magnetization (& self) -> i64 }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn metropolis_step (& mut self , _ : f64 , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn new (_ : usize , _ : usize , _ : Option < u64 >) -> Self }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn new_with_rng (_ : usize , _ : usize , _ : oxidize_core :: rng :: OxidizeRng ,) -> Self }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn pinned (& self) -> & [bool] }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn reseed (& mut self , _ : u64) }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn reset_uniform_with_seed (& mut self , _ : i8 , _ : u64) }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn set (& mut self , _ : usize , _ : usize , _ : i8) }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn set_pinned (& mut self , _ : usize , _ : usize , _ : bool) }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn spins (& self) -> & [i8] }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn staggered_magnetization (& self) -> i64 }"
+    },
+    {
+      "signature": "impl SpinLattice { pub fn width (& self) -> usize }"
+    },
+    {
+      "signature": "pub struct SpinLattice"
+    },
+    {
+      "signature": "pub use super :: graph_ising :: GraphSpinSystem"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/kpz.rs": [
+    {
+      "signature": "impl KpzModel1D { pub fn field (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl KpzModel1D { pub fn field_mut (& mut self) -> & mut [f64] }"
+    },
+    {
+      "signature": "impl KpzModel1D { pub fn interface_roughness (& self) -> f64 }"
+    },
+    {
+      "signature": "impl KpzModel1D { pub fn mean_height (& self) -> f64 }"
+    },
+    {
+      "signature": "impl KpzModel1D { pub fn mean_slope_squared (& self) -> f64 }"
+    },
+    {
+      "signature": "impl KpzModel1D { pub fn new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
+    },
+    {
+      "signature": "impl KpzModel1D { pub fn step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+    },
+    {
+      "signature": "impl KpzModel1D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+    },
+    {
+      "signature": "impl KpzModel1D { pub fn try_mean_slope_squared (& self) -> Result < f64 , StatMechError > }"
+    },
+    {
+      "signature": "impl KpzModel1D { pub fn try_new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
+    },
+    {
+      "signature": "impl KpzModel1D { pub fn try_step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "impl KpzModel1D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "impl KpzModel2D { pub fn field (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl KpzModel2D { pub fn field_mut (& mut self) -> & mut [f64] }"
+    },
+    {
+      "signature": "impl KpzModel2D { pub fn interface_roughness (& self) -> f64 }"
+    },
+    {
+      "signature": "impl KpzModel2D { pub fn mean_height (& self) -> f64 }"
+    },
+    {
+      "signature": "impl KpzModel2D { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
+    },
+    {
+      "signature": "impl KpzModel2D { pub fn step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+    },
+    {
+      "signature": "impl KpzModel2D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+    },
+    {
+      "signature": "impl KpzModel2D { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
+    },
+    {
+      "signature": "impl KpzModel2D { pub fn try_step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "impl KpzModel2D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+    },
+    {
+      "signature": "pub struct KpzModel1D"
+    },
+    {
+      "signature": "pub struct KpzModel2D"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/mod.rs": [
+    {
+      "signature": "pub const KB : f64"
+    },
+    {
+      "signature": "pub use allen_cahn :: AllenCahn2D"
+    },
+    {
+      "signature": "pub use allen_cahn :: ginzburg_landau_free_energy_2d"
+    },
+    {
+      "signature": "pub use allen_cahn :: try_ginzburg_landau_free_energy_2d"
+    },
+    {
+      "signature": "pub use cahn_hilliard :: CahnHilliard2D"
+    },
+    {
+      "signature": "pub use edwards_wilkinson :: EdwardsWilkinson1D"
+    },
+    {
+      "signature": "pub use edwards_wilkinson :: EdwardsWilkinson2D"
+    },
+    {
+      "signature": "pub use edwards_wilkinson :: interface_roughness"
+    },
+    {
+      "signature": "pub use edwards_wilkinson :: mean_field"
+    },
+    {
+      "signature": "pub use edwards_wilkinson :: theoretical_steady_state_roughness_sq_1d"
+    },
+    {
+      "signature": "pub use edwards_wilkinson :: try_theoretical_steady_state_roughness_sq_1d"
+    },
+    {
+      "signature": "pub use graph_ising :: GraphSpinSystem"
+    },
+    {
+      "signature": "pub use kpz :: KpzModel1D"
+    },
+    {
+      "signature": "pub use kpz :: KpzModel2D"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/quantum_stats.rs": [
+    {
+      "signature": "pub fn calculate_occupancy < D : StatisticalDistribution > (_ : D , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , StatMechError >"
+    },
+    {
+      "signature": "pub fn calculate_occupancy_ev < D : StatisticalDistribution > (_ : D , _ : ElectronVolts , _ : ElectronVolts , _ : Kelvin ,) -> Result < f64 , StatMechError >"
+    },
+    {
+      "signature": "pub struct BoseEinstein"
+    },
+    {
+      "signature": "pub struct FermiDirac"
+    },
+    {
+      "signature": "pub struct MaxwellBoltzmann"
+    },
+    {
+      "signature": "pub trait StatisticalDistribution"
+    },
+    {
+      "signature": "pub trait StatisticalDistribution { fn occupancy (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , StatMechError > }"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/sandpile/algebra.rs": [
+    {
+      "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub const fn heights (& self) -> & [[u32 ; W] ; H] }"
+    },
+    {
+      "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn burning_waves (& self) -> (bool , [[u16 ; W] ; H] , u16) }"
+    },
+    {
+      "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn cyclic_subgroup (& self , _ : usize) -> Vec < Self > }"
+    },
+    {
+      "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn from_stabilized_raw (_ : [[u32 ; W] ; H]) -> Self }"
+    },
+    {
+      "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn group_order () -> Result < i128 , SandpileError > }"
+    },
+    {
+      "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn identity_element () -> Self }"
+    },
+    {
+      "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn is_recurrent (& self) -> bool }"
+    },
+    {
+      "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn new (_ : [[u32 ; W] ; H]) -> Self }"
+    },
+    {
+      "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn zn_homomorphism < const N : usize > (& self , _ : Zn < N >) -> Self }"
+    },
+    {
+      "signature": "pub struct SandpileElement < const W : usize , const H : usize >"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/sandpile/kirchhoff.rs": [
+    {
+      "signature": "pub const MAX_BAREISS_CELLS : usize"
+    },
+    {
+      "signature": "pub enum SandpileError"
+    },
+    {
+      "signature": "pub fn kirchhoff_determinant_bareiss (_ : usize , _ : usize) -> Result < i128 , SandpileError >"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/sandpile/mod.rs": [
+    {
+      "signature": "impl SandpileGrid { pub const fn has_active_wavefront (& self) -> bool }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub const fn height (& self) -> usize }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub const fn telemetry (& self) -> & AvalancheTelemetry }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub const fn width (& self) -> usize }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn add_grains (& mut self , _ : usize , _ : usize , _ : u32) -> Result < () , SandpileError > }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn burn_depths (& self) -> & [u16] }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn drop_random_grain (& mut self) -> (usize , usize) }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn fill (& mut self , _ : u32) }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn fit_avalanche_power_law (& self , _ : AvalancheObservable ,) -> Result < CurveFit , FitError > }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn height_at (& self , _ : usize , _ : usize) -> Result < u32 , SandpileError > }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn heights (& self) -> & [u32] }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn new (_ : usize , _ : usize , _ : Option < u64 >) -> Result < Self , SandpileError > }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn reseed (& mut self , _ : u64) }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn scaling_cutoff (& self , _ : AvalancheObservable) -> usize }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn set_heights (& mut self , _ : & [u32]) -> Result < () , SandpileError > }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn stabilize_wavefront (& mut self) -> AvalancheStats }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn step_wavefront (& mut self) -> (usize , u64) }"
+    },
+    {
+      "signature": "impl SandpileGrid { pub fn telemetry_mut (& mut self) -> & mut AvalancheTelemetry }"
+    },
+    {
+      "signature": "pub const CRITICAL_HEIGHT : u32"
+    },
+    {
+      "signature": "pub const MAX_SANDPILE_DIM : usize"
+    },
+    {
+      "signature": "pub const MAX_STABLE_HEIGHT : u32"
+    },
+    {
+      "signature": "pub struct BurningTestResult"
+    },
+    {
+      "signature": "pub struct SandpileGrid"
+    },
+    {
+      "signature": "pub use algebra :: SandpileElement"
+    },
+    {
+      "signature": "pub use kirchhoff :: MAX_BAREISS_CELLS"
+    },
+    {
+      "signature": "pub use kirchhoff :: SandpileError"
+    },
+    {
+      "signature": "pub use kirchhoff :: kirchhoff_determinant_bareiss"
+    },
+    {
+      "signature": "pub use telemetry :: AvalancheObservable"
+    },
+    {
+      "signature": "pub use telemetry :: AvalancheStats"
+    },
+    {
+      "signature": "pub use telemetry :: AvalancheTelemetry"
+    },
+    {
+      "signature": "pub use telemetry :: EXACT_AVALANCHE_BUCKET_CAP"
+    },
+    {
+      "signature": "pub use telemetry :: MAX_POWER_LAW_FIT_POINTS"
+    },
+    {
+      "signature": "pub use telemetry :: WAVEFRONT_TRACE_CAP"
+    }
+  ],
+  "domain_physics:src/physics/stat_mech/sandpile/telemetry.rs": [
+    {
+      "signature": "impl AvalancheTelemetry { pub const fn last_stats (& self) -> AvalancheStats }"
+    },
+    {
+      "signature": "impl AvalancheTelemetry { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl AvalancheTelemetry { pub const fn total_avalanches (& self) -> u64 }"
+    },
+    {
+      "signature": "impl AvalancheTelemetry { pub const fn zero_topple_drops (& self) -> u64 }"
+    },
+    {
+      "signature": "impl AvalancheTelemetry { pub fn clear (& mut self) }"
+    },
+    {
+      "signature": "impl AvalancheTelemetry { pub fn fit_power_law (& self , _ : AvalancheObservable , _ : usize ,) -> Result < CurveFit , FitError > }"
+    },
+    {
+      "signature": "impl AvalancheTelemetry { pub fn record (& mut self , _ : AvalancheStats) }"
+    },
+    {
+      "signature": "impl AvalancheTelemetry { pub fn survival_curve_into (& self , _ : AvalancheObservable , _ : usize , _ : & mut [[f64 ; 2]] ,) -> usize }"
+    },
+    {
+      "signature": "impl AvalancheTelemetry { pub fn wavefront_trace (& self) -> & [u32] }"
+    },
+    {
+      "signature": "pub const EXACT_AVALANCHE_BUCKET_CAP : usize"
+    },
+    {
+      "signature": "pub const MAX_POWER_LAW_FIT_POINTS : usize"
+    },
+    {
+      "signature": "pub const WAVEFRONT_TRACE_CAP : usize"
+    },
+    {
+      "signature": "pub enum AvalancheObservable"
+    },
+    {
+      "signature": "pub struct AvalancheStats"
+    },
+    {
+      "signature": "pub struct AvalancheTelemetry"
+    }
+  ]
+}

@@ -66,7 +66,7 @@ impl DenseLayer {
     }
 
     /// Creates a new dense layer with He et al. (2015) variance scaling ($\operatorname{Var}(W) = 2 / d_{\mathrm{in}}$).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new_with_rng<R: rand::Rng + ?Sized>(
         input_dim: usize,
         output_dim: usize,
@@ -83,7 +83,7 @@ impl DenseLayer {
     }
 
     /// Creates a new dense layer with Glorot / Xavier uniform scaling ($\operatorname{Var}(W) = 2 / (d_{\mathrm{in}} + d_{\mathrm{out}})$).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new_with_xavier_rng<R: rand::Rng + ?Sized>(
         input_dim: usize,
         output_dim: usize,

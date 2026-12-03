@@ -21,7 +21,7 @@ pub const MAX_SAFE_KAUFFMAN_LOOPS: usize = 62;
 /// Returns [`KnotError::CrossingCapExceeded`] if `diagram.crossing_count() > MAX_KAUFFMAN_CROSSINGS`,
 /// [`KnotError::CoefficientOverflow`] above `62` loops or on `i64` state-sum overflow,
 /// or [`KnotError::InvalidDiagram`] if `diagram.validate()` fails.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn kauffman_bracket(diagram: &PlanarDiagram) -> Result<LaurentPolynomial<i64>, KnotError> {
     diagram.validate()?;
     let c = diagram.crossing_count();
@@ -120,7 +120,7 @@ pub fn jones_polynomial_half_power(
     half_powers_from_kauffman_x(&x_poly)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn half_powers_from_kauffman_x(
     x_poly: &LaurentPolynomial<i64>,
 ) -> Result<LaurentPolynomial<i64>, KnotError> {
@@ -162,7 +162,7 @@ pub fn jones_polynomial(diagram: &PlanarDiagram) -> Result<LaurentPolynomial<i64
     whole_powers_from_half_q(&q_poly)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn whole_powers_from_half_q(
     q_poly: &LaurentPolynomial<i64>,
 ) -> Result<LaurentPolynomial<i64>, KnotError> {
@@ -241,7 +241,7 @@ fn count_smoothed_loops(
     loops
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn precompute_loop_powers(max_power: usize) -> Result<Vec<LaurentPolynomial<i64>>, KnotError> {
     if max_power > MAX_SAFE_KAUFFMAN_LOOPS {
         return Err(KnotError::CoefficientOverflow);

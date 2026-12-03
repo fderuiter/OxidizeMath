@@ -10,7 +10,11 @@
 
 use std::sync::Mutex;
 
+use math_explorer::verified_engine::allocator::VerifiedAllocator;
 use math_explorer::verified_engine::engine::VerifiedEngine;
+
+#[global_allocator]
+static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 
 static ALLOC_LOCK: Mutex<()> = Mutex::new(());
 

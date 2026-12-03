@@ -102,7 +102,7 @@ fn map_clinical_math_err(err: math_commons::error::MathError) -> ClinicalTrialEr
 
 /// Evaluates proper scoring rules, Murphy decomposition, `ECE`/`MCE`, and `ROC`/`PR-AUC`
 /// for prognostic patient event probabilities in `[0.0, 1.0]`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn evaluate_prognostic_calibration(
     predicted_risks: &[f64],
     events: &[bool],

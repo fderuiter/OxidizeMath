@@ -110,7 +110,7 @@ impl PointCloud {
     ///
     /// Returns a symmetric matrix where element `(i, j)` is the Euclidean distance
     /// between points `i` and `j`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn distance_matrix(&self) -> Vec<Vec<f64>> {
         let n = self.points.len();
         let mut dist = vec![vec![0.0; n]; n];
@@ -204,7 +204,7 @@ impl NdPointCloud {
     /// # Errors
     ///
     /// Propagates validation errors from [`Self::new`].
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn from_point_cloud_2d(cloud: &PointCloud) -> Result<Self, TdaError> {
         let rows = cloud.points.iter().map(|p| vec![p.x, p.y]).collect();
         Self::new(rows)
@@ -229,7 +229,7 @@ impl NdPointCloud {
     }
 
     /// Computes the symmetric pairwise Euclidean distance matrix in $\mathbb{R}^d$.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn distance_matrix(&self) -> Vec<Vec<f64>> {
         let n = self.points.len();
         let mut dist = vec![vec![0.0; n]; n];
@@ -369,7 +369,7 @@ impl Simplex {
     /// assert!(faces.contains(&Simplex::new(vec![0, 2]).unwrap()));
     /// assert!(faces.contains(&Simplex::new(vec![1, 2]).unwrap()));
     /// ```
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn faces(&self) -> Result<Vec<Simplex>, TdaError> {
         if self.vertices.len() == 1 {
             return Ok(vec![]); // 0-simplex has no faces

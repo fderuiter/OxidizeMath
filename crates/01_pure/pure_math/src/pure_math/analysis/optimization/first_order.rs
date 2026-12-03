@@ -102,7 +102,7 @@ where
     Key: Eq + std::hash::Hash + Clone,
 {
     /// Constructs an `Adam` optimizer with default moments ($\beta_1 = 0.9$, $\beta_2 = 0.999$, $\epsilon = 10^{-8}$).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(lr: T) -> Result<Self, OptimizationError> {
         validate_positive_lr(lr)?;
         Ok(Self {
@@ -115,7 +115,7 @@ where
     }
 
     /// Returns or initializes zeroed first/second moment accumulators for parameter `key`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn get_state(&mut self, key: Key, shape: (usize, usize)) -> &mut AdamState<T> {
         self.states.entry(key).or_insert_with(|| AdamState {
             m: DMatrix::zeros(shape.0, shape.1),

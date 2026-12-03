@@ -138,7 +138,7 @@ pub fn empirical_tail_risk_in_place(
 }
 
 /// Computes `95%` and `99%` `VaR` and `CVaR` over an immutable loss slice.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn empirical_tail_risk(losses: &[f64]) -> Result<TailRiskMetrics, KellyError> {
     let mut scratch = losses.to_vec();
     empirical_tail_risk_in_place(&mut scratch)
@@ -309,7 +309,7 @@ pub fn simulate_portfolio_tail_risk_into(
 
 /// Simulates `n_paths` correlated portfolio wealth outcomes using `rng`
 /// and returns `95%` and `99%` `VaR` and `CVaR`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn simulated_portfolio_tail_risk_with_rng(
     weights: &[f64],
     expected_returns: &[f64],

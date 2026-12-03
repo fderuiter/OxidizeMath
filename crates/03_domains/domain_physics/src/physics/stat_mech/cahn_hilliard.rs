@@ -47,7 +47,7 @@ pub struct CahnHilliard2D {
 impl CahnHilliard2D {
     /// Creates a validated 2D Cahn-Hilliard solver with pre-allocated zero-allocation workspace.
     #[allow(clippy::too_many_arguments)]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(
         width: usize,
         height: usize,
@@ -82,6 +82,12 @@ impl CahnHilliard2D {
             .into());
         }
         let _ = StencilOperators::try_new_3d(StepSize(dx), StepSize(dy), StepSize(1.0))?;
+        let grid_len = width
+            .checked_mul(height)
+            .ok_or(MathError::DimensionMismatch {
+                expected: math_commons::math_kernel::types::Dimension(width),
+                actual: math_commons::math_kernel::types::Dimension(height),
+            })?;
         let fourier_len = if width.is_power_of_two() && height.is_power_of_two() {
             SemiImplicitFourierStepper::scratch_len_2d(width, height)
         } else {
@@ -89,7 +95,7 @@ impl CahnHilliard2D {
         };
         let cap = ExplicitSpdeStencilStepper::scratch_len_2d(width, height).max(fourier_len);
         Ok(Self {
-            phi: vec![0.0; width * height],
+            phi: vec![0.0; grid_len],
             width,
             height,
             dx,

@@ -36,7 +36,7 @@ pub struct BootstrapSurvivalPoint {
 /// # Errors
 /// Returns [`ClinicalTrialError`] if fewer than 2 observations are supplied, `n_replicates == 0`,
 /// or `confidence_level` lies outside `(0.0, 1.0)`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "bootstrap_resample_buffers")]
 pub fn kaplan_meier_bootstrap(
     observations: &[Observation],
     n_replicates: usize,
@@ -60,11 +60,11 @@ pub fn kaplan_meier_bootstrap(
         .map_err(|e| ClinicalTrialError::InvalidData(e.to_string()))?;
 
     let base_curve = kaplan_meier(observations);
-    let mut grid = simulate_survival_replicates(observations, &base_curve, n_replicates, rng);
+    let mut grid = simulate_survival_replicates(observations, &base_curve, n_replicates, rng)?;
 
     let mut jack_accels = vec![0.0_f64; base_curve.len()];
     if method == BootstrapMethod::BCa {
-        compute_survival_jackknife_accels(observations, &base_curve, &mut jack_accels);
+        compute_survival_jackknife_accels(observations, &base_curve, &mut jack_accels)?;
     }
 
     let alpha_half = 0.5 * (1.0 - confidence_level);
@@ -99,17 +99,20 @@ pub fn kaplan_meier_bootstrap(
     Ok(out)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "bootstrap_resample_buffers")]
 fn simulate_survival_replicates(
     observations: &[Observation],
     base_curve: &[TimePoint],
     n_replicates: usize,
     rng: &mut OxidizeRng,
-) -> Vec<f64> {
+) -> Result<Vec<f64>, ClinicalTrialError> {
     let n = observations.len();
     let n_times = base_curve.len();
+    let grid_len = n_times.checked_mul(n_replicates).ok_or_else(|| {
+        ClinicalTrialError::InvalidData("Bootstrap replicate grid capacity overflow".to_string())
+    })?;
     let mut resampled = vec![observations[0]; n];
-    let mut grid = vec![0.0_f64; n_times * n_replicates];
+    let mut grid = vec![0.0_f64; grid_len];
     let mut curve_eval = vec![0.0_f64; n_times];
 
     for rep in 0..n_replicates {
@@ -122,7 +125,7 @@ fn simulate_survival_replicates(
             row[rep] = s_val;
         }
     }
-    grid
+    Ok(grid)
 }
 
 #[verified_engine::verified]
@@ -170,17 +173,20 @@ fn evaluate_sorted_km_at_times(
     }
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "bootstrap_resample_buffers")]
 fn compute_survival_jackknife_accels(
     observations: &[Observation],
     anchors: &[TimePoint],
     accels: &mut [f64],
-) {
+) -> Result<(), ClinicalTrialError> {
     let n = observations.len();
     let k_len = anchors.len();
+    let jack_len = k_len.checked_mul(n).ok_or_else(|| {
+        ClinicalTrialError::InvalidData("Jackknife grid capacity overflow".to_string())
+    })?;
     let mut loo = vec![observations[0]; n - 1];
     let mut eval_buf = vec![0.0_f64; k_len];
-    let mut jack_grid = vec![0.0_f64; k_len * n];
+    let mut jack_grid = vec![0.0_f64; jack_len];
 
     for drop_idx in 0..n {
         loo[..drop_idx].copy_from_slice(&observations[..drop_idx]);
@@ -204,6 +210,7 @@ fn compute_survival_jackknife_accels(
         let denom = 6.0 * s2.powf(1.5);
         *accel_slot = if denom > 1e-30 { s3 / denom } else { 0.0 };
     }
+    Ok(())
 }
 
 #[verified_engine::verified]

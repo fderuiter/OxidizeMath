@@ -27,7 +27,7 @@ impl Beamformer {
     /// * `num_antennas` - Number of RX antennas ($M$).
     /// * `spacing` - Spacing between antennas (usually $\lambda/2$).
     /// * `wavelength` - Signal wavelength ($\lambda$).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new_ula(num_antennas: usize, spacing: f64, wavelength: f64) -> Self {
         let mut antenna_positions = Vec::with_capacity(num_antennas);
         // Center the array around 0 for symmetry, or start at 0.

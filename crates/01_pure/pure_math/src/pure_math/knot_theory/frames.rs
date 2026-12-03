@@ -142,7 +142,7 @@ pub fn compute_bishop_frames_in_place(
 ///
 /// # Errors
 /// Propagates any [`KnotError`] from [`compute_bishop_frames_in_place`].
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn compute_bishop_frames(points: &[Point3<f64>]) -> Result<Vec<BishopFrame>, KnotError> {
     let mut frames = vec![BishopFrame::default(); points.len()];
     compute_bishop_frames_in_place(points, &mut frames)?;

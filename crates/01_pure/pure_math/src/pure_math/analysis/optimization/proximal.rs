@@ -62,7 +62,7 @@ pub struct ProximalWorkspace {
 
 impl ProximalWorkspace {
     /// Allocates reusable buffers sized for an `nrows x ncols` design matrix $A$.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn new(nrows: usize, ncols: usize) -> Self {
         Self {
             residual: DVector::zeros(nrows),
@@ -92,19 +92,6 @@ pub fn soft_threshold(value: f64, threshold: f64) -> f64 {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct L1RegularizedLeastSquares {
     lambda: f64,
-}
-
-#[verified_engine::verified]
-fn mat_vec_residual(a: &DMatrix<f64>, x: &[f64], y: &[f64], residual: &mut [f64]) {
-    residual.copy_from_slice(y);
-    for (c, &xc) in x.iter().enumerate() {
-        if xc != 0.0 {
-            let col = a.column(c);
-            for (r, res) in residual.iter_mut().enumerate() {
-                *res -= col[r] * xc;
-            }
-        }
-    }
 }
 
 #[verified_engine::verified]
@@ -279,14 +266,22 @@ impl L1RegularizedLeastSquares {
         self.lambda
     }
 
-    /// Evaluates $\frac{1}{2}\|A x - y\|_2^2 + \lambda \|x\|_1$.
+    /// Evaluates $\frac{1}{2}\|A x - y\|_2^2 + \lambda \|x\|_1$ without heap allocations.
     #[verified_engine::verified]
     pub fn cost(&mut self, a: &DMatrix<f64>, x: &DVector<f64>, y: &DVector<f64>) -> f64 {
-        let mut residual = DVector::zeros(y.len());
-        mat_vec_residual(a, x.as_slice(), y.as_slice(), residual.as_mut_slice());
-        let l2_term = 0.5 * residual.norm_squared();
+        let nrows = y.len().min(a.nrows());
+        let ncols = x.len().min(a.ncols());
+        let mut l2_sq = 0.0_f64;
+        for r in 0..nrows {
+            let mut ax_r = 0.0_f64;
+            for c in 0..ncols {
+                ax_r += a[(r, c)] * x[c];
+            }
+            let diff = y[r] - ax_r;
+            l2_sq += diff * diff;
+        }
         let l1_term = x.iter().map(|v| v.abs()).sum::<f64>();
-        l2_term + self.lambda * l1_term
+        0.5 * l2_sq + self.lambda * l1_term
     }
 
     /// Solves $\min_x \frac{1}{2}\|A x - y\|_2^2 + \lambda \|x\|_1$ using Iterative Shrinkage-Thresholding (`ISTA`)
@@ -429,7 +424,7 @@ impl L1RegularizedLeastSquares {
     }
 
     /// Convenience wrapper allocating a [`ProximalWorkspace`] and solving via `ISTA`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn solve_ista(
         &self,
         a: &DMatrix<f64>,
@@ -449,7 +444,7 @@ impl L1RegularizedLeastSquares {
     }
 
     /// Convenience wrapper allocating a [`ProximalWorkspace`] and solving via `FISTA`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn solve_fista(
         &self,
         a: &DMatrix<f64>,

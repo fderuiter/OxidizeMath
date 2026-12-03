@@ -52,7 +52,7 @@ impl BoxBounds {
     }
 
     /// Constructs uniform box bounds $[l, u]^n$ across `dim` coordinates.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn uniform(dim: usize, lower: f64, upper: f64) -> Result<Self, OptimizationError> {
         Self::new(
             DVector::from_element(dim, lower),
@@ -214,7 +214,7 @@ pub struct ProjectedGradientWorkspace {
 
 impl ProjectedGradientWorkspace {
     /// Preallocates vectors of dimension `dim`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn new(dim: usize) -> Self {
         Self {
             grad: DVector::zeros(dim),
@@ -351,7 +351,7 @@ impl ProjectedGradientSolver {
     }
 
     /// Convenience wrapper allocating [`ProjectedGradientWorkspace`] and returning [`ConstrainedSolution`].
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn solve<F>(
         &self,
         f_and_grad: F,

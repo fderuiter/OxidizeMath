@@ -95,7 +95,7 @@ pub struct QpWorkspace {
 impl QpWorkspace {
     /// Preallocates KKT and Phase-I feasibility buffers for up to `max_vars` variables,
     /// `max_eq` equality constraints, and `max_ineq` inequality constraints.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn new(max_vars: usize, max_eq: usize, max_ineq: usize) -> Self {
         let max_kkt = max_vars + max_eq + max_ineq;
         let max_m = max_eq + max_ineq;
@@ -231,7 +231,7 @@ impl QuadraticProgram {
     }
 
     /// Constructs a quadratic program with only linear inequality constraints $A_{\text{ineq}} x \le b_{\text{ineq}}$.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn inequality_constrained(
         q: DMatrix<f64>,
         c: DVector<f64>,
@@ -450,7 +450,7 @@ impl QuadraticProgram {
     }
 
     /// Convenience wrapper allocating a [`QpWorkspace`] and returning an owned [`QpSolution`].
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn solve(&self, config: &QpConfig) -> Result<QpSolution, OptimizationError> {
         let n = self.c.len();
         let m_eq = self.b_eq.len();

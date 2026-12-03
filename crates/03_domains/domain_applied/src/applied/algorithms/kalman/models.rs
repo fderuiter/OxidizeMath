@@ -157,7 +157,7 @@ impl KalmanSystem<f64> for LorenzKalmanModel {
         diag_dmat(&self.q_diag(dt))
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn measurement_noise(&self) -> DMatrix<f64> {
         DMatrix::from_element(1, 1, self.r_var.max(MIN_MEASUREMENT_VARIANCE))
     }
@@ -241,7 +241,7 @@ impl KalmanSystem<f64> for SeirKalmanModel {
         diag_dmat(&self.q_diag(dt))
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn measurement_noise(&self) -> DMatrix<f64> {
         DMatrix::from_element(1, 1, self.r_var.max(MIN_MEASUREMENT_VARIANCE))
     }
@@ -328,7 +328,7 @@ impl KalmanSystem<f64> for PkKalmanModel {
         diag_dmat(&self.q_diag(dt))
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn measurement_noise(&self) -> DMatrix<f64> {
         DMatrix::from_element(1, 1, self.r_var.max(MIN_MEASUREMENT_VARIANCE))
     }
@@ -345,22 +345,22 @@ impl PkKalmanModel {
     }
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn array_to_dvec<const N: usize>(arr: &[f64; N]) -> DVector<f64> {
     DVector::from_column_slice(arr)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn array_to_dmat<const N: usize>(mat: &[[f64; N]; N]) -> DMatrix<f64> {
     DMatrix::from_fn(N, N, |r, c| mat[r][c])
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn diag_dmat<const N: usize>(diag: &[f64; N]) -> DMatrix<f64> {
     DMatrix::from_diagonal(&DVector::from_column_slice(diag))
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn scalar_obs_dvec_dmat<const N: usize>(val: f64, obs_idx: usize) -> (DVector<f64>, DMatrix<f64>) {
     let mut h = DMatrix::zeros(1, N);
     h[(0, obs_idx)] = 1.0;

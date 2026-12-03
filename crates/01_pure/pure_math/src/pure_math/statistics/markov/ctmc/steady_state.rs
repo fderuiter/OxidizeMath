@@ -18,7 +18,7 @@ struct CtmcTarjan {
 }
 
 impl CtmcTarjan {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     fn new(n: usize) -> Self {
         Self {
             next_index: 0,
@@ -42,7 +42,7 @@ impl CtmcTarjan {
         self.call_stack.push((v, 0));
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn finish_vertex(&mut self, v: usize) {
         if Some(self.lowlink[v]) == self.indices[v] {
             let mut comp = Vec::new();
@@ -92,7 +92,7 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
     }
 
     /// Fallible companion to [`steady_state`](Self::steady_state).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn try_steady_state(
         &self,
     ) -> core::result::Result<Option<DVector<T>>, math_commons::error::MathError> {
@@ -182,7 +182,7 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
         }
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn classify_ctmc_sccs(&self, sccs: Vec<Vec<usize>>) -> Vec<CommunicatingClass> {
         let n = self.num_states;
         let zero = T::zero();

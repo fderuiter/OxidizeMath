@@ -1,0 +1,58 @@
+{
+  "math_diagnostics:src/lib.rs": [
+    {
+      "signature": "pub enum Severity"
+    },
+    {
+      "signature": "pub fn collect_diagnostic_metadata < D : Diagnostic + ? Sized > (_ : & D ,) -> std :: collections :: HashMap < std :: string :: String , std :: string :: String >"
+    },
+    {
+      "signature": "pub trait Diagnostic : core :: error :: Error + Send + Sync + 'static"
+    },
+    {
+      "signature": "pub trait Diagnostic { fn metadata (& self) -> std :: collections :: HashMap < std :: string :: String , std :: string :: String > }"
+    },
+    {
+      "signature": "pub trait Diagnostic { fn severity (& self) -> Severity }"
+    },
+    {
+      "signature": "pub trait Diagnostic { fn visit_fields (& self , _ : & mut dyn DiagnosticVisitor) }"
+    },
+    {
+      "signature": "pub trait DiagnosticVisitor"
+    },
+    {
+      "signature": "pub trait DiagnosticVisitor { fn record_bool (& mut self , _ : & str , _ : bool) }"
+    },
+    {
+      "signature": "pub trait DiagnosticVisitor { fn record_display (& mut self , _ : & str , _ : & dyn fmt :: Display) }"
+    },
+    {
+      "signature": "pub trait DiagnosticVisitor { fn record_f32 (& mut self , _ : & str , _ : f32) }"
+    },
+    {
+      "signature": "pub trait DiagnosticVisitor { fn record_f64 (& mut self , _ : & str , _ : f64) }"
+    },
+    {
+      "signature": "pub trait DiagnosticVisitor { fn record_i32 (& mut self , _ : & str , _ : i32) }"
+    },
+    {
+      "signature": "pub trait DiagnosticVisitor { fn record_i64 (& mut self , _ : & str , _ : i64) }"
+    },
+    {
+      "signature": "pub trait DiagnosticVisitor { fn record_isize (& mut self , _ : & str , _ : isize) }"
+    },
+    {
+      "signature": "pub trait DiagnosticVisitor { fn record_str (& mut self , _ : & str , _ : & str) }"
+    },
+    {
+      "signature": "pub trait DiagnosticVisitor { fn record_u32 (& mut self , _ : & str , _ : u32) }"
+    },
+    {
+      "signature": "pub trait DiagnosticVisitor { fn record_u64 (& mut self , _ : & str , _ : u64) }"
+    },
+    {
+      "signature": "pub trait DiagnosticVisitor { fn record_usize (& mut self , _ : & str , _ : usize) }"
+    }
+  ]
+}

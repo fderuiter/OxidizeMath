@@ -135,6 +135,13 @@ pub enum FractranError {
         /// Prime register that reached `u32::MAX`.
         prime: u64,
     },
+    /// Compiled `num_rules * basis_width` exponent table exceeded `usize::MAX`.
+    TableCapacityOverflow {
+        /// Number of rules in the program.
+        num_rules: usize,
+        /// Prime basis width.
+        basis_width: usize,
+    },
 }
 
 fn fmt_rule_error(err: FractranError, f: &mut fmt::Formatter<'_>) -> Option<fmt::Result> {
@@ -214,6 +221,13 @@ impl fmt::Display for FractranError {
                 f,
                 "register exponent overflow on prime {prime} at rule {}",
                 rule_index + 1
+            ),
+            Self::TableCapacityOverflow {
+                num_rules,
+                basis_width,
+            } => write!(
+                f,
+                "compiled exponent table capacity overflow ({num_rules} * {basis_width})"
             ),
             _ => unreachable!(),
         }

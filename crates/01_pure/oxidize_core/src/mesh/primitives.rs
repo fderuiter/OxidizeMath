@@ -169,8 +169,12 @@ pub fn extrude_polyline_tube(
     let m = pts.len();
 
     let cap_verts = if closed { 0 } else { 2 };
-    let mut vertices = Vec::with_capacity(m * radial + cap_verts);
-    let mut normals = Vec::with_capacity(m * radial + cap_verts);
+    let vert_cap = m
+        .checked_mul(radial)
+        .and_then(|v| v.checked_add(cap_verts))
+        .ok_or_else(|| invalid_mesh_error("Tube vertex count overflow"))?;
+    let mut vertices = Vec::with_capacity(vert_cap);
+    let mut normals = Vec::with_capacity(vert_cap);
 
     for (i, &(r_vec, s_vec)) in frames.iter().enumerate() {
         for k in 0..radial {
@@ -183,7 +187,13 @@ pub fn extrude_polyline_tube(
     }
 
     let seg_count = if closed { m } else { m - 1 };
-    let mut indices = Vec::with_capacity((seg_count * 2 + cap_verts) * radial * 3);
+    let idx_cap = seg_count
+        .checked_mul(2)
+        .and_then(|v| v.checked_add(cap_verts))
+        .and_then(|v| v.checked_mul(radial))
+        .and_then(|v| v.checked_mul(3))
+        .ok_or_else(|| invalid_mesh_error("Tube index count overflow"))?;
+    let mut indices = Vec::with_capacity(idx_cap);
     for i in 0..m - 1 {
         push_tube_quads(&mut indices, i * radial, (i + 1) * radial, radial);
     }
@@ -211,43 +221,12 @@ pub fn extrude_polyline_tube(
     })
 }
 
-/// Builds a closed 2-manifold UV sphere ($\chi = 2$) with welded poles and exact `(0, 0, ±1)` pole normals.
-pub fn build_uv_sphere(
-    center: Point3D,
-    radius: f32,
-    u_segments: usize,
-    v_segments: usize,
-) -> Result<Mesh, Error> {
-    if !center.is_finite() || !radius.is_finite() || radius <= 0.0 {
-        return Err(invalid_mesh_error(
-            "Sphere center and radius must be finite and positive",
-        ));
-    }
-    let nu = u_segments.clamp(3, MAX_PRIMITIVE_SEGMENTS);
-    let nv = v_segments.clamp(2, MAX_PRIMITIVE_SEGMENTS);
-
-    let mut vertices = Vec::with_capacity(2 + (nv - 1) * nu);
-    let mut normals = Vec::with_capacity(2 + (nv - 1) * nu);
-    vertices.push(center + Point3D::new(0.0, 0.0, radius));
-    normals.push(Point3D::new(0.0, 0.0, 1.0));
-
-    for j in 1..nv {
-        let v = PI * (j as f32) / (nv as f32);
-        let (sin_v, cos_v) = v.sin_cos();
-        for i in 0..nu {
-            let u = TAU * (i as f32) / (nu as f32);
-            let (sin_u, cos_u) = u.sin_cos();
-            let dir = Point3D::new(sin_v * cos_u, sin_v * sin_u, cos_v);
-            vertices.push(center + dir * radius);
-            normals.push(dir);
-        }
-    }
-
-    let south_idx = vertices.len();
-    vertices.push(center + Point3D::new(0.0, 0.0, -radius));
-    normals.push(Point3D::new(0.0, 0.0, -1.0));
-
-    let mut indices = Vec::with_capacity(2 * (nv - 1) * nu * 3);
+fn build_uv_sphere_indices(nu: usize, nv: usize, south_idx: usize) -> Result<Vec<usize>, Error> {
+    let idx_cap = (nv - 1)
+        .checked_mul(nu)
+        .and_then(|v| v.checked_mul(6))
+        .ok_or_else(|| invalid_mesh_error("UV sphere index count overflow"))?;
+    let mut indices = Vec::with_capacity(idx_cap);
     for i in 0..nu {
         let i_next = (i + 1) % nu;
         indices.extend_from_slice(&[0, 1 + i, 1 + i_next]);
@@ -272,6 +251,47 @@ pub fn build_uv_sphere(
         let i_next = (i + 1) % nu;
         indices.extend_from_slice(&[south_idx, last_row + i_next, last_row + i]);
     }
+    Ok(indices)
+}
+
+/// Builds a closed 2-manifold UV sphere ($\chi = 2$) with welded poles and exact `(0, 0, ±1)` pole normals.
+pub fn build_uv_sphere(
+    center: Point3D,
+    radius: f32,
+    u_segments: usize,
+    v_segments: usize,
+) -> Result<Mesh, Error> {
+    if !center.is_finite() || !radius.is_finite() || radius <= 0.0 {
+        return Err(invalid_mesh_error(
+            "Sphere center and radius must be finite and positive",
+        ));
+    }
+    let nu = u_segments.clamp(3, MAX_PRIMITIVE_SEGMENTS);
+    let nv = v_segments.clamp(2, MAX_PRIMITIVE_SEGMENTS);
+
+    let vert_cap = (nv - 1)
+        .checked_mul(nu)
+        .and_then(|v| v.checked_add(2))
+        .ok_or_else(|| invalid_mesh_error("UV sphere vertex count overflow"))?;
+    let mut vertices = Vec::with_capacity(vert_cap);
+    let mut normals = Vec::with_capacity(vert_cap);
+    vertices.push(center + Point3D::new(0.0, 0.0, radius));
+    normals.push(Point3D::new(0.0, 0.0, 1.0));
+
+    for j in 1..nv {
+        let (sin_v, cos_v) = (PI * (j as f32) / (nv as f32)).sin_cos();
+        for i in 0..nu {
+            let (sin_u, cos_u) = (TAU * (i as f32) / (nu as f32)).sin_cos();
+            let dir = Point3D::new(sin_v * cos_u, sin_v * sin_u, cos_v);
+            vertices.push(center + dir * radius);
+            normals.push(dir);
+        }
+    }
+
+    let south_idx = vertices.len();
+    vertices.push(center + Point3D::new(0.0, 0.0, -radius));
+    normals.push(Point3D::new(0.0, 0.0, -1.0));
+    let indices = build_uv_sphere_indices(nu, nv, south_idx)?;
 
     Ok(Mesh {
         vertices,
@@ -331,7 +351,7 @@ pub fn build_cone(
     vertices.push(apex);
     normals.push(dir);
 
-    let mut indices = Vec::with_capacity(radial * 6);
+    let mut indices = Vec::with_capacity(radial.saturating_mul(6));
     for k in 0..radial {
         let k_next = (k + 1) % radial;
         indices.extend_from_slice(&[k, k_next, apex_idx, base_idx, k_next, k]);
@@ -375,8 +395,9 @@ pub fn build_arrow(
     let (r_vec, s_vec) = orthonormal_frame(dir);
     let radial = radial_segments.clamp(3, MAX_TUBE_RADIAL_SEGMENTS);
 
-    let mut vertices = Vec::with_capacity(3 * radial + 2);
-    let mut normals = Vec::with_capacity(3 * radial + 2);
+    let vert_cap = radial.saturating_mul(3).saturating_add(2);
+    let mut vertices = Vec::with_capacity(vert_cap);
+    let mut normals = Vec::with_capacity(vert_cap);
     for &(origin, rad, axial_w) in &[
         (start, shaft_radius, 0.0_f32),
         (neck, shaft_radius, 0.0_f32),
@@ -397,7 +418,7 @@ pub fn build_arrow(
     vertices.push(end);
     normals.push(dir);
 
-    let mut indices = Vec::with_capacity(radial * 18);
+    let mut indices = Vec::with_capacity(radial.saturating_mul(18));
     push_tube_quads(&mut indices, 0, radial, radial);
     push_tube_quads(&mut indices, radial, 2 * radial, radial);
     for k in 0..radial {

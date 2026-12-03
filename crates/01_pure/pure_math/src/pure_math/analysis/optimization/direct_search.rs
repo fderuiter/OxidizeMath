@@ -76,7 +76,7 @@ pub struct NelderMeadWorkspace {
 
 impl NelderMeadWorkspace {
     /// Preallocates simplex vertices and trial points for dimension `dim`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn new(dim: usize) -> Self {
         let nv = dim + 1;
         Self {
@@ -344,7 +344,7 @@ impl NelderMeadSolver {
     }
 
     /// Convenience wrapper allocating [`NelderMeadWorkspace`] and returning [`NelderMeadSolution`].
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn solve<F>(&self, f: F, x0: &DVector<f64>) -> Result<NelderMeadSolution, OptimizationError>
     where
         F: FnMut(&[f64]) -> f64,

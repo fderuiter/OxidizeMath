@@ -1,0 +1,1173 @@
+{
+  "math_commons:src/ast/codegen.rs": [
+    {
+      "signature": "impl Expr { pub fn to_latex_with_params (& self , _ : & HashMap < String , f64 >) -> Result < String , EvalError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_python_expr (& self , _ : & HashMap < String , f64 >) -> Result < String , EvalError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_python_expr_with_vars (& self , _ : & [& str] , _ : & HashMap < String , f64 > ,) -> Result < String , EvalError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_python_ode_rhs (& self , _ : & HashMap < String , f64 >) -> Result < String , EvalError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_rust_expr (& self , _ : & HashMap < String , f64 >) -> Result < String , EvalError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_rust_expr_with_vars (& self , _ : & [& str] , _ : & HashMap < String , f64 > ,) -> Result < String , EvalError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_rust_fn (& self , _ : & str , _ : & [& str] , _ : & HashMap < String , f64 > ,) -> Result < String , EvalError > }"
+    },
+    {
+      "signature": "pub fn format_latex_scalar (_ : f64) -> Result < String , EvalError >"
+    },
+    {
+      "signature": "pub fn format_python_float (_ : f64) -> Result < String , EvalError >"
+    },
+    {
+      "signature": "pub fn format_rust_f64 (_ : f64) -> Result < String , EvalError >"
+    }
+  ],
+  "math_commons:src/ast/compiled.rs": [
+    {
+      "signature": "impl CompiledExpr { pub const fn axis_count (& self) -> usize }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn compile (_ : & Expr) -> Result < Self , EvalError > }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn compile_complex (_ : & Expr , _ : & [& str]) -> Result < Self , EvalError > }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn compile_with_vars (_ : & Expr , _ : & [& str]) -> Result < Self , EvalError > }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn compile_with_vars_and_params (_ : & Expr , _ : & [& str] , _ : & [& str] ,) -> Result < Self , EvalError > }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn eval_1d (& self , _ : f64 , _ : & [f64]) -> f64 }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn eval_2d (& self , _ : f64 , _ : f64 , _ : & [f64]) -> f64 }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn eval_3d (& self , _ : f64 , _ : f64 , _ : f64 , _ : & [f64]) -> f64 }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn eval_complex_slice (& self , _ : & [Complex64]) -> Complex64 }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn eval_complex_z (& self , _ : Complex64) -> Complex64 }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn eval_complex_z_params (& self , _ : Complex64 , _ : & [f64]) -> Complex64 }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn eval_slice (& self , _ : & [f64]) -> f64 }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn instruction_count (& self) -> usize }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn instructions (& self) -> & [Instruction] }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn param_names (& self) -> & [String] }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn var_names (& self) -> & [String] }"
+    },
+    {
+      "signature": "impl CompiledExpr { pub fn var_slot (& self , _ : & str) -> Option < usize > }"
+    },
+    {
+      "signature": "impl Expr { pub fn compile (& self) -> Result < CompiledExpr , EvalError > }"
+    },
+    {
+      "signature": "pub enum Instruction"
+    },
+    {
+      "signature": "pub struct CompiledExpr"
+    }
+  ],
+  "math_commons:src/ast/compute_shader.rs": [
+    {
+      "signature": "impl ComputeKernelConfig { pub fn new_3d (_ : u32 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl ComputeKernelConfig { pub fn with_param (self , _ : impl Into < String > , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_wgsl_3d_with_vars (& self , _ : & [& str]) -> Result < String , ShaderEmitError > }"
+    },
+    {
+      "signature": "pub const DEFAULT_COMPUTE_WORKGROUP_3D : [u32 ; 3]"
+    },
+    {
+      "signature": "pub fn emit_wgsl_3d_compute_kernel (_ : & Expr , _ : & ComputeKernelConfig ,) -> Result < String , ShaderEmitError >"
+    },
+    {
+      "signature": "pub struct ComputeKernelConfig"
+    }
+  ],
+  "math_commons:src/ast/eval.rs": [
+    {
+      "signature": "impl Expr { pub fn eval (& self , _ : & HashMap < String , f64 >) -> Result < f64 , EvalError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn eval_2d (& self , _ : f64 , _ : f64 , _ : & HashMap < String , f64 >) -> f64 }"
+    },
+    {
+      "signature": "impl Expr { pub fn eval_complex (& self , _ : & HashMap < String , Complex64 >) -> Result < Complex64 , EvalError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn eval_complex_z (& self , _ : Complex64) -> Complex64 }"
+    },
+    {
+      "signature": "impl Expr { pub fn eval_complex_zc (& self , _ : Complex64 , _ : Complex64) -> Complex64 }"
+    },
+    {
+      "signature": "impl Expr { pub fn eval_planar (& self , _ : f64 , _ : f64 , _ : f64 , _ : & HashMap < String , f64 >) -> f64 }"
+    },
+    {
+      "signature": "pub const MAX_EVAL_DEPTH : usize"
+    },
+    {
+      "signature": "pub enum EvalError"
+    }
+  ],
+  "math_commons:src/ast/expr.rs": [
+    {
+      "signature": "impl BinaryOp { pub fn as_str (& self) -> & 'static str }"
+    },
+    {
+      "signature": "impl Expr { pub fn binary (_ : BinaryOp , _ : Expr , _ : Expr) -> Self }"
+    },
+    {
+      "signature": "impl Expr { pub fn free_variables (& self) -> Vec < String > }"
+    },
+    {
+      "signature": "impl Expr { pub fn function (_ : Func , _ : Vec < Expr >) -> Self }"
+    },
+    {
+      "signature": "impl Expr { pub fn unary (_ : UnaryOp , _ : Expr) -> Self }"
+    },
+    {
+      "signature": "impl Func { pub const fn arity (& self) -> usize }"
+    },
+    {
+      "signature": "impl Func { pub fn as_str (& self) -> & 'static str }"
+    },
+    {
+      "signature": "impl Func { pub fn from_name (_ : & str) -> Option < Self > }"
+    },
+    {
+      "signature": "impl UnaryOp { pub fn as_str (& self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum BinaryOp"
+    },
+    {
+      "signature": "pub enum Expr"
+    },
+    {
+      "signature": "pub enum Func"
+    },
+    {
+      "signature": "pub enum UnaryOp"
+    },
+    {
+      "signature": "pub fn is_universal_constant (_ : & str) -> bool"
+    }
+  ],
+  "math_commons:src/ast/glsl.rs": [
+    {
+      "signature": "impl Expr { pub fn to_glsl_complex (& self) -> Result < String , GlslError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_glsl_complex_with_vars (& self , _ : & [& str]) -> Result < String , GlslError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_glsl_scalar (& self) -> Result < String , GlslError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_glsl_scalar_with_vars (& self , _ : & [& str]) -> Result < String , GlslError > }"
+    },
+    {
+      "signature": "pub enum GlslError"
+    },
+    {
+      "signature": "pub fn format_glsl_float (_ : f64) -> Result < String , GlslError >"
+    },
+    {
+      "signature": "pub use super :: glsl_helpers :: GLSL_COMPLEX_HELPERS"
+    },
+    {
+      "signature": "pub use super :: glsl_helpers :: GLSL_SCALAR_HELPERS"
+    }
+  ],
+  "math_commons:src/ast/latex.rs": [
+    {
+      "signature": "impl Expr { pub fn to_latex (& self) -> String }"
+    },
+    {
+      "signature": "impl Expr { pub fn try_to_latex (& self) -> Result < String , EvalError > }"
+    }
+  ],
+  "math_commons:src/ast/lexer.rs": [
+    {
+      "signature": "impl LexError { pub fn input_too_long (_ : usize) -> Self }"
+    },
+    {
+      "signature": "impl LexError { pub fn token_limit_exceeded (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl LexError { pub fn user_message (& self) -> String }"
+    },
+    {
+      "signature": "impl Span { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "pub enum TokenKind"
+    },
+    {
+      "signature": "pub fn tokenize (_ : & str) -> Result < Vec < Token > , LexError >"
+    },
+    {
+      "signature": "pub struct LexError"
+    },
+    {
+      "signature": "pub struct Span"
+    },
+    {
+      "signature": "pub struct Token"
+    }
+  ],
+  "math_commons:src/ast/limits.rs": [
+    {
+      "signature": "pub const MAX_AST_NODES : usize"
+    },
+    {
+      "signature": "pub const MAX_CODEGEN_OUTPUT_BYTES : usize"
+    },
+    {
+      "signature": "pub const MAX_COMPILED_INSTRUCTIONS : usize"
+    },
+    {
+      "signature": "pub const MAX_EXPR_BYTES : usize"
+    },
+    {
+      "signature": "pub const MAX_EXPR_TOKENS : usize"
+    },
+    {
+      "signature": "pub const MAX_GLSL_OUTPUT_BYTES : usize"
+    },
+    {
+      "signature": "pub const MAX_LATEX_FALLBACK_NODES : usize"
+    },
+    {
+      "signature": "pub const MAX_LATEX_OUTPUT_BYTES : usize"
+    }
+  ],
+  "math_commons:src/ast/mod.rs": [
+    {
+      "signature": "pub use codegen :: format_latex_scalar"
+    },
+    {
+      "signature": "pub use codegen :: format_python_float"
+    },
+    {
+      "signature": "pub use codegen :: format_rust_f64"
+    },
+    {
+      "signature": "pub use compiled :: CompiledExpr"
+    },
+    {
+      "signature": "pub use compiled :: Instruction"
+    },
+    {
+      "signature": "pub use compute_shader :: ComputeKernelConfig"
+    },
+    {
+      "signature": "pub use compute_shader :: DEFAULT_COMPUTE_WORKGROUP_3D"
+    },
+    {
+      "signature": "pub use compute_shader :: emit_wgsl_3d_compute_kernel"
+    },
+    {
+      "signature": "pub use eval :: EvalError"
+    },
+    {
+      "signature": "pub use eval :: MAX_EVAL_DEPTH"
+    },
+    {
+      "signature": "pub use expr :: BinaryOp"
+    },
+    {
+      "signature": "pub use expr :: Expr"
+    },
+    {
+      "signature": "pub use expr :: Func"
+    },
+    {
+      "signature": "pub use expr :: UnaryOp"
+    },
+    {
+      "signature": "pub use expr :: is_universal_constant"
+    },
+    {
+      "signature": "pub use glsl :: GLSL_COMPLEX_HELPERS"
+    },
+    {
+      "signature": "pub use glsl :: GLSL_SCALAR_HELPERS"
+    },
+    {
+      "signature": "pub use glsl :: GlslError"
+    },
+    {
+      "signature": "pub use glsl :: format_glsl_float"
+    },
+    {
+      "signature": "pub use lexer :: LexError"
+    },
+    {
+      "signature": "pub use lexer :: Span"
+    },
+    {
+      "signature": "pub use lexer :: Token"
+    },
+    {
+      "signature": "pub use lexer :: TokenKind"
+    },
+    {
+      "signature": "pub use lexer :: tokenize"
+    },
+    {
+      "signature": "pub use limits :: MAX_AST_NODES"
+    },
+    {
+      "signature": "pub use limits :: MAX_CODEGEN_OUTPUT_BYTES"
+    },
+    {
+      "signature": "pub use limits :: MAX_COMPILED_INSTRUCTIONS"
+    },
+    {
+      "signature": "pub use limits :: MAX_EXPR_BYTES"
+    },
+    {
+      "signature": "pub use limits :: MAX_EXPR_TOKENS"
+    },
+    {
+      "signature": "pub use limits :: MAX_GLSL_OUTPUT_BYTES"
+    },
+    {
+      "signature": "pub use limits :: MAX_LATEX_FALLBACK_NODES"
+    },
+    {
+      "signature": "pub use limits :: MAX_LATEX_OUTPUT_BYTES"
+    },
+    {
+      "signature": "pub use num_complex :: Complex64"
+    },
+    {
+      "signature": "pub use parser :: MAX_PARSE_DEPTH"
+    },
+    {
+      "signature": "pub use parser :: ParseError"
+    },
+    {
+      "signature": "pub use parser :: parse"
+    },
+    {
+      "signature": "pub use parser :: parse_equation"
+    },
+    {
+      "signature": "pub use shader :: ShaderEmitError"
+    },
+    {
+      "signature": "pub use shader :: format_shader_f32"
+    },
+    {
+      "signature": "pub use shader_preludes :: ShaderTarget"
+    },
+    {
+      "signature": "pub use shader_preludes :: complex_prelude_for"
+    },
+    {
+      "signature": "pub use shader_preludes :: glsl_complex_prelude"
+    },
+    {
+      "signature": "pub use shader_preludes :: glsl_real_prelude"
+    },
+    {
+      "signature": "pub use shader_preludes :: real_prelude_for"
+    },
+    {
+      "signature": "pub use shader_preludes :: wgsl_complex_prelude"
+    },
+    {
+      "signature": "pub use shader_preludes :: wgsl_real_prelude"
+    }
+  ],
+  "math_commons:src/ast/parser.rs": [
+    {
+      "signature": "impl ParseError { pub fn user_message (& self) -> String }"
+    },
+    {
+      "signature": "impl ParseError { pub fn user_message_for_input (& self , _ : & str) -> String }"
+    },
+    {
+      "signature": "pub const MAX_PARSE_DEPTH : usize"
+    },
+    {
+      "signature": "pub enum ParseError"
+    },
+    {
+      "signature": "pub fn parse (_ : & str) -> Result < Expr , ParseError >"
+    },
+    {
+      "signature": "pub fn parse_equation (_ : & str) -> Result < (Option < String > , Expr) , ParseError >"
+    }
+  ],
+  "math_commons:src/ast/shader.rs": [
+    {
+      "signature": "impl Expr { pub fn to_glsl (& self) -> Result < String , ShaderEmitError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_shader (& self , _ : ShaderTarget) -> Result < String , ShaderEmitError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_shader_complex (& self , _ : ShaderTarget) -> Result < String , ShaderEmitError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_wgsl (& self) -> Result < String , ShaderEmitError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_wgsl_complex (& self) -> Result < String , ShaderEmitError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_wgsl_with_vars (& self , _ : & [& str]) -> Result < String , ShaderEmitError > }"
+    },
+    {
+      "signature": "pub enum ShaderEmitError"
+    },
+    {
+      "signature": "pub fn format_shader_f32 (_ : f64) -> Result < String , ShaderEmitError >"
+    }
+  ],
+  "math_commons:src/ast/shader_preludes.rs": [
+    {
+      "signature": "pub const fn complex_prelude_for (_ : ShaderTarget) -> & 'static str"
+    },
+    {
+      "signature": "pub const fn glsl_complex_prelude () -> & 'static str"
+    },
+    {
+      "signature": "pub const fn glsl_real_prelude () -> & 'static str"
+    },
+    {
+      "signature": "pub const fn real_prelude_for (_ : ShaderTarget) -> & 'static str"
+    },
+    {
+      "signature": "pub const fn wgsl_complex_prelude () -> & 'static str"
+    },
+    {
+      "signature": "pub const fn wgsl_real_prelude () -> & 'static str"
+    },
+    {
+      "signature": "pub enum ShaderTarget"
+    }
+  ],
+  "math_commons:src/constants.rs": [
+    {
+      "signature": "pub const C : f64"
+    },
+    {
+      "signature": "pub const EPSILON : f64"
+    },
+    {
+      "signature": "pub const E_SQUARED : f64"
+    },
+    {
+      "signature": "pub const G : f64"
+    },
+    {
+      "signature": "pub const HBAR_C : f64"
+    },
+    {
+      "signature": "pub const LIGHT_SPEED : f64"
+    },
+    {
+      "signature": "pub const LN_0_7 : f64"
+    },
+    {
+      "signature": "pub const NEUTRON_MASS : f64"
+    },
+    {
+      "signature": "pub const PROTON_MASS : f64"
+    },
+    {
+      "signature": "pub const SIGMA_T : f64"
+    },
+    {
+      "signature": "pub const SOLAR_MASS : f64"
+    },
+    {
+      "signature": "pub mod liquid_drop_constants"
+    },
+    {
+      "signature": "pub mod liquid_drop_constants { pub const A_C : f64 }"
+    },
+    {
+      "signature": "pub mod liquid_drop_constants { pub const A_S : f64 }"
+    },
+    {
+      "signature": "pub mod liquid_drop_constants { pub const A_SYM : f64 }"
+    },
+    {
+      "signature": "pub mod liquid_drop_constants { pub const A_V : f64 }"
+    },
+    {
+      "signature": "pub mod liquid_drop_constants { pub const DELTA_COEFF : f64 }"
+    },
+    {
+      "signature": "pub mod property_constants"
+    },
+    {
+      "signature": "pub mod property_constants { pub const R0 : f64 }"
+    }
+  ],
+  "math_commons:src/error.rs": [
+    {
+      "signature": "impl MathError { pub const fn code (& self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum MathError"
+    },
+    {
+      "signature": "pub type MathResult < T > = core :: result :: Result < T , MathError >"
+    },
+    {
+      "signature": "pub use crate :: ast :: EvalError"
+    },
+    {
+      "signature": "pub use crate :: ast :: GlslError"
+    },
+    {
+      "signature": "pub use crate :: ast :: LexError"
+    },
+    {
+      "signature": "pub use crate :: ast :: ParseError"
+    },
+    {
+      "signature": "pub use crate :: ast :: ShaderEmitError"
+    },
+    {
+      "signature": "pub use math_diagnostics :: Diagnostic"
+    },
+    {
+      "signature": "pub use math_diagnostics :: DiagnosticVisitor"
+    },
+    {
+      "signature": "pub use math_diagnostics :: Severity"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaError"
+    },
+    {
+      "signature": "pub use math_scalars :: ScalarError"
+    },
+    {
+      "signature": "pub use umbrella :: MathCommonsError"
+    }
+  ],
+  "math_commons:src/error/umbrella.rs": [
+    {
+      "signature": "pub enum MathCommonsError"
+    }
+  ],
+  "math_commons:src/lib.rs": [
+    {
+      "signature": "pub use math_scalars :: advance_sample2d_plateau"
+    }
+  ],
+  "math_commons:src/math_kernel/colormap.rs": [
+    {
+      "signature": "pub fn cyclic_cosine_palette (_ : f64) -> [u8 ; 3]"
+    },
+    {
+      "signature": "pub fn cyclic_cosine_palette_high_contrast (_ : f64) -> [u8 ; 3]"
+    },
+    {
+      "signature": "pub fn ensure_dark_canvas_contrast (_ : [u8 ; 3]) -> [u8 ; 3]"
+    },
+    {
+      "signature": "pub fn heatmap_color (_ : f64) -> [u8 ; 3]"
+    },
+    {
+      "signature": "pub fn heatmap_color_high_contrast (_ : f64) -> [u8 ; 3]"
+    },
+    {
+      "signature": "pub fn mapped_gradient (_ : f64 , _ : f64 , _ : f64) -> [u8 ; 3]"
+    },
+    {
+      "signature": "pub use colormap_shader :: *"
+    }
+  ],
+  "math_commons:src/math_kernel/glsl_colormap.rs": [
+    {
+      "signature": "pub const fn glsl_cyclic_cosine_palette_fn () -> & 'static str"
+    },
+    {
+      "signature": "pub const fn glsl_ensure_dark_canvas_contrast_fn () -> & 'static str"
+    },
+    {
+      "signature": "pub const fn glsl_heatmap_color_fn () -> & 'static str"
+    },
+    {
+      "signature": "pub fn glsl_colormap_library () -> String"
+    }
+  ],
+  "math_commons:src/math_kernel/types.rs": [
+    {
+      "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn as_slice (& self) -> & [T] }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn new (_ : & 'a mut [T]) -> Self }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn reborrow_scalars (& mut self) -> ScalarWorkspace < '_ , T > }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn take_slice (& mut self , _ : usize) -> & 'a mut [T] }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn try_take_slice (& mut self , _ : usize) -> Result < & 'a mut [T] , crate :: error :: MathError > }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn zero_fill (& mut self) }"
+    },
+    {
+      "signature": "pub fn flatten_2d_index (_ : usize , _ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn flatten_3d_index (_ : usize , _ : usize , _ : usize , _ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub struct Dimension"
+    },
+    {
+      "signature": "pub struct GridIndex"
+    },
+    {
+      "signature": "pub struct ScalarWorkspace < 'a , T : Scalar >"
+    },
+    {
+      "signature": "pub struct StepSize"
+    },
+    {
+      "signature": "pub trait Scalar : Copy + Clone + bytemuck :: Pod + bytemuck :: Zeroable + PartialEq + PartialOrd + Debug + Default + Send + Sync + 'static + Add < Output = Self > + Sub < Output = Self > + Mul < Output = Self > + Div < Output = Self > + Neg < Output = Self > + AddAssign + SubAssign + MulAssign + DivAssign"
+    },
+    {
+      "signature": "pub trait Scalar { const EPSILON : Self }"
+    },
+    {
+      "signature": "pub trait Scalar { const HALF : Self }"
+    },
+    {
+      "signature": "pub trait Scalar { const ONE : Self }"
+    },
+    {
+      "signature": "pub trait Scalar { const PI : Self }"
+    },
+    {
+      "signature": "pub trait Scalar { const TAU : Self }"
+    },
+    {
+      "signature": "pub trait Scalar { const TWO : Self }"
+    },
+    {
+      "signature": "pub trait Scalar { const ZERO : Self }"
+    },
+    {
+      "signature": "pub trait Scalar { fn abs (self) -> Self }"
+    },
+    {
+      "signature": "pub trait Scalar { fn cos (self) -> Self }"
+    },
+    {
+      "signature": "pub trait Scalar { fn exp (self) -> Self }"
+    },
+    {
+      "signature": "pub trait Scalar { fn from_f64 (_ : f64) -> Self }"
+    },
+    {
+      "signature": "pub trait Scalar { fn from_usize (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub trait Scalar { fn is_finite (self) -> bool }"
+    },
+    {
+      "signature": "pub trait Scalar { fn ln (self) -> Self }"
+    },
+    {
+      "signature": "pub trait Scalar { fn max (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait Scalar { fn min (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "pub trait Scalar { fn sin (self) -> Self }"
+    },
+    {
+      "signature": "pub trait Scalar { fn sqrt (self) -> Self }"
+    },
+    {
+      "signature": "pub trait Scalar { fn to_f64 (self) -> f64 }"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaCheckpoint"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaError"
+    },
+    {
+      "signature": "pub use math_memory :: ByteArena"
+    },
+    {
+      "signature": "pub use math_memory :: ByteCursor"
+    },
+    {
+      "signature": "pub use math_memory :: OwnedByteArena"
+    },
+    {
+      "signature": "pub use math_memory :: SolverWorkspace"
+    },
+    {
+      "signature": "pub use sampling :: fill_standard_normal"
+    },
+    {
+      "signature": "pub use sampling :: sample_open_unit"
+    },
+    {
+      "signature": "pub use sampling :: sample_standard_normal"
+    },
+    {
+      "signature": "pub use sampling :: sample_standard_normal_pair"
+    },
+    {
+      "signature": "pub use sampling :: ssa_sample_event"
+    }
+  ],
+  "math_commons:src/poi/extrema.rs": [
+    {
+      "signature": "pub fn detect_local_extrema < P : PointSeries + ? Sized > (_ : & P) -> Vec < LocalExtremum >"
+    },
+    {
+      "signature": "pub fn detect_local_extrema_into < P : PointSeries + ? Sized > (_ : & P , _ : & mut [LocalExtremum] ,) -> usize"
+    },
+    {
+      "signature": "pub fn parabolic_vertex (_ : [f64 ; 2] , _ : [f64 ; 2] , _ : [f64 ; 2]) -> [f64 ; 2]"
+    },
+    {
+      "signature": "pub fn peak_extremum < P : PointSeries + ? Sized > (_ : & P) -> Option < [f64 ; 2] >"
+    },
+    {
+      "signature": "pub fn scan_line_pois < P : PointSeries + ? Sized > (_ : & P , _ : bool , _ : bool ,) -> LinePoiScan"
+    },
+    {
+      "signature": "pub struct LinePoiScan"
+    }
+  ],
+  "math_commons:src/poi/interp.rs": [
+    {
+      "signature": "pub fn closest_threshold_crossing < P : PointSeries + ? Sized > (_ : & P , _ : f64 , _ : f64 ,) -> Option < f64 >"
+    },
+    {
+      "signature": "pub fn interpolate_threshold_crossings < P : PointSeries + ? Sized > (_ : & P , _ : f64 ,) -> Vec < f64 >"
+    },
+    {
+      "signature": "pub fn interpolate_y_at_x < P : PointSeries + ? Sized > (_ : & P , _ : f64) -> Vec < f64 >"
+    },
+    {
+      "signature": "pub fn threshold_crossings_into < P : PointSeries + ? Sized > (_ : & P , _ : f64 , _ : & mut [f64] ,) -> usize"
+    },
+    {
+      "signature": "pub fn y_at_x_into < P : PointSeries + ? Sized > (_ : & P , _ : f64 , _ : & mut [f64]) -> usize"
+    }
+  ],
+  "math_commons:src/poi/intersect.rs": [
+    {
+      "signature": "pub const MAX_POLYLINE_INTERSECTIONS : usize"
+    },
+    {
+      "signature": "pub fn eval_segment_at_x (_ : [f64 ; 2] , _ : [f64 ; 2] , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn intersect_polylines < A , B > (_ : & A , _ : & B , _ : [f64 ; 2]) -> Vec < [f64 ; 2] > where A : PointSeries + ? Sized , B : PointSeries + ? Sized ,"
+    },
+    {
+      "signature": "pub fn intersect_polylines_into < A , B > (_ : & A , _ : & B , _ : [f64 ; 2] , _ : & mut [[f64 ; 2]] ,) -> usize where A : PointSeries + ? Sized , B : PointSeries + ? Sized ,"
+    },
+    {
+      "signature": "pub fn segment_intersection_2d (_ : [f64 ; 2] , _ : [f64 ; 2] , _ : [f64 ; 2] , _ : [f64 ; 2] ,) -> Option < [f64 ; 2] >"
+    }
+  ],
+  "math_commons:src/poi/mod.rs": [
+    {
+      "signature": "pub struct LocalExtremum"
+    },
+    {
+      "signature": "pub use crate :: series :: PointSeries"
+    },
+    {
+      "signature": "pub use crate :: series :: Sample2D"
+    },
+    {
+      "signature": "pub use extrema :: LinePoiScan"
+    },
+    {
+      "signature": "pub use extrema :: detect_local_extrema"
+    },
+    {
+      "signature": "pub use extrema :: detect_local_extrema_into"
+    },
+    {
+      "signature": "pub use extrema :: parabolic_vertex"
+    },
+    {
+      "signature": "pub use extrema :: peak_extremum"
+    },
+    {
+      "signature": "pub use extrema :: scan_line_pois"
+    },
+    {
+      "signature": "pub use interp :: closest_threshold_crossing"
+    },
+    {
+      "signature": "pub use interp :: interpolate_threshold_crossings"
+    },
+    {
+      "signature": "pub use interp :: interpolate_y_at_x"
+    },
+    {
+      "signature": "pub use interp :: threshold_crossings_into"
+    },
+    {
+      "signature": "pub use interp :: y_at_x_into"
+    },
+    {
+      "signature": "pub use intersect :: MAX_POLYLINE_INTERSECTIONS"
+    },
+    {
+      "signature": "pub use intersect :: eval_segment_at_x"
+    },
+    {
+      "signature": "pub use intersect :: intersect_polylines"
+    },
+    {
+      "signature": "pub use intersect :: intersect_polylines_into"
+    },
+    {
+      "signature": "pub use intersect :: segment_intersection_2d"
+    }
+  ],
+  "math_commons:src/primitives.rs": [
+    {
+      "signature": "impl UnitInterval { pub fn complement (& self) -> f64 }"
+    },
+    {
+      "signature": "pub fn bounded_exp (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn bounded_ln (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn bounded_powf (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn bounded_sqrt (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub use interval :: Interval"
+    },
+    {
+      "signature": "pub use interval_wrappers :: NonNegativeInterval"
+    },
+    {
+      "signature": "pub use interval_wrappers :: PositiveInterval"
+    },
+    {
+      "signature": "pub use interval_wrappers :: UnitIntervalEnclosure"
+    }
+  ],
+  "math_commons:src/primitives/interval.rs": [
+    {
+      "signature": "impl Interval { pub const fn bounds (& self) -> [f64 ; 2] }"
+    },
+    {
+      "signature": "impl Interval { pub const fn hi (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Interval { pub const fn lo (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Interval { pub fn abs (self) -> Self }"
+    },
+    {
+      "signature": "impl Interval { pub fn checked_div (self , _ : Self) -> Result < Self , MathError > }"
+    },
+    {
+      "signature": "impl Interval { pub fn clamp_domain (self , _ : f64 , _ : f64) -> Option < Self > }"
+    },
+    {
+      "signature": "impl Interval { pub fn contains (& self , _ : f64) -> bool }"
+    },
+    {
+      "signature": "impl Interval { pub fn cos (self) -> Self }"
+    },
+    {
+      "signature": "impl Interval { pub fn encloses (& self , _ : Self) -> bool }"
+    },
+    {
+      "signature": "impl Interval { pub fn exp (self) -> Self }"
+    },
+    {
+      "signature": "impl Interval { pub fn from_approx (_ : f64) -> Result < Self , MathError > }"
+    },
+    {
+      "signature": "impl Interval { pub fn hull (self , _ : Self) -> Self }"
+    },
+    {
+      "signature": "impl Interval { pub fn intersect (self , _ : Self) -> Option < Self > }"
+    },
+    {
+      "signature": "impl Interval { pub fn ln (self) -> Result < Self , MathError > }"
+    },
+    {
+      "signature": "impl Interval { pub fn midpoint (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Interval { pub fn new (_ : f64 , _ : f64) -> Result < Self , MathError > }"
+    },
+    {
+      "signature": "impl Interval { pub fn point (_ : f64) -> Result < Self , MathError > }"
+    },
+    {
+      "signature": "impl Interval { pub fn powu (self , _ : u32) -> Self }"
+    },
+    {
+      "signature": "impl Interval { pub fn radius (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Interval { pub fn sin (self) -> Self }"
+    },
+    {
+      "signature": "impl Interval { pub fn sqr (self) -> Self }"
+    },
+    {
+      "signature": "impl Interval { pub fn sqrt (self) -> Result < Self , MathError > }"
+    },
+    {
+      "signature": "impl Interval { pub fn try_new (_ : f64 , _ : f64) -> Result < Self , MathError > }"
+    },
+    {
+      "signature": "impl Interval { pub fn width (& self) -> f64 }"
+    },
+    {
+      "signature": "pub struct Interval"
+    }
+  ],
+  "math_commons:src/primitives/interval_wrappers.rs": [
+    {
+      "signature": "impl NonNegativeInterval { pub const fn interval (& self) -> Interval }"
+    },
+    {
+      "signature": "impl NonNegativeInterval { pub fn new (_ : f64 , _ : f64) -> Result < Self , MathError > }"
+    },
+    {
+      "signature": "impl PositiveInterval { pub const fn interval (& self) -> Interval }"
+    },
+    {
+      "signature": "impl PositiveInterval { pub fn new (_ : f64 , _ : f64) -> Result < Self , MathError > }"
+    },
+    {
+      "signature": "impl UnitIntervalEnclosure { pub const fn interval (& self) -> Interval }"
+    },
+    {
+      "signature": "impl UnitIntervalEnclosure { pub fn clamp_from (_ : Interval) -> Self }"
+    },
+    {
+      "signature": "impl UnitIntervalEnclosure { pub fn complement (& self) -> Self }"
+    },
+    {
+      "signature": "impl UnitIntervalEnclosure { pub fn new (_ : f64 , _ : f64) -> Result < Self , MathError > }"
+    },
+    {
+      "signature": "pub struct NonNegativeInterval"
+    },
+    {
+      "signature": "pub struct PositiveInterval"
+    },
+    {
+      "signature": "pub struct UnitIntervalEnclosure"
+    }
+  ],
+  "math_commons:src/registry.rs": [
+    {
+      "signature": "pub const MAX_GRID_SIZE : usize"
+    },
+    {
+      "signature": "pub const MAX_ITERATIONS : usize"
+    },
+    {
+      "signature": "pub const TOLERANCE_FAST : f64"
+    },
+    {
+      "signature": "pub const TOLERANCE_FAST_F32 : f32"
+    },
+    {
+      "signature": "pub const TOLERANCE_HIGH : f64"
+    },
+    {
+      "signature": "pub const TOLERANCE_HIGH_F32 : f32"
+    },
+    {
+      "signature": "pub const TOLERANCE_STANDARD : f64"
+    },
+    {
+      "signature": "pub const TOLERANCE_STANDARD_F32 : f32"
+    }
+  ],
+  "math_commons:src/series.rs": [
+    {
+      "signature": "pub use math_scalars :: series :: PointSeries"
+    },
+    {
+      "signature": "pub use math_scalars :: series :: Sample2D"
+    }
+  ],
+  "math_commons:src/stochastic/mod.rs": [
+    {
+      "signature": "impl StochasticWorkspace { pub const fn sample_capacity (& self) -> usize }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub const fn state_capacity (& self) -> usize }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn analyze_scc (& mut self , _ : & [f64] , _ : usize) -> Option < SccSummary > }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn calibrate_ou (& self , _ : & [f64] , _ : f64) -> Option < OuCalibration > }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn ensure_sample_capacity (& mut self , _ : usize) }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn ensure_state_capacity (& mut self , _ : usize) }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn operator_staging_mut (& mut self , _ : usize) -> & mut [f64] }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn solve_ctmc_steady_state (& mut self , _ : & [f64] , _ : usize , _ : & mut [f64] ,) -> bool }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn solve_dtmc_stationary (& mut self , _ : & [f64] , _ : usize , _ : & mut [f64] ,) -> bool }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn solve_staged_ctmc_steady_state (& mut self , _ : usize , _ : & mut [f64] ,) -> bool }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn solve_staged_ctmc_steady_state_slice (& mut self , _ : usize) -> Option < & [f64] > }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn solve_staged_dtmc_stationary (& mut self , _ : usize , _ : & mut [f64]) -> bool }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn solve_staged_dtmc_stationary_slice (& mut self , _ : usize) -> Option < & [f64] > }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn summarize_samples (& mut self , _ : & [f64] , _ : Option < f64 > ,) -> Option < SampleSummary > }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn try_ensure_sample_capacity (& mut self , _ : usize) -> Result < () , ArenaError > }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn try_ensure_state_capacity (& mut self , _ : usize) -> Result < () , ArenaError > }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn try_new (_ : usize , _ : usize) -> Result < Self , ArenaError > }"
+    },
+    {
+      "signature": "impl StochasticWorkspace { pub fn unique_sink_members (& self , _ : usize) -> & [usize] }"
+    },
+    {
+      "signature": "pub fn analyze_scc_with_workspace (_ : & [f64] , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < Option < SccSummary > , ArenaError >"
+    },
+    {
+      "signature": "pub fn ctmc_steady_state (_ : & [f64] , _ : usize) -> Option < Vec < f64 > >"
+    },
+    {
+      "signature": "pub fn dtmc_stationary_distribution (_ : & [f64] , _ : usize) -> Option < Vec < f64 > >"
+    },
+    {
+      "signature": "pub fn solve_ctmc_steady_state_with_workspace (_ : & [f64] , _ : usize , _ : & mut [f64] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < bool , ArenaError >"
+    },
+    {
+      "signature": "pub fn solve_dtmc_stationary_with_workspace (_ : & [f64] , _ : usize , _ : & mut [f64] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < bool , ArenaError >"
+    },
+    {
+      "signature": "pub fn summarize_samples_with_workspace (_ : & [f64] , _ : Option < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < Option < SampleSummary > , ArenaError >"
+    },
+    {
+      "signature": "pub struct SccSummary"
+    },
+    {
+      "signature": "pub struct StochasticWorkspace"
+    },
+    {
+      "signature": "pub use ou :: OuCalibration"
+    },
+    {
+      "signature": "pub use ou :: SampleSummary"
+    },
+    {
+      "signature": "pub use ou :: calibrate_ou"
+    }
+  ],
+  "math_commons:src/stochastic/ou.rs": [
+    {
+      "signature": "pub fn calibrate_ou (_ : & [f64] , _ : f64) -> Option < OuCalibration >"
+    },
+    {
+      "signature": "pub struct OuCalibration"
+    },
+    {
+      "signature": "pub struct SampleSummary"
+    }
+  ],
+  "math_commons:src/wigner/mod.rs": [
+    {
+      "signature": "impl ClebschGordan { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "pub struct ClebschGordan"
+    }
+  ]
+}

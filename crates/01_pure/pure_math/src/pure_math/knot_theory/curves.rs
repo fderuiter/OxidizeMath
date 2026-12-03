@@ -232,7 +232,7 @@ impl TorusKnot {
     ///
     /// # Errors
     /// Returns [`KnotError::InsufficientSamples`] if `samples_per_component < 8`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn to_link(&self, samples_per_component: usize) -> Result<ClosedLink3D, KnotError> {
         if samples_per_component < 8 {
             return Err(KnotError::InsufficientSamples {
@@ -339,7 +339,7 @@ impl LissajousKnot {
     ///
     /// # Errors
     /// Returns [`KnotError::InsufficientSamples`] if `samples < 8`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn to_link(&self, samples: usize) -> Result<ClosedLink3D, KnotError> {
         let mut pts = vec![Point3::origin(); samples.max(1)];
         self.sample_in_place(&mut pts)?;
@@ -351,7 +351,7 @@ impl LissajousKnot {
 ///
 /// # Errors
 /// Returns [`KnotError`] if `scale <= 0` or `samples < 16`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn figure_eight_knot(scale: f64, samples: usize) -> Result<ClosedLink3D, KnotError> {
     if !scale.is_finite() || scale <= 0.0 {
         return Err(KnotError::InvalidParameters {
@@ -383,7 +383,7 @@ pub fn figure_eight_knot(scale: f64, samples: usize) -> Result<ClosedLink3D, Kno
 ///
 /// # Errors
 /// Returns [`KnotError`] if `radius <= 0` or `samples_per_component < 16`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn hopf_link(
     radius: f64,
     positive: bool,
@@ -429,7 +429,7 @@ pub fn hopf_link(
 ///
 /// # Errors
 /// Returns [`KnotError`] if `major_axis <= minor_axis`, `minor_axis <= 0`, or `samples_per_ring < 16`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn borromean_rings(
     major_axis: f64,
     minor_axis: f64,

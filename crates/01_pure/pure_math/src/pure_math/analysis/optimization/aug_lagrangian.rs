@@ -95,7 +95,7 @@ pub struct AugmentedLagrangianWorkspace {
 impl AugmentedLagrangianWorkspace {
     /// Preallocates inner `L-BFGS-B`, multiplier, and Jacobian buffers for `dim` variables,
     /// `num_ineq` inequalities $g(x) \le 0$, and `num_eq` equalities $h(x) = 0$.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn new(dim: usize, num_ineq: usize, num_eq: usize) -> Self {
         Self {
             grad_f: DVector::zeros(dim),
@@ -360,7 +360,7 @@ impl AugmentedLagrangianSolver {
     }
 
     /// Convenience wrapper allocating [`AugmentedLagrangianWorkspace`] and returning [`AugmentedLagrangianSolution`].
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn solve<E>(
         &self,
         eval_problem: E,

@@ -58,9 +58,9 @@ fn test_resolve_perf_screenshot_path_falls_back_when_parent_missing() {
 }
 
 #[cfg(feature = "epidemiology")]
-fn build_400k_borrowed_sir_tool() -> SirTool {
+fn build_borrowed_sir_tool(len: usize) -> SirTool {
     let mut tool = SirTool::default();
-    tool.s_points = (0..400_002)
+    tool.s_points = (0..len)
         .map(|i| {
             let t = i as f64 * 0.00025;
             PlotPoint::new(t, 1000.0 * (-0.03 * t).exp())
@@ -71,32 +71,50 @@ fn build_400k_borrowed_sir_tool() -> SirTool {
 }
 
 #[cfg(feature = "epidemiology")]
+fn measure_warmed_sir_frames(
+    len: usize,
+    bench_id: &str,
+) -> (SimulationFramework, f64, usize, usize) {
+    egui_plot::clear_last_plot_datasets();
+    egui_plot::clear_last_plot_primitives();
+    let mut framework = SimulationFramework::new("epidemiology");
+    assert!(framework.select_tool_by_name("SirTool"));
+    framework.active_tool = Some(Box::new(build_borrowed_sir_tool(len)));
+    let ctx = egui::Context::default();
+    let input = frame_input();
+    for _ in 0..4 {
+        let _ = ctx.run(input.clone(), |c| framework.show(c, bench_id));
+    }
+    let (_, snap_allocs, snap_bytes) = crate::test_alloc::measure_coord_series_allocs(|| {
+        for _ in 0..5 {
+            framework.cache_valid_snapshot();
+        }
+    });
+    assert_eq!((snap_allocs, snap_bytes), (0, 0));
+    let (avg_ms, alloc_count, alloc_bytes) = crate::test_alloc::measure_coord_series_allocs(|| {
+        let start = PlatformInstant::now();
+        for _ in 0..5 {
+            let _ = ctx.run(input.clone(), |c| framework.show(c, bench_id));
+        }
+        start.elapsed().as_secs_f64() * 1000.0 / 5.0
+    });
+    (framework, avg_ms, alloc_count, alloc_bytes)
+}
+
+#[cfg(feature = "epidemiology")]
 #[test]
 fn test_idle_frames_zero_series_clones_400k_borrowed_points() {
     let _guard = crate::reflective_ui::tests::TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::clear_last_plot_primitives();
-
-    let mut framework = SimulationFramework::new("epidemiology");
-    assert!(framework.select_tool_by_name("SirTool"));
-    framework.active_tool = Some(Box::new(build_400k_borrowed_sir_tool()));
-
-    let ctx = egui::Context::default();
-    let input = frame_input();
-    for _ in 0..4 {
-        let _ = ctx.run(input.clone(), |c| framework.show(c, "sir_400k_bench"));
-    }
+    let (_, _, _, baseline_bytes) = measure_warmed_sir_frames(8_192, "sir_8k_bench");
+    let (framework, avg_ms, alloc_count, alloc_bytes) =
+        measure_warmed_sir_frames(400_002, "sir_400k_bench");
 
     let snap = framework
         .last_valid_snapshot()
         .expect("snapshot must exist after warmup");
-    assert!(
-        snap.memory_size() <= MAX_SNAPSHOT_BYTES,
-        "Snapshot {} bytes exceeded 2 MiB budget",
-        snap.memory_size()
-    );
+    assert!(snap.memory_size() <= MAX_SNAPSHOT_BYTES);
     assert!(
         framework.current_valid_plot_datasets[0].1.len()
             <= crate::framework::MAX_DISPLAY_POLYLINE_POINTS
@@ -112,32 +130,24 @@ fn test_idle_frames_zero_series_clones_400k_borrowed_points() {
         400_002
     );
 
-    let (avg_ms, alloc_count, alloc_bytes) = crate::test_alloc::measure_coord_series_allocs(|| {
-        let start = PlatformInstant::now();
-        for _ in 0..5 {
-            let _ = ctx.run(input.clone(), |c| framework.show(c, "sir_400k_bench"));
-        }
-        start.elapsed().as_secs_f64() * 1000.0 / 5.0
-    });
-
     println!(
-        "[shared_points_perf] 400,002 borrowed points: avg_idle_frame={avg_ms:.3} ms, series_allocs={alloc_count}"
+        "[shared_points_perf] 400,002 borrowed points: avg_idle_frame={avg_ms:.3} ms, total_allocs={alloc_count}, bytes={alloc_bytes} (8k baseline={baseline_bytes})"
     );
-    assert_eq!(
-        alloc_count, 0,
-        "Expected 0 f64 series clones (>=64 KiB) across 5 idle 400,002-point frames, got {alloc_count} ({alloc_bytes} bytes)"
+    assert!(
+        alloc_bytes <= baseline_bytes + 4_096,
+        "Expected O(1) frame heap bytes with 0 400k series clones (baseline {baseline_bytes}), got {alloc_bytes}"
     );
     if !cfg!(debug_assertions) {
         assert!(
             avg_ms < 16.67,
-            "Idle 400,002-point frame took {avg_ms:.3} ms (>= 16.67 ms)"
+            "Idle 400,002-point frame took {avg_ms:.3} ms"
         );
     }
     maybe_write_perf_screenshot("/tmp/sir_shared_series_verification.png");
 }
 
 #[cfg(feature = "pure_math")]
-fn build_three_200k_ode_comparison_tool() -> OdeSolverTool {
+fn build_three_ode_comparison_tool(exact_len: usize) -> OdeSolverTool {
     let mut tool = OdeSolverTool {
         preset: OdePreset::HarmonicOscillator,
         dt: 0.001,
@@ -145,8 +155,8 @@ fn build_three_200k_ode_comparison_tool() -> OdeSolverTool {
         ..Default::default()
     };
     tool.set_comparison_mode(true);
-    let exact_len = 200_002;
     tool.comparison_manager.clear();
+    let dt_step = 100.0 / exact_len.max(1) as f64;
     for (idx, solver_name) in ["Runge-Kutta 4 (RK4)", "Euler", "Heun (RK2)"]
         .into_iter()
         .enumerate()
@@ -154,7 +164,7 @@ fn build_three_200k_ode_comparison_tool() -> OdeSolverTool {
         let phase = idx as f64 * 0.01;
         let pts: Vec<[f64; 2]> = (0..exact_len)
             .map(|i| {
-                let t = i as f64 * 0.0005;
+                let t = i as f64 * dt_step;
                 [t, (t + phase).cos()]
             })
             .collect();
@@ -162,6 +172,37 @@ fn build_three_200k_ode_comparison_tool() -> OdeSolverTool {
             .add_snapshot(solver_name, "", vec![TraceSeries::new("y(t)", pts)]);
     }
     tool
+}
+
+#[cfg(feature = "pure_math")]
+fn measure_warmed_ode_frames(
+    exact_len: usize,
+    bench_id: &str,
+) -> (SimulationFramework, f64, usize, usize) {
+    egui_plot::clear_last_plot_datasets();
+    egui_plot::clear_last_plot_primitives();
+    let mut framework = SimulationFramework::new("analysis");
+    assert!(framework.select_tool_by_name("OdeSolverTool"));
+    framework.active_tool = Some(Box::new(build_three_ode_comparison_tool(exact_len)));
+    let ctx = egui::Context::default();
+    let input = frame_input();
+    for _ in 0..5 {
+        let _ = ctx.run(input.clone(), |c| framework.show(c, bench_id));
+    }
+    let (_, snap_allocs, snap_bytes) = crate::test_alloc::measure_coord_series_allocs(|| {
+        for _ in 0..5 {
+            framework.cache_valid_snapshot();
+        }
+    });
+    assert_eq!((snap_allocs, snap_bytes), (0, 0));
+    let (avg_ms, alloc_count, alloc_bytes) = crate::test_alloc::measure_coord_series_allocs(|| {
+        let start = PlatformInstant::now();
+        for _ in 0..5 {
+            let _ = ctx.run(input.clone(), |c| framework.show(c, bench_id));
+        }
+        start.elapsed().as_secs_f64() * 1000.0 / 5.0
+    });
+    (framework, avg_ms, alloc_count, alloc_bytes)
 }
 
 #[cfg(feature = "pure_math")]
@@ -195,48 +236,23 @@ fn test_idle_frames_zero_series_clones_three_200k_ode_comparison_series() {
     let _guard = crate::reflective_ui::tests::TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::clear_last_plot_primitives();
-
-    let mut framework = SimulationFramework::new("analysis");
-    assert!(framework.select_tool_by_name("OdeSolverTool"));
-    let ode = build_three_200k_ode_comparison_tool();
-    assert_eq!(ode.comparison_manager().snapshots().len(), 3);
-    assert_eq!(
-        ode.comparison_manager().snapshots()[0].series[0]
-            .points
-            .len(),
-        200_002
-    );
-    framework.active_tool = Some(Box::new(ode));
-
-    let ctx = egui::Context::default();
-    let input = frame_input();
-    for _ in 0..5 {
-        let _ = ctx.run(input.clone(), |c| framework.show(c, "ode_3x200k_bench"));
-    }
+    let (_, _, _, baseline_bytes) = measure_warmed_ode_frames(8_192, "ode_3x8k_bench");
+    let (framework, avg_ms, alloc_count, alloc_bytes) =
+        measure_warmed_ode_frames(200_002, "ode_3x200k_bench");
 
     assert_ode_3x200k_snapshot(&framework);
 
-    let (avg_ms, alloc_count, alloc_bytes) = crate::test_alloc::measure_coord_series_allocs(|| {
-        let start = PlatformInstant::now();
-        for _ in 0..5 {
-            let _ = ctx.run(input.clone(), |c| framework.show(c, "ode_3x200k_bench"));
-        }
-        start.elapsed().as_secs_f64() * 1000.0 / 5.0
-    });
-
     println!(
-        "[shared_points_perf] 3x200,002 ODE comparison: avg_idle_frame={avg_ms:.3} ms, series_allocs={alloc_count}"
+        "[shared_points_perf] 3x200,002 ODE comparison: avg_idle_frame={avg_ms:.3} ms, total_allocs={alloc_count}, bytes={alloc_bytes} (8k baseline={baseline_bytes})"
     );
-    assert_eq!(
-        alloc_count, 0,
-        "Expected 0 f64 series clones (>=64 KiB) across 5 idle 3x200,002 ODE frames, got {alloc_count} ({alloc_bytes} bytes)"
+    assert!(
+        alloc_bytes <= baseline_bytes + 4_096,
+        "Expected O(1) frame heap bytes with 0 3x200k series clones (baseline {baseline_bytes}), got {alloc_bytes}"
     );
     if !cfg!(debug_assertions) {
         assert!(
             avg_ms < 16.67,
-            "Idle 3x200,002 ODE frame took {avg_ms:.3} ms (>= 16.67 ms)"
+            "Idle 3x200,002 ODE frame took {avg_ms:.3} ms"
         );
     }
     maybe_write_perf_screenshot("/tmp/ode_shared_comparison_verification.png");

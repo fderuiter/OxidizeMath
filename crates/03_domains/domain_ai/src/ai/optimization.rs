@@ -172,28 +172,48 @@ pub fn cross_entropy_loss<T: RealField + Copy>(
     Ok(if total > T::zero() { total } else { T::zero() })
 }
 
+/// Zero-allocation derivative of Cross-Entropy Loss combined with Softmax written into `out`.
+#[verified_engine::verified]
+pub fn cross_entropy_softmax_prime_into<T: RealField + Copy>(
+    z_logits: &DVector<T>,
+    y_true: &DVector<T>,
+    out: &mut DVector<T>,
+) {
+    if out.len() != z_logits.len() {
+        out.fill(T::zero());
+        return;
+    }
+    if z_logits.is_empty()
+        || z_logits.len() != y_true.len()
+        || !y_true.iter().all(|v| v.is_finite())
+    {
+        out.fill(T::zero());
+        return;
+    }
+    let target_sum = y_true.iter().copied().fold(T::zero(), |acc, v| acc + v);
+    if !target_sum.is_finite() {
+        out.fill(T::zero());
+        return;
+    }
+    crate::ai::activation_kernels::softmax_into(z_logits, out);
+    for (dst, &target) in out.iter_mut().zip(y_true.iter()) {
+        *dst = *dst * target_sum - target;
+    }
+}
+
 /// Derivative of Cross-Entropy Loss combined with Softmax.
 ///
 /// For $L(\mathbf{z}) = -\sum_j y_j \ln \hat{y}_j$ with $\hat{\mathbf{y}} = \operatorname{softmax}(\mathbf{z})$,
 /// the analytical gradient with respect to $\mathbf{z}$ is:
 /// $$\nabla_{\mathbf{z}} L = \left(\sum_j y_j\right)\hat{\mathbf{y}} - \mathbf{y}$$
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn cross_entropy_softmax_prime<T: RealField + Copy>(
     z_logits: &DVector<T>,
     y_true: &DVector<T>,
 ) -> DVector<T> {
-    if z_logits.is_empty()
-        || z_logits.len() != y_true.len()
-        || !y_true.iter().all(|v| v.is_finite())
-    {
-        return DVector::zeros(z_logits.len());
-    }
-    let y_pred = crate::ai::activation_kernels::softmax(z_logits);
-    let target_sum = y_true.iter().copied().fold(T::zero(), |acc, v| acc + v);
-    if !target_sum.is_finite() {
-        return DVector::zeros(z_logits.len());
-    }
-    y_pred * target_sum - y_true
+    let mut out = DVector::zeros(z_logits.len());
+    cross_entropy_softmax_prime_into(z_logits, y_true, &mut out);
+    out
 }
 
 #[cfg(test)]

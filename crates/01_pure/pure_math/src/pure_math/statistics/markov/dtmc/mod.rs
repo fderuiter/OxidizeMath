@@ -165,7 +165,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
         Ok(())
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn partition_state_indices(state_types: &[StateType]) -> (Vec<usize>, Vec<usize>) {
         let mut transient_indices = Vec::new();
         let mut absorbing_indices = Vec::new();
@@ -209,7 +209,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
     }
 
     /// Extracts the Q submatrix (transient → transient transitions).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn q_matrix(&self) -> DMatrix<T> {
         let n_t = self.transient_indices.len();
         let mut q = DMatrix::zeros(n_t, n_t);
@@ -222,7 +222,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
     }
 
     /// Extracts the R submatrix (transient → absorbing transitions).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn r_matrix(&self) -> DMatrix<T> {
         let n_t = self.transient_indices.len();
         let n_a = self.absorbing_indices.len();
@@ -240,7 +240,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
     /// # Errors
     ///
     /// Returns `SingularMatrix` if $(I - Q)$ is not invertible.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn fundamental_matrix(&self) -> Result<DMatrix<T>> {
         let q = self.q_matrix();
         let n_t = q.nrows();
@@ -275,7 +275,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
     /// # Errors
     ///
     /// Returns an error if the fundamental matrix cannot be computed.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn expected_absorption_times(&self) -> Result<DVector<T>> {
         let n = self.fundamental_matrix()?;
         let n_t = n.nrows();
@@ -287,7 +287,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
     }
 
     /// Computes the n-step transition matrix $P^n$ via repeated squaring.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn n_step_transition(&self, n: usize) -> DMatrix<T> {
         if n == 0 {
             return DMatrix::identity(self.num_states(), self.num_states());

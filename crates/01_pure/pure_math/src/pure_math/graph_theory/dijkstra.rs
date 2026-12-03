@@ -110,7 +110,7 @@ impl<W: PartialOrd> PartialOrd for State<W> {
 ///
 /// ## Relaxation Principle
 /// If `d[v] > d[u] + w(u, v)`, then we update `d[v] = d[u] + w(u, v)`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn dijkstra<G, W>(graph: G, start: NodeIndex) -> DijkstraResult<W>
 where
     G: IntoEdges + Visitable<NodeId = NodeIndex> + Data<EdgeWeight = W>,
@@ -242,7 +242,7 @@ where
 /// assert!((res.distances[&t] - 1.5).abs() < 1e-12);
 /// # Ok::<(), math_explorer::error::Error>(())
 /// ```
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn bellman_ford<G>(graph: G, start: NodeIndex) -> Result<DijkstraResult<f64>, GraphTheoryError>
 where
     G: IntoNodeIdentifiers

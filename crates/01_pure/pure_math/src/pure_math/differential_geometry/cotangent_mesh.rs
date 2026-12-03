@@ -197,7 +197,7 @@ impl CotangentLaplacian {
     }
 
     /// Fallible companion to [`step_heat_euler`](Self::step_heat_euler).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn try_step_heat_euler(
         &self,
         field: &[f64],

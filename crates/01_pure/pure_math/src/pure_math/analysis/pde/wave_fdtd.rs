@@ -159,7 +159,7 @@ pub struct WaveField2D {
 
 impl WaveField2D {
     /// Fallible companion to [`new`](Self::new).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(config: WaveFieldConfig2D) -> Result<Self, math_commons::error::MathError> {
         if config.width < 8 || config.height < 8 || config.c0 <= 0.0 {
             return Err(math_commons::error::MathError::NumericalError {

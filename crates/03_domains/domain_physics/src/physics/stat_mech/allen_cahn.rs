@@ -131,7 +131,7 @@ pub struct AllenCahn2D {
 impl AllenCahn2D {
     /// Creates a validated 2D Allen-Cahn solver with pre-allocated zero-allocation workspace.
     #[allow(clippy::too_many_arguments)]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(
         width: usize,
         height: usize,
@@ -170,10 +170,16 @@ impl AllenCahn2D {
             .into());
         }
         let _ = StencilOperators::try_new_3d(StepSize(dx), StepSize(dy), StepSize(1.0))?;
+        let grid_len = width
+            .checked_mul(height)
+            .ok_or(MathError::DimensionMismatch {
+                expected: math_commons::math_kernel::types::Dimension(width),
+                actual: math_commons::math_kernel::types::Dimension(height),
+            })?;
         let cap = ExplicitSpdeStencilStepper::scratch_len_2d(width, height)
             .max(SplitStepSpdeStencilStepper::scratch_len_2d(width, height));
         Ok(Self {
-            phi: vec![0.0; width * height],
+            phi: vec![0.0; grid_len],
             width,
             height,
             dx,

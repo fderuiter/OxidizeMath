@@ -3,6 +3,32 @@
 use crate::error::ClimateError;
 use nalgebra::{Dyn, Matrix, Storage};
 
+/// Pre-allocated sorting scratch buffers for zero-allocation 1D Earth Mover's Distance (`W_1`).
+#[derive(Debug, Clone)]
+pub struct EmdWorkspace {
+    col1: Vec<f32>,
+    col2: Vec<f32>,
+    capacity_rows: usize,
+}
+
+impl EmdWorkspace {
+    /// Allocates an [`EmdWorkspace`] supporting column distributions of up to `max_rows` samples.
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
+    pub fn new(max_rows: usize) -> Self {
+        Self {
+            col1: Vec::with_capacity(max_rows),
+            col2: Vec::with_capacity(max_rows),
+            capacity_rows: max_rows,
+        }
+    }
+
+    /// Maximum sample rows supported without heap reallocation.
+    #[verified_engine::verified]
+    pub fn capacity_rows(&self) -> usize {
+        self.capacity_rows
+    }
+}
+
 /// Fallible Mean Squared Error (MSE) between two matrices of identical shape.
 ///
 /// Returns [`ClimateError::ShapeMismatch`] if `y_true` and `y_pred` differ in dimensions.
@@ -18,12 +44,24 @@ pub fn try_mse_loss<S1: Storage<f32, Dyn, Dyn>, S2: Storage<f32, Dyn, Dyn>>(
             actual: y_pred.shape(),
         });
     }
-    let count = y_true.nrows() * y_true.ncols();
+    let count =
+        y_true
+            .nrows()
+            .checked_mul(y_true.ncols())
+            .ok_or(ClimateError::DimensionOverflow {
+                context: "try_mse_loss element count",
+            })?;
     if count == 0 {
         return Ok(0.0);
     }
-    let diff = y_true - y_pred;
-    Ok(diff.norm_squared() / count as f32)
+    let mut sum_sq = 0.0_f32;
+    for c in 0..y_true.ncols() {
+        for r in 0..y_true.nrows() {
+            let diff = y_true[(r, c)] - y_pred[(r, c)];
+            sum_sq += diff * diff;
+        }
+    }
+    Ok(sum_sq / count as f32)
 }
 
 /// Computes the Mean Squared Error (MSE) between two matrices.
@@ -44,13 +82,15 @@ pub fn mse_loss<S1: Storage<f32, Dyn, Dyn>, S2: Storage<f32, Dyn, Dyn>>(
     try_mse_loss(y_true, y_pred).unwrap_or_else(|e| panic!("{e}"))
 }
 
-/// Fallible Earth Mover's Distance (EMD) across paired 1D column distributions.
-///
-/// Returns [`ClimateError::ShapeMismatch`] if `z1` and `z2` differ in dimensions.
+/// Zero-allocation Earth Mover's Distance (`W_1`) across paired 1D column distributions using `workspace`.
 #[verified_engine::verified]
-pub fn try_earth_movers_distance<S1: Storage<f32, Dyn, Dyn>, S2: Storage<f32, Dyn, Dyn>>(
+pub fn try_earth_movers_distance_with_workspace<
+    S1: Storage<f32, Dyn, Dyn>,
+    S2: Storage<f32, Dyn, Dyn>,
+>(
     z1: &Matrix<f32, Dyn, Dyn, S1>,
     z2: &Matrix<f32, Dyn, Dyn, S2>,
+    workspace: &mut EmdWorkspace,
 ) -> Result<f32, ClimateError> {
     if z1.shape() != z2.shape() {
         return Err(ClimateError::ShapeMismatch {
@@ -59,33 +99,58 @@ pub fn try_earth_movers_distance<S1: Storage<f32, Dyn, Dyn>, S2: Storage<f32, Dy
             actual: z2.shape(),
         });
     }
-    if z1.ncols() == 0 || z1.nrows() == 0 {
+    let nrows = z1.nrows();
+    let ncols = z1.ncols();
+    if ncols == 0 || nrows == 0 {
         return Ok(0.0);
     }
-
-    let mut total_emd = 0.0;
-    let mut col1 = Vec::with_capacity(z1.nrows());
-    let mut col2 = Vec::with_capacity(z2.nrows());
-
-    for i in 0..z1.ncols() {
-        col1.clear();
-        col1.extend(z1.column(i).iter().copied());
-
-        col2.clear();
-        col2.extend(z2.column(i).iter().copied());
-
-        col1.sort_unstable_by(|a, b| a.total_cmp(b));
-        col2.sort_unstable_by(|a, b| a.total_cmp(b));
-
-        let emd_i: f32 = col1
-            .iter()
-            .zip(col2.iter())
-            .map(|(a, b)| (a - b).abs())
-            .sum();
-        total_emd += emd_i / col1.len() as f32;
+    let avail = workspace
+        .capacity_rows
+        .min(workspace.col1.capacity())
+        .min(workspace.col2.capacity());
+    if nrows > avail {
+        return Err(ClimateError::Math(
+            math_commons::error::MathError::WorkspaceTooSmall {
+                required: nrows,
+                available: avail,
+            },
+        ));
     }
 
-    Ok(total_emd / z1.ncols() as f32)
+    let mut total_emd = 0.0_f32;
+    for i in 0..ncols {
+        workspace.col1.clear();
+        for r in 0..nrows {
+            workspace.col1.push(z1[(r, i)]);
+        }
+        workspace.col2.clear();
+        for r in 0..nrows {
+            workspace.col2.push(z2[(r, i)]);
+        }
+
+        workspace.col1.sort_unstable_by(|a, b| a.total_cmp(b));
+        workspace.col2.sort_unstable_by(|a, b| a.total_cmp(b));
+
+        let mut emd_i = 0.0_f32;
+        for (&a, &b) in workspace.col1.iter().zip(workspace.col2.iter()) {
+            emd_i += (a - b).abs();
+        }
+        total_emd += emd_i / nrows as f32;
+    }
+
+    Ok(total_emd / ncols as f32)
+}
+
+/// Fallible Earth Mover's Distance (EMD) across paired 1D column distributions.
+///
+/// Returns [`ClimateError::ShapeMismatch`] if `z1` and `z2` differ in dimensions.
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
+pub fn try_earth_movers_distance<S1: Storage<f32, Dyn, Dyn>, S2: Storage<f32, Dyn, Dyn>>(
+    z1: &Matrix<f32, Dyn, Dyn, S1>,
+    z2: &Matrix<f32, Dyn, Dyn, S2>,
+) -> Result<f32, ClimateError> {
+    let mut workspace = EmdWorkspace::new(z1.nrows());
+    try_earth_movers_distance_with_workspace(z1, z2, &mut workspace)
 }
 
 /// Computes the Earth Mover's Distance (EMD) for multiple 1D distributions.
@@ -117,7 +182,7 @@ pub fn try_earth_movers_distance<S1: Storage<f32, Dyn, Dyn>, S2: Storage<f32, Dy
 /// let total = cera_loss(0.5, 0.25, emd, 0.2, 0.1);
 /// assert!((total - (0.7 * 0.5 + 0.2 * 0.25 + 0.1 * 2.0)).abs() < 1e-6);
 /// ```
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn earth_movers_distance<S1: Storage<f32, Dyn, Dyn>, S2: Storage<f32, Dyn, Dyn>>(
     z1: &Matrix<f32, Dyn, Dyn, S1>,
     z2: &Matrix<f32, Dyn, Dyn, S2>,
@@ -155,7 +220,7 @@ pub fn cera_loss(
 
 /// Computes the mean empirical Continuous Ranked Probability Score (`CRPS`) across ensemble
 /// forecast columns `(n_members, n_targets)` against scalar `observations`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "allocates_sort_scratch")]
 pub fn ensemble_crps_loss<S: Storage<f32, Dyn, Dyn>>(
     ensemble_forecasts: &Matrix<f32, Dyn, Dyn, S>,
     observations: &[f32],

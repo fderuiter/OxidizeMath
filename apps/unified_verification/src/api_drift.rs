@@ -7,11 +7,14 @@ use traversal::traverse_crate_root_with_cache;
 
 mod facade;
 pub(crate) mod semver_lock;
+pub(crate) mod storage;
 pub(crate) mod traversal;
 mod visitor;
 
 #[cfg(test)]
 mod semver_lock_tests;
+#[cfg(test)]
+mod storage_tests;
 #[cfg(test)]
 mod tests;
 
@@ -141,10 +144,7 @@ pub fn regenerate_baseline_in_dir(
 ) -> Result<(), Vec<String>> {
     let apis = extract_apis_in_dir(workspace_root);
     let baseline_path = resolve_baseline_path(workspace_root);
-    let baseline_apis: BTreeMap<String, Vec<ApiItem>> = fs::read_to_string(&baseline_path)
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default();
+    let baseline_apis = storage::load_baseline_lenient(&baseline_path);
     let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
     semver_lock::check_regenerate_baseline_semver_lock(
         workspace_root,
@@ -153,11 +153,7 @@ pub fn regenerate_baseline_in_dir(
         &today,
         allow_breaking_override,
     )?;
-    if let Some(parent) = baseline_path.parent() {
-        let _ = fs::create_dir_all(parent);
-    }
-    let json = serde_json::to_string_pretty(&apis).unwrap();
-    fs::write(baseline_path, format!("{json}\n")).expect("Failed to write baseline");
+    storage::write_sharded_baseline(&baseline_path, &apis)?;
     println!("API baseline regenerated successfully.");
     Ok(())
 }
@@ -379,10 +375,16 @@ pub fn check_api_drift_with_cache(cache: &mut AstCache) -> bool {
             println!("  - {v}");
         }
     }
-    let baseline_content =
-        fs::read_to_string(resolve_baseline_path(&root)).unwrap_or_else(|_| "{}".to_string());
-    let baseline_apis: BTreeMap<String, Vec<ApiItem>> =
-        serde_json::from_str(&baseline_content).unwrap_or_default();
+    let baseline_apis = match storage::load_baseline_strict(&resolve_baseline_path(&root)) {
+        Ok(map) => map,
+        Err(errors) => {
+            println!("API baseline storage check failed:");
+            for err in &errors {
+                println!("  - {err}");
+            }
+            return false;
+        }
+    };
     let registry = root
         .join("traceability.toml")
         .is_file()

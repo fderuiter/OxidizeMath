@@ -35,7 +35,7 @@ impl Surface {
 
     /// Constructs a vertex-only [`Surface`] with an empty triangle index list.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn from_vertices(vertices: Vec<[f64; 3]>) -> Self {
         Self {
             vertices,

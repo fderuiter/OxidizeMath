@@ -54,7 +54,7 @@ pub struct LbfgsBWorkspace {
 
 impl LbfgsBWorkspace {
     /// Preallocates curvature history and scratch vectors for `dim` variables and `memory` pairs.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn new(dim: usize, memory: usize) -> Self {
         let cap = memory.max(1);
         Self {
@@ -392,7 +392,7 @@ impl LbfgsBSolver {
     }
 
     /// Convenience wrapper allocating [`LbfgsBWorkspace`] and returning [`ConstrainedSolution`].
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn solve<F>(
         &self,
         f_and_grad: F,

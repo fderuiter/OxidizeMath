@@ -116,7 +116,7 @@ pub struct LinearProgram {
 
 impl LinearProgram {
     /// Constructs a standard inequality linear program $\min_{x \ge 0} c^\top x$ s.t. $A x \le b$.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn standard_le(
         c: DVector<f64>,
         a: DMatrix<f64>,
@@ -180,7 +180,7 @@ pub struct SimplexWorkspace {
 impl SimplexWorkspace {
     /// Preallocates a Simplex workspace supporting up to `max_vars` decision variables and
     /// `max_constraints` linear constraints (accommodating slack, surplus, and artificial columns).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_init")]
     pub fn new(max_vars: usize, max_constraints: usize, max_pivot_history: usize) -> Self {
         let total_cols = max_vars + 2 * max_constraints + 1;
         let total_rows = max_constraints + 1;
@@ -363,7 +363,7 @@ impl SimplexSolver {
     }
 
     /// Convenience wrapper allocating workspace and owned [`LpSolution`] outputs.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn solve(&self, lp: &LinearProgram) -> Result<LpSolution, OptimizationError> {
         let n = lp.c.len();
         let m = lp.b.len();
