@@ -38,12 +38,13 @@ fn should_visit_entry(root: &Path, entry: &walkdir::DirEntry, excluded_dirs: &[&
     true
 }
 
-/// Collects sorted `.rs` file paths across `roots`, skipping any directories in `excluded_dirs`.
-pub(crate) fn collect_rs_files_filtered<P: AsRef<Path>>(
+/// Collects sorted source file paths matching `extensions` across `roots`, skipping `excluded_dirs`.
+pub(crate) fn collect_files_by_extensions<P: AsRef<Path>>(
     roots: &[P],
+    extensions: &[&str],
     excluded_dirs: &[&str],
 ) -> Vec<PathBuf> {
-    let mut rs_files = Vec::new();
+    let mut matched_files = Vec::new();
     for root_ref in roots {
         let root = root_ref.as_ref();
         if !root.exists() {
@@ -55,20 +56,36 @@ pub(crate) fn collect_rs_files_filtered<P: AsRef<Path>>(
             .filter_map(Result::ok)
         {
             if entry.file_type().is_file()
-                && entry.path().extension().and_then(|s| s.to_str()) == Some("rs")
+                && entry
+                    .path()
+                    .extension()
+                    .and_then(|s| s.to_str())
+                    .is_some_and(|ext| extensions.contains(&ext))
             {
-                rs_files.push(entry.path().to_path_buf());
+                matched_files.push(entry.path().to_path_buf());
             }
         }
     }
-    rs_files.sort();
-    rs_files
+    matched_files.sort();
+    matched_files
+}
+
+/// Collects sorted `.rs` file paths across `roots`, skipping any directories in `excluded_dirs`.
+pub(crate) fn collect_rs_files_filtered<P: AsRef<Path>>(
+    roots: &[P],
+    excluded_dirs: &[&str],
+) -> Vec<PathBuf> {
+    collect_files_by_extensions(roots, &["rs"], excluded_dirs)
 }
 
 pub fn check_file_lengths(members: &[String]) -> Vec<String> {
     let mut exceeding = Vec::new();
 
-    for path in collect_rs_files_filtered(members, &["target", "egui_plot"]) {
+    for path in collect_files_by_extensions(
+        members,
+        &["rs", "js"],
+        &["target", "egui_plot", "dist", "node_modules"],
+    ) {
         if let Ok(content) = fs::read_to_string(&path) {
             let lines = content.lines().count();
             if lines > 500 {
@@ -182,7 +199,7 @@ mod tests {
     #[test]
     fn test_check_file_lengths() {
         let _lock = crate::DIR_LOCK.lock().unwrap();
-        let members = vec!["crates/pure_math".to_string()];
+        let members = vec!["crates/01_pure/pure_math".to_string()];
         let violations = check_file_lengths(&members);
         // files should not exceed 500 lines limit in pure_math
         assert!(violations.is_empty(), "Violations: {:?}", violations);
@@ -226,5 +243,19 @@ mod tests {
                 dir.join("src/z.rs")
             ]
         );
+    }
+
+    #[test]
+    fn test_check_file_lengths_enforces_js_and_ignores_dist() {
+        let dir = test_utils::TempTestDir::new("test_js_lengths");
+        let long_js = "const x = 1;\n".repeat(501);
+        fs::write(dir.join("too_long.js"), &long_js).unwrap();
+        fs::create_dir_all(dir.join("dist")).unwrap();
+        fs::write(dir.join("dist/bundled.js"), &long_js).unwrap();
+
+        let members = vec![dir.to_string_lossy().to_string()];
+        let violations = check_file_lengths(&members);
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0].contains("too_long.js"));
     }
 }

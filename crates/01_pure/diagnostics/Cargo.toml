@@ -12,8 +12,15 @@ traceability = false
 [dependencies]
 math_diagnostics = { path = "../../00_foundation/math_diagnostics", features = ["std"] }
 
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { workspace = true }
+wasm-bindgen = { workspace = true }
+
 [dev-dependencies]
 thiserror = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = { workspace = true }
 
 [lints]
 workspace = true

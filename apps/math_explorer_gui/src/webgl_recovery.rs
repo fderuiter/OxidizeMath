@@ -13,7 +13,7 @@ use crate::app::session::WorkspaceRecoverySnapshot;
 use crate::app::MathExplorerApp;
 use bridge::{
     bind_fallback_download_listener, notify_js_begin_recovery, notify_recovery_failed,
-    persist_envelope_to_local_storage, register_js_timeout_bridge, LOSS_STATUS_MSG,
+    persist_envelope_to_local_storage, register_js_recovery_bridges, LOSS_STATUS_MSG,
 };
 pub(crate) use bridge::{
     notify_recovery_completed, set_overlay_visible, sync_fallback_download_buttons,
@@ -300,7 +300,47 @@ fn on_context_restored(
     spawn_runner_restart(canvas.clone(), Rc::clone(runtime_rc), snapshot, epoch);
 }
 
-/// Retains `runner` and attaches `webglcontextlost` and `webglcontextrestored` handlers to `canvas`.
+fn inspect_runner_panic_summary(runtime_rc: &Rc<RefCell<RecoveryRuntime>>) -> String {
+    let Ok(rt) = runtime_rc.try_borrow() else {
+        return String::new();
+    };
+    let Some(ref runner) = rt.active_runner else {
+        return String::new();
+    };
+    if !runner.has_panicked() {
+        return String::new();
+    }
+    runner
+        .panic_summary()
+        .map(|s| {
+            let msg = s.message();
+            let stack = s.callstack();
+            if stack.trim().is_empty() {
+                msg
+            } else {
+                format!("{msg}\n{stack}")
+            }
+        })
+        .unwrap_or_default()
+}
+
+fn teardown_runner_on_runtime_failure(runtime_rc: &Rc<RefCell<RecoveryRuntime>>) {
+    crate::audio::on_webgl_context_lost();
+    let window = web_sys::window();
+    let runner_to_destroy = {
+        let Ok(mut rt) = runtime_rc.try_borrow_mut() else {
+            return;
+        };
+        clear_fallback_timer(window.as_ref(), &mut rt);
+        rt.phase = RecoveryPhase::Failed;
+        rt.active_runner.take()
+    };
+    if let Some(runner) = runner_to_destroy {
+        runner.destroy();
+    }
+}
+
+/// Retains `runner` for the full session and attaches WebGL recovery and runtime panic bridges.
 pub(crate) fn install_webgl_recovery(
     canvas: &web_sys::HtmlCanvasElement,
     doc: &web_sys::Document,
@@ -310,9 +350,14 @@ pub(crate) fn install_webgl_recovery(
     let runtime_rc = Rc::new(RefCell::new(RecoveryRuntime::new(canvas.clone(), runner)));
     bind_download_button(doc, &runtime_rc);
     let timeout_rt = Rc::clone(&runtime_rc);
-    register_js_timeout_bridge(window, move |msg| {
-        handle_restore_timeout(&timeout_rt, &msg);
-    });
+    let panic_rt = Rc::clone(&runtime_rc);
+    let teardown_rt = Rc::clone(&runtime_rc);
+    register_js_recovery_bridges(
+        window,
+        move |msg| handle_restore_timeout(&timeout_rt, &msg),
+        move || inspect_runner_panic_summary(&panic_rt),
+        move || teardown_runner_on_runtime_failure(&teardown_rt),
+    );
 
     let lost_rt = Rc::clone(&runtime_rc);
     let on_lost = Closure::wrap(Box::new(move |event: web_sys::Event| {

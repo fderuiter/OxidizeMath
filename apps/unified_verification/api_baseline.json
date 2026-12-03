@@ -25,9 +25,6 @@
       "signature": "pub fn global_bus () -> & 'static DiagnosticBus"
     },
     {
-      "signature": "pub fn init_panic_hook ()"
-    },
-    {
       "signature": "pub struct DiagnosticBus"
     },
     {
@@ -47,6 +44,41 @@
     },
     {
       "signature": "pub use math_diagnostics :: collect_diagnostic_metadata"
+    },
+    {
+      "signature": "pub use panic_bridge :: PanicBridgeFn"
+    },
+    {
+      "signature": "pub use panic_bridge :: PanicReport"
+    },
+    {
+      "signature": "pub use panic_bridge :: dispatch_panic_report"
+    },
+    {
+      "signature": "pub use panic_bridge :: init_panic_hook"
+    },
+    {
+      "signature": "pub use panic_bridge :: register_panic_bridge"
+    }
+  ],
+  "diagnostics:src/panic_bridge.rs": [
+    {
+      "signature": "impl PanicReport { pub fn summary (& self) -> String }"
+    },
+    {
+      "signature": "pub fn dispatch_panic_report (_ : & PanicReport)"
+    },
+    {
+      "signature": "pub fn init_panic_hook ()"
+    },
+    {
+      "signature": "pub fn register_panic_bridge < F > (_ : F) where F : Fn (& PanicReport) + Send + Sync + 'static ,"
+    },
+    {
+      "signature": "pub struct PanicReport"
+    },
+    {
+      "signature": "pub type PanicBridgeFn = Arc < dyn Fn (& PanicReport) + Send + Sync + 'static >"
     }
   ],
   "domain_ai:src/ai/activations.rs": [
@@ -2635,6 +2667,12 @@
     },
     {
       "signature": "impl GraphReplicatorSystem { pub fn step (& mut self , _ : f64) }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn try_evolve (& mut self , _ : usize , _ : f64) -> Result < () , GameTheoryError > }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn try_step (& mut self , _ : f64) -> Result < () , GameTheoryError > }"
     },
     {
       "signature": "pub struct GraphReplicatorSystem"
@@ -21267,10 +21305,19 @@
       "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn simulate_with_strategy < Solve > (& self , _ : DVector < f64 > , _ : f64 , _ : f64 , _ : & mut Solve ,) -> Vec < (f64 , DVector < f64 >) > where Solve : Solver < DVector < f64 > > , }"
     },
     {
+      "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn try_simulate (& self , _ : DVector < f64 > , _ : f64 , _ : f64 ,) -> Result < Vec < (f64 , DVector < f64 >) > , GameTheoryError > }"
+    },
+    {
+      "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn try_simulate_with_strategy < Solve > (& self , _ : DVector < f64 > , _ : f64 , _ : f64 , _ : & mut Solve ,) -> Result < Vec < (f64 , DVector < f64 >) > , GameTheoryError > where Solve : Solver < DVector < f64 > > , }"
+    },
+    {
       "signature": "impl ReplicatorDynamics < MatrixPayoff > { pub fn new (_ : DMatrix < f64 >) -> Result < Self , GameTheoryError > }"
     },
     {
       "signature": "impl ReplicatorDynamics < MatrixPayoff > { pub fn payoff_matrix (& self) -> & DMatrix < f64 > }"
+    },
+    {
+      "signature": "pub fn checked_step_count (_ : f64 , _ : f64) -> Result < usize , GameTheoryError >"
     },
     {
       "signature": "pub struct ReplicatorDynamics < S : FitnessStrategy = MatrixPayoff >"

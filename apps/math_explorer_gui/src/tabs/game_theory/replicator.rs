@@ -158,14 +158,37 @@ impl ReplicatorDynamicsTool {
         self.trajectory.last().map(|(_, x)| x)
     }
 
-    pub(crate) fn recompute_trajectory_preserving_playback(&mut self) {
+    fn validate_and_normalize_step_inputs(&mut self) -> Result<(), String> {
+        if crate::presets::checked_ode_step_count(self.dt, self.time_horizon).is_none() {
+            return Err(format!(
+                "Invalid replicator step parameters: dt ({}) and time_horizon ({}) must be finite, positive, and within {} steps",
+                self.dt,
+                self.time_horizon,
+                crate::presets::MAX_ODE_STEPS
+            ));
+        }
+        let n = self.initial_population.len();
+        if n == 0
+            || self
+                .initial_population
+                .iter()
+                .any(|v| !v.is_finite() || *v < 0.0)
+        {
+            return Err(
+                "Initial population proportions must be finite and non-negative".to_string(),
+            );
+        }
         let sum = self.initial_population.sum();
-        if sum > 0.0 {
+        if sum.is_finite() && sum > 0.0 {
             self.initial_population /= sum;
         } else {
-            let n = self.initial_population.len();
             self.initial_population = DVector::from_element(n, 1.0 / n as f64);
         }
+        Ok(())
+    }
+
+    pub(crate) fn try_recompute_trajectory_preserving_playback(&mut self) -> Result<(), String> {
+        self.validate_and_normalize_step_inputs()?;
 
         if let Some(k) = self.shared_mean_degree {
             if let Ok(fit) = GraphReplicatorFitness::new(
@@ -175,8 +198,9 @@ impl ReplicatorDynamicsTool {
             ) {
                 let eff = fit.effective_payoff_matrix().clone();
                 let system = ReplicatorDynamics::new_with_fitness(fit);
-                self.trajectory =
-                    system.simulate(self.initial_population.clone(), self.time_horizon, self.dt);
+                self.trajectory = system
+                    .try_simulate(self.initial_population.clone(), self.time_horizon, self.dt)
+                    .map_err(|e| e.to_string())?;
                 self.mean_fitness_series = self
                     .trajectory
                     .iter()
@@ -186,35 +210,45 @@ impl ReplicatorDynamicsTool {
                     })
                     .collect();
                 self.playback_time = self.playback_time.clamp(0.0, self.time_horizon);
-                return;
+                return Ok(());
             }
         }
 
-        if let Ok(system) = ReplicatorDynamics::new(self.payoff_matrix.clone()) {
-            self.trajectory =
-                system.simulate(self.initial_population.clone(), self.time_horizon, self.dt);
-            self.mean_fitness_series = self
-                .trajectory
-                .iter()
-                .filter_map(|(t, x)| {
-                    let avg = x.dot(&(&self.payoff_matrix * x));
-                    (t.is_finite() && avg.is_finite()).then_some([*t, avg])
-                })
-                .collect();
-            self.playback_time = self.playback_time.clamp(0.0, self.time_horizon);
-        }
-        self.recompute_spatial_trajectory();
+        let system =
+            ReplicatorDynamics::new(self.payoff_matrix.clone()).map_err(|e| e.to_string())?;
+        self.trajectory = system
+            .try_simulate(self.initial_population.clone(), self.time_horizon, self.dt)
+            .map_err(|e| e.to_string())?;
+        self.mean_fitness_series = self
+            .trajectory
+            .iter()
+            .filter_map(|(t, x)| {
+                let avg = x.dot(&(&self.payoff_matrix * x));
+                (t.is_finite() && avg.is_finite()).then_some([*t, avg])
+            })
+            .collect();
+        self.playback_time = self.playback_time.clamp(0.0, self.time_horizon);
+        self.try_recompute_spatial_trajectory()
+    }
+
+    pub(crate) fn recompute_trajectory_preserving_playback(&mut self) {
+        let _ = self.try_recompute_trajectory_preserving_playback();
+    }
+
+    pub(crate) fn try_run_simulation(&mut self) -> Result<(), String> {
+        self.try_recompute_trajectory_preserving_playback()?;
+        self.playback_time = 0.0;
+        self.is_playing = false;
+        Ok(())
     }
 
     pub(crate) fn run_simulation(&mut self) {
-        self.recompute_trajectory_preserving_playback();
-        self.playback_time = 0.0;
-        self.is_playing = false;
+        let _ = self.try_run_simulation();
     }
 
     pub(crate) fn step_once(&mut self) {
         self.is_playing = false;
-        if self.trajectory.is_empty() {
+        if self.trajectory.is_empty() || !self.dt.is_finite() || self.dt <= 0.0 {
             return;
         }
         self.playback_time += self.dt;
@@ -266,8 +300,12 @@ impl InteractiveTool for ReplicatorDynamicsTool {
         }
         let init_fit = self.mean_fitness_series.first().map_or(0.0, |p| p[1]);
         let final_fit = self.mean_fitness_series.last().map_or(0.0, |p| p[1]);
-        let idx = ((self.playback_time / self.dt).round() as usize)
-            .min(self.mean_fitness_series.len().saturating_sub(1));
+        let idx = if self.dt.is_finite() && self.dt > 0.0 && self.playback_time.is_finite() {
+            ((self.playback_time / self.dt).round().max(0.0) as usize)
+                .min(self.mean_fitness_series.len().saturating_sub(1))
+        } else {
+            0
+        };
         let cur_fit = self.mean_fitness_series[idx][1];
         let first_state = &self.trajectory[0].1;
         let last_state = &self.trajectory[self.trajectory.len() - 1].1;

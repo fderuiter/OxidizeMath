@@ -186,6 +186,7 @@ pub struct MathExplorerApp {
     pub(super) dragging_quad_axes: (bool, bool),
     tab_state_cache: state::TabStateCache,
     last_frame_had_input: bool,
+    first_frame_notified: bool,
     pending_focus_prune: bool,
     pub compare_sync: ComparisonSyncConfig,
     pub sim_bus: SharedSimulationBus,
@@ -228,6 +229,7 @@ impl Default for MathExplorerApp {
             dragging_quad_axes: (false, false),
             tab_state_cache: state::TabStateCache::default(),
             last_frame_had_input: false,
+            first_frame_notified: false,
             pending_focus_prune: false,
             compare_sync: ComparisonSyncConfig::default(),
             sim_bus: SharedSimulationBus::new(),
@@ -247,8 +249,14 @@ impl MathExplorerApp {
         wasm_fonts::install_compact_fonts(&cc.egui_ctx);
         let mut app = Self::default();
         let restored = theme::init_startup_theme(&mut app, cc);
-        let hydrated = app.hydrate_from_browser_url(&cc.egui_ctx, restored);
-        if !restored && !hydrated && crate::starter_gallery::has_any_starter_presets() {
+        let safe_mode = crate::is_safe_mode_quarantine_active();
+        let hydrated = if safe_mode {
+            false
+        } else {
+            app.hydrate_from_browser_url(&cc.egui_ctx, restored)
+        };
+        if !restored && !hydrated && !safe_mode && crate::starter_gallery::has_any_starter_presets()
+        {
             app.show_starter_gallery = true;
         }
 
@@ -402,6 +410,10 @@ impl eframe::App for MathExplorerApp {
         crate::framework::record_focused_widget_type_from_output(ctx);
         theme::sync_frame_theme(self, ctx, frame);
         self.tick_url_sync(ctx);
+        if !self.first_frame_notified {
+            self.first_frame_notified = true;
+            crate::notify_first_interactive_frame_rendered();
+        }
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
