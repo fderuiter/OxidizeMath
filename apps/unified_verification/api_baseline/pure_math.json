@@ -1368,10 +1368,19 @@
       "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn simulate_with_strategy < Solve > (& self , _ : DVector < f64 > , _ : f64 , _ : f64 , _ : & mut Solve ,) -> Vec < (f64 , DVector < f64 >) > where Solve : Solver < DVector < f64 > > , }"
     },
     {
+      "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn try_simulate (& self , _ : DVector < f64 > , _ : f64 , _ : f64 ,) -> Result < Vec < (f64 , DVector < f64 >) > , GameTheoryError > }"
+    },
+    {
+      "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn try_simulate_with_strategy < Solve > (& self , _ : DVector < f64 > , _ : f64 , _ : f64 , _ : & mut Solve ,) -> Result < Vec < (f64 , DVector < f64 >) > , GameTheoryError > where Solve : Solver < DVector < f64 > > , }"
+    },
+    {
       "signature": "impl ReplicatorDynamics < MatrixPayoff > { pub fn new (_ : DMatrix < f64 >) -> Result < Self , GameTheoryError > }"
     },
     {
       "signature": "impl ReplicatorDynamics < MatrixPayoff > { pub fn payoff_matrix (& self) -> & DMatrix < f64 > }"
+    },
+    {
+      "signature": "pub fn checked_step_count (_ : f64 , _ : f64) -> Result < usize , GameTheoryError >"
     },
     {
       "signature": "pub struct ReplicatorDynamics < S : FitnessStrategy = MatrixPayoff >"

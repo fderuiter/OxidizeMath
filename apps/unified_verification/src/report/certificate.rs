@@ -378,16 +378,15 @@ pub(super) fn run_strict_parity_io(
     }
 }
 
+#[path = "cert_merge.rs"]
+mod cert_merge;
+
 pub fn check_ast_certificate_parity_with_cache(members: &[String], cache: &mut AstCache) -> bool {
     sync_ast_certificate_with_cache(members, ReportMode::Check, cache)
 }
 
-fn resolve_static_cert_coverage(cert_path: &Path) -> f64 {
-    fs::read_to_string(cert_path)
-        .ok()
-        .and_then(|raw| serde_json::from_str::<IntegrityReport>(&raw).ok())
-        .map(|c| c.native_execution_coverage_pct)
-        .unwrap_or(100.0)
+pub(crate) fn resolve_static_cert_coverage(cert_path: &Path, readme_path: &Path) -> f64 {
+    cert_merge::resolve_static_cert_coverage(cert_path, readme_path)
 }
 
 fn apply_static_certificate_mode(
@@ -431,7 +430,7 @@ pub fn sync_ast_certificate_with_cache(
     };
     let cert_path = Path::new(CERT_FILE_NAME);
     let readme_path = Path::new(README_FILE_NAME);
-    let cert_cov = resolve_static_cert_coverage(cert_path);
+    let cert_cov = resolve_static_cert_coverage(cert_path, readme_path);
 
     let rs_files = collect_rs_files();
     let metrics = analyze_files_with_cache(&rs_files, cache);

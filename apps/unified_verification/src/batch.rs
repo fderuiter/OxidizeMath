@@ -359,7 +359,7 @@ fn run_staged_profile_and_length_gates(
     } else {
         existing_staged
             .iter()
-            .filter(|p| p.ends_with(".rs"))
+            .filter(|p| p.ends_with(".rs") || p.ends_with(".js"))
             .cloned()
             .collect()
     };

@@ -1186,6 +1186,12 @@
       "signature": "impl GraphReplicatorSystem { pub fn step (& mut self , _ : f64) }"
     },
     {
+      "signature": "impl GraphReplicatorSystem { pub fn try_evolve (& mut self , _ : usize , _ : f64) -> Result < () , GameTheoryError > }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn try_step (& mut self , _ : f64) -> Result < () , GameTheoryError > }"
+    },
+    {
       "signature": "pub struct GraphReplicatorSystem"
     }
   ],

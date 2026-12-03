@@ -48,6 +48,61 @@ impl ReplicatorDynamics<MatrixPayoff> {
 
 const MAX_REPLICATOR_STEPS: usize = 200_000;
 
+/// Validates `time_horizon` and `dt`, returning the bounded RK4 step count without overflowing `steps + 1`.
+///
+/// # Errors
+/// Returns [`GameTheoryError::InvalidParameter`] when `dt <= 0.0`, `time_horizon <= 0.0`, either
+/// parameter is non-finite, or `ceil(time_horizon / dt)` exceeds `200_000`.
+#[verified_engine::verified]
+pub fn checked_step_count(time_horizon: f64, dt: f64) -> Result<usize, GameTheoryError> {
+    if !dt.is_finite() || dt <= 0.0 {
+        return Err(GameTheoryError::InvalidParameter {
+            name: "dt".to_string(),
+            value: dt,
+        });
+    }
+    if !time_horizon.is_finite() || time_horizon <= 0.0 {
+        return Err(GameTheoryError::InvalidParameter {
+            name: "time_horizon".to_string(),
+            value: time_horizon,
+        });
+    }
+    let raw_steps = (time_horizon / dt).ceil();
+    if !raw_steps.is_finite() || raw_steps <= 0.0 || raw_steps > MAX_REPLICATOR_STEPS as f64 {
+        return Err(GameTheoryError::InvalidParameter {
+            name: "steps".to_string(),
+            value: raw_steps,
+        });
+    }
+    let steps = raw_steps as usize;
+    if steps.checked_add(1).is_none() {
+        return Err(GameTheoryError::InvalidParameter {
+            name: "steps".to_string(),
+            value: raw_steps,
+        });
+    }
+    Ok(steps)
+}
+
+#[verified_engine::verified]
+fn validate_initial_population(initial_population: &DVector<f64>) -> Result<(), GameTheoryError> {
+    if initial_population.is_empty() {
+        return Err(GameTheoryError::InvalidParameter {
+            name: "initial_population_len".to_string(),
+            value: 0.0,
+        });
+    }
+    for &val in initial_population.iter() {
+        if !val.is_finite() || val < 0.0 {
+            return Err(GameTheoryError::InvalidParameter {
+                name: "initial_population".to_string(),
+                value: val,
+            });
+        }
+    }
+    Ok(())
+}
+
 impl<S: FitnessStrategy> ReplicatorDynamics<S> {
     /// Creates a [`ReplicatorDynamics`] system with a custom [`FitnessStrategy`].
     #[must_use]
@@ -61,6 +116,52 @@ impl<S: FitnessStrategy> ReplicatorDynamics<S> {
     #[verified_engine::verified]
     pub fn derivative(&self, x: &DVector<f64>) -> DVector<f64> {
         <Self as OdeSystem<DVector<f64>>>::derivative(self, 0.0, x)
+    }
+
+    /// Fallibly simulates replicator trajectories over `time_horizon` with step `dt` using 4th-order Runge-Kutta,
+    /// rejecting non-positive/non-finite `dt`, non-positive/non-finite `time_horizon`, invalid initial states,
+    /// and step counts exceeding `200_000` before allocating trajectory storage.
+    ///
+    /// # Errors
+    /// Returns [`GameTheoryError::InvalidParameter`] if `initial_population`, `time_horizon`, or `dt` is invalid.
+    #[verified_engine::verified]
+    pub fn try_simulate(
+        &self,
+        initial_population: DVector<f64>,
+        time_horizon: f64,
+        dt: f64,
+    ) -> Result<Vec<(f64, DVector<f64>)>, GameTheoryError> {
+        validate_initial_population(&initial_population)?;
+        let _ = checked_step_count(time_horizon, dt)?;
+        let mut solver = RungeKutta4::new(&initial_population);
+        self.try_simulate_with_strategy(initial_population, time_horizon, dt, &mut solver)
+    }
+
+    /// Fallibly simulates replicator trajectories over `time_horizon` with step `dt` using `solver`,
+    /// validating parameters and `steps + 1` capacity bounds prior to allocation.
+    ///
+    /// # Errors
+    /// Returns [`GameTheoryError::InvalidParameter`] if `initial_population`, `time_horizon`, or `dt` is invalid.
+    #[verified_engine::verified]
+    pub fn try_simulate_with_strategy<Solve>(
+        &self,
+        initial_population: DVector<f64>,
+        time_horizon: f64,
+        dt: f64,
+        solver: &mut Solve,
+    ) -> Result<Vec<(f64, DVector<f64>)>, GameTheoryError>
+    where
+        Solve: Solver<DVector<f64>>,
+    {
+        validate_initial_population(&initial_population)?;
+        let steps = checked_step_count(time_horizon, dt)?;
+        let capacity = steps
+            .checked_add(1)
+            .ok_or_else(|| GameTheoryError::InvalidParameter {
+                name: "steps".to_string(),
+                value: steps as f64,
+            })?;
+        Ok(self.integrate_checked_steps(initial_population, steps, capacity, dt, solver))
     }
 
     /// Simulates replicator trajectories over `time_horizon` with step `dt` using 4th-order Runge-Kutta.
@@ -88,20 +189,38 @@ impl<S: FitnessStrategy> ReplicatorDynamics<S> {
     where
         Solve: Solver<DVector<f64>>,
     {
-        let steps =
-            if !time_horizon.is_finite() || time_horizon <= 0.0 || !dt.is_finite() || dt <= 0.0 {
-                0
-            } else {
-                let raw_steps = (time_horizon / dt).ceil();
-                if raw_steps.is_nan() || raw_steps <= 0.0 {
-                    0
-                } else if raw_steps >= MAX_REPLICATOR_STEPS as f64 {
+        let steps = match checked_step_count(time_horizon, dt) {
+            Ok(valid) => valid,
+            Err(_) => {
+                if time_horizon.is_finite()
+                    && time_horizon > 0.0
+                    && dt.is_finite()
+                    && dt > 0.0
+                    && (time_horizon / dt).ceil() > MAX_REPLICATOR_STEPS as f64
+                {
                     MAX_REPLICATOR_STEPS
                 } else {
-                    raw_steps as usize
+                    0
                 }
-            };
-        let mut trajectory = Vec::with_capacity(steps.saturating_add(1));
+            }
+        };
+        let capacity = steps.saturating_add(1);
+        self.integrate_checked_steps(initial_population, steps, capacity, dt, solver)
+    }
+
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    fn integrate_checked_steps<Solve>(
+        &self,
+        initial_population: DVector<f64>,
+        steps: usize,
+        capacity: usize,
+        dt: f64,
+        solver: &mut Solve,
+    ) -> Vec<(f64, DVector<f64>)>
+    where
+        Solve: Solver<DVector<f64>>,
+    {
+        let mut trajectory = Vec::with_capacity(capacity);
         let mut current_x = initial_population;
         let mut current_t = 0.0;
 
@@ -206,9 +325,32 @@ mod tests {
             assert_eq!(traj[0].1, init);
         }
 
-        let capped = system.simulate(init, 20.0, 1e-12);
+        let capped = system.simulate(init.clone(), 20.0, 1e-12);
         assert_eq!(capped.len(), MAX_REPLICATOR_STEPS + 1);
         let last = &capped.last().unwrap().1;
         assert!(last.iter().all(|v| v.is_finite()));
+
+        assert!(matches!(
+            system.try_simulate(init.clone(), 20.0, 0.0),
+            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "dt"
+        ));
+        assert!(matches!(
+            system.try_simulate(init.clone(), 20.0, -0.01),
+            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "dt"
+        ));
+        assert!(matches!(
+            system.try_simulate(init.clone(), 20.0, f64::NAN),
+            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "dt"
+        ));
+        assert!(matches!(
+            system.try_simulate(init.clone(), 0.0, 0.05),
+            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "time_horizon"
+        ));
+        assert!(matches!(
+            system.try_simulate(init.clone(), 20.0, 1e-9),
+            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "steps"
+        ));
+        let valid = system.try_simulate(init, 2.0, 0.05).unwrap();
+        assert_eq!(valid.len(), 41);
     }
 }
