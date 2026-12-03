@@ -10,7 +10,7 @@ use num_traits::ToPrimitive;
 
 impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
     /// Fallible companion to [`stationary_distribution`](Self::stationary_distribution).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn try_stationary_distribution(
         &self,
     ) -> core::result::Result<Option<DVector<T>>, math_commons::error::MathError> {
@@ -136,7 +136,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
     /// Convenience wrapper computing [`Self::limiting_distribution`] starting deterministically
     /// in `initial_state`, returning `None` when `initial_state` is out of bounds or no limit exists.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn limiting_distribution_from_state(&self, initial_state: usize) -> Option<DVector<T>> {
         let n = self.num_states();
         if initial_state >= n {
@@ -174,7 +174,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
         Ok(())
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn limiting_via_absorption(&self, initial: &DVector<T>) -> Result<DVector<T>> {
         let n = self.num_states();
         debug_assert!(!self.absorbing_indices.is_empty());

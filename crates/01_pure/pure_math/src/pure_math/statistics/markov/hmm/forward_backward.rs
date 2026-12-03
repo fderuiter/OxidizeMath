@@ -52,7 +52,7 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
     }
 
     /// Computes scaled forward probabilities $\hat{\alpha}(t, i)$ and step scaling factors $c_t$.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub(crate) fn forward_probabilities(
         &self,
         observations: &[usize],
@@ -118,7 +118,7 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
     }
 
     /// Computes scaled backward probabilities $\hat{\beta}(t, i)$.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub(crate) fn backward_probabilities(
         &self,
         observations: &[usize],
@@ -163,7 +163,7 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
     /// # Errors
     ///
     /// Returns [`MarkovError::InvalidObservation`] if `observations` is empty or out of bounds.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn posterior_probabilities(&self, observations: &[usize]) -> Result<DMatrix<T>> {
         let (alpha, scaling_factors) = self.forward_probabilities(observations)?;
         let beta = self.backward_probabilities(observations, &scaling_factors)?;

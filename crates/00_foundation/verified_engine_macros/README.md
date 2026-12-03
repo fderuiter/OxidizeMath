@@ -11,7 +11,7 @@ By analyzing abstract syntax trees (AST) during compilation, these macros emit s
 ### Module Structure
 
 - **`#[verified]`**: Attribute macro for free functions, inherent methods, and trait methods (including bodyless trait signatures and `const fn`):
-  - NASA Power of 10 Rule 1: Unconditionally prohibits direct recursive calls across all feature modes (`opt_out = "reason"` skips verification; `allow_recursion = "reason"` permits same-name inherent delegation while keeping statement limits active).
+  - NASA Power of 10 Rule 1: Unconditionally prohibits direct recursive calls across all feature modes (`opt_out = "reason"` skips verification; `allow_recursion = "reason"` permits same-name inherent delegation while keeping statement limits active; `alloc_ok = "reason"` documents audited cold-path heap allocations for static `alloc_audit` verification while keeping recursion and statement limits active).
   - NASA Power of 10 Rule 4: Unconditionally restricts function statement length to a maximum of 60 statements across all feature modes.
   - Opt-in `runtime-metrics` Cargo feature: Preserves the original function block verbatim in default production builds so LLVM auto-vectorization operates unimpeded, and injects `ComplexityMetrics` counter instrumentation on non-`const` function bodies when `runtime-metrics` is enabled.
 - **`#[derive(Theory)]`**: Derive macro implementing `TheoryDescribable` on structs with named fields:

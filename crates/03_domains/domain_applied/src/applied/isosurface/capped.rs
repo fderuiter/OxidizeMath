@@ -270,6 +270,11 @@ pub fn extract_capped_isosurface_into(
     workspace: &mut IsosurfaceWorkspace,
     out_mesh: &mut Mesh,
 ) -> Result<(), IsosurfaceError> {
+    if !threshold.is_finite() {
+        return Err(IsosurfaceError::InvalidGrid(
+            "Isosurface threshold must be finite".to_string(),
+        ));
+    }
     let (nx, ny, nz) = validate_source_grid(source_grid)?;
     out_mesh.clear();
     let vs = *source_grid.voxel_size();
@@ -311,7 +316,7 @@ pub fn extract_capped_isosurface_into(
 }
 
 /// Allocates a temporary 1-voxel apron grid and workspace to extract a closed, outward-wound solid [`Mesh`].
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn extract_capped_isosurface(
     source_grid: &VoxelGrid,
     threshold: f32,
@@ -319,15 +324,27 @@ pub fn extract_capped_isosurface(
     cut_plane: Option<CutPlaneCap>,
 ) -> Result<Mesh, IsosurfaceError> {
     let (nx, ny, nz) = validate_source_grid(source_grid)?;
+    let (px, py, pz) = nx
+        .checked_add(2)
+        .zip(ny.checked_add(2))
+        .zip(nz.checked_add(2))
+        .map(|((px, py), pz)| (px, py, pz))
+        .ok_or_else(|| {
+            IsosurfaceError::InvalidGrid("Padded grid dimensions overflow".to_string())
+        })?;
+    let padded_len = px
+        .checked_mul(py)
+        .and_then(|wh| wh.checked_mul(pz))
+        .ok_or_else(|| IsosurfaceError::InvalidGrid("Padded grid capacity overflow".to_string()))?;
     let vs = *source_grid.voxel_size();
     let mut padded_grid = VoxelGrid::builder()
-        .dimensions(nx + 2, ny + 2, nz + 2)
-        .data(vec![DEADBAND; (nx + 2) * (ny + 2) * (nz + 2)])
+        .dimensions(px, py, pz)
+        .data(vec![DEADBAND; padded_len])
         .voxel_size(vs)
         .origin(*source_grid.origin() - vs)
         .build()
         .map_err(|e| IsosurfaceError::InvalidGrid(e.to_string()))?;
-    let mut ws = IsosurfaceWorkspace::new_lazy(nx + 2, ny + 2);
+    let mut ws = IsosurfaceWorkspace::new_lazy(px, py);
     let mut mesh = Mesh::new();
     extract_capped_isosurface_into(
         source_grid,

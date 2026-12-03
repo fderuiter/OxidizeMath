@@ -62,6 +62,10 @@ pub use verified_engine_macros::Theory;
 /// while verifying AST operator semantic alignment at compile time.
 pub use verified_engine_macros::embed_theory;
 
+#[cfg(all(test, feature = "std"))]
+#[global_allocator]
+static TEST_ALLOCATOR: allocator::VerifiedAllocator = allocator::VerifiedAllocator;
+
 #[cfg(test)]
 mod no_std_tests {
     use super::{metrics, verified};
@@ -79,5 +83,7 @@ mod no_std_tests {
         assert_eq!(zero.function_calls, 0);
         assert_eq!(zero.arithmetic_ops, 0);
         assert_eq!(zero.memory_loads, 0);
+        assert_eq!(zero.heap_allocations, 0);
+        assert_eq!(zero.allocated_bytes, 0);
     }
 }

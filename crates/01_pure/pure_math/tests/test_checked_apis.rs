@@ -18,7 +18,11 @@ use pure_math::pure_math::elliptic_curves::{
 use pure_math::pure_math::number_theory::ambs::{prime_factors, sigma};
 use pure_math::pure_math::number_theory::primes::{MAX_SIEVE_LIMIT, is_prime, try_primes_up_to};
 use pure_math::pure_math::number_theory::q_series::QSeries;
+use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
+
+#[global_allocator]
+static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 
 #[test]
 fn integer_modular_and_parsing_apis_return_stack_allocated_errors() {
@@ -49,10 +53,12 @@ fn integer_modular_and_parsing_apis_return_stack_allocated_errors() {
         Ok(Integer::from(5))
     );
 
-    let (no_alloc_ok, _) = VerifiedEngine::run_verified(|| {
+    let (no_alloc_ok, metrics) = VerifiedEngine::run_verified(|| {
         Integer::from_str_radix("xyz", 10).is_err() && Integer::parse("bad").is_err()
     });
     assert!(no_alloc_ok);
+    assert_eq!(metrics.heap_allocations, 0);
+    assert_eq!(metrics.allocated_bytes, 0);
 }
 
 #[test]

@@ -234,7 +234,7 @@ pub struct HydrogenicSuperposition3D {
 
 impl HydrogenicSuperposition3D {
     /// Pre-allocates basis buffers up to `max_grid_dim^3` and initializes the two-state propagator.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(
         orbital_a: OrbitalQuantumNumbers,
         orbital_b: OrbitalQuantumNumbers,

@@ -90,7 +90,7 @@ pub fn evaluate_binary_classifier(
 }
 
 /// Fits a [`PlattScaler`] on a `DVector<f64>` of held-out classifier logits and returns calibrated probabilities.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn fit_and_apply_platt(
     cal_logits: &DVector<f64>,
     cal_outcomes: &[bool],
@@ -105,12 +105,18 @@ pub fn fit_and_apply_platt(
 }
 
 /// Fits a multiclass [`TemperatureScaler`] on a `(n_samples, n_classes)` logit matrix.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "convenience_matrix_flattener")]
 pub fn fit_temperature_matrix(
     logits: &DMatrix<f64>,
     targets: &[usize],
 ) -> Result<TemperatureScaler, AIError> {
-    let mut row_major = Vec::with_capacity(logits.nrows() * logits.ncols());
+    let total = logits.nrows().checked_mul(logits.ncols()).ok_or_else(|| {
+        AIError::Math(math_commons::error::MathError::DimensionMismatch {
+            expected: math_commons::math_kernel::types::Dimension(logits.nrows()),
+            actual: math_commons::math_kernel::types::Dimension(logits.ncols()),
+        })
+    })?;
+    let mut row_major = Vec::with_capacity(total);
     for r in 0..logits.nrows() {
         for c in 0..logits.ncols() {
             row_major.push(logits[(r, c)]);

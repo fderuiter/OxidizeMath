@@ -135,7 +135,7 @@ impl PlanarDiagram {
     ///
     /// # Errors
     /// Returns [`KnotError`] if `(c1, c2)` do not form an untwisted opposite-sign bigon.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn apply_reidemeister_ii_remove(&mut self, c1: usize, c2: usize) -> Result<(), KnotError> {
         let n = self.crossings.len();
         if c1 >= n || c2 >= n {
@@ -159,7 +159,7 @@ impl PlanarDiagram {
     }
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn add_ri_on_free_loop(
     diagram: &mut PlanarDiagram,
     segment_id: usize,
@@ -218,7 +218,7 @@ fn add_ri_on_free_loop(
     Ok(0)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn insert_ri_curl_on_segment(
     diagram: &mut PlanarDiagram,
     segment_id: usize,
@@ -320,7 +320,7 @@ fn find_ri_loop_segment(
     None
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn compact_remove(diagram: &mut PlanarDiagram, drop_c: &[usize], drop_s: &[usize]) {
     let mut c_map = vec![usize::MAX; diagram.crossings.len()];
     let mut new_crossings = Vec::with_capacity(diagram.crossings.len());

@@ -35,7 +35,7 @@ pub struct TridiagonalHamiltonian1D {
 
 impl TridiagonalHamiltonian1D {
     /// Preallocates tridiagonal storage for grids up to `max_points` with initial length `0`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     #[must_use]
     pub fn with_capacity(max_points: usize) -> Self {
         Self {

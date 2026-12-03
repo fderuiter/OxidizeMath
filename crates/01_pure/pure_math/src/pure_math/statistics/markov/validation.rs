@@ -156,7 +156,12 @@ pub(crate) fn rows_to_matrix<T: RealField + Copy>(rows: Vec<Vec<T>>) -> Result<D
             reason: "Matrix rows must contain at least one column".to_string(),
         });
     }
-    let mut flat = Vec::with_capacity(nrows * ncols);
+    let total = nrows
+        .checked_mul(ncols)
+        .ok_or_else(|| MarkovError::InvalidState {
+            reason: "Matrix dimensions nrows * ncols overflowed usize".to_string(),
+        })?;
+    let mut flat = Vec::with_capacity(total);
     for row in rows {
         if row.len() != ncols {
             return Err(MarkovError::Math(

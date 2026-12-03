@@ -85,6 +85,11 @@ pub(crate) mod test_rasterizer;
 static TEST_ALLOCATOR: test_alloc::CountingVerifiedAllocator =
     test_alloc::CountingVerifiedAllocator;
 
+#[cfg(all(not(test), not(target_arch = "wasm32")))]
+#[global_allocator]
+static GLOBAL_ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
+    verified_engine::allocator::VerifiedAllocator;
+
 #[cfg(test)]
 pub(crate) static VERIFIED_ALLOC_TEST_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
 

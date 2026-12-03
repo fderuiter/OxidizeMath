@@ -178,7 +178,7 @@ where
     A: Action + Hash + Eq,
 {
     /// Creates a new Tabular Q-Agent. Optionally provide a seed.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(
         learning_rate: UnitInterval,
         discount_factor: UnitInterval,

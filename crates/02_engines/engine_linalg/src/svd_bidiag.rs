@@ -12,9 +12,15 @@ use crate::types::{LinalgError, SolverWorkspace, carve_scalars, check_all_finite
 #[inline]
 pub const fn svd_bidiagonal_workspace_len(m: usize, n: usize) -> usize {
     if m >= n {
-        m * n + n * n + 4 * n
+        m.saturating_mul(n)
+            .saturating_add(n.saturating_mul(n))
+            .saturating_add(4usize.saturating_mul(n))
     } else {
-        2 * n * m + 2 * m * m + 4 * m
+        2usize
+            .saturating_mul(n)
+            .saturating_mul(m)
+            .saturating_add(2usize.saturating_mul(m).saturating_mul(m))
+            .saturating_add(4usize.saturating_mul(m))
     }
 }
 

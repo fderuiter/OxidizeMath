@@ -1,0 +1,88 @@
+{
+  "verified_engine:src/allocator.rs": [
+    {
+      "signature": "pub fn has_observed_allocation () -> bool"
+    },
+    {
+      "signature": "pub fn lock_allocations ()"
+    },
+    {
+      "signature": "pub fn reset_thread_alloc_stats ()"
+    },
+    {
+      "signature": "pub fn thread_alloc_stats () -> (u64 , u64)"
+    },
+    {
+      "signature": "pub fn unlock_allocations ()"
+    },
+    {
+      "signature": "pub static MEMORY_LOCK : AtomicBool"
+    },
+    {
+      "signature": "pub struct VerifiedAllocator"
+    }
+  ],
+  "verified_engine:src/engine.rs": [
+    {
+      "signature": "impl VerifiedEngine { pub fn run_verified < F , R > (_ : F) -> (R , ComplexityMetrics) where F : FnOnce () -> R , }"
+    },
+    {
+      "signature": "pub fn is_verified_allocator_installed () -> bool"
+    },
+    {
+      "signature": "pub fn register_cpp_dependency (_ : & str)"
+    },
+    {
+      "signature": "pub struct VerifiedEngine"
+    }
+  ],
+  "verified_engine:src/lib.rs": [
+    {
+      "signature": "pub use scientific_metadata"
+    },
+    {
+      "signature": "pub use verified_engine_macros :: Theory"
+    },
+    {
+      "signature": "pub use verified_engine_macros :: embed_theory"
+    },
+    {
+      "signature": "pub use verified_engine_macros :: verified"
+    }
+  ],
+  "verified_engine:src/metrics.rs": [
+    {
+      "signature": "impl ComplexityMetrics { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "pub fn disable_verification ()"
+    },
+    {
+      "signature": "pub fn enable_verification ()"
+    },
+    {
+      "signature": "pub fn get_metrics () -> ComplexityMetrics"
+    },
+    {
+      "signature": "pub fn increment_allocations (_ : u64)"
+    },
+    {
+      "signature": "pub fn increment_arithmetic (_ : u64)"
+    },
+    {
+      "signature": "pub fn increment_calls ()"
+    },
+    {
+      "signature": "pub fn increment_memory_loads (_ : u64)"
+    },
+    {
+      "signature": "pub fn is_verification_enabled () -> bool"
+    },
+    {
+      "signature": "pub fn reset_metrics ()"
+    },
+    {
+      "signature": "pub struct ComplexityMetrics"
+    }
+  ]
+}

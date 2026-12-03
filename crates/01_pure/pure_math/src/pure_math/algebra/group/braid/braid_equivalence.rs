@@ -72,7 +72,7 @@ pub(super) fn match_artin_triple(g0: i32, g1: i32, g2: i32) -> Option<[i32; 3]> 
 }
 
 impl PartialEq for BraidWord {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn eq(&self, other: &Self) -> bool {
         if self.strands != other.strands || self.writhe() != other.writhe() {
             return false;
@@ -220,7 +220,7 @@ fn find_first_finishing_handle(word: &[i32]) -> Option<(usize, usize)> {
     None
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn rewrite_dehornoy_handle(word: &[i32], p: usize, q: usize) -> Vec<i32> {
     let g_p = word[p];
     let i = g_p.unsigned_abs() as i32;

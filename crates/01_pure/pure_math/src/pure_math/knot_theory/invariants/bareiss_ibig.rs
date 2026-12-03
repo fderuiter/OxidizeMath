@@ -7,7 +7,7 @@ use crate::pure_math::algebra::{BraidWord, LaurentPolynomial};
 use crate::pure_math::knot_theory::KnotError;
 use dashu::integer::IBig;
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn reduced_burau_matrix_ibig(
     braid: &BraidWord,
 ) -> Result<Vec<Vec<LaurentPolynomial<IBig>>>, KnotError> {
@@ -100,7 +100,7 @@ pub(super) fn bareiss_laurent_det(
     Ok(if neg_sign { -&last } else { last })
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn exact_div_laurent(
     num: &LaurentPolynomial<IBig>,
     den: &LaurentPolynomial<IBig>,
@@ -153,7 +153,7 @@ pub(super) fn exact_div_laurent(
     Ok(LaurentPolynomial::try_new(min_exp, q)?)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn normalize_alexander_ibig_to_i64(
     poly: &LaurentPolynomial<IBig>,
 ) -> Result<LaurentPolynomial<i64>, KnotError> {
@@ -181,7 +181,7 @@ pub(super) fn normalize_alexander_ibig_to_i64(
     Ok(LaurentPolynomial::try_new(target_min, out)?)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn downcast_laurent_ibig_to_i64(
     poly: &LaurentPolynomial<IBig>,
 ) -> Result<LaurentPolynomial<i64>, KnotError> {

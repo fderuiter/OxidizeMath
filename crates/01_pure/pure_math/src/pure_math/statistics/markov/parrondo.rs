@@ -340,7 +340,7 @@ impl ParrondoReport {
 
 /// Builds the $M \times M$ modulo-$M$ transition matrix $P_A$ for Game A.
 #[must_use]
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn build_game_a_matrix(params: &ParrondoParams) -> DMatrix<f64> {
     let (m, p) = (params.modulus(), params.p_a());
     let mut mat = DMatrix::zeros(m, m);
@@ -353,7 +353,7 @@ pub fn build_game_a_matrix(params: &ParrondoParams) -> DMatrix<f64> {
 
 /// Builds the $M \times M$ modulo-$M$ transition matrix $P_B$ for Game B.
 #[must_use]
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn build_game_b_matrix(params: &ParrondoParams) -> DMatrix<f64> {
     let m = params.modulus();
     let mut mat = DMatrix::zeros(m, m);
@@ -379,7 +379,7 @@ pub fn build_mixture_matrix(p_a: &DMatrix<f64>, p_b: &DMatrix<f64>) -> Result<DM
 }
 
 /// Multiplies elementary transition matrices in schedule order (e.g. $P_{ABB} = P_A P_B P_B$).
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn build_schedule_matrix(
     p_a: &DMatrix<f64>,
     p_b: &DMatrix<f64>,
@@ -413,7 +413,7 @@ pub fn detailed_balance_violation(transition: &DMatrix<f64>, pi: &DVector<f64>) 
 }
 
 #[doc = include_str!("../../../../../../../docs/math_specs/snippets/parrondo_ratchet.md")]
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn solve_parrondo_ratchet(
     params: &ParrondoParams,
     schedule: &ParrondoSchedule,

@@ -104,7 +104,7 @@ pub(super) fn checked_span_len(lo: i32, hi: i32) -> Result<usize, LaurentError> 
     usize::try_from(span_i64).map_err(|_| LaurentError::ExponentOverflow)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "constructor")]
 pub(super) fn try_from_terms_impl<T: Ring>(
     terms: &[(i32, T)],
 ) -> Result<LaurentPolynomial<T>, LaurentError> {
@@ -190,7 +190,7 @@ pub(super) fn try_eval_at_one_impl(poly: &LaurentPolynomial<i64>) -> Result<i64,
     Ok(acc)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn try_normalize_alexander_impl(
     poly: &LaurentPolynomial<i64>,
 ) -> Result<LaurentPolynomial<i64>, LaurentError> {
@@ -252,7 +252,7 @@ impl LaurentPolynomial<i64> {
     ///
     /// # Errors
     /// Returns [`LaurentError`] on `i64` coefficient overflow, `i32` exponent overflow, or oversized span.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn checked_from_terms(terms: &[(i32, i64)]) -> Result<Self, LaurentError> {
         let mut accum: BTreeMap<i32, i64> = BTreeMap::new();
         for &(exp, coeff) in terms {
@@ -289,7 +289,7 @@ impl LaurentPolynomial<i64> {
     ///
     /// # Errors
     /// Returns [`LaurentError::CoefficientOverflow`] if any coefficient equals `i64::MIN`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn checked_neg(&self) -> Result<Self, LaurentError> {
         let mut out = Vec::with_capacity(self.coeffs.len());
         for &c in &self.coeffs {

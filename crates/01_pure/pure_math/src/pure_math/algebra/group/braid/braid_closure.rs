@@ -12,7 +12,7 @@ impl BraidWord {
     /// Evaluates the smooth $C^2$ 3D Alexander torus closure $\hat{\beta}$, returning one closed
     /// polyline per link component.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn alexander_closure_3d(
         &self,
         major_radius: f64,
@@ -40,7 +40,10 @@ impl BraidWord {
                 cur = perm.map[cur];
                 guard += 1;
             }
-            let mut pts = Vec::with_capacity(per_turn * cycle_slots.len());
+            let Some(cap) = per_turn.checked_mul(cycle_slots.len()) else {
+                continue;
+            };
+            let mut pts = Vec::with_capacity(cap);
             for &initial_slot in &cycle_slots {
                 for s in 0..per_turn {
                     let frac = (s as f64) / (per_turn as f64);

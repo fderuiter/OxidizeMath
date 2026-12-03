@@ -99,7 +99,7 @@ impl PointCloud3D {
     }
 
     /// Computes the symmetric pairwise Euclidean distance matrix.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn distance_matrix(&self) -> Vec<Vec<f64>> {
         let n = self.points.len();
         let mut dist = vec![vec![0.0; n]; n];
@@ -159,7 +159,7 @@ impl PointCloud3D {
 /// assert_eq!(landmarks.len(), 2);
 /// assert_eq!(landmarks[1], Point3D::new(10.0, 0.0, 0.0));
 /// ```
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn farthest_point_landmarks(
     points: &[Point3D],
     max_landmarks: usize,
@@ -263,12 +263,17 @@ pub fn farthest_point_landmarks_into(
 /// assert_eq!(cloud.points[0].y, 2.0);
 /// assert_eq!(cloud.points[0].z, 1.0);
 /// ```
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "point_cloud_builder")]
 pub fn takens_delay_embedding_3d(series: &[f64], lag: usize) -> Result<PointCloud3D, TdaError> {
     if lag == 0 {
         return Err(TdaError::InvalidDimension { dimension: 0 });
     }
-    let required = 2usize.saturating_mul(lag).saturating_add(1);
+    let span = lag
+        .checked_mul(2)
+        .ok_or(TdaError::InvalidDimension { dimension: lag })?;
+    let required = span
+        .checked_add(1)
+        .ok_or(TdaError::InvalidDimension { dimension: lag })?;
     if series.len() < required {
         return Err(TdaError::InsufficientPoints {
             required,
@@ -280,13 +285,9 @@ pub fn takens_delay_embedding_3d(series: &[f64], lag: usize) -> Result<PointClou
             reason: "Takens time series contains non-finite observations".to_string(),
         });
     }
-    let mut embedded = Vec::with_capacity(series.len() - 2 * lag);
-    for t in (2 * lag)..series.len() {
-        embedded.push(Point3D::new(
-            series[t],
-            series[t - lag],
-            series[t - 2 * lag],
-        ));
+    let mut embedded = Vec::with_capacity(series.len() - span);
+    for t in span..series.len() {
+        embedded.push(Point3D::new(series[t], series[t - lag], series[t - span]));
     }
     PointCloud3D::new(embedded)
 }

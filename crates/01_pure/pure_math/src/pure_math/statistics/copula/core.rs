@@ -192,7 +192,7 @@ impl CorrelationMatrix {
 
     /// Creates a validated symmetric positive-semidefinite correlation matrix and caches its
     /// lower-triangular Cholesky factor.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(matrix: DMatrix<f64>) -> Result<Self, CopulaError> {
         let n = matrix.nrows();
         if n != matrix.ncols() {
@@ -213,7 +213,7 @@ impl CorrelationMatrix {
     }
 
     /// Creates an equicorrelated `dimension x dimension` correlation matrix with off-diagonal `rho`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn equicorrelated(dimension: usize, rho: Correlation) -> Result<Self, CopulaError> {
         if dimension == 0 {
             return Err(CopulaError::Math(MathError::DimensionMismatch {
@@ -238,7 +238,7 @@ impl CorrelationMatrix {
     /// let matrix = CorrelationMatrix::bivariate(rho).unwrap();
     /// assert_eq!(matrix.dimension(), 2);
     /// ```
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn bivariate(rho: Correlation) -> Result<Self, CopulaError> {
         let r = rho.value();
         let matrix = DMatrix::from_row_slice(2, 2, &[1.0, r, r, 1.0]);

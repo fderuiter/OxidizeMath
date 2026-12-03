@@ -14,7 +14,7 @@ mod project_3d;
 impl PlanarDiagram {
     /// Canonical 3-crossing right-handed (`positive == true`) or left-handed trefoil diagram.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn trefoil(positive: bool) -> Self {
         let g = if positive { 1 } else { -1 };
         let braid = BraidWord::new(2, vec![g, g, g]).expect("valid 2-strand trefoil braid");
@@ -23,7 +23,7 @@ impl PlanarDiagram {
 
     /// Canonical 4-crossing alternating figure-eight ($4_1$) diagram.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn figure_eight() -> Self {
         let braid = BraidWord::new(3, vec![1, -2, 1, -2]).expect("valid 3-strand figure-8 braid");
         Self::from_braid(&braid)
@@ -31,7 +31,7 @@ impl PlanarDiagram {
 
     /// Canonical 2-crossing Hopf link diagram (`positive` controls linking number $\pm 1$).
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn hopf_link(positive: bool) -> Self {
         let g = if positive { 1 } else { -1 };
         let braid = BraidWord::new(2, vec![g, g]).expect("valid 2-strand Hopf braid");
@@ -40,7 +40,7 @@ impl PlanarDiagram {
 
     /// Canonical 6-crossing alternating Borromean rings ($6^3_2$) diagram.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn borromean_rings() -> Self {
         let braid =
             BraidWord::new(3, vec![1, -2, 1, -2, 1, -2]).expect("valid 3-strand Borromean braid");

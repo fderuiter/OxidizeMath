@@ -46,7 +46,7 @@ impl ConstantVelocityModel {
 }
 
 impl KalmanModel<f64> for ConstantVelocityModel {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn transition_matrix(&self, dt: f64) -> DMatrix<f64> {
         if !dt.is_finite() || dt <= 0.0 {
             return DMatrix::identity(2, 2);
@@ -54,13 +54,13 @@ impl KalmanModel<f64> for ConstantVelocityModel {
         DMatrix::from_row_slice(2, 2, &[1.0, dt, 0.0, 1.0])
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn measurement_matrix(&self) -> DMatrix<f64> {
         // [1, 0] -> Measure position only
         DMatrix::from_row_slice(1, 2, &[1.0, 0.0])
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn process_noise(&self, dt: f64) -> DMatrix<f64> {
         if !dt.is_finite()
             || dt <= 0.0
@@ -72,7 +72,7 @@ impl KalmanModel<f64> for ConstantVelocityModel {
         DMatrix::identity(2, 2) * (self.process_noise_var * dt)
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn measurement_noise(&self) -> DMatrix<f64> {
         // R is 1x1 matrix for scalar measurement
         DMatrix::from_row_slice(1, 1, &[self.measurement_noise_var])
@@ -92,7 +92,7 @@ impl TrackingFilter {
     ///
     /// Returns [`RadarError::InvalidTrackingParameter`] if `initial_amplitude` is non-finite,
     /// `dt <= 0.0`, `model.process_noise_var < 0.0`, or `model.measurement_noise_var < 0.0`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(
         initial_amplitude: f64,
         dt: f64,
@@ -157,7 +157,7 @@ impl TrackingFilter {
     }
 
     /// Updates the state with a new measurement.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn update(&mut self, measured_amplitude: f64) {
         // Optimization: Use from_column_slice to avoid extra allocation if vector was larger,
         // though here we just need a 1-element vector. from_element is cleaner.

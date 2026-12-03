@@ -303,7 +303,7 @@ impl MmcQueue {
     /// # Errors
     ///
     /// Returns [`QueueingError::InvalidCapacity`] if `capacity < self.servers`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn to_truncated_ctmc(
         &self,
         capacity: usize,

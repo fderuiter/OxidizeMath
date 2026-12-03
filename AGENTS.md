@@ -11,7 +11,7 @@ All Markdown files in the repository (outside excluded build directories such as
 - Ensure all relative Markdown links resolve to existing files in the repository.
 - Keep every Rust source file at or below **500 lines** (`check-file-lengths`), keep functions within the **60-line** Clippy ceiling configured in `.clippy.toml`, and declare `[lints] workspace = true` in every first-party `Cargo.toml` manifest (`check-profiles` / `test-policy-audit`).
 - Do not introduce unwhitelisted `dead_code`, `unused`, or `warnings` lint suppressions (`allow`, `expect`, or `cfg_attr`), Clippy lint-group suppressions (`clippy::all`, `pedantic`, `nursery`, `restriction`, `complexity`, `correctness`, `suspicious`, `style`, `perf`, or `cargo`), crate/module/`impl`/`trait` complexity bypasses (`too_many_lines` or `cognitive_complexity`), `macro_rules!` Clippy suppressions, or stale `too_many_lines` attributes on functions of **60 lines or fewer** per [ADR 0019](docs/adr/0019-purge-dead-code-bypasses.md), [ADR 0027](docs/adr/0027-enforce-workspace-clippy-lints.md), and [ADR 0036](docs/adr/0036-harden-ast-and-doctest-policy-audits.md). Every dependency across `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, and `[target.*]` tables must be referenced in Rust AST/attributes, derive macros, or compiled `rustdoc` code blocks, or carry an explicit `[[unused_dependencies]]` entry (`crate`, `dependency`, `reason`) in [verification_whitelist.toml](verification_whitelist.toml). Gate test-only helpers with `#[cfg(test)]` or decompose large functions instead.
-- Modifying core mathematical or runtime crates (`crates/` excluding `crates/unified_verification`, or `math_explorer/`) requires creating a dated Architectural Decision Record at `docs/adr/YYYYMMDD-slug.md` with a unique `<slug>` (or updating an existing ADR under `docs/adr/`; legacy 4-digit `NNNN-slug.md` prefixes are frozen).
+- Modifying core mathematical or runtime crates (`crates/` excluding `crates/unified_verification`, or `math_explorer/`) requires creating a dated Architectural Decision Record at `docs/adr/YYYYMMDD-slug.md` with a unique `<slug>` (or updating an existing ADR under `docs/adr/`; legacy 4-digit `NNNN-slug.md` prefixes are frozen) and indexing new ADRs in [docs/adr/README.md](docs/adr/README.md) (`merge=union` in [.gitattributes](.gitattributes)).
 
 ```text
 Markdown verification gates:
@@ -71,11 +71,11 @@ cargo run -p xtask -- check-release-tag
 cargo run -p unified_verification --release -- check-duplicates
 cargo run -p xtask -- check-duplicates
 
-# Validate reachable public API signatures against apps/unified_verification/api_baseline.json
+# Validate reachable public API signatures against apps/unified_verification/api_baseline.json and per-crate apps/unified_verification/api_baseline/<crate>.json shards
 cargo run -p unified_verification --release -- check-api-drift
 cargo run -p xtask -- check-api-drift
 
-# When intentionally changing public APIs, regenerate the baseline and record an ADR under docs/adr/
+# When intentionally changing public APIs, regenerate the sharded baseline and record an ADR under docs/adr/
 cargo run -p unified_verification --release -- regenerate-baseline
 cargo run -p xtask -- regenerate-baseline
 

@@ -72,7 +72,7 @@ impl<T: RealField + Copy + ToPrimitive> TransitionTensor<T> {
     /// # Returns
     ///
     /// A new `TransitionTensor`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(num_states: usize, min_time: TimeIndex<T>, max_time: TimeIndex<T>) -> Self {
         TransitionTensor {
             num_states,
@@ -254,7 +254,7 @@ impl<T: RealField + Copy + ToPrimitive> TransitionTensor<T> {
     /// # Panics
     ///
     /// Panics if `T::from_usize()` fails and returns `None` for the number of samples or indices.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn average_transition(
         &self,
         start_time: TimeIndex<T>,

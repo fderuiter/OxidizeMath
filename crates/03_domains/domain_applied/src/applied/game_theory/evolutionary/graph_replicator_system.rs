@@ -64,7 +64,7 @@ pub struct GraphReplicatorSystem {
     next_states_scratch: Vec<f64>,
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn build_csr(
     num_nodes: usize,
     edges: &[(usize, usize, f64)],
@@ -154,10 +154,23 @@ fn validate_inputs(
             value: 0.0,
         });
     }
-    if initial_states.len() != num_nodes * rows {
+    let expected_len =
+        num_nodes
+            .checked_mul(rows)
+            .ok_or_else(|| GameTheoryError::InvalidParameter {
+                name: "num_nodes_times_strategies".to_string(),
+                value: f64::INFINITY,
+            })?;
+    if initial_states.len() != expected_len {
         return Err(GameTheoryError::InvalidParameter {
             name: "initial_states_len".to_string(),
             value: initial_states.len() as f64,
+        });
+    }
+    if !payoff_matrix.iter().all(|v| v.is_finite()) {
+        return Err(GameTheoryError::InvalidParameter {
+            name: "payoff_matrix".to_string(),
+            value: f64::NAN,
         });
     }
     Ok(rows)
@@ -165,7 +178,7 @@ fn validate_inputs(
 
 impl GraphReplicatorSystem {
     /// Creates a [`GraphReplicatorSystem`] from an explicit flattened `num_nodes * S` state buffer.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(
         num_nodes: usize,
         payoff_matrix: &DMatrix<f64>,
@@ -173,7 +186,13 @@ impl GraphReplicatorSystem {
         initial_states: &[f64],
     ) -> Result<Self, GameTheoryError> {
         let num_strategies = validate_inputs(num_nodes, payoff_matrix, initial_states)?;
-        let mut payoff_flat = vec![0.0_f64; num_strategies * num_strategies];
+        let payoff_len = num_strategies.checked_mul(num_strategies).ok_or_else(|| {
+            GameTheoryError::InvalidParameter {
+                name: "num_strategies".to_string(),
+                value: num_strategies as f64,
+            }
+        })?;
+        let mut payoff_flat = vec![0.0_f64; payoff_len];
         for (r, row_out) in payoff_flat.chunks_exact_mut(num_strategies).enumerate() {
             for (c, cell) in row_out.iter_mut().enumerate() {
                 *cell = payoff_matrix[(r, c)];
@@ -181,7 +200,7 @@ impl GraphReplicatorSystem {
         }
 
         let (neighbors_flat, weights_flat, offsets) = build_csr(num_nodes, edges);
-        let total_state_len = num_nodes * num_strategies;
+        let total_state_len = initial_states.len();
         let mut states_flat = initial_states.to_vec();
         for i in 0..num_nodes {
             let slice = &mut states_flat[i * num_strategies..(i + 1) * num_strategies];
@@ -203,7 +222,7 @@ impl GraphReplicatorSystem {
     }
 
     /// Seeds node states around `mean_state` weighted by positive degree so hub clusters can nucleate.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn from_population_mean(
         num_nodes: usize,
         payoff_matrix: &DMatrix<f64>,
@@ -217,12 +236,25 @@ impl GraphReplicatorSystem {
                 cols: payoff_matrix.ncols(),
             });
         }
+        if num_nodes == 0 {
+            return Err(GameTheoryError::InvalidParameter {
+                name: "num_nodes".to_string(),
+                value: 0.0,
+            });
+        }
         if mean_state.len() != s {
             return Err(GameTheoryError::InvalidParameter {
                 name: "mean_state_len".to_string(),
                 value: mean_state.len() as f64,
             });
         }
+        let total_len =
+            num_nodes
+                .checked_mul(s)
+                .ok_or_else(|| GameTheoryError::InvalidParameter {
+                    name: "num_nodes_times_strategies".to_string(),
+                    value: f64::INFINITY,
+                })?;
 
         let (_, weights_flat, offsets) = build_csr(num_nodes, edges);
         let mut pos_deg = vec![0.0_f64; num_nodes];
@@ -241,7 +273,7 @@ impl GraphReplicatorSystem {
 
         let mut base = mean_state.to_vec();
         project_simplex_row(&mut base);
-        let mut initial = vec![0.0_f64; num_nodes * s];
+        let mut initial = vec![0.0_f64; total_len];
         let interior = base.iter().all(|&x| (1e-4..=1.0 - 1e-4).contains(&x));
 
         for i in 0..num_nodes {
@@ -454,35 +486,7 @@ impl GraphReplicatorSystem {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_try_step_and_try_evolve_reject_invalid_dt_and_excessive_steps() {
-        let payoff = DMatrix::from_row_slice(2, 2, &[3.0, 0.0, 4.0, 1.0]);
-        let edges = vec![(0, 1, 1.0), (1, 2, 1.0)];
-        let mut sys =
-            GraphReplicatorSystem::from_population_mean(3, &payoff, &edges, &[0.5, 0.5]).unwrap();
-
-        assert!(matches!(
-            sys.try_step(0.0),
-            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "dt"
-        ));
-        assert!(matches!(
-            sys.try_step(-0.1),
-            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "dt"
-        ));
-        assert!(matches!(
-            sys.try_evolve(10, f64::NAN),
-            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "dt"
-        ));
-        assert!(matches!(
-            sys.try_evolve(MAX_GRAPH_REPLICATOR_STEPS + 1, 0.05),
-            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "steps"
-        ));
-        assert!(sys.try_evolve(8, 0.05).is_ok());
-    }
-}
+#[path = "graph_replicator_tests.rs"]
+mod tests;
 
 // [cite:graph_parameters_rust]

@@ -1,6 +1,7 @@
 //! This module defines the predictor model for the CERA framework.
 
 use crate::climate::autoencoder::{ConvLayer, leaky_relu};
+pub use crate::climate::workspace::PredictorWorkspace;
 use nalgebra::{DMatrix, Dyn, Matrix, Storage};
 use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, ParamType};
 
@@ -16,7 +17,7 @@ use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, 
 /// Finite `f32` aligned latent feature matrices of shape `(batch_size, num_levels * aligned_channels)`.
 pub trait PredictorModel {
     /// Performs a forward pass through the predictor.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn forward<S: Storage<f32, Dyn, Dyn>>(&self, input: &Matrix<f32, Dyn, Dyn, S>) -> DMatrix<f32>;
 }
 
@@ -41,7 +42,7 @@ impl Predictor {
     /// # Returns
     ///
     /// A new `Predictor` instance.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(input_size: usize, output_size: usize) -> Self {
         let base_rng = oxidize_core::rng::OxidizeRng::default();
         let mut rng0 = base_rng.split_stream(10);
@@ -75,7 +76,7 @@ impl Predictor {
 }
 
 impl PredictorModel for Predictor {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn forward<S: Storage<f32, Dyn, Dyn>>(&self, input: &Matrix<f32, Dyn, Dyn, S>) -> DMatrix<f32> {
         let mut x = input.clone_owned();
         for (i, layer) in self.layers.iter().enumerate() {

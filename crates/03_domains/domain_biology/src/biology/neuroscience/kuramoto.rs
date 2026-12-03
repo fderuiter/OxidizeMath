@@ -43,10 +43,59 @@ impl Default for KuramotoNetwork {
 }
 
 impl KuramotoNetwork {
+    /// Fallibly creates an `N`-oscillator Kuramoto network, validating node count and `2 * N` arc capacity.
+    #[verified_engine::verified(alloc_ok = "constructor")]
+    pub fn try_new(num_nodes: usize, coupling: f64) -> Result<Self, crate::error::BiologyError> {
+        if num_nodes == 0 {
+            return Err(crate::error::ReactionDiffusionError::ZeroGridSize.into());
+        }
+        let coupling_cap = num_nodes.checked_mul(2).ok_or_else(|| {
+            crate::error::BiologyError::from(math_commons::error::MathError::DimensionMismatch {
+                expected: math_commons::math_kernel::types::Dimension(num_nodes),
+                actual: math_commons::math_kernel::types::Dimension(2),
+            })
+        })?;
+        if !coupling.is_finite() || coupling < 0.0 {
+            return Err(crate::error::BiologyError::from(
+                math_commons::error::MathError::OutOfBounds {
+                    value: coupling,
+                    min: 0.0,
+                    max: f64::INFINITY,
+                },
+            ));
+        }
+        let mut ring_edges = Vec::with_capacity(num_nodes);
+        if num_nodes > 1 {
+            for i in 0..num_nodes {
+                ring_edges.push((i, (i + 1) % num_nodes, 1.0));
+            }
+        }
+        let mut net = Self {
+            phases: Vec::with_capacity(num_nodes),
+            natural_frequencies: Vec::with_capacity(num_nodes),
+            scratch_state: Vec::with_capacity(num_nodes),
+            scratch_deriv: Vec::with_capacity(num_nodes),
+            scratch_accum: Vec::with_capacity(num_nodes),
+            couplings: Vec::with_capacity(coupling_cap),
+            coupling,
+            base_frequency: 1.5,
+            frequency_spread: 0.6,
+            time: 0.0,
+        };
+        net.reconfigure_topology(num_nodes, &ring_edges, false, 0.6);
+        net.reset_phases();
+        Ok(net)
+    }
+
     /// Creates an `N`-oscillator Kuramoto network initialized on a bidirectional ring.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(num_nodes: usize, coupling: f64) -> Self {
         let n = num_nodes.max(1);
+        let safe_coupling = if coupling.is_finite() {
+            coupling.max(0.0)
+        } else {
+            0.0
+        };
         let mut ring_edges = Vec::with_capacity(n);
         if n > 1 {
             for i in 0..n {
@@ -59,12 +108,8 @@ impl KuramotoNetwork {
             scratch_state: Vec::with_capacity(n),
             scratch_deriv: Vec::with_capacity(n),
             scratch_accum: Vec::with_capacity(n),
-            couplings: Vec::with_capacity(n * 2),
-            coupling: if coupling.is_finite() {
-                coupling.max(0.0)
-            } else {
-                0.0
-            },
+            couplings: Vec::with_capacity(n.saturating_mul(2)),
+            coupling: safe_coupling,
             base_frequency: 1.5,
             frequency_spread: 0.6,
             time: 0.0,

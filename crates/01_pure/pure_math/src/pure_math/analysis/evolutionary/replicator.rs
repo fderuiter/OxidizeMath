@@ -178,7 +178,7 @@ impl<S: FitnessStrategy> ReplicatorDynamics<S> {
     }
 
     /// Simulates replicator trajectories over `time_horizon` with step `dt` using `solver`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn simulate_with_strategy<Solve>(
         &self,
         initial_population: DVector<f64>,
@@ -208,7 +208,7 @@ impl<S: FitnessStrategy> ReplicatorDynamics<S> {
         self.integrate_checked_steps(initial_population, steps, capacity, dt, solver)
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn integrate_checked_steps<Solve>(
         &self,
         initial_population: DVector<f64>,
@@ -246,7 +246,7 @@ impl<S: FitnessStrategy> ReplicatorDynamics<S> {
 }
 
 impl<S: FitnessStrategy> OdeSystem<DVector<f64>> for ReplicatorDynamics<S> {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn derivative(&self, t: f64, x: &DVector<f64>) -> DVector<f64> {
         let mut out = DVector::zeros(x.len());
         self.derivative_in_place(t, x, &mut out);

@@ -117,7 +117,7 @@ impl<T: Ring> LaurentPolynomial<T> {
 
     /// Constructs a single monomial $c \cdot t^e$.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn monomial(coeff: T, exp: i32) -> Self {
         if coeff.is_zero() {
             Self::zero()

@@ -6,7 +6,7 @@ use crate::error::AIError;
 const LOG_SCORE_FLOOR: f64 = 1e-24;
 const SIMPLEX_SUM_TOLERANCE: f64 = 1e-6;
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn calculate_target_distribution(responses: &[Response]) -> Result<Vec<f64>, AIError> {
     let scores = calculate_soft_self_consistency_scores(responses);
     let entropy = calculate_answer_entropy(responses);

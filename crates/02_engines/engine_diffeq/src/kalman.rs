@@ -84,23 +84,23 @@ pub trait KalmanSystem<T: RealField + Copy> {
 }
 
 impl<T: RealField + Copy, M: KalmanModel<T>> KalmanSystem<T> for M {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "nalgebra_dynamic_matrix")]
     fn predict_state(&self, state: &DVector<T>, dt: T) -> (DVector<T>, DMatrix<T>) {
         let f = self.transition_matrix(dt);
         let x_pred = &f * state;
         (x_pred, f)
     }
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "nalgebra_dynamic_matrix")]
     fn predict_measurement(&self, state: &DVector<T>) -> (DVector<T>, DMatrix<T>) {
         let h = self.measurement_matrix();
         let z_pred = &h * state;
         (z_pred, h)
     }
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "nalgebra_dynamic_matrix")]
     fn process_noise(&self, dt: T) -> DMatrix<T> {
         KalmanModel::process_noise(self, dt)
     }
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "nalgebra_dynamic_matrix")]
     fn measurement_noise(&self) -> DMatrix<T> {
         KalmanModel::measurement_noise(self)
     }
@@ -190,7 +190,7 @@ impl<T: RealField + Copy, M: KalmanSystem<T>> KalmanFilterBuilder<T, M> {
                 math_commons::error::MathError::DimensionMismatch {
                     expected: math_commons::math_kernel::types::Dimension(state.len()),
                     actual: math_commons::math_kernel::types::Dimension(
-                        covariance.nrows() * covariance.ncols(),
+                        covariance.nrows().saturating_mul(covariance.ncols()),
                     ),
                 },
             ));
@@ -215,7 +215,7 @@ impl<T: RealField + Copy, M: KalmanSystem<T>> KalmanFilter<T, M> {
     ///
     /// Projects the current state estimate and covariance forward in time:
     /// $$ \hat{x}_{k|k-1} = f(\hat{x}_{k-1|k-1}), \quad P_{k|k-1} = F_k P_{k-1|k-1} F_k^T + Q_k $$
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "nalgebra_dynamic_matrix")]
     pub fn predict(&mut self) {
         if !self.dt.is_finite() || self.dt <= T::zero() {
             return;
@@ -251,13 +251,15 @@ impl<T: RealField + Copy, M: KalmanSystem<T>> KalmanFilter<T, M> {
     /// # Errors
     /// Returns [`KalmanError::Math`] on measurement/Jacobian/noise dimension mismatch or non-finite
     /// innovations, or [`KalmanError::MatrixInversionError`] if the innovation covariance $S_k$ is singular.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "nalgebra_dynamic_matrix")]
     pub fn update(&mut self, measurement: &DVector<T>) -> Result<(), KalmanError> {
         let n = self.state.len();
         if self.covariance.nrows() != n || self.covariance.ncols() != n {
             return Err(dim_mismatch(
                 n,
-                self.covariance.nrows() * self.covariance.ncols(),
+                self.covariance
+                    .nrows()
+                    .saturating_mul(self.covariance.ncols()),
             ));
         }
         let (z_pred, h) = self.model.predict_measurement(&self.state);
@@ -325,6 +327,9 @@ fn validate_update_dimensions<T: RealField + Copy>(
     let m = z_pred.len();
     if measurement.len() != m {
         return Err(dim_mismatch(m, measurement.len()));
+    }
+    if m == 0 && n > 0 {
+        return Err(KalmanError::MatrixInversionError);
     }
     if h.nrows() != m {
         return Err(dim_mismatch(m, h.nrows()));

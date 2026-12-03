@@ -63,7 +63,7 @@ pub(super) fn validate_planar_diagram(diagram: &PlanarDiagram) -> Result<(), Kno
     Ok(())
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn validate_segments_and_slots(diagram: &PlanarDiagram) -> Result<Vec<[usize; 4]>, KnotError> {
     let c = diagram.crossings.len();
     let mut slot_half = vec![[usize::MAX; 4]; c];
@@ -147,7 +147,7 @@ fn validate_single_segment(
     Ok(())
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn validate_euler_planarity(
     diagram: &PlanarDiagram,
     slot_half: &[[usize; 4]],
@@ -193,7 +193,7 @@ fn validate_euler_planarity(
     Ok(())
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn crossing_components(diagram: &PlanarDiagram) -> (usize, Vec<usize>, Vec<usize>) {
     let c = diagram.crossings.len();
     let mut comp_of = vec![usize::MAX; c];

@@ -205,8 +205,13 @@ impl<R: ReactionModel, D: DiffusionModel>
                 },
             ));
         }
+        if !diffusion_coeffs.iter().all(|c| c.is_finite() && *c >= 0.0) {
+            return Err(ReactionDiffusionError::InvalidStepSize {
+                axis: "diffusion_coeffs",
+            });
+        }
 
-        let state = ChemicalState::new(num_species, grid_size);
+        let state = ChemicalState::try_new(num_species, grid_size)?;
         let solver = Euler::new(&state);
 
         Ok(ReactionDiffusionSystem {
@@ -265,6 +270,11 @@ impl<R: ReactionModel, D: DiffusionModel, S: Solver<ChemicalState>>
                 },
             ));
         }
+        if !diffusion_coeffs.iter().all(|c| c.is_finite() && *c >= 0.0) {
+            return Err(ReactionDiffusionError::InvalidStepSize {
+                axis: "diffusion_coeffs",
+            });
+        }
 
         Ok(ReactionDiffusionSystem {
             model: ReactionDiffusionModel {
@@ -272,7 +282,7 @@ impl<R: ReactionModel, D: DiffusionModel, S: Solver<ChemicalState>>
                 diffusion,
                 diffusion_coeffs,
             },
-            state: ChemicalState::new(num_species, grid_size),
+            state: ChemicalState::try_new(num_species, grid_size)?,
             solver,
             time: 0.0,
         })

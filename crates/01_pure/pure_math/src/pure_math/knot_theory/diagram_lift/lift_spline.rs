@@ -21,7 +21,7 @@ pub(super) struct CrossingFrame {
     pub(super) collar: f64,
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn lift_diagram_to_3d(
     diagram: &PlanarDiagram,
     samples_per_segment: usize,
@@ -94,7 +94,7 @@ fn append_detached_free_loops(
     debug_assert_eq!(components.len(), prev_len + free_loops);
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn build_crossing_frames(diagram: &PlanarDiagram) -> Vec<CrossingFrame> {
     let c_len = diagram.crossings.len();
     let mut frames = Vec::with_capacity(c_len);
@@ -208,7 +208,7 @@ fn endpoint_collar_xy(frames: &[CrossingFrame], ep: Endpoint, is_tail: bool) -> 
     ]
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn build_segment_polylines_2d(
     diagram: &PlanarDiagram,
     frames: &[CrossingFrame],
@@ -242,7 +242,7 @@ fn build_segment_polylines_2d(
     out
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn build_cycle_knots(
     diagram: &PlanarDiagram,
     cycle: &[usize],
@@ -329,7 +329,7 @@ fn sample_polyline_at(poly: &[[f64; 2]], frac: f64) -> [f64; 2] {
     poly[poly.len() - 1]
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn eval_periodic_centripetal_catmull_rom(
     knots: &[Point3<f64>],
     samples_per_segment: usize,
@@ -339,7 +339,10 @@ fn eval_periodic_centripetal_catmull_rom(
         return knots.to_vec();
     }
     let sub = (samples_per_segment / 3).max(3);
-    let mut out = Vec::with_capacity(k * sub);
+    let Some(cap) = k.checked_mul(sub) else {
+        return knots.to_vec();
+    };
+    let mut out = Vec::with_capacity(cap);
     for i in 0..k {
         let p0 = knots[(i + k - 1) % k].coords;
         let p1 = knots[i].coords;

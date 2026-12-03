@@ -17,7 +17,7 @@ pub struct NiederreiterSequence {
 
 impl NiederreiterSequence {
     /// Constructs a 64D base-2 Niederreiter sequence (`1..=64`) with default hash Owen scrambling.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(dimension: usize) -> Result<Self, MonteCarloError> {
         if dimension == 0 || dimension > MAX_NIEDERREITER_DIM {
             return Err(MonteCarloError::InvalidDimension {

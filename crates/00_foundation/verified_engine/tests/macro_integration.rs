@@ -1,8 +1,12 @@
 //! Integration tests for `verified_engine` macro re-exports and runtime complexity metrics.
 use approx::assert_relative_eq;
+use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 use verified_engine::scientific_metadata::theory::TheoryDescribable;
 use verified_engine::{Theory, embed_theory, verified};
+
+#[global_allocator]
+static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 
 trait StepTrait {
     fn advance(&mut self, delta: f64) -> f64;

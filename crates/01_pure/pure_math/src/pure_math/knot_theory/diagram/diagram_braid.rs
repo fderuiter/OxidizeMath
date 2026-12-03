@@ -16,7 +16,7 @@ fn crossing_radius(left: usize, n: usize) -> f64 {
     0.5 * (strand_radius(left, n) + strand_radius(left + 1, n))
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn annular_track_waypoints(
     r_track: f64,
     step_tail: usize,
@@ -54,7 +54,7 @@ fn annular_track_waypoints(
     waypoints
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn build_braid_closure_diagram(n: usize, gens: &[i32]) -> PlanarDiagram {
     let n = n.max(2);
     if gens.is_empty()
@@ -75,7 +75,14 @@ pub(super) fn build_braid_closure_diagram(n: usize, gens: &[i32]) -> PlanarDiagr
     let mut first_in_slot: Vec<Option<Endpoint>> = vec![None; n];
     let mut last_out_at_slot: Vec<Option<Endpoint>> = vec![None; n];
     let mut initial_slot_at_curr: Vec<usize> = (0..n).collect();
-    let mut segments: Vec<DiagramSegment> = Vec::with_capacity(2 * c_count);
+    let Some(seg_cap) = c_count.checked_mul(2) else {
+        return PlanarDiagram {
+            crossings: Vec::new(),
+            segments: Vec::new(),
+            free_loops: n,
+        };
+    };
+    let mut segments: Vec<DiagramSegment> = Vec::with_capacity(seg_cap);
 
     for (step, &g) in gens.iter().enumerate() {
         let left = (g.unsigned_abs() as usize) - 1;
@@ -150,7 +157,7 @@ pub(super) fn build_braid_closure_diagram(n: usize, gens: &[i32]) -> PlanarDiagr
     }
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn close_braid_strands(
     n: usize,
     c_count: usize,

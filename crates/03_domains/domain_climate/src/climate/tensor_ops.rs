@@ -5,15 +5,14 @@
 use crate::error::ClimateError;
 use nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
 
-/// Fallible 1D convolution with kernel size 1 (`output = input * kernel^T + bias`).
-///
-/// Returns [`ClimateError::ChannelMismatch`] if input channels or bias length do not match `kernel`.
+/// Zero-allocation 1D convolution (`output = input * kernel^T + bias`) into pre-allocated `output`.
 #[verified_engine::verified]
-pub fn try_conv1d<S: Storage<f32, Dyn, Dyn>>(
+pub fn try_conv1d_into<S: Storage<f32, Dyn, Dyn>>(
     input: &Matrix<f32, Dyn, Dyn, S>,
     kernel: &DMatrix<f32>,
     bias: &DVector<f32>,
-) -> Result<DMatrix<f32>, ClimateError> {
+    output: &mut DMatrix<f32>,
+) -> Result<(), ClimateError> {
     if input.ncols() != kernel.ncols() {
         return Err(ClimateError::ChannelMismatch {
             context: "Input channels must match kernel input channels.",
@@ -28,11 +27,42 @@ pub fn try_conv1d<S: Storage<f32, Dyn, Dyn>>(
             actual: bias.len(),
         });
     }
+    let expected_shape = (input.nrows(), kernel.nrows());
+    if output.shape() != expected_shape {
+        return Err(ClimateError::ShapeMismatch {
+            context: "Output matrix shape mismatch in try_conv1d_into.",
+            expected: expected_shape,
+            actual: output.shape(),
+        });
+    }
+    let n_rows = input.nrows();
+    let in_ch = kernel.ncols();
+    for out_ch in 0..kernel.nrows() {
+        let b = bias[out_ch];
+        for r in 0..n_rows {
+            output[(r, out_ch)] = b;
+        }
+        for k in 0..in_ch {
+            let w = kernel[(out_ch, k)];
+            for r in 0..n_rows {
+                output[(r, out_ch)] += input[(r, k)] * w;
+            }
+        }
+    }
+    Ok(())
+}
 
-    let kernel_t = kernel.transpose();
-    let mut output = input * &kernel_t;
-    let bias_t = bias.transpose();
-    output.row_iter_mut().for_each(|mut row| row += &bias_t);
+/// Fallible 1D convolution with kernel size 1 (`output = input * kernel^T + bias`).
+///
+/// Returns [`ClimateError::ChannelMismatch`] if input channels or bias length do not match `kernel`.
+#[verified_engine::verified(alloc_ok = "allocates_output_matrix")]
+pub fn try_conv1d<S: Storage<f32, Dyn, Dyn>>(
+    input: &Matrix<f32, Dyn, Dyn, S>,
+    kernel: &DMatrix<f32>,
+    bias: &DVector<f32>,
+) -> Result<DMatrix<f32>, ClimateError> {
+    let mut output = DMatrix::zeros(input.nrows(), kernel.nrows());
+    try_conv1d_into(input, kernel, bias, &mut output)?;
     Ok(output)
 }
 
@@ -48,7 +78,7 @@ pub fn try_conv1d<S: Storage<f32, Dyn, Dyn>>(
 /// # Returns
 ///
 /// * The output tensor, with shape (N, out_channels).
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn conv1d<S: Storage<f32, Dyn, Dyn>>(
     input: &Matrix<f32, Dyn, Dyn, S>,
     kernel: &DMatrix<f32>,
@@ -57,15 +87,14 @@ pub fn conv1d<S: Storage<f32, Dyn, Dyn>>(
     try_conv1d(input, kernel, bias).unwrap_or_else(|e| panic!("{e}"))
 }
 
-/// Fallible 1D transposed convolution with kernel size 1 (`output = input * kernel + bias`).
-///
-/// Returns [`ClimateError::ChannelMismatch`] if input channels or bias length do not match `kernel`.
+/// Zero-allocation 1D transposed convolution (`output = input * kernel + bias`) into `output`.
 #[verified_engine::verified]
-pub fn try_conv_transpose1d<S: Storage<f32, Dyn, Dyn>>(
+pub fn try_conv_transpose1d_into<S: Storage<f32, Dyn, Dyn>>(
     input: &Matrix<f32, Dyn, Dyn, S>,
     kernel: &DMatrix<f32>,
     bias: &DVector<f32>,
-) -> Result<DMatrix<f32>, ClimateError> {
+    output: &mut DMatrix<f32>,
+) -> Result<(), ClimateError> {
     if input.ncols() != kernel.nrows() {
         return Err(ClimateError::ChannelMismatch {
             context: "Input channels must match kernel output channels.",
@@ -80,10 +109,42 @@ pub fn try_conv_transpose1d<S: Storage<f32, Dyn, Dyn>>(
             actual: bias.len(),
         });
     }
+    let expected_shape = (input.nrows(), kernel.ncols());
+    if output.shape() != expected_shape {
+        return Err(ClimateError::ShapeMismatch {
+            context: "Output matrix shape mismatch in try_conv_transpose1d_into.",
+            expected: expected_shape,
+            actual: output.shape(),
+        });
+    }
+    let n_rows = input.nrows();
+    let in_ch = kernel.nrows();
+    for out_ch in 0..kernel.ncols() {
+        let b = bias[out_ch];
+        for r in 0..n_rows {
+            output[(r, out_ch)] = b;
+        }
+        for k in 0..in_ch {
+            let w = kernel[(k, out_ch)];
+            for r in 0..n_rows {
+                output[(r, out_ch)] += input[(r, k)] * w;
+            }
+        }
+    }
+    Ok(())
+}
 
-    let mut output = input * kernel;
-    let bias_t = bias.transpose();
-    output.row_iter_mut().for_each(|mut row| row += &bias_t);
+/// Fallible 1D transposed convolution with kernel size 1 (`output = input * kernel + bias`).
+///
+/// Returns [`ClimateError::ChannelMismatch`] if input channels or bias length do not match `kernel`.
+#[verified_engine::verified(alloc_ok = "allocates_output_matrix")]
+pub fn try_conv_transpose1d<S: Storage<f32, Dyn, Dyn>>(
+    input: &Matrix<f32, Dyn, Dyn, S>,
+    kernel: &DMatrix<f32>,
+    bias: &DVector<f32>,
+) -> Result<DMatrix<f32>, ClimateError> {
+    let mut output = DMatrix::zeros(input.nrows(), kernel.ncols());
+    try_conv_transpose1d_into(input, kernel, bias, &mut output)?;
     Ok(output)
 }
 
@@ -100,7 +161,7 @@ pub fn try_conv_transpose1d<S: Storage<f32, Dyn, Dyn>>(
 /// # Returns
 ///
 /// * The output tensor, with shape (N, out_channels).
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn conv_transpose1d<S: Storage<f32, Dyn, Dyn>>(
     input: &Matrix<f32, Dyn, Dyn, S>,
     kernel: &DMatrix<f32>, // Shape (out_channels, in_channels) from the original conv

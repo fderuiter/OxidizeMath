@@ -155,7 +155,7 @@ pub struct PersistenceBarcode {
 
 impl PersistenceBarcode {
     /// Creates a new empty barcode.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new() -> Self {
         Self {
             intervals: Vec::new(),
@@ -344,7 +344,7 @@ pub fn compute_persistence(
 /// let barcode = compute_persistence_from_distances(&cloud.distance_matrix(), &radii).unwrap();
 /// assert!(!barcode.filter_by_dimension(1).is_empty());
 /// ```
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn compute_persistence_from_distances(
     dist: &[Vec<f64>],
     radii: &[f64],

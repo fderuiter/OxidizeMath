@@ -195,7 +195,7 @@ pub struct IsotonicCalibrator {
 
 impl IsotonicCalibrator {
     /// Fits an [`IsotonicCalibrator`] on arbitrary unsorted `(scores, outcomes)` pairs.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn fit(scores: &[f64], outcomes: &[bool]) -> MathResult<Self> {
         if scores.len() != outcomes.len() {
             return Err(MathError::DimensionMismatch {

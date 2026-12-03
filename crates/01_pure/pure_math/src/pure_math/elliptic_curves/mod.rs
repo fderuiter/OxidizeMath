@@ -87,7 +87,7 @@ pub enum EllipticCurveError {
 /// assert_eq!(factors.get(&5), None);
 /// ```
 #[must_use]
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn prime_factors(n: u64) -> HashMap<u64, u32> {
     crate::pure_math::number_theory::ambs::prime_factors(n)
         .into_iter()

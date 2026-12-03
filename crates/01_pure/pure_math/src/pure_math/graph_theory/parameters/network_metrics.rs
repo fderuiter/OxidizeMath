@@ -12,7 +12,7 @@ fn unique_simple_neighbors<N, E>(g: &Graph<N, E>, node: NodeIndex) -> Vec<NodeIn
 }
 
 /// Calculates the normalized simple degree centrality $C_D(u) = \frac{|N(u)|}{|V|-1} \in [0, 1]$ for each node.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn degree_centrality<N, E>(g: &Graph<N, E>) -> HashMap<NodeIndex, f64> {
     let mut centrality = HashMap::new();
     let node_count = g.graph.node_count();
@@ -37,7 +37,7 @@ pub fn degree_centrality<N, E>(g: &Graph<N, E>) -> HashMap<NodeIndex, f64> {
 ///
 /// Uses unweighted shortest-path distances ($w = 1$) and scales disconnected components of size
 /// $r + 1$ by $\frac{r}{|V|-1} \cdot \frac{r}{\sum_{v \neq u} d(u, v)} \in [0, 1]$.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn closeness_centrality<N, E>(g: &Graph<N, E>) -> HashMap<NodeIndex, f64> {
     let mut centrality = HashMap::new();
     let node_count = g.graph.node_count();
@@ -138,7 +138,7 @@ pub fn diameter<N, E>(g: &Graph<N, E>) -> usize {
 }
 
 /// Calculates the local Watts-Strogatz simple clustering coefficient $C_u \in [0, 1]$ for each node.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn clustering_coefficients<N, E>(g: &Graph<N, E>) -> HashMap<NodeIndex, f64> {
     let mut clustering = HashMap::new();
 

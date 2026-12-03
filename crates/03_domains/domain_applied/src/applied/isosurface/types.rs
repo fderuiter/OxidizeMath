@@ -119,11 +119,20 @@ impl VoxelGridBuilder {
             return Err(VoxelGridError::InvalidDimensions);
         }
 
-        if data.len() != width * height * depth {
+        let expected_len = width
+            .checked_mul(height)
+            .and_then(|wh| wh.checked_mul(depth))
+            .ok_or(VoxelGridError::InvalidDimensions)?;
+        if data.len() != expected_len {
             return Err(VoxelGridError::DataSizeMismatch);
         }
 
-        if self.voxel_size.x <= 0.0 || self.voxel_size.y <= 0.0 || self.voxel_size.z <= 0.0 {
+        if !self.voxel_size.is_finite()
+            || !self.origin.is_finite()
+            || self.voxel_size.x <= 0.0
+            || self.voxel_size.y <= 0.0
+            || self.voxel_size.z <= 0.0
+        {
             return Err(VoxelGridError::InvalidVoxelSize);
         }
 

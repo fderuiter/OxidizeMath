@@ -19,7 +19,7 @@ pub struct ReidemeisterTriangle {
 impl PlanarDiagram {
     /// Lists all valid **Reidemeister III** triangles currently available in `self`.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn find_reidemeister_iii_triangles(&self) -> Vec<ReidemeisterTriangle> {
         let c = self.crossings.len();
         let mut out = Vec::new();
@@ -113,7 +113,7 @@ fn match_riii_triangle(
     None
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn collect_shared_slots(
     ca: &Crossing,
     slots_a: &[u8],
@@ -213,7 +213,7 @@ fn mid_slots(diagram: &PlanarDiagram, c: usize, c_tm: usize, c_mb: usize) -> (us
     }
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn rewire_strand_pair(
     diagram: &mut PlanarDiagram,
     segs: (usize, usize, usize),

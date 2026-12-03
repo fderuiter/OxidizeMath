@@ -112,7 +112,7 @@ impl ExactOuSolver {
     }
 
     /// Simulates a trajectory `[X_0, X_1, ..., X_{n_steps}]` of length `n_steps + 1`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn simulate<R: Rng>(&self, x0: f64, n_steps: usize, rng: &mut R) -> Vec<f64> {
         let mut trajectory = Vec::with_capacity(n_steps + 1);
         trajectory.push(x0);

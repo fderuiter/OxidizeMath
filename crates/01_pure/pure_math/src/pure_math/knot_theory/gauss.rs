@@ -163,10 +163,14 @@ pub fn pairwise_linking_numbers_in_place(
 ///
 /// # Errors
 /// Propagates any [`KnotError`] from [`gauss_linking_number`].
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn pairwise_linking_matrix(link: &ClosedLink3D) -> Result<Vec<Vec<i64>>, KnotError> {
     let m = link.component_count();
-    let mut flat = vec![0_i64; m * m];
+    let total = m.checked_mul(m).ok_or(KnotError::BufferLengthMismatch {
+        expected: usize::MAX,
+        actual: m,
+    })?;
+    let mut flat = vec![0_i64; total];
     pairwise_linking_numbers_in_place(link, &mut flat)?;
     let mut rows = Vec::with_capacity(m);
     for i in 0..m {

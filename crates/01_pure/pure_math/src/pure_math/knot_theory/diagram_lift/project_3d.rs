@@ -61,7 +61,7 @@ pub(super) fn project_3d_link_to_diagram(link: &ClosedLink3D) -> Result<PlanarDi
     assemble_projected_diagram(&rotated, &hits, bound)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn rotated_components(components: &[Vec<Point3<f64>>], attempt: usize) -> Vec<Vec<Point3<f64>>> {
     if attempt == 0 {
         return components.to_vec();
@@ -80,7 +80,7 @@ fn rotated_components(components: &[Vec<Point3<f64>>], attempt: usize) -> Vec<Ve
         .collect()
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn try_collect_general_position_hits(
     components: &[Vec<Point3<f64>>],
     bound: f64,
@@ -261,7 +261,7 @@ fn has_coincident_hits(hits: &[HitRecord]) -> bool {
     false
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn deduplicate_endpoint_hits(hits: &mut Vec<HitRecord>, components: &[Vec<Point3<f64>>]) {
     let mut keep = vec![true; hits.len()];
     for i in 0..hits.len() {
@@ -304,7 +304,7 @@ fn cyclic_seg_adj(a: usize, b: usize, m: usize) -> bool {
     a == b || (a + 1) % m == b || (b + 1) % m == a
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn assemble_projected_diagram(
     components: &[Vec<Point3<f64>>],
     hits: &[HitRecord],
@@ -330,7 +330,7 @@ fn assemble_projected_diagram(
         per_comp[h.under_comp].push((h.under_seg, h.under_t, cid, false));
     }
 
-    let mut segments = Vec::with_capacity(2 * c_count);
+    let mut segments = Vec::with_capacity(c_count.saturating_mul(2));
     let mut free_loops = 0;
     for (comp_idx, events) in per_comp.iter_mut().enumerate() {
         if events.is_empty() {
@@ -396,7 +396,7 @@ fn append_component_segments(
     }
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn extract_subsampled_waypoints(
     pts: &[Point3<f64>],
     n_pts: usize,

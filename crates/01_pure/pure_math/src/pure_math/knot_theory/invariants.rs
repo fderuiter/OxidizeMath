@@ -23,7 +23,7 @@ use dashu::integer::IBig;
 ///
 /// # Errors
 /// Returns [`KnotError`] if `diagram.validate()` fails or if final normalized coefficients exceed `i64`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn alexander_polynomial_fox(
     diagram: &PlanarDiagram,
 ) -> Result<LaurentPolynomial<i64>, KnotError> {
@@ -91,7 +91,7 @@ pub fn alexander_polynomial_fox(
 ///
 /// # Errors
 /// Returns [`KnotError::CoefficientOverflow`] if any matrix entry coefficient overflows `i64`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn try_reduced_burau_matrix(
     braid: &BraidWord,
 ) -> Result<Vec<Vec<LaurentPolynomial<i64>>>, KnotError> {
@@ -124,7 +124,7 @@ pub fn reduced_burau_matrix(braid: &BraidWord) -> Vec<Vec<LaurentPolynomial<i64>
 ///
 /// # Errors
 /// Returns [`KnotError`] if final normalized coefficients exceed `i64`.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn alexander_polynomial_burau(braid: &BraidWord) -> Result<LaurentPolynomial<i64>, KnotError> {
     let n = braid.strands();
     if n <= 1 {
@@ -151,7 +151,7 @@ pub fn alexander_polynomial_burau(braid: &BraidWord) -> Result<LaurentPolynomial
     normalize_alexander_ibig_to_i64(&quotient)
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn build_wirtinger_arcs(diagram: &PlanarDiagram) -> (usize, Vec<usize>) {
     let m = diagram.segments.len();
     let mut parent: Vec<usize> = (0..m).collect();

@@ -8,6 +8,7 @@ mod pyramid;
 mod setup;
 mod smoke;
 mod staged;
+mod wasm;
 
 use gates::resolve_workspace_root;
 use markdown_links::check_markdown_links;
@@ -59,6 +60,7 @@ fn dispatch_command(cmd: &str, rest: &[String]) {
         "check-no-std" => no_std::check_no_std(rest),
         "check-profiles" => gates::check_profiles(),
         "check-release-tag" => gates::check_release_tag(rest),
+        "check-security" => gates::check_security(rest),
         "check-staged-duplicates" => gates::check_staged_duplicates(),
         "check-vulnerabilities" => gates::check_vulnerabilities(),
         "test-policy-audit" => gates::test_policy_audit(),
@@ -106,6 +108,9 @@ fn print_check_gates_help() {
     println!("  check-profiles           - Verify Cargo release profile invariants");
     println!(
         "  check-release-tag        - Verify git release tag parity and WiX pre-release mapping"
+    );
+    println!(
+        "  check-security           - Verify Cargo.lock sources, SPDX licenses, advisories, and Tier 5 security_* suites"
     );
     println!("  check-staged-duplicates  - Run staged duplicates check");
     println!("  check-vulnerabilities    - Scan workspace dependencies for known vulnerabilities");
