@@ -9,6 +9,7 @@ use nalgebra::DMatrix;
 use verified_engine::Theory;
 
 const LOCAL_SELECTION_GAIN: f64 = 0.05;
+const MAX_GRAPH_REPLICATOR_STEPS: usize = 200_000;
 
 /// Spatial evolutionary game system over a weighted graph using CSR adjacency buffers, coupling
 /// proportional neighbor imitation with local payoff replicator drift on per-node simplexes $\mathbf{x}_i \in \Delta^{S-1}$:
@@ -404,12 +405,83 @@ impl GraphReplicatorSystem {
         self.states_flat.copy_from_slice(&self.next_states_scratch);
     }
 
+    /// Fallibly advances all node strategy distributions by one step `dt`, rejecting non-positive or non-finite `dt`.
+    ///
+    /// # Errors
+    /// Returns [`GameTheoryError::InvalidParameter`] if `dt <= 0.0` or `!dt.is_finite()`.
+    #[verified_engine::verified]
+    pub fn try_step(&mut self, dt: f64) -> Result<(), GameTheoryError> {
+        if !dt.is_finite() || dt <= 0.0 {
+            return Err(GameTheoryError::InvalidParameter {
+                name: "dt".to_string(),
+                value: dt,
+            });
+        }
+        self.step(dt);
+        Ok(())
+    }
+
+    /// Fallibly advances the spatial replicator system for `steps` iterations, rejecting non-positive/non-finite `dt`
+    /// and step counts exceeding `200_000` without overflowing `steps + 1`.
+    ///
+    /// # Errors
+    /// Returns [`GameTheoryError::InvalidParameter`] if `dt <= 0.0`, `!dt.is_finite()`, or `steps > 200_000`.
+    #[verified_engine::verified]
+    pub fn try_evolve(&mut self, steps: usize, dt: f64) -> Result<(), GameTheoryError> {
+        if !dt.is_finite() || dt <= 0.0 {
+            return Err(GameTheoryError::InvalidParameter {
+                name: "dt".to_string(),
+                value: dt,
+            });
+        }
+        if steps > MAX_GRAPH_REPLICATOR_STEPS || steps.checked_add(1).is_none() {
+            return Err(GameTheoryError::InvalidParameter {
+                name: "steps".to_string(),
+                value: steps as f64,
+            });
+        }
+        self.evolve(steps, dt);
+        Ok(())
+    }
+
     /// Advances the spatial replicator system for `steps` iterations with zero heap allocations.
     #[verified_engine::verified]
     pub fn evolve(&mut self, steps: usize, dt: f64) {
         for _ in 0..steps {
             self.step(dt);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[verified_engine::verified]
+    fn test_try_step_and_try_evolve_reject_invalid_dt_and_excessive_steps() {
+        let payoff = DMatrix::from_row_slice(2, 2, &[3.0, 0.0, 4.0, 1.0]);
+        let edges = vec![(0, 1, 1.0), (1, 2, 1.0)];
+        let mut sys =
+            GraphReplicatorSystem::from_population_mean(3, &payoff, &edges, &[0.5, 0.5]).unwrap();
+
+        assert!(matches!(
+            sys.try_step(0.0),
+            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "dt"
+        ));
+        assert!(matches!(
+            sys.try_step(-0.1),
+            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "dt"
+        ));
+        assert!(matches!(
+            sys.try_evolve(10, f64::NAN),
+            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "dt"
+        ));
+        assert!(matches!(
+            sys.try_evolve(MAX_GRAPH_REPLICATOR_STEPS + 1, 0.05),
+            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "steps"
+        ));
+        assert!(sys.try_evolve(8, 0.05).is_ok());
     }
 }
 

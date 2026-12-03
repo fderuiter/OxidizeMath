@@ -228,8 +228,7 @@ impl ReplicatorDynamicsTool {
         if self.symbolic_mode {
             self.evaluate_symbolic_matrix();
         }
-        self.run_simulation();
-        Ok(())
+        self.try_run_simulation()
     }
 }
 

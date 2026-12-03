@@ -297,12 +297,26 @@ pub(crate) fn extract_explicit_theme_from_json(json_str: &str) -> Option<ThemeMo
         .map(|_| explicit)
 }
 
+#[cfg(target_arch = "wasm32")]
+fn read_preserved_dom_theme() -> Option<ThemeMode> {
+    let root = web_sys::window()?.document()?.document_element()?;
+    let raw = root
+        .get_attribute("data-preserved-theme")
+        .or_else(|| root.get_attribute("data-theme"))?;
+    ThemeMode::from_token(&raw)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+const fn read_preserved_dom_theme() -> Option<ThemeMode> {
+    None
+}
+
 /// Initializes startup theme from browser/OS detection, restores `eframe::APP_KEY`, and syncs DOM.
 pub(super) fn init_startup_theme(
     app: &mut super::MathExplorerApp,
     cc: &eframe::CreationContext<'_>,
 ) -> bool {
-    let detected = detect_startup_theme(cc);
+    let detected = read_preserved_dom_theme().unwrap_or_else(|| detect_startup_theme(cc));
     app.theme = detected;
     let mut restored_from_storage = false;
     if let Some(storage) = cc.storage {

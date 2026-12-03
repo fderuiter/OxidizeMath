@@ -266,3 +266,29 @@ fn test_replicator_loader_and_url_preset_reject_invalid_configs_without_mutating
         let _ = std::fs::write("/tmp/replicator_bounded_trajectory.png", png);
     }
 }
+
+#[test]
+fn test_replicator_try_run_simulation_rejects_non_positive_dt_without_step_overflow() {
+    let mut tool = ReplicatorDynamicsTool::default();
+    let baseline_len = tool.trajectory.len();
+    assert!(baseline_len > 1);
+
+    for bad_dt in [0.0, -0.05, f64::NAN, f64::INFINITY] {
+        tool.dt = bad_dt;
+        assert!(tool.try_run_simulation().is_err());
+        assert!(tool.try_recompute_trajectory_preserving_playback().is_err());
+        assert!(!tool.has_finite_parameters());
+        tool.step_once();
+        let obs = tool.observables();
+        assert!(obs.iter().all(|(_, v)| v.is_finite()));
+    }
+
+    tool.dt = 1e-9;
+    tool.time_horizon = 20.0;
+    assert!(tool.try_run_simulation().is_err());
+
+    tool.dt = 0.05;
+    tool.time_horizon = 20.0;
+    assert!(tool.try_run_simulation().is_ok());
+    assert_eq!(tool.trajectory.len(), baseline_len);
+}

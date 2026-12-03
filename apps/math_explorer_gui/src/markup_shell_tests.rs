@@ -1,7 +1,15 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 const INDEX_HTML: &str = include_str!("../index.html");
-const RELOAD_JS: &str = include_str!("../reload.js");
+const RELOAD_JS: &str = concat!(
+    include_str!("../shell_storage.js"),
+    "\n",
+    include_str!("../error_catalog.js"),
+    "\n",
+    include_str!("../webgl_recovery_ui.js"),
+    "\n",
+    include_str!("../reload.js"),
+);
 const WEBGL_RECOVERY_BRIDGE_RS: &str = include_str!("webgl_recovery/bridge.rs");
 
 #[test]

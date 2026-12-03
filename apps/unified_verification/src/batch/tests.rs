@@ -453,3 +453,39 @@ fn test_batch_static_parses_each_member_manifest_and_checks_lints_once() {
         assert_eq!(manifest_cache.parse_count_for(&manifest), 1);
     }
 }
+
+#[test]
+fn test_batch_staged_enforces_js_file_length_ceiling() {
+    let _lock = crate::DIR_LOCK.lock().unwrap();
+    let tmp = TempTestDir::new("batch_staged_js_len");
+    let orig = env::current_dir().unwrap();
+    let _guard = CurrentDirGuard(orig);
+    env::set_current_dir(&*tmp).unwrap();
+    setup_minimal_staged_physics_workspace();
+    fs::create_dir_all("apps/math_explorer_gui").unwrap();
+
+    let oversized_js = (1..=505)
+        .map(|i| format!("export const v{i} = {i};"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    fs::write("apps/math_explorer_gui/oversized.js", oversized_js).unwrap();
+    let staged = vec!["apps/math_explorer_gui/oversized.js".to_string()];
+    assert!(!run_batch_staged_for_paths(
+        &staged,
+        &staged,
+        &[],
+        &mut AstCache::new()
+    ));
+
+    fs::write(
+        "apps/math_explorer_gui/oversized.js",
+        "export const ok = 1;\n",
+    )
+    .unwrap();
+    assert!(run_batch_staged_for_paths(
+        &staged,
+        &staged,
+        &[],
+        &mut AstCache::new()
+    ));
+}
