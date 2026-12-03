@@ -440,34 +440,34 @@ fn test_cross_domain_dependency_ban_rejects_sibling_domain_edges() {
 
     fs::write(
         "Cargo.toml",
-        "[workspace]\nmembers = [\"crates/03_domains/pure_math\", \"crates/03_domains/domain_applied\", \"crates/03_domains/domain_physics\"]\n[workspace.package]\nversion = \"0.4.0\"\n[profile.release]\noverflow-checks = true\n",
+        "[workspace]\nmembers = [\"crates/01_pure/pure_math\", \"crates/03_domains/domain_applied\", \"crates/03_domains/domain_physics\"]\n[workspace.package]\nversion = \"0.4.0\"\n[profile.release]\noverflow-checks = true\n",
     )
     .unwrap();
     for dir in [
-        "crates/03_domains/pure_math",
+        "crates/01_pure/pure_math",
         "crates/03_domains/domain_applied",
         "crates/03_domains/domain_physics",
     ] {
         fs::create_dir_all(dir).unwrap();
     }
     fs::write(
-        "crates/03_domains/pure_math/Cargo.toml",
-        "[package]\nname = \"pure_math\"\nversion.workspace = true\n[package.metadata.oxidize]\ntier = \"03_domains\"\nrelease_role = \"release\"\n[lints]\nworkspace = true\n",
+        "crates/01_pure/pure_math/Cargo.toml",
+        "[package]\nname = \"pure_math\"\nversion.workspace = true\n[package.metadata.oxidize]\ntier = \"01_pure\"\nrelease_role = \"release\"\n[lints]\nworkspace = true\n",
     )
     .unwrap();
     fs::write(
         "crates/03_domains/domain_applied/Cargo.toml",
-        "[package]\nname = \"domain_applied\"\nversion.workspace = true\n[package.metadata.oxidize]\ntier = \"03_domains\"\nrelease_role = \"release\"\n[dependencies]\npure_math = { path = \"../pure_math\" }\n[lints]\nworkspace = true\n",
+        "[package]\nname = \"domain_applied\"\nversion.workspace = true\n[package.metadata.oxidize]\ntier = \"03_domains\"\nrelease_role = \"release\"\n[dependencies]\npure_math = { path = \"../../01_pure/pure_math\" }\n[lints]\nworkspace = true\n",
     )
     .unwrap();
     fs::write(
         "crates/03_domains/domain_physics/Cargo.toml",
-        "[package]\nname = \"domain_physics\"\nversion.workspace = true\n[package.metadata.oxidize]\ntier = \"03_domains\"\nrelease_role = \"release\"\n[dependencies]\npure_math = { path = \"../pure_math\" }\n[lints]\nworkspace = true\n",
+        "[package]\nname = \"domain_physics\"\nversion.workspace = true\n[package.metadata.oxidize]\ntier = \"03_domains\"\nrelease_role = \"release\"\n[dependencies]\npure_math = { path = \"../../01_pure/pure_math\" }\n[lints]\nworkspace = true\n",
     )
     .unwrap();
 
     let members = [
-        "crates/03_domains/pure_math",
+        "crates/01_pure/pure_math",
         "crates/03_domains/domain_applied",
         "crates/03_domains/domain_physics",
     ];
@@ -478,7 +478,7 @@ fn test_cross_domain_dependency_ban_rejects_sibling_domain_edges() {
 
     fs::write(
         "crates/03_domains/domain_physics/Cargo.toml",
-        "[package]\nname = \"domain_physics\"\nversion.workspace = true\n[package.metadata.oxidize]\ntier = \"03_domains\"\nrelease_role = \"release\"\n[dependencies]\npure_math = { path = \"../pure_math\" }\ndomain_applied = { path = \"../domain_applied\" }\n[lints]\nworkspace = true\n",
+        "[package]\nname = \"domain_physics\"\nversion.workspace = true\n[package.metadata.oxidize]\ntier = \"03_domains\"\nrelease_role = \"release\"\n[dependencies]\npure_math = { path = \"../../01_pure/pure_math\" }\ndomain_applied = { path = \"../domain_applied\" }\n[lints]\nworkspace = true\n",
     )
     .unwrap();
     assert!(

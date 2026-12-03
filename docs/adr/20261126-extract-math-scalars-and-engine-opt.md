@@ -21,7 +21,7 @@ Prior to this decision, algebraic and numerical scalar abstractions were split a
 
 2. **Extract Tier 2 `#![no_std]` [`engine_opt`](../../crates/02_engines/engine_opt/README.md) Curve-Fitting Engine**:
    - Relocate zero-allocation polynomial regression, nonlinear parameter seeding, and damped Levenberg-Marquardt curve-fitting solvers (`fit`, `FitModel`, `FitError`) from `math_commons` into `crates/02_engines/engine_opt`.
-   - Remove the `engine_linalg` and `scientific_metadata` dependencies from [`math_commons`](../../crates/02_engines/math_commons/Cargo.toml), leaving `math_commons` independent of `engine_linalg`.
+   - Remove the `engine_linalg` and `scientific_metadata` dependencies from [`math_commons`](../../crates/01_pure/math_commons/Cargo.toml), leaving `math_commons` independent of `engine_linalg`.
 
 3. **Generalize Downstream Solvers and Synchronize Facades**:
    - Generalize `engine_linalg` (`lu`, `qr`, `cholesky`, `svd_*`, `krylov`, `tikhonov`, `norms`), `domain_applied::applied::freesurfer::glm::CorticalGlm<T>`, and `domain_physics::physics::stat_mech::sandpile::kirchhoff` over `math_scalars::RealField`.

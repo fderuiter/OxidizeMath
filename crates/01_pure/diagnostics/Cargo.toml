@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [package.metadata.oxidize]
-tier = "01_core"
+tier = "01_pure"
 release_role = "internal"
 facade_role = "foundation"
 traceability = false

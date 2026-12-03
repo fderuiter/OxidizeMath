@@ -10,7 +10,7 @@ const SKIP_PATH_SEGMENTS: &[&str] = &[
     "crates",
     "apps",
     "00_foundation",
-    "01_core",
+    "01_pure",
     "02_engines",
     "03_domains",
     "04_bindings",
@@ -223,7 +223,7 @@ impl MaturityRegistry {
             let first = parts.next()?;
             if matches!(
                 first,
-                "00_foundation" | "01_core" | "02_engines" | "03_domains" | "04_bindings"
+                "00_foundation" | "01_pure" | "02_engines" | "03_domains" | "04_bindings"
             ) {
                 return parts.next();
             }

@@ -199,7 +199,7 @@ mod tests {
     #[test]
     fn test_check_file_lengths() {
         let _lock = crate::DIR_LOCK.lock().unwrap();
-        let members = vec!["crates/pure_math".to_string()];
+        let members = vec!["crates/01_pure/pure_math".to_string()];
         let violations = check_file_lengths(&members);
         // files should not exceed 500 lines limit in pure_math
         assert!(violations.is_empty(), "Violations: {:?}", violations);

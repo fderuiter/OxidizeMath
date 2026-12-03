@@ -131,7 +131,7 @@ rand_chacha v0.3.1 []
     assert!(find_serde_feature_leaks(clean).is_empty());
 
     let leaky = "\
-math_commons v0.4.0 (/ws/crates/02_engines/math_commons) [alloc,serde]
+math_commons v0.4.0 (/ws/crates/01_pure/math_commons) [alloc,serde]
 serde v1.0.229 [alloc,derive,std]
 ";
     let leaks = find_serde_feature_leaks(leaky);

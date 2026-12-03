@@ -68,17 +68,17 @@ epidemiology = ["math_explorer/epidemiology", "pure_math"]
 physics = ["math_explorer/physics", "pure_math"]
 
 [dependencies]
-federated_registry = { path = "../../crates/01_core/federated_registry" }
+federated_registry = { path = "../../crates/01_pure/federated_registry" }
 eframe = { workspace = true }
 egui_plot = { version = "0.34.1", features = ["serde"] }
 nalgebra = { workspace = true }
-oxidize_core = { path = "../../crates/01_core/oxidize_core" }
+oxidize_core = { path = "../../crates/01_pure/oxidize_core" }
 math_explorer = { path = "../../crates/04_bindings/math_explorer", optional = true }
 engine_linalg = { path = "../../crates/02_engines/engine_linalg" }
 engine_opt = { path = "../../crates/02_engines/engine_opt" }
-math_commons = { path = "../../crates/02_engines/math_commons" }
+math_commons = { path = "../../crates/01_pure/math_commons" }
 scientific_metadata = { path = "../../crates/00_foundation/scientific_metadata" }
-diagnostics = { path = "../../crates/01_core/diagnostics" }
+diagnostics = { path = "../../crates/01_pure/diagnostics" }
 verified_engine = { path = "../../crates/00_foundation/verified_engine" }
 num-complex = { workspace = true }
 rand = { workspace = true }
@@ -92,7 +92,7 @@ flate2 = { version = "1.1.9", default-features = false, features = ["rust_backen
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 eframe = { workspace = true, default-features = true }
 futures = { workspace = true }
-oxidize_core = { path = "../../crates/01_core/oxidize_core", features = ["ast-analysis"] }
+oxidize_core = { path = "../../crates/01_pure/oxidize_core", features = ["ast-analysis"] }
 rfd = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -160,7 +160,7 @@ wasm-bindgen-test = { workspace = true }
 [build-dependencies]
 epaint_default_fonts = { workspace = true }
 futures = { workspace = true }
-oxidize_core = { path = "../../crates/01_core/oxidize_core", features = ["ast-analysis"] }
+oxidize_core = { path = "../../crates/01_pure/oxidize_core", features = ["ast-analysis"] }
 serde_json = { workspace = true }
 
 [lints]

@@ -21,8 +21,8 @@ authors = [
 ]
 build = false
 include = [
-    "../LICENSE-APACHE",
-    "../LICENSE-MIT",
+    "../../../LICENSE-APACHE",
+    "../../../LICENSE-MIT",
     "**/*.rs",
     "Cargo.toml",
 ]
@@ -49,6 +49,10 @@ resolver = "2"
 
 [package.metadata.docs.rs]
 all-features = true
+
+[package.metadata.oxidize]
+tier = "04_bindings"
+release_role = "vendored"
 
 [features]
 default = []
@@ -85,10 +89,10 @@ version = "0.33.0"
 default-features = false
 
 [dependencies.engine_opt]
-path = "../crates/02_engines/engine_opt"
+path = "../../02_engines/engine_opt"
 
 [dependencies.math_commons]
-path = "../crates/02_engines/math_commons"
+path = "../../01_pure/math_commons"
 
 [dependencies.serde]
 version = "1"

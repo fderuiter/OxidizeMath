@@ -235,6 +235,21 @@ fn find_literal_from_rgb_lines(prod_part: &str) -> Vec<usize> {
     lines
 }
 
+fn collect_gui_and_plot_sources() -> (std::path::PathBuf, Vec<std::path::PathBuf>) {
+    let manifest_dir_raw =
+        std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set");
+    let manifest_dir = std::path::Path::new(&manifest_dir_raw);
+    let workspace_root =
+        oxidize_core::workspace::find_workspace_root_from(manifest_dir).expect("workspace root");
+    let mut files = Vec::new();
+    collect_rs_files(&manifest_dir.join("src"), &mut files);
+    collect_rs_files(
+        &workspace_root.join("crates/04_bindings/egui_plot/src"),
+        &mut files,
+    );
+    (workspace_root, files)
+}
+
 #[test]
 fn test_no_unguarded_hardcoded_color32_regressions() {
     assert_eq!(
@@ -257,14 +272,7 @@ fn test_no_unguarded_hardcoded_color32_regressions() {
         "Color32::KHAKI",
         "Color32::BROWN",
     ];
-    let manifest_dir_raw =
-        std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set");
-    let manifest_dir = std::path::Path::new(&manifest_dir_raw);
-    let workspace_root =
-        oxidize_core::workspace::find_workspace_root_from(manifest_dir).expect("workspace root");
-    let mut files = Vec::new();
-    collect_rs_files(&manifest_dir.join("src"), &mut files);
-    collect_rs_files(&workspace_root.join("egui_plot/src"), &mut files);
+    let (workspace_root, files) = collect_gui_and_plot_sources();
 
     let mut violations = Vec::new();
     for file in files {

@@ -250,3 +250,27 @@ fn test_gui_snapshot_code_dirs_include_tier2_engines_for_domain_features() {
         );
     }
 }
+
+#[test]
+fn test_tier_kind_pure01_parsing_and_core01_rejection() {
+    assert_eq!(TierKind::parse_str("01_pure"), Some(TierKind::Pure01));
+    assert_eq!(TierKind::Pure01.as_str(), "01_pure");
+    assert_eq!(TierKind::Pure01.rank(), 1);
+    assert_eq!(
+        TierKind::Pure01.expected_dir_prefix(),
+        Some("crates/01_pure/")
+    );
+    assert_eq!(
+        TierKind::from_member_path("crates/01_pure/pure_math"),
+        Some(TierKind::Pure01)
+    );
+    assert_eq!(
+        TierKind::from_member_path("crates/01_pure/math_commons"),
+        Some(TierKind::Pure01)
+    );
+    assert_eq!(TierKind::parse_str("01_core"), None);
+    assert_eq!(
+        TierKind::from_member_path("crates/01_core/oxidize_core"),
+        None
+    );
+}

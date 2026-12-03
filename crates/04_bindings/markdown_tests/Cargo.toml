@@ -13,12 +13,12 @@ traceability = false
 [dependencies]
 
 [dev-dependencies]
-federated_registry = { path = "../../01_core/federated_registry" }
+federated_registry = { path = "../../01_pure/federated_registry" }
 scientific_metadata = { path = "../../00_foundation/scientific_metadata" }
-oxidize_core = { path = "../../01_core/oxidize_core" }
+oxidize_core = { path = "../../01_pure/oxidize_core" }
 verified_engine = { path = "../../00_foundation/verified_engine" }
 verified_engine_macros = { path = "../../00_foundation/verified_engine_macros" }
-diagnostics = { path = "../../01_core/diagnostics" }
+diagnostics = { path = "../../01_pure/diagnostics" }
 math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
 math_memory = { path = "../../00_foundation/math_memory", features = ["std", "serde"] }
 math_rng = { path = "../../00_foundation/math_rng", features = ["alloc", "serde"] }
@@ -27,8 +27,8 @@ engine_linalg = { path = "../../02_engines/engine_linalg" }
 engine_opt = { path = "../../02_engines/engine_opt" }
 engine_diffeq = { path = "../../02_engines/engine_diffeq" }
 engine_pde = { path = "../../02_engines/engine_pde" }
-math_commons = { path = "../../02_engines/math_commons" }
-pure_math = { path = "../../03_domains/pure_math" }
+math_commons = { path = "../../01_pure/math_commons" }
+pure_math = { path = "../../01_pure/pure_math" }
 domain_ai = { path = "../../03_domains/domain_ai" }
 domain_physics = { path = "../../03_domains/domain_physics" }
 domain_biology = { path = "../../03_domains/domain_biology" }
