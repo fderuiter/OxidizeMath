@@ -14,9 +14,9 @@ Prior to this decision, 0D stochastic differential equation (SDE) integrators, u
 
 ## Decision
 
-1. **`#![no_std]` Tier 0 Kernel Primitives ([`math_commons`](../../crates/02_engines/math_commons/src/math_kernel/types.rs) & [`verified_engine`](../../crates/00_foundation/verified_engine/src/metrics.rs))**:
+1. **`#![no_std]` Tier 0 Kernel Primitives ([`math_commons`](../../crates/01_pure/math_commons/src/math_kernel/types.rs) & [`verified_engine`](../../crates/00_foundation/verified_engine/src/metrics.rs))**:
    - Gate thread-local runtime metrics and `VerifiedAllocator` in `verified_engine` behind `feature = "std"` with zero-cost `#![no_std]` no-op shims when `std` is disabled.
-   - Make `math_commons::math_kernel::types` compile under `#![no_std]` via `libm` and `rand_core` (`default-features = false`), introducing the [`Scalar`](../../crates/02_engines/math_commons/src/math_kernel/types.rs) trait (`f32`, `f64`), zero-allocation borrowed [`SolverWorkspace`](../../crates/02_engines/math_commons/src/math_kernel/types.rs) bump-slice arenas, and deterministic Box-Muller Gaussian sampling (`sample_open_unit`, `sample_standard_normal_pair`, `fill_standard_normal`) over `RngCore`.
+   - Make `math_commons::math_kernel::types` compile under `#![no_std]` via `libm` and `rand_core` (`default-features = false`), introducing the [`Scalar`](../../crates/01_pure/math_commons/src/math_kernel/types.rs) trait (`f32`, `f64`), zero-allocation borrowed [`SolverWorkspace`](../../crates/01_pure/math_commons/src/math_kernel/types.rs) bump-slice arenas, and deterministic Box-Muller Gaussian sampling (`sample_open_unit`, `sample_standard_normal_pair`, `fill_standard_normal`) over `RngCore`.
 
 2. **Tier 2 `#![no_std]` Differential Equation Engine ([`crates/engine_diffeq`](../../crates/02_engines/engine_diffeq/README.md))**:
    - Provide multivariate Itô and Stratonovich integrators over `Scalar`, `RngCore`, and `SolverWorkspace`: `EulerMaruyamaSolver` (strong order $0.5$ / Euler-Heun), `MilsteinSolver` (strong order $1.0$ with optional truncated Karhunen-Loève Lévy area), derivative-free Rössler `Sriw1Solver` (strong order $1.5$), symmetric Leimkuhler-Matthews `BaoabLangevinSolver`, and discrete-event Gillespie `ssa_sample_event`.

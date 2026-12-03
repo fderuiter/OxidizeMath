@@ -5,7 +5,7 @@ edition = "2024"
 build = "build.rs"
 
 [package.metadata.oxidize]
-tier = "01_core"
+tier = "01_pure"
 release_role = "internal"
 facade_role = "none"
 traceability = false

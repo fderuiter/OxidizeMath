@@ -327,19 +327,16 @@ fn test_all_workspace_crates_reside_in_tiered_or_apps_directories() {
         "Workspace tier dependencies must be acyclic"
     );
     for pkg in model.packages_by_name.values() {
-        if pkg.effective_release_role == Some(oxidize_core::workspace::ReleaseRole::Vendored) {
-            continue;
-        }
         let dir = pkg.member_dir.as_str();
         let valid_location = dir.starts_with("crates/00_foundation/")
-            || dir.starts_with("crates/01_core/")
+            || dir.starts_with("crates/01_pure/")
             || dir.starts_with("crates/02_engines/")
             || dir.starts_with("crates/03_domains/")
             || dir.starts_with("crates/04_bindings/")
             || dir.starts_with("apps/");
         assert!(
             valid_location,
-            "First-party crate `{}` (`{dir}`) must reside under crates/00_foundation..04_bindings or apps/",
+            "Workspace crate `{}` (`{dir}`) must reside under crates/00_foundation..04_bindings or apps/",
             pkg.name
         );
     }

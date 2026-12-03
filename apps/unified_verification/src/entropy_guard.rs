@@ -18,7 +18,6 @@ use file_filter::{
 pub const DEFAULT_SCAN_PATHS: &[&str] = &[
     "crates",
     "apps",
-    "egui_plot",
     ".github",
     ".githooks",
     "scripts",

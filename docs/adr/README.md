@@ -151,4 +151,5 @@ This directory catalogs accepted Architectural Decision Records for OxidizeMath 
 - [ADR 20261201: Gate `#[verified]` Runtime Counter Injection Behind Opt-In `runtime-metrics` Feature](20261201-gate-verified-runtime-metrics.md)
 - [ADR 20261201: Widen Modular Arithmetic and Add 64-Bit Primality](20261201-widen-modular-arithmetic-and-64bit-primality.md)
 - [ADR 20261202: Synchronous WASM Panic Bridging, Failed-Boot Quarantine, and Replicator Step Guards](20261202-bridge-wasm-panics-and-quarantine-boots.md)
+- [ADR 20261202: Canonical Five-Tier Crate Layout and Zero-Override DAG Gates](20261202-canonical-five-tier-crate-layout-and-dag-gates.md)
 - [ADR 20261202: Stabilize Kalman Covariances and Multi-Channel SRIW1 Stages](20261202-stabilize-kalman-covariances-and-sriw1-stages.md)

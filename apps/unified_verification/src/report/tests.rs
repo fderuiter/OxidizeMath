@@ -199,11 +199,11 @@ fn test_collect_rs_files_and_unverified_modules() {
         assert!(f.extension().and_then(|s| s.to_str()) == Some("rs"));
         let p_str = crate::whitelist::lossy_slash_path(f);
         assert!(!p_str.contains("/target/"));
-        if p_str.contains("egui_plot/src/file_io.rs") {
+        if p_str.contains("crates/04_bindings/egui_plot/src/file_io.rs") {
             saw_egui_plot = true;
         }
     }
-    if Path::new("egui_plot/src/file_io.rs").is_file() {
+    if Path::new("crates/04_bindings/egui_plot/src/file_io.rs").is_file() {
         assert!(
             saw_egui_plot,
             "collect_rs_files must include egui_plot sources for WASM coverage"
@@ -215,8 +215,11 @@ fn test_collect_rs_files_and_unverified_modules() {
     let core_dir =
         oxidize_core::workspace::find_package_member_path_std(Path::new("."), "oxidize_core")
             .unwrap();
-    let unverified =
-        check_unverified_modules(&["egui_plot".to_string(), pure_dir.clone(), core_dir.clone()]);
+    let unverified = check_unverified_modules(&[
+        "crates/04_bindings/egui_plot".to_string(),
+        pure_dir.clone(),
+        core_dir.clone(),
+    ]);
     assert!(
         !unverified
             .iter()

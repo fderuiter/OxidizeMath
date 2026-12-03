@@ -43,14 +43,14 @@ use oxidize_core::workspace::parse_workspace_members;
 let manifest_toml = r#"
 [workspace]
 members = [
-    "crates/01_core/oxidize_core",
+    "crates/01_pure/oxidize_core",
     "apps/unified_verification",
 ]
 "#;
 
 let members = parse_workspace_members(manifest_toml).expect("Valid workspace manifest");
 assert_eq!(members.len(), 2);
-assert_eq!(members[0], "crates/01_core/oxidize_core");
+assert_eq!(members[0], "crates/01_pure/oxidize_core");
 assert_eq!(members[1], "apps/unified_verification");
 ```
 

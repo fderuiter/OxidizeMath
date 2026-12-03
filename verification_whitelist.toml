@@ -13,7 +13,6 @@ allowlist = [
 scan_paths = [
     "crates",
     "apps",
-    "egui_plot",
     ".github",
     ".githooks",
     "scripts",

@@ -36,7 +36,7 @@ fn make_crate(
 fn sample_crates() -> Vec<WorkspaceCrate> {
     vec![
         make_crate(
-            "crates/scientific_metadata",
+            "crates/00_foundation/scientific_metadata",
             "scientific_metadata",
             "2024",
             true,
@@ -46,7 +46,7 @@ fn sample_crates() -> Vec<WorkspaceCrate> {
             &[],
         ),
         make_crate(
-            "crates/domain_physics",
+            "crates/03_domains/domain_physics",
             "domain_physics",
             "2024",
             true,
@@ -56,7 +56,7 @@ fn sample_crates() -> Vec<WorkspaceCrate> {
             &[],
         ),
         make_crate(
-            "egui_plot",
+            "crates/04_bindings/egui_plot",
             "egui_plot",
             "2024",
             true,
@@ -66,7 +66,7 @@ fn sample_crates() -> Vec<WorkspaceCrate> {
             &[],
         ),
         make_crate(
-            "math_explorer_gui",
+            "apps/math_explorer_gui",
             "math_explorer_gui",
             "2021",
             false,
@@ -76,7 +76,7 @@ fn sample_crates() -> Vec<WorkspaceCrate> {
             &[],
         ),
         make_crate(
-            "crates/markdown_tests",
+            "crates/04_bindings/markdown_tests",
             "markdown_tests",
             "2021",
             true,
@@ -110,7 +110,7 @@ fn test_host_only_leaf_crate_skips_wasm_workflows_and_markdown() {
 #[test]
 fn test_pre_commit_scopes_to_direct_crates_while_pre_push_expands_reverse_dependents() {
     let crates = sample_crates();
-    let staged = vec!["crates/scientific_metadata/src/lib.rs".to_string()];
+    let staged = vec!["crates/00_foundation/scientific_metadata/src/lib.rs".to_string()];
 
     // Pre-commit: only direct crate, no wasm32 Clippy unless GUI or wasm32 sources touched
     let pre_commit_plan = build_staged_plan(&staged, &staged, &crates);
@@ -151,11 +151,11 @@ fn test_pre_commit_scopes_to_direct_crates_while_pre_push_expands_reverse_depend
 fn test_web_leaf_and_wasm32_source_target_flags() {
     let crates = sample_crates();
 
-    let gui_only = vec!["math_explorer_gui/src/main.rs".to_string()];
+    let gui_only = vec!["apps/math_explorer_gui/src/main.rs".to_string()];
     let gui_plan = build_staged_plan(&gui_only, &gui_only, &crates);
     assert_eq!(
         gui_plan.rustfmt_by_edition.get("2021"),
-        Some(&vec!["math_explorer_gui/src/main.rs".to_string()])
+        Some(&vec!["apps/math_explorer_gui/src/main.rs".to_string()])
     );
     assert_eq!(gui_plan.host_clippy_packages, vec!["math_explorer_gui"]);
     let gui_wasm = gui_plan
@@ -166,7 +166,7 @@ fn test_web_leaf_and_wasm32_source_target_flags() {
     assert!(gui_wasm.iter().any(|a| a == "--tests"));
 
     // Editing a wasm32-specific source path or content in a web library runs wasm32 Clippy on that direct crate
-    let wasm_path_staged = vec!["crates/domain_physics/src/wasm_bridge.rs".to_string()];
+    let wasm_path_staged = vec!["crates/03_domains/domain_physics/src/wasm_bridge.rs".to_string()];
     let wasm_path_plan = build_staged_plan(&wasm_path_staged, &wasm_path_staged, &crates);
     assert_eq!(wasm_path_plan.host_clippy_packages, vec!["domain_physics"]);
     let lib_wasm = wasm_path_plan
@@ -177,13 +177,13 @@ fn test_web_leaf_and_wasm32_source_target_flags() {
 
     let tmp_dir = std::env::temp_dir().join(format!("xtask_wasm_src_test_{}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp_dir);
-    fs::create_dir_all(tmp_dir.join("crates/domain_physics/src")).unwrap();
+    fs::create_dir_all(tmp_dir.join("crates/03_domains/domain_physics/src")).unwrap();
     fs::write(
-        tmp_dir.join("crates/domain_physics/src/quantum.rs"),
+        tmp_dir.join("crates/03_domains/domain_physics/src/quantum.rs"),
         "#[cfg(target_arch = \"wasm32\")]\npub fn web_entry() {}\n",
     )
     .unwrap();
-    let cfg_staged = vec!["crates/domain_physics/src/quantum.rs".to_string()];
+    let cfg_staged = vec!["crates/03_domains/domain_physics/src/quantum.rs".to_string()];
     let cfg_plan = build_staged_plan_in_dir(&cfg_staged, &cfg_staged, &crates, Some(&tmp_dir));
     assert!(cfg_plan.wasm_clippy_args.is_some());
     let _ = fs::remove_dir_all(&tmp_dir);
@@ -204,7 +204,7 @@ fn test_workflow_triggers_and_deleted_file_markdown_escalation() {
     let staged = vec![
         ".github/workflows/ci.yml".to_string(),
         "README.md".to_string(),
-        "crates/domain_physics/README.md".to_string(),
+        "crates/03_domains/domain_physics/README.md".to_string(),
     ];
     let plan = build_staged_plan(&staged, &staged, &crates);
 
@@ -215,7 +215,7 @@ fn test_workflow_triggers_and_deleted_file_markdown_escalation() {
         plan.markdown_files,
         vec![
             PathBuf::from("README.md"),
-            PathBuf::from("crates/domain_physics/README.md"),
+            PathBuf::from("crates/03_domains/domain_physics/README.md"),
         ]
     );
     assert!(plan.host_clippy_packages.is_empty());

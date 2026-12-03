@@ -20,6 +20,7 @@ pub mod cargo_cli_checks;
 mod cargo_cli_parser;
 pub mod catalog_and_guide_checks;
 pub mod facade_imports;
+mod manifest_dag_checks;
 pub mod manifest_model;
 pub mod math_contracts;
 mod math_contracts_parser;
