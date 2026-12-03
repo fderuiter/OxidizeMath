@@ -359,9 +359,9 @@ mod tests {
         let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut cache = AstCache::new();
         for rel in [
-            "egui_plot/src/file_io.rs",
-            "egui_plot/src/export.rs",
-            "egui_plot/src/export_modal.rs",
+            "crates/04_bindings/egui_plot/src/file_io.rs",
+            "crates/04_bindings/egui_plot/src/export.rs",
+            "crates/04_bindings/egui_plot/src/export_modal.rs",
         ] {
             let path = ws_root.join(rel);
             let (paths, covered) = count_file_wasm_coverage_with_cache(&path, &mut cache);

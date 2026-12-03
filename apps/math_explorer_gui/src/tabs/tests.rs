@@ -284,3 +284,20 @@ fn test_static_tab_modules_match_filesystem_tabs_and_inventory_descriptors() {
         "traceability tab must remain unconditionally enabled"
     );
 }
+
+#[test]
+fn test_decentralized_tab_metadata_resolves_without_central_tables() {
+    for tab in instantiate_tabs() {
+        let slug = tab.url_slug();
+        assert_eq!(
+            crate::tab_metadata::tab_name_by_slug(slug),
+            Some(tab.name()),
+            "TabDescriptor index must resolve display name for `{slug}`"
+        );
+        assert_eq!(
+            crate::command_palette::format_domain_title(slug).as_ref(),
+            tab.name(),
+            "Command palette domain title must resolve `{slug}` via TabDescriptor"
+        );
+    }
+}

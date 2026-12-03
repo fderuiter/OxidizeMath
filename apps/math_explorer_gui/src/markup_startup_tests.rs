@@ -1,11 +1,32 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 const INDEX_HTML: &str = include_str!("../index.html");
-const RELOAD_JS: &str = include_str!("../reload.js");
-const BOOTSTRAP_JS: &str = include_str!("../bootstrap.js");
+const ERROR_CATALOG_JS: &str = include_str!("../error_catalog.js");
+const BOOTSTRAP_FALLBACK_JS: &str = include_str!("../bootstrap_fallback.js");
+const BOOTSTRAP_ENTRY_JS: &str = include_str!("../bootstrap.js");
+const RELOAD_JS: &str = concat!(
+    include_str!("../shell_storage.js"),
+    "\n",
+    include_str!("../error_catalog.js"),
+    "\n",
+    include_str!("../webgl_recovery_ui.js"),
+    "\n",
+    include_str!("../reload.js"),
+);
+const BOOTSTRAP_JS: &str = concat!(
+    include_str!("../bootstrap_fallback.js"),
+    "\n",
+    include_str!("../bootstrap_stream.js"),
+    "\n",
+    include_str!("../bootstrap.js"),
+);
 const INITIALIZER_JS: &str = include_str!("../initializer.js");
 const SW_JS: &str = include_str!("../sw.js");
-const MAIN_RS: &str = include_str!("main.rs");
+const MAIN_RS: &str = concat!(
+    include_str!("main.rs"),
+    "\n",
+    include_str!("wasm_startup.rs")
+);
 const WEBGL_RECOVERY_RS: &str = include_str!("webgl_recovery.rs");
 const WEBGL_RECOVERY_BRIDGE_RS: &str = include_str!("webgl_recovery/bridge.rs");
 const APP_MOD_RS: &str = include_str!("app/mod.rs");
@@ -126,10 +147,17 @@ fn test_bootstrap_dynamic_import_abort_signal_and_fallback_reload_bindings() {
             "bootstrap.js must avoid static or serial module import '{forbidden_serial}'"
         );
     }
-    for contract in [
+    for stamped_const in [
         "const WASM_SOURCE_SIZE = 0;",
         "const WASM_BROTLI_SIZE = 0;",
         "const WASM_GZIP_SIZE = 0;",
+    ] {
+        assert!(
+            BOOTSTRAP_ENTRY_JS.contains(stamped_const),
+            "bootstrap.js entrypoint must preserve top-level stamped constant: {stamped_const}"
+        );
+    }
+    for contract in [
         "import(INITIALIZER_PATH)",
         "import(MODULE_PATH)",
         "fetchWasmWithProgress(WASM_PATH, hooksProxy, signal, recordStreamError)",
@@ -239,7 +267,10 @@ fn test_initializer_paces_polite_aria_buckets_and_clears_on_failure() {
 
 #[test]
 fn test_truncation_precedes_compile_error_and_internal_error_maps_to_compile() {
-    for (name, script) in [("reload.js", RELOAD_JS), ("bootstrap.js", BOOTSTRAP_JS)] {
+    for (name, script) in [
+        ("error_catalog.js", ERROR_CATALOG_JS),
+        ("bootstrap_fallback.js", BOOTSTRAP_FALLBACK_JS),
+    ] {
         let trunc_check = script
             .find("STREAM_TRUNCATION_PATTERN.test(")
             .unwrap_or_else(|| panic!("{name} must test STREAM_TRUNCATION_PATTERN"));

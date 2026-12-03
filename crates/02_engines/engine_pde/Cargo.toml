@@ -31,7 +31,7 @@ std = [
 ]
 
 [dependencies]
-math_commons = { path = "../math_commons", default-features = false }
+math_commons = { path = "../../01_pure/math_commons", default-features = false }
 math_diagnostics = { path = "../../00_foundation/math_diagnostics", default-features = false }
 math_memory = { path = "../../00_foundation/math_memory", default-features = false }
 math_rng = { path = "../../00_foundation/math_rng", default-features = false }

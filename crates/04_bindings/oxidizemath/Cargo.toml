@@ -11,16 +11,16 @@ facade_role = "facade"
 traceability = true
 
 [dependencies]
-math_commons = { path = "../../02_engines/math_commons" }
+math_commons = { path = "../../01_pure/math_commons" }
 math_memory = { path = "../../00_foundation/math_memory", features = ["std"] }
 math_scalars = { path = "../../00_foundation/math_scalars" }
-diagnostics = { path = "../../01_core/diagnostics" }
+diagnostics = { path = "../../01_pure/diagnostics" }
 engine_diffeq = { path = "../../02_engines/engine_diffeq" }
 engine_linalg = { path = "../../02_engines/engine_linalg" }
 engine_opt = { path = "../../02_engines/engine_opt" }
 engine_pde = { path = "../../02_engines/engine_pde" }
 math_rng = { path = "../../00_foundation/math_rng", features = ["std"] }
-pure_math = { path = "../../03_domains/pure_math", optional = true }
+pure_math = { path = "../../01_pure/pure_math", optional = true }
 domain_applied = { path = "../../03_domains/domain_applied", optional = true }
 domain_ai = { path = "../../03_domains/domain_ai", optional = true }
 domain_physics = { path = "../../03_domains/domain_physics", optional = true }
@@ -30,7 +30,7 @@ domain_engineering = { path = "../../03_domains/domain_engineering", optional = 
 domain_epidemiology = { path = "../../03_domains/domain_epidemiology", optional = true }
 nalgebra = { workspace = true, optional = true }
 num-complex = { workspace = true, optional = true }
-oxidize_core = { path = "../../01_core/oxidize_core", optional = true }
+oxidize_core = { path = "../../01_pure/oxidize_core", optional = true }
 petgraph = { workspace = true, optional = true }
 rand = { workspace = true, optional = true }
 scientific_metadata = { path = "../../00_foundation/scientific_metadata" }

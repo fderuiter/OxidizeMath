@@ -95,6 +95,12 @@ EXPECTED_FAULTS: dict[str, FaultExpectation] = {
         message_substr="before startup could complete",
         alert_substr="timed out",
     ),
+    "runtime": FaultExpectation(
+        category="runtime",
+        title="Application Runtime Error",
+        message_substr="unexpected runtime error or WebAssembly panic",
+        alert_substr="Application runtime error",
+    ),
     "webgl": FaultExpectation(
         category="webgl",
         title="WebGL Initialization Failed",
@@ -426,7 +432,12 @@ def attach_unrouted_script_abort_observer(page: Page, aborted_unrouted: list[str
         and any(
             req.url.split("?")[0].endswith(s)
             for s in (
+                "/shell_storage.js",
+                "/error_catalog.js",
+                "/webgl_recovery_ui.js",
                 "/reload.js",
+                "/bootstrap_fallback.js",
+                "/bootstrap_stream.js",
                 "/initializer.js",
                 "/bootstrap.js",
                 "/math_explorer_gui.js",
@@ -1116,7 +1127,12 @@ def run_happy_path_check(
         expect(canvas).to_be_focused()
 
         required_assets = [
+            "/shell_storage.js",
+            "/error_catalog.js",
+            "/webgl_recovery_ui.js",
             "/reload.js",
+            "/bootstrap_fallback.js",
+            "/bootstrap_stream.js",
             "/bootstrap.js",
             "/initializer.js",
             "/math_explorer_gui.js",
@@ -1455,15 +1471,20 @@ def run_parallel_preload_and_sw_http_cache_check(
 
         expected_preboot = {
             "/",
+            "/shell_storage.js",
+            "/error_catalog.js",
+            "/webgl_recovery_ui.js",
             "/reload.js",
+            "/bootstrap_fallback.js",
+            "/bootstrap_stream.js",
             "/bootstrap.js",
             "/initializer.js",
             "/math_explorer_gui.js",
             "/math_explorer_gui_bg.wasm",
         }
-        if len(pre_sw_requests) != 6 or set(pre_sw_requests) != expected_preboot:
+        if len(pre_sw_requests) != len(expected_preboot) or set(pre_sw_requests) != expected_preboot:
             raise AssertionError(
-                f"[cold_parallel_wave] Expected 6 pre-boot requests {sorted(expected_preboot)}, got {pre_sw_requests}"
+                f"[cold_parallel_wave] Expected {len(expected_preboot)} pre-boot requests {sorted(expected_preboot)}, got {pre_sw_requests}"
             )
 
         # Wait for post-boot sw.js registration, precacheShell completion, and client claim.
@@ -1474,21 +1495,18 @@ def run_parallel_preload_and_sw_http_cache_check(
                 if (!navigator.serviceWorker.controller) return false;
                 const cache = await caches.open('math-explorer-shell-v1');
                 const keys = (await cache.keys()).map((r) => new URL(r.url).pathname);
-                return keys.includes('/index.html') && keys.includes('/bootstrap.js');
+                return (
+                    keys.includes('/index.html') &&
+                    keys.includes('/shell_storage.js') &&
+                    keys.includes('/bootstrap.js')
+                );
             }""",
             timeout=10_000,
         )
 
         with origin_lock:
             post_install_hits = list(origin_hits)
-        for boot_asset in (
-            "/",
-            "/reload.js",
-            "/bootstrap.js",
-            "/initializer.js",
-            "/math_explorer_gui.js",
-            "/math_explorer_gui_bg.wasm",
-        ):
+        for boot_asset in sorted(expected_preboot):
             asset_hits = [code for path, code in post_install_hits if path == boot_asset]
             if asset_hits != [200]:
                 raise AssertionError(
@@ -1593,7 +1611,12 @@ def run_offline_sw_shell_recovery_check(
                 const keys = (await cache.keys()).map((r) => new URL(r.url).pathname);
                 return (
                     keys.includes('/index.html') &&
+                    keys.includes('/shell_storage.js') &&
+                    keys.includes('/error_catalog.js') &&
+                    keys.includes('/webgl_recovery_ui.js') &&
                     keys.includes('/reload.js') &&
+                    keys.includes('/bootstrap_fallback.js') &&
+                    keys.includes('/bootstrap_stream.js') &&
                     keys.includes('/bootstrap.js') &&
                     keys.includes('/initializer.js')
                 );
@@ -1894,6 +1917,235 @@ def run_forced_colors_and_recovery_overlay_checks(
     )
 
 
+def run_runtime_panic_quarantine_and_reset_checks(
+    browser: Browser,
+    base_url: str,
+    dist_dir: Path,
+    screenshot_dir: Path | None = None,
+) -> None:
+    _ = dist_dir
+    light_envelope = (
+        '{"schema_version":"1.0.0","app_version":"0.4.0",'
+        '"timestamp":"2026-12-02T00:00:00Z",'
+        '"app_state":{"theme":"Light","selected_tab":0,"tab_states":{}}}'
+    )
+
+    # 1. Post-boot RuntimeError: unreachable with bridged panic diagnostics + manual workspace reset
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, accept_downloads=True)
+    try:
+        pg = ctx.new_page()
+        csp_violations: list[str] = []
+        aborted_unrouted: list[str] = []
+        attach_csp_observer(pg, csp_violations)
+        attach_unrouted_script_abort_observer(pg, aborted_unrouted)
+
+        pg.goto(f"{base_url}/", wait_until="domcontentloaded")
+        try:
+            expect(pg.locator("#loading_indicator")).to_be_hidden(timeout=20_000)
+            expect(pg.locator("#the_canvas_id")).to_be_focused()
+            expect(pg.locator("html")).to_have_attribute("data-first-frame-rendered", "true", timeout=5_000)
+        except AssertionError as exc:
+            if aborted_unrouted:
+                raise TransientBrowserCrashError(
+                    f"[postboot_runtime_panic] Unrouted script aborted: {aborted_unrouted}"
+                ) from exc
+            raise
+
+        pg.evaluate(
+            """(envelope) => {
+                window.localStorage.setItem('app', envelope);
+                window.__mathExplorerBoot.recordFatalPanic(
+                    'simulation step overflow',
+                    'crates/solver.rs:77',
+                    'Thread panicked at crates/solver.rs:77: simulation step overflow'
+                );
+                window.setTimeout(() => {
+                    throw new WebAssembly.RuntimeError('unreachable');
+                }, 0);
+            }""",
+            light_envelope,
+        )
+        verify_error_recovery(pg, "postboot_runtime_panic", EXPECTED_FAULTS["runtime"])
+        expect(pg.locator("#error_recovery_steps")).to_be_visible()
+        expect(pg.locator("#reset_workspace_button")).to_be_visible()
+        expect(pg.locator("#download_workspace_button")).to_be_visible()
+        expect(pg.locator("#error_details")).to_be_visible()
+        expect(pg.locator("#error_details")).to_contain_text(
+            "Thread panicked at crates/solver.rs:77: simulation step overflow"
+        )
+        expect(pg.locator("#error_details")).to_contain_text("unreachable")
+
+        if screenshot_dir is not None:
+            pg.screenshot(path=str(screenshot_dir / "smoke_postboot_runtime_panic_recovery.png"))
+
+        # Activate manual workspace reset button: archives localStorage["app"], keeps theme, reloads cleanly
+        pg.locator("#reset_workspace_button").click()
+        expect(pg.locator("#loading_indicator")).to_be_hidden(timeout=20_000)
+        expect(pg.locator("#error_container")).to_be_hidden()
+        expect(pg.locator("#the_canvas_id")).to_be_visible()
+        expect(pg.locator("html")).to_have_attribute("data-theme", "light")
+        expect(pg.locator("#safe_mode_banner")).to_be_visible()
+        expect(pg.locator("#safe_mode_download_button")).to_be_visible()
+
+        storage_after_reset = pg.evaluate(
+            """() => ({
+                quarantined: window.localStorage.getItem('math_explorer_quarantined_app'),
+                sentinel: window.localStorage.getItem('math_explorer_boot_sentinel'),
+            })"""
+        )
+        if storage_after_reset["quarantined"] != light_envelope:
+            raise AssertionError(
+                f"[manual_workspace_reset] Expected quarantined workspace to match saved state, got {storage_after_reset}"
+            )
+        if storage_after_reset["sentinel"] is not None:
+            raise AssertionError(
+                f"[manual_workspace_reset] Expected boot sentinel cleared after recovered frame, got {storage_after_reset}"
+            )
+        assert_zero_csp_violations("postboot_runtime_panic_and_reset", csp_violations)
+    finally:
+        ctx.close()
+
+    # 2. Post-boot unhandled promise rejection routes to runtime recovery
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    try:
+        pg = ctx.new_page()
+        csp_violations = []
+        aborted_unrouted = []
+        attach_csp_observer(pg, csp_violations)
+        attach_unrouted_script_abort_observer(pg, aborted_unrouted)
+
+        pg.goto(f"{base_url}/", wait_until="domcontentloaded")
+        try:
+            expect(pg.locator("#loading_indicator")).to_be_hidden(timeout=20_000)
+            expect(pg.locator("#the_canvas_id")).to_be_focused()
+        except AssertionError as exc:
+            if aborted_unrouted:
+                raise TransientBrowserCrashError(
+                    f"[postboot_unhandled_rejection] Unrouted script aborted: {aborted_unrouted}"
+                ) from exc
+            raise
+
+        pg.evaluate(
+            """() => {
+                window.setTimeout(() => {
+                    Promise.reject(new WebAssembly.RuntimeError('unreachable in async future'));
+                }, 0);
+            }"""
+        )
+        verify_error_recovery(pg, "postboot_unhandled_rejection", EXPECTED_FAULTS["runtime"])
+        expect(pg.locator("#error_details")).to_contain_text("unreachable in async future")
+        assert_zero_csp_violations("postboot_unhandled_rejection", csp_violations)
+    finally:
+        ctx.close()
+
+    # 3. Poisoned localStorage["app"] startup trap (HTTP 200 assets) -> 'runtime' (not 'network')
+    #    followed by reload -> automatic quarantine, preserved theme, Safe Mode banner & .mws export
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, accept_downloads=True)
+    try:
+        pg = ctx.new_page()
+        csp_violations = []
+        status_codes: list[int] = []
+        attach_csp_observer(pg, csp_violations)
+        pg.on("response", lambda resp: status_codes.append(resp.status))
+
+        poisoned_app_json = (
+            '{"schema_version":"1.0.0","app_version":"0.4.0",'
+            '"timestamp":"2026-12-02T00:00:00Z",'
+            '"app_state":{"theme":"Light","selected_tab":0,"tab_states":{"poisoned":true}}}'
+        )
+        loader_calls = {"count": 0}
+
+        def maybe_trap_first_boot(route: object) -> None:
+            loader_calls["count"] += 1
+            if loader_calls["count"] == 1:
+                trap_js = (
+                    b"export default async function init() {\n"
+                    b"  if (window.__mathExplorerBoot && window.__mathExplorerBoot.recordFatalPanic) {\n"
+                    b"    window.__mathExplorerBoot.recordFatalPanic(\n"
+                    b"      'poisoned workspace parameter',\n"
+                    b"      'apps/math_explorer_gui/src/app/theme.rs:323',\n"
+                    b"      'Thread panicked at apps/math_explorer_gui/src/app/theme.rs:323: poisoned workspace parameter'\n"
+                    b"    );\n"
+                    b"  }\n"
+                    b"  throw new WebAssembly.RuntimeError('unreachable');\n"
+                    b"}\n"
+                )
+                route.fulfill(status=200, content_type="text/javascript", body=trap_js)  # type: ignore[attr-defined]
+            else:
+                route.continue_()  # type: ignore[attr-defined]
+
+        pg.route("**/math_explorer_gui.js*", maybe_trap_first_boot)
+        pg.goto(f"{base_url}/", wait_until="domcontentloaded")
+        verify_error_recovery(pg, "startup_poisoned_trap_probe", EXPECTED_FAULTS["runtime"])
+
+        # Now seed poisoned localStorage['app'], trigger Load 1 (startup trap with HTTP 200), then reload!
+        loader_calls["count"] = 0
+        status_codes.clear()
+        pg.evaluate("(raw) => { window.localStorage.clear(); window.localStorage.setItem('app', raw); }", poisoned_app_json)
+        pg.reload(wait_until="domcontentloaded")
+        verify_error_recovery(pg, "startup_poisoned_app_runtime_not_network", EXPECTED_FAULTS["runtime"])
+        if any(code >= 400 for code in status_codes):
+            raise AssertionError(
+                f"[startup_poisoned_app] Expected HTTP 200 bundle responses, got {status_codes}"
+            )
+        expect(pg.locator("#error_details")).to_contain_text("poisoned workspace parameter")
+        sentinel_during_crash = pg.evaluate(
+            "() => window.localStorage.getItem('math_explorer_boot_sentinel')"
+        )
+        if not sentinel_during_crash:
+            raise AssertionError(
+                "[startup_poisoned_app] Expected math_explorer_boot_sentinel to stay armed on startup runtime trap"
+            )
+
+        # Reload after aborted startup: must automatically quarantine localStorage['app'], preserve light theme, and boot!
+        pg.reload(wait_until="domcontentloaded")
+        expect(pg.locator("#loading_indicator")).to_be_hidden(timeout=20_000)
+        expect(pg.locator("#error_container")).to_be_hidden()
+        expect(pg.locator("#the_canvas_id")).to_be_visible()
+        expect(pg.locator("html")).to_have_attribute("data-first-frame-rendered", "true", timeout=5_000)
+        expect(pg.locator("html")).to_have_attribute("data-theme", "light")
+        expect(pg.locator("#safe_mode_banner")).to_be_visible()
+        expect(pg.locator("#safe_mode_download_button")).to_be_visible()
+
+        post_quarantine = pg.evaluate(
+            """() => ({
+                activeApp: window.localStorage.getItem('app'),
+                quarantinedApp: window.localStorage.getItem('math_explorer_quarantined_app'),
+                sentinel: window.localStorage.getItem('math_explorer_boot_sentinel'),
+            })"""
+        )
+        if post_quarantine["quarantinedApp"] != poisoned_app_json:
+            raise AssertionError(
+                f"[startup_quarantine_reload] Expected quarantined payload preserved, got {post_quarantine}"
+            )
+        if post_quarantine["activeApp"] == poisoned_app_json:
+            raise AssertionError(
+                "[startup_quarantine_reload] Poisoned localStorage['app'] was not quarantined"
+            )
+        if post_quarantine["sentinel"] is not None:
+            raise AssertionError(
+                f"[startup_quarantine_reload] Expected sentinel cleared after first frame, got {post_quarantine}"
+            )
+
+        with pg.expect_download() as dl_info:
+            pg.locator("#safe_mode_download_button").click()
+        dl = dl_info.value
+        if not dl.suggested_filename.endswith(".mws"):
+            raise AssertionError(
+                f"[startup_quarantine_download] Expected .mws download, got {dl.suggested_filename}"
+            )
+
+        if screenshot_dir is not None:
+            pg.screenshot(path=str(screenshot_dir / "smoke_safe_mode_quarantine_recovered.png"))
+        assert_zero_csp_violations("startup_quarantine_reload", csp_violations)
+    finally:
+        ctx.close()
+
+    print(
+        "[PASS] runtime_panic_quarantine_and_reset: post-boot traps/rejections, HTTP-200 startup runtime classification, auto-quarantine, preserved theme, .mws export, and workspace reset verified"
+    )
+
+
 def run_smoke_suite(
     dist_dir: Path,
     trunk_toml: Path,
@@ -1935,6 +2187,14 @@ def run_smoke_suite(
                     webgl_pool,
                     "forced_colors_and_recovery_overlay",
                     lambda b: run_forced_colors_and_recovery_overlay_checks(
+                        b, base_url, dist_dir, screenshot_dir
+                    ),
+                )
+
+                run_with_crash_retry(
+                    webgl_pool,
+                    "runtime_panic_quarantine_and_reset",
+                    lambda b: run_runtime_panic_quarantine_and_reset_checks(
                         b, base_url, dist_dir, screenshot_dir
                     ),
                 )
