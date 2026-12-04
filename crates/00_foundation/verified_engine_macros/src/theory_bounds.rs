@@ -195,8 +195,9 @@ pub(super) fn build_field_tokens(
     fields: &[&syn::Field],
     sm_path: &TokenStream,
     errors: &mut Option<syn::Error>,
-) -> (Vec<TokenStream>, Vec<TokenStream>) {
+) -> (Vec<TokenStream>, Vec<TokenStream>, Vec<TokenStream>) {
     let mut type_checks = Vec::new();
+    let mut static_params = Vec::new();
     let mut field_params = Vec::new();
 
     for field in fields {
@@ -213,9 +214,19 @@ pub(super) fn build_field_tokens(
         type_checks.push(quote_spanned! {ty_span=>
             assert_theory_numeric::<#field_ty>(&self.#field_ident);
         });
+        static_params.push(quote! {
+            (
+                #field_name,
+                #sm_path::theory::ParameterConstraint {
+                    min: #min,
+                    max: #max,
+                    step: #step,
+                },
+            )
+        });
         field_params.push(quote! {
             map.insert(
-                #field_name.to_string(),
+                #sm_path::__std_reexports::ToString::to_string(#field_name),
                 #sm_path::theory::ParameterConstraint {
                     min: #min,
                     max: #max,
@@ -225,17 +236,12 @@ pub(super) fn build_field_tokens(
         });
     }
 
-    (type_checks, field_params)
+    (type_checks, static_params, field_params)
 }
 
-pub(super) fn build_theory_parameters_body(
-    type_checks: &[TokenStream],
-    field_params: &[TokenStream],
-) -> TokenStream {
-    if field_params.is_empty() {
-        return quote! {
-            ::std::collections::HashMap::new()
-        };
+pub(super) fn build_type_checks_block(type_checks: &[TokenStream]) -> TokenStream {
+    if type_checks.is_empty() {
+        return TokenStream::new();
     }
     let numeric_tys = [
         quote!(i8),
@@ -260,7 +266,20 @@ pub(super) fn build_theory_parameters_body(
             _: &TheoryNumericTarget,
         ) {}
         #(#type_checks)*
-        let mut map = ::std::collections::HashMap::new();
+    }
+}
+
+pub(super) fn build_theory_parameters_body(
+    sm_path: &TokenStream,
+    field_params: &[TokenStream],
+) -> TokenStream {
+    if field_params.is_empty() {
+        return quote! {
+            #sm_path::__std_reexports::HashMap::new()
+        };
+    }
+    quote! {
+        let mut map = #sm_path::__std_reexports::HashMap::new();
         #(#field_params)*
         map
     }

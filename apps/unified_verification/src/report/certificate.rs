@@ -380,13 +380,12 @@ pub(super) fn run_strict_parity_io(
 
 #[path = "cert_merge.rs"]
 mod cert_merge;
+#[cfg(test)]
+pub(crate) use cert_merge::merge_certificate_driver_files;
+pub(crate) use cert_merge::{resolve_static_cert_coverage, run_merge_certificate_cli};
 
 pub fn check_ast_certificate_parity_with_cache(members: &[String], cache: &mut AstCache) -> bool {
     sync_ast_certificate_with_cache(members, ReportMode::Check, cache)
-}
-
-pub(crate) fn resolve_static_cert_coverage(cert_path: &Path, readme_path: &Path) -> f64 {
-    cert_merge::resolve_static_cert_coverage(cert_path, readme_path)
 }
 
 fn apply_static_certificate_mode(

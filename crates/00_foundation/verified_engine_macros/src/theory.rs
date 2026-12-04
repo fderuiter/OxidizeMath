@@ -3,7 +3,9 @@ mod theory_bounds;
 
 use proc_macro2::TokenStream;
 use quote::{ToTokens, quote};
-use theory_bounds::{build_field_tokens, build_theory_parameters_body, push_error};
+use theory_bounds::{
+    build_field_tokens, build_theory_parameters_body, build_type_checks_block, push_error,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ParsedMaturityTier {
@@ -122,6 +124,14 @@ fn extract_named_fields(input: &syn::DeriveInput) -> syn::Result<Vec<&syn::Field
     }
 }
 
+fn maturity_variant_tokens(maturity: Option<ParsedMaturityTier>) -> TokenStream {
+    match maturity.unwrap_or(ParsedMaturityTier::Experimental) {
+        ParsedMaturityTier::Experimental => quote!(Experimental),
+        ParsedMaturityTier::Validated => quote!(Validated),
+        ParsedMaturityTier::Certified => quote!(Certified),
+    }
+}
+
 fn build_maturity_method(
     maturity: Option<ParsedMaturityTier>,
     sm_path: &TokenStream,
@@ -129,14 +139,108 @@ fn build_maturity_method(
     let Some(tier) = maturity else {
         return TokenStream::new();
     };
-    let variant = match tier {
-        ParsedMaturityTier::Experimental => quote!(Experimental),
-        ParsedMaturityTier::Validated => quote!(Validated),
-        ParsedMaturityTier::Certified => quote!(Certified),
-    };
+    let variant = maturity_variant_tokens(Some(tier));
     quote! {
         fn maturity_tier(&self) -> #sm_path::theory::MaturityTier {
             #sm_path::theory::MaturityTier::#variant
+        }
+    }
+}
+
+struct TheoryRenderCtx<'a> {
+    input: &'a syn::DeriveInput,
+    sm_path: &'a TokenStream,
+    struct_meta: &'a StructTheoryMeta,
+}
+
+fn build_static_theory_impl(
+    ctx: &TheoryRenderCtx<'_>,
+    type_checks: &[TokenStream],
+    static_params: &[TokenStream],
+) -> TokenStream {
+    let name = &ctx.input.ident;
+    let (impl_generics, ty_generics, where_clause) = ctx.input.generics.split_for_impl();
+    let sm_path = ctx.sm_path;
+    let description = &ctx.struct_meta.description;
+    let phonetic = &ctx.struct_meta.phonetic;
+    let citation = &ctx.struct_meta.citation;
+    let static_tier = maturity_variant_tokens(ctx.struct_meta.maturity);
+    let type_checks_block = build_type_checks_block(type_checks);
+    let type_check_guard = if type_checks.is_empty() {
+        TokenStream::new()
+    } else {
+        quote! {
+            let _ = || {
+                #type_checks_block
+            };
+        }
+    };
+
+    quote! {
+        impl #impl_generics #sm_path::theory::StaticTheoryDescribable for #name #ty_generics #where_clause {
+            fn static_theory_descriptor(&self) -> #sm_path::theory::StaticTheoryDescriptor {
+                #type_check_guard
+                const PARAMS: &[(&str, #sm_path::theory::ParameterConstraint)] = &[
+                    #(#static_params),*
+                ];
+                #sm_path::theory::StaticTheoryDescriptor {
+                    description: #description,
+                    phonetic: #phonetic,
+                    citation: #citation,
+                    parameters: PARAMS,
+                    latex_equation: ::core::option::Option::None,
+                    maturity: #sm_path::theory::MaturityTier::#static_tier,
+                }
+            }
+        }
+    }
+}
+
+fn build_std_theory_impl(ctx: &TheoryRenderCtx<'_>, field_params: &[TokenStream]) -> TokenStream {
+    let name = &ctx.input.ident;
+    let (impl_generics, ty_generics, where_clause) = ctx.input.generics.split_for_impl();
+    let sm_path = ctx.sm_path;
+    let description = &ctx.struct_meta.description;
+    let phonetic = &ctx.struct_meta.phonetic;
+    let citation = &ctx.struct_meta.citation;
+    let params_body = build_theory_parameters_body(sm_path, field_params);
+    let maturity_method = build_maturity_method(ctx.struct_meta.maturity, sm_path);
+
+    quote! {
+        #sm_path::__if_std! {
+            impl #impl_generics #sm_path::theory::TheoryDescribable for #name #ty_generics #where_clause {
+                fn theory_description(&self) -> #sm_path::__std_reexports::String {
+                    #sm_path::__std_reexports::ToString::to_string(#description)
+                }
+                fn phonetic_description(&self) -> #sm_path::__std_reexports::String {
+                    #sm_path::__std_reexports::ToString::to_string(#phonetic)
+                }
+                fn theory_citation(&self) -> #sm_path::__std_reexports::String {
+                    #sm_path::__std_reexports::ToString::to_string(#citation)
+                }
+                fn available_descriptions(
+                    &self,
+                ) -> #sm_path::__std_reexports::HashMap<
+                    #sm_path::__std_reexports::String,
+                    #sm_path::__std_reexports::String,
+                > {
+                    let mut map = #sm_path::__std_reexports::HashMap::new();
+                    map.insert(
+                        #sm_path::__std_reexports::ToString::to_string("default"),
+                        #sm_path::__std_reexports::ToString::to_string(#description),
+                    );
+                    map
+                }
+                fn theory_parameters(
+                    &self,
+                ) -> #sm_path::__std_reexports::HashMap<
+                    #sm_path::__std_reexports::String,
+                    #sm_path::theory::ParameterConstraint,
+                > {
+                    #params_body
+                }
+                #maturity_method
+            }
         }
     }
 }
@@ -161,41 +265,23 @@ pub(crate) fn derive_theory_impl_with_path(
         }
     };
 
-    let (type_checks, field_params) = build_field_tokens(&fields, sm_path, &mut errors);
+    let (type_checks, static_params, field_params) =
+        build_field_tokens(&fields, sm_path, &mut errors);
 
     if let Some(err) = errors {
         return err.to_compile_error();
     }
 
-    let name = &input.ident;
-    let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
-    let description = &struct_meta.description;
-    let phonetic = &struct_meta.phonetic;
-    let citation = &struct_meta.citation;
-    let params_body = build_theory_parameters_body(&type_checks, &field_params);
-    let maturity_method = build_maturity_method(struct_meta.maturity, sm_path);
-
+    let ctx = TheoryRenderCtx {
+        input: &input,
+        sm_path,
+        struct_meta: &struct_meta,
+    };
+    let static_impl = build_static_theory_impl(&ctx, &type_checks, &static_params);
+    let std_impl = build_std_theory_impl(&ctx, &field_params);
     quote! {
-        impl #impl_generics #sm_path::theory::TheoryDescribable for #name #ty_generics #where_clause {
-            fn theory_description(&self) -> String {
-                #description.to_string()
-            }
-            fn phonetic_description(&self) -> String {
-                #phonetic.to_string()
-            }
-            fn theory_citation(&self) -> String {
-                #citation.to_string()
-            }
-            fn available_descriptions(&self) -> ::std::collections::HashMap<String, String> {
-                let mut map = ::std::collections::HashMap::new();
-                map.insert("default".to_string(), #description.to_string());
-                map
-            }
-            fn theory_parameters(&self) -> ::std::collections::HashMap<String, #sm_path::theory::ParameterConstraint> {
-                #params_body
-            }
-            #maturity_method
-        }
+        #static_impl
+        #std_impl
     }
 }
 

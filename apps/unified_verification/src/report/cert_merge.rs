@@ -1,4 +1,7 @@
-use super::{IntegrityReport, format_coverage_badge};
+use super::{
+    IntegrityReport, format_coverage_badge, parse_certificate_strict_15_keys,
+    write_certificate_only,
+};
 use std::fs;
 use std::path::Path;
 
@@ -79,7 +82,7 @@ fn scan_coverage_fields_from_lines(raw: &str) -> Vec<f64> {
     found
 }
 
-pub(super) fn resolve_static_cert_coverage(cert_path: &Path, readme_path: &Path) -> f64 {
+pub(crate) fn resolve_static_cert_coverage(cert_path: &Path, readme_path: &Path) -> f64 {
     let Ok(raw) = fs::read_to_string(cert_path) else {
         return 100.0;
     };
@@ -113,4 +116,79 @@ pub(super) fn resolve_static_cert_coverage(cert_path: &Path, readme_path: &Path)
         return matched;
     }
     candidates.into_iter().next().unwrap_or(100.0)
+}
+
+fn select_merged_coverage(
+    base_cov: Option<f64>,
+    ours_cov: f64,
+    theirs_cov: f64,
+    readme_path: &Path,
+) -> f64 {
+    if (ours_cov - theirs_cov).abs() <= 1e-12 {
+        return ours_cov;
+    }
+    if let Ok(readme) = fs::read_to_string(readme_path) {
+        let ours_matches = readme.contains(&format_coverage_badge(ours_cov));
+        let theirs_matches = readme.contains(&format_coverage_badge(theirs_cov));
+        if theirs_matches && !ours_matches {
+            return theirs_cov;
+        }
+        if ours_matches && !theirs_matches {
+            return ours_cov;
+        }
+    }
+    if let Some(base) = base_cov
+        && (ours_cov - base).abs() <= 1e-12
+        && (theirs_cov - base).abs() > 1e-12
+    {
+        return theirs_cov;
+    }
+    ours_cov
+}
+
+pub(crate) fn merge_certificate_driver_files(
+    base_path: &Path,
+    ours_path: &Path,
+    theirs_path: &Path,
+    readme_path: &Path,
+) -> Result<(), String> {
+    let ours_raw = fs::read_to_string(ours_path)
+        .map_err(|err| format!("Failed to read {}: {err}", ours_path.display()))?;
+    let theirs_raw = fs::read_to_string(theirs_path)
+        .map_err(|err| format!("Failed to read {}: {err}", theirs_path.display()))?;
+    let mut merged =
+        parse_certificate_strict_15_keys(&ours_raw, ours_path).map_err(|e| e.join("; "))?;
+    let theirs =
+        parse_certificate_strict_15_keys(&theirs_raw, theirs_path).map_err(|e| e.join("; "))?;
+    let base_cov = fs::read_to_string(base_path)
+        .ok()
+        .and_then(|raw| parse_coverage_from_json_candidate(&raw));
+
+    merged.native_execution_coverage_pct = select_merged_coverage(
+        base_cov,
+        merged.native_execution_coverage_pct,
+        theirs.native_execution_coverage_pct,
+        readme_path,
+    );
+    merged.passed = merged.passed && theirs.passed;
+    write_certificate_only(&merged, ours_path)
+}
+
+pub(crate) fn run_merge_certificate_cli(args: &[String]) -> bool {
+    if args.len() != 3 {
+        eprintln!("Usage: unified_verification merge-certificate <base> <ours> <theirs>");
+        return false;
+    }
+    match merge_certificate_driver_files(
+        Path::new(&args[0]),
+        Path::new(&args[1]),
+        Path::new(&args[2]),
+        Path::new(super::README_FILE_NAME),
+    ) {
+        Ok(()) => true,
+        Err(err) => {
+            eprintln!("[!] Certificate merge driver failed: {err}");
+            false
+        }
+    }
 }

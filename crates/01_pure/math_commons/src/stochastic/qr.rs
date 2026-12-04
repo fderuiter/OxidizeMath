@@ -10,7 +10,7 @@ const RESIDUAL_REL_TOL: f64 = 1e-12;
 const DIAG_PIVOT_TOL: f64 = 1e-14;
 
 /// Solves for the unique stationary/steady-state distribution on a slice `matrix` ($n \times n$).
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub(super) fn solve_stationary_slice(
     ws: &mut StochasticViews<'_>,
     matrix: &[f64],
@@ -36,7 +36,7 @@ pub(super) fn solve_stationary_slice(
     )
 }
 
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 fn solve_on_unique_sink(
     ws: &mut StochasticViews<'_>,
     matrix: &[f64],
@@ -84,7 +84,7 @@ fn solve_on_unique_sink(
 /// Assembles the $(m + 1) \times m$ scale-normalized constrained system:
 /// rows $0..m$ hold $(P_C^T - I) / \alpha$ or $G_C^T / \alpha$ with RHS $0$, and row $m$ holds
 /// $[1, \dots, 1]$ with RHS $1$.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 fn assemble_qr_from_buf(
     matrix: &[f64],
     n: usize,
@@ -127,7 +127,7 @@ fn assemble_qr_from_buf(
 
 /// Solves a full-column-rank overdetermined `rows x cols` linear least-squares system in-place
 /// via Householder reflections followed by upper-triangular back-substitution.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub(super) fn householder_qr_solve(
     mat: &mut [f64],
     rhs: &mut [f64],
@@ -159,7 +159,7 @@ pub(super) fn householder_qr_solve(
     true
 }
 
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 fn apply_householder_column(
     mat: &mut [f64],
     rhs: &mut [f64],
@@ -218,7 +218,7 @@ fn apply_householder_column(
     true
 }
 
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 fn normalize_and_scatter(sink: &[usize], sol: &[f64], out_pi: &mut [f64]) -> bool {
     debug_assert_eq!(sink.len(), sol.len());
     let mut sum = 0.0_f64;
@@ -240,7 +240,7 @@ fn normalize_and_scatter(sink: &[usize], sol: &[f64], out_pi: &mut [f64]) -> boo
     true
 }
 
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 fn verify_residual(
     matrix: &[f64],
     n: usize,

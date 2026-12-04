@@ -329,3 +329,47 @@ fn counts_explicit_verified_items_inside_file_opt_out_scope_including_elliptic_a
     assert!(atlas_visitor.verified_prod_funcs >= 4);
     assert!(atlas_visitor.first_unverified_fn.is_none());
 }
+
+#[test]
+fn zero_alloc_proof_requires_global_allocator_alongside_run_verified() {
+    let only_run_verified = visit_src(
+        r#"
+        pub fn sample() {
+            let _ = VerifiedEngine::run_verified(|| 1 + 1);
+        }
+        "#,
+    );
+    assert!(!only_run_verified.has_zero_alloc_proof);
+
+    let only_allocator = visit_src(
+        r#"
+        #[global_allocator]
+        static ALLOC: VerifiedAllocator = VerifiedAllocator;
+        "#,
+    );
+    assert!(!only_allocator.has_zero_alloc_proof);
+
+    let hooked_and_verified = visit_src(
+        r#"
+        #[global_allocator]
+        static ALLOC: VerifiedAllocator = VerifiedAllocator;
+
+        pub fn sample() {
+            let _ = VerifiedEngine::run_verified(|| 1 + 1);
+        }
+        "#,
+    );
+    assert!(hooked_and_verified.has_zero_alloc_proof);
+
+    let cfg_attr_hooked = visit_src(
+        r#"
+        #[cfg_attr(all(test, feature = "std"), global_allocator)]
+        static ALLOC: VerifiedAllocator = VerifiedAllocator;
+
+        pub fn sample() {
+            lock_allocations();
+        }
+        "#,
+    );
+    assert!(cfg_attr_hooked.has_zero_alloc_proof);
+}

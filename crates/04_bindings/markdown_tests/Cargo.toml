@@ -16,7 +16,7 @@ traceability = false
 federated_registry = { path = "../../01_pure/federated_registry" }
 scientific_metadata = { path = "../../00_foundation/scientific_metadata" }
 oxidize_core = { path = "../../01_pure/oxidize_core" }
-verified_engine = { path = "../../00_foundation/verified_engine" }
+verified_engine = { path = "../../00_foundation/verified_engine", features = ["runtime-metrics"] }
 verified_engine_macros = { path = "../../00_foundation/verified_engine_macros" }
 diagnostics = { path = "../../01_pure/diagnostics" }
 math_diagnostics = { path = "../../00_foundation/math_diagnostics" }

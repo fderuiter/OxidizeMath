@@ -17,7 +17,7 @@ In mission-critical mathematical modeling, computational kernels must avoid non-
   - `run_verified`: Probes `VerifiedAllocator` installation in unit/integration test binaries, executes computational closures inside memory-locked contexts (enforcing `VerifiedAllocator` heap traps in all `std` builds), and returns the result alongside execution metrics.
   - `register_cpp_dependency`: Records external native dependencies for traceability compliance.
 - **`metrics`**: Execution telemetry and opt-in complexity tracking counters (`runtime-metrics` feature).
-  - `ComplexityMetrics`: Unconditionally records thread-local `heap_allocations` and `allocated_bytes` observed by `VerifiedAllocator` under `std`, and captures `function_calls`, `arithmetic_ops`, and `memory_loads` when `verified_engine/runtime-metrics` is enabled during test and certification runs (while compiling out counter branches in default production builds).
+  - `ComplexityMetrics`: Unconditionally records thread-local `heap_allocations` and `allocated_bytes` observed by `VerifiedAllocator` under `std`, and captures `function_calls`, `arithmetic_ops`, `memory_loads`, and `memory_stores` (in both `std` thread-local and `#![no_std]` atomic modes) when `verified_engine/runtime-metrics` is enabled during test and certification runs, while compiling out counter branches in default production builds.
 
 ---
 
@@ -25,12 +25,18 @@ In mission-critical mathematical modeling, computational kernels must avoid non-
 
 ### Executing Verified Invariant Checks
 
-Wrap critical computation steps inside `VerifiedEngine::run_verified` and instrument functions with `#[verified]`:
+Install `VerifiedAllocator` via `#[global_allocator]`, wrap critical computation steps inside `VerifiedEngine::run_verified`, and instrument functions with `#[verified]`:
 
 ```rust
 # #[cfg(feature = "std")]
+use verified_engine::allocator::VerifiedAllocator;
+# #[cfg(feature = "std")]
 use verified_engine::engine::VerifiedEngine;
 use verified_engine::verified;
+
+# #[cfg(feature = "std")]
+#[global_allocator]
+static ALLOC: VerifiedAllocator = VerifiedAllocator;
 
 /// Compute kinetic energy using verified runtime instrumentation.
 #[verified]

@@ -1,6 +1,7 @@
 use super::certificate::{
-    format_coverage_badge, resolve_static_cert_coverage, verify_certificate_against_report,
-    verify_certificate_strict_parity, write_certificate_and_readme, write_certificate_only,
+    format_coverage_badge, merge_certificate_driver_files, resolve_static_cert_coverage,
+    verify_certificate_against_report, verify_certificate_strict_parity,
+    write_certificate_and_readme, write_certificate_only,
 };
 use super::tests::baseline_metrics;
 use super::*;
@@ -327,4 +328,67 @@ fn test_gitattributes_union_merge_eliminates_docs_readme_adr_conflicts() {
     assert!(!merged.contains("<<<<<<<"));
     assert!(merged.contains("adr/20261202-alpha.md"));
     assert!(merged.contains("adr/20261202-beta.md"));
+}
+
+#[test]
+fn test_certificate_three_way_merge_driver_and_gitattribute_binding() {
+    let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let gitattributes = fs::read_to_string(ws_root.join(".gitattributes")).unwrap();
+    assert!(
+        gitattributes
+            .lines()
+            .any(|line| line.trim() == "Verification_Certificate.json merge=verification-cert"),
+        ".gitattributes must bind Verification_Certificate.json to merge=verification-cert"
+    );
+    let attr_out = Command::new("git")
+        .current_dir(&ws_root)
+        .args(["check-attr", "merge", "Verification_Certificate.json"])
+        .output()
+        .expect("git check-attr must succeed");
+    assert!(attr_out.status.success());
+    assert!(
+        String::from_utf8_lossy(&attr_out.stdout).contains("merge: verification-cert"),
+        "Expected verification-cert driver attribute, got: {}",
+        String::from_utf8_lossy(&attr_out.stdout)
+    );
+
+    let dir = TempTestDir::new("cert_three_way_merge_driver");
+    let base_path = dir.join("base.json");
+    let ours_path = dir.join("ours.json");
+    let theirs_path = dir.join("theirs.json");
+    let readme_path = dir.join("README.md");
+    let debt = DebtSources {
+        unverified_crates: &[],
+        file_length_debt: &[],
+        entropy_debt: &[],
+        extra_debt: &[],
+    };
+    let base_eval = evaluate_integrity_gates(
+        82.0,
+        75.0,
+        &baseline_metrics(),
+        &debt,
+        &VerifySuiteConfig::default(),
+    );
+    let mut ours_report = base_eval.report.clone();
+    ours_report.total_assertion_density = 1.15;
+    let mut theirs_report = base_eval.report.clone();
+    theirs_report.native_execution_coverage_pct = 84.5;
+    theirs_report.total_assertion_density = 1.25;
+
+    write_certificate_only(&base_eval.report, &base_path).unwrap();
+    write_certificate_only(&ours_report, &ours_path).unwrap();
+    write_certificate_and_readme(&theirs_report, &theirs_path, &readme_path).unwrap();
+
+    merge_certificate_driver_files(&base_path, &ours_path, &theirs_path, &readme_path).unwrap();
+    let merged: IntegrityReport =
+        serde_json::from_str(&fs::read_to_string(&ours_path).unwrap()).unwrap();
+    assert!((merged.native_execution_coverage_pct - 84.5).abs() <= 1e-12);
+    assert!(merged.passed);
+
+    // Malformed side must fail closed instead of silently writing corrupt JSON.
+    fs::write(&theirs_path, "{broken-json").unwrap();
+    assert!(
+        merge_certificate_driver_files(&base_path, &ours_path, &theirs_path, &readme_path).is_err()
+    );
 }

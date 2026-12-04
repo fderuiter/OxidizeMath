@@ -1,0 +1,289 @@
+use crate::{
+    api_drift, ast_visitor, batch, entropy_guard, manifest_cache, policy_audit, profile,
+    pyramid_cli, records, report, utils::check_file_lengths, vulnerabilities,
+};
+use std::path::PathBuf;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct VerifySuiteOptions {
+    pub mode: report::ReportMode,
+    pub auto_fix: bool,
+    pub coverage_only: bool,
+    pub output_cert: Option<PathBuf>,
+}
+
+fn parse_non_empty_cert_path(raw: &str) -> Result<PathBuf, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err("--output-cert requires a non-empty file path".to_string());
+    }
+    Ok(PathBuf::from(trimmed))
+}
+
+pub(crate) fn parse_verify_suite_args(args: &[String]) -> Result<VerifySuiteOptions, String> {
+    let mut saw_check = false;
+    let mut saw_strict = false;
+    let mut saw_write = false;
+    let mut auto_fix = false;
+    let mut coverage_only = false;
+    let mut output_cert = None;
+
+    let mut idx = 0usize;
+    while idx < args.len() {
+        let arg = args[idx].as_str();
+        match arg {
+            "--check" => saw_check = true,
+            "--strict-parity" | "--strict-certificate" => saw_strict = true,
+            "--write" | "--write-tracked" => saw_write = true,
+            "--auto-fix" => auto_fix = true,
+            "--coverage-only" => coverage_only = true,
+            "--output-cert" => {
+                idx += 1;
+                let Some(next) = args.get(idx) else {
+                    return Err("Missing value for --output-cert <path>".to_string());
+                };
+                output_cert = Some(parse_non_empty_cert_path(next)?);
+            }
+            _ if arg.starts_with("--output-cert=") => {
+                let raw = &arg["--output-cert=".len()..];
+                output_cert = Some(parse_non_empty_cert_path(raw)?);
+            }
+            other => {
+                return Err(format!(
+                    "Unknown verify-suite flag `{other}` (expected `--check`, `--strict-parity`, `--write`, `--write-tracked`, `--coverage-only`, `--output-cert <path>`, or `--write --auto-fix`)"
+                ));
+            }
+        }
+        idx += 1;
+    }
+    if saw_write && (saw_check || saw_strict) {
+        return Err(
+            "Cannot pass `--write` together with `--check` or `--strict-parity` to `verify-suite`"
+                .to_string(),
+        );
+    }
+    let mode = resolve_suite_mode(saw_write, saw_strict, auto_fix)?;
+    Ok(VerifySuiteOptions {
+        mode,
+        auto_fix,
+        coverage_only,
+        output_cert,
+    })
+}
+
+fn resolve_suite_mode(
+    saw_write: bool,
+    saw_strict: bool,
+    auto_fix: bool,
+) -> Result<report::ReportMode, String> {
+    let mode = if saw_write {
+        report::ReportMode::Write
+    } else if saw_strict {
+        report::ReportMode::StrictParity
+    } else {
+        report::ReportMode::Check
+    };
+    if auto_fix && mode != report::ReportMode::Write {
+        return Err(
+            "`--auto-fix` requires `--write` so read-only `--check` mode never mutates files"
+                .to_string(),
+        );
+    }
+    Ok(mode)
+}
+
+pub(crate) fn run_security_checks_with_hooks(
+    member_refs: &[&str],
+    auto_fix: bool,
+    cache: &mut oxidize_core::traceability::AstCache,
+    manifest_cache: &mut manifest_cache::ManifestCache,
+    check_osv: fn() -> bool,
+    check_deps_ast: fn() -> bool,
+) -> (bool, Vec<String>) {
+    println!("Running security and traceability checks...");
+    let mut passed_security = true;
+
+    if !profile::check_profiles_with_cache(member_refs, auto_fix, manifest_cache) {
+        passed_security = false;
+    }
+    if !check_osv() {
+        passed_security = false;
+    }
+    if !check_deps_ast() {
+        passed_security = false;
+    }
+    if !ast_visitor::run_clone_detector_with_cache(cache) {
+        passed_security = false;
+    }
+    if !batch::run_traceability_with_cache(auto_fix, cache) {
+        passed_security = false;
+    }
+    if !policy_audit::run_policy_audit_with_caches(member_refs, cache, manifest_cache) {
+        passed_security = false;
+    }
+    let entropy_debt = entropy_guard::check_entropy_with_cache(&[], cache);
+    if !entropy_debt.is_empty() {
+        for item in &entropy_debt {
+            println!("{item}");
+        }
+        passed_security = false;
+    }
+    (passed_security, entropy_debt)
+}
+
+fn run_security_checks(
+    member_refs: &[&str],
+    auto_fix: bool,
+    cache: &mut oxidize_core::traceability::AstCache,
+    manifest_cache: &mut manifest_cache::ManifestCache,
+) -> Vec<String> {
+    let (passed_security, entropy_debt) = run_security_checks_with_hooks(
+        member_refs,
+        auto_fix,
+        cache,
+        manifest_cache,
+        vulnerabilities::check_osv_vulnerabilities,
+        ast_visitor::run_ast_visitor,
+    );
+    if !passed_security {
+        eprintln!("Security verification failed!");
+        std::process::exit(1);
+    }
+    entropy_debt
+}
+
+pub(crate) fn evaluate_coverage_and_report_with<F>(
+    members: &[String],
+    entropy_debt: &[String],
+    opts: &VerifySuiteOptions,
+    cache: &mut oxidize_core::traceability::AstCache,
+    collect_cov: F,
+) -> Result<bool, String>
+where
+    F: FnOnce(report::ReportMode) -> Result<serde_json::Value, String>,
+{
+    println!("Gathering native execution coverage...");
+
+    let cov_json = collect_cov(opts.mode)?;
+    let rs_files = report::collect_rs_files();
+    let (native_lines_total, native_lines_covered) = report::parse_coverage(&cov_json);
+    let m = report::analyze_files_with_cache(&rs_files, cache);
+    let unverified_crates = report::find_unverified_crates_with_cache(members, cache);
+    let file_len_debt = if opts.coverage_only {
+        Vec::new()
+    } else {
+        check_file_lengths(members)
+    };
+
+    let native_cov_pct = if native_lines_total > 0.0 {
+        native_lines_covered / native_lines_total * 100.0
+    } else {
+        0.0
+    };
+    let wasm_cov_pct = if m.wasm_paths > 0 {
+        (m.wasm_covered as f64 / m.wasm_paths as f64) * 100.0
+    } else {
+        100.0
+    };
+
+    let debt = report::DebtSources {
+        unverified_crates: &unverified_crates,
+        file_length_debt: &file_len_debt,
+        entropy_debt,
+        extra_debt: &[],
+    };
+    Ok(report::run_report_with_options(
+        native_cov_pct,
+        wasm_cov_pct,
+        &m,
+        &debt,
+        opts.mode,
+        opts.output_cert.as_deref(),
+    ))
+}
+
+fn run_default_verify_suite_static_gates(
+    members: &[String],
+    auto_fix: bool,
+    cache: &mut oxidize_core::traceability::AstCache,
+) -> Vec<String> {
+    let member_refs: Vec<&str> = members.iter().map(String::as_str).collect();
+    let mut manifests = manifest_cache::ManifestCache::new();
+    let entropy_debt = run_security_checks(&member_refs, auto_fix, cache, &mut manifests);
+
+    println!("Running ADR and API drift checks...");
+    if !records::verify_records(&[]) {
+        std::process::exit(1);
+    }
+    if !api_drift::check_api_drift_with_cache(cache) {
+        std::process::exit(1);
+    }
+    if !pyramid_cli::dispatch_pyramid_cmd("verify-pyramid") {
+        std::process::exit(1);
+    }
+    entropy_debt
+}
+
+pub(crate) fn run_verify_suite_with<S, C>(
+    opts: VerifySuiteOptions,
+    members: &[String],
+    cache: &mut oxidize_core::traceability::AstCache,
+    run_static_gates: S,
+    collect_cov: C,
+) -> Result<bool, String>
+where
+    S: FnOnce(&[String], bool, &mut oxidize_core::traceability::AstCache) -> Vec<String>,
+    C: FnOnce(report::ReportMode) -> Result<serde_json::Value, String>,
+{
+    let entropy_debt = if opts.coverage_only {
+        Vec::new()
+    } else {
+        run_static_gates(members, opts.auto_fix, cache)
+    };
+    evaluate_coverage_and_report_with(members, &entropy_debt, &opts, cache, collect_cov)
+}
+
+pub(crate) fn verify_suite(args: &[String]) {
+    let opts = match parse_verify_suite_args(args) {
+        Ok(opts) => opts,
+        Err(err) => {
+            eprintln!("Error: {err}");
+            std::process::exit(1);
+        }
+    };
+    println!("=== High-Integrity Verified Suite ({:?}) ===", opts.mode);
+
+    let _root_guard = manifest_cache::WorkspaceRootGuard::enter();
+    let (_, members) = manifest_cache::discover_workspace();
+    let mut cache = oxidize_core::traceability::AstCache::new();
+    if opts.mode == report::ReportMode::Write
+        && !opts.coverage_only
+        && !report::certificate::sync_ast_certificate_with_cache(
+            &members,
+            report::ReportMode::Write,
+            &mut cache,
+        )
+    {
+        std::process::exit(1);
+    }
+    let passed = match run_verify_suite_with(
+        opts,
+        &members,
+        &mut cache,
+        run_default_verify_suite_static_gates,
+        report::collect_llvm_cov_json,
+    ) {
+        Ok(passed) => passed,
+        Err(err) => {
+            eprintln!("{err}");
+            std::process::exit(1);
+        }
+    };
+    if !passed {
+        std::process::exit(1);
+    }
+    println!(
+        "\nAll integrity checks passed! ({} unique Rust files parsed)",
+        cache.parse_calls()
+    );
+}

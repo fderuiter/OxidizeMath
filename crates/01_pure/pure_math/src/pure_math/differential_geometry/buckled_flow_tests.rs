@@ -3,8 +3,7 @@
 use super::*;
 use crate::pure_math::differential_geometry::surface::{KleinBottle, Sphere, Torus};
 use std::f64::consts::{PI, TAU};
-use std::sync::atomic::Ordering;
-use verified_engine::allocator::MEMORY_LOCK;
+use verified_engine::allocator::is_allocation_locked;
 use verified_engine::engine::VerifiedEngine;
 
 #[test]
@@ -25,11 +24,13 @@ fn buckled_flow_executes_with_zero_heap_allocations_in_verified_engine() {
         .map(|idx| 1.0 + 0.35 * (idx as f64 * 0.25).sin())
         .collect();
 
-    let (ok, metrics) =
-        VerifiedEngine::run_verified(|| flow.step_buckled(&morphogen, 1.0, 0.25, 0.08, 0.1, 0.005));
+    let (ok, metrics) = VerifiedEngine::run_verified(|| {
+        assert!(is_allocation_locked());
+        flow.step_buckled(&morphogen, 1.0, 0.25, 0.08, 0.1, 0.005)
+    });
     assert!(ok);
     assert!(metrics.function_calls >= 1);
-    assert!(!MEMORY_LOCK.load(Ordering::SeqCst));
+    assert!(!is_allocation_locked());
     assert!(flow.displacements().iter().any(|&d| d.abs() > 1e-5));
 }
 

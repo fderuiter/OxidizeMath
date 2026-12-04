@@ -123,7 +123,9 @@ fn audit_file_group(
         if scanner.has_global_allocator {
             has_allocator = true;
         }
-        if !rel.ends_with("verified_engine/src/engine.rs") {
+        if !rel.ends_with("verified_engine/src/engine.rs")
+            && !rel.ends_with("verified_engine/tests/unhooked_allocator_panics.rs")
+        {
             for (line, fn_name) in scanner.lock_calls {
                 calls.push((rel.clone(), line, fn_name));
             }

@@ -9,8 +9,7 @@ use pure_math::pure_math::differential_geometry::surface::{
     CompiledHeightfieldSurface, KleinBottle, Sphere, Torus,
 };
 use std::f64::consts::{PI, TAU};
-use std::sync::atomic::Ordering;
-use verified_engine::allocator::MEMORY_LOCK;
+use verified_engine::allocator::is_allocation_locked;
 use verified_engine::engine::VerifiedEngine;
 
 #[test]
@@ -51,12 +50,13 @@ fn turing_and_buckled_flow_steps_allocate_zero_bytes_under_verified_engine() {
     );
 
     let (ok, metrics) = VerifiedEngine::run_verified(|| {
+        assert!(is_allocation_locked());
         turing.step(0.005);
         flow.step_buckled(turing.u(), 1.0, 0.2, 0.05, 0.1, 0.005)
     });
     assert!(ok);
     assert!(metrics.function_calls >= 2);
-    assert!(!MEMORY_LOCK.load(Ordering::SeqCst));
+    assert!(!is_allocation_locked());
 
     let gs = GrayScottKinetics::new(0.037, 0.06);
     let mut gs_sys = TuringSystem::new_with_kinetics(
@@ -69,9 +69,11 @@ fn turing_and_buckled_flow_steps_allocate_zero_bytes_under_verified_engine() {
     gs_sys.u_mut().fill(1.0);
     gs_sys.v_mut().fill(0.25);
     let ((), gs_metrics) = VerifiedEngine::run_verified(|| {
+        assert!(is_allocation_locked());
         gs_sys.step(0.01);
     });
     assert!(gs_metrics.function_calls >= 1);
+    assert!(!is_allocation_locked());
 }
 
 #[test]

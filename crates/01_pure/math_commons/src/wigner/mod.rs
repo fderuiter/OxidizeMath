@@ -42,7 +42,7 @@ pub struct ClebschGordan {
 impl ClebschGordan {
     /// Evaluates the Clebsch-Gordan coefficient $\langle j_1 m_1 j_2 m_2 \mid J M \rangle$ via
     /// log-gamma boundary normalization and Schulten-Gordon three-term recurrence.
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn value(&self) -> f64 {
         eval_clebsch_gordan(
             i64::from(self.tj1),
