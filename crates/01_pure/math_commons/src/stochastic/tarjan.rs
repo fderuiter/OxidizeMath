@@ -9,7 +9,7 @@ const UNVISITED: usize = usize::MAX;
 const EDGE_REL_TOL: f64 = 1e-14;
 
 /// Computes per-row off-diagonal maximum positive magnitude for scale-invariant edge detection.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub(super) fn compute_off_diagonal_scales(matrix: &[f64], n: usize, row_scales: &mut [f64]) {
     debug_assert!(matrix.len() >= n * n);
     debug_assert!(row_scales.len() >= n);
@@ -36,7 +36,7 @@ fn has_directed_edge(matrix: &[f64], row_scales: &[f64], n: usize, u: usize, v: 
 
 /// Runs iterative Tarjan SCC traversal on `matrix` ($n \times n$) using `ws` views and
 /// identifies closed sink components.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub(super) fn decompose_tarjan(
     ws: &mut StochasticViews<'_>,
     matrix: &[f64],
@@ -71,7 +71,7 @@ pub(super) fn decompose_tarjan(
     classify_closed_sinks(ws, matrix, n, num_components)
 }
 
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 fn tarjan_visit_root(
     ws: &mut StochasticViews<'_>,
     matrix: &[f64],
@@ -155,7 +155,7 @@ fn finish_tarjan_node(
     }
 }
 
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 fn classify_closed_sinks(
     ws: &mut StochasticViews<'_>,
     matrix: &[f64],

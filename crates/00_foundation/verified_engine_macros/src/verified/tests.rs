@@ -59,7 +59,8 @@ fn test_const_fn_skips_metrics_but_enforces_static_rules() {
 fn test_runtime_metrics_flag_controls_counter_injection_and_preserves_static_checks() {
     let ve = quote! { ::verified_engine };
     let input = quote! {
-        pub fn affine_load(xs: &[f64], scale: f64, bias: f64) -> f64 {
+        pub fn affine_load(xs: &mut [f64], scale: f64, bias: f64) -> f64 {
+            xs[0] += bias;
             xs[0] * scale + bias
         }
     };
@@ -71,12 +72,14 @@ fn test_runtime_metrics_flag_controls_counter_injection_and_preserves_static_che
     assert!(!plain_str.contains("increment_calls"));
     assert!(!plain_str.contains("increment_arithmetic"));
     assert!(!plain_str.contains("increment_memory_loads"));
+    assert!(!plain_str.contains("increment_memory_stores"));
 
     let instrumented = verified_impl_with_mode(quote! {}, input.clone(), &ve, true).to_string();
     assert!(instrumented.contains("is_verification_enabled"));
     assert!(instrumented.contains("increment_calls"));
     assert!(instrumented.contains("increment_arithmetic"));
     assert!(instrumented.contains("increment_memory_loads"));
+    assert!(instrumented.contains("increment_memory_stores"));
 
     let default_mode = verified_impl(quote! {}, input).to_string();
     assert_eq!(

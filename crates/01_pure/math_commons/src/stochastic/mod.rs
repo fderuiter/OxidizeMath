@@ -49,7 +49,7 @@ pub struct SccSummary {
 ///
 /// # Errors
 /// Returns [`ArenaError`] if `ws` lacks sufficient aligned byte capacity for $n$-state scratch.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn analyze_scc_with_workspace(
     matrix: &[f64],
     num_states: usize,
@@ -89,7 +89,7 @@ pub fn analyze_scc_with_workspace(
 ///
 /// # Errors
 /// Returns [`ArenaError`] if `ws` lacks sufficient byte capacity for $n$-state Tarjan/QR scratch.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn solve_dtmc_stationary_with_workspace(
     transition: &[f64],
     num_states: usize,
@@ -132,7 +132,7 @@ pub fn solve_dtmc_stationary_with_workspace(
 ///
 /// # Errors
 /// Returns [`ArenaError`] if `ws` lacks sufficient byte capacity for $n$-state Tarjan/QR scratch.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn solve_ctmc_steady_state_with_workspace(
     generator: &[f64],
     num_states: usize,
@@ -163,7 +163,7 @@ pub fn solve_ctmc_steady_state_with_workspace(
 ///
 /// # Errors
 /// Returns [`ArenaError`] if `ws` lacks `samples.len() * size_of::<f64>()` aligned bytes.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn summarize_samples_with_workspace(
     samples: &[f64],
     threshold: Option<f64>,
@@ -297,7 +297,7 @@ impl StochasticWorkspace {
     }
 
     /// Solves the DTMC stationary distribution staged in [`Self::operator_staging_mut`].
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn solve_staged_dtmc_stationary(&mut self, num_states: usize, out_pi: &mut [f64]) -> bool {
         debug_assert!(out_pi.len() >= num_states);
         if num_states == 0 || out_pi.len() < num_states || self.state_capacity < num_states {
@@ -310,7 +310,7 @@ impl StochasticWorkspace {
     }
 
     /// Solves the CTMC steady-state distribution staged in [`Self::operator_staging_mut`].
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn solve_staged_ctmc_steady_state(
         &mut self,
         num_states: usize,
@@ -328,7 +328,7 @@ impl StochasticWorkspace {
 
     /// Solves the staged DTMC stationary distribution into internal arena memory and returns a
     /// borrowed `&[f64]` slice with zero heap allocations.
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn solve_staged_dtmc_stationary_slice(&mut self, num_states: usize) -> Option<&[f64]> {
         debug_assert!(self.state_capacity >= num_states || num_states == 0);
         if num_states == 0 || self.state_capacity < num_states {
@@ -345,7 +345,7 @@ impl StochasticWorkspace {
 
     /// Solves the staged CTMC steady-state distribution into internal arena memory and returns a
     /// borrowed `&[f64]` slice with zero heap allocations.
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn solve_staged_ctmc_steady_state_slice(&mut self, num_states: usize) -> Option<&[f64]> {
         debug_assert!(self.state_capacity >= num_states || num_states == 0);
         if num_states == 0 || self.state_capacity < num_states {
@@ -361,7 +361,7 @@ impl StochasticWorkspace {
     }
 
     /// Decomposes a flat row-major $n \times n$ matrix into SCCs without heap allocation.
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn analyze_scc(&mut self, matrix: &[f64], num_states: usize) -> Option<SccSummary> {
         debug_assert!(matrix.len() >= num_states.saturating_mul(num_states));
         if num_states == 0 || matrix.len() < num_states.checked_mul(num_states)? {
@@ -387,7 +387,7 @@ impl StochasticWorkspace {
     }
 
     /// Solves $(P^T - I)\pi = 0$ with $\sum_i \pi_i = 1$ for `transition` ($n \times n$).
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn solve_dtmc_stationary(
         &mut self,
         transition: &[f64],
@@ -415,7 +415,7 @@ impl StochasticWorkspace {
     }
 
     /// Solves $G^T \pi = 0$ with $\sum_i \pi_i = 1$ for `generator` ($n \times n$).
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn solve_ctmc_steady_state(
         &mut self,
         generator: &[f64],
@@ -443,14 +443,14 @@ impl StochasticWorkspace {
     }
 
     /// Calibrates Ornstein-Uhlenbeck parameters $(\mu, \theta, \sigma)$ with zero allocations.
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn calibrate_ou(&self, observations: &[f64], dt: f64) -> Option<OuCalibration> {
         debug_assert!(dt.is_finite() || dt <= 0.0 || dt.is_nan());
         ou::calibrate_ou(observations, dt)
     }
 
     /// Computes sample summary statistics in-place using the preallocated sorting region.
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn summarize_samples(
         &mut self,
         samples: &[f64],

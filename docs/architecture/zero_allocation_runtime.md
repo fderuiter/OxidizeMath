@@ -48,32 +48,47 @@ sequenceDiagram
 
 ### Memory Lock State Machine
 
-The module [`crates/verified_engine/src/allocator.rs`](../../crates/00_foundation/verified_engine/src/allocator.rs) defines the `MEMORY_LOCK` atomic flag:
+The module [`crates/00_foundation/verified_engine/src/allocator.rs`](../../crates/00_foundation/verified_engine/src/allocator.rs) coordinates re-entrant per-thread lock depths (`THREAD_LOCK_DEPTH`), global hook verification (`ALLOCATOR_HOOKED`), and the process-wide `MEMORY_LOCK` mirror (`ACTIVE_LOCKED_THREADS > 0`):
 
-- **Initialization Phase**: `MEMORY_LOCK` is `false`. Simulation setups allocate needed memory buffers, look-up tables, and state matrices.
-- **Allocator Probe**: On first entry in unit and integration test binaries, `VerifiedEngine::run_verified` executes a `OnceLock` 1-byte probe allocation before arming `MEMORY_LOCK` to verify that `VerifiedAllocator` is installed as `#[global_allocator]` (standalone `rustdoc` doctest binaries are exempted automatically so documentation snippets remain concise).
-- **Verification Phase**: `lock_allocations()` sets `MEMORY_LOCK` to `true` and resets thread-local allocation counters. Any subsequent call to `alloc`, `alloc_zeroed`, or `realloc` immediately triggers a `runtime_violation!` panic when verification is enabled.
-- **Teardown Phase**: `unlock_allocations()` resets `MEMORY_LOCK` to `false` to permit normal deallocation.
+- **Initialization Phase**: `THREAD_LOCK_DEPTH` is `0` (`MEMORY_LOCK` is `false`). Simulation setups allocate needed memory buffers, look-up tables, and state matrices.
+- **Allocator Probe**: Before locking in unit and integration test binaries, `VerifiedEngine::run_verified` executes a `OnceLock` 1-byte probe allocation to verify that `VerifiedAllocator` (or a delegating wrapper) intercepts global allocations via `#[global_allocator]`, panicking immediately before invoking the target closure if unhooked (standalone `rustdoc` doctest binaries without `#[global_allocator]` are exempted automatically so documentation snippets remain concise).
+- **Verification Phase**: `lock_allocations()` increments the calling thread's `THREAD_LOCK_DEPTH` (`allocator::is_allocation_locked()`, mirroring `ACTIVE_LOCKED_THREADS > 0` into `MEMORY_LOCK`). Any non-unwinding call to `alloc`, `alloc_zeroed`, or `realloc` on a thread with `THREAD_LOCK_DEPTH > 0` immediately triggers a `runtime_violation!` abort, while unlocked sibling threads continue to allocate freely.
+- **Teardown & Nested Deltas**: `VerifiedEngine::run_verified` computes per-scope `ComplexityMetrics` deltas from entry snapshots and restores thread-local lock and verification depths via an unwind-safe `Drop` guard.
 - **AST Gate (`alloc_ok`)**: Static verification (`unified_verification batch-ast`) rejects test files invoking `run_verified` or `lock_allocations` without `#[global_allocator]` and requires cold-path constructors, arena builders, or formatters marked `#[verified]` to declare an explicit `#[verified(alloc_ok = "<reason>")]` justification (see [ADR 20261201](../adr/20261201-allocator-probes-scratch-and-security-gates.md)).
 
 ### Complexity Metrics
 
-When the opt-in `runtime-metrics` Cargo feature is enabled on `verified_engine` (or `oxidizemath`)—as in `scientific_verification` and crate `[dev-dependencies]`—`#[verified]` instruments non-`const` functions to record arithmetic and memory complexity during verified execution (see [ADR 20261201](../adr/20261201-gate-verified-runtime-metrics.md)). In default production builds, `#[verified]` still enforces NASA Power of 10 static checks and `VerifiedAllocator` still traps dynamic heap allocations inside `VerifiedEngine::run_verified`, while omitting counter branches so LLVM SIMD auto-vectorization operates unimpeded:
+When the opt-in `runtime-metrics` Cargo feature is enabled on `verified_engine` (or `oxidizemath`)—as in `scientific_verification` and crate `[dev-dependencies]`—`#[verified]` instruments non-`const` functions to record arithmetic and indexed memory complexity in both `std` (via `thread_local!` counters) and `#![no_std]` (via `core::sync::atomic` counters: `AtomicU64` on 64-bit targets, `AtomicUsize` on 32-bit targets; see [ADR 20261201](../adr/20261201-gate-verified-runtime-metrics.md) and [ADR 20261201](../adr/20261201-thread-local-depths-and-static-theory-descriptors.md)). In default production builds, `#[verified]` still enforces NASA Power of 10 static checks and `VerifiedAllocator` still traps dynamic heap allocations inside `VerifiedEngine::run_verified`, while omitting counter branches so LLVM SIMD auto-vectorization operates unimpeded:
 
 | Metric | Field | Description |
 | :--- | :--- | :--- |
-| Arithmetic Operations | `ComplexityMetrics.arithmetic_ops` | Counter of floating-point operations executed (`runtime-metrics` feature). |
-| Memory Loads | `ComplexityMetrics.memory_loads` | Counter of memory reads recorded in critical paths (`runtime-metrics` feature). |
-| Function Calls | `ComplexityMetrics.function_calls` | Counter of internal solver invocations (`runtime-metrics` feature). |
+| Arithmetic Operations | `ComplexityMetrics.arithmetic_ops` | Counter of binary arithmetic, bitwise, and compound-assignment (`+=`..`>>=`) operations executed across blocks, closures, `match` arms, `else if` branches, and short-circuit `&&`/`\|\|` tails (`runtime-metrics` feature). |
+| Memory Loads | `ComplexityMetrics.memory_loads` | Counter of indexed slice/array reads, including compound-assignment read-modify-write updates (`runtime-metrics` feature). |
+| Memory Stores | `ComplexityMetrics.memory_stores` | Counter of indexed slice/array writes, including pure LHS writes and compound-assignment updates (`runtime-metrics` feature). |
+| Function Calls | `ComplexityMetrics.function_calls` | Counter of `#[verified]` solver invocations (`runtime-metrics` feature). |
 | Heap Allocations | `ComplexityMetrics.heap_allocations` | Thread-local count of heap allocations observed by `VerifiedAllocator` (all `std` builds). |
 | Allocated Bytes | `ComplexityMetrics.allocated_bytes` | Thread-local byte total of heap requests observed by `VerifiedAllocator` (all `std` builds). |
 
 ## Code Example
 
-The following code example shows how to run computation inside the verified runtime:
+The following code example shows how to install `VerifiedAllocator` and run a `#[verified]` computation inside the verified runtime:
 
 ```rust
+use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
+use verified_engine::verified;
+
+#[global_allocator]
+static ALLOC: VerifiedAllocator = VerifiedAllocator;
+
+#[verified]
+fn accumulate_slice(values: &[f64]) -> f64 {
+    let mut sum = 0.0;
+    for &val in values {
+        sum += val;
+    }
+    sum
+}
 
 // 1. Pre-allocate all memory before entering verified execution
 let mut preallocated_buffer = Vec::with_capacity(100);
@@ -83,15 +98,12 @@ for i in 0..100 {
 
 // 2. Execute verified numerical computation without heap allocation
 let (total, metrics) = VerifiedEngine::run_verified(|| {
-    let mut sum = 0.0;
-    for &val in &preallocated_buffer {
-        sum += val;
-    }
-    sum
+    accumulate_slice(&preallocated_buffer)
 });
 
 assert_eq!(total, 4950.0);
-assert_eq!(metrics.arithmetic_ops, 0);
+assert_eq!(metrics.function_calls, 1);
+assert_eq!(metrics.arithmetic_ops, 100);
 ```
 
 ## Best Practices for Contributors

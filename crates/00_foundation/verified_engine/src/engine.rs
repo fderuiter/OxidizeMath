@@ -1,11 +1,12 @@
 use std::sync::OnceLock;
-use std::sync::atomic::Ordering;
 
 use crate::allocator::{
-    MEMORY_LOCK, has_observed_allocation, lock_allocations, unlock_allocations,
+    THREAD_ALLOC_BYTES, THREAD_ALLOC_COUNT, current_lock_depth, has_observed_allocation,
+    lock_allocations, restore_lock_depth, thread_alloc_stats,
 };
 use crate::metrics::{
-    ComplexityMetrics, disable_verification, enable_verification, get_metrics, reset_metrics,
+    ComplexityMetrics, current_verification_depth, enable_verification, get_metrics, reset_metrics,
+    restore_verification_depth,
 };
 
 static ALLOCATOR_PROBE: OnceLock<bool> = OnceLock::new();
@@ -17,29 +18,47 @@ pub fn is_verified_allocator_installed() -> bool {
         if has_observed_allocation() {
             return true;
         }
-        if !MEMORY_LOCK.load(Ordering::SeqCst)
-            && let Ok(layout) = std::alloc::Layout::from_size_align(1, 1)
-        {
+        let saved_lock = current_lock_depth();
+        let saved_verif = current_verification_depth();
+        let (saved_count, saved_bytes) = thread_alloc_stats();
+        if saved_lock > 0 {
+            restore_lock_depth(0);
+        }
+        if saved_verif > 0 {
+            restore_verification_depth(0);
+        }
+        if let Ok(layout) = std::alloc::Layout::from_size_align(1, 1) {
             // SAFETY: `layout` has non-zero size 1 and alignment 1.
-            let ptr = unsafe { std::alloc::alloc(layout) };
+            let ptr = std::hint::black_box(unsafe { std::alloc::alloc(layout) });
             if !ptr.is_null() {
-                std::hint::black_box(ptr);
                 // SAFETY: `ptr` was allocated above with `std::alloc::alloc(layout)`.
                 unsafe { std::alloc::dealloc(ptr, layout) };
             }
+        }
+        let _ = THREAD_ALLOC_COUNT.try_with(|c| c.set(saved_count));
+        let _ = THREAD_ALLOC_BYTES.try_with(|c| c.set(saved_bytes));
+        if saved_verif > 0 {
+            restore_verification_depth(saved_verif);
+        }
+        if saved_lock > 0 {
+            restore_lock_depth(saved_lock);
         }
         has_observed_allocation()
     })
 }
 
+static DOCTEST_PROBE: OnceLock<bool> = OnceLock::new();
+
 fn is_doctest_process() -> bool {
-    if std::env::var_os("RUSTDOC_DOCTEST_RUN_NB_TEST").is_some() {
-        return true;
-    }
-    std::env::current_exe().ok().is_some_and(|exe| {
-        let path_str = exe.to_string_lossy();
-        let stem = exe.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-        path_str.contains("rustdoctest") || stem == "rust_out" || stem.starts_with("doctest")
+    *DOCTEST_PROBE.get_or_init(|| {
+        if std::env::var_os("RUSTDOC_DOCTEST_RUN_NB_TEST").is_some() {
+            return true;
+        }
+        std::env::current_exe().ok().is_some_and(|exe| {
+            let path_str = exe.to_string_lossy();
+            let stem = exe.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+            path_str.contains("rustdoctest") || stem == "rust_out" || stem.starts_with("doctest")
+        })
     })
 }
 
@@ -55,70 +74,95 @@ pub fn register_cpp_dependency(dep: &str) {
     println!("[Traceability] Tracking external C++ dependency: {}", dep);
 }
 
+struct VerificationScopeGuard {
+    prev_lock_depth: u32,
+    prev_verif_depth: u32,
+}
+
+impl Drop for VerificationScopeGuard {
+    fn drop(&mut self) {
+        restore_lock_depth(self.prev_lock_depth);
+        restore_verification_depth(self.prev_verif_depth);
+    }
+}
+
 /// High-integrity runtime execution harness enforcing post-initialization memory locks and
-/// collecting thread-local [`ComplexityMetrics`].
+/// collecting thread-local [`ComplexityMetrics`] deltas.
 ///
 /// # Invariants
 /// - Verifies via a process-wide [`OnceLock`] probe that [`crate::allocator::VerifiedAllocator`]
-///   is active on unit and integration test binaries (while permitting `cargo test --doc` snippets
-///   without `#[global_allocator]` to collect [`ComplexityMetrics`]).
-/// - Enables thread-local verification mode, resets counters, and engages [`lock_allocations`]
-///   prior to invoking the target closure (NASA Power of 10 Rule 3).
-/// - Unlocks allocations and disables verification mode even if the closure panics, before
-///   resuming stack unwinding via [`std::panic::resume_unwind`].
+///   (or a delegating wrapper) intercepts global allocations via `#[global_allocator]` on unit and
+///   integration test binaries, panicking immediately before invoking the target closure if
+///   unhooked (while permitting standalone `cargo test --doc` snippets without `#[global_allocator]`).
+/// - Increments re-entrant verification and thread-lock depths, returning the exact
+///   [`ComplexityMetrics`] delta accumulated within `f` while preserving outer locks and counters
+///   across nested calls.
+/// - Restores thread-local lock and verification depths via an unwind-safe `Drop` guard when `f`
+///   returns or unwinds.
 ///
 /// # Example
 /// ```
-/// use verified_engine::allocator::MEMORY_LOCK;
+/// use verified_engine::allocator::{VerifiedAllocator, is_allocation_locked};
 /// use verified_engine::engine::VerifiedEngine;
 /// use verified_engine::verified;
-/// use std::sync::atomic::Ordering;
+///
+/// #[global_allocator]
+/// static ALLOC: VerifiedAllocator = VerifiedAllocator;
 ///
 /// #[verified]
 /// fn harmonic_potential(k: f64, displacement: f64) -> f64 {
 ///     0.5 * k * displacement * displacement
 /// }
 ///
-/// let (energy, metrics) = VerifiedEngine::run_verified(|| harmonic_potential(4.0, 3.0));
+/// let (energy, metrics) = VerifiedEngine::run_verified(|| {
+///     assert!(is_allocation_locked());
+///     harmonic_potential(4.0, 3.0)
+/// });
 /// assert_eq!(energy, 18.0);
 /// assert_eq!(metrics.function_calls, 1);
 /// assert!(metrics.arithmetic_ops >= 3);
 /// assert_eq!(metrics.heap_allocations, 0);
-/// assert!(!MEMORY_LOCK.load(Ordering::SeqCst));
+/// assert!(!is_allocation_locked());
 ///
 /// // Panic unwinding cleanly restores allocation and verification state.
 /// let unwind_res = std::panic::catch_unwind(|| {
 ///     VerifiedEngine::run_verified(|| panic!("divergent step"));
 /// });
 /// assert!(unwind_res.is_err());
-/// assert!(!MEMORY_LOCK.load(Ordering::SeqCst));
+/// assert!(!is_allocation_locked());
 /// ```
 pub struct VerifiedEngine;
 
 impl VerifiedEngine {
     /// Executes `f` inside a zero-allocation verified region and returns its output paired with
-    /// collected [`ComplexityMetrics`].
+    /// the [`ComplexityMetrics`] delta accumulated during `f`.
     pub fn run_verified<F, R>(f: F) -> (R, ComplexityMetrics)
     where
         F: FnOnce() -> R,
     {
-        enforce_allocator_probe(is_verified_allocator_installed(), is_doctest_process());
-        enable_verification();
-        reset_metrics();
-        // NASA Power of 10 Rule 3: No dynamic memory allocation after initialization.
-        // We assume initialization is done outside of `run_verified`, so we lock here.
-        lock_allocations();
+        let allocator_installed = is_verified_allocator_installed();
+        enforce_allocator_probe(
+            allocator_installed,
+            !allocator_installed && is_doctest_process(),
+        );
 
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
-
-        unlock_allocations();
-        let metrics = get_metrics();
-        disable_verification();
-
-        match result {
-            Ok(r) => (r, metrics),
-            Err(e) => std::panic::resume_unwind(e),
+        let prev_verif_depth = current_verification_depth();
+        let prev_lock_depth = current_lock_depth();
+        if prev_verif_depth == 0 {
+            reset_metrics();
         }
+        let entry_snapshot = get_metrics();
+
+        enable_verification();
+        lock_allocations();
+        let _scope_guard = VerificationScopeGuard {
+            prev_lock_depth,
+            prev_verif_depth,
+        };
+
+        let output = f();
+        let delta = get_metrics().delta_since(&entry_snapshot);
+        (output, delta)
     }
 }
 

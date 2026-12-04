@@ -30,7 +30,7 @@ impl WeightedOlsAccum {
     }
 
     /// Solves for `(intercept, slope)` or returns [`FitError::SingularMatrix`].
-    #[cfg_attr(feature = "std", verified_engine::verified)]
+    #[verified_engine::verified]
     pub fn solve(&self) -> Result<(f64, f64), FitError> {
         let count = self.moments.count();
         if count < 2 {
@@ -53,7 +53,7 @@ pub(super) fn unshift_intercept(alpha: f64, slope: f64, offset: f64) -> f64 {
 }
 
 /// Solves weighted linear regression $v = \alpha + \beta u$ over `[u, v, w]` triples.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn weighted_ols_line(samples: &[[f64; 3]]) -> Result<(f64, f64), FitError> {
     weighted_ols_line_inner(samples)
 }
@@ -67,7 +67,7 @@ fn weighted_ols_line_inner(samples: &[[f64; 3]]) -> Result<(f64, f64), FitError>
 }
 
 /// Estimates closed-form initial parameters `[a, b]` for $y = a e^{b x}$ via $y^2$-weighted log-OLS.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn seed_exponential<P: PointSeries + ?Sized>(points: &P) -> Result<[f64; 2], FitError> {
     let [a_u, b, x0] = seed_exponential_shifted(points)?;
     let a = a_u * ComplexField::exp((-b * x0).clamp(-700.0, 700.0));
@@ -141,7 +141,7 @@ fn scan_positive_y_bounds<P: PointSeries + ?Sized>(points: &P) -> (usize, f64, f
 }
 
 /// Estimates closed-form initial parameters `[a, b]` for $y = a x^b$ ($x > 0, y > 0$).
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn seed_power_law<P: PointSeries + ?Sized>(points: &P) -> Result<[f64; 2], FitError> {
     seed_power_law_inner(points)
 }
@@ -213,7 +213,7 @@ pub(super) fn scan_positive_xy_bounds<P: PointSeries + ?Sized>(
 }
 
 /// Estimates exact closed-form parameters `[a, b]` for $y = a + b \ln(x)$ ($x > 0$).
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn seed_logarithmic<P: PointSeries + ?Sized>(points: &P) -> Result<[f64; 2], FitError> {
     seed_logarithmic_inner(points)
 }
@@ -264,7 +264,7 @@ fn seed_logarithmic_inner<P: PointSeries + ?Sized>(points: &P) -> Result<[f64; 2
 }
 
 /// Estimates initial parameters `[L, k, x0]` for $y = L / (1 + e^{-k(x - x_0)})$.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn seed_logistic<P: PointSeries + ?Sized>(points: &P) -> Result<[f64; 3], FitError> {
     seed_logistic_inner(points)
 }
@@ -334,7 +334,7 @@ fn scan_logistic_bounds<P: PointSeries + ?Sized>(points: &P) -> (usize, f64, f64
 }
 
 /// Estimates initial parameters `[A, B, C, D]` for $y = A \sin(B x + C) + D$ on the stack.
-#[cfg_attr(feature = "std", verified_engine::verified)]
+#[verified_engine::verified]
 pub fn seed_sinusoidal<P: PointSeries + ?Sized>(points: &P) -> Result<[f64; 4], FitError> {
     seeds_sinusoidal::seed_sinusoidal_inner(points)
 }

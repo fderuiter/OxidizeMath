@@ -3,7 +3,7 @@
 
 use std::sync::Mutex;
 use std::sync::atomic::Ordering;
-use verified_engine::allocator::{MEMORY_LOCK, VerifiedAllocator};
+use verified_engine::allocator::{MEMORY_LOCK, VerifiedAllocator, is_allocation_locked};
 use verified_engine::engine::VerifiedEngine;
 use verified_engine::verified;
 
@@ -20,13 +20,16 @@ fn stack_polynomial_step(x: f64, a: f64, b: f64, c: f64) -> f64 {
 #[test]
 fn test_zero_alloc_closure_passes_under_verified_allocator() {
     let _guard = ALLOC_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let (val, metrics) =
-        VerifiedEngine::run_verified(|| stack_polynomial_step(3.0, 2.0, -1.0, 5.0));
+    let (val, metrics) = VerifiedEngine::run_verified(|| {
+        assert!(is_allocation_locked());
+        stack_polynomial_step(3.0, 2.0, -1.0, 5.0)
+    });
     assert!((val - 20.0).abs() < 1e-12);
     assert_eq!(metrics.function_calls, 1);
     assert!(metrics.arithmetic_ops >= 4);
     assert_eq!(metrics.heap_allocations, 0);
     assert_eq!(metrics.allocated_bytes, 0);
+    assert!(!is_allocation_locked());
     assert!(!MEMORY_LOCK.load(Ordering::SeqCst));
 }
 

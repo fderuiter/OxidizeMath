@@ -9,6 +9,10 @@ release_role = "release"
 facade_role = "none"
 traceability = false
 
+[features]
+default = ["std"]
+std = []
+
 [dependencies]
 
 [lints]

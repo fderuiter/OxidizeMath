@@ -50,6 +50,21 @@ fn test_git_hooks_path_configuration() {
     configure_git_hooks_in_dir(&temp_dir);
 
     assert_eq!(local_hooks_path(&temp_dir).as_deref(), Some(".githooks"));
+    let cert_driver = Command::new("git")
+        .current_dir(&temp_dir)
+        .args([
+            "config",
+            "--local",
+            "--get",
+            "merge.verification-cert.driver",
+        ])
+        .output()
+        .expect("failed to query merge.verification-cert.driver");
+    assert!(cert_driver.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&cert_driver.stdout).trim(),
+        crate::setup::CERT_MERGE_DRIVER_CMD
+    );
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

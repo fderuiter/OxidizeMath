@@ -11,11 +11,11 @@ traceability = false
 
 [features]
 default = ["std"]
-std = ["dep:scientific_metadata", "dep:serde", "serde/std"]
+std = ["scientific_metadata/std", "dep:serde", "serde/std"]
 runtime-metrics = ["verified_engine_macros/runtime-metrics"]
 
 [dependencies]
-scientific_metadata = { path = "../scientific_metadata", optional = true }
+scientific_metadata = { path = "../scientific_metadata", default-features = false }
 serde = { workspace = true, features = ["derive"], optional = true }
 verified_engine_macros = { version = "0.1.0", path = "../verified_engine_macros" }
 
@@ -28,7 +28,15 @@ name = "allocator_trap"
 required-features = ["std"]
 
 [[test]]
+name = "depth_and_instrumentation"
+required-features = ["std"]
+
+[[test]]
 name = "macro_integration"
+required-features = ["std"]
+
+[[test]]
+name = "unhooked_allocator_panics"
 required-features = ["std"]
 
 [lints]

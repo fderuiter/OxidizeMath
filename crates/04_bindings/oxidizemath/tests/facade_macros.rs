@@ -83,7 +83,17 @@ fn test_migrated_physics_methods_record_verified_metrics() {
     assert!(lorenz.state.vec.x.is_finite());
     assert!(lorenz_metrics.function_calls >= 1);
 
+    use oxidizemath::verified_engine::metrics::{
+        disable_verification, enable_verification, get_metrics, reset_metrics,
+    };
+
+    reset_metrics();
+    enable_verification();
     let mut lbm = LatticeBoltzmannD2Q9::new(4, 4, 0.8);
+    let lbm_init_metrics = get_metrics();
+    disable_verification();
+    assert!(lbm_init_metrics.function_calls >= 1);
+
     let ((), lbm_metrics) = VerifiedEngine::run_verified(|| LatticeBoltzmann::step(&mut lbm));
     assert!(lbm_metrics.function_calls >= 2);
     assert_eq!(lbm_metrics.heap_allocations, 0);

@@ -4,6 +4,9 @@
       "signature": "pub fn has_observed_allocation () -> bool"
     },
     {
+      "signature": "pub fn is_allocation_locked () -> bool"
+    },
+    {
       "signature": "pub fn lock_allocations ()"
     },
     {
@@ -14,6 +17,9 @@
     },
     {
       "signature": "pub fn unlock_allocations ()"
+    },
+    {
+      "signature": "pub static ALLOCATOR_HOOKED : AtomicBool"
     },
     {
       "signature": "pub static MEMORY_LOCK : AtomicBool"
@@ -52,6 +58,9 @@
   ],
   "verified_engine:src/metrics.rs": [
     {
+      "signature": "impl ComplexityMetrics { pub const fn delta_since (& self , _ : & Self) -> Self }"
+    },
+    {
       "signature": "impl ComplexityMetrics { pub const fn new () -> Self }"
     },
     {
@@ -74,6 +83,9 @@
     },
     {
       "signature": "pub fn increment_memory_loads (_ : u64)"
+    },
+    {
+      "signature": "pub fn increment_memory_stores (_ : u64)"
     },
     {
       "signature": "pub fn is_verification_enabled () -> bool"

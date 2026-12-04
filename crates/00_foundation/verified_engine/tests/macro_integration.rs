@@ -80,7 +80,7 @@ fn test_allow_recursion_records_runtime_complexity_metrics() {
         VerifiedEngine::run_verified(|| <Accumulator as StepTrait>::advance(&mut acc, 3.0));
     assert_relative_eq!(value, 7.0);
     assert_eq!(metrics.function_calls, 2);
-    assert_eq!(metrics.arithmetic_ops, 1);
+    assert_eq!(metrics.arithmetic_ops, 2);
 }
 
 #[derive(Theory)]

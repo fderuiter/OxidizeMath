@@ -1,7 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "metadata"))]
 
+use core::fmt;
+#[cfg(feature = "std")]
 use std::collections::HashMap;
-use std::fmt;
+#[cfg(feature = "std")]
 use std::str::FromStr;
 
 /// Verification and API stability lifecycle tier for mathematical modules and models.
@@ -17,6 +19,8 @@ use std::str::FromStr;
 /// assert_eq!(MaturityTier::default(), MaturityTier::Experimental);
 /// assert!(MaturityTier::Experimental < MaturityTier::Validated);
 /// assert!(MaturityTier::Validated < MaturityTier::Certified);
+/// assert_eq!(MaturityTier::parse_label("Certified"), Some(MaturityTier::Certified));
+/// #[cfg(feature = "std")]
 /// assert_eq!("Certified".parse::<MaturityTier>(), Ok(MaturityTier::Certified));
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
@@ -73,14 +77,19 @@ impl MaturityTier {
         }
     }
 
-    /// Parses a case-insensitive tier label (`"Experimental"`, `"Validated"`, `"Certified"`).
+    /// Parses a case-insensitive tier label (`"Experimental"`, `"Validated"`, `"Certified"`)
+    /// without heap allocation.
     #[must_use]
     pub fn parse_label(raw: &str) -> Option<Self> {
-        match raw.trim().to_ascii_lowercase().as_str() {
-            "experimental" => Some(Self::Experimental),
-            "validated" => Some(Self::Validated),
-            "certified" => Some(Self::Certified),
-            _ => None,
+        let trimmed = raw.trim();
+        if trimmed.eq_ignore_ascii_case("experimental") {
+            Some(Self::Experimental)
+        } else if trimmed.eq_ignore_ascii_case("validated") {
+            Some(Self::Validated)
+        } else if trimmed.eq_ignore_ascii_case("certified") {
+            Some(Self::Certified)
+        } else {
+            None
         }
     }
 }
@@ -91,6 +100,7 @@ impl fmt::Display for MaturityTier {
     }
 }
 
+#[cfg(feature = "std")]
 impl FromStr for MaturityTier {
     type Err = String;
 
@@ -125,7 +135,7 @@ impl FromStr for MaturityTier {
 /// assert!(constraint.min <= constraint.max);
 /// assert!(constraint.step > 0.0);
 /// ```
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ParameterConstraint {
     /// Minimum allowable numerical value for the parameter.
     pub min: f64,
@@ -133,6 +143,127 @@ pub struct ParameterConstraint {
     pub max: f64,
     /// Recommended adjustment step size for interactive UI controls.
     pub step: f64,
+}
+
+/// Compile-time static, zero-allocation metadata descriptor for `#![no_std]` and
+/// memory-locked mathematical models.
+///
+/// # Example
+///
+/// ```rust
+/// use scientific_metadata::theory::{MaturityTier, ParameterConstraint, StaticTheoryDescriptor};
+///
+/// const PARAMS: &[(&str, ParameterConstraint)] = &[(
+///     "stiffness",
+///     ParameterConstraint {
+///         min: 0.1,
+///         max: 100.0,
+///         step: 0.5,
+///     },
+/// )];
+///
+/// const DESC: StaticTheoryDescriptor = StaticTheoryDescriptor {
+///     description: "Hookean linear spring",
+///     phonetic: "Hookean linear spring",
+///     citation: "Hooke (1678)",
+///     parameters: PARAMS,
+///     latex_equation: Some("F = -k x"),
+///     maturity: MaturityTier::Certified,
+/// };
+///
+/// assert_eq!(DESC.description, "Hookean linear spring");
+/// assert_eq!(DESC.parameters.len(), 1);
+/// assert_eq!(DESC.maturity, MaturityTier::Certified);
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StaticTheoryDescriptor {
+    /// Verified human-readable description for accessibility and UI tooltips.
+    pub description: &'static str,
+    /// Human-verified phonetic string for screen readers and speech synthesis.
+    pub phonetic: &'static str,
+    /// Academic or bibliographic citation for the mathematical model.
+    pub citation: &'static str,
+    /// Static `(parameter_name, constraint)` slice describing tunable parameter bounds.
+    pub parameters: &'static [(&'static str, ParameterConstraint)],
+    /// Optional static LaTeX formula string representing the governing equation.
+    pub latex_equation: Option<&'static str>,
+    /// Verification and API stability lifecycle tier for this model.
+    pub maturity: MaturityTier,
+}
+
+/// Zero-allocation `#![no_std]` trait exposing static compile-time theory descriptors and
+/// parameter constraints without heap allocations.
+///
+/// # Example
+///
+/// ```rust
+/// use scientific_metadata::theory::{
+///     MaturityTier, ParameterConstraint, StaticTheoryDescribable, StaticTheoryDescriptor,
+/// };
+///
+/// struct HarmonicSpring {
+///     pub k: f64,
+/// }
+///
+/// impl StaticTheoryDescribable for HarmonicSpring {
+///     fn static_theory_descriptor(&self) -> StaticTheoryDescriptor {
+///         const PARAMS: &[(&str, ParameterConstraint)] = &[(
+///             "k",
+///             ParameterConstraint {
+///                 min: 0.1,
+///                 max: 50.0,
+///                 step: 0.1,
+///             },
+///         )];
+///         StaticTheoryDescriptor {
+///             description: "Harmonic spring",
+///             phonetic: "Harmonic spring",
+///             citation: "Hooke (1678)",
+///             parameters: PARAMS,
+///             latex_equation: None,
+///             maturity: MaturityTier::Validated,
+///         }
+///     }
+/// }
+///
+/// let spring = HarmonicSpring { k: 4.0 };
+/// assert_eq!(spring.static_theory_description(), "Harmonic spring");
+/// assert_eq!(spring.static_theory_parameters()[0].0, "k");
+/// assert_eq!(spring.static_maturity_tier(), MaturityTier::Validated);
+/// ```
+pub trait StaticTheoryDescribable {
+    /// Returns the complete static theory descriptor for this model.
+    fn static_theory_descriptor(&self) -> StaticTheoryDescriptor;
+
+    /// Returns the verified static human-readable description without heap allocation.
+    fn static_theory_description(&self) -> &'static str {
+        self.static_theory_descriptor().description
+    }
+
+    /// Returns the static phonetic string for screen readers without heap allocation.
+    fn static_phonetic_description(&self) -> &'static str {
+        self.static_theory_descriptor().phonetic
+    }
+
+    /// Returns the static academic or bibliographic citation without heap allocation.
+    fn static_theory_citation(&self) -> &'static str {
+        self.static_theory_descriptor().citation
+    }
+
+    /// Returns the static slice of `(parameter_name, constraint)` pairs without heap allocation.
+    fn static_theory_parameters(&self) -> &'static [(&'static str, ParameterConstraint)] {
+        self.static_theory_descriptor().parameters
+    }
+
+    /// Returns an optional static LaTeX governing equation string without heap allocation.
+    fn static_theory_latex_equation(&self) -> Option<&'static str> {
+        self.static_theory_descriptor().latex_equation
+    }
+
+    /// Returns the verification and API stability lifecycle tier without heap allocation.
+    fn static_maturity_tier(&self) -> MaturityTier {
+        self.static_theory_descriptor().maturity
+    }
 }
 
 /// A standardized trait for exporting human-readable, verified descriptions
@@ -193,6 +324,7 @@ pub struct ParameterConstraint {
 /// assert_eq!(pendulum.theory_parameters()["length"].min, 0.1);
 /// assert_eq!(pendulum.theory_parameters()["length"].max, 10.0);
 /// ```
+#[cfg(feature = "std")]
 pub trait TheoryDescribable {
     /// Returns the verified human-readable description for accessibility and UI tooltips.
     fn theory_description(&self) -> String;
@@ -229,132 +361,5 @@ pub trait TheoryDescribable {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    struct MockModel {
-        description: String,
-        phonetic: String,
-        citation: String,
-    }
-
-    impl MockModel {
-        fn new() -> Self {
-            Self {
-                description: "Verified test description".to_string(),
-                phonetic: "test model".to_string(),
-                citation: "Author et al. (2026)".to_string(),
-            }
-        }
-    }
-
-    impl TheoryDescribable for MockModel {
-        fn theory_description(&self) -> String {
-            self.description.clone()
-        }
-
-        fn phonetic_description(&self) -> String {
-            self.phonetic.clone()
-        }
-
-        fn theory_citation(&self) -> String {
-            self.citation.clone()
-        }
-
-        fn available_descriptions(&self) -> HashMap<String, String> {
-            let mut map = HashMap::new();
-            map.insert("default".to_string(), self.description.clone());
-            map
-        }
-    }
-
-    #[test]
-    fn test_theory_latex_equation_default_and_override() {
-        let model = MockModel::new();
-        assert_eq!(model.theory_description(), "Verified test description");
-        assert_eq!(model.phonetic_description(), "test model");
-        assert_eq!(model.theory_citation(), "Author et al. (2026)");
-        assert_eq!(
-            model
-                .available_descriptions()
-                .get("default")
-                .map(String::as_str),
-            Some("Verified test description")
-        );
-        assert!(model.theory_parameters().is_empty());
-        assert_eq!(model.theory_latex_equation(), None);
-
-        struct ModelWithEq;
-        impl TheoryDescribable for ModelWithEq {
-            fn theory_description(&self) -> String {
-                "Description".into()
-            }
-            fn phonetic_description(&self) -> String {
-                "Description".into()
-            }
-            fn theory_citation(&self) -> String {
-                "Citation".into()
-            }
-            fn available_descriptions(&self) -> HashMap<String, String> {
-                HashMap::new()
-            }
-            fn theory_latex_equation(&self) -> Option<String> {
-                Some(r"E = m c^2".into())
-            }
-        }
-
-        let model_eq = ModelWithEq;
-        assert_eq!(
-            model_eq.theory_latex_equation(),
-            Some("E = m c^2".to_string())
-        );
-        assert_eq!(model.maturity_tier(), MaturityTier::Experimental);
-    }
-
-    #[test]
-    fn test_maturity_tier_parsing_ordering_and_override() {
-        assert_eq!(MaturityTier::default(), MaturityTier::Experimental);
-        assert!(MaturityTier::Experimental < MaturityTier::Validated);
-        assert!(MaturityTier::Validated < MaturityTier::Certified);
-        assert_eq!(MaturityTier::Experimental.short_badge(), "EXP");
-        assert_eq!(MaturityTier::Validated.short_badge(), "VAL");
-        assert_eq!(MaturityTier::Certified.short_badge(), "CERT");
-        assert_eq!(
-            MaturityTier::parse_label(" certified "),
-            Some(MaturityTier::Certified)
-        );
-        assert_eq!(
-            MaturityTier::parse_label("VALIDATED"),
-            Some(MaturityTier::Validated)
-        );
-        assert_eq!(MaturityTier::parse_label("unknown"), None);
-        assert!("invalid".parse::<MaturityTier>().is_err());
-
-        struct CertifiedSolver;
-        impl TheoryDescribable for CertifiedSolver {
-            fn theory_description(&self) -> String {
-                "Zero-allocation solver".into()
-            }
-            fn phonetic_description(&self) -> String {
-                "Zero allocation solver".into()
-            }
-            fn theory_citation(&self) -> String {
-                "Press et al. (2007)".into()
-            }
-            fn available_descriptions(&self) -> HashMap<String, String> {
-                HashMap::new()
-            }
-            fn maturity_tier(&self) -> MaturityTier {
-                MaturityTier::Certified
-            }
-        }
-        let solver = CertifiedSolver;
-        assert_eq!(solver.maturity_tier(), MaturityTier::Certified);
-        assert!(
-            solver
-                .maturity_tier()
-                .screen_reader_label()
-                .contains("Certified")
-        );
-    }
-}
+#[path = "theory_tests.rs"]
+mod tests;

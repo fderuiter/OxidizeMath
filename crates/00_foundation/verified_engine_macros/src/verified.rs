@@ -1,9 +1,15 @@
+#[cfg(any(test, feature = "runtime-metrics"))]
+#[path = "verified_instrument.rs"]
+mod verified_instrument;
+
 use proc_macro2::{Span, TokenStream};
 use quote::{ToTokens, quote};
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 #[cfg(any(test, feature = "runtime-metrics"))]
 use syn::visit_mut::VisitMut;
+#[cfg(any(test, feature = "runtime-metrics"))]
+use verified_instrument::InjectorVisitor;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct VerifiedArgs {
@@ -65,95 +71,6 @@ pub(crate) fn parse_verified_args(attr: TokenStream) -> syn::Result<VerifiedArgs
     });
     syn::parse::Parser::parse2(parser, attr)?;
     Ok(args)
-}
-
-#[cfg(any(test, feature = "runtime-metrics"))]
-struct ExprCounter {
-    arithmetic: usize,
-    loads: usize,
-}
-
-#[cfg(any(test, feature = "runtime-metrics"))]
-impl<'ast> Visit<'ast> for ExprCounter {
-    fn visit_expr_binary(&mut self, node: &'ast syn::ExprBinary) {
-        use syn::BinOp::*;
-        if matches!(
-            node.op,
-            Add(_)
-                | Sub(_)
-                | Mul(_)
-                | Div(_)
-                | Rem(_)
-                | BitXor(_)
-                | BitAnd(_)
-                | BitOr(_)
-                | Shl(_)
-                | Shr(_)
-        ) {
-            self.arithmetic += 1;
-        }
-        syn::visit::visit_expr_binary(self, node);
-    }
-
-    fn visit_expr_index(&mut self, node: &'ast syn::ExprIndex) {
-        self.loads += 1;
-        syn::visit::visit_expr_index(self, node);
-    }
-
-    fn visit_block(&mut self, _node: &'ast syn::Block) {
-        // Nested blocks are instrumented by InjectorVisitor::visit_block_mut.
-    }
-}
-
-#[cfg(any(test, feature = "runtime-metrics"))]
-struct InjectorVisitor {
-    ve_path: TokenStream,
-}
-
-#[cfg(any(test, feature = "runtime-metrics"))]
-impl VisitMut for InjectorVisitor {
-    fn visit_item_mut(&mut self, _item: &mut syn::Item) {
-        // Nested items have their own scope and do not capture `__ve_active`.
-    }
-
-    fn visit_block_mut(&mut self, block: &mut syn::Block) {
-        let ve_path = self.ve_path.clone();
-        let mut new_stmts = Vec::new();
-        for mut stmt in std::mem::take(&mut block.stmts) {
-            let mut counter = ExprCounter {
-                arithmetic: 0,
-                loads: 0,
-            };
-            counter.visit_stmt(&stmt);
-
-            let arith = counter.arithmetic as u64;
-            let loads = counter.loads as u64;
-            if arith > 0 && loads > 0 {
-                new_stmts.push(syn::parse_quote! {
-                    if __ve_active {
-                        #ve_path::metrics::increment_arithmetic(#arith);
-                        #ve_path::metrics::increment_memory_loads(#loads);
-                    }
-                });
-            } else if arith > 0 {
-                new_stmts.push(syn::parse_quote! {
-                    if __ve_active {
-                        #ve_path::metrics::increment_arithmetic(#arith);
-                    }
-                });
-            } else if loads > 0 {
-                new_stmts.push(syn::parse_quote! {
-                    if __ve_active {
-                        #ve_path::metrics::increment_memory_loads(#loads);
-                    }
-                });
-            }
-
-            syn::visit_mut::visit_stmt_mut(self, &mut stmt);
-            new_stmts.push(stmt);
-        }
-        block.stmts = new_stmts;
-    }
 }
 
 struct DeepAstVisitor {
@@ -253,11 +170,14 @@ fn instrument_block(sig: &syn::Signature, block: &mut syn::Block, ve_path: &Toke
         let inner_block = &*block;
         *block = syn::parse_quote! {
             {
-                let __ve_active = #ve_path::metrics::is_verification_enabled();
-                if __ve_active {
-                    #ve_path::metrics::increment_calls();
+                #[allow(clippy::blocks_in_conditions)]
+                {
+                    let __ve_active = #ve_path::metrics::is_verification_enabled();
+                    if __ve_active {
+                        #ve_path::metrics::increment_calls();
+                    }
+                    #inner_block
                 }
-                #inner_block
             }
         };
     }
