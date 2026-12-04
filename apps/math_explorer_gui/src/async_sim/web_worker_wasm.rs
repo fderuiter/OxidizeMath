@@ -109,7 +109,9 @@ struct CompletedStep {
 pub(super) struct WasmVolumetricWorker {
     worker: Option<web_sys::Worker>,
     _onmessage: Option<Closure<dyn FnMut(web_sys::MessageEvent)>>,
+    _onerror: Option<Closure<dyn FnMut(web_sys::ErrorEvent)>>,
     completed: Rc<RefCell<Option<CompletedStep>>>,
+    worker_failed: Rc<std::cell::Cell<bool>>,
     sab: Option<(js_sys::SharedArrayBuffer, usize)>,
     fallback_u: Vec<f32>,
     fallback_v: Vec<f32>,
@@ -127,7 +129,9 @@ impl WasmVolumetricWorker {
             Self {
                 worker: None,
                 _onmessage: None,
+                _onerror: None,
                 completed: Rc::new(RefCell::new(None)),
+                worker_failed: Rc::new(std::cell::Cell::new(false)),
                 sab: None,
                 fallback_u: Vec::new(),
                 fallback_v: Vec::new(),
@@ -136,6 +140,18 @@ impl WasmVolumetricWorker {
                 transport,
             },
         )
+    }
+
+    fn retire_failed_worker(&mut self) {
+        if self.worker_failed.get() {
+            if let Some(worker) = self.worker.take() {
+                worker.terminate();
+            }
+            self._onmessage = None;
+            self._onerror = None;
+            self.in_flight = false;
+            self.transport = WorkerTransportMode::CooperativeMainThread;
+        }
     }
 
     fn ensure_worker_spawned(&mut self) {
@@ -151,9 +167,28 @@ impl WasmVolumetricWorker {
         let onmsg = Closure::wrap(Box::new(move |ev: web_sys::MessageEvent| {
             handle_worker_message(&slot, ev);
         }) as Box<dyn FnMut(web_sys::MessageEvent)>);
+        let failed_flag = Rc::clone(&self.worker_failed);
+        let onerr = Closure::wrap(Box::new(move |ev: web_sys::ErrorEvent| {
+            ev.prevent_default();
+            failed_flag.set(true);
+            diagnostics::global_bus().emit(diagnostics::DiagnosticEvent {
+                severity: diagnostics::Severity::Warning,
+                message: format!(
+                    "Volumetric Web Worker failed ({}); falling back to cooperative main-thread stepping.",
+                    ev.message()
+                ),
+                metadata: std::collections::HashMap::from([(
+                    "source".to_string(),
+                    "WasmVolumetricWorker".to_string(),
+                )]),
+                thread_name: None,
+            });
+        }) as Box<dyn FnMut(web_sys::ErrorEvent)>);
         worker.set_onmessage(Some(onmsg.as_ref().unchecked_ref()));
+        worker.set_onerror(Some(onerr.as_ref().unchecked_ref()));
         self.worker = Some(worker);
         self._onmessage = Some(onmsg);
+        self._onerror = Some(onerr);
     }
 
     pub(super) const fn is_in_flight(&self) -> bool {
@@ -161,6 +196,7 @@ impl WasmVolumetricWorker {
     }
 
     pub(super) fn submit(&mut self, job: VolumetricStepJob, u: &[f32], v: &[f32]) -> bool {
+        self.retire_failed_worker();
         if self.in_flight || u.len() != v.len() || u.is_empty() {
             return false;
         }
@@ -258,6 +294,7 @@ impl WasmVolumetricWorker {
     }
 
     pub(super) fn poll(&mut self, u_out: &mut [f32], v_out: &mut [f32]) -> Option<f64> {
+        self.retire_failed_worker();
         let done = self.completed.borrow_mut().take()?;
         self.in_flight = false;
         if done.sab_len > 0 {

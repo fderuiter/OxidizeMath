@@ -373,7 +373,7 @@ fn stage_wasm_fonts(ws_root: &Path, out_dir: &Path) {
     }
 
     let mut non_ascii: BTreeSet<u32> = EGUI_INTERNAL_SYMBOLS.chars().map(u32::from).collect();
-    for sub in ["crates", "apps/math_explorer_gui", "egui_plot", "papers"] {
+    for sub in ["crates", "apps/math_explorer_gui", "papers"] {
         scan_dir_non_ascii(&ws_root.join(sub), &mut non_ascii);
     }
     if let Ok(readme) = fs::read_to_string(ws_root.join("README.md")) {

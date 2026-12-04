@@ -1,6 +1,6 @@
 # Canonical Mathematical Specification: `math_commons`
 
-Canonical governing equations, bibliography references, stability bounds, and validity domains for [`crates/math_commons`](../../crates/02_engines/math_commons/README.md), linked to [`papers/references.bib`](../../papers/references.bib) and [`papers/essay.tex`](../../papers/essay.tex).
+Canonical governing equations, bibliography references, stability bounds, and validity domains for [`crates/01_pure/math_commons`](../../crates/01_pure/math_commons/README.md), linked to [`papers/references.bib`](../../papers/references.bib) and [`papers/essay.tex`](../../papers/essay.tex).
 
 ## 1. Polynomial & Nonlinear Curve Fitting (`fit`)
 

@@ -3,7 +3,9 @@
 //! instrumentation (`*Assign`, closures, `match`, `else if`, short-circuit `&&`/`||`, and
 //! `memory_loads` vs `memory_stores`).
 
-use verified_engine::allocator::{MEMORY_LOCK, THREAD_LOCK_DEPTH, VerifiedAllocator};
+use verified_engine::allocator::{
+    MEMORY_LOCK, THREAD_LOCK_DEPTH, VerifiedAllocator, is_allocation_locked,
+};
 use verified_engine::engine::VerifiedEngine;
 use verified_engine::scientific_metadata::theory::{MaturityTier, StaticTheoryDescribable};
 use verified_engine::{Theory, verified};
@@ -125,11 +127,13 @@ fn test_nested_run_verified_computes_exact_deltas_and_preserves_outer_lock() {
         assert_eq!(inner_metrics.arithmetic_ops, 4);
         // Outer lock must remain engaged after inner `run_verified` exits!
         assert_eq!(THREAD_LOCK_DEPTH.with(core::cell::Cell::get), 1);
+        assert!(is_allocation_locked());
         assert!(MEMORY_LOCK.load(std::sync::atomic::Ordering::SeqCst));
 
         scaled_add(b, 5.0) // 1 call, 2 arith
     });
 
+    assert!(!is_allocation_locked());
     assert!((total - 49.0).abs() < 1e-12);
     assert_eq!(outer_metrics.function_calls, 4);
     assert_eq!(outer_metrics.arithmetic_ops, 8);
@@ -179,6 +183,50 @@ fn test_concurrent_locked_thread_does_not_trap_unlocked_verifier_sibling() {
     assert!((locked_val - 12.0).abs() < 1e-12);
     assert_eq!(locked_metrics.function_calls, 1);
     assert_eq!(locked_metrics.arithmetic_ops, 2);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn test_sibling_lock_keeps_memory_lock_set_while_exiting_thread_unlocks_cleanly() {
+    use std::sync::atomic::Ordering;
+    use std::sync::{Arc, Barrier};
+
+    let holder_locked = Arc::new(Barrier::new(2));
+    let releaser_done = Arc::new(Barrier::new(2));
+    let hl = Arc::clone(&holder_locked);
+    let rd = Arc::clone(&releaser_done);
+
+    let holder = std::thread::spawn(move || {
+        VerifiedEngine::run_verified(|| {
+            assert!(is_allocation_locked());
+            hl.wait();
+            rd.wait();
+            scaled_add(2.0, 3.0)
+        })
+    });
+
+    holder_locked.wait();
+    assert!(MEMORY_LOCK.load(Ordering::SeqCst));
+    assert!(!is_allocation_locked());
+
+    // Enter and exit `run_verified` on the current thread while `holder` still keeps MEMORY_LOCK true.
+    let (res, metrics) = VerifiedEngine::run_verified(|| {
+        assert!(is_allocation_locked());
+        scaled_add(4.0, 1.0)
+    });
+    assert!((res - 9.0).abs() < 1e-12);
+    assert_eq!(metrics.function_calls, 1);
+    assert!(MEMORY_LOCK.load(Ordering::SeqCst));
+    assert!(!is_allocation_locked());
+
+    // Post-exit heap allocation on the unlocked thread must succeed even while MEMORY_LOCK is true.
+    let post_exit_vec: Vec<u64> = std::hint::black_box(vec![1, 2, 3, 4]);
+    assert_eq!(post_exit_vec.len(), 4);
+
+    releaser_done.wait();
+    let (holder_val, _) = holder.join().expect("holder thread succeeded");
+    assert!((holder_val - 7.0).abs() < 1e-12);
+    assert!(!is_allocation_locked());
 }
 
 #[test]

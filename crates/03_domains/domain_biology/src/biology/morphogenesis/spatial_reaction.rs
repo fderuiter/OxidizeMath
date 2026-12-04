@@ -35,7 +35,7 @@ pub struct SpatialSchnakenbergKinetics {
 
 impl SpatialSchnakenbergKinetics {
     /// Creates a spatially heterogeneous Schnakenberg model with preallocated mask buffers.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(a: f64, b: f64, grid_size: usize) -> Self {
         Self {
             a,

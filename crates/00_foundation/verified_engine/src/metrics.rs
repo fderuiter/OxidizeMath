@@ -39,6 +39,12 @@ pub struct ComplexityMetrics {
     pub memory_stores: u64,
     /// Total invocations of `#[verified]` functions recorded in the active context.
     pub function_calls: u64,
+    /// Total heap allocation and reallocation requests recorded on the current thread.
+    #[cfg_attr(feature = "std", serde(default))]
+    pub heap_allocations: u64,
+    /// Total heap bytes requested on the current thread during the verified region.
+    #[cfg_attr(feature = "std", serde(default))]
+    pub allocated_bytes: u64,
 }
 
 impl ComplexityMetrics {
@@ -49,6 +55,8 @@ impl ComplexityMetrics {
             memory_loads: 0,
             memory_stores: 0,
             function_calls: 0,
+            heap_allocations: 0,
+            allocated_bytes: 0,
         }
     }
 
@@ -59,6 +67,10 @@ impl ComplexityMetrics {
             memory_loads: self.memory_loads.saturating_sub(earlier.memory_loads),
             memory_stores: self.memory_stores.saturating_sub(earlier.memory_stores),
             function_calls: self.function_calls.saturating_sub(earlier.function_calls),
+            heap_allocations: self
+                .heap_allocations
+                .saturating_sub(earlier.heap_allocations),
+            allocated_bytes: self.allocated_bytes.saturating_sub(earlier.allocated_bytes),
         }
     }
 }
@@ -76,6 +88,10 @@ std::thread_local! {
     pub static MEMORY_STORES: Cell<u64> = const { Cell::new(0) };
     /// Thread-local accumulator of `#[verified]` function entries in active verification regions.
     pub static FUNCTION_CALLS: Cell<u64> = const { Cell::new(0) };
+    /// Thread-local accumulator of heap allocation requests in active verification regions.
+    pub static HEAP_ALLOCATIONS: Cell<u64> = const { Cell::new(0) };
+    /// Thread-local accumulator of allocated heap bytes in active verification regions.
+    pub static ALLOCATED_BYTES: Cell<u64> = const { Cell::new(0) };
     /// Thread-local re-entrant depth counter tracking nested verification scopes on the calling thread.
     pub static VERIFICATION_DEPTH: Cell<u32> = const { Cell::new(0) };
 }
@@ -151,6 +167,8 @@ mod no_std_counters {
             memory_loads: inner::load(&inner::MEMORY_LOADS),
             memory_stores: inner::load(&inner::MEMORY_STORES),
             function_calls: inner::load(&inner::FUNCTION_CALLS),
+            heap_allocations: 0,
+            allocated_bytes: 0,
         }
     }
 
@@ -251,7 +269,10 @@ pub(crate) fn restore_verification_depth(target: u32) {
 pub fn is_verification_enabled() -> bool {
     #[cfg(feature = "std")]
     {
-        ACTIVE_VERIFIERS.load(Ordering::Relaxed) != 0 && VERIFICATION_DEPTH.get() > 0
+        ACTIVE_VERIFIERS.load(Ordering::Relaxed) != 0
+            && VERIFICATION_DEPTH
+                .try_with(|d| d.get() > 0)
+                .unwrap_or(false)
     }
     #[cfg(not(feature = "std"))]
     {
@@ -259,7 +280,7 @@ pub fn is_verification_enabled() -> bool {
     }
 }
 
-/// Resets all complexity counters (`ARITHMETIC_OPS`, `MEMORY_LOADS`, `MEMORY_STORES`, `FUNCTION_CALLS`) to zero.
+/// Resets all complexity counters (`ARITHMETIC_OPS`, `MEMORY_LOADS`, `MEMORY_STORES`, `FUNCTION_CALLS`, `HEAP_ALLOCATIONS`, `ALLOCATED_BYTES`) to zero.
 pub fn reset_metrics() {
     #[cfg(feature = "std")]
     {
@@ -267,6 +288,8 @@ pub fn reset_metrics() {
         MEMORY_LOADS.set(0);
         MEMORY_STORES.set(0);
         FUNCTION_CALLS.set(0);
+        HEAP_ALLOCATIONS.set(0);
+        ALLOCATED_BYTES.set(0);
     }
     #[cfg(not(feature = "std"))]
     {
@@ -283,12 +306,26 @@ pub fn get_metrics() -> ComplexityMetrics {
             memory_loads: MEMORY_LOADS.get(),
             memory_stores: MEMORY_STORES.get(),
             function_calls: FUNCTION_CALLS.get(),
+            heap_allocations: HEAP_ALLOCATIONS.get(),
+            allocated_bytes: ALLOCATED_BYTES.get(),
         }
     }
     #[cfg(not(feature = "std"))]
     {
         no_std_counters::snapshot()
     }
+}
+
+/// Records a single heap allocation of `bytes` on the calling thread when verification is enabled.
+#[inline(always)]
+pub fn increment_allocations(bytes: u64) {
+    #[cfg(feature = "std")]
+    if is_verification_enabled() {
+        let _ = HEAP_ALLOCATIONS.try_with(|c| c.set(c.get().saturating_add(1)));
+        let _ = ALLOCATED_BYTES.try_with(|c| c.set(c.get().saturating_add(bytes)));
+    }
+    #[cfg(not(feature = "std"))]
+    let _ = bytes;
 }
 
 /// Adds `count` arithmetic operations to the active counter when verification is enabled.
@@ -336,11 +373,11 @@ pub fn increment_calls() {
 }
 
 #[cfg(all(test, feature = "std"))]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::sync::Mutex;
 
-    static TEST_SERIAL_LOCK: Mutex<()> = Mutex::new(());
+    pub(crate) static TEST_SERIAL_LOCK: Mutex<()> = Mutex::new(());
 
     #[test]
     fn test_reentrant_verification_depth_and_atomic_count() {
@@ -349,11 +386,9 @@ mod tests {
         assert_eq!(ACTIVE_VERIFIERS.load(Ordering::SeqCst), 0);
         assert!(!is_verification_enabled());
 
-        // Redundant disable on inactive thread must not underflow zero.
         disable_verification();
         assert_eq!(ACTIVE_VERIFIERS.load(Ordering::SeqCst), 0);
 
-        // Nested enable increments local depth while keeping ACTIVE_VERIFIERS at 1 for this thread.
         enable_verification();
         assert_eq!(current_verification_depth(), 1);
         assert_eq!(ACTIVE_VERIFIERS.load(Ordering::SeqCst), 1);
@@ -363,13 +398,11 @@ mod tests {
         assert_eq!(current_verification_depth(), 2);
         assert_eq!(ACTIVE_VERIFIERS.load(Ordering::SeqCst), 1);
 
-        // First disable steps depth from 2 -> 1; verification remains active.
         disable_verification();
         assert_eq!(current_verification_depth(), 1);
         assert_eq!(ACTIVE_VERIFIERS.load(Ordering::SeqCst), 1);
         assert!(is_verification_enabled());
 
-        // Second disable steps depth from 1 -> 0; verification deactivates.
         disable_verification();
         assert_eq!(current_verification_depth(), 0);
         assert_eq!(ACTIVE_VERIFIERS.load(Ordering::SeqCst), 0);

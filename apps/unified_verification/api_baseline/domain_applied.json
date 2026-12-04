@@ -1,0 +1,2927 @@
+{
+  "domain_applied:src/applied/algorithms/kalman.rs": [
+    {
+      "signature": "pub use ekf :: FastEkf"
+    },
+    {
+      "signature": "pub use ekf :: MIN_MEASUREMENT_VARIANCE"
+    },
+    {
+      "signature": "pub use ekf :: rk4_step_with_jacobian"
+    },
+    {
+      "signature": "pub use engine_diffeq :: FastCvKalman"
+    },
+    {
+      "signature": "pub use engine_diffeq :: KalmanError"
+    },
+    {
+      "signature": "pub use engine_diffeq :: fast_cv"
+    },
+    {
+      "signature": "pub use engine_diffeq :: kalman :: KalmanFilter"
+    },
+    {
+      "signature": "pub use engine_diffeq :: kalman :: KalmanFilterBuilder"
+    },
+    {
+      "signature": "pub use engine_diffeq :: kalman :: KalmanModel"
+    },
+    {
+      "signature": "pub use engine_diffeq :: kalman :: KalmanSystem"
+    },
+    {
+      "signature": "pub use models :: LorenzKalmanModel"
+    },
+    {
+      "signature": "pub use models :: PkKalmanModel"
+    },
+    {
+      "signature": "pub use models :: SeirKalmanModel"
+    },
+    {
+      "signature": "pub use models :: lorenz_rhs_and_jac"
+    },
+    {
+      "signature": "pub use models :: pk_rhs_and_jac"
+    },
+    {
+      "signature": "pub use models :: seir_rhs_and_jac"
+    }
+  ],
+  "domain_applied:src/applied/algorithms/kalman/ekf.rs": [
+    {
+      "signature": "impl < const N : usize > FastEkf < N > { pub fn from_validated_builder < M : KalmanSystem < f64 > > (_ : M , _ : f64 , _ : [f64 ; N] , _ : [f64 ; N] ,) -> Self }"
+    },
+    {
+      "signature": "impl < const N : usize > FastEkf < N > { pub fn new (_ : [f64 ; N] , _ : [f64 ; N]) -> Self }"
+    },
+    {
+      "signature": "impl < const N : usize > FastEkf < N > { pub fn predict_rk4 < F > (& mut self , _ : f64 , _ : & [f64 ; N] , _ : F) where F : Fn (& [f64 ; N]) -> ([f64 ; N] , [[f64 ; N] ; N]) , }"
+    },
+    {
+      "signature": "impl < const N : usize > FastEkf < N > { pub fn reset_in_place (& mut self , _ : [f64 ; N] , _ : [f64 ; N]) }"
+    },
+    {
+      "signature": "impl < const N : usize > FastEkf < N > { pub fn std_dev (& self , _ : usize) -> f64 }"
+    },
+    {
+      "signature": "impl < const N : usize > FastEkf < N > { pub fn try_from_validated_builder < M : KalmanSystem < f64 > > (_ : M , _ : f64 , _ : [f64 ; N] , _ : [f64 ; N] ,) -> Result < Self , KalmanError > }"
+    },
+    {
+      "signature": "impl < const N : usize > FastEkf < N > { pub fn update_unit_obs (& mut self , _ : usize , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "pub const MIN_MEASUREMENT_VARIANCE : f64"
+    },
+    {
+      "signature": "pub fn rk4_step_with_jacobian < const N : usize , F > (_ : & [f64 ; N] , _ : f64 , _ : F ,) -> ([f64 ; N] , [[f64 ; N] ; N]) where F : Fn (& [f64 ; N]) -> ([f64 ; N] , [[f64 ; N] ; N]) ,"
+    },
+    {
+      "signature": "pub struct FastEkf < const N : usize >"
+    }
+  ],
+  "domain_applied:src/applied/algorithms/kalman/models.rs": [
+    {
+      "signature": "impl LorenzKalmanModel { pub fn q_diag (& self , _ : f64) -> [f64 ; 3] }"
+    },
+    {
+      "signature": "impl PkKalmanModel { pub fn q_diag (& self , _ : f64) -> [f64 ; 3] }"
+    },
+    {
+      "signature": "impl SeirKalmanModel { pub fn q_diag (& self , _ : f64) -> [f64 ; 4] }"
+    },
+    {
+      "signature": "pub fn lorenz_rhs_and_jac (_ : & [f64 ; 3] , _ : f64 , _ : f64 , _ : f64 ,) -> ([f64 ; 3] , [[f64 ; 3] ; 3])"
+    },
+    {
+      "signature": "pub fn pk_rhs_and_jac (_ : & [f64 ; 3] , _ : f64 , _ : f64) -> ([f64 ; 3] , [[f64 ; 3] ; 3])"
+    },
+    {
+      "signature": "pub fn seir_rhs_and_jac (_ : & [f64 ; 4] , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> ([f64 ; 4] , [[f64 ; 4] ; 4])"
+    },
+    {
+      "signature": "pub struct LorenzKalmanModel"
+    },
+    {
+      "signature": "pub struct PkKalmanModel"
+    },
+    {
+      "signature": "pub struct SeirKalmanModel"
+    }
+  ],
+  "domain_applied:src/applied/algorithms/mod.rs": [
+    {
+      "signature": "pub use kalman :: KalmanError"
+    }
+  ],
+  "domain_applied:src/applied/algorithms/sorting/divide_conquer.rs": [
+    {
+      "signature": "pub fn merge_sort < T : Ord + Clone > (_ : & [T]) -> SortingResult < T >"
+    },
+    {
+      "signature": "pub fn quick_sort < T : Ord + Clone > (_ : & [T]) -> SortingResult < T >"
+    },
+    {
+      "signature": "pub struct MergeSorter"
+    },
+    {
+      "signature": "pub struct QuickSorter"
+    }
+  ],
+  "domain_applied:src/applied/algorithms/sorting/elementary.rs": [
+    {
+      "signature": "pub fn bubble_sort < T : Ord + Clone > (_ : & [T]) -> SortingResult < T >"
+    },
+    {
+      "signature": "pub fn insertion_sort < T : Ord + Clone > (_ : & [T]) -> SortingResult < T >"
+    },
+    {
+      "signature": "pub struct BubbleSorter"
+    },
+    {
+      "signature": "pub struct InsertionSorter"
+    }
+  ],
+  "domain_applied:src/applied/algorithms/sorting/heap.rs": [
+    {
+      "signature": "pub fn heap_sort < T : Ord + Clone > (_ : & [T]) -> SortingResult < T >"
+    },
+    {
+      "signature": "pub struct HeapSorter"
+    }
+  ],
+  "domain_applied:src/applied/algorithms/sorting/linear.rs": [
+    {
+      "signature": "pub fn radix_sort (_ : & [u64]) -> SortingResult < u64 >"
+    },
+    {
+      "signature": "pub struct RadixSorter"
+    }
+  ],
+  "domain_applied:src/applied/algorithms/sorting/mod.rs": [
+    {
+      "signature": "pub use divide_conquer :: MergeSorter"
+    },
+    {
+      "signature": "pub use divide_conquer :: QuickSorter"
+    },
+    {
+      "signature": "pub use divide_conquer :: merge_sort"
+    },
+    {
+      "signature": "pub use divide_conquer :: quick_sort"
+    },
+    {
+      "signature": "pub use elementary :: BubbleSorter"
+    },
+    {
+      "signature": "pub use elementary :: InsertionSorter"
+    },
+    {
+      "signature": "pub use elementary :: bubble_sort"
+    },
+    {
+      "signature": "pub use elementary :: insertion_sort"
+    },
+    {
+      "signature": "pub use heap :: HeapSorter"
+    },
+    {
+      "signature": "pub use heap :: heap_sort"
+    },
+    {
+      "signature": "pub use linear :: RadixSorter"
+    },
+    {
+      "signature": "pub use linear :: radix_sort"
+    },
+    {
+      "signature": "pub use stats :: SortingResult"
+    },
+    {
+      "signature": "pub use stats :: SortingStats"
+    },
+    {
+      "signature": "pub use strategy :: Sorter"
+    },
+    {
+      "signature": "pub use theory :: information_theoretic_bound"
+    },
+    {
+      "signature": "pub use theory :: stirling_approximation_ln_factorial"
+    }
+  ],
+  "domain_applied:src/applied/algorithms/sorting/stats.rs": [
+    {
+      "signature": "pub struct SortingResult < T >"
+    },
+    {
+      "signature": "pub struct SortingStats"
+    }
+  ],
+  "domain_applied:src/applied/algorithms/sorting/strategy.rs": [
+    {
+      "signature": "pub trait Sorter < T >"
+    },
+    {
+      "signature": "pub trait Sorter < T > { fn sort (& self , _ : & [T]) -> SortingResult < T > }"
+    }
+  ],
+  "domain_applied:src/applied/algorithms/sorting/theory.rs": [
+    {
+      "signature": "pub fn information_theoretic_bound (_ : u64) -> f64"
+    },
+    {
+      "signature": "pub fn stirling_approximation_ln_factorial (_ : u64) -> f64"
+    }
+  ],
+  "domain_applied:src/applied/cannibalism/death_rate.rs": [
+    {
+      "signature": "impl CannibalismKernel { pub fn fertility_at (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl CannibalismKernel { pub fn mortality_at (& self , _ : f64 , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl CannibalismKernel { pub fn natural_mortality_at (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl CannibalismKernel { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Self }"
+    },
+    {
+      "signature": "impl CannibalismKernel { pub fn ricker_saturation (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl CannibalismKernel { pub fn vulnerability_at (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub fn advect_characteristic_step (_ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : & mut [f64] ,)"
+    },
+    {
+      "signature": "pub fn death_rate (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn sanitize_density (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn trapezoidal_quadrature (_ : & [f64] , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct CannibalismKernel"
+    }
+  ],
+  "domain_applied:src/applied/cannibalism/juvenile_adult_dynamics.rs": [
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn adults (& self) -> f64 }"
+    },
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn ages (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn da (& self) -> f64 }"
+    },
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn juvenile_density (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn last_energy_intake (& self) -> f64 }"
+    },
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn last_maturation_flux (& self) -> f64 }"
+    },
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn new (_ : usize , _ : f64 , _ : JuvenileAdultParams) -> Self }"
+    },
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn params (& self) -> & JuvenileAdultParams }"
+    },
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn set_initial_state < F : FnMut (f64) -> f64 > (& mut self , _ : f64 , _ : F) }"
+    },
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn set_params (& mut self , _ : JuvenileAdultParams) }"
+    },
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn step_upwind (& mut self , _ : f64) }"
+    },
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn time (& self) -> f64 }"
+    },
+    {
+      "signature": "impl JuvenileAdultSolver { pub fn total_juveniles (& self) -> f64 }"
+    },
+    {
+      "signature": "pub fn adult_dynamics (_ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn juvenile_dynamics (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct JuvenileAdultParams"
+    },
+    {
+      "signature": "pub struct JuvenileAdultSolver"
+    }
+  ],
+  "domain_applied:src/applied/cannibalism/mckendrick_von_foerster.rs": [
+    {
+      "signature": "impl McKendrickSolver { pub fn ages (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn cannibal_load (& self) -> f64 }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn compute_birth_boundary (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn da (& self) -> f64 }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn density (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn juvenile_population (& self) -> f64 }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn kernel (& self) -> & CannibalismKernel }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn last_birth_rate (& self) -> f64 }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn last_cannibal_load (& self) -> f64 }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn mortality (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn new (_ : usize , _ : f64 , _ : CannibalismKernel) -> Self }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn prey_load (& self) -> f64 }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn set_density_slice (& mut self , _ : & [f64]) }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn set_initial_density < F : FnMut (f64) -> f64 > (& mut self , _ : F) }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn set_kernel (& mut self , _ : CannibalismKernel) }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn step_upwind (& mut self , _ : f64) }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn step_upwind_with_boundary (& mut self , _ : f64 , _ : f64) }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn time (& self) -> f64 }"
+    },
+    {
+      "signature": "impl McKendrickSolver { pub fn total_population (& self) -> f64 }"
+    },
+    {
+      "signature": "pub fn birth_rate (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn mckendrick_von_foerster (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct McKendrickSolver"
+    }
+  ],
+  "domain_applied:src/applied/cannibalism/mod.rs": [
+    {
+      "signature": "pub use death_rate :: *"
+    },
+    {
+      "signature": "pub use juvenile_adult_dynamics :: *"
+    },
+    {
+      "signature": "pub use mckendrick_von_foerster :: *"
+    },
+    {
+      "signature": "pub use two_dimensional_ode :: *"
+    }
+  ],
+  "domain_applied:src/applied/cannibalism/two_dimensional_ode.rs": [
+    {
+      "signature": "impl CannibalismModel { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl CannibalismModel { pub fn step_rk4 (& self , _ : f64 , _ : & Vector2 < f64 > , _ : f64) -> Vector2 < f64 > }"
+    },
+    {
+      "signature": "pub struct CannibalismModel"
+    }
+  ],
+  "domain_applied:src/applied/clinical_trials/analysis.rs": [
+    {
+      "signature": "pub fn calculate_risk_metrics (_ : & ContingencyTable , _ : f64 ,) -> Result < RiskMetrics , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub fn evaluate_prognostic_calibration (_ : & [f64] , _ : & [bool] , _ : usize ,) -> Result < PrognosticCalibrationMetrics , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub struct PrognosticCalibrationMetrics"
+    },
+    {
+      "signature": "pub struct RiskMetrics"
+    }
+  ],
+  "domain_applied:src/applied/clinical_trials/design.rs": [
+    {
+      "signature": "impl < S : AllocationStrategy > StratifiedRandomizer < S > { pub fn assign_stratified < R : Rng + ? Sized > (& self , _ : & mut R , _ : & [Patient] ,) -> Result < HashMap < String , Group > , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl < S : AllocationStrategy > StratifiedRandomizer < S > { pub fn new (_ : S) -> Self }"
+    },
+    {
+      "signature": "impl BlockRandomizer { pub fn new (_ : usize) -> Result < Self , ClinicalTrialError > }"
+    },
+    {
+      "signature": "pub enum Group"
+    },
+    {
+      "signature": "pub struct BlockRandomizer"
+    },
+    {
+      "signature": "pub struct Patient"
+    },
+    {
+      "signature": "pub struct SimpleRandomizer"
+    },
+    {
+      "signature": "pub struct StratifiedRandomizer < S : AllocationStrategy >"
+    },
+    {
+      "signature": "pub trait AllocationStrategy"
+    },
+    {
+      "signature": "pub trait AllocationStrategy { fn assign < R : Rng + ? Sized > (& self , _ : & mut R , _ : usize ,) -> Result < Vec < Group > , ClinicalTrialError > }"
+    }
+  ],
+  "domain_applied:src/applied/clinical_trials/hypothesis_testing.rs": [
+    {
+      "signature": "impl ChiSquare2x2 { pub fn new (_ : f64) -> Self }"
+    },
+    {
+      "signature": "impl TTestIndependent { pub fn new (_ : f64) -> Self }"
+    },
+    {
+      "signature": "pub fn chi_square_2x2 (_ : & ContingencyTable , _ : f64 ,) -> Result < TestResult , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub fn t_test_independent (_ : & GroupData , _ : & GroupData , _ : f64 ,) -> Result < TestResult , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub struct ChiSquare2x2"
+    },
+    {
+      "signature": "pub struct TTestIndependent"
+    },
+    {
+      "signature": "pub struct TestResult"
+    },
+    {
+      "signature": "pub trait HypothesisTest < Input >"
+    },
+    {
+      "signature": "pub trait HypothesisTest < Input > { fn test (& self , _ : Input) -> Result < TestResult , ClinicalTrialError > }"
+    }
+  ],
+  "domain_applied:src/applied/clinical_trials/mod.rs": [
+    {
+      "signature": "pub use types :: ClinicalTrialError"
+    }
+  ],
+  "domain_applied:src/applied/clinical_trials/sample_size.rs": [
+    {
+      "signature": "pub fn calculate_power_means (_ : f64 , _ : usize , _ : f64 , _ : f64 ,) -> Result < f64 , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub fn calculate_power_proportions (_ : f64 , _ : usize , _ : f64 , _ : f64 ,) -> Result < f64 , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub fn calculate_sample_size_means (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < usize , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub fn calculate_sample_size_proportions (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < usize , ClinicalTrialError >"
+    }
+  ],
+  "domain_applied:src/applied/clinical_trials/survival_analysis.rs": [
+    {
+      "signature": "pub fn kaplan_meier (_ : & [Observation]) -> Vec < TimePoint >"
+    },
+    {
+      "signature": "pub fn log_rank_test (_ : & [Observation] , _ : & [Observation] ,) -> Result < LogRankResult , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub fn log_rank_test_into (_ : & [Observation] , _ : & [Observation] , _ : & mut Vec < Observation > , _ : & mut Vec < Observation > ,) -> Result < LogRankResult , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub fn try_estimate_hazard_ratio (_ : & [Observation] , _ : & [Observation] ,) -> Result < f64 , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub struct LogRankResult"
+    },
+    {
+      "signature": "pub struct Observation"
+    },
+    {
+      "signature": "pub struct TimePoint"
+    },
+    {
+      "signature": "pub use bootstrap :: BootstrapSurvivalPoint"
+    },
+    {
+      "signature": "pub use bootstrap :: kaplan_meier_bootstrap"
+    }
+  ],
+  "domain_applied:src/applied/clinical_trials/types.rs": [
+    {
+      "signature": "impl ContingencyTable { pub fn new (_ : u32 , _ : u32 , _ : u32 , _ : u32 ,) -> Result < Self , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl ContingencyTable { pub fn total (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GroupData { pub fn as_slice (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl GroupData { pub fn mean (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GroupData { pub fn n (& self) -> usize }"
+    },
+    {
+      "signature": "impl GroupData { pub fn new (_ : Vec < f64 >) -> Result < Self , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl GroupData { pub fn variance (& self) -> f64 }"
+    },
+    {
+      "signature": "impl SurvivalTime { pub fn abs (& self) -> Result < Self , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl SurvivalTime { pub fn as_f64 (& self) -> f64 }"
+    },
+    {
+      "signature": "impl SurvivalTime { pub fn exp (& self) -> Result < Self , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl SurvivalTime { pub fn ln (& self) -> Result < Self , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl SurvivalTime { pub fn new (_ : f64) -> Result < Self , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl SurvivalTime { pub fn powf (& self , _ : f64) -> Result < Self , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl SurvivalTime { pub fn sqrt (& self) -> Result < Self , ClinicalTrialError > }"
+    },
+    {
+      "signature": "pub enum ClinicalTrialError"
+    },
+    {
+      "signature": "pub struct ContingencyTable"
+    },
+    {
+      "signature": "pub struct GroupData"
+    },
+    {
+      "signature": "pub struct SurvivalTime"
+    }
+  ],
+  "domain_applied:src/applied/engineering/mod.rs": [
+    {
+      "signature": "pub use upo_control :: *"
+    }
+  ],
+  "domain_applied:src/applied/engineering/upo_control.rs": [
+    {
+      "signature": "pub const LORENZ_BETA : f64"
+    },
+    {
+      "signature": "pub const LORENZ_RHO0 : f64"
+    },
+    {
+      "signature": "pub const LORENZ_SIGMA : f64"
+    },
+    {
+      "signature": "pub const LORENZ_UPO_STEPS : usize"
+    },
+    {
+      "signature": "pub fn compute_ogy_rayleigh_thrust (_ : f64 , _ : f64) -> (f64 , f64)"
+    },
+    {
+      "signature": "pub fn lorenz_sensor_variance (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn nearest_upo_index (_ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [f64 ; 3] ,) -> (usize , f64)"
+    },
+    {
+      "signature": "pub fn observe_and_score_upo_step (_ : & mut FastEkf < 3 > , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : Vector3 < f64 > , _ : Vector3 < f64 > , _ : f64 , _ : f64 , _ : f64 , _ : UpoControlConfig , _ : & mut OxidizeRng ,) -> PlantStepOutput"
+    },
+    {
+      "signature": "pub fn positive_control_fraction (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn precompute_viswanath_upo (_ : f64 ,) -> ([[f64 ; 3] ; LORENZ_UPO_STEPS] , [[f64 ; 3] ; LORENZ_UPO_STEPS])"
+    },
+    {
+      "signature": "pub fn quantize_bin (_ : f64 , _ : f64 , _ : f64 , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn upo_features_and_bin (_ : & [f64 ; 3] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] ,) -> ([f64 ; 4] , usize)"
+    },
+    {
+      "signature": "pub struct PlantStepOutput"
+    },
+    {
+      "signature": "pub struct UpoControlConfig"
+    }
+  ],
+  "domain_applied:src/applied/favoritism/favorite_child.rs": [
+    {
+      "signature": "pub fn find_favorite_child (_ : & [Child]) -> Option < & Child >"
+    },
+    {
+      "signature": "pub struct Child"
+    }
+  ],
+  "domain_applied:src/applied/favoritism/mod.rs": [
+    {
+      "signature": "pub use scoring :: calculate_favoritism_score"
+    },
+    {
+      "signature": "pub use scoring :: calculate_favoritism_score_full"
+    },
+    {
+      "signature": "pub use scoring :: calculate_favoritism_score_with_rng"
+    },
+    {
+      "signature": "pub use types :: ComplimentParams"
+    },
+    {
+      "signature": "pub use types :: ContactParams"
+    },
+    {
+      "signature": "pub use types :: FamilyParams"
+    },
+    {
+      "signature": "pub use types :: FavoritismInputs"
+    },
+    {
+      "signature": "pub use types :: GiftParams"
+    },
+    {
+      "signature": "pub use types :: PersonalityParams"
+    },
+    {
+      "signature": "pub use types :: SocialParams"
+    },
+    {
+      "signature": "pub use types :: TimeParams"
+    }
+  ],
+  "domain_applied:src/applied/favoritism/scoring.rs": [
+    {
+      "signature": "pub fn calculate_favoritism_score (_ : & FavoritismInputs) -> f64"
+    },
+    {
+      "signature": "pub fn calculate_favoritism_score_full < R : Rng , I : Integrator + ? Sized > (_ : & FavoritismInputs , _ : & mut R , _ : & I ,) -> f64"
+    },
+    {
+      "signature": "pub fn calculate_favoritism_score_with_rng < R : Rng > (_ : & FavoritismInputs , _ : & mut R) -> f64"
+    }
+  ],
+  "domain_applied:src/applied/favoritism/strategies.rs": [
+    {
+      "signature": "impl < 'a , I : Integrator + ? Sized > ScoringContext < 'a , I > { pub fn new (_ : & FavoritismInputs , _ : & 'a mut dyn RngCore , _ : & 'a I) -> Self }"
+    },
+    {
+      "signature": "impl < I : Integrator + ? Sized > UnifiedFavoritismModel < I > { pub fn calculate (& self , _ : & FavoritismInputs , _ : & mut dyn RngCore , _ : & I ,) -> f64 }"
+    },
+    {
+      "signature": "pub struct ComplimentStrategy"
+    },
+    {
+      "signature": "pub struct ContactFrequencyStrategy"
+    },
+    {
+      "signature": "pub struct DecayStrategy"
+    },
+    {
+      "signature": "pub struct EmotionalSupportStrategy"
+    },
+    {
+      "signature": "pub struct GiftStrategy"
+    },
+    {
+      "signature": "pub struct PersonalityStrategy"
+    },
+    {
+      "signature": "pub struct ProximityStrategy"
+    },
+    {
+      "signature": "pub struct ScoringContext < 'a , I : Integrator + ? Sized >"
+    },
+    {
+      "signature": "pub struct SiblingCompetitionStrategy"
+    },
+    {
+      "signature": "pub struct SocialMultiplierStrategy"
+    },
+    {
+      "signature": "pub struct StochasticStrategy"
+    },
+    {
+      "signature": "pub struct UnifiedFavoritismModel < I : Integrator + ? Sized >"
+    },
+    {
+      "signature": "pub trait ScoringStrategy < I : Integrator + ? Sized >"
+    },
+    {
+      "signature": "pub trait ScoringStrategy < I : Integrator + ? Sized > { fn calculate (& self , _ : & FavoritismInputs , _ : & mut ScoringContext < I >) -> f64 }"
+    }
+  ],
+  "domain_applied:src/applied/favoritism/types.rs": [
+    {
+      "signature": "pub struct ComplimentParams"
+    },
+    {
+      "signature": "pub struct ContactParams"
+    },
+    {
+      "signature": "pub struct FamilyParams"
+    },
+    {
+      "signature": "pub struct FavoritismInputs"
+    },
+    {
+      "signature": "pub struct GiftParams"
+    },
+    {
+      "signature": "pub struct PersonalityParams"
+    },
+    {
+      "signature": "pub struct SocialParams"
+    },
+    {
+      "signature": "pub struct TimeParams"
+    }
+  ],
+  "domain_applied:src/applied/freesurfer/glm.rs": [
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn contrast_variance_factor (& self , _ : & DVector < T >) -> Result < T , EngineeringError > }"
+    },
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn contrast_variance_factor_with_workspace (& self , _ : & DVector < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , EngineeringError > }"
+    },
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn estimate_beta (& self , _ : & DVector < T >) -> Result < DVector < T > , EngineeringError > }"
+    },
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn estimate_beta_with_workspace (& self , _ : & DVector < T > , _ : & mut DVector < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , EngineeringError > }"
+    },
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn factor_into_with_workspace (& mut self , _ : & DMatrix < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , EngineeringError > }"
+    },
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn ncols (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn nrows (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn t_statistic (& self , _ : & DVector < T > , _ : & DVector < T > , _ : T ,) -> Result < T , EngineeringError > }"
+    },
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn t_statistic_with_workspace (& self , _ : & DVector < T > , _ : & DVector < T > , _ : T , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , EngineeringError > }"
+    },
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn try_new (_ : & DMatrix < T >) -> Result < Self , EngineeringError > }"
+    },
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn try_new_with_workspace (_ : & DMatrix < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < Self , EngineeringError > }"
+    },
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn try_with_capacity (_ : usize , _ : usize) -> Result < Self , ArenaError > }"
+    },
+    {
+      "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn with_capacity (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "pub fn estimate_beta < T : RealField + Scalar > (_ : & DMatrix < T > , _ : & DVector < T > ,) -> Result < DVector < T > , EngineeringError >"
+    },
+    {
+      "signature": "pub fn estimate_beta_with_workspace < T : RealField + Scalar > (_ : & DMatrix < T > , _ : & DVector < T > , _ : & mut DVector < T > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , EngineeringError >"
+    },
+    {
+      "signature": "pub fn glm_workspace_bytes < T : Scalar > (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn t_statistic < T : RealField + Scalar > (_ : & DVector < T > , _ : & DVector < T > , _ : & DMatrix < T > , _ : T ,) -> Result < T , EngineeringError >"
+    },
+    {
+      "signature": "pub fn t_statistic_with_workspace < T : RealField + Scalar > (_ : & DVector < T > , _ : & DVector < T > , _ : & DMatrix < T > , _ : T , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , EngineeringError >"
+    },
+    {
+      "signature": "pub struct GlmDesignQr < T : RealField + Scalar >"
+    }
+  ],
+  "domain_applied:src/applied/freesurfer/mod.rs": [
+    {
+      "signature": "pub use glm :: GlmDesignQr"
+    },
+    {
+      "signature": "pub use glm :: estimate_beta"
+    },
+    {
+      "signature": "pub use glm :: estimate_beta_with_workspace"
+    },
+    {
+      "signature": "pub use glm :: glm_workspace_bytes"
+    },
+    {
+      "signature": "pub use glm :: t_statistic"
+    },
+    {
+      "signature": "pub use glm :: t_statistic_with_workspace"
+    },
+    {
+      "signature": "pub use segmentation :: MAX_TISSUE_CLASSES"
+    },
+    {
+      "signature": "pub use segmentation :: TissueClass"
+    },
+    {
+      "signature": "pub use segmentation :: bayesian_classification"
+    },
+    {
+      "signature": "pub use segmentation :: mrf_segment_volume"
+    },
+    {
+      "signature": "pub use segmentation :: mrf_voxel_posteriors"
+    },
+    {
+      "signature": "pub use segmentation :: normalized_posteriors"
+    },
+    {
+      "signature": "pub use segmentation :: normalized_posteriors_into"
+    },
+    {
+      "signature": "pub use surface :: MriVolume"
+    },
+    {
+      "signature": "pub use surface :: Surface"
+    },
+    {
+      "signature": "pub use surface :: evolve_surface"
+    },
+    {
+      "signature": "pub use surface :: evolve_surface_deformable"
+    },
+    {
+      "signature": "pub use surface :: external_energy"
+    },
+    {
+      "signature": "pub use surface :: external_energy_volume"
+    },
+    {
+      "signature": "pub use surface :: internal_energy"
+    },
+    {
+      "signature": "pub use thickness :: FlatSpatialGrid"
+    },
+    {
+      "signature": "pub use thickness :: SpatialGrid"
+    },
+    {
+      "signature": "pub use thickness :: ThicknessWorkspace"
+    },
+    {
+      "signature": "pub use thickness :: cortical_thickness"
+    },
+    {
+      "signature": "pub use thickness :: cortical_thickness_batch"
+    },
+    {
+      "signature": "pub use thickness :: cortical_thickness_batch_into"
+    },
+    {
+      "signature": "pub use thickness :: cortical_thickness_indexed"
+    },
+    {
+      "signature": "pub use thickness :: cortical_thickness_into"
+    },
+    {
+      "signature": "pub use thickness :: cortical_thickness_map"
+    },
+    {
+      "signature": "pub use thickness :: cortical_thickness_map_into"
+    },
+    {
+      "signature": "pub use thickness :: cortical_thickness_mesh"
+    },
+    {
+      "signature": "pub use thickness :: cortical_thickness_with_grid"
+    }
+  ],
+  "domain_applied:src/applied/freesurfer/segmentation.rs": [
+    {
+      "signature": "impl TissueClass { pub const fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl TissueClass { pub fn gaussian_likelihood (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub const MAX_TISSUE_CLASSES : usize"
+    },
+    {
+      "signature": "pub fn bayesian_classification (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn mrf_segment_volume (_ : & MriVolume , _ : & [TissueClass] , _ : f64 , _ : usize , _ : & mut [u8] ,) -> usize"
+    },
+    {
+      "signature": "pub fn mrf_voxel_posteriors (_ : f64 , _ : & [TissueClass] , _ : & [u8] , _ : f64 , _ : & mut [f64] ,) -> usize"
+    },
+    {
+      "signature": "pub fn normalized_posteriors (_ : & [f64] , _ : & [f64]) -> Vec < f64 >"
+    },
+    {
+      "signature": "pub fn normalized_posteriors_into (_ : & [f64] , _ : & [f64] , _ : & mut [f64] ,) -> usize"
+    },
+    {
+      "signature": "pub struct TissueClass"
+    }
+  ],
+  "domain_applied:src/applied/freesurfer/surface.rs": [
+    {
+      "signature": "impl MriVolume { pub fn new (_ : [usize ; 3] , _ : [f64 ; 3] , _ : f64 , _ : Vec < f64 > ,) -> Result < Self , crate :: error :: EngineeringError > }"
+    },
+    {
+      "signature": "impl MriVolume { pub fn sample_trilinear (& self , _ : & [f64 ; 3]) -> f64 }"
+    },
+    {
+      "signature": "impl MriVolume { pub fn smoothed_gradient (& self , _ : & [f64 ; 3] , _ : f64) -> [f64 ; 3] }"
+    },
+    {
+      "signature": "impl MriVolume { pub fn smoothed_intensity (& self , _ : & [f64 ; 3] , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl MriVolume { pub fn voxel (& self , _ : usize , _ : usize , _ : usize) -> f64 }"
+    },
+    {
+      "signature": "pub fn evolve_surface (_ : & mut Surface , _ : f64 , _ : f64)"
+    },
+    {
+      "signature": "pub fn evolve_surface_deformable (_ : & mut Surface , _ : & MriVolume , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,)"
+    },
+    {
+      "signature": "pub fn external_energy (_ : & Surface , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn external_energy_volume (_ : & Surface , _ : & MriVolume , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn internal_energy (_ : & Surface , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct MriVolume"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: Surface"
+    }
+  ],
+  "domain_applied:src/applied/freesurfer/thickness.rs": [
+    {
+      "signature": "pub use oxidize_core :: mesh :: FlatSpatialGrid"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: SpatialGrid"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: ThicknessWorkspace"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: cortical_thickness"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: cortical_thickness_batch"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: cortical_thickness_batch_into"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: cortical_thickness_indexed"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: cortical_thickness_into"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: cortical_thickness_map"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: cortical_thickness_map_into"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: cortical_thickness_mesh"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: cortical_thickness_with_grid"
+    }
+  ],
+  "domain_applied:src/applied/game_theory/equilibrium.rs": [
+    {
+      "signature": "impl < F : Fn (f64) -> f64 > ScalarBestResponse < F > { pub fn is_scalar_in_image (& self , _ : f64 , _ : f64) -> bool }"
+    },
+    {
+      "signature": "impl < F : Fn (f64) -> f64 > ScalarBestResponse < F > { pub fn new (_ : F , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl BoxSet { pub fn new (_ : Vec < f64 > , _ : Vec < f64 >) -> Self }"
+    },
+    {
+      "signature": "impl BoxSet { pub fn try_new (_ : Vec < f64 > , _ : Vec < f64 >) -> Result < Self , GameTheoryError > }"
+    },
+    {
+      "signature": "pub fn is_fixed_point < C : Correspondence > (_ : & C , _ : & DVector < f64 >) -> bool"
+    },
+    {
+      "signature": "pub struct BestResponseCorrespondence"
+    },
+    {
+      "signature": "pub struct BoxSet"
+    },
+    {
+      "signature": "pub struct ScalarBestResponse < F >"
+    },
+    {
+      "signature": "pub trait ConvexSet"
+    },
+    {
+      "signature": "pub trait ConvexSet { fn contains (& self , _ : & DVector < f64 >) -> bool }"
+    },
+    {
+      "signature": "pub trait ConvexSet { fn is_convex (& self) -> bool }"
+    },
+    {
+      "signature": "pub trait Correspondence"
+    },
+    {
+      "signature": "pub trait Correspondence { fn is_in_image (& self , _ : & DVector < f64 > , _ : & DVector < f64 >) -> bool }"
+    },
+    {
+      "signature": "pub use braess :: *"
+    },
+    {
+      "signature": "pub use engine_opt :: nash :: BimatrixNashStats"
+    },
+    {
+      "signature": "pub use engine_opt :: nash :: PolymatrixConfig"
+    },
+    {
+      "signature": "pub use engine_opt :: nash :: PolymatrixNashStats"
+    },
+    {
+      "signature": "pub use nash_solvers :: BimatrixBestResponse"
+    },
+    {
+      "signature": "pub use nash_solvers :: bimatrix_nash_workspace_len"
+    },
+    {
+      "signature": "pub use nash_solvers :: polymatrix_nash_workspace_len"
+    },
+    {
+      "signature": "pub use nash_solvers :: solve_bimatrix_nash_into"
+    },
+    {
+      "signature": "pub use nash_solvers :: solve_polymatrix_nash_into"
+    }
+  ],
+  "domain_applied:src/applied/game_theory/equilibrium/nash_solvers.rs": [
+    {
+      "signature": "impl < 'a > BimatrixBestResponse < 'a > { pub fn unilateral_regret (& self , _ : & [f64] , _ : & [f64]) -> f64 }"
+    },
+    {
+      "signature": "pub const fn bimatrix_nash_workspace_len (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn polymatrix_nash_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn solve_bimatrix_nash_into (_ : & [f64] , _ : & [f64] , _ : usize , _ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < BimatrixNashStats , OptError >"
+    },
+    {
+      "signature": "pub fn solve_polymatrix_nash_into (_ : & [usize] , _ : & [f64] , _ : & PolymatrixConfig , _ : & mut [f64] , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < PolymatrixNashStats , OptError >"
+    },
+    {
+      "signature": "pub struct BimatrixBestResponse < 'a >"
+    }
+  ],
+  "domain_applied:src/applied/game_theory/evolutionary/graph_replicator.rs": [
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn base_payoff_matrix (& self) -> & DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn effective_payoff_matrix (& self) -> & DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn from_csr (_ : DMatrix < f64 > , _ : usize , _ : & [usize] , _ : GraphUpdateRule ,) -> Result < Self , GameTheoryError > }"
+    },
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn mean_active_degree (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn new (_ : DMatrix < f64 > , _ : f64 , _ : GraphUpdateRule ,) -> Result < Self , GameTheoryError > }"
+    },
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn set_mean_active_degree (& mut self , _ : f64) }"
+    },
+    {
+      "signature": "impl GraphReplicatorFitness { pub fn update_rule (& self) -> GraphUpdateRule }"
+    },
+    {
+      "signature": "pub const MIN_REGULARIZED_GRAPH_DEGREE : f64"
+    },
+    {
+      "signature": "pub enum GraphUpdateRule"
+    },
+    {
+      "signature": "pub fn mean_active_degree_from_csr (_ : usize , _ : & [usize]) -> f64"
+    },
+    {
+      "signature": "pub struct GraphReplicatorFitness"
+    }
+  ],
+  "domain_applied:src/applied/game_theory/evolutionary/graph_replicator_system.rs": [
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn evolve (& mut self , _ : usize , _ : f64) }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn from_population_mean (_ : usize , _ : & DMatrix < f64 > , _ : & [(usize , usize , f64)] , _ : & [f64] ,) -> Result < Self , GameTheoryError > }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn mean_frequencies (& self , _ : & mut [f64]) }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn new (_ : usize , _ : & DMatrix < f64 > , _ : & [(usize , usize , f64)] , _ : & [f64] ,) -> Result < Self , GameTheoryError > }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn node_state (& self , _ : usize) -> & [f64] }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn num_nodes (& self) -> usize }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn num_strategies (& self) -> usize }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn step (& mut self , _ : f64) }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn try_evolve (& mut self , _ : usize , _ : f64) -> Result < () , GameTheoryError > }"
+    },
+    {
+      "signature": "impl GraphReplicatorSystem { pub fn try_step (& mut self , _ : f64) -> Result < () , GameTheoryError > }"
+    },
+    {
+      "signature": "pub struct GraphReplicatorSystem"
+    }
+  ],
+  "domain_applied:src/applied/game_theory/evolutionary/mod.rs": [
+    {
+      "signature": "pub use graph_replicator :: GraphReplicatorFitness"
+    },
+    {
+      "signature": "pub use graph_replicator :: GraphUpdateRule"
+    },
+    {
+      "signature": "pub use graph_replicator :: MIN_REGULARIZED_GRAPH_DEGREE"
+    },
+    {
+      "signature": "pub use graph_replicator :: mean_active_degree_from_csr"
+    },
+    {
+      "signature": "pub use graph_replicator_system :: GraphReplicatorSystem"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: FitnessStrategy"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: MatrixPayoff"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: ReplicatorDynamics"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: replicator"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: strategies"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: analysis :: evolutionary :: traits"
+    }
+  ],
+  "domain_applied:src/applied/game_theory/mean_field/mod.rs": [
+    {
+      "signature": "pub use physics :: Hamiltonian"
+    },
+    {
+      "signature": "pub use physics :: QuadraticHamiltonian"
+    },
+    {
+      "signature": "pub use solver :: FixedPointSolver"
+    },
+    {
+      "signature": "pub use solver :: MFGSolver"
+    },
+    {
+      "signature": "pub use solver :: mfg_workspace_len"
+    },
+    {
+      "signature": "pub use types :: Density"
+    },
+    {
+      "signature": "pub use types :: MFGConfig"
+    },
+    {
+      "signature": "pub use types :: MFGConfigBuilder"
+    },
+    {
+      "signature": "pub use types :: Position"
+    }
+  ],
+  "domain_applied:src/applied/game_theory/mean_field/physics.rs": [
+    {
+      "signature": "impl QuadraticHamiltonian { pub fn new (_ : f64) -> Self }"
+    },
+    {
+      "signature": "pub struct QuadraticHamiltonian"
+    },
+    {
+      "signature": "pub trait Hamiltonian"
+    },
+    {
+      "signature": "pub trait Hamiltonian { fn derivative (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub trait Hamiltonian { fn evaluate (& self , _ : f64) -> f64 }"
+    }
+  ],
+  "domain_applied:src/applied/game_theory/mean_field/solver.rs": [
+    {
+      "signature": "impl < H : Hamiltonian > FixedPointSolver < H > { pub fn new_with_hamiltonian (_ : usize , _ : H) -> Self }"
+    },
+    {
+      "signature": "impl < H : Hamiltonian > FixedPointSolver < H > { pub fn solve_into (& self , _ : & MFGConfig , _ : & impl Fn (Position , Density) -> f64 , _ : & impl Fn (Position , Density) -> f64 , _ : & impl Fn (Position) -> f64 , _ : & mut [f64] , _ : & mut [f64] , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < MfgStats , OptError > }"
+    },
+    {
+      "signature": "impl < H : Hamiltonian > FixedPointSolver < H > { pub fn with_mann_damping (self , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl FixedPointSolver < QuadraticHamiltonian > { pub fn new (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub fn mfg_workspace_len (_ : & MFGConfig) -> usize"
+    },
+    {
+      "signature": "pub struct FixedPointSolver < H : Hamiltonian >"
+    },
+    {
+      "signature": "pub trait MFGSolver"
+    },
+    {
+      "signature": "pub trait MFGSolver { fn solve (& self , _ : & MFGConfig , _ : & impl Fn (Position , Density) -> f64 , _ : & impl Fn (Position , Density) -> f64 , _ : & impl Fn (Position) -> f64 ,) -> (DMatrix < f64 > , DMatrix < f64 >) }"
+    }
+  ],
+  "domain_applied:src/applied/game_theory/mean_field/types.rs": [
+    {
+      "signature": "impl < T , G , TS , S > MFGConfigBuilder < WithoutViscosity , T , G , TS , S > { pub fn viscosity (self , _ : f64) -> MFGConfigBuilder < WithViscosity , T , G , TS , S > }"
+    },
+    {
+      "signature": "impl < V , G , TS , S > MFGConfigBuilder < V , WithoutTimeHorizon , G , TS , S > { pub fn time_horizon (self , _ : f64) -> MFGConfigBuilder < V , WithTimeHorizon , G , TS , S > }"
+    },
+    {
+      "signature": "impl < V , T , G , S > MFGConfigBuilder < V , T , G , WithoutTimeSteps , S > { pub fn time_steps (self , _ : NonZeroUsize ,) -> MFGConfigBuilder < V , T , G , WithTimeSteps , S > }"
+    },
+    {
+      "signature": "impl < V , T , G , TS > MFGConfigBuilder < V , T , G , TS , WithoutSpaceBounds > { pub fn space_bounds (self , _ : f64 , _ : f64 ,) -> Result < MFGConfigBuilder < V , T , G , TS , WithSpaceBounds > , GameTheoryError > }"
+    },
+    {
+      "signature": "impl < V , T , TS , S > MFGConfigBuilder < V , T , WithoutGridPoints , TS , S > { pub fn grid_points (self , _ : NonZeroUsize ,) -> MFGConfigBuilder < V , T , WithGridPoints , TS , S > }"
+    },
+    {
+      "signature": "impl MFGConfigBuilder < WithViscosity , WithTimeHorizon , WithGridPoints , WithTimeSteps , WithSpaceBounds > { pub fn build (self) -> Result < MFGConfig , GameTheoryError > }"
+    },
+    {
+      "signature": "impl MFGConfigBuilder < WithoutViscosity , WithoutTimeHorizon , WithoutGridPoints , WithoutTimeSteps , WithoutSpaceBounds , > { pub fn new () -> Self }"
+    },
+    {
+      "signature": "pub struct Density"
+    },
+    {
+      "signature": "pub struct MFGConfig"
+    },
+    {
+      "signature": "pub struct MFGConfigBuilder < V , T , G , TS , S >"
+    },
+    {
+      "signature": "pub struct Position"
+    },
+    {
+      "signature": "pub struct WithGridPoints"
+    },
+    {
+      "signature": "pub struct WithSpaceBounds"
+    },
+    {
+      "signature": "pub struct WithTimeHorizon"
+    },
+    {
+      "signature": "pub struct WithTimeSteps"
+    },
+    {
+      "signature": "pub struct WithViscosity"
+    },
+    {
+      "signature": "pub struct WithoutGridPoints"
+    },
+    {
+      "signature": "pub struct WithoutSpaceBounds"
+    },
+    {
+      "signature": "pub struct WithoutTimeHorizon"
+    },
+    {
+      "signature": "pub struct WithoutTimeSteps"
+    },
+    {
+      "signature": "pub struct WithoutViscosity"
+    }
+  ],
+  "domain_applied:src/applied/game_theory/mechanism_design.rs": [
+    {
+      "signature": "pub fn optimal_reserve_price < D : ValuationDistribution > (_ : & D , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn optimal_reserve_price_with_solver < D : ValuationDistribution , S : RootFinder > (_ : & D , _ : f64 , _ : f64 , _ : & S ,) -> Result < f64 , AnalysisError >"
+    },
+    {
+      "signature": "pub fn simulate_optimal_revenue < D : ValuationDistribution > (_ : & D , _ : usize , _ : usize ,) -> f64"
+    },
+    {
+      "signature": "pub fn simulate_optimal_revenue_stats < D : ValuationDistribution > (_ : & D , _ : usize , _ : usize ,) -> Result < MonteCarloEstimate , MonteCarloError >"
+    },
+    {
+      "signature": "pub fn simulate_optimal_revenue_stats_with_rng < D : ValuationDistribution , R : Rng + ? Sized > (_ : & D , _ : usize , _ : usize , _ : f64 , _ : & mut R ,) -> Result < MonteCarloEstimate , MonteCarloError >"
+    },
+    {
+      "signature": "pub fn simulate_optimal_revenue_with_rng < D : ValuationDistribution , R : Rng + ? Sized > (_ : & D , _ : usize , _ : usize , _ : & mut R ,) -> f64"
+    },
+    {
+      "signature": "pub trait ValuationDistribution : Continuous < f64 , f64 > + ContinuousCDF < f64 , f64 > + Distribution < f64 > + RandDistribution < f64 >"
+    },
+    {
+      "signature": "pub trait ValuationDistribution { fn virtual_valuation (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub use quadrature :: *"
+    },
+    {
+      "signature": "pub use rand :: distributions :: Distribution as RandDistribution"
+    },
+    {
+      "signature": "pub use statrs :: distribution :: Continuous"
+    },
+    {
+      "signature": "pub use statrs :: distribution :: ContinuousCDF"
+    },
+    {
+      "signature": "pub use statrs :: distribution :: self"
+    },
+    {
+      "signature": "pub use statrs :: statistics :: Distribution"
+    }
+  ],
+  "domain_applied:src/applied/grpo/controller.rs": [
+    {
+      "signature": "impl GrpoController { pub const fn new_untrained () -> Self }"
+    },
+    {
+      "signature": "impl GrpoController { pub fn act_deterministic (& self , _ : & [f64 ; POLICY_DIM]) -> f64 }"
+    },
+    {
+      "signature": "impl GrpoController { pub fn finish_group_update (& mut self , _ : GrpoUpdateParams) }"
+    },
+    {
+      "signature": "impl GrpoController { pub fn reset_untrained (& mut self) }"
+    },
+    {
+      "signature": "impl GrpoController { pub fn sample_and_record (& mut self , _ : usize , _ : usize , _ : & [f64 ; POLICY_DIM] , _ : & mut OxidizeRng ,) -> f64 }"
+    },
+    {
+      "signature": "pub const GRPO_GROUP_SIZE : usize"
+    },
+    {
+      "signature": "pub const POLICY_DIM : usize"
+    },
+    {
+      "signature": "pub const ROLLOUT_HORIZON : usize"
+    },
+    {
+      "signature": "pub struct GrpoController"
+    },
+    {
+      "signature": "pub struct GrpoUpdateParams"
+    }
+  ],
+  "domain_applied:src/applied/grpo/formulas.rs": [
+    {
+      "signature": "pub fn batch_group_advantages (_ : & [f64]) -> Vec < f64 >"
+    },
+    {
+      "signature": "pub fn batch_response_level_advantages (_ : & [f64]) -> Vec < f64 >"
+    },
+    {
+      "signature": "pub fn clipped_surrogate_objective (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn kl_divergence_lower_bound (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn normalize_group_advantages (_ : & [f64] , _ : & mut [f64])"
+    },
+    {
+      "signature": "pub fn response_level_advantage (_ : & [f64] , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn solver_empirical_accuracy (_ : & [String] , _ : & str) -> f64"
+    },
+    {
+      "signature": "pub use super :: metrics :: pairwise_distance_bleu"
+    },
+    {
+      "signature": "pub use super :: rewards :: binary_reward"
+    },
+    {
+      "signature": "pub use super :: rewards :: composite_reward"
+    },
+    {
+      "signature": "pub use super :: rewards :: repetition_penalty"
+    },
+    {
+      "signature": "pub use super :: rewards :: uncertainty_reward"
+    }
+  ],
+  "domain_applied:src/applied/grpo/metrics.rs": [
+    {
+      "signature": "pub fn pairwise_distance_bleu (_ : & str , _ : & str) -> f64"
+    }
+  ],
+  "domain_applied:src/applied/grpo/mod.rs": [
+    {
+      "signature": "pub use controller :: GRPO_GROUP_SIZE"
+    },
+    {
+      "signature": "pub use controller :: GrpoController"
+    },
+    {
+      "signature": "pub use controller :: GrpoUpdateParams"
+    },
+    {
+      "signature": "pub use controller :: POLICY_DIM"
+    },
+    {
+      "signature": "pub use controller :: ROLLOUT_HORIZON"
+    }
+  ],
+  "domain_applied:src/applied/grpo/rewards.rs": [
+    {
+      "signature": "pub fn binary_reward (_ : bool) -> i32"
+    },
+    {
+      "signature": "pub fn composite_reward (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn repetition_penalty (_ : usize , _ : usize , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn uncertainty_reward (_ : f64) -> f64"
+    }
+  ],
+  "domain_applied:src/applied/isosurface/capped.rs": [
+    {
+      "signature": "pub fn extract_capped_isosurface (_ : & VoxelGrid , _ : f32 , _ : bool , _ : Option < CutPlaneCap > ,) -> Result < Mesh , IsosurfaceError >"
+    },
+    {
+      "signature": "pub fn extract_capped_isosurface_into (_ : & VoxelGrid , _ : f32 , _ : bool , _ : Option < CutPlaneCap > , _ : & mut VoxelGrid , _ : & mut IsosurfaceWorkspace , _ : & mut Mesh ,) -> Result < () , IsosurfaceError >"
+    },
+    {
+      "signature": "pub struct CappedBoxBounds"
+    },
+    {
+      "signature": "pub struct CutPlaneCap"
+    }
+  ],
+  "domain_applied:src/applied/isosurface/gradients.rs": [
+    {
+      "signature": "impl CentralDifferenceEstimator { pub fn world_normal_and_magnitude (& self , _ : & VoxelGrid , _ : usize , _ : usize , _ : usize ,) -> (Point3D , f32) }"
+    },
+    {
+      "signature": "pub struct CentralDifferenceEstimator"
+    },
+    {
+      "signature": "pub trait GradientEstimator"
+    },
+    {
+      "signature": "pub trait GradientEstimator { fn gradient (& self , _ : & VoxelGrid , _ : usize , _ : usize , _ : usize) -> Point3D }"
+    },
+    {
+      "signature": "pub trait GradientEstimator { fn gradient_fast (& self , _ : & [f32] , _ : usize , _ : usize , _ : usize) -> Point3D }"
+    }
+  ],
+  "domain_applied:src/applied/isosurface/marching_cubes.rs": [
+    {
+      "signature": "impl < 'a , G : GradientEstimator > MarchingCubes < 'a , G > { pub fn extract (& self , _ : f32) -> Result < Mesh , IsosurfaceError > }"
+    },
+    {
+      "signature": "impl < 'a , G : GradientEstimator > MarchingCubes < 'a , G > { pub fn new (_ : & 'a VoxelGrid , _ : G) -> Self }"
+    },
+    {
+      "signature": "pub fn extract_isosurface (_ : & VoxelGrid , _ : f32) -> Result < Mesh , IsosurfaceError >"
+    },
+    {
+      "signature": "pub struct MarchingCubes < 'a , G : GradientEstimator >"
+    }
+  ],
+  "domain_applied:src/applied/isosurface/mod.rs": [
+    {
+      "signature": "pub use capped :: CappedBoxBounds"
+    },
+    {
+      "signature": "pub use capped :: CutPlaneCap"
+    },
+    {
+      "signature": "pub use capped :: extract_capped_isosurface"
+    },
+    {
+      "signature": "pub use capped :: extract_capped_isosurface_into"
+    },
+    {
+      "signature": "pub use gradients :: CentralDifferenceEstimator"
+    },
+    {
+      "signature": "pub use gradients :: GradientEstimator"
+    },
+    {
+      "signature": "pub use marching_cubes :: MarchingCubes"
+    },
+    {
+      "signature": "pub use marching_cubes :: extract_isosurface"
+    },
+    {
+      "signature": "pub use solid_closure :: CuttingPlane"
+    },
+    {
+      "signature": "pub use solid_closure :: SolidClosureConfig"
+    },
+    {
+      "signature": "pub use solid_closure :: SolidPolarity"
+    },
+    {
+      "signature": "pub use solid_closure :: extract_solid_isosurface"
+    },
+    {
+      "signature": "pub use solid_closure :: extract_solid_isosurface_into"
+    },
+    {
+      "signature": "pub use types :: Mesh"
+    },
+    {
+      "signature": "pub use types :: Point3D"
+    },
+    {
+      "signature": "pub use types :: VoxelGrid"
+    },
+    {
+      "signature": "pub use types :: VoxelGridError"
+    },
+    {
+      "signature": "pub use workspace :: IsosurfaceWorkspace"
+    },
+    {
+      "signature": "pub use workspace :: extract_isosurface_into"
+    }
+  ],
+  "domain_applied:src/applied/isosurface/solid_closure.rs": [
+    {
+      "signature": "impl < 'a , G : GradientEstimator > MarchingCubes < 'a , G > { pub fn extract_solid (& self , _ : f32 , _ : SolidClosureConfig ,) -> Result < Mesh , IsosurfaceError > }"
+    },
+    {
+      "signature": "impl < 'a , G : GradientEstimator > MarchingCubes < 'a , G > { pub fn extract_solid_into (& self , _ : f32 , _ : SolidClosureConfig , _ : & mut IsosurfaceWorkspace , _ : & mut Mesh ,) -> Result < () , IsosurfaceError > }"
+    },
+    {
+      "signature": "impl SolidClosureConfig { pub const fn sublevel () -> Self }"
+    },
+    {
+      "signature": "impl SolidClosureConfig { pub const fn superlevel () -> Self }"
+    },
+    {
+      "signature": "impl SolidClosureConfig { pub const fn with_cutting_plane (self , _ : Option < CuttingPlane >) -> Self }"
+    },
+    {
+      "signature": "pub enum SolidPolarity"
+    },
+    {
+      "signature": "pub fn extract_solid_isosurface (_ : & VoxelGrid , _ : f32 , _ : SolidClosureConfig ,) -> Result < Mesh , IsosurfaceError >"
+    },
+    {
+      "signature": "pub fn extract_solid_isosurface_into (_ : & VoxelGrid , _ : f32 , _ : SolidClosureConfig , _ : & mut IsosurfaceWorkspace , _ : & mut Mesh ,) -> Result < () , IsosurfaceError >"
+    },
+    {
+      "signature": "pub struct CuttingPlane"
+    },
+    {
+      "signature": "pub struct SolidClosureConfig"
+    }
+  ],
+  "domain_applied:src/applied/isosurface/tables.rs": [
+    {
+      "signature": "pub const CUBE_EDGE_FLAGS : [u16 ; 256]"
+    },
+    {
+      "signature": "pub const EDGE_CONNECTION : [[usize ; 2] ; 12]"
+    },
+    {
+      "signature": "pub const TRIANGLE_CONNECTION_TABLE : [[i8 ; 16] ; 256]"
+    },
+    {
+      "signature": "pub const VERTEX_OFFSET : [[usize ; 3] ; 8]"
+    }
+  ],
+  "domain_applied:src/applied/isosurface/types.rs": [
+    {
+      "signature": "impl VoxelGrid { pub fn builder () -> VoxelGridBuilder }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn data (& self) -> & [f32] }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn data_mut (& mut self) -> & mut [f32] }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn depth (& self) -> usize }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn get (& self , _ : usize , _ : usize , _ : usize) -> f32 }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn height (& self) -> usize }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn origin (& self) -> & Point3D }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn reconfigure_in_place (& mut self , _ : (usize , usize , usize) , _ : Point3D , _ : Point3D ,) -> Result < () , VoxelGridError > }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn set (& mut self , _ : usize , _ : usize , _ : usize , _ : f32) }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn set_origin (& mut self , _ : Point3D) }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn set_voxel_size (& mut self , _ : Point3D) -> Result < () , VoxelGridError > }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn voxel_size (& self) -> & Point3D }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn width (& self) -> usize }"
+    },
+    {
+      "signature": "impl VoxelGridBuilder { pub fn build (self) -> Result < VoxelGrid , VoxelGridError > }"
+    },
+    {
+      "signature": "impl VoxelGridBuilder { pub fn data (self , _ : Vec < f32 >) -> Self }"
+    },
+    {
+      "signature": "impl VoxelGridBuilder { pub fn dimensions (self , _ : usize , _ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl VoxelGridBuilder { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl VoxelGridBuilder { pub fn origin (self , _ : Point3D) -> Self }"
+    },
+    {
+      "signature": "impl VoxelGridBuilder { pub fn voxel_size (self , _ : Point3D) -> Self }"
+    },
+    {
+      "signature": "pub enum VoxelGridError"
+    },
+    {
+      "signature": "pub struct VoxelGrid"
+    },
+    {
+      "signature": "pub struct VoxelGridBuilder"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: Mesh"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: Point3D"
+    }
+  ],
+  "domain_applied:src/applied/isosurface/workspace.rs": [
+    {
+      "signature": "impl < 'a , G : GradientEstimator > MarchingCubes < 'a , G > { pub fn extract_into (& self , _ : f32 , _ : & mut IsosurfaceWorkspace , _ : & mut Mesh ,) -> Result < () , IsosurfaceError > }"
+    },
+    {
+      "signature": "impl IsosurfaceWorkspace { pub fn new_lazy (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl IsosurfaceWorkspace { pub fn with_locked_capacity (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl IsosurfaceWorkspace { pub fn with_max_dimensions (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "pub fn extract_isosurface_into (_ : & VoxelGrid , _ : f32 , _ : & mut IsosurfaceWorkspace , _ : & mut Mesh ,) -> Result < () , IsosurfaceError >"
+    },
+    {
+      "signature": "pub struct IsosurfaceWorkspace"
+    }
+  ],
+  "domain_applied:src/applied/lorahub/ensemble.rs": [
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn combine (& self , _ : & [f64]) -> Result < LoraStateDict , LoraError > }"
+    },
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn evaluate (& self , _ : & [f64] , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn evaluate_objective (& self , _ : & [f64] , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn with_strategies (_ : Vec < LoraStateDict > , _ : C , _ : O ,) -> Self }"
+    },
+    {
+      "signature": "impl LoraEnsemble < LinearCombinationStrategy , L1RegularizationStrategy > { pub fn new (_ : Vec < LoraStateDict >) -> Self }"
+    },
+    {
+      "signature": "pub struct LoraEnsemble < C = LinearCombinationStrategy , O = L1RegularizationStrategy >"
+    }
+  ],
+  "domain_applied:src/applied/lorahub/mod.rs": [
+    {
+      "signature": "pub use ensemble :: LoraEnsemble"
+    },
+    {
+      "signature": "pub use types :: LoraStateDict"
+    }
+  ],
+  "domain_applied:src/applied/lorahub/strategies.rs": [
+    {
+      "signature": "impl L1RegularizationStrategy { pub fn new (_ : f64) -> Self }"
+    },
+    {
+      "signature": "pub struct L1RegularizationStrategy"
+    },
+    {
+      "signature": "pub struct LinearCombinationStrategy"
+    },
+    {
+      "signature": "pub trait CombinationStrategy"
+    },
+    {
+      "signature": "pub trait CombinationStrategy { fn combine (& self , _ : & [LoraStateDict] , _ : & [f64] ,) -> Result < LoraStateDict , LoraError > }"
+    },
+    {
+      "signature": "pub trait ObjectiveStrategy"
+    },
+    {
+      "signature": "pub trait ObjectiveStrategy { fn evaluate (& self , _ : & [f64] , _ : f64) -> f64 }"
+    }
+  ],
+  "domain_applied:src/applied/lorahub/types.rs": [
+    {
+      "signature": "impl LoraStateDict { pub fn get (& self , _ : & str) -> Option < & DMatrix < f64 > > }"
+    },
+    {
+      "signature": "impl LoraStateDict { pub fn insert (& mut self , _ : String , _ : DMatrix < f64 >) }"
+    },
+    {
+      "signature": "impl LoraStateDict { pub fn iter (& self) -> std :: collections :: hash_map :: Iter < '_ , String , DMatrix < f64 > > }"
+    },
+    {
+      "signature": "impl LoraStateDict { pub fn iter_mut (& mut self) -> std :: collections :: hash_map :: IterMut < '_ , String , DMatrix < f64 > > }"
+    },
+    {
+      "signature": "impl LoraStateDict { pub fn new () -> Self }"
+    },
+    {
+      "signature": "pub struct LoraStateDict"
+    }
+  ],
+  "domain_applied:src/applied/mod.rs": [
+    {
+      "signature": "pub use crate :: error"
+    }
+  ],
+  "domain_applied:src/applied/pharmacokinetics/analytics.rs": [
+    {
+      "signature": "impl TherapeuticWindow { pub fn new (_ : f64 , _ : f64) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "pub fn accumulation_ratio (_ : f64 , _ : f64) -> Result < f64 , PharmacokineticsError >"
+    },
+    {
+      "signature": "pub fn auc_interval (_ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 ,) -> Result < f64 , PharmacokineticsError >"
+    },
+    {
+      "signature": "pub fn peak_concentration (_ : & [f64] , _ : & [f64] ,) -> Result < (f64 , f64) , PharmacokineticsError >"
+    },
+    {
+      "signature": "pub fn summarize_exposure (_ : & [f64] , _ : & [f64] , _ : TherapeuticWindow , _ : f64 , _ : f64 ,) -> Result < ExposureSummary , PharmacokineticsError >"
+    },
+    {
+      "signature": "pub fn trapezoidal_auc (_ : & [f64] , _ : & [f64] ,) -> Result < f64 , PharmacokineticsError >"
+    },
+    {
+      "signature": "pub fn trough_concentration (_ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 ,) -> Result < f64 , PharmacokineticsError >"
+    },
+    {
+      "signature": "pub struct ExposureSummary"
+    },
+    {
+      "signature": "pub struct TherapeuticWindow"
+    }
+  ],
+  "domain_applied:src/applied/pharmacokinetics/bateman.rs": [
+    {
+      "signature": "impl BatemanModel { pub fn new (_ : PKParameters) -> Self }"
+    },
+    {
+      "signature": "impl BatemanModel { pub fn with_dose (& self , _ : f64) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "pub fn calibrate_ka_from_half_life (_ : f64 , _ : f64 , _ : usize , _ : f64 ,) -> Result < (f64 , f64) , PharmacokineticsError >"
+    },
+    {
+      "signature": "pub fn half_life (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn solve_ka (_ : f64 , _ : f64 , _ : f64 , _ : usize , _ : f64 ,) -> Result < f64 , PharmacokineticsError >"
+    },
+    {
+      "signature": "pub fn t_max (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct BatemanModel"
+    }
+  ],
+  "domain_applied:src/applied/pharmacokinetics/closed_loop.rs": [
+    {
+      "signature": "impl PkClosedLoopTwin { pub fn features_and_bin (& self , _ : f64 , _ : f64) -> ([f64 ; 4] , usize) }"
+    },
+    {
+      "signature": "impl PkClosedLoopTwin { pub fn reset_in_place (& mut self , _ : f64) }"
+    },
+    {
+      "signature": "impl PkClosedLoopTwin { pub fn step (& mut self , _ : f64 , _ : PkClosedLoopConfig , _ : & mut OxidizeRng ,) -> PlantStepOutput }"
+    },
+    {
+      "signature": "impl PkClosedLoopTwin { pub fn try_new (_ : PkClosedLoopConfig) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "pub struct PkClosedLoopConfig"
+    },
+    {
+      "signature": "pub struct PkClosedLoopTwin"
+    }
+  ],
+  "domain_applied:src/applied/pharmacokinetics/enantiomer.rs": [
+    {
+      "signature": "impl EnantiomerModel { pub fn concentration_ir_multiple_doses (& self , _ : & [f64] , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl EnantiomerModel { pub fn concentration_ir_single_dose (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl EnantiomerModel { pub fn concentration_xr_multiple_doses (& self , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64 }"
+    },
+    {
+      "signature": "impl EnantiomerModel { pub fn concentration_xr_single_dose (& self , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl EnantiomerModel { pub fn d_concentration (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl EnantiomerModel { pub fn f_d (& self) -> f64 }"
+    },
+    {
+      "signature": "impl EnantiomerModel { pub fn f_l (& self) -> f64 }"
+    },
+    {
+      "signature": "impl EnantiomerModel { pub fn l_concentration (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl EnantiomerModel { pub fn new (_ : PKParameters , _ : PKParameters , _ : f64 , _ : f64 ,) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "impl EnantiomerModel { pub fn with_dose (& self , _ : f64) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "pub struct EnantiomerModel"
+    }
+  ],
+  "domain_applied:src/applied/pharmacokinetics/mod.rs": [
+    {
+      "signature": "pub fn concentration_bateman (_ : & PKParameters , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn concentration_superposition (_ : & PKParameters , _ : & [f64] , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub use analytics :: ExposureSummary"
+    },
+    {
+      "signature": "pub use analytics :: TherapeuticWindow"
+    },
+    {
+      "signature": "pub use analytics :: accumulation_ratio"
+    },
+    {
+      "signature": "pub use analytics :: auc_interval"
+    },
+    {
+      "signature": "pub use analytics :: peak_concentration"
+    },
+    {
+      "signature": "pub use analytics :: summarize_exposure"
+    },
+    {
+      "signature": "pub use analytics :: trapezoidal_auc"
+    },
+    {
+      "signature": "pub use analytics :: trough_concentration"
+    },
+    {
+      "signature": "pub use bateman :: BatemanModel"
+    },
+    {
+      "signature": "pub use bateman :: calibrate_ka_from_half_life"
+    },
+    {
+      "signature": "pub use bateman :: half_life"
+    },
+    {
+      "signature": "pub use bateman :: solve_ka"
+    },
+    {
+      "signature": "pub use bateman :: t_max"
+    },
+    {
+      "signature": "pub use closed_loop :: PkClosedLoopConfig"
+    },
+    {
+      "signature": "pub use closed_loop :: PkClosedLoopTwin"
+    },
+    {
+      "signature": "pub use enantiomer :: EnantiomerModel"
+    },
+    {
+      "signature": "pub use parameters :: PKParameters"
+    },
+    {
+      "signature": "pub use parameters :: PKParametersBuilder"
+    },
+    {
+      "signature": "pub use regimen :: DoseEvent"
+    },
+    {
+      "signature": "pub use regimen :: MAX_OPTIMIZED_DOSES"
+    },
+    {
+      "signature": "pub use regimen :: MAX_REGIMEN_EVENTS"
+    },
+    {
+      "signature": "pub use regimen :: RegimenModel"
+    },
+    {
+      "signature": "pub use regimen :: RegimenMpcConfig"
+    },
+    {
+      "signature": "pub use regimen :: RegimenSuperposition"
+    },
+    {
+      "signature": "pub use regimen :: ReleaseFormulation"
+    },
+    {
+      "signature": "pub use regimen :: populate_ir_dose_events_into"
+    },
+    {
+      "signature": "pub use regimen :: regimen_mpc_workspace_len"
+    },
+    {
+      "signature": "pub use regimen :: solve_regimen_mpc_into"
+    },
+    {
+      "signature": "pub use superposition :: SuperpositionModel"
+    },
+    {
+      "signature": "pub use traits :: PharmacokineticModel"
+    },
+    {
+      "signature": "pub use two_pulse :: TwoPulseModel"
+    }
+  ],
+  "domain_applied:src/applied/pharmacokinetics/parameters.rs": [
+    {
+      "signature": "impl PKParameters { pub fn d (& self) -> f64 }"
+    },
+    {
+      "signature": "impl PKParameters { pub fn f (& self) -> f64 }"
+    },
+    {
+      "signature": "impl PKParameters { pub fn ka (& self) -> f64 }"
+    },
+    {
+      "signature": "impl PKParameters { pub fn ke (& self) -> f64 }"
+    },
+    {
+      "signature": "impl PKParameters { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "impl PKParameters { pub fn v (& self) -> f64 }"
+    },
+    {
+      "signature": "impl PKParameters { pub fn with_dose (& self , _ : f64) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "impl PKParametersBuilder { pub fn absorption_rate (self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl PKParametersBuilder { pub fn bioavailability (self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl PKParametersBuilder { pub fn build (self) -> Result < PKParameters , PharmacokineticsError > }"
+    },
+    {
+      "signature": "impl PKParametersBuilder { pub fn dose (self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl PKParametersBuilder { pub fn elimination_rate (self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl PKParametersBuilder { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl PKParametersBuilder { pub fn volume (self , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub struct PKParameters"
+    },
+    {
+      "signature": "pub struct PKParametersBuilder"
+    }
+  ],
+  "domain_applied:src/applied/pharmacokinetics/regimen.rs": [
+    {
+      "signature": "impl < M : RegimenModel > RegimenSuperposition < M > { pub fn base_model (& self) -> & M }"
+    },
+    {
+      "signature": "impl < M : RegimenModel > RegimenSuperposition < M > { pub fn events (& self) -> & [DoseEvent] }"
+    },
+    {
+      "signature": "impl < M : RegimenModel > RegimenSuperposition < M > { pub fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < M : RegimenModel > RegimenSuperposition < M > { pub fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < M : RegimenModel > RegimenSuperposition < M > { pub fn new (_ : M , _ : & [DoseEvent]) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "impl < M : RegimenModel > RegimenSuperposition < M > { pub fn sample_into (& self , _ : & [f64] , _ : & mut [f64]) -> Result < () , PharmacokineticsError > }"
+    },
+    {
+      "signature": "impl DoseEvent { pub fn ir (_ : f64 , _ : f64) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "impl DoseEvent { pub fn new (_ : f64 , _ : f64 , _ : ReleaseFormulation ,) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "impl DoseEvent { pub fn validate (& self) -> Result < () , PharmacokineticsError > }"
+    },
+    {
+      "signature": "impl DoseEvent { pub fn xr (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "impl RegimenSuperposition < EnantiomerModel > { pub fn d_concentration (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl RegimenSuperposition < EnantiomerModel > { pub fn l_concentration (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl RegimenSuperposition < EnantiomerModel > { pub fn sample_isomers_into (& self , _ : & [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , PharmacokineticsError > }"
+    },
+    {
+      "signature": "impl ReleaseFormulation { pub fn validate (& self) -> Result < () , PharmacokineticsError > }"
+    },
+    {
+      "signature": "pub const MAX_REGIMEN_EVENTS : usize"
+    },
+    {
+      "signature": "pub enum ReleaseFormulation"
+    },
+    {
+      "signature": "pub struct DoseEvent"
+    },
+    {
+      "signature": "pub struct RegimenSuperposition < M : Copy >"
+    },
+    {
+      "signature": "pub trait RegimenModel : PharmacokineticModel + Copy"
+    },
+    {
+      "signature": "pub trait RegimenModel { fn with_event_dose (& self , _ : f64) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "pub use optimize :: MAX_OPTIMIZED_DOSES"
+    },
+    {
+      "signature": "pub use optimize :: RegimenMpcConfig"
+    },
+    {
+      "signature": "pub use optimize :: populate_ir_dose_events_into"
+    },
+    {
+      "signature": "pub use optimize :: regimen_mpc_workspace_len"
+    },
+    {
+      "signature": "pub use optimize :: solve_regimen_mpc_into"
+    }
+  ],
+  "domain_applied:src/applied/pharmacokinetics/regimen/optimize.rs": [
+    {
+      "signature": "impl RegimenMpcConfig { pub const fn cold_start (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub const MAX_OPTIMIZED_DOSES : usize"
+    },
+    {
+      "signature": "pub const fn regimen_mpc_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn populate_ir_dose_events_into (_ : & [f64] , _ : & [f64] , _ : & mut [DoseEvent] ,) -> Result < usize , OptError >"
+    },
+    {
+      "signature": "pub fn solve_regimen_mpc_into (_ : & PKParameters , _ : & [f64] , _ : & RegimenMpcConfig , _ : & mut [f64] , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < MpcStats , OptError >"
+    },
+    {
+      "signature": "pub struct RegimenMpcConfig"
+    }
+  ],
+  "domain_applied:src/applied/pharmacokinetics/superposition.rs": [
+    {
+      "signature": "impl < M > SuperpositionModel < M > { pub fn new (_ : M , _ : Vec < f64 >) -> Self }"
+    },
+    {
+      "signature": "pub struct SuperpositionModel < M >"
+    }
+  ],
+  "domain_applied:src/applied/pharmacokinetics/traits.rs": [
+    {
+      "signature": "pub trait PharmacokineticModel"
+    },
+    {
+      "signature": "pub trait PharmacokineticModel { fn concentration (& self , _ : f64) -> f64 }"
+    }
+  ],
+  "domain_applied:src/applied/pharmacokinetics/two_pulse.rs": [
+    {
+      "signature": "impl < M : RegimenModel > TwoPulseModel < M > { pub fn with_dose (& self , _ : f64) -> Result < Self , PharmacokineticsError > }"
+    },
+    {
+      "signature": "impl < M > TwoPulseModel < M > { pub fn new (_ : M , _ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl TwoPulseModel < EnantiomerModel > { pub fn d_concentration (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl TwoPulseModel < EnantiomerModel > { pub fn l_concentration (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub struct TwoPulseModel < M >"
+    }
+  ],
+  "domain_applied:src/applied/portfolio/frontier.rs": [
+    {
+      "signature": "pub fn constrained_frontier_in_place (_ : & PortfolioSpec , _ : f64 , _ : & [f64] , _ : & mut [PortfolioAllocation] ,) -> Result < usize , PortfolioError >"
+    },
+    {
+      "signature": "pub fn constrained_min_variance (_ : & PortfolioSpec , _ : f64 , _ : & [f64] ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn constrained_tangency (_ : & PortfolioSpec , _ : f64 , _ : & [f64] ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn constrained_target_return (_ : & PortfolioSpec , _ : f64 , _ : f64 , _ : & [f64] ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn long_only_frontier_in_place (_ : & PortfolioSpec , _ : f64 , _ : & mut [PortfolioAllocation] ,) -> Result < usize , PortfolioError >"
+    },
+    {
+      "signature": "pub fn long_only_min_variance (_ : & PortfolioSpec , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn long_only_tangency (_ : & PortfolioSpec , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn long_only_target_return (_ : & PortfolioSpec , _ : f64 , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    }
+  ],
+  "domain_applied:src/applied/portfolio/mod.rs": [
+    {
+      "signature": "impl PortfolioAllocation { pub fn weights_slice (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn asset_count (& self) -> usize }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn covariance_at (& self , _ : usize , _ : usize) -> Result < f64 , PortfolioError > }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn evaluate_weights (& self , _ : & [f64] , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError > }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn expected_returns (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn from_covariance (_ : & [f64] , _ : & [f64] ,) -> Result < Self , PortfolioError > }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn from_upper_correlations (_ : & [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < Self , PortfolioError > }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn from_volatilities_and_correlations (_ : & [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < Self , PortfolioError > }"
+    },
+    {
+      "signature": "pub const MAX_PORTFOLIO_ASSETS : usize"
+    },
+    {
+      "signature": "pub enum PortfolioError"
+    },
+    {
+      "signature": "pub struct PortfolioAllocation"
+    },
+    {
+      "signature": "pub struct PortfolioSpec"
+    },
+    {
+      "signature": "pub use frontier :: constrained_frontier_in_place"
+    },
+    {
+      "signature": "pub use frontier :: constrained_min_variance"
+    },
+    {
+      "signature": "pub use frontier :: constrained_tangency"
+    },
+    {
+      "signature": "pub use frontier :: constrained_target_return"
+    },
+    {
+      "signature": "pub use frontier :: long_only_frontier_in_place"
+    },
+    {
+      "signature": "pub use frontier :: long_only_min_variance"
+    },
+    {
+      "signature": "pub use frontier :: long_only_tangency"
+    },
+    {
+      "signature": "pub use frontier :: long_only_target_return"
+    },
+    {
+      "signature": "pub use unconstrained :: unconstrained_frontier_in_place"
+    },
+    {
+      "signature": "pub use unconstrained :: unconstrained_min_variance"
+    },
+    {
+      "signature": "pub use unconstrained :: unconstrained_tangency"
+    },
+    {
+      "signature": "pub use unconstrained :: unconstrained_target_return"
+    }
+  ],
+  "domain_applied:src/applied/portfolio/unconstrained.rs": [
+    {
+      "signature": "pub fn unconstrained_frontier_in_place (_ : & PortfolioSpec , _ : f64 , _ : f64 , _ : f64 , _ : & mut [PortfolioAllocation] ,) -> Result < usize , PortfolioError >"
+    },
+    {
+      "signature": "pub fn unconstrained_min_variance (_ : & PortfolioSpec , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn unconstrained_tangency (_ : & PortfolioSpec , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn unconstrained_target_return (_ : & PortfolioSpec , _ : f64 , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    }
+  ],
+  "domain_applied:src/applied/win_ratio/bmi.rs": [
+    {
+      "signature": "pub fn calculate_bmi (_ : f64 , _ : f64) -> f64"
+    }
+  ],
+  "domain_applied:src/applied/win_ratio/censoring.rs": [
+    {
+      "signature": "impl CensoredOutcome { pub fn censored_at (& self , _ : Option < f64 >) -> (f64 , bool) }"
+    },
+    {
+      "signature": "impl CensoredOutcome { pub fn new (_ : f64 , _ : bool) -> Result < Self , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl RightCensoredComparator { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl RightCensoredComparator { pub fn with_horizon (_ : f64) -> Result < Self , ClinicalTrialError > }"
+    },
+    {
+      "signature": "pub struct CensoredOutcome"
+    },
+    {
+      "signature": "pub struct RightCensoredComparator"
+    },
+    {
+      "signature": "pub struct TierCount"
+    }
+  ],
+  "domain_applied:src/applied/win_ratio/pair_comparison.rs": [
+    {
+      "signature": "impl < T > WinRatioAnalysis < T > { pub fn add_strategy (self , _ : Box < dyn OutcomeComparator < T > >) -> Self }"
+    },
+    {
+      "signature": "impl < T > WinRatioAnalysis < T > { pub fn compare_subjects (& self , _ : & [T] , _ : & [T]) -> ComparisonResult }"
+    },
+    {
+      "signature": "impl < T > WinRatioAnalysis < T > { pub fn compare_subjects_into_tiers (& self , _ : & [T] , _ : & [T] , _ : & mut [TierOutcomeCounts] ,) -> ComparisonResult }"
+    },
+    {
+      "signature": "impl < T > WinRatioAnalysis < T > { pub fn compare_subjects_with_tier (& self , _ : & [T] , _ : & [T] ,) -> (ComparisonResult , Option < usize >) }"
+    },
+    {
+      "signature": "impl < T > WinRatioAnalysis < T > { pub fn evaluate_pairs < P : PairingStrategy < T > > (& self , _ : & [Vec < T >] , _ : & [Vec < T >] , _ : & P ,) -> (i32 , i32) }"
+    },
+    {
+      "signature": "impl < T > WinRatioAnalysis < T > { pub fn evaluate_tiers < P : PairingStrategy < T > > (& self , _ : & [Vec < T >] , _ : & [Vec < T >] , _ : & P ,) -> Result < Vec < TierOutcomeCounts > , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl < T > WinRatioAnalysis < T > { pub fn evaluate_tiers_into < P : PairingStrategy < T > > (& self , _ : & [Vec < T >] , _ : & [Vec < T >] , _ : & P , _ : & mut [TierOutcomeCounts] ,) -> Result < () , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl < T > WinRatioAnalysis < T > { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl < T > WinRatioAnalysis < T > { pub fn num_tiers (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > WinRatioAnalysis < T > { pub fn tier_count (& self) -> usize }"
+    },
+    {
+      "signature": "impl ThresholdComparator { pub fn new (_ : f64) -> Self }"
+    },
+    {
+      "signature": "impl TierOutcomeCounts { pub fn decided (& self) -> usize }"
+    },
+    {
+      "signature": "impl TierOutcomeCounts { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "pub enum ComparisonResult"
+    },
+    {
+      "signature": "pub fn calculate_statistics (_ : i32 , _ : i32) -> Option < WinRatioStats >"
+    },
+    {
+      "signature": "pub fn calculate_win_ratio (_ : i32 , _ : i32) -> f64"
+    },
+    {
+      "signature": "pub fn try_calculate_statistics (_ : i32 , _ : i32 ,) -> Result < Option < WinRatioStats > , math_commons :: error :: MathError >"
+    },
+    {
+      "signature": "pub struct HigherIsBetter"
+    },
+    {
+      "signature": "pub struct LowerIsBetter"
+    },
+    {
+      "signature": "pub struct MatchedPairing"
+    },
+    {
+      "signature": "pub struct ThresholdComparator"
+    },
+    {
+      "signature": "pub struct TierOutcomeCounts"
+    },
+    {
+      "signature": "pub struct UnmatchedPairing"
+    },
+    {
+      "signature": "pub struct WinRatioAnalysis < T >"
+    },
+    {
+      "signature": "pub struct WinRatioStats"
+    },
+    {
+      "signature": "pub trait OutcomeComparator < T : ? Sized >"
+    },
+    {
+      "signature": "pub trait OutcomeComparator < T : ? Sized > { fn compare (& self , _ : & T , _ : & T) -> ComparisonResult }"
+    },
+    {
+      "signature": "pub trait PairingStrategy < T >"
+    },
+    {
+      "signature": "pub trait PairingStrategy < T > { fn evaluate (& self , _ : & WinRatioAnalysis < T > , _ : & [Vec < T >] , _ : & [Vec < T >] ,) -> (i32 , i32) }"
+    },
+    {
+      "signature": "pub trait PairingStrategy < T > { fn evaluate_tiers_into (& self , _ : & WinRatioAnalysis < T > , _ : & [Vec < T >] , _ : & [Vec < T >] , _ : & mut [TierOutcomeCounts] ,) -> Result < () , ClinicalTrialError > }"
+    },
+    {
+      "signature": "pub use super :: censoring :: CensoredOutcome"
+    },
+    {
+      "signature": "pub use super :: censoring :: RightCensoredComparator"
+    },
+    {
+      "signature": "pub use super :: censoring :: TierCount"
+    },
+    {
+      "signature": "pub use super :: u_statistic :: SubjectMarginals"
+    },
+    {
+      "signature": "pub use super :: u_statistic :: UnmatchedScratch"
+    },
+    {
+      "signature": "pub use super :: u_statistic :: UnmatchedWinRatioSummary"
+    },
+    {
+      "signature": "pub use super :: u_statistic :: compute_unmatched_u_statistics"
+    }
+  ],
+  "domain_applied:src/applied/win_ratio/power_sweep.rs": [
+    {
+      "signature": "impl PowerSweepConfig { pub fn sample_size_at (& self , _ : usize) -> usize }"
+    },
+    {
+      "signature": "impl PowerSweepConfig { pub fn validate (& self) -> Result < () , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl PowerSweepWorkspace { pub fn collect_points (& self , _ : usize) -> Vec < SampleSizePowerPoint > }"
+    },
+    {
+      "signature": "impl PowerSweepWorkspace { pub fn point_at (& self , _ : usize) -> SampleSizePowerPoint }"
+    },
+    {
+      "signature": "impl PowerSweepWorkspace { pub fn with_capacity (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "pub const MAX_ARM_SIZE : usize"
+    },
+    {
+      "signature": "pub const MAX_SWEEP_REPLICATES : usize"
+    },
+    {
+      "signature": "pub const MAX_SWEEP_STEPS : usize"
+    },
+    {
+      "signature": "pub fn run_power_sweep_into (_ : & SimulationParams , _ : & PowerSweepConfig , _ : u64 , _ : & mut PowerSweepWorkspace ,) -> Result < (usize , UnmatchedWinRatioSummary , [TierCount ; 2]) , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub fn run_weibull_power_sweep (_ : & SimulationParams , _ : & PowerSweepConfig , _ : u64 ,) -> Result < PowerSweepReport , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub fn simulate_weibull_trial_into (_ : & SimulationParams , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : & mut OxidizeRng , _ : & mut PowerSweepWorkspace ,) -> Result < (Option < UnmatchedWinRatioSummary > , [TierCount ; 2]) , ClinicalTrialError >"
+    },
+    {
+      "signature": "pub struct PowerSweepConfig"
+    },
+    {
+      "signature": "pub struct PowerSweepReport"
+    },
+    {
+      "signature": "pub struct PowerSweepWorkspace"
+    },
+    {
+      "signature": "pub struct SampleSizePowerPoint"
+    }
+  ],
+  "domain_applied:src/applied/win_ratio/probability_win_ratio.rs": [
+    {
+      "signature": "impl ProbabilityWinRatioContext { pub fn calculate_loss_probability < FS0 , FPDFT1 , FG0 , FPDFX1 > (& self , _ : FS0 , _ : FPDFT1 , _ : FG0 , _ : FPDFX1 ,) -> f64 where FS0 : Fn (f64) -> f64 , FPDFT1 : Fn (f64) -> f64 , FG0 : Fn (f64) -> f64 , FPDFX1 : Fn (f64) -> f64 , }"
+    },
+    {
+      "signature": "impl ProbabilityWinRatioContext { pub fn calculate_loss_probability_with_integrator < FS0 , FPDFT1 , FG0 , FPDFX1 , I > (& self , _ : FS0 , _ : FPDFT1 , _ : FG0 , _ : FPDFX1 , _ : & I ,) -> f64 where FS0 : Fn (f64) -> f64 , FPDFT1 : Fn (f64) -> f64 , FG0 : Fn (f64) -> f64 , FPDFX1 : Fn (f64) -> f64 , I : Integrator + ? Sized , }"
+    },
+    {
+      "signature": "impl ProbabilityWinRatioContext { pub fn calculate_win_probability < FS1 , FPDFT0 , FG1 , FPDFX0 > (& self , _ : FS1 , _ : FPDFT0 , _ : FG1 , _ : FPDFX0 ,) -> f64 where FS1 : Fn (f64) -> f64 , FPDFT0 : Fn (f64) -> f64 , FG1 : Fn (f64) -> f64 , FPDFX0 : Fn (f64) -> f64 , }"
+    },
+    {
+      "signature": "impl ProbabilityWinRatioContext { pub fn calculate_win_probability_with_integrator < FS1 , FPDFT0 , FG1 , FPDFX0 , I > (& self , _ : FS1 , _ : FPDFT0 , _ : FG1 , _ : FPDFX0 , _ : & I ,) -> f64 where FS1 : Fn (f64) -> f64 , FPDFT0 : Fn (f64) -> f64 , FG1 : Fn (f64) -> f64 , FPDFX0 : Fn (f64) -> f64 , I : Integrator + ? Sized , }"
+    },
+    {
+      "signature": "impl ProbabilityWinRatioContext { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "pub fn calculate_probability_win_ratio (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct ProbabilityWinRatioContext"
+    }
+  ],
+  "domain_applied:src/applied/win_ratio/sample_win_ratio.rs": [
+    {
+      "signature": "impl WinLossCounts { pub fn n_losses (& self) -> u32 }"
+    },
+    {
+      "signature": "impl WinLossCounts { pub fn n_wins (& self) -> u32 }"
+    },
+    {
+      "signature": "impl WinLossCounts { pub fn new (_ : u32 , _ : u32 , _ : u32 , _ : u32) -> Self }"
+    },
+    {
+      "signature": "pub fn calculate_confidence_interval (_ : u32 , _ : u32) -> (f64 , f64)"
+    },
+    {
+      "signature": "pub fn calculate_sample_win_ratio (_ : & WinLossCounts) -> f64"
+    },
+    {
+      "signature": "pub fn calculate_significance_test_statistic (_ : u32 , _ : u32) -> f64"
+    },
+    {
+      "signature": "pub fn calculate_win_proportion (_ : u32 , _ : u32) -> f64"
+    },
+    {
+      "signature": "pub struct WinLossCounts"
+    }
+  ],
+  "domain_applied:src/applied/win_ratio/simulation.rs": [
+    {
+      "signature": "impl BivariateWeibullModel { pub fn conditional_survival_x_given_t (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl BivariateWeibullModel { pub fn joint_survival (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl BivariateWeibullModel { pub fn marginal_survival_t (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl BivariateWeibullModel { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl BivariateWeibullModel { pub fn pdf_t (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl BivariateWeibullModel { pub fn pdf_x_given_t (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl SimulationParams { pub fn control_model (& self) -> BivariateWeibullModel }"
+    },
+    {
+      "signature": "impl SimulationParams { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl SimulationParams { pub fn treatment_model (& self) -> BivariateWeibullModel }"
+    },
+    {
+      "signature": "pub fn conditional_survival_x_given_t_control (_ : f64 , _ : f64 , _ : & SimulationParams) -> f64"
+    },
+    {
+      "signature": "pub fn conditional_survival_x_given_t_treatment (_ : f64 , _ : f64 , _ : & SimulationParams) -> f64"
+    },
+    {
+      "signature": "pub fn joint_survival_function_control (_ : f64 , _ : f64 , _ : & SimulationParams) -> f64"
+    },
+    {
+      "signature": "pub fn joint_survival_function_treatment (_ : f64 , _ : f64 , _ : & SimulationParams) -> f64"
+    },
+    {
+      "signature": "pub fn marginal_survival_t_control (_ : f64 , _ : & SimulationParams) -> f64"
+    },
+    {
+      "signature": "pub fn marginal_survival_t_treatment (_ : f64 , _ : & SimulationParams) -> f64"
+    },
+    {
+      "signature": "pub fn pdf_t_control (_ : f64 , _ : & SimulationParams) -> f64"
+    },
+    {
+      "signature": "pub fn pdf_t_treatment (_ : f64 , _ : & SimulationParams) -> f64"
+    },
+    {
+      "signature": "pub fn pdf_x_given_t_control (_ : f64 , _ : f64 , _ : & SimulationParams) -> f64"
+    },
+    {
+      "signature": "pub fn pdf_x_given_t_treatment (_ : f64 , _ : f64 , _ : & SimulationParams) -> f64"
+    },
+    {
+      "signature": "pub fn win_ratio_parameter (_ : & SimulationParams) -> f64"
+    },
+    {
+      "signature": "pub struct BivariateWeibullModel"
+    },
+    {
+      "signature": "pub struct SimulationParams"
+    },
+    {
+      "signature": "pub use super :: power_sweep :: MAX_ARM_SIZE"
+    },
+    {
+      "signature": "pub use super :: power_sweep :: MAX_SWEEP_REPLICATES"
+    },
+    {
+      "signature": "pub use super :: power_sweep :: MAX_SWEEP_STEPS"
+    },
+    {
+      "signature": "pub use super :: power_sweep :: PowerSweepConfig"
+    },
+    {
+      "signature": "pub use super :: power_sweep :: PowerSweepReport"
+    },
+    {
+      "signature": "pub use super :: power_sweep :: PowerSweepWorkspace"
+    },
+    {
+      "signature": "pub use super :: power_sweep :: SampleSizePowerPoint"
+    },
+    {
+      "signature": "pub use super :: power_sweep :: run_power_sweep_into"
+    },
+    {
+      "signature": "pub use super :: power_sweep :: run_weibull_power_sweep"
+    },
+    {
+      "signature": "pub use super :: power_sweep :: simulate_weibull_trial_into"
+    },
+    {
+      "signature": "pub use super :: weibull_sampler :: SimulatedSubject"
+    }
+  ],
+  "domain_applied:src/applied/win_ratio/u_statistic.rs": [
+    {
+      "signature": "impl < T > WinRatioAnalysis < T > { pub fn evaluate_unmatched < S1 , S2 > (& self , _ : & [S1] , _ : & [S2] , _ : f64 ,) -> Option < (UnmatchedWinRatioSummary , Vec < TierCount >) > where S1 : AsRef < [T] > , S2 : AsRef < [T] > , }"
+    },
+    {
+      "signature": "impl < T > WinRatioAnalysis < T > { pub fn evaluate_unmatched_into < S1 , S2 > (& self , _ : & [S1] , _ : & [S2] , _ : f64 , _ : & mut UnmatchedScratch ,) -> Option < UnmatchedWinRatioSummary > where S1 : AsRef < [T] > , S2 : AsRef < [T] > , }"
+    },
+    {
+      "signature": "impl UnmatchedScratch { pub const fn max_control (& self) -> usize }"
+    },
+    {
+      "signature": "impl UnmatchedScratch { pub const fn max_tiers (& self) -> usize }"
+    },
+    {
+      "signature": "impl UnmatchedScratch { pub const fn max_treatment (& self) -> usize }"
+    },
+    {
+      "signature": "impl UnmatchedScratch { pub fn marginals (& self , _ : usize , _ : usize) -> SubjectMarginals < '_ > }"
+    },
+    {
+      "signature": "impl UnmatchedScratch { pub fn tier_counts (& self) -> & [TierCount] }"
+    },
+    {
+      "signature": "impl UnmatchedScratch { pub fn try_with_capacity (_ : usize , _ : usize , _ : usize ,) -> Result < Self , math_memory :: ArenaError > }"
+    },
+    {
+      "signature": "impl UnmatchedScratch { pub fn with_capacity (_ : usize , _ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl UnmatchedWinRatioSummary { pub fn as_stats (& self) -> WinRatioStats }"
+    },
+    {
+      "signature": "pub fn compute_unmatched_u_statistics (_ : usize , _ : usize , _ : usize , _ : usize , _ : & SubjectMarginals < '_ > , _ : f64 ,) -> Option < UnmatchedWinRatioSummary >"
+    },
+    {
+      "signature": "pub struct SubjectMarginals < 'a >"
+    },
+    {
+      "signature": "pub struct UnmatchedScratch"
+    },
+    {
+      "signature": "pub struct UnmatchedWinRatioSummary"
+    }
+  ],
+  "domain_applied:src/applied/win_ratio/weibull_sampler.rs": [
+    {
+      "signature": "impl BivariateWeibullModel { pub fn try_sample_censored_subject (& self , _ : & mut OxidizeRng , _ : f64 , _ : f64 ,) -> Result < SimulatedSubject , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl BivariateWeibullModel { pub fn try_sample_event_times (& self , _ : & mut OxidizeRng ,) -> Result < (f64 , f64) , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl BivariateWeibullModel { pub fn validate (& self) -> Result < () , ClinicalTrialError > }"
+    },
+    {
+      "signature": "impl SimulationParams { pub fn validate (& self) -> Result < () , ClinicalTrialError > }"
+    },
+    {
+      "signature": "pub struct SimulatedSubject"
+    }
+  ],
+  "domain_applied:src/error.rs": [
+    {
+      "signature": "pub enum EngineeringError"
+    },
+    {
+      "signature": "pub enum IsosurfaceError"
+    },
+    {
+      "signature": "pub enum LoraError"
+    },
+    {
+      "signature": "pub enum PharmacokineticsError"
+    },
+    {
+      "signature": "pub use crate :: applied :: algorithms :: kalman :: KalmanError"
+    },
+    {
+      "signature": "pub use crate :: applied :: clinical_trials :: types :: ClinicalTrialError"
+    },
+    {
+      "signature": "pub use crate :: applied :: isosurface :: types :: VoxelGridError"
+    },
+    {
+      "signature": "pub use crate :: applied :: portfolio :: PortfolioError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: GameTheoryError"
+    },
+    {
+      "signature": "pub use umbrella :: AppliedError"
+    }
+  ],
+  "domain_applied:src/error/umbrella.rs": [
+    {
+      "signature": "pub enum AppliedError"
+    }
+  ],
+  "domain_applied:src/lib.rs": [
+    {
+      "signature": "pub mod __doctest_facade"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: AppliedError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: ClinicalTrialError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EngineeringError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: IsosurfaceError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: KalmanError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: LoraError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PharmacokineticsError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PortfolioError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: VoxelGridError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use engine_opt :: error :: FitError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use engine_opt :: error :: OptError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: AppliedError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: ClinicalTrialError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: EngineeringError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: IsosurfaceError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: KalmanError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: LoraError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: PharmacokineticsError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: PortfolioError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: VoxelGridError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use engine_opt :: fit :: FitModel } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use crate :: applied }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use engine_opt :: fit }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use engine_opt }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: ast }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: bootstrap }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: constants }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: diagnostics }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_kernel }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_types }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: petgraph }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: poi }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: primitives }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: pure_math }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: qmc }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rand }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: registry }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rng }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: series }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: wigner }"
+    }
+  ]
+}

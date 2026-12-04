@@ -450,7 +450,7 @@ impl<T> WinRatioAnalysis<T> {
 
     /// Evaluates an unmatched all-pairs composite comparison at significance level `alpha`
     /// (e.g. `0.05` for 95% CIs), returning the U-statistic summary and per-tier counts.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn evaluate_unmatched<S1, S2>(
         &self,
         group1: &[S1],

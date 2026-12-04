@@ -60,7 +60,7 @@ pub enum DagRole {
 fn from_tier_kind(kind: TierKind) -> Option<DagRole> {
     match kind {
         TierKind::Foundation00 => Some(DagRole::Runtime(DagTier::Foundation00)),
-        TierKind::Core01 => Some(DagRole::Runtime(DagTier::Pure01)),
+        TierKind::Pure01 => Some(DagRole::Runtime(DagTier::Pure01)),
         TierKind::Engines02 => Some(DagRole::Runtime(DagTier::Engines02)),
         TierKind::Domains03 => Some(DagRole::Runtime(DagTier::Domains03)),
         TierKind::Bindings04 => Some(DagRole::Runtime(DagTier::Bindings04)),
@@ -69,53 +69,34 @@ fn from_tier_kind(kind: TierKind) -> Option<DagRole> {
     }
 }
 
-/// Resolves the logical [`DagRole`] for a workspace crate, failing closed (`None`) on unclassified crates.
+pub(crate) fn pure01_subrank(pkg_name: &str) -> u8 {
+    match pkg_name {
+        "diagnostics" | "federated_registry" | "oxidize_core" => 0,
+        "math_commons" => 1,
+        "pure_math" => 2,
+        _ => 1,
+    }
+}
+
+/// Resolves the logical [`DagRole`] strictly from `[package.metadata.oxidize]` and directory parity.
 #[must_use]
 pub fn classify_package(pkg: &PackageManifest) -> Option<DagRole> {
+    let decl_tier = pkg.metadata.tier?;
+    let dir_tier = TierKind::from_member_path(&pkg.member_dir)?;
+    if decl_tier != dir_tier {
+        return None;
+    }
     if matches!(
         pkg.name.as_str(),
         "xtask" | "unified_verification" | "markdown_tests"
     ) {
         return Some(DagRole::Tooling);
     }
-    if pkg.effective_release_role == Some(ReleaseRole::Vendored)
-        || pkg.effective_tier == Some(TierKind::Vendored)
+    if pkg.effective_release_role == Some(ReleaseRole::Vendored) || decl_tier == TierKind::Vendored
     {
         return Some(DagRole::Vendored);
     }
-    match pkg.name.as_str() {
-        "math_commons" | "pure_math" | "oxidize_core" | "diagnostics" | "federated_registry" => {
-            return Some(DagRole::Runtime(DagTier::Pure01));
-        }
-        "math_diagnostics"
-        | "math_memory"
-        | "math_rng"
-        | "math_scalars"
-        | "scientific_metadata"
-        | "verified_engine"
-        | "verified_engine_macros" => return Some(DagRole::Runtime(DagTier::Foundation00)),
-        "oxidizemath" | "math_explorer" | "scientific_verification" => {
-            return Some(DagRole::Runtime(DagTier::Bindings04));
-        }
-        "oxidize-cli" | "math_explorer_gui" => return Some(DagRole::Runtime(DagTier::Apps)),
-        _ => {}
-    }
-    if let Some(tier) = pkg
-        .effective_tier
-        .or_else(|| TierKind::from_member_path(&pkg.member_dir))
-    {
-        return from_tier_kind(tier);
-    }
-    if pkg.member_dir.starts_with("crates/01_pure/") {
-        return Some(DagRole::Runtime(DagTier::Pure01));
-    }
-    if pkg.name.starts_with("domain_") {
-        return Some(DagRole::Runtime(DagTier::Domains03));
-    }
-    if pkg.name.starts_with("engine_") {
-        return Some(DagRole::Runtime(DagTier::Engines02));
-    }
-    None
+    from_tier_kind(decl_tier)
 }
 
 fn check_single_edge(
@@ -151,6 +132,14 @@ fn check_single_edge(
         (DagRole::Runtime(DagTier::Domains03), DagRole::Runtime(DagTier::Domains03)) => {
             violations.push(format!(
                 "[DAG] {}/Cargo.toml ([{section}]): sideways peer-domain edge `{}` (source tier `03_domains`) -> `{}` (target tier `03_domains`) is forbidden.\n  Remediation: Promote shared mathematical kernels to `02_engines`, `01_pure` (`pure_math`/`oxidize_core`), or `00_foundation`, and compose cross-domain workflows in `04_bindings` or `apps`.",
+                pkg.member_dir, pkg.name, dep_pkg.name
+            ));
+        }
+        (DagRole::Runtime(DagTier::Pure01), DagRole::Runtime(DagTier::Pure01))
+            if pure01_subrank(&dep_pkg.name) > pure01_subrank(&pkg.name) =>
+        {
+            violations.push(format!(
+                "[DAG] {}/Cargo.toml ([{section}]): intra-tier `01_pure` ordering violation `{}` -> `{}` (`diagnostics`/`federated_registry`/`oxidize_core` < `math_commons` < `pure_math`).\n  Remediation: Keep lower-level `01_pure` infrastructure crates independent of higher-level `math_commons` and `pure_math`.",
                 pkg.member_dir, pkg.name, dep_pkg.name
             ));
         }
@@ -210,7 +199,14 @@ fn detect_cycles<'a>(
     state.insert(curr, 1);
     stack.push(curr);
     if let Some(pkg) = packages.get(curr) {
-        for dep in &pkg.normal_deps {
+        let all_deps: BTreeSet<&str> = pkg
+            .normal_deps
+            .iter()
+            .chain(&pkg.dev_deps)
+            .chain(&pkg.build_deps)
+            .map(String::as_str)
+            .collect();
+        for dep in all_deps {
             if dep == curr {
                 continue;
             }
@@ -221,7 +217,7 @@ fn detect_cycles<'a>(
             match state.get(key).copied().unwrap_or(0) {
                 0 => detect_cycles(key, packages, state, stack, violations),
                 1 => violations.push(format!(
-                    "[DAG] Workspace dependency cycle detected: {} -> {key}.\n  Remediation: Break the cyclic normal dependency edge in `{}/Cargo.toml`.",
+                    "[DAG] Workspace dependency cycle detected: {} -> {key}.\n  Remediation: Break the cyclic normal, dev, or build dependency edge in `{}/Cargo.toml`.",
                     stack.join(" -> "),
                     pkg.member_dir
                 )),
@@ -326,8 +322,8 @@ pub fn collect_dag_violations(workspace_root: &Path) -> Vec<String> {
                 roles.insert(pkg.name.clone(), role);
             }
             None => violations.push(format!(
-                "[DAG] {}/Cargo.toml: workspace crate `{}` has no recognized tier classification.\n  Remediation: Declare `[package.metadata.oxidize] tier = \"00_foundation\" | \"01_core\" | \"02_engines\" | \"03_domains\" | \"04_bindings\" | \"apps\"` in `{}/Cargo.toml`.",
-                pkg.member_dir, pkg.name, pkg.member_dir
+                "[DAG] {}/Cargo.toml: workspace crate `{}` has no recognized or matching tier classification.\n  Remediation: Place `{}` under its canonical tier directory and declare matching `[package.metadata.oxidize] tier = \"00_foundation\" | \"01_pure\" | \"02_engines\" | \"03_domains\" | \"04_bindings\" | \"apps\"` in `{}/Cargo.toml`.",
+                pkg.member_dir, pkg.name, pkg.name, pkg.member_dir
             )),
         }
     }

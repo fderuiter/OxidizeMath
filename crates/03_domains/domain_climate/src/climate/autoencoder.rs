@@ -2,6 +2,10 @@
 use rand::Rng;
 
 use crate::climate::tensor_ops::conv1d;
+pub use crate::climate::workspace::{
+    AutoencoderBackwardWorkspace, AutoencoderWorkspace, ConvBackwardWorkspace, DecoderWorkspace,
+    EncoderWorkspace,
+};
 use nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
 use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, ParamType};
 
@@ -17,11 +21,11 @@ use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, 
 /// Finite `f32` atmospheric profile matrices compatible with the configured channel and vertical-level dimensions.
 pub trait AutoencoderModel {
     /// Encodes the input data into a latent representation.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn encode<S: Storage<f32, Dyn, Dyn>>(&self, input: &Matrix<f32, Dyn, Dyn, S>) -> DMatrix<f32>;
 
     /// Performs a forward pass through the autoencoder.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn forward<S: Storage<f32, Dyn, Dyn>>(
         &self,
         input: &Matrix<f32, Dyn, Dyn, S>,
@@ -62,20 +66,20 @@ impl ConvLayer {
     /// # Returns
     ///
     /// A new `ConvLayer`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(in_channels: usize, out_channels: usize) -> Self {
         Self::new_on_stream(in_channels, out_channels, 0)
     }
 
     /// Creates a new convolutional layer initialized on ChaCha8 `stream` with He et al. (2015) leaky-ReLU scaling.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new_on_stream(in_channels: usize, out_channels: usize, stream: u64) -> Self {
         let mut rng = oxidize_core::rng::OxidizeRng::default().with_stream(stream);
         Self::new_with_rng(in_channels, out_channels, &mut rng)
     }
 
     /// Creates a new convolutional layer with He et al. (2015) leaky-ReLU ($\alpha = 0.01$) scaling using `rng`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new_with_rng<R: Rng + ?Sized>(
         in_channels: usize,
         out_channels: usize,
@@ -98,7 +102,7 @@ impl ConvLayer {
     /// Computes weight and bias gradients from layer inputs and output gradients,
     /// verifies that gradients are finite, updates weights and bias using the provided optimizer,
     /// and returns the gradient with respect to the layer inputs.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn backward_update<O: Optimizer<f32>>(
         &mut self,
         input: &DMatrix<f32>,
@@ -141,7 +145,7 @@ pub struct Encoder {
 
 impl Encoder {
     /// Creates a new encoder with architecture: Input (`in_channels`) -> 64 -> 64 -> Latent (`latent_channels`).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(in_channels: usize, latent_channels: usize) -> Self {
         let base_rng = oxidize_core::rng::OxidizeRng::default();
         let mut rng0 = base_rng.split_stream(0);
@@ -162,7 +166,7 @@ impl Encoder {
     }
 
     /// Encodes the input data into a latent representation.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn forward<S: Storage<f32, Dyn, Dyn>>(
         &self,
         input: &Matrix<f32, Dyn, Dyn, S>,
@@ -187,7 +191,7 @@ pub struct Decoder {
 
 impl Decoder {
     /// Creates a new decoder with architecture: Latent (`latent_channels`) -> 64 -> 64 -> Output (`out_channels`).
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(latent_channels: usize, out_channels: usize) -> Self {
         let base_rng = oxidize_core::rng::OxidizeRng::default();
         let mut rng3 = base_rng.split_stream(3);
@@ -208,7 +212,7 @@ impl Decoder {
     }
 
     /// Reconstructs the input data from the latent representation.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn forward<S: Storage<f32, Dyn, Dyn>>(
         &self,
         latent_representation: &Matrix<f32, Dyn, Dyn, S>,
@@ -234,7 +238,7 @@ pub struct Autoencoder {
 
 impl Autoencoder {
     /// Creates a new autoencoder with 2 input channels and 3 latent channels.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(in_channels: usize, latent_channels: usize) -> Self {
         let encoder = Encoder::new(in_channels, latent_channels);
         let decoder = Decoder::new(latent_channels, in_channels);
@@ -248,7 +252,7 @@ impl Autoencoder {
     }
 
     /// Performs a forward pass through the autoencoder.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn forward<S: Storage<f32, Dyn, Dyn>>(
         &self,
         input: &Matrix<f32, Dyn, Dyn, S>,
@@ -260,12 +264,12 @@ impl Autoencoder {
 }
 
 impl AutoencoderModel for Autoencoder {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn encode<S: Storage<f32, Dyn, Dyn>>(&self, input: &Matrix<f32, Dyn, Dyn, S>) -> DMatrix<f32> {
         self.encoder.forward(input)
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     fn forward<S: Storage<f32, Dyn, Dyn>>(
         &self,
         input: &Matrix<f32, Dyn, Dyn, S>,

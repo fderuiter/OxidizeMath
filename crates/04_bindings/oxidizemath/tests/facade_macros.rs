@@ -96,6 +96,8 @@ fn test_migrated_physics_methods_record_verified_metrics() {
 
     let ((), lbm_metrics) = VerifiedEngine::run_verified(|| LatticeBoltzmann::step(&mut lbm));
     assert!(lbm_metrics.function_calls >= 2);
+    assert_eq!(lbm_metrics.heap_allocations, 0);
+    assert_eq!(lbm_metrics.allocated_bytes, 0);
 }
 
 #[cfg(feature = "biology")]

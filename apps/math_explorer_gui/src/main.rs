@@ -65,6 +65,7 @@ pub mod url_state;
 pub mod volumetric_scene;
 #[cfg(test)]
 mod walkthrough_tool_tests;
+mod wasm_startup;
 pub mod web_io;
 #[cfg(target_arch = "wasm32")]
 mod webgl_recovery;
@@ -72,21 +73,22 @@ mod webgl_recovery;
 pub use egui_plot::{ModalFrameContext, ModalLifecycle};
 
 use app::MathExplorerApp;
+pub(crate) use wasm_startup::*;
 
 #[cfg(test)]
 pub(crate) mod test_alloc;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) mod test_rasterizer;
 
-#[cfg(not(test))]
-#[global_allocator]
-static GLOBAL_ALLOC: verified_engine::allocator::VerifiedAllocator =
-    verified_engine::allocator::VerifiedAllocator;
-
 #[cfg(test)]
 #[global_allocator]
 static TEST_ALLOCATOR: test_alloc::CountingVerifiedAllocator =
     test_alloc::CountingVerifiedAllocator;
+
+#[cfg(all(not(test), not(target_arch = "wasm32")))]
+#[global_allocator]
+static GLOBAL_ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
+    verified_engine::allocator::VerifiedAllocator;
 
 #[cfg(test)]
 pub(crate) static VERIFIED_ALLOC_TEST_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -112,215 +114,6 @@ fn main() -> eframe::Result {
             Ok(Box::new(MathExplorerApp::new(cc)))
         }),
     )
-}
-
-#[cfg(target_arch = "wasm32")]
-fn mark_boot_initialized(doc: &web_sys::Document) {
-    if let Some(root) = doc.document_element() {
-        let _ = root.set_attribute("data-boot-initialized", "true");
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
-pub(crate) fn is_error_boundary_active(doc: &web_sys::Document) -> bool {
-    if doc
-        .document_element()
-        .and_then(|root| root.get_attribute("data-boot-failed"))
-        .as_deref()
-        == Some("true")
-    {
-        return true;
-    }
-    let Some(error_container) = doc.get_element_by_id("error_container") else {
-        return false;
-    };
-    if error_container
-        .get_attribute("data-error-active")
-        .as_deref()
-        == Some("true")
-    {
-        return true;
-    }
-    error_container
-        .get_attribute("style")
-        .is_some_and(|style| style.contains("display: flex") || style.contains("display:flex"))
-}
-
-#[cfg(target_arch = "wasm32")]
-fn clear_global_wasm_bindings(window: Option<&web_sys::Window>) {
-    if let Some(win) = window {
-        let _ = js_sys::Reflect::delete_property(
-            win.as_ref(),
-            &wasm_bindgen::JsValue::from_str("wasmBindings"),
-        );
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
-fn notify_js_boot_complete(window: Option<&web_sys::Window>) {
-    let Some(win) = window else {
-        return;
-    };
-    let Ok(boot) = js_sys::Reflect::get(
-        win.as_ref(),
-        &wasm_bindgen::JsValue::from_str("__mathExplorerBoot"),
-    ) else {
-        return;
-    };
-    if boot.is_undefined() || boot.is_null() {
-        return;
-    }
-    if let Ok(mark_fn) =
-        js_sys::Reflect::get(&boot, &wasm_bindgen::JsValue::from_str("markBootComplete"))
-    {
-        use wasm_bindgen::JsCast;
-        if let Ok(func) = mark_fn.dyn_into::<js_sys::Function>() {
-            let _ = func.call0(&boot);
-        }
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
-fn bind_reload_button_by_id(doc: &web_sys::Document, id: &str) {
-    use wasm_bindgen::JsCast;
-    let Some(reload_btn) = doc.get_element_by_id(id) else {
-        return;
-    };
-    if reload_btn.get_attribute("data-reload-bound").as_deref() == Some("true") {
-        return;
-    }
-    let _ = reload_btn.set_attribute("data-reload-bound", "true");
-    let listener = wasm_bindgen::closure::Closure::wrap(Box::new(|event: web_sys::Event| {
-        event.prevent_default();
-        if let Some(win) = web_sys::window() {
-            let _ = win.location().reload();
-        }
-    }) as Box<dyn FnMut(web_sys::Event)>);
-    let _ = reload_btn.add_event_listener_with_callback("click", listener.as_ref().unchecked_ref());
-    listener.forget();
-}
-
-#[cfg(target_arch = "wasm32")]
-pub(crate) fn bind_fallback_reload_listener(doc: &web_sys::Document) {
-    bind_reload_button_by_id(doc, "webgl_reload_button");
-    bind_reload_button_by_id(doc, "webgl_recovery_reload_button");
-}
-
-#[cfg(target_arch = "wasm32")]
-fn select_webgl_error_category(doc: &web_sys::Document) {
-    if let Some(overlay) = doc.get_element_by_id("webgl_recovery_overlay") {
-        let _ = overlay.set_attribute("aria-busy", "false");
-        let _ = overlay.set_attribute("hidden", "");
-        let _ = overlay.set_attribute("style", "display: none;");
-    }
-    if let Some(error_container) = doc.get_element_by_id("error_container") {
-        let _ = error_container.set_attribute("role", "region");
-        let _ = error_container.remove_attribute("aria-live");
-        let _ = error_container.set_attribute("data-error-category", "webgl");
-        let _ = error_container.set_attribute("data-error-active", "true");
-    }
-    if let Some(title_el) = doc.get_element_by_id("error_title") {
-        title_el.set_text_content(Some("WebGL Initialization Failed"));
-    }
-    if let Some(msg_el) = doc.get_element_by_id("error_message") {
-        msg_el.set_text_content(Some(
-            "Math Explorer requires WebGL and hardware acceleration to render mathematics and interactive simulations. Your browser was unable to initialize a WebGL rendering context.",
-        ));
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
-pub(crate) fn handle_webgl_failure(document: Option<&web_sys::Document>, error_info: &str) {
-    if document.is_some_and(is_error_boundary_active) {
-        return;
-    }
-    accessibility::announce_status_with_priority(
-        "WebGL initialization failed. Please enable hardware acceleration in your browser settings.",
-        "assertive",
-    );
-
-    if let Some(doc) = document {
-        mark_boot_initialized(doc);
-        if let Some(root) = doc.document_element() {
-            let _ = root.set_attribute("data-boot-failed", "true");
-        }
-
-        if let Some(loading) = doc.get_element_by_id("loading_indicator") {
-            let _ = loading.set_attribute("aria-busy", "false");
-            loading.remove();
-        }
-
-        if let Some(canvas) = doc.get_element_by_id("the_canvas_id") {
-            let _ = canvas.set_attribute("inert", "");
-            let _ = canvas.set_attribute("aria-hidden", "true");
-            let _ = canvas.set_attribute("style", "display: none;");
-        }
-
-        select_webgl_error_category(doc);
-
-        if let Some(error_container) = doc.get_element_by_id("error_container") {
-            let _ = error_container.set_attribute("style", "display: flex;");
-        }
-
-        if let Some(details_el) = doc.get_element_by_id("error_details") {
-            details_el.set_text_content(Some(error_info));
-            let _ = details_el.set_attribute("style", "display: block;");
-        }
-
-        bind_fallback_reload_listener(doc);
-
-        use wasm_bindgen::JsCast;
-        if let Some(reload_btn) = doc
-            .get_element_by_id("webgl_reload_button")
-            .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
-        {
-            let _ = reload_btn.focus();
-        }
-    }
-}
-
-#[cfg(target_arch = "wasm32")]
-fn finish_wasm_startup(
-    doc: &web_sys::Document,
-    window: Option<&web_sys::Window>,
-    canvas: &web_sys::HtmlCanvasElement,
-    runner: eframe::WebRunner,
-    start_res: Result<(), wasm_bindgen::JsValue>,
-) {
-    use wasm_bindgen::JsCast;
-
-    if is_error_boundary_active(doc) {
-        runner.destroy();
-        clear_global_wasm_bindings(window);
-        return;
-    }
-
-    match start_res {
-        Ok(()) => {
-            mark_boot_initialized(doc);
-            notify_js_boot_complete(window);
-
-            if let Some(loading) = doc.get_element_by_id("loading_indicator") {
-                let _ = loading.set_attribute("aria-busy", "false");
-                loading.remove();
-            }
-
-            webgl_recovery::install_webgl_recovery(canvas, doc, window, runner);
-
-            if let Some(canvas_el) = doc
-                .get_element_by_id("the_canvas_id")
-                .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
-            {
-                let _ = canvas_el.focus();
-            }
-        }
-        Err(err) => {
-            runner.destroy();
-            let err_msg = format!("{err:?}");
-            eprintln!("Failed to start eframe WebRunner: {err_msg}");
-            handle_webgl_failure(Some(doc), &err_msg);
-        }
-    }
 }
 
 #[cfg(target_arch = "wasm32")]

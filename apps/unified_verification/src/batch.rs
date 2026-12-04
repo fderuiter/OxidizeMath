@@ -62,6 +62,9 @@ pub(crate) fn run_batch_ast_with_caches(
     if !crate::policy_audit::run_policy_audit_with_caches(&member_refs, cache, manifest_cache) {
         passed = false;
     }
+    if !crate::alloc_audit::run_alloc_audit_with_cache(members, cache) {
+        passed = false;
+    }
 
     println!(
         "Single-pass AST batch finished ({} unique Rust files parsed).",
@@ -356,7 +359,7 @@ fn run_staged_profile_and_length_gates(
     } else {
         existing_staged
             .iter()
-            .filter(|p| p.ends_with(".rs"))
+            .filter(|p| p.ends_with(".rs") || p.ends_with(".js"))
             .cloned()
             .collect()
     };

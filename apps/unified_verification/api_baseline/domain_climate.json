@@ -1,0 +1,380 @@
+{
+  "domain_climate:src/climate/autoencoder.rs": [
+    {
+      "signature": "impl Autoencoder { pub fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> (DMatrix < f32 > , DMatrix < f32 >) }"
+    },
+    {
+      "signature": "impl Autoencoder { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl Autoencoder { pub fn new_from_components (_ : Encoder , _ : Decoder) -> Self }"
+    },
+    {
+      "signature": "impl ConvLayer { pub fn backward_update < O : Optimizer < f32 > > (& mut self , _ : & DMatrix < f32 > , _ : & DMatrix < f32 > , _ : & mut O , _ : usize ,) -> Result < DMatrix < f32 > , pure_math :: pure_math :: analysis :: optimization :: OptimizationError > }"
+    },
+    {
+      "signature": "impl ConvLayer { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl ConvLayer { pub fn new_on_stream (_ : usize , _ : usize , _ : u64) -> Self }"
+    },
+    {
+      "signature": "impl ConvLayer { pub fn new_with_rng < R : Rng + ? Sized > (_ : usize , _ : usize , _ : & mut R ,) -> Self }"
+    },
+    {
+      "signature": "impl Decoder { pub fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> DMatrix < f32 > }"
+    },
+    {
+      "signature": "impl Decoder { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl Decoder { pub fn new_from_layers (_ : [ConvLayer ; 3]) -> Self }"
+    },
+    {
+      "signature": "impl Encoder { pub fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> DMatrix < f32 > }"
+    },
+    {
+      "signature": "impl Encoder { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl Encoder { pub fn new_from_layers (_ : [ConvLayer ; 3]) -> Self }"
+    },
+    {
+      "signature": "pub fn leaky_relu (_ : & mut DMatrix < f32 > , _ : f32)"
+    },
+    {
+      "signature": "pub struct Autoencoder"
+    },
+    {
+      "signature": "pub struct ConvLayer"
+    },
+    {
+      "signature": "pub struct Decoder"
+    },
+    {
+      "signature": "pub struct Encoder"
+    },
+    {
+      "signature": "pub trait AutoencoderModel"
+    },
+    {
+      "signature": "pub trait AutoencoderModel { fn encode < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S >) -> DMatrix < f32 > }"
+    },
+    {
+      "signature": "pub trait AutoencoderModel { fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> (DMatrix < f32 > , DMatrix < f32 >) }"
+    },
+    {
+      "signature": "pub use crate :: climate :: workspace :: AutoencoderBackwardWorkspace"
+    },
+    {
+      "signature": "pub use crate :: climate :: workspace :: AutoencoderWorkspace"
+    },
+    {
+      "signature": "pub use crate :: climate :: workspace :: ConvBackwardWorkspace"
+    },
+    {
+      "signature": "pub use crate :: climate :: workspace :: DecoderWorkspace"
+    },
+    {
+      "signature": "pub use crate :: climate :: workspace :: EncoderWorkspace"
+    }
+  ],
+  "domain_climate:src/climate/cera.rs": [
+    {
+      "signature": "impl < A : AutoencoderModel , P : PredictorModel > Cera < A , P > { pub fn new_with_models (_ : CeraConfig , _ : A , _ : P ,) -> Result < Self , ClimateError > }"
+    },
+    {
+      "signature": "impl < A : AutoencoderModel , P : PredictorModel > Cera < A , P > { pub fn predict < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> DMatrix < f32 > }"
+    },
+    {
+      "signature": "impl < A : AutoencoderModel , P : PredictorModel > Cera < A , P > { pub fn reshape_for_predictor < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > , _ : usize ,) -> DMatrix < f32 > }"
+    },
+    {
+      "signature": "impl < A : AutoencoderModel , P : PredictorModel > Cera < A , P > { pub fn try_predict < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> Result < DMatrix < f32 > , ClimateError > }"
+    },
+    {
+      "signature": "impl < A : AutoencoderModel , P : PredictorModel > Cera < A , P > { pub fn try_reshape_for_predictor < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > , _ : usize ,) -> Result < DMatrix < f32 > , ClimateError > }"
+    },
+    {
+      "signature": "impl < A : AutoencoderModel , P : PredictorModel > Cera < A , P > { pub fn try_reshape_for_predictor_into < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > , _ : usize , _ : & mut DMatrix < f32 > ,) -> Result < () , ClimateError > }"
+    },
+    {
+      "signature": "impl < P : PredictorModel > Cera < Autoencoder , P > { pub fn new_with_predictor (_ : CeraConfig , _ : P) -> Result < Self , ClimateError > }"
+    },
+    {
+      "signature": "impl Cera < Autoencoder , Predictor > { pub fn new (_ : CeraConfig) -> Result < Self , ClimateError > }"
+    },
+    {
+      "signature": "impl Cera < Autoencoder , Predictor > { pub fn predict_into < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > , _ : & mut CeraWorkspace , _ : & mut DMatrix < f32 > ,) -> Result < () , ClimateError > }"
+    },
+    {
+      "signature": "pub struct Cera < A : AutoencoderModel , P : PredictorModel >"
+    },
+    {
+      "signature": "pub use crate :: climate :: config :: CeraConfig"
+    },
+    {
+      "signature": "pub use crate :: climate :: workspace :: CeraWorkspace"
+    }
+  ],
+  "domain_climate:src/climate/config.rs": [
+    {
+      "signature": "pub struct CeraConfig"
+    }
+  ],
+  "domain_climate:src/climate/dataset.rs": [
+    {
+      "signature": "pub fn get_co2_projections (_ : f64) -> (Vec < [f64 ; 2] > , Vec < [f64 ; 2] >)"
+    },
+    {
+      "signature": "pub fn get_co2_projections_with_rng < R : Rng + ? Sized > (_ : & mut R , _ : f64 ,) -> (Vec < [f64 ; 2] > , Vec < [f64 ; 2] >)"
+    },
+    {
+      "signature": "pub fn get_temperature_anomalies () -> Vec < [f64 ; 2] >"
+    },
+    {
+      "signature": "pub fn get_temperature_anomalies_with_rng < R : Rng + ? Sized > (_ : & mut R) -> Vec < [f64 ; 2] >"
+    }
+  ],
+  "domain_climate:src/climate/loss.rs": [
+    {
+      "signature": "impl EmdWorkspace { pub fn capacity_rows (& self) -> usize }"
+    },
+    {
+      "signature": "impl EmdWorkspace { pub fn new (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub fn cera_loss (_ : f32 , _ : f32 , _ : f32 , _ : f32 , _ : f32 ,) -> f32"
+    },
+    {
+      "signature": "pub fn earth_movers_distance < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > ,) -> f32"
+    },
+    {
+      "signature": "pub fn ensemble_crps_loss < S : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S > , _ : & [f32] ,) -> math_commons :: error :: MathResult < f64 >"
+    },
+    {
+      "signature": "pub fn mse_loss < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > ,) -> f32"
+    },
+    {
+      "signature": "pub fn try_earth_movers_distance < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > ,) -> Result < f32 , ClimateError >"
+    },
+    {
+      "signature": "pub fn try_earth_movers_distance_with_workspace < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > , > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > , _ : & mut EmdWorkspace ,) -> Result < f32 , ClimateError >"
+    },
+    {
+      "signature": "pub fn try_mse_loss < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > ,) -> Result < f32 , ClimateError >"
+    },
+    {
+      "signature": "pub struct EmdWorkspace"
+    }
+  ],
+  "domain_climate:src/climate/mod.rs": [
+    {
+      "signature": "pub use crate :: error"
+    }
+  ],
+  "domain_climate:src/climate/predictor.rs": [
+    {
+      "signature": "impl Predictor { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl Predictor { pub fn new_from_layers (_ : [ConvLayer ; 5]) -> Self }"
+    },
+    {
+      "signature": "pub struct Predictor"
+    },
+    {
+      "signature": "pub trait PredictorModel"
+    },
+    {
+      "signature": "pub trait PredictorModel { fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S >) -> DMatrix < f32 > }"
+    },
+    {
+      "signature": "pub use crate :: climate :: workspace :: PredictorWorkspace"
+    }
+  ],
+  "domain_climate:src/climate/tensor_ops.rs": [
+    {
+      "signature": "pub fn conv1d < S : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S > , _ : & DMatrix < f32 > , _ : & DVector < f32 > ,) -> DMatrix < f32 >"
+    },
+    {
+      "signature": "pub fn conv_transpose1d < S : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S > , _ : & DMatrix < f32 > , _ : & DVector < f32 > ,) -> DMatrix < f32 >"
+    },
+    {
+      "signature": "pub fn try_conv1d < S : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S > , _ : & DMatrix < f32 > , _ : & DVector < f32 > ,) -> Result < DMatrix < f32 > , ClimateError >"
+    },
+    {
+      "signature": "pub fn try_conv1d_into < S : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S > , _ : & DMatrix < f32 > , _ : & DVector < f32 > , _ : & mut DMatrix < f32 > ,) -> Result < () , ClimateError >"
+    },
+    {
+      "signature": "pub fn try_conv_transpose1d < S : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S > , _ : & DMatrix < f32 > , _ : & DVector < f32 > ,) -> Result < DMatrix < f32 > , ClimateError >"
+    },
+    {
+      "signature": "pub fn try_conv_transpose1d_into < S : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S > , _ : & DMatrix < f32 > , _ : & DVector < f32 > , _ : & mut DMatrix < f32 > ,) -> Result < () , ClimateError >"
+    }
+  ],
+  "domain_climate:src/climate/training.rs": [
+    {
+      "signature": "impl < 'a , A : AutoencoderModel + Trainable < f32 > , P : PredictorModel + Trainable < f32 > , O : Optimizer < f32 > , > CeraTrainer < 'a , A , P , O > { pub fn new_with_optimizer (_ : & 'a mut Cera < A , P > , _ : O) -> Self }"
+    },
+    {
+      "signature": "impl < 'a , A : AutoencoderModel + Trainable < f32 > , P : PredictorModel + Trainable < f32 > , O : Optimizer < f32 > , > CeraTrainer < 'a , A , P , O > { pub fn train (& mut self , _ : & DMatrix < f32 > , _ : & DMatrix < f32 > , _ : & DMatrix < f32 > ,) -> Vec < f32 > }"
+    },
+    {
+      "signature": "impl < 'a , A : AutoencoderModel + Trainable < f32 > , P : PredictorModel + Trainable < f32 > > CeraTrainer < 'a , A , P , SGD < f32 > > { pub fn new (_ : & 'a mut Cera < A , P >) -> Self }"
+    },
+    {
+      "signature": "pub fn compute_prediction_gradients_into < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > , S3 : Storage < f32 , Dyn , Dyn > , > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > , _ : & Matrix < f32 , Dyn , Dyn , S3 > , _ : (usize , usize) , _ : f32 , _ : & mut DVector < f32 > , _ : & mut DVector < f32 > ,) -> Result < () , ClimateError >"
+    },
+    {
+      "signature": "pub fn compute_reconstruction_gradients_into < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > , S3 : Storage < f32 , Dyn , Dyn > , S4 : Storage < f32 , Dyn , Dyn > , > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > , _ : & Matrix < f32 , Dyn , Dyn , S3 > , _ : & Matrix < f32 , Dyn , Dyn , S4 > , _ : usize , _ : & mut DVector < f32 > , _ : & mut DVector < f32 > ,) -> Result < () , ClimateError >"
+    },
+    {
+      "signature": "pub struct CeraTrainer < 'a , A : AutoencoderModel + Trainable < f32 > , P : PredictorModel + Trainable < f32 > , O : Optimizer < f32 > , >"
+    },
+    {
+      "signature": "pub use crate :: climate :: workspace :: CeraTrainerWorkspace"
+    }
+  ],
+  "domain_climate:src/climate/workspace.rs": [
+    {
+      "signature": "impl AutoencoderBackwardWorkspace { pub fn for_autoencoder (_ : & Autoencoder) -> Self }"
+    },
+    {
+      "signature": "impl AutoencoderWorkspace { pub fn new (_ : & Autoencoder , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl CeraTrainerWorkspace { pub fn try_for_model (_ : & Cera < Autoencoder , Predictor >) -> Result < Self , ClimateError > }"
+    },
+    {
+      "signature": "impl CeraWorkspace { pub fn try_for_model (_ : & Cera < Autoencoder , Predictor > , _ : usize ,) -> Result < Self , ClimateError > }"
+    },
+    {
+      "signature": "impl ConvBackwardWorkspace { pub fn for_layer (_ : & ConvLayer) -> Self }"
+    },
+    {
+      "signature": "impl DecoderWorkspace { pub fn for_decoder (_ : & Decoder , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl EncoderWorkspace { pub fn for_encoder (_ : & Encoder , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl PredictorWorkspace { pub fn new (_ : & Predictor , _ : usize) -> Self }"
+    },
+    {
+      "signature": "pub struct AutoencoderBackwardWorkspace"
+    },
+    {
+      "signature": "pub struct AutoencoderWorkspace"
+    },
+    {
+      "signature": "pub struct CeraTrainerWorkspace"
+    },
+    {
+      "signature": "pub struct CeraWorkspace"
+    },
+    {
+      "signature": "pub struct ConvBackwardWorkspace"
+    },
+    {
+      "signature": "pub struct DecoderWorkspace"
+    },
+    {
+      "signature": "pub struct EncoderWorkspace"
+    },
+    {
+      "signature": "pub struct PredictorWorkspace"
+    }
+  ],
+  "domain_climate:src/error.rs": [
+    {
+      "signature": "pub enum ClimateError"
+    }
+  ],
+  "domain_climate:src/lib.rs": [
+    {
+      "signature": "pub mod __doctest_facade"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: ClimateError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: ClimateError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use crate :: climate }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: ast }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: constants }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: diagnostics }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_kernel }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_types }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: petgraph }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: poi }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: primitives }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: pure_math }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rand }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: registry }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rng }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: series }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: wigner }"
+    },
+    {
+      "signature": "pub mod prelude"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: climate :: * }"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: error :: ClimateError }"
+    }
+  ]
+}

@@ -4,10 +4,10 @@ use crate::climate::autoencoder::AutoencoderModel;
 use crate::climate::cera::Cera;
 use crate::climate::loss::{cera_loss, earth_movers_distance, mse_loss};
 use crate::climate::predictor::PredictorModel;
-use nalgebra::{DMatrix, Dyn, Matrix, Storage};
-use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, SGD};
-
-use pure_math::pure_math::analysis::optimization::Trainable;
+pub use crate::climate::workspace::CeraTrainerWorkspace;
+use crate::error::ClimateError;
+use nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
+use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, SGD, Trainable};
 
 /// A trainer for the CERA model.
 pub struct CeraTrainer<
@@ -28,15 +28,75 @@ impl<'a, A: AutoencoderModel + Trainable<f32>, P: PredictorModel + Trainable<f32
     /// Creates a new CeraTrainer with default SGD optimizer.
     #[verified_engine::verified]
     pub fn new(model: &'a mut Cera<A, P>) -> Self {
-        // Initialize optimizer from config.
         let lr = model.config.learning_rate;
         let optimizer = SGD::new(lr);
         Self { model, optimizer }
     }
 }
 
-/// Computes analytical Mean Squared Error gradients and average input for reconstruction batches.
+/// Zero-allocation analytical MSE reconstruction gradients written into `(ae_input, ae_loss_grad)`.
 #[verified_engine::verified]
+pub fn compute_reconstruction_gradients_into<
+    S1: Storage<f32, Dyn, Dyn>,
+    S2: Storage<f32, Dyn, Dyn>,
+    S3: Storage<f32, Dyn, Dyn>,
+    S4: Storage<f32, Dyn, Dyn>,
+>(
+    control_input: &Matrix<f32, Dyn, Dyn, S1>,
+    control_recon: &Matrix<f32, Dyn, Dyn, S2>,
+    warm_input: &Matrix<f32, Dyn, Dyn, S3>,
+    warm_recon: &Matrix<f32, Dyn, Dyn, S4>,
+    in_channels: usize,
+    ae_input: &mut DVector<f32>,
+    ae_loss_grad: &mut DVector<f32>,
+) -> Result<(), ClimateError> {
+    if ae_input.len() != in_channels || ae_loss_grad.len() != in_channels {
+        return Err(ClimateError::ChannelMismatch {
+            context: "Reconstruction gradient vector length mismatch.",
+            expected: in_channels,
+            actual: ae_input.len(),
+        });
+    }
+    ae_input.fill(0.0);
+    ae_loss_grad.fill(0.0);
+    let input_rows = control_input.nrows();
+    if input_rows == 0 || in_channels == 0 {
+        return Ok(());
+    }
+    let denom = input_rows
+        .checked_mul(in_channels)
+        .ok_or(ClimateError::DimensionOverflow {
+            context: "compute_reconstruction_gradients_into input_rows * in_channels",
+        })?;
+    if control_recon.nrows() < input_rows
+        || warm_input.nrows() < input_rows
+        || warm_recon.nrows() < input_rows
+        || control_input.ncols() < in_channels
+        || control_recon.ncols() < in_channels
+        || warm_input.ncols() < in_channels
+        || warm_recon.ncols() < in_channels
+    {
+        return Err(ClimateError::ShapeMismatch {
+            context: "Batch dimensions too small in compute_reconstruction_gradients_into.",
+            expected: (input_rows, in_channels),
+            actual: warm_input.shape(),
+        });
+    }
+    let scale = 1.0 / (denom as f32);
+    for r in 0..input_rows {
+        for c in 0..in_channels {
+            ae_input[c] += 0.5 * (control_input[(r, c)] + warm_input[(r, c)]);
+            ae_loss_grad[c] += scale
+                * ((control_recon[(r, c)] - control_input[(r, c)])
+                    + (warm_recon[(r, c)] - warm_input[(r, c)]));
+        }
+    }
+    *ae_input /= input_rows as f32;
+    Ok(())
+}
+
+/// Computes analytical Mean Squared Error gradients and average input for reconstruction batches.
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn compute_reconstruction_gradients<
     S1: Storage<f32, Dyn, Dyn>,
     S2: Storage<f32, Dyn, Dyn>,
@@ -48,29 +108,87 @@ fn compute_reconstruction_gradients<
     warm_input: &Matrix<f32, Dyn, Dyn, S3>,
     warm_recon: &Matrix<f32, Dyn, Dyn, S4>,
     in_channels: usize,
-) -> (nalgebra::DVector<f32>, nalgebra::DVector<f32>) {
-    let input_rows = control_input.nrows();
-    let mut ae_input = nalgebra::DVector::zeros(in_channels);
-    let mut ae_loss_grad = nalgebra::DVector::zeros(in_channels);
-    if input_rows == 0 || in_channels == 0 {
-        return (ae_input, ae_loss_grad);
-    }
-
-    let scale = 1.0 / (input_rows * in_channels) as f32;
-    for r in 0..input_rows {
-        for c in 0..in_channels {
-            ae_input[c] += 0.5 * (control_input[(r, c)] + warm_input[(r, c)]);
-            ae_loss_grad[c] += scale
-                * ((control_recon[(r, c)] - control_input[(r, c)])
-                    + (warm_recon[(r, c)] - warm_input[(r, c)]));
-        }
-    }
-    ae_input /= input_rows as f32;
+) -> (DVector<f32>, DVector<f32>) {
+    let mut ae_input = DVector::zeros(in_channels);
+    let mut ae_loss_grad = DVector::zeros(in_channels);
+    let _ = compute_reconstruction_gradients_into(
+        control_input,
+        control_recon,
+        warm_input,
+        warm_recon,
+        in_channels,
+        &mut ae_input,
+        &mut ae_loss_grad,
+    );
     (ae_input, ae_loss_grad)
 }
 
-/// Computes analytical Mean Squared Error gradients and average input for prediction batches.
+/// Zero-allocation analytical MSE prediction gradients written into `(pred_input_vec, pred_loss_grad)`.
 #[verified_engine::verified]
+pub fn compute_prediction_gradients_into<
+    S1: Storage<f32, Dyn, Dyn>,
+    S2: Storage<f32, Dyn, Dyn>,
+    S3: Storage<f32, Dyn, Dyn>,
+>(
+    predictor_input: &Matrix<f32, Dyn, Dyn, S1>,
+    prediction: &Matrix<f32, Dyn, Dyn, S2>,
+    targets: &Matrix<f32, Dyn, Dyn, S3>,
+    (pred_in_dim, output_size): (usize, usize),
+    lambda_pred: f32,
+    pred_input_vec: &mut DVector<f32>,
+    pred_loss_grad: &mut DVector<f32>,
+) -> Result<(), ClimateError> {
+    if pred_input_vec.len() != pred_in_dim || pred_loss_grad.len() != output_size {
+        return Err(ClimateError::ChannelMismatch {
+            context: "Prediction gradient vector length mismatch.",
+            expected: pred_in_dim,
+            actual: pred_input_vec.len(),
+        });
+    }
+    pred_input_vec.fill(0.0);
+    pred_loss_grad.fill(0.0);
+    let batch_size = prediction.nrows();
+    if batch_size == 0 || pred_in_dim == 0 || output_size == 0 {
+        return Ok(());
+    }
+    let denom = batch_size
+        .checked_mul(output_size)
+        .ok_or(ClimateError::DimensionOverflow {
+            context: "compute_prediction_gradients_into batch_size * output_size",
+        })?;
+    if predictor_input.nrows() < batch_size
+        || predictor_input.ncols() < pred_in_dim
+        || prediction.ncols() < output_size
+        || targets.nrows() < batch_size
+        || targets.ncols() < output_size
+    {
+        return Err(ClimateError::ShapeMismatch {
+            context: "Batch dimensions too small in compute_prediction_gradients_into.",
+            expected: (batch_size, output_size),
+            actual: targets.shape(),
+        });
+    }
+    for r in 0..batch_size {
+        for c in 0..pred_in_dim {
+            pred_input_vec[c] += predictor_input[(r, c)];
+        }
+    }
+    *pred_input_vec /= batch_size as f32;
+    let pred_scale = if lambda_pred.is_finite() {
+        lambda_pred * 2.0 / (denom as f32)
+    } else {
+        0.0
+    };
+    for r in 0..batch_size {
+        for c in 0..output_size {
+            pred_loss_grad[c] += pred_scale * (prediction[(r, c)] - targets[(r, c)]);
+        }
+    }
+    Ok(())
+}
+
+/// Computes analytical Mean Squared Error gradients and average input for prediction batches.
+#[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 fn compute_prediction_gradients<
     S1: Storage<f32, Dyn, Dyn>,
     S2: Storage<f32, Dyn, Dyn>,
@@ -82,37 +200,24 @@ fn compute_prediction_gradients<
     pred_in_dim: usize,
     output_size: usize,
     lambda_pred: f32,
-) -> (nalgebra::DVector<f32>, nalgebra::DVector<f32>) {
-    let batch_size = prediction.nrows();
-    let mut pred_input_vec = nalgebra::DVector::zeros(pred_in_dim);
-    let mut pred_loss_grad = nalgebra::DVector::zeros(output_size);
-    if batch_size == 0 || pred_in_dim == 0 || output_size == 0 {
-        return (pred_input_vec, pred_loss_grad);
-    }
-
-    for r in 0..batch_size {
-        for c in 0..pred_in_dim {
-            pred_input_vec[c] += predictor_input[(r, c)];
-        }
-    }
-    pred_input_vec /= batch_size as f32;
-
-    let pred_scale = if lambda_pred.is_finite() {
-        lambda_pred * 2.0 / (batch_size * output_size) as f32
-    } else {
-        0.0
-    };
-    for r in 0..batch_size {
-        for c in 0..output_size {
-            pred_loss_grad[c] += pred_scale * (prediction[(r, c)] - targets[(r, c)]);
-        }
-    }
+) -> (DVector<f32>, DVector<f32>) {
+    let mut pred_input_vec = DVector::zeros(pred_in_dim);
+    let mut pred_loss_grad = DVector::zeros(output_size);
+    let _ = compute_prediction_gradients_into(
+        predictor_input,
+        prediction,
+        targets,
+        (pred_in_dim, output_size),
+        lambda_pred,
+        &mut pred_input_vec,
+        &mut pred_loss_grad,
+    );
     (pred_input_vec, pred_loss_grad)
 }
 
 /// Clips the L2 norm of a gradient vector if it exceeds `max_norm`.
 #[verified_engine::verified]
-fn clip_gradient_norm(grad: &mut nalgebra::DVector<f32>, max_norm: f32) {
+pub(crate) fn clip_gradient_norm(grad: &mut DVector<f32>, max_norm: f32) {
     let norm = grad.norm();
     if norm > max_norm && norm.is_finite() && norm > 0.0 {
         *grad *= max_norm / norm;
@@ -132,24 +237,19 @@ impl<
         Self { model, optimizer }
     }
 
-    /// Performs an analytical backpropagation and optimization step.
-    ///
-    /// Updates the autoencoder and predictor models using analytical Mean Squared Error
-    /// loss gradients. Validates gradient values for finiteness before updating parameters.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "trait_backward_wrapper")]
     fn optimizer_step(
         &mut self,
-        ae_input: &nalgebra::DVector<f32>,
-        ae_loss_grad: &nalgebra::DVector<f32>,
-        pred_input: &nalgebra::DVector<f32>,
-        pred_loss_grad: &nalgebra::DVector<f32>,
+        ae_input: &DVector<f32>,
+        ae_loss_grad: &DVector<f32>,
+        pred_input: &DVector<f32>,
+        pred_loss_grad: &DVector<f32>,
     ) -> Result<(), pure_math::pure_math::analysis::optimization::OptimizationError> {
         if ae_input.iter().all(|v| v.is_finite()) && ae_loss_grad.iter().all(|v| v.is_finite()) {
             self.model
                 .autoencoder
                 .backward_update(ae_input, ae_loss_grad, &mut self.optimizer)?;
         }
-
         if pred_input.iter().all(|v| v.is_finite()) && pred_loss_grad.iter().all(|v| v.is_finite())
         {
             self.model.predictor.backward_update(
@@ -158,21 +258,10 @@ impl<
                 &mut self.optimizer,
             )?;
         }
-
         Ok(())
     }
 
     /// Trains the CERA model on synthetic data.
-    ///
-    /// # Arguments
-    ///
-    /// * `control_inputs` - Input data for the control climate.
-    /// * `control_targets` - Target outputs for the control climate.
-    /// * `warm_inputs` - Input data for the warm climate.
-    ///
-    /// # Returns
-    ///
-    /// A vector of average loss values per epoch.
     ///
     /// # Examples
     ///
@@ -205,7 +294,7 @@ impl<
     /// assert_eq!(losses.len(), 2);
     /// assert!(losses.iter().all(|loss| loss.is_finite()));
     /// ```
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
     pub fn train(
         &mut self,
         control_inputs: &DMatrix<f32>,
@@ -215,52 +304,47 @@ impl<
         let batch_size = self.model.config.batch_size;
         let num_levels = self.model.config.num_levels;
         let aligned_channels = self.model.config.aligned_channels;
-
-        // Ensure we don't divide by zero if inputs are empty, though new() checks dimensions.
-        if control_inputs.nrows() == 0 || num_levels == 0 || batch_size == 0 {
+        let Some(input_rows) = batch_size.checked_mul(num_levels) else {
+            return Vec::new();
+        };
+        let Some(pred_in_dim) = num_levels.checked_mul(aligned_channels) else {
+            return Vec::new();
+        };
+        if input_rows == 0 || control_inputs.nrows() == 0 || warm_inputs.nrows() == 0 {
             return Vec::new();
         }
-
-        let n_samples = control_inputs.nrows() / num_levels;
-        let n_batches = n_samples / batch_size;
+        let avail_rows = control_inputs.nrows().min(warm_inputs.nrows());
+        let n_batches = (avail_rows / input_rows).min(control_targets.nrows() / batch_size);
+        if n_batches == 0 {
+            return Vec::new();
+        }
         let mut epoch_losses = Vec::with_capacity(self.model.config.epochs);
 
         for epoch in 0..self.model.config.epochs {
             let mut total_loss = 0.0;
             for i in 0..n_batches {
-                // --- Create batches ---
-                let input_start = i * batch_size * num_levels;
-                let input_rows = batch_size * num_levels;
+                let input_start = i * input_rows;
+                let target_start = i * batch_size;
                 let control_input_batch = control_inputs.rows(input_start, input_rows);
                 let warm_input_batch = warm_inputs.rows(input_start, input_rows);
-
-                let target_start = i * batch_size;
                 let control_target_batch = control_targets.rows(target_start, batch_size);
 
-                // --- Forward pass ---
                 let (control_latent, control_recon) =
                     AutoencoderModel::forward(&self.model.autoencoder, &control_input_batch);
                 let (warm_latent, warm_recon) =
                     AutoencoderModel::forward(&self.model.autoencoder, &warm_input_batch);
-
-                // --- Reshape and predict ---
                 let control_aligned_latent = control_latent.columns(0, aligned_channels);
-                // Reuse the method from Cera
                 let predictor_input = self
                     .model
                     .reshape_for_predictor(&control_aligned_latent, batch_size);
                 let prediction = PredictorModel::forward(&self.model.predictor, &predictor_input);
 
-                // --- Calculate losses ---
                 let recon_loss_control = mse_loss(&control_input_batch, &control_recon);
                 let recon_loss_warm = mse_loss(&warm_input_batch, &warm_recon);
                 let reconstruction_loss = (recon_loss_control + recon_loss_warm) / 2.0;
-
                 let prediction_loss = mse_loss(&control_target_batch, &prediction);
-
                 let warm_aligned_latent = warm_latent.columns(0, aligned_channels);
                 let emd_loss = earth_movers_distance(&control_aligned_latent, &warm_aligned_latent);
-
                 let loss = cera_loss(
                     reconstruction_loss,
                     prediction_loss,
@@ -269,42 +353,30 @@ impl<
                     self.model.config.lambda_emd,
                 );
 
-                // --- Calculate analytical loss gradients ---
-                let in_channels = self.model.config.in_channels;
-                let (ae_input, ae_loss_grad) = compute_reconstruction_gradients(
+                let (ae_input, mut ae_loss_grad) = compute_reconstruction_gradients(
                     &control_input_batch,
                     &control_recon,
                     &warm_input_batch,
                     &warm_recon,
-                    in_channels,
+                    self.model.config.in_channels,
                 );
-
-                let pred_in_dim = num_levels * aligned_channels;
-                let output_size = self.model.config.output_size;
-                let (pred_input_vec, pred_loss_grad) = compute_prediction_gradients(
+                let (pred_input_vec, mut pred_loss_grad) = compute_prediction_gradients(
                     &predictor_input,
                     &prediction,
                     &control_target_batch,
                     pred_in_dim,
-                    output_size,
+                    self.model.config.output_size,
                     self.model.config.lambda_pred,
                 );
-
-                let mut pred_loss_grad = pred_loss_grad;
-                let mut ae_loss_grad = ae_loss_grad;
                 clip_gradient_norm(&mut ae_loss_grad, 1.0);
                 clip_gradient_norm(&mut pred_loss_grad, 1e-4);
-
-                // --- Backward pass and optimization ---
                 let _ =
                     self.optimizer_step(&ae_input, &ae_loss_grad, &pred_input_vec, &pred_loss_grad);
                 total_loss += loss;
             }
-            if n_batches > 0 {
-                let avg_loss = total_loss / n_batches as f32;
-                println!("Epoch {}, Average Loss: {}", epoch, avg_loss);
-                epoch_losses.push(avg_loss);
-            }
+            let avg_loss = total_loss / n_batches as f32;
+            println!("Epoch {}, Average Loss: {}", epoch, avg_loss);
+            epoch_losses.push(avg_loss);
         }
         epoch_losses
     }

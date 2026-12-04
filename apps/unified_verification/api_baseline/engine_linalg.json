@@ -1,0 +1,733 @@
+{
+  "engine_linalg:src/cholesky.rs": [
+    {
+      "signature": "pub const fn cholesky_semidefinite_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn cholesky_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn cholesky_factor < T : Scalar > (_ : & [T] , _ : & mut [T] , _ : usize) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn cholesky_semidefinite < T : Scalar > (_ : & [T] , _ : & mut [T] , _ : usize , _ : T , _ : T , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn cholesky_solve < T : Scalar > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn cholesky_solve_factored < T : Scalar > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : usize ,) -> Result < () , LinalgError >"
+    }
+  ],
+  "engine_linalg:src/krylov.rs": [
+    {
+      "signature": "pub const fn cg_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn gmres_workspace_len (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn cg_solve < T : Scalar > (_ : & CsrMatrixView < '_ , T > , _ : & [T] , _ : & mut [T] , _ : T , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < KrylovReport < T > , LinalgError >"
+    },
+    {
+      "signature": "pub fn gmres_solve < T : Scalar > (_ : & CsrMatrixView < '_ , T > , _ : & [T] , _ : & mut [T] , _ : usize , _ : T , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < KrylovReport < T > , LinalgError >"
+    },
+    {
+      "signature": "pub struct KrylovReport < T >"
+    }
+  ],
+  "engine_linalg:src/lib.rs": [
+    {
+      "signature": "pub use cholesky :: cholesky_factor"
+    },
+    {
+      "signature": "pub use cholesky :: cholesky_semidefinite"
+    },
+    {
+      "signature": "pub use cholesky :: cholesky_semidefinite_workspace_len"
+    },
+    {
+      "signature": "pub use cholesky :: cholesky_solve"
+    },
+    {
+      "signature": "pub use cholesky :: cholesky_solve_factored"
+    },
+    {
+      "signature": "pub use cholesky :: cholesky_workspace_len"
+    },
+    {
+      "signature": "pub use krylov :: KrylovReport"
+    },
+    {
+      "signature": "pub use krylov :: cg_solve"
+    },
+    {
+      "signature": "pub use krylov :: cg_workspace_len"
+    },
+    {
+      "signature": "pub use krylov :: gmres_solve"
+    },
+    {
+      "signature": "pub use krylov :: gmres_workspace_len"
+    },
+    {
+      "signature": "pub use lu :: lu_determinant"
+    },
+    {
+      "signature": "pub use lu :: lu_factor_in_place"
+    },
+    {
+      "signature": "pub use lu :: lu_inverse"
+    },
+    {
+      "signature": "pub use lu :: lu_inverse_workspace_len"
+    },
+    {
+      "signature": "pub use lu :: lu_solve"
+    },
+    {
+      "signature": "pub use lu :: lu_solve_factored"
+    },
+    {
+      "signature": "pub use lu :: lu_solve_transpose_factored"
+    },
+    {
+      "signature": "pub use lu :: lu_workspace_len"
+    },
+    {
+      "signature": "pub use norms :: cond_l1"
+    },
+    {
+      "signature": "pub use norms :: cond_l1_workspace_len"
+    },
+    {
+      "signature": "pub use norms :: cond_spectral"
+    },
+    {
+      "signature": "pub use norms :: norm_frobenius"
+    },
+    {
+      "signature": "pub use norms :: norm_l1"
+    },
+    {
+      "signature": "pub use norms :: norm_linf"
+    },
+    {
+      "signature": "pub use norms :: norm_spectral"
+    },
+    {
+      "signature": "pub use norms :: spectral_workspace_len"
+    },
+    {
+      "signature": "pub use qr :: StreamingQr"
+    },
+    {
+      "signature": "pub use qr :: qr_apply_qt"
+    },
+    {
+      "signature": "pub use qr :: qr_factor_pivoted"
+    },
+    {
+      "signature": "pub use qr :: qr_factor_workspace_len"
+    },
+    {
+      "signature": "pub use qr :: qr_least_squares_workspace_len"
+    },
+    {
+      "signature": "pub use qr :: qr_solve_least_squares"
+    },
+    {
+      "signature": "pub use qr :: qr_solve_r_pivoted"
+    },
+    {
+      "signature": "pub use qr :: qr_solve_rt_permuted"
+    },
+    {
+      "signature": "pub use scalar :: ComplexField"
+    },
+    {
+      "signature": "pub use scalar :: RealField"
+    },
+    {
+      "signature": "pub use scalar :: Scalar"
+    },
+    {
+      "signature": "pub use scalar :: hypot_f32"
+    },
+    {
+      "signature": "pub use scalar :: hypot_f64"
+    },
+    {
+      "signature": "pub use scalar :: sqrt_f32"
+    },
+    {
+      "signature": "pub use scalar :: sqrt_f64"
+    },
+    {
+      "signature": "pub use sparse :: CsrMatrixView"
+    },
+    {
+      "signature": "pub use svd_bidiag :: svd_bidiagonal"
+    },
+    {
+      "signature": "pub use svd_bidiag :: svd_bidiagonal_workspace_len"
+    },
+    {
+      "signature": "pub use svd_jacobi :: svd_jacobi"
+    },
+    {
+      "signature": "pub use svd_jacobi :: svd_jacobi_workspace_len"
+    },
+    {
+      "signature": "pub use svd_jacobi :: symmetric_eigen_jacobi"
+    },
+    {
+      "signature": "pub use svd_jacobi :: symmetric_eigen_workspace_len"
+    },
+    {
+      "signature": "pub use svd_ops :: qr_or_svd_solve"
+    },
+    {
+      "signature": "pub use svd_ops :: qr_or_svd_workspace_len"
+    },
+    {
+      "signature": "pub use svd_ops :: svd_effective_rank"
+    },
+    {
+      "signature": "pub use svd_ops :: svd_low_rank_approx"
+    },
+    {
+      "signature": "pub use svd_ops :: svd_ops_workspace_len"
+    },
+    {
+      "signature": "pub use svd_ops :: svd_pseudoinverse"
+    },
+    {
+      "signature": "pub use svd_ops :: svd_solve_least_squares"
+    },
+    {
+      "signature": "pub use tikhonov :: DampingStyle"
+    },
+    {
+      "signature": "pub use tikhonov :: damped_normal_workspace_len"
+    },
+    {
+      "signature": "pub use tikhonov :: solve_damped_normal"
+    },
+    {
+      "signature": "pub use tikhonov :: tikhonov_solve"
+    },
+    {
+      "signature": "pub use tikhonov :: tikhonov_workspace_len"
+    },
+    {
+      "signature": "pub use types :: ArenaCheckpoint"
+    },
+    {
+      "signature": "pub use types :: ArenaError"
+    },
+    {
+      "signature": "pub use types :: ByteArena"
+    },
+    {
+      "signature": "pub use types :: ByteCursor"
+    },
+    {
+      "signature": "pub use types :: DenseView"
+    },
+    {
+      "signature": "pub use types :: LinalgError"
+    },
+    {
+      "signature": "pub use types :: LinalgWorkspace"
+    },
+    {
+      "signature": "pub use types :: LinearAlgebraError"
+    },
+    {
+      "signature": "pub use types :: OwnedByteArena"
+    },
+    {
+      "signature": "pub use types :: SolverWorkspace"
+    },
+    {
+      "signature": "pub use types :: add_scaled_vec_array"
+    },
+    {
+      "signature": "pub use types :: check_all_finite"
+    },
+    {
+      "signature": "pub use types :: identity_array"
+    },
+    {
+      "signature": "pub use types :: identity_plus_scaled_array"
+    },
+    {
+      "signature": "pub use types :: mat_idx"
+    },
+    {
+      "signature": "pub use types :: mat_mul"
+    },
+    {
+      "signature": "pub use types :: mat_mul_array"
+    },
+    {
+      "signature": "pub use types :: mat_mul_transpose_right"
+    },
+    {
+      "signature": "pub use types :: mat_mul_transpose_right_array"
+    },
+    {
+      "signature": "pub use types :: mat_vec_mul"
+    }
+  ],
+  "engine_linalg:src/lu.rs": [
+    {
+      "signature": "pub const fn lu_inverse_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn lu_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn lu_determinant < T : Scalar > (_ : & [T] , _ : usize , _ : i32) -> Result < T , LinalgError >"
+    },
+    {
+      "signature": "pub fn lu_factor_in_place < T : Scalar > (_ : & mut [T] , _ : usize , _ : & mut [usize] , _ : T ,) -> Result < i32 , LinalgError >"
+    },
+    {
+      "signature": "pub fn lu_inverse < T : Scalar > (_ : & [T] , _ : & mut [T] , _ : usize , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn lu_solve < T : Scalar > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : usize , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn lu_solve_factored < T : Scalar > (_ : & [T] , _ : usize , _ : & [usize] , _ : & [T] , _ : & mut [T] ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn lu_solve_transpose_factored < T : Scalar > (_ : & [T] , _ : usize , _ : & [usize] , _ : & [T] , _ : & mut [T] , _ : & mut [T] ,) -> Result < () , LinalgError >"
+    }
+  ],
+  "engine_linalg:src/nalgebra_ops/decomposition.rs": [
+    {
+      "signature": "pub fn effective_rank (_ : & DMatrix < f64 > , _ : Option < f64 >) -> usize"
+    },
+    {
+      "signature": "pub fn effective_rank_with_workspace (_ : & DMatrix < f64 > , _ : Option < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , LinearAlgebraError >"
+    },
+    {
+      "signature": "pub fn low_rank_approximation (_ : & DMatrix < f64 > , _ : usize) -> DMatrix < f64 >"
+    },
+    {
+      "signature": "pub fn svd_decomposition_workspace_bytes (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn try_low_rank_approximation (_ : & DMatrix < f64 > , _ : usize ,) -> Result < DMatrix < f64 > , LinearAlgebraError >"
+    },
+    {
+      "signature": "pub fn try_low_rank_approximation_with_workspace (_ : & DMatrix < f64 > , _ : usize , _ : & mut DMatrix < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinearAlgebraError >"
+    }
+  ],
+  "engine_linalg:src/nalgebra_ops/mod.rs": [
+    {
+      "signature": "pub use decomposition :: effective_rank"
+    },
+    {
+      "signature": "pub use decomposition :: effective_rank_with_workspace"
+    },
+    {
+      "signature": "pub use decomposition :: low_rank_approximation"
+    },
+    {
+      "signature": "pub use decomposition :: svd_decomposition_workspace_bytes"
+    },
+    {
+      "signature": "pub use decomposition :: try_low_rank_approximation"
+    },
+    {
+      "signature": "pub use decomposition :: try_low_rank_approximation_with_workspace"
+    },
+    {
+      "signature": "pub use numerical :: LinearAlgebraError"
+    },
+    {
+      "signature": "pub use numerical :: linalg_solve_workspace_bytes"
+    },
+    {
+      "signature": "pub use numerical :: moore_penrose_pseudoinverse"
+    },
+    {
+      "signature": "pub use numerical :: solve_cholesky_system"
+    },
+    {
+      "signature": "pub use numerical :: solve_cholesky_system_with_workspace"
+    },
+    {
+      "signature": "pub use numerical :: solve_conjugate_gradient"
+    },
+    {
+      "signature": "pub use numerical :: solve_conjugate_gradient_with_workspace"
+    },
+    {
+      "signature": "pub use numerical :: solve_gmres_restarted"
+    },
+    {
+      "signature": "pub use numerical :: solve_gmres_restarted_with_workspace"
+    },
+    {
+      "signature": "pub use numerical :: solve_linear_system"
+    },
+    {
+      "signature": "pub use numerical :: solve_linear_system_with_workspace"
+    },
+    {
+      "signature": "pub use numerical :: solve_normal_equation"
+    },
+    {
+      "signature": "pub use numerical :: solve_normal_equation_with_workspace"
+    },
+    {
+      "signature": "pub use numerical :: solve_tikhonov_system"
+    },
+    {
+      "signature": "pub use numerical :: solve_tikhonov_system_with_workspace"
+    },
+    {
+      "signature": "pub use numerical :: try_moore_penrose_pseudoinverse"
+    },
+    {
+      "signature": "pub use numerical :: try_moore_penrose_pseudoinverse_with_workspace"
+    }
+  ],
+  "engine_linalg:src/nalgebra_ops/numerical.rs": [
+    {
+      "signature": "pub fn moore_penrose_pseudoinverse (_ : & DMatrix < f64 > , _ : f64) -> DMatrix < f64 >"
+    },
+    {
+      "signature": "pub fn solve_cholesky_system (_ : & DMatrix < f64 > , _ : & DVector < f64 > ,) -> Result < DVector < f64 > , LinearAlgebraError >"
+    },
+    {
+      "signature": "pub fn solve_conjugate_gradient (_ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : f64 , _ : usize ,) -> Result < DVector < f64 > , LinearAlgebraError >"
+    },
+    {
+      "signature": "pub fn solve_gmres_restarted (_ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : usize , _ : f64 , _ : usize ,) -> Result < DVector < f64 > , LinearAlgebraError >"
+    },
+    {
+      "signature": "pub fn solve_linear_system (_ : & DMatrix < f64 > , _ : & DVector < f64 > ,) -> Result < DVector < f64 > , LinearAlgebraError >"
+    },
+    {
+      "signature": "pub fn solve_normal_equation (_ : & DMatrix < f64 > , _ : & DVector < f64 > ,) -> Result < DVector < f64 > , LinearAlgebraError >"
+    },
+    {
+      "signature": "pub fn solve_tikhonov_system (_ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : f64 ,) -> Result < DVector < f64 > , LinearAlgebraError >"
+    },
+    {
+      "signature": "pub fn try_moore_penrose_pseudoinverse (_ : & DMatrix < f64 > , _ : f64 ,) -> Result < DMatrix < f64 > , LinearAlgebraError >"
+    },
+    {
+      "signature": "pub use math_scalars :: LinearAlgebraError"
+    },
+    {
+      "signature": "pub use workspace :: linalg_solve_workspace_bytes"
+    },
+    {
+      "signature": "pub use workspace :: solve_cholesky_system_with_workspace"
+    },
+    {
+      "signature": "pub use workspace :: solve_conjugate_gradient_with_workspace"
+    },
+    {
+      "signature": "pub use workspace :: solve_gmres_restarted_with_workspace"
+    },
+    {
+      "signature": "pub use workspace :: solve_linear_system_with_workspace"
+    },
+    {
+      "signature": "pub use workspace :: solve_normal_equation_with_workspace"
+    },
+    {
+      "signature": "pub use workspace :: solve_tikhonov_system_with_workspace"
+    },
+    {
+      "signature": "pub use workspace :: try_moore_penrose_pseudoinverse_with_workspace"
+    }
+  ],
+  "engine_linalg:src/norms.rs": [
+    {
+      "signature": "pub const fn cond_l1_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn spectral_workspace_len (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn cond_l1 < T : Scalar > (_ : & [T] , _ : usize , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , LinalgError >"
+    },
+    {
+      "signature": "pub fn cond_spectral < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , LinalgError >"
+    },
+    {
+      "signature": "pub fn norm_frobenius < T : Scalar > (_ : & [T] , _ : usize , _ : usize) -> Result < T , LinalgError >"
+    },
+    {
+      "signature": "pub fn norm_l1 < T : Scalar > (_ : & [T] , _ : usize , _ : usize) -> Result < T , LinalgError >"
+    },
+    {
+      "signature": "pub fn norm_linf < T : Scalar > (_ : & [T] , _ : usize , _ : usize) -> Result < T , LinalgError >"
+    },
+    {
+      "signature": "pub fn norm_spectral < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , LinalgError >"
+    }
+  ],
+  "engine_linalg:src/qr.rs": [
+    {
+      "signature": "impl < T : Scalar , const MAX_P : usize > StreamingQr < T , MAX_P > { pub fn new (_ : usize) -> Result < Self , LinalgError > }"
+    },
+    {
+      "signature": "impl < T : Scalar , const MAX_P : usize > StreamingQr < T , MAX_P > { pub fn push_row (& mut self , _ : & [T] , _ : T) -> Result < () , LinalgError > }"
+    },
+    {
+      "signature": "impl < T : Scalar , const MAX_P : usize > StreamingQr < T , MAX_P > { pub fn solve (& self , _ : T) -> Result < [T ; MAX_P] , LinalgError > }"
+    },
+    {
+      "signature": "pub const fn qr_factor_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn qr_least_squares_workspace_len (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn qr_apply_qt < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & [T] , _ : & mut [T] ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn qr_factor_pivoted < T : Scalar > (_ : & mut [T] , _ : usize , _ : usize , _ : & mut [T] , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , LinalgError >"
+    },
+    {
+      "signature": "pub fn qr_solve_least_squares < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & [T] , _ : & mut [T] , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , LinalgError >"
+    },
+    {
+      "signature": "pub fn qr_solve_r_pivoted < T : Scalar > (_ : & [T] , _ : (usize , usize) , _ : usize , _ : & [usize] , _ : & [T] , _ : & mut [T] , _ : & mut [T] ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn qr_solve_rt_permuted < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : usize , _ : & [usize] , _ : & [T] , _ : & mut [T] ,) -> Result < T , LinalgError >"
+    },
+    {
+      "signature": "pub struct StreamingQr < T : Scalar , const MAX_P : usize >"
+    }
+  ],
+  "engine_linalg:src/scalar.rs": [
+    {
+      "signature": "pub use math_scalars :: ComplexField"
+    },
+    {
+      "signature": "pub use math_scalars :: Field"
+    },
+    {
+      "signature": "pub use math_scalars :: RealField"
+    },
+    {
+      "signature": "pub use math_scalars :: RealField as Scalar"
+    },
+    {
+      "signature": "pub use math_scalars :: RefOps"
+    },
+    {
+      "signature": "pub use math_scalars :: Ring"
+    },
+    {
+      "signature": "pub use math_scalars :: hypot_f32"
+    },
+    {
+      "signature": "pub use math_scalars :: hypot_f64"
+    },
+    {
+      "signature": "pub use math_scalars :: sqrt_f32"
+    },
+    {
+      "signature": "pub use math_scalars :: sqrt_f64"
+    }
+  ],
+  "engine_linalg:src/sparse.rs": [
+    {
+      "signature": "impl < 'a , T : Scalar > CsrMatrixView < 'a , T > { pub const fn col_ind (& self) -> & 'a [usize] }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > CsrMatrixView < 'a , T > { pub const fn ncols (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > CsrMatrixView < 'a , T > { pub const fn nnz (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > CsrMatrixView < 'a , T > { pub const fn nrows (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > CsrMatrixView < 'a , T > { pub const fn row_ptr (& self) -> & 'a [usize] }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > CsrMatrixView < 'a , T > { pub const fn values (& self) -> & 'a [T] }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > CsrMatrixView < 'a , T > { pub fn new (_ : usize , _ : usize , _ : & 'a [usize] , _ : & 'a [usize] , _ : & 'a [T] ,) -> Result < Self , LinalgError > }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > CsrMatrixView < 'a , T > { pub fn spmv (& self , _ : & [T] , _ : & mut [T]) -> Result < () , LinalgError > }"
+    },
+    {
+      "signature": "pub struct CsrMatrixView < 'a , T >"
+    }
+  ],
+  "engine_linalg:src/svd_bidiag.rs": [
+    {
+      "signature": "pub const fn svd_bidiagonal_workspace_len (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn svd_bidiagonal < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & mut [T] , _ : & mut [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    }
+  ],
+  "engine_linalg:src/svd_jacobi.rs": [
+    {
+      "signature": "pub const fn svd_jacobi_workspace_len (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn symmetric_eigen_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn svd_jacobi < T : Scalar > (_ : & [T] , _ : (usize , usize) , _ : & mut [T] , _ : & mut [T] , _ : & mut [T] , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn symmetric_eigen_jacobi < T : Scalar > (_ : & [T] , _ : usize , _ : & mut [T] , _ : & mut [T] , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    }
+  ],
+  "engine_linalg:src/svd_ops.rs": [
+    {
+      "signature": "pub const fn qr_or_svd_workspace_len (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn svd_ops_workspace_len (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn qr_or_svd_solve < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & [T] , _ : & mut [T] , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , LinalgError >"
+    },
+    {
+      "signature": "pub fn svd_effective_rank < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : T , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , LinalgError >"
+    },
+    {
+      "signature": "pub fn svd_low_rank_approx < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : usize , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn svd_pseudoinverse < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn svd_solve_least_squares < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & [T] , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , LinalgError >"
+    }
+  ],
+  "engine_linalg:src/tikhonov.rs": [
+    {
+      "signature": "pub const fn damped_normal_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn tikhonov_workspace_len (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub enum DampingStyle < T >"
+    },
+    {
+      "signature": "pub fn solve_damped_normal < T : Scalar > (_ : & [T] , _ : & [T] , _ : usize , _ : DampingStyle < T > , _ : & mut [T] , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn tikhonov_solve < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & [T] , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    }
+  ],
+  "engine_linalg:src/types.rs": [
+    {
+      "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub const fn as_slice (& self) -> & 'a [T] }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub const fn ncols (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub const fn nrows (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub fn get (& self , _ : usize , _ : usize) -> T }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub fn new (_ : & 'a [T] , _ : usize , _ : usize) -> Result < Self , LinalgError > }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > LinalgWorkspace < 'a , T > { pub fn empty () -> Self }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > LinalgWorkspace < 'a , T > { pub fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > LinalgWorkspace < 'a , T > { pub fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > LinalgWorkspace < 'a , T > { pub fn new (_ : & 'a mut [T]) -> Self }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > LinalgWorkspace < 'a , T > { pub fn try_split (& mut self , _ : usize ,) -> Result < (& mut [T] , LinalgWorkspace < '_ , T >) , LinalgError > }"
+    },
+    {
+      "signature": "pub fn add_scaled_vec_array < T : Scalar , const N : usize > (_ : & [T ; N] , _ : & [T ; N] , _ : T ,) -> [T ; N]"
+    },
+    {
+      "signature": "pub fn check_all_finite < T : Scalar > (_ : & [T]) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn identity_array < T : Scalar , const N : usize > () -> [[T ; N] ; N]"
+    },
+    {
+      "signature": "pub fn identity_plus_scaled_array < T : Scalar , const N : usize > (_ : & [[T ; N] ; N] , _ : T ,) -> [[T ; N] ; N]"
+    },
+    {
+      "signature": "pub fn mat_mul < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & [T] , _ : usize , _ : & mut [T] ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn mat_mul_array < T : Scalar , const M : usize , const K : usize , const N : usize > (_ : & [[T ; K] ; M] , _ : & [[T ; N] ; K] ,) -> [[T ; N] ; M]"
+    },
+    {
+      "signature": "pub fn mat_mul_transpose_right < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & [T] , _ : usize , _ : & mut [T] ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn mat_mul_transpose_right_array < T : Scalar , const M : usize , const K : usize , const N : usize > (_ : & [[T ; K] ; M] , _ : & [[T ; K] ; N] ,) -> [[T ; N] ; M]"
+    },
+    {
+      "signature": "pub fn mat_vec_mul < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & [T] , _ : & mut [T] ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub struct DenseView < 'a , T >"
+    },
+    {
+      "signature": "pub struct LinalgWorkspace < 'a , T : Scalar >"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaCheckpoint"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaError"
+    },
+    {
+      "signature": "pub use math_memory :: ByteArena"
+    },
+    {
+      "signature": "pub use math_memory :: ByteCursor"
+    },
+    {
+      "signature": "pub use math_memory :: OwnedByteArena"
+    },
+    {
+      "signature": "pub use math_memory :: SolverWorkspace"
+    },
+    {
+      "signature": "pub use math_scalars :: LinalgError"
+    },
+    {
+      "signature": "pub use math_scalars :: LinearAlgebraError"
+    },
+    {
+      "signature": "pub use math_scalars :: ScalarError"
+    },
+    {
+      "signature": "pub use math_scalars :: mat_idx"
+    }
+  ]
+}

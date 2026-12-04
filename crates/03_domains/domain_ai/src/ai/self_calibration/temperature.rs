@@ -41,7 +41,7 @@ pub fn fit_multiclass_temperature_scaling(
 /// # Returns
 ///
 /// The entropy value.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn calculate_answer_entropy(responses: &[Response]) -> f64 {
     if responses.is_empty() {
         return 0.0;

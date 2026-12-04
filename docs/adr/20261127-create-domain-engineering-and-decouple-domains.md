@@ -14,7 +14,7 @@ Prior to this decision, Tier 3 scientific domain crates violated peer isolation 
 
 ## Decision
 
-1. **Promote Shared Mathematical Primitives to [`pure_math`](../../crates/03_domains/pure_math/README.md)**:
+1. **Promote Shared Mathematical Primitives to [`pure_math`](../../crates/01_pure/pure_math/README.md)**:
    - Move discrete-time linear-Gaussian filtering (`KalmanFilter`, `KalmanFilterBuilder`, `KalmanModel`, `KalmanSystem`, `KalmanError`) to `pure_math::pure_math::analysis::kalman`.
    - Move evolutionary game-theory traits and simplex replicator dynamics (`FitnessStrategy`, `MatrixPayoff`, `ReplicatorDynamics`, `GameTheoryError`) to `pure_math::pure_math::analysis::evolutionary`.
    - Move triangulated 3D surface meshes (`Surface`, `mean_vertex_height`) and CSR-indexed symmetric cortical thickness kernels (`FlatSpatialGrid`, `SpatialGrid`, `ThicknessWorkspace`, `cortical_thickness*`) to `pure_math::pure_math::differential_geometry`, retaining compatibility re-exports in `domain_applied`.

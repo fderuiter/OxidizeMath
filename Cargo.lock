@@ -1067,8 +1067,11 @@ dependencies = [
 name = "diagnostics"
 version = "0.1.0"
 dependencies = [
+ "js-sys",
  "math_diagnostics",
  "thiserror 2.0.21",
+ "wasm-bindgen",
+ "wasm-bindgen-test",
 ]
 
 [[package]]

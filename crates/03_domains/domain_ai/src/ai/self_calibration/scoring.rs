@@ -10,7 +10,7 @@ use std::collections::HashMap;
 /// # Returns
 ///
 /// A vector of scores corresponding to each response.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn calculate_soft_self_consistency_scores(responses: &[Response]) -> Vec<f64> {
     if responses.is_empty() {
         return Vec::new();

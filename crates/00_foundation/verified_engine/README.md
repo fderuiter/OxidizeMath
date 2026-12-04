@@ -10,14 +10,14 @@ In mission-critical mathematical modeling, computational kernels must avoid non-
 
 ### Module Structure
 
-- **`allocator`**: Custom memory management hooks and allocation guards.
-  - `lock_allocations`: Engages post-initialization allocation lockouts to detect unintended heap allocations in critical calculation loops.
+- **`allocator`**: Custom memory management hooks, `OnceLock` installation probes, and thread-local allocation counters.
+  - `lock_allocations`: Engages post-initialization allocation lockouts and resets thread-local allocation counters to detect unintended heap allocations in critical calculation loops.
   - `unlock_allocations`: Disengages allocation lockouts upon exiting verified execution blocks.
 - **`engine`**: The `VerifiedEngine` execution harness.
-  - `run_verified`: Executes computational closures inside memory-locked contexts (enforcing `VerifiedAllocator` heap traps in all `std` builds) and returns the result alongside execution metrics.
+  - `run_verified`: Probes `VerifiedAllocator` installation in unit/integration test binaries, executes computational closures inside memory-locked contexts (enforcing `VerifiedAllocator` heap traps in all `std` builds), and returns the result alongside execution metrics.
   - `register_cpp_dependency`: Records external native dependencies for traceability compliance.
-- **`metrics`**: Opt-in complexity tracking counters (`runtime-metrics` feature).
-  - `ComplexityMetrics`: Captures function call counts, arithmetic operation counts, and indexed memory load/store frequencies when `verified_engine/runtime-metrics` is enabled during test and certification runs, while compiling out counter branches in default production builds.
+- **`metrics`**: Execution telemetry and opt-in complexity tracking counters (`runtime-metrics` feature).
+  - `ComplexityMetrics`: Unconditionally records thread-local `heap_allocations` and `allocated_bytes` observed by `VerifiedAllocator` under `std`, and captures `function_calls`, `arithmetic_ops`, `memory_loads`, and `memory_stores` (in both `std` thread-local and `#![no_std]` atomic modes) when `verified_engine/runtime-metrics` is enabled during test and certification runs, while compiling out counter branches in default production builds.
 
 ---
 

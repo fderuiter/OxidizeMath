@@ -41,7 +41,7 @@ pub trait AllocationStrategy {
 pub struct SimpleRandomizer;
 
 impl AllocationStrategy for SimpleRandomizer {
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn assign<R: Rng + ?Sized>(
         &self,
         rng: &mut R,
@@ -114,17 +114,24 @@ impl AllocationStrategy for BlockRandomizer {
     /// let t_count = first_four.iter().filter(|&&g| g == Group::Treatment).count();
     /// assert_eq!(t_count, 2);
     /// ```
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "randomization_schedule_builder")]
     fn assign<R: Rng + ?Sized>(
         &self,
         rng: &mut R,
         n_subjects: usize,
     ) -> Result<Vec<Group>, ClinicalTrialError> {
-        // Note: The original implementation didn't strictly check n_subjects % block_size,
-        // it just filled enough blocks and truncated. We preserve that behavior.
-
-        let num_blocks = (n_subjects as f64 / self.block_size as f64).ceil() as usize;
-        let mut assignments = Vec::with_capacity(num_blocks * self.block_size);
+        if self.block_size == 0 {
+            return Err(ClinicalTrialError::InvalidData(
+                "Block size must be positive".to_string(),
+            ));
+        }
+        let num_blocks = n_subjects.div_ceil(self.block_size);
+        let cap = num_blocks.checked_mul(self.block_size).ok_or_else(|| {
+            ClinicalTrialError::InvalidData(
+                "Block randomization schedule capacity overflow".to_string(),
+            )
+        })?;
+        let mut assignments = Vec::with_capacity(cap);
 
         for _ in 0..num_blocks {
             let mut block = Vec::with_capacity(self.block_size);
@@ -156,7 +163,7 @@ impl<S: AllocationStrategy> StratifiedRandomizer<S> {
     }
 
     /// Assigns patients to groups based on their strata.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn assign_stratified<R: Rng + ?Sized>(
         &self,
         rng: &mut R,

@@ -14,8 +14,28 @@ pub struct ChemicalState {
 }
 
 impl ChemicalState {
+    /// Fallibly creates a zero-initialized chemical state, checking `num_species * grid_size` overflow.
+    #[verified_engine::verified(alloc_ok = "constructor")]
+    pub fn try_new(
+        num_species: usize,
+        grid_size: usize,
+    ) -> Result<Self, super::ReactionDiffusionError> {
+        let _total =
+            num_species
+                .checked_mul(grid_size)
+                .ok_or(super::ReactionDiffusionError::Math(
+                    math_commons::error::MathError::DimensionMismatch {
+                        expected: math_commons::math_kernel::types::Dimension(num_species),
+                        actual: math_commons::math_kernel::types::Dimension(grid_size),
+                    },
+                ))?;
+        Ok(Self {
+            grid: DMatrix::from_element(grid_size, num_species, 0.0),
+        })
+    }
+
     /// Creates a new zero-initialized chemical state.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(num_species: usize, grid_size: usize) -> Self {
         Self {
             grid: DMatrix::from_element(grid_size, num_species, 0.0),
@@ -131,7 +151,7 @@ impl VectorOperations for ChemicalState {
             .copy_from_slice(other.grid.as_slice());
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn copy_from_scaled(&mut self, source: &Self, other: &Self, scale: f64) {
         if self.grid.nrows() != source.grid.nrows() || self.grid.ncols() != source.grid.ncols() {
             self.grid = DMatrix::from_element(source.grid.nrows(), source.grid.ncols(), 0.0);

@@ -3,7 +3,7 @@
 
 use std::sync::Mutex;
 use std::sync::atomic::Ordering;
-use verified_engine::allocator::{MEMORY_LOCK, VerifiedAllocator};
+use verified_engine::allocator::{MEMORY_LOCK, VerifiedAllocator, is_allocation_locked};
 use verified_engine::engine::VerifiedEngine;
 use verified_engine::verified;
 
@@ -20,12 +20,39 @@ fn stack_polynomial_step(x: f64, a: f64, b: f64, c: f64) -> f64 {
 #[test]
 fn test_zero_alloc_closure_passes_under_verified_allocator() {
     let _guard = ALLOC_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let (val, metrics) =
-        VerifiedEngine::run_verified(|| stack_polynomial_step(3.0, 2.0, -1.0, 5.0));
+    let (val, metrics) = VerifiedEngine::run_verified(|| {
+        assert!(is_allocation_locked());
+        stack_polynomial_step(3.0, 2.0, -1.0, 5.0)
+    });
     assert!((val - 20.0).abs() < 1e-12);
     assert_eq!(metrics.function_calls, 1);
     assert!(metrics.arithmetic_ops >= 4);
+    assert_eq!(metrics.heap_allocations, 0);
+    assert_eq!(metrics.allocated_bytes, 0);
+    assert!(!is_allocation_locked());
     assert!(!MEMORY_LOCK.load(Ordering::SeqCst));
+}
+
+#[test]
+fn test_thread_local_allocation_counters_and_unlocked_metrics() {
+    let _guard = ALLOC_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    verified_engine::allocator::reset_thread_alloc_stats();
+    verified_engine::metrics::enable_verification();
+    verified_engine::metrics::reset_metrics();
+
+    let buf: Vec<u8> = std::hint::black_box(Vec::with_capacity(256));
+    let cap = std::hint::black_box(buf.capacity());
+    assert!(cap >= 256);
+
+    let snap = verified_engine::metrics::get_metrics();
+    verified_engine::metrics::disable_verification();
+    let (tl_count, tl_bytes) = verified_engine::allocator::thread_alloc_stats();
+    drop(buf);
+
+    assert!(snap.heap_allocations >= 1);
+    assert!(snap.allocated_bytes >= 256);
+    assert_eq!(tl_count, snap.heap_allocations);
+    assert_eq!(tl_bytes, snap.allocated_bytes);
 }
 
 #[cfg(not(target_arch = "wasm32"))]

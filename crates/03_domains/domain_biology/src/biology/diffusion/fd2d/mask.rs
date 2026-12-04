@@ -53,11 +53,14 @@ pub struct CellMask2D {
 
 impl CellMask2D {
     /// Fallibly allocates an all-`Free` 2D cell mask for a `width x height` grid.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(
         width: usize,
         height: usize,
     ) -> Result<Self, crate::biology::reaction_diffusion::ReactionDiffusionError> {
+        if width == 0 || height == 0 {
+            return Err(crate::biology::reaction_diffusion::ReactionDiffusionError::ZeroGridSize);
+        }
         let len = width.checked_mul(height).ok_or(
             crate::biology::reaction_diffusion::ReactionDiffusionError::Math(
                 math_commons::error::MathError::NumericalError {

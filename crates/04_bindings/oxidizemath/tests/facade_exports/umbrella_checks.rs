@@ -3,11 +3,7 @@ use oxidizemath::error::{self, Error, Result};
 use oxidizemath::math_kernel::types::Dimension;
 use std::error::Error as StdError;
 use std::sync::{Arc, Mutex};
-use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
-
-#[global_allocator]
-static ALLOCATOR: VerifiedAllocator = VerifiedAllocator;
 
 fn sample_math() -> error::MathError {
     error::MathError::DimensionMismatch {

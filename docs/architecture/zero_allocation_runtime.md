@@ -50,10 +50,11 @@ sequenceDiagram
 
 The module [`crates/00_foundation/verified_engine/src/allocator.rs`](../../crates/00_foundation/verified_engine/src/allocator.rs) coordinates re-entrant per-thread lock depths (`THREAD_LOCK_DEPTH`), global hook verification (`ALLOCATOR_HOOKED`), and the process-wide `MEMORY_LOCK` mirror (`ACTIVE_LOCKED_THREADS > 0`):
 
-- **Allocator Hook Verification**: Before locking, `VerifiedEngine::run_verified` probes global allocation interception and panics immediately (before invoking the target closure) if neither `VerifiedAllocator` nor a delegating `#[global_allocator]` wrapper is installed.
 - **Initialization Phase**: `THREAD_LOCK_DEPTH` is `0` (`MEMORY_LOCK` is `false`). Simulation setups allocate needed memory buffers, look-up tables, and state matrices.
-- **Verification Phase**: `lock_allocations()` increments the calling thread's `THREAD_LOCK_DEPTH` (mirroring `ACTIVE_LOCKED_THREADS > 0` into `MEMORY_LOCK`). Any non-unwinding call to `alloc`, `alloc_zeroed`, or `realloc` on a thread with `THREAD_LOCK_DEPTH > 0` immediately triggers a `runtime_violation!` abort, while unlocked sibling threads continue to allocate freely.
+- **Allocator Probe**: Before locking in unit and integration test binaries, `VerifiedEngine::run_verified` executes a `OnceLock` 1-byte probe allocation to verify that `VerifiedAllocator` (or a delegating wrapper) intercepts global allocations via `#[global_allocator]`, panicking immediately before invoking the target closure if unhooked (standalone `rustdoc` doctest binaries without `#[global_allocator]` are exempted automatically so documentation snippets remain concise).
+- **Verification Phase**: `lock_allocations()` increments the calling thread's `THREAD_LOCK_DEPTH` (`allocator::is_allocation_locked()`, mirroring `ACTIVE_LOCKED_THREADS > 0` into `MEMORY_LOCK`). Any non-unwinding call to `alloc`, `alloc_zeroed`, or `realloc` on a thread with `THREAD_LOCK_DEPTH > 0` immediately triggers a `runtime_violation!` abort, while unlocked sibling threads continue to allocate freely.
 - **Teardown & Nested Deltas**: `VerifiedEngine::run_verified` computes per-scope `ComplexityMetrics` deltas from entry snapshots and restores thread-local lock and verification depths via an unwind-safe `Drop` guard.
+- **AST Gate (`alloc_ok`)**: Static verification (`unified_verification batch-ast`) rejects test files invoking `run_verified` or `lock_allocations` without `#[global_allocator]` and requires cold-path constructors, arena builders, or formatters marked `#[verified]` to declare an explicit `#[verified(alloc_ok = "<reason>")]` justification (see [ADR 20261201](../adr/20261201-allocator-probes-scratch-and-security-gates.md)).
 
 ### Complexity Metrics
 
@@ -61,10 +62,12 @@ When the opt-in `runtime-metrics` Cargo feature is enabled on `verified_engine` 
 
 | Metric | Field | Description |
 | :--- | :--- | :--- |
-| Arithmetic Operations | `ComplexityMetrics.arithmetic_ops` | Counter of binary arithmetic, bitwise, and compound-assignment (`+=`..`>>=`) operations executed across blocks, closures, `match` arms, `else if` branches, and short-circuit `&&`/`\|\|` tails. |
-| Memory Loads | `ComplexityMetrics.memory_loads` | Counter of indexed slice/array reads (including compound-assignment read-modify-write updates). |
-| Memory Stores | `ComplexityMetrics.memory_stores` | Counter of indexed slice/array writes (including pure LHS writes and compound-assignment updates). |
-| Function Calls | `ComplexityMetrics.function_calls` | Counter of `#[verified]` solver invocations. |
+| Arithmetic Operations | `ComplexityMetrics.arithmetic_ops` | Counter of binary arithmetic, bitwise, and compound-assignment (`+=`..`>>=`) operations executed across blocks, closures, `match` arms, `else if` branches, and short-circuit `&&`/`\|\|` tails (`runtime-metrics` feature). |
+| Memory Loads | `ComplexityMetrics.memory_loads` | Counter of indexed slice/array reads, including compound-assignment read-modify-write updates (`runtime-metrics` feature). |
+| Memory Stores | `ComplexityMetrics.memory_stores` | Counter of indexed slice/array writes, including pure LHS writes and compound-assignment updates (`runtime-metrics` feature). |
+| Function Calls | `ComplexityMetrics.function_calls` | Counter of `#[verified]` solver invocations (`runtime-metrics` feature). |
+| Heap Allocations | `ComplexityMetrics.heap_allocations` | Thread-local count of heap allocations observed by `VerifiedAllocator` (all `std` builds). |
+| Allocated Bytes | `ComplexityMetrics.allocated_bytes` | Thread-local byte total of heap requests observed by `VerifiedAllocator` (all `std` builds). |
 
 ## Code Example
 

@@ -225,10 +225,6 @@ mod tests {
     use super::*;
     use std::vec;
 
-    #[global_allocator]
-    static TEST_ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
-        verified_engine::allocator::VerifiedAllocator;
-
     #[test]
     fn test_anisotropic_upwind_and_zero_velocity() {
         let (w, h) = (6, 5);

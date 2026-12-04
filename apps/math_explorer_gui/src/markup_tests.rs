@@ -11,10 +11,20 @@ mod shell_tests;
 mod startup_tests;
 
 #[cfg(test)]
+#[path = "markup_runtime_recovery_tests.rs"]
+mod runtime_recovery_tests;
+
+#[cfg(test)]
 mod tests {
     const INDEX_HTML: &str = include_str!("../index.html");
     const TRUNK_TOML: &str = include_str!("../Trunk.toml");
-    const BOOTSTRAP_JS: &str = include_str!("../bootstrap.js");
+    const BOOTSTRAP_BUNDLE_JS: &str = concat!(
+        include_str!("../bootstrap_fallback.js"),
+        "\n",
+        include_str!("../bootstrap_stream.js"),
+        "\n",
+        include_str!("../bootstrap.js"),
+    );
 
     fn extract_meta_csp(html: &str) -> &str {
         let csp_marker = "http-equiv=\"Content-Security-Policy\"";
@@ -300,8 +310,8 @@ mod tests {
             "error_details",
         ] {
             assert!(
-                BOOTSTRAP_JS.contains(required),
-                "bootstrap.js must reference '{required}'"
+                BOOTSTRAP_BUNDLE_JS.contains(required),
+                "bootstrap bundle must reference '{required}'"
             );
         }
         for forbidden in [
@@ -310,8 +320,8 @@ mod tests {
             "coi-serviceworker",
         ] {
             assert!(
-                !BOOTSTRAP_JS.contains(forbidden),
-                "bootstrap.js must not gate startup on '{forbidden}'"
+                !BOOTSTRAP_BUNDLE_JS.contains(forbidden),
+                "bootstrap bundle must not gate startup on '{forbidden}'"
             );
         }
         assert!(
@@ -322,15 +332,27 @@ mod tests {
 
     #[test]
     fn test_reload_and_startup_scripts_preserve_url_hash_and_search() {
+        const SHELL_STORAGE_JS: &str = include_str!("../shell_storage.js");
+        const ERROR_CATALOG_JS: &str = include_str!("../error_catalog.js");
+        const WEBGL_RECOVERY_UI_JS: &str = include_str!("../webgl_recovery_ui.js");
         const RELOAD_JS: &str = include_str!("../reload.js");
         const INITIALIZER_JS: &str = include_str!("../initializer.js");
         const SW_JS: &str = include_str!("../sw.js");
 
         assert!(
-            RELOAD_JS.contains("window.location.reload()"),
-            "reload.js must reload in-place so shared #tab=... hashes survive recovery reloads"
+            WEBGL_RECOVERY_UI_JS.contains("window.location.reload()")
+                && SHELL_STORAGE_JS.contains("window.location.reload()"),
+            "startup shell scripts must reload in-place so shared #tab=... hashes survive recovery reloads"
         );
-        for script in [RELOAD_JS, BOOTSTRAP_JS, INITIALIZER_JS, SW_JS] {
+        for script in [
+            SHELL_STORAGE_JS,
+            ERROR_CATALOG_JS,
+            WEBGL_RECOVERY_UI_JS,
+            RELOAD_JS,
+            BOOTSTRAP_BUNDLE_JS,
+            INITIALIZER_JS,
+            SW_JS,
+        ] {
             for forbidden in [
                 "location.hash =",
                 "location.href =",

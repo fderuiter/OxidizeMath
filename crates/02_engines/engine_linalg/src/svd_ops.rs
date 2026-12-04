@@ -15,7 +15,10 @@ use crate::types::{
 #[inline]
 pub const fn svd_ops_workspace_len(m: usize, n: usize) -> usize {
     let k = if m < n { m } else { n };
-    m * k + k + k * n + svd_bidiagonal_workspace_len(m, n)
+    m.saturating_mul(k)
+        .saturating_add(k)
+        .saturating_add(k.saturating_mul(n))
+        .saturating_add(svd_bidiagonal_workspace_len(m, n))
 }
 
 /// Workspace scalar capacity required by [`qr_or_svd_solve`].

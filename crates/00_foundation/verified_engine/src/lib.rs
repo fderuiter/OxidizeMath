@@ -98,11 +98,23 @@ mod no_std_tests {
 
     #[test]
     fn verified_macro_theory_and_atomic_metrics_work_in_all_feature_modes() {
+        #[cfg(feature = "std")]
+        let _guard = metrics::tests::TEST_SERIAL_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let kernel = AffineKernel { scale: 2.0 };
         assert_eq!(kernel.static_theory_description(), "Affine kernel");
         assert_eq!(kernel.static_theory_citation(), "Gauss (1809)");
         assert_eq!(kernel.static_maturity_tier(), MaturityTier::Validated);
         assert_eq!(kernel.static_theory_parameters().len(), 1);
+
+        let zero = metrics::ComplexityMetrics::new();
+        assert_eq!(zero.function_calls, 0);
+        assert_eq!(zero.arithmetic_ops, 0);
+        assert_eq!(zero.memory_loads, 0);
+        assert_eq!(zero.memory_stores, 0);
+        assert_eq!(zero.heap_allocations, 0);
+        assert_eq!(zero.allocated_bytes, 0);
 
         metrics::reset_metrics();
         metrics::enable_verification();
@@ -113,11 +125,8 @@ mod no_std_tests {
 
         assert_eq!(out, 16);
         assert_eq!(snap.function_calls, 1);
-        // `x + 1` (1), `buf[1] += 3` (1), closure `v * 2` (1) => 3 arithmetic ops
         assert_eq!(snap.arithmetic_ops, 3);
-        // `buf[0]` read (1), `buf[1] += 3` read (1), `f(buf[1])` read (1) => 3 loads
         assert_eq!(snap.memory_loads, 3);
-        // `buf[0] = ...` write (1), `buf[1] = ...` write (1), `buf[1] += 3` write (1) => 3 stores
         assert_eq!(snap.memory_stores, 3);
     }
 }

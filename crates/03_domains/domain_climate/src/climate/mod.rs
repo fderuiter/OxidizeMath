@@ -110,6 +110,9 @@ pub mod loss;
 pub mod predictor;
 pub mod tensor_ops;
 pub mod training;
+mod training_scratch;
+pub mod workspace;
+mod workspace_ops;
 
 /// Error types for climate modeling modules.
 pub use crate::error;

@@ -69,8 +69,8 @@ fn test_rejects_upward_pure_to_engine_edge_and_runtime_to_tooling_edge() {
     write_root_workspace(
         &tmp,
         &[
+            "crates/01_pure/pure_math",
             "crates/02_engines/engine_linalg",
-            "crates/03_domains/pure_math",
             "apps/xtask",
         ],
     );
@@ -79,7 +79,7 @@ fn test_rejects_upward_pure_to_engine_edge_and_runtime_to_tooling_edge() {
         "apps/xtask",
         "xtask",
         "apps",
-        "[dependencies]\npure_math = { path = \"../../crates/03_domains/pure_math\" }",
+        "[dependencies]\npure_math = { path = \"../../crates/01_pure/pure_math\" }",
     );
     write_crate(
         &tmp,
@@ -90,17 +90,17 @@ fn test_rejects_upward_pure_to_engine_edge_and_runtime_to_tooling_edge() {
     );
     write_crate(
         &tmp,
-        "crates/03_domains/pure_math",
+        "crates/01_pure/pure_math",
         "pure_math",
-        "03_domains",
+        "01_pure",
         "[dependencies]\nengine_linalg = { path = \"../../02_engines/engine_linalg\" }",
     );
 
     let violations = collect_dag_violations(&tmp);
     assert_eq!(
         violations.len(),
-        2,
-        "Expected upward + tooling violations: {violations:?}"
+        3,
+        "Expected upward + tooling + dev-cycle violations: {violations:?}"
     );
     assert!(
         violations
@@ -113,6 +113,12 @@ fn test_rejects_upward_pure_to_engine_edge_and_runtime_to_tooling_edge() {
         violations
             .iter()
             .any(|v| v.contains("target tier `developer_tooling`") && v.contains("Remediation:"))
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("Workspace dependency cycle detected:")
+                && v.contains("Remediation:"))
     );
 }
 
@@ -164,9 +170,131 @@ fn test_rejects_cross_domain_feature_chaining_and_unclassified_crate() {
             && v.contains("domain_ai, domain_climate")
             && v.contains("Remediation:")
     }));
+    assert!(violations.iter().any(|v| v.contains("mystery_crate")
+        && v.contains("no recognized or matching tier classification")));
+}
+
+#[test]
+fn test_rejects_intra_tier_pure01_upward_edges_and_tier_mismatch() {
+    let tmp = TempTestDir::new("dag_gate_pure01_intra_tier");
+    let specs = [
+        (
+            "crates/01_pure/diagnostics",
+            "diagnostics",
+            "01_pure",
+            "[dependencies]\npure_math = { path = \"../pure_math\" }",
+        ),
+        (
+            "crates/01_pure/federated_registry",
+            "federated_registry",
+            "01_pure",
+            "[build-dependencies]\nmath_commons = { path = \"../math_commons\" }",
+        ),
+        (
+            "crates/01_pure/oxidize_core",
+            "oxidize_core",
+            "01_pure",
+            "[dependencies]\nmath_commons = { path = \"../math_commons\" }",
+        ),
+        (
+            "crates/01_pure/math_commons",
+            "math_commons",
+            "01_pure",
+            "[dev-dependencies]\npure_math = { path = \"../pure_math\" }",
+        ),
+        (
+            "crates/01_pure/pure_math",
+            "pure_math",
+            "01_pure",
+            "[dependencies]",
+        ),
+        (
+            "crates/02_engines/misplaced",
+            "misplaced",
+            "01_pure",
+            "[dependencies]",
+        ),
+    ];
+    let members: Vec<&str> = specs.iter().map(|s| s.0).collect();
+    write_root_workspace(&tmp, &members);
+    for (dir, name, tier, deps) in specs {
+        write_crate(&tmp, dir, name, tier, deps);
+    }
+
+    let violations = collect_dag_violations(&tmp);
+    assert_eq!(violations.len(), 5, "Got: {violations:?}");
+    for expected in [
+        "`diagnostics` -> `pure_math`",
+        "`federated_registry` -> `math_commons`",
+        "`oxidize_core` -> `math_commons`",
+        "`math_commons` -> `pure_math`",
+        "no recognized or matching tier",
+    ] {
+        assert!(
+            violations.iter().any(|v| v.contains(expected)),
+            "Missing `{expected}` in {violations:?}"
+        );
+    }
+}
+
+#[test]
+fn test_rejects_vendored_bounds_and_dev_or_build_dependency_cycles() {
+    let tmp = TempTestDir::new("dag_gate_vendored_and_dev_cycle");
+    write_root_workspace(
+        &tmp,
+        &[
+            "crates/00_foundation/alpha",
+            "crates/00_foundation/beta",
+            "crates/03_domains/custom_sim",
+            "crates/04_bindings/egui_plot",
+        ],
+    );
+    write_crate(
+        &tmp,
+        "crates/00_foundation/alpha",
+        "alpha",
+        "00_foundation",
+        "[dependencies]\nbeta = { path = \"../beta\" }",
+    );
+    write_crate(
+        &tmp,
+        "crates/00_foundation/beta",
+        "beta",
+        "00_foundation",
+        "[dev-dependencies]\nalpha = { path = \"../alpha\" }",
+    );
+    write_crate(
+        &tmp,
+        "crates/03_domains/custom_sim",
+        "custom_sim",
+        "03_domains",
+        "[dependencies]\negui_plot = { path = \"../../04_bindings/egui_plot\" }",
+    );
+    write_crate(
+        &tmp,
+        "crates/04_bindings/egui_plot",
+        "egui_plot",
+        "04_bindings",
+        "release_role = \"vendored\"\n\n[build-dependencies]\ncustom_sim = { path = \"../../03_domains/custom_sim\" }",
+    );
+
+    let violations = collect_dag_violations(&tmp);
     assert!(
         violations
             .iter()
-            .any(|v| v.contains("mystery_crate") && v.contains("no recognized tier classification"))
+            .any(|v| v.contains("cycle detected") && v.contains("alpha") && v.contains("beta")),
+        "Must detect normal+dev cycle: {violations:?}"
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("vendored crate `egui_plot`") && v.contains("`custom_sim`")),
+        "Must reject vendored -> 03_domains: {violations:?}"
+    );
+    assert!(
+        violations.iter().any(
+            |v| v.contains("crate `custom_sim`") && v.contains("vendored UI crate `egui_plot`")
+        ),
+        "Must reject 03_domains -> vendored: {violations:?}"
     );
 }

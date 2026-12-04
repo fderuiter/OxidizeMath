@@ -134,7 +134,7 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
     }
 
     /// Factors design matrix `x` (`subjects x predictors`) via Householder QR with column pivoting.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_new(x: &DMatrix<T>) -> Result<Self, EngineeringError> {
         let (m, n) = x.shape();
         let mut arena = OwnedByteArena::with_capacity(glm_workspace_bytes::<T>(m, n));
@@ -202,7 +202,7 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
     }
 
     /// Estimates ordinary least-squares parameters $\hat{\beta}$ for vertex observation vector `y` using the cached QR factor.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn estimate_beta(&self, y: &DVector<T>) -> Result<DVector<T>, EngineeringError> {
         let mut out_beta = DVector::from_element(self.ncols, <T as Scalar>::ZERO);
         let mut arena =
@@ -245,7 +245,7 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
     }
 
     /// Computes unscaled contrast variance $c^T (X^T X)^{-1} c = \|R^{-T} P^T c\|_2^2$ directly from $R$ without forming $X^T X$.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn contrast_variance_factor(&self, c: &DVector<T>) -> Result<T, EngineeringError> {
         let mut arena =
             OwnedByteArena::with_capacity(glm_workspace_bytes::<T>(self.nrows, self.ncols));
@@ -280,7 +280,7 @@ impl<T: RealField + Scalar> GlmDesignQr<T> {
     }
 
     /// Evaluates $t = c^T \hat{\beta} / \sqrt{\sigma^2 c^T (X^T X)^{-1} c}$ using the pre-factored QR decomposition.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn t_statistic(
         &self,
         c: &DVector<T>,
@@ -369,7 +369,7 @@ pub fn estimate_beta_with_workspace<T: RealField + Scalar>(
 }
 
 /// Estimates the beta parameters of the GLM using pivoted Householder QR ordinary least squares.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn estimate_beta<T: RealField + Scalar>(
     x: &DMatrix<T>,
     y: &DVector<T>,
@@ -428,7 +428,7 @@ pub fn t_statistic_with_workspace<T: RealField + Scalar>(
 }
 
 /// Calculates the contrast t-statistic $t = c^T \hat{\beta} / \sqrt{\sigma^2 \|R^{-T} P^T c\|_2^2}$ via pivoted QR.
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub fn t_statistic<T: RealField + Scalar>(
     c: &DVector<T>,
     beta: &DVector<T>,

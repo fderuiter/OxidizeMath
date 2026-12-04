@@ -65,7 +65,7 @@ pub struct GraphSpinSystem {
     pub(super) rng: OxidizeRng,
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn sanitize_edges(num_nodes: usize, edges: &[(usize, usize, f64)]) -> Vec<(usize, usize, f64)> {
     let mut clean: Vec<(usize, usize, f64)> = Vec::with_capacity(edges.len());
     for &(u, v, w) in edges {
@@ -82,7 +82,7 @@ fn sanitize_edges(num_nodes: usize, edges: &[(usize, usize, f64)]) -> Vec<(usize
     clean
 }
 
-#[verified_engine::verified]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn build_csr(
     num_nodes: usize,
     edges: &[(usize, usize, f64)],
@@ -223,7 +223,7 @@ impl GraphSpinSystem {
     ///
     /// # Errors
     /// Returns [`MathError::NumericalError`] if CSR bounds, monotonicity, or finiteness fail.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn try_from_csr(
         n_nodes: usize,
         row_ptr: Vec<usize>,

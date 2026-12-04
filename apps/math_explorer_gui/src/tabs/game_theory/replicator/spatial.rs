@@ -62,38 +62,63 @@ impl ReplicatorDynamicsTool {
         self.spatial.follow_workspace_graph
     }
 
-    pub(crate) fn recompute_spatial_trajectory(&mut self) {
+    pub(crate) fn try_recompute_spatial_trajectory(&mut self) -> Result<(), String> {
+        if !self.dt.is_finite()
+            || self.dt <= 0.0
+            || !self.time_horizon.is_finite()
+            || self.time_horizon <= 0.0
+        {
+            self.spatial.trajectory.clear();
+            return Err(format!(
+                "Invalid spatial replicator time step dt={} or time_horizon={}",
+                self.dt, self.time_horizon
+            ));
+        }
         let Some(graph) = &self.spatial.active_graph else {
             self.spatial.trajectory.clear();
-            return;
+            return Ok(());
         };
         if graph.nodes.is_empty() || self.payoff_matrix.nrows() == 0 {
             self.spatial.trajectory.clear();
-            return;
+            return Ok(());
         }
         let n_strat = self.payoff_matrix.nrows();
         let init: Vec<f64> = self.initial_population.iter().copied().collect();
-        let Ok(mut sys) = GraphReplicatorSystem::from_population_mean(
+        let mut sys = GraphReplicatorSystem::from_population_mean(
             graph.nodes.len(),
             &self.payoff_matrix,
             &graph.edges,
             &init,
-        ) else {
+        )
+        .map_err(|e| {
             self.spatial.trajectory.clear();
-            return;
-        };
+            e.to_string()
+        })?;
 
-        let steps = ((self.time_horizon / self.dt).round() as usize).clamp(1, 4_000);
-        let mut traj = Vec::with_capacity(steps + 1);
+        let raw_steps = (self.time_horizon / self.dt).round();
+        if !raw_steps.is_finite() || raw_steps <= 0.0 {
+            self.spatial.trajectory.clear();
+            return Err("Invalid spatial replicator step count".to_string());
+        }
+        let steps = (raw_steps as usize).clamp(1, 4_000);
+        let capacity = steps
+            .checked_add(1)
+            .ok_or_else(|| "Spatial trajectory step count overflow".to_string())?;
+        let mut traj = Vec::with_capacity(capacity);
         let mut buf = vec![0.0; n_strat];
         sys.mean_frequencies(&mut buf);
         traj.push((0.0, buf.clone()));
         for step_idx in 1..=steps {
-            sys.step(self.dt);
+            sys.try_step(self.dt).map_err(|e| e.to_string())?;
             sys.mean_frequencies(&mut buf);
             traj.push((step_idx as f64 * self.dt, buf.clone()));
         }
         self.spatial.trajectory = traj;
+        Ok(())
+    }
+
+    pub(crate) fn recompute_spatial_trajectory(&mut self) {
+        let _ = self.try_recompute_spatial_trajectory();
     }
 
     pub(crate) fn apply_shared_game_graph(&mut self, shared: &Arc<SharedGraph>) {
