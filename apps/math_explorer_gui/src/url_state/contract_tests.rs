@@ -107,7 +107,7 @@ fn reset_app_tabs(app: &mut MathExplorerApp, dirty_indices: &[usize]) {
 fn test_contract_all_21_tabs_unique_slugs_and_session_preserving_roundtrip() {
     let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let mut source_app = MathExplorerApp::default();
-    assert_eq!(source_app.tabs.len(), 32, "Expected all 32 ExplorerTabs");
+    assert_eq!(source_app.tabs.len(), 33, "Expected all 33 ExplorerTabs");
 
     let mut slugs = HashSet::new();
     for tab in &source_app.tabs {
@@ -158,8 +158,8 @@ fn test_contract_all_55_tools_lossless_url_roundtrip() {
     let tools: Vec<&'static ToolMetadata> = inventory::iter::<ToolMetadata>.into_iter().collect();
     assert_eq!(
         tools.len(),
-        113,
-        "Expected all 113 registered InteractiveTools"
+        117,
+        "Expected all 117 registered InteractiveTools"
     );
 
     let mut source_app = MathExplorerApp::default();
@@ -223,8 +223,8 @@ fn test_contract_all_59_starter_presets_lossless_url_roundtrip() {
         .collect();
     assert_eq!(
         presets.len(),
-        222,
-        "Expected all 222 StarterPresetMetadata entries"
+        228,
+        "Expected all 228 StarterPresetMetadata entries"
     );
 
     let mut source_app = MathExplorerApp::default();

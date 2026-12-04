@@ -13,9 +13,9 @@ use crate::error::LoraError;
 /// This struct uses the Strategy Pattern to decouple the combination logic
 /// and objective evaluation from the data structure.
 pub struct LoraEnsemble<C = LinearCombinationStrategy, O = L1RegularizationStrategy> {
-    modules: Vec<LoraStateDict>,
-    combination_strategy: C,
-    objective_strategy: O,
+    pub(super) modules: Vec<LoraStateDict>,
+    pub(super) combination_strategy: C,
+    pub(super) objective_strategy: O,
 }
 
 impl LoraEnsemble<LinearCombinationStrategy, L1RegularizationStrategy> {

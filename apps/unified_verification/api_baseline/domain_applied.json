@@ -1048,6 +1048,15 @@
       "signature": "impl BoxSet { pub fn new (_ : Vec < f64 > , _ : Vec < f64 >) -> Self }"
     },
     {
+      "signature": "impl BoxSet { pub fn project (& self , _ : & DVector < f64 >) -> Result < DVector < f64 > , GameTheoryError > }"
+    },
+    {
+      "signature": "impl BoxSet { pub fn project_in_place (& self , _ : & mut DVector < f64 >) -> Result < () , GameTheoryError > }"
+    },
+    {
+      "signature": "impl BoxSet { pub fn project_into (& self , _ : & DVector < f64 > , _ : & mut DVector < f64 > ,) -> Result < () , GameTheoryError > }"
+    },
+    {
       "signature": "impl BoxSet { pub fn try_new (_ : Vec < f64 > , _ : Vec < f64 >) -> Result < Self , GameTheoryError > }"
     },
     {
@@ -1786,7 +1795,27 @@
       "signature": "pub use ensemble :: LoraEnsemble"
     },
     {
+      "signature": "pub use optimization :: LoraWeightOptConfig"
+    },
+    {
+      "signature": "pub use optimization :: LoraWeightOptResult"
+    },
+    {
       "signature": "pub use types :: LoraStateDict"
+    }
+  ],
+  "domain_applied:src/applied/lorahub/optimization.rs": [
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn optimize_weights_fista (& self , _ : & LoraStateDict , _ : f64 , _ : & LoraWeightOptConfig ,) -> Result < LoraWeightOptResult , LoraError > }"
+    },
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn optimize_weights_nelder_mead < F > (& self , _ : F , _ : f64 , _ : & LoraWeightOptConfig ,) -> Result < LoraWeightOptResult , LoraError > where F : FnMut (& LoraStateDict) -> f64 , }"
+    },
+    {
+      "signature": "pub struct LoraWeightOptConfig"
+    },
+    {
+      "signature": "pub struct LoraWeightOptResult"
     }
   ],
   "domain_applied:src/applied/lorahub/strategies.rs": [

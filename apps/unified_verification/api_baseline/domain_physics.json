@@ -2280,10 +2280,37 @@
   ],
   "domain_physics:src/physics/medical/optimization.rs": [
     {
+      "signature": "impl ImrtOptWorkspace { pub fn new (_ : usize , _ : usize , _ : f64) -> Self }"
+    },
+    {
       "signature": "pub fn calculate_cost (_ : & DVector < f64 > , _ : & [usize] , _ : & [usize] , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
     },
     {
+      "signature": "pub fn solve_imrt_weights (_ : & ImrtProblem < '_ > , _ : f64 , _ : & DVector < f64 > , _ : & ImrtOptConfig ,) -> Result < ImrtOptSolution , OptimizationError >"
+    },
+    {
+      "signature": "pub fn solve_imrt_weights_with_workspace (_ : & ImrtProblem < '_ > , _ : f64 , _ : & DVector < f64 > , _ : & ImrtOptConfig , _ : & mut ImrtOptWorkspace , _ : & mut DVector < f64 > ,) -> Result < (f64 , usize , bool) , OptimizationError >"
+    },
+    {
+      "signature": "pub fn sweep_imrt_pareto_frontier (_ : & ImrtProblem < '_ > , _ : & [f64] , _ : & ImrtOptConfig ,) -> Result < Vec < ImrtParetoPoint > , OptimizationError >"
+    },
+    {
       "signature": "pub fn update_weights (_ : & DVector < f64 > , _ : & DVector < f64 > , _ : f64 ,) -> DVector < f64 >"
+    },
+    {
+      "signature": "pub struct ImrtOptConfig"
+    },
+    {
+      "signature": "pub struct ImrtOptSolution"
+    },
+    {
+      "signature": "pub struct ImrtOptWorkspace"
+    },
+    {
+      "signature": "pub struct ImrtParetoPoint"
+    },
+    {
+      "signature": "pub struct ImrtProblem < 'a >"
     }
   ],
   "domain_physics:src/physics/medical/radar_gating/gating.rs": [

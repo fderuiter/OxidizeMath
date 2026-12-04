@@ -404,6 +404,7 @@ fn render_imrt_plan_controls(tool: &mut DoseCalculationTool, ui: &mut egui::Ui) 
             tool.oar_limit_gy
         ),
     );
+    changed |= super::opt_panel::render_imrt_solver_and_pareto_panel(tool, ui);
     changed
 }
 

@@ -3,6 +3,7 @@
 //! 3D and 2D Hamiltonian Loss Landscape Arena (`LossLandscapeTool`).
 
 pub mod arena;
+pub mod box_barrier;
 pub(crate) mod cache;
 mod canvas;
 pub mod data;
@@ -95,6 +96,7 @@ pub struct LossLandscapeTool {
     pub sculpt_amplitude: f64,
     pub sculpt_sigma: f64,
     pub sculpt_bumps: Vec<SculptBump>,
+    pub box_barrier: box_barrier::BoxBarrierConfig,
     pub is_playing: bool,
     pub arena: ParticleArena,
     pub(super) slingshot_anchor: Option<[f64; 2]>,
@@ -141,6 +143,7 @@ impl Default for LossLandscapeTool {
             sculpt_amplitude: default_sculpt_amplitude(),
             sculpt_sigma: default_sculpt_sigma(),
             sculpt_bumps: Vec::new(),
+            box_barrier: box_barrier::BoxBarrierConfig::default(),
             is_playing: false,
             arena: ParticleArena::default(),
             slingshot_anchor: None,
@@ -273,6 +276,7 @@ impl LossLandscapeTool {
         );
         let eval = SurfaceEvaluator::new(self.surface, &self.sculpt_bumps, emp);
         self.arena.reset(&self.arena_config, eval, bounds);
+        self.box_barrier.project_arena_racers(&mut self.arena, eval);
     }
 
     pub fn apply_surface_preset(&mut self, surface: LandscapeSurface) {
@@ -343,6 +347,7 @@ impl InteractiveTool for LossLandscapeTool {
             && (SCULPT_SIGMA_MIN..=SCULPT_SIGMA_MAX).contains(&self.sculpt_sigma)
             && self.sculpt_bumps.len() <= MAX_SCULPT_BUMPS
             && self.sculpt_bumps.iter().all(SculptBump::is_valid)
+            && self.box_barrier.is_valid()
     }
 
     fn clamp_parameters(&mut self) -> bool {
@@ -388,6 +393,7 @@ impl InteractiveTool for LossLandscapeTool {
         self.sculpt_amplitude = self.sculpt_amplitude.clamp(SCULPT_AMP_MIN, SCULPT_AMP_MAX);
         self.sculpt_sigma = self.sculpt_sigma.clamp(SCULPT_SIGMA_MIN, SCULPT_SIGMA_MAX);
         self.sculpt_bumps.truncate(MAX_SCULPT_BUMPS);
+        self.box_barrier.clamp_in_place();
         true
     }
 
@@ -427,6 +433,7 @@ impl InteractiveTool for LossLandscapeTool {
             );
             let eval = SurfaceEvaluator::new(self.surface, &self.sculpt_bumps, emp);
             self.arena.step_once(&self.arena_config, eval, bounds);
+            self.box_barrier.project_arena_racers(&mut self.arena, eval);
         }
     }
 

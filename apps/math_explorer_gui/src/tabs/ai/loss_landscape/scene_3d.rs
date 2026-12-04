@@ -106,6 +106,8 @@ pub(super) fn populate_3d_overlays(
         );
     }
     populate_3d_racers(tool, scene, grid, palette);
+    tool.box_barrier
+        .populate_3d_overlay(scene, grid, eval, palette);
     if let (Some(a), Some(c)) = (tool.slingshot_anchor, tool.slingshot_current) {
         let (la, lc) = (eval.evaluate(a[0], a[1]), eval.evaluate(c[0], c[1]));
         let pa = Point3::from(grid.world_point(a[0], a[1], la, 0.05));

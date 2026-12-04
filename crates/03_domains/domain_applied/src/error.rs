@@ -98,6 +98,12 @@ pub enum LoraError {
     /// LoRA modules did not expose identical parameter key sets.
     #[error("Mismatched keys between LoRA modules.")]
     KeyMismatch,
+    /// Invalid optimization bound, regularization weight, or solver tolerance.
+    #[error("Invalid LoRA optimization parameter: {0}")]
+    InvalidParameter(&'static str),
+    /// Numerical solver failed while optimizing LoRA ensemble weights.
+    #[error("LoRA weight optimization failed: {0}")]
+    OptimizationFailed(String),
 }
 
 /// Errors returned by Marching Cubes isosurface mesh extraction.

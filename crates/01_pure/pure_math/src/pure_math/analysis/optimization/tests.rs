@@ -1,7 +1,13 @@
-use super::super::evolution::EvolutionEngine;
+//! Unit tests for `first_order`, `proximal` (ISTA/FISTA), and `lp` (Two-Phase Simplex with Bland's rule).
+
+use super::super::evolution::{EvolutionEngine, EvolutionError};
 use super::*;
 use approx::assert_relative_eq;
+use nalgebra::{DMatrix, DVector};
 use oxidize_core::rng::OxidizeRng;
+
+#[path = "tests_solvers.rs"]
+mod tests_solvers;
 
 #[test]
 fn test_sgd_optimizer_applies_configured_learning_rate_and_validates_inputs() {
@@ -114,10 +120,7 @@ fn test_adam_optimizer_respects_configured_learning_rate() {
     high_lr
         .update_matrix(0, &mut p_high, &grad)
         .expect("high lr");
-
-    let delta_low = (1.0 - p_low[(0, 0)]).abs();
-    let delta_high = (1.0 - p_high[(0, 0)]).abs();
-    assert!((delta_high / delta_low - 50.0).abs() < 1e-6);
+    assert!(((1.0 - p_high[(0, 0)]).abs() / (1.0 - p_low[(0, 0)]).abs() - 50.0).abs() < 1e-6);
 
     let mut v_low = DVector::from_element(2, 1.0);
     let mut v_high = DVector::from_element(2, 1.0);
@@ -130,3 +133,98 @@ fn test_adam_optimizer_respects_configured_learning_rate() {
         .expect("high vec");
     assert!(((1.0 - v_high[0]).abs() / (1.0 - v_low[0]).abs() - 50.0).abs() < 1e-6);
 }
+
+#[test]
+fn test_ista_and_fista_recover_exact_sparse_lasso_solution() {
+    // Orthogonal design matrix A = diag(2, 1, 1) where closed-form LASSO solution is
+    // x_i = S_{lambda}(a_i * y_i) / a_i^2.
+    let a = DMatrix::from_row_slice(3, 3, &[2.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
+    let y = DVector::from_vec(vec![3.0, 0.15, -1.5]);
+    let mut lasso = L1RegularizedLeastSquares::new(0.4);
+    let x0 = DVector::zeros(3);
+    let cfg = ProximalConfig {
+        max_iterations: 2_000,
+        tolerance: 1e-10,
+        step_size: None,
+    };
+
+    let ista = lasso.solve_ista(&a, &y, &x0, &cfg).expect("ISTA solve");
+    let fista = lasso.solve_fista(&a, &y, &x0, &cfg).expect("FISTA solve");
+
+    assert!(ista.converged && fista.converged);
+    assert!(fista.iterations <= ista.iterations);
+    // x_0 = (6.0 - 0.4) / 4.0 = 1.4, x_1 = 0.0 (shrunk to zero!), x_2 = -(1.5 - 0.4) = -1.1
+    for sol in [&ista, &fista] {
+        assert_relative_eq!(sol.x[0], 1.4, epsilon = 1e-7);
+        assert_relative_eq!(sol.x[1], 0.0, epsilon = 1e-10);
+        assert_relative_eq!(sol.x[2], -1.1, epsilon = 1e-7);
+        assert_relative_eq!(sol.objective, lasso.cost(&a, &sol.x, &y), epsilon = 1e-10);
+    }
+}
+
+#[test]
+fn test_simplex_lp_optimal_shadow_prices_infeasible_unbounded_and_bland_degeneracy() {
+    // 1. Optimal LP with strong duality c^T x* == b^T y*
+    let lp = LinearProgram::new(
+        DVector::from_vec(vec![-3.0, -5.0]),
+        DMatrix::from_row_slice(3, 2, &[1.0, 0.0, 0.0, 2.0, 3.0, 2.0]),
+        DVector::from_vec(vec![4.0, 12.0, 18.0]),
+        vec![LpConstraintSense::LessEqual; 3],
+    )
+    .expect("valid LP");
+    let solver = SimplexSolver::new(SimplexConfig::default());
+    let sol = solver.solve(&lp).expect("LP solve");
+    assert_eq!(sol.status, LpStatus::Optimal);
+    assert_relative_eq!(sol.x[0], 2.0, epsilon = 1e-9);
+    assert_relative_eq!(sol.x[1], 6.0, epsilon = 1e-9);
+    assert_relative_eq!(sol.objective, -36.0, epsilon = 1e-9);
+    assert_relative_eq!(lp.b.dot(&sol.shadow_prices), sol.objective, epsilon = 1e-9);
+    assert_eq!(sol.active_constraints, vec![1, 2]);
+
+    // 2. Infeasible LP: x1 + x2 <= 1 and x1 + x2 >= 3
+    let infeas = LinearProgram::new(
+        DVector::from_vec(vec![1.0, 1.0]),
+        DMatrix::from_row_slice(2, 2, &[1.0, 1.0, 1.0, 1.0]),
+        DVector::from_vec(vec![1.0, 3.0]),
+        vec![
+            LpConstraintSense::LessEqual,
+            LpConstraintSense::GreaterEqual,
+        ],
+    )
+    .expect("valid infeas LP");
+    assert_eq!(
+        solver.solve(&infeas).expect("infeas").status,
+        LpStatus::Infeasible
+    );
+
+    // 3. Unbounded LP: min -x1 - x2 s.t. x1 - x2 <= 1
+    let unb = LinearProgram::standard_le(
+        DVector::from_vec(vec![-1.0, -1.0]),
+        DMatrix::from_row_slice(1, 2, &[1.0, -1.0]),
+        DVector::from_vec(vec![1.0]),
+    )
+    .expect("valid unbounded LP");
+    assert_eq!(
+        solver.solve(&unb).expect("unbounded").status,
+        LpStatus::Unbounded
+    );
+
+    // 4. Beal's degenerate cycling benchmark (terminates finitely under Bland's rule)
+    let beal = LinearProgram::standard_le(
+        DVector::from_vec(vec![-0.75, 20.0, -0.5, 6.0]),
+        DMatrix::from_row_slice(
+            3,
+            4,
+            &[
+                0.25, -8.0, -1.0, 9.0, 0.5, -12.0, -0.5, 3.0, 0.0, 0.0, 1.0, 0.0,
+            ],
+        ),
+        DVector::from_vec(vec![0.0, 0.0, 1.0]),
+    )
+    .expect("valid Beal LP");
+    let beal_sol = solver.solve(&beal).expect("Beal terminates");
+    assert_eq!(beal_sol.status, LpStatus::Optimal);
+    assert_relative_eq!(beal_sol.objective, -1.25, epsilon = 1e-8);
+}
+
+// [cite:pure_math]

@@ -55,6 +55,8 @@ pub mod optics;
 #[cfg(feature = "physics")]
 pub mod optics_waves;
 #[cfg(feature = "applied")]
+pub mod optimization;
+#[cfg(feature = "applied")]
 pub mod paradox_lab;
 #[cfg(feature = "physics")]
 pub mod quantum;
@@ -79,7 +81,7 @@ pub struct TabDescriptor {
 
 inventory::collect!(TabDescriptor);
 
-fn sorted_tab_descriptors() -> Vec<&'static TabDescriptor> {
+pub(crate) fn sorted_tab_descriptors() -> Vec<&'static TabDescriptor> {
     let mut descriptors: Vec<&'static TabDescriptor> =
         inventory::iter::<TabDescriptor>.into_iter().collect();
     descriptors.sort_by(|a, b| a.order.cmp(&b.order).then_with(|| a.id.cmp(b.id)));
@@ -108,8 +110,8 @@ pub fn instantiate_tab(index: usize) -> Option<Box<dyn ExplorerTab>> {
 ///
 /// To add a new tab to `math_explorer_gui`:
 /// 1. Declare a feature-gated `pub mod your_tab;` item in `src/tabs/mod.rs`.
-/// 2. Implement [`ExplorerTab`] and [`Default`] on your tab struct.
-/// 3. Register a [`TabDescriptor`] via `inventory::submit!`.
+/// 2. Implement [`ExplorerTab`] (including `academic_domain` and `url_slug`) and [`Default`] on your tab struct.
+/// 3. Register a [`TabDescriptor`] via `inventory::submit!` (no edits to `tab_metadata.rs` or `command_palette/scoring.rs` needed).
 ///
 /// # Example
 ///
@@ -133,6 +135,14 @@ pub fn instantiate_tab(index: usize) -> Option<Box<dyn ExplorerTab>> {
 /// impl ExplorerTab for MyDomainTab {
 ///     fn name(&self) -> &'static str {
 ///         "Physics"
+///     }
+///
+///     fn academic_domain(&self) -> &'static str {
+///         "Physics"
+///     }
+///
+///     fn url_slug(&self) -> &'static str {
+///         "my_domain"
 ///     }
 ///
 ///     fn show_inside(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
@@ -189,44 +199,7 @@ pub trait ExplorerTab {
 
     /// Academic domain category of the tab for top navigation bar grouping.
     fn academic_domain(&self) -> &'static str {
-        match self.name() {
-            "Algorithmic Information"
-            | "Analysis & Calculus"
-            | "Elliptic Curves"
-            | "Financial Math"
-            | "Geometry & Topology"
-            | "Graph Theory"
-            | "Hyperbolic Geometry"
-            | "Number Theory"
-            | "Stochastic Processes" => "Pure Math",
-
-            "Astrophysics"
-            | "Chaos Theory"
-            | "Fluid Dynamics"
-            | "General Relativity"
-            | "Medical Physics"
-            | "MRI Physics"
-            | "Optics & Caustics"
-            | "Optics & Waves"
-            | "Quantum Mechanics"
-            | "Solid State Physics" => "Physics",
-
-            "Battery Degradation"
-            | "Clinical Trials"
-            | "Favoritism"
-            | "Game Theory"
-            | "Paradox Lab"
-            | "Population Structure"
-            | "Traceability Portal" => "Applied Math",
-
-            "Biochemical Dynamics" | "Morphogenesis" | "Neuroscience" | "Epidemiology" => "Biology",
-
-            "Climate" => "Climate",
-
-            "Artificial Intelligence" => "AI",
-
-            _ => "Applied Math",
-        }
+        crate::tab_metadata::default_academic_domain(self.name())
     }
 
     /// Activates a tool within this tab by name.
@@ -280,41 +253,7 @@ pub trait ExplorerTab {
 
     /// Canonical URL slug identifying this tab in `#tab=<slug>` share links.
     fn url_slug(&self) -> &'static str {
-        match self.name() {
-            "Artificial Intelligence" => "ai",
-            "Algorithmic Information" => "algorithmic_information",
-            "Analysis & Calculus" => "analysis",
-            "Astrophysics" => "astrophysics",
-            "Battery Degradation" => "battery_degradation",
-            "Biochemical Dynamics" => "biochemical",
-            "Chaos Theory" => "chaos",
-            "Climate" => "climate",
-            "Clinical Trials" => "clinical_trials",
-            "Elliptic Curves" => "elliptic_curves",
-            "Epidemiology" => "epidemiology",
-            "Favoritism" => "favoritism",
-            "Financial Math" => "financial_math",
-            "Fluid Dynamics" => "fluid_dynamics",
-            "Game Theory" => "game_theory",
-            "General Relativity" => "relativity",
-            "Geometry & Topology" => "geometry_topology",
-            "Graph Theory" => "graph_theory",
-            "Hyperbolic Geometry" => "hyperbolic_geometry",
-            "Medical Physics" => "medical",
-            "Morphogenesis" => "morphogenesis",
-            "MRI Physics" => "mri",
-            "Neuroscience" => "neuroscience",
-            "Number Theory" => "number_theory",
-            "Optics & Caustics" => "optics",
-            "Optics & Waves" => "optics_waves",
-            "Paradox Lab" => "paradox_lab",
-            "Population Structure" => "cannibalism",
-            "Quantum Mechanics" => "quantum",
-            "Solid State Physics" => "solid_state",
-            "Stochastic Processes" => "stochastic_processes",
-            "Traceability Portal" => "traceability",
-            _ => "simulation",
-        }
+        crate::tab_metadata::default_url_slug(self.name())
     }
 
     /// Active `InteractiveTool` identifier for `#tool=<id>` share links (`None` for single-view tabs).
