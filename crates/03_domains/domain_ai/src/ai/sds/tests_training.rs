@@ -104,3 +104,95 @@ fn test_sds_adam_matches_pure_math_adam_and_shares_shape_checks() {
     );
     assert!(sds_sgd.step(&sds_params, &bad_grads).is_err());
 }
+
+fn eval_nerf_midpoint_loss(
+    nerf: &crate::ai::sds::training::VolumetricRadianceNeRF,
+    bundle: &crate::ai::sds::rendering::RayBundle,
+    image_grad: &[f64],
+) -> f64 {
+    use crate::ai::sds::rendering::NeRFModel;
+    let s = nerf.n_samples;
+    let dt = (nerf.t_far - nerf.t_near) / (s as f64);
+    let mut loss = 0.0;
+    for (ri, ray) in bundle.rays.iter().enumerate() {
+        let mut trans = 1.0_f64;
+        let mut acc = nalgebra::Vector3::zeros();
+        for i in 0..s {
+            let t = nerf.t_near + ((i as f64) + 0.5) * dt;
+            let pos = ray.origin + ray.direction * t;
+            let (sigma, color) = nerf.query(&pos, &ray.direction);
+            let alpha = 1.0 - (-sigma * dt).exp();
+            acc += color * (trans * alpha);
+            trans *= 1.0 - alpha;
+        }
+        loss += image_grad[ri * 3] * acc.x
+            + image_grad[ri * 3 + 1] * acc.y
+            + image_grad[ri * 3 + 2] * acc.z;
+    }
+    loss
+}
+
+#[test]
+#[verified_engine::verified]
+fn differentiable_nerf_reverse_tape_gradient_parity_and_zero_alloc() {
+    use crate::ai::sds::rendering::{Ray, RayBundle};
+    use crate::ai::sds::training::{DifferentiableNeRF, VolumetricRadianceNeRF};
+    use engine_symbolic::tape_workspace_bytes;
+    use math_memory::OwnedByteArena;
+    use nalgebra::Vector3;
+    use verified_engine::engine::VerifiedEngine;
+
+    let mut nerf = VolumetricRadianceNeRF::new(4, 0.5, 2.5, 6, 17);
+    let bundle = RayBundle {
+        rays: vec![
+            Ray {
+                origin: Vector3::new(0.0, 0.0, -1.0),
+                direction: Vector3::new(0.1, -0.05, 1.0).normalize(),
+            },
+            Ray {
+                origin: Vector3::new(0.2, -0.1, -1.0),
+                direction: Vector3::new(-0.08, 0.12, 1.0).normalize(),
+            },
+        ],
+        width: 2,
+        height: 1,
+    };
+    let image_grad_vec = vec![0.45, -0.3, 0.75, -0.2, 0.6, 0.35];
+    let image_grad_mat = DMatrix::from_column_slice(6, 1, &image_grad_vec);
+
+    let trait_grads = nerf.backward(&bundle, &image_grad_mat);
+    let cap = nerf.tape_capacity(bundle.rays.len());
+    let mut arena = OwnedByteArena::try_with_capacity(tape_workspace_bytes::<f64>(cap)).unwrap();
+    let mut ws_grads = vec![0.0_f64; nerf.params.len()];
+
+    let _guard = crate::VERIFIED_TEST_LOCK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let (res, metrics) = VerifiedEngine::run_verified(|| {
+        nerf.backward_into(&bundle, &image_grad_vec, &mut arena, &mut ws_grads)
+    });
+    res.expect("NeRF backward_into succeeds");
+    assert_eq!(
+        metrics.heap_allocations, 0,
+        "VolumetricRadianceNeRF::backward_into must perform zero heap allocations"
+    );
+
+    let eps = 1e-6_f64;
+    for idx in 0..nerf.params.len() {
+        assert_relative_eq!(trait_grads[idx], ws_grads[idx], epsilon = 1e-12);
+        let orig = nerf.params[idx];
+        nerf.params[idx] = orig + eps;
+        let lp = eval_nerf_midpoint_loss(&nerf, &bundle, &image_grad_vec);
+        nerf.params[idx] = orig - eps;
+        let lm = eval_nerf_midpoint_loss(&nerf, &bundle, &image_grad_vec);
+        nerf.params[idx] = orig;
+        let fd = (lp - lm) / (2.0 * eps);
+        let denom = fd.abs().max(ws_grads[idx].abs()).max(1e-8);
+        let rel_err = (ws_grads[idx] - fd).abs() / denom;
+        assert!(
+            rel_err < 1e-6,
+            "NeRF param[{idx}] mismatch: tape={} fd={fd} rel_err={rel_err}",
+            ws_grads[idx]
+        );
+    }
+}

@@ -1,6 +1,11 @@
-use super::calculus::{linear_backward, relu, relu_prime};
+// [cite:engine_symbolic]
+use super::calculus::relu;
 use super::linear_algebra::{DenseLayer, Vector};
 use crate::ai::optimization::{Optimizer, ParamType};
+use engine_symbolic::{ReverseTape, SymbolicError, TapeCapacity, TapeSlice, tape_workspace_bytes};
+use math_memory::{OwnedByteArena, SolverWorkspace};
+use math_scalars::RealField;
+use nalgebra::{DMatrix, DVector};
 
 pub use pure_math::pure_math::analysis::optimization::Trainable;
 
@@ -12,12 +17,12 @@ use verified_engine::Theory;
 ///
 /// $$\mathbf{z}_1 = \mathbf{W}_1 \mathbf{x} + \mathbf{b}_1, \qquad \mathbf{a}_1 = \max(\mathbf{0}, \mathbf{z}_1), \qquad \mathbf{z}_2 = \mathbf{W}_2 \mathbf{a}_1 + \mathbf{b}_2$$
 ///
-/// Reference: Rumelhart, Hinton & Williams (1986), DOI: 10.1038/323533a0; see
-/// [`docs/math_specs/domain_ai.md`](../../../../../../docs/math_specs/domain_ai.md).
+/// Reference: Rumelhart, Hinton & Williams (1986), DOI: 10.1038/323533a0; Baydin et al. (2018), JMLR 18(153);
+/// see [`docs/math_specs/domain_ai.md`](../../../../../../docs/math_specs/domain_ai.md).
 ///
 /// # Stability
-/// Backpropagation propagates exact subgradients $\mathbb{I}[\mathbf{z}_1 > 0]$; step sizes must
-/// remain bounded ($\eta \ll 2 / \|\mathbf{W}\|_2^2$) to avoid activation saturation or divergence.
+/// Reverse-mode automatic differentiation on [`ReverseTape`] propagates exact subgradients
+/// $\mathbb{I}[\mathbf{z}_1 > 0]$; step sizes must remain bounded ($\eta \ll 2 / \|\mathbf{W}\|_2^2$).
 ///
 /// # Domain of Validity
 /// Finite real input vectors $\mathbf{x} \in \mathbb{R}^{d_{\mathrm{in}}}$ matching
@@ -32,6 +37,52 @@ pub struct TwoLayerMLP {
     pub layer1: DenseLayer,
     /// Second dense affine layer mapping $\mathbb{R}^{d_{\mathrm{hid}}} \to \mathbb{R}^{d_{\mathrm{out}}}$.
     pub layer2: DenseLayer,
+}
+
+/// Recorded parameter and output [`TapeSlice`] handles for a generic two-layer ReLU MLP on [`ReverseTape`].
+#[derive(Clone, Copy, Debug)]
+pub struct TwoLayerMlpTapeHandles {
+    /// Column-major weight matrix $W_1 \in \mathbb{R}^{d_{\mathrm{hid}} \times d_{\mathrm{in}}}$.
+    pub w1: TapeSlice,
+    /// Bias vector $b_1 \in \mathbb{R}^{d_{\mathrm{hid}}}$.
+    pub b1: TapeSlice,
+    /// Column-major weight matrix $W_2 \in \mathbb{R}^{d_{\mathrm{out}} \times d_{\mathrm{hid}}}$.
+    pub w2: TapeSlice,
+    /// Bias vector $b_2 \in \mathbb{R}^{d_{\mathrm{out}}}$.
+    pub b2: TapeSlice,
+    /// Output pre-activation vector $z_2 \in \mathbb{R}^{d_{\mathrm{out}}}$.
+    pub output: TapeSlice,
+}
+
+/// Records a `RealField`-generic two-layer ReLU MLP forward pass onto `tape` with zero heap allocations.
+#[allow(clippy::too_many_arguments)]
+#[verified_engine::verified]
+pub fn record_two_layer_mlp_on_tape<'a, T: RealField>(
+    tape: &mut ReverseTape<'a, T>,
+    w1: &[T],
+    b1: &[T],
+    w2: &[T],
+    b2: &[T],
+    x: &[T],
+    in_dim: usize,
+    hid_dim: usize,
+    out_dim: usize,
+) -> Result<TwoLayerMlpTapeHandles, SymbolicError> {
+    let x_s = tape.push_inputs(x)?;
+    let w1_s = tape.push_inputs(w1)?;
+    let b1_s = tape.push_inputs(b1)?;
+    let z1_s = tape.linear_col_major(w1_s, x_s, Some(b1_s), hid_dim, in_dim)?;
+    let a1_s = tape.relu_slice(z1_s)?;
+    let w2_s = tape.push_inputs(w2)?;
+    let b2_s = tape.push_inputs(b2)?;
+    let out_s = tape.linear_col_major(w2_s, a1_s, Some(b2_s), out_dim, hid_dim)?;
+    Ok(TwoLayerMlpTapeHandles {
+        w1: w1_s,
+        b1: b1_s,
+        w2: w2_s,
+        b2: b2_s,
+        output: out_s,
+    })
 }
 
 impl TwoLayerMLP {
@@ -72,6 +123,56 @@ impl TwoLayerMLP {
             layer2: DenseLayer::new_with_rng(hidden_dim, output_dim, rng),
         }
     }
+
+    /// Returns the exact [`TapeCapacity`] required to differentiate a single example through this MLP.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn tape_capacity(&self) -> TapeCapacity {
+        let in_dim = self.layer1.weights.ncols();
+        let hid_dim = self.layer1.weights.nrows();
+        let out_dim = self.layer2.weights.nrows();
+        let vars = in_dim
+            + self.layer1.weights.len()
+            + hid_dim * 3
+            + self.layer2.weights.len()
+            + out_dim * 2
+            + 8;
+        TapeCapacity::new(vars, 16)
+    }
+
+    /// Computes exact parameter gradients $(\nabla_{W_1}, \nabla_{b_1}, \nabla_{W_2}, \nabla_{b_2})$ on a
+    /// pre-allocated [`SolverWorkspace`] [`ReverseTape`] with zero heap allocations.
+    #[allow(clippy::too_many_arguments)]
+    #[verified_engine::verified]
+    pub fn compute_tape_gradients_into<W: SolverWorkspace + ?Sized>(
+        &self,
+        x: &[f64],
+        loss_grad: &[f64],
+        workspace: &mut W,
+        d_w1: &mut [f64],
+        d_b1: &mut [f64],
+        d_w2: &mut [f64],
+        d_b2: &mut [f64],
+    ) -> Result<(), SymbolicError> {
+        let mut tape = ReverseTape::<f64>::new(workspace, self.tape_capacity())?;
+        let handles = record_two_layer_mlp_on_tape(
+            &mut tape,
+            self.layer1.weights.as_slice(),
+            self.layer1.bias.as_slice(),
+            self.layer2.weights.as_slice(),
+            self.layer2.bias.as_slice(),
+            x,
+            self.layer1.weights.ncols(),
+            self.layer1.weights.nrows(),
+            self.layer2.weights.nrows(),
+        )?;
+        tape.backward_with_grad(handles.output, loss_grad)?;
+        d_w1.copy_from_slice(tape.grad_slice(handles.w1)?);
+        d_b1.copy_from_slice(tape.grad_slice(handles.b1)?);
+        d_w2.copy_from_slice(tape.grad_slice(handles.w2)?);
+        d_b2.copy_from_slice(tape.grad_slice(handles.b2)?);
+        Ok(())
+    }
 }
 
 impl Trainable for TwoLayerMLP {
@@ -82,43 +183,107 @@ impl Trainable for TwoLayerMLP {
         self.layer2.forward(&a1)
     }
 
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn backward_update(
         &mut self,
         x: &Vector,
         loss_grad: &Vector,
         optimizer: &mut dyn Optimizer<f64>,
     ) -> Result<(), crate::ai::optimization::OptimizationError> {
-        // --- Forward Re-computation (needed for gradients) ---
-        // Ideally, we'd cache these, but re-computing is simpler for this educational example.
-        let z1 = self.layer1.forward(x);
-        let a1 = relu(&z1);
-        // z2 is not needed explicitly since we have loss_grad (dL/dz2) passed in.
+        let cap = self.tape_capacity();
+        let mut arena = OwnedByteArena::try_with_capacity(tape_workspace_bytes::<f64>(cap))
+            .map_err(
+                |e| crate::ai::optimization::OptimizationError::InvalidInput {
+                    reason: e.to_string(),
+                },
+            )?;
+        let (r1, c1) = self.layer1.weights.shape();
+        let (r2, c2) = self.layer2.weights.shape();
+        let mut d_w1 = DMatrix::zeros(r1, c1);
+        let mut d_b1 = DVector::zeros(r1);
+        let mut d_w2 = DMatrix::zeros(r2, c2);
+        let mut d_b2 = DVector::zeros(r2);
 
-        // --- Backward Pass ---
-        // Backprop through Layer 2
-        // dL/dW2, dL/db2, dL/da1
-        // loss_grad corresponds to d_z2
-        let (d_a1, d_w2, d_b2) = linear_backward(loss_grad, &a1, &self.layer2.weights);
+        self.compute_tape_gradients_into(
+            x.as_slice(),
+            loss_grad.as_slice(),
+            &mut arena,
+            d_w1.as_mut_slice(),
+            d_b1.as_mut_slice(),
+            d_w2.as_mut_slice(),
+            d_b2.as_mut_slice(),
+        )
+        .map_err(
+            |_| crate::ai::optimization::OptimizationError::DimensionMismatch {
+                expected: c1,
+                actual: x.len(),
+            },
+        )?;
 
-        // Backprop through ReLU
-        // dL/dz1 = dL/da1 * ReLU'(z1)
-        let d_z1 = d_a1.component_mul(&relu_prime(&z1));
-
-        // Backprop through Layer 1
-        // dL/dW1, dL/db1, dL/dx
-        let (_, d_w1, d_b1) = linear_backward(&d_z1, x, &self.layer1.weights);
-
-        // --- Update ---
-        // Use legacy update methods provided by the Optimizer facade
-        // Layer 2
         optimizer.update_matrix((2, ParamType::Weight), &mut self.layer2.weights, &d_w2)?;
         optimizer.update_vector((2, ParamType::Bias), &mut self.layer2.bias, &d_b2)?;
-
-        // Layer 1
         optimizer.update_matrix((1, ParamType::Weight), &mut self.layer1.weights, &d_w1)?;
         optimizer.update_vector((1, ParamType::Bias), &mut self.layer1.bias, &d_b1)?;
-
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use verified_engine::engine::VerifiedEngine;
+
+    #[test]
+    fn two_layer_mlp_reverse_tape_gradient_parity_and_zero_alloc() {
+        let mut mlp = TwoLayerMLP::new(3, 4, 2);
+        mlp.layer1.bias = DVector::from_vec(vec![0.15, -0.05, 0.25, 0.35]);
+        mlp.layer2.bias = DVector::from_vec(vec![-0.1, 0.2]);
+        let x = [0.7_f64, -0.4, 0.9];
+        let seed = [0.6_f64, -0.35];
+
+        let cap = mlp.tape_capacity();
+        let mut arena = OwnedByteArena::try_with_capacity(tape_workspace_bytes::<f64>(cap))
+            .expect("arena alloc");
+        let mut d_w1 = vec![0.0; mlp.layer1.weights.len()];
+        let mut d_b1 = vec![0.0; mlp.layer1.bias.len()];
+        let mut d_w2 = vec![0.0; mlp.layer2.weights.len()];
+        let mut d_b2 = vec![0.0; mlp.layer2.bias.len()];
+
+        let _guard = crate::VERIFIED_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let (_, metrics) = VerifiedEngine::run_verified(|| {
+            mlp.compute_tape_gradients_into(
+                &x, &seed, &mut arena, &mut d_w1, &mut d_b1, &mut d_w2, &mut d_b2,
+            )
+            .expect("zero-alloc MLP reverse tape");
+        });
+        assert_eq!(metrics.heap_allocations, 0);
+
+        let x_vec = DVector::from_column_slice(&x);
+        let seed_vec = DVector::from_column_slice(&seed);
+        let eps = 1e-6_f64;
+        for (idx, &ad) in d_w1.iter().enumerate() {
+            let orig = mlp.layer1.weights.as_slice()[idx];
+            mlp.layer1.weights.as_mut_slice()[idx] = orig + eps;
+            let lp = mlp.forward(&x_vec).dot(&seed_vec);
+            mlp.layer1.weights.as_mut_slice()[idx] = orig - eps;
+            let lm = mlp.forward(&x_vec).dot(&seed_vec);
+            mlp.layer1.weights.as_mut_slice()[idx] = orig;
+            let fd = (lp - lm) / (2.0 * eps);
+            let rel = (ad - fd).abs() / fd.abs().max(1e-12);
+            assert!(rel < 1e-6, "w1[{idx}] rel_err = {rel:e}");
+        }
+        for (idx, &ad) in d_w2.iter().enumerate() {
+            let orig = mlp.layer2.weights.as_slice()[idx];
+            mlp.layer2.weights.as_mut_slice()[idx] = orig + eps;
+            let lp = mlp.forward(&x_vec).dot(&seed_vec);
+            mlp.layer2.weights.as_mut_slice()[idx] = orig - eps;
+            let lm = mlp.forward(&x_vec).dot(&seed_vec);
+            mlp.layer2.weights.as_mut_slice()[idx] = orig;
+            let fd = (lp - lm) / (2.0 * eps);
+            let rel = (ad - fd).abs() / fd.abs().max(1e-12);
+            assert!(rel < 1e-6, "w2[{idx}] rel_err = {rel:e}");
+        }
     }
 }

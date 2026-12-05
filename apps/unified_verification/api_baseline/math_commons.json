@@ -1,25 +1,46 @@
 {
   "math_commons:src/ast/codegen.rs": [
     {
+      "signature": "impl Expr { pub fn to_latex_with_param_slice (& self , _ : & [(& str , f64)]) -> Result < String , EvalError > }"
+    },
+    {
       "signature": "impl Expr { pub fn to_latex_with_params (& self , _ : & HashMap < String , f64 >) -> Result < String , EvalError > }"
     },
     {
       "signature": "impl Expr { pub fn to_python_expr (& self , _ : & HashMap < String , f64 >) -> Result < String , EvalError > }"
     },
     {
+      "signature": "impl Expr { pub fn to_python_expr_with_param_slice (& self , _ : & [(& str , f64)] ,) -> Result < String , EvalError > }"
+    },
+    {
       "signature": "impl Expr { pub fn to_python_expr_with_vars (& self , _ : & [& str] , _ : & HashMap < String , f64 > ,) -> Result < String , EvalError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_python_expr_with_vars_and_param_slice (& self , _ : & [& str] , _ : & [(& str , f64)] ,) -> Result < String , EvalError > }"
     },
     {
       "signature": "impl Expr { pub fn to_python_ode_rhs (& self , _ : & HashMap < String , f64 >) -> Result < String , EvalError > }"
     },
     {
+      "signature": "impl Expr { pub fn to_python_ode_rhs_with_param_slice (& self , _ : & [(& str , f64)] ,) -> Result < String , EvalError > }"
+    },
+    {
       "signature": "impl Expr { pub fn to_rust_expr (& self , _ : & HashMap < String , f64 >) -> Result < String , EvalError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_rust_expr_with_param_slice (& self , _ : & [(& str , f64)] ,) -> Result < String , EvalError > }"
     },
     {
       "signature": "impl Expr { pub fn to_rust_expr_with_vars (& self , _ : & [& str] , _ : & HashMap < String , f64 > ,) -> Result < String , EvalError > }"
     },
     {
+      "signature": "impl Expr { pub fn to_rust_expr_with_vars_and_param_slice (& self , _ : & [& str] , _ : & [(& str , f64)] ,) -> Result < String , EvalError > }"
+    },
+    {
       "signature": "impl Expr { pub fn to_rust_fn (& self , _ : & str , _ : & [& str] , _ : & HashMap < String , f64 > ,) -> Result < String , EvalError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn to_rust_fn_with_param_slice (& self , _ : & str , _ : & [& str] , _ : & [(& str , f64)] ,) -> Result < String , EvalError > }"
     },
     {
       "signature": "pub fn format_latex_scalar (_ : f64) -> Result < String , EvalError >"
@@ -121,7 +142,13 @@
       "signature": "impl Expr { pub fn eval_2d (& self , _ : f64 , _ : f64 , _ : & HashMap < String , f64 >) -> f64 }"
     },
     {
+      "signature": "impl Expr { pub fn eval_2d_slice (& self , _ : f64 , _ : f64 , _ : & [(& str , f64)]) -> f64 }"
+    },
+    {
       "signature": "impl Expr { pub fn eval_complex (& self , _ : & HashMap < String , Complex64 >) -> Result < Complex64 , EvalError > }"
+    },
+    {
+      "signature": "impl Expr { pub fn eval_complex_slice_vars (& self , _ : & [(& str , Complex64)] ,) -> Result < Complex64 , EvalError > }"
     },
     {
       "signature": "impl Expr { pub fn eval_complex_z (& self , _ : Complex64) -> Complex64 }"
@@ -131,6 +158,12 @@
     },
     {
       "signature": "impl Expr { pub fn eval_planar (& self , _ : f64 , _ : f64 , _ : f64 , _ : & HashMap < String , f64 >) -> f64 }"
+    },
+    {
+      "signature": "impl Expr { pub fn eval_planar_slice (& self , _ : f64 , _ : f64 , _ : f64 , _ : & [(& str , f64)]) -> f64 }"
+    },
+    {
+      "signature": "impl Expr { pub fn eval_slice_vars (& self , _ : & [(& str , f64)]) -> Result < f64 , EvalError > }"
     },
     {
       "signature": "pub const MAX_EVAL_DEPTH : usize"

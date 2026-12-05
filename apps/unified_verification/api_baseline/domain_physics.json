@@ -1339,6 +1339,44 @@
       "signature": "pub fn specific_enthalpy (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
     }
   ],
+  "domain_physics:src/physics/high_energy/general_relativity/custom_christoffel.rs": [
+    {
+      "signature": "impl SymbolicLapseConnection4D { pub const fn bind < 'a > (& 'a self , _ : f64 , _ : & 'a [f64]) -> BoundSymbolicLapseMetric4D < 'a > }"
+    },
+    {
+      "signature": "impl SymbolicLapseConnection4D { pub fn christoffel_at (& self , _ : f64 , _ : & [f64] , _ : & SVector < f64 , 4 > ,) -> Result < [SMatrix < f64 , 4 , 4 > ; 4] , TensorError > }"
+    },
+    {
+      "signature": "impl SymbolicLapseConnection4D { pub fn compile (_ : & Expr) -> Result < Self , SymbolicError > }"
+    },
+    {
+      "signature": "impl SymbolicLapseConnection4D { pub fn param_names (& self) -> & [String] }"
+    },
+    {
+      "signature": "impl SymbolicWormholeConnection3D { pub const fn bind < 'a > (& 'a self , _ : f64 , _ : & 'a [f64] ,) -> BoundSymbolicWormholeMetric3D < 'a > }"
+    },
+    {
+      "signature": "impl SymbolicWormholeConnection3D { pub fn christoffel_at (& self , _ : f64 , _ : & [f64] , _ : & SVector < f64 , 3 > ,) -> Result < [SMatrix < f64 , 3 , 3 > ; 3] , TensorError > }"
+    },
+    {
+      "signature": "impl SymbolicWormholeConnection3D { pub fn compile (_ : & Expr) -> Result < Self , SymbolicError > }"
+    },
+    {
+      "signature": "impl SymbolicWormholeConnection3D { pub fn param_names (& self) -> & [String] }"
+    },
+    {
+      "signature": "pub struct BoundSymbolicLapseMetric4D < 'a >"
+    },
+    {
+      "signature": "pub struct BoundSymbolicWormholeMetric3D < 'a >"
+    },
+    {
+      "signature": "pub struct SymbolicLapseConnection4D"
+    },
+    {
+      "signature": "pub struct SymbolicWormholeConnection3D"
+    }
+  ],
   "domain_physics:src/physics/high_energy/general_relativity/custom_metric.rs": [
     {
       "signature": "pub const MIN_REGULAR_LAPSE : f64"
@@ -1360,6 +1398,18 @@
     },
     {
       "signature": "pub fn eval_wormhole_lensing_cell (_ : GeodesicKind , _ : f64 , _ : f64 , _ : Option < (& CompiledExpr , & [f64]) > , _ : f64 , _ : f64 ,) -> RadialAtlasSummary"
+    },
+    {
+      "signature": "pub use super :: custom_christoffel :: BoundSymbolicLapseMetric4D"
+    },
+    {
+      "signature": "pub use super :: custom_christoffel :: BoundSymbolicWormholeMetric3D"
+    },
+    {
+      "signature": "pub use super :: custom_christoffel :: SymbolicLapseConnection4D"
+    },
+    {
+      "signature": "pub use super :: custom_christoffel :: SymbolicWormholeConnection3D"
     }
   ],
   "domain_physics:src/physics/high_energy/general_relativity/geodesic_bundle.rs": [
@@ -1543,10 +1593,22 @@
   ],
   "domain_physics:src/physics/high_energy/general_relativity/mod.rs": [
     {
+      "signature": "pub use custom_metric :: BoundSymbolicLapseMetric4D"
+    },
+    {
+      "signature": "pub use custom_metric :: BoundSymbolicWormholeMetric3D"
+    },
+    {
       "signature": "pub use custom_metric :: MIN_REGULAR_LAPSE"
     },
     {
       "signature": "pub use custom_metric :: MIN_REGULAR_THROAT"
+    },
+    {
+      "signature": "pub use custom_metric :: SymbolicLapseConnection4D"
+    },
+    {
+      "signature": "pub use custom_metric :: SymbolicWormholeConnection3D"
     },
     {
       "signature": "pub use custom_metric :: build_lapse_static_metric"
@@ -1853,6 +1915,12 @@
   ],
   "domain_physics:src/physics/high_energy/mod.rs": [
     {
+      "signature": "pub use general_relativity :: BoundSymbolicLapseMetric4D"
+    },
+    {
+      "signature": "pub use general_relativity :: BoundSymbolicWormholeMetric3D"
+    },
+    {
       "signature": "pub use general_relativity :: BundleRay"
     },
     {
@@ -1917,6 +1985,12 @@
     },
     {
       "signature": "pub use general_relativity :: SchwarzschildGeodesicBundle"
+    },
+    {
+      "signature": "pub use general_relativity :: SymbolicLapseConnection4D"
+    },
+    {
+      "signature": "pub use general_relativity :: SymbolicWormholeConnection3D"
     },
     {
       "signature": "pub use general_relativity :: TrajectorySample"

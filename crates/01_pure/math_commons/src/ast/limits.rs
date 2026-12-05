@@ -20,7 +20,7 @@ pub const MAX_AST_NODES: usize = 256;
 pub const MAX_COMPILED_INSTRUCTIONS: usize = 256;
 
 /// Maximum UTF-8 byte length permitted for fallible LaTeX formatting
-/// ([`super::Expr::try_to_latex`] and [`super::Expr::to_latex_with_params`])
+/// ([`super::Expr::try_to_latex`] and [`super::Expr::to_latex_with_param_slice`])
 /// and infallible [`super::Expr::to_latex`] body emission.
 pub const MAX_LATEX_OUTPUT_BYTES: usize = 16_384;
 

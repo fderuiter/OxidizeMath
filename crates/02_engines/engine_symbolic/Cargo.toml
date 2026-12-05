@@ -1,0 +1,51 @@
+[package]
+name = "engine_symbolic"
+version.workspace = true
+edition = "2024"
+description = "Zero-allocation #![no_std] arena-backed symbolic DAG, univariate polynomial algebra, and flat Wengert reverse-mode AD tape"
+license = "MIT OR Apache-2.0"
+
+[package.metadata.oxidize]
+tier = "02_engines"
+release_role = "release"
+facade_role = "engine"
+traceability = true
+math_contract = true
+
+[features]
+default = []
+alloc = [
+    "math_memory/alloc",
+    "math_scalars/alloc",
+    "math_commons/alloc",
+    "serde?/alloc",
+]
+serde = [
+    "dep:serde",
+    "math_diagnostics/serde",
+    "math_memory/serde",
+    "math_scalars/serde",
+    "math_commons/serde",
+]
+std = [
+    "alloc",
+    "math_diagnostics/std",
+    "math_memory/std",
+    "math_scalars/std",
+    "math_commons/std",
+    "serde?/std",
+]
+
+[dependencies]
+libm = { workspace = true }
+math_commons = { path = "../../01_pure/math_commons", default-features = false }
+math_diagnostics = { path = "../../00_foundation/math_diagnostics", default-features = false }
+math_memory = { path = "../../00_foundation/math_memory", default-features = false }
+math_scalars = { path = "../../00_foundation/math_scalars", default-features = false }
+serde = { workspace = true, optional = true }
+
+[dev-dependencies]
+verified_engine = { path = "../../00_foundation/verified_engine" }
+
+[lints]
+workspace = true

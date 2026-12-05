@@ -14,6 +14,7 @@ pub use engine_linalg;
 pub use engine_opt;
 pub use engine_opt::fit;
 pub use engine_pde;
+pub use engine_symbolic;
 pub use math_commons::{
     ast, constants, math_kernel, poi, primitives, registry, series, stochastic, wigner,
 };

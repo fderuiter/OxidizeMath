@@ -166,4 +166,34 @@ mod tests {
         // Reject > 6 free parameters cleanly
         assert!(compile_custom_fit_expr("p1 + p2 + p3 + p4 + p5 + p6 + p7 * x").is_err());
     }
+
+    #[test]
+    fn test_uppercase_param_t_exports_in_fit_bridge_and_riemann_tool() {
+        use crate::framework::InteractiveTool;
+        use crate::tabs::analysis::riemann::{FunctionPreset, RiemannIntegrationTool};
+
+        let eval = compile_custom_fit_expr("a * exp(-x / T)").expect("compile uppercase T formula");
+        assert_eq!(eval.param_names(), &["a".to_string(), "T".to_string()]);
+        let cal = [2.0, 300.0];
+        assert!(eval.export_latex(&cal).unwrap().contains("300"));
+        assert!(eval.export_rust_body(&cal).unwrap().contains("300.0_f64"));
+        assert!(eval.export_python_body(&cal).unwrap().contains("300.0"));
+
+        let mut riemann = RiemannIntegrationTool::default();
+        riemann.preset = FunctionPreset::Custom;
+        riemann.math_input.set_expression("a * exp(-x / T)");
+        riemann
+            .math_input
+            .set_params_map(&std::collections::BTreeMap::from([
+                ("a".to_string(), 2.0),
+                ("T".to_string(), 300.0),
+            ]));
+        riemann.recalculate();
+        let art = riemann
+            .export_code_artifact()
+            .expect("riemann uppercase T export");
+        assert!(art.calibrated_latex.contains("300"));
+        assert!(art.rust_source.contains("2.0_f64 * (-x / 300.0_f64).exp()"));
+        assert!(art.python_source.contains("2.0 * np.exp(-x / 300.0)"));
+    }
 }

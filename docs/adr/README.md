@@ -155,3 +155,4 @@ This directory catalogs accepted Architectural Decision Records for OxidizeMath 
 - [ADR 20261202: Synchronous WASM Panic Bridging, Failed-Boot Quarantine, and Replicator Step Guards](20261202-bridge-wasm-panics-and-quarantine-boots.md)
 - [ADR 20261202: Canonical Five-Tier Crate Layout and Zero-Override DAG Gates](20261202-canonical-five-tier-crate-layout-and-dag-gates.md)
 - [ADR 20261202: Stabilize Kalman Covariances and Multi-Channel SRIW1 Stages](20261202-stabilize-kalman-covariances-and-sriw1-stages.md)
+- [ADR 20261204: Arena Symbolic DAG Engine (`engine_symbolic`), `#![no_std]` + `alloc` AST Promotion, and Flat Wengert `ReverseTape`](20261204-arena-dag-engine-symbolic-and-wengert-tape.md)

@@ -2,11 +2,13 @@
 // [cite:engine_linalg]
 // [cite:engine_diffeq]
 // [cite:engine_pde]
+// [cite:engine_symbolic]
 // [cite:math_commons]
 
 use engine_diffeq::DiffeqError;
 use engine_linalg::{ArenaError, LinalgError};
 use engine_pde::PdeError;
+use engine_symbolic::SymbolicError;
 use math_commons::ast::{EvalError, ParseError, ShaderEmitError};
 use math_commons::error::MathError;
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
@@ -207,6 +209,12 @@ impl From<ShaderEmitError> for WasmSdkError {
 impl From<ArenaError> for WasmSdkError {
     fn from(err: ArenaError) -> Self {
         Self::from_diagnostic("E_ARENA_WORKSPACE", "ArenaError", &err)
+    }
+}
+
+impl From<SymbolicError> for WasmSdkError {
+    fn from(err: SymbolicError) -> Self {
+        Self::from_diagnostic("E_SYMBOLIC", "SymbolicError", &err)
     }
 }
 

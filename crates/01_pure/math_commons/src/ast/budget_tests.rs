@@ -6,6 +6,9 @@ use super::{
     MAX_EXPR_BYTES, MAX_GLSL_OUTPUT_BYTES, MAX_LATEX_OUTPUT_BYTES, ParseError, ShaderEmitError,
     ShaderTarget, parse, parse_equation, tokenize,
 };
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec;
 
 fn build_balanced_expr_str(var: &str, height: usize) -> String {
     let mut s = var.to_string();

@@ -5,6 +5,7 @@ pub use engine_diffeq::{DiffeqError, KalmanError};
 pub use engine_linalg::LinalgError;
 pub use engine_opt::error::{FitError, OptError};
 pub use engine_pde::PdeError;
+pub use engine_symbolic::SymbolicError;
 pub use math_commons::error::{
     EvalError, GlslError, LexError, MathCommonsError, MathError, MathResult, ParseError,
     ShaderEmitError,
@@ -99,6 +100,8 @@ pub enum Error {
     Rng(RngError),
     /// AST-to-WGSL/GLSL shader emission error.
     ShaderEmit(ShaderEmitError),
+    /// Foundational `#![no_std]` symbolic DAG, polynomial, and reverse-AD engine error.
+    Symbolic(SymbolicError),
     /// Standard I/O error (e.g., mesh export or file serialization).
     Io(std::io::Error),
 

@@ -1,10 +1,17 @@
 //! Dynamic evaluation engine for AST expressions supporting both real and complex numbers.
 // [cite:math_commons]
 
-use super::expr::{BinaryOp, Expr, Func, UnaryOp};
-use num_complex::{Complex64, ComplexFloat};
+#[path = "eval_scalar.rs"]
+mod eval_scalar;
+
+use super::expr::{Expr, Func};
+use alloc::string::String;
+pub(super) use eval_scalar::{
+    EvalScalar, eval_binop, eval_func, eval_unary, lookup_universal_real_const,
+};
+use num_complex::Complex64;
+#[cfg(feature = "std")]
 use std::collections::HashMap;
-use std::f64::consts::{E, PI, TAU};
 
 /// Maximum allowed recursion and operand stack depth during expression evaluation.
 pub const MAX_EVAL_DEPTH: usize = 64;
@@ -84,23 +91,60 @@ impl math_diagnostics::Diagnostic for EvalError {
 
 impl Expr {
     /// Evaluates the expression with the given variable map.
+    #[cfg(feature = "std")]
     pub fn eval(&self, vars: &HashMap<String, f64>) -> Result<f64, EvalError> {
-        self.eval_checked(vars, 0)
+        self.eval_checked(0, &|name| lookup_var(vars, name))
+    }
+
+    /// Evaluates the expression with a `#![no_std]` `(name, value)` variable slice.
+    pub fn eval_slice_vars(&self, vars: &[(&str, f64)]) -> Result<f64, EvalError> {
+        self.eval_checked(0, &|name| lookup_var_slice(vars, name))
     }
 
     /// Evaluates the expression for an ODE solver given `t` (time), `y` (state), and parameter map.
     ///
     /// Optimized for high-throughput loops without per-step heap allocations.
     /// Returns `f64::NAN` on divergence or error.
+    #[cfg(feature = "std")]
     #[must_use]
     pub fn eval_2d(&self, t: f64, y: f64, params: &HashMap<String, f64>) -> f64 {
         self.eval_fast(0, &|name| {
-            if name.eq_ignore_ascii_case("t") {
+            if name == "t" {
                 Some(t)
-            } else if name.eq_ignore_ascii_case("y") {
+            } else if name == "y" {
                 Some(y)
             } else {
-                lookup_var(params, name)
+                lookup_var(params, name).or_else(|| {
+                    if name.eq_ignore_ascii_case("t") {
+                        Some(t)
+                    } else if name.eq_ignore_ascii_case("y") {
+                        Some(y)
+                    } else {
+                        None
+                    }
+                })
+            }
+        })
+    }
+
+    /// Evaluates an ODE expression given `t`, `y`, and a `#![no_std]` parameter slice.
+    #[must_use]
+    pub fn eval_2d_slice(&self, t: f64, y: f64, params: &[(&str, f64)]) -> f64 {
+        self.eval_fast(0, &|name| {
+            if name == "t" {
+                Some(t)
+            } else if name == "y" {
+                Some(y)
+            } else {
+                lookup_var_slice(params, name).or_else(|| {
+                    if name.eq_ignore_ascii_case("t") {
+                        Some(t)
+                    } else if name.eq_ignore_ascii_case("y") {
+                        Some(y)
+                    } else {
+                        None
+                    }
+                })
             }
         })
     }
@@ -109,24 +153,70 @@ impl Expr {
     ///
     /// Optimized for high-throughput vector-field and phase-portrait loops without per-step heap allocations.
     /// Returns `f64::NAN` on divergence or error.
+    #[cfg(feature = "std")]
     #[must_use]
     pub fn eval_planar(&self, t: f64, x: f64, y: f64, params: &HashMap<String, f64>) -> f64 {
         self.eval_fast(0, &|name| {
-            if name.eq_ignore_ascii_case("t") {
+            if name == "t" {
                 Some(t)
-            } else if name.eq_ignore_ascii_case("x") {
+            } else if name == "x" {
                 Some(x)
-            } else if name.eq_ignore_ascii_case("y") {
+            } else if name == "y" {
                 Some(y)
             } else {
-                lookup_var(params, name)
+                lookup_var(params, name).or_else(|| {
+                    if name.eq_ignore_ascii_case("t") {
+                        Some(t)
+                    } else if name.eq_ignore_ascii_case("x") {
+                        Some(x)
+                    } else if name.eq_ignore_ascii_case("y") {
+                        Some(y)
+                    } else {
+                        None
+                    }
+                })
+            }
+        })
+    }
+
+    /// Evaluates a 2D planar ODE expression given `t`, `x`, `y`, and a `#![no_std]` parameter slice.
+    #[must_use]
+    pub fn eval_planar_slice(&self, t: f64, x: f64, y: f64, params: &[(&str, f64)]) -> f64 {
+        self.eval_fast(0, &|name| {
+            if name == "t" {
+                Some(t)
+            } else if name == "x" {
+                Some(x)
+            } else if name == "y" {
+                Some(y)
+            } else {
+                lookup_var_slice(params, name).or_else(|| {
+                    if name.eq_ignore_ascii_case("t") {
+                        Some(t)
+                    } else if name.eq_ignore_ascii_case("x") {
+                        Some(x)
+                    } else if name.eq_ignore_ascii_case("y") {
+                        Some(y)
+                    } else {
+                        None
+                    }
+                })
             }
         })
     }
 
     /// Evaluates the expression over complex numbers `Complex64`.
+    #[cfg(feature = "std")]
     pub fn eval_complex(&self, vars: &HashMap<String, Complex64>) -> Result<Complex64, EvalError> {
-        self.eval_checked(vars, 0)
+        self.eval_checked(0, &|name| lookup_var(vars, name))
+    }
+
+    /// Evaluates the expression over complex numbers using a `#![no_std]` variable slice.
+    pub fn eval_complex_slice_vars(
+        &self,
+        vars: &[(&str, Complex64)],
+    ) -> Result<Complex64, EvalError> {
+        self.eval_checked(0, &|name| lookup_var_slice(vars, name))
     }
 
     /// Evaluates the expression for conformal complex mapping given complex coordinate `z`.
@@ -149,10 +239,10 @@ impl Expr {
         })
     }
 
-    fn eval_checked<T: EvalScalar>(
+    fn eval_checked<T: EvalScalar, F: Fn(&str) -> Option<T>>(
         &self,
-        vars: &HashMap<String, T>,
         depth: usize,
+        resolve_var: &F,
     ) -> Result<T, EvalError> {
         if depth > MAX_EVAL_DEPTH {
             return Err(EvalError::RecursionLimitExceeded(MAX_EVAL_DEPTH));
@@ -161,14 +251,16 @@ impl Expr {
         match self {
             Self::Number(n) => Ok(T::from_real(*n)),
             Self::Variable(name) => lookup_const(name)
-                .or_else(|| lookup_var(vars, name))
+                .or_else(|| resolve_var(name))
                 .ok_or_else(|| EvalError::UnknownVariable(name.clone())),
             Self::Binary { op, left, right } => {
-                let l = left.eval_checked(vars, depth + 1)?;
-                let r = right.eval_checked(vars, depth + 1)?;
+                let l = left.eval_checked(depth + 1, resolve_var)?;
+                let r = right.eval_checked(depth + 1, resolve_var)?;
                 Ok(eval_binop(*op, l, r))
             }
-            Self::Unary { op, expr } => Ok(eval_unary(*op, expr.eval_checked(vars, depth + 1)?)),
+            Self::Unary { op, expr } => {
+                Ok(eval_unary(*op, expr.eval_checked(depth + 1, resolve_var)?))
+            }
             Self::Function { func, args } => {
                 let expected = func.arity();
                 if args.len() != expected {
@@ -180,7 +272,7 @@ impl Expr {
                 }
                 let mut buf = [T::NAN; 3];
                 for (slot, arg) in buf[..expected].iter_mut().zip(args.iter()) {
-                    *slot = arg.eval_checked(vars, depth + 1)?;
+                    *slot = arg.eval_checked(depth + 1, resolve_var)?;
                 }
                 Ok(eval_func(*func, &buf[..expected]))
             }
@@ -233,189 +325,23 @@ fn self_eval_fast<T: EvalScalar, F: Fn(&str) -> Option<T>>(
     expr.eval_fast(depth, resolve_var)
 }
 
-pub(super) trait EvalScalar: ComplexFloat<Real = f64> {
-    const NAN: Self;
-
-    fn from_real(val: f64) -> Self;
-    fn imag_unit() -> Self;
-    fn real_part(self) -> f64;
-    fn is_invalid_scalar(self) -> bool;
-    fn div_checked(self, rhs: Self) -> Self;
-    fn pow_scalar(self, rhs: Self) -> Self;
-    fn extra_const(name: &str) -> Option<Self> {
-        let _ = name;
-        None
-    }
-}
-
-impl EvalScalar for f64 {
-    const NAN: Self = f64::NAN;
-
-    fn from_real(val: f64) -> Self {
-        val
-    }
-
-    fn imag_unit() -> Self {
-        f64::NAN
-    }
-
-    fn real_part(self) -> f64 {
-        self
-    }
-
-    fn is_invalid_scalar(self) -> bool {
-        self.is_nan()
-    }
-
-    fn div_checked(self, rhs: Self) -> Self {
-        if rhs == 0.0 { f64::NAN } else { self / rhs }
-    }
-
-    fn pow_scalar(self, rhs: Self) -> Self {
-        self.powf(rhs)
-    }
-}
-
-impl EvalScalar for Complex64 {
-    const NAN: Self = Self::new(f64::NAN, f64::NAN);
-
-    fn from_real(val: f64) -> Self {
-        Self::new(val, 0.0)
-    }
-
-    fn imag_unit() -> Self {
-        Self::i()
-    }
-
-    fn real_part(self) -> f64 {
-        self.re
-    }
-
-    fn is_invalid_scalar(self) -> bool {
-        self.re.is_nan() || self.im.is_nan()
-    }
-
-    fn div_checked(self, rhs: Self) -> Self {
-        if rhs.norm_sqr() < 1e-12 {
-            Self::NAN
-        } else {
-            self / rhs
-        }
-    }
-
-    fn pow_scalar(self, rhs: Self) -> Self {
-        if rhs.im == 0.0 {
-            self.powf(rhs.re)
-        } else {
-            self.powc(rhs)
-        }
-    }
-
-    fn extra_const(name: &str) -> Option<Self> {
-        name.eq_ignore_ascii_case("i").then(Self::i)
-    }
-}
-
-#[inline]
-pub(super) fn eval_unary<T: EvalScalar>(op: UnaryOp, val: T) -> T {
-    match op {
-        UnaryOp::Pos => val,
-        UnaryOp::Neg => -val,
-    }
-}
-
-#[inline]
-pub(super) fn eval_binop<T: EvalScalar>(op: BinaryOp, l: T, r: T) -> T {
-    match op {
-        BinaryOp::Add => l + r,
-        BinaryOp::Sub => l - r,
-        BinaryOp::Mul => l * r,
-        BinaryOp::Div => l.div_checked(r),
-        BinaryOp::Pow => l.pow_scalar(r),
-    }
-}
-
-pub(super) fn eval_func<T: EvalScalar>(func: Func, args: &[T]) -> T {
-    if args.len() != func.arity() {
-        return T::NAN;
-    }
-    match func {
-        Func::Sin => args[0].sin(),
-        Func::Cos => args[0].cos(),
-        Func::Tan => args[0].tan(),
-        Func::Exp => args[0].exp(),
-        Func::Ln => args[0].ln(),
-        Func::Log10 => args[0].log10(),
-        Func::Sqrt => args[0].sqrt(),
-        Func::Abs => T::from_real(args[0].abs()),
-        Func::Sinh => args[0].sinh(),
-        Func::Cosh => args[0].cosh(),
-        Func::Tanh => args[0].tanh(),
-        Func::Asin => args[0].asin(),
-        Func::Acos => args[0].acos(),
-        Func::Atan => args[0].atan(),
-        Func::Step | Func::Rect | Func::Min | Func::Max | Func::Clamp | Func::Atan2 => {
-            eval_real_projected_func(func, args)
-        }
-    }
-}
-
-fn eval_real_projected_func<T: EvalScalar>(func: Func, args: &[T]) -> T {
-    if args.iter().any(|v| v.is_invalid_scalar()) {
-        return T::NAN;
-    }
-    let val = match func {
-        Func::Step => {
-            if args[0].real_part() < 0.0 {
-                0.0
-            } else {
-                1.0
-            }
-        }
-        Func::Rect => {
-            if args[0].real_part().abs() <= 0.5 {
-                1.0
-            } else {
-                0.0
-            }
-        }
-        Func::Min => args[0].real_part().min(args[1].real_part()),
-        Func::Max => args[0].real_part().max(args[1].real_part()),
-        Func::Atan2 => args[0].real_part().atan2(args[1].real_part()),
-        Func::Clamp => {
-            let x = args[0].real_part();
-            let lo = args[1].real_part();
-            let hi = args[2].real_part();
-            if lo > hi { f64::NAN } else { x.max(lo).min(hi) }
-        }
-        _ => f64::NAN,
-    };
-    if val.is_nan() {
-        T::NAN
-    } else {
-        T::from_real(val)
-    }
-}
-
+#[cfg(feature = "std")]
 fn lookup_var<V: Copy>(map: &HashMap<String, V>, name: &str) -> Option<V> {
     if let Some(&val) = map.get(name) {
         return Some(val);
     }
     map.iter()
-        .find(|(k, _)| k.eq_ignore_ascii_case(name))
+        .find(|(k, _)| !matches!(k.as_str(), "t" | "y" | "x" | "z") && k.eq_ignore_ascii_case(name))
         .map(|(_, &v)| v)
 }
 
-pub(super) fn lookup_universal_real_const(name: &str) -> Option<f64> {
-    if name.eq_ignore_ascii_case("pi") {
-        Some(PI)
-    } else if name.eq_ignore_ascii_case("e") {
-        Some(E)
-    } else if name.eq_ignore_ascii_case("tau") {
-        Some(TAU)
-    } else {
-        None
+fn lookup_var_slice<V: Copy>(vars: &[(&str, V)], name: &str) -> Option<V> {
+    if let Some(&(_, val)) = vars.iter().find(|&&(k, _)| k == name) {
+        return Some(val);
     }
+    vars.iter()
+        .find(|&&(k, _)| !matches!(k, "t" | "y" | "x" | "z") && k.eq_ignore_ascii_case(name))
+        .map(|&(_, v)| v)
 }
 
 fn lookup_const<T: EvalScalar>(name: &str) -> Option<T> {

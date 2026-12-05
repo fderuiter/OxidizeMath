@@ -11,6 +11,7 @@ use super::state::{
 use crate::accessibility::AccessibleHoverText;
 use crate::app::SemanticPalette;
 use eframe::egui;
+use engine_symbolic::simplify_expr;
 use math_commons::ast::{
     emit_wgsl_3d_compute_kernel, parse as parse_expr, parse_equation, CompiledExpr,
     ComputeKernelConfig, Expr,
@@ -159,6 +160,7 @@ fn emit_implicit_cad_compute_wgsl(cfg: &VolumetricStudioConfig) -> Result<String
             },
         ),
     };
+    let final_expr = simplify_expr(&final_expr).map_err(|e| e.to_string())?;
     let compiled = CompiledExpr::compile_with_vars(&final_expr, &["x", "y", "z", "t"])
         .map_err(|e| e.to_string())?;
     let dim = cfg.grid_resolution.max(2) as u32;
@@ -182,8 +184,9 @@ fn emit_implicit_cad_compute_wgsl(cfg: &VolumetricStudioConfig) -> Result<String
 }
 
 fn emit_custom_ast_compute_wgsl(cfg: &VolumetricStudioConfig) -> Result<String, String> {
-    let (_, expr) = parse_equation(cfg.custom_expr.trim())
+    let (_, raw_expr) = parse_equation(cfg.custom_expr.trim())
         .map_err(|e| format!("Custom 3D AST error: {e:?}"))?;
+    let expr = simplify_expr(&raw_expr).map_err(|e| e.to_string())?;
     let compiled =
         CompiledExpr::compile_with_vars(&expr, &["x", "y", "z", "t"]).map_err(|e| e.to_string())?;
     let dim = cfg.grid_resolution.max(2) as u32;

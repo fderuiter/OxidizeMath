@@ -9,9 +9,7 @@ use crate::framework::math_input::MAX_SYNTHESIZED_PARAMS;
 use crate::framework::MathExpressionInputBar;
 use eframe::egui;
 use math_explorer::physics::high_energy::estimate_compiled_lapse_horizon;
-pub use math_explorer::physics::high_energy::{
-    build_lapse_static_metric, build_wormhole_static_metric, MIN_REGULAR_LAPSE, MIN_REGULAR_THROAT,
-};
+pub use math_explorer::physics::high_energy::{MIN_REGULAR_LAPSE, MIN_REGULAR_THROAT};
 
 use super::GeodesicPlaygroundTool;
 

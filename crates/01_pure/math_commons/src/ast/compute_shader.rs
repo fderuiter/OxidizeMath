@@ -6,7 +6,10 @@ use super::expr::Expr;
 use super::limits::{MAX_AST_NODES, MAX_GLSL_OUTPUT_BYTES};
 use super::shader::{ShaderEmitError, format_shader_f32};
 use super::shader_preludes::wgsl_real_prelude;
-use std::fmt::Write as _;
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+use core::fmt::Write as _;
 
 /// Default 3D WebGPU compute workgroup dimensions (`4 * 4 * 4 = 64` invocations).
 pub const DEFAULT_COMPUTE_WORKGROUP_3D: [u32; 3] = [4, 4, 4];

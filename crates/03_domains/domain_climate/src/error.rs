@@ -70,6 +70,10 @@ pub enum ClimateError {
     #[error("{0}")]
     Arena(#[from] ArenaError),
 
+    /// Foundational `#![no_std]` symbolic DAG, polynomial, and reverse-AD tape error.
+    #[error("{0}")]
+    Symbolic(#[from] engine_symbolic::SymbolicError),
+
     /// Upstream numerical optimization error.
     #[error("{0}")]
     Optimization(#[from] OptimizationError),
@@ -92,6 +96,7 @@ impl Diagnostic for ClimateError {
         match self {
             Self::Math(err) => err.severity(),
             Self::Arena(err) => err.severity(),
+            Self::Symbolic(err) => err.severity(),
             Self::Optimization(err) => err.severity(),
             Self::LinearAlgebra(err) => err.severity(),
             _ => Severity::Error,
@@ -103,6 +108,7 @@ impl Diagnostic for ClimateError {
         match self {
             Self::Math(err) => err.visit_fields(visitor),
             Self::Arena(err) => err.visit_fields(visitor),
+            Self::Symbolic(err) => err.visit_fields(visitor),
             Self::Optimization(err) => err.visit_fields(visitor),
             Self::LinearAlgebra(err) => err.visit_fields(visitor),
             _ => {

@@ -40,6 +40,7 @@ impl_error_from!(ParseError => Parse);
 impl_error_from!(QmcError => Qmc);
 impl_error_from!(RngError => Rng);
 impl_error_from!(ShaderEmitError => ShaderEmit);
+impl_error_from!(SymbolicError => Symbolic);
 impl_error_from!(std::io::Error => Io);
 
 impl From<&'static str> for Error {

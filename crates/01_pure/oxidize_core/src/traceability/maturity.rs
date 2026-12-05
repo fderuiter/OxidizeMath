@@ -35,6 +35,7 @@ pub const EXPECTED_WORKSPACE_CRATES: &[&str] = &[
     "engine_linalg",
     "engine_opt",
     "engine_pde",
+    "engine_symbolic",
     "federated_registry",
     "math_commons",
     "math_diagnostics",
@@ -290,6 +291,7 @@ impl MaturityRegistry {
             "pure_math" => Some("pure_math"),
             "math_commons" => Some("math_commons"),
             "engine_opt" => Some("engine_opt"),
+            "engine_symbolic" => Some("engine_symbolic"),
             "math_scalars" => Some("math_scalars"),
             _ => None,
         }

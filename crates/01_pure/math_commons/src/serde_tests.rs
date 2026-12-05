@@ -229,16 +229,15 @@ mod active {
         );
     }
 
-    #[cfg(feature = "std")]
+    #[cfg(feature = "alloc")]
     #[test]
-    fn ast_and_umbrella_errors_roundtrip_std() {
-        use crate::ast::{
-            BinaryOp, CompiledExpr, EvalError, Expr, Func, GlslError, Instruction, LexError,
-            ParseError, ShaderEmitError, ShaderTarget, Span, Token, TokenKind, UnaryOp, parse,
-        };
-        use crate::error::MathCommonsError;
+    fn ast_compiled_roundtrip_and_validation_alloc() {
+        use crate::ast::{CompiledExpr, Expr, parse};
+        #[cfg(feature = "std")]
         use crate::math_kernel::colormap::ShaderPalette;
+        use alloc::string::ToString;
 
+        #[cfg(feature = "std")]
         for palette in ShaderPalette::ALL {
             assert_eq!(roundtrip_json(&palette), palette);
         }
@@ -254,17 +253,25 @@ mod active {
             (decoded_compiled.eval_1d(0.5, &[1.25]) - compiled.eval_1d(0.5, &[1.25])).abs() < 1e-12
         );
 
-        let bad_axis = r#"{"instructions":[{"PushConst":1.0}],"var_names":[],"axis_count":2}"#;
-        assert!(serde_json::from_str::<CompiledExpr>(bad_axis).is_err());
+        for bad_json in [
+            r#"{"instructions":[{"PushConst":1.0}],"var_names":[],"axis_count":2}"#,
+            r#"{"instructions":[{"LoadVar":3}],"var_names":["x"],"axis_count":1}"#,
+            r#"{"instructions":[{"Binary":"Add"}],"var_names":[],"axis_count":0}"#,
+            r#"{"instructions":[{"PushConst":1.0},{"PushConst":2.0}],"var_names":[],"axis_count":0}"#,
+        ] {
+            assert!(serde_json::from_str::<CompiledExpr>(bad_json).is_err());
+        }
+    }
 
-        let bad_slot = r#"{"instructions":[{"LoadVar":3}],"var_names":["x"],"axis_count":1}"#;
-        assert!(serde_json::from_str::<CompiledExpr>(bad_slot).is_err());
-
-        let bad_underflow = r#"{"instructions":[{"Binary":"Add"}],"var_names":[],"axis_count":0}"#;
-        assert!(serde_json::from_str::<CompiledExpr>(bad_underflow).is_err());
-
-        let bad_unbalanced = r#"{"instructions":[{"PushConst":1.0},{"PushConst":2.0}],"var_names":[],"axis_count":0}"#;
-        assert!(serde_json::from_str::<CompiledExpr>(bad_unbalanced).is_err());
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn ast_tokens_and_umbrella_errors_roundtrip_alloc() {
+        use crate::ast::{
+            BinaryOp, EvalError, Func, GlslError, Instruction, LexError, ParseError,
+            ShaderEmitError, ShaderTarget, Span, Token, TokenKind, UnaryOp,
+        };
+        use crate::error::MathCommonsError;
+        use alloc::string::ToString;
 
         assert_eq!(
             roundtrip_json(&Instruction::Binary(BinaryOp::Add)),

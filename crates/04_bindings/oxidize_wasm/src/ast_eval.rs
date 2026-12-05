@@ -1,7 +1,9 @@
 //! Zero-allocation `#[wasm_bindgen]` AST bytecode evaluator and WGSL shader compiler.
+// [cite:engine_symbolic]
 // [cite:math_commons]
 
 use crate::error::WasmSdkError;
+use engine_symbolic::simplify_expr;
 use math_commons::ast::{
     CompiledExpr, ComputeKernelConfig, Expr, emit_wgsl_3d_compute_kernel, parse,
 };
@@ -18,10 +20,11 @@ pub struct WasmAstKernel {
 
 #[wasm_bindgen]
 impl WasmAstKernel {
-    /// Parses and compiles a 1D formula `f(x; params)` into flat postfix stack bytecode.
+    /// Parses, canonicalizes, and compiles a 1D formula `f(x; params)` into flat postfix stack bytecode.
     #[wasm_bindgen(js_name = tryCompile1d)]
     pub fn try_compile_1d(source: &str) -> Result<Self, WasmSdkError> {
-        let expr = parse(source)?;
+        let raw_expr = parse(source)?;
+        let expr = simplify_expr(&raw_expr)?;
         let compiled = CompiledExpr::compile_with_vars(&expr, &["x"])?;
         let param_values = vec![1.0; compiled.param_names().len()];
         Ok(Self {
@@ -31,10 +34,11 @@ impl WasmAstKernel {
         })
     }
 
-    /// Parses and compiles a 3D spatial formula `f(x, y, z; params)` into flat postfix stack bytecode.
+    /// Parses, canonicalizes, and compiles a 3D spatial formula `f(x, y, z; params)` into flat postfix stack bytecode.
     #[wasm_bindgen(js_name = tryCompile3d)]
     pub fn try_compile_3d(source: &str) -> Result<Self, WasmSdkError> {
-        let expr = parse(source)?;
+        let raw_expr = parse(source)?;
+        let expr = simplify_expr(&raw_expr)?;
         let compiled = CompiledExpr::compile_with_vars(&expr, &["x", "y", "z"])?;
         let param_values = vec![1.0; compiled.param_names().len()];
         Ok(Self {
@@ -140,5 +144,22 @@ impl WasmAstKernel {
             cfg.params.push((name.clone(), val));
         }
         Ok(emit_wgsl_3d_compute_kernel(&self.expr, &cfg)?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::WasmAstKernel;
+
+    #[test]
+    fn wasm_ast_kernel_simplifies_identities_before_bytecode_and_wgsl() {
+        let kernel = WasmAstKernel::try_compile_1d("0 * x + 1 * x").expect("valid 1D formula");
+        assert_eq!(kernel.compiled.instruction_count(), 1);
+        assert_eq!(kernel.to_wgsl_expr().expect("valid WGSL"), "x");
+        let mut ys = [0.0; 3];
+        kernel
+            .eval_1d_batch(&[-2.5, 0.0, 4.25], &mut ys)
+            .expect("batch eval");
+        assert_eq!(ys, [-2.5, 0.0, 4.25]);
     }
 }

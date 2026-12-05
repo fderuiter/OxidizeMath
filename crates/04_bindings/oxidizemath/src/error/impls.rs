@@ -191,6 +191,7 @@ impl Error {
             Self::Qmc(err) => Some(InnerErrorRef::Domain(err)),
             Self::Rng(err) => Some(InnerErrorRef::Domain(err)),
             Self::ShaderEmit(err) => Some(InnerErrorRef::Domain(err)),
+            Self::Symbolic(err) => Some(InnerErrorRef::Domain(err)),
             Self::Io(err) => Some(InnerErrorRef::Io(err)),
             #[cfg(any(
                 feature = "pure_math",

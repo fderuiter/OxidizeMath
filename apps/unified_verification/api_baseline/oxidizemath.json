@@ -130,6 +130,9 @@
       "signature": "pub use engine_pde :: PdeError"
     },
     {
+      "signature": "pub use engine_symbolic :: SymbolicError"
+    },
+    {
       "signature": "pub use math_commons :: error :: EvalError"
     },
     {
@@ -448,6 +451,9 @@
     },
     {
       "signature": "pub use engine_pde"
+    },
+    {
+      "signature": "pub use engine_symbolic"
     },
     {
       "signature": "pub use math_commons :: ast"

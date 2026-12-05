@@ -251,6 +251,10 @@ impl Optimizer for SgdOptimizer {
     }
 }
 
+#[path = "nerf_tape.rs"]
+pub mod nerf_tape;
+pub use nerf_tape::VolumetricRadianceNeRF;
+
 #[cfg(test)]
 #[path = "tests_training.rs"]
 mod tests;

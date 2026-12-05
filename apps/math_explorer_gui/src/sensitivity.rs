@@ -341,6 +341,15 @@ fn max_params_for_eval_cost(inst_per_eval: usize) -> usize {
     }
 }
 
+/// Simplifies an [`math_commons::ast::Expr`] through [`engine_symbolic::ArenaDag`] and lowers compact
+/// stack bytecode so [`SensitivityEngine::compute_budgeted_with_baseline`] evaluates accurate instruction budgets.
+pub fn compile_simplified_for_sensitivity(
+    expr: &math_commons::ast::Expr,
+    axes: &[&str],
+) -> Result<math_commons::ast::CompiledExpr, engine_symbolic::SymbolicError> {
+    engine_symbolic::compile_simplified_with_vars(expr, axes)
+}
+
 fn eval_single_param<F>(
     name: &str,
     p_val: f64,

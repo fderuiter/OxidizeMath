@@ -6,6 +6,7 @@ use super::compute_shader::{
 };
 use super::parser::parse;
 use super::shader::ShaderEmitError;
+use alloc::string::ToString;
 
 #[test]
 fn test_emit_3d_gyroid_compute_kernel_structure_and_params() {

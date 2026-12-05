@@ -49,5 +49,6 @@ pub mod rendering;
 pub mod score;
 /// Differentiable NeRF backpropagation and parameter optimizers (`AdamOptimizer`, `SgdOptimizer`).
 pub mod training;
+pub use training::{DifferentiableNeRF, VolumetricRadianceNeRF};
 
 // [cite:graph_parameters_rust]

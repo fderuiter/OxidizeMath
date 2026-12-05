@@ -321,3 +321,30 @@ fn test_piecewise_and_multiarg_funcs_rust_and_python_parity() {
     verify_rustc_2024_parity(&expr, &expr_2d, &params, &xs, &tys, &exp_1d, &exp_2d);
     verify_python_numpy_parity(&expr, &expr_2d, &params, &xs, &tys, &exp_1d, &exp_2d);
 }
+
+#[test]
+fn test_uppercase_txyz_params_export_across_rust_python_and_latex() {
+    let expr = parse("a * exp(-x / T)").expect("parse decay");
+    let params = HashMap::from([("a".to_string(), 2.0), ("T".to_string(), 300.0)]);
+
+    assert_eq!(
+        expr.to_rust_fn("decay", &["x"], &params).unwrap(),
+        "pub fn decay(x: f64) -> f64 {\n    2.0_f64 * (-x / 300.0_f64).exp()\n}"
+    );
+    assert_eq!(
+        expr.to_rust_expr_with_vars(&["x"], &params).unwrap(),
+        "2.0_f64 * (-x / 300.0_f64).exp()"
+    );
+    assert_eq!(
+        expr.to_python_expr_with_vars(&["x"], &params).unwrap(),
+        "2.0 * np.exp(-x / 300.0)"
+    );
+    assert_eq!(
+        expr.to_python_expr(&params).unwrap(),
+        "2.0 * np.exp(-x / 300.0)"
+    );
+    assert_eq!(
+        expr.to_latex_with_params(&params).unwrap(),
+        r"2 \cdot \exp\left(\frac{-x}{300}\right)"
+    );
+}

@@ -14,6 +14,7 @@
     "engine_linalg",
     "engine_opt",
     "engine_pde",
+    "engine_symbolic",
     "federated_registry",
     "math_commons",
     "math_diagnostics",

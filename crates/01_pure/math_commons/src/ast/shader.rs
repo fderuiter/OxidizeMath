@@ -9,7 +9,10 @@ use super::eval::MAX_EVAL_DEPTH;
 use super::expr::{BinaryOp, Expr, Func, UnaryOp};
 use super::limits::{MAX_AST_NODES, MAX_GLSL_OUTPUT_BYTES};
 use super::shader_preludes::ShaderTarget;
-use std::f64::consts::{E, PI, TAU};
+use alloc::format;
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
+use core::f64::consts::{E, PI, TAU};
 
 /// Errors produced when lowering an [`Expr`] to WGSL or GLSL shader source.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

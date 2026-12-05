@@ -16,6 +16,7 @@ const DEFAULT_REACHABLE_PKGS: &[&str] = &[
     "engine_opt",
     "engine_diffeq",
     "engine_pde",
+    "engine_symbolic",
     "pure_math",
     "domain_ai",
     "domain_applied",
@@ -26,8 +27,13 @@ const DEFAULT_REACHABLE_PKGS: &[&str] = &[
     "domain_physics",
 ];
 
-const DEFAULT_TIER2_ENGINES: &[&str] =
-    &["engine_linalg", "engine_opt", "engine_diffeq", "engine_pde"];
+const DEFAULT_TIER2_ENGINES: &[&str] = &[
+    "engine_linalg",
+    "engine_opt",
+    "engine_diffeq",
+    "engine_pde",
+    "engine_symbolic",
+];
 
 pub(crate) struct FacadeContext {
     pub has_manifest: bool,
