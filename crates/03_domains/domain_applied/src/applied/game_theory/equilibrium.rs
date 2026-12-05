@@ -97,6 +97,95 @@ impl BoxSet {
     pub fn new(min_vals: Vec<f64>, max_vals: Vec<f64>) -> Self {
         Self::try_new(min_vals, max_vals).unwrap_or_else(|e| panic!("{e}"))
     }
+
+    /// Projects `point` onto the hyper-rectangle $[\mathbf{l}, \mathbf{u}]$ into caller-owned `out`
+    /// with zero heap allocations:
+    ///
+    /// $$
+    /// \bigl[\Pi_{[\mathbf{l}, \mathbf{u}]}(\mathbf{x})\bigr]_i = \min\!\bigl(u_i, \max(l_i, x_i)\bigr)
+    /// $$
+    ///
+    /// Reference: Bertsekas (1999), *Nonlinear Programming* (2nd ed.), §2.3;
+    /// [`docs/math_specs/domain_applied.md`](../../../../../../docs/math_specs/domain_applied.md).
+    ///
+    /// # Stability
+    /// Orthogonal projection onto a compact convex box is firmly non-expansive and preserves finiteness.
+    ///
+    /// # Domain of Validity
+    /// Requires `point.len() == out.len() == self.min_bounds.len()` with finite entries in `point`.
+    #[verified_engine::verified]
+    pub fn project_into(
+        &self,
+        point: &DVector<f64>,
+        out: &mut DVector<f64>,
+    ) -> Result<(), GameTheoryError> {
+        let n = self.min_bounds.len();
+        if point.len() != n || out.len() != n {
+            return Err(GameTheoryError::BoundsDimensionMismatch {
+                min_len: n,
+                max_len: if point.len() != n {
+                    point.len()
+                } else {
+                    out.len()
+                },
+            });
+        }
+        for (idx, &val) in point.iter().enumerate() {
+            if !val.is_finite() {
+                return Err(GameTheoryError::InvalidParameter {
+                    name: format!("point[{idx}]"),
+                    value: val,
+                });
+            }
+        }
+        pure_math::pure_math::analysis::optimization::project_box_slice(
+            point.as_slice(),
+            self.min_bounds.as_slice(),
+            self.max_bounds.as_slice(),
+            out.as_mut_slice(),
+        )
+        .map_err(|_| GameTheoryError::InvalidParameter {
+            name: "point".to_string(),
+            value: f64::NAN,
+        })
+    }
+
+    /// Clamps `point` onto $[\mathbf{l}, \mathbf{u}]$ in place with zero heap allocations.
+    #[verified_engine::verified]
+    pub fn project_in_place(&self, point: &mut DVector<f64>) -> Result<(), GameTheoryError> {
+        let n = self.min_bounds.len();
+        if point.len() != n {
+            return Err(GameTheoryError::BoundsDimensionMismatch {
+                min_len: n,
+                max_len: point.len(),
+            });
+        }
+        for (idx, &val) in point.iter().enumerate() {
+            if !val.is_finite() {
+                return Err(GameTheoryError::InvalidParameter {
+                    name: format!("point[{idx}]"),
+                    value: val,
+                });
+            }
+        }
+        pure_math::pure_math::analysis::optimization::project_box_in_place(
+            point.as_mut_slice(),
+            self.min_bounds.as_slice(),
+            self.max_bounds.as_slice(),
+        )
+        .map_err(|_| GameTheoryError::InvalidParameter {
+            name: "point".to_string(),
+            value: f64::NAN,
+        })
+    }
+
+    /// Returns the Euclidean projection $\Pi_{[\mathbf{l}, \mathbf{u}]}(\text{point})$ as an owned vector.
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    pub fn project(&self, point: &DVector<f64>) -> Result<DVector<f64>, GameTheoryError> {
+        let mut out = DVector::zeros(self.min_bounds.len());
+        self.project_into(point, &mut out)?;
+        Ok(out)
+    }
 }
 
 impl ConvexSet for BoxSet {
@@ -234,6 +323,29 @@ mod tests {
         let box_set = BoxSet::new(vec![0.0, 0.0], vec![1.0, 1.0]);
         assert!(box_set.contains(&DVector::from_vec(vec![0.5, 0.5])));
         assert!(!box_set.contains(&DVector::from_vec(vec![1.5, 0.5])));
+    }
+
+    #[test]
+    fn test_box_set_projection_zero_alloc() {
+        let box_set = BoxSet::new(vec![-1.0, 0.0, 2.0], vec![1.0, 3.0, 5.0]);
+        let pt = DVector::from_vec(vec![-4.5, 1.25, 9.0]);
+        let mut out = DVector::zeros(3);
+        let mut in_place = pt.clone();
+
+        let _guard = crate::VERIFIED_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let ((), _) = VerifiedEngine::run_verified(|| {
+            box_set.project_into(&pt, &mut out).expect("project_into");
+            box_set
+                .project_in_place(&mut in_place)
+                .expect("project_in_place");
+        });
+        assert_eq!(out, DVector::from_vec(vec![-1.0, 1.25, 5.0]));
+        assert_eq!(in_place, out);
+        assert!(box_set.contains(&out));
+        let owned = box_set.project(&pt).expect("project");
+        assert_eq!(owned, out);
     }
 
     #[test]

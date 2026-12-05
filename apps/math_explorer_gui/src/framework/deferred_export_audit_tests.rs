@@ -254,12 +254,14 @@ fn assert_expected_capability_counts(counts: [usize; 9]) {
         + usize::from(has_riemannian);
     let fin_extra = usize::from(has_riemannian)
         + usize::from(cfg!(all(feature = "pure_math", feature = "applied")));
+    let opt_extra = if cfg!(feature = "applied") { 4 } else { 0 };
     let bonus = bio_extra
         + stochastic_extra
         + phys_plot_bonus
         + extra_su11_hyp
         + usize::from(has_ai)
-        + fin_extra;
+        + fin_extra
+        + opt_extra;
     for (actual, exp, label) in [
         (plot, 92 + extra + bonus, "Plot dataset+figure"),
         (raster, 0, "raster figure"),

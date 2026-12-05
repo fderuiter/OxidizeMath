@@ -3,6 +3,7 @@
 //! Compact JSON and URL-shareable preset serialization and validation for [`LossLandscapeTool`].
 
 use super::arena::ArenaConfig;
+use super::box_barrier::BoxBarrierConfig;
 use super::data::{
     default_huber_delta, format_target_table, is_default_huber_delta, LossMetric, TargetDataMode,
     DEFAULT_TARGET_EXPR, DEFAULT_TARGET_SAMPLES, DEFAULT_TARGET_X_BOUNDS, MAX_TABLE_ROWS,
@@ -66,6 +67,8 @@ pub(super) struct LossLandscapeState {
     sculpt_sigma: f64,
     #[serde(default)]
     sculpt_bumps: Vec<SculptBump>,
+    #[serde(default, skip_serializing_if = "BoxBarrierConfig::is_disabled")]
+    box_barrier: BoxBarrierConfig,
 }
 
 pub(super) fn save_tool_state(tool: &LossLandscapeTool) -> Option<String> {
@@ -107,6 +110,7 @@ pub(super) fn save_tool_state(tool: &LossLandscapeTool) -> Option<String> {
         sculpt_amplitude: tool.sculpt_amplitude,
         sculpt_sigma: tool.sculpt_sigma,
         sculpt_bumps: tool.sculpt_bumps.clone(),
+        box_barrier: tool.box_barrier,
     })
     .ok()
 }
@@ -143,6 +147,7 @@ pub(super) fn try_load_tool_state(tool: &mut LossLandscapeTool, state: &str) -> 
         .into_iter()
         .map(|b| SculptBump::new(b.w, b.b, b.amplitude, b.sigma))
         .collect();
+    tool.box_barrier = p.box_barrier;
     tool.is_playing = false;
     (
         tool.slingshot_anchor,
@@ -217,7 +222,8 @@ fn validate_target_and_arena(p: &LossLandscapeState) -> Result<(), String> {
         && p.sculpt_sigma.is_finite()
         && (SCULPT_SIGMA_MIN..=SCULPT_SIGMA_MAX).contains(&p.sculpt_sigma)
         && p.sculpt_bumps.len() <= MAX_SCULPT_BUMPS
-        && p.sculpt_bumps.iter().all(SculptBump::is_valid);
+        && p.sculpt_bumps.iter().all(SculptBump::is_valid)
+        && p.box_barrier.is_valid();
     if !arena_ok {
         return Err("Loss landscape arena or sculpt configuration invalid".into());
     }

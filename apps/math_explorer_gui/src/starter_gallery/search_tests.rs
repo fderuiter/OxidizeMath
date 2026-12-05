@@ -173,6 +173,7 @@ fn test_all_28_tab_slugs_map_to_matching_academic_domains_and_titles() {
     let expected_tabs = 1
         + usize::from(cfg!(feature = "ai"))
         + usize::from(cfg!(feature = "applied")) * 6
+        + usize::from(cfg!(feature = "engineering"))
         + usize::from(cfg!(feature = "biology")) * 3
         + usize::from(cfg!(feature = "climate"))
         + usize::from(cfg!(feature = "epidemiology"))

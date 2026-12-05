@@ -5,6 +5,7 @@
 
 pub mod canvas;
 mod export;
+pub mod opt_panel;
 #[cfg(test)]
 mod tests;
 pub mod ui;
@@ -77,6 +78,8 @@ pub struct DoseCalculationTool {
     pub latest_telemetry: GatingTelemetry,
     /// Embedded single-pane 4D respiratory Kalman + gating stepper.
     pub standalone_4d: Standalone4dStepper,
+    /// Constrained L-BFGS-B optimizer and clinical Tumor-vs-OAR Pareto frontier state.
+    pub opt_state: opt_panel::ImrtParetoUiState,
     pub(crate) high_contrast: bool,
     pub(crate) texture: Option<egui::TextureHandle>,
 }
@@ -113,6 +116,7 @@ impl Default for DoseCalculationTool {
             linked_to_radar_bus: false,
             latest_telemetry,
             standalone_4d,
+            opt_state: opt_panel::ImrtParetoUiState::default(),
             high_contrast: false,
             texture: None,
         };

@@ -290,6 +290,20 @@ impl LossLandscapeTool {
             self.sculpt_bumps.clear();
             self.reset_arena();
         }
+        ui.separator();
+        if self.box_barrier.draw_ui(ui) {
+            let emp = Self::build_empirical(
+                self.surface,
+                self.predictor_mode,
+                self.target_mode,
+                self.loss_metric,
+                self.huber_delta,
+                &self.cached_targets,
+                &self.math_input,
+            );
+            let eval = super::SurfaceEvaluator::new(self.surface, &self.sculpt_bumps, emp);
+            self.box_barrier.project_arena_racers(&mut self.arena, eval);
+        }
     }
 
     fn draw_racers_and_camera_ui(&mut self, ui: &mut egui::Ui) {
