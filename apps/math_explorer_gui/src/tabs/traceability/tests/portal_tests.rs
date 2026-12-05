@@ -215,6 +215,7 @@ fn test_ci_pages_workflow_verifies_all_28_paper_pdfs_and_sw_shell_scope() {
         "papers/output/pages-index.html",
         "pages_dist/${stem}.pdf",
         "pages_dist/papers/index.html",
+        "pages_dist/adr/index.html",
         "pages_dist/traceability_manifest.json",
     ] {
         assert!(ci_yaml.contains(required), "ci.yml missing {required}");
