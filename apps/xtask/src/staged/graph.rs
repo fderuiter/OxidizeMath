@@ -30,6 +30,7 @@ pub(crate) fn is_root_config_escalation(path: &str) -> bool {
             | ".rustfmt.toml"
             | "rustfmt.toml"
             | "verification_whitelist.toml"
+            | "verification_trust.json"
     ) || path.starts_with(".cargo/")
 }
 

@@ -25,6 +25,7 @@ pub const DEFAULT_SCAN_PATHS: &[&str] = &[
     "Dockerfile",
     "Cargo.toml",
     "traceability.toml",
+    "verification_trust.json",
     "verification_whitelist.toml",
 ];
 

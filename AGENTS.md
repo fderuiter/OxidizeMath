@@ -11,7 +11,7 @@ All Markdown files in the repository (outside excluded build directories such as
 - Ensure all relative Markdown links resolve to existing files in the repository.
 - Keep every Rust source file at or below **500 lines** (`check-file-lengths`), keep functions within the **60-line** Clippy ceiling configured in `.clippy.toml`, and declare `[lints] workspace = true` in every first-party `Cargo.toml` manifest (`check-profiles` / `test-policy-audit`).
 - Do not introduce unwhitelisted `dead_code`, `unused`, or `warnings` lint suppressions (`allow`, `expect`, or `cfg_attr`), Clippy lint-group suppressions (`clippy::all`, `pedantic`, `nursery`, `restriction`, `complexity`, `correctness`, `suspicious`, `style`, `perf`, or `cargo`), crate/module/`impl`/`trait` complexity bypasses (`too_many_lines` or `cognitive_complexity`), `macro_rules!` Clippy suppressions, or stale `too_many_lines` attributes on functions of **60 lines or fewer** per [ADR 0019](docs/adr/0019-purge-dead-code-bypasses.md), [ADR 0027](docs/adr/0027-enforce-workspace-clippy-lints.md), and [ADR 0036](docs/adr/0036-harden-ast-and-doctest-policy-audits.md). Every dependency across `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, and `[target.*]` tables must be referenced in Rust AST/attributes, derive macros, or compiled `rustdoc` code blocks, or carry an explicit `[[unused_dependencies]]` entry (`crate`, `dependency`, `reason`) in [verification_whitelist.toml](verification_whitelist.toml). Gate test-only helpers with `#[cfg(test)]` or decompose large functions instead.
-- Modifying core mathematical or runtime crates (`crates/` excluding `crates/unified_verification`, or `math_explorer/`) requires creating a dated Architectural Decision Record at `docs/adr/YYYYMMDD-slug.md` with a unique `<slug>` (or updating an existing ADR under `docs/adr/`; legacy 4-digit `NNNN-slug.md` prefixes are frozen) and indexing new ADRs in [docs/adr/README.md](docs/adr/README.md) (`merge=union` in [.gitattributes](.gitattributes)).
+- Modifying core mathematical or runtime crates (`crates/` excluding `crates/unified_verification`, or `math_explorer/`) requires creating a dated Architectural Decision Record at `docs/adr/YYYYMMDD-slug.md` with a unique `<slug>` (or updating an existing ADR under `docs/adr/`; legacy 4-digit `NNNN-slug.md` prefixes are frozen). `unified_verification` discovers ADRs directly from `docs/adr/` without editing [docs/adr/README.md](docs/adr/README.md) or [docs/README.md](docs/README.md), preventing parallel PR merge conflicts (`deploy-pages` generates `pages_dist/adr/index.html` at deploy time without committing to `main`).
 
 ```text
 Markdown verification gates:
@@ -39,12 +39,12 @@ cargo build --workspace --all-features
 cargo run -p xtask -- lint-staged
 
 # Run offline pre-push checks across commits being pushed (executed automatically by .githooks/pre-push;
-# runs reverse-dependent host & web-reachable wasm32 Clippy plus full 804-file workspace traceability)
+# runs reverse-dependent host & web-reachable wasm32 Clippy, verify-records, traceability, and check-certificate)
 cargo run -p xtask -- lint-push
 
 # Run the full PR verification suite before opening or updating a pull request (formatting, batched static
 # & single-parse AST checks across profiles, ADRs, file lengths, workflows, crate docs, AST clones, API drift,
-# in-process traceability, entropy, policy audit, and Verification_Certificate.json schema & [verify_suite] floors, plus host & WASM clippy, rustdoc, doctests, links, and OSV)
+# in-process traceability, entropy, policy audit, and declarative verification_trust.json & [verify_suite] floors, plus host & WASM clippy, rustdoc, doctests, links, and security gates)
 cargo run -p xtask -- lint-all
 ```
 
@@ -100,21 +100,21 @@ cargo run -p unified_verification --release -- check-file-lengths
 cargo run -p unified_verification --release -- check-entropy
 cargo run -p unified_verification --release -- traceability
 
-# Verify architectural decision records (YYYYMMDD-slug.md with unique slugs, frozen legacy NNNN-slug.md prefixes, # and ## Status headings, and ACMR updates) across staged index edits or commit ranges
+# Verify architectural decision records (discovered directly from docs/adr/: YYYYMMDD-slug.md with unique slugs, frozen legacy NNNN-slug.md prefixes, # and ## Status headings, and ACMR updates) across staged edits or commit ranges
 cargo run -p unified_verification --release -- verify-records --staged
 BASE_SHA="$(git merge-base HEAD origin/main)" HEAD_SHA="HEAD" cargo run -p unified_verification --release -- verify-records
 
-# Verify Verification_Certificate.json 9-key schema, README.md badge, and ratcheted [verify_suite] AST/WASM floors without llvm-cov
-cargo run -p unified_verification --release -- check-certificate
-cargo run -p xtask -- check-certificate
+# Verify declarative verification_trust.json, ratcheted [verify_suite] AST/WASM floors, and dynamic certificate emission without llvm-cov
+cargo run -p unified_verification --release -- check-certificate --output-cert target/verification/Verification_Certificate.json
+cargo run -p xtask -- check-certificate --output-cert target/verification/Verification_Certificate.json
 
-# Run the full high-integrity verified suite in read-only --check mode (default; enforces ratcheted floors in CI without colliding on tracked snapshots)
-cargo run -p unified_verification --release -- verify-suite --check
-cargo run -p xtask -- verify-suite --check
+# Run the full high-integrity verified suite in read-only --check mode and emit target/verification/Verification_Certificate.json
+cargo run -p unified_verification --release -- verify-suite --check --output-cert target/verification/Verification_Certificate.json
+cargo run -p xtask -- verify-suite --check --output-cert target/verification/Verification_Certificate.json
 
-# Explicitly refresh checked-in Verification_Certificate.json and README.md coverage badge for local/release snapshot updates
-cargo run -p unified_verification --release -- verify-suite --write
-cargo run -p xtask -- verify-suite --write
+# Explicitly refresh tracked verification_trust.json only when Lean 4 proofs or Tier 5 interval enclosures intentionally change
+cargo run -p unified_verification --release -- check-certificate --write-trust
+cargo run -p xtask -- check-certificate --write-trust
 
 # Native unit/integration tests, benchmark targets, example smoke suite, and WebAssembly target checks
 cargo test --workspace --lib --tests --all-features
@@ -155,7 +155,7 @@ In CI, all nine `feature-matrix` legs share a single `features-shared` Linux `de
 
 ## 4. Local WebAssembly (`Web/WASM`) & Pages Bundle Checks
 
-In [.github/workflows/ci.yml](.github/workflows/ci.yml), the `Web/WASM` leg of `build-and-test` restores pinned `trunk` (`0.22.2`) and `wasm-bindgen-cli` (`0.2.130`) binaries via [.github/actions/ci-tool-cache/action.yml](.github/actions/ci-tool-cache/action.yml), caches `~/.cache/trunk` (keyed by runner OS, `Cargo.lock`, and [apps/math_explorer_gui/Trunk.toml](apps/math_explorer_gui/Trunk.toml) for `wasm-opt` `version_123`), compiles the web application once with `trunk build --release` (which runs [scripts/finalize_web_dist.sh](scripts/finalize_web_dist.sh) during `post_build` to stage precomputed `traceability_manifest.json`, local paper artifacts when present, and `favicon.ico` without standalone `Verification_Certificate.json` or duplicate `papers/*.pdf`, while running [scripts/compress_dist.sh](scripts/compress_dist.sh) to stamp `WASM_SOURCE_SIZE`, `WASM_BROTLI_SIZE`, and `WASM_GZIP_SIZE` into `bootstrap.js` and generate local `.gz`/`.br` assets for self-hosted servers and Playwright wire-progress smoke checks), enforces the 5 MB compressed bundle budget via temporary `brotli -9` and `gzip -9` streams in [scripts/verify_wasm_budget.sh](scripts/verify_wasm_budget.sh), executes browser `wasm32` unit tests and Playwright headless Chromium CSP/fault-injection smoke checks via `cargo run -p xtask -- test-wasm --skip-build`, and uploads `wasm_web_dist` (excluding `.gz`/`.br` sidecars) on `refs/heads/main`. Subsequently, `deploy-pages` downloads `wasm_web_dist`, `compiled_papers`, and `verification-certificate-linux_artifact`, validates and injects the live `Verification_Certificate.json` object into `pages_dist/traceability_manifest.json`, strips any residual `.gz`/`.br` or standalone `Verification_Certificate.json` files, stages all 32 root PDFs at `pages_dist/{stem}.pdf` alongside `pages_dist/papers/index.html`, generates and verifies `pages_dist/SHA256SUMS` once across all served files, and publishes the GitHub Pages artifact.
+In [.github/workflows/ci.yml](.github/workflows/ci.yml), the `Web/WASM` leg of `build-and-test` restores pinned `trunk` (`0.22.2`) and `wasm-bindgen-cli` (`0.2.130`) binaries via [.github/actions/ci-tool-cache/action.yml](.github/actions/ci-tool-cache/action.yml), caches `~/.cache/trunk` (keyed by runner OS, `Cargo.lock`, and [apps/math_explorer_gui/Trunk.toml](apps/math_explorer_gui/Trunk.toml) for `wasm-opt` `version_123`), compiles the web application once with `trunk build --release` (which runs [scripts/finalize_web_dist.sh](scripts/finalize_web_dist.sh) during `post_build` to stage precomputed `traceability_manifest.json`, local paper artifacts when present, and `favicon.ico` without standalone `Verification_Certificate.json` or duplicate `papers/*.pdf`, while running [scripts/compress_dist.sh](scripts/compress_dist.sh) to stamp `WASM_SOURCE_SIZE`, `WASM_BROTLI_SIZE`, and `WASM_GZIP_SIZE` into `bootstrap.js` and generate local `.gz`/`.br` assets for self-hosted servers and Playwright wire-progress smoke checks), enforces the 5 MB compressed bundle budget via temporary `brotli -9` and `gzip -9` streams in [scripts/verify_wasm_budget.sh](scripts/verify_wasm_budget.sh), executes browser `wasm32` unit tests and Playwright headless Chromium CSP/fault-injection smoke checks via `cargo run -p xtask -- test-wasm --skip-build`, and uploads `wasm_web_dist` (excluding `.gz`/`.br` sidecars) on `refs/heads/main`. Subsequently, `deploy-pages` downloads `wasm_web_dist`, `compiled_papers`, and `verification-certificate-linux_artifact`, validates and injects the live `Verification_Certificate.json` object into `pages_dist/traceability_manifest.json`, strips any residual `.gz`/`.br` or standalone `Verification_Certificate.json` files, stages all 32 root PDFs at `pages_dist/{stem}.pdf` alongside `pages_dist/papers/index.html` and the deploy-time `pages_dist/adr/index.html` catalog rendered from `docs/adr/`, generates and verifies `pages_dist/SHA256SUMS` once across all served files, and publishes the GitHub Pages artifact.
 
 ```bash
 # 1. Install the WebAssembly Rust target, Trunk, wasm-bindgen-cli, compression utilities, and Playwright Chromium (Ubuntu / Debian)
@@ -275,7 +275,7 @@ rm -rf apps/math_explorer_gui/dist
 
 ## 6. Local Academic Paper Compilation Checks
 
-Because `traceability` only checks `.tex` filename presence in `papers/` and `.githooks/pre-commit` omits LaTeX builds so contributors do not need TeXLive for unrelated Rust commits — and because `pull_request` runs gate direct merges to `main` — [.github/workflows/ci.yml](.github/workflows/ci.yml) enforces full paper compilation in the `compile-papers` (`Compile Academic Papers`) job whenever `detect-changes` sets `papers_changed=true` on `pull_request` (diffs touching `papers/*`, `apps/xtask/*`, [traceability.toml](traceability.toml), [Verification_Certificate.json](Verification_Certificate.json), [Cargo.toml](Cargo.toml), `Cargo.lock`, [rust-toolchain.toml](rust-toolchain.toml), `.cargo/*`, `.github/actions/cargo-cache/*`, or [.github/workflows/ci.yml](.github/workflows/ci.yml), or when `pull_request` git diff falls back) and unconditionally on `merge_group`, `push`, and `workflow_dispatch`. Pull requests limited to paths outside those globs (such as `docs/*`, `crates/04_bindings/markdown_tests/*`, or `apps/unified_verification/*`) set `papers_changed=false` and skip `compile-papers`.
+Because `traceability` only checks `.tex` filename presence in `papers/` and `.githooks/pre-commit` omits LaTeX builds so contributors do not need TeXLive for unrelated Rust commits — and because `pull_request` runs gate direct merges to `main` — [.github/workflows/ci.yml](.github/workflows/ci.yml) enforces full paper compilation in the `compile-papers` (`Compile Academic Papers`) job whenever `detect-changes` sets `papers_changed=true` on `pull_request` (diffs touching `papers/*`, `apps/xtask/*`, [traceability.toml](traceability.toml), [verification_trust.json](verification_trust.json), [verification_whitelist.toml](verification_whitelist.toml), `proofs/*`, [Cargo.toml](Cargo.toml), `Cargo.lock`, [rust-toolchain.toml](rust-toolchain.toml), `.cargo/*`, `.github/actions/cargo-cache/*`, or [.github/workflows/ci.yml](.github/workflows/ci.yml), or when `pull_request` git diff falls back) and unconditionally on `merge_group`, `push`, and `workflow_dispatch`. Pull requests limited to paths outside those globs (such as routine Rust edits in `crates/*`, `docs/*`, `crates/04_bindings/markdown_tests/*`, or `apps/unified_verification/*`) set `papers_changed=false` and skip `compile-papers`.
 
 ### Prerequisites (Ubuntu / Debian)
 

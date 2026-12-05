@@ -87,41 +87,60 @@ fn run_check_file_lengths_cli(args: &[String]) {
     }
 }
 
-fn parse_check_certificate_mode(args: &[String]) -> Result<report::ReportMode, String> {
+fn parse_check_certificate_opts(
+    args: &[String],
+) -> Result<report::certificate::CheckCertificateOptions, String> {
     let mut saw_check = false;
-    let mut saw_strict = false;
     let mut saw_write = false;
-    for arg in args {
-        match arg.as_str() {
+    let mut output_cert = None;
+    let mut update_trust = false;
+    let mut idx = 0usize;
+    while idx < args.len() {
+        let arg = args[idx].as_str();
+        match arg {
             "--check" => saw_check = true,
-            "--strict-parity" | "--strict-certificate" => saw_strict = true,
-            "--write" | "--write-tracked" => saw_write = true,
+            "--write" => saw_write = true,
+            "--update-trust" | "--write-trust" => update_trust = true,
+            "--output-cert" => {
+                idx += 1;
+                let Some(next) = args.get(idx) else {
+                    return Err("Missing value for --output-cert <path>".to_string());
+                };
+                output_cert = Some(suite_cli::parse_non_empty_cert_path(next)?);
+            }
+            _ if arg.starts_with("--output-cert=") => {
+                output_cert = Some(suite_cli::parse_non_empty_cert_path(
+                    &arg["--output-cert=".len()..],
+                )?);
+            }
             _ => {
                 return Err(
-                    "Usage: unified_verification check-certificate [--check | --strict-parity | --write]"
+                    "Usage: unified_verification check-certificate [--check | --write] [--output-cert <path>] [--write-trust | --update-trust]"
                         .to_string(),
                 );
             }
         }
+        idx += 1;
     }
-    if saw_write && (saw_check || saw_strict) {
-        return Err(
-            "Cannot combine `--write` with `--check` or `--strict-parity` in `check-certificate`"
-                .to_string(),
-        );
+    if saw_write && saw_check {
+        return Err("Cannot combine `--write` with `--check` in `check-certificate`".to_string());
     }
-    if saw_write {
-        Ok(report::ReportMode::Write)
-    } else if saw_strict {
-        Ok(report::ReportMode::StrictParity)
+    let mode = if saw_write {
+        report::ReportMode::Write
     } else {
-        Ok(report::ReportMode::Check)
-    }
+        report::ReportMode::Check
+    };
+    Ok(report::certificate::CheckCertificateOptions {
+        mode,
+        output_cert,
+        update_trust,
+        skip_redundant_static_debt: false,
+    })
 }
 
 fn run_check_certificate_cli(args: &[String]) -> bool {
-    let mode = match parse_check_certificate_mode(args) {
-        Ok(mode) => mode,
+    let opts = match parse_check_certificate_opts(args) {
+        Ok(opts) => opts,
         Err(err) => {
             eprintln!("Error: {err}");
             return false;
@@ -130,7 +149,19 @@ fn run_check_certificate_cli(args: &[String]) -> bool {
     let _root_guard = manifest_cache::WorkspaceRootGuard::enter();
     let (_, members) = manifest_cache::discover_workspace();
     let mut cache = oxidize_core::traceability::AstCache::new();
-    report::certificate::sync_ast_certificate_with_cache(&members, mode, &mut cache)
+    report::certificate::sync_ast_certificate_with_cache(&members, &opts, &mut cache)
+}
+
+fn run_pyramid_cli_entry(cmd: &str, args: &[String]) -> bool {
+    let update_trust = args
+        .iter()
+        .any(|a| a == "--update-trust" || a == "--write-trust");
+    let write_cert = args.iter().any(|a| a == "--write-certificate");
+    let mut ok = pyramid_cli::dispatch_pyramid_cmd_with_trust(cmd, update_trust);
+    if ok && cmd == "verify-pyramid" && write_cert {
+        ok = run_check_certificate_cli(&["--write".to_string()]);
+    }
+    ok
 }
 
 fn exit_if_failed(passed: bool) {
@@ -154,9 +185,6 @@ fn main() {
         "check-dag" => exit_if_failed(dag_gate::run_check_dag_cli()),
         "verify-suite" => verify_suite(&args[2..]),
         "check-certificate" => exit_if_failed(run_check_certificate_cli(&args[2..])),
-        "merge-certificate" => {
-            exit_if_failed(report::certificate::run_merge_certificate_cli(&args[2..]))
-        }
         "regenerate-baseline" => api_drift::regenerate_baseline_with_args(&args[2..]),
         "check-api-drift" => exit_if_failed(api_drift::check_api_drift()),
         "check-maturity" => exit_if_failed(maturity::check_maturity(&args[2..])),
@@ -173,12 +201,7 @@ fn main() {
         "check-docs" => exit_if_failed(doc_audit::run_doc_audit(&args[2..])),
         "list-examples" => exit_if_failed(doc_audit::list_registered_examples_cli()),
         cmd if pyramid_cli::is_pyramid_command(cmd) => {
-            let mut ok = pyramid_cli::dispatch_pyramid_cmd(cmd);
-            if ok && cmd == "verify-pyramid" && args[2..].iter().any(|a| a == "--write-certificate")
-            {
-                ok = run_check_certificate_cli(&["--write".to_string()]);
-            }
-            exit_if_failed(ok);
+            exit_if_failed(run_pyramid_cli_entry(cmd, &args[2..]));
         }
         _ => {
             eprintln!("Unknown command: {}", args[1]);

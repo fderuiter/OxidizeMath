@@ -86,10 +86,15 @@ where
 #[cfg(not(target_arch = "wasm32"))]
 mod imp {
     use super::{PyramidTelemetry, evaluate_pyramid_with, evaluate_tier_with};
+    use crate::report::trust::{
+        TRUST_FILE_NAME, VerificationTrustManifest, load_trust_manifest,
+        validate_trust_manifest_bounds, verify_pyramid_against_trust, write_trust_manifest,
+    };
     use scientific_verification::pyramid::{
         TierReport, run_full_pyramid, run_tier1, run_tier2, run_tier3, run_tier4, run_tier5,
         run_tier6,
     };
+    use std::path::Path;
     use std::sync::OnceLock;
 
     static CACHED_PYRAMID: OnceLock<Result<PyramidTelemetry, String>> = OnceLock::new();
@@ -113,7 +118,46 @@ mod imp {
             .clone()
     }
 
-    pub fn dispatch(cmd: &str) -> bool {
+    fn check_or_update_pyramid_trust(update_trust: bool) -> bool {
+        let Ok(summary) = cached_telemetry() else {
+            return false;
+        };
+        let trust_path = Path::new(TRUST_FILE_NAME);
+        if update_trust {
+            let manifest = VerificationTrustManifest::from_pyramid(&summary);
+            if let Err(errs) = validate_trust_manifest_bounds(&manifest, trust_path) {
+                for e in errs {
+                    eprintln!("  - {e}");
+                }
+                return false;
+            }
+            if let Err(err) = write_trust_manifest(&manifest, trust_path) {
+                eprintln!("[!] {err}");
+                return false;
+            }
+            return true;
+        }
+        let manifest = match load_trust_manifest(trust_path) {
+            Ok(m) => m,
+            Err(errs) => {
+                eprintln!("[!] Declarative trust check failed:");
+                for e in errs {
+                    eprintln!("  - {e}");
+                }
+                return false;
+            }
+        };
+        if let Err(diffs) = verify_pyramid_against_trust(&summary, &manifest) {
+            eprintln!("[!] Pyramid telemetry drifted from {TRUST_FILE_NAME}:");
+            for d in diffs {
+                eprintln!("  - {d}");
+            }
+            return false;
+        }
+        true
+    }
+
+    pub fn dispatch(cmd: &str, update_trust: bool) -> bool {
         let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
         match cmd {
             "verify-tier1" | "verify-mms" => {
@@ -140,7 +184,10 @@ mod imp {
             "verify-tier6" | "verify-proofs" => {
                 evaluate_tier_with("Tier 6 (Lean 4 Formal Proofs)", || map_tier(run_tier6()))
             }
-            "verify-pyramid" => evaluate_pyramid_with(cached_telemetry),
+            "verify-pyramid" => {
+                evaluate_pyramid_with(cached_telemetry)
+                    && check_or_update_pyramid_trust(update_trust)
+            }
             _ => false,
         }
     }
@@ -165,7 +212,7 @@ mod imp {
         })
     }
 
-    pub fn dispatch(cmd: &str) -> bool {
+    pub fn dispatch(cmd: &str, _update_trust: bool) -> bool {
         if cmd == "verify-pyramid" {
             evaluate_pyramid_with(cached_telemetry)
         } else if is_pyramid_command(cmd) {
@@ -182,8 +229,14 @@ pub fn cached_pyramid_telemetry() -> Result<PyramidTelemetry, String> {
 }
 
 /// Dispatches a scientific verification pyramid CLI command and returns `true` on success.
+#[cfg(all(test, not(target_arch = "wasm32")))]
 pub fn dispatch_pyramid_cmd(cmd: &str) -> bool {
-    imp::dispatch(cmd)
+    imp::dispatch(cmd, false)
+}
+
+/// Dispatches a pyramid CLI command with optional declarative trust refresh (`--update-trust`).
+pub fn dispatch_pyramid_cmd_with_trust(cmd: &str, update_trust: bool) -> bool {
+    imp::dispatch(cmd, update_trust)
 }
 
 /// Validates pyramid bounds recorded in a deserialized `Verification_Certificate.json`.
@@ -228,42 +281,6 @@ pub(crate) fn validate_pyramid_certificate_bounds(
             "Certificate lean4_proof_bindings must record at least 6 kernel-verified proofs with non-empty rust_modules and theorems"
                 .into(),
         );
-    }
-}
-
-/// Compares deterministic pyramid fields between workspace evaluation and `Verification_Certificate.json`.
-pub(crate) fn check_pyramid_strict_parity(
-    expected: &crate::report::IntegrityReport,
-    cert: &crate::report::IntegrityReport,
-    eps: f64,
-    diffs: &mut Vec<String>,
-) {
-    if expected.certified_solvers != cert.certified_solvers {
-        diffs.push(format!(
-            "certified_solvers drift: workspace={}, certificate={}",
-            expected.certified_solvers, cert.certified_solvers
-        ));
-    }
-    if expected.tier_counts != cert.tier_counts {
-        diffs.push(format!(
-            "tier_counts drift: workspace={:?}, certificate={:?}",
-            expected.tier_counts, cert.tier_counts
-        ));
-    }
-    if expected.lean4_proof_digests != cert.lean4_proof_digests {
-        diffs.push("lean4_proof_digests drift against workspace proofs/".to_string());
-    }
-    if expected.lean4_proof_bindings != cert.lean4_proof_bindings {
-        diffs.push("lean4_proof_bindings drift against workspace theorem bindings".to_string());
-    }
-    if expected.interval_bounds.len() != cert.interval_bounds.len()
-        || expected.interval_bounds.iter().any(|(k, [lo, hi])| {
-            cert.interval_bounds
-                .get(k)
-                .is_none_or(|[clo, chi]| (lo - clo).abs() > eps || (hi - chi).abs() > eps)
-        })
-    {
-        diffs.push("interval_bounds drift against Tier 5 enclosures".to_string());
     }
 }
 

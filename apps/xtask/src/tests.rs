@@ -18,13 +18,8 @@ fn local_hooks_path(dir: &Path) -> Option<String> {
         .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
-#[test]
-fn test_git_hooks_path_configuration() {
-    let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let before = local_hooks_path(&ws_root);
-
-    let temp_dir = env::temp_dir().join(format!("xtask_hook_test_{}", std::process::id()));
-    let _ = fs::remove_dir_all(&temp_dir);
+fn init_hook_test_repo(temp_dir: &Path) -> (PathBuf, PathBuf) {
+    let _ = fs::remove_dir_all(temp_dir);
     fs::create_dir_all(temp_dir.join(".githooks")).expect("failed to create temp .githooks");
     let pre_commit = temp_dir.join(".githooks/pre-commit");
     let pre_push = temp_dir.join(".githooks/pre-push");
@@ -39,13 +34,36 @@ fn test_git_hooks_path_configuration() {
             fs::set_permissions(hook, perms).unwrap();
         }
     }
+    assert!(
+        Command::new("git")
+            .current_dir(temp_dir)
+            .arg("init")
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("git")
+            .current_dir(temp_dir)
+            .args([
+                "config",
+                "--local",
+                "merge.verification-cert.driver",
+                "legacy-driver"
+            ])
+            .status()
+            .unwrap()
+            .success()
+    );
+    (pre_commit, pre_push)
+}
 
-    let init_status = Command::new("git")
-        .current_dir(&temp_dir)
-        .arg("init")
-        .status()
-        .expect("failed to execute git init");
-    assert!(init_status.success());
+#[test]
+fn test_git_hooks_path_configuration() {
+    let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let before = local_hooks_path(&ws_root);
+    let temp_dir = env::temp_dir().join(format!("xtask_hook_test_{}", std::process::id()));
+    let (pre_commit, pre_push) = init_hook_test_repo(&temp_dir);
 
     configure_git_hooks_in_dir(&temp_dir);
 
@@ -60,11 +78,11 @@ fn test_git_hooks_path_configuration() {
         ])
         .output()
         .expect("failed to query merge.verification-cert.driver");
-    assert!(cert_driver.status.success());
-    assert_eq!(
-        String::from_utf8_lossy(&cert_driver.stdout).trim(),
-        crate::setup::CERT_MERGE_DRIVER_CMD
+    assert!(
+        !cert_driver.status.success(),
+        "Retired merge.verification-cert.driver must be unset by setup"
     );
+    assert!(pre_commit.is_file() && pre_push.is_file());
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -75,11 +93,7 @@ fn test_git_hooks_path_configuration() {
     }
 
     let _ = fs::remove_dir_all(&temp_dir);
-    assert_eq!(
-        local_hooks_path(&ws_root),
-        before,
-        "Workspace core.hooksPath must not be mutated by tests"
-    );
+    assert_eq!(local_hooks_path(&ws_root), before);
 }
 
 #[test]

@@ -1,5 +1,6 @@
 # Rust & Lean Build Artifacts
 target/
+/Verification_Certificate.json
 proofs/.lake/
 .lake/
 **/*.rs.bk

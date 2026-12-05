@@ -1,11 +1,14 @@
 mod bundle;
 mod index_html;
 
+#[cfg(all(test, unix))]
 pub use bundle::package_release_bundle;
+pub use bundle::package_release_bundle_with_cert;
 #[cfg(test)]
 use bundle::{
     build_checksum_args, build_tar_args, collect_bundle_artifacts, is_safe_bundle_filename,
 };
+use bundle::{parse_compile_papers_args, resolve_or_generate_workspace_certificate};
 use index_html::{
     INDEX_HTML_FOOTER, IndexTarget, extract_latex_command, extract_latex_environment,
     format_title_from_stem, render_index_header, render_paper_card_for_target,
@@ -19,7 +22,11 @@ use std::process::{Command, exit};
 
 /// Compile all academic papers using multi-pass pdflatex and BibTeX,
 /// generate an index page for GitHub Pages, and package release archives.
-pub fn compile_papers() {
+pub fn compile_papers(args: &[String]) {
+    let explicit_cert = parse_compile_papers_args(args).unwrap_or_else(|err| {
+        eprintln!("Error: {err}");
+        exit(1);
+    });
     println!("=== Compiling Academic Papers with pdflatex & BibTeX ===");
     check_prerequisites();
 
@@ -55,7 +62,8 @@ pub fn compile_papers() {
     generate_index_html(&tex_files, output_dir);
 
     println!("=== Packaging Papers Release Archive ===");
-    package_release_bundle(output_dir);
+    let cert_path = resolve_or_generate_workspace_certificate(explicit_cert.as_deref());
+    package_release_bundle_with_cert(output_dir, Some(&cert_path));
 }
 
 fn reject_if_symlink(path: &Path) -> Result<(), String> {

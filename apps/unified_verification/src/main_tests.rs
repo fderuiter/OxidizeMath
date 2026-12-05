@@ -1,5 +1,7 @@
 use super::*;
 use crate::report::ReportMode;
+use crate::report::certificate::CheckCertificateOptions;
+use crate::report::trust::{VerificationTrustManifest, write_trust_manifest};
 use crate::utils::test_utils::{CurrentDirGuard, TempTestDir};
 use std::fs;
 use std::path::PathBuf;
@@ -52,15 +54,13 @@ fn seed_temp_verify_suite_workspace(dir: &TempTestDir) {
             "min_verified_assertion_density = 0.40\n",
             "min_total_production_density = 0.20\n",
             "min_verified_production_density = 0.20\n",
-            "coverage_tolerance_pct = 1.5\n",
         ),
     )
     .unwrap();
-    fs::write(
-        dir.join("README.md"),
-        "# Demo\n![Coverage](https://img.shields.io/badge/coverage-10.0%25-yellow)\n",
-    )
-    .unwrap();
+    fs::write(dir.join("README.md"), "# Demo\n").unwrap();
+    let pyramid = crate::pyramid_cli::cached_pyramid_telemetry().expect("cached pyramid");
+    let trust = VerificationTrustManifest::from_pyramid(&pyramid);
+    write_trust_manifest(&trust, &dir.join("verification_trust.json")).unwrap();
 }
 
 #[test]
@@ -72,6 +72,7 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
             auto_fix: false,
             coverage_only: false,
             output_cert: None,
+            update_trust: false,
         }
     );
     assert_eq!(
@@ -81,6 +82,7 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
             auto_fix: false,
             coverage_only: true,
             output_cert: None,
+            update_trust: false,
         }
     );
     assert_eq!(
@@ -97,22 +99,15 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
             output_cert: Some(PathBuf::from(
                 "target/verification/Verification_Certificate.json"
             )),
-        }
-    );
-    assert_eq!(
-        parse(&["--strict-parity", "--coverage-only"]).unwrap(),
-        VerifySuiteOptions {
-            mode: ReportMode::StrictParity,
-            auto_fix: false,
-            coverage_only: true,
-            output_cert: None,
+            update_trust: false,
         }
     );
     assert_eq!(
         parse(&[
-            "--write-tracked",
+            "--write",
             "--auto-fix",
             "--coverage-only",
+            "--update-trust",
             "--output-cert=target/cert.json",
         ])
         .unwrap(),
@@ -121,6 +116,7 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
             auto_fix: true,
             coverage_only: true,
             output_cert: Some(PathBuf::from("target/cert.json")),
+            update_trust: true,
         }
     );
 }
@@ -128,34 +124,51 @@ fn verify_suite_defaults_to_read_only_check_and_validates_flags() {
 #[test]
 fn verify_suite_and_check_certificate_reject_invalid_flag_combinations() {
     assert!(parse(&["--check", "--write"]).is_err());
-    assert!(parse(&["--strict-parity", "--write"]).is_err());
-    assert!(parse(&["--strict-certificate", "--write-tracked"]).is_err());
-    assert!(parse(&["--check", "--write-tracked"]).is_err());
     assert!(parse(&["--auto-fix"]).is_err());
     assert!(parse(&["--check", "--auto-fix"]).is_err());
-    assert!(parse(&["--strict-parity", "--auto-fix"]).is_err());
     assert!(parse(&["--coverage-only", "--auto-fix"]).is_err());
     assert!(parse(&["--output-cert"]).is_err());
     assert!(parse(&["--output-cert="]).is_err());
     assert!(parse(&["--invalid-flag"]).is_err());
-    assert_eq!(parse_check_certificate_mode(&[]), Ok(ReportMode::Check));
     assert_eq!(
-        parse_check_certificate_mode(&["--check".to_string()]),
-        Ok(ReportMode::Check)
-    );
-    assert_eq!(
-        parse_check_certificate_mode(&["--strict-parity".to_string()]),
-        Ok(ReportMode::StrictParity)
+        parse_check_certificate_opts(&[]),
+        Ok(CheckCertificateOptions::default())
     );
     assert_eq!(
-        parse_check_certificate_mode(&["--write".to_string()]),
-        Ok(ReportMode::Write)
+        parse_check_certificate_opts(&[
+            "--check".to_string(),
+            "--output-cert=target/verification/Verification_Certificate.json".to_string()
+        ]),
+        Ok(CheckCertificateOptions {
+            mode: ReportMode::Check,
+            output_cert: Some(PathBuf::from(
+                "target/verification/Verification_Certificate.json"
+            )),
+            update_trust: false,
+            ..CheckCertificateOptions::default()
+        })
     );
-    assert!(
-        parse_check_certificate_mode(&["--write".to_string(), "--strict-parity".to_string()])
-            .is_err()
+    assert_eq!(
+        parse_check_certificate_opts(&["--write".to_string(), "--update-trust".to_string()]),
+        Ok(CheckCertificateOptions {
+            mode: ReportMode::Write,
+            output_cert: None,
+            update_trust: true,
+            ..CheckCertificateOptions::default()
+        })
     );
-    assert!(parse_check_certificate_mode(&["--bad".to_string()]).is_err());
+    assert_eq!(
+        parse_check_certificate_opts(&["--write-trust".to_string()]),
+        Ok(CheckCertificateOptions {
+            mode: ReportMode::Check,
+            output_cert: None,
+            update_trust: true,
+            ..CheckCertificateOptions::default()
+        })
+    );
+    assert!(parse(&["--write-trust"]).unwrap().update_trust);
+    assert!(parse_check_certificate_opts(&["--write".to_string(), "--check".to_string()]).is_err());
+    assert!(parse_check_certificate_opts(&["--bad".to_string()]).is_err());
 }
 
 #[test]
@@ -187,41 +200,23 @@ fn test_verify_suite_coverage_only_skips_static_gates_and_enforces_thresholds() 
     .expect("coverage JSON should evaluate cleanly");
     assert!(seeded && static_calls == 0);
     assert_eq!(write_cache.parse_calls(), 1);
-
-    let cov_only = parse(&["--coverage-only"]).unwrap();
-    let mut low_cache = oxidize_core::traceability::AstCache::new();
-    let low = run_verify_suite_with(
-        cov_only.clone(),
-        &members,
-        &mut low_cache,
-        |_, _, _| {
-            static_calls += 1;
-            Vec::new()
-        },
-        |_| Ok(sample_cov_json(1000, 499)),
-    )
-    .expect("coverage JSON should evaluate cleanly");
-    assert!(!low && static_calls == 0, "49.9% coverage must fail 50.0%");
-
-    let out_artifact = "target/verification/Verification_Certificate.json";
-    let check_with_artifact =
-        parse(&["--coverage-only", "--check", "--output-cert", out_artifact]).unwrap();
-    let mut ok_cache = oxidize_core::traceability::AstCache::new();
-    let ok_cov = run_verify_suite_with(
-        check_with_artifact,
-        &members,
-        &mut ok_cache,
-        |_, _, _| {
-            static_calls += 1;
-            Vec::new()
-        },
-        |_| Ok(sample_cov_json(1000, 920)),
-    )
-    .expect("coverage JSON should evaluate cleanly");
     assert!(
-        ok_cov && static_calls == 0,
-        "92.0% coverage above ratcheted floor must pass --check even when checked-in cert has 50.0%"
+        std::path::Path::new("target/verification/Verification_Certificate.json").is_file()
+            && !std::path::Path::new("Verification_Certificate.json").exists(),
+        "--write must emit target/verification/Verification_Certificate.json without creating root Verification_Certificate.json"
     );
+
+    assert!(
+        !run_cov_only_suite(&["--coverage-only"], &members, 499),
+        "49.9% coverage must fail 50.0%"
+    );
+
+    let out_artifact = "target/verification/custom_cert.json";
+    assert!(run_cov_only_suite(
+        &["--coverage-only", "--check", "--output-cert", out_artifact],
+        &members,
+        920
+    ));
     assert!(std::path::Path::new(out_artifact).is_file());
 }
 
@@ -237,8 +232,7 @@ fn run_cov_only_suite(args: &[&str], members: &[String], covered: u64) -> bool {
 }
 
 #[test]
-fn test_verify_suite_check_allows_coverage_shifts_enforces_deterministic_parity_and_emits_15_keys()
-{
+fn test_verify_suite_allows_density_increases_without_refresh_and_blocks_floor_or_trust_failures() {
     let _lock = crate::DIR_LOCK.lock().unwrap();
     let _guard = CurrentDirGuard(env::current_dir().unwrap());
     let temp = TempTestDir::new("verify_suite_ratchet_check");
@@ -246,80 +240,65 @@ fn test_verify_suite_check_allows_coverage_shifts_enforces_deterministic_parity_
     env::set_current_dir(&*temp).unwrap();
 
     let members = vec!["crates/demo".to_string()];
-    let write_args = ["--write", "--coverage-only"];
-    assert!(run_cov_only_suite(&write_args, &members, 820));
-    let cert_before = fs::read_to_string("Verification_Certificate.json").unwrap();
+    let trust_before = fs::read_to_string("verification_trust.json").unwrap();
     let readme_before = fs::read_to_string("README.md").unwrap();
 
-    let wl = "[verify_suite]\nmin_native_execution_coverage_pct = 80.0\nmin_total_assertion_density = 0.80\nmin_verified_assertion_density = 0.40\nmin_total_production_density = 0.20\nmin_verified_production_density = 0.20\nmin_test_assertion_density = 0.80\ncoverage_tolerance_pct = 1.5\n";
+    let wl = "[verify_suite]\nmin_native_execution_coverage_pct = 80.0\nmin_total_assertion_density = 0.80\nmin_verified_assertion_density = 0.40\nmin_total_production_density = 0.20\nmin_verified_production_density = 0.20\nmin_test_assertion_density = 0.80\n";
     fs::write("verification_whitelist.toml", wl).unwrap();
 
     let out_cert = "target/verification/Verification_Certificate.json";
     let check_out = ["--coverage-only", "--check", "--output-cert", out_cert];
     assert!(run_cov_only_suite(&check_out, &members, 910));
     assert_eq!(
-        fs::read_to_string("Verification_Certificate.json").unwrap(),
-        cert_before
+        fs::read_to_string("verification_trust.json").unwrap(),
+        trust_before
     );
     assert_eq!(fs::read_to_string("README.md").unwrap(), readme_before);
+    assert!(!std::path::Path::new("Verification_Certificate.json").exists());
     let live_val: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(out_cert).unwrap()).unwrap();
     assert_eq!(live_val.as_object().unwrap().len(), 15);
     assert_eq!(live_val["native_execution_coverage_pct"], 91.0);
-    let strict_args = ["--coverage-only", "--strict-parity"];
-    assert!(!run_cov_only_suite(&strict_args, &members, 910));
 
-    let drifted_rs = "#[verified_engine::verified]\npub fn step(x: f64) -> f64 { assert!(x.is_finite()); assert!(x >= 0.0); x }\ntheory_verification! { module = \"demo\", test = { assert_eq!(step(1.0), 1.0); assert_eq!(step(2.0), 2.0); } }\n";
-    fs::write("crates/demo/src/lib.rs", drifted_rs).unwrap();
-    let check_only = ["--coverage-only", "--check"];
-    assert!(!run_cov_only_suite(&check_only, &members, 910));
-}
+    // Adding Rust assertions/functions increases AST assertion density -> MUST PASS --check without refreshing any tracked file!
+    let richer_rs = "#[verified_engine::verified]\npub fn step(x: f64) -> f64 { assert!(x.is_finite()); assert!(x >= 0.0); x }\ntheory_verification! { module = \"demo\", test = { assert_eq!(step(1.0), 1.0); assert_eq!(step(2.0), 2.0); } }\n";
+    fs::write("crates/demo/src/lib.rs", richer_rs).unwrap();
+    assert!(
+        run_cov_only_suite(&["--coverage-only", "--check"], &members, 910),
+        "Increasing AST assertion density above floors must not require refreshing tracked files"
+    );
 
-#[test]
-fn test_verify_suite_check_fails_violated_floors_and_invalid_certificates() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
-    let _guard = CurrentDirGuard(env::current_dir().unwrap());
-    let temp = TempTestDir::new("verify_suite_ratchet_failures");
-    seed_temp_verify_suite_workspace(&temp);
-    env::set_current_dir(&*temp).unwrap();
-
-    let members = vec!["crates/demo".to_string()];
-    let check = ["--coverage-only", "--check"];
-    assert!(run_cov_only_suite(
-        &["--write", "--coverage-only"],
+    // Violating coverage or assertion density floor MUST fail closed
+    assert!(!run_cov_only_suite(
+        &["--coverage-only", "--check"],
         &members,
-        850
+        790
     ));
-    let valid_cert = fs::read_to_string("Verification_Certificate.json").unwrap();
-
     fs::write(
         "verification_whitelist.toml",
-        "[verify_suite]\nmin_native_execution_coverage_pct = 80.0\nmin_total_assertion_density = 0.80\n",
+        "[verify_suite]\nmin_native_execution_coverage_pct = 80.0\nmin_total_assertion_density = 5.00\n",
     )
     .unwrap();
-    assert!(!run_cov_only_suite(&check, &members, 790));
+    assert!(!run_cov_only_suite(
+        &["--coverage-only", "--check"],
+        &members,
+        910
+    ));
 
-    fs::write(
-        "verification_whitelist.toml",
-        "[verify_suite]\nmin_native_execution_coverage_pct = 80.0\nmin_total_assertion_density = 2.50\n",
-    )
-    .unwrap();
-    assert!(!run_cov_only_suite(&check, &members, 900));
-
-    fs::write(
-        "verification_whitelist.toml",
-        "[verify_suite]\nmin_native_execution_coverage_pct = 80.0\n",
-    )
-    .unwrap();
-    let failed_cert = valid_cert.replace("\"passed\": true", "\"passed\": false");
-    fs::write("Verification_Certificate.json", failed_cert).unwrap();
-    assert!(!run_cov_only_suite(&check, &members, 900));
-
-    fs::write("Verification_Certificate.json", "{malformed-json").unwrap();
-    assert!(!run_cov_only_suite(&check, &members, 900));
-
-    fs::remove_file("Verification_Certificate.json").unwrap();
-    assert!(!run_cov_only_suite(&check, &members, 900));
+    // Corrupting or deleting verification_trust.json MUST fail closed
+    fs::write("verification_whitelist.toml", wl).unwrap();
+    fs::write("verification_trust.json", "{malformed-json").unwrap();
+    assert!(!run_cov_only_suite(
+        &["--coverage-only", "--check"],
+        &members,
+        910
+    ));
+    fs::remove_file("verification_trust.json").unwrap();
+    assert!(!run_cov_only_suite(
+        &["--coverage-only", "--check"],
+        &members,
+        910
+    ));
 }
 
 #[test]
@@ -331,12 +310,6 @@ fn test_verify_suite_shares_ast_cache_and_propagates_coverage_errors() {
     env::set_current_dir(&*temp).unwrap();
 
     let members = vec!["crates/demo".to_string()];
-    assert!(run_cov_only_suite(
-        &["--write", "--coverage-only"],
-        &members,
-        500
-    ));
-
     let mut static_calls = 0usize;
     let mut shared_cache = oxidize_core::traceability::AstCache::new();
     let full = run_verify_suite_with(

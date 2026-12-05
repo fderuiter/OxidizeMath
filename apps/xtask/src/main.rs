@@ -49,7 +49,7 @@ fn dispatch_command(cmd: &str, rest: &[String]) {
         "verify-suite" => gates::verify_suite(rest),
         "check-certificate" => gates::check_certificate(rest),
         "verify-records" => gates::verify_records(rest),
-        "compile-papers" => papers::compile_papers(),
+        "compile-papers" => papers::compile_papers(rest),
         "traceability" => gates::traceability(),
         "check-file-lengths" => gates::check_file_lengths(),
         "check-duplicates" => gates::check_duplicates(),
@@ -85,7 +85,7 @@ fn print_check_gates_help() {
         "  check-cargo-docs         - Verify workspace documentation builds with --all-features and zero warnings"
     );
     println!(
-        "  check-certificate        - Verify Verification_Certificate.json schema and [verify_suite] floors"
+        "  check-certificate        - Verify declarative verification_trust.json, [verify_suite] floors, and dynamic certificate schema"
     );
     println!(
         "  check-dag                - Verify strict 5-tier DAG and isolated single-domain feature closures"

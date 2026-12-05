@@ -136,8 +136,8 @@ pub(crate) fn run_batch_static_with_caches(
         passed = false;
     }
 
-    println!("\n--- Static Gate 7: Verification Certificate & Quality Floors ---");
-    if !crate::report::certificate::check_ast_certificate_parity_with_cache(&members, cache) {
+    println!("\n--- Static Gate 7: Declarative Trust & Quality Floors ---");
+    if !crate::report::certificate::check_ast_floors_after_static_gates(&members, cache) {
         passed = false;
     }
 
@@ -185,6 +185,7 @@ pub(crate) fn is_root_escalation_path(path: &str) -> bool {
             | ".rustfmt.toml"
             | "rustfmt.toml"
             | crate::whitelist::WHITELIST_FILE_NAME
+            | crate::report::trust::TRUST_FILE_NAME
     ) || path.starts_with(".cargo/")
         || path.starts_with("proofs/")
 }
@@ -371,6 +372,34 @@ fn run_staged_profile_and_length_gates(
     passed
 }
 
+fn check_staged_trust_and_floors(
+    repo_dir: &Path,
+    all_staged: &[String],
+    workspace_members: &[String],
+    escalate: bool,
+    cache: &mut AstCache,
+) -> bool {
+    let trust_path = repo_dir.join(crate::report::trust::TRUST_FILE_NAME);
+    if repo_dir != Path::new(".") || workspace_members.is_empty() || !trust_path.is_file() {
+        return true;
+    }
+    if escalate {
+        return crate::report::certificate::check_ast_certificate_parity_with_cache(
+            workspace_members,
+            cache,
+        );
+    }
+    if all_staged.iter().any(|p| p.ends_with(".rs"))
+        && let Err(errs) = crate::report::trust::load_trust_manifest(&trust_path)
+    {
+        for err in errs {
+            eprintln!("[!] {err}");
+        }
+        return false;
+    }
+    true
+}
+
 pub(crate) fn run_batch_staged_for_paths_in_dir(
     repo_dir: &Path,
     all_staged: &[String],
@@ -384,56 +413,52 @@ pub(crate) fn run_batch_staged_for_paths_in_dir(
 
     let mut passed = crate::records::verify_records_in_dir_opts(repo_dir, None, None, true);
     let escalate = all_staged.iter().any(|p| is_root_escalation_path(p));
-    let touched_members = select_touched_members(all_staged, workspace_members);
-    let mut manifest_cache = crate::manifest_cache::ManifestCache::new();
+    let touched = select_touched_members(all_staged, workspace_members);
+    let mut mcache = crate::manifest_cache::ManifestCache::new();
 
     if !workspace_members.is_empty() && !crate::dag_gate::check_dag_in_dir(repo_dir) {
         passed = false;
     }
-
     if !run_staged_profile_and_length_gates(
         all_staged,
         existing_staged,
         workspace_members,
-        &touched_members,
+        &touched,
         escalate,
-        &mut manifest_cache,
+        &mut mcache,
     ) {
         passed = false;
     }
-
     if !workspace_members.is_empty() {
         let doc_ok = if escalate {
             crate::doc_audit::run_doc_audit_for_members_with_cache(workspace_members, &[], cache)
         } else {
             crate::doc_audit::run_staged_doc_audit(
-                &touched_members,
+                &touched,
                 all_staged,
                 existing_staged,
                 workspace_members,
                 cache,
             )
         };
-        if !doc_ok {
-            passed = false;
-        }
+        passed &= doc_ok;
     }
-
     if !run_staged_ast_and_policy_gates(
         all_staged,
         existing_staged,
         workspace_members,
         escalate,
         cache,
-        &mut manifest_cache,
+        &mut mcache,
     ) {
         passed = false;
     }
-
+    if !check_staged_trust_and_floors(repo_dir, all_staged, workspace_members, escalate, cache) {
+        passed = false;
+    }
     if repo_dir == Path::new(".") {
         crate::utils::check_staged_duplicates();
     }
-
     passed
 }
 
