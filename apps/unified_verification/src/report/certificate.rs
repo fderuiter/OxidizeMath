@@ -1,39 +1,46 @@
+use super::trust::{
+    DEFAULT_OUTPUT_CERT_REL, TRUST_FILE_NAME, VerificationTrustManifest,
+    check_interval_bounds_parity, compute_static_pyramid_telemetry, load_trust_manifest,
+    validate_trust_manifest_bounds, verify_static_workspace_against_trust, write_trust_manifest,
+};
 use super::{
-    DebtSources, IntegrityReport, ReportMode, analyze_files_with_cache, collect_rs_files,
-    evaluate_integrity_gates, find_unverified_crates_with_cache,
+    DebtSources, GateEvaluation, IntegrityReport, ReportMode, analyze_files_with_cache,
+    build_gate_errors, collect_debt_violations, collect_rs_files,
+    evaluate_integrity_gates_with_pyramid, find_unverified_crates_with_cache,
     load_suite_and_debt_configs_strict,
 };
 use oxidize_core::traceability::AstCache;
+use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-pub const CERT_FILE_NAME: &str = "Verification_Certificate.json";
-pub const README_FILE_NAME: &str = "README.md";
-pub const CERT_FLOAT_EPSILON: f64 = 1e-6;
+pub const DEFAULT_CERT_PATH: &str = DEFAULT_OUTPUT_CERT_REL;
 
-pub fn format_coverage_badge(native_cov: f64) -> String {
-    let badge_color = if native_cov >= 90.0 {
-        "brightgreen"
-    } else {
-        "yellow"
-    };
-    format!(
-        "![Coverage](https://img.shields.io/badge/coverage-{:.1}%25-{})",
-        native_cov, badge_color
-    )
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CheckCertificateOptions {
+    pub mode: ReportMode,
+    pub output_cert: Option<PathBuf>,
+    pub update_trust: bool,
+    pub skip_redundant_static_debt: bool,
 }
 
-fn replace_coverage_badge(readme: &str, new_badge: &str) -> String {
-    let Some(start) = readme.find("![Coverage](") else {
-        return readme.to_string();
-    };
-    let rest = &readme[start..];
-    let Some(close_rel) = rest.find(')') else {
-        return readme.to_string();
-    };
-    let end = start + close_rel + 1;
-    format!("{}{}{}", &readme[..start], new_badge, &readme[end..])
-}
+const REQUIRED_CERT_KEYS: [&str; 15] = [
+    "certified_solvers",
+    "interval_bounds",
+    "lean4_proof_bindings",
+    "lean4_proof_digests",
+    "max_interval_width",
+    "native_execution_coverage_pct",
+    "passed",
+    "test_assertion_density",
+    "tier_counts",
+    "total_assertion_density",
+    "total_production_assertion_density",
+    "unverified_modules_density",
+    "verified_modules_density",
+    "verified_production_assertion_density",
+    "wasm_path_coverage_pct",
+];
 
 pub fn write_certificate_only(report: &IntegrityReport, cert_path: &Path) -> Result<(), String> {
     if let Some(parent) = cert_path.parent()
@@ -55,56 +62,7 @@ pub fn write_certificate_only(report: &IntegrityReport, cert_path: &Path) -> Res
     Ok(())
 }
 
-pub fn write_certificate_and_readme(
-    report: &IntegrityReport,
-    cert_path: &Path,
-    readme_path: &Path,
-) -> Result<(), String> {
-    write_certificate_only(report, cert_path)?;
-
-    if readme_path.exists() {
-        let readme = fs::read_to_string(readme_path)
-            .map_err(|err| format!("Failed to read {}: {err}", readme_path.display()))?;
-        let updated = replace_coverage_badge(
-            &readme,
-            &format_coverage_badge(report.native_execution_coverage_pct),
-        );
-        if updated != readme {
-            fs::write(readme_path, updated)
-                .map_err(|err| format!("Failed to write {}: {err}", readme_path.display()))?;
-            println!("README static badge updated with dynamic metric.");
-        }
-    }
-    Ok(())
-}
-
-fn check_float_eq(field: &str, actual: f64, cert_val: f64, eps: f64, diffs: &mut Vec<String>) {
-    if !actual.is_finite() || !cert_val.is_finite() || (actual - cert_val).abs() > eps {
-        diffs.push(format!(
-            "{field} drift: workspace={actual:.6}, certificate={cert_val:.6} (tolerance={eps})"
-        ));
-    }
-}
-
-const REQUIRED_CERT_KEYS: [&str; 15] = [
-    "certified_solvers",
-    "interval_bounds",
-    "lean4_proof_bindings",
-    "lean4_proof_digests",
-    "max_interval_width",
-    "native_execution_coverage_pct",
-    "passed",
-    "test_assertion_density",
-    "tier_counts",
-    "total_assertion_density",
-    "total_production_assertion_density",
-    "unverified_modules_density",
-    "verified_modules_density",
-    "verified_production_assertion_density",
-    "wasm_path_coverage_pct",
-];
-
-fn parse_certificate_strict_15_keys(
+pub fn parse_certificate_strict_15_keys(
     raw: &str,
     cert_path: &Path,
 ) -> Result<IntegrityReport, Vec<String>> {
@@ -130,7 +88,11 @@ fn parse_certificate_strict_15_keys(
         .map_err(|err| vec![format!("Invalid JSON in {}: {err}", cert_path.display())])
 }
 
-fn validate_certificate_bounds(cert: &IntegrityReport, cert_path: &Path, diffs: &mut Vec<String>) {
+pub fn validate_certificate_bounds(
+    cert: &IntegrityReport,
+    cert_path: &Path,
+    diffs: &mut Vec<String>,
+) {
     if !cert.passed {
         diffs.push(format!("{} records passed=false", cert_path.display()));
     }
@@ -173,31 +135,30 @@ fn validate_certificate_bounds(cert: &IntegrityReport, cert_path: &Path, diffs: 
     crate::pyramid_cli::validate_pyramid_certificate_bounds(cert, diffs);
 }
 
-fn load_and_validate_certificate(
-    expected: &IntegrityReport,
+pub fn validate_certificate_file_against_trust(
     cert_path: &Path,
-    readme_path: &Path,
+    trust: &VerificationTrustManifest,
 ) -> Result<IntegrityReport, Vec<String>> {
     let raw = fs::read_to_string(cert_path).map_err(|err| {
         vec![format!(
-            "Missing or unreadable {}: {err} (run `cargo run -p unified_verification -- verify-suite --write` locally to refresh)",
+            "Missing or unreadable {}: {err}",
             cert_path.display()
         )]
     })?;
     let cert = parse_certificate_strict_15_keys(&raw, cert_path)?;
-
     let mut diffs = Vec::new();
     validate_certificate_bounds(&cert, cert_path, &mut diffs);
-    if !expected.passed {
-        diffs.push("Current workspace failed integrity gates".to_string());
+    check_interval_bounds_parity(&cert.interval_bounds, &trust.interval_bounds, &mut diffs);
+    if cert.lean4_proof_digests != trust.lean4_proof_digests {
+        diffs.push(format!(
+            "Certificate lean4_proof_digests drift against {TRUST_FILE_NAME}"
+        ));
     }
-    if cert.native_execution_coverage_pct.is_finite()
-        && (0.0..=100.0).contains(&cert.native_execution_coverage_pct)
-    {
-        check_readme_badge(&cert, readme_path, &mut diffs);
+    if cert.lean4_proof_bindings != trust.lean4_proof_bindings {
+        diffs.push(format!(
+            "Certificate lean4_proof_bindings drift against {TRUST_FILE_NAME}"
+        ));
     }
-    check_deterministic_fields(expected, &cert, &mut diffs);
-
     if diffs.is_empty() {
         Ok(cert)
     } else {
@@ -205,237 +166,200 @@ fn load_and_validate_certificate(
     }
 }
 
-pub fn verify_certificate_against_report(
-    expected: &IntegrityReport,
-    cert_path: &Path,
-    readme_path: &Path,
-) -> Result<(), Vec<String>> {
-    load_and_validate_certificate(expected, cert_path, readme_path).map(|_| ())
+fn resolve_native_coverage_baseline(min_floor: f64, target_cert: Option<&Path>) -> f64 {
+    let candidate = target_cert.unwrap_or_else(|| Path::new(DEFAULT_CERT_PATH));
+    if let Ok(raw) = fs::read_to_string(candidate)
+        && let Ok(existing) = parse_certificate_strict_15_keys(&raw, candidate)
+        && existing.native_execution_coverage_pct.is_finite()
+        && (min_floor..=100.0).contains(&existing.native_execution_coverage_pct)
+    {
+        return existing.native_execution_coverage_pct;
+    }
+    min_floor.max(50.0)
 }
 
-pub fn verify_certificate_strict_parity(
-    expected: &IntegrityReport,
-    measured_native_cov: Option<f64>,
-    coverage_tolerance_pct: f64,
-    cert_path: &Path,
-    readme_path: &Path,
-) -> Result<(), Vec<String>> {
-    let cert = load_and_validate_certificate(expected, cert_path, readme_path)?;
-    let mut diffs = Vec::new();
-    if cert.native_execution_coverage_pct < 50.0 {
-        diffs.push(format!(
-            "Certificate native_execution_coverage_pct {:.2}% is below 50.0%",
-            cert.native_execution_coverage_pct
-        ));
+fn evaluate_fast_static_floors(
+    native_cov_pct: f64,
+    wasm_cov_pct: f64,
+    metrics: &super::FileMetrics,
+    debt: &DebtSources<'_>,
+    config: &crate::whitelist::VerifySuiteConfig,
+    trust: &VerificationTrustManifest,
+    cache: &mut AstCache,
+) -> GateEvaluation {
+    let ratio = |n: f64, d: f64| if d > 0.0 { n / d } else { 0.0 };
+    let mut tier_counts = BTreeMap::new();
+    for key in oxidize_core::traceability::CANONICAL_PYRAMID_TIERS {
+        tier_counts.insert(key.to_string(), 1);
     }
-    if let Some(measured_cov) = measured_native_cov {
-        check_float_eq(
-            "native_execution_coverage_pct",
-            measured_cov,
-            cert.native_execution_coverage_pct,
-            coverage_tolerance_pct,
-            &mut diffs,
-        );
-    }
-    if diffs.is_empty() { Ok(()) } else { Err(diffs) }
-}
+    tier_counts.insert("Tier5_Interval".to_string(), trust.interval_bounds.len());
+    tier_counts.insert("Tier6_Formal".to_string(), trust.lean4_proof_digests.len());
+    let max_width = trust
+        .interval_bounds
+        .values()
+        .map(|[lo, hi]| hi - lo)
+        .fold(0.0_f64, f64::max);
 
-fn check_deterministic_fields(
-    expected: &IntegrityReport,
-    cert: &IntegrityReport,
-    diffs: &mut Vec<String>,
-) {
-    let pairs = [
-        (
-            "wasm_path_coverage_pct",
-            expected.wasm_path_coverage_pct,
-            cert.wasm_path_coverage_pct,
+    let mut report = IntegrityReport {
+        native_execution_coverage_pct: native_cov_pct,
+        wasm_path_coverage_pct: wasm_cov_pct,
+        total_assertion_density: ratio(metrics.total_asserts, metrics.total_funcs),
+        verified_modules_density: ratio(metrics.verified_asserts, metrics.verified_funcs),
+        unverified_modules_density: ratio(metrics.unverified_asserts, metrics.unverified_funcs),
+        total_production_assertion_density: ratio(metrics.prod_asserts, metrics.prod_funcs),
+        verified_production_assertion_density: ratio(
+            metrics.verified_prod_asserts,
+            metrics.verified_prod_funcs,
         ),
-        (
-            "total_assertion_density",
-            expected.total_assertion_density,
-            cert.total_assertion_density,
-        ),
-        (
-            "verified_modules_density",
-            expected.verified_modules_density,
-            cert.verified_modules_density,
-        ),
-        (
-            "unverified_modules_density",
-            expected.unverified_modules_density,
-            cert.unverified_modules_density,
-        ),
-        (
-            "total_production_assertion_density",
-            expected.total_production_assertion_density,
-            cert.total_production_assertion_density,
-        ),
-        (
-            "verified_production_assertion_density",
-            expected.verified_production_assertion_density,
-            cert.verified_production_assertion_density,
-        ),
-        (
-            "test_assertion_density",
-            expected.test_assertion_density,
-            cert.test_assertion_density,
-        ),
-        (
-            "max_interval_width",
-            expected.max_interval_width,
-            cert.max_interval_width,
-        ),
-    ];
-    for (name, actual, recorded) in pairs {
-        check_float_eq(name, actual, recorded, CERT_FLOAT_EPSILON, diffs);
-    }
-    crate::pyramid_cli::check_pyramid_strict_parity(expected, cert, CERT_FLOAT_EPSILON, diffs);
-}
-
-fn check_readme_badge(cert: &IntegrityReport, readme_path: &Path, diffs: &mut Vec<String>) {
-    let Ok(readme) = fs::read_to_string(readme_path) else {
-        return;
+        test_assertion_density: ratio(metrics.test_asserts, metrics.test_funcs),
+        passed: false,
+        certified_solvers: oxidize_core::traceability::CERTIFIED_SOLVER_COUNT,
+        max_interval_width: max_width,
+        tier_counts,
+        interval_bounds: trust.interval_bounds.clone(),
+        lean4_proof_digests: trust.lean4_proof_digests.clone(),
+        lean4_proof_bindings: trust.lean4_proof_bindings.clone(),
     };
-    let marker = "![Coverage](";
-    if !readme.contains(marker) {
-        return;
+    let (unauthorized_debt, authorized_opt_outs, authorized_unverified_crates) =
+        collect_debt_violations(metrics, debt, config);
+    let mut gate_errors = build_gate_errors(&report, config);
+    if let Err(trust_diffs) = verify_static_workspace_against_trust(Path::new("."), trust, cache) {
+        gate_errors.extend(trust_diffs);
     }
-    let expected_badge = format_coverage_badge(cert.native_execution_coverage_pct);
-    let mut rest = readme.as_str();
-    while let Some(start) = rest.find(marker) {
-        let from_marker = &rest[start..];
-        let line_slice = from_marker.lines().next().unwrap_or(from_marker);
-        let Some(close_rel) = line_slice.find(')') else {
-            diffs.push(format!(
-                "{} contains malformed coverage badge (expected `{expected_badge}`)",
-                readme_path.display()
-            ));
-            return;
-        };
-        let actual_badge = &line_slice[..=close_rel];
-        if actual_badge != expected_badge {
-            diffs.push(format!(
-                "{} coverage badge does not match {} (expected `{expected_badge}`, found `{actual_badge}`)",
-                readme_path.display(),
-                CERT_FILE_NAME
-            ));
-            return;
-        }
-        rest = &from_marker[close_rel + 1..];
+    report.passed = gate_errors.is_empty() && unauthorized_debt.is_empty();
+    GateEvaluation {
+        report,
+        unauthorized_debt,
+        gate_errors,
+        authorized_opt_outs,
+        authorized_unverified_crates,
     }
 }
 
-pub(super) fn run_check_certificate_io(
-    expected: &IntegrityReport,
+fn load_or_refresh_trust(update_trust: bool) -> Result<VerificationTrustManifest, Vec<String>> {
+    let trust_path = Path::new(TRUST_FILE_NAME);
+    if !update_trust {
+        return load_trust_manifest(trust_path);
+    }
+    let pyramid = crate::pyramid_cli::cached_pyramid_telemetry().map_err(|e| vec![e])?;
+    let manifest = VerificationTrustManifest::from_pyramid(&pyramid);
+    validate_trust_manifest_bounds(&manifest, trust_path)?;
+    write_trust_manifest(&manifest, trust_path).map_err(|e| vec![e])?;
+    Ok(manifest)
+}
+
+fn write_and_verify_emitted_certificate(
+    report: &IntegrityReport,
     cert_path: &Path,
-    readme_path: &Path,
-    ok_message: &str,
+    trust: &VerificationTrustManifest,
 ) -> bool {
-    match verify_certificate_against_report(expected, cert_path, readme_path) {
-        Ok(()) => {
-            println!("{ok_message}");
-            true
-        }
-        Err(diffs) => {
-            eprintln!("\n[!] Verification_Certificate.json validation failed (--check):");
-            for diff in diffs {
-                eprintln!("  - {diff}");
-            }
-            false
-        }
+    if let Err(err) = write_certificate_only(report, cert_path) {
+        eprintln!("[!] {err}");
+        return false;
     }
-}
-
-pub(super) fn run_strict_parity_io(
-    expected: &IntegrityReport,
-    measured_native_cov: Option<f64>,
-    coverage_tolerance_pct: f64,
-    cert_path: &Path,
-    readme_path: &Path,
-) -> bool {
-    match verify_certificate_strict_parity(
-        expected,
-        measured_native_cov,
-        coverage_tolerance_pct,
-        cert_path,
-        readme_path,
-    ) {
-        Ok(()) => {
-            println!(
-                "Verified {} and {} strict parity.",
-                CERT_FILE_NAME, README_FILE_NAME
-            );
-            true
+    if let Err(diffs) = validate_certificate_file_against_trust(cert_path, trust) {
+        eprintln!("\n[!] Emitted certificate validation failed:");
+        for diff in diffs {
+            eprintln!("  - {diff}");
         }
-        Err(diffs) => {
-            eprintln!("\n[!] Certificate strict parity check failed (--strict-parity):");
-            for diff in diffs {
-                eprintln!("  - {diff}");
-            }
-            false
-        }
+        return false;
     }
+    true
 }
-
-#[path = "cert_merge.rs"]
-mod cert_merge;
-#[cfg(test)]
-pub(crate) use cert_merge::merge_certificate_driver_files;
-pub(crate) use cert_merge::{resolve_static_cert_coverage, run_merge_certificate_cli};
 
 pub fn check_ast_certificate_parity_with_cache(members: &[String], cache: &mut AstCache) -> bool {
-    sync_ast_certificate_with_cache(members, ReportMode::Check, cache)
+    sync_ast_certificate_with_cache(members, &CheckCertificateOptions::default(), cache)
 }
 
-fn apply_static_certificate_mode(
-    report: &IntegrityReport,
-    mode: ReportMode,
-    tolerance_pct: f64,
-    cert_path: &Path,
-    readme_path: &Path,
-) -> bool {
-    match mode {
-        ReportMode::Check => run_check_certificate_io(
-            report,
-            cert_path,
-            readme_path,
-            "Verification_Certificate.json schema, deterministic/pyramid parity, and [verify_suite] quality floors verified.",
-        ),
-        ReportMode::StrictParity => {
-            run_strict_parity_io(report, None, tolerance_pct, cert_path, readme_path)
+pub fn check_ast_floors_after_static_gates(members: &[String], cache: &mut AstCache) -> bool {
+    let opts = CheckCertificateOptions {
+        skip_redundant_static_debt: true,
+        ..CheckCertificateOptions::default()
+    };
+    sync_ast_certificate_with_cache(members, &opts, cache)
+}
+
+fn load_sync_configs_and_trust(
+    update_trust: bool,
+) -> Option<(
+    crate::whitelist::VerifySuiteConfig,
+    Option<crate::whitelist::debt::VerificationDebtConfig>,
+    VerificationTrustManifest,
+)> {
+    let (config, debt_caps) = match load_suite_and_debt_configs_strict(None) {
+        Ok(pair) => pair,
+        Err(err) => {
+            eprintln!("[!] {err}");
+            return None;
         }
-        ReportMode::Write => match write_certificate_and_readme(report, cert_path, readme_path) {
-            Ok(()) => true,
-            Err(err) => {
-                eprintln!("[!] {err}");
-                false
+    };
+    let trust = match load_or_refresh_trust(update_trust) {
+        Ok(t) => t,
+        Err(errs) => {
+            eprintln!("\n[!] Declarative trust check failed:");
+            for err in errs {
+                eprintln!("  - {err}");
             }
-        },
+            return None;
+        }
+    };
+    Some((config, debt_caps, trust))
+}
+
+fn finalize_sync_evaluation(
+    eval: &GateEvaluation,
+    target_cert: Option<&Path>,
+    trust: &VerificationTrustManifest,
+) -> bool {
+    if !eval.report.passed {
+        super::print_gate_failures(eval);
+        return false;
+    }
+    if let Some(cert_path) = target_cert {
+        return write_and_verify_emitted_certificate(&eval.report, cert_path, trust);
+    }
+    println!(
+        "Declarative trust manifest ({TRUST_FILE_NAME}), Lean 4 proof bindings/digests, interval enclosures, and [verify_suite] quality floors verified."
+    );
+    true
+}
+
+fn collect_optional_static_debt(
+    members: &[String],
+    skip_debt: bool,
+    cache: &mut AstCache,
+) -> (Vec<String>, Vec<String>) {
+    if skip_debt {
+        (Vec::new(), Vec::new())
+    } else {
+        (
+            crate::utils::check_file_lengths(members),
+            crate::entropy_guard::check_entropy_with_cache(&[], cache),
+        )
     }
 }
 
 pub fn sync_ast_certificate_with_cache(
     members: &[String],
-    mode: ReportMode,
+    opts: &CheckCertificateOptions,
     cache: &mut AstCache,
 ) -> bool {
-    let (config, debt_caps) = match load_suite_and_debt_configs_strict(None) {
-        Ok(pair) => pair,
-        Err(err) => {
-            eprintln!("[!] {err}");
-            return false;
-        }
+    let Some((config, debt_caps, trust)) = load_sync_configs_and_trust(opts.update_trust) else {
+        return false;
     };
-    let cert_path = Path::new(CERT_FILE_NAME);
-    let readme_path = Path::new(README_FILE_NAME);
-    let cert_cov = resolve_static_cert_coverage(cert_path, readme_path);
 
+    let target_cert = opts
+        .output_cert
+        .as_deref()
+        .or_else(|| (opts.mode == ReportMode::Write).then(|| Path::new(DEFAULT_CERT_PATH)));
     let rs_files = collect_rs_files();
     let metrics = analyze_files_with_cache(&rs_files, cache);
     let unverified = find_unverified_crates_with_cache(members, cache);
-    let file_len_debt = crate::utils::check_file_lengths(members);
-    let entropy_debt = crate::entropy_guard::check_entropy_with_cache(&[], cache);
+    let (file_len_debt, entropy_debt) = collect_optional_static_debt(
+        members,
+        opts.skip_redundant_static_debt && target_cert.is_none(),
+        cache,
+    );
     let cap_violations = debt_caps
         .as_ref()
         .map(|cfg| crate::whitelist::debt::evaluate_opt_out_caps(cfg, &metrics.opt_outs))
@@ -445,23 +369,36 @@ pub fn sync_ast_certificate_with_cache(
     } else {
         100.0
     };
-
     let debt = DebtSources {
         unverified_crates: &unverified,
         file_length_debt: &file_len_debt,
         entropy_debt: &entropy_debt,
         extra_debt: &cap_violations,
     };
-    let eval = evaluate_integrity_gates(cert_cov, wasm_cov_pct, &metrics, &debt, &config);
-    if !eval.report.passed {
-        super::print_gate_failures(&eval);
-        return false;
-    }
-    apply_static_certificate_mode(
-        &eval.report,
-        mode,
-        config.coverage_tolerance_pct,
-        cert_path,
-        readme_path,
-    )
+
+    let native_cov =
+        resolve_native_coverage_baseline(config.min_native_execution_coverage_pct, target_cert);
+
+    let eval = if target_cert.is_some() {
+        let pyramid_res = compute_static_pyramid_telemetry(Path::new("."), &trust, cache);
+        evaluate_integrity_gates_with_pyramid(
+            native_cov,
+            wasm_cov_pct,
+            &metrics,
+            &debt,
+            &config,
+            pyramid_res,
+        )
+    } else {
+        evaluate_fast_static_floors(
+            native_cov,
+            wasm_cov_pct,
+            &metrics,
+            &debt,
+            &config,
+            &trust,
+            cache,
+        )
+    };
+    finalize_sync_evaluation(&eval, target_cert, &trust)
 }

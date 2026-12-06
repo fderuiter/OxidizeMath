@@ -10,9 +10,10 @@ pub(crate) struct VerifySuiteOptions {
     pub auto_fix: bool,
     pub coverage_only: bool,
     pub output_cert: Option<PathBuf>,
+    pub update_trust: bool,
 }
 
-fn parse_non_empty_cert_path(raw: &str) -> Result<PathBuf, String> {
+pub(crate) fn parse_non_empty_cert_path(raw: &str) -> Result<PathBuf, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err("--output-cert requires a non-empty file path".to_string());
@@ -22,21 +23,21 @@ fn parse_non_empty_cert_path(raw: &str) -> Result<PathBuf, String> {
 
 pub(crate) fn parse_verify_suite_args(args: &[String]) -> Result<VerifySuiteOptions, String> {
     let mut saw_check = false;
-    let mut saw_strict = false;
     let mut saw_write = false;
     let mut auto_fix = false;
     let mut coverage_only = false;
     let mut output_cert = None;
+    let mut update_trust = false;
 
     let mut idx = 0usize;
     while idx < args.len() {
         let arg = args[idx].as_str();
         match arg {
             "--check" => saw_check = true,
-            "--strict-parity" | "--strict-certificate" => saw_strict = true,
-            "--write" | "--write-tracked" => saw_write = true,
+            "--write" => saw_write = true,
             "--auto-fix" => auto_fix = true,
             "--coverage-only" => coverage_only = true,
+            "--update-trust" | "--write-trust" => update_trust = true,
             "--output-cert" => {
                 idx += 1;
                 let Some(next) = args.get(idx) else {
@@ -50,36 +51,17 @@ pub(crate) fn parse_verify_suite_args(args: &[String]) -> Result<VerifySuiteOpti
             }
             other => {
                 return Err(format!(
-                    "Unknown verify-suite flag `{other}` (expected `--check`, `--strict-parity`, `--write`, `--write-tracked`, `--coverage-only`, `--output-cert <path>`, or `--write --auto-fix`)"
+                    "Unknown verify-suite flag `{other}` (expected `--check`, `--write`, `--coverage-only`, `--output-cert <path>`, `--write-trust`, `--update-trust`, or `--write --auto-fix`)"
                 ));
             }
         }
         idx += 1;
     }
-    if saw_write && (saw_check || saw_strict) {
-        return Err(
-            "Cannot pass `--write` together with `--check` or `--strict-parity` to `verify-suite`"
-                .to_string(),
-        );
+    if saw_write && saw_check {
+        return Err("Cannot pass `--write` together with `--check` to `verify-suite`".to_string());
     }
-    let mode = resolve_suite_mode(saw_write, saw_strict, auto_fix)?;
-    Ok(VerifySuiteOptions {
-        mode,
-        auto_fix,
-        coverage_only,
-        output_cert,
-    })
-}
-
-fn resolve_suite_mode(
-    saw_write: bool,
-    saw_strict: bool,
-    auto_fix: bool,
-) -> Result<report::ReportMode, String> {
     let mode = if saw_write {
         report::ReportMode::Write
-    } else if saw_strict {
-        report::ReportMode::StrictParity
     } else {
         report::ReportMode::Check
     };
@@ -89,7 +71,13 @@ fn resolve_suite_mode(
                 .to_string(),
         );
     }
-    Ok(mode)
+    Ok(VerifySuiteOptions {
+        mode,
+        auto_fix,
+        coverage_only,
+        output_cert,
+        update_trust,
+    })
 }
 
 pub(crate) fn run_security_checks_with_hooks(
@@ -199,12 +187,14 @@ where
         &debt,
         opts.mode,
         opts.output_cert.as_deref(),
+        opts.update_trust,
     ))
 }
 
 fn run_default_verify_suite_static_gates(
     members: &[String],
     auto_fix: bool,
+    update_trust: bool,
     cache: &mut oxidize_core::traceability::AstCache,
 ) -> Vec<String> {
     let member_refs: Vec<&str> = members.iter().map(String::as_str).collect();
@@ -218,7 +208,7 @@ fn run_default_verify_suite_static_gates(
     if !api_drift::check_api_drift_with_cache(cache) {
         std::process::exit(1);
     }
-    if !pyramid_cli::dispatch_pyramid_cmd("verify-pyramid") {
+    if !pyramid_cli::dispatch_pyramid_cmd_with_trust("verify-pyramid", update_trust) {
         std::process::exit(1);
     }
     entropy_debt
@@ -256,21 +246,14 @@ pub(crate) fn verify_suite(args: &[String]) {
     let _root_guard = manifest_cache::WorkspaceRootGuard::enter();
     let (_, members) = manifest_cache::discover_workspace();
     let mut cache = oxidize_core::traceability::AstCache::new();
-    if opts.mode == report::ReportMode::Write
-        && !opts.coverage_only
-        && !report::certificate::sync_ast_certificate_with_cache(
-            &members,
-            report::ReportMode::Write,
-            &mut cache,
-        )
-    {
-        std::process::exit(1);
-    }
+    let update_trust = opts.update_trust;
     let passed = match run_verify_suite_with(
         opts,
         &members,
         &mut cache,
-        run_default_verify_suite_static_gates,
+        |m, auto_fix, ast_cache| {
+            run_default_verify_suite_static_gates(m, auto_fix, update_trust, ast_cache)
+        },
         report::collect_llvm_cov_json,
     ) {
         Ok(passed) => passed,

@@ -3,8 +3,8 @@ use super::{
     WorkspaceCrate, build_host_clippy_args, build_wasm_clippy_args, select_direct_touched_crates,
 };
 use crate::gates::{
-    HOST_CLIPPY_ARGS, WASM_CLIPPY_ARGS, run_cmd_in_path, run_verification,
-    run_verification_with_args, workspace_root,
+    HOST_CLIPPY_ARGS, WASM_CLIPPY_ARGS, branch_records_base_sha_in_dir, run_cmd_in_path,
+    run_verification, run_verification_with_args, run_verification_with_env, workspace_root,
 };
 use std::collections::BTreeSet;
 use std::io::{IsTerminal, Read};
@@ -270,8 +270,23 @@ pub fn lint_push(args: &[String]) {
     }
 
     if plan.run_full_traceability {
+        println!("\n--- Pre-Push Architectural Decision Records Verification ---");
+        let raw_base = std::env::var("BASE_SHA").ok();
+        if let Some(base_sha) = branch_records_base_sha_in_dir(&repo_root, raw_base.as_deref()) {
+            run_verification_with_env(
+                "verify-records",
+                &[],
+                &[("BASE_SHA", base_sha.as_str()), ("HEAD_SHA", "HEAD")],
+            );
+        } else {
+            run_verification("verify-records");
+        }
+
         println!("\n--- Pre-Push Full Workspace Traceability Verification ---");
         run_verification("traceability");
+
+        println!("\n--- Pre-Push Declarative Trust & Quality Floors Verification ---");
+        run_verification("check-certificate");
     }
 
     println!("\n=== Pre-Push Verification Passed Successfully ===");

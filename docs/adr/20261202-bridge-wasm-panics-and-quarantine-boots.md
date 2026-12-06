@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (extends [ADR 0033](0033-wasm32-browser-tests-and-playwright-ci-smoke-gate.md), [ADR 20261124](20261124-stack-core-errors-and-fallible-companion-apis.md), and [ADR 20261201](20261201-add-wasm-release-profile.md))
+Accepted (extends [ADR 0033](0033-wasm32-browser-tests-and-playwright-ci-smoke-gate.md), [ADR 20261124](20261124-stack-core-errors-and-fallible-companion-apis.md), and [ADR 20261201](20261201-add-wasm-release-profile.md); ADR/certificate merge governance superseded by [ADR 20261204](20261204-eliminate-adr-and-certificate-merge-conflicts.md))
 
 ## Context
 
@@ -31,7 +31,7 @@ Accepted (extends [ADR 0033](0033-wasm32-browser-tests-and-playwright-ci-smoke-g
 
 3. **Modular External Deferred Shell Scripts, File-Length Gate, and Merge-Hotspot Governance**:
    - Split shell recovery and streaming bootstrap logic into external `defer` scripts (`shell_storage.js`, `error_catalog.js`, `webgl_recovery_ui.js`, `reload.js`, `bootstrap_fallback.js`, `bootstrap_stream.js`, `bootstrap.js`) registered in [`apps/math_explorer_gui/index.html`](../../apps/math_explorer_gui/index.html) and [`apps/math_explorer_gui/sw.js`](../../apps/math_explorer_gui/sw.js), and enforce `<= 500` lines across both `.rs` and `.js` files in [`apps/unified_verification/src/utils.rs`](../../apps/unified_verification/src/utils.rs) and staged pre-commit checks in [`apps/unified_verification/src/batch.rs`](../../apps/unified_verification/src/batch.rs).
-   - Configure `docs/README.md merge=union` in [`.gitattributes`](../../.gitattributes) so concurrent pull requests appending dated ADR links to `docs/README.md` merge cleanly without conflict markers, and harden `resolve_static_cert_coverage` ([`apps/unified_verification/src/report/cert_merge.rs`](../../apps/unified_verification/src/report/cert_merge.rs)) so running `check-certificate --write` on a conflict-marked `Verification_Certificate.json` preserves recorded `native_execution_coverage_pct` and `README.md` badge parity instead of falling back to `100.0%` (while `check-certificate --check` continues to fail closed on conflict markers or AST drift).
+   - Configure `docs/README.md merge=union` in [`.gitattributes`](../../.gitattributes) so concurrent pull requests appending dated ADR links to `docs/README.md` merge cleanly without conflict markers, and harden `resolve_static_cert_coverage` (`apps/unified_verification/src/report/cert_merge.rs`) so running `check-certificate --write` on a conflict-marked `Verification_Certificate.json` preserves recorded `native_execution_coverage_pct` and `README.md` badge parity instead of falling back to `100.0%` (while `check-certificate --check` continues to fail closed on conflict markers or AST drift).
 
 4. **Fallible Replicator Step & `dt` Validation**:
    - Add `checked_step_count`, `try_simulate`, and `try_simulate_with_strategy` on `ReplicatorDynamics` (plus `try_step` and `try_evolve` on `GraphReplicatorSystem` and `try_recompute_trajectory` / `try_run_simulation` on `ReplicatorDynamicsTool`) to reject `dt <= 0.0`, non-finite inputs, and excessive step counts before allocating trajectories.

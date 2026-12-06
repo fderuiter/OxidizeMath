@@ -402,11 +402,9 @@ fn stage_wasm_fonts(ws_root: &Path, out_dir: &Path) {
 pub fn stage_gui_inputs_to_out_dir(out_dir: &Path) {
     println!("cargo:rerun-if-changed=build_stage.rs");
     let (ws_root_abs, rel_ws_root, _) = resolve_gui_workspace_paths();
-    let cert_rel = path_utils::normalize_path(rel_ws_root.join("Verification_Certificate.json"));
     let bib_rel = path_utils::normalize_path(rel_ws_root.join("papers/references.bib"));
 
     stage_single_file("sw.js", &out_dir.join("sw.js"));
-    stage_single_file(&cert_rel, &out_dir.join("Verification_Certificate.json"));
     stage_single_file(&bib_rel, &out_dir.join("references.bib"));
     stage_wasm_fonts(&ws_root_abs, out_dir);
 }

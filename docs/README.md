@@ -19,7 +19,7 @@ The [Canonical Mathematical Specifications](math_specs/README.md) document gover
 
 ## Architectural Decision Records (ADRs)
 
-Accepted architectural design decisions for OxidizeMath are cataloged in the standalone [Architectural Decision Records Index](adr/README.md) under `docs/adr/` (configured with `merge=union` in `.gitattributes` so concurrent pull requests appending dated `YYYYMMDD-slug.md` entries merge without conflict).
+Accepted architectural design decisions for OxidizeMath live as individual Markdown files in `docs/adr/` (`docs/adr/YYYYMMDD-<slug>.md`) and are discovered and validated directly by `unified_verification` without editing shared index tables. See the [Architectural Decision Records Guide](adr/README.md) for naming, section, and validation rules.
 
 ## Contributing
 

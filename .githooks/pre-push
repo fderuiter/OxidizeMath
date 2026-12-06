@@ -13,6 +13,13 @@ if ! command -v cargo >/dev/null 2>&1; then
     fi
 fi
 
+if ! command -v lake >/dev/null 2>&1; then
+    ELAN_BIN="${ELAN_HOME:-$HOME/.elan}/bin"
+    if [ -d "$ELAN_BIN" ]; then
+        export PATH="$ELAN_BIN:$PATH"
+    fi
+fi
+
 PUSH_REFS=""
 if [ ! -t 0 ]; then
     PUSH_REFS="$(cat)"

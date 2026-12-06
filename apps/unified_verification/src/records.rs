@@ -1,10 +1,9 @@
-mod adr_index;
 mod adr_validation;
 mod comment_scanner;
 mod git_range;
 
 #[cfg(test)]
-mod adr_index_tests;
+mod adr_conflict_tests;
 #[cfg(test)]
 mod tests;
 

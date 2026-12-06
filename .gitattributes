@@ -1,4 +1,1 @@
 * text=auto eol=lf
-docs/README.md merge=union
-docs/adr/README.md merge=union
-Verification_Certificate.json merge=verification-cert
