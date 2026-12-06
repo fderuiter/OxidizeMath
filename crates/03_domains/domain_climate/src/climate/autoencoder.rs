@@ -9,6 +9,10 @@ pub use crate::climate::workspace::{
 use nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
 use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, ParamType};
 
+#[path = "autoencoder_tape.rs"]
+mod autoencoder_tape;
+pub use autoencoder_tape::{AutoencoderTapeHandles, record_autoencoder_on_tape};
+
 /// Autoencoder interface mapping vertical column states $x$ to latent codes $z = E_\phi(x)$ and reconstructions $\hat{x} = D_\theta(z)$.
 ///
 /// Reference: Rasp, Pritchard, & Gentine (2018), DOI: 10.1073/pnas.1810286115;
@@ -277,88 +281,6 @@ impl AutoencoderModel for Autoencoder {
         let latent = self.encoder.forward(input);
         let reconstruction = self.decoder.forward(&latent);
         (latent, reconstruction)
-    }
-}
-
-impl pure_math::pure_math::analysis::optimization::Trainable<f32> for Autoencoder {
-    fn forward(&self, x: &nalgebra::DVector<f32>) -> nalgebra::DVector<f32> {
-        let x_mat = nalgebra::DMatrix::from_row_slice(1, x.len(), x.as_slice());
-        let (_, recon) = AutoencoderModel::forward(self, &x_mat);
-        nalgebra::DVector::from_column_slice(recon.as_slice())
-    }
-
-    fn backward_update(
-        &mut self,
-        x: &nalgebra::DVector<f32>,
-        loss_grad: &nalgebra::DVector<f32>,
-        optimizer: &mut dyn Optimizer<f32>,
-    ) -> Result<(), pure_math::pure_math::analysis::optimization::OptimizationError> {
-        let mut activations = Vec::with_capacity(7);
-        let mut zs = Vec::with_capacity(6);
-        let mut current = x.clone();
-        activations.push(current.clone());
-
-        for i in 0..6 {
-            let layer = if i < 3 {
-                &self.encoder.layers[i]
-            } else {
-                &self.decoder.layers[i - 3]
-            };
-            let z = &layer.kernel * &current + &layer.bias;
-            zs.push(z.clone());
-            let mut a = z.clone();
-            // Layers 2 (latent) and 5 (reconstruction output) use linear activations
-            if i != 2 && i != 5 {
-                for v in a.iter_mut() {
-                    if *v < 0.0 {
-                        *v *= 0.01;
-                    }
-                }
-            }
-            current = a.clone();
-            activations.push(a);
-        }
-
-        let mut d_z = loss_grad.clone();
-
-        for i in (0..6).rev() {
-            let a_prev = &activations[i];
-            let d_w = &d_z * a_prev.transpose();
-            let d_b = d_z.clone();
-
-            let layer = if i < 3 {
-                &mut self.encoder.layers[i]
-            } else {
-                &mut self.decoder.layers[i - 3]
-            };
-
-            let d_a_prev = if i > 0 {
-                Some(layer.kernel.transpose() * &d_z)
-            } else {
-                None
-            };
-
-            optimizer.update_matrix((i, ParamType::Weight), &mut layer.kernel, &d_w)?;
-            optimizer.update_vector((i, ParamType::Bias), &mut layer.bias, &d_b)?;
-
-            if let Some(d_a_prev) = d_a_prev {
-                if i - 1 == 2 {
-                    // Latent layer has linear activation
-                    d_z = d_a_prev;
-                } else {
-                    let z_prev = &zs[i - 1];
-                    let mut d_z_prev = d_a_prev;
-                    for (j, val) in z_prev.iter().enumerate() {
-                        if *val < 0.0 {
-                            d_z_prev[j] *= 0.01;
-                        }
-                    }
-                    d_z = d_z_prev;
-                }
-            }
-        }
-
-        Ok(())
     }
 }
 

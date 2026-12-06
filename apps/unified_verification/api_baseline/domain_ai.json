@@ -206,6 +206,9 @@
   ],
   "domain_ai:src/ai/deep_learning_theory/model.rs": [
     {
+      "signature": "impl TwoLayerMLP { pub fn compute_tape_gradients_into < W : SolverWorkspace + ? Sized > (& self , _ : & [f64] , _ : & [f64] , _ : & mut W , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , SymbolicError > }"
+    },
+    {
       "signature": "impl TwoLayerMLP { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
     },
     {
@@ -215,7 +218,16 @@
       "signature": "impl TwoLayerMLP { pub fn new_xavier (_ : usize , _ : usize , _ : usize) -> Self }"
     },
     {
+      "signature": "impl TwoLayerMLP { pub fn tape_capacity (& self) -> TapeCapacity }"
+    },
+    {
+      "signature": "pub fn record_two_layer_mlp_on_tape < 'a , T : RealField > (_ : & mut ReverseTape < 'a , T > , _ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : usize , _ : usize , _ : usize ,) -> Result < TwoLayerMlpTapeHandles , SymbolicError >"
+    },
+    {
       "signature": "pub struct TwoLayerMLP"
+    },
+    {
+      "signature": "pub struct TwoLayerMlpTapeHandles"
     },
     {
       "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: Trainable"
@@ -260,10 +272,19 @@
   ],
   "domain_ai:src/ai/gaussian_splatting/optimization.rs": [
     {
+      "signature": "pub const fn splat_tape_capacity (_ : usize) -> TapeCapacity"
+    },
+    {
       "signature": "pub enum DensityAction"
     },
     {
       "signature": "pub fn determine_density_action (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> DensityAction"
+    },
+    {
+      "signature": "pub fn evaluate_splat_pixel_gradients_into < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : [T ; 2] , _ : [T ; 3] , _ : & mut W , _ : & mut [T] , _ : & mut [T] ,) -> Result < T , SymbolicError >"
+    },
+    {
+      "signature": "pub fn plan_splat_density_actions_into < W : SolverWorkspace + ? Sized > (_ : & [Gaussian2D] , _ : & [f64] , _ : [f64 ; 2] , _ : [f64 ; 3] , _ : f64 , _ : f64 , _ : f64 , _ : & mut W , _ : & mut [DensityAction] ,) -> Result < f64 , SymbolicError >"
     }
   ],
   "domain_ai:src/ai/gaussian_splatting/projection.rs": [
@@ -1012,6 +1033,14 @@
       "signature": "pub fn detach (_ : DMatrix < f64 >) -> DMatrix < f64 >"
     }
   ],
+  "domain_ai:src/ai/sds/mod.rs": [
+    {
+      "signature": "pub use training :: DifferentiableNeRF"
+    },
+    {
+      "signature": "pub use training :: VolumetricRadianceNeRF"
+    }
+  ],
   "domain_ai:src/ai/sds/rendering.rs": [
     {
       "signature": "impl RenderContext { pub fn new () -> Self }"
@@ -1106,6 +1135,9 @@
     },
     {
       "signature": "pub trait Optimizer { fn step (& mut self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > ,) -> Result < DMatrix < f64 > , AIError > }"
+    },
+    {
+      "signature": "pub use nerf_tape :: VolumetricRadianceNeRF"
     }
   ],
   "domain_ai:src/ai/self_calibration/scoring.rs": [
@@ -1249,10 +1281,22 @@
   ],
   "domain_ai:src/ai/transformer/layer_norm.rs": [
     {
+      "signature": "impl LayerNorm { pub const fn beta (& self) -> & RowDVector < f64 > }"
+    },
+    {
+      "signature": "impl LayerNorm { pub const fn epsilon (& self) -> f64 }"
+    },
+    {
+      "signature": "impl LayerNorm { pub const fn gamma (& self) -> & RowDVector < f64 > }"
+    },
+    {
       "signature": "impl LayerNorm { pub fn forward (& self , _ : & DMatrix < f64 >) -> DMatrix < f64 > }"
     },
     {
       "signature": "impl LayerNorm { pub fn forward_impl (& self , _ : & DMatrix < f64 >) -> DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl LayerNorm { pub fn from_params (_ : f64 , _ : RowDVector < f64 > , _ : RowDVector < f64 >) -> Self }"
     },
     {
       "signature": "impl LayerNorm { pub fn new (_ : usize) -> Self }"
@@ -1287,6 +1331,21 @@
       "signature": "pub use model :: Transformer"
     },
     {
+      "signature": "pub use tape_grad :: DecoderLayerTapeHandles"
+    },
+    {
+      "signature": "pub use tape_grad :: EncoderLayerTapeHandles"
+    },
+    {
+      "signature": "pub use tape_grad :: FfnTapeHandles"
+    },
+    {
+      "signature": "pub use tape_grad :: MhaTapeHandles"
+    },
+    {
+      "signature": "pub use tape_grad :: record_mha_on_tape"
+    },
+    {
       "signature": "pub use traits :: AttentionMechanism"
     },
     {
@@ -1304,6 +1363,29 @@
   "domain_ai:src/ai/transformer/positional_encoding.rs": [
     {
       "signature": "pub fn generate_positional_encoding (_ : usize , _ : usize) -> DMatrix < f64 >"
+    }
+  ],
+  "domain_ai:src/ai/transformer/tape_grad.rs": [
+    {
+      "signature": "impl Transformer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn backward_on_workspace < W : SolverWorkspace + ? Sized > (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & mut W , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , SymbolicError > }"
+    },
+    {
+      "signature": "impl Transformer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn tape_capacity (& self , _ : usize , _ : usize) -> TapeCapacity }"
+    },
+    {
+      "signature": "pub fn record_mha_on_tape < 'a , T : RealField > (_ : & mut ReverseTape < 'a , T > , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : usize , _ : usize , _ : usize , _ : usize ,) -> Result < (MhaTapeHandles , TapeSlice) , SymbolicError >"
+    },
+    {
+      "signature": "pub struct DecoderLayerTapeHandles"
+    },
+    {
+      "signature": "pub struct EncoderLayerTapeHandles"
+    },
+    {
+      "signature": "pub struct FfnTapeHandles"
+    },
+    {
+      "signature": "pub struct MhaTapeHandles"
     }
   ],
   "domain_ai:src/ai/transformer/tokenization.rs": [

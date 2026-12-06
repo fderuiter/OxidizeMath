@@ -6,6 +6,10 @@ use math_commons::ast::CompiledExpr;
 use nalgebra::{SMatrix, SVector};
 use pure_math::pure_math::tensor::{StaticRiemannianMetric, TensorError};
 
+pub use super::custom_christoffel::{
+    BoundSymbolicLapseMetric4D, BoundSymbolicWormholeMetric3D, SymbolicLapseConnection4D,
+    SymbolicWormholeConnection3D,
+};
 use super::kerr_radial::{LensingRegime, RadialAtlasSummary};
 use super::schwarzschild::GeodesicKind;
 

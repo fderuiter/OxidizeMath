@@ -1,0 +1,648 @@
+{
+  "engine_symbolic:src/dag/arena_dag.rs": [
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub const fn capacity (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub const fn one (& self) -> NodeId }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub const fn zero (& self) -> NodeId }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn clear (& mut self) -> Result < () , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn constant (& mut self , _ : f64) -> Result < NodeId , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn eval (& mut self , _ : NodeId , _ : & [f64]) -> Result < f64 , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn from_cursor (_ : & mut ByteCursor < 'a > , _ : usize ,) -> Result < Self , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn imag_unit (& mut self) -> Result < NodeId , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn new < W : SolverWorkspace + ? Sized > (_ : & 'a mut W , _ : usize ,) -> Result < Self , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn node (& self , _ : NodeId) -> Result < DagOp , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn variable (& mut self , _ : u16) -> Result < NodeId , SymbolicError > }"
+    },
+    {
+      "signature": "pub const fn dag_workspace_bytes (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub struct ArenaDag < 'a >"
+    }
+  ],
+  "engine_symbolic:src/dag/bridge.rs": [
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn intern_expr (& mut self , _ : & Expr , _ : & [& str] , _ : & mut Vec < String > , _ : bool ,) -> Result < NodeId , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn to_expr (& self , _ : NodeId , _ : & [String]) -> Result < Expr , SymbolicError > }"
+    },
+    {
+      "signature": "pub fn compile_derivative_with_vars (_ : & Expr , _ : & str , _ : usize , _ : & [& str] , _ : & [& str] ,) -> Result < CompiledExpr , SymbolicError >"
+    },
+    {
+      "signature": "pub fn compile_simplified (_ : & Expr) -> Result < CompiledExpr , SymbolicError >"
+    },
+    {
+      "signature": "pub fn compile_simplified_with_vars (_ : & Expr , _ : & [& str] ,) -> Result < CompiledExpr , SymbolicError >"
+    },
+    {
+      "signature": "pub fn differentiate_expr (_ : & Expr , _ : & str , _ : usize) -> Result < Expr , SymbolicError >"
+    },
+    {
+      "signature": "pub fn simplify_expr (_ : & Expr) -> Result < Expr , SymbolicError >"
+    }
+  ],
+  "engine_symbolic:src/dag/diff.rs": [
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn differentiate (& mut self , _ : NodeId , _ : u16) -> Result < NodeId , SymbolicError > }"
+    }
+  ],
+  "engine_symbolic:src/dag/mod.rs": [
+    {
+      "signature": "pub use arena_dag :: ArenaDag"
+    },
+    {
+      "signature": "pub use arena_dag :: dag_workspace_bytes"
+    },
+    {
+      "signature": "pub use bridge :: compile_derivative_with_vars"
+    },
+    {
+      "signature": "pub use bridge :: compile_simplified"
+    },
+    {
+      "signature": "pub use bridge :: compile_simplified_with_vars"
+    },
+    {
+      "signature": "pub use bridge :: differentiate_expr"
+    },
+    {
+      "signature": "pub use bridge :: simplify_expr"
+    },
+    {
+      "signature": "pub use node :: DagFunc1"
+    },
+    {
+      "signature": "pub use node :: DagFunc2"
+    },
+    {
+      "signature": "pub use node :: DagOp"
+    },
+    {
+      "signature": "pub use node :: MAX_DAG_DEPTH"
+    },
+    {
+      "signature": "pub use node :: NodeId"
+    }
+  ],
+  "engine_symbolic:src/dag/node.rs": [
+    {
+      "signature": "impl DagFunc1 { pub fn eval_f64 (self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl DagFunc2 { pub fn eval_f64 (self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl NodeId { pub const INVALID : Self }"
+    },
+    {
+      "signature": "impl NodeId { pub const fn index (self) -> usize }"
+    },
+    {
+      "signature": "pub const MAX_DAG_DEPTH : usize"
+    },
+    {
+      "signature": "pub enum DagFunc1"
+    },
+    {
+      "signature": "pub enum DagFunc2"
+    },
+    {
+      "signature": "pub enum DagOp"
+    },
+    {
+      "signature": "pub struct NodeId"
+    }
+  ],
+  "engine_symbolic:src/dag/simplify.rs": [
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn add (& mut self , _ : NodeId , _ : NodeId) -> Result < NodeId , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn mul (& mut self , _ : NodeId , _ : NodeId) -> Result < NodeId , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn neg (& mut self , _ : NodeId) -> Result < NodeId , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a > ArenaDag < 'a > { pub fn sub (& mut self , _ : NodeId , _ : NodeId) -> Result < NodeId , SymbolicError > }"
+    }
+  ],
+  "engine_symbolic:src/error.rs": [
+    {
+      "signature": "impl SymbolicError { pub const fn code (& self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum SymbolicError"
+    }
+  ],
+  "engine_symbolic:src/lib.rs": [
+    {
+      "signature": "pub use dag :: ArenaDag"
+    },
+    {
+      "signature": "pub use dag :: DagFunc1"
+    },
+    {
+      "signature": "pub use dag :: DagFunc2"
+    },
+    {
+      "signature": "pub use dag :: DagOp"
+    },
+    {
+      "signature": "pub use dag :: MAX_DAG_DEPTH"
+    },
+    {
+      "signature": "pub use dag :: NodeId"
+    },
+    {
+      "signature": "pub use dag :: compile_derivative_with_vars"
+    },
+    {
+      "signature": "pub use dag :: compile_simplified"
+    },
+    {
+      "signature": "pub use dag :: compile_simplified_with_vars"
+    },
+    {
+      "signature": "pub use dag :: dag_workspace_bytes"
+    },
+    {
+      "signature": "pub use dag :: differentiate_expr"
+    },
+    {
+      "signature": "pub use dag :: simplify_expr"
+    },
+    {
+      "signature": "pub use error :: SymbolicError"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaCheckpoint"
+    },
+    {
+      "signature": "pub use math_memory :: ArenaError"
+    },
+    {
+      "signature": "pub use math_memory :: ByteArena"
+    },
+    {
+      "signature": "pub use math_memory :: ByteCursor"
+    },
+    {
+      "signature": "pub use math_memory :: OwnedByteArena"
+    },
+    {
+      "signature": "pub use math_memory :: SolverWorkspace"
+    },
+    {
+      "signature": "pub use math_scalars :: ComplexField"
+    },
+    {
+      "signature": "pub use math_scalars :: RealField"
+    },
+    {
+      "signature": "pub use math_scalars :: Scalar"
+    },
+    {
+      "signature": "pub use poly :: RootInterval"
+    },
+    {
+      "signature": "pub use poly :: SquareFreeFactor"
+    },
+    {
+      "signature": "pub use poly :: isolate_real_roots_into"
+    },
+    {
+      "signature": "pub use poly :: poly_degree"
+    },
+    {
+      "signature": "pub use poly :: poly_derivative_into"
+    },
+    {
+      "signature": "pub use poly :: poly_discriminant"
+    },
+    {
+      "signature": "pub use poly :: poly_div_rem_into"
+    },
+    {
+      "signature": "pub use poly :: poly_effective_len"
+    },
+    {
+      "signature": "pub use poly :: poly_eval_horner"
+    },
+    {
+      "signature": "pub use poly :: poly_extended_gcd_into"
+    },
+    {
+      "signature": "pub use poly :: poly_gcd_into"
+    },
+    {
+      "signature": "pub use poly :: poly_gcd_workspace_bytes"
+    },
+    {
+      "signature": "pub use poly :: poly_make_monic"
+    },
+    {
+      "signature": "pub use poly :: poly_max_norm"
+    },
+    {
+      "signature": "pub use poly :: poly_resultant"
+    },
+    {
+      "signature": "pub use poly :: resultant_workspace_bytes"
+    },
+    {
+      "signature": "pub use poly :: sturm_root_count"
+    },
+    {
+      "signature": "pub use poly :: sturm_workspace_bytes"
+    },
+    {
+      "signature": "pub use poly :: yun_square_free_into"
+    },
+    {
+      "signature": "pub use poly :: yun_workspace_bytes"
+    },
+    {
+      "signature": "pub use tape :: ReverseTape"
+    },
+    {
+      "signature": "pub use tape :: TapeCapacity"
+    },
+    {
+      "signature": "pub use tape :: TapeSlice"
+    },
+    {
+      "signature": "pub use tape :: TapeVar"
+    },
+    {
+      "signature": "pub use tape :: tape_workspace_bytes"
+    }
+  ],
+  "engine_symbolic:src/poly/gcd.rs": [
+    {
+      "signature": "pub const fn poly_gcd_workspace_bytes < T : RealField > (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn poly_extended_gcd_into < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : & mut [T] , _ : & mut [T] , _ : T , _ : & mut W ,) -> Result < (usize , usize , usize) , SymbolicError >"
+    },
+    {
+      "signature": "pub fn poly_gcd_into < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : T , _ : & mut W ,) -> Result < usize , SymbolicError >"
+    }
+  ],
+  "engine_symbolic:src/poly/mod.rs": [
+    {
+      "signature": "pub use gcd :: poly_extended_gcd_into"
+    },
+    {
+      "signature": "pub use gcd :: poly_gcd_into"
+    },
+    {
+      "signature": "pub use gcd :: poly_gcd_workspace_bytes"
+    },
+    {
+      "signature": "pub use resultant :: poly_discriminant"
+    },
+    {
+      "signature": "pub use resultant :: poly_resultant"
+    },
+    {
+      "signature": "pub use resultant :: resultant_workspace_bytes"
+    },
+    {
+      "signature": "pub use sturm :: RootInterval"
+    },
+    {
+      "signature": "pub use sturm :: isolate_real_roots_into"
+    },
+    {
+      "signature": "pub use sturm :: sturm_root_count"
+    },
+    {
+      "signature": "pub use sturm :: sturm_workspace_bytes"
+    },
+    {
+      "signature": "pub use univariate :: poly_degree"
+    },
+    {
+      "signature": "pub use univariate :: poly_derivative_into"
+    },
+    {
+      "signature": "pub use univariate :: poly_div_rem_into"
+    },
+    {
+      "signature": "pub use univariate :: poly_effective_len"
+    },
+    {
+      "signature": "pub use univariate :: poly_eval_horner"
+    },
+    {
+      "signature": "pub use univariate :: poly_make_monic"
+    },
+    {
+      "signature": "pub use univariate :: poly_max_norm"
+    },
+    {
+      "signature": "pub use yun :: SquareFreeFactor"
+    },
+    {
+      "signature": "pub use yun :: yun_square_free_into"
+    },
+    {
+      "signature": "pub use yun :: yun_workspace_bytes"
+    }
+  ],
+  "engine_symbolic:src/poly/resultant.rs": [
+    {
+      "signature": "pub const fn resultant_workspace_bytes < T : RealField > (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn poly_discriminant < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : T , _ : & mut W ,) -> Result < T , SymbolicError >"
+    },
+    {
+      "signature": "pub fn poly_resultant < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & [T] , _ : T , _ : & mut W ,) -> Result < T , SymbolicError >"
+    }
+  ],
+  "engine_symbolic:src/poly/sturm.rs": [
+    {
+      "signature": "pub const fn sturm_workspace_bytes < T : RealField > (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn isolate_real_roots_into < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & mut [RootInterval < T >] , _ : T , _ : T , _ : & mut W ,) -> Result < usize , SymbolicError >"
+    },
+    {
+      "signature": "pub fn sturm_root_count < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : T , _ : T , _ : T , _ : & mut W ,) -> Result < usize , SymbolicError >"
+    },
+    {
+      "signature": "pub struct RootInterval < T >"
+    }
+  ],
+  "engine_symbolic:src/poly/univariate.rs": [
+    {
+      "signature": "pub fn poly_degree < T : RealField > (_ : & [T] , _ : T) -> Option < usize >"
+    },
+    {
+      "signature": "pub fn poly_derivative_into < T : RealField > (_ : & [T] , _ : & mut [T] , _ : T ,) -> Result < usize , SymbolicError >"
+    },
+    {
+      "signature": "pub fn poly_div_rem_into < T : RealField > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : & mut [T] , _ : T ,) -> Result < (usize , usize) , SymbolicError >"
+    },
+    {
+      "signature": "pub fn poly_effective_len < T : RealField > (_ : & [T] , _ : T) -> usize"
+    },
+    {
+      "signature": "pub fn poly_eval_horner < T : RealField > (_ : & [T] , _ : T) -> T"
+    },
+    {
+      "signature": "pub fn poly_make_monic < T : RealField > (_ : & mut [T] , _ : usize , _ : T ,) -> Result < usize , SymbolicError >"
+    },
+    {
+      "signature": "pub fn poly_max_norm < T : RealField > (_ : & [T]) -> T"
+    }
+  ],
+  "engine_symbolic:src/poly/yun.rs": [
+    {
+      "signature": "pub const fn yun_workspace_bytes < T : RealField > (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn yun_square_free_into < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & mut [T] , _ : & mut [SquareFreeFactor] , _ : T , _ : & mut W ,) -> Result < (T , usize) , SymbolicError >"
+    },
+    {
+      "signature": "pub struct SquareFreeFactor"
+    }
+  ],
+  "engine_symbolic:src/tape/mod.rs": [
+    {
+      "signature": "pub use wengert :: ReverseTape"
+    },
+    {
+      "signature": "pub use wengert :: TapeCapacity"
+    },
+    {
+      "signature": "pub use wengert :: TapeSlice"
+    },
+    {
+      "signature": "pub use wengert :: TapeVar"
+    },
+    {
+      "signature": "pub use wengert :: tape_workspace_bytes"
+    }
+  ],
+  "engine_symbolic:src/tape/ops_attention.rs": [
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn scaled_dot_product_attention_row_major (& mut self , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : Option < & [T] > , _ : usize , _ : usize , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn softmax_slice (& mut self , _ : TapeSlice) -> Result < TapeSlice , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn transpose_col_major (& mut self , _ : TapeSlice , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+    }
+  ],
+  "engine_symbolic:src/tape/ops_linalg.rs": [
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn add_row_bias_col_major (& mut self , _ : TapeSlice , _ : TapeSlice , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn add_slices (& mut self , _ : TapeSlice , _ : TapeSlice) -> Result < TapeSlice , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn layer_norm (& mut self , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : T , _ : bool ,) -> Result < TapeSlice , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn leaky_relu_slice (& mut self , _ : TapeSlice , _ : T) -> Result < TapeSlice , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn linear_col_major (& mut self , _ : TapeSlice , _ : TapeSlice , _ : Option < TapeSlice > , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn linear_row_major (& mut self , _ : TapeSlice , _ : TapeSlice , _ : Option < TapeSlice > , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn matmul_col_major (& mut self , _ : TapeSlice , _ : TapeSlice , _ : usize , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn matmul_row_major (& mut self , _ : TapeSlice , _ : TapeSlice , _ : usize , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn relu_slice (& mut self , _ : TapeSlice) -> Result < TapeSlice , SymbolicError > }"
+    }
+  ],
+  "engine_symbolic:src/tape/ops_render.rs": [
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn gaussian_splat_alpha_blend (& mut self , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : [T ; 2] , _ : T ,) -> Result < TapeSlice , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn volume_ray_march (& mut self , _ : TapeSlice , _ : TapeSlice , _ : & [T] , _ : T ,) -> Result < TapeSlice , SymbolicError > }"
+    }
+  ],
+  "engine_symbolic:src/tape/ops_scalar.rs": [
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn add (& mut self , _ : TapeVar , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn add_const (& mut self , _ : TapeVar , _ : T) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn cos (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn div (& mut self , _ : TapeVar , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn exp (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn leaky_relu (& mut self , _ : TapeVar , _ : T) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn ln (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn mse_loss (& mut self , _ : TapeSlice , _ : & [T]) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn mul (& mut self , _ : TapeVar , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn neg (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn powf (& mut self , _ : TapeVar , _ : T) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn relu (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn scale (& mut self , _ : TapeVar , _ : T) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn sigmoid (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn sin (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn softplus (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn sqrt (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn sub (& mut self , _ : TapeVar , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn tanh (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+    }
+  ],
+  "engine_symbolic:src/tape/wengert.rs": [
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub const fn num_ops (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub const fn num_vars (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn backward (& mut self , _ : TapeVar) -> Result < () , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn backward_from_seeds (& mut self) -> Result < () , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn backward_with_grad (& mut self , _ : TapeSlice , _ : & [T] ,) -> Result < () , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn from_cursor (_ : & mut ByteCursor < 'a > , _ : TapeCapacity ,) -> Result < Self , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn grad (& self , _ : TapeVar) -> Result < T , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn grad_slice (& self , _ : TapeSlice) -> Result < & [T] , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn new < W : SolverWorkspace + ? Sized > (_ : & 'a mut W , _ : TapeCapacity ,) -> Result < Self , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn push_input (& mut self , _ : T) -> Result < TapeVar , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn push_inputs (& mut self , _ : & [T]) -> Result < TapeSlice , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn reset (& mut self) }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn seed_grad (& mut self , _ : TapeVar , _ : T) -> Result < () , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn value (& self , _ : TapeVar) -> Result < T , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn values_slice (& self , _ : TapeSlice) -> Result < & [T] , SymbolicError > }"
+    },
+    {
+      "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn zero_grads (& mut self) }"
+    },
+    {
+      "signature": "impl TapeCapacity { pub const fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl TapeSlice { pub const fn is_empty (self) -> bool }"
+    },
+    {
+      "signature": "impl TapeSlice { pub const fn len (self) -> usize }"
+    },
+    {
+      "signature": "impl TapeSlice { pub const fn var (self , _ : usize) -> TapeVar }"
+    },
+    {
+      "signature": "impl TapeVar { pub const NONE : Self }"
+    },
+    {
+      "signature": "impl TapeVar { pub const fn index (self) -> usize }"
+    },
+    {
+      "signature": "pub const fn tape_workspace_bytes < T : RealField > (_ : TapeCapacity) -> usize"
+    },
+    {
+      "signature": "pub struct ReverseTape < 'a , T : RealField >"
+    },
+    {
+      "signature": "pub struct TapeCapacity"
+    },
+    {
+      "signature": "pub struct TapeSlice"
+    },
+    {
+      "signature": "pub struct TapeVar"
+    }
+  ]
+}

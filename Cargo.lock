@@ -1130,9 +1130,11 @@ dependencies = [
  "engine_diffeq",
  "engine_linalg",
  "engine_opt",
+ "engine_symbolic",
  "math_commons",
  "math_diagnostics",
  "math_memory",
+ "math_scalars",
  "nalgebra 0.34.2",
  "oxidize_core",
  "pure_math",
@@ -1190,8 +1192,11 @@ dependencies = [
 name = "domain_climate"
 version = "0.4.0"
 dependencies = [
+ "engine_symbolic",
  "math_commons",
  "math_diagnostics",
+ "math_memory",
+ "math_scalars",
  "nalgebra 0.34.2",
  "oxidize_core",
  "pure_math",
@@ -1245,6 +1250,7 @@ dependencies = [
  "engine_linalg",
  "engine_opt",
  "engine_pde",
+ "engine_symbolic",
  "math_commons",
  "math_diagnostics",
  "math_memory",
@@ -1520,6 +1526,19 @@ dependencies = [
  "rand_core 0.6.4",
  "serde",
  "serde_json",
+ "verified_engine",
+]
+
+[[package]]
+name = "engine_symbolic"
+version = "0.4.0"
+dependencies = [
+ "libm",
+ "math_commons",
+ "math_diagnostics",
+ "math_memory",
+ "math_scalars",
+ "serde",
  "verified_engine",
 ]
 
@@ -2644,6 +2663,7 @@ dependencies = [
  "engine_linalg",
  "engine_opt",
  "engine_pde",
+ "engine_symbolic",
  "federated_registry",
  "math_commons",
  "math_diagnostics",
@@ -2712,6 +2732,7 @@ dependencies = [
  "egui_plot",
  "engine_linalg",
  "engine_opt",
+ "engine_symbolic",
  "epaint_default_fonts",
  "federated_registry",
  "flate2",
@@ -3474,6 +3495,7 @@ dependencies = [
  "engine_diffeq",
  "engine_linalg",
  "engine_pde",
+ "engine_symbolic",
  "js-sys",
  "math_commons",
  "math_diagnostics",
@@ -3500,6 +3522,7 @@ dependencies = [
  "engine_linalg",
  "engine_opt",
  "engine_pde",
+ "engine_symbolic",
  "math_commons",
  "math_memory",
  "math_rng",

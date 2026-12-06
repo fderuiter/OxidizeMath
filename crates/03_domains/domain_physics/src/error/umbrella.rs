@@ -90,6 +90,9 @@ pub enum PhysicsError {
     /// Foundational `#![no_std]` partial-differential-equation solver error.
     #[error("{0}")]
     Pde(#[from] engine_pde::PdeError),
+    /// Foundational `#![no_std]` symbolic DAG, polynomial, and reverse-AD tape error.
+    #[error("{0}")]
+    Symbolic(#[from] engine_symbolic::SymbolicError),
     /// Upstream `pure_math` umbrella error.
     #[error("{0}")]
     PureMath(#[from] PureMathError),
@@ -223,6 +226,7 @@ impl PhysicsError {
             Self::Diffeq(err) => err,
             Self::Kalman(err) => err,
             Self::Pde(err) => err,
+            Self::Symbolic(err) => err,
             Self::PureMath(err) => err,
         }
     }

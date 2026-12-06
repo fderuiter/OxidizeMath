@@ -50,8 +50,10 @@ fn parse_member_release_role(member: &str, parsed: &Value) -> Option<ReleaseRole
             | "math_rng"
             | "scientific_metadata"
             | "engine_linalg"
+            | "engine_opt"
             | "engine_diffeq"
             | "engine_pde"
+            | "engine_symbolic"
     ) || pkg_name.starts_with("domain_")
     {
         return Some(ReleaseRole::Release);

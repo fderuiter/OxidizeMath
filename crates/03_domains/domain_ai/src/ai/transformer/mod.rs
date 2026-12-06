@@ -104,6 +104,9 @@ pub mod layer_norm;
 pub mod model;
 /// Sinusoidal positional encoding matrix generation.
 pub mod positional_encoding;
+/// Zero-allocation Wengert [`engine_symbolic::ReverseTape`] differentiation for `Transformer`.
+pub mod tape_grad;
+mod tape_grad_layers;
 /// Word/character tokenizers and deterministic pseudo-embeddings.
 pub mod tokenization;
 /// Pluggable attention, feed-forward, and normalization traits.
@@ -115,6 +118,10 @@ pub use encoder::{Encoder, EncoderLayer};
 pub use feed_forward::FeedForward;
 pub use layer_norm::LayerNorm;
 pub use model::Transformer;
+pub use tape_grad::{
+    DecoderLayerTapeHandles, EncoderLayerTapeHandles, FfnTapeHandles, MhaTapeHandles,
+    record_mha_on_tape,
+};
 pub use traits::{AttentionMechanism, FeedForwardNetwork, NormalizationLayer};
 
 // [cite:algorithmic_information_rust]

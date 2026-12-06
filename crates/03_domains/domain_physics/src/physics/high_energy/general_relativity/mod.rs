@@ -10,6 +10,7 @@
 //! - [`MorrisThorneWormhole`] (`StaticMetric<3>`): horizon-free traversable wormhole in proper
 //!   radial coordinates $(ct, l, \varphi)$ with isometric 3D embedding diagrams.
 
+pub mod custom_christoffel;
 pub mod custom_metric;
 pub mod geodesic_bundle;
 pub mod kerr;
@@ -21,8 +22,10 @@ pub mod worldline_integrators;
 pub mod wormhole;
 
 pub use custom_metric::{
-    MIN_REGULAR_LAPSE, MIN_REGULAR_THROAT, build_lapse_static_metric, build_wormhole_static_metric,
-    estimate_compiled_lapse_horizon, eval_custom_lapse_lensing_cell, eval_wormhole_lensing_cell,
+    BoundSymbolicLapseMetric4D, BoundSymbolicWormholeMetric3D, MIN_REGULAR_LAPSE,
+    MIN_REGULAR_THROAT, SymbolicLapseConnection4D, SymbolicWormholeConnection3D,
+    build_lapse_static_metric, build_wormhole_static_metric, estimate_compiled_lapse_horizon,
+    eval_custom_lapse_lensing_cell, eval_wormhole_lensing_cell,
 };
 pub use geodesic_bundle::{
     GeodesicTrajectoryState, MAX_GEODESIC_TRAJECTORIES, NewtonianOrbitState,

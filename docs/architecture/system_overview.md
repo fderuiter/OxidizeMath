@@ -41,7 +41,7 @@ graph TD
 
 ## Crate Dependency Topology
 
-The following Mermaid diagram shows the primary dependency graph across all 33 workspace crates:
+The following Mermaid diagram shows the primary dependency graph across all 34 workspace crates:
 
 ```mermaid
 graph TD
@@ -76,6 +76,7 @@ graph TD
         Pde[engine_pde]
         Opt[engine_opt]
         Linalg[engine_linalg]
+        Sym[engine_symbolic]
     end
 
     subgraph Tier_01_Pure["01_pure (Core Infrastructure & Pure Mathematics)"]
@@ -99,21 +100,21 @@ graph TD
     Xtask -.-> Verify
     Verify -.-> SciVerify & CoreCrate
     SciVerify -.-> AI & Phys & Bio & App & Clim & Eng & Epi & Pure & Pde & Opt & Commons & CoreCrate & Engine
-    MdTests -.-> Facade & WasmSdk & Explorer & Meta & CoreCrate & Registry & Linalg & Opt & DiffEq & Pde & Mem & Rng & Scalars
+    MdTests -.-> Facade & WasmSdk & Explorer & Meta & CoreCrate & Registry & Linalg & Opt & DiffEq & Pde & Sym & Mem & Rng & Scalars
 
     Cli --> Facade
-    GUI --> Explorer & Plot & Meta & Registry & Diag & Linalg & Opt & Commons & CoreCrate & Engine & Mem
+    GUI --> Explorer & Plot & Meta & Registry & Diag & Linalg & Opt & Sym & Commons & CoreCrate & Engine & Mem
     Plot --> Opt & Commons
     Explorer --> Facade
-    WasmSdk --> Commons & Linalg & DiffEq & Pde & Scalars & Rng & MathDiag & Engine
+    WasmSdk --> Commons & Linalg & DiffEq & Pde & Sym & Scalars & Rng & MathDiag & Engine
     Facade --> AI & Phys & Bio & App & Clim & Eng & Epi & Pure
-    Facade --> Commons & Linalg & Opt & DiffEq & Pde & Mem & Scalars & Diag & Meta & Engine & CoreCrate
+    Facade --> Commons & Linalg & Opt & DiffEq & Pde & Sym & Mem & Scalars & Diag & Meta & Engine & CoreCrate
 
-    AI --> DiffEq & Linalg & Opt & Pure & Commons & CoreCrate & Mem & MathDiag & Engine
-    Phys --> DiffEq & Pde & Opt & Linalg & Pure & Commons & CoreCrate & Meta & Mem & MathDiag & Engine
+    AI --> DiffEq & Linalg & Opt & Sym & Pure & Commons & CoreCrate & Mem & MathDiag & Engine
+    Phys --> DiffEq & Pde & Opt & Linalg & Sym & Pure & Commons & CoreCrate & Meta & Mem & MathDiag & Engine
     Bio --> Pde & Pure & Commons & CoreCrate & Meta & Mem & MathDiag & Engine
     App --> DiffEq & Pde & Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
-    Clim --> Pure & Commons & CoreCrate & MathDiag & Engine
+    Clim --> Sym & Pure & Commons & CoreCrate & MathDiag & Engine
     Eng --> DiffEq & Opt & Linalg & Pure & Commons & Mem & MathDiag & Engine
     Epi --> Pure & Commons & CoreCrate & MathDiag & Engine
 
@@ -121,6 +122,7 @@ graph TD
     Pde --> Commons & Mem & Rng & MathDiag & Engine
     Opt --> Linalg & Pde & Scalars & Meta & MathDiag & Engine
     Linalg --> Mem & Scalars & Engine
+    Sym --> Commons & Mem & Scalars & MathDiag
 
     Pure --> Commons & CoreCrate & Mem & Scalars & Rng & Meta & MathDiag & Engine
     Commons --> Mem & Scalars & Rng & MathDiag & Engine
@@ -143,7 +145,7 @@ graph TD
 
 ## Workspace Crate Catalog
 
-The workspace contains all 33 member crates declared in `Cargo.toml`:
+The workspace contains all 34 member crates declared in `Cargo.toml`:
 
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
@@ -163,6 +165,7 @@ The workspace contains all 33 member crates declared in `Cargo.toml`:
 | `crates/02_engines/engine_opt` | `#![no_std]` zero-allocation curve-fitting, shooting `iLQR`/`MPC`, Howard `DP`, Mann `MFG`, and Nash equilibrium engine | [engine_opt](../../crates/02_engines/engine_opt/README.md) |
 | `crates/02_engines/engine_diffeq` | `#![no_std]` Itô/Stratonovich SDE and BAOAB Langevin solvers | [engine_diffeq](../../crates/02_engines/engine_diffeq/README.md) |
 | `crates/02_engines/engine_pde` | `#![no_std]` 1D/2D/3D stencils, SPDE steppers, and radix-2 Fourier solvers | [engine_pde](../../crates/02_engines/engine_pde/README.md) |
+| `crates/02_engines/engine_symbolic` | `#![no_std]` hash-consed `ByteArena` DAG, univariate polynomial algebra, and flat Wengert `ReverseTape` AD | [engine_symbolic](../../crates/02_engines/engine_symbolic/README.md) |
 | `crates/03_domains/domain_ai` | Neural networks, transformers, and RL models | [domain_ai](../../crates/03_domains/domain_ai/README.md) |
 | `crates/03_domains/domain_applied` | Clinical trials, portfolio QP, mean-field games, isosurfaces | [domain_applied](../../crates/03_domains/domain_applied/README.md) |
 | `crates/03_domains/domain_biology` | Neuroscience, morphogenesis, and kinetics | [domain_biology](../../crates/03_domains/domain_biology/README.md) |

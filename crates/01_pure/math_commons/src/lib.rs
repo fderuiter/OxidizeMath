@@ -6,7 +6,7 @@
 extern crate alloc;
 
 /// Symbolic mathematical expression AST parser, evaluator, and GLSL emitter.
-#[cfg(feature = "std")]
+#[cfg(feature = "alloc")]
 pub mod ast;
 pub mod constants;
 /// Shared numerical and bounds diagnostic error types.

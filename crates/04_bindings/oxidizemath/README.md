@@ -11,14 +11,14 @@ Unified public facade crate re-exporting verified mathematical kernels, `#![no_s
 
 ## 1. Overview & Architecture
 
-The `oxidizemath` crate serves as the primary library entrypoint for downstream Rust consumers, CLI demonstrations (`oxidize-cli`), benchmarks, and the compatibility `math_explorer` crate. It unifies foundational primitives (`diagnostics`, `math_commons`, `scientific_metadata`, `verified_engine`) and Tier 2 engines (`engine_linalg`, `engine_diffeq`, `engine_pde`) with feature-gated scientific domains under a minimal `default = []` public namespace.
+The `oxidizemath` crate serves as the primary library entrypoint for downstream Rust consumers, CLI demonstrations (`oxidize-cli`), benchmarks, and the compatibility `math_explorer` crate. It unifies foundational primitives (`diagnostics`, `math_commons`, `scientific_metadata`, `verified_engine`) and Tier 2 engines (`engine_linalg`, `engine_opt`, `engine_diffeq`, `engine_pde`, `engine_symbolic`) with feature-gated scientific domains under a minimal `default = []` public namespace.
 
 ### Module Structure
 
 - **Core Always-On Modules**:
-  - `error` & `prelude`: Unified `MathError`, `MathResult`, `LinalgError`, `DiffeqError`, `PdeError`, bounded numeric primitives (`PositiveFloat`, `NonNegativeFloat`, `UnitInterval`), and `Diagnostic` traits.
+  - `error` & `prelude`: Unified `MathError`, `MathResult`, `LinalgError`, `OptError`, `DiffeqError`, `PdeError`, `SymbolicError`, bounded numeric primitives (`PositiveFloat`, `NonNegativeFloat`, `UnitInterval`), and `Diagnostic` traits.
   - `ast`, `constants`, `fit`, `math_kernel`, `poi`, `primitives`, `registry`, `series`, `stochastic`, `wigner`: Expression parsing/compilation, zero-allocation curve fitting and critical-point solvers, physical constants, tolerances, and Clebsch-Gordan coefficients.
-  - `engine_linalg`, `engine_diffeq`, `engine_pde`: `#![no_std]` numerical linear algebra, stochastic differential equation steppers, and continuum PDE/SPDE solvers.
+  - `engine_linalg`, `engine_opt`, `engine_diffeq`, `engine_pde`, `engine_symbolic`: `#![no_std]` numerical linear algebra, nonlinear optimization, stochastic differential equation steppers, continuum PDE/SPDE solvers, and arena-backed symbolic DAG / Wengert reverse-AD tape.
   - `verified_engine` & `scientific_metadata`: Zero-allocation runtime verification harness (`VerifiedEngine`), `#[verified]`, `#[derive(Theory)]`, and `#[embed_theory]`.
 - **Feature-Gated Domain Modules**:
   - **`ai`**: Artificial Intelligence primitives, including Transformer components (Attention, Encoder/Decoder), Reinforcement Learning, NeRF-Diffusion, and Self-Calibration loops.
@@ -35,7 +35,7 @@ The `oxidizemath` crate serves as the primary library entrypoint for downstream 
 | Facade Namespace | Default Tier | Promoted / Submodule Highlights | Verification & SemVer Contract |
 | :--- | :--- | :--- | :--- |
 | `fit`, `poi`, `ast`, `math_kernel`, `wigner` | `[CERT] Certified` | `FitModel`, Hermite/Lagrange `poi`, stack bytecode `CompiledExpr` | Non-vacuous `theory_verification!`, `VerifiedAllocator` zero-alloc proofs, SemVer-locked |
-| `engine_linalg`, `engine_diffeq`, `engine_pde` | `[VAL] Validated` | `#![no_std]` QR/SVD/tridiagonal solvers, SDE/Langevin steppers, 1D/2D/3D PDE stencils | `#![no_std]` & `wasm32` verified; `LinalgError`, `DiffeqError`, `PdeError` unified in `error` |
+| `engine_linalg`, `engine_opt`, `engine_diffeq`, `engine_pde`, `engine_symbolic` | `[VAL] Validated` | `#![no_std]` QR/SVD/tridiagonal solvers, SDE/Langevin steppers, 1D/2D/3D PDE stencils, arena symbolic DAG & `ReverseTape` | `#![no_std]` & `wasm32` verified; `LinalgError`, `OptError`, `DiffeqError`, `PdeError`, `SymbolicError` unified in `error` |
 | `scientific_metadata`, `verified_engine` | `[CERT] Certified` | `MaturityTier`, `TheoryDescribable`, `VerifiedEngine::run_verified` | Deterministic metadata & zero-allocation runtime harness, SemVer-locked |
 | `pure_math` | `[VAL] Validated` | `[CERT]` `analysis::ode` (`OdeModel`), `roots`, `wave_2d`, `algebra`, `number_theory`, `elliptic_curves`; `[EXP]` `algorithmic_info` | `Certified` solvers SemVer-locked; `Validated` modules seeded & golden-tested |
 | `physics` | `[VAL] Validated` | `[CERT]` `quantum`, `chaos`, `stat_mech::sandpile`; `[EXP]` `nuclear`, `solid_state` | Symplectic & conservation invariants verified |

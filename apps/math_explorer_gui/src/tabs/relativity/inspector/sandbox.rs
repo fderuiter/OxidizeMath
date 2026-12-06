@@ -4,12 +4,12 @@
 
 use eframe::egui;
 use math_explorer::nalgebra::SVector;
-use math_explorer::physics::high_energy::{MorrisThorneWormhole, SchwarzschildBlackHole};
-use math_explorer::pure_math::tensor::{static_christoffel_symbols, StaticMetric};
-
-use super::super::playground::sandbox::{
-    build_lapse_static_metric, build_wormhole_static_metric, MIN_REGULAR_LAPSE, MIN_REGULAR_THROAT,
+use math_explorer::physics::high_energy::{
+    SymbolicLapseConnection4D, SymbolicWormholeConnection3D,
 };
+use math_explorer::pure_math::tensor::StaticMetric;
+
+use super::super::playground::sandbox::{MIN_REGULAR_LAPSE, MIN_REGULAR_THROAT};
 use super::{ChristoffelEvaluation, ChristoffelInspectorTool, InspectorManifold};
 
 impl ChristoffelInspectorTool {
@@ -48,91 +48,50 @@ impl ChristoffelInspectorTool {
 
     pub(super) fn evaluate_custom_lapse(&self) -> Option<ChristoffelEvaluation> {
         let s = &self.state;
+        let expr = self.sandbox.lapse_bar.cached_expr()?;
         let compiled = self.sandbox.lapse_bar.active_compiled()?;
         let params = self.sandbox.lapse_bar.param_slice();
         let f_here = compiled.eval_2d(s.radial_coord, s.scale_radius, params);
         if !f_here.is_finite() || f_here <= MIN_REGULAR_LAPSE {
             return None;
         }
-        let custom = build_lapse_static_metric(compiled, s.scale_radius, params);
+        let sym = SymbolicLapseConnection4D::compile(expr).ok()?;
+        let bound = sym.bind(s.scale_radius, params);
         let pt = SVector::<f64, 4>::new(0.0, s.radial_coord, s.theta, 0.4);
-        let approx = static_christoffel_symbols(&custom, &pt).ok()?;
-        let ref_gamma = SchwarzschildBlackHole::from_schwarzschild_radius(s.scale_radius)
-            .ok()
-            .and_then(|bh| bh.christoffel_at(&pt).ok());
-
-        let mut analytical = [[[0.0; 4]; 4]; 4];
-        let mut numerical = [[[0.0; 4]; 4]; 4];
-        let mut max_abs_diff = 0.0_f64;
-        for mu in 0..4 {
-            for a in 0..4 {
-                for b in 0..4 {
-                    let nv = approx[mu][(a, b)];
-                    let ev = ref_gamma.map_or(nv, |g| g[mu][(a, b)]);
-                    analytical[mu][a][b] = ev;
-                    numerical[mu][a][b] = nv;
-                    max_abs_diff = max_abs_diff.max((ev - nv).abs());
-                }
-            }
-        }
-        Some(ChristoffelEvaluation {
-            dim: 4,
-            analytical,
-            numerical,
-            max_abs_diff,
-        })
+        Self::pack_eval::<_, 4>(&bound, &pt)
     }
 
     pub(super) fn evaluate_custom_wormhole(&self) -> Option<ChristoffelEvaluation> {
         let s = &self.state;
+        let expr = self.sandbox.wormhole_bar.cached_expr()?;
         let compiled = self.sandbox.wormhole_bar.active_compiled()?;
         let params = self.sandbox.wormhole_bar.param_slice();
         let b_here = compiled.eval_2d(s.radial_coord, s.scale_radius, params);
         if !b_here.is_finite() || b_here <= MIN_REGULAR_THROAT {
             return None;
         }
-        let custom = build_wormhole_static_metric(compiled, s.scale_radius, params);
+        let sym = SymbolicWormholeConnection3D::compile(expr).ok()?;
+        let bound = sym.bind(s.scale_radius, params);
         let pt = SVector::<f64, 3>::new(0.0, s.radial_coord, 0.4);
-        let approx = static_christoffel_symbols(&custom, &pt).ok()?;
-        let ref_gamma = MorrisThorneWormhole::new(s.scale_radius)
-            .ok()
-            .and_then(|wh| wh.christoffel_at(&pt).ok());
-
-        let mut analytical = [[[0.0; 4]; 4]; 4];
-        let mut numerical = [[[0.0; 4]; 4]; 4];
-        let mut max_abs_diff = 0.0_f64;
-        for mu in 0..3 {
-            for a in 0..3 {
-                for b in 0..3 {
-                    let nv = approx[mu][(a, b)];
-                    let ev = ref_gamma.map_or(nv, |g| g[mu][(a, b)]);
-                    analytical[mu][a][b] = ev;
-                    numerical[mu][a][b] = nv;
-                    max_abs_diff = max_abs_diff.max((ev - nv).abs());
-                }
-            }
-        }
-        Some(ChristoffelEvaluation {
-            dim: 3,
-            analytical,
-            numerical,
-            max_abs_diff,
-        })
+        Self::pack_eval::<_, 3>(&bound, &pt)
     }
 
     pub(super) fn custom_lapse_profiles(&self, rs: f64, n: usize) -> Vec<(String, Vec<[f64; 2]>)> {
-        let Some(compiled) = self.sandbox.lapse_bar.active_compiled() else {
+        let Some(expr) = self.sandbox.lapse_bar.cached_expr() else {
+            return Vec::new();
+        };
+        let Ok(sym) = SymbolicLapseConnection4D::compile(expr) else {
             return Vec::new();
         };
         let params = self.sandbox.lapse_bar.param_slice();
-        let custom = build_lapse_static_metric(compiled, rs, params);
+        let bound = sym.bind(rs, params);
         let r_start = (1.12 * self.sandbox.estimate_lapse_horizon(rs)).max(0.5);
         let mut g00 = Vec::with_capacity(n);
         let mut g11 = Vec::with_capacity(n);
         for i in 0..n {
             let r = r_start + 14.0 * (i as f64) / ((n - 1) as f64);
             let pt = SVector::<f64, 4>::new(0.0, r, self.state.theta, 0.0);
-            if let Ok(g) = static_christoffel_symbols(&custom, &pt) {
+            if let Ok(g) = bound.christoffel_at(&pt) {
                 g00.push([r, g[1][(0, 0)]]);
                 g11.push([r, g[0][(0, 1)]]);
             }
@@ -148,17 +107,20 @@ impl ChristoffelInspectorTool {
         b0: f64,
         n: usize,
     ) -> Vec<(String, Vec<[f64; 2]>)> {
-        let Some(compiled) = self.sandbox.wormhole_bar.active_compiled() else {
+        let Some(expr) = self.sandbox.wormhole_bar.cached_expr() else {
+            return Vec::new();
+        };
+        let Ok(sym) = SymbolicWormholeConnection3D::compile(expr) else {
             return Vec::new();
         };
         let params = self.sandbox.wormhole_bar.param_slice();
-        let custom = build_wormhole_static_metric(compiled, b0, params);
+        let bound = sym.bind(b0, params);
         let mut g_phi = Vec::with_capacity(n);
         let mut g_l = Vec::with_capacity(n);
         for i in 0..n {
             let l = -8.0 + 16.0 * (i as f64) / ((n - 1) as f64);
             let pt = SVector::<f64, 3>::new(0.0, l, 0.0);
-            if let Ok(g) = static_christoffel_symbols(&custom, &pt) {
+            if let Ok(g) = bound.christoffel_at(&pt) {
                 g_phi.push([l, g[2][(1, 2)]]);
                 g_l.push([l, 0.1 * g[1][(2, 2)]]);
             }
@@ -167,5 +129,68 @@ impl ChristoffelInspectorTool {
             ("Gamma^phi_(l phi)(l) [Custom b(l)]".to_string(), g_phi),
             ("0.1 * Gamma^l_(phi phi)(l) [Custom b(l)]".to_string(), g_l),
         ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::{ChristoffelInspectorTool, InspectorManifold};
+
+    #[test]
+    fn reissner_nordstrom_inspector_matches_symbolic_christoffel_within_1e_9() {
+        let mut tool = ChristoffelInspectorTool::default();
+        tool.state.manifold = InspectorManifold::CustomRadialLapse4D;
+        tool.state.scale_radius = 2.0;
+        tool.state.radial_coord = 4.5;
+        tool.set_custom_lapse_expression("1 - Rs / r + q^2 / r^2");
+        let mut params = BTreeMap::new();
+        params.insert("q".to_string(), 0.65);
+        tool.sandbox.lapse_bar.set_params_map(&params);
+        tool.sync_sandbox_to_state();
+
+        let eval = tool
+            .evaluate_current()
+            .expect("valid Reissner-Nordstrom evaluation");
+        assert_eq!(eval.dim, 4);
+        assert!(
+            eval.max_abs_diff < 1e-9,
+            "expected max_abs_diff < 1e-9, got {:e}",
+            eval.max_abs_diff
+        );
+
+        let profiles = tool.custom_lapse_profiles(2.0, 64);
+        assert_eq!(profiles.len(), 2);
+        assert_eq!(profiles[0].1.len(), 64);
+        let opts = egui_plot::export::ExportOptions::default();
+        if let Ok(png) = egui_plot::export::export_custom_png(&profiles, &opts) {
+            let _ = std::fs::write("/tmp/reissner_nordstrom_christoffel_profiles.png", png);
+        }
+    }
+
+    #[test]
+    fn custom_wormhole_inspector_matches_symbolic_christoffel_within_1e_9() {
+        let mut tool = ChristoffelInspectorTool::default();
+        tool.state.manifold = InspectorManifold::CustomWormhole3D;
+        tool.state.scale_radius = 1.5;
+        tool.state.radial_coord = 2.0;
+        tool.sandbox
+            .wormhole_bar
+            .set_expression("sqrt(b0^2 + l^2 + a * l^4)");
+        let mut params = BTreeMap::new();
+        params.insert("a".to_string(), 0.05);
+        tool.sandbox.wormhole_bar.set_params_map(&params);
+        tool.sync_sandbox_to_state();
+
+        let eval = tool
+            .evaluate_current()
+            .expect("valid custom wormhole evaluation");
+        assert_eq!(eval.dim, 3);
+        assert!(
+            eval.max_abs_diff < 1e-9,
+            "expected max_abs_diff < 1e-9, got {:e}",
+            eval.max_abs_diff
+        );
     }
 }

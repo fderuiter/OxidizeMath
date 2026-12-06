@@ -16,27 +16,29 @@ mod parser_diagnostics;
 pub mod shader;
 pub mod shader_preludes;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod arity_tests;
 #[cfg(test)]
 mod budget_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod codegen_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod compiled_tests;
 #[cfg(test)]
 mod compute_shader_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod glsl_sim_test_eval;
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod glsl_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod limit_tests;
 #[cfg(test)]
+mod no_std_tests;
+#[cfg(all(test, feature = "std"))]
 mod planar_tests;
 #[cfg(test)]
 mod shader_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod tests;
 
 pub use codegen::{format_latex_scalar, format_python_float, format_rust_f64};

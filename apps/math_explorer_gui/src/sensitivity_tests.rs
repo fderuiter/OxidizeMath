@@ -448,3 +448,29 @@ fn test_unified_sim_drag_deferral_and_release_convergence() {
     assert!(hh_tool.sensitivity_engine.is_converged());
     assert!((hh_tool.sensitivity_engine.baseline_output - settled_baseline).abs() > 1e-3);
 }
+
+#[test]
+fn test_compile_simplified_for_sensitivity_compacts_budget_cost() {
+    let redundant = ["0 * a * x"; 40].join(" + ") + " + a * x + b";
+    let ast = math_commons::ast::parse(&redundant).expect("parse redundant expression");
+    let raw =
+        math_commons::ast::CompiledExpr::compile_with_vars(&ast, &["x"]).expect("raw compile");
+    let simplified = compile_simplified_for_sensitivity(&ast, &["x"]).expect("simplified compile");
+    assert!(raw.instruction_count() > 120);
+    assert!(simplified.instruction_count() <= 6);
+
+    let mut engine = SensitivityEngine::new();
+    let params = vec![("a".to_string(), 2.0), ("b".to_string(), 1.0)];
+    let steps = 500_usize;
+    let inst_per_eval = simplified.instruction_count() * steps;
+    let metrics =
+        engine.compute_budgeted_with_baseline(&params, &1_u64, None, inst_per_eval, |p| {
+            let vals = [
+                p.get("a").copied().unwrap_or(0.0),
+                p.get("b").copied().unwrap_or(0.0),
+            ];
+            simplified.eval_1d(3.0, &vals)
+        });
+    assert!((metrics[0].partial_derivative - 3.0).abs() < 1e-6);
+    assert!(engine.budget_notice().is_none());
+}

@@ -2,10 +2,13 @@
 // [cite:math_commons]
 
 use super::eval::{EvalError, MAX_EVAL_DEPTH};
-use super::expr::{BinaryOp, Expr, Func, UnaryOp};
+use super::expr::{BinaryOp, Expr, Func, UnaryOp, is_universal_constant};
 use super::limits::{MAX_AST_NODES, MAX_LATEX_FALLBACK_NODES, MAX_LATEX_OUTPUT_BYTES};
-use std::collections::HashMap;
-use std::fmt::Write;
+use alloc::format;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+use core::fmt::Write;
 
 const MAX_LATEX_EXPAND_BYTES: usize = MAX_LATEX_OUTPUT_BYTES - 2_560;
 
@@ -87,10 +90,12 @@ fn truncate_utf8(out: &mut String, max_bytes: usize) {
     }
 }
 
+pub(super) type ParamLookup<'a> = &'a dyn Fn(&str) -> Option<f64>;
+
 pub(super) fn format_latex_iterative(
     root: &Expr,
     initial_prec: u8,
-    calibrated: Option<(&HashMap<String, f64>, usize)>,
+    calibrated: Option<(ParamLookup<'_>, usize)>,
 ) -> Result<String, EvalError> {
     let max_depth = calibrated.map_or(MAX_EVAL_DEPTH, |(_, d)| d);
     let mut out = String::new();
@@ -134,7 +139,7 @@ fn eval_latex_frame<'a>(
     expr: &'a Expr,
     parent_prec: u8,
     depth: usize,
-    calibrated: Option<(&HashMap<String, f64>, usize)>,
+    calibrated: Option<(ParamLookup<'_>, usize)>,
     stack: &mut Vec<LatexFrame<'a>>,
     out: &mut String,
 ) -> Result<(), EvalError> {
@@ -183,7 +188,8 @@ fn eval_latex_frame<'a>(
 }
 
 pub(super) fn write_number(out: &mut String, n: f64) {
-    if n.fract() == 0.0 && n.abs() < 1e12 {
+    let abs_n = libm::fabs(n);
+    if libm::trunc(n) == n && abs_n < 1e12 {
         write!(out, "{}", n as i64).expect("writing to String cannot fail");
     } else {
         write!(out, "{n}").expect("writing to String cannot fail");
@@ -204,18 +210,12 @@ fn write_latex_symbol(
     out: &mut String,
     name: &str,
     parent_prec: u8,
-    calibrated: Option<(&HashMap<String, f64>, usize)>,
+    calibrated: Option<(ParamLookup<'_>, usize)>,
 ) {
-    let is_reserved = name.eq_ignore_ascii_case("pi")
-        || name.eq_ignore_ascii_case("e")
-        || name.eq_ignore_ascii_case("tau")
-        || name.eq_ignore_ascii_case("t")
-        || name.eq_ignore_ascii_case("y")
-        || name.eq_ignore_ascii_case("x")
-        || name.eq_ignore_ascii_case("z");
+    let is_reserved = is_universal_constant(name) || matches!(name, "t" | "y" | "x" | "z");
     if !is_reserved
-        && let Some((params, _)) = calibrated
-        && let Some(val) = super::codegen::lookup_param(params, name)
+        && let Some((lookup, _)) = calibrated
+        && let Some(val) = lookup(name)
         && val.is_finite()
     {
         write_signed_number(out, val, parent_prec > 0);

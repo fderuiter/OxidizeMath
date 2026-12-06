@@ -64,6 +64,12 @@
       "signature": "pub trait AutoencoderModel { fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> (DMatrix < f32 > , DMatrix < f32 >) }"
     },
     {
+      "signature": "pub use autoencoder_tape :: AutoencoderTapeHandles"
+    },
+    {
+      "signature": "pub use autoencoder_tape :: record_autoencoder_on_tape"
+    },
+    {
       "signature": "pub use crate :: climate :: workspace :: AutoencoderBackwardWorkspace"
     },
     {
@@ -191,6 +197,12 @@
     },
     {
       "signature": "pub use crate :: climate :: workspace :: PredictorWorkspace"
+    },
+    {
+      "signature": "pub use predictor_tape :: PredictorTapeHandles"
+    },
+    {
+      "signature": "pub use predictor_tape :: record_predictor_on_tape"
     }
   ],
   "domain_climate:src/climate/tensor_ops.rs": [

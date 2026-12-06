@@ -132,6 +132,10 @@ pub enum AIError {
     #[error("{0}")]
     Pde(#[from] engine_opt::PdeError),
 
+    /// Foundational `#![no_std]` symbolic DAG, polynomial, and reverse-AD tape error.
+    #[error("{0}")]
+    Symbolic(#[from] engine_symbolic::SymbolicError),
+
     /// Upstream numerical optimization error.
     #[error("{0}")]
     Optimization(#[from] pure_math::error::OptimizationError),
@@ -162,6 +166,7 @@ impl Diagnostic for AIError {
             Self::Fit(err) => err.severity(),
             Self::Opt(err) => err.severity(),
             Self::Pde(err) => err.severity(),
+            Self::Symbolic(err) => err.severity(),
             Self::Optimization(err) => err.severity(),
             Self::LinearAlgebra(err) => err.severity(),
             _ => Severity::Error,
@@ -178,6 +183,7 @@ impl Diagnostic for AIError {
             Self::Fit(err) => err.visit_fields(visitor),
             Self::Opt(err) => err.visit_fields(visitor),
             Self::Pde(err) => err.visit_fields(visitor),
+            Self::Symbolic(err) => err.visit_fields(visitor),
             Self::Optimization(err) => err.visit_fields(visitor),
             Self::LinearAlgebra(err) => err.visit_fields(visitor),
             Self::CellMaskLengthMismatch { expected, actual } => {

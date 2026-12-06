@@ -3,7 +3,10 @@
 use crate::climate::autoencoder::{ConvLayer, leaky_relu};
 pub use crate::climate::workspace::PredictorWorkspace;
 use nalgebra::{DMatrix, Dyn, Matrix, Storage};
-use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, ParamType};
+
+#[path = "predictor_tape.rs"]
+mod predictor_tape;
+pub use predictor_tape::{PredictorTapeHandles, record_predictor_on_tape};
 
 /// A trait representing the downstream CERA predictor model $\hat{y} = g_\psi(z_{\mathrm{align}})$.
 ///
@@ -86,76 +89,6 @@ impl PredictorModel for Predictor {
             }
         }
         x
-    }
-}
-
-impl pure_math::pure_math::analysis::optimization::Trainable<f32> for Predictor {
-    fn forward(&self, x: &nalgebra::DVector<f32>) -> nalgebra::DVector<f32> {
-        let mut current = x.clone();
-        for (i, layer) in self.layers.iter().enumerate() {
-            current = &layer.kernel * &current + &layer.bias;
-            if i < self.layers.len() - 1 {
-                for v in current.iter_mut() {
-                    if *v < 0.0 {
-                        *v *= 0.01;
-                    }
-                }
-            }
-        }
-        current
-    }
-
-    fn backward_update(
-        &mut self,
-        x: &nalgebra::DVector<f32>,
-        loss_grad: &nalgebra::DVector<f32>,
-        optimizer: &mut dyn Optimizer<f32>,
-    ) -> Result<(), pure_math::pure_math::analysis::optimization::OptimizationError> {
-        let mut activations = Vec::new();
-        let mut zs = Vec::new();
-        let mut current = x.clone();
-        activations.push(current.clone());
-
-        for (i, layer) in self.layers.iter().enumerate() {
-            let z = &layer.kernel * &current + &layer.bias;
-            zs.push(z.clone());
-            let mut a = z.clone();
-            if i < self.layers.len() - 1 {
-                for v in a.iter_mut() {
-                    if *v < 0.0 {
-                        *v *= 0.01;
-                    }
-                }
-            }
-            current = a.clone();
-            activations.push(a);
-        }
-
-        let mut d_z = loss_grad.clone();
-
-        for i in (0..self.layers.len()).rev() {
-            let a_prev = &activations[i];
-
-            let d_w = &d_z * a_prev.transpose();
-            let d_b = d_z.clone();
-
-            let layer = &mut self.layers[i];
-            optimizer.update_matrix((i, ParamType::Weight), &mut layer.kernel, &d_w)?;
-            optimizer.update_vector((i, ParamType::Bias), &mut layer.bias, &d_b)?;
-
-            if i > 0 {
-                let d_a_prev = layer.kernel.transpose() * &d_z;
-                let z_prev = &zs[i - 1];
-                let mut d_z_prev = d_a_prev.clone();
-                for (j, val) in z_prev.iter().enumerate() {
-                    if *val < 0.0 {
-                        d_z_prev[j] *= 0.01;
-                    }
-                }
-                d_z = d_z_prev;
-            }
-        }
-        Ok(())
     }
 }
 

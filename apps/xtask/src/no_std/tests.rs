@@ -21,6 +21,7 @@ fn discovers_all_workspace_no_std_crates_and_feature_capabilities() {
         "math_commons",
         "engine_diffeq",
         "engine_pde",
+        "engine_symbolic",
     ] {
         assert!(
             names.contains(&expected),
@@ -51,6 +52,12 @@ fn discovers_all_workspace_no_std_crates_and_feature_capabilities() {
         .find(|c| c.package_name == "verified_engine")
         .unwrap();
     assert!(!ve.has_alloc && !ve.has_serde && ve.has_std && ve.default_has_std);
+
+    let sym = crates
+        .iter()
+        .find(|c| c.package_name == "engine_symbolic")
+        .unwrap();
+    assert!(sym.has_alloc && sym.has_serde && sym.has_std && !sym.default_has_std);
 }
 
 #[test]

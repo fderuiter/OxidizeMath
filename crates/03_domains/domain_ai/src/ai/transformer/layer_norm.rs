@@ -30,6 +30,38 @@ impl LayerNorm {
         }
     }
 
+    /// Constructs a `LayerNorm` layer from explicit `epsilon`, `gamma`, and `beta` parameters.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn from_params(epsilon: f64, gamma: RowDVector<f64>, beta: RowDVector<f64>) -> Self {
+        Self {
+            epsilon,
+            gamma,
+            beta,
+        }
+    }
+
+    /// Numerical stability damping constant $\epsilon$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub const fn epsilon(&self) -> f64 {
+        self.epsilon
+    }
+
+    /// Learnable per-feature scale vector $\boldsymbol{\gamma}$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub const fn gamma(&self) -> &RowDVector<f64> {
+        &self.gamma
+    }
+
+    /// Learnable per-feature shift vector $\boldsymbol{\beta}$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub const fn beta(&self) -> &RowDVector<f64> {
+        &self.beta
+    }
+
     /// Applies layer normalization to the input.
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn forward_impl(&self, x: &DMatrix<f64>) -> DMatrix<f64> {

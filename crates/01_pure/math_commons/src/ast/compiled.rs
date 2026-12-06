@@ -7,6 +7,9 @@ use super::eval::{
 };
 use super::expr::{BinaryOp, Expr, Func, UnaryOp};
 use super::limits::MAX_COMPILED_INSTRUCTIONS;
+use alloc::string::{String, ToString};
+use alloc::vec;
+use alloc::vec::Vec;
 use num_complex::Complex64;
 
 #[cfg(feature = "serde")]
@@ -34,7 +37,7 @@ pub enum Instruction {
 /// Zero-allocation postfix stack bytecode compiled from an [`Expr`].
 ///
 /// Variables are resolved once at compile time into contiguous `u16` slot indices:
-/// `0..axis_count` store explicit coordinate axes (matched case-insensitively), followed by
+/// `0..axis_count` store explicit coordinate axes (matched case-sensitively), followed by
 /// discovered free parameters in left-to-right source order.
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
@@ -93,9 +96,7 @@ impl CompiledExpr {
         let mut var_names: Vec<String> = axes.iter().map(|&s| s.to_string()).collect();
         let axis_count = var_names.len();
         for &param in shared_params {
-            if !var_names[..axis_count]
-                .iter()
-                .any(|ax| ax.eq_ignore_ascii_case(param))
+            if !var_names[..axis_count].iter().any(|ax| ax == param)
                 && !var_names[axis_count..].iter().any(|p| p == param)
             {
                 var_names.push(param.to_string());
@@ -328,10 +329,7 @@ fn resolve_variable_instruction(
     if let Some(c) = lookup_universal_real_const(name) {
         return Ok(Instruction::PushConst(c));
     }
-    if let Some(axis_idx) = var_names[..axis_count]
-        .iter()
-        .position(|ax| ax.eq_ignore_ascii_case(name))
-    {
+    if let Some(axis_idx) = var_names[..axis_count].iter().position(|ax| ax == name) {
         let slot = u16::try_from(axis_idx)
             .map_err(|_| EvalError::DomainError("Too many variable slots".into()))?;
         return Ok(Instruction::LoadVar(slot));

@@ -5,6 +5,7 @@
 use crate::pure_math::algebra::traits::Ring;
 use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
+mod euclid;
 pub mod laurent;
 mod laurent_checked;
 mod laurent_ops;

@@ -25,6 +25,8 @@ math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
 engine_diffeq = { path = "../../02_engines/engine_diffeq", features = ["std"] }
 engine_linalg = { path = "../../02_engines/engine_linalg" }
 engine_opt = { path = "../../02_engines/engine_opt" }
+engine_symbolic = { path = "../../02_engines/engine_symbolic", features = ["std"] }
+math_scalars = { path = "../../00_foundation/math_scalars" }
 pure_math = { path = "../../01_pure/pure_math" }
 
 [dev-dependencies]
