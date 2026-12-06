@@ -8,10 +8,6 @@ fn default_min_verified_density() -> f64 {
     0.40
 }
 
-fn default_coverage_tolerance_pct() -> f64 {
-    1.5
-}
-
 /// Configuration for `verify-suite` and `check-certificate` loaded from `[verify_suite]`.
 #[derive(Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
@@ -37,9 +33,6 @@ pub struct VerifySuiteConfig {
     /// Ratcheted minimum assertion density across dedicated test functions (default `0.0`).
     #[serde(default)]
     pub min_test_assertion_density: f64,
-    /// Allowed percentage-point tolerance for `native_execution_coverage_pct` in `--strict-parity` mode.
-    #[serde(default = "default_coverage_tolerance_pct")]
-    pub coverage_tolerance_pct: f64,
     /// Non-domain workspace crates permitted to omit `theory_verification!` / `stochastic_signature_verification!`.
     #[serde(default)]
     pub unverified_modules: Vec<String>,
@@ -58,7 +51,6 @@ impl Default for VerifySuiteConfig {
             min_total_production_density: 0.0,
             min_verified_production_density: 0.0,
             min_test_assertion_density: 0.0,
-            coverage_tolerance_pct: default_coverage_tolerance_pct(),
             unverified_modules: Vec::new(),
             opt_outs: Vec::new(),
         }

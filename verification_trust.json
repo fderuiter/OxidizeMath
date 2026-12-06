@@ -1,23 +1,4 @@
 {
-  "native_execution_coverage_pct": 84.44307966417406,
-  "wasm_path_coverage_pct": 75.34246575342466,
-  "total_assertion_density": 0.7196876284422523,
-  "verified_modules_density": 0.7036228721082497,
-  "unverified_modules_density": 0.724633785781481,
-  "total_production_assertion_density": 0.039173108659775906,
-  "verified_production_assertion_density": 0.13230332090214883,
-  "test_assertion_density": 3.259319286871961,
-  "passed": true,
-  "certified_solvers": 55,
-  "max_interval_width": 7.958078640513122e-13,
-  "tier_counts": {
-    "Tier1_Convergence": 55,
-    "Tier2_Property": 6,
-    "Tier3_Golden": 183,
-    "Tier4_Stochastic": 4,
-    "Tier5_Interval": 5,
-    "Tier6_Formal": 6
-  },
   "interval_bounds": {
     "bessel_j0_at_1": [
       0.7651976865579648,
@@ -39,14 +20,6 @@
       999.9999999999995,
       1000.0000000000003
     ]
-  },
-  "lean4_proof_digests": {
-    "CompartmentalConservation.lean": "080f92d05a20ef73fba8dabac19ba8c6c5ba5b5ddf9de01e5c0560f0e28a5e6c",
-    "CopulaFrechet.lean": "2b33b7681ec88500a613305f7b10b2e1de26c618ecd63d6785dc31f9a93247ed",
-    "IntervalSoundness.lean": "b39829b2348bc028e8e7889bd5c860a614dc841f777981268b334138f45e65db",
-    "QuantumUnitarity.lean": "e7ed375ddcf8918c897e76dc97c981fad919785966d19f7317e53966ae673277",
-    "SurvivalBounds.lean": "275b6298cf2f7c19a905cee010a5c9464c75537b4a20a413c787bbaa69a96bcb",
-    "SymplecticComposition.lean": "19cddf27732a4a7680065b1ff1b8de7360825f76a7fdea165165932776705b61"
   },
   "lean4_proof_bindings": {
     "CompartmentalConservation.lean": {
@@ -121,5 +94,13 @@
         "symplectic_det_rounding_slack"
       ]
     }
+  },
+  "lean4_proof_digests": {
+    "CompartmentalConservation.lean": "080f92d05a20ef73fba8dabac19ba8c6c5ba5b5ddf9de01e5c0560f0e28a5e6c",
+    "CopulaFrechet.lean": "2b33b7681ec88500a613305f7b10b2e1de26c618ecd63d6785dc31f9a93247ed",
+    "IntervalSoundness.lean": "b39829b2348bc028e8e7889bd5c860a614dc841f777981268b334138f45e65db",
+    "QuantumUnitarity.lean": "e7ed375ddcf8918c897e76dc97c981fad919785966d19f7317e53966ae673277",
+    "SurvivalBounds.lean": "275b6298cf2f7c19a905cee010a5c9464c75537b4a20a413c787bbaa69a96bcb",
+    "SymplecticComposition.lean": "19cddf27732a4a7680065b1ff1b8de7360825f76a7fdea165165932776705b61"
   }
 }

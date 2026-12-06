@@ -227,6 +227,7 @@ impl LossLandscapeTool {
                         [w_min, w_max, b_min, b_max],
                     );
                     self.draw_2d_minima_and_racers(plot_ui, &palette);
+                    self.box_barrier.draw_2d_overlay(plot_ui, &palette);
                     self.submit_2d_tabular_slices(plot_ui, &palette);
                 })
         };

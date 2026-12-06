@@ -72,16 +72,50 @@ pub fn lean_proof_url(module_name: &str) -> Option<String> {
     Some(format!("{GITHUB_PROOFS_BASE}/{clean}"))
 }
 
-/// Loads `Verification_Certificate.json` from a local native directory when available.
+/// Loads `Verification_Certificate.json` from Cargo's verification output directory or a local directory,
+/// falling back to the build-time embedded certificate when inspecting the active workspace.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn load_local_certificate(base_dir: &str) -> Option<VerificationCertificate> {
-    let candidate = if base_dir.is_empty() {
-        std::path::PathBuf::from("Verification_Certificate.json")
+    let mut candidates = Vec::new();
+    if base_dir.is_empty() {
+        if let Some(target_dir) = std::env::var_os("CARGO_TARGET_DIR") {
+            candidates.push(
+                std::path::PathBuf::from(target_dir)
+                    .join("verification/Verification_Certificate.json"),
+            );
+        }
+        candidates.push(std::path::PathBuf::from(
+            "target/verification/Verification_Certificate.json",
+        ));
+        candidates.push(std::path::PathBuf::from("Verification_Certificate.json"));
     } else {
-        std::path::Path::new(base_dir).join("Verification_Certificate.json")
-    };
-    let raw = std::fs::read_to_string(candidate).ok()?;
-    parse_certificate_json(&raw).ok()
+        let base = std::path::Path::new(base_dir);
+        candidates.push(base.join("target/verification/Verification_Certificate.json"));
+        candidates.push(base.join("Verification_Certificate.json"));
+        if let Some(target_dir) = std::env::var_os("CARGO_TARGET_DIR") {
+            candidates.push(
+                std::path::PathBuf::from(target_dir)
+                    .join("verification/Verification_Certificate.json"),
+            );
+        }
+    }
+    for candidate in candidates {
+        if let Ok(raw) = std::fs::read_to_string(candidate) {
+            if let Ok(cert) = parse_certificate_json(&raw) {
+                return Some(cert);
+            }
+        }
+    }
+    let is_active_workspace = base_dir.is_empty()
+        || super::scanner::canonical_workspace_root().is_some_and(|ws| {
+            std::path::Path::new(base_dir)
+                .canonicalize()
+                .is_ok_and(|cand| cand == ws)
+        });
+    if is_active_workspace {
+        return embedded_traceability().ok().and_then(|(_, cert)| cert);
+    }
+    None
 }
 
 /// Returns the compile-time precomputed [`TraceabilityReport`] on both native and `wasm32` targets.
@@ -106,13 +140,7 @@ pub(super) fn embedded_traceability(
         .get_or_init(|| {
             const MANIFEST_JSON: &str =
                 include_str!(concat!(env!("OUT_DIR"), "/traceability_manifest.json"));
-            let (report, embedded_cert) = parse_manifest_json(MANIFEST_JSON)?;
-            let cert = embedded_cert.or_else(|| {
-                const CERT_JSON: &str =
-                    include_str!(concat!(env!("OUT_DIR"), "/Verification_Certificate.json"));
-                parse_certificate_json(CERT_JSON).ok()
-            });
-            Ok((report, cert))
+            parse_manifest_json(MANIFEST_JSON)
         })
         .clone()
 }

@@ -46,36 +46,31 @@ impl SetupOptions {
     }
 }
 
-/// Git command invoked by the `verification-cert` custom 3-way merge driver.
-pub const CERT_MERGE_DRIVER_CMD: &str =
-    "cargo run -q -p unified_verification -- merge-certificate %O %A %B";
-
-/// Configures `core.hooksPath` to `.githooks`, registers the `verification-cert` Git merge driver, and ensures hooks are executable.
+/// Configures `core.hooksPath` to `.githooks`, removes any retired `verification-cert` merge driver config, and ensures hooks are executable.
 pub(crate) fn configure_git_hooks_in_dir(repo_dir: &Path) {
     println!("\n--- Configuring Git Hooks ---");
-    for kv in [
-        ["config", "core.hooksPath", ".githooks"],
-        [
-            "config",
-            "merge.verification-cert.name",
-            "OxidizeMath Verification_Certificate.json 3-way merge driver",
-        ],
-        [
-            "config",
-            "merge.verification-cert.driver",
-            CERT_MERGE_DRIVER_CMD,
-        ],
+    let status = Command::new("git")
+        .current_dir(repo_dir)
+        .args(["config", "core.hooksPath", ".githooks"])
+        .status();
+    if !matches!(status, Ok(s) if s.success()) {
+        eprintln!("Command failed!");
+        exit(1);
+    }
+
+    for stale_key in [
+        "merge.verification-cert.name",
+        "merge.verification-cert.driver",
     ] {
-        let status = Command::new("git").current_dir(repo_dir).args(kv).status();
-        if !matches!(status, Ok(s) if s.success()) {
-            eprintln!("Command failed!");
-            exit(1);
-        }
+        let _ = Command::new("git")
+            .current_dir(repo_dir)
+            .args(["config", "--local", "--unset-all", stale_key])
+            .status();
     }
 
     ensure_hook_executable(&repo_dir.join(".githooks/pre-commit"), "Pre-commit");
     ensure_hook_executable(&repo_dir.join(".githooks/pre-push"), "Pre-push");
-    println!("Git core.hooksPath and verification-cert merge driver configured");
+    println!("Git core.hooksPath configured");
 }
 
 fn ensure_hook_executable(hook_path: &Path, label: &str) {

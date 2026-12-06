@@ -53,6 +53,7 @@ mod reflective_ui;
 #[allow(missing_docs)]
 pub mod sensitivity;
 pub mod starter_gallery;
+mod tab_metadata;
 mod tabs;
 mod telemetry;
 pub mod url_state;

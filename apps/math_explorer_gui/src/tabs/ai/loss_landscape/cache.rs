@@ -212,6 +212,15 @@ fn hash_dynamic_3d_state(tool: &LossLandscapeTool) -> u64 {
         cx.to_bits().hash(&mut h);
         cy.to_bits().hash(&mut h);
     }
+    tool.box_barrier.enabled.hash(&mut h);
+    for v in tool
+        .box_barrier
+        .w_bounds
+        .into_iter()
+        .chain(tool.box_barrier.b_bounds)
+    {
+        v.to_bits().hash(&mut h);
+    }
     h.finish()
 }
 

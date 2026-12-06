@@ -1,7 +1,7 @@
 //! Private validation helpers and `Optimizer` / `EvolutionEngine` trait implementations
 //! for [`SGD`] and [`Adam`].
 
-use super::super::evolution::{EvolutionEngine, EvolutionError};
+use super::super::super::evolution::{EvolutionEngine, EvolutionError};
 use super::{Adam, AdamState, AdamState2D, OptimizationError, Optimizer, SGD};
 use nalgebra::{DMatrix, DVector, RealField, Vector2};
 use rand::RngCore;
@@ -382,3 +382,5 @@ where
             .map_err(Into::into)
     }
 }
+
+// [cite:pure_math]

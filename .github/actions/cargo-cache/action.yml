@@ -153,6 +153,7 @@ runs:
           !target/*/package/
           !target/tmp/
           !target/*/tmp/
+          !target/verification/
         key: ${{ runner.os }}-cargo-target-${{ inputs.scope }}-${{ inputs.profile }}-${{ steps.cache-meta.outputs.target }}-${{ steps.cache-meta.outputs.compiler-hash }}-${{ steps.cache-meta.outputs.manifest-hash }}
         restore-keys: |
           ${{ runner.os }}-cargo-target-${{ inputs.scope }}-${{ inputs.profile }}-${{ steps.cache-meta.outputs.target }}-${{ steps.cache-meta.outputs.compiler-hash }}-
@@ -188,6 +189,7 @@ runs:
           !target/*/package/
           !target/tmp/
           !target/*/tmp/
+          !target/verification/
         key: ${{ runner.os }}-cargo-target-${{ inputs.scope }}-${{ inputs.profile }}-${{ steps.cache-meta.outputs.target }}-${{ steps.cache-meta.outputs.compiler-hash }}-${{ steps.cache-meta.outputs.manifest-hash }}
         restore-keys: |
           ${{ runner.os }}-cargo-target-${{ inputs.scope }}-${{ inputs.profile }}-${{ steps.cache-meta.outputs.target }}-${{ steps.cache-meta.outputs.compiler-hash }}-

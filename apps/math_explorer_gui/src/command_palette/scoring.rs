@@ -39,7 +39,8 @@ pub fn format_domain_title(domain: &str) -> Cow<'static, str> {
         "solid_state" => Cow::Borrowed("Solid State Physics"),
         "stochastic_processes" => Cow::Borrowed("Stochastic Processes"),
         "traceability" => Cow::Borrowed("Traceability Portal"),
-        other => Cow::Owned(title_case_identifier(other)),
+        other => crate::tab_metadata::tab_name_by_slug(other)
+            .map_or_else(|| Cow::Owned(title_case_identifier(other)), Cow::Borrowed),
     }
 }
 

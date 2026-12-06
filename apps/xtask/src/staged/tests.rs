@@ -242,6 +242,7 @@ fn test_root_config_edits_escalate_to_full_workspace_checks() {
         ".rustfmt.toml",
         ".cargo/config.toml",
         "verification_whitelist.toml",
+        "verification_trust.json",
     ] {
         let staged = vec![root_cfg.to_string()];
         let plan = build_staged_plan(&staged, &staged, &crates);

@@ -319,22 +319,30 @@ def inspectEnv : MetaM Unit := do
         Ok(bindings)
     }
 
+    type KernelCacheKey = (PathBuf, String, String, BTreeMap<String, String>, String);
+    type KernelTheoremMap = BTreeMap<String, BTreeSet<String>>;
+
     pub(super) fn verify_in_workspace(
         workspace_root: &Path,
         lake_bin: &str,
         min_proof_files: usize,
     ) -> Result<LeanVerificationSummary, String> {
         static LAKE_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        static KERNEL_CACHE: std::sync::OnceLock<
+            std::sync::Mutex<BTreeMap<KernelCacheKey, KernelTheoremMap>>,
+        > = std::sync::OnceLock::new();
+
         let _guard = LAKE_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let proofs_dir = workspace_root.join("proofs");
-        if !proofs_dir.join("lakefile.lean").is_file()
-            || !proofs_dir.join("lean-toolchain").is_file()
-        {
+        let (Ok(lakefile), Ok(toolchain)) = (
+            std::fs::read_to_string(proofs_dir.join("lakefile.lean")),
+            std::fs::read_to_string(proofs_dir.join("lean-toolchain")),
+        ) else {
             return Err(format!(
                 "Missing Lean 4 Lake configuration in {}",
                 proofs_dir.display()
             ));
-        }
+        };
         let digests = collect_lean4_proof_digests(workspace_root).map_err(|err| err.to_string())?;
         if digests.len() < min_proof_files {
             return Err(format!(
@@ -342,8 +350,32 @@ def inspectEnv : MetaM Unit := do
                 digests.len()
             ));
         }
-        run_lake_build(&proofs_dir, lake_bin)?;
-        let kernel_theorems = inspect_compiled_lean_environment(&proofs_dir, lake_bin, &digests)?;
+        let canon_proofs =
+            std::fs::canonicalize(&proofs_dir).unwrap_or_else(|_| proofs_dir.clone());
+        let cache_key = (
+            canon_proofs,
+            lakefile,
+            toolchain,
+            digests.clone(),
+            lake_bin.to_string(),
+        );
+        let cache_mutex = KERNEL_CACHE.get_or_init(|| std::sync::Mutex::new(BTreeMap::new()));
+        let cached = cache_mutex
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&cache_key)
+            .cloned();
+        let kernel_theorems = if let Some(hit) = cached {
+            hit
+        } else {
+            run_lake_build(&proofs_dir, lake_bin)?;
+            let inspected = inspect_compiled_lean_environment(&proofs_dir, lake_bin, &digests)?;
+            cache_mutex
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(cache_key, inspected.clone());
+            inspected
+        };
         let bindings =
             collect_and_verify_rust_bindings(workspace_root, &digests, &kernel_theorems)?;
         Ok(LeanVerificationSummary { digests, bindings })

@@ -67,7 +67,7 @@ Git executes `.githooks/pre-commit` before completing any `git commit`. The pre-
 - Runs `unified_verification batch-staged` (built with Cargo's default `dev` profile) scoped to staged files and directly touched crates when unescalated: staged ADR enforcement (`verify-records --staged`), touched-crate Cargo profile & lint inheritance checks (`check-profiles`), staged file-length limits (`check-file-lengths`), touched-crate & staged-guide documentation audits (`check-docs`), staged `.rs` AST clone detection (`check-duplicates`), staged `.rs` `@cite` citation verification (deferring full 804-file `traceability` unless `traceability.toml` or `papers/` changes), staged secret/entropy scanning (`check-entropy`), touched-crate & staged-`.md` fence policy auditing (`test-policy-audit`), and staged duplicate warnings.
 - Runs `.github/` workflow and composite action linting (`lint-workflows`) once via `xtask` when `.github/` paths are staged.
 - Validates internal relative Markdown links against the snapshot when `.md` files are staged, escalating to a full-repository Markdown link scan whenever tracked files are deleted or renamed.
-- Restricts pre-commit host Clippy to directly modified member crates (`direct_crates`), running `wasm32-unknown-unknown` Clippy at commit time only when `math_explorer_gui` or `wasm32`-specific sources change, and escalates root manifest (`Cargo.toml`), lockfile (`Cargo.lock`), toolchain (`rust-toolchain*`, `.cargo/*`), or lint configuration (`.clippy.toml`, `.rustfmt.toml`, `verification_whitelist.toml`) edits to full-workspace static checks and host/`wasm32` Clippy.
+- Restricts pre-commit host Clippy to directly modified member crates (`direct_crates`), running `wasm32-unknown-unknown` Clippy at commit time only when `math_explorer_gui` or `wasm32`-specific sources change, and escalates root manifest (`Cargo.toml`), lockfile (`Cargo.lock`), toolchain (`rust-toolchain*`, `.cargo/*`), or lint/trust configuration (`.clippy.toml`, `.rustfmt.toml`, `verification_whitelist.toml`, `verification_trust.json`) edits to full-workspace static checks and host/`wasm32` Clippy.
 - Keeps pre-commit 100% offline by deferring reverse-dependent Clippy and full workspace traceability to `.githooks/pre-push` (`lint-push`), and deferring network-bound OSV vulnerability queries (`check-vulnerabilities`) and public API baseline drift (`check-api-drift`) to `cargo run -p xtask -- lint-all`.
 
 If any scoped check fails, `.githooks/pre-commit` exits with a non-zero status and blocks the commit.
@@ -77,7 +77,7 @@ If any scoped check fails, `.githooks/pre-commit` exits with a non-zero status a
 Git executes `.githooks/pre-push` before pushing commits to a remote (`cargo run -p xtask -- lint-push`), remaining 100% offline:
 - Resolves changed paths across the commits being pushed (via `pre-push` stdin OID ranges or diffing against the upstream tracking ref / `origin/main` / `main`).
 - Expands modified crates across workspace reverse dependents for host Clippy (`--all-targets --all-features -- -D warnings`), and runs `--target wasm32-unknown-unknown` Clippy across impacted web-compiled crates reachable from `math_explorer_gui/Cargo.toml` (escalating root manifest, lockfile, toolchain, or lint configuration edits to `--workspace`).
-- Runs full 804-file in-process literature citation and module verification coverage (`unified_verification traceability`) whenever Rust sources, `traceability.toml`, or `papers/` change in the pushed range.
+- Runs read-only ADR validation (`unified_verification verify-records`), full 804-file in-process literature citation and module verification coverage (`unified_verification traceability`), and declarative trust & quality floor checks (`unified_verification check-certificate`) across the pushed range without mutating tracked files.
 
 If any pre-push check fails, `.githooks/pre-push` exits with a non-zero status and aborts the push.
 
@@ -101,12 +101,12 @@ This command builds `unified_verification` once with Cargo's development profile
 1. **Formatting**: `cargo fmt --all -- --check`
 2. **Batched Static & Single-Pass AST Verification** (`unified_verification batch-static`):
    - **Cargo Profile & Lint Inheritance Verification** (`check-profiles`): enforces workspace `[profile.release]` (`opt-level = 3`, `overflow-checks = true`) and `[profile.wasm-release]` (`inherits = "release"`, `opt-level = "z"`), rejects member `[profile.release]`, `[profile.wasm-release]`, `[profile.dev]`, and `[profile.test]` overrides, and requires `[lints] workspace = true` in first-party member manifests.
-   - **Architectural Decision Records** (`verify-records`): enforces `docs/adr/YYYYMMDD-slug.md` naming with valid calendar dates and unique `<slug>` identifiers for new ADRs (rejecting newly added 4-digit `NNNN-slug.md` files while keeping legacy `NNNN-slug.md` prefixes frozen and checking historical collisions against `[adr_verification]` in `verification_whitelist.toml`), `# ` and `## Status` headings outside code fences, and active (`--diff-filter=ACMR`) ADR updates whenever staged or branch edits modify code in `crates/` or `math_explorer/`.
+   - **Architectural Decision Records** (`verify-records`): discovers ADRs directly from `docs/adr/` without requiring edits to `docs/adr/README.md`, enforcing `docs/adr/YYYYMMDD-slug.md` naming with valid calendar dates and unique `<slug>` identifiers for new ADRs (rejecting newly added 4-digit `NNNN-slug.md` files while keeping legacy `NNNN-slug.md` prefixes frozen and checking historical collisions against `[adr_verification]` in `verification_whitelist.toml`), `# ` and `## Status` headings outside code fences, and active (`--diff-filter=ACMR`) ADR updates whenever staged or branch edits modify code in `crates/` or `math_explorer/`.
    - **File Length Constraints** (`check-file-lengths`): enforces the 500-line ceiling per source file.
    - **CI Workflows** (`lint-workflows`): validates GitHub Actions workflows, local reusable workflows, and `.github/actions` composite actions for read-only permissions, concurrency controls, job timeouts, commit-pinned actions, and safe `run` expressions.
    - **Crate Documentation Audit** (`check-docs`): verifies README files and entrypoint docs.
    - **Single-Pass AST Verification** (`batch-ast`): parses each unique workspace `.rs` file at most once with `syn::parse_file` and runs AST clone detection (`check-duplicates`), public API drift against `apps/unified_verification/api_baseline.json` and per-crate `apps/unified_verification/api_baseline/<crate>.json` shards (`check-api-drift`), in-process literature/test traceability (`traceability`), entropy/secret scanning (`check-entropy`), and lint-bypass/unused-dependency policy auditing (`test-policy-audit`).
-   - **Verification Certificate & Quality Floors** (`check-certificate`): verifies the checked-in 14-key `Verification_Certificate.json` schema and `README.md` coverage badge alongside workspace AST/WASM/pyramid metrics, ratcheted `[verify_suite]` assertion density and WASM path coverage floors, and whitelist debt rules without invoking `cargo llvm-cov` or failing when live PR metrics shift above ratcheted floors.
+   - **Declarative Verification Trust & Quality Floors** (`check-certificate`): verifies declarative `verification_trust.json` (`interval_bounds`, `lean4_proof_bindings`, and `lean4_proof_digests`) against live Lean 4 proof digests and AST theorem bindings alongside ratcheted `[verify_suite]` assertion density and WASM path coverage floors and `[verification_debt]` caps in `verification_whitelist.toml` without tracking volatile density/coverage telemetry in git.
 3. **Clippy Lints (Host & WebAssembly)**:
    ```bash
    cargo clippy --workspace --all-targets --all-features -- -D warnings
@@ -130,13 +130,13 @@ cargo run -p xtask -- check-api-drift
 cargo run -p xtask -- regenerate-baseline
 cargo run -p unified_verification --release -- regenerate-baseline
 
-# Execute the full high-integrity verification suite in read-only --check mode (default)
-cargo run -p xtask -- verify-suite --check
-cargo run -p unified_verification --release -- verify-suite --check
+# Execute the full high-integrity verification suite in read-only --check mode and emit target/verification/Verification_Certificate.json
+cargo run -p xtask -- verify-suite --check --output-cert target/verification/Verification_Certificate.json
+cargo run -p unified_verification --release -- verify-suite --check --output-cert target/verification/Verification_Certificate.json
 
-# Explicitly refresh checked-in Verification_Certificate.json and README.md for local or release baseline updates
-cargo run -p xtask -- verify-suite --write
-cargo run -p unified_verification --release -- verify-suite --write
+# Explicitly refresh tracked verification_trust.json when Lean 4 proofs or Tier 5 interval enclosures intentionally change
+cargo run -p xtask -- check-certificate --write-trust
+cargo run -p unified_verification --release -- check-certificate --write-trust
 ```
 
 ### Troubleshooting
@@ -246,7 +246,7 @@ Thank you for helping us fight Knowledge Rot!
 
 ## Architectural Decision Records (ADRs)
 
-Before making significant structural changes, please review our existing architectural decisions. For example, our approach to workspace design is detailed in the [Dynamic Workspace Discovery](docs/adr/0001-dynamic-workspace-discovery.md) ADR. New ADRs under `docs/adr/` must use `YYYYMMDD-slug.md` filenames with a valid calendar date, a unique lowercase kebab-case `<slug>`, and top-level `# <Title>` plus `## Status` headings, and be indexed in [docs/adr/README.md](docs/adr/README.md) (`merge=union`); historical 4-digit `NNNN-slug.md` prefixes are frozen so existing links remain stable.
+Before making significant structural changes, please review our existing architectural decisions. For example, our approach to workspace design is detailed in the [Dynamic Workspace Discovery](docs/adr/0001-dynamic-workspace-discovery.md) ADR, and conventions are documented in [docs/adr/README.md](docs/adr/README.md). New ADRs under `docs/adr/` must use `YYYYMMDD-slug.md` filenames with a valid calendar date, a unique lowercase kebab-case `<slug>`, and top-level `# <Title>` plus `## Status` headings; `unified_verification` discovers ADRs directly from `docs/adr/` so contributors do not edit `docs/adr/README.md` or `docs/README.md` when adding a new ADR (eliminating parallel PR merge conflicts), while historical 4-digit `NNNN-slug.md` prefixes remain frozen so existing links stay stable.
 
 ## Critical Safety & Quality Standards (The NASA Power of 10)
 

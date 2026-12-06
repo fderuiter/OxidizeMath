@@ -42,10 +42,10 @@ assert!(fe56 > 8.0 && fe56 < 9.5);
 
 ### Governing Equations
 
-Clinical linear-accelerator respiratory gating (`GatingLogic`, `BeamState`, `GatingError`) predicts latency-compensated chest-wall excursion $\hat{A}(t + \tau_{\text{lat}})$ and applies Schmidt-trigger hysteresis around threshold $A_{\text{th}}$ with safety interlocks, alongside TERMA/point-spread dose convolution (`dose`) and stereoscopic SGRT optical flow (`optical_motion`):
+Clinical linear-accelerator respiratory gating (`GatingLogic`, `BeamState`, `GatingError`) predicts latency-compensated chest-wall excursion $\hat{A}(t + \tau_{\text{lat}})$ and applies Schmidt-trigger hysteresis around threshold $A_{\text{th}}$ with safety interlocks, alongside TERMA/point-spread dose convolution (`dose`), stereoscopic SGRT optical flow (`optical_motion`), and non-negative L-BFGS-B / Augmented Lagrangian IMRT beamlet fluence optimization and PTV-vs-OAR Pareto frontier sweeps (`ImrtProblem`, `solve_imrt_weights_with_workspace`, `sweep_imrt_pareto_frontier`, Bortfeld 2006 DOI: `10.1088/0031-9155/51/13/R21`):
 
 $$
-\hat{A}(t + \tau_{\text{lat}}) = A(t) + v(t)\,\tau_{\text{lat}}, \qquad \text{BeamActive} \iff |\hat{A}| \le A_{\text{th}}, \qquad \text{BeamHold} \iff |\hat{A}| > A_{\text{th}} + h
+\hat{A}(t + \tau_{\text{lat}}) = A(t) + v(t)\,\tau_{\text{lat}}, \qquad \min_{\mathbf{0} \le \mathbf{w} \le \mathbf{w}_{\max}} \sum_{i \in \mathcal{T}} \alpha_i (D_i(\mathbf{w}) - p_i)^2 + \sum_{j \in \mathcal{O}} \beta_j \max(0, D_j(\mathbf{w}) - u_j)^2\ \text{s.t.}\ D_j(\mathbf{w}) \le d_j^{\max}
 $$
 
 Raw millimeter-wave FMCW radar physics, Bluestein Chirp Z-Transform zoom spectra, MIMO/MUSIC super-resolution, and Kalman tracking reside in [`domain_engineering`](domain_engineering.md).

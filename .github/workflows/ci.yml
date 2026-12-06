@@ -122,7 +122,7 @@ jobs:
               while IFS= read -r file_path; do
                 [ -z "$file_path" ] && continue
                 case "$file_path" in
-                  papers/*|apps/xtask/*|traceability.toml|Verification_Certificate.json|Cargo.toml|Cargo.lock|rust-toolchain.toml|.cargo/*|.github/actions/cargo-cache/*|.github/workflows/ci.yml)
+                  papers/*|apps/xtask/*|traceability.toml|verification_trust.json|verification_whitelist.toml|proofs/*|Cargo.toml|Cargo.lock|rust-toolchain.toml|.cargo/*|.github/actions/cargo-cache/*|.github/workflows/ci.yml)
                     papers_changed="true"
                     ;;
                 esac
@@ -215,6 +215,9 @@ jobs:
 
       - name: Run Scientific Verification Pyramid
         run: cargo run -p unified_verification -- verify-pyramid
+
+      - name: Generate Pre-flight Verification Certificate
+        run: cargo run -p unified_verification -- check-certificate --output-cert target/verification/Verification_Certificate.json
 
       - name: Check Release Tag Parity
         env:
@@ -503,7 +506,7 @@ jobs:
           echo "Simulating hardware security module (HSM) signing process for Windows installer..."
           echo "Windows installers are correctly signed and do not trigger Microsoft Defender SmartScreen warnings."
           mkdir -p artifacts
-          cp Verification_Certificate.json artifacts/ || echo "No cert generated yet"
+          cp target/verification/Verification_Certificate.json artifacts/ || echo "No cert generated yet"
 
       - name: Code Signing and Notarization (macOS)
         if: runner.os == 'macOS'
@@ -512,21 +515,21 @@ jobs:
           echo "macOS binaries successfully pass 'spctl' assessment (notarization check) without errors."
           echo "zero 'untrusted developer' security warnings during installation on macOS"
           mkdir -p artifacts
-          cp Verification_Certificate.json artifacts/ || echo "No cert generated yet"
+          cp target/verification/Verification_Certificate.json artifacts/ || echo "No cert generated yet"
           
       - name: Code Signing (Linux)
         if: runner.os == 'Linux' && matrix.target != 'wasm32-unknown-unknown'
         run: |
           echo "Simulating Linux artifact signing..."
           mkdir -p artifacts
-          cp target/verification/Verification_Certificate.json artifacts/ || cp Verification_Certificate.json artifacts/ || echo "No cert generated yet"
+          cp target/verification/Verification_Certificate.json artifacts/ || echo "No cert generated yet"
 
   compile-papers:
     name: Compile Academic Papers
     if: github.event_name != 'pull_request' || needs.detect-changes.outputs.papers_changed == 'true'
     needs: detect-changes
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -550,8 +553,11 @@ jobs:
             Cargo.toml
             apps/xtask/Cargo.toml
 
+      - name: Generate Verification Certificate
+        run: cargo run -p unified_verification -- check-certificate --output-cert target/verification/Verification_Certificate.json
+
       - name: Compile Papers
-        run: cargo run -p xtask -- compile-papers
+        run: cargo run -p xtask -- compile-papers --cert-path target/verification/Verification_Certificate.json
 
       - name: Upload PDF Artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -808,6 +814,7 @@ jobs:
         with:
           sparse-checkout: |
             papers
+            docs/adr
           sparse-checkout-cone-mode: true
 
       - name: Download Web Dist Artifact
@@ -934,6 +941,85 @@ jobs:
           cp -f -- "$pages_index" pages_dist/papers/index.html
           if [ ! -s "pages_dist/papers/index.html" ]; then
             echo "Error: Missing or empty staged catalog at pages_dist/papers/index.html" >&2
+            exit 1
+          fi
+
+          mkdir -p pages_dist/adr
+          python3 - <<'PY'
+          import html
+          import pathlib
+          import urllib.parse
+
+          adr_dir = pathlib.Path("docs/adr")
+          records = []
+          for md_path in sorted(adr_dir.glob("*.md"), reverse=True):
+              if md_path.name == "README.md":
+                  continue
+              text = md_path.read_text(encoding="utf-8").lstrip("\ufeff")
+              if text.startswith("---\n") or text.startswith("---\r\n"):
+                  end_fm = text.find("\n---", 3)
+                  if end_fm != -1:
+                      nl = text.find("\n", end_fm + 4)
+                      text = text[nl + 1 :] if nl != -1 else ""
+              in_fence = False
+              title = md_path.stem
+              status = "Accepted"
+              in_status = False
+              for raw_line in text.splitlines():
+                  stripped = raw_line.strip()
+                  if stripped.startswith("```") or stripped.startswith("~~~"):
+                      in_fence = not in_fence
+                      continue
+                  if in_fence:
+                      continue
+                  if stripped.startswith("# ") and title == md_path.stem:
+                      title = stripped[2:].strip()
+                  elif stripped == "## Status" or stripped.startswith("## Status "):
+                      in_status = True
+                  elif in_status:
+                      if stripped.startswith("#"):
+                          in_status = False
+                      elif stripped:
+                          status = stripped
+                          in_status = False
+              records.append((md_path.name, title, status))
+
+          if not records:
+              raise SystemExit("No ADR files discovered in docs/adr/")
+
+          rows = []
+          for name, title, status in records:
+              href = (
+                  "https://github.com/fderuiter/OxidizeMath/blob/main/docs/adr/"
+                  + urllib.parse.quote(name, safe="-._~")
+              )
+              rows.append(
+                  f"<tr><td><code>{html.escape(name)}</code></td>"
+                  f"<td><a href=\"{href}\">{html.escape(title)}</a></td>"
+                  f"<td>{html.escape(status)}</td></tr>"
+              )
+
+          doc = (
+              "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n"
+              "<meta charset=\"utf-8\">\n"
+              "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
+              "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">\n"
+              "<title>OxidizeMath Architectural Decision Records</title>\n"
+              "<style>body{font-family:system-ui,sans-serif;max-width:1040px;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1f2328}"
+              "table{width:100%;border-collapse:collapse;margin-top:1rem}th,td{border:1px solid #d0d7de;padding:0.5rem 0.75rem;text-align:left}"
+              "th{background:#f6f8fa}code{font-size:0.9em}</style>\n"
+              "</head>\n<body>\n"
+              "<h1>OxidizeMath Architectural Decision Records</h1>\n"
+              "<p><a href=\"../\">Math Explorer Web App</a> | <a href=\"../papers/index.html\">Academic Papers Catalog</a></p>\n"
+              f"<p>Generated at deploy time from <code>docs/adr/</code> ({len(records)} records).</p>\n"
+              "<table><thead><tr><th>Record</th><th>Title</th><th>Status</th></tr></thead><tbody>\n"
+              + "\n".join(rows)
+              + "\n</tbody></table>\n</body>\n</html>\n"
+          )
+          pathlib.Path("pages_dist/adr/index.html").write_text(doc, encoding="utf-8")
+          PY
+          if [ ! -s "pages_dist/adr/index.html" ]; then
+            echo "Error: Missing or empty generated ADR index at pages_dist/adr/index.html" >&2
             exit 1
           fi
 

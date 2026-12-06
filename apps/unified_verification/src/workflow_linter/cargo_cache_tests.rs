@@ -137,15 +137,17 @@ fn assert_cargo_cache_uses_steps(steps: &[Value]) {
         );
         if cache_paths.contains("target/") {
             target_step_count += 1;
+            let lines: Vec<&str> = cache_paths.lines().map(str::trim).collect();
             for excluded in [
-                "incremental/",
-                "doc/",
-                "llvm-cov-target/",
-                "package/",
-                "tmp/",
+                "!target/incremental/",
+                "!target/doc/",
+                "!target/llvm-cov-target/",
+                "!target/package/",
+                "!target/tmp/",
+                "!target/verification/",
             ] {
                 assert!(
-                    cache_paths.contains(excluded) && cache_paths.contains('!'),
+                    lines.contains(&excluded),
                     "target cache path must exclude {excluded}, got: {cache_paths}"
                 );
             }

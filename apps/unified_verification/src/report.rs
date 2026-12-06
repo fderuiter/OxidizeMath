@@ -1,10 +1,12 @@
 pub mod certificate;
 mod coverage;
 mod dashboard;
+pub mod trust;
 
 pub use coverage::{collect_llvm_cov_json, parse_coverage};
 pub(crate) use dashboard::{print_dashboard, print_gate_failures};
 
+use crate::pyramid_cli::PyramidTelemetry;
 use crate::whitelist::{
     VerificationDebtConfig, VerifySuiteConfig, WORKSPACE_WHITELIST_CANDIDATES,
     load_whitelist_strict,
@@ -16,10 +18,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use syn::visit::Visit;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ReportMode {
+    #[default]
     Check,
-    StrictParity,
     Write,
 }
 
@@ -210,7 +212,7 @@ fn ratio_or_zero(numerator: f64, denominator: f64) -> f64 {
     }
 }
 
-fn collect_debt_violations(
+pub(crate) fn collect_debt_violations(
     m: &FileMetrics,
     debt: &DebtSources<'_>,
     config: &VerifySuiteConfig,
@@ -262,7 +264,10 @@ fn check_coverage_floor(label: &str, actual: f64, floor: f64, errors: &mut Vec<S
     }
 }
 
-fn build_gate_errors(report: &IntegrityReport, config: &VerifySuiteConfig) -> Vec<String> {
+pub(crate) fn build_gate_errors(
+    report: &IntegrityReport,
+    config: &VerifySuiteConfig,
+) -> Vec<String> {
     let mut errors = Vec::new();
     check_density_floor(
         "Verified modules density",
@@ -314,8 +319,11 @@ fn build_gate_errors(report: &IntegrityReport, config: &VerifySuiteConfig) -> Ve
     errors
 }
 
-fn evaluate_pyramid_gate(gate_errors: &mut Vec<String>) -> crate::pyramid_cli::PyramidTelemetry {
-    match crate::pyramid_cli::cached_pyramid_telemetry() {
+fn validate_pyramid_summary(
+    pyramid_res: Result<PyramidTelemetry, Vec<String>>,
+    gate_errors: &mut Vec<String>,
+) -> PyramidTelemetry {
+    match pyramid_res {
         Ok(summary) => {
             let min_solvers = oxidize_core::traceability::CERTIFIED_SOLVER_COUNT;
             if summary.certified_solvers < min_solvers {
@@ -329,19 +337,22 @@ fn evaluate_pyramid_gate(gate_errors: &mut Vec<String>) -> crate::pyramid_cli::P
             }
             summary
         }
-        Err(err) => {
-            gate_errors.push(format!("Scientific Verification Pyramid Failure: {err}"));
-            crate::pyramid_cli::PyramidTelemetry::default()
+        Err(errs) => {
+            for err in errs {
+                gate_errors.push(format!("Scientific Verification Pyramid Failure: {err}"));
+            }
+            PyramidTelemetry::default()
         }
     }
 }
 
-pub fn evaluate_integrity_gates(
+pub(crate) fn evaluate_integrity_gates_with_pyramid(
     native_cov_pct: f64,
     wasm_cov_pct: f64,
     m: &FileMetrics,
     debt: &DebtSources<'_>,
     config: &VerifySuiteConfig,
+    pyramid_res: Result<PyramidTelemetry, Vec<String>>,
 ) -> GateEvaluation {
     let mut report = IntegrityReport {
         native_execution_coverage_pct: native_cov_pct,
@@ -367,7 +378,7 @@ pub fn evaluate_integrity_gates(
     let (unauthorized_debt, authorized_opt_outs, authorized_unverified_crates) =
         collect_debt_violations(m, debt, config);
     let mut gate_errors = build_gate_errors(&report, config);
-    let pyramid = evaluate_pyramid_gate(&mut gate_errors);
+    let pyramid = validate_pyramid_summary(pyramid_res, &mut gate_errors);
     report.certified_solvers = pyramid.certified_solvers;
     report.max_interval_width = pyramid.max_interval_width;
     report.tier_counts = pyramid.tier_counts;
@@ -385,45 +396,53 @@ pub fn evaluate_integrity_gates(
     }
 }
 
-fn apply_report_mode_io(
-    report: &IntegrityReport,
+pub fn evaluate_integrity_gates(
     native_cov_pct: f64,
-    tolerance_pct: f64,
-    mode: ReportMode,
-    output_cert: Option<&Path>,
-) -> bool {
-    if let Some(target_cert) = output_cert
-        && let Err(err) = certificate::write_certificate_only(report, target_cert)
-    {
-        eprintln!("[!] {err}");
-        return false;
-    }
+    wasm_cov_pct: f64,
+    m: &FileMetrics,
+    debt: &DebtSources<'_>,
+    config: &VerifySuiteConfig,
+) -> GateEvaluation {
+    let pyramid_res = crate::pyramid_cli::cached_pyramid_telemetry().map_err(|e| vec![e]);
+    evaluate_integrity_gates_with_pyramid(
+        native_cov_pct,
+        wasm_cov_pct,
+        m,
+        debt,
+        config,
+        pyramid_res,
+    )
+}
 
-    let cert_path = Path::new(certificate::CERT_FILE_NAME);
-    let readme_path = Path::new(certificate::README_FILE_NAME);
-    match mode {
-        ReportMode::Write => {
-            if let Err(err) =
-                certificate::write_certificate_and_readme(report, cert_path, readme_path)
-            {
-                eprintln!("[!] {err}");
-                return false;
-            }
-            true
+fn verify_or_update_declarative_trust(report: &IntegrityReport, update_trust: bool) -> bool {
+    let trust_path = Path::new(trust::TRUST_FILE_NAME);
+    let live = PyramidTelemetry {
+        certified_solvers: report.certified_solvers,
+        max_interval_width: report.max_interval_width,
+        tier_counts: report.tier_counts.clone(),
+        interval_bounds: report.interval_bounds.clone(),
+        lean4_proof_digests: report.lean4_proof_digests.clone(),
+        lean4_proof_bindings: report.lean4_proof_bindings.clone(),
+    };
+    if update_trust {
+        let manifest = trust::VerificationTrustManifest::from_pyramid(&live);
+        if let Err(errs) = trust::validate_trust_manifest_bounds(&manifest, trust_path) {
+            errs.iter().for_each(|e| eprintln!("  - {e}"));
+            return false;
         }
-        ReportMode::Check => certificate::run_check_certificate_io(
-            report,
-            cert_path,
-            readme_path,
-            "Verified Verification_Certificate.json schema and README.md badge in read-only --check mode.",
-        ),
-        ReportMode::StrictParity => certificate::run_strict_parity_io(
-            report,
-            Some(native_cov_pct),
-            tolerance_pct,
-            cert_path,
-            readme_path,
-        ),
+        return trust::write_trust_manifest(&manifest, trust_path)
+            .map_err(|err| eprintln!("[!] {err}"))
+            .is_ok();
+    }
+    match trust::load_trust_manifest(trust_path)
+        .and_then(|manifest| trust::verify_pyramid_against_trust(&live, &manifest))
+    {
+        Ok(()) => true,
+        Err(errs) => {
+            eprintln!("\n[!] Declarative trust check failed:");
+            errs.iter().for_each(|e| eprintln!("  - {e}"));
+            false
+        }
     }
 }
 
@@ -434,6 +453,7 @@ pub fn run_report_with_options(
     debt: &DebtSources<'_>,
     mode: ReportMode,
     output_cert: Option<&Path>,
+    update_trust: bool,
 ) -> bool {
     let (config, debt_caps) = match load_suite_and_debt_configs_strict(None) {
         Ok(pair) => pair,
@@ -457,16 +477,19 @@ pub fn run_report_with_options(
     };
     let eval = evaluate_integrity_gates(native_cov_pct, wasm_cov_pct, m, &merged_debt, &config);
     print_dashboard(&eval);
-    if !eval.report.passed {
+    if !eval.report.passed || !verify_or_update_declarative_trust(&eval.report, update_trust) {
         return false;
     }
-    apply_report_mode_io(
-        &eval.report,
-        native_cov_pct,
-        config.coverage_tolerance_pct,
-        mode,
-        output_cert,
-    )
+
+    let target = output_cert
+        .or_else(|| (mode == ReportMode::Write).then(|| Path::new(trust::DEFAULT_OUTPUT_CERT_REL)));
+    if let Some(cert_path) = target
+        && let Err(err) = certificate::write_certificate_only(&eval.report, cert_path)
+    {
+        eprintln!("[!] {err}");
+        return false;
+    }
+    true
 }
 
 #[cfg(test)]

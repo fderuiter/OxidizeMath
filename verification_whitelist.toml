@@ -20,6 +20,7 @@ scan_paths = [
     "Dockerfile",
     "Cargo.toml",
     "traceability.toml",
+    "verification_trust.json",
     "verification_whitelist.toml",
 ]
 target_extensions = ["rs", "toml", "yml", "yaml", "json", "sh", "js", "html"]
@@ -49,7 +50,6 @@ min_verified_assertion_density = 0.40
 min_total_production_density = 0.0160
 min_verified_production_density = 0.0490
 min_test_assertion_density = 3.00
-coverage_tolerance_pct = 1.5
 unverified_modules = [
     "diagnostics",
     "engine_diffeq",
