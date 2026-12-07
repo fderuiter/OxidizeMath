@@ -133,6 +133,22 @@ fn cg_step_alpha<T: Scalar>(
         .ok_or(LinalgError::NotPositiveDefinite)
 }
 
+fn spmv_abs_norm2<T: Scalar>(a: &CsrMatrixView<'_, T>, v: &[T]) -> T {
+    let row_ptr = a.row_ptr();
+    let col_ind = a.col_ind();
+    let values = a.values();
+    let mut norm_acc = CompensatedDot::<T>::new();
+    for r in 0..a.nrows() {
+        let mut row_abs = CompensatedSum::<T>::new();
+        for idx in row_ptr[r]..row_ptr[r + 1] {
+            row_abs.push(values[idx].abs() * v[col_ind[idx]].abs());
+        }
+        let rv = row_abs.total();
+        norm_acc.push(rv, rv);
+    }
+    norm_acc.sqrt_nonneg()
+}
+
 fn arnoldi_mgs_step<T: Scalar>(
     a: &CsrMatrixView<'_, T>,
     v_basis: &mut [T],
@@ -143,7 +159,13 @@ fn arnoldi_mgs_step<T: Scalar>(
     j: usize,
 ) -> Result<(), LinalgError> {
     let vj_start = j * n;
-    a.spmv(&v_basis[vj_start..(vj_start + n)], w)?;
+    let vj = &v_basis[vj_start..(vj_start + n)];
+    a.spmv(vj, w)?;
+    let raw_norm = norm2_vec(&w[..n]);
+    let cancel_floor = T::DEFAULT_TOL_SCALE * T::EPSILON * spmv_abs_norm2(a, vj);
+    if raw_norm <= cancel_floor {
+        w[..n].fill(T::ZERO);
+    }
     for i in 0..=j {
         let vi_start = i * n;
         let hij = dot_vec(&w[..n], &v_basis[vi_start..(vi_start + n)]);
@@ -195,6 +217,25 @@ fn apply_gmres_rotations<T: Scalar>(
     g[j + 1] = -sn[j] * gj;
 }
 
+#[inline]
+fn gmres_diag_tol<T: Scalar>(n: usize, span: usize, max_diag: T) -> T {
+    T::from_usize(n.max(span).max(1)) * T::DEFAULT_TOL_SCALE * T::EPSILON * max_diag
+}
+
+fn true_residual_norm<T: Scalar>(
+    a: &CsrMatrixView<'_, T>,
+    b: &[T],
+    x: &[T],
+    w: &mut [T],
+) -> Result<T, LinalgError> {
+    let n = b.len();
+    a.spmv(x, &mut w[..n])?;
+    for k in 0..n {
+        w[k] = b[k] - w[k];
+    }
+    Ok(norm2_vec(&w[..n]))
+}
+
 fn update_gmres_x<T: Scalar>(
     h_mat: &[T],
     v_basis: &[T],
@@ -204,16 +245,31 @@ fn update_gmres_x<T: Scalar>(
     dims: (usize, usize, usize),
 ) -> Result<(), LinalgError> {
     let (n, m, steps) = dims;
+    if steps == 0 {
+        return Ok(());
+    }
+    let mut max_diag = T::ZERO;
+    for i in 0..steps {
+        max_diag = max_diag.max(h_mat[mat_idx(i, i, m)].abs());
+    }
+    if max_diag == T::ZERO {
+        return Err(LinalgError::SingularMatrix);
+    }
+    let diag_tol = gmres_diag_tol(n, steps, max_diag);
     for i in (0..steps).rev() {
         let mut acc = CompensatedSum::with_initial(g[i]);
         for (k, &yk) in y.iter().enumerate().take(steps).skip(i + 1) {
             acc.push(-(h_mat[mat_idx(i, k, m)] * yk));
         }
         let diag = h_mat[mat_idx(i, i, m)];
-        if diag == T::ZERO {
+        if diag.abs() <= diag_tol {
             return Err(LinalgError::SingularMatrix);
         }
-        y[i] = acc.total() / diag;
+        let yi = acc.total() / diag;
+        if !yi.is_finite() {
+            return Err(LinalgError::SingularMatrix);
+        }
+        y[i] = yi;
     }
     for (j, &yj) in y.iter().enumerate().take(steps) {
         let vj_start = j * n;
@@ -222,6 +278,63 @@ fn update_gmres_x<T: Scalar>(
         }
     }
     Ok(())
+}
+
+struct GmresCycleScratch<'a, T> {
+    v_basis: &'a mut [T],
+    h_mat: &'a mut [T],
+    cs: &'a mut [T],
+    sn: &'a mut [T],
+    g: &'a mut [T],
+    y: &'a mut [T],
+    w: &'a mut [T],
+}
+
+fn run_gmres_cycle<T: Scalar>(
+    a: &CsrMatrixView<'_, T>,
+    b: &[T],
+    x: &mut [T],
+    m: usize,
+    stop: T,
+    total_iters: &mut usize,
+    sc: &mut GmresCycleScratch<'_, T>,
+) -> Result<Option<T>, LinalgError> {
+    let n = b.len();
+    let mut max_diag = T::ZERO;
+    let mut valid_steps = 0;
+    for j in 0..m {
+        arnoldi_mgs_step(a, sc.v_basis, sc.h_mat, sc.w, n, m, j)?;
+        let arnoldi_zero = sc.h_mat[mat_idx(j + 1, j, m)] == T::ZERO;
+        apply_gmres_rotations(sc.h_mat, sc.cs, sc.sn, sc.g, m, j);
+        *total_iters += 1;
+
+        let r_jj = sc.h_mat[mat_idx(j, j, m)].abs();
+        max_diag = max_diag.max(r_jj);
+        if max_diag == T::ZERO || r_jj <= gmres_diag_tol(n, m, max_diag) {
+            update_gmres_x(sc.h_mat, sc.v_basis, sc.g, sc.y, x, (n, m, valid_steps))?;
+            let true_res = true_residual_norm(a, b, x, sc.w)?;
+            return if true_res <= stop {
+                Ok(Some(true_res))
+            } else {
+                Err(LinalgError::SingularMatrix)
+            };
+        }
+        valid_steps = j + 1;
+        if sc.g[j + 1].abs() <= stop || arnoldi_zero {
+            update_gmres_x(sc.h_mat, sc.v_basis, sc.g, sc.y, x, (n, m, valid_steps))?;
+            let true_res = true_residual_norm(a, b, x, sc.w)?;
+            if true_res <= stop {
+                return Ok(Some(true_res));
+            }
+            if arnoldi_zero {
+                return Err(LinalgError::SingularMatrix);
+            }
+            return Ok(None);
+        }
+    }
+    update_gmres_x(sc.h_mat, sc.v_basis, sc.g, sc.y, x, (n, m, valid_steps))?;
+    let true_res = true_residual_norm(a, b, x, sc.w)?;
+    Ok((true_res <= stop).then_some(true_res))
 }
 
 /// Solves a general nonsymmetric sparse linear system $A x = b$ via preallocated restarted $\text{GMRES}(m)$.
@@ -265,12 +378,21 @@ pub fn gmres_solve<T: Scalar>(
     let y = carve_scalars::<T>(&mut cur, m)?;
     let w = carve_scalars::<T>(&mut cur, n)?;
 
+    let mut sc = GmresCycleScratch {
+        v_basis,
+        h_mat,
+        cs,
+        sn,
+        g,
+        y,
+        w,
+    };
     let b_norm = norm2_vec(b);
     let mut stop_opt = (b_norm > T::ZERO).then_some(tol * b_norm);
     let mut total_iters = 0;
 
     for _cycle in 0..max_restarts {
-        let beta = init_gmres_cycle(a, b, x, v_basis, h_mat, g, w)?;
+        let beta = init_gmres_cycle(a, b, x, sc.v_basis, sc.h_mat, sc.g, sc.w)?;
         let stop = *stop_opt.get_or_insert_with(|| tol * beta);
         if beta <= stop {
             return Ok(KrylovReport {
@@ -278,21 +400,12 @@ pub fn gmres_solve<T: Scalar>(
                 residual_norm: beta,
             });
         }
-        let mut inner_steps = 0;
-        for j in 0..m {
-            arnoldi_mgs_step(a, v_basis, h_mat, w, n, m, j)?;
-            apply_gmres_rotations(h_mat, cs, sn, g, m, j);
-            total_iters += 1;
-            inner_steps = j + 1;
-            if g[j + 1].abs() <= stop {
-                update_gmres_x(h_mat, v_basis, g, y, x, (n, m, inner_steps))?;
-                return Ok(KrylovReport {
-                    iterations: total_iters,
-                    residual_norm: g[j + 1].abs(),
-                });
-            }
+        if let Some(res_norm) = run_gmres_cycle(a, b, x, m, stop, &mut total_iters, &mut sc)? {
+            return Ok(KrylovReport {
+                iterations: total_iters,
+                residual_norm: res_norm,
+            });
         }
-        update_gmres_x(h_mat, v_basis, g, y, x, (n, m, inner_steps))?;
     }
     Err(LinalgError::NonConvergence)
 }

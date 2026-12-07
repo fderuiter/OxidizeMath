@@ -3,6 +3,9 @@
 // [cite:advanced_linear_algebra]
 //! Householder QR with column pivoting ($A P = Q R$), contrast variance solvers, and streaming Givens QR.
 
+#[path = "qr/rank.rs"]
+mod rank;
+
 use crate::scalar::Scalar;
 use crate::types::{LinalgError, SolverWorkspace, carve_scalars, check_all_finite, mat_idx};
 
@@ -149,20 +152,7 @@ pub fn qr_factor_pivoted<T: Scalar>(
     for (k, tau_slot) in tau.iter_mut().enumerate().take(k_max) {
         *tau_slot = qr_pivot_and_reflect(qr, m, n, k, col_perm, col_norms);
     }
-
-    if k_max == 0 {
-        return Ok(0);
-    }
-    let r00 = qr[mat_idx(0, 0, n)].abs();
-    if r00 == T::ZERO {
-        return Ok(0);
-    }
-    let rank_tol = T::from_usize(m.max(n)) * T::EPSILON * r00;
-    let mut rank = 0;
-    while rank < k_max && qr[mat_idx(rank, rank, n)].abs() > rank_tol {
-        rank += 1;
-    }
-    Ok(rank)
+    Ok(rank::estimate_qr_rank(qr, m, n, col_norms))
 }
 
 /// Applies $Q^T$ in-place to `y` (`len == m`) using reflectors from [`qr_factor_pivoted`].
@@ -329,12 +319,13 @@ pub fn qr_solve_least_squares<T: Scalar>(
     let mut cur = sub.cursor();
     let qr_buf = carve_scalars::<T>(&mut cur, m * n)?;
     let tau = carve_scalars::<T>(&mut cur, k_max)?;
+    qr_buf.copy_from_slice(a);
+    let rank = {
+        let mut factor_ws = cur.reborrow();
+        qr_factor_pivoted(qr_buf, m, n, tau, col_perm, &mut factor_ws)?
+    };
     let qt_b = carve_scalars::<T>(&mut cur, m)?;
     let z_work = carve_scalars::<T>(&mut cur, n)?;
-    let mut factor_ws = cur.reborrow();
-
-    qr_buf.copy_from_slice(a);
-    let rank = qr_factor_pivoted(qr_buf, m, n, tau, col_perm, &mut factor_ws)?;
     qt_b.copy_from_slice(b);
     qr_apply_qt(qr_buf, m, n, tau, qt_b)?;
     qr_solve_r_pivoted(qr_buf, (m, n), rank, col_perm, qt_b, x, z_work)?;
