@@ -20,6 +20,28 @@ pub const fn lu_inverse_workspace_len(n: usize) -> usize {
     n * n + 2 * n
 }
 
+fn select_pivoted_row<T: Scalar>(lu: &mut [T], n: usize, k: usize) -> (usize, T) {
+    let noise_scale = T::from_usize(n) * T::DEFAULT_TOL_SCALE * T::EPSILON;
+    let mut best_row = k;
+    let mut best_val = T::ZERO;
+    for i in k..n {
+        let mut elim_sum = T::ZERO;
+        for p in 0..k {
+            elim_sum += lu[mat_idx(i, p, n)].abs() * lu[mat_idx(p, k, n)].abs();
+        }
+        let idx = mat_idx(i, k, n);
+        let mut cand = lu[idx].abs();
+        if k > 0 && cand <= noise_scale * elim_sum {
+            lu[idx] = T::ZERO;
+            cand = T::ZERO;
+        }
+        if cand > best_val {
+            best_val = cand;
+            best_row = i;
+        }
+    }
+    (best_row, best_val)
+}
 fn swap_rows<T: Scalar>(mat: &mut [T], n: usize, r1: usize, r2: usize) {
     if r1 == r2 {
         return;
@@ -51,24 +73,12 @@ pub fn lu_factor_in_place<T: Scalar>(
         return Ok(1);
     }
 
-    let mut max_abs = T::ZERO;
-    for &v in lu.iter() {
-        max_abs = max_abs.max(v.abs());
-    }
-    let eff_tol = tol.max(T::from_usize(n) * T::EPSILON * max_abs);
+    let floor = tol.max(T::ZERO);
     let mut parity = 1_i32;
 
     for k in 0..n {
-        let mut best_row = k;
-        let mut best_val = lu[mat_idx(k, k, n)].abs();
-        for i in (k + 1)..n {
-            let cand = lu[mat_idx(i, k, n)].abs();
-            if cand > best_val {
-                best_val = cand;
-                best_row = i;
-            }
-        }
-        if best_val <= eff_tol || best_val == T::ZERO {
+        let (best_row, best_val) = select_pivoted_row(lu, n, k);
+        if best_val <= floor || best_val == T::ZERO {
             return Err(LinalgError::SingularMatrix);
         }
         if best_row != k {
@@ -204,8 +214,8 @@ pub fn lu_solve_transpose_factored<T: Scalar>(
 /// [`docs/math_specs/engine_linalg.md`](../../../../docs/math_specs/engine_linalg.md). `[cite:engine_linalg]`
 ///
 /// # Stability
-/// Partial row pivoting bounds $|L_{ij}| \le 1$ and rejects singular or near-singular pivots below
-/// $n\,\varepsilon_{\text{mach}}\max_{i,j}|A_{ij}|$.
+/// Partial row pivoting bounds $|L_{ij}| \le 1$ and rejects singular pivots within componentwise
+/// elimination roundoff noise $O(n\,\varepsilon_{\text{mach}}\sum_{p < k}|L_{ip}||U_{pk}|)$.
 ///
 /// # Domain of Validity
 /// Requires finite nonsingular `a` (`n * n`), finite `b` (`n`), `x` (`n`), `pivots` (`n`), and `ws`

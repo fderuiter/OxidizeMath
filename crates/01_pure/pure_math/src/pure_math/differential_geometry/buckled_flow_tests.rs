@@ -71,33 +71,35 @@ fn buckled_flow_pushes_morphogen_peaks_outward_and_rolls_back_non_finite() {
     assert_eq!(flow.points(), saved.as_slice());
 }
 
-struct ReversingFigureEightKlein {
+struct OrientableHalfTwistTorus {
     radius: f64,
 }
 
-impl ParametricSurface for ReversingFigureEightKlein {
+impl ParametricSurface for OrientableHalfTwistTorus {
     fn position(&self, u: f64, v: f64) -> Point3<f64> {
-        let half_u = 0.5 * u;
-        let a = self.radius + half_u.cos() * v.sin() - half_u.sin() * (2.0 * v).sin();
-        Point3::new(
-            a * u.cos(),
-            a * u.sin(),
-            half_u.sin() * v.sin() + half_u.cos() * (2.0 * v).sin(),
-        )
+        let phase = 0.5 * u + v;
+        let radial = self.radius + phase.cos();
+        Point3::new(radial * u.cos(), radial * u.sin(), phase.sin())
     }
 }
 
 #[test]
 fn klein_bottle_twisted_seam_bijection_matches_both_immersions() {
+    let nv = 16;
     let klein = KleinBottle { radius: 2.0 };
-    let (fwd, rev) = detect_twisted_seam_map(&klein, (0.0, TAU), (0.0, TAU), 16);
-    assert_eq!(fwd[0], 8);
-    assert_eq!(fwd[3], 11);
-    assert_eq!(rev[11], 3);
+    let (fwd, rev) = detect_twisted_seam_map(&klein, (0.0, TAU), (0.0, TAU), nv);
+    for (j, &fwd_j) in fwd.iter().enumerate() {
+        let partner = (nv - j) % nv;
+        assert_eq!(fwd_j, partner, "KleinBottle fwd[{j}] mismatch");
+        assert_eq!(rev[partner], j, "KleinBottle rev[{partner}] mismatch");
+    }
+    assert_eq!(fwd[0], 0);
+    assert_eq!(fwd[3], 13);
+    assert_eq!(fwd[4], 12);
 
-    let rev_klein = ReversingFigureEightKlein { radius: 3.0 };
-    let (rfwd, rrev) = detect_twisted_seam_map(&rev_klein, (0.0, TAU), (0.0, TAU), 16);
-    assert_eq!(rfwd[0], 0);
-    assert_eq!(rfwd[4], 12);
-    assert_eq!(rrev[12], 4);
+    let shifted = OrientableHalfTwistTorus { radius: 3.0 };
+    let (sfwd, srev) = detect_twisted_seam_map(&shifted, (0.0, TAU), (0.0, TAU), nv);
+    assert_eq!(sfwd[0], 8);
+    assert_eq!(sfwd[3], 11);
+    assert_eq!(srev[11], 3);
 }

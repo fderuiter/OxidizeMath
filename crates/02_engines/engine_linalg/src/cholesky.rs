@@ -142,11 +142,166 @@ pub fn cholesky_solve<T: Scalar>(
     cholesky_solve_factored(l_buf, b, x, n)
 }
 
+fn scaled_row_segment_norm<T: Scalar>(
+    mat: &[T],
+    n: usize,
+    row: usize,
+    start_col: usize,
+    end_col: usize,
+) -> T {
+    let mut scale = T::ZERO;
+    let mut ssq = T::ONE;
+    for c in start_col..end_col {
+        let v = mat[mat_idx(row, c, n)].abs();
+        if v > T::ZERO {
+            if scale < v {
+                let ratio = scale / v;
+                ssq = T::ONE + ssq * ratio * ratio;
+                scale = v;
+            } else {
+                let ratio = v / scale;
+                ssq += ratio * ratio;
+            }
+        }
+    }
+    scale * ssq.sqrt()
+}
+
+fn factor_pivoted_schur_psd<T: Scalar>(
+    schur: &mut [T],
+    b_factor: &mut [T],
+    diag_init: &[T],
+    n: usize,
+    psd_tol: T,
+) -> Result<usize, LinalgError> {
+    b_factor.fill(T::ZERO);
+    let noise_scale = T::from_usize(n.max(1)) * T::DEFAULT_TOL_SCALE * T::EPSILON;
+    let mut rank = 0;
+    for col in 0..n {
+        let mut best_p = 0;
+        let mut best_diag = T::ZERO;
+        let mut found = false;
+        for (i, &d0) in diag_init.iter().enumerate().take(n) {
+            let d_ii = schur[mat_idx(i, i, n)];
+            if d_ii < -psd_tol {
+                return Err(LinalgError::NotPositiveDefinite);
+            }
+            if d_ii > noise_scale * d0 && (!found || d_ii > best_diag) {
+                best_diag = d_ii;
+                best_p = i;
+                found = true;
+            }
+        }
+        if !found {
+            break;
+        }
+        let root = best_diag.sqrt();
+        for i in 0..n {
+            b_factor[mat_idx(i, col, n)] = if i == best_p {
+                root
+            } else {
+                schur[mat_idx(i, best_p, n)] / root
+            };
+        }
+        for i in 0..n {
+            if i == best_p {
+                for j in 0..n {
+                    schur[mat_idx(i, j, n)] = T::ZERO;
+                }
+                continue;
+            }
+            let bi = b_factor[mat_idx(i, col, n)];
+            for j in 0..n {
+                if j == best_p {
+                    schur[mat_idx(i, j, n)] = T::ZERO;
+                } else {
+                    schur[mat_idx(i, j, n)] -= bi * b_factor[mat_idx(j, col, n)];
+                }
+            }
+        }
+        rank += 1;
+    }
+    Ok(rank)
+}
+
+fn reflect_row_echelon_step<T: Scalar>(
+    b_factor: &mut [T],
+    n: usize,
+    row: usize,
+    col: usize,
+    rank: usize,
+    row_norm: T,
+) {
+    let tail = if col + 1 < rank {
+        scaled_row_segment_norm(b_factor, n, row, col + 1, rank)
+    } else {
+        T::ZERO
+    };
+    if tail > T::ZERO {
+        let y0 = b_factor[mat_idx(row, col, n)];
+        let alpha = -row_norm.copysign(y0);
+        let w0 = y0 - alpha;
+        let tau = -w0 / alpha;
+        b_factor[mat_idx(row, col, n)] = alpha;
+        for c in (col + 1)..rank {
+            b_factor[mat_idx(row, c, n)] /= w0;
+        }
+        for r in (row + 1)..n {
+            let mut dot = b_factor[mat_idx(r, col, n)];
+            for c in (col + 1)..rank {
+                dot += b_factor[mat_idx(r, c, n)] * b_factor[mat_idx(row, c, n)];
+            }
+            let factor = tau * dot;
+            b_factor[mat_idx(r, col, n)] -= factor;
+            for c in (col + 1)..rank {
+                let wc = b_factor[mat_idx(row, c, n)];
+                b_factor[mat_idx(r, c, n)] -= factor * wc;
+            }
+        }
+        for c in (col + 1)..rank {
+            b_factor[mat_idx(row, c, n)] = T::ZERO;
+        }
+    }
+    if b_factor[mat_idx(row, col, n)] < T::ZERO {
+        for r in row..n {
+            let idx = mat_idx(r, col, n);
+            b_factor[idx] = -b_factor[idx];
+        }
+    }
+}
+
+fn triangularize_psd_factor<T: Scalar>(
+    b_factor: &mut [T],
+    diag_init: &[T],
+    l: &mut [T],
+    n: usize,
+    rank: usize,
+) {
+    l.fill(T::ZERO);
+    let noise_scale = T::from_usize(n.max(1)) * T::DEFAULT_TOL_SCALE * T::EPSILON;
+    let mut col = 0;
+    for (row, &d0) in diag_init.iter().enumerate().take(n) {
+        if col >= rank {
+            break;
+        }
+        let row_norm = scaled_row_segment_norm(b_factor, n, row, col, rank);
+        let row_tol = noise_scale * d0.sqrt();
+        if row_norm <= row_tol || row_norm == T::ZERO {
+            continue;
+        }
+        reflect_row_echelon_step(b_factor, n, row, col, rank, row_norm);
+        for r in row..n {
+            l[mat_idx(r, row, n)] = b_factor[mat_idx(r, col, n)];
+        }
+        col += 1;
+    }
+}
+
 /// Computes a positive-semidefinite lower-triangular Cholesky factor $A \approx L L^T$.
 ///
 /// Validates symmetry within `sym_tol`, checks via symmetric Jacobi eigenvalues that
-/// $\lambda_{\min}(A) \ge -\text{psd\_tol}$, and snaps rank-deficient diagonal residuals in
-/// $[-\text{psd\_tol}, \text{psd\_tol}]$ to `0` while zeroing dependent sub-columns.
+/// $\lambda_{\min}(A) \ge -\text{psd\_tol}$, factors $A$ with complete diagonal pivoting on the
+/// Schur complement, and recovers a lower-triangular $L$ via right row-echelon Householder reflections.
 /// `[cite:engine_linalg]`
 pub fn cholesky_semidefinite<T: Scalar>(
     a: &[T],
@@ -167,42 +322,24 @@ pub fn cholesky_semidefinite<T: Scalar>(
 
     let mut sub = ws.reborrow();
     let mut cur = sub.cursor();
-    let eigvals = carve_scalars::<T>(&mut cur, n)?;
-    let eigvecs = carve_scalars::<T>(&mut cur, n * n)?;
-    let mut eig_ws = cur.reborrow();
-    symmetric_eigen_jacobi(a, n, eigvals, eigvecs, 64, &mut eig_ws)?;
-    for &ev in eigvals.iter() {
+    let diag_init = carve_scalars::<T>(&mut cur, n)?;
+    let schur = carve_scalars::<T>(&mut cur, n * n)?;
+    {
+        let mut eig_ws = cur.reborrow();
+        symmetric_eigen_jacobi(a, n, diag_init, schur, 64, &mut eig_ws)?;
+    }
+    for &ev in diag_init.iter() {
         if ev < -psd_tol {
             return Err(LinalgError::NotPositiveDefinite);
         }
     }
 
-    let snap_tol = psd_tol.min(T::from_f64(1e-12));
-    l.fill(T::ZERO);
-    for j in 0..n {
-        let mut diag = a[mat_idx(j, j, n)];
-        for k in 0..j {
-            let l_jk = l[mat_idx(j, k, n)];
-            diag -= l_jk * l_jk;
-        }
-        if diag < -psd_tol {
-            return Err(LinalgError::NotPositiveDefinite);
-        }
-        let l_jj = if diag <= snap_tol {
-            T::ZERO
-        } else {
-            diag.sqrt()
-        };
-        l[mat_idx(j, j, n)] = l_jj;
-        if l_jj > T::ZERO {
-            for i in (j + 1)..n {
-                let mut sum = a[mat_idx(i, j, n)];
-                for k in 0..j {
-                    sum -= l[mat_idx(i, k, n)] * l[mat_idx(j, k, n)];
-                }
-                l[mat_idx(i, j, n)] = sum / l_jj;
-            }
-        }
+    let b_factor = carve_scalars::<T>(&mut cur, n * n)?;
+    for (i, slot) in diag_init.iter_mut().enumerate().take(n) {
+        *slot = a[mat_idx(i, i, n)].max(T::ZERO);
     }
+    schur.copy_from_slice(a);
+    let rank = factor_pivoted_schur_psd(schur, b_factor, diag_init, n, psd_tol)?;
+    triangularize_psd_factor(b_factor, diag_init, l, n, rank);
     Ok(())
 }

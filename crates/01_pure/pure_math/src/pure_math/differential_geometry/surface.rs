@@ -291,14 +291,17 @@ pub struct KleinBottle {
 impl ParametricSurface for KleinBottle {
     #[verified_engine::verified]
     fn position(&self, u: f64, v: f64) -> Point3<f64> {
-        // Standard "figure-8" immersion:
+        // Non-orientable "figure-8" immersion:
         // u \in [0, 2pi), v \in [0, 2pi)
-        let r = self.radius;
-        let x = (r + r / 2.0 * v.cos() * (u / 2.0).cos() - r / 2.0 * v.sin() * (u / 2.0).sin())
-            * u.cos();
-        let y = (r + r / 2.0 * v.cos() * (u / 2.0).cos() - r / 2.0 * v.sin() * (u / 2.0).sin())
-            * u.sin();
-        let z = r / 2.0 * v.sin() * (u / 2.0).cos() + r / 2.0 * v.cos() * (u / 2.0).sin();
+        let (sin_hu, cos_hu) = (0.5 * u).sin_cos();
+        let (sin_u, cos_u) = u.sin_cos();
+        let sin_v = v.sin();
+        let sin_2v = (2.0 * v).sin();
+        let lobe = 0.5 * self.radius;
+        let radial = self.radius + lobe * (cos_hu * sin_v - sin_hu * sin_2v);
+        let x = radial * cos_u;
+        let y = radial * sin_u;
+        let z = lobe * (sin_hu * sin_v + cos_hu * sin_2v);
         Point3::new(x, y, z)
     }
 }
