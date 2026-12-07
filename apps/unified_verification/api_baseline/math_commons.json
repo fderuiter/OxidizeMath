@@ -599,6 +599,9 @@
       "signature": "pub use crate :: ast :: ShaderEmitError"
     },
     {
+      "signature": "pub use crate :: transforms :: TransformError"
+    },
+    {
       "signature": "pub use math_diagnostics :: Diagnostic"
     },
     {
@@ -1058,6 +1061,41 @@
       "signature": "pub struct UnitIntervalEnclosure"
     }
   ],
+  "math_commons:src/quadrature.rs": [
+    {
+      "signature": "impl < T : RealField > QuadratureOptions < T > { pub fn with_tolerance (_ : T) -> Self }"
+    },
+    {
+      "signature": "pub const DEFAULT_MAX_BISECTIONS : usize"
+    },
+    {
+      "signature": "pub const MAX_STACK_SUBINTERVALS : usize"
+    },
+    {
+      "signature": "pub fn clenshaw_curtis_integrate < T : RealField , F : FnMut (T) -> T > (_ : F , _ : T , _ : T , _ : T ,) -> QuadratureResult < T >"
+    },
+    {
+      "signature": "pub fn gauss_kronrod_integrate < T : RealField , F : FnMut (T) -> T > (_ : F , _ : T , _ : T , _ : T ,) -> QuadratureResult < T >"
+    },
+    {
+      "signature": "pub fn try_clenshaw_curtis < T : RealField , F : FnMut (T) -> T > (_ : F , _ : T , _ : T , _ : T ,) -> Result < QuadratureResult < T > , MathError >"
+    },
+    {
+      "signature": "pub fn try_clenshaw_curtis_with_options < T : RealField , F : FnMut (T) -> T > (_ : F , _ : T , _ : T , _ : QuadratureOptions < T > ,) -> Result < QuadratureResult < T > , MathError >"
+    },
+    {
+      "signature": "pub fn try_gauss_kronrod_15 < T : RealField , F : FnMut (T) -> T > (_ : F , _ : T , _ : T , _ : T ,) -> Result < QuadratureResult < T > , MathError >"
+    },
+    {
+      "signature": "pub fn try_gauss_kronrod_15_with_options < T : RealField , F : FnMut (T) -> T > (_ : F , _ : T , _ : T , _ : QuadratureOptions < T > ,) -> Result < QuadratureResult < T > , MathError >"
+    },
+    {
+      "signature": "pub struct QuadratureOptions < T >"
+    },
+    {
+      "signature": "pub struct QuadratureResult < T >"
+    }
+  ],
   "math_commons:src/registry.rs": [
     {
       "signature": "pub const MAX_GRID_SIZE : usize"
@@ -1193,6 +1231,23 @@
     },
     {
       "signature": "pub struct SampleSummary"
+    }
+  ],
+  "math_commons:src/transforms.rs": [
+    {
+      "signature": "impl TransformError { pub const fn code (& self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum TransformError"
+    },
+    {
+      "signature": "pub trait SpectralTransform"
+    },
+    {
+      "signature": "pub trait SpectralTransform { fn forward (& mut self , _ : & [Complex64]) -> Result < Vec < Complex64 > , TransformError > }"
+    },
+    {
+      "signature": "pub trait SpectralTransform { fn inverse (& mut self , _ : & [Complex64]) -> Result < Vec < Complex64 > , TransformError > }"
     }
   ],
   "math_commons:src/wigner/mod.rs": [

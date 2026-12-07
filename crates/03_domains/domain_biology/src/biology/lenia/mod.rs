@@ -1,7 +1,7 @@
 //! # Continuous Cellular Automata (Lenia)
 //!
 //! Implements spectral 2D **Lenia** continuous cellular automata on a periodic torus
-//! using pre-allocated, transposed unit-stride `rustfft` transforms, optional
+//! using pre-allocated, transposed unit-stride [`engine_spectral`] transforms, optional
 //! [`math_commons::ast::CompiledExpr`] formula sandboxes, and a stack-allocated `32x32`
 //! radix-2 2D FFT soliton viability probe.
 //!

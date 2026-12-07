@@ -4,8 +4,9 @@
 //! It allows for high-resolution spectral analysis within a specific frequency band (zoom FFT),
 //! overcoming the resolution limits of the standard FFT.
 
+use engine_spectral::{czt_workspace_bytes, try_czt};
+use math_memory::OwnedByteArena;
 use num_complex::Complex;
-use rustfft::FftPlanner;
 use std::f64::consts::PI;
 
 /// Calculates direct summation CZT as a zero-overhead fallback for tiny bin counts or signals.
@@ -93,71 +94,28 @@ pub fn chirp_z_transform(
 
     let n_samples = signal.len();
 
-    // Direct recurrence loop fallback for tiny output bin counts or tiny signals
-    if output_bins <= 4 || n_samples <= 4 {
+    // Direct recurrence loop fallback for tiny output bin counts, tiny signals, or non-finite parameters
+    if output_bins <= 4 || n_samples <= 4 || !start_freq.is_finite() || !bandwidth.is_finite() {
         return direct_chirp_z_transform(signal, start_freq, bandwidth, sample_rate, output_bins);
     }
 
-    // Bluestein's fast convolution algorithm
-    // Frequency for bin k: f_k = f_0 + B * (k / K)
-    // Normalized angular frequencies:
-    //   omega_0 = 2 * PI * (start_freq / sample_rate)
-    //   delta_omega = 2 * PI * (bandwidth / (sample_rate * output_bins))
     let omega_0 = 2.0 * PI * (start_freq / sample_rate);
     let delta_omega = 2.0 * PI * (bandwidth / (sample_rate * output_bins as f64));
+    let a_start = Complex::new(0.0, omega_0).exp();
+    let w_step = Complex::new(0.0, -delta_omega).exp();
 
-    // Linear convolution of lengths N and K requires length at least N + K - 1.
-    let conv_len = (n_samples + output_bins - 1).next_power_of_two();
-
-    // 1. Formulate chirp modulation sequences
-    // Modulated signal: y_n = x_n * exp(-j * (n * omega_0 + 0.5 * delta_omega * n^2))
-    let mut a_buf = vec![Complex::new(0.0, 0.0); conv_len];
-    for (n, &x_n) in signal.iter().enumerate() {
-        let n_f = n as f64;
-        let phase = -(n_f * omega_0 + 0.5 * delta_omega * n_f * n_f);
-        let pre_chirp = Complex::new(0.0, phase).exp();
-        a_buf[n] = x_n * pre_chirp;
+    let min_conv_len = n_samples + output_bins - 1;
+    let ws_bytes = czt_workspace_bytes::<f64>(n_samples, output_bins);
+    if min_conv_len == 0 || ws_bytes == usize::MAX {
+        return direct_chirp_z_transform(signal, start_freq, bandwidth, sample_rate, output_bins);
     }
-
-    // Filter kernel: h_m = exp(j * 0.5 * delta_omega * m^2)
-    // Embedded in circular buffer of length conv_len:
-    //   h[m] for m in 0..K
-    //   h[-m] = h[m] for m in 1..N stored at index conv_len - m
-    let mut b_buf = vec![Complex::new(0.0, 0.0); conv_len];
-    for (m, item) in b_buf.iter_mut().take(output_bins).enumerate() {
-        let m_f = m as f64;
-        let phase = 0.5 * delta_omega * m_f * m_f;
-        *item = Complex::new(0.0, phase).exp();
+    let Ok(mut arena) = OwnedByteArena::try_with_capacity(ws_bytes) else {
+        return direct_chirp_z_transform(signal, start_freq, bandwidth, sample_rate, output_bins);
+    };
+    let mut output = vec![Complex::new(0.0, 0.0); output_bins];
+    if try_czt(signal, a_start, w_step, &mut output, &mut arena).is_err() {
+        return direct_chirp_z_transform(signal, start_freq, bandwidth, sample_rate, output_bins);
     }
-    for m in 1..n_samples {
-        let m_f = m as f64;
-        let phase = 0.5 * delta_omega * m_f * m_f;
-        b_buf[conv_len - m] = Complex::new(0.0, phase).exp();
-    }
-
-    // 2. Compute fast convolution using FFT primitives
-    let mut planner = FftPlanner::new();
-    let fft = planner.plan_fft_forward(conv_len);
-    fft.process(&mut a_buf);
-    fft.process(&mut b_buf);
-
-    for (a, b) in a_buf.iter_mut().zip(b_buf.iter()) {
-        *a *= *b;
-    }
-
-    let ifft = planner.plan_fft_inverse(conv_len);
-    ifft.process(&mut a_buf);
-
-    // 3. Post-chirp modulation and normalization
-    let scale = 1.0 / conv_len as f64;
-    let mut output = Vec::with_capacity(output_bins);
-    for (k, &val) in a_buf.iter().take(output_bins).enumerate() {
-        let k_f = k as f64;
-        let phase = -0.5 * delta_omega * k_f * k_f;
-        let post_chirp = Complex::new(0.0, phase).exp();
-        output.push(val * scale * post_chirp);
-    }
-
     output
 }
 

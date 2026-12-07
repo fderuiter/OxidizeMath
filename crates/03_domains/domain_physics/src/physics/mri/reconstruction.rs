@@ -1,10 +1,9 @@
 //! Image Reconstruction algorithms and pre-planned zero-allocation 2D FFT workspaces.
 
-use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
+use engine_spectral::{fft_1d_workspace_bytes, try_fft_1d_raw_inplace};
+use math_memory::{ArenaLayout, ArenaRegion, ByteArena, OwnedByteArena};
 use nalgebra::DMatrix;
 use num_complex::Complex;
-use rustfft::{Fft, FftDirection, FftPlanner};
-use std::sync::Arc;
 
 /// Zero-allocation masked 2D k-space Fourier reconstruction workspace and radial PSNR metrics.
 #[path = "reconstruction_kspace.rs"]
@@ -13,8 +12,8 @@ pub use kspace::*;
 
 /// Pre-planned 2D Fast Fourier Transform workspace for zero-allocation MRI simulation and reconstruction.
 ///
-/// Caches forward and inverse 1D `rustfft` row and column plans alongside a reusable
-/// inplace scratch slice and an intermediate transposed matrix buffer (`cols x rows`).
+/// Pre-allocates reusable [`OwnedByteArena`] scratch storage alongside an intermediate transposed
+/// matrix buffer (`cols x rows`) for `engine_spectral` radix-2 and Bluestein 1D FFT passes.
 /// Once constructed for `(rows, cols)`, [`Self::simulate_signal_2d_into`],
 /// [`Self::inverse_dft_2d_into`], and [`Self::reconstruct_normalized_2d_into`] execute
 /// with zero dynamic heap allocations inside `VerifiedEngine::run_verified`.
@@ -39,26 +38,18 @@ pub use kspace::*;
 pub struct Fft2dWorkspace {
     rows: usize,
     cols: usize,
-    fwd_row_fft: Option<Arc<dyn Fft<f64>>>,
-    fwd_col_fft: Option<Arc<dyn Fft<f64>>>,
-    inv_row_fft: Option<Arc<dyn Fft<f64>>>,
-    inv_col_fft: Option<Arc<dyn Fft<f64>>>,
     arena: OwnedByteArena,
-    scratch: ArenaRegion<Complex<f64>>,
+    scratch: ArenaRegion<u8>,
     transposed: ArenaRegion<Complex<f64>>,
 }
 
 impl Fft2dWorkspace {
-    /// Fallibly creates a pre-planned 2D FFT workspace for `rows x cols` complex matrices.
+    /// Fallibly creates a pre-allocated 2D FFT workspace for `rows x cols` complex matrices.
     pub fn try_new(rows: usize, cols: usize) -> Result<Self, math_memory::ArenaError> {
         if rows == 0 || cols == 0 {
             return Ok(Self {
                 rows,
                 cols,
-                fwd_row_fft: None,
-                fwd_col_fft: None,
-                inv_row_fft: None,
-                inv_col_fft: None,
                 arena: OwnedByteArena::new(),
                 scratch: ArenaRegion::empty(),
                 transposed: ArenaRegion::empty(),
@@ -67,26 +58,26 @@ impl Fft2dWorkspace {
         let rc = rows
             .checked_mul(cols)
             .ok_or(math_memory::ArenaError::ArithmeticOverflow)?;
-        let mut planner = FftPlanner::new();
-        let fwd_row = planner.plan_fft(cols, FftDirection::Forward);
-        let fwd_col = planner.plan_fft(rows, FftDirection::Forward);
-        let inv_row = planner.plan_fft(cols, FftDirection::Inverse);
-        let inv_col = planner.plan_fft(rows, FftDirection::Inverse);
-        let scratch_len = fwd_row
-            .get_inplace_scratch_len()
-            .max(fwd_col.get_inplace_scratch_len())
-            .max(inv_row.get_inplace_scratch_len())
-            .max(inv_col.get_inplace_scratch_len());
+        let row_ws = if cols > 1 {
+            fft_1d_workspace_bytes::<f64>(cols)
+        } else {
+            0
+        };
+        let col_ws = if rows > 1 {
+            fft_1d_workspace_bytes::<f64>(rows)
+        } else {
+            0
+        };
+        if row_ws == usize::MAX || col_ws == usize::MAX {
+            return Err(math_memory::ArenaError::ArithmeticOverflow);
+        }
+        let scratch_bytes = row_ws.max(col_ws).saturating_add(128);
         let mut layout = ArenaLayout::new();
-        let scratch = layout.reserve::<Complex<f64>>(scratch_len)?;
+        let scratch = layout.reserve::<u8>(scratch_bytes)?;
         let transposed = layout.reserve::<Complex<f64>>(rc)?;
         Ok(Self {
             rows,
             cols,
-            fwd_row_fft: Some(fwd_row),
-            fwd_col_fft: Some(fwd_col),
-            inv_row_fft: Some(inv_row),
-            inv_col_fft: Some(inv_col),
             arena: OwnedByteArena::try_from_layout(&layout)?,
             scratch,
             transposed,
@@ -141,23 +132,14 @@ impl Fft2dWorkspace {
             return;
         }
 
-        let (row_plan, col_plan) = if inverse {
-            (self.inv_row_fft.as_ref(), self.inv_col_fft.as_ref())
-        } else {
-            (self.fwd_row_fft.as_ref(), self.fwd_col_fft.as_ref())
-        };
-
+        let (rows, cols) = (self.rows, self.cols);
         let mut cur = self.arena.raw_cursor();
         let scratch = cur.region_mut(self.scratch);
         let transposed = cur.region_mut(self.transposed);
-        transpose_blocked(input.as_slice(), transposed, self.rows, self.cols);
-        if let Some(fft_r) = row_plan {
-            fft_r.process_with_scratch(transposed, scratch);
-        }
-        transpose_blocked(transposed, output.as_mut_slice(), self.cols, self.rows);
-        if let Some(fft_c) = col_plan {
-            fft_c.process_with_scratch(output.as_mut_slice(), scratch);
-        }
+        transpose_blocked(input.as_slice(), transposed, rows, cols);
+        process_batch_1d(transposed, cols, inverse, scratch);
+        transpose_blocked(transposed, output.as_mut_slice(), cols, rows);
+        process_batch_1d(output.as_mut_slice(), rows, inverse, scratch);
     }
 
     /// Computes the unnormalized 2D forward DFT $S(k_x, k_y)$ into `out_k_space` without heap allocation.
@@ -222,31 +204,19 @@ impl Fft2dWorkspace {
             return Ok(());
         }
         out_image.copy_from(density);
-        let fwd_col = self.fwd_col_fft.as_ref();
-        let fwd_row = self.fwd_row_fft.as_ref();
-        let inv_row = self.inv_row_fft.as_ref();
-        let inv_col = self.inv_col_fft.as_ref();
         let s_reg = self.scratch;
         let t_reg = self.transposed;
         let (rows, cols) = (self.rows, self.cols);
         let mut cur = self.arena.raw_cursor();
         let scratch = cur.region_mut(s_reg);
         let transposed = cur.region_mut(t_reg);
-        if let Some(fwd_c) = fwd_col {
-            fwd_c.process_with_scratch(out_image.as_mut_slice(), scratch);
-        }
+        process_batch_1d(out_image.as_mut_slice(), rows, false, scratch);
         transpose_blocked(out_image.as_slice(), transposed, rows, cols);
-        if let Some(fwd_r) = fwd_row {
-            fwd_r.process_with_scratch(transposed, scratch);
-        }
+        process_batch_1d(transposed, cols, false, scratch);
         apply_kspace_modulation(transposed, dft_mask, dft_spikes, out_kspace);
-        if let Some(inv_r) = inv_row {
-            inv_r.process_with_scratch(transposed, scratch);
-        }
+        process_batch_1d(transposed, cols, true, scratch);
         transpose_blocked(transposed, out_image.as_mut_slice(), cols, rows);
-        if let Some(inv_c) = inv_col {
-            inv_c.process_with_scratch(out_image.as_mut_slice(), scratch);
-        }
+        process_batch_1d(out_image.as_mut_slice(), rows, true, scratch);
         scale_complex_slice(out_image.as_mut_slice(), 1.0 / (total as f64));
         debug_assert_eq!(out_kspace.len(), total);
         Ok(())
@@ -288,17 +258,11 @@ impl Fft2dWorkspace {
         if total == 0 {
             return Ok(());
         }
-        let fwd_col = self.fwd_col_fft.as_ref();
-        let fwd_row = self.fwd_row_fft.as_ref();
         let (rows, cols) = (self.rows, self.cols);
         let scratch = self.arena.region_slice_mut(self.scratch);
-        if let Some(fwd_c) = fwd_col {
-            fwd_c.process_with_scratch(density.as_mut_slice(), scratch);
-        }
+        process_batch_1d(density.as_mut_slice(), rows, false, scratch);
         transpose_blocked(density.as_slice(), out_kspace, rows, cols);
-        if let Some(fwd_r) = fwd_row {
-            fwd_r.process_with_scratch(out_kspace, scratch);
-        }
+        process_batch_1d(out_kspace, cols, false, scratch);
         debug_assert_eq!(out_kspace.len(), total);
         Ok(())
     }
@@ -319,8 +283,6 @@ impl Fft2dWorkspace {
         density: &DMatrix<Complex<f64>>,
         out_kspace: &mut [Complex<f64>],
     ) {
-        let fwd_col = self.fwd_col_fft.as_ref();
-        let fwd_row = self.fwd_row_fft.as_ref();
         let s_reg = self.scratch;
         let t_reg = self.transposed;
         let (rows, cols) = (self.rows, self.cols);
@@ -328,13 +290,26 @@ impl Fft2dWorkspace {
         let scratch = cur.region_mut(s_reg);
         let transposed = cur.region_mut(t_reg);
         transposed.copy_from_slice(density.as_slice());
-        if let Some(fwd_c) = fwd_col {
-            fwd_c.process_with_scratch(transposed, scratch);
-        }
+        process_batch_1d(transposed, rows, false, scratch);
         transpose_blocked(transposed, out_kspace, rows, cols);
-        if let Some(fwd_r) = fwd_row {
-            fwd_r.process_with_scratch(out_kspace, scratch);
-        }
+        process_batch_1d(out_kspace, cols, false, scratch);
+    }
+}
+
+#[verified_engine::verified]
+fn process_batch_1d(
+    buf: &mut [Complex<f64>],
+    line_len: usize,
+    inverse_unnormalized: bool,
+    scratch: &mut [u8],
+) {
+    if line_len <= 1 {
+        return;
+    }
+    let mut ws = ByteArena::new(scratch);
+    for line in buf.chunks_exact_mut(line_len) {
+        ws.reset();
+        let _ = try_fft_1d_raw_inplace(line, inverse_unnormalized, false, &mut ws);
     }
 }
 

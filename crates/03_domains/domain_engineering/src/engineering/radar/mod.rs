@@ -17,6 +17,8 @@
 
 /// CA-CFAR background noise estimation and sliding-window static clutter rejection.
 pub mod clutter;
+/// Coarse FMCW FFT range profile extraction backed by [`engine_spectral`].
+pub mod coarse_profile;
 /// Bluestein fast-convolution Chirp Z-Transform (CZT) zoom spectral estimator.
 pub mod czt;
 /// Sensor-frame Angle-FFT projection, angle-of-arrival, and rigid-body coordinate transforms.
@@ -35,6 +37,7 @@ pub mod surface;
 pub mod tracking;
 
 pub use clutter::EllipticalFilter;
+pub use coarse_profile::compute_coarse_fft_profile;
 pub use czt::SpatialCztConfig;
 pub use czt::chirp_z_transform;
 pub use geometry::{AngleFftConfig, SensorToPatientTransform, SphericalPoint};

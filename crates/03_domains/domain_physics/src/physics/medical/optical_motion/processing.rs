@@ -2,9 +2,10 @@
 //!
 //! Methodologies to enhance signal-to-noise ratio and extract respiratory signals.
 
+use engine_spectral::{SpectralError, cross_correlate_workspace_bytes, try_estimate_time_delay};
+use math_memory::{ByteArena, OwnedByteArena};
 use nalgebra::Point3;
 use pure_math::pure_math::differential_geometry::mean_vertex_height;
-use rustfft::{FftPlanner, num_complex::Complex};
 
 /// Calculates the Weighted Average Height (WAH) for a set of vertices.
 ///
@@ -125,77 +126,57 @@ impl LockInAmplifier {
     }
 }
 
-/// Calculates the time delay between two signals using FFT-based cross-correlation.
+/// Fallibly estimates the signed propagation time delay $\Delta t$ (seconds) by which `signal_2`
+/// lags behind `signal_1` ($s_2(t) \approx s_1(t - \Delta t) \implies \Delta t > 0$) via
+/// mean-centered zero-padded cross-correlation $\operatorname{IFFT}(\overline{S_1} \cdot S_2)$.
+///
+/// ## Mathematical Formulation
+/// Subtracts empirical means from `signal_1` and `signal_2`, zero-pads both length-$N$ series to
+/// $M = \operatorname{next\_pow2}(2N - 1)$ to eliminate circular wrap-around aliasing, and locates
+/// $\ell^\star = \arg\max_{\ell \in [-(N-1),\, N-1]} \mathcal{F}^{-1}\{\overline{\mathcal{F}(s_1)} \cdot \mathcal{F}(s_2)\}[\ell]$,
+/// returning $\Delta t = \ell^\star / f_s$.
+///
+/// ## Complexity
+/// - **Time**: $\mathcal{O}(N \log N)$.
+/// - **Space**: $\mathcal{O}(1)$ stack for $N \le 512$ (`32 KiB` stack arena), $\mathcal{O}(N)$ arena otherwise.
+///
+/// ## Error Bounds & Conditioning
+/// Rejects empty or unequal-length slices, non-finite samples, and non-positive or non-finite
+/// `sample_rate` with [`SpectralError`].
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
+pub fn try_calculate_time_delay(
+    signal_1: &[f64],
+    signal_2: &[f64],
+    sample_rate: f64,
+) -> Result<f64, SpectralError> {
+    const STACK_ARENA_BYTES: usize = 32_768;
+    let needed = cross_correlate_workspace_bytes::<f64>(signal_1.len());
+    if needed <= STACK_ARENA_BYTES {
+        let mut stack_buf = [0_u8; STACK_ARENA_BYTES];
+        let mut ws = ByteArena::new(&mut stack_buf);
+        return try_estimate_time_delay(signal_1, signal_2, sample_rate, true, &mut ws);
+    }
+    let mut arena = OwnedByteArena::try_with_capacity(needed)?;
+    try_estimate_time_delay(signal_1, signal_2, sample_rate, true, &mut arena)
+}
+
+/// Calculates the time delay between two signals using zero-padded FFT cross-correlation;
+/// prefer [`try_calculate_time_delay`].
 ///
 /// # Arguments
 ///
 /// * `signal_1` - The reference signal (e.g., clinical system).
 /// * `signal_2` - The measured signal (e.g., prototype).
-/// * `sample_rate` - The sampling rate in Hz.
+/// * `sample_rate` - The sampling rate in Hz (`> 0.0`).
 ///
 /// # Returns
 ///
-/// * `f64` - The estimated time delay in seconds (positive means signal_2 lags signal_1).
+/// * `f64` - The estimated time delay in seconds (positive means `signal_2` lags `signal_1`).
 #[verified_engine::verified]
 pub fn calculate_time_delay(signal_1: &[f64], signal_2: &[f64], sample_rate: f64) -> f64 {
     let n = signal_1.len().min(signal_2.len());
-    let mut planner = FftPlanner::new();
-    let fft = planner.plan_fft_forward(n);
-    let ifft = planner.plan_fft_inverse(n);
-
-    // Convert to Complex
-    let mut s1_c: Vec<Complex<f64>> = signal_1
-        .iter()
-        .take(n)
-        .map(|&v| Complex::new(v, 0.0))
-        .collect();
-    let mut s2_c: Vec<Complex<f64>> = signal_2
-        .iter()
-        .take(n)
-        .map(|&v| Complex::new(v, 0.0))
-        .collect();
-
-    // FFT
-    fft.process(&mut s1_c);
-    fft.process(&mut s2_c);
-
-    // Cross-correlation in frequency domain: S1 * conj(S2)
-    // Note: The peak of cross-correlation R_xy(tau) occurs at tau = delay.
-    // If signal_2 is delayed version of signal_1: s2(t) = s1(t - delay).
-    // CC = IFFT( S1(f) * S2*(f) )?
-    // Let's verify standard definition.
-    // Xcorr(f) = X(f) * Y*(f). Peak at lag implies shift.
-    for i in 0..n {
-        s2_c[i] = s2_c[i].conj(); // Conjugate of signal 2
-        s1_c[i] *= s2_c[i]; // Multiply
-    }
-
-    // IFFT
-    ifft.process(&mut s1_c);
-
-    // Find peak in real part
-    let mut max_val = f64::MIN;
-    let mut max_idx = 0;
-
-    for (i, val) in s1_c.iter().enumerate() {
-        let real = val.re;
-        if real > max_val {
-            max_val = real;
-            max_idx = i;
-        }
-    }
-
-    // Convert index to time delay
-    // If peak is at 0, delay is 0.
-    // If peak is at k < N/2, delay is k samples (positive lag).
-    // If peak is at k > N/2, delay is k - N samples (negative lag).
-    let lag_samples = if max_idx <= n / 2 {
-        max_idx as f64
-    } else {
-        max_idx as f64 - n as f64
-    };
-
-    lag_samples / sample_rate
+    try_calculate_time_delay(&signal_1[..n], &signal_2[..n], sample_rate)
+        .expect("calculate_time_delay requires non-empty finite signals and sample_rate > 0")
 }
 
 /// Calculates velocity using Optical Flow Intensity Conservation.

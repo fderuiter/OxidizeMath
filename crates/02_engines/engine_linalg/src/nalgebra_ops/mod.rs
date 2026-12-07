@@ -4,12 +4,16 @@
 // [cite:advanced_linear_algebra]
 
 pub mod decomposition;
+pub mod eigen;
 pub mod numerical;
 
 pub use decomposition::{
     effective_rank, effective_rank_with_workspace, low_rank_approximation,
     svd_decomposition_workspace_bytes, try_low_rank_approximation,
     try_low_rank_approximation_with_workspace,
+};
+pub use eigen::{
+    is_stable, natural_frequencies, try_is_stable, try_matrix_eigenvalues, try_natural_frequencies,
 };
 pub use numerical::{
     LinearAlgebraError, linalg_solve_workspace_bytes, moore_penrose_pseudoinverse,

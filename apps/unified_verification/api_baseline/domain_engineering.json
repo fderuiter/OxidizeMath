@@ -448,6 +448,11 @@
       "signature": "pub struct EllipticalFilter"
     }
   ],
+  "domain_engineering:src/engineering/radar/coarse_profile.rs": [
+    {
+      "signature": "pub fn compute_coarse_fft_profile (_ : & [Complex < f64 >] , _ : & FmcwConfig , _ : f64 , _ : f64 ,) -> Vec < [f64 ; 2] >"
+    }
+  ],
   "domain_engineering:src/engineering/radar/czt.rs": [
     {
       "signature": "impl SpatialCztConfig { pub fn process (& self , _ : & [Complex < f64 >] , _ : f64) -> Vec < Complex < f64 > > }"
@@ -505,6 +510,9 @@
   "domain_engineering:src/engineering/radar/mod.rs": [
     {
       "signature": "pub use clutter :: EllipticalFilter"
+    },
+    {
+      "signature": "pub use coarse_profile :: compute_coarse_fft_profile"
     },
     {
       "signature": "pub use czt :: SpatialCztConfig"

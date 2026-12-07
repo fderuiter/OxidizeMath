@@ -53,6 +53,7 @@ fn parse_member_release_role(member: &str, parsed: &Value) -> Option<ReleaseRole
             | "engine_opt"
             | "engine_diffeq"
             | "engine_pde"
+            | "engine_spectral"
             | "engine_symbolic"
     ) || pkg_name.starts_with("domain_")
     {

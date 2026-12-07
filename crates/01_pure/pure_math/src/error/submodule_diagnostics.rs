@@ -6,7 +6,7 @@ use crate::pure_math::{
     algebra::{BraidError, LaurentError},
     analysis::{
         evolution::EvolutionError, evolutionary::GameTheoryError, optimization::OptimizationError,
-        roots::AnalysisError, stochastic::StochasticError, transforms::TransformError,
+        roots::AnalysisError, stochastic::StochasticError,
     },
     elliptic_curves::EllipticCurveError,
     graph_theory::{GraphTheoryError, wardrop::WardropError},
@@ -277,18 +277,6 @@ impl Diagnostic for TensorError {
             math_err.visit_fields(visitor);
         }
         visit_named_error(visitor, "TensorError", self);
-    }
-}
-
-impl Diagnostic for TransformError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "TransformError", self);
     }
 }
 

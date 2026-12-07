@@ -1,5 +1,7 @@
 // [cite:math_commons]
-use super::{ArenaError, Diagnostic, DiagnosticVisitor, MathError, ScalarError, Severity};
+use super::{
+    ArenaError, Diagnostic, DiagnosticVisitor, MathError, ScalarError, Severity, TransformError,
+};
 #[cfg(feature = "alloc")]
 use super::{EvalError, GlslError, LexError, ParseError, ShaderEmitError};
 use thiserror::Error;
@@ -18,6 +20,9 @@ pub enum MathCommonsError {
     /// Tier 0 scalar workspace or step-size validation failure.
     #[error("{0}")]
     Scalar(#[from] ScalarError),
+    /// Discrete spectral transform validation failure.
+    #[error("{0}")]
+    Transform(#[from] TransformError),
     /// AST lexical analysis failure.
     #[cfg(feature = "alloc")]
     #[error("{0}")]
@@ -46,6 +51,7 @@ impl MathCommonsError {
             Self::Math(err) => err,
             Self::Arena(err) => err,
             Self::Scalar(err) => err,
+            Self::Transform(err) => err,
             #[cfg(feature = "alloc")]
             Self::Lex(err) => err,
             #[cfg(feature = "alloc")]

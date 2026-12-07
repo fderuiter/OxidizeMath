@@ -1,10 +1,13 @@
-// [cite:advanced_linear_algebra]
-use std::f64::consts::PI;
+// [cite:engine_spectral]
+//! `#![no_std]` helper kernels for [`crate::analyzer2d::SpectralAnalyzer2D`].
 
-use super::{SpectralMode2D, SpectralPeak2D};
+use alloc::vec::Vec;
+
+use crate::analyzer2d::{SpectralMode2D, SpectralPeak2D};
+use crate::windows::hann_weight;
 
 #[verified_engine::verified]
-pub(super) fn insert_sorted_peak(
+pub(crate) fn insert_sorted_peak(
     out: &mut [SpectralPeak2D],
     current_count: usize,
     candidate: SpectralPeak2D,
@@ -20,11 +23,12 @@ pub(super) fn insert_sorted_peak(
         pos -= 1;
     }
     out[pos] = candidate;
+    debug_assert!(next_count <= cap);
     next_count
 }
 
 #[verified_engine::verified]
-pub(super) fn compute_finite_mean(field: &[f64]) -> f64 {
+pub(crate) fn compute_finite_mean(field: &[f64]) -> f64 {
     if field.is_empty() {
         return 0.0;
     }
@@ -40,19 +44,17 @@ pub(super) fn compute_finite_mean(field: &[f64]) -> f64 {
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
-pub(super) fn build_hann_weights(n: usize) -> Vec<f64> {
-    assert!(n >= 2, "Window length must be >= 2");
-    let denom = (n - 1) as f64;
+pub(crate) fn build_hann_weights(n: usize) -> Vec<f64> {
     let mut weights = Vec::with_capacity(n);
     for i in 0..n {
-        let w = 0.5 * (1.0 - (2.0 * PI * (i as f64) / denom).cos());
-        weights.push(w);
+        weights.push(hann_weight::<f64>(i, n));
     }
+    debug_assert_eq!(weights.len(), n);
     weights
 }
 
 #[verified_engine::verified]
-pub(super) fn insert_ranked_mode(
+pub(crate) fn insert_ranked_mode(
     out: &mut [SpectralMode2D],
     count: &mut usize,
     candidate: SpectralMode2D,
@@ -74,13 +76,14 @@ pub(super) fn insert_ranked_mode(
             *count += 1;
         }
     }
+    debug_assert!(*count <= cap);
 }
 
 #[inline]
-pub(super) fn ensure_math(
+pub(crate) fn ensure_math(
     cond: bool,
     reason: &'static str,
-) -> core::result::Result<(), math_commons::error::MathError> {
+) -> Result<(), math_commons::error::MathError> {
     if cond {
         Ok(())
     } else {
@@ -89,11 +92,11 @@ pub(super) fn ensure_math(
 }
 
 #[inline]
-pub(super) fn ensure_eq_math<A: PartialEq<B> + ?Sized, B: ?Sized>(
+pub(crate) fn ensure_eq_math<A: PartialEq<B> + ?Sized, B: ?Sized>(
     left: &A,
     right: &B,
     reason: &'static str,
-) -> core::result::Result<(), math_commons::error::MathError> {
+) -> Result<(), math_commons::error::MathError> {
     if left == right {
         Ok(())
     } else {

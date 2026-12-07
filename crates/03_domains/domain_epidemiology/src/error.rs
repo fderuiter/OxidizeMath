@@ -104,6 +104,7 @@ mod tests {
             NetworkModelError::InvalidNodeCount.into(),
             NetworkModelError::InvalidIntervention.into(),
             sample_math.into(),
+            engine_linalg::LinalgError::SingularMatrix.into(),
             pure_math::error::StochasticError::InvalidReactionIndex(5).into(),
         ];
 

@@ -20,6 +20,7 @@ const FALLBACK_MATH_CRATE_NAMES: &[&str] = &[
     "engine_linalg",
     "engine_diffeq",
     "engine_pde",
+    "engine_spectral",
     "engine_symbolic",
     "pure_math",
     "domain_ai",

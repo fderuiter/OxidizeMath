@@ -7,8 +7,6 @@ use eframe::egui;
 #[cfg(feature = "engineering")]
 use math_explorer::physics::medical::radar_gating::{BeamState, C};
 use nalgebra::Vector3;
-use num_complex::Complex;
-use rustfft::FftPlanner;
 use verified_engine::engine::VerifiedEngine;
 
 #[cfg(feature = "engineering")]
@@ -23,6 +21,9 @@ use super::mappings::{
     mri_bloch_frame, mri_kspace_frame, mri_pulse_playhead_frame, MriKSpaceAudioInput,
 };
 use super::synth::OfflinePcmSynthesizer;
+use super::tests::{
+    compute_mono_fft_magnitudes as mono_fft_mags, peak_magnitude_around as bin_peak,
+};
 use crate::async_sim::{SimCommand, SimulationRunner};
 use crate::framework::InteractiveTool;
 #[cfg(feature = "engineering")]
@@ -36,28 +37,6 @@ use crate::tabs::mri::pulse::{
     MRI_PULSE_SAMPLES,
 };
 use crate::tabs::mri::{MriKSpaceTool, MriTool};
-
-fn mono_fft_mags(interleaved: &[f32], fft_len: usize) -> Vec<f32> {
-    let mut planner = FftPlanner::<f32>::new();
-    let fft = planner.plan_fft_forward(fft_len);
-    let mut buf: Vec<Complex<f32>> = (0..fft_len)
-        .map(|i| {
-            let l = interleaved.get(i * 2).copied().unwrap_or(0.0);
-            let r = interleaved.get(i * 2 + 1).copied().unwrap_or(0.0);
-            let hann = 0.5 * (1.0 - (std::f32::consts::TAU * (i as f32) / (fft_len as f32)).cos());
-            Complex::new(0.5 * (l + r) * hann, 0.0)
-        })
-        .collect();
-    fft.process(&mut buf);
-    buf[..fft_len / 2].iter().map(|c| c.norm()).collect()
-}
-
-fn bin_peak(mags: &[f32], sr: u32, fft_len: usize, hz: f32) -> f32 {
-    let idx = ((hz * (fft_len as f32)) / (sr as f32)).round() as usize;
-    let lo = idx.saturating_sub(2);
-    let hi = (idx + 2).min(mags.len().saturating_sub(1));
-    mags[lo..=hi].iter().copied().fold(0.0_f32, f32::max)
-}
 
 fn rms_stereo(interleaved: &[f32]) -> f32 {
     if interleaved.is_empty() {

@@ -5,6 +5,7 @@ pub use engine_diffeq::{DiffeqError, KalmanError};
 pub use engine_linalg::LinalgError;
 pub use engine_opt::error::{FitError, OptError};
 pub use engine_pde::PdeError;
+pub use engine_spectral::SpectralError;
 pub use engine_symbolic::SymbolicError;
 pub use math_commons::error::{
     EvalError, GlslError, LexError, MathCommonsError, MathError, MathResult, ParseError,
@@ -74,6 +75,8 @@ pub enum Error {
     Kalman(KalmanError),
     /// Partial differential equation and SPDE engine error.
     Pde(PdeError),
+    /// Foundational `#![no_std]` spectral and wavelet transform engine error.
+    Spectral(SpectralError),
     /// AST evaluation error.
     Eval(EvalError),
     /// Zero-allocation curve-fitting solver error.

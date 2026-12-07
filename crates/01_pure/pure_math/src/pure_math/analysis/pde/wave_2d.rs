@@ -44,8 +44,6 @@ pub mod masks;
 pub mod particles_and_contours;
 /// Zero-allocation bilinear signed displacement and velocity pickup probes.
 pub mod probes;
-/// Pre-planned zero-allocation 2D FFT spectral analyzer.
-pub mod spectral;
 
 #[cfg(test)]
 mod eigenmode_tests;
@@ -67,7 +65,6 @@ pub use masks::{
 };
 pub use particles_and_contours::{ChladniSandSystem, MarchingSquares2D};
 pub use probes::WaveProbeSample;
-pub use spectral::{SpectralAnalyzer2D, SpectralMode2D, SpectralPeak2D};
 
 #[doc = include_str!("../../../../../../../docs/math_specs/snippets/pde_wave2d.md")]
 #[derive(Debug, Clone)]

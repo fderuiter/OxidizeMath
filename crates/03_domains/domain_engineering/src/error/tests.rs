@@ -43,6 +43,7 @@ fn test_engineering_umbrella_variants_preserve_source_and_diagnostics() {
         DiffeqError::InvalidStepSize.into(),
         sample_math_err().into(),
         KalmanError::MatrixInversionError.into(),
+        engine_spectral::SpectralError::EmptyInput.into(),
     ];
 
     let bus = DiagnosticBus::new();

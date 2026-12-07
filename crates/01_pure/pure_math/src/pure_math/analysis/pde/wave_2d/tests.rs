@@ -182,12 +182,6 @@ fn test_acoustic_lens_focusing_and_spectral_peak() {
     let center_intensity = profile[n / 2];
     let flank_intensity = profile[n / 2 - 14];
     assert!(center_intensity > 2.0 * flank_intensity);
-
-    let mut fft = SpectralAnalyzer2D::new(n, n);
-    let spec = fft.compute_spectrum(solver.displacement());
-    assert_eq!(spec.len(), n * n);
-    let peak = fft.dominant_peak();
-    assert!(peak.magnitude > 0.0 && peak.k_radial > 2.0);
 }
 
 #[test]
@@ -269,23 +263,6 @@ fn test_bilinear_signed_probe_and_top_peaks_multi_mode_extraction() {
         saw_pos_vel && saw_neg_vel,
         "Signed pickup velocity must capture both positive and negative half-cycles"
     );
-
-    let mut fft = SpectralAnalyzer2D::new(n, n);
-    fft.compute_spectrum(&init);
-    let mut peaks = [SpectralPeak2D::default(); 8];
-    let count = fft.top_peaks(&mut peaks);
-    assert!(
-        count >= 4,
-        "Expected symmetric (±3,2) and (±6,5) standing-wave modes"
-    );
-    assert_eq!(peaks[0], fft.dominant_peak());
-    assert!(peaks[0].magnitude >= peaks[1].magnitude);
-    assert!(peaks[1].magnitude > peaks[2].magnitude);
-    assert!((peaks[0].k_radial - (13.0_f64).sqrt()).abs() < 1.2);
-    assert!((peaks[1].k_radial - (13.0_f64).sqrt()).abs() < 1.2);
-    assert_eq!(peaks[0].kx, -peaks[1].kx);
-    assert!((peaks[2].k_radial - (61.0_f64).sqrt()).abs() < 1.5);
-    assert!((peaks[3].k_radial - (61.0_f64).sqrt()).abs() < 1.5);
 }
 
 #[test]
@@ -319,40 +296,6 @@ fn test_biharmonic_soundboard_rib_wave_speed_mask_shifts_plate_frequency() {
         (pb.displacement - pr.displacement).abs() > 1.0e-4,
         "Soundboard bracing mask must alter Kirchhoff-Love flexural propagation"
     );
-}
-
-#[test]
-#[verified_engine::verified]
-fn test_extract_top_modes_rank_conjugate_dedup_and_phase() {
-    let n = 64_usize;
-    let mut fft = SpectralAnalyzer2D::new(n, n);
-    fft.set_hann_window(false);
-
-    let phase1 = 0.65_f64;
-    let phase2 = -1.15_f64;
-    let mut field = vec![0.0; n * n];
-    for y in 0..n {
-        for x in 0..n {
-            let a1 =
-                2.0 * PI * (4.0 * (x as f64) / (n as f64) + 3.0 * (y as f64) / (n as f64)) + phase1;
-            let a2 = 2.0 * PI * (-5.0 * (x as f64) / (n as f64) + 6.0 * (y as f64) / (n as f64))
-                + phase2;
-            field[flatten_2d_index(x, y, n)] = 1.6 * a1.cos() + 0.9 * a2.cos();
-        }
-    }
-
-    let _ = fft.compute_spectrum(&field);
-    let dom = fft.dominant_peak();
-    let mut modes = [SpectralMode2D::default(); 6];
-    let count = fft.extract_top_modes(&mut modes);
-
-    assert_eq!(count, 2);
-    assert_eq!((modes[0].kx, modes[0].ky), (4, 3));
-    assert_eq!((modes[1].kx, modes[1].ky), (-5, 6));
-    assert!(modes[0].magnitude > modes[1].magnitude);
-    assert!((modes[0].magnitude - dom.magnitude).abs() < 1.0e-12);
-    assert!((modes[0].phase - phase1).abs() < 1.0e-9);
-    assert!((modes[1].phase - phase2).abs() < 1.0e-9);
 }
 
 #[test]

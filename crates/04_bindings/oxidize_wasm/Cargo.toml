@@ -18,6 +18,7 @@ traceability = true
 engine_diffeq = { path = "../../02_engines/engine_diffeq", default-features = false, features = ["std"] }
 engine_linalg = { path = "../../02_engines/engine_linalg", default-features = false, features = ["alloc"] }
 engine_pde = { path = "../../02_engines/engine_pde", default-features = false, features = ["std"] }
+engine_spectral = { path = "../../02_engines/engine_spectral", default-features = false, features = ["alloc"] }
 engine_symbolic = { path = "../../02_engines/engine_symbolic", default-features = false, features = ["alloc"] }
 math_commons = { path = "../../01_pure/math_commons", default-features = false, features = ["alloc"] }
 math_diagnostics = { path = "../../00_foundation/math_diagnostics", default-features = false, features = ["std"] }

@@ -11,7 +11,8 @@ use domain_physics::physics::medical::{
             calculate_tia_output,
         },
         processing::{
-            LockInAmplifier, calculate_time_delay, snr_improvement_factor, weighted_average_height,
+            LockInAmplifier, calculate_time_delay, snr_improvement_factor,
+            try_calculate_time_delay, weighted_average_height,
         },
         validation::{
             dice_similarity_coefficient, pearson_correlation, percentage_error,
@@ -128,6 +129,57 @@ fn test_time_delay() {
     // Expected delay is 0.1s.
     // Note: Due to noise or edge effects, it might be close.
     assert!((delay - 0.1).abs() < 0.02); // 0.02s tolerance (2 samples)
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_try_calculate_time_delay_pulse_1hz_and_input_guards() {
+    let fs = 100.0;
+    let n = 200;
+
+    // 1. Gaussian pulse delayed by +0.12 s (+12 samples at 100 Hz)
+    let mut pulse_ref = vec![0.5; n];
+    let mut pulse_lag = vec![0.5; n];
+    for i in 0..n {
+        let t = (i as f64) / fs;
+        pulse_ref[i] += (-((t - 0.60) / 0.03).powi(2)).exp();
+        pulse_lag[i] += (-((t - 0.72) / 0.03).powi(2)).exp();
+    }
+    let dt_pos = try_calculate_time_delay(&pulse_ref, &pulse_lag, fs).unwrap();
+    assert!(
+        (dt_pos - 0.12).abs() < 1.0e-12,
+        "Expected +0.12 s pulse lag, got {dt_pos}"
+    );
+    let dt_neg = try_calculate_time_delay(&pulse_lag, &pulse_ref, fs).unwrap();
+    assert!(
+        (dt_neg + 0.12).abs() < 1.0e-12,
+        "Expected -0.12 s reverse pulse lag, got {dt_neg}"
+    );
+
+    // 2. 1 Hz respiratory wave delayed by +0.05 s (+5 samples at 100 Hz)
+    let mut resp_ref = Vec::with_capacity(n);
+    let mut resp_lag = Vec::with_capacity(n);
+    for i in 0..n {
+        let t = (i as f64) / fs;
+        resp_ref.push((2.0 * PI * 1.0 * t).sin());
+        resp_lag.push((2.0 * PI * 1.0 * (t - 0.05)).sin());
+    }
+    let dt_1hz = try_calculate_time_delay(&resp_ref, &resp_lag, fs).unwrap();
+    assert!(
+        (dt_1hz - 0.05).abs() < 0.01 + 1.0e-12,
+        "Expected +0.05 s 1 Hz lag, got {dt_1hz}"
+    );
+
+    // 3. Input guards reject invalid sample rates, empty/mismatched slices, and NaN
+    assert!(try_calculate_time_delay(&pulse_ref, &pulse_lag, 0.0).is_err());
+    assert!(try_calculate_time_delay(&pulse_ref, &pulse_lag, -50.0).is_err());
+    assert!(try_calculate_time_delay(&pulse_ref, &pulse_lag, f64::NAN).is_err());
+    assert!(try_calculate_time_delay(&pulse_ref, &pulse_lag, f64::INFINITY).is_err());
+    assert!(try_calculate_time_delay(&[], &[], fs).is_err());
+    assert!(try_calculate_time_delay(&pulse_ref[..10], &pulse_lag[..12], fs).is_err());
+    let mut bad = pulse_lag.clone();
+    bad[10] = f64::NAN;
+    assert!(try_calculate_time_delay(&pulse_ref, &bad, fs).is_err());
 }
 
 #[test]

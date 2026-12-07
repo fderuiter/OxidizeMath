@@ -2,6 +2,7 @@ use super::{BatteryError, HardwareError, RadarError};
 use engine_diffeq::{DiffeqError, KalmanError};
 use engine_linalg::LinalgError;
 use engine_opt::error::{FitError, OptError, PdeError};
+use engine_spectral::SpectralError;
 use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, ParseError,
     ShaderEmitError,
@@ -49,6 +50,9 @@ pub enum EngineeringDomainError {
     /// Foundational `#![no_std]` partial-differential-equation solver error.
     #[error("{0}")]
     Pde(#[from] PdeError),
+    /// Foundational `#![no_std]` spectral and wavelet transform engine error.
+    #[error("{0}")]
+    Spectral(#[from] SpectralError),
     /// Upstream `pure_math` umbrella error.
     #[error("{0}")]
     PureMath(#[from] PureMathError),
@@ -146,6 +150,7 @@ impl EngineeringDomainError {
             Self::Kalman(err) => err,
             Self::Linalg(err) => err,
             Self::Pde(err) => err,
+            Self::Spectral(err) => err,
             Self::PureMath(err) => err,
         }
     }

@@ -1,5 +1,4 @@
 pub mod canonical;
-pub mod eigen;
 
 pub use math_scalars::LinearAlgebraError;
 

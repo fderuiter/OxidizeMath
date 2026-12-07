@@ -1,7 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use engine_spectral::{fft_1d_workspace_bytes, try_fft_1d_inplace};
+use math_memory::OwnedByteArena;
 use num_complex::Complex;
-use rustfft::FftPlanner;
 use verified_engine::engine::VerifiedEngine;
 
 use super::backend::{MuteReason, SonificationBackend};
@@ -29,8 +30,6 @@ use super::wav::{
 };
 
 pub(super) fn compute_mono_fft_magnitudes(interleaved_stereo: &[f32], fft_len: usize) -> Vec<f32> {
-    let mut planner = FftPlanner::<f32>::new();
-    let fft = planner.plan_fft_forward(fft_len);
     let mut buf: Vec<Complex<f32>> = (0..fft_len)
         .map(|i| {
             let l = interleaved_stereo.get(i * 2).copied().unwrap_or(0.0);
@@ -39,7 +38,9 @@ pub(super) fn compute_mono_fft_magnitudes(interleaved_stereo: &[f32], fft_len: u
             Complex::new(0.5 * (l + r) * hann, 0.0)
         })
         .collect();
-    fft.process(&mut buf);
+    let ws_bytes = fft_1d_workspace_bytes::<f32>(buf.len()).saturating_add(64);
+    let mut arena = OwnedByteArena::try_with_capacity(ws_bytes).expect("audio test arena");
+    try_fft_1d_inplace(&mut buf, &mut arena).expect("audio test FFT");
     buf[..fft_len / 2].iter().map(|c| c.norm()).collect()
 }
 

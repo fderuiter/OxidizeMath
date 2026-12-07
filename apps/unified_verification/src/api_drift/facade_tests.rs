@@ -172,15 +172,8 @@ fn parses_signature_forms_on_first_filtered_suffix_and_deduplicates() {
     assert_eq!(total_attempts, 2);
 }
 
-#[test]
-fn detects_unreexported_tier2_engine_error_and_missing_umbrella_from() {
-    let dir = crate::utils::test_utils::create_temp_test_dir("facade_tier2_engine_error_gap");
-    write_minimal_facade_fixture(&dir, true, "");
-    for (engine_pkg, err_ident) in [
-        ("engine_linalg", "LinalgKernelError"),
-        ("engine_diffeq", "DiffeqStepError"),
-        ("engine_pde", "PdeStencilError"),
-    ] {
+fn write_tier2_engine_error_fixtures(dir: &Path, engines: &[(&str, &str)]) {
+    for &(engine_pkg, err_ident) in engines {
         let eng_dir = dir.join(format!("crates/02_engines/{engine_pkg}/src"));
         fs::create_dir_all(&eng_dir).unwrap();
         fs::write(eng_dir.join("lib.rs"), "pub mod error;\npub mod types;\n").unwrap();
@@ -191,10 +184,23 @@ fn detects_unreexported_tier2_engine_error_and_missing_umbrella_from() {
         )
         .unwrap();
     }
+}
+
+#[test]
+fn detects_unreexported_tier2_engine_error_and_missing_umbrella_from() {
+    let dir = crate::utils::test_utils::create_temp_test_dir("facade_tier2_engine_error_gap");
+    write_minimal_facade_fixture(&dir, true, "");
+    let engines = [
+        ("engine_linalg", "LinalgKernelError"),
+        ("engine_diffeq", "DiffeqStepError"),
+        ("engine_pde", "PdeStencilError"),
+        ("engine_spectral", "SpectralTransformError"),
+    ];
+    write_tier2_engine_error_fixtures(&dir, &engines);
 
     let apis = extract_apis_in_dir(&dir);
     let violations = check_facade_completeness_in_dir(&dir, &apis);
-    for err_ident in ["LinalgKernelError", "DiffeqStepError", "PdeStencilError"] {
+    for &(_, err_ident) in &engines {
         assert!(
             violations
                 .iter()
@@ -217,12 +223,12 @@ fn detects_unreexported_tier2_engine_error_and_missing_umbrella_from() {
 
     fs::write(
         dir.join("math_explorer/src/error.rs"),
-        "pub use domain_ai::error::AIError;\npub use engine_linalg::LinalgKernelError;\npub use engine_diffeq::DiffeqStepError;\npub use engine_pde::PdeStencilError;\n",
+        "pub use domain_ai::error::AIError;\npub use engine_linalg::LinalgKernelError;\npub use engine_diffeq::DiffeqStepError;\npub use engine_pde::PdeStencilError;\npub use engine_spectral::SpectralTransformError;\n",
     )
     .unwrap();
     fs::write(
         dir.join("crates/domain_ai/src/error.rs"),
-        "pub enum AIError { Invalid, L(#[from] LinalgKernelError), D(#[from] DiffeqStepError), P(#[from] PdeStencilError) }\n",
+        "pub enum AIError { Invalid, L(#[from] LinalgKernelError), D(#[from] DiffeqStepError), P(#[from] PdeStencilError), S(#[from] SpectralTransformError) }\n",
     )
     .unwrap();
     let apis_fixed = extract_apis_in_dir(&dir);

@@ -5,6 +5,6 @@
 //! `0`-ULP `libm`-backed square-root and hypotenuse primitives.
 
 pub use math_scalars::{
-    ComplexField, Field, RealField, RealField as Scalar, RefOps, Ring, hypot_f32, hypot_f64,
-    sqrt_f32, sqrt_f64,
+    Complex, Complex32, Complex64, ComplexField, Field, RealField, RealField as Scalar, RefOps,
+    Ring, hypot_f32, hypot_f64, sqrt_f32, sqrt_f64,
 };

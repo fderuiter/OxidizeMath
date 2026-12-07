@@ -16,6 +16,7 @@ members = [
     "crates/02_engines/engine_opt",
     "crates/02_engines/engine_diffeq",
     "crates/02_engines/engine_pde",
+    "crates/02_engines/engine_spectral",
     "crates/02_engines/engine_symbolic",
     "crates/03_domains/domain_ai",
     "crates/03_domains/domain_applied",
@@ -73,7 +74,6 @@ petgraph = "0.6.4"
 png = "0.18"
 proc-macro2 = { version = "1.0.106", features = ["span-locations"] }
 proptest = "1.6"
-quadrature = "0.1.2"
 quote = "1.0.45"
 rand = { version = "0.8.6", default-features = false, features = ["std", "alloc"] }
 rand_chacha = { version = "0.3.1", default-features = false }
@@ -81,7 +81,6 @@ rand_core = { version = "0.6.4", default-features = false }
 rand_distr = "0.4.3"
 regex = "1.10"
 rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
-rustfft = "6.2.0"
 serde = { version = "1.0.228", default-features = false, features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["raw_value"] }
 serde-saphyr = "2.1.1"

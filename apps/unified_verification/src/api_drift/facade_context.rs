@@ -16,6 +16,7 @@ const DEFAULT_REACHABLE_PKGS: &[&str] = &[
     "engine_opt",
     "engine_diffeq",
     "engine_pde",
+    "engine_spectral",
     "engine_symbolic",
     "pure_math",
     "domain_ai",
@@ -32,6 +33,7 @@ const DEFAULT_TIER2_ENGINES: &[&str] = &[
     "engine_opt",
     "engine_diffeq",
     "engine_pde",
+    "engine_spectral",
     "engine_symbolic",
 ];
 

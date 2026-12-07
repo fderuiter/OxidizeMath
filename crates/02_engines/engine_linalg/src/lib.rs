@@ -8,6 +8,7 @@
 extern crate alloc;
 
 pub mod cholesky;
+pub mod eigen_hermitian;
 pub mod krylov;
 pub mod lu;
 #[cfg(feature = "nalgebra")]
@@ -15,6 +16,8 @@ pub mod nalgebra_ops;
 pub mod norms;
 pub mod qr;
 pub mod scalar;
+pub mod schur;
+mod schur_francis;
 pub mod sparse;
 pub mod svd_bidiag;
 pub mod svd_jacobi;
@@ -26,6 +29,7 @@ pub use cholesky::{
     cholesky_factor, cholesky_semidefinite, cholesky_semidefinite_workspace_len, cholesky_solve,
     cholesky_solve_factored, cholesky_workspace_len,
 };
+pub use eigen_hermitian::{hermitian_eigen_jacobi, hermitian_eigen_workspace_len};
 pub use krylov::{KrylovReport, cg_solve, cg_workspace_len, gmres_solve, gmres_workspace_len};
 pub use lu::{
     lu_determinant, lu_factor_in_place, lu_inverse, lu_inverse_workspace_len, lu_solve,
@@ -40,7 +44,14 @@ pub use qr::{
     qr_least_squares_workspace_len, qr_solve_least_squares, qr_solve_r_pivoted,
     qr_solve_rt_permuted,
 };
-pub use scalar::{ComplexField, RealField, Scalar, hypot_f32, hypot_f64, sqrt_f32, sqrt_f64};
+pub use scalar::{
+    Complex, Complex32, Complex64, ComplexField, RealField, Scalar, hypot_f32, hypot_f64, sqrt_f32,
+    sqrt_f64,
+};
+pub use schur::{
+    real_eigenvalues_francis, real_eigenvalues_workspace_len, real_schur_francis,
+    real_schur_workspace_len,
+};
 pub use sparse::CsrMatrixView;
 pub use svd_bidiag::{svd_bidiagonal, svd_bidiagonal_workspace_len};
 pub use svd_jacobi::{
@@ -69,3 +80,5 @@ mod serde_tests;
 mod tests;
 #[cfg(test)]
 mod tests_conditioning;
+#[cfg(test)]
+mod tests_eigen_schur;

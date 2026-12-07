@@ -150,8 +150,9 @@ web-sys = { workspace = true, features = [
 wasm-bindgen-futures = { workspace = true }
 
 [dev-dependencies]
+engine_spectral = { path = "../../crates/02_engines/engine_spectral", features = ["std"] }
+math_memory = { path = "../../crates/00_foundation/math_memory", features = ["std"] }
 png = { workspace = true }
-rustfft = { workspace = true }
 verified_engine = { path = "../../crates/00_foundation/verified_engine", features = ["runtime-metrics"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]

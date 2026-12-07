@@ -4,7 +4,7 @@ use super::state::RadarGatingState;
 use math_commons::constants::C;
 use math_explorer::physics::medical::radar_gating::geometry::angle_resolution;
 use math_explorer::physics::medical::radar_gating::{
-    Beamformer, FmcwConfig, MusicEstimator, SpatialCztConfig,
+    compute_coarse_fft_profile, Beamformer, FmcwConfig, MusicEstimator, SpatialCztConfig,
 };
 use num_complex::Complex;
 use oxidize_core::rng::{sample_closed_open, OxidizeRng};
@@ -176,39 +176,6 @@ fn synthesize_mimo_snapshots(
         snapshots.push(chirp);
     }
     snapshots
-}
-
-fn compute_coarse_fft_profile(
-    signal: &[Complex<f64>],
-    fmcw: &FmcwConfig,
-    win_start: f64,
-    win_end: f64,
-) -> Vec<[f64; 2]> {
-    let n = signal.len();
-    let df = 1.0 / fmcw.chirp_time;
-    let mut raw = Vec::with_capacity(n);
-    let mut max_power = 1.0e-12_f64;
-    for bin in 0..n {
-        let freq = bin as f64 * df;
-        let range_m = fmcw.range_from_beat_frequency(freq);
-        if range_m < win_start - fmcw.range_resolution()
-            || range_m > win_end + fmcw.range_resolution()
-        {
-            continue;
-        }
-        let mut acc = Complex::new(0.0, 0.0);
-        for (k, &sample) in signal.iter().enumerate() {
-            let angle = -2.0 * PI * (bin * k) as f64 / n as f64;
-            acc += sample * Complex::new(angle.cos(), angle.sin());
-        }
-        let power = acc.norm_sqr();
-        max_power = max_power.max(power);
-        raw.push([range_m, power]);
-    }
-    for pt in &mut raw {
-        pt[1] /= max_power;
-    }
-    raw
 }
 
 fn compute_czt_profile(

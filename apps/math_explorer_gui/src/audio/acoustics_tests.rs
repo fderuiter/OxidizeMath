@@ -1,35 +1,12 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use num_complex::Complex;
-use rustfft::FftPlanner;
 use verified_engine::engine::VerifiedEngine;
 
 use super::backend::SonificationBackend;
 use super::frame::{SonificationFrame, LIMITER_CEILING_LINEAR};
 use super::synth::OfflinePcmSynthesizer;
+use super::tests::{compute_mono_fft_magnitudes, peak_magnitude_around};
 use super::wav::synthesize_frames_to_wav;
-
-fn compute_mono_fft_magnitudes(interleaved_stereo: &[f32], fft_len: usize) -> Vec<f32> {
-    let mut planner = FftPlanner::<f32>::new();
-    let fft = planner.plan_fft_forward(fft_len);
-    let mut buf: Vec<Complex<f32>> = (0..fft_len)
-        .map(|i| {
-            let l = interleaved_stereo.get(i * 2).copied().unwrap_or(0.0);
-            let r = interleaved_stereo.get(i * 2 + 1).copied().unwrap_or(0.0);
-            let hann = 0.5 * (1.0 - (std::f32::consts::TAU * (i as f32) / (fft_len as f32)).cos());
-            Complex::new(0.5 * (l + r) * hann, 0.0)
-        })
-        .collect();
-    fft.process(&mut buf);
-    buf[..fft_len / 2].iter().map(|c| c.norm()).collect()
-}
-
-fn peak_magnitude_around(mags: &[f32], sample_rate: u32, fft_len: usize, target_hz: f32) -> f32 {
-    let center = ((target_hz * (fft_len as f32)) / (sample_rate as f32)).round() as usize;
-    let lo = center.saturating_sub(2);
-    let hi = (center + 2).min(mags.len().saturating_sub(1));
-    mags[lo..=hi].iter().copied().fold(0.0_f32, f32::max)
-}
 
 fn chladni_test_rig() -> (
     math_explorer::pure_math::analysis::pde::wave_2d::Wave2DSolver,
