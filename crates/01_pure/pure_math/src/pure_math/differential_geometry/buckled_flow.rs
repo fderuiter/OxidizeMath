@@ -76,7 +76,10 @@ pub fn detect_twisted_seam_map<S: ParametricSurface + ?Sized>(
     range_v: (f64, f64),
     nv: usize,
 ) -> (Vec<usize>, Vec<usize>) {
-    let dv = (range_v.1 - range_v.0) / nv.max(1) as f64;
+    if nv == 0 {
+        return (Vec::new(), Vec::new());
+    }
+    let dv = (range_v.1 - range_v.0) / nv as f64;
     let mut fwd = vec![0_usize; nv];
     let mut rev = vec![0_usize; nv];
     let start_pts: Vec<Point3<f64>> = (0..nv)
@@ -85,6 +88,38 @@ pub fn detect_twisted_seam_map<S: ParametricSurface + ?Sized>(
     let end_pts: Vec<Point3<f64>> = (0..nv)
         .map(|k| surface.position(range_u.1, range_v.0 + k as f64 * dv))
         .collect();
+
+    let mut best_global = (true, 0_usize, f64::INFINITY);
+    for reverse_v in [true, false] {
+        for shift in 0..nv {
+            let mut err_sum = 0.0_f64;
+            for (j, start_pt) in start_pts.iter().enumerate() {
+                let k = if reverse_v {
+                    (shift + nv - j) % nv
+                } else {
+                    (j + shift) % nv
+                };
+                err_sum += (start_pt - end_pts[k]).norm_squared();
+            }
+            if err_sum < best_global.2 {
+                best_global = (reverse_v, shift, err_sum);
+            }
+        }
+    }
+
+    if best_global.2 < 1e-3 * (nv as f64) {
+        let (reverse_v, shift, _) = best_global;
+        for (j, fwd_slot) in fwd.iter_mut().enumerate() {
+            let k = if reverse_v {
+                (shift + nv - j) % nv
+            } else {
+                (j + shift) % nv
+            };
+            *fwd_slot = k;
+            rev[k] = j;
+        }
+        return (fwd, rev);
+    }
 
     for j in 0..nv {
         let mut best_k = (nv - j) % nv;
