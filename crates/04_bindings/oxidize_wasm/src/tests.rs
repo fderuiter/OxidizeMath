@@ -6,8 +6,69 @@
 
 use super::*;
 use approx::assert_abs_diff_eq;
-use engine_linalg::{OwnedByteArena, cholesky_solve, lu_solve, qr_solve_least_squares};
+use engine_linalg::{
+    OwnedByteArena, cholesky_solve, lu_solve, mat_idx, qr_solve_least_squares, svd_jacobi,
+    tikhonov_solve,
+};
 use math_diagnostics::Diagnostic;
+
+#[test]
+fn test_linalg_workspace_wide_9x10_tikhonov_jacobi_and_qr_parity() {
+    let mut sdk = WasmLinalgWorkspace::try_new(10).expect("max_dim=10 workspace");
+    let (m, n) = (9, 10);
+    let mut a_wide = [0.0_f64; 90];
+    for r in 0..m {
+        a_wide[mat_idx(r, r, n)] = (r + 2) as f64;
+        a_wide[mat_idx(r, r + 1, n)] = 0.5;
+    }
+    let b_wide = [1.0_f64, -0.5, 2.0, 0.25, -1.5, 0.75, 1.25, -0.25, 0.5];
+
+    let mut x_tikh_sdk = [0.0_f64; 10];
+    sdk.solve_tikhonov(&a_wide, m, n, &b_wide, 0.25, &mut x_tikh_sdk)
+        .expect("wide 9x10 Tikhonov");
+
+    let mut s_sdk = [0.0_f64; 9];
+    sdk.singular_values_jacobi(&a_wide, m, n, &mut s_sdk)
+        .expect("wide 9x10 Jacobi SVD");
+
+    let mut x_qr_sdk = [0.0_f64; 10];
+    let rank = sdk
+        .solve_qr_least_squares(&a_wide, m, n, &b_wide, &mut x_qr_sdk)
+        .expect("wide 9x10 QR");
+    assert_eq!(rank, 9);
+
+    let mut raw_ws =
+        OwnedByteArena::try_with_capacity(1024 * core::mem::size_of::<f64>()).expect("arena");
+    let mut x_tikh_ref = [0.0_f64; 10];
+    tikhonov_solve(
+        &a_wide,
+        m,
+        n,
+        &b_wide,
+        0.25,
+        &mut x_tikh_ref,
+        &mut raw_ws.as_arena(),
+    )
+    .expect("ref wide Tikhonov");
+    for i in 0..n {
+        assert_abs_diff_eq!(x_tikh_sdk[i], x_tikh_ref[i], epsilon = 1e-12);
+    }
+
+    let (mut u_ref, mut s_ref, mut vt_ref) = ([0.0_f64; 81], [0.0_f64; 9], [0.0_f64; 90]);
+    svd_jacobi(
+        &a_wide,
+        (m, n),
+        &mut u_ref,
+        &mut s_ref,
+        &mut vt_ref,
+        64,
+        &mut raw_ws.as_arena(),
+    )
+    .expect("ref wide Jacobi SVD");
+    for i in 0..m {
+        assert_abs_diff_eq!(s_sdk[i], s_ref[i], epsilon = 1e-12);
+    }
+}
 
 #[test]
 fn test_linalg_workspace_exact_engine_parity_and_zero_copy_in_place() {

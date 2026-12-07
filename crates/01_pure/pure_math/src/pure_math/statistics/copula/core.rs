@@ -376,4 +376,40 @@ mod tests {
         });
         assert_eq!(cm.dimension(), 3);
     }
+
+    #[test]
+    #[verified_engine::verified]
+    fn test_correlation_matrix_pivoted_psd_preserves_subthreshold_schur_covariance() {
+        let delta = 5.0e-13_f64;
+        let c01 = 1.0 - delta;
+        let c12 = (2.0 * delta - delta * delta).sqrt();
+        let sigma = DMatrix::from_row_slice(3, 3, &[1.0, c01, 0.0, c01, 1.0, c12, 0.0, c12, 1.0]);
+        let chol_buf = DMatrix::zeros(3, 3);
+        let mut ws = OwnedByteArena::with_capacity(CorrelationMatrix::workspace_bytes(3));
+        let u = [
+            Probability::new(0.5).unwrap(),
+            Probability::new(0.5).unwrap(),
+            Probability::new(0.5).unwrap(),
+        ];
+
+        let sigma_in = sigma.clone();
+        let ((cm, cdf), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+            let factored =
+                CorrelationMatrix::new_with_workspace(sigma_in, chol_buf, &mut ws).unwrap();
+            let prob = super::super::qmc::multivariate_cdf_qmc(&factored, &u, 42, 256).unwrap();
+            (factored, prob)
+        });
+
+        let l = cm.cholesky_factor();
+        for r in 0..3 {
+            assert!(l[(r, r)] >= 0.0);
+            for c in (r + 1)..3 {
+                assert_eq!(l[(r, c)], 0.0);
+            }
+        }
+        let recon = l * l.transpose();
+        assert!((recon[(1, 2)] - c12).abs() < 1e-13);
+        assert!((&recon - &sigma).norm() < 1e-12);
+        assert!(cdf.value() > 0.20 && cdf.value() < 0.30);
+    }
 }

@@ -16,11 +16,15 @@ use wasm_bindgen::prelude::*;
 pub const MAX_LINALG_DIM: usize = 2_048;
 
 fn required_linalg_scratch(max_dim: usize) -> usize {
+    let wide_m = max_dim.saturating_sub(1);
     let lu_cap = lu_inverse_workspace_len(max_dim);
     let chol_cap = cholesky_workspace_len(max_dim);
-    let qr_cap = qr_least_squares_workspace_len(max_dim, max_dim);
-    let svd_cap = svd_jacobi_workspace_len(max_dim, max_dim);
-    let tikh_cap = tikhonov_workspace_len(max_dim, max_dim);
+    let qr_cap = qr_least_squares_workspace_len(max_dim, max_dim)
+        .max(qr_least_squares_workspace_len(wide_m, max_dim));
+    let svd_cap =
+        svd_jacobi_workspace_len(max_dim, max_dim).max(svd_jacobi_workspace_len(wide_m, max_dim));
+    let tikh_cap =
+        tikhonov_workspace_len(max_dim, max_dim).max(tikhonov_workspace_len(wide_m, max_dim));
     let cg_cap = cg_workspace_len(max_dim);
     lu_cap
         .max(chol_cap)

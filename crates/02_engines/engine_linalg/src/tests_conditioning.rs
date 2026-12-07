@@ -256,3 +256,6 @@ fn test_zero_heap_allocations_byte_arena_heterogeneous() {
         assert!((x32[0] - 1.0).abs() < 1e-5);
     });
 }
+
+#[path = "tests_conditioning/hardening.rs"]
+mod hardening;
