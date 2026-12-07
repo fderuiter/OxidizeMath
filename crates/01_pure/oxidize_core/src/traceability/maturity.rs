@@ -35,6 +35,7 @@ pub const EXPECTED_WORKSPACE_CRATES: &[&str] = &[
     "engine_linalg",
     "engine_opt",
     "engine_pde",
+    "engine_spectral",
     "engine_symbolic",
     "federated_registry",
     "math_commons",

@@ -2,6 +2,7 @@
 //! and spatial error evaluators.
 
 use super::{Fft2dWorkspace, simulate_signal_2d};
+use engine_spectral::ifftshift_index;
 use math_commons::math_kernel::types::flatten_2d_index;
 use nalgebra::DMatrix;
 use num_complex::Complex;
@@ -70,12 +71,6 @@ impl ReconOutput {
 
 #[inline]
 #[verified_engine::verified]
-const fn shift_idx(idx: usize, dim: usize) -> usize {
-    (idx + dim / 2) % dim
-}
-
-#[inline]
-#[verified_engine::verified]
 fn infer_square_dim(len: usize) -> usize {
     if len == 0 {
         return 0;
@@ -114,10 +109,10 @@ pub fn compute_forward_kspace(ground_truth: &[f64]) -> ForwardKSpaceCache {
 
     for disp_r in 0..dim {
         let dr = (disp_r as f64) - (center as f64);
-        let fft_r = shift_idx(disp_r, dim);
+        let fft_r = ifftshift_index(disp_r, dim);
         for disp_c in 0..dim {
             let dc = (disp_c as f64) - (center as f64);
-            let fft_c = shift_idx(disp_c, dim);
+            let fft_c = ifftshift_index(disp_c, dim);
             let sample = raw_kspace[(fft_r, fft_c)];
             centered_log_kspace[flatten_2d_index(disp_c, disp_r, dim)] =
                 (1.0 + sample.norm()).log10();
@@ -255,10 +250,10 @@ impl KSpaceReconWorkspace {
         self.masked_raw.fill(Complex::new(0.0, 0.0));
         let mut sampled_bins = 0_usize;
         for disp_r in 0..dim {
-            let fft_r = shift_idx(disp_r, dim);
+            let fft_r = ifftshift_index(disp_r, dim);
             for disp_c in 0..dim {
                 if mask[flatten_2d_index(disp_c, disp_r, dim)] {
-                    let fft_c = shift_idx(disp_c, dim);
+                    let fft_c = ifftshift_index(disp_c, dim);
                     self.masked_raw[(fft_r, fft_c)] = forward.raw_kspace[(fft_r, fft_c)];
                     sampled_bins += 1;
                 }
@@ -384,5 +379,33 @@ mod tests {
         assert!(out.psnr_db >= 99.0);
         assert!(out.normalized_l2_error < 1e-12);
         assert_eq!(out.sampled_bins, len);
+    }
+
+    #[test]
+    fn test_dc_keyhole_psnr_even_and_odd_grids_5_32_33() {
+        for dim in [5_usize, 32, 33] {
+            let len = dim * dim;
+            let gt = vec![1.0_f64; len];
+            let fwd = compute_forward_kspace(&gt);
+            assert!(
+                fwd.radial_psnr_curve[0][1] >= 99.9,
+                "Expected Parseval r=0 DC PSNR >= 99.9 dB on {dim}x{dim}, got {}",
+                fwd.radial_psnr_curve[0][1]
+            );
+
+            let center = dim / 2;
+            let mut dc_keyhole_mask = vec![false; len];
+            dc_keyhole_mask[flatten_2d_index(center, center, dim)] = true;
+            let mut ws = KSpaceReconWorkspace::new(dim);
+            let mut out = ReconOutput::with_dim(dim);
+            ws.reconstruct_from_forward_cache_into(&gt, &fwd, &dc_keyhole_mask, &mut out);
+            assert_eq!(out.sampled_bins, 1);
+            assert!(
+                out.psnr_db >= 99.9,
+                "Expected 1-bin DC keyhole reconstruction PSNR >= 99.9 dB on {dim}x{dim}, got {}",
+                out.psnr_db
+            );
+            assert!(out.max_abs_error < 1.0e-12);
+        }
     }
 }

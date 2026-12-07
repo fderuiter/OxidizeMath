@@ -21,6 +21,7 @@ fn discovers_all_workspace_no_std_crates_and_feature_capabilities() {
         "math_commons",
         "engine_diffeq",
         "engine_pde",
+        "engine_spectral",
         "engine_symbolic",
     ] {
         assert!(

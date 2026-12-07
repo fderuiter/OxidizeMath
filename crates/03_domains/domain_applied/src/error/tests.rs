@@ -43,6 +43,7 @@ fn test_applied_umbrella_variants_preserve_source_and_diagnostics() {
         PortfolioError::NotPositiveDefinite.into(),
         VoxelGridError::InvalidDimensions.into(),
         sample_math_err().into(),
+        engine_pde::SpectralError::EmptyInput.into(),
         AnalysisError::RootNotBracketed {
             min: -1.0,
             f_min: 2.0,

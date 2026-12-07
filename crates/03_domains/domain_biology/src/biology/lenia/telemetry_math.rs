@@ -1,9 +1,10 @@
 //! Private trigonometric, transpose, separable 2D FFT, spatial-moment, and periodic-brush
 //! helpers for [`super::engine::LeniaEngine`].
 
+use engine_spectral::try_fft_1d_raw_inplace;
 use math_commons::math_kernel::types::flatten_2d_index;
+use math_memory::{OwnedByteArena, SolverWorkspace};
 use num_complex::Complex;
-use rustfft::Fft;
 use std::f64::consts::{PI, TAU};
 
 pub(super) const ACTIVE_CELL_THRESHOLD: f64 = 0.01;
@@ -83,17 +84,22 @@ pub(super) fn transpose_complex(
 
 #[verified_engine::verified]
 pub(super) fn run_separable_fft_2d(
-    row_fft: &dyn Fft<f64>,
-    col_fft: &dyn Fft<f64>,
     width: usize,
     height: usize,
+    inverse: bool,
     freq_buf: &mut [Complex<f64>],
     transpose_buf: &mut [Complex<f64>],
-    scratch: &mut [Complex<f64>],
+    arena: &mut OwnedByteArena,
 ) {
-    row_fft.process_with_scratch(freq_buf, scratch);
+    for row in freq_buf.chunks_exact_mut(width) {
+        arena.reset();
+        let _ = try_fft_1d_raw_inplace(row, inverse, false, arena);
+    }
     transpose_complex(freq_buf, transpose_buf, height, width);
-    col_fft.process_with_scratch(transpose_buf, scratch);
+    for col in transpose_buf.chunks_exact_mut(height) {
+        arena.reset();
+        let _ = try_fft_1d_raw_inplace(col, inverse, false, arena);
+    }
     transpose_complex(transpose_buf, freq_buf, width, height);
 }
 

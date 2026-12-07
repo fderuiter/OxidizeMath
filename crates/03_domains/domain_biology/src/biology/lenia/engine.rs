@@ -8,14 +8,14 @@ use super::telemetry_math::{
     measure_grid_moments, paint_periodic_disc, run_separable_fft_2d,
 };
 use super::{MAX_GRID_SIZE, MIN_GRID_SIZE};
+use engine_spectral::fft_1d_workspace_bytes;
 use math_commons::math_kernel::types::flatten_2d_index;
+use math_memory::OwnedByteArena;
 use num_complex::Complex;
 use oxidize_core::rng::OxidizeRng;
-use rustfft::{Fft, FftPlanner};
-use std::sync::Arc;
 
 /// Spectral 2D Lenia simulation engine with pre-allocated `Complex<f64>` grids,
-/// transpose workspace, and `rustfft` scratch buffers so [`LeniaEngine::step`] performs
+/// transpose workspace, and [`OwnedByteArena`] scratch storage so [`LeniaEngine::step`] performs
 /// zero heap allocations across both parametric and [`CompiledGrowthRule`] formulas.
 pub struct LeniaEngine {
     width: usize,
@@ -30,11 +30,7 @@ pub struct LeniaEngine {
     freq_buf: Vec<Complex<f64>>,
     transpose_buf: Vec<Complex<f64>>,
     kernel_hat: Vec<Complex<f64>>,
-    scratch: Vec<Complex<f64>>,
-    row_fft_fwd: Arc<dyn Fft<f64>>,
-    col_fft_fwd: Arc<dyn Fft<f64>>,
-    row_fft_inv: Arc<dyn Fft<f64>>,
-    col_fft_inv: Arc<dyn Fft<f64>>,
+    arena: OwnedByteArena,
     cos_x: Vec<f64>,
     sin_x: Vec<f64>,
     cos_y: Vec<f64>,
@@ -57,16 +53,10 @@ impl LeniaEngine {
         let w = width.clamp(MIN_GRID_SIZE, MAX_GRID_SIZE);
         let h = height.clamp(MIN_GRID_SIZE, MAX_GRID_SIZE);
         let total = w * h;
-        let mut planner = FftPlanner::new();
-        let row_fft_fwd = planner.plan_fft_forward(w);
-        let col_fft_fwd = planner.plan_fft_forward(h);
-        let row_fft_inv = planner.plan_fft_inverse(w);
-        let col_fft_inv = planner.plan_fft_inverse(h);
-        let scratch_len = row_fft_fwd
-            .get_inplace_scratch_len()
-            .max(col_fft_fwd.get_inplace_scratch_len())
-            .max(row_fft_inv.get_inplace_scratch_len())
-            .max(col_fft_inv.get_inplace_scratch_len());
+        let ws_bytes = fft_1d_workspace_bytes::<f64>(w)
+            .max(fft_1d_workspace_bytes::<f64>(h))
+            .saturating_add(128);
+        let arena = OwnedByteArena::with_capacity(ws_bytes);
         let (cos_x, sin_x) = build_trig_tables(w);
         let (cos_y, sin_y) = build_trig_tables(h);
 
@@ -83,11 +73,7 @@ impl LeniaEngine {
             freq_buf: vec![Complex::new(0.0, 0.0); total],
             transpose_buf: vec![Complex::new(0.0, 0.0); total],
             kernel_hat: vec![Complex::new(0.0, 0.0); total],
-            scratch: vec![Complex::new(0.0, 0.0); scratch_len],
-            row_fft_fwd,
-            col_fft_fwd,
-            row_fft_inv,
-            col_fft_inv,
+            arena,
             cos_x,
             sin_x,
             cos_y,
@@ -397,26 +383,24 @@ impl LeniaEngine {
     #[verified_engine::verified]
     fn fft_2d_forward_in_place(&mut self) {
         run_separable_fft_2d(
-            self.row_fft_fwd.as_ref(),
-            self.col_fft_fwd.as_ref(),
             self.width,
             self.height,
+            false,
             &mut self.freq_buf,
             &mut self.transpose_buf,
-            &mut self.scratch,
+            &mut self.arena,
         );
     }
 
     #[verified_engine::verified]
     fn fft_2d_inverse_in_place(&mut self) {
         run_separable_fft_2d(
-            self.row_fft_inv.as_ref(),
-            self.col_fft_inv.as_ref(),
             self.width,
             self.height,
+            true,
             &mut self.freq_buf,
             &mut self.transpose_buf,
-            &mut self.scratch,
+            &mut self.arena,
         );
     }
 

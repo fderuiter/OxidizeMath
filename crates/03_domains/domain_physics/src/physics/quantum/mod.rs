@@ -92,7 +92,7 @@ pub mod types;
 // Re-export key types for convenience
 pub use coupling::clebsch_gordan;
 pub use crank_nicolson::CrankNicolson1D;
-pub use fourier::{dft_operator, idft_operator};
+pub use fourier::{dft_operator, idft_operator, try_iqft_state_in_place, try_qft_state_in_place};
 pub use hamiltonian::{
     construct_1d_hamiltonian, construct_1d_hamiltonian_into, construct_two_state_eigen_hamiltonian,
     construct_two_state_eigen_hamiltonian_into, gaussian_wavepacket, gaussian_wavepacket_into,

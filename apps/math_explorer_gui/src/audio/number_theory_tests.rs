@@ -1,10 +1,8 @@
-//! Zero-allocation, `rustfft` spectral, periodicity, mute-ramp, and `.wav` tests
+//! Zero-allocation, `engine_spectral` FFT, periodicity, mute-ramp, and `.wav` tests
 //! for Ulam spiral, FRACTRAN register machine, and elliptic curve torsion sonification.
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use num_complex::Complex;
-use rustfft::FftPlanner;
 use verified_engine::engine::VerifiedEngine;
 
 use super::backend::SonificationBackend;
@@ -16,22 +14,8 @@ use super::mappings::{
     EllipticTorsionSample, UlamPolySample,
 };
 use super::synth::OfflinePcmSynthesizer;
+use super::tests::compute_mono_fft_magnitudes as mono_fft_magnitudes;
 use super::wav::synthesize_frames_to_wav;
-
-fn mono_fft_magnitudes(interleaved_stereo: &[f32], fft_len: usize) -> Vec<f32> {
-    let mut planner = FftPlanner::<f32>::new();
-    let fft = planner.plan_fft_forward(fft_len);
-    let mut buf: Vec<Complex<f32>> = (0..fft_len)
-        .map(|i| {
-            let l = interleaved_stereo.get(i * 2).copied().unwrap_or(0.0);
-            let r = interleaved_stereo.get(i * 2 + 1).copied().unwrap_or(0.0);
-            let hann = 0.5 * (1.0 - (std::f32::consts::TAU * (i as f32) / (fft_len as f32)).cos());
-            Complex::new(0.5 * (l + r) * hann, 0.0)
-        })
-        .collect();
-    fft.process(&mut buf);
-    buf[..fft_len / 2].iter().map(|c| c.norm()).collect()
-}
 
 fn bin_peak(mags: &[f32], sample_rate: u32, fft_len: usize, target_hz: f32) -> f32 {
     let center = ((target_hz * (fft_len as f32)) / (sample_rate as f32)).round() as usize;

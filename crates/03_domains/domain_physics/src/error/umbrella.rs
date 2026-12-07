@@ -5,6 +5,7 @@ use super::{
 use engine_diffeq::KalmanError;
 use engine_linalg::LinalgError;
 use engine_opt::error::{FitError, OptError};
+use engine_spectral::SpectralError;
 use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, ParseError,
     ShaderEmitError,
@@ -90,6 +91,9 @@ pub enum PhysicsError {
     /// Foundational `#![no_std]` partial-differential-equation solver error.
     #[error("{0}")]
     Pde(#[from] engine_pde::PdeError),
+    /// Foundational `#![no_std]` spectral FFT, CZT, STFT, and wavelet engine error.
+    #[error("{0}")]
+    Spectral(#[from] SpectralError),
     /// Foundational `#![no_std]` symbolic DAG, polynomial, and reverse-AD tape error.
     #[error("{0}")]
     Symbolic(#[from] engine_symbolic::SymbolicError),
@@ -226,6 +230,7 @@ impl PhysicsError {
             Self::Diffeq(err) => err,
             Self::Kalman(err) => err,
             Self::Pde(err) => err,
+            Self::Spectral(err) => err,
             Self::Symbolic(err) => err,
             Self::PureMath(err) => err,
         }

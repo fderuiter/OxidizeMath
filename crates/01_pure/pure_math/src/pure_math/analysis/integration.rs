@@ -9,8 +9,8 @@ use crate::pure_math::statistics::monte_carlo::{
     MonteCarloError, MonteCarloWorkspace, SamplingMethod,
 };
 use crate::pure_math::statistics::qmc::{MAX_HALTON_DIM, MAX_SOBOL_DIM};
+use math_commons::quadrature::{clenshaw_curtis_integrate, gauss_kronrod_integrate};
 use oxidize_core::rng::OxidizeRng;
-use quadrature::clenshaw_curtis;
 
 /// Result of an integration operation.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -38,9 +38,7 @@ pub trait Integrator: Send + Sync {
         F: Fn(f64) -> f64;
 }
 
-/// Clenshaw-Curtis Quadrature Integration.
-///
-/// Uses the `quadrature` crate.
+/// Adaptive Clenshaw-Curtis Chebyshev-Lobatto quadrature integration backed by `math_commons::quadrature`.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ClenshawCurtis;
 
@@ -50,7 +48,35 @@ impl Integrator for ClenshawCurtis {
     where
         F: Fn(f64) -> f64,
     {
-        let result = clenshaw_curtis::integrate(f, min, max, eps);
+        let result = clenshaw_curtis_integrate(f, min, max, eps);
+        IntegrationResult {
+            value: result.integral,
+            error: result.error_estimate,
+        }
+    }
+}
+
+/// Adaptive 15-point Gauss-Kronrod ($G_7, K_{15}$) quadrature integration backed by `math_commons::quadrature`.
+///
+/// Approximates $I(f) = \int_a^b f(x)\,dx$ via embedded 7-point Gauss-Legendre and 15-point Kronrod rules.
+///
+/// Reference: Piessens et al. (1983), *QUADPACK*, Springer, DOI: 10.1007/978-3-642-61786-7; [`docs/math_specs/pure_math.md`](../../../../../../docs/math_specs/pure_math.md).
+///
+/// # Stability
+/// Strictly positive Kronrod weights on $(-1, 1)$ guarantee $\sum_i |w_i| = |b - a|$ and zero heap allocations via bounded stack bisection.
+///
+/// # Domain of Validity
+/// Valid for Riemann-integrable functions $f$ on finite intervals $[a, b]$.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct GaussKronrod;
+
+impl Integrator for GaussKronrod {
+    #[verified_engine::verified]
+    fn integrate<F>(&self, f: F, min: f64, max: f64, eps: f64) -> IntegrationResult
+    where
+        F: Fn(f64) -> f64,
+    {
+        let result = gauss_kronrod_integrate(f, min, max, eps);
         IntegrationResult {
             value: result.integral,
             error: result.error_estimate,

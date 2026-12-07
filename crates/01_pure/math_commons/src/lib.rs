@@ -17,11 +17,15 @@ pub mod math_kernel;
 pub mod poi;
 /// Validated bounded floating-point wrapper types (`UnitInterval`, `PositiveFloat`, `NonNegativeFloat`).
 pub mod primitives;
+/// Zero-allocation `#![no_std]` adaptive Clenshaw-Curtis and Gauss-Kronrod 1D quadrature.
+pub mod quadrature;
 pub mod registry;
 /// Contiguous and strided 2D `(x, y)` series traits for zero-allocation numerical kernels.
 pub mod series;
 /// Zero-allocation `#![no_std]` Markov SCC, Householder QR stationary, and OU calibration kernels.
 pub mod stochastic;
+/// Shared `#![no_std]` discrete spectral transform traits and error diagnostics.
+pub mod transforms;
 /// Quantum angular-momentum coupling and Wigner $3j$ / Clebsch-Gordan coefficients.
 pub mod wigner;
 

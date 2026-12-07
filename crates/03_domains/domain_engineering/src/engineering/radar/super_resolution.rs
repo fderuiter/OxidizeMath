@@ -6,6 +6,9 @@
 //! signal covariance matrix.
 
 use crate::error::RadarError;
+use engine_linalg::{
+    LinalgError, LinalgWorkspace, hermitian_eigen_jacobi, hermitian_eigen_workspace_len, mat_idx,
+};
 use nalgebra::{DMatrix, DVector};
 use num_complex::Complex;
 use std::collections::VecDeque;
@@ -104,12 +107,6 @@ impl MusicEstimator {
     ///
     /// A vector of `(Range, Power)` tuples.
     ///
-    /// # Panics
-    ///
-    /// This method performs an `unwrap()` when sorting eigenvalues descending. This is provably
-    /// infallible because the algorithm explicitly checks and returns an error (`RadarError::Math(NumericalError)`)
-    /// if any eigenvalues contain `NaN` prior to sorting.
-    ///
     /// # Examples
     ///
     /// ```rust
@@ -190,7 +187,8 @@ impl MusicEstimator {
         r_xx
     }
 
-    /// Extracts a compact $N \times \min(P, N - P)$ orthonormal eigenvector basis.
+    /// Extracts a compact $N \times \min(P, N - P)$ orthonormal eigenvector basis
+    /// using [`engine_linalg::hermitian_eigen_jacobi`].
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn extract_compact_subspace(
         &self,
@@ -200,15 +198,6 @@ impl MusicEstimator {
         debug_assert_eq!(r_xx.nrows(), n);
         debug_assert_eq!(r_xx.ncols(), n);
 
-        let eigen = r_xx.symmetric_eigen();
-        if eigen.eigenvalues.iter().any(|v| v.is_nan()) {
-            return Err(RadarError::Math(
-                math_commons::error::MathError::NumericalError {
-                    reason: "Eigenvalues contain NaN",
-                },
-            ));
-        }
-
         let num_noise_vectors = n.saturating_sub(self.signal_subspace_dim);
         if num_noise_vectors == 0 {
             return Err(RadarError::InvalidSignalSubspace {
@@ -217,27 +206,40 @@ impl MusicEstimator {
             });
         }
 
-        let mut pairs: Vec<(f64, usize)> = eigen
-            .eigenvalues
-            .iter()
-            .enumerate()
-            .map(|(i, &v)| (v, i))
-            .collect();
-        // Sort descending (largest first). Safe to unwrap because we checked for NaNs above.
-        pairs.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
+        let mut a_row_major = vec![Complex::new(0.0, 0.0); n * n];
+        for r in 0..n {
+            for c in 0..n {
+                a_row_major[mat_idx(r, c, n)] = r_xx[(r, c)];
+            }
+        }
+        let mut eigvals = vec![0.0_f64; n];
+        let mut eigvecs = vec![Complex::new(0.0, 0.0); n * n];
+        let mut scratch = vec![0.0_f64; hermitian_eigen_workspace_len(n)];
+        let mut ws = LinalgWorkspace::new(&mut scratch);
+        hermitian_eigen_jacobi(&a_row_major, n, &mut eigvals, &mut eigvecs, 50, &mut ws).map_err(
+            |err| {
+                let reason = match err {
+                    LinalgError::InvalidInput => "Covariance matrix contains NaN or Inf",
+                    _ => "Hermitian Jacobi eigensolver failed to converge",
+                };
+                RadarError::Math(math_commons::error::MathError::NumericalError { reason })
+            },
+        )?;
 
+        // hermitian_eigen_jacobi sorts eigenvalues ascending: 0..num_noise_vectors is the noise
+        // subspace, while num_noise_vectors..n is the signal subspace.
         let use_signal_complement = self.signal_subspace_dim < num_noise_vectors;
-        let selected = if use_signal_complement {
-            &pairs[..self.signal_subspace_dim]
+        let eig_range = if use_signal_complement {
+            num_noise_vectors..n
         } else {
-            &pairs[self.signal_subspace_dim..]
+            0..num_noise_vectors
         };
 
-        let mut basis = DMatrix::<Complex<f64>>::zeros(n, selected.len());
-        for (col_idx, &(_, eig_idx)) in selected.iter().enumerate() {
-            basis
-                .column_mut(col_idx)
-                .copy_from(&eigen.eigenvectors.column(eig_idx));
+        let mut basis = DMatrix::<Complex<f64>>::zeros(n, eig_range.len());
+        for (col_idx, eig_idx) in eig_range.enumerate() {
+            for r in 0..n {
+                basis[(r, col_idx)] = eigvecs[mat_idx(r, eig_idx, n)];
+            }
         }
 
         Ok(CompactSubspace {

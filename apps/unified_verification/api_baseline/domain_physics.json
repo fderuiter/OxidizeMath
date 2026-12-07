@@ -2321,6 +2321,9 @@
       "signature": "pub fn snr_improvement_factor (_ : usize) -> f64"
     },
     {
+      "signature": "pub fn try_calculate_time_delay (_ : & [f64] , _ : & [f64] , _ : f64 ,) -> Result < f64 , SpectralError >"
+    },
+    {
       "signature": "pub fn weighted_average_height (_ : & [Point3 < f64 >]) -> f64"
     },
     {
@@ -3293,6 +3296,12 @@
     },
     {
       "signature": "pub fn idft_operator (_ : usize) -> QuantumOperator"
+    },
+    {
+      "signature": "pub fn try_iqft_state_in_place (_ : & mut QuantumState) -> Result < () , SpectralError >"
+    },
+    {
+      "signature": "pub fn try_qft_state_in_place (_ : & mut QuantumState) -> Result < () , SpectralError >"
     }
   ],
   "domain_physics:src/physics/quantum/hamiltonian.rs": [
@@ -3403,6 +3412,12 @@
     },
     {
       "signature": "pub use fourier :: idft_operator"
+    },
+    {
+      "signature": "pub use fourier :: try_iqft_state_in_place"
+    },
+    {
+      "signature": "pub use fourier :: try_qft_state_in_place"
     },
     {
       "signature": "pub use hamiltonian :: construct_1d_hamiltonian"

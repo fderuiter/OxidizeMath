@@ -2,6 +2,7 @@
 // [cite:engine_linalg]
 // [cite:engine_diffeq]
 // [cite:engine_pde]
+// [cite:engine_spectral]
 // [cite:math_commons]
 
 /// Symbolic expression bytecode evaluation and WebGPU `@compute` WGSL emission.
@@ -16,6 +17,8 @@ pub mod linalg;
 pub mod memory;
 /// Continuum 1D/2D/3D finite-difference stencil and radix-2 FFT workspace handles.
 pub mod pde;
+/// Arbitrary-length 1D/2D Bluestein FFT, RFFT, CZT, STFT, and wavelet workspace handles.
+pub mod spectral;
 
 pub use ast_eval::WasmAstKernel;
 pub use diffeq::{MAX_SDE_DIM, WasmSdeWorkspace};
@@ -23,6 +26,7 @@ pub use error::{DiagnosticField, WasmSdkError, WasmSdkResult};
 pub use linalg::{MAX_LINALG_DIM, WasmLinalgWorkspace};
 pub use memory::{MAX_WASM_F32_BUFFER_LEN, MAX_WASM_F64_BUFFER_LEN, WasmF32Buffer, WasmF64Buffer};
 pub use pde::{MAX_PDE_CELLS, WasmPdeWorkspace};
+pub use spectral::{MAX_SPECTRAL_SAMPLES, WasmSpectralWorkspace};
 
 use wasm_bindgen::prelude::*;
 

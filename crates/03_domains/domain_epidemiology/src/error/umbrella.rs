@@ -1,4 +1,5 @@
 use super::{EpidemiologyError, NetworkModelError};
+use engine_linalg::LinalgError;
 use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, ParseError, ShaderEmitError,
 };
@@ -17,6 +18,8 @@ pub enum EpidemiologyDomainError {
     Math(math_commons::error::MathError),
     /// Foundational `math_commons` umbrella error.
     MathCommons(math_commons::error::MathCommonsError),
+    /// Foundational `#![no_std]` linear algebra engine error.
+    Linalg(LinalgError),
     /// Upstream `pure_math` umbrella error (including stochastic Gillespie solvers).
     PureMath(pure_math::error::PureMathError),
 }
@@ -29,6 +32,7 @@ impl std::fmt::Display for EpidemiologyDomainError {
             Self::NetworkModel(err) => std::fmt::Display::fmt(err, f),
             Self::Math(err) => std::fmt::Display::fmt(err, f),
             Self::MathCommons(err) => std::fmt::Display::fmt(err, f),
+            Self::Linalg(err) => std::fmt::Display::fmt(err, f),
             Self::PureMath(err) => std::fmt::Display::fmt(err, f),
         }
     }
@@ -42,6 +46,7 @@ impl std::error::Error for EpidemiologyDomainError {
             Self::NetworkModel(err) => Some(err),
             Self::Math(err) => Some(err),
             Self::MathCommons(err) => Some(err),
+            Self::Linalg(err) => Some(err),
             Self::PureMath(err) => Some(err),
         }
     }
@@ -110,10 +115,10 @@ impl From<LinearAlgebraError> for EpidemiologyDomainError {
     }
 }
 
-impl From<pure_math::error::LinalgError> for EpidemiologyDomainError {
+impl From<LinalgError> for EpidemiologyDomainError {
     #[verified_engine::verified]
-    fn from(err: pure_math::error::LinalgError) -> Self {
-        Self::PureMath(pure_math::error::PureMathError::from(err))
+    fn from(err: LinalgError) -> Self {
+        Self::Linalg(err)
     }
 }
 
@@ -195,6 +200,7 @@ impl EpidemiologyDomainError {
             Self::NetworkModel(err) => err,
             Self::Math(err) => err,
             Self::MathCommons(err) => err,
+            Self::Linalg(err) => err,
             Self::PureMath(err) => err,
         }
     }

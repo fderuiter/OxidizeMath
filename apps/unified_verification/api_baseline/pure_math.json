@@ -736,14 +736,6 @@
       "signature": "pub struct JordanBlock"
     }
   ],
-  "pure_math:src/pure_math/algebra/linear_algebra/eigen.rs": [
-    {
-      "signature": "pub fn is_stable (_ : & DMatrix < f64 >) -> bool"
-    },
-    {
-      "signature": "pub fn natural_frequencies (_ : & DMatrix < f64 >) -> Vec < f64 >"
-    }
-  ],
   "pure_math:src/pure_math/algebra/linear_algebra/mod.rs": [
     {
       "signature": "pub use math_scalars :: LinearAlgebraError"
@@ -1450,6 +1442,9 @@
     },
     {
       "signature": "pub struct ClenshawCurtis"
+    },
+    {
+      "signature": "pub struct GaussKronrod"
     },
     {
       "signature": "pub struct IntegrationResult"
@@ -2673,15 +2668,6 @@
     },
     {
       "signature": "pub use probes :: WaveProbeSample"
-    },
-    {
-      "signature": "pub use spectral :: SpectralAnalyzer2D"
-    },
-    {
-      "signature": "pub use spectral :: SpectralMode2D"
-    },
-    {
-      "signature": "pub use spectral :: SpectralPeak2D"
     }
   ],
   "pure_math:src/pure_math/analysis/pde/wave_2d/config.rs": [
@@ -2877,56 +2863,6 @@
       "signature": "pub struct WaveProbeSample"
     }
   ],
-  "pure_math:src/pure_math/analysis/pde/wave_2d/spectral.rs": [
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn compute_radial_profile (& self , _ : & mut [f64] , _ : & mut [usize]) }"
-    },
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn compute_spectrum (& mut self , _ : & [f64]) -> & [f64] }"
-    },
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn dominant_peak (& self) -> SpectralPeak2D }"
-    },
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn extract_top_modes (& self , _ : & mut [SpectralMode2D]) -> usize }"
-    },
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn height (& self) -> usize }"
-    },
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn new (_ : usize , _ : usize) -> Self }"
-    },
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn set_hann_window (& mut self , _ : bool) }"
-    },
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn spectrum (& self) -> & [f64] }"
-    },
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn top_peaks (& self , _ : & mut [SpectralPeak2D]) -> usize }"
-    },
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn try_compute_radial_profile (& self , _ : & mut [f64] , _ : & mut [usize] ,) -> core :: result :: Result < () , math_commons :: error :: MathError > }"
-    },
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn try_compute_spectrum (& mut self , _ : & [f64] ,) -> core :: result :: Result < & [f64] , math_commons :: error :: MathError > }"
-    },
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn try_new (_ : usize , _ : usize ,) -> core :: result :: Result < Self , math_commons :: error :: MathError > }"
-    },
-    {
-      "signature": "impl SpectralAnalyzer2D { pub fn width (& self) -> usize }"
-    },
-    {
-      "signature": "pub struct SpectralAnalyzer2D"
-    },
-    {
-      "signature": "pub struct SpectralMode2D"
-    },
-    {
-      "signature": "pub struct SpectralPeak2D"
-    }
-  ],
   "pure_math:src/pure_math/analysis/pde/wave_fdtd.rs": [
     {
       "signature": "impl WaveField2D { pub fn cfl_dt (& self) -> f64 }"
@@ -3076,20 +3012,9 @@
       "signature": "pub fn fourier_transform < F , I > (_ : F , _ : f64 , _ : (f64 , f64) , _ : & I) -> Complex64 where F : Fn (f64) -> f64 + Copy , I : Integrator ,"
     }
   ],
-  "pure_math:src/pure_math/analysis/transforms/fourier/discrete.rs": [
-    {
-      "signature": "impl FastFourierTransform { pub fn new () -> Self }"
-    },
-    {
-      "signature": "pub struct FastFourierTransform"
-    }
-  ],
   "pure_math:src/pure_math/analysis/transforms/fourier/mod.rs": [
     {
       "signature": "pub use continuous :: *"
-    },
-    {
-      "signature": "pub use discrete :: FastFourierTransform"
     },
     {
       "signature": "pub use traits :: SpectralTransform"
@@ -3100,16 +3025,10 @@
   ],
   "pure_math:src/pure_math/analysis/transforms/fourier/traits.rs": [
     {
-      "signature": "pub enum TransformError"
+      "signature": "pub use math_commons :: transforms :: SpectralTransform"
     },
     {
-      "signature": "pub trait SpectralTransform"
-    },
-    {
-      "signature": "pub trait SpectralTransform { fn forward (& mut self , _ : & [Complex64]) -> Result < Vec < Complex64 > , TransformError > }"
-    },
-    {
-      "signature": "pub trait SpectralTransform { fn inverse (& mut self , _ : & [Complex64]) -> Result < Vec < Complex64 > , TransformError > }"
+      "signature": "pub use math_commons :: transforms :: TransformError"
     }
   ],
   "pure_math:src/pure_math/analysis/transforms/laplace.rs": [

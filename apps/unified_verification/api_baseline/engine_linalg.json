@@ -19,6 +19,14 @@
       "signature": "pub fn cholesky_solve_factored < T : Scalar > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : usize ,) -> Result < () , LinalgError >"
     }
   ],
+  "engine_linalg:src/eigen_hermitian.rs": [
+    {
+      "signature": "pub const fn hermitian_eigen_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn hermitian_eigen_jacobi < T : Scalar > (_ : & [Complex < T >] , _ : usize , _ : & mut [T] , _ : & mut [Complex < T >] , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    }
+  ],
   "engine_linalg:src/krylov.rs": [
     {
       "signature": "pub const fn cg_workspace_len (_ : usize) -> usize"
@@ -54,6 +62,12 @@
     },
     {
       "signature": "pub use cholesky :: cholesky_workspace_len"
+    },
+    {
+      "signature": "pub use eigen_hermitian :: hermitian_eigen_jacobi"
+    },
+    {
+      "signature": "pub use eigen_hermitian :: hermitian_eigen_workspace_len"
     },
     {
       "signature": "pub use krylov :: KrylovReport"
@@ -143,6 +157,15 @@
       "signature": "pub use qr :: qr_solve_rt_permuted"
     },
     {
+      "signature": "pub use scalar :: Complex"
+    },
+    {
+      "signature": "pub use scalar :: Complex32"
+    },
+    {
+      "signature": "pub use scalar :: Complex64"
+    },
+    {
       "signature": "pub use scalar :: ComplexField"
     },
     {
@@ -162,6 +185,18 @@
     },
     {
       "signature": "pub use scalar :: sqrt_f64"
+    },
+    {
+      "signature": "pub use schur :: real_eigenvalues_francis"
+    },
+    {
+      "signature": "pub use schur :: real_eigenvalues_workspace_len"
+    },
+    {
+      "signature": "pub use schur :: real_schur_francis"
+    },
+    {
+      "signature": "pub use schur :: real_schur_workspace_len"
     },
     {
       "signature": "pub use sparse :: CsrMatrixView"
@@ -327,6 +362,23 @@
       "signature": "pub fn try_low_rank_approximation_with_workspace (_ : & DMatrix < f64 > , _ : usize , _ : & mut DMatrix < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinearAlgebraError >"
     }
   ],
+  "engine_linalg:src/nalgebra_ops/eigen.rs": [
+    {
+      "signature": "pub fn is_stable (_ : & DMatrix < f64 >) -> bool"
+    },
+    {
+      "signature": "pub fn natural_frequencies (_ : & DMatrix < f64 >) -> Vec < f64 >"
+    },
+    {
+      "signature": "pub fn try_is_stable (_ : & DMatrix < f64 >) -> Result < bool , LinalgError >"
+    },
+    {
+      "signature": "pub fn try_matrix_eigenvalues (_ : & DMatrix < f64 >) -> Result < Vec < Complex < f64 > > , LinalgError >"
+    },
+    {
+      "signature": "pub fn try_natural_frequencies (_ : & DMatrix < f64 >) -> Result < Vec < f64 > , LinalgError >"
+    }
+  ],
   "engine_linalg:src/nalgebra_ops/mod.rs": [
     {
       "signature": "pub use decomposition :: effective_rank"
@@ -345,6 +397,21 @@
     },
     {
       "signature": "pub use decomposition :: try_low_rank_approximation_with_workspace"
+    },
+    {
+      "signature": "pub use eigen :: is_stable"
+    },
+    {
+      "signature": "pub use eigen :: natural_frequencies"
+    },
+    {
+      "signature": "pub use eigen :: try_is_stable"
+    },
+    {
+      "signature": "pub use eigen :: try_matrix_eigenvalues"
+    },
+    {
+      "signature": "pub use eigen :: try_natural_frequencies"
     },
     {
       "signature": "pub use numerical :: LinearAlgebraError"
@@ -514,6 +581,15 @@
   ],
   "engine_linalg:src/scalar.rs": [
     {
+      "signature": "pub use math_scalars :: Complex"
+    },
+    {
+      "signature": "pub use math_scalars :: Complex32"
+    },
+    {
+      "signature": "pub use math_scalars :: Complex64"
+    },
+    {
       "signature": "pub use math_scalars :: ComplexField"
     },
     {
@@ -542,6 +618,20 @@
     },
     {
       "signature": "pub use math_scalars :: sqrt_f64"
+    }
+  ],
+  "engine_linalg:src/schur.rs": [
+    {
+      "signature": "pub const fn real_eigenvalues_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn real_schur_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn real_eigenvalues_francis < T : Scalar > (_ : & [T] , _ : usize , _ : & mut [Complex < T >] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn real_schur_francis < T : Scalar > (_ : & [T] , _ : usize , _ : & mut [T] , _ : Option < & mut [T] > , _ : & mut [Complex < T >] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
     }
   ],
   "engine_linalg:src/sparse.rs": [

@@ -2,6 +2,7 @@
 #[cfg(feature = "alloc")]
 pub use crate::ast::{EvalError, GlslError, LexError, ParseError, ShaderEmitError};
 use crate::math_kernel::types::Dimension;
+pub use crate::transforms::TransformError;
 pub use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 pub use math_memory::ArenaError;
 pub use math_scalars::ScalarError;

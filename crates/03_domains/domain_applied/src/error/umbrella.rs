@@ -64,6 +64,9 @@ pub enum AppliedError {
     /// Foundational `#![no_std]` partial-differential-equation solver error.
     #[error("{0}")]
     Pde(#[from] engine_pde::PdeError),
+    /// Foundational `#![no_std]` spectral and wavelet transform engine error.
+    #[error("{0}")]
+    Spectral(#[from] engine_pde::SpectralError),
     /// Upstream `pure_math` umbrella error.
     #[error("{0}")]
     PureMath(#[from] PureMathError),
@@ -207,6 +210,7 @@ impl AppliedError {
             Self::Kalman(err) => err,
             Self::Linalg(err) => err,
             Self::Pde(err) => err,
+            Self::Spectral(err) => err,
             Self::PureMath(err) => err,
         }
     }

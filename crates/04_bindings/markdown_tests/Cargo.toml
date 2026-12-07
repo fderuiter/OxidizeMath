@@ -27,6 +27,7 @@ engine_linalg = { path = "../../02_engines/engine_linalg" }
 engine_opt = { path = "../../02_engines/engine_opt" }
 engine_diffeq = { path = "../../02_engines/engine_diffeq" }
 engine_pde = { path = "../../02_engines/engine_pde" }
+engine_spectral = { path = "../../02_engines/engine_spectral", features = ["std", "serde"] }
 engine_symbolic = { path = "../../02_engines/engine_symbolic", features = ["std", "serde"] }
 math_commons = { path = "../../01_pure/math_commons" }
 pure_math = { path = "../../01_pure/pure_math" }

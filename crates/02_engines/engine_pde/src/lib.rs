@@ -26,7 +26,7 @@ pub mod spde_stencil;
 pub mod stencil;
 
 pub use boundary::BoundaryCondition;
-pub use error::PdeError;
+pub use error::{PdeError, SpectralError};
 pub use fft::{
     dealias_1d_spectrum, dealias_2d_spectrum, fft_1d_inplace, fft_2d_inplace,
     try_dealias_1d_spectrum, try_dealias_2d_spectrum, try_fft_1d_inplace, try_fft_2d_inplace,

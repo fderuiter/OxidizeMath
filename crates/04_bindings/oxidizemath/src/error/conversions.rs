@@ -27,6 +27,7 @@ impl_error_from!(DiagnosticError => Diagnostic);
 impl_error_from!(DiffeqError => Diffeq);
 impl_error_from!(KalmanError => Kalman);
 impl_error_from!(PdeError => Pde);
+impl_error_from!(SpectralError => Spectral);
 impl_error_from!(EvalError => Eval);
 impl_error_from!(FitError => Fit);
 impl_error_from!(OptError => Opt);

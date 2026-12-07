@@ -2,81 +2,16 @@
 //! for [`super::fft_probe`].
 
 use super::fft_probe::{PROBE_CELLS, PROBE_SIDE};
+use engine_spectral::try_fft_radix2_raw_inplace;
 use math_commons::math_kernel::types::flatten_2d_index;
 use num_complex::Complex;
-use std::f64::consts::FRAC_1_SQRT_2;
 
 pub(super) const HERMITIAN_COLS: usize = PROBE_SIDE / 2 + 1;
 pub(super) const HERMITIAN_CELLS: usize = HERMITIAN_COLS * PROBE_SIDE;
 
-const C1: f64 = 0.980_785_280_403_230_4;
-const S1: f64 = 0.195_090_322_016_128_25;
-const C2: f64 = 0.923_879_532_511_286_7;
-const S2: f64 = 0.382_683_432_365_089_8;
-const C3: f64 = 0.831_469_612_302_545_2;
-const S3: f64 = 0.555_570_233_019_602_2;
-
-/// Precomputed forward radix-2 twiddle factors $\cos(2\pi k/32), -\sin(2\pi k/32)$ for $k \in 0..16$.
-const TWIDDLE_32_FWD: [(f64, f64); 16] = [
-    (1.0, 0.0),
-    (C1, -S1),
-    (C2, -S2),
-    (C3, -S3),
-    (FRAC_1_SQRT_2, -FRAC_1_SQRT_2),
-    (S3, -C3),
-    (S2, -C2),
-    (S1, -C1),
-    (0.0, -1.0),
-    (-S1, -C1),
-    (-S2, -C2),
-    (-S3, -C3),
-    (-FRAC_1_SQRT_2, -FRAC_1_SQRT_2),
-    (-C3, -S3),
-    (-C2, -S2),
-    (-C1, -S1),
-];
-
 #[inline]
 pub(super) fn fft_1d_32_in_place(row: &mut [Complex<f64>], inverse: bool) {
-    let mut idx = 0usize;
-    while idx < PROBE_SIDE {
-        let rev = ((idx as u8).reverse_bits() >> 3) as usize;
-        if idx < rev {
-            row.swap(idx, rev);
-        }
-        idx += 1;
-    }
-    let sign = if inverse { -1.0 } else { 1.0 };
-    let mut len = 2usize;
-    while len <= PROBE_SIDE {
-        let half = len / 2;
-        let stride = PROBE_SIDE / len;
-        let mut base = 0usize;
-        while base < PROBE_SIDE {
-            let mut j = 0usize;
-            while j < half {
-                let (tw_re, raw_im) = TWIDDLE_32_FWD[j * stride];
-                let tw_im = sign * raw_im;
-                let i0 = base + j;
-                let i1 = i0 + half;
-                let u = row[i0];
-                let t = row[i1];
-                let v_re = t.re * tw_re - t.im * tw_im;
-                let v_im = t.re * tw_im + t.im * tw_re;
-                row[i0] = Complex {
-                    re: u.re + v_re,
-                    im: u.im + v_im,
-                };
-                row[i1] = Complex {
-                    re: u.re - v_re,
-                    im: u.im - v_im,
-                };
-                j += 1;
-            }
-            base += len;
-        }
-        len *= 2;
-    }
+    let _ = try_fft_radix2_raw_inplace(row, inverse, false);
 }
 
 #[inline]

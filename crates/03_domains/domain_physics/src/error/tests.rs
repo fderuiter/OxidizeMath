@@ -51,6 +51,7 @@ fn test_physics_umbrella_variants_preserve_source_and_diagnostics() {
         sample_math_err().into(),
         GameTheoryError::NonSquarePayoffMatrix { rows: 2, cols: 3 }.into(),
         KalmanError::MatrixInversionError.into(),
+        engine_spectral::SpectralError::EmptyInput.into(),
     ];
 
     let bus = DiagnosticBus::new();

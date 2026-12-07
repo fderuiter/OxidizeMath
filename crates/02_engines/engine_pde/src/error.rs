@@ -1,5 +1,6 @@
 // [cite:engine_pde]
 use core::fmt;
+pub use engine_spectral::SpectralError;
 use math_commons::error::MathError;
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use math_memory::{ArenaError, ByteCursor};
@@ -139,6 +140,13 @@ impl From<ArenaError> for PdeError {
     #[inline]
     fn from(err: ArenaError) -> Self {
         Self::Math(MathError::from(err))
+    }
+}
+
+impl From<SpectralError> for PdeError {
+    #[inline]
+    fn from(err: SpectralError) -> Self {
+        Self::Math(err.into_math_error())
     }
 }
 

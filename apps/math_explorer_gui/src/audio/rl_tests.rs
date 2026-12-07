@@ -1,4 +1,4 @@
-//! Zero-allocation and `rustfft` spectral/panning tests for RL temporal-difference sonification.
+//! Zero-allocation and `engine_spectral` spectral/panning tests for RL temporal-difference sonification.
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 

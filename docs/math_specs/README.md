@@ -1,6 +1,6 @@
 # Canonical Mathematical Specifications
 
-This directory provides canonical 4-part mathematical contracts (governing equations, peer-reviewed bibliography citations, numerical stability bounds, and domains of validity) for public mathematical models, steppers, and solvers across all 13 mathematical and solver crates in OxidizeMath, linked directly to [`papers/references.bib`](../../papers/references.bib) and the LaTeX manuscripts in `papers/`.
+This directory provides canonical 4-part mathematical contracts (governing equations, peer-reviewed bibliography citations, numerical stability bounds, and domains of validity) for public mathematical models, steppers, and solvers across all 14 mathematical and solver crates in OxidizeMath, linked directly to [`papers/references.bib`](../../papers/references.bib) and the LaTeX manuscripts in `papers/`.
 
 ## Crate Specifications
 
@@ -8,6 +8,7 @@ This directory provides canonical 4-part mathematical contracts (governing equat
 - [`engine_linalg`](engine_linalg.md): `#![no_std]` zero-allocation LU, Cholesky, pivoted Householder QR, Golub-Kahan SVD, Tikhonov regularization, and sparse CSR Conjugate Gradient / restarted GMRES solvers.
 - [`engine_diffeq`](engine_diffeq.md): `#![no_std]` multivariate Itô/Stratonovich Euler-Maruyama, Milstein, strong-order-$1.5$ `SRIW1` Stochastic Runge-Kutta, and geometric `B-A-O-A-B` Langevin solvers.
 - [`engine_pde`](engine_pde.md): `#![no_std]` 1D/2D/3D fused finite-difference stencils, explicit/Strang-split SPDE steppers, and radix-2 Orszag $2/3$-dealiased semi-implicit Fourier SPDE steppers.
+- [`engine_spectral`](engine_spectral.md): `#![no_std]` radix-2 Cooley-Tukey and Bluestein arbitrary-length 1D/2D FFTs, packed Hermitian 1D/2D `RFFT`/`IRFFT`, exact odd/even `fftshift`/`ifftshift`, Bluestein `CZT`, zero-padded cross-correlation, Hann/Blackman `STFT` spectrograms, and orthogonal Haar/Daubechies-4 (`db4`) discrete wavelets.
 - [`engine_symbolic`](engine_symbolic.md): `#![no_std]` hash-consed `ByteArena` expression DAGs, memoized higher-order symbolic differentiation, univariate polynomial algebra (Yun square-free factorization, Sturm isolation, resultants), and zero-allocation flat Wengert `ReverseTape<T>` automatic differentiation.
 - [`pure_math`](pure_math.md): Arbitrary-precision modular arithmetic, dense linear systems, ODE/PDE solvers, discrete Kalman state estimation, evolutionary replicator dynamics, triangulated cortical surface meshes, symplectic/Langevin momentum dynamics, stochastic/Markov dynamics, optimization (`SGD`, `Adam`, $L_1$ least squares), and partition/quasiperfect number theory.
 - [`domain_ai`](domain_ai.md): Multi-layer perceptrons, Transformer multi-head attention, 3D Gaussian Splatting, Score Distillation Sampling, self-calibration, and tabular reinforcement learning.
@@ -20,7 +21,7 @@ This directory provides canonical 4-part mathematical contracts (governing equat
 
 ## 4-Part Docstring Contract
 
-Every public mathematical solver, stepper, or model across the 13 mathematical and solver crates satisfies four verifiable docstring sections (inline or via `#[doc = include_str!("...")]`):
+Every public mathematical solver, stepper, or model across the 14 mathematical and solver crates satisfies four verifiable docstring sections (inline or via `#[doc = include_str!("...")]`):
 
 1. **Governing Equation**: Display (`$$...$$`) or inline (`$...$`) LaTeX equation, or compile-time `#[embed_theory("papers/...", label = "...")]` extraction.
 2. **Citation**: Peer-reviewed `DOI` / `arXiv` identifier or relative link to the canonical `docs/math_specs/<crate>.md` specification anchored in [`papers/references.bib`](../../papers/references.bib).

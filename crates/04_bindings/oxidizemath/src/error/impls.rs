@@ -178,6 +178,7 @@ impl Error {
             Self::Diffeq(err) => Some(InnerErrorRef::Domain(err)),
             Self::Kalman(err) => Some(InnerErrorRef::Domain(err)),
             Self::Pde(err) => Some(InnerErrorRef::Domain(err)),
+            Self::Spectral(err) => Some(InnerErrorRef::Domain(err)),
             Self::Eval(err) => Some(InnerErrorRef::Domain(err)),
             Self::Fit(err) => Some(InnerErrorRef::Domain(err)),
             Self::Opt(err) => Some(InnerErrorRef::Domain(err)),

@@ -13,9 +13,8 @@ pub mod algebra {
 
     /// Symbolic canonical forms, eigensolvers, and numerical linear algebra decompositions/solvers.
     pub mod linear_algebra {
-        pub use ::pure_math::pure_math::algebra::linear_algebra::{
-            LinearAlgebraError, canonical, eigen,
-        };
+        pub use ::engine_linalg::nalgebra_ops::eigen;
+        pub use ::pure_math::pure_math::algebra::linear_algebra::{LinearAlgebraError, canonical};
         pub use engine_linalg::nalgebra_ops::{
             decomposition, effective_rank, effective_rank_with_workspace,
             linalg_solve_workspace_bytes, low_rank_approximation, moore_penrose_pseudoinverse,
@@ -31,13 +30,25 @@ pub mod algebra {
     }
 }
 
-/// Real/complex analysis, integration, root-finding, transforms, ODEs, PDEs, and Kalman/evolutionary systems.
+/// Real/complex analysis, integration, root-finding, ODEs, PDEs, and Kalman/evolutionary systems.
 pub mod analysis {
+    /// Integral and discrete spectral transforms.
+    pub mod transforms {
+        pub use ::pure_math::pure_math::analysis::transforms::{TransformError, laplace};
+        /// Continuous and discrete Fourier transform traits and solvers.
+        pub mod fourier {
+            /// Discrete Fast Fourier Transform solver promoted to [`engine_spectral`].
+            pub mod discrete {
+                pub use ::engine_spectral::FastFourierTransform;
+            }
+            pub use ::engine_spectral::FastFourierTransform;
+            pub use ::pure_math::pure_math::analysis::transforms::fourier::*;
+        }
+    }
     pub use ::pure_math::pure_math::analysis::{
         AnalysisError, EvolutionError, FitnessStrategy, GameTheoryError, MatrixPayoff,
         OptimizationError, ReplicatorDynamics, StochasticError, TransformError, complex, evolution,
         evolutionary, integration, momentum_dynamics, ode, optimization, roots, stochastic,
-        transforms,
     };
     pub use engine_diffeq::{
         KalmanError, kalman,
@@ -46,9 +57,18 @@ pub mod analysis {
 
     /// Partial differential equation classification, analytical/grid solvers, and stencil engines.
     pub mod pde {
+        /// 2D acoustic wave equation solver, Chladni plate simulation, and spectral mode analyzer.
+        pub mod wave_2d {
+            /// 2D spectral analyzer promoted to [`engine_spectral`].
+            pub mod spectral {
+                pub use ::engine_spectral::{SpectralAnalyzer2D, SpectralMode2D, SpectralPeak2D};
+            }
+            pub use ::engine_spectral::{SpectralAnalyzer2D, SpectralMode2D, SpectralPeak2D};
+            pub use ::pure_math::pure_math::analysis::pde::wave_2d::*;
+        }
         pub use ::pure_math::pure_math::analysis::pde::{
             BoundaryCondition, DirichletBoundary, NeumannBoundary, PdeClassification,
-            SecondOrderLinearPde2D, greens, heat, laplace, tridiagonal, wave, wave_2d, wave_fdtd,
+            SecondOrderLinearPde2D, greens, heat, laplace, tridiagonal, wave, wave_fdtd,
         };
         pub use engine_pde::advection_2d;
 

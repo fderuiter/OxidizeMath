@@ -48,6 +48,9 @@
     },
     {
       "signature": "pub enum PdeError"
+    },
+    {
+      "signature": "pub use engine_spectral :: SpectralError"
     }
   ],
   "engine_pde:src/fft.rs": [
@@ -184,6 +187,9 @@
     },
     {
       "signature": "pub use error :: PdeError"
+    },
+    {
+      "signature": "pub use error :: SpectralError"
     },
     {
       "signature": "pub use fft :: dealias_1d_spectrum"

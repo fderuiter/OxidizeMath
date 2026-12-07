@@ -12,9 +12,10 @@ math_contract = true
 
 [features]
 default = []
-alloc = ["math_commons/alloc", "math_memory/alloc", "math_rng/alloc"]
+alloc = ["engine_spectral/alloc", "math_commons/alloc", "math_memory/alloc", "math_rng/alloc"]
 serde = [
     "dep:serde",
+    "engine_spectral/serde",
     "math_commons/serde",
     "math_diagnostics/serde",
     "math_memory/serde",
@@ -22,6 +23,7 @@ serde = [
 ]
 std = [
     "alloc",
+    "engine_spectral/std",
     "math_commons/std",
     "math_diagnostics/std",
     "math_memory/std",
@@ -31,6 +33,7 @@ std = [
 ]
 
 [dependencies]
+engine_spectral = { path = "../engine_spectral", default-features = false }
 math_commons = { path = "../../01_pure/math_commons", default-features = false }
 math_diagnostics = { path = "../../00_foundation/math_diagnostics", default-features = false }
 math_memory = { path = "../../00_foundation/math_memory", default-features = false }

@@ -21,6 +21,8 @@ pub fn mode_wavenumber(m: usize, n: usize, dx: f64) -> f64 {
 
 /// Fallible zero-allocation iterative radix-2 Cooley-Tukey 1D FFT/IFFT over interleaved `(re, im)` slice `buf`.
 ///
+/// Delegates butterfly execution to [`engine_spectral::try_fft_radix2_interleaved_inplace`].
+///
 /// # Errors
 /// Returns [`PdeError::NonRadix2Dimension`] if `n == 0` or `!n.is_power_of_two()`, or
 /// [`PdeError::BufferTooSmall`] if `buf.len() < 2 * n`.
@@ -39,16 +41,7 @@ pub fn try_fft_1d_inplace(buf: &mut [f64], n: usize, inverse: bool) -> Result<()
             actual: buf.len(),
         });
     }
-
-    bit_reverse_permute(buf, n);
-    run_cooley_tukey_butterflies(buf, n, inverse);
-
-    if inverse {
-        let inv_n = 1.0 / (n as f64);
-        for v in &mut buf[..required] {
-            *v *= inv_n;
-        }
-    }
+    engine_spectral::try_fft_radix2_interleaved_inplace(&mut buf[..required], n, inverse)?;
     debug_assert!(buf.len() >= required);
     Ok(())
 }
@@ -62,61 +55,9 @@ pub fn fft_1d_inplace(buf: &mut [f64], n: usize, inverse: bool) {
     try_fft_1d_inplace(buf, n, inverse).expect("fft_1d_inplace preconditions violated");
 }
 
-#[verified_engine::verified]
-fn run_cooley_tukey_butterflies(buf: &mut [f64], n: usize, inverse: bool) {
-    debug_assert!(n.is_power_of_two() && buf.len() >= 2 * n);
-    let sign = if inverse { 1.0 } else { -1.0 };
-    let mut len = 2;
-    while len <= n {
-        let half = len / 2;
-        let angle = sign * <f64 as Scalar>::TAU / (len as f64);
-        let w_step_re = <f64 as Scalar>::cos(angle);
-        let w_step_im = <f64 as Scalar>::sin(angle);
-
-        let mut base = 0;
-        while base < n {
-            let mut w_re = 1.0_f64;
-            let mut w_im = 0.0_f64;
-            for j in 0..half {
-                let i0 = 2 * (base + j);
-                let i1 = 2 * (base + j + half);
-                let u_re = buf[i0];
-                let u_im = buf[i0 + 1];
-                let v_re = buf[i1] * w_re - buf[i1 + 1] * w_im;
-                let v_im = buf[i1] * w_im + buf[i1 + 1] * w_re;
-                buf[i0] = u_re + v_re;
-                buf[i0 + 1] = u_im + v_im;
-                buf[i1] = u_re - v_re;
-                buf[i1 + 1] = u_im - v_im;
-
-                let next_re = w_re * w_step_re - w_im * w_step_im;
-                let next_im = w_re * w_step_im + w_im * w_step_re;
-                w_re = next_re;
-                w_im = next_im;
-            }
-            base += len;
-        }
-        len *= 2;
-    }
-}
-
-fn bit_reverse_permute(buf: &mut [f64], n: usize) {
-    let mut j = 0_usize;
-    for i in 1..n {
-        let mut bit = n >> 1;
-        while (j & bit) != 0 {
-            j ^= bit;
-            bit >>= 1;
-        }
-        j ^= bit;
-        if i < j {
-            buf.swap(2 * i, 2 * j);
-            buf.swap(2 * i + 1, 2 * j + 1);
-        }
-    }
-}
-
 /// Fallible zero-allocation radix-2 2D FFT/IFFT over interleaved `(re, im)` slice `buf`.
+///
+/// Delegates row and column passes to [`engine_spectral::try_fft_radix2_interleaved_inplace`].
 ///
 /// # Errors
 /// Returns [`PdeError`] if `width` or `height` is not a power of two or `buf`/`col_scratch` is undersized.
@@ -166,7 +107,11 @@ pub fn try_fft_2d_inplace(
     for y in 0..height {
         let row_start = 2 * flatten_2d_index(0, y, width);
         let row_end = row_start + 2 * width;
-        try_fft_1d_inplace(&mut buf[row_start..row_end], width, inverse)?;
+        engine_spectral::try_fft_radix2_interleaved_inplace(
+            &mut buf[row_start..row_end],
+            width,
+            inverse,
+        )?;
     }
 
     for x in 0..width {
@@ -175,7 +120,11 @@ pub fn try_fft_2d_inplace(
             col_scratch[2 * y] = buf[idx];
             col_scratch[2 * y + 1] = buf[idx + 1];
         }
-        try_fft_1d_inplace(&mut col_scratch[..req_col], height, inverse)?;
+        engine_spectral::try_fft_radix2_interleaved_inplace(
+            &mut col_scratch[..req_col],
+            height,
+            inverse,
+        )?;
         for y in 0..height {
             let idx = 2 * flatten_2d_index(x, y, width);
             buf[idx] = col_scratch[2 * y];

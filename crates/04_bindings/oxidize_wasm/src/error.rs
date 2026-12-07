@@ -8,6 +8,7 @@
 use engine_diffeq::DiffeqError;
 use engine_linalg::{ArenaError, LinalgError};
 use engine_pde::PdeError;
+use engine_spectral::SpectralError;
 use engine_symbolic::SymbolicError;
 use math_commons::ast::{EvalError, ParseError, ShaderEmitError};
 use math_commons::error::MathError;
@@ -179,6 +180,26 @@ impl From<DiffeqError> for WasmSdkError {
 impl From<PdeError> for WasmSdkError {
     fn from(err: PdeError) -> Self {
         Self::from_diagnostic("E_PDE", "PdeError", &err)
+    }
+}
+
+impl From<SpectralError> for WasmSdkError {
+    fn from(err: SpectralError) -> Self {
+        let code = match err {
+            SpectralError::EmptyInput => "E_SPECTRAL_EMPTY",
+            SpectralError::InvalidDimension { .. } | SpectralError::BufferLengthMismatch { .. } => {
+                "E_SPECTRAL_DIM_MISMATCH"
+            }
+            SpectralError::NonPowerOfTwo { .. } => "E_SPECTRAL_RADIX2",
+            SpectralError::InvalidWindowConfig { .. }
+            | SpectralError::InvalidWaveletLevel { .. }
+            | SpectralError::InvalidParameter => "E_SPECTRAL_INVALID_PARAM",
+            SpectralError::NonFiniteInput => "E_SPECTRAL_NON_FINITE",
+            SpectralError::ArithmeticOverflow => "E_SPECTRAL_OVERFLOW",
+            SpectralError::Workspace(_) => "E_SPECTRAL_WORKSPACE",
+            _ => err.code(),
+        };
+        Self::from_diagnostic(code, "SpectralError", &err)
     }
 }
 

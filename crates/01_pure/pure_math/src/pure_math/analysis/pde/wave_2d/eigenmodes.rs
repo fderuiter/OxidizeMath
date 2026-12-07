@@ -93,7 +93,7 @@ impl Default for Eigenmode2D {
 }
 
 impl Eigenmode2D {
-    /// Radial 2D DFT bin coordinate matching [`super::spectral::SpectralAnalyzer2D::compute_radial_profile`].
+    /// Radial 2D DFT bin coordinate matching `SpectralAnalyzer2D::compute_radial_profile`.
     #[must_use]
     #[verified_engine::verified]
     pub fn fft_radial_bin(&self, grid_size: usize, length: f64) -> f64 {

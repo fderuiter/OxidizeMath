@@ -130,6 +130,9 @@
       "signature": "pub use engine_pde :: PdeError"
     },
     {
+      "signature": "pub use engine_spectral :: SpectralError"
+    },
+    {
       "signature": "pub use engine_symbolic :: SymbolicError"
     },
     {
@@ -453,6 +456,9 @@
       "signature": "pub use engine_pde"
     },
     {
+      "signature": "pub use engine_spectral"
+    },
+    {
       "signature": "pub use engine_symbolic"
     },
     {
@@ -691,6 +697,9 @@
       "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: effective_rank_with_workspace } }"
     },
     {
+      "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: eigen } }"
+    },
+    {
       "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: linalg_solve_workspace_bytes } }"
     },
     {
@@ -758,9 +767,6 @@
     },
     {
       "signature": "pub mod algebra { pub mod linear_algebra { pub use pure_math :: pure_math :: algebra :: linear_algebra :: canonical } }"
-    },
-    {
-      "signature": "pub mod algebra { pub mod linear_algebra { pub use pure_math :: pure_math :: algebra :: linear_algebra :: eigen } }"
     },
     {
       "signature": "pub mod algebra { pub mod linear_algebra }"
@@ -865,6 +871,33 @@
       "signature": "pub mod analysis { pub mod pde { pub mod fused_stepper } }"
     },
     {
+      "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub mod spectral { pub use engine_spectral :: SpectralAnalyzer2D } } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub mod spectral { pub use engine_spectral :: SpectralMode2D } } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub mod spectral { pub use engine_spectral :: SpectralPeak2D } } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub mod spectral } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub use engine_spectral :: SpectralAnalyzer2D } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub use engine_spectral :: SpectralMode2D } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub use engine_spectral :: SpectralPeak2D } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub use pure_math :: pure_math :: analysis :: pde :: wave_2d :: * } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub mod wave_2d } }"
+    },
+    {
       "signature": "pub mod analysis { pub mod pde { pub use engine_pde :: advection_2d } }"
     },
     {
@@ -898,13 +931,34 @@
       "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: wave } }"
     },
     {
-      "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: wave_2d } }"
-    },
-    {
       "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: wave_fdtd } }"
     },
     {
       "signature": "pub mod analysis { pub mod pde }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod transforms { pub mod fourier { pub mod discrete { pub use engine_spectral :: FastFourierTransform } } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod transforms { pub mod fourier { pub mod discrete } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod transforms { pub mod fourier { pub use engine_spectral :: FastFourierTransform } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod transforms { pub mod fourier { pub use pure_math :: pure_math :: analysis :: transforms :: fourier :: * } } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod transforms { pub mod fourier } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod transforms { pub use pure_math :: pure_math :: analysis :: transforms :: TransformError } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod transforms { pub use pure_math :: pure_math :: analysis :: transforms :: laplace } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod transforms }"
     },
     {
       "signature": "pub mod analysis { pub use engine_diffeq :: KalmanError }"
@@ -977,9 +1031,6 @@
     },
     {
       "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: stochastic }"
-    },
-    {
-      "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: transforms }"
     },
     {
       "signature": "pub mod statistics"

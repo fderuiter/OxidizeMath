@@ -180,6 +180,7 @@ fn detects_unreexported_tier2_engine_error_and_missing_umbrella_from() {
         ("engine_linalg", "LinalgKernelError"),
         ("engine_diffeq", "DiffeqStepError"),
         ("engine_pde", "PdeStencilError"),
+        ("engine_spectral", "SpectralTransformError"),
     ] {
         let eng_dir = dir.join(format!("crates/02_engines/{engine_pkg}/src"));
         fs::create_dir_all(&eng_dir).unwrap();
@@ -194,7 +195,12 @@ fn detects_unreexported_tier2_engine_error_and_missing_umbrella_from() {
 
     let apis = extract_apis_in_dir(&dir);
     let violations = check_facade_completeness_in_dir(&dir, &apis);
-    for err_ident in ["LinalgKernelError", "DiffeqStepError", "PdeStencilError"] {
+    for err_ident in [
+        "LinalgKernelError",
+        "DiffeqStepError",
+        "PdeStencilError",
+        "SpectralTransformError",
+    ] {
         assert!(
             violations
                 .iter()
@@ -217,12 +223,12 @@ fn detects_unreexported_tier2_engine_error_and_missing_umbrella_from() {
 
     fs::write(
         dir.join("math_explorer/src/error.rs"),
-        "pub use domain_ai::error::AIError;\npub use engine_linalg::LinalgKernelError;\npub use engine_diffeq::DiffeqStepError;\npub use engine_pde::PdeStencilError;\n",
+        "pub use domain_ai::error::AIError;\npub use engine_linalg::LinalgKernelError;\npub use engine_diffeq::DiffeqStepError;\npub use engine_pde::PdeStencilError;\npub use engine_spectral::SpectralTransformError;\n",
     )
     .unwrap();
     fs::write(
         dir.join("crates/domain_ai/src/error.rs"),
-        "pub enum AIError { Invalid, L(#[from] LinalgKernelError), D(#[from] DiffeqStepError), P(#[from] PdeStencilError) }\n",
+        "pub enum AIError { Invalid, L(#[from] LinalgKernelError), D(#[from] DiffeqStepError), P(#[from] PdeStencilError), S(#[from] SpectralTransformError) }\n",
     )
     .unwrap();
     let apis_fixed = extract_apis_in_dir(&dir);

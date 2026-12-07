@@ -68,6 +68,9 @@
       "signature": "pub use engine_pde :: PdeError"
     },
     {
+      "signature": "pub use engine_pde :: SpectralError"
+    },
+    {
       "signature": "pub use math_diagnostics :: Diagnostic"
     },
     {
