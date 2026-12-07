@@ -120,7 +120,7 @@ fn torus_and_klein_bottle_propagate_seamlessly_across_wrapped_and_twisted_seams(
     assert!(state_periodic[flatten_2d_index(nv - 1, 0, nv)] > 1e-3);
     assert_eq!(state_clamped[flatten_2d_index(0, nu - 1, nv)], 0.0);
 
-    // KleinBottle twisted seam maps (i = nu - 1, j = 3) across u = 2pi -> (i = 0, j = 13)
+    // KleinBottle twisted seam maps (i = nu - 1, j = 3) across u = 2pi -> (i = 0, j = (nv - 3) % nv = 17)
     let klein = KleinBottle { radius: 2.5 };
     let klein_op = LaplaceBeltramiDiffusion2D::from_surface(
         &klein,
@@ -135,11 +135,13 @@ fn torus_and_klein_bottle_propagate_seamlessly_across_wrapped_and_twisted_seams(
     klein_op.map_diffusion([&k_state], [0.25], |idx, curr, diffs| {
         next[idx] = curr[0] + 0.01 * diffs[0];
     });
-    let twisted_target = next[flatten_2d_index(13, 0, nv)];
+    let partner_j = (nv - 3) % nv;
+    assert_eq!(partner_j, 17);
+    let twisted_target = next[flatten_2d_index(partner_j, 0, nv)];
     let untwisted_target = next[flatten_2d_index(3, 0, nv)];
     assert!(
         twisted_target > 1e-3 && twisted_target > 50.0 * untwisted_target.abs(),
-        "Klein seam must route flux to twisted partner j=13 ({twisted_target}) rather than j=3 ({untwisted_target})"
+        "Klein seam must route flux to reversing partner j={partner_j} ({twisted_target}) rather than j=3 ({untwisted_target})"
     );
 }
 

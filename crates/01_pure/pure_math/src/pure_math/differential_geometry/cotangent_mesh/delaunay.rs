@@ -22,6 +22,10 @@ pub(super) struct AssembledIntrinsicMesh {
     pub(super) weights: Vec<f64>,
     pub(super) areas: Vec<f64>,
     pub(super) inv_areas: Vec<f64>,
+    pub(super) ext_row_ptr: Vec<usize>,
+    pub(super) ext_col_idx: Vec<usize>,
+    pub(super) ext_weights: Vec<f64>,
+    pub(super) ext_inv_areas: Vec<f64>,
     pub(super) mean_edge_length: f64,
     pub(super) is_boundary: Vec<bool>,
     pub(super) has_boundary: bool,
@@ -287,6 +291,7 @@ fn accumulate_mixed_voronoi_area(
 fn coalesce_csr_entries(
     num_vertices: usize,
     mut half_edges: Vec<(usize, usize, f64, f64)>,
+    clamp_non_negative: bool,
 ) -> (Vec<usize>, Vec<usize>, Vec<f64>, f64) {
     half_edges.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
     let mut row_ptr = vec![0_usize; num_vertices + 1];
@@ -317,7 +322,13 @@ fn coalesce_csr_entries(
         }
     }
     for w in &mut weights {
-        *w = if w.is_finite() { (*w).max(0.0) } else { 0.0 };
+        *w = if !w.is_finite() {
+            0.0
+        } else if clamp_non_negative {
+            (*w).max(0.0)
+        } else {
+            *w
+        };
     }
     for r in 0..num_vertices {
         row_ptr[r + 1] += row_ptr[r];
@@ -330,17 +341,23 @@ fn coalesce_csr_entries(
     (row_ptr, col_idx, weights, mean_len)
 }
 
-pub(super) fn assemble_intrinsic_delaunay(
-    positions: &[[f64; 3]],
-    triangles: &[[usize; 3]],
-) -> AssembledIntrinsicMesh {
-    let n = positions.len();
-    let (mut faces, is_boundary, has_interior) = build_initial_faces(positions, triangles);
-    flip_to_intrinsic_delaunay(&mut faces);
+struct FaceCsrStencil {
+    row_ptr: Vec<usize>,
+    col_idx: Vec<usize>,
+    weights: Vec<f64>,
+    areas: Vec<f64>,
+    inv_areas: Vec<f64>,
+    mean_edge_length: f64,
+}
 
-    let mut areas = vec![0.0_f64; n];
+fn assemble_face_stencil(
+    num_vertices: usize,
+    faces: &[IntrinsicFace],
+    clamp_non_negative: bool,
+) -> FaceCsrStencil {
+    let mut areas = vec![0.0_f64; num_vertices];
     let mut half_edges = Vec::with_capacity(faces.len() * 6);
-    for face in &faces {
+    for face in faces {
         let da = kahan_double_area(face.len);
         if da < MIN_DENOM {
             continue;
@@ -359,9 +376,9 @@ pub(super) fn assemble_intrinsic_delaunay(
             (i1, i0, w01, l2),
         ]);
     }
-
-    let (row_ptr, col_idx, weights, mean_edge_length) = coalesce_csr_entries(n, half_edges);
-    let mut inv_areas = vec![0.0_f64; n];
+    let (row_ptr, col_idx, weights, mean_edge_length) =
+        coalesce_csr_entries(num_vertices, half_edges, clamp_non_negative);
+    let mut inv_areas = vec![0.0_f64; num_vertices];
     for (area, inv) in areas.iter_mut().zip(inv_areas.iter_mut()) {
         let clamped = if area.is_finite() {
             (*area).max(MIN_DENOM)
@@ -371,21 +388,46 @@ pub(super) fn assemble_intrinsic_delaunay(
         *area = clamped;
         *inv = 1.0 / clamped;
     }
-
-    let mut max_cfl_rate = 0.0_f64;
-    for v in 0..n {
-        let row_sum: f64 = weights[row_ptr[v]..row_ptr[v + 1]].iter().sum();
-        max_cfl_rate = max_cfl_rate.max(row_sum * inv_areas[v]);
-    }
-    let has_boundary = is_boundary.iter().any(|&b| b);
-
-    AssembledIntrinsicMesh {
+    FaceCsrStencil {
         row_ptr,
         col_idx,
         weights,
         areas,
         inv_areas,
         mean_edge_length,
+    }
+}
+
+pub(super) fn assemble_intrinsic_delaunay(
+    positions: &[[f64; 3]],
+    triangles: &[[usize; 3]],
+) -> AssembledIntrinsicMesh {
+    let n = positions.len();
+    let (mut faces, is_boundary, has_interior) = build_initial_faces(positions, triangles);
+    let extrinsic = assemble_face_stencil(n, &faces, false);
+    flip_to_intrinsic_delaunay(&mut faces);
+    let intrinsic = assemble_face_stencil(n, &faces, true);
+
+    let mut max_cfl_rate = 0.0_f64;
+    for v in 0..n {
+        let row_sum: f64 = intrinsic.weights[intrinsic.row_ptr[v]..intrinsic.row_ptr[v + 1]]
+            .iter()
+            .sum();
+        max_cfl_rate = max_cfl_rate.max(row_sum * intrinsic.inv_areas[v]);
+    }
+    let has_boundary = is_boundary.iter().any(|&b| b);
+
+    AssembledIntrinsicMesh {
+        row_ptr: intrinsic.row_ptr,
+        col_idx: intrinsic.col_idx,
+        weights: intrinsic.weights,
+        areas: intrinsic.areas,
+        inv_areas: intrinsic.inv_areas,
+        ext_row_ptr: extrinsic.row_ptr,
+        ext_col_idx: extrinsic.col_idx,
+        ext_weights: extrinsic.weights,
+        ext_inv_areas: extrinsic.inv_areas,
+        mean_edge_length: intrinsic.mean_edge_length,
         is_boundary,
         has_boundary,
         has_interior,

@@ -6,9 +6,7 @@
 
 use nalgebra::SVector;
 
-use crate::pure_math::analysis::ode::{
-    ArrayState, OdeSystem, RungeKutta4, Solver, VectorOperations,
-};
+use crate::pure_math::analysis::ode::{ArrayState, OdeSystem, RungeKutta4, VectorOperations};
 
 use super::static_metric::StaticMetric;
 use super::types::TensorError;
@@ -82,9 +80,9 @@ pub enum GeodesicStepStatus {
 /// Integrates the coupled first-order system
 /// $$\frac{dx^\mu}{d\lambda} = v^\mu, \qquad
 ///   \frac{dv^\mu}{d\lambda} = -\Gamma^\mu_{\alpha\beta}(x) v^\alpha v^\beta$$
-/// with zero heap allocations. Whenever `x` enters an irregular region
-/// (`!metric.is_regular_at(&x)`), derivatives evaluate to zero so trajectories halt cleanly
-/// without generating `NaN` or `Inf`.
+/// with zero heap allocations. [`GeodesicSystem::step_rk4`] validates `is_regular_at`,
+/// `christoffel_at`, and finiteness on every intermediate RK4 stage, rolling back the trial
+/// step and returning [`GeodesicStepStatus::HaltedSingularity`] whenever any stage fails.
 ///
 /// # Examples
 ///
@@ -144,11 +142,13 @@ impl<M: StaticMetric<N>, const N: usize> GeodesicSystem<M, N> {
     #[verified_engine::verified]
     pub fn is_halted<S: GeodesicState<N>>(&self, state: &S) -> bool {
         let (pos, vel) = state.split_pos_vel();
-        !vel.iter().all(|v| v.is_finite()) || !self.metric.is_regular_at(&pos)
+        !pos.iter().all(|p| p.is_finite())
+            || !vel.iter().all(|v| v.is_finite())
+            || !self.metric.is_regular_at(&pos)
     }
 
-    /// Advances `state` by one RK4 step `d_lambda`, rolling back cleanly if the trial step
-    /// enters a horizon or coordinate singularity guard.
+    /// Advances `state` by one RK4 step `d_lambda`, rolling back cleanly if any RK4 stage
+    /// or the trial endpoint enters a horizon or coordinate singularity guard.
     #[verified_engine::verified]
     pub fn step_rk4<S>(
         &self,
@@ -165,8 +165,10 @@ impl<M: StaticMetric<N>, const N: usize> GeodesicSystem<M, N> {
             return GeodesicStepStatus::HaltedSingularity;
         }
         let previous = state.clone();
-        solver.step(self, lambda, state, d_lambda);
-        if self.is_halted(state) {
+        let stages_ok = solver.try_step_with(lambda, state, d_lambda, |_tau, stage_state, out| {
+            try_evaluate_geodesic_rhs(&self.metric, stage_state, out)
+        });
+        if !stages_ok || self.is_halted(state) {
             *state = previous;
             return GeodesicStepStatus::HaltedSingularity;
         }
@@ -222,20 +224,27 @@ impl<M: StaticMetric<N>, const N: usize> GeodesicSystem<M, N> {
 }
 
 #[verified_engine::verified]
-fn evaluate_geodesic_rhs<M: StaticMetric<N>, S: GeodesicState<N>, const N: usize>(
+fn try_evaluate_geodesic_rhs<M: StaticMetric<N>, S: GeodesicState<N>, const N: usize>(
     metric: &M,
     state: &S,
     out: &mut S,
-) {
+) -> bool {
     let (pos, vel) = state.split_pos_vel();
-    if !vel.iter().all(|v| v.is_finite()) || !metric.is_regular_at(&pos) {
+    if !pos.iter().all(|p| p.is_finite())
+        || !vel.iter().all(|v| v.is_finite())
+        || !metric.is_regular_at(&pos)
+    {
         out.zero_all();
-        return;
+        return false;
     }
     let Ok(gamma) = metric.christoffel_at(&pos) else {
         out.zero_all();
-        return;
+        return false;
     };
+    if !gamma.iter().all(|mat| mat.iter().all(|g| g.is_finite())) {
+        out.zero_all();
+        return false;
+    }
 
     let mut acc = SVector::<f64, N>::zeros();
     for mu in 0..N {
@@ -247,11 +256,12 @@ fn evaluate_geodesic_rhs<M: StaticMetric<N>, S: GeodesicState<N>, const N: usize
         }
         if !sum.is_finite() {
             out.zero_all();
-            return;
+            return false;
         }
         acc[mu] = -sum;
     }
     *out = S::from_pos_vel(&vel, &acc);
+    true
 }
 
 macro_rules! impl_ode_system_for_geodesic {
@@ -264,7 +274,7 @@ macro_rules! impl_ode_system_for_geodesic {
                 state: &ArrayState<$state_dim>,
             ) -> ArrayState<$state_dim> {
                 let mut out = ArrayState([0.0; $state_dim]);
-                evaluate_geodesic_rhs(&self.metric, state, &mut out);
+                let _ = try_evaluate_geodesic_rhs(&self.metric, state, &mut out);
                 out
             }
 
@@ -275,7 +285,7 @@ macro_rules! impl_ode_system_for_geodesic {
                 state: &ArrayState<$state_dim>,
                 out: &mut ArrayState<$state_dim>,
             ) {
-                evaluate_geodesic_rhs(&self.metric, state, out);
+                let _ = try_evaluate_geodesic_rhs(&self.metric, state, out);
             }
         }
     };
