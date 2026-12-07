@@ -28,6 +28,8 @@ Four numerical geometry and geodesic solver defects degraded manifold curvature,
 4. **Fail-closed stage-guarded RK4 geodesic stepping:**
    - Add a `pub(crate)` fallible stage helper `RungeKutta4::try_step_with` backed by `try_rk4_kernel` in `crates/01_pure/pure_math/src/pure_math/analysis/ode/solvers.rs` that aborts immediately and restores the initial state if any stage callback returns `false`.
    - Validate coordinate/velocity finiteness, `metric.is_regular_at(&pos)`, `metric.christoffel_at(&pos)`, and finite accelerations on every RK4 stage in `try_evaluate_geodesic_rhs`, rolling `state` back to `previous` and returning `GeodesicStepStatus::HaltedSingularity` in `GeodesicSystem::step_rk4` whenever any stage fails.
+5. **Supply-chain security bump for `serde_json` (`1.0.157`):**
+   - Raise workspace `serde_json` to `>= 1.0.157` (`Cargo.lock` `1.0.154 -> 1.0.157`) to remediate `RUSTSEC-2026-0649` (`RawValue` map validation bypass) and `RUSTSEC-2026-0650` (`RawValue` stack-overflow denial of service) without advisory suppressions.
 
 ## Consequences
 
