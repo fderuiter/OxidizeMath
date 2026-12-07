@@ -252,3 +252,59 @@ fn test_non_convex_obtuse_quad_clamps_without_illegal_flip() {
     let total_area: f64 = (0..4).map(|v| lap.vertex_area(v)).sum();
     assert!((total_area - 0.3).abs() < 1e-12, "area={total_area}");
 }
+
+#[test]
+fn test_folded_flap_and_obtuse_flat_ring_preserve_zero_mean_curvature() {
+    // Vertex 0 has a flat coplanar 1-ring in z = 0 with obtuse face [0, 1, 2],
+    // while out-of-plane flap [2, 1, 5] triggers an intrinsic Delaunay flip (1, 2) -> (0, 5).
+    let flap_pos = [
+        [0.0, 0.1, 0.0],
+        [-1.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [0.8, 0.9, 0.0],
+        [-0.8, 0.9, 0.0],
+        [0.0, -0.06, 0.08],
+    ];
+    let flap_tris = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1], [2, 1, 5]];
+    let flap_lap = CotangentLaplacian::from_indexed(&flap_pos, &flap_tris);
+    assert!(
+        flap_lap.neighbors(0).contains(&5),
+        "intrinsic Delaunay flip must connect (0, 5) for scalar PDE positivity"
+    );
+    for v in 0..flap_pos.len() {
+        assert!(flap_lap.row_weights(v).iter().all(|&w| w >= 0.0));
+    }
+
+    // Coplanar non-convex dart 1-ring around interior vertex 0 requires signed cotangent cancellation.
+    let dart_pos = [
+        [0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [-0.5, 0.3, 0.0],
+        [-1.0, 0.0, 0.0],
+        [-0.5, -0.3, 0.0],
+    ];
+    let dart_tris = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1]];
+    let dart_lap = CotangentLaplacian::from_indexed(&dart_pos, &dart_tris);
+
+    let mut flap_curv = [1.0; 6];
+    let mut dart_curv = [1.0; 5];
+    let mut u = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    let mut next = [0.0; 6];
+    let ((), _) = VerifiedEngine::run_verified(|| {
+        flap_lap.compute_mean_curvature(&flap_pos, &mut flap_curv);
+        dart_lap.compute_mean_curvature(&dart_pos, &mut dart_curv);
+        flap_lap.step_heat_euler(&u, &mut next, 0.25, 0.1);
+        u = next;
+    });
+    assert!(
+        flap_curv[0].abs() < 1e-13,
+        "folded flap polluted flat interior 1-ring H[0]={}",
+        flap_curv[0]
+    );
+    assert!(
+        dart_curv[0].abs() < 1e-13,
+        "clamped negative cotangent polluted flat dart 1-ring H[0]={}",
+        dart_curv[0]
+    );
+    assert!(u.iter().all(|&val| (0.0..=1.0).contains(&val)));
+}

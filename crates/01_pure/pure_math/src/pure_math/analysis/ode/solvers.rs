@@ -1,19 +1,53 @@
 pub use super::symplectic::{GaussLegendre4, ImplicitMidpoint, MAX_FIXED_POINT_ITERS};
 use super::traits::{OdeSystem, Solver, VectorOperations};
 
+/// Shared fallible kernel for Runge-Kutta 4th Order stage evaluation.
+///
+/// Aborts immediately and returns `false` if any of the four stages returns `false`.
+#[verified_engine::verified]
+fn try_rk4_kernel<State, F>(
+    mut eval_rhs: F,
+    t: f64,
+    dt: f64,
+    y_n: &State,
+    y_acc: &mut State,
+    k: &mut State,
+    tmp: &mut State,
+) -> bool
+where
+    State: VectorOperations,
+    F: FnMut(f64, &State, &mut State) -> bool,
+{
+    // k1 = f(t, y_n)
+    if !eval_rhs(t, y_n, k) {
+        return false;
+    }
+    y_acc.scale_add(k, dt / 6.0);
+
+    // k2 = f(t + dt/2, y_n + k1 * dt/2)
+    tmp.copy_from_scaled(y_n, k, dt / 2.0);
+    if !eval_rhs(t + dt / 2.0, tmp, k) {
+        return false;
+    }
+    y_acc.scale_add(k, dt / 3.0);
+
+    // k3 = f(t + dt/2, y_n + k2 * dt/2)
+    tmp.copy_from_scaled(y_n, k, dt / 2.0);
+    if !eval_rhs(t + dt / 2.0, tmp, k) {
+        return false;
+    }
+    y_acc.scale_add(k, dt / 3.0);
+
+    // k4 = f(t + dt, y_n + k3 * dt)
+    tmp.copy_from_scaled(y_n, k, dt);
+    if !eval_rhs(t + dt, tmp, k) {
+        return false;
+    }
+    y_acc.scale_add(k, dt / 6.0);
+    true
+}
+
 /// Shared kernel for Runge-Kutta 4th Order logic.
-///
-/// This function encapsulates the core RK4 arithmetic to ensure consistency
-/// between the static (allocating) method and the struct-based (buffered) method.
-///
-/// # Arguments
-/// * `system`: The ODE system.
-/// * `t`: Current time.
-/// * `dt`: Time step.
-/// * `y_n`: The state at the beginning of the step ($y_n$).
-/// * `y_acc`: The accumulator for the new state ($y_{n+1}$).
-/// * `k`: Scratch buffer for derivatives.
-/// * `tmp`: Scratch buffer for intermediate states.
 #[verified_engine::verified]
 fn rk4_kernel<State, S>(
     system: &S,
@@ -27,31 +61,18 @@ fn rk4_kernel<State, S>(
     State: VectorOperations,
     S: OdeSystem<State> + ?Sized,
 {
-    // k1 = f(t, y_n)
-    system.derivative_in_place(t, y_n, k);
-    // y_acc += k1 * dt/6
-    y_acc.scale_add(k, dt / 6.0);
-
-    // k2 = f(t + dt/2, y_n + k1 * dt/2)
-    // tmp = y_n + k1 * dt/2
-    tmp.copy_from_scaled(y_n, k, dt / 2.0);
-    system.derivative_in_place(t + dt / 2.0, tmp, k);
-    // y_acc += k2 * dt/3
-    y_acc.scale_add(k, dt / 3.0);
-
-    // k3 = f(t + dt/2, y_n + k2 * dt/2)
-    // tmp = y_n + k2 * dt/2
-    tmp.copy_from_scaled(y_n, k, dt / 2.0);
-    system.derivative_in_place(t + dt / 2.0, tmp, k);
-    // y_acc += k3 * dt/3
-    y_acc.scale_add(k, dt / 3.0);
-
-    // k4 = f(t + dt, y_n + k3 * dt)
-    // tmp = y_n + k3 * dt
-    tmp.copy_from_scaled(y_n, k, dt);
-    system.derivative_in_place(t + dt, tmp, k);
-    // y_acc += k4 * dt/6
-    y_acc.scale_add(k, dt / 6.0);
+    let _ = try_rk4_kernel(
+        |tau, stage_state, out| {
+            system.derivative_in_place(tau, stage_state, out);
+            true
+        },
+        t,
+        dt,
+        y_n,
+        y_acc,
+        k,
+        tmp,
+    );
 }
 
 /// Explicit first-order forward Euler integrator $\mathbf{y}_{n+1} = \mathbf{y}_n + \Delta t\,\mathbf{f}(t_n, \mathbf{y}_n)$.
@@ -179,6 +200,38 @@ impl<State: Clone> RungeKutta4<State> {
             k: example_state.clone(),
             tmp: example_state.clone(),
             initial_state: example_state.clone(),
+        }
+    }
+}
+
+impl<State: VectorOperations> RungeKutta4<State> {
+    /// Advances `state` by one RK4 step using a fallible stage evaluator, aborting and restoring
+    /// `state` immediately if any stage returns `false`.
+    #[verified_engine::verified]
+    pub(crate) fn try_step_with<F>(
+        &mut self,
+        t: f64,
+        state: &mut State,
+        dt: f64,
+        eval_rhs: F,
+    ) -> bool
+    where
+        F: FnMut(f64, &State, &mut State) -> bool,
+    {
+        self.initial_state.copy_from(state);
+        if try_rk4_kernel(
+            eval_rhs,
+            t,
+            dt,
+            &self.initial_state,
+            state,
+            &mut self.k,
+            &mut self.tmp,
+        ) {
+            true
+        } else {
+            state.copy_from(&self.initial_state);
+            false
         }
     }
 }

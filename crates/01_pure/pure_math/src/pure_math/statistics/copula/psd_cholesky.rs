@@ -93,8 +93,140 @@ fn verify_min_eigenvalue_nonnegative(
 }
 
 #[verified_engine::verified]
+fn row_segment_norm_f64(
+    mat: &[f64],
+    n: usize,
+    row: usize,
+    start_col: usize,
+    end_col: usize,
+) -> f64 {
+    let mut scale = 0.0_f64;
+    let mut ssq = 1.0_f64;
+    for c in start_col..end_col {
+        let v = mat[mat_idx(row, c, n)].abs();
+        if v > 0.0 {
+            if scale < v {
+                let ratio = scale / v;
+                ssq = 1.0 + ssq * ratio * ratio;
+                scale = v;
+            } else {
+                let ratio = v / scale;
+                ssq += ratio * ratio;
+            }
+        }
+    }
+    scale * ssq.sqrt()
+}
+
+#[verified_engine::verified]
+fn pivoted_schur_factor_f64(
+    schur: &mut [f64],
+    b_factor: &mut [f64],
+    diag_cache: &[f64],
+    n: usize,
+    psd_tol: f64,
+) -> Result<usize, CopulaError> {
+    b_factor[..n * n].fill(0.0);
+    let noise_scale = (n.max(1) as f64) * JACOBI_TOL_SCALE * f64::EPSILON;
+    let mut rank = 0;
+    for col in 0..n {
+        let mut best_p = 0;
+        let mut best_diag = 0.0_f64;
+        let mut found = false;
+        for i in 0..n {
+            let d_ii = schur[mat_idx(i, i, n)];
+            if d_ii < -psd_tol {
+                return Err(CopulaError::NotPositiveDefinite);
+            }
+            let d0 = diag_cache[mat_idx(i, i, n)];
+            if d_ii > noise_scale * d0 && (!found || d_ii > best_diag) {
+                best_diag = d_ii;
+                best_p = i;
+                found = true;
+            }
+        }
+        if !found {
+            break;
+        }
+        let root = best_diag.sqrt();
+        for i in 0..n {
+            b_factor[mat_idx(i, col, n)] = if i == best_p {
+                root
+            } else {
+                schur[mat_idx(i, best_p, n)] / root
+            };
+        }
+        for i in 0..n {
+            if i == best_p {
+                for j in 0..n {
+                    schur[mat_idx(i, j, n)] = 0.0;
+                }
+                continue;
+            }
+            let bi = b_factor[mat_idx(i, col, n)];
+            for j in 0..n {
+                if j == best_p {
+                    schur[mat_idx(i, j, n)] = 0.0;
+                } else {
+                    schur[mat_idx(i, j, n)] -= bi * b_factor[mat_idx(j, col, n)];
+                }
+            }
+        }
+        rank += 1;
+    }
+    Ok(rank)
+}
+
+#[verified_engine::verified]
+fn apply_right_row_reflector_f64(
+    b_factor: &mut [f64],
+    n: usize,
+    row: usize,
+    col: usize,
+    rank: usize,
+    row_norm: f64,
+) {
+    let tail = if col + 1 < rank {
+        row_segment_norm_f64(b_factor, n, row, col + 1, rank)
+    } else {
+        0.0
+    };
+    if tail > 0.0 {
+        let y0 = b_factor[mat_idx(row, col, n)];
+        let alpha = -row_norm.copysign(y0);
+        let w0 = y0 - alpha;
+        let tau = -w0 / alpha;
+        b_factor[mat_idx(row, col, n)] = alpha;
+        for c in (col + 1)..rank {
+            b_factor[mat_idx(row, c, n)] /= w0;
+        }
+        for r in (row + 1)..n {
+            let mut dot = b_factor[mat_idx(r, col, n)];
+            for c in (col + 1)..rank {
+                dot += b_factor[mat_idx(r, c, n)] * b_factor[mat_idx(row, c, n)];
+            }
+            let factor = tau * dot;
+            b_factor[mat_idx(r, col, n)] -= factor;
+            for c in (col + 1)..rank {
+                let wc = b_factor[mat_idx(row, c, n)];
+                b_factor[mat_idx(r, c, n)] -= factor * wc;
+            }
+        }
+        for c in (col + 1)..rank {
+            b_factor[mat_idx(row, c, n)] = 0.0;
+        }
+    }
+    if b_factor[mat_idx(row, col, n)] < 0.0 {
+        for r in row..n {
+            let idx = mat_idx(r, col, n);
+            b_factor[idx] = -b_factor[idx];
+        }
+    }
+}
+
+#[verified_engine::verified]
 pub(super) fn factor_psd_cholesky_in_workspace(
-    sym_row: &[f64],
+    sym_row: &mut [f64],
     lower: &mut [f64],
     n: usize,
     psd_tol: f64,
@@ -106,28 +238,29 @@ pub(super) fn factor_psd_cholesky_in_workspace(
         .map_err(|_| CopulaError::NotPositiveDefinite)?;
     verify_min_eigenvalue_nonnegative(sym_row, work, n, psd_tol)?;
 
-    let snap_tol = psd_tol.min(1e-12);
     lower[..n * n].fill(0.0);
-    for j in 0..n {
-        let mut diag = sym_row[mat_idx(j, j, n)];
-        for k in 0..j {
-            let l_jk = lower[mat_idx(j, k, n)];
-            diag -= l_jk * l_jk;
+    for i in 0..n {
+        lower[mat_idx(i, i, n)] = sym_row[mat_idx(i, i, n)].max(0.0);
+    }
+    let rank = pivoted_schur_factor_f64(sym_row, work, lower, n, psd_tol)?;
+
+    let noise_scale = (n.max(1) as f64) * JACOBI_TOL_SCALE * f64::EPSILON;
+    let mut col = 0;
+    for row in 0..n {
+        let d0 = lower[mat_idx(row, row, n)];
+        lower[mat_idx(row, row, n)] = 0.0;
+        if col >= rank {
+            continue;
         }
-        if diag < -psd_tol {
-            return Err(CopulaError::NotPositiveDefinite);
+        let row_norm = row_segment_norm_f64(work, n, row, col, rank);
+        if row_norm <= noise_scale * d0.sqrt() || row_norm == 0.0 {
+            continue;
         }
-        let l_jj = if diag <= snap_tol { 0.0 } else { diag.sqrt() };
-        lower[mat_idx(j, j, n)] = l_jj;
-        if l_jj > 0.0 {
-            for i in (j + 1)..n {
-                let mut sum = sym_row[mat_idx(i, j, n)];
-                for k in 0..j {
-                    sum -= lower[mat_idx(i, k, n)] * lower[mat_idx(j, k, n)];
-                }
-                lower[mat_idx(i, j, n)] = sum / l_jj;
-            }
+        apply_right_row_reflector_f64(work, n, row, col, rank, row_norm);
+        for r in row..n {
+            lower[mat_idx(r, row, n)] = work[mat_idx(r, col, n)];
         }
+        col += 1;
     }
     Ok(())
 }

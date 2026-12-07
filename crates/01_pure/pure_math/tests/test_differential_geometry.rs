@@ -6,8 +6,10 @@ use pure_math::pure_math::differential_geometry::mean_curvature_flow::{
     DiscreteSurface, MeanCurvatureFlow,
 };
 use pure_math::pure_math::differential_geometry::operators::laplace_beltrami;
-use pure_math::pure_math::differential_geometry::surface::{Sphere, SurfaceAnalysis, Torus};
-use std::f64::consts::PI;
+use pure_math::pure_math::differential_geometry::surface::{
+    KleinBottle, ParametricSurface, Sphere, SurfaceAnalysis, Torus,
+};
+use std::f64::consts::{PI, TAU};
 
 #[test]
 #[verified_engine::verified]
@@ -57,6 +59,40 @@ fn test_torus_curvature_sign() {
     // Inner edge (u=0, v=pi) -> Negative Gaussian curvature
     let k_in = torus.gaussian_curvature(0.0, PI);
     assert!(k_in < 0.0);
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_klein_bottle_figure_eight_orientation_reversal() {
+    let klein = KleinBottle { radius: 2.0 };
+    for v in [0.35, 1.1, 2.2, 4.0, 5.1] {
+        let p_start = klein.position(0.0, v);
+        let p_end = klein.position(TAU, TAU - v);
+        assert!(
+            (p_start - p_end).norm() < 1e-12,
+            "Klein seam position mismatch at v={v}: {p_start:?} vs {p_end:?}"
+        );
+
+        let n_start = klein.unit_normal(0.0, v);
+        let n_end = klein.unit_normal(TAU, TAU - v);
+        let dot = n_start.dot(&n_end);
+        assert!(
+            dot < -0.999_999,
+            "Klein seam normal must reverse orientation at v={v}, got dot={dot}"
+        );
+        assert!(klein.area_element(0.7, v) > 1e-3);
+    }
+
+    for u in [0.0, 1.3, 2.9] {
+        let p0 = klein.position(u, 0.0);
+        let p_pi = klein.position(u, PI);
+        assert!((p0 - p_pi).norm() < 1e-12);
+        let cross = klein.partial_v(u, 0.0).cross(&klein.partial_v(u, PI));
+        assert!(
+            cross.norm() > 0.5,
+            "figure-8 branches must cross transversely at u={u}"
+        );
+    }
 }
 
 #[test]

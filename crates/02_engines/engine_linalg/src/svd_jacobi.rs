@@ -18,9 +18,12 @@ pub const fn symmetric_eigen_workspace_len(n: usize) -> usize {
 #[inline]
 pub const fn svd_jacobi_workspace_len(m: usize, n: usize) -> usize {
     if m >= n {
-        m * n + n * n
+        m.saturating_mul(n).saturating_add(n.saturating_mul(n))
     } else {
-        2 * m * n + m * m + n * m
+        3usize
+            .saturating_mul(m)
+            .saturating_mul(n)
+            .saturating_add(2usize.saturating_mul(m).saturating_mul(m))
     }
 }
 
@@ -133,33 +136,52 @@ pub fn symmetric_eigen_jacobi<T: Scalar>(
     Ok(())
 }
 
+fn mgs_project_against_prefix<T: Scalar>(u: &mut [T], m: usize, n: usize, col: usize) {
+    for prev in 0..col {
+        let mut dot = T::ZERO;
+        for r in 0..m {
+            dot += u[mat_idx(r, prev, n)] * u[mat_idx(r, col, n)];
+        }
+        for r in 0..m {
+            let up = u[mat_idx(r, prev, n)];
+            u[mat_idx(r, col, n)] -= dot * up;
+        }
+    }
+}
+
 fn fill_orthogonal_zero_col<T: Scalar>(u: &mut [T], m: usize, n: usize, col: usize) {
-    for basis in 0..m {
-        for r in 0..m {
-            u[mat_idx(r, col, n)] = if r == basis { T::ONE } else { T::ZERO };
-        }
-        for prev in 0..col {
-            let mut dot = T::ZERO;
+    let preferred_min = T::HALF / T::from_usize(m.max(1)).sqrt();
+    let fallback_min = T::DEFAULT_TOL_SCALE * T::EPSILON;
+    for min_thresh in [preferred_min, fallback_min] {
+        for basis in 0..m {
             for r in 0..m {
-                dot += u[mat_idx(r, prev, n)] * u[mat_idx(r, col, n)];
+                u[mat_idx(r, col, n)] = if r == basis { T::ONE } else { T::ZERO };
             }
+            mgs_project_against_prefix(u, m, n, col);
+            mgs_project_against_prefix(u, m, n, col);
+            let mut norm_sq = T::ZERO;
             for r in 0..m {
-                let up = u[mat_idx(r, prev, n)];
-                u[mat_idx(r, col, n)] -= dot * up;
+                let val = u[mat_idx(r, col, n)];
+                norm_sq += val * val;
+            }
+            let norm = norm_sq.sqrt();
+            if norm > min_thresh {
+                for r in 0..m {
+                    u[mat_idx(r, col, n)] /= norm;
+                }
+                return;
             }
         }
-        let mut norm_sq = T::ZERO;
-        for r in 0..m {
-            let val = u[mat_idx(r, col, n)];
-            norm_sq += val * val;
-        }
-        let norm = norm_sq.sqrt();
-        if norm > T::DEFAULT_TOL_SCALE * T::EPSILON {
-            for r in 0..m {
-                u[mat_idx(r, col, n)] /= norm;
-            }
-            return;
-        }
+    }
+}
+
+pub(crate) fn fill_thin_identity_svd<T: Scalar>(u: &mut [T], s: &mut [T], vt: &mut [T], n: usize) {
+    u.fill(T::ZERO);
+    s.fill(T::ZERO);
+    vt.fill(T::ZERO);
+    for i in 0..n {
+        u[mat_idx(i, i, n)] = T::ONE;
+        vt[mat_idx(i, i, n)] = T::ONE;
     }
 }
 
@@ -230,37 +252,16 @@ fn hestenes_jacobi_sweep<T: Scalar>(w: &mut [T], v: &mut [T], m: usize, n: usize
     clean_sweep
 }
 
-fn svd_jacobi_tall<T: Scalar>(
-    a: &[T],
+fn finalize_jacobi_factors<T: Scalar>(
+    w: &[T],
+    v: &mut [T],
     dims: (usize, usize),
+    scale: T,
     u: &mut [T],
     s: &mut [T],
     vt: &mut [T],
-    max_sweeps: usize,
-    ws: &mut (impl SolverWorkspace + ?Sized),
-) -> Result<(), LinalgError> {
+) {
     let (m, n) = dims;
-    let mut sub = ws.reborrow();
-    let mut cur = sub.cursor();
-    let w = carve_scalars::<T>(&mut cur, m * n)?;
-    let v = carve_scalars::<T>(&mut cur, n * n)?;
-    w.copy_from_slice(a);
-    v.fill(T::ZERO);
-    for i in 0..n {
-        v[mat_idx(i, i, n)] = T::ONE;
-    }
-
-    let mut converged = n <= 1;
-    for _ in 0..max_sweeps {
-        if converged || hestenes_jacobi_sweep(w, v, m, n) {
-            converged = true;
-            break;
-        }
-    }
-    if !converged {
-        return Err(LinalgError::NonConvergence);
-    }
-
     let mut max_sigma = T::ZERO;
     for (j, sj) in s.iter_mut().enumerate().take(n) {
         let mut norm_sq = T::ZERO;
@@ -279,10 +280,64 @@ fn svd_jacobi_tall<T: Scalar>(
             }
         } else {
             *sj = T::ZERO;
-            fill_orthogonal_zero_col(u, m, n, j);
+            for r in 0..m {
+                u[mat_idx(r, j, n)] = T::ZERO;
+            }
         }
     }
     sort_thin_svd(u, m, n, s, v, n, vt);
+    for (col, &sc) in s.iter().enumerate().take(n) {
+        if sc == T::ZERO {
+            fill_orthogonal_zero_col(u, m, n, col);
+        }
+    }
+    for sj in s.iter_mut().take(n) {
+        *sj *= scale;
+    }
+}
+
+fn svd_jacobi_tall<T: Scalar>(
+    a: &[T],
+    dims: (usize, usize),
+    u: &mut [T],
+    s: &mut [T],
+    vt: &mut [T],
+    max_sweeps: usize,
+    ws: &mut (impl SolverWorkspace + ?Sized),
+) -> Result<(), LinalgError> {
+    let (m, n) = dims;
+    let mut sub = ws.reborrow();
+    let mut cur = sub.cursor();
+    let w = carve_scalars::<T>(&mut cur, m * n)?;
+    let v = carve_scalars::<T>(&mut cur, n * n)?;
+
+    let mut scale = T::ZERO;
+    for &val in a {
+        scale = scale.max(val.abs());
+    }
+    if scale == T::ZERO {
+        fill_thin_identity_svd(u, s, vt, n);
+        return Ok(());
+    }
+    for (dst, &src) in w.iter_mut().zip(a.iter()) {
+        *dst = src / scale;
+    }
+    v.fill(T::ZERO);
+    for i in 0..n {
+        v[mat_idx(i, i, n)] = T::ONE;
+    }
+
+    let mut converged = n <= 1;
+    for _ in 0..max_sweeps {
+        if converged || hestenes_jacobi_sweep(w, v, m, n) {
+            converged = true;
+            break;
+        }
+    }
+    if !converged {
+        return Err(LinalgError::NonConvergence);
+    }
+    finalize_jacobi_factors(w, v, (m, n), scale, u, s, vt);
     Ok(())
 }
 

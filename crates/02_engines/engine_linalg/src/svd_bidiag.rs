@@ -3,9 +3,12 @@
 // [cite:advanced_linear_algebra]
 //! Golub-Kahan Householder bidiagonalization and implicit Wilkinson-shifted QR SVD.
 
+mod qr_sweep;
+
 use crate::scalar::Scalar;
-use crate::svd_jacobi::sort_thin_svd;
+use crate::svd_jacobi::{fill_thin_identity_svd, sort_thin_svd};
 use crate::types::{LinalgError, SolverWorkspace, carve_scalars, check_all_finite, mat_idx};
+use qr_sweep::{BidiagQrState, run_bidiagonal_qr};
 
 /// Workspace scalar capacity required by [`svd_bidiagonal`] for an `m x n` matrix.
 /// `[cite:engine_linalg]`
@@ -16,42 +19,11 @@ pub const fn svd_bidiagonal_workspace_len(m: usize, n: usize) -> usize {
             .saturating_add(n.saturating_mul(n))
             .saturating_add(4usize.saturating_mul(n))
     } else {
-        2usize
-            .saturating_mul(n)
+        3usize
             .saturating_mul(m)
+            .saturating_mul(n)
             .saturating_add(2usize.saturating_mul(m).saturating_mul(m))
-            .saturating_add(4usize.saturating_mul(m))
-    }
-}
-
-#[inline]
-fn givens_cs<T: Scalar>(f: T, g: T) -> (T, T, T) {
-    if g == T::ZERO {
-        (T::ONE, T::ZERO, f)
-    } else if f == T::ZERO {
-        let sign = if g >= T::ZERO { T::ONE } else { -T::ONE };
-        (T::ZERO, sign, g.abs())
-    } else {
-        let r = f.hypot(g);
-        (f / r, g / r, r)
-    }
-}
-
-#[inline]
-fn apply_col_givens<T: Scalar>(
-    mat: &mut [T],
-    nrows: usize,
-    ncols: usize,
-    col_a: usize,
-    col_b: usize,
-    c: T,
-    s: T,
-) {
-    for r in 0..nrows {
-        let ma = mat[mat_idx(r, col_a, ncols)];
-        let mb = mat[mat_idx(r, col_b, ncols)];
-        mat[mat_idx(r, col_a, ncols)] = c * ma + s * mb;
-        mat[mat_idx(r, col_b, ncols)] = -s * ma + c * mb;
+            .saturating_add(3usize.saturating_mul(m))
     }
 }
 
@@ -233,162 +205,6 @@ fn accumulate_bidiag_uv<T: Scalar>(
     }
 }
 
-struct BidiagQrState<'a, T> {
-    d: &'a mut [T],
-    e: &'a mut [T],
-    u: &'a mut [T],
-    v: &'a mut [T],
-    m: usize,
-    n: usize,
-}
-
-fn decouple_zero_diagonal<T: Scalar>(
-    st: &mut BidiagQrState<'_, T>,
-    p: usize,
-    q: usize,
-    tol: T,
-) -> bool {
-    for i in p..q {
-        if st.d[i].abs() <= tol {
-            st.d[i] = T::ZERO;
-            let mut rv = st.e[i];
-            st.e[i] = T::ZERO;
-            for k in (i + 1)..=q {
-                let (c, s, r) = givens_cs(st.d[k], rv);
-                st.d[k] = r;
-                if k < q {
-                    rv = -s * st.e[k];
-                    st.e[k] = c * st.e[k];
-                }
-                apply_col_givens(st.u, st.m, st.n, k, i, c, s);
-            }
-            return true;
-        }
-    }
-    if st.d[q].abs() <= tol {
-        st.d[q] = T::ZERO;
-        let mut rv = st.e[q - 1];
-        st.e[q - 1] = T::ZERO;
-        for k in (p..q).rev() {
-            let (c, s, r) = givens_cs(st.d[k], rv);
-            st.d[k] = r;
-            if k > p {
-                rv = -s * st.e[k - 1];
-                st.e[k - 1] = c * st.e[k - 1];
-            }
-            apply_col_givens(st.v, st.n, st.n, k, q, c, s);
-        }
-        return true;
-    }
-    false
-}
-
-fn golub_kahan_qr_step<T: Scalar>(st: &mut BidiagQrState<'_, T>, p: usize, q: usize) {
-    let prev_e = if q >= p + 2 { st.e[q - 2] } else { T::ZERO };
-    let t11 = st.d[q - 1] * st.d[q - 1] + prev_e * prev_e;
-    let t22 = st.d[q] * st.d[q] + st.e[q - 1] * st.e[q - 1];
-    let t12 = st.d[q - 1] * st.e[q - 1];
-    let delta = T::HALF * (t11 - t22);
-    let mu = if delta == T::ZERO {
-        t22 - t12.abs()
-    } else {
-        let denom = delta + delta.hypot(t12).copysign(delta);
-        t22 - (t12 * t12) / denom
-    };
-
-    let mut f = st.d[p] * st.d[p] - mu;
-    let mut g = st.d[p] * st.e[p];
-
-    for k in p..q {
-        let (c, s, r) = givens_cs(f, g);
-        if k > p {
-            st.e[k - 1] = r;
-        }
-        f = c * st.d[k] + s * st.e[k];
-        st.e[k] = -s * st.d[k] + c * st.e[k];
-        g = s * st.d[k + 1];
-        st.d[k + 1] = c * st.d[k + 1];
-        apply_col_givens(st.v, st.n, st.n, k, k + 1, c, s);
-
-        let (c2, s2, r2) = givens_cs(f, g);
-        st.d[k] = r2;
-        f = c2 * st.e[k] + s2 * st.d[k + 1];
-        st.d[k + 1] = -s2 * st.e[k] + c2 * st.d[k + 1];
-        if k + 1 < q {
-            g = s2 * st.e[k + 1];
-            st.e[k + 1] = c2 * st.e[k + 1];
-        }
-        apply_col_givens(st.u, st.m, st.n, k, k + 1, c2, s2);
-    }
-    st.e[q - 1] = f;
-}
-
-fn run_bidiagonal_qr<T: Scalar>(st: &mut BidiagQrState<'_, T>) -> Result<(), LinalgError> {
-    let (m, n) = (st.m, st.n);
-    if n <= 1 {
-        if n == 1 && st.d[0] < T::ZERO {
-            st.d[0] = -st.d[0];
-            for r in 0..m {
-                st.u[mat_idx(r, 0, 1)] = -st.u[mat_idx(r, 0, 1)];
-            }
-        }
-        return Ok(());
-    }
-
-    let mut b_norm = T::ZERO;
-    for i in 0..n {
-        b_norm = b_norm.max(st.d[i].abs());
-        if i + 1 < n {
-            b_norm = b_norm.max(st.e[i].abs());
-        }
-    }
-    let zero_tol = T::EPSILON * b_norm.max(T::MIN_POSITIVE);
-    let max_iter = 75 * n;
-    let mut iter = 0;
-
-    while iter < max_iter {
-        for i in 0..(n - 1) {
-            let thresh = T::EPSILON * (st.d[i].abs() + st.d[i + 1].abs()) + zero_tol;
-            if st.e[i].abs() <= thresh {
-                st.e[i] = T::ZERO;
-            }
-        }
-        let mut q = n - 1;
-        while q > 0 && st.e[q - 1] == T::ZERO {
-            q -= 1;
-        }
-        if q == 0 {
-            break;
-        }
-        let mut p = q;
-        while p > 0 && st.e[p - 1] != T::ZERO {
-            p -= 1;
-        }
-
-        iter += 1;
-        if !decouple_zero_diagonal(st, p, q, zero_tol) {
-            golub_kahan_qr_step(st, p, q);
-        }
-    }
-
-    if iter >= max_iter && (0..(n - 1)).any(|i| st.e[i] != T::ZERO) {
-        return Err(LinalgError::NonConvergence);
-    }
-
-    for j in 0..n {
-        if !st.d[j].is_finite() {
-            return Err(LinalgError::NonConvergence);
-        }
-        if st.d[j] < T::ZERO {
-            st.d[j] = -st.d[j];
-            for r in 0..m {
-                st.u[mat_idx(r, j, n)] = -st.u[mat_idx(r, j, n)];
-            }
-        }
-    }
-    Ok(())
-}
-
 fn svd_bidiagonal_tall<T: Scalar>(
     a: &[T],
     m: usize,
@@ -406,7 +222,17 @@ fn svd_bidiagonal_tall<T: Scalar>(
     let tau_v = carve_scalars::<T>(&mut cur, n)?;
     let e = carve_scalars::<T>(&mut cur, n)?;
 
-    work_a.copy_from_slice(a);
+    let mut scale = T::ZERO;
+    for &val in a {
+        scale = scale.max(val.abs());
+    }
+    if scale == T::ZERO {
+        fill_thin_identity_svd(u, s, vt, n);
+        return Ok(());
+    }
+    for (dst, &src) in work_a.iter_mut().zip(a.iter()) {
+        *dst = src / scale;
+    }
     bidiagonalize_tall(work_a, m, n, tau_u, tau_v, s, e);
     accumulate_bidiag_uv(work_a, m, n, tau_u, tau_v, u, v_mat);
     let mut st = BidiagQrState {
@@ -419,6 +245,9 @@ fn svd_bidiagonal_tall<T: Scalar>(
     };
     run_bidiagonal_qr(&mut st)?;
     sort_thin_svd(u, m, n, s, v_mat, n, vt);
+    for sj in s.iter_mut().take(n) {
+        *sj *= scale;
+    }
     Ok(())
 }
 

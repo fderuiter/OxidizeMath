@@ -3,7 +3,7 @@
 // [cite:advanced_linear_algebra]
 //! Tikhonov / ridge regularization ($\min \|A x - b\|_2^2 + \lambda^2 \|x\|_2^2$) and damped normal solvers.
 
-use crate::lu::{lu_solve, lu_workspace_len};
+use crate::lu::{lu_factor_in_place, lu_solve_factored, lu_workspace_len};
 use crate::scalar::Scalar;
 use crate::svd_bidiag::{svd_bidiagonal, svd_bidiagonal_workspace_len};
 use crate::types::{
@@ -71,18 +71,24 @@ pub fn tikhonov_solve<T: Scalar>(
     let mut inner_ws = ByteArena::new(cur.into_bytes());
     svd_bidiagonal(a, m, n, u, s, vt, &mut inner_ws)?;
 
-    let lam_sq = lambda * lambda;
     let zero_cut = T::from_usize(m.max(n)) * T::EPSILON * s[0];
     for (idx, &sigma) in s.iter().enumerate().take(k) {
-        let denom = sigma * sigma + lam_sq;
-        if denom == T::ZERO || (lambda == T::ZERO && sigma <= zero_cut) {
+        if sigma == T::ZERO || (lambda == T::ZERO && sigma <= zero_cut) {
             continue;
         }
+        let scale_m = sigma.max(lambda);
+        let r_sigma = sigma / scale_m;
+        let r_lambda = lambda / scale_m;
+        let filter = r_sigma / (r_sigma * r_sigma + r_lambda * r_lambda);
         let mut ut_b = T::ZERO;
         for (r, &br) in b.iter().enumerate().take(m) {
             ut_b += u[mat_idx(r, idx, k)] * br;
         }
-        let weight = (sigma * ut_b) / denom;
+        let weight = if scale_m >= T::ONE {
+            (ut_b / scale_m) * filter
+        } else {
+            (ut_b * filter) / scale_m
+        };
         for (c, xc) in x.iter_mut().enumerate().take(n) {
             *xc += weight * vt[mat_idx(idx, c, n)];
         }
@@ -90,6 +96,59 @@ pub fn tikhonov_solve<T: Scalar>(
     Ok(())
 }
 
+fn row_col_abs_max<T: Scalar>(mat: &[T], n: usize, idx: usize) -> T {
+    let mut best = T::ZERO;
+    for j in 0..n {
+        best = best
+            .max(mat[mat_idx(idx, j, n)].abs())
+            .max(mat[mat_idx(j, idx, n)].abs());
+    }
+    best
+}
+
+fn equilibrate_damped_system<T: Scalar>(
+    damped: &mut [T],
+    jtr: &[T],
+    scales: &mut [T],
+    scaled_rhs: &mut [T],
+    n: usize,
+) {
+    for i in 0..n {
+        let d_abs = damped[mat_idx(i, i, n)].abs();
+        let base = if d_abs > T::ZERO {
+            d_abs
+        } else {
+            row_col_abs_max(damped, n, i)
+        };
+        let si = if base > T::ZERO { base.sqrt() } else { T::ONE };
+        scales[i] = if si.is_finite() && si > T::ZERO {
+            si
+        } else {
+            T::ONE
+        };
+        scaled_rhs[i] = jtr[i] / scales[i];
+    }
+    for (r, sr) in scales[..n].iter().copied().enumerate() {
+        for (c, sc) in scales[..n].iter().copied().enumerate() {
+            let idx = mat_idx(r, c, n);
+            damped[idx] = (damped[idx] / sr) / sc;
+        }
+    }
+}
+
+fn apply_diagonal_damping<T: Scalar>(damped: &mut [T], n: usize, damping: DampingStyle<T>) {
+    for i in 0..n {
+        let ii = mat_idx(i, i, n);
+        let d_ii = damped[ii];
+        damped[ii] = match damping {
+            DampingStyle::Isotropic(lambda) => d_ii + lambda,
+            DampingStyle::Marquardt { lambda, diag_floor } => {
+                let base = d_ii.abs().max(diag_floor);
+                d_ii + lambda * base
+            }
+        };
+    }
+}
 /// Diagonal regularization strategy for [`solve_damped_normal`].
 #[derive(Copy, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -153,21 +212,39 @@ pub fn solve_damped_normal<T: Scalar>(
     check_all_finite(jtj)?;
     check_all_finite(jtr)?;
 
+    if n == 0 {
+        return Ok(());
+    }
     let mut sub = ws.reborrow();
     let mut cur = sub.cursor();
     let damped = carve_scalars::<T>(&mut cur, n * n)?;
-    let mut lu_ws = ByteArena::new(cur.into_bytes());
+    let scratch = carve_scalars::<T>(&mut cur, n * n)?;
     damped.copy_from_slice(jtj);
-    for i in 0..n {
-        let ii = mat_idx(i, i, n);
-        let d_ii = damped[ii];
-        damped[ii] = match damping {
-            DampingStyle::Isotropic(lambda) => d_ii + lambda,
-            DampingStyle::Marquardt { lambda, diag_floor } => {
-                let base = d_ii.abs().max(diag_floor);
-                d_ii + lambda * base
-            }
-        };
+    apply_diagonal_damping(damped, n, damping);
+
+    if n == 1 {
+        if damped[0] == T::ZERO {
+            return Err(LinalgError::SingularMatrix);
+        }
+        pivots[0] = 0;
+        let sol = jtr[0] / damped[0];
+        if !sol.is_finite() {
+            return Err(LinalgError::SingularMatrix);
+        }
+        delta[0] = sol;
+        return Ok(());
     }
-    lu_solve(damped, jtr, delta, n, pivots, &mut lu_ws)
+
+    let (scales, rest) = scratch.split_at_mut(n);
+    let scaled_rhs = &mut rest[..n];
+    equilibrate_damped_system(damped, jtr, scales, scaled_rhs, n);
+    lu_factor_in_place(damped, n, pivots, T::ZERO)?;
+    lu_solve_factored(damped, n, pivots, scaled_rhs, delta)?;
+    for (slot, &si) in delta.iter_mut().zip(scales.iter()).take(n) {
+        *slot /= si;
+        if !slot.is_finite() {
+            return Err(LinalgError::SingularMatrix);
+        }
+    }
+    Ok(())
 }
