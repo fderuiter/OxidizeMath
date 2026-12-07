@@ -106,6 +106,79 @@ fn two_sphere_pole_singularity_halts_cleanly_without_nan() {
     ));
 }
 
+#[derive(Clone, Copy, Debug)]
+struct RadialSchwarzschild2D {
+    rs: f64,
+}
+
+impl StaticMetric<2> for RadialSchwarzschild2D {
+    fn is_regular_at(&self, coords: &SVector<f64, 2>) -> bool {
+        coords[0].is_finite() && coords[1].is_finite() && coords[1] > 1.02 * self.rs
+    }
+
+    fn metric_at(&self, coords: &SVector<f64, 2>) -> Result<SMatrix<f64, 2, 2>, TensorError> {
+        if !self.is_regular_at(coords) {
+            return Err(TensorError::SingularMetric);
+        }
+        let f = 1.0 - self.rs / coords[1];
+        Ok(SMatrix::<f64, 2, 2>::new(-f, 0.0, 0.0, 1.0 / f))
+    }
+
+    fn christoffel_at(
+        &self,
+        coords: &SVector<f64, 2>,
+    ) -> Result<[SMatrix<f64, 2, 2>; 2], TensorError> {
+        if !self.is_regular_at(coords) {
+            return Err(TensorError::SingularMetric);
+        }
+        let r = coords[1];
+        let f = 1.0 - self.rs / r;
+        let g_tr = self.rs / (2.0 * r * (r - self.rs));
+        let g_rtt = self.rs * f / (2.0 * r * r);
+        Ok([
+            SMatrix::<f64, 2, 2>::new(0.0, g_tr, g_tr, 0.0),
+            SMatrix::<f64, 2, 2>::new(g_rtt, 0.0, 0.0, -g_tr),
+        ])
+    }
+}
+
+#[test]
+#[verified_engine::verified]
+fn rk4_rejects_singular_intermediate_polar_and_horizon_stages_with_exact_rollback() {
+    // Stage 4 hits theta = 0.0 (sin(theta) <= 1e-4); zeroing k4 would leave theta = 0.01 / 6 > 1e-4.
+    let sphere_sys = GeodesicSystem::new(TwoSphereMetric::new(1.0).expect("valid sphere"));
+    let polar_init = ArrayState::<4>::from_pos_vel(
+        &SVector::<f64, 2>::new(0.01, FRAC_PI_2),
+        &SVector::<f64, 2>::new(-1.0, 0.0),
+    );
+    let mut polar_state = polar_init;
+    let mut solver = RungeKutta4::new(&polar_state);
+
+    // Stage 4 crosses r <= 1.02 * rs = 2.04 from r = 2.05 while 5/6 truncated step stays > 2.04.
+    let bh_sys = GeodesicSystem::new(RadialSchwarzschild2D { rs: 2.0 });
+    let r0 = 2.05_f64;
+    let f0 = 1.0 - 2.0 / r0;
+    let vr = -0.5_f64;
+    let vt = ((1.0 + vr * vr / f0) / f0).sqrt();
+    let bh_init = ArrayState::<4>::from_pos_vel(
+        &SVector::<f64, 2>::new(0.0, r0),
+        &SVector::<f64, 2>::new(vt, vr),
+    );
+    let mut bh_state = bh_init;
+
+    enable_verification();
+    lock_allocations();
+    let polar_status = sphere_sys.step_rk4(&mut solver, 0.0, &mut polar_state, 0.01);
+    let bh_status = bh_sys.step_rk4(&mut solver, 0.0, &mut bh_state, 0.022);
+    unlock_allocations();
+    disable_verification();
+
+    assert_eq!(polar_status, GeodesicStepStatus::HaltedSingularity);
+    assert_eq!(polar_state.0, polar_init.0);
+    assert_eq!(bh_status, GeodesicStepStatus::HaltedSingularity);
+    assert_eq!(bh_state.0, bh_init.0);
+}
+
 #[test]
 #[verified_engine::verified]
 fn schwarzschild_connection_4d_matches_christoffel_symbols_at_3_rs_within_1e_10() {

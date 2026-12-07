@@ -32,6 +32,10 @@ pub struct CotangentLaplacian {
     weights: Vec<f64>,
     areas: Vec<f64>,
     inv_areas: Vec<f64>,
+    ext_row_ptr: Vec<usize>,
+    ext_col_idx: Vec<usize>,
+    ext_weights: Vec<f64>,
+    ext_inv_areas: Vec<f64>,
     mean_edge_length: f64,
     is_boundary: Vec<bool>,
     has_boundary: bool,
@@ -53,6 +57,10 @@ impl CotangentLaplacian {
             weights: assembled.weights,
             areas: assembled.areas,
             inv_areas: assembled.inv_areas,
+            ext_row_ptr: assembled.ext_row_ptr,
+            ext_col_idx: assembled.ext_col_idx,
+            ext_weights: assembled.ext_weights,
+            ext_inv_areas: assembled.ext_inv_areas,
             mean_edge_length: assembled.mean_edge_length,
             is_boundary: assembled.is_boundary,
             has_boundary: assembled.has_boundary,
@@ -263,6 +271,15 @@ impl CotangentLaplacian {
             .expect("step_heat_euler preconditions must hold");
     }
 
+    #[inline]
+    #[verified_engine::verified]
+    fn ext_neighbors(&self, v: usize) -> &[usize] {
+        let start = self.ext_row_ptr[v];
+        let end = self.ext_row_ptr[v + 1];
+        debug_assert!(start <= end && end <= self.ext_col_idx.len());
+        &self.ext_col_idx[start..end]
+    }
+
     #[verified_engine::verified]
     fn mask_boundary_mean_curvature(&self, out: &mut [f64]) {
         let n = self.num_vertices();
@@ -271,7 +288,7 @@ impl CotangentLaplacian {
                 continue;
             }
             let (mut sum, mut count) = (0.0, 0_usize);
-            for &j in self.neighbors(v) {
+            for &j in self.ext_neighbors(v) {
                 if !self.is_boundary[j] {
                     sum += out[j];
                     count += 1;
@@ -284,7 +301,7 @@ impl CotangentLaplacian {
                 continue;
             }
             let (mut sum, mut count) = (0.0, 0_usize);
-            for &j in self.neighbors(v) {
+            for &j in self.ext_neighbors(v) {
                 if out[j] >= 0.0 {
                     sum += out[j];
                     count += 1;
@@ -322,17 +339,17 @@ impl CotangentLaplacian {
                 continue;
             }
             let p_v = positions[v];
-            let start = self.row_ptr[v];
-            let end = self.row_ptr[v + 1];
+            let start = self.ext_row_ptr[v];
+            let end = self.ext_row_ptr[v + 1];
             let (mut lx, mut ly, mut lz) = (0.0, 0.0, 0.0);
             for idx in start..end {
-                let p_j = positions[self.col_idx[idx]];
-                let w = self.weights[idx];
+                let p_j = positions[self.ext_col_idx[idx]];
+                let w = self.ext_weights[idx];
                 lx += w * (p_j[0] - p_v[0]);
                 ly += w * (p_j[1] - p_v[1]);
                 lz += w * (p_j[2] - p_v[2]);
             }
-            let inv_a = self.inv_areas[v];
+            let inv_a = self.ext_inv_areas[v];
             let norm = ((lx * inv_a).powi(2) + (ly * inv_a).powi(2) + (lz * inv_a).powi(2)).sqrt();
             out[v] = 0.5 * norm;
         }
