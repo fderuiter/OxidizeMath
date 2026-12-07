@@ -2,10 +2,12 @@
 //! Monotone 1D Mean-Field Game (HJB / Fokker-Planck) Mann fixed-point solver over `SolverWorkspace`.
 
 mod fp;
+mod hjb;
 
 use crate::error::OptError;
 use engine_pde::StencilOperators;
-use fp::{compute_substeps, forward_fp_sweep, mann_blend_and_normalize};
+use fp::{forward_fp_sweep, mann_blend_and_normalize};
+use hjb::backward_hjb_sweep;
 use math_scalars::workspace::ScalarWorkspace;
 
 const CFL_SAFETY: f64 = 0.45;
@@ -21,7 +23,7 @@ const MIN_MASS_SUM: f64 = 1.0e-15;
 /// Reference: Achdou & Capuzzo-Dolcetta (2010), DOI: 10.1137/090758477.
 ///
 /// # Stability
-/// Convexity $H''(p) \ge 0$ with minimum at $p = 0$ guarantees monotonicity of the Engquist-Osher flux.
+/// Convexity $H''(p) \ge 0$ guarantees monotonicity of the Godunov numerical Hamiltonian across arbitrary drift minima.
 ///
 /// # Domain of Validity
 /// Defined for all finite momentum gradients $p \in \mathbb{R}$.
@@ -305,7 +307,7 @@ fn init_grid_and_m0<M0: Fn(f64) -> f64>(
 }
 
 #[verified_engine::verified]
-fn fill_terminal_u<G: Fn(f64, f64) -> f64>(
+pub(super) fn fill_terminal_u<G: Fn(f64, f64) -> f64>(
     cfg: &MfgConfig1D,
     terminal_cost: &G,
     xs: &[f64],
@@ -321,106 +323,4 @@ fn fill_terminal_u<G: Fn(f64, f64) -> f64>(
         u_grid[base + i] = val;
     }
     Ok(())
-}
-
-#[allow(clippy::too_many_arguments)]
-#[verified_engine::verified]
-fn backward_hjb_sweep<H: MfgHamiltonian, C: Fn(f64, f64) -> f64, G: Fn(f64, f64) -> f64>(
-    cfg: &MfgConfig1D,
-    stencil: &StencilOperators,
-    hamiltonian: &H,
-    running_cost: &C,
-    terminal_cost: &G,
-    xs: &[f64],
-    m_grid: &[f64],
-    u_grid: &mut [f64],
-    work_a: &mut [f64],
-    work_b: &mut [f64],
-) -> Result<usize, OptError> {
-    fill_terminal_u(cfg, terminal_cost, xs, m_grid, u_grid)?;
-    let h0 = hamiltonian.eval(0.0);
-    let mut max_sub = 1usize;
-
-    for n in (0..cfg.nt).rev() {
-        let next_off = (n + 1) * cfg.nx;
-        work_a.copy_from_slice(&u_grid[next_off..next_off + cfg.nx]);
-        let c_max = max_hjb_wave_speed(work_a, stencil.inv_dx, hamiltonian)?;
-        let rate = 2.0 * cfg.viscosity * stencil.inv_dx_sq + c_max * stencil.inv_dx;
-        let n_sub = compute_substeps(cfg.dt, rate)?;
-        max_sub = max_sub.max(n_sub);
-        let dt_sub = cfg.dt / (n_sub as f64);
-
-        for _ in 0..n_sub {
-            step_hjb_once(
-                cfg,
-                stencil,
-                hamiltonian,
-                h0,
-                running_cost,
-                xs,
-                &m_grid[next_off..next_off + cfg.nx],
-                dt_sub,
-                work_a,
-                work_b,
-            )?;
-            work_a.copy_from_slice(work_b);
-        }
-        u_grid[n * cfg.nx..(n + 1) * cfg.nx].copy_from_slice(work_a);
-    }
-    Ok(max_sub)
-}
-
-#[allow(clippy::too_many_arguments)]
-#[verified_engine::verified]
-fn step_hjb_once<H: MfgHamiltonian, C: Fn(f64, f64) -> f64>(
-    cfg: &MfgConfig1D,
-    stencil: &StencilOperators,
-    hamiltonian: &H,
-    h0: f64,
-    running_cost: &C,
-    xs: &[f64],
-    m_col: &[f64],
-    dt_sub: f64,
-    u_in: &[f64],
-    u_out: &mut [f64],
-) -> Result<(), OptError> {
-    let nx = cfg.nx;
-    for i in 0..nx {
-        let u_prev = if i == 0 { u_in[0] } else { u_in[i - 1] };
-        let u_curr = u_in[i];
-        let u_next = if i + 1 == nx {
-            u_in[nx - 1]
-        } else {
-            u_in[i + 1]
-        };
-        let d_minus = (u_curr - u_prev) * stencil.inv_dx;
-        let d_plus = (u_next - u_curr) * stencil.inv_dx;
-        let h_eo = hamiltonian.eval(d_minus.max(0.0)) + hamiltonian.eval(d_plus.min(0.0)) - h0;
-        let lap = stencil.central_diff_2nd(u_prev, u_curr, u_next);
-        let f_cost = running_cost(xs[i], m_col[i]);
-        let val = u_curr + dt_sub * (cfg.viscosity * lap - h_eo + f_cost);
-        if !val.is_finite() {
-            return Err(OptError::NumericalInstability);
-        }
-        u_out[i] = val;
-    }
-    Ok(())
-}
-
-#[verified_engine::verified]
-fn max_hjb_wave_speed<H: MfgHamiltonian>(
-    u_col: &[f64],
-    inv_dx: f64,
-    hamiltonian: &H,
-) -> Result<f64, OptError> {
-    let mut c_max = 0.0_f64;
-    for i in 0..(u_col.len() - 1) {
-        let grad = (u_col[i + 1] - u_col[i]) * inv_dx;
-        let speed = hamiltonian.deriv(grad).abs();
-        if !speed.is_finite() {
-            return Err(OptError::NumericalInstability);
-        }
-        c_max = c_max.max(speed);
-    }
-    Ok(c_max)
 }

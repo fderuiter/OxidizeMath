@@ -1,12 +1,17 @@
 // [cite:engine_opt]
 //! Finite-horizon backward induction and infinite-horizon Howard policy iteration (`lu_solve`) over `ScalarWorkspace`.
 
+mod howard;
+
 use crate::error::OptError;
-use engine_linalg::{lu_solve, lu_workspace_len, mat_idx};
-use math_scalars::workspace::{ScalarWorkspace, SolverWorkspace};
+use engine_linalg::{lu_workspace_len, mat_idx};
+use howard::{
+    action_q_value, evaluate_policy_linear_system, improve_policy_greedy,
+    init_immediate_greedy_policy, validate_howard_inputs, validate_mdp_rows,
+};
+use math_scalars::workspace::ScalarWorkspace;
 
 const STACK_PIVOT_CAP: usize = 512;
-const POLICY_TIE_EPS: f64 = 1.0e-13;
 
 /// Zero-allocation discrete Markov Decision Process transition visitor.
 ///
@@ -69,16 +74,55 @@ impl DiscreteMdp for DenseTabularMdp<'_> {
             .unwrap_or(false)
     }
 
+    #[verified_engine::verified]
     fn visit_transitions<F>(&self, state: usize, action: usize, mut visitor: F)
     where
         F: FnMut(f64, usize, f64, bool),
     {
-        let r = self.rewards[state * self.n_actions + action];
-        let base = (state * self.n_actions + action) * self.n_states;
-        for next_s in 0..self.n_states {
-            let p = self.transitions[base + next_s];
-            if p > 0.0 {
+        if state >= self.n_states
+            || action >= self.n_actions
+            || self
+                .terminal_mask
+                .is_some_and(|mask| mask.len() < self.n_states)
+        {
+            visitor(1.0, self.n_states, 0.0, true);
+            return;
+        }
+        let Some(sa) = state
+            .checked_mul(self.n_actions)
+            .and_then(|v| v.checked_add(action))
+        else {
+            visitor(1.0, self.n_states, 0.0, true);
+            return;
+        };
+        let Some(&r) = self.rewards.get(sa) else {
+            visitor(1.0, self.n_states, 0.0, true);
+            return;
+        };
+        let Some(row) = sa
+            .checked_mul(self.n_states)
+            .and_then(|b| b.checked_add(self.n_states).map(|e| b..e))
+            .and_then(|range| self.transitions.get(range))
+        else {
+            visitor(1.0, self.n_states, 0.0, true);
+            return;
+        };
+
+        let mut row_sum = 0.0;
+        let mut row_valid = true;
+        for (next_s, &p) in row.iter().enumerate() {
+            if !p.is_finite() || p < 0.0 {
+                row_valid = false;
+                visitor(p, next_s, r, true);
+            } else if p > 0.0 {
+                row_sum += p;
                 visitor(p, next_s, r, self.is_terminal(next_s));
+            }
+        }
+        if row_valid {
+            let exit_prob = 1.0 - row_sum;
+            if exit_prob > 0.0 {
+                visitor(exit_prob, state, r, true);
             }
         }
     }
@@ -211,6 +255,7 @@ pub fn solve_infinite_horizon_dp_with_pivots<M: DiscreteMdp>(
         policy_out.len(),
         pivots.len(),
     )?;
+    validate_mdp_rows(mdp)?;
     let req = dp_infinite_workspace_len(n, na);
     if ws.len() < req {
         return Err(OptError::WorkspaceTooSmall {
@@ -245,7 +290,7 @@ pub fn solve_infinite_horizon_dp_with_pivots<M: DiscreteMdp>(
                     improve_policy_greedy(mdp, cfg.gamma, values_out, q_table_out, policy_out);
                 stats.bellman_residual = final_res;
             }
-            stats.converged = stats.bellman_residual <= cfg.tolerance || !changed;
+            stats.converged = stats.bellman_residual <= cfg.tolerance;
             break;
         }
     }
@@ -279,12 +324,17 @@ pub fn solve_finite_horizon_dp<M: DiscreteMdp>(
 ) -> Result<DpStats, OptError> {
     let n = mdp.num_states();
     let na = mdp.num_actions();
+    let expected_vals = horizon
+        .checked_add(1)
+        .and_then(|h1| h1.checked_mul(n))
+        .ok_or(OptError::InvalidDimension)?;
+    let expected_pol = horizon.checked_mul(n).ok_or(OptError::InvalidDimension)?;
     if n == 0
         || na == 0
         || horizon == 0
         || terminal_values.len() != n
-        || values_out.len() != (horizon + 1) * n
-        || policy_out.len() != horizon * n
+        || values_out.len() != expected_vals
+        || policy_out.len() != expected_pol
     {
         return Err(OptError::InvalidDimension);
     }
@@ -294,6 +344,7 @@ pub fn solve_finite_horizon_dp<M: DiscreteMdp>(
     if !(0.0..=1.0).contains(&gamma) {
         return Err(OptError::InvalidParameter);
     }
+    validate_mdp_rows(mdp)?;
     let req = dp_finite_workspace_len(n, na);
     if ws.len() < req {
         return Err(OptError::WorkspaceTooSmall {
@@ -340,153 +391,4 @@ pub fn solve_finite_horizon_dp<M: DiscreteMdp>(
         bellman_residual: 0.0,
         converged: true,
     })
-}
-
-#[verified_engine::verified]
-fn validate_howard_inputs(
-    cfg: &HowardDpConfig,
-    n: usize,
-    na: usize,
-    v_len: usize,
-    q_len: usize,
-    pi_len: usize,
-    piv_len: usize,
-) -> Result<(), OptError> {
-    if n == 0
-        || na == 0
-        || v_len != n
-        || q_len != n * na
-        || pi_len != n
-        || piv_len != n
-        || cfg.max_sweeps == 0
-    {
-        return Err(OptError::InvalidDimension);
-    }
-    if !cfg.gamma.is_finite() || !cfg.tolerance.is_finite() {
-        return Err(OptError::NonFiniteInput);
-    }
-    if cfg.gamma < 0.0 || cfg.gamma >= 1.0 || cfg.tolerance < 0.0 {
-        return Err(OptError::InvalidParameter);
-    }
-    Ok(())
-}
-
-#[verified_engine::verified]
-fn init_immediate_greedy_policy<M: DiscreteMdp>(mdp: &M, policy_out: &mut [usize]) {
-    let na = mdp.num_actions();
-    for (s, slot) in policy_out.iter_mut().enumerate() {
-        if mdp.is_terminal(s) {
-            *slot = 0;
-            continue;
-        }
-        let mut best_a = 0usize;
-        let mut best_r = f64::NEG_INFINITY;
-        for a in 0..na {
-            let mut exp_r = 0.0;
-            mdp.visit_transitions(s, a, |p, _, r, _| {
-                exp_r += p * r;
-            });
-            if exp_r > best_r {
-                best_r = exp_r;
-                best_a = a;
-            }
-        }
-        *slot = best_a;
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-#[verified_engine::verified]
-fn evaluate_policy_linear_system<M: DiscreteMdp>(
-    mdp: &M,
-    gamma: f64,
-    policy: &[usize],
-    sys_mat: &mut [f64],
-    rhs: &mut [f64],
-    values_out: &mut [f64],
-    pivots: &mut [usize],
-    lu_ws: &mut ScalarWorkspace<'_, f64>,
-) -> Result<(), OptError> {
-    let n = mdp.num_states();
-    sys_mat.fill(0.0);
-    rhs.fill(0.0);
-    for s in 0..n {
-        sys_mat[mat_idx(s, s, n)] = 1.0;
-        if mdp.is_terminal(s) {
-            continue;
-        }
-        let a = policy[s].min(mdp.num_actions() - 1);
-        mdp.visit_transitions(s, a, |prob, next_s, reward, done| {
-            rhs[s] += prob * reward;
-            if !done && !mdp.is_terminal(next_s) {
-                sys_mat[mat_idx(s, next_s, n)] -= gamma * prob;
-            }
-        });
-    }
-    let mut sub_ws = lu_ws.reborrow();
-    lu_solve(sys_mat, rhs, values_out, n, pivots, &mut sub_ws)?;
-    Ok(())
-}
-
-#[verified_engine::verified]
-fn improve_policy_greedy<M: DiscreteMdp>(
-    mdp: &M,
-    gamma: f64,
-    values: &[f64],
-    q_table: &mut [f64],
-    policy: &mut [usize],
-) -> (f64, bool) {
-    let n = mdp.num_states();
-    let na = mdp.num_actions();
-    let mut max_res = 0.0_f64;
-    let mut changed = false;
-
-    for s in 0..n {
-        if mdp.is_terminal(s) {
-            q_table[s * na..(s + 1) * na].fill(0.0);
-            policy[s] = 0;
-            continue;
-        }
-        let curr_a = policy[s].min(na - 1);
-        let mut best_a = curr_a;
-        let mut best_q = action_q_value(mdp, gamma, values, s, curr_a);
-        for a in 0..na {
-            let q = action_q_value(mdp, gamma, values, s, a);
-            q_table[mat_idx(s, a, na)] = q;
-            if q > best_q + POLICY_TIE_EPS {
-                best_q = q;
-                best_a = a;
-            }
-        }
-        let max_q = q_table[s * na..(s + 1) * na]
-            .iter()
-            .copied()
-            .fold(f64::NEG_INFINITY, f64::max);
-        max_res = max_res.max((max_q - values[s]).abs());
-        if best_a != curr_a {
-            policy[s] = best_a;
-            changed = true;
-        }
-    }
-    (max_res, changed)
-}
-
-#[verified_engine::verified]
-fn action_q_value<M: DiscreteMdp>(
-    mdp: &M,
-    gamma: f64,
-    values: &[f64],
-    state: usize,
-    action: usize,
-) -> f64 {
-    let mut q = 0.0;
-    mdp.visit_transitions(state, action, |prob, next_s, reward, done| {
-        let cont = if done || mdp.is_terminal(next_s) {
-            0.0
-        } else {
-            gamma * values[next_s]
-        };
-        q += prob * (reward + cont);
-    });
-    q
 }
