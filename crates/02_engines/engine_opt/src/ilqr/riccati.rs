@@ -1,12 +1,12 @@
 // [cite:engine_opt]
-//! Backward Riccati pass and `cholesky_solve` box-projected control gains for `engine_opt::ilqr`.
+//! Backward Riccati pass and active-set box-QP control gains for `engine_opt::ilqr`.
 
 use super::StageCost;
+use super::box_qp::solve_stage_gains;
 use crate::error::OptError;
-use engine_linalg::{cholesky_solve, cholesky_workspace_len, mat_idx};
-use math_scalars::workspace::{ScalarWorkspace, SolverWorkspace};
+use engine_linalg::{cholesky_workspace_len, mat_idx};
 
-/// Workspace slices used inside the backward Riccati recursion.
+/// Workspace slices used inside the backward Riccati recursion and active-set box-QP.
 pub(super) struct RiccatiScratch<'a> {
     pub vx: &'a mut [f64],
     pub vxx: &'a mut [f64],
@@ -26,7 +26,11 @@ pub(super) struct RiccatiScratch<'a> {
     pub tmp_nu_nx: &'a mut [f64],
     pub rhs_u: &'a mut [f64],
     pub sol_u: &'a mut [f64],
-    pub chol_ws: ScalarWorkspace<'a, f64>,
+    pub free_mask: &'a mut [f64],
+    pub grad_u: &'a mut [f64],
+    pub trial_u: &'a mut [f64],
+    pub quu_sub: &'a mut [f64],
+    pub l_sub: &'a mut [f64],
 }
 
 #[inline]
@@ -36,9 +40,9 @@ pub(super) const fn riccati_scratch_len(nx: usize, nu: usize) -> usize {
     let nunx = nu.saturating_mul(nx);
     let chol = cholesky_workspace_len(nu);
     nx.saturating_mul(4)
-        .saturating_add(nu.saturating_mul(4))
+        .saturating_add(nu.saturating_mul(7))
         .saturating_add(nx2.saturating_mul(5))
-        .saturating_add(nu2.saturating_mul(2))
+        .saturating_add(nu2.saturating_mul(3))
         .saturating_add(nunx.saturating_mul(3))
         .saturating_add(chol)
 }
@@ -60,6 +64,7 @@ impl<'a> RiccatiScratch<'a> {
         let nx2 = nx * nx;
         let nu2 = nu * nu;
         let nunx = nu * nx;
+        let chol = cholesky_workspace_len(nu);
         let (vx, r) = buf.split_at_mut(nx);
         let (vxx, r) = r.split_at_mut(nx2);
         let (vx_next, r) = r.split_at_mut(nx);
@@ -77,7 +82,12 @@ impl<'a> RiccatiScratch<'a> {
         let (tmp_nx_nx, r) = r.split_at_mut(nx2);
         let (tmp_nu_nx, r) = r.split_at_mut(nunx);
         let (rhs_u, r) = r.split_at_mut(nu);
-        let (sol_u, chol_buf) = r.split_at_mut(nu);
+        let (sol_u, r) = r.split_at_mut(nu);
+        let (free_mask, r) = r.split_at_mut(nu);
+        let (grad_u, r) = r.split_at_mut(nu);
+        let (trial_u, r) = r.split_at_mut(nu);
+        let (quu_sub, r) = r.split_at_mut(nu2);
+        let (l_sub, _) = r.split_at_mut(chol);
         Ok(Self {
             vx,
             vxx,
@@ -97,7 +107,11 @@ impl<'a> RiccatiScratch<'a> {
             tmp_nu_nx,
             rhs_u,
             sol_u,
-            chol_ws: ScalarWorkspace::new(chol_buf),
+            free_mask,
+            grad_u,
+            trial_u,
+            quu_sub,
+            l_sub,
         })
     }
 }
@@ -247,61 +261,6 @@ fn assemble_q_blocks(
         }
     }
     symmetrize_in_place(sc.quu, nu);
-}
-
-#[allow(clippy::too_many_arguments)]
-#[verified_engine::verified]
-fn solve_stage_gains(
-    nx: usize,
-    nu: usize,
-    u_k: &[f64],
-    u_min: Option<&[f64]>,
-    u_max: Option<&[f64]>,
-    ff_k: &mut [f64],
-    fb_k: &mut [f64],
-    sc: &mut RiccatiScratch<'_>,
-) -> Option<()> {
-    for j in 0..nu {
-        sc.rhs_u[j] = -sc.qu[j];
-    }
-    let mut sub_ws = sc.chol_ws.reborrow();
-    cholesky_solve(sc.quu, sc.rhs_u, ff_k, nu, &mut sub_ws).ok()?;
-
-    for c in 0..nx {
-        for j in 0..nu {
-            sc.rhs_u[j] = -sc.qux[mat_idx(j, c, nx)];
-        }
-        let mut col_ws = sc.chol_ws.reborrow();
-        cholesky_solve(sc.quu, sc.rhs_u, sc.sol_u, nu, &mut col_ws).ok()?;
-        for j in 0..nu {
-            fb_k[mat_idx(j, c, nx)] = sc.sol_u[j];
-        }
-    }
-
-    // Box-projected step clamping and active-constraint feedback zeroing.
-    for j in 0..nu {
-        let mut stepped = u_k[j] + ff_k[j];
-        let mut clamped = false;
-        if let Some(lo) = u_min
-            && lo[j].is_finite()
-            && stepped <= lo[j]
-        {
-            stepped = lo[j];
-            clamped = true;
-        }
-        if let Some(hi) = u_max
-            && hi[j].is_finite()
-            && stepped >= hi[j]
-        {
-            stepped = hi[j];
-            clamped = true;
-        }
-        ff_k[j] = stepped - u_k[j];
-        if clamped {
-            fb_k[j * nx..(j + 1) * nx].fill(0.0);
-        }
-    }
-    Some(())
 }
 
 #[verified_engine::verified]
