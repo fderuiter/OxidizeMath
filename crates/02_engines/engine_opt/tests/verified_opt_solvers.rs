@@ -1,5 +1,7 @@
 //! Zero-allocation verification tests for `engine_opt::{mfg, ilqr, mpc, dp, nash}`.
 
+mod opt_fixtures;
+
 use engine_opt::dp::{
     DenseTabularMdp, HowardDpConfig, dp_finite_workspace_len, dp_infinite_workspace_len,
     solve_finite_horizon_dp, solve_infinite_horizon_dp,
@@ -190,6 +192,136 @@ fn verified_ilqr_zero_alloc_converges() {
         .expect("ilqr must succeed")
     });
     assert!(ilqr_stats.converged);
+}
+
+#[test]
+fn verified_ilqr_and_mpc_large_dimensions_above_64_jacobian_entries_zero_alloc() {
+    opt_fixtures::verify_high_dim_case::<6, 9, 2>();
+    opt_fixtures::verify_high_dim_case::<6, 12, 4>();
+    opt_fixtures::verify_high_dim_case::<5, 8, 9>();
+}
+
+#[test]
+fn verified_ilqr_coupled_nu2_box_qp_kkt_and_all_clamped_zero_alloc() {
+    use opt_fixtures::{CoupledTwoInputModel, assert_coupled_kkt};
+    const H: usize = 4;
+    let cost = QuadraticBoxCost {
+        q_diag: &[0.0, 0.0],
+        r_diag: &[0.2, 0.2],
+        qf_diag: &[40.0, 10.0],
+        x_ref: &[6.0, -2.2],
+        u_ref: &[0.0, 0.0],
+        x_min: None,
+        x_max: None,
+        bound_weight: 0.0,
+    };
+    let (u_lo, u_hi, fixed) = ([-0.2, -0.2], [1.0, 1.0], [0.25, -0.25]);
+    let (mut x_traj, mut u_traj, mut u_fix) = ([0.0; (H + 1) * 2], [0.0; H * 2], [0.0; H * 2]);
+    let mut ws_buf = [0.0; ilqr_workspace_len(H, 2, 2)];
+    let cfg = IlqrConfig {
+        horizon: H,
+        tolerance: 1.0e-10,
+        ..Default::default()
+    };
+    let ((s1, s2), _) = VerifiedEngine::run_verified(|| {
+        let mut ws = ScalarWorkspace::new(&mut ws_buf);
+        let s1 = solve_ilqr(
+            &CoupledTwoInputModel,
+            &cost,
+            &cfg,
+            &[0.0, 0.0],
+            Some(&u_lo),
+            Some(&u_hi),
+            &mut x_traj,
+            &mut u_traj,
+            &mut ws,
+        )
+        .expect("coupled nu=2 ilqr");
+        let mut ws2 = ScalarWorkspace::new(&mut ws_buf);
+        let s2 = solve_ilqr(
+            &CoupledTwoInputModel,
+            &cost,
+            &cfg,
+            &[0.0, 0.0],
+            Some(&fixed),
+            Some(&fixed),
+            &mut [0.0; (H + 1) * 2],
+            &mut u_fix,
+            &mut ws2,
+        )
+        .expect("fixed nu=2 ilqr");
+        (s1, s2)
+    });
+    assert!(s1.converged && s2.converged);
+    assert!((u_traj[0] - 1.0).abs() < 1.0e-9 && (u_traj[1] - 0.5).abs() < 0.05);
+    assert!(
+        u_fix
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .all(|u| (u[0] - 0.25).abs() < 1e-12 && (u[1] + 0.25).abs() < 1e-12)
+    );
+    assert_coupled_kkt(&cost, &x_traj, &u_traj, &u_lo, &u_hi, H);
+}
+
+#[test]
+fn verified_rejected_armijo_search_sets_converged_false_zero_alloc() {
+    use opt_fixtures::UphillLinearizationModel;
+    const H: usize = 12;
+    let (mut x_traj, mut u_traj, mut u0) = ([0.0; (H + 1) * 2], [0.0; H], [0.0; 1]);
+    let mut ws_buf = [0.0; mpc_workspace_len(H, 2, 1)];
+    let prob = MpcProblem {
+        q_diag: &[2.0, 2.0],
+        r_diag: &[0.1],
+        qf_diag: &[10.0, 10.0],
+        x_ref: &[0.0, 0.0],
+        u_ref: &[0.0],
+        u_min: &[-2.0],
+        u_max: &[2.0],
+        x_min: &[-5.0, -5.0],
+        x_max: &[5.0, 5.0],
+        state_penalty_weight: 0.0,
+        state_margin: 0.0,
+    };
+    let cost = QuadraticBoxCost {
+        q_diag: prob.q_diag,
+        r_diag: prob.r_diag,
+        qf_diag: prob.qf_diag,
+        x_ref: prob.x_ref,
+        u_ref: prob.u_ref,
+        x_min: None,
+        x_max: None,
+        bound_weight: 0.0,
+    };
+    let ((s_ilqr, s_mpc), _) = VerifiedEngine::run_verified(|| {
+        let mut ws1 = ScalarWorkspace::new(&mut ws_buf[..ilqr_workspace_len(H, 2, 1)]);
+        let s1 = solve_ilqr(
+            &UphillLinearizationModel,
+            &cost,
+            &IlqrConfig::default(),
+            &[1.0, 0.5],
+            Some(&[-2.0]),
+            Some(&[2.0]),
+            &mut x_traj,
+            &mut u_traj,
+            &mut ws1,
+        )
+        .expect("rejected ilqr returns Ok");
+        let mut ws2 = ScalarWorkspace::new(&mut ws_buf);
+        let s2 = solve_mpc(
+            &UphillLinearizationModel,
+            &prob,
+            &MpcConfig::default(),
+            &[1.0, 0.5],
+            &mut x_traj,
+            &mut u_traj,
+            &mut u0,
+            &mut ws2,
+        )
+        .expect("rejected mpc returns Ok");
+        (s1, s2)
+    });
+    assert!(!s_ilqr.converged && !s_mpc.converged);
 }
 
 #[test]

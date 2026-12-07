@@ -1,17 +1,19 @@
 // [cite:engine_opt]
 //! Single-shooting box-projected iterative LQR (`iLQR`) over `SolverWorkspace`.
 
+mod box_qp;
 mod cost;
 mod riccati;
+mod rollout;
 
 pub use cost::{ControlModel, QuadraticBoxCost, StageCost};
 
 use crate::error::OptError;
-use engine_linalg::mat_idx;
 use math_scalars::workspace::ScalarWorkspace;
 use riccati::{RiccatiScratch, backward_riccati_pass};
-
-const BACKTRACK_STEPS: usize = 12;
+use rollout::{
+    NominalPolicy, RolloutScratch, armijo_line_search, clamp_control_traj, rollout_and_linearize,
+};
 
 /// Solver parameters for single-shooting box-projected `iLQR`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -68,17 +70,23 @@ pub const fn ilqr_workspace_len(horizon: usize, nx: usize, nu: usize) -> usize {
     let k_fb = horizon.saturating_mul(nu).saturating_mul(nx);
     let x_cand = horizon.saturating_add(1).saturating_mul(nx);
     let u_cand = horizon.saturating_mul(nu);
+    let rollout_tmp = nx.saturating_mul(nx).saturating_add(nx.saturating_mul(nu));
     let riccati = riccati::riccati_scratch_len(nx, nu);
+    let tail_scratch = if riccati >= rollout_tmp {
+        riccati
+    } else {
+        rollout_tmp
+    };
     fx_all
         .saturating_add(fu_all)
         .saturating_add(k_ff)
         .saturating_add(k_fb)
         .saturating_add(x_cand)
         .saturating_add(u_cand)
-        .saturating_add(riccati)
+        .saturating_add(tail_scratch)
 }
 
-/// Solves a finite-horizon optimal-control problem via single-shooting `iLQR` with `cholesky_solve` and Armijo backtracking.
+/// Solves a finite-horizon optimal-control problem via single-shooting `iLQR` with active-set box-QP gains and Armijo backtracking.
 ///
 /// $$
 /// \min_{u_{0:N-1} \in [u_{\min}, u_{\max}]} \sum_{k=0}^{N-1} \ell_k(x_k, u_k) + \ell_N(x_N)
@@ -89,8 +97,8 @@ pub const fn ilqr_workspace_len(horizon: usize, nx: usize, nu: usize) -> usize {
 /// Lucia et al. (`do-mpc`, 2017), DOI: 10.1016/j.conengprac.2017.02.002.
 ///
 /// # Stability
-/// Symmetrized Joseph-form Riccati value updates, adaptive Levenberg regularization on $Q_{uu}$ factored by
-/// `cholesky_solve`, and Armijo backtracking rollouts ensure monotonic cost descent inside $[u_{\min}, u_{\max}]$.
+/// Symmetrized Joseph-form Riccati value updates, active-set box-QP Cholesky factorizations on $Q_{uu}$ via
+/// `cholesky_factor` and `cholesky_solve_factored`, and Armijo backtracking rollouts ensure monotonic cost descent inside $[u_{\min}, u_{\max}]$.
 ///
 /// # Domain of Validity
 /// Requires `nx >= 1`, `nu >= 1`, `cfg.horizon >= 1`, `x0.len() == nx`, `x_traj.len() == (horizon + 1) * nx`,
@@ -118,7 +126,24 @@ pub fn solve_ilqr<M: ControlModel, C: StageCost>(
             available: ws.len(),
         });
     }
-    let h = cfg.horizon;
+    clamp_control_traj(u_traj, cfg.horizon, nu, u_min, u_max);
+    run_ilqr_iterations(model, cost, cfg, x0, u_min, u_max, x_traj, u_traj, ws)
+}
+
+#[allow(clippy::too_many_arguments)]
+#[verified_engine::verified]
+fn run_ilqr_iterations<M: ControlModel, C: StageCost>(
+    model: &M,
+    cost: &C,
+    cfg: &IlqrConfig,
+    x0: &[f64],
+    u_min: Option<&[f64]>,
+    u_max: Option<&[f64]>,
+    x_traj: &mut [f64],
+    u_traj: &mut [f64],
+    ws: &mut ScalarWorkspace<'_, f64>,
+) -> Result<IlqrStats, OptError> {
+    let (h, nx, nu) = (cfg.horizon, model.state_dim(), model.control_dim());
     let (fx_all, mut r1) = ws.try_split(h * nx * nx)?;
     let (fu_all, mut r2) = r1.try_split(h * nx * nu)?;
     let (k_ff, mut r3) = r2.try_split(h * nu)?;
@@ -126,9 +151,10 @@ pub fn solve_ilqr<M: ControlModel, C: StageCost>(
     let (x_cand, mut r5) = r4.try_split((h + 1) * nx)?;
     let (u_cand, mut ric_ws) = r5.try_split(h * nu)?;
 
-    clamp_control_traj(u_traj, h, nu, u_min, u_max);
     let mut curr_cost = rollout_and_linearize(model, cost, h, x0, u_traj, x_traj, fx_all, fu_all)?;
     let mut reg = cfg.reg_init.max(1.0e-12);
+    let reg_floor = cfg.reg_init.max(1.0);
+    let mut last_search_rejected = false;
     let mut stats = IlqrStats {
         iterations: 0,
         total_cost: curr_cost,
@@ -137,54 +163,115 @@ pub fn solve_ilqr<M: ControlModel, C: StageCost>(
     };
 
     for iter in 0..cfg.max_iterations {
-        let mut scratch = RiccatiScratch::split_from_slice(ric_ws.as_mut_slice(), nx, nu)?;
-        let (d_lin, max_ff, used_reg) = backward_riccati_pass(
-            cost,
-            h,
-            nx,
-            nu,
-            reg,
-            cfg.reg_max,
-            x_traj,
-            u_traj,
-            fx_all,
-            fu_all,
-            u_min,
-            u_max,
-            k_ff,
-            k_fb,
-            &mut scratch,
-        )?;
+        let (d_lin, max_ff, used_reg) = {
+            let mut sc = RiccatiScratch::split_from_slice(ric_ws.as_mut_slice(), nx, nu)?;
+            backward_riccati_pass(
+                cost,
+                h,
+                nx,
+                nu,
+                reg,
+                cfg.reg_max,
+                x_traj,
+                u_traj,
+                fx_all,
+                fu_all,
+                u_min,
+                u_max,
+                k_ff,
+                k_fb,
+                &mut sc,
+            )?
+        };
         reg = used_reg;
         stats.max_feedforward = max_ff;
         stats.iterations = iter + 1;
-        if max_ff <= cfg.tolerance {
+        let undamped_ff = max_ff * (reg / reg_floor).max(1.0);
+        if !last_search_rejected && undamped_ff <= cfg.tolerance {
             stats.converged = true;
             break;
         }
-        if let Some(next_cost) = armijo_line_search(
-            model, cost, cfg, nx, nu, curr_cost, d_lin, x0, x_traj, u_traj, k_ff, k_fb, u_min,
-            u_max, x_cand, u_cand,
-        )? {
-            let improvement = curr_cost - next_cost;
+        let next_cost = try_armijo_rollout(
+            model,
+            cost,
+            cfg,
+            curr_cost,
+            d_lin,
+            x0,
+            x_traj,
+            u_traj,
+            k_ff,
+            k_fb,
+            u_min,
+            u_max,
+            x_cand,
+            u_cand,
+            ric_ws.as_mut_slice(),
+        );
+        if let Some(accepted_cost) = next_cost {
+            let improvement = curr_cost - accepted_cost;
+            let damped_step = last_search_rejected || reg > reg_floor;
+            last_search_rejected = false;
             x_traj.copy_from_slice(x_cand);
             u_traj.copy_from_slice(u_cand);
             curr_cost = rollout_and_linearize(model, cost, h, x0, u_traj, x_traj, fx_all, fu_all)?;
             stats.total_cost = curr_cost;
             reg = (reg * 0.5).max(1.0e-10);
-            if improvement <= cfg.tolerance * (1.0 + curr_cost.abs()) {
+            if !damped_step && improvement <= cfg.tolerance * (1.0 + curr_cost.abs()) {
                 stats.converged = true;
                 break;
             }
         } else {
+            last_search_rejected = true;
             reg *= 8.0;
             if reg > cfg.reg_max {
-                stats.converged = max_ff <= 10.0 * cfg.tolerance;
+                stats.converged = false;
                 break;
             }
         }
     }
     Ok(stats)
+}
+
+#[allow(clippy::too_many_arguments)]
+#[verified_engine::verified]
+fn try_armijo_rollout<M: ControlModel, C: StageCost>(
+    model: &M,
+    cost: &C,
+    cfg: &IlqrConfig,
+    curr_cost: f64,
+    d_lin: f64,
+    x0: &[f64],
+    x_nom: &[f64],
+    u_nom: &[f64],
+    k_ff: &[f64],
+    k_fb: &[f64],
+    u_min: Option<&[f64]>,
+    u_max: Option<&[f64]>,
+    x_cand: &mut [f64],
+    u_cand: &mut [f64],
+    ric_buf: &mut [f64],
+) -> Option<f64> {
+    let nx = model.state_dim();
+    let nu = model.control_dim();
+    let (fx_tmp, tail) = ric_buf.split_at_mut(nx * nx);
+    let fu_tmp = &mut tail[..nx * nu];
+    let policy = NominalPolicy {
+        x0,
+        x_nom,
+        u_nom,
+        k_ff,
+        k_fb,
+        u_min,
+        u_max,
+    };
+    let mut roll_sc = RolloutScratch {
+        x_cand,
+        u_cand,
+        fx_tmp,
+        fu_tmp,
+    };
+    armijo_line_search(model, cost, cfg, curr_cost, d_lin, &policy, &mut roll_sc)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -241,197 +328,4 @@ fn validate_ilqr_inputs(
         }
     }
     Ok(())
-}
-
-#[verified_engine::verified]
-fn clamp_control_traj(
-    u_traj: &mut [f64],
-    horizon: usize,
-    nu: usize,
-    u_min: Option<&[f64]>,
-    u_max: Option<&[f64]>,
-) {
-    for k in 0..horizon {
-        let u_k = &mut u_traj[k * nu..(k + 1) * nu];
-        for j in 0..nu {
-            if let Some(lo) = u_min
-                && lo[j].is_finite()
-            {
-                u_k[j] = u_k[j].max(lo[j]);
-            }
-            if let Some(hi) = u_max
-                && hi[j].is_finite()
-            {
-                u_k[j] = u_k[j].min(hi[j]);
-            }
-        }
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-#[verified_engine::verified]
-fn rollout_and_linearize<M: ControlModel, C: StageCost>(
-    model: &M,
-    cost: &C,
-    horizon: usize,
-    x0: &[f64],
-    u_traj: &[f64],
-    x_traj: &mut [f64],
-    fx_all: &mut [f64],
-    fu_all: &mut [f64],
-) -> Result<f64, OptError> {
-    let nx = model.state_dim();
-    let nu = model.control_dim();
-    x_traj[..nx].copy_from_slice(x0);
-    let mut total = 0.0;
-    for k in 0..horizon {
-        let (head, tail) = x_traj.split_at_mut((k + 1) * nx);
-        let x_k = &head[k * nx..(k + 1) * nx];
-        let x_next = &mut tail[..nx];
-        let u_k = &u_traj[k * nu..(k + 1) * nu];
-        if u_k.iter().any(|v| !v.is_finite()) {
-            return Err(OptError::NonFiniteInput);
-        }
-        total += cost.stage_cost(k, x_k, u_k);
-        model.step_and_linearize(
-            k,
-            x_k,
-            u_k,
-            x_next,
-            &mut fx_all[k * nx * nx..(k + 1) * nx * nx],
-            &mut fu_all[k * nx * nu..(k + 1) * nx * nu],
-        )?;
-        if x_next.iter().any(|v| !v.is_finite()) {
-            return Err(OptError::NumericalInstability);
-        }
-    }
-    total += cost.terminal_cost(&x_traj[horizon * nx..(horizon + 1) * nx]);
-    if !total.is_finite() {
-        return Err(OptError::NumericalInstability);
-    }
-    Ok(total)
-}
-
-#[allow(clippy::too_many_arguments)]
-#[verified_engine::verified]
-fn armijo_line_search<M: ControlModel, C: StageCost>(
-    model: &M,
-    cost: &C,
-    cfg: &IlqrConfig,
-    nx: usize,
-    nu: usize,
-    curr_cost: f64,
-    d_lin: f64,
-    x0: &[f64],
-    x_nom: &[f64],
-    u_nom: &[f64],
-    k_ff: &[f64],
-    k_fb: &[f64],
-    u_min: Option<&[f64]>,
-    u_max: Option<&[f64]>,
-    x_cand: &mut [f64],
-    u_cand: &mut [f64],
-) -> Result<Option<f64>, OptError> {
-    let mut fx_dummy_ok = true;
-    let mut alpha = 1.0_f64;
-    for _ in 0..BACKTRACK_STEPS {
-        if let Some(cand_cost) = try_single_shoot(
-            model,
-            cost,
-            cfg.horizon,
-            nx,
-            nu,
-            alpha,
-            x0,
-            x_nom,
-            u_nom,
-            k_ff,
-            k_fb,
-            u_min,
-            u_max,
-            x_cand,
-            u_cand,
-        ) {
-            let thresh = curr_cost - cfg.armijo_c1 * alpha * d_lin.max(0.0);
-            if cand_cost <= thresh && cand_cost < curr_cost {
-                return Ok(Some(cand_cost));
-            }
-        } else {
-            fx_dummy_ok = false;
-        }
-        alpha *= 0.5;
-    }
-    let _ = fx_dummy_ok;
-    Ok(None)
-}
-
-#[allow(clippy::too_many_arguments)]
-#[verified_engine::verified]
-fn try_single_shoot<M: ControlModel, C: StageCost>(
-    model: &M,
-    cost: &C,
-    horizon: usize,
-    nx: usize,
-    nu: usize,
-    alpha: f64,
-    x0: &[f64],
-    x_nom: &[f64],
-    u_nom: &[f64],
-    k_ff: &[f64],
-    k_fb: &[f64],
-    u_min: Option<&[f64]>,
-    u_max: Option<&[f64]>,
-    x_cand: &mut [f64],
-    u_cand: &mut [f64],
-) -> Option<f64> {
-    x_cand[..nx].copy_from_slice(x0);
-    let mut total = 0.0;
-    let mut fx_tmp = [0.0_f64; 64];
-    let mut fu_tmp = [0.0_f64; 64];
-    if nx * nx > fx_tmp.len() || nx * nu > fu_tmp.len() {
-        return None;
-    }
-    for k in 0..horizon {
-        let (head, tail) = x_cand.split_at_mut((k + 1) * nx);
-        let x_k = &head[k * nx..(k + 1) * nx];
-        let x_next = &mut tail[..nx];
-        let x_bar = &x_nom[k * nx..(k + 1) * nx];
-        let u_bar = &u_nom[k * nu..(k + 1) * nu];
-        let ff_k = &k_ff[k * nu..(k + 1) * nu];
-        let fb_k = &k_fb[k * nu * nx..(k + 1) * nu * nx];
-        let u_out = &mut u_cand[k * nu..(k + 1) * nu];
-        for j in 0..nu {
-            let mut val = u_bar[j] + alpha * ff_k[j];
-            for i in 0..nx {
-                val += fb_k[mat_idx(j, i, nx)] * (x_k[i] - x_bar[i]);
-            }
-            if let Some(lo) = u_min
-                && lo[j].is_finite()
-            {
-                val = val.max(lo[j]);
-            }
-            if let Some(hi) = u_max
-                && hi[j].is_finite()
-            {
-                val = val.min(hi[j]);
-            }
-            u_out[j] = val;
-        }
-        total += cost.stage_cost(k, x_k, u_out);
-        model
-            .step_and_linearize(
-                k,
-                x_k,
-                u_out,
-                x_next,
-                &mut fx_tmp[..nx * nx],
-                &mut fu_tmp[..nx * nu],
-            )
-            .ok()?;
-        if x_next.iter().any(|v| !v.is_finite()) || !total.is_finite() {
-            return None;
-        }
-    }
-    total += cost.terminal_cost(&x_cand[horizon * nx..(horizon + 1) * nx]);
-    total.is_finite().then_some(total)
 }
