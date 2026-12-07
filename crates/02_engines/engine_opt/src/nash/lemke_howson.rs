@@ -43,8 +43,8 @@ pub const fn nash_bimatrix_workspace_len(m: usize, n: usize) -> usize {
 /// Reference: Lemke & Howson (1964), DOI: 10.1137/0112033; von Stengel (2002), Handbook of Game Theory.
 ///
 /// # Stability
-/// Shifts $(A, B)$ strictly positive without altering best-response correspondences and breaks minimum-ratio ties
-/// lexicographically across the embedded identity columns $(I_m, I_n)$, preventing cycling on degenerate games.
+/// Normalizes $A$ and $B$ independently onto `[1.0, 2.0]` without altering best-response correspondences and breaks
+/// minimum-ratio ties lexicographically across the embedded identity columns $(I_m, I_n)$, preventing cycling on degenerate games.
 ///
 /// # Domain of Validity
 /// Requires `m >= 1`, `n >= 1`, row-major finite `payoff_a` (`m * n`) and `payoff_b` (`m * n`),
@@ -125,6 +125,29 @@ fn validate_bimatrix_inputs(
     Ok(())
 }
 
+#[verified_engine::verified]
+fn matrix_min_max(payoff: &[f64]) -> (f64, f64) {
+    let mut min_u = f64::INFINITY;
+    let mut max_u = f64::NEG_INFINITY;
+    for &v in payoff {
+        min_u = min_u.min(v);
+        max_u = max_u.max(v);
+    }
+    (min_u, max_u)
+}
+
+#[inline]
+#[verified_engine::verified]
+fn rescale_payoff_entry(u: f64, min_u: f64, max_u: f64, half_spread: f64) -> f64 {
+    if max_u <= min_u {
+        1.0
+    } else if half_spread > 0.0 {
+        ((0.5 * u - 0.5 * min_u) / half_spread).clamp(0.0, 1.0) + 1.0
+    } else {
+        ((u - min_u) / (max_u - min_u)).clamp(0.0, 1.0) + 1.0
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 #[verified_engine::verified]
 fn init_shifted_tableaux(
@@ -137,11 +160,10 @@ fn init_shifted_tableaux(
     basis1: &mut [f64],
     basis2: &mut [f64],
 ) {
-    let mut min_val = f64::INFINITY;
-    for &v in payoff_a.iter().chain(payoff_b.iter()) {
-        min_val = min_val.min(v);
-    }
-    let shift = if min_val <= 0.5 { 1.0 - min_val } else { 0.0 };
+    let (min_a, max_a) = matrix_min_max(payoff_a);
+    let half_spread_a = 0.5 * max_a - 0.5 * min_a;
+    let (min_b, max_b) = matrix_min_max(payoff_b);
+    let half_spread_b = 0.5 * max_b - 0.5 * min_b;
     let cols = 1 + m + n;
 
     tab1.fill(0.0);
@@ -149,7 +171,9 @@ fn init_shifted_tableaux(
         tab1[mat_idx(i, 0, cols)] = 1.0;
         tab1[mat_idx(i, 1 + i, cols)] = 1.0;
         for j in 0..n {
-            tab1[mat_idx(i, 1 + m + j, cols)] = payoff_a[mat_idx(i, j, n)] + shift;
+            let u_a = payoff_a[mat_idx(i, j, n)];
+            tab1[mat_idx(i, 1 + m + j, cols)] =
+                rescale_payoff_entry(u_a, min_a, max_a, half_spread_a);
         }
         basis1[i] = i as f64;
     }
@@ -158,7 +182,8 @@ fn init_shifted_tableaux(
     for j in 0..n {
         tab2[mat_idx(j, 0, cols)] = 1.0;
         for i in 0..m {
-            tab2[mat_idx(j, 1 + i, cols)] = payoff_b[mat_idx(i, j, n)] + shift;
+            let u_b = payoff_b[mat_idx(i, j, n)];
+            tab2[mat_idx(j, 1 + i, cols)] = rescale_payoff_entry(u_b, min_b, max_b, half_spread_b);
         }
         tab2[mat_idx(j, 1 + m + j, cols)] = 1.0;
         basis2[j] = (m + j) as f64;
@@ -279,12 +304,14 @@ fn extract_normalized_strategies(
 #[verified_engine::verified]
 fn normalize_simplex(p: &mut [f64]) -> Result<(), OptError> {
     let sum: f64 = p.iter().copied().sum();
-    if !sum.is_finite() || sum <= 1.0e-15 {
+    if !sum.is_finite() || sum <= 0.0 {
         return Err(OptError::NumericalInstability);
     }
-    let inv = 1.0 / sum;
     for slot in p.iter_mut() {
-        *slot *= inv;
+        *slot /= sum;
+        if !slot.is_finite() {
+            return Err(OptError::NumericalInstability);
+        }
     }
     Ok(())
 }

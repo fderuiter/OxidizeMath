@@ -88,6 +88,11 @@ pub fn solve_polymatrix_regret_matching(
     cum_regret.fill(0.0);
     cum_strat.fill(0.0);
 
+    let max_abs_payoff = payoff_matrix
+        .iter()
+        .fold(0.0_f64, |acc, &v| acc.max(v.abs()));
+    let regret_floor = f64::EPSILON * max_abs_payoff;
+
     let mut stats = PolymatrixNashStats {
         iterations: 0,
         exploitability: f64::INFINITY,
@@ -101,6 +106,7 @@ pub fn solve_polymatrix_regret_matching(
             action_counts,
             cfg.cfr_plus,
             weight,
+            regret_floor,
             action_utils,
             curr_strat,
             cum_regret,
@@ -193,11 +199,13 @@ fn evaluate_action_utilities(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 #[verified_engine::verified]
 fn update_regrets_and_strategies(
     action_counts: &[usize],
     cfr_plus: bool,
     weight: f64,
+    regret_floor: f64,
     action_utils: &[f64],
     curr_strat: &mut [f64],
     cum_regret: &mut [f64],
@@ -219,10 +227,9 @@ fn update_regrets_and_strategies(
             cum_regret[off + a] = r;
             pos_sum += r.max(0.0);
         }
-        if pos_sum > 1.0e-15 {
-            let inv = 1.0 / pos_sum;
+        if pos_sum.is_finite() && pos_sum > regret_floor {
             for a in 0..cnt {
-                curr_strat[off + a] = cum_regret[off + a].max(0.0) * inv;
+                curr_strat[off + a] = cum_regret[off + a].max(0.0) / pos_sum;
             }
         } else {
             let unif = 1.0 / (cnt as f64);
@@ -237,10 +244,9 @@ fn extract_average_profile(action_counts: &[usize], cum_strat: &[f64], avg_out: 
     let mut off = 0usize;
     for &cnt in action_counts {
         let sum: f64 = cum_strat[off..off + cnt].iter().copied().sum();
-        if sum > 1.0e-15 {
-            let inv = 1.0 / sum;
+        if sum.is_finite() && sum > 0.0 {
             for a in 0..cnt {
-                avg_out[off + a] = cum_strat[off + a] * inv;
+                avg_out[off + a] = cum_strat[off + a] / sum;
             }
         } else {
             avg_out[off..off + cnt].fill(1.0 / (cnt as f64));

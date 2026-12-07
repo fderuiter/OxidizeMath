@@ -4,8 +4,8 @@
 use crate::error::OptError;
 use crate::ilqr::ControlModel;
 use crate::mpc::{MpcConfig, MpcProblem, MpcStats, mpc_workspace_len, solve_mpc};
-use math_scalars::ComplexField;
 use math_scalars::workspace::ScalarWorkspace;
+use math_scalars::{ComplexField, RealField};
 
 /// Parameters for multi-period mean-variance Almgren-Chriss optimal trade execution.
 ///
@@ -93,7 +93,8 @@ impl ControlModel for InventoryDepletionModel {
 /// [`docs/math_specs/pure_math.md`](../../../../docs/math_specs/pure_math.md).
 ///
 /// # Stability
-/// Switches to exact linear TWAP $X_0(1 - k/N)$ when $\kappa T < 10^{-6}$ to avoid $\sinh(\kappa T)$ underflow.
+/// Switches to exact linear TWAP $X_0(1 - k/N)$ when $\kappa T < 10^{-8}$ to avoid cancellation, and evaluates
+/// $e^{-\kappa t_k}\,\operatorname{expm1}(-2\kappa(T - t_k))/\operatorname{expm1}(-2\kappa T)$ so arbitrarily large $\kappa T$ stays finite.
 ///
 /// # Domain of Validity
 /// Requires `periods >= 1`, `inventory_out.len() == periods + 1`, and validated [`AlmgrenChrissConfig`].
@@ -110,22 +111,35 @@ pub fn almgren_chriss_analytical_trajectory_into(
     let tau = cfg.horizon_time / (periods as f64);
     let half_ratio = 0.5 * cfg.risk_aversion * cfg.volatility * cfg.volatility * tau * tau
         / cfg.temporary_impact;
-    let acosh_arg =
-        1.0 + half_ratio + ComplexField::sqrt((half_ratio * (2.0 + half_ratio)).max(0.0));
-    let kappa = ComplexField::ln(acosh_arg) / tau;
+    let acosh_val = if !half_ratio.is_finite() {
+        f64::INFINITY
+    } else if half_ratio > 1.0e150 {
+        core::f64::consts::LN_2 + ComplexField::ln(half_ratio)
+    } else {
+        let rad = ComplexField::sqrt((half_ratio * (2.0 + half_ratio)).max(0.0));
+        RealField::ln_1p(half_ratio + rad)
+    };
+    let kappa = acosh_val / tau;
+    if !kappa.is_finite() {
+        return Err(OptError::NumericalInstability);
+    }
     let kt_total = kappa * cfg.horizon_time;
 
-    if kt_total < 1.0e-6 {
-        for (k, slot) in inventory_out.iter_mut().enumerate() {
-            *slot = cfg.initial_inventory * (1.0 - (k as f64) / (periods as f64));
+    inventory_out[0] = cfg.initial_inventory;
+    inventory_out[periods] = 0.0;
+    if kt_total < 1.0e-8 {
+        for (k, slot) in inventory_out.iter_mut().enumerate().take(periods).skip(1) {
+            *slot = cfg.initial_inventory * ((periods - k) as f64) / (periods as f64);
         }
     } else {
-        let denom = ComplexField::sinh(kt_total);
-        for (k, slot) in inventory_out.iter_mut().enumerate() {
-            let rem_t = cfg.horizon_time - (k as f64) * tau;
-            *slot = cfg.initial_inventory * ComplexField::sinh(kappa * rem_t) / denom;
+        let denom = RealField::expm1(-2.0 * kt_total);
+        for (k, slot) in inventory_out.iter_mut().enumerate().take(periods).skip(1) {
+            let t_k = (k as f64) * tau;
+            let rem_t = ((periods - k) as f64) * tau;
+            let ratio =
+                ComplexField::exp(-kappa * t_k) * (RealField::expm1(-2.0 * kappa * rem_t) / denom);
+            *slot = cfg.initial_inventory * ratio;
         }
-        inventory_out[periods] = 0.0;
     }
     Ok(kappa)
 }
@@ -316,5 +330,58 @@ mod tests {
                 .all(|&u| (0.0..=1_500.0 + 1.0e-9).contains(&u))
         );
         assert!(inv_cap[N].abs() < 1.0e-2);
+    }
+
+    #[test]
+    fn test_almgren_chriss_analytical_extreme_kt_and_twap_limits_zero_alloc() {
+        const N: usize = 8;
+        let urgent_cfg = AlmgrenChrissConfig {
+            initial_inventory: 5_000.0,
+            horizon_time: 10.0,
+            volatility: 2.0e80,
+            risk_aversion: 1.0,
+            temporary_impact: 1.0,
+            max_trade_per_period: f64::INFINITY,
+        };
+        let twap_cfg = AlmgrenChrissConfig {
+            risk_aversion: 0.0,
+            volatility: 0.25,
+            ..urgent_cfg
+        };
+        let overflow_cfg = AlmgrenChrissConfig {
+            horizon_time: 1.0e-308,
+            volatility: 1.0e200,
+            temporary_impact: 1.0e-200,
+            ..urgent_cfg
+        };
+        let mut inv_urgent = [0.0_f64; N + 1];
+        let mut inv_twap = [0.0_f64; N + 1];
+        let mut inv_overflow = [0.0_f64; N + 1];
+
+        let (kappa_urgent, kappa_twap, err_overflow) = {
+            let _g = AC_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let (res, _) = VerifiedEngine::run_verified(|| {
+                let ku = almgren_chriss_analytical_trajectory_into(&urgent_cfg, N, &mut inv_urgent)
+                    .unwrap();
+                let kt =
+                    almgren_chriss_analytical_trajectory_into(&twap_cfg, N, &mut inv_twap).unwrap();
+                let eo =
+                    almgren_chriss_analytical_trajectory_into(&overflow_cfg, N, &mut inv_overflow);
+                (ku, kt, eo)
+            });
+            res
+        };
+
+        assert!(kappa_urgent.is_finite() && kappa_urgent * urgent_cfg.horizon_time > 1_000.0);
+        assert_eq!(inv_urgent[0], urgent_cfg.initial_inventory);
+        assert_eq!(inv_urgent[N], 0.0);
+        assert!(inv_urgent.iter().all(|v| v.is_finite() && *v >= 0.0));
+        assert!(inv_urgent.windows(2).all(|w| w[0] >= w[1]));
+
+        assert_eq!(kappa_twap, 0.0);
+        assert_eq!(inv_twap[0], twap_cfg.initial_inventory);
+        assert_eq!(inv_twap[N], 0.0);
+        assert!((inv_twap[N / 2] - 0.5 * twap_cfg.initial_inventory).abs() < 1.0e-12);
+        assert_eq!(err_overflow, Err(OptError::NumericalInstability));
     }
 }
