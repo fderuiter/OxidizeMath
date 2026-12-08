@@ -76,12 +76,18 @@ impl ThemeMode {
         }
     }
 
-    /// Locks [`egui::Context::set_theme`] and applies [`Self::visuals`] so OS `system_theme`
-    /// events cannot overwrite active canvas visuals on Frame 1 or runtime switches.
+    /// Locks [`egui::Context::set_theme`] and applies [`Self::visuals`] plus WCAG 2.5.8 desktop
+    /// pointer spacing floors so OS `system_theme` events cannot overwrite active canvas styling.
     pub fn apply_to_context(self, ctx: &egui::Context) {
         let base_theme = self.egui_theme();
         ctx.set_theme(base_theme);
         ctx.set_visuals_of(base_theme, self.visuals());
+        ctx.all_styles_mut(|style| {
+            style.spacing.interact_size.x = style.spacing.interact_size.x.max(40.0);
+            style.spacing.interact_size.y = style.spacing.interact_size.y.max(24.0);
+            style.spacing.button_padding = egui::vec2(6.0, 4.0);
+            style.spacing.menu_spacing = 4.0;
+        });
     }
 
     /// Parses a serialized or DOM theme token into [`ThemeMode`].

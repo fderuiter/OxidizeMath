@@ -274,7 +274,7 @@ fn render_collapsed_toggle(ui: &mut egui::Ui, ctx: &egui::Context, id: egui::Id,
         Side::Right => ("«", "Expand right side panel", "Right side panel expanded"),
     };
     let resp = child_ui
-        .add(egui::Button::new(glyph).small())
+        .add(egui::Button::new(glyph).min_size(egui::vec2(24.0, 24.0)))
         .accessible_hover_text(label);
     if resp.clicked() {
         PaneSidePanel::set_collapsed(ctx, id, false);
@@ -348,11 +348,12 @@ fn render_expanded_contents<R>(
             .layout(egui::Layout::top_down(egui::Align::Min)),
     );
     child_ui.set_clip_rect(bounded.intersect(ui.clip_rect()));
-    if inner_w < 190.0 {
+    if inner_w < 210.0 {
         let spacing = child_ui.spacing_mut();
-        spacing.slider_width = spacing.slider_width.min((inner_w * 0.45).max(16.0));
+        let slider_cap = (inner_w - 112.0).max(24.0).min((inner_w * 0.45).max(16.0));
+        spacing.slider_width = spacing.slider_width.min(slider_cap);
         spacing.combo_width = spacing.combo_width.min((inner_w * 0.72).max(24.0));
-        spacing.interact_size.x = spacing.interact_size.x.min(inner_w);
+        spacing.interact_size.x = spacing.interact_size.x.min(inner_w.max(24.0));
     }
 
     render_collapse_header(&mut child_ui, ctx, id, side);
@@ -400,10 +401,13 @@ fn render_collapse_header(ui: &mut egui::Ui, ctx: &egui::Context, id: egui::Id, 
             "Right side panel collapsed",
         ),
     };
-    let row_size = egui::vec2(ui.available_width().max(1.0), ui.spacing().interact_size.y);
+    let row_size = egui::vec2(
+        ui.available_width().max(1.0),
+        ui.spacing().interact_size.y.max(24.0),
+    );
     ui.allocate_ui_with_layout(row_size, layout, |ui| {
         let resp = ui
-            .add(egui::Button::new(glyph).small())
+            .add(egui::Button::new(glyph).min_size(egui::vec2(24.0, 24.0)))
             .accessible_hover_text(label);
         if resp.clicked() {
             PaneSidePanel::set_collapsed(ctx, id, true);

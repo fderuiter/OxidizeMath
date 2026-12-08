@@ -22,7 +22,10 @@ impl ChristoffelInspectorTool {
                     ("Schwarzschild (1 - 2/r)", "1 - 2 / r"),
                     ("Reissner-Nordstrom", "1 - Rs / r + q^2 / r^2"),
                 ] {
-                    if ui.small_button(label).clicked() {
+                    if ui
+                        .add(egui::Button::new(label).min_size(egui::vec2(24.0, 24.0)))
+                        .clicked()
+                    {
                         self.set_custom_lapse_expression(expr);
                         quick_changed = true;
                     }

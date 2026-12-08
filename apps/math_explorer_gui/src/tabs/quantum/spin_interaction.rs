@@ -220,7 +220,10 @@ impl SpinVisualizer {
                 BlochSteerTarget::MagneticField,
                 "B Field",
             );
-            if ui.small_button("|0⟩").clicked() {
+            if ui
+                .add(egui::Button::new("|0⟩").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+            {
                 self.initial_bloch_angles = None;
                 self.reset();
             }

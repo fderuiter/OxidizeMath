@@ -31,6 +31,23 @@ pub(crate) fn validate_implicit_args<T: Scalar>(
 }
 
 #[inline]
+pub(crate) const fn pivot_scratch_scalars<T>(count: usize) -> usize {
+    if count == 0 {
+        return 0;
+    }
+    let elem_size = core::mem::size_of::<T>();
+    let elem_align = core::mem::align_of::<T>();
+    let pivot_bytes = count * core::mem::size_of::<usize>();
+    let pad_bytes = core::mem::align_of::<usize>().saturating_sub(elem_align);
+    (pivot_bytes + pad_bytes).div_ceil(elem_size)
+}
+
+#[inline]
+const fn single_stage_scratch_len<T>(state_dim: usize) -> usize {
+    2 * state_dim * state_dim + 6 * state_dim + pivot_scratch_scalars::<T>(state_dim)
+}
+
+#[inline]
 #[verified_engine::verified]
 pub(crate) fn inf_norm<T: Scalar>(v: &[T]) -> T {
     let mut m = T::ZERO;
@@ -93,8 +110,14 @@ where
         for i in 0..d {
             res[i] = stage[i] - base[i] - alpha_dt * rhs_val[i];
         }
-        let scale = T::ONE + inf_norm(stage);
-        if inf_norm(res) <= tol * scale {
+        let stage_norm = inf_norm(stage);
+        let res_norm = inf_norm(res);
+        let scale = T::ONE + stage_norm;
+        let threshold = tol * scale;
+        if !stage_norm.is_finite() || !res_norm.is_finite() || !threshold.is_finite() {
+            return Err(DiffeqError::ConvergenceFailed { iterations: iter });
+        }
+        if res_norm <= threshold {
             return Ok(iter);
         }
         eval_jac(system, t_stage, stage, jac, &mut fd_ws)?;
@@ -109,7 +132,12 @@ where
         for i in 0..d {
             stage[i] += delta[i];
         }
-        if inf_norm(delta) <= tol * scale {
+        let delta_norm = inf_norm(delta);
+        let updated_stage_norm = inf_norm(stage);
+        if !delta_norm.is_finite() || !updated_stage_norm.is_finite() {
+            return Err(DiffeqError::ConvergenceFailed { iterations: iter });
+        }
+        if delta_norm <= threshold {
             return Ok(iter);
         }
     }
@@ -172,10 +200,10 @@ impl<T: Scalar> Sdirk2Stepper<T> {
         })
     }
 
-    /// Minimum [`SolverWorkspace`] scalar capacity (`2 * d * d + 12 * d`).
+    /// Minimum [`SolverWorkspace`] scalar capacity including alignment-aware `usize` pivot storage.
     #[inline]
     pub const fn scratch_len(state_dim: usize) -> usize {
-        2 * state_dim * state_dim + 12 * state_dim
+        4 * state_dim + single_stage_scratch_len::<T>(state_dim)
     }
 
     /// Advances `y` by `dt` using an analytical [`OdeJacobian`] with zero heap allocations.
@@ -233,7 +261,7 @@ impl<T: Scalar> Sdirk2Stepper<T> {
         let f1 = carve_scalars::<T>(&mut cur, d)?;
         let base2 = carve_scalars::<T>(&mut cur, d)?;
         let y2 = carve_scalars::<T>(&mut cur, d)?;
-        let stage_buf = carve_scalars::<T>(&mut cur, 2 * d * d + 8 * d)?;
+        let stage_buf = carve_scalars::<T>(&mut cur, single_stage_scratch_len::<T>(d))?;
         let mut stage_ws = ScalarWorkspace::new(stage_buf);
 
         y1.copy_from_slice(&y[..d]);
@@ -328,10 +356,10 @@ impl<T: Scalar> ImplicitMidpointStepper<T> {
         })
     }
 
-    /// Minimum [`SolverWorkspace`] scalar capacity (`2 * d * d + 9 * d`).
+    /// Minimum [`SolverWorkspace`] scalar capacity including alignment-aware `usize` pivot storage.
     #[inline]
     pub const fn scratch_len(state_dim: usize) -> usize {
-        2 * state_dim * state_dim + 9 * state_dim
+        state_dim + single_stage_scratch_len::<T>(state_dim)
     }
 
     /// Advances `y` by `dt` using finite-difference Newton iteration with zero heap allocations.
@@ -384,7 +412,7 @@ impl<T: Scalar> ImplicitMidpointStepper<T> {
         let mut ws = workspace.reborrow();
         let mut cur = ws.cursor();
         let stage = carve_scalars::<T>(&mut cur, d)?;
-        let stage_buf = carve_scalars::<T>(&mut cur, 2 * d * d + 8 * d)?;
+        let stage_buf = carve_scalars::<T>(&mut cur, single_stage_scratch_len::<T>(d))?;
         let mut stage_ws = ScalarWorkspace::new(stage_buf);
 
         stage.copy_from_slice(&y[..d]);
@@ -401,8 +429,12 @@ impl<T: Scalar> ImplicitMidpointStepper<T> {
         )?;
         let two = T::from_f64(2.0);
         for i in 0..d {
-            y[i] = two * stage[i] - y[i];
+            stage[i] = two * stage[i] - y[i];
         }
+        if !inf_norm(stage).is_finite() {
+            return Err(DiffeqError::ConvergenceFailed { iterations: iters });
+        }
+        y[..d].copy_from_slice(stage);
         Ok(StepOutcome {
             dt_used: dt,
             dt_next: dt,

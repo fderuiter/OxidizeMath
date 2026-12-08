@@ -30,7 +30,7 @@ use crate::{
     poi::CriticalPoint,
 };
 
-pub(crate) const ROW_H: f32 = 22.0;
+pub(crate) const ROW_H: f32 = 24.0;
 pub(crate) const HDR_H: f32 = 26.0;
 pub(crate) const MAX_H: f32 = 280.0;
 pub(crate) const IDX_W: f32 = 56.0;

@@ -265,7 +265,11 @@ pub(super) fn render_phase_plane_controls(tool: &mut OdeSolverTool, ui: &mut egu
             "Seeded Orbits: {}/{MAX_SEEDED_ORBITS}",
             tool.phase.seeded_ic.len()
         ));
-        if !tool.phase.seeded_ic.is_empty() && ui.small_button("Clear Seeds").clicked() {
+        if !tool.phase.seeded_ic.is_empty()
+            && ui
+                .add(egui::Button::new("Clear Seeds").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+        {
             clear_seeded_orbits(tool);
             changed = true;
         }

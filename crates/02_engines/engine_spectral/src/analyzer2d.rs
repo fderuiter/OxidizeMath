@@ -88,6 +88,7 @@ pub struct SpectralAnalyzer2D {
     hann_y: Vec<f64>,
     magnitude_spectrum: Vec<f64>,
     use_hann_window: bool,
+    dc_exclusion_radius_sq: isize,
 }
 
 impl fmt::Debug for SpectralAnalyzer2D {
@@ -96,6 +97,7 @@ impl fmt::Debug for SpectralAnalyzer2D {
             .field("width", &self.width)
             .field("height", &self.height)
             .field("use_hann_window", &self.use_hann_window)
+            .field("dc_exclusion_radius_sq", &self.dc_exclusion_radius_sq)
             .finish()
     }
 }
@@ -128,6 +130,7 @@ impl SpectralAnalyzer2D {
             hann_y,
             magnitude_spectrum: vec![0.0; len],
             use_hann_window: true,
+            dc_exclusion_radius_sq: 0,
         })
     }
 
@@ -140,6 +143,13 @@ impl SpectralAnalyzer2D {
     #[verified_engine::verified]
     pub fn set_hann_window(&mut self, enabled: bool) {
         self.use_hann_window = enabled;
+    }
+
+    /// Configures the squared wavenumber radius $k_x^2 + k_y^2 \le r^2$ excluded around DC during
+    /// peak and mode extraction (defaults to `0`, excluding only the DC bin `(0, 0)`).
+    #[verified_engine::verified]
+    pub fn set_dc_exclusion_radius_sq(&mut self, radius_sq: isize) {
+        self.dc_exclusion_radius_sq = radius_sq.max(0);
     }
 
     /// Spectrum width $W$.
@@ -259,7 +269,8 @@ impl SpectralAnalyzer2D {
             let ky = (y as isize) - cy;
             for x in 0..w {
                 let kx = (x as isize) - cx;
-                if kx * kx + ky * ky <= 4 || ky < 0 || (ky == 0 && kx < 0) {
+                if kx * kx + ky * ky <= self.dc_exclusion_radius_sq || ky < 0 || (ky == 0 && kx < 0)
+                {
                     continue;
                 }
                 let mag = self.magnitude_spectrum[flatten_2d_index(x, y, w)];
@@ -291,7 +302,7 @@ impl SpectralAnalyzer2D {
                     continue;
                 }
                 let nkx = (nx as isize) - cx;
-                if nkx * nkx + nky * nky <= 4 {
+                if nkx * nkx + nky * nky <= self.dc_exclusion_radius_sq {
                     continue;
                 }
                 let nmag = self.magnitude_spectrum[flatten_2d_index(nx, ny, w)];
@@ -318,7 +329,10 @@ impl SpectralAnalyzer2D {
             let ky = (sy as isize) - cy;
             for sx in 0..w {
                 let kx = (sx as isize) - cx;
-                if kx * kx + ky * ky <= 1 || ky < 0 || (ky == 0 && kx <= 0) {
+                if kx * kx + ky * ky <= self.dc_exclusion_radius_sq
+                    || ky < 0
+                    || (ky == 0 && kx <= 0)
+                {
                     continue;
                 }
                 let mag = self.magnitude_spectrum[flatten_2d_index(sx, sy, w)];
@@ -357,7 +371,7 @@ impl SpectralAnalyzer2D {
                     continue;
                 }
                 let (nkx, nky) = (nx - cx, ny - cy);
-                if nkx * nkx + nky * nky <= 1 {
+                if nkx * nkx + nky * nky <= self.dc_exclusion_radius_sq {
                     continue;
                 }
                 let n_mag =

@@ -215,7 +215,7 @@ impl PotentialFlowTool {
                     self.focused_reticle = [self.elements[idx].x, self.elements[idx].y];
                 }
                 if ui
-                    .small_button("✖")
+                    .add(egui::Button::new("✖").min_size(egui::vec2(24.0, 24.0)))
                     .accessible_hover_text("Remove element")
                     .clicked()
                 {

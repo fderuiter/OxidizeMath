@@ -167,44 +167,74 @@ pub fn blackman_harris_periodic_weight<T: RealField>(idx: usize, len: usize) -> 
     .max(T::ZERO)
 }
 
-/// Evaluates the modified Bessel function of the first kind $I_0(x)$ via its rapidly convergent power series.
+/// Evaluates the exponentially scaled modified Bessel function $e^{-|x|} I_0(x)$ using `RealField`
+/// operations only, switching from the power series ($|x| \le 15$) to the Hankel asymptotic
+/// expansion ($|x| > 15$) to prevent overflow at large arguments.
 #[inline]
 #[verified_engine::verified]
-fn bessel_i0<T: RealField>(x: T) -> T {
-    let half_x = x * T::from_f64(0.5);
-    let sq = half_x * half_x;
+fn bessel_i0e<T: RealField>(x: T) -> T {
+    if !x.is_finite() {
+        return T::ZERO;
+    }
+    let ax = x.abs();
+    let tol = T::EPSILON * T::from_f64(0.25);
+    if ax <= T::from_f64(15.0) {
+        let half_x = ax * T::HALF;
+        let sq = half_x * half_x;
+        let mut term = T::ONE;
+        let mut sum = T::ONE;
+        for k in 1..=64 {
+            let kf = T::from_usize(k);
+            term = term * sq / (kf * kf);
+            sum += term;
+            if term <= sum * tol {
+                break;
+            }
+        }
+        return sum * (-ax).exp();
+    }
+    let inv_eight_ax = (T::ONE / ax) * T::from_f64(0.125);
     let mut term = T::ONE;
     let mut sum = T::ONE;
     for k in 1..=32 {
-        let kf = T::from_usize(k);
-        term = term * sq / (kf * kf);
+        let odd = T::from_usize(2 * k - 1);
+        let next_term = term * (odd * odd) * inv_eight_ax / T::from_usize(k);
+        if next_term > term {
+            break;
+        }
+        term = next_term;
         sum += term;
-        if term.abs() <= sum.abs() * T::from_f64(1e-16) {
+        if term <= sum * tol {
             break;
         }
     }
-    sum
+    sum / (T::TAU.sqrt() * ax.sqrt())
 }
 
 /// Evaluates the symmetric Kaiser-Bessel weight $w_{\text{idx}} = I_0(\beta\sqrt{1 - u^2}) / I_0(\beta)$
 /// where $u = \frac{2\,\text{idx}}{N - 1} - 1$.
+///
+/// Uses exponentially scaled Bessel evaluation $e^{\beta(\sqrt{1-u^2}-1)} I_{0e}(\beta\sqrt{1-u^2}) / I_{0e}(\beta)$
+/// so large $\beta$ never overflows, and returns `0` for non-finite `beta` or out-of-bounds `idx`.
 #[inline]
 #[must_use]
 #[verified_engine::verified]
 pub fn kaiser_weight<T: RealField>(idx: usize, len: usize, beta: T) -> T {
-    if idx >= len {
+    if idx >= len || !beta.is_finite() {
         return T::ZERO;
     }
-    if len == 1 {
+    let beta_abs = beta.abs();
+    if len == 1 || beta_abs == T::ZERO {
         return T::ONE;
     }
     let u = T::TWO * T::from_usize(idx) / T::from_usize(len - 1) - T::ONE;
     let rad = (T::ONE - u * u).max(T::ZERO).sqrt();
-    let denom = bessel_i0(beta);
-    if denom == T::ZERO {
-        return T::ONE;
+    let denom = bessel_i0e(beta_abs);
+    if denom == T::ZERO || !denom.is_finite() {
+        return T::ZERO;
     }
-    bessel_i0(beta * rad) / denom
+    let arg = beta_abs * rad;
+    (arg - beta_abs).exp() * (bessel_i0e(arg) / denom)
 }
 
 /// Fills `weights` with a symmetric Kaiser-Bessel window of parameter `beta`.
@@ -216,6 +246,9 @@ pub fn try_fill_kaiser_window<T: RealField>(
     let n = weights.len();
     if n == 0 {
         return Err(SpectralError::EmptyInput);
+    }
+    if !beta.is_finite() {
+        return Err(SpectralError::NonFiniteInput);
     }
     for (idx, dst) in weights.iter_mut().enumerate() {
         *dst = kaiser_weight(idx, n, beta);
@@ -232,6 +265,9 @@ pub fn try_apply_kaiser_window_inplace<T: RealField>(
     let n = samples.len();
     if n == 0 {
         return Err(SpectralError::EmptyInput);
+    }
+    if !beta.is_finite() {
+        return Err(SpectralError::NonFiniteInput);
     }
     for (idx, s) in samples.iter_mut().enumerate() {
         *s *= kaiser_weight(idx, n, beta);

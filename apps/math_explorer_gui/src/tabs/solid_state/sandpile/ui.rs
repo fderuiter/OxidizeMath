@@ -108,7 +108,11 @@ impl AbelianSandpileStudio {
                 self.state.cursor_y = self.state.grid_size / 2;
                 rebuild = true;
             }
-            if ui.small_button("63×63").clicked() && self.state.grid_size != 63 {
+            if ui
+                .add(egui::Button::new("63×63").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+                && self.state.grid_size != 63
+            {
                 self.state.grid_size = 63;
                 self.state.cursor_x = 31;
                 self.state.cursor_y = 31;

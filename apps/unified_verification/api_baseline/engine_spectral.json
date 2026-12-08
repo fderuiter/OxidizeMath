@@ -19,6 +19,9 @@
       "signature": "impl SpectralAnalyzer2D { pub fn new (_ : usize , _ : usize) -> Self }"
     },
     {
+      "signature": "impl SpectralAnalyzer2D { pub fn set_dc_exclusion_radius_sq (& mut self , _ : isize) }"
+    },
+    {
       "signature": "impl SpectralAnalyzer2D { pub fn set_hann_window (& mut self , _ : bool) }"
     },
     {
@@ -50,6 +53,9 @@
     }
   ],
   "engine_spectral:src/bluestein.rs": [
+    {
+      "signature": "pub fn fft_1d_max_workspace_bytes < T : RealField > (_ : usize) -> usize"
+    },
     {
       "signature": "pub fn fft_1d_workspace_bytes < T : RealField > (_ : usize) -> usize"
     },
@@ -154,6 +160,9 @@
     },
     {
       "signature": "pub use analyzer2d :: SpectralPeak2D"
+    },
+    {
+      "signature": "pub use bluestein :: fft_1d_max_workspace_bytes"
     },
     {
       "signature": "pub use bluestein :: fft_1d_workspace_bytes"
