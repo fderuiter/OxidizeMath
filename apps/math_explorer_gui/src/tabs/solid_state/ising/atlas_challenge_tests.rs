@@ -9,7 +9,9 @@ use crate::async_sim::atlas::{
     AtlasPassMeta, AtlasRenderRequest, AtlasRunner, AtlasTeleportEvent, RegimeCartographer,
 };
 use crate::async_sim::SimulationRunner;
-use scientific_metadata::theory::TheoryDescribable;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolPersistence as _;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, RwLock};
 
@@ -166,7 +168,7 @@ fn test_ising_cartographer_zero_alloc_and_128x128_convergence() {
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        let (acc, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+        let (acc, _) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             let c1 = game_cart.evaluate_cell(1.25, -0.1);
             let c2 = ferro_cart.evaluate_cell(1.5, -1.0);
             let s1 = ws.evaluate_ising_nucleation(&super_seed);

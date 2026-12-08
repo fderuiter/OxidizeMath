@@ -299,7 +299,7 @@ impl ConstrainedContourTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for ConstrainedContourTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for ConstrainedContourTool {
     fn theory_description(&self) -> String {
         "Constrained nonlinear optimization compares bound-constrained `L-BFGS-B` and `ProjectedGradient` against `AugmentedLagrangian` ($\\mathcal{L}_\\rho(x,\\lambda,\\mu) = f(x) + \\lambda^\\top h(x) + \\frac{\\rho}{2}\\|h(x)\\|_2^2 + \\frac{1}{2\\rho}\\|\\max(0, \\mu + \\rho g(x))\\|_2^2$) and derivative-free `NelderMead` simplex reflections.".into()
     }
@@ -314,8 +314,9 @@ impl scientific_metadata::theory::TheoryDescribable for ConstrainedContourTool {
     }
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
-        use scientific_metadata::theory::ParameterConstraint;
+    ) -> std::collections::HashMap<String, crate::scientific_metadata::theory::ParameterConstraint>
+    {
+        use crate::scientific_metadata::theory::ParameterConstraint;
         std::collections::HashMap::from([(
             "disk_radius".to_string(),
             ParameterConstraint {

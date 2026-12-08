@@ -5,6 +5,10 @@
 use super::pipeline::SIM_DT;
 use super::state::{RadarGatingState, MAX_SAMPLES_PER_CHIRP, MAX_SNAPSHOTS, MAX_SWEEP_BINS};
 use super::{RadarGatingTool, STARTER_PRESET_JSON};
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolInputTarget as _;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use crate::tabs::medical::MedicalTab;
 use crate::tabs::ExplorerTab;
@@ -153,7 +157,7 @@ fn test_kalman_parity_and_zero_heap_allocations_under_verified_allocator() {
         let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             for idx in 0..48 {
                 if idx == 12 {
                     tool.inject_cough();
@@ -326,7 +330,7 @@ fn test_radar_cough_zero_miss_challenge_z_true_delay_ring_and_clamping() {
         let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             for _ in 0..32 {
                 let _ = tool.step_gating();
             }

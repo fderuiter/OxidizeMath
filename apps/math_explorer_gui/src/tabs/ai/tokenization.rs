@@ -206,19 +206,36 @@ struct TokenizationState {
     use_subword: bool,
 }
 
-impl InteractiveTool for TokenizationTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for TokenizationTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Tokenization & Embeddings"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::dataset_only()
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            ui.heading("Tokenization & Input Embeddings");
+            ui.label(
+                "Explore how text is broken down into discrete tokens and mapped \
+                 to high-dimensional continuous vectors (embeddings) before entering a Transformer.",
+            );
+            ui.separator();
+            self.render_controls_panel(ui);
+            ui.add_space(10.0);
+            ui.separator();
+            self.render_tokens_panel(ui);
+            ui.add_space(10.0);
+            ui.separator();
+            self.render_embeddings_matrix(ui);
+        });
     }
-    fn export_tables(&self) -> Vec<ExportTable> {
-        self.build_embedding_table()
-    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(TokenizationTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for TokenizationTool {
     fn domain(&self) -> &'static str {
         "ai"
     }
@@ -244,23 +261,14 @@ impl InteractiveTool for TokenizationTool {
         self.recalculate_tokens();
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            ui.heading("Tokenization & Input Embeddings");
-            ui.label(
-                "Explore how text is broken down into discrete tokens and mapped \
-                 to high-dimensional continuous vectors (embeddings) before entering a Transformer.",
-            );
-            ui.separator();
-            self.render_controls_panel(ui);
-            ui.add_space(10.0);
-            ui.separator();
-            self.render_tokens_panel(ui);
-            ui.add_space(10.0);
-            ui.separator();
-            self.render_embeddings_matrix(ui);
-        });
+impl crate::framework::ToolExporter for TokenizationTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::dataset_only()
+    }
+    fn export_tables(&self) -> Vec<ExportTable> {
+        self.build_embedding_table()
     }
 }
 
@@ -301,7 +309,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for TokenizationTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for TokenizationTool {
     fn theory_description(&self) -> String {
         let mode = if self.use_subword {
             "Character/subword"

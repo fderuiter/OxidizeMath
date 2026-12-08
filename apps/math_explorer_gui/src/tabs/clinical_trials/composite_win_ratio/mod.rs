@@ -258,25 +258,25 @@ impl WinRatioTool {
     }
 }
 
-impl InteractiveTool for WinRatioTool {
+impl crate::framework::InteractiveTool for WinRatioTool {
     fn name(&self) -> &'static str {
         "Composite Win Ratio"
     }
 
-    fn domain(&self) -> &'static str {
-        "clinical_trials"
-    }
-
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        ui::show_win_ratio_inside(self, ui);
     }
+}
 
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        export::collect_export_datasets(self)
+math_explorer_gui_framework::impl_default_tool_capabilities!(WinRatioTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for WinRatioTool {
+    fn domain(&self) -> &'static str {
+        "clinical_trials"
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -352,10 +352,6 @@ impl InteractiveTool for WinRatioTool {
         serde_json::to_string(&self.to_state(true)).ok()
     }
 
-    fn save_url_state(&self) -> Option<String> {
-        serde_json::to_string(&self.to_state(false)).ok()
-    }
-
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.state_bounds().validate_json(state)?;
         let s: WinRatioState =
@@ -393,12 +389,22 @@ impl InteractiveTool for WinRatioTool {
         Ok(())
     }
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        ui::show_win_ratio_inside(self, ui);
+    fn save_url_state(&self) -> Option<String> {
+        serde_json::to_string(&self.to_state(false)).ok()
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for WinRatioTool {
+impl crate::framework::ToolExporter for WinRatioTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        export::collect_export_datasets(self)
+    }
+}
+
+impl crate::scientific_metadata::theory::TheoryDescribable for WinRatioTool {
     fn theory_description(&self) -> String {
         format!(
             "Prioritized composite endpoint Win Ratio $R = N_W / N_L$ across {} pairs and Clenshaw-Curtis probability win ratio $PR(c) = W(c)/L(c)$ under bivariate Weibull survival $S_j(t,x) = \\exp[-(\\theta_j \\lambda_1 t + \\theta_j \\lambda_2 x)^\\alpha]$ ($PR_W = \\theta^{{-\\alpha}} = {:.3}$).",

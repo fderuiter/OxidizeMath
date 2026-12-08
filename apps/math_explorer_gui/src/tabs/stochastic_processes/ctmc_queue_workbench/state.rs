@@ -4,8 +4,8 @@
 
 use super::{CtmcQueueWorkbenchTool, MAX_CAPACITY, MAX_SERVERS, MIN_CAPACITY, MIN_SERVERS};
 use crate::framework::{StarterPresetMetadata, ToolMetadata};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use egui_plot::ExportPrimitive;
-use scientific_metadata::theory::TheoryDescribable;
 use serde::{Deserialize, Serialize};
 
 /// Active continuous-time stochastic regime.

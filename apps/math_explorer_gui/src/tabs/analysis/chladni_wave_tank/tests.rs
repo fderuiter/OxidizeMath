@@ -2,6 +2,8 @@
 
 // [cite:graph_parameters_rust]
 
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 use eframe::egui::{self, vec2, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};
 
 use super::*;

@@ -3,6 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolExporter as _;
 use crate::framework::{InteractiveTool, ToolMetadata};
 use crate::tabs::clinical_trials::ClinicalTrialsTab;
 use crate::tabs::ExplorerTab;

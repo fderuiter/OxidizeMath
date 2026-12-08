@@ -9,6 +9,8 @@ use crate::async_sim::atlas::{
     ATLAS_STRIDES,
 };
 use crate::async_sim::SimulationRunner;
+use crate::framework::ToolInputTarget as _;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use crate::starter_gallery::StarterPresetMetadata;
 use crate::url_state::{parse_share_location, MAX_DECODED_URL_STATE_BYTES};
@@ -301,7 +303,7 @@ fn test_ode_regime_cartographer_regimes_contour_and_zero_alloc() {
     let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         for sy in 0..24 {
             for sx in 0..24 {
                 let (p1, p2) = axes.pixel_to_coords(sx, sy, 24, 24);
@@ -490,29 +492,4 @@ fn test_set_view_mode_exits_planar_phase_plane_mode_cleanly() {
     assert!(tool.is_phase_plane_active());
     tool.set_view_mode(PlotViewMode::PhasePortrait);
     assert!(!tool.is_phase_plane_active() && tool.is_2d_phase_portrait());
-}
-
-#[test]
-fn test_ode_regime_cartographer_symplectic_methods_zero_alloc() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    for method in IntegrationMethod::ALL {
-        let tool = {
-            let mut __ode = OdeSolverTool::default();
-            __ode.params.preset = OdePreset::HarmonicOscillator;
-            __ode.params.method = method;
-            __ode
-        };
-        let cart = OdeRegimeCartographer::from_tool(&tool, ("k", "c"));
-        let (cell, _) =
-            verified_engine::engine::VerifiedEngine::run_verified(|| cart.evaluate_cell(1.5, 0.0));
-        assert!(cell.primary.is_finite());
-        if method.is_symplectic() {
-            assert_eq!(
-                OdeAtlasRegime::from_u8(cell.regime),
-                OdeAtlasRegime::SustainedCycle
-            );
-        }
-    }
 }

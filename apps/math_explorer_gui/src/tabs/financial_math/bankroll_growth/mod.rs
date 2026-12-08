@@ -165,8 +165,8 @@ impl BankrollGrowthTool {
     }
 }
 
-impl InteractiveTool for BankrollGrowthTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for BankrollGrowthTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -174,32 +174,13 @@ impl InteractiveTool for BankrollGrowthTool {
         "Bankroll Growth"
     }
 
-    fn domain(&self) -> &'static str {
-        "financial_math"
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_workspace(ui);
     }
+}
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        [
-            self.initial_bankroll,
-            self.probability,
-            self.odds,
-            self.stake_multiplier,
-            self.push_probability,
-            self.half_win_probability,
-            self.half_loss_probability,
-            self.drawdown_alpha,
-            self.drawdown_beta,
-            self.ensemble_lab.custom_fraction,
-            self.ensemble_lab.barrier_floor_ratio,
-        ]
-        .iter()
-        .all(|v| v.is_finite())
-    }
-
+math_explorer_gui_framework::impl_default_tool_capabilities!(BankrollGrowthTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for BankrollGrowthTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         if self.error_msg.is_some() {
             return Vec::new();
@@ -223,9 +204,32 @@ impl InteractiveTool for BankrollGrowthTool {
             ),
         ]
     }
-
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
         self.callout_manager.sync_specs(callouts);
+    }
+}
+
+impl crate::framework::ToolPersistence for BankrollGrowthTool {
+    fn domain(&self) -> &'static str {
+        "financial_math"
+    }
+
+    fn has_finite_parameters(&self) -> bool {
+        [
+            self.initial_bankroll,
+            self.probability,
+            self.odds,
+            self.stake_multiplier,
+            self.push_probability,
+            self.half_win_probability,
+            self.half_loss_probability,
+            self.drawdown_alpha,
+            self.drawdown_beta,
+            self.ensemble_lab.custom_fraction,
+            self.ensemble_lab.barrier_floor_ratio,
+        ]
+        .iter()
+        .all(|v| v.is_finite())
     }
 
     fn save_state(&self) -> Option<String> {
@@ -273,6 +277,12 @@ impl InteractiveTool for BankrollGrowthTool {
         }
         Ok(())
     }
+}
+
+impl crate::framework::ToolExporter for BankrollGrowthTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
@@ -280,10 +290,6 @@ impl InteractiveTool for BankrollGrowthTool {
 
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_export_primitives()
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
     }
 }
 
@@ -300,7 +306,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for BankrollGrowthTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for BankrollGrowthTool {
     fn theory_description(&self) -> String {
         let b = self.odds.max(1e-6);
         let q = (1.0 - self.probability - self.push_probability).max(0.0);

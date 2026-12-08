@@ -103,40 +103,57 @@ fn normalize_signature(sig: &syn::Signature, has_default: bool) -> NormalizedSig
     }
 }
 
+fn resolve_crate_dir(
+    workspace_root: &Path,
+    package: &str,
+    tiered_rel: &str,
+    fallback: &str,
+) -> String {
+    oxidize_traceability::workspace::find_package_member_path_std(workspace_root, package)
+        .unwrap_or_else(|| {
+            if workspace_root.join(tiered_rel).is_dir() {
+                tiered_rel.to_string()
+            } else {
+                fallback.to_string()
+            }
+        })
+}
+
 impl TraitContractRegistry {
     /// Parses canonical trait contracts (`TheoryDescribable`, `InteractiveTool`, `ExplorerTab`) from workspace sources.
     pub fn load(workspace_root: &Path) -> Self {
         let mut reg = Self::default();
-        let sci_dir = oxidize_traceability::workspace::find_package_member_path_std(
+        let sci_dir = resolve_crate_dir(
             workspace_root,
             "scientific_metadata",
-        )
-        .unwrap_or_else(|| {
-            if workspace_root
-                .join("crates/00_foundation/scientific_metadata")
-                .is_dir()
-            {
-                "crates/00_foundation/scientific_metadata".to_string()
-            } else {
-                "crates/scientific_metadata".to_string()
-            }
-        });
-        let gui_dir = oxidize_traceability::workspace::find_package_member_path_std(
+            "crates/00_foundation/scientific_metadata",
+            "crates/scientific_metadata",
+        );
+        let gui_dir = resolve_crate_dir(
             workspace_root,
             "math_explorer_gui",
-        )
-        .unwrap_or_else(|| {
-            if workspace_root.join("apps/math_explorer_gui").is_dir() {
-                "apps/math_explorer_gui".to_string()
-            } else {
-                "math_explorer_gui".to_string()
-            }
-        });
+            "apps/math_explorer_gui",
+            "math_explorer_gui",
+        );
+        let fw_dir = resolve_crate_dir(
+            workspace_root,
+            "math_explorer_gui_framework",
+            "apps/math_explorer_gui_framework",
+            &gui_dir,
+        );
         for (rel_path, trait_name) in [
             (format!("{sci_dir}/src/theory.rs"), "TheoryDescribable"),
+            (
+                format!("{fw_dir}/src/framework/traits.rs"),
+                "InteractiveTool",
+            ),
             (format!("{gui_dir}/src/framework/mod.rs"), "InteractiveTool"),
+            (format!("{fw_dir}/src/tabs.rs"), "ExplorerTab"),
             (format!("{gui_dir}/src/tabs/mod.rs"), "ExplorerTab"),
         ] {
+            if reg.traits.contains_key(trait_name) {
+                continue;
+            }
             let full_path = workspace_root.join(&rel_path);
             if let Ok(src) = fs::read_to_string(&full_path)
                 && let Ok(ast) = syn::parse_file(&src)

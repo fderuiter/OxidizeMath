@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! Uniform packing, conditional seed/basis staging, resident `WebGpuComputeDispatcher` submission
 //! helpers, and nearest-neighbor downsampling across all four [`FieldSourceMode`] kernels.
 
@@ -6,11 +5,11 @@ use super::super::compute_wgsl::build_volumetric_compute_wgsl;
 use super::super::state::{FieldSourceMode, QuantumObservableChoice, VolumetricStudioConfig};
 use super::webgpu_buffers::build_extract_spec;
 use super::{WebGpuAdapterStatus, WebGpuVolumetricRunner};
-use crate::async_sim::webgpu::{
-    WebGpuFormulaStepSpec, WebGpuQuantumStepSpec, WebGpuTuringStepSpec,
-};
 use math_commons::math_kernel::types::flatten_3d_index;
 use math_explorer::applied::isosurface::{Point3D, VoxelGrid};
+use math_explorer_gui_framework::async_sim::webgpu::{
+    WebGpuFormulaStepSpec, WebGpuQuantumStepSpec, WebGpuTuringStepSpec,
+};
 
 /// Packs the 32-byte `TuringParams` uniform block matching `emit_turing_3d_compute_wgsl`.
 #[must_use]

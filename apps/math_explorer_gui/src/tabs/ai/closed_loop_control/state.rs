@@ -78,7 +78,7 @@ pub enum ControllerKind {
     GrpoPolicy,
     /// Discretized tabular Q-learning (`QLearningAgent` + `FixedArrayQFunction` + `select_action_into`).
     DiscreteQLearning,
-    /// Constrained receding-horizon projected Model Predictive Control (`engine_opt::mpc::solve_mpc`).
+    /// Constrained receding-horizon projected Model Predictive Control (`crate::engine_opt::mpc::solve_mpc`).
     MpcPolicy,
 }
 

@@ -2,10 +2,13 @@
 
 use super::presets::{PRESET_CHAOTIC_BILLIARDS_JSON, PRESET_ESCHER_TILING_JSON};
 use super::*;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 use crate::tabs::geometry_topology::GeometryTopologyTab;
 use crate::tabs::ExplorerTab;
 use crate::url_state::parse_share_location;
-use verified_engine::engine::VerifiedEngine;
+use crate::verified_engine::engine::VerifiedEngine;
 
 #[test]
 fn test_save_load_state_and_deny_unknown_fields() {

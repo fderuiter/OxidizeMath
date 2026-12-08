@@ -4,14 +4,15 @@ use super::cache::ContourBatch;
 use super::*;
 use crate::accessibility::AccessibleTheoryHover;
 use crate::framework::shader_foundry::render_shader_preview_section;
+use crate::framework::ToolExporter as _;
 use crate::framework::{bounded_drag_value, enforce_ordered_drag_range};
 use crate::reflective_ui::render_copyable_metric;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use egui_plot::{Plot, PlotPoint};
 use math_commons::math_kernel::colormap::ShaderPalette;
 use math_explorer::pure_math::analysis::complex::mapping::conformal_scale_factor;
 use num_complex::Complex64;
-use scientific_metadata::theory::TheoryDescribable;
 
 pub(super) const CONTOUR_RESOLUTION: usize = 161;
 

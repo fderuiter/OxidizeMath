@@ -1,5 +1,6 @@
 use super::{SessionLifecycleState, WorkspaceSessionManager};
 use crate::app::{AppState, MathExplorerApp};
+use crate::framework::ToolPersistence as _;
 use eframe::egui;
 use std::path::PathBuf;
 
@@ -104,6 +105,7 @@ impl MathExplorerApp {
 mod tests {
     use crate::app::session::SessionLifecycleState;
     use crate::app::{MathExplorerApp, ThemeMode, ViewportLayout};
+    use crate::framework::ToolPersistence as _;
     use eframe::egui;
     use std::path::PathBuf;
 

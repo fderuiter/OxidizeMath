@@ -10,8 +10,8 @@ use crate::async_sim::SimWorkerState;
 use crate::framework::decode_rle_mask;
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
 use crate::presets::MorphogenesisKineticsMode;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use math_explorer::biology::morphogenesis::{GrayScottKinetics, SchnakenbergKinetics};
-use scientific_metadata::theory::TheoryDescribable;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -382,8 +382,8 @@ impl TheoryDescribable for MorphogenesisTheory {
 
     fn theory_parameters(
         &self,
-    ) -> HashMap<String, scientific_metadata::theory::ParameterConstraint> {
-        use scientific_metadata::theory::ParameterConstraint;
+    ) -> HashMap<String, crate::scientific_metadata::theory::ParameterConstraint> {
+        use crate::scientific_metadata::theory::ParameterConstraint;
         match self.mode {
             MorphogenesisKineticsMode::Schnakenberg => {
                 let mut map = self.schnakenberg.theory_parameters();

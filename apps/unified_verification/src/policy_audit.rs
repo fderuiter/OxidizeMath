@@ -400,17 +400,25 @@ fn report_unused_dependencies(
     success
 }
 
-pub fn run_policy_audit(members: &[&str]) -> bool {
+pub fn run_policy_audit_in_dir(root: &Path, members: &[&str]) -> bool {
     let mut cache = oxidize_traceability::traceability::AstCache::new();
-    run_policy_audit_with_cache(members, &mut cache)
+    let mut mc = crate::manifest_cache::ManifestCache::new();
+    run_policy_audit_in_dir_with_caches(root, members, &mut cache, &mut mc)
 }
 
-pub fn run_policy_audit_with_cache(
+pub(crate) fn run_policy_audit_in_dir_with_caches(
+    root: &Path,
     members: &[&str],
     cache: &mut oxidize_traceability::traceability::AstCache,
+    manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
-    let mut manifest_cache = crate::manifest_cache::ManifestCache::new();
-    run_policy_audit_with_caches(members, cache, &mut manifest_cache)
+    let wl = root.join(crate::whitelist::WHITELIST_FILE_NAME);
+    let resolved: Vec<String> = members
+        .iter()
+        .map(|m| crate::whitelist::lossy_slash_path(&root.join(m)))
+        .collect();
+    let refs: Vec<&str> = resolved.iter().map(String::as_str).collect();
+    run_policy_audit_with_whitelist_and_caches(&refs, &wl, cache, manifest_cache)
 }
 
 fn resolve_active_whitelist_path() -> PathBuf {
@@ -427,21 +435,16 @@ pub(crate) fn run_policy_audit_with_caches(
     cache: &mut oxidize_traceability::traceability::AstCache,
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
-    let whitelist_path = resolve_active_whitelist_path();
-    run_policy_audit_with_whitelist_and_caches(members, &whitelist_path, cache, manifest_cache)
+    run_policy_audit_with_whitelist_and_caches(
+        members,
+        &resolve_active_whitelist_path(),
+        cache,
+        manifest_cache,
+    )
 }
 
 #[cfg(test)]
-pub(crate) fn run_policy_audit_with_whitelist(members: &[&str], whitelist_path: &Path) -> bool {
-    let mut cache = oxidize_traceability::traceability::AstCache::new();
-    let mut manifest_cache = crate::manifest_cache::ManifestCache::new();
-    run_policy_audit_with_whitelist_and_caches(
-        members,
-        whitelist_path,
-        &mut cache,
-        &mut manifest_cache,
-    )
-}
+pub(crate) use tests::run_policy_audit_with_whitelist;
 
 pub(crate) fn run_policy_audit_with_whitelist_and_caches(
     members: &[&str],
@@ -449,40 +452,39 @@ pub(crate) fn run_policy_audit_with_whitelist_and_caches(
     cache: &mut oxidize_traceability::traceability::AstCache,
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
-    let whitelist = match crate::whitelist::load_whitelist_strict(None, &[whitelist_path]) {
-        Ok(cfg) => cfg,
-        Err(err) => {
-            eprintln!("[!] {}", err);
-            return false;
-        }
+    let Ok(whitelist) = crate::whitelist::load_whitelist_strict(None, &[whitelist_path])
+        .map_err(|e| eprintln!("[!] {e}"))
+    else {
+        return false;
     };
     let max_fn_lines = lint_policy::load_too_many_lines_threshold();
     let mut success = true;
-
     println!(
         "Running Policy Audit for lint inheritance, Clippy/dead-code bypasses, and unused dependencies..."
     );
-
     for member in members {
-        if !audit_single_member(member, &whitelist, max_fn_lines, cache, manifest_cache) {
-            success = false;
-        }
+        success &= audit_single_member(member, &whitelist, max_fn_lines, cache, manifest_cache);
     }
-
     success
 }
 
-pub(crate) fn audit_staged_markdown_fences(staged_md_paths: &[String]) -> bool {
-    let whitelist_path = resolve_active_whitelist_path();
-    let whitelist = match crate::whitelist::load_whitelist_strict(None, &[whitelist_path]) {
-        Ok(cfg) => cfg,
-        Err(err) => {
-            eprintln!("[!] {}", err);
-            return false;
-        }
+pub(crate) fn audit_staged_markdown_fences_in_dir(root: &Path, staged_md_paths: &[String]) -> bool {
+    let wl_path = if root == Path::new(".") {
+        resolve_active_whitelist_path()
+    } else {
+        root.join(crate::whitelist::WHITELIST_FILE_NAME)
+    };
+    let Ok(whitelist) =
+        crate::whitelist::load_whitelist_strict(None, &[wl_path]).map_err(|e| eprintln!("[!] {e}"))
+    else {
+        return false;
     };
     let max_fn_lines = lint_policy::load_too_many_lines_threshold();
-    doctests::audit_staged_markdown_fences_with_whitelist(staged_md_paths, &whitelist, max_fn_lines)
+    let resolved: Vec<String> = staged_md_paths
+        .iter()
+        .map(|p| crate::whitelist::lossy_slash_path(&root.join(p)))
+        .collect();
+    doctests::audit_staged_markdown_fences_with_whitelist(&resolved, &whitelist, max_fn_lines)
 }
 
 #[cfg(test)]

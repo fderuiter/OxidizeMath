@@ -61,37 +61,12 @@ impl PartitionsWidget {
     }
 }
 
-impl InteractiveTool for PartitionsWidget {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for PartitionsWidget {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Partition Function"
-    }
-    fn domain(&self) -> &'static str {
-        "number_theory"
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&PartitionsState {
-            precision: self.precision,
-            selected_function: self.selected_function,
-            f_k_val: self.f_k_val,
-        })
-        .ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let parsed: PartitionsState =
-            serde_json::from_str(state).map_err(|e| format!("Invalid partitions state: {e}"))?;
-        if !(1..=200).contains(&parsed.precision) || !(1..=100).contains(&parsed.f_k_val) {
-            return Err("Partition precision or f_k_val out of bounds".into());
-        }
-        self.precision = parsed.precision;
-        self.selected_function = parsed.selected_function;
-        self.f_k_val = parsed.f_k_val;
-        self.calculate();
-        Ok(())
     }
 
     #[allow(clippy::too_many_lines, clippy::cognitive_complexity)]
@@ -219,6 +194,36 @@ impl InteractiveTool for PartitionsWidget {
     }
 }
 
+math_explorer_gui_framework::impl_default_tool_capabilities!(PartitionsWidget: input, atlas, challenge, exporter, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for PartitionsWidget {
+    fn domain(&self) -> &'static str {
+        "number_theory"
+    }
+
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&PartitionsState {
+            precision: self.precision,
+            selected_function: self.selected_function,
+            f_k_val: self.f_k_val,
+        })
+        .ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        let parsed: PartitionsState =
+            serde_json::from_str(state).map_err(|e| format!("Invalid partitions state: {e}"))?;
+        if !(1..=200).contains(&parsed.precision) || !(1..=100).contains(&parsed.f_k_val) {
+            return Err("Partition precision or f_k_val out of bounds".into());
+        }
+        self.precision = parsed.precision;
+        self.selected_function = parsed.selected_function;
+        self.f_k_val = parsed.f_k_val;
+        self.calculate();
+        Ok(())
+    }
+}
+
 // [cite:partitions_implementation]
 
 inventory::submit! {
@@ -234,7 +239,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for PartitionsWidget {
+impl crate::scientific_metadata::theory::TheoryDescribable for PartitionsWidget {
     fn theory_description(&self) -> String {
         format!(
             "Number theoretic partition functions, colored partitions, and Eisenstein series q-series expansions calculated to precision order $O(q^{{{}}})$: Euler generating function $P(q) = \\prod_{{n=1}}^\\infty \\frac{{1}}{{1 - q^n}}$.",

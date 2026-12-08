@@ -235,12 +235,13 @@ mod tests {
             let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
-            let (v0, _metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
-                for _ in 0..1_000 {
-                    tool.step();
-                }
-                tool.neurons[0].v()
-            });
+            let (v0, _metrics) =
+                crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
+                    for _ in 0..1_000 {
+                        tool.step();
+                    }
+                    tool.neurons[0].v()
+                });
             assert!(v0.is_finite());
         }
 
@@ -262,12 +263,13 @@ mod tests {
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        let (v0_clamped, _metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
-            for _ in 0..1_000 {
-                tool.step();
-            }
-            tool.neurons[0].v()
-        });
+        let (v0_clamped, _metrics) =
+            crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
+                for _ in 0..1_000 {
+                    tool.step();
+                }
+                tool.neurons[0].v()
+            });
         assert!(v0_clamped.is_finite());
     }
 }

@@ -82,7 +82,7 @@ pub fn check_maturity_with_cache(cache: &mut AstCache) -> bool {
 
 /// Standalone CLI entrypoint for `unified_verification check-maturity`.
 pub fn check_maturity(args: &[String]) -> bool {
-    let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
+    let ws_root = crate::manifest_cache::workspace_root_dir();
     let mut cache = AstCache::new();
     let mut custom_registry: Option<MaturityRegistry> = None;
     let mut idx = 0;
@@ -95,7 +95,7 @@ pub fn check_maturity(args: &[String]) -> bool {
             };
             let mut reg = MaturityRegistry::parse_toml_str(&content);
             if reg.crates.is_empty() {
-                reg.populate_crates_from_workspace(Path::new("."));
+                reg.populate_crates_from_workspace(&ws_root);
             }
             custom_registry = Some(reg);
             idx += 2;
@@ -119,7 +119,6 @@ mod tests {
 
     #[test]
     fn check_maturity_passes_baseline_and_fails_cera_or_favoritism_certified_claims() {
-        let _lock = crate::DIR_LOCK.lock().unwrap();
         let root = crate::manifest_cache::workspace_root_dir();
         let mut cache = AstCache::new();
         let base_reg = MaturityRegistry::load_or_embedded(Some(&root));

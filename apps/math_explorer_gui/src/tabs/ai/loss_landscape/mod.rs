@@ -2,6 +2,8 @@
 
 //! 3D and 2D Hamiltonian Loss Landscape Arena (`LossLandscapeTool`).
 
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 pub mod arena;
 pub mod box_barrier;
 pub(crate) mod cache;
@@ -311,8 +313,8 @@ impl LossLandscapeTool {
     }
 }
 
-impl InteractiveTool for LossLandscapeTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for LossLandscapeTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -320,6 +322,62 @@ impl InteractiveTool for LossLandscapeTool {
         "Loss Landscape"
     }
 
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        if self.is_playing && self.has_finite_parameters() {
+            self.step_simulation();
+            parent_ui.ctx().request_repaint();
+        }
+        self.draw_controls(parent_ui);
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            if !self.has_finite_parameters() {
+                return;
+            }
+            self.ensure_surface_cache();
+            match self.view_mode {
+                LandscapeViewMode::View3D => self.show_3d_arena(ui),
+                LandscapeViewMode::Contour2D => self.show_2d_contours(ui),
+            }
+        });
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(LossLandscapeTool: atlas, challenge, sonifier);
+
+impl crate::framework::ToolInputTarget for LossLandscapeTool {
+    fn on_brush(&mut self, ctx: &InteractionContext) {
+        let Some(pos) = ctx.pointer_pos else {
+            return;
+        };
+        let wb = self.pointer_to_wb(ctx.response.rect, pos);
+        if let Some(prev) = self.last_brush_wb {
+            if (wb[0] - prev[0]).hypot(wb[1] - prev[1]) < 0.02 {
+                return;
+            }
+        }
+        let amp = if ctx.modifiers.alt {
+            -self.sculpt_amplitude
+        } else {
+            self.sculpt_amplitude
+        };
+        push_sculpt_bump(
+            &mut self.sculpt_bumps,
+            SculptBump::new(wb[0], wb[1], amp, self.sculpt_sigma),
+        );
+        self.last_brush_wb = Some(wb);
+    }
+}
+
+impl crate::framework::ToolPersistence for LossLandscapeTool {
     fn domain(&self) -> &'static str {
         "ai"
     }
@@ -397,88 +455,12 @@ impl InteractiveTool for LossLandscapeTool {
         true
     }
 
-    fn on_brush(&mut self, ctx: &InteractionContext) {
-        let Some(pos) = ctx.pointer_pos else {
-            return;
-        };
-        let wb = self.pointer_to_wb(ctx.response.rect, pos);
-        if let Some(prev) = self.last_brush_wb {
-            if (wb[0] - prev[0]).hypot(wb[1] - prev[1]) < 0.02 {
-                return;
-            }
-        }
-        let amp = if ctx.modifiers.alt {
-            -self.sculpt_amplitude
-        } else {
-            self.sculpt_amplitude
-        };
-        push_sculpt_bump(
-            &mut self.sculpt_bumps,
-            SculptBump::new(wb[0], wb[1], amp, self.sculpt_sigma),
-        );
-        self.last_brush_wb = Some(wb);
-    }
-
-    fn step_simulation(&mut self) {
-        if self.has_finite_parameters() {
-            let bounds = self.domain_bounds();
-            let emp = Self::build_empirical(
-                self.surface,
-                self.predictor_mode,
-                self.target_mode,
-                self.loss_metric,
-                self.huber_delta,
-                &self.cached_targets,
-                &self.math_input,
-            );
-            let eval = SurfaceEvaluator::new(self.surface, &self.sculpt_bumps, emp);
-            self.arena.step_once(&self.arena_config, eval, bounds);
-            self.box_barrier.project_arena_racers(&mut self.arena, eval);
-        }
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.resolve_export_datasets_2d()
-    }
-
-    fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
-        self.resolve_export_datasets_3d()
-    }
-
     fn save_state(&self) -> Option<String> {
         persistence::save_tool_state(self)
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         persistence::try_load_tool_state(self, state)
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        if self.is_playing && self.has_finite_parameters() {
-            self.step_simulation();
-            parent_ui.ctx().request_repaint();
-        }
-        self.draw_controls(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            if !self.has_finite_parameters() {
-                return;
-            }
-            self.ensure_surface_cache();
-            match self.view_mode {
-                LandscapeViewMode::View3D => self.show_3d_arena(ui),
-                LandscapeViewMode::Contour2D => self.show_2d_contours(ui),
-            }
-        });
     }
 }
 

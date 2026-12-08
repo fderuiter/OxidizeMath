@@ -452,7 +452,7 @@ fn test_optimization_certified_tiers_and_neuroscience_portal_links() {
                 "optimization",
                 None
             ),
-            scientific_metadata::theory::MaturityTier::Certified,
+            crate::scientific_metadata::theory::MaturityTier::Certified,
             "{tool_id} must resolve to MaturityTier::Certified"
         );
     }

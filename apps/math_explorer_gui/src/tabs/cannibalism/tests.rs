@@ -2,6 +2,8 @@
 
 use super::state::{PopulationStructureState, PopulationViewMode};
 use super::*;
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 use crate::framework::{ExportFormat, ExportStatusSeverity, FiniteStateGuard, InteractiveTool};
 use crate::tabs::ExplorerTab;
 use eframe::egui;
@@ -81,7 +83,9 @@ fn test_finite_state_guard_recovery_actions_and_clamping() {
     assert!(!tool.is_finite_state());
     assert!(tool.diverged());
 
-    assert!(<PopulationStructureTool as InteractiveTool>::clamp_parameters(&mut tool));
+    assert!(
+        <PopulationStructureTool as crate::framework::ToolPersistence>::clamp_parameters(&mut tool)
+    );
     assert_eq!(tool.config.age_bins, 512);
     assert!(tool.is_finite_state());
     assert!(!tool.diverged());

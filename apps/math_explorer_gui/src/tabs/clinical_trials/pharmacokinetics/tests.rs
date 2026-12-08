@@ -3,6 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, TraceSeries};
 use math_commons::registry::TOLERANCE_FAST;
 use math_explorer::medicine::pharmacokinetics::{
@@ -211,7 +212,7 @@ fn test_zero_alloc_hot_path_across_all_four_formulations() {
         };
         tool.recalculate();
 
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             tool.evaluate_sampled_regimen();
         });
         assert_eq!(tool.total_points.len(), 501);

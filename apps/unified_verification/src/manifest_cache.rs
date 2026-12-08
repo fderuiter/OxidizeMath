@@ -41,31 +41,64 @@ pub(crate) fn resolve_workspace_path(rel: &str) -> PathBuf {
     resolve_workspace_path_from(&workspace_root_dir(), rel)
 }
 
-/// RAII guard that temporarily switches the working directory to [`workspace_root_dir`]
-/// when invoked from a workspace member crate directory, restoring the original directory on drop.
-pub(crate) struct WorkspaceRootGuard {
-    prev_dir: Option<PathBuf>,
+/// Explicit workspace root context eliminating process-global working directory mutations.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WorkspaceContext {
+    root: PathBuf,
 }
 
-impl WorkspaceRootGuard {
-    pub(crate) fn enter() -> Self {
-        let root = workspace_root_dir();
-        if root == Path::new(".") {
-            return Self { prev_dir: None };
-        }
-        let prev_dir = std::env::current_dir().ok();
-        if std::env::set_current_dir(&root).is_err() {
-            return Self { prev_dir: None };
-        }
-        Self { prev_dir }
+impl WorkspaceContext {
+    /// Creates a [`WorkspaceContext`] rooted at an explicit workspace directory path.
+    #[must_use]
+    pub fn new(root: impl Into<PathBuf>) -> Self {
+        Self { root: root.into() }
     }
-}
 
-impl Drop for WorkspaceRootGuard {
-    fn drop(&mut self) {
-        if let Some(prev) = &self.prev_dir {
-            let _ = std::env::set_current_dir(prev);
+    /// Discovers the workspace root directory from the current environment without mutating CWD.
+    #[must_use]
+    pub fn discover() -> Self {
+        Self {
+            root: workspace_root_dir(),
         }
+    }
+
+    /// Returns the workspace root directory path.
+    #[must_use]
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    /// Resolves a workspace-relative path against this context's root directory.
+    #[must_use]
+    pub fn resolve(&self, rel: &str) -> PathBuf {
+        resolve_workspace_path_from(&self.root, rel)
+    }
+
+    /// Returns the path to `verification_whitelist.toml` under this workspace root if it exists.
+    #[must_use]
+    pub fn whitelist_path(&self) -> Option<PathBuf> {
+        let candidate = self.root.join(crate::whitelist::WHITELIST_FILE_NAME);
+        candidate.exists().then_some(candidate)
+    }
+
+    /// Discovers workspace member paths listed in `<root>/Cargo.toml`.
+    #[must_use]
+    pub fn discover_members(&self) -> Vec<String> {
+        let manifest_path = self.root.join("Cargo.toml");
+        if let Ok(content) = fs::read_to_string(&manifest_path)
+            && let Ok(parsed) = toml::from_str::<toml::Value>(&content)
+            && let Some(members) = parsed
+                .get("workspace")
+                .and_then(|w| w.get("members"))
+                .and_then(toml::Value::as_array)
+        {
+            return members
+                .iter()
+                .filter_map(toml::Value::as_str)
+                .map(ToString::to_string)
+                .collect();
+        }
+        discover_workspace().1
     }
 }
 

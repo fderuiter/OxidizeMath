@@ -1,5 +1,7 @@
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner, TimelineMetadata};
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 use crate::framework::{InteractiveTool, PlaybackTransport};
 use eframe::egui;
 use std::time::Duration;
@@ -124,35 +126,36 @@ fn test_custom_ast_flow_and_lorenz_twin_zero_heap_allocations() {
     let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    let ((primary, shadow), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
-        let mut p = Vector3::new(1.0, 0.5, 0.25);
-        let mut s = Vector3::new(1.0 + 1e-9, 0.5, 0.25);
-        for _ in 0..64 {
-            let (np, ns) = twin::step_twin_pair(
-                AttractorMode::Custom,
-                [10.0, 28.0, 8.0 / 3.0],
-                0.01,
-                Some(&job),
-                p,
-                s,
-            );
-            p = np;
-            s = ns;
-        }
-        for _ in 0..32 {
-            let (np, ns) = twin::step_twin_pair(
-                AttractorMode::Lorenz,
-                [10.0, 28.0, 8.0 / 3.0],
-                0.01,
-                None,
-                p,
-                s,
-            );
-            p = np;
-            s = ns;
-        }
-        (p, s)
-    });
+    let ((primary, shadow), _) =
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            let mut p = Vector3::new(1.0, 0.5, 0.25);
+            let mut s = Vector3::new(1.0 + 1e-9, 0.5, 0.25);
+            for _ in 0..64 {
+                let (np, ns) = twin::step_twin_pair(
+                    AttractorMode::Custom,
+                    [10.0, 28.0, 8.0 / 3.0],
+                    0.01,
+                    Some(&job),
+                    p,
+                    s,
+                );
+                p = np;
+                s = ns;
+            }
+            for _ in 0..32 {
+                let (np, ns) = twin::step_twin_pair(
+                    AttractorMode::Lorenz,
+                    [10.0, 28.0, 8.0 / 3.0],
+                    0.01,
+                    None,
+                    p,
+                    s,
+                );
+                p = np;
+                s = ns;
+            }
+            (p, s)
+        });
     assert!(primary.x.is_finite() && shadow.x.is_finite());
     assert!((shadow - primary).norm() > 0.0);
 }
@@ -261,7 +264,7 @@ fn test_twin_preset_url_roundtrip_audio_coexistence_and_legacy_backward_compatib
 
     // StarterGallery butterfly twin preset loads and round-trips through #tab=chaos&tool=AttractorPlotter
     plotter
-        .import_preset_json(crate::starter_gallery::PRESET_3D_ATTRACTOR_TWIN)
+        .import_preset_json(crate::tabs::chaos::attractors::PRESET_3D_ATTRACTOR_TWIN)
         .expect("Butterfly twin starter preset must import");
     assert!(plotter.twin_cfg.enabled);
     assert!((plotter.twin_cfg.epsilon - 1e-9).abs() < 1e-21);

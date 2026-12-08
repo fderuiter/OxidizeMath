@@ -6,6 +6,7 @@ use super::galactic_orbits_relativity::{
 use super::{clamp_finite, HaloKindChoice};
 use crate::audio::frame::SonificationFrame;
 use crate::audio::mappings::galactic_orbits_frame;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{
     BrushInteractionMode, BrushMode, ExportCapabilities, FiniteStateGuard, InteractionContext,
     InteractiveTool, ShaderDialect, SpatialBrushKit,
@@ -311,108 +312,12 @@ impl FiniteStateGuard for GalacticOrbitSimulator {
     }
 }
 
-impl InteractiveTool for GalacticOrbitSimulator {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for GalacticOrbitSimulator {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Galactic Orbit Simulator"
-    }
-    fn domain(&self) -> &'static str {
-        "astrophysics"
-    }
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-    fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
-    }
-    fn clamp_parameters(&mut self) -> bool {
-        FiniteStateGuard::clamp_parameters(self);
-        true
-    }
-    fn step_simulation(&mut self) {
-        self.advance_burst();
-    }
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.brush_kit.focused_plot_id()
-    }
-    fn on_brush(&mut self, ctx: &InteractionContext) {
-        if let Some(stroke) = ctx.brush_stroke {
-            self.apply_brush_slingshot_stroke(&stroke, ctx.is_dragging);
-        }
-    }
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&self.cfg).ok()
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        let s: GalacticOrbitsState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid galactic orbit state: {e}"))?;
-        let valid_floats = [
-            (s.distance_mpc, 0.5, 250.0),
-            (s.gas_fraction, 0.0, 0.95),
-            (s.disk_scale_kpc, 0.2, 5.0),
-            (s.halo_log10_mass, 8.0, 12.0),
-            (s.halo_scale_kpc, 0.3, 10.0),
-            (s.halo_concentration, 4.0, 25.0),
-            (s.dt_myr, 0.1, 10.0),
-            (s.tidal_tangential_ratio, 0.2, 1.2),
-        ]
-        .into_iter()
-        .all(|(v, lo, hi)| v.is_finite() && (lo..=hi).contains(&v));
-        s.audio.validate()?;
-        if !valid_floats
-            || !(1..=16).contains(&s.substeps_per_frame)
-            || !(4..=48).contains(&s.disk_tracers)
-            || s.tidal_tracers > 24
-            || !is_valid_bh_config(&s.central_bh)
-            || !s.lens_overlay.is_valid()
-        {
-            return Err("Galactic orbit parameters out of valid physical bounds".into());
-        }
-        self.cfg = s;
-        self.rebuild_system(16);
-        Ok(())
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_audio().with_shader()
-    }
-    fn sonification_frame(&self) -> Option<SonificationFrame> {
-        Some(if self.has_finite_parameters() {
-            self.build_audio_frame()
-        } else {
-            SonificationFrame::silent()
-        })
-    }
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
-        self.cfg.audio
-    }
-    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
-        self.cfg.audio = settings.sanitized();
-        self.revision = self.revision.wrapping_add(1).max(1);
-    }
-    fn export_shader_source(
-        &self,
-        format: crate::framework::ShaderExportFormat,
-    ) -> Result<String, String> {
-        match format {
-            crate::framework::ShaderExportFormat::Wgsl => self.build_galactic_wgsl_shader(),
-            crate::framework::ShaderExportFormat::Glsl => {
-                self.build_galactic_glsl_shader(ShaderDialect::WebGl2Es300)
-            }
-        }
-    }
-    fn export_glsl_shader(&self, dialect: ShaderDialect) -> Result<String, String> {
-        self.build_galactic_glsl_shader(dialect)
-    }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let datasets = egui_plot::get_last_plot_datasets();
-        if datasets.is_empty() {
-            self.collect_orbital_datasets()
-        } else {
-            datasets
-        }
     }
     #[cfg(test)]
     fn as_any(&self) -> Option<&dyn std::any::Any> {
@@ -451,6 +356,97 @@ impl InteractiveTool for GalacticOrbitSimulator {
     }
 }
 
+math_explorer_gui_framework::impl_default_tool_capabilities!(GalacticOrbitSimulator: atlas, challenge);
+
+impl crate::framework::ToolInputTarget for GalacticOrbitSimulator {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.brush_kit.focused_plot_id()
+    }
+    fn on_brush(&mut self, ctx: &InteractionContext) {
+        if let Some(stroke) = ctx.brush_stroke {
+            self.apply_brush_slingshot_stroke(&stroke, ctx.is_dragging);
+        }
+    }
+}
+
+impl crate::framework::ToolPersistence for GalacticOrbitSimulator {
+    fn domain(&self) -> &'static str {
+        "astrophysics"
+    }
+    fn state_revision(&self) -> u64 {
+        self.revision
+    }
+    fn has_finite_parameters(&self) -> bool {
+        FiniteStateGuard::is_finite_state(self)
+    }
+    fn clamp_parameters(&mut self) -> bool {
+        FiniteStateGuard::clamp_parameters(self);
+        true
+    }
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&self.cfg).ok()
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.state_bounds().validate_json(state)?;
+        let s: GalacticOrbitsState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid galactic orbit state: {e}"))?;
+        let valid_floats = [
+            (s.distance_mpc, 0.5, 250.0),
+            (s.gas_fraction, 0.0, 0.95),
+            (s.disk_scale_kpc, 0.2, 5.0),
+            (s.halo_log10_mass, 8.0, 12.0),
+            (s.halo_scale_kpc, 0.3, 10.0),
+            (s.halo_concentration, 4.0, 25.0),
+            (s.dt_myr, 0.1, 10.0),
+            (s.tidal_tangential_ratio, 0.2, 1.2),
+        ]
+        .into_iter()
+        .all(|(v, lo, hi)| v.is_finite() && (lo..=hi).contains(&v));
+        s.audio.validate()?;
+        if !valid_floats
+            || !(1..=16).contains(&s.substeps_per_frame)
+            || !(4..=48).contains(&s.disk_tracers)
+            || s.tidal_tracers > 24
+            || !is_valid_bh_config(&s.central_bh)
+            || !s.lens_overlay.is_valid()
+        {
+            return Err("Galactic orbit parameters out of valid physical bounds".into());
+        }
+        self.cfg = s;
+        self.rebuild_system(16);
+        Ok(())
+    }
+}
+
+impl crate::framework::ToolExporter for GalacticOrbitSimulator {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_audio().with_shader()
+    }
+    fn export_shader_source(
+        &self,
+        format: crate::framework::ShaderExportFormat,
+    ) -> Result<String, String> {
+        match format {
+            crate::framework::ShaderExportFormat::Wgsl => self.build_galactic_wgsl_shader(),
+            crate::framework::ShaderExportFormat::Glsl => {
+                self.build_galactic_glsl_shader(ShaderDialect::WebGl2Es300)
+            }
+        }
+    }
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let datasets = egui_plot::get_last_plot_datasets();
+        if datasets.is_empty() {
+            self.collect_orbital_datasets()
+        } else {
+            datasets
+        }
+    }
+
+    fn export_glsl_shader(&self, dialect: ShaderDialect) -> Result<String, String> {
+        self.build_galactic_glsl_shader(dialect)
+    }
+}
+
 // [cite:dwarf_galaxy_empirical_dependencies]
 
 inventory::submit! {
@@ -466,7 +462,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for GalacticOrbitSimulator {
+impl crate::scientific_metadata::theory::TheoryDescribable for GalacticOrbitSimulator {
     fn theory_description(&self) -> String {
         format!(
             "Planar galactic orbital dynamics $\\ddot{{\\mathbf{{x}}}} = -\\frac{{v_{{\\text{{circ}}}}^2(r)}}{{r^2}}\\mathbf{{x}}$ integrated via second-order symplectic kick-drift-kick leapfrog ($\\Delta t = {:.2}\\,\\text{{Myr}}$, {} profile) conserving canonical energy $E$ and angular momentum $L_z$.",

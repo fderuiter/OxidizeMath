@@ -3,11 +3,11 @@
 use super::ParrondoParadoxTool;
 use crate::app::SemanticPalette;
 use crate::framework::{StarterPresetMetadata, ToolMetadata};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use egui_plot::{ExportPrimitive, PlotPoint};
 use math_explorer::error::KellyError;
 use math_explorer::pure_math::statistics::kelly::{kelly_fraction, Odds, UnitInterval};
-use scientific_metadata::theory::TheoryDescribable;
 use serde::{Deserialize, Serialize};
 
 /// Active workspace layout and export focus for [`ParrondoParadoxTool`].
@@ -142,8 +142,9 @@ impl TheoryDescribable for ParrondoParadoxTool {
 
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
-        use scientific_metadata::theory::ParameterConstraint;
+    ) -> std::collections::HashMap<String, crate::scientific_metadata::theory::ParameterConstraint>
+    {
+        use crate::scientific_metadata::theory::ParameterConstraint;
         let c = |min, max, step| ParameterConstraint { min, max, step };
         std::collections::HashMap::from([
             ("p_a_base".to_string(), c(0.35, 0.65, 0.005)),

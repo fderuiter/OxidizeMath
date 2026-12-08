@@ -1,8 +1,8 @@
 use crate::framework::{InputMode, InteractiveTool};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use math_explorer::ai::transformer::{Decoder, Encoder, Transformer};
 use nalgebra::DMatrix;
-use scientific_metadata::theory::TheoryDescribable;
 
 pub use crate::app::ThemeMode as ThemeContrastMode;
 #[path = "attention_maps/heatmap.rs"]
@@ -103,33 +103,12 @@ impl AttentionMapsTool {
     }
 }
 
-impl InteractiveTool for AttentionMapsTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for AttentionMapsTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Attention Maps"
-    }
-    fn domain(&self) -> &'static str {
-        "ai"
-    }
-    fn save_state(&self) -> Option<String> {
-        self.save_preset_state()
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.try_load_preset_state(state)
-    }
-
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
-    }
-
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        export::build_attention_tables(self)
-    }
-
-    fn export_raster_image(&self) -> Option<egui::ColorImage> {
-        preset::render_attention_raster(&self.attention_weights, &self.output_matrix)
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
@@ -190,6 +169,34 @@ impl InteractiveTool for AttentionMapsTool {
                 });
             });
         });
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(AttentionMapsTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for AttentionMapsTool {
+    fn domain(&self) -> &'static str {
+        "ai"
+    }
+    fn save_state(&self) -> Option<String> {
+        self.save_preset_state()
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.try_load_preset_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for AttentionMapsTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        export::build_attention_tables(self)
+    }
+
+    fn export_raster_image(&self) -> Option<egui::ColorImage> {
+        preset::render_attention_raster(&self.attention_weights, &self.output_matrix)
     }
 }
 

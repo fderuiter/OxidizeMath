@@ -245,18 +245,36 @@ fn build_lp_matrices_and_polytope(
     )
 }
 
-impl InteractiveTool for LpSimplexTool {
+impl crate::framework::InteractiveTool for LpSimplexTool {
     fn name(&self) -> &'static str {
         "Linear Programming (Simplex)"
     }
-    fn domain(&self) -> &'static str {
-        "optimization"
-    }
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         self.render_lp_inside(parent_ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(LpSimplexTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for LpSimplexTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("x1_opt", self.metrics.primal[0]),
+            ("x2_opt", self.metrics.primal[1]),
+            ("objective", self.metrics.objective),
+            ("pivots", self.metrics.iterations as f64),
+        ]
+    }
+    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
+        self.callouts.sync_specs(specs);
+    }
+}
+
+impl crate::framework::ToolPersistence for LpSimplexTool {
+    fn domain(&self) -> &'static str {
+        "optimization"
     }
     fn state_revision(&self) -> u64 {
         self.revision
@@ -290,6 +308,9 @@ impl InteractiveTool for LpSimplexTool {
         self.recompute();
         true
     }
+}
+
+impl crate::framework::ToolExporter for LpSimplexTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -301,16 +322,5 @@ impl InteractiveTool for LpSimplexTool {
             ),
             ("Simplex Pivot Path".into(), self.metrics.pivot_path.clone()),
         ]
-    }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("x1_opt", self.metrics.primal[0]),
-            ("x2_opt", self.metrics.primal[1]),
-            ("objective", self.metrics.objective),
-            ("pivots", self.metrics.iterations as f64),
-        ]
-    }
-    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
-        self.callouts.sync_specs(specs);
     }
 }

@@ -8,6 +8,7 @@ use super::super::VolumetricFieldStudioTool;
 use super::assert_watertight_outward_solid_stl_ply_and_obj;
 use crate::framework::recovery::FiniteStateGuard;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolPersistence as _;
 
 #[test]
 fn test_custom_implicit_ast_zero_alloc_48_cubed_and_20_cubed_drag_preview() {
@@ -35,7 +36,7 @@ fn test_custom_implicit_ast_zero_alloc_48_cubed_and_20_cubed_drag_preview() {
         let _alloc_lock = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             tool.set_custom_param_zero_alloc(0, 2.75, true);
             tool.set_custom_param_zero_alloc(0, 2.75, false);
         });

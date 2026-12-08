@@ -320,17 +320,40 @@ impl AbelianSandpileStudio {
     }
 }
 
-impl InteractiveTool for AbelianSandpileStudio {
+impl crate::framework::InteractiveTool for AbelianSandpileStudio {
     fn name(&self) -> &'static str {
         "Abelian Sandpile Studio"
     }
 
-    fn domain(&self) -> &'static str {
-        "solid_state"
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
+        self
     }
 
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.draw_controls_panel(parent_ui);
+        if !self.paused {
+            self.advance_simulation_step();
+            parent_ui.ctx().request_repaint();
+        }
+        self.draw_central_workspace(parent_ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(AbelianSandpileStudio: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for AbelianSandpileStudio {
+    fn domain(&self) -> &'static str {
+        "solid_state"
     }
 
     fn state_revision(&self) -> u64 {
@@ -371,7 +394,9 @@ impl InteractiveTool for AbelianSandpileStudio {
         self.rebuild_for_current_state();
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for AbelianSandpileStudio {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -387,27 +412,10 @@ impl InteractiveTool for AbelianSandpileStudio {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
+}
 
+impl crate::framework::ToolStepping for AbelianSandpileStudio {
     fn step_simulation(&mut self) {
         self.advance_simulation_step();
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.draw_controls_panel(parent_ui);
-        if !self.paused {
-            self.advance_simulation_step();
-            parent_ui.ctx().request_repaint();
-        }
-        self.draw_central_workspace(parent_ui);
     }
 }

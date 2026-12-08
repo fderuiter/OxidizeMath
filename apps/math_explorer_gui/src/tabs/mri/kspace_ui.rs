@@ -7,6 +7,7 @@ use crate::accessibility::{
 };
 use crate::async_sim::ui::{render_worker_fault_banner, WorkerFaultAction};
 use crate::async_sim::{SimCommand, SimWorkerState};
+use crate::framework::ToolInputTarget as _;
 use crate::framework::{
     InputMode, InteractionContext, InteractiveTool, PlaybackAction, PlaybackTransport,
 };

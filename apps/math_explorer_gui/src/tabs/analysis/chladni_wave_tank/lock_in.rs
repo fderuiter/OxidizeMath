@@ -7,12 +7,12 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
 use math_explorer::pure_math::analysis::pde::wave_2d::{
     evaluate_eigenmode_amplitude, populate_eigenmodes, snap_to_mode_antinode, BoundaryMode2D,
     Eigenmode2D, Wave2DMedium,
 };
-use scientific_metadata::theory::ParameterConstraint;
 
 use super::atlas::{ChladniModalCartographer, DRUMHEAD_RADIUS_NORM, MAX_CHLADNI_MODES};
 use super::{

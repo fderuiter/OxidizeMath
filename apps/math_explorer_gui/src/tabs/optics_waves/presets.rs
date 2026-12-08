@@ -1,4 +1,4 @@
-use scientific_metadata::theory::TheoryDescribable;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use std::collections::HashMap;
 
 /// Starter preset JSON envelope for Luneburg GRIN lens focusing and ray caustics.

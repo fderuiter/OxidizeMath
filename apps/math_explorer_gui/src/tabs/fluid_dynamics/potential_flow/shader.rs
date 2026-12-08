@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{ElementType, PotentialFlowTool, SerializedFlowElement, FLOW_VIEW_MAX, FLOW_VIEW_MIN};
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, ShaderDialect, ShaderExportFormat};
 use math_commons::ast::{format_glsl_float, format_shader_f32, ShaderTarget};
 use math_commons::math_kernel::colormap::colormap_prelude_for;
@@ -354,3 +355,29 @@ fn fs_main(@builtin(position) frag_coord: vec4<f32>) -> @location(0) vec4<f32> {
     return vec4<f32>(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
 }
 "#;
+
+impl crate::framework::ToolExporter for super::PotentialFlowTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot_with_shader()
+    }
+
+    fn export_shader_source(
+        &self,
+        format: crate::framework::ShaderExportFormat,
+    ) -> Result<String, String> {
+        self.build_shader_source(format)
+    }
+
+    fn export_glsl_shader(
+        &self,
+        dialect: crate::framework::ShaderDialect,
+    ) -> Result<String, String> {
+        self.build_glsl_shader(dialect)
+    }
+}
+
+impl crate::framework::ToolStepping for super::PotentialFlowTool {
+    fn step_simulation(&mut self) {
+        self.step_dye_tracers(0.03 * self.dye_speed);
+    }
+}

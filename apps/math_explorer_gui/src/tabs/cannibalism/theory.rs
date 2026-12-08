@@ -1,4 +1,4 @@
-use scientific_metadata::theory::TheoryDescribable;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use std::collections::HashMap;
 
 /// GUI [`TheoryDescribable`] metadata for age-structured cannibalism PDE and delay models.

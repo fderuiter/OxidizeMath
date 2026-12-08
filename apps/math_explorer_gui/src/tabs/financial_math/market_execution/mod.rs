@@ -95,17 +95,25 @@ fn validate_quotes(quotes: &[f64]) -> bool {
             .all(|q| q.is_finite() && (1.01..=1000.0).contains(q))
 }
 
-impl InteractiveTool for MarketExecutionTool {
+impl crate::framework::InteractiveTool for MarketExecutionTool {
     fn name(&self) -> &'static str {
         "Arbitrage, Dutching & Hedge"
     }
 
-    fn domain(&self) -> &'static str {
-        "financial_math"
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
+        self
     }
 
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        ui::render_execution_tool(self, ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(MarketExecutionTool: input, atlas, challenge, exporter, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for MarketExecutionTool {
+    fn domain(&self) -> &'static str {
+        "financial_math"
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -223,10 +231,6 @@ impl InteractiveTool for MarketExecutionTool {
         self.hedge_target_floor = s.hedge_target_floor;
         Ok(())
     }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        ui::render_execution_tool(self, ui);
-    }
 }
 
 inventory::submit! {
@@ -242,7 +246,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for MarketExecutionTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for MarketExecutionTool {
     fn theory_description(&self) -> String {
         format!(
             "State-contingent equal-payout sizing across cross-book arbitrage ($R = \\sum 1/O_i < 1$, profit $B(1 - R)/R$), subset Dutching, spread/total middling (break-even $p_{{\\mathrm{{mid}}}} = R - 1$), and live hedging ($H^* = S_0 O_0 / O_h$) with active capital budget ${:.0}$.",

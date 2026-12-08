@@ -306,47 +306,28 @@ impl WinRatioWorkbenchTool {
     }
 }
 
-impl InteractiveTool for WinRatioWorkbenchTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for WinRatioWorkbenchTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Win Ratio Workbench"
     }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id)
+            .min_width(310.0)
+            .show_inside(ui, |ui| self.render_side_controls(ui));
+        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_plot(ui));
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(WinRatioWorkbenchTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for WinRatioWorkbenchTool {
     fn domain(&self) -> &'static str {
         "clinical_trials"
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        if self.active_view == WinRatioView::WeibullSimulator {
-            if let Some(sim) = &self.weibull_eval {
-                return vec![
-                    ("Control Survival S0(t)".into(), sim.s0_curve.clone()),
-                    ("Treatment Survival S1(t)".into(), sim.s1_curve.clone()),
-                    ("Probability Win Ratio PR(t)".into(), sim.pr_curve.clone()),
-                ];
-            }
-        }
-        let Some(eval) = &self.cohort_eval else {
-            return Vec::new();
-        };
-        let map_pts = |f: fn(
-            &math_explorer::medicine::win_ratio::pair_comparison::TierOutcomeCounts,
-        ) -> usize| {
-            eval.tiers
-                .iter()
-                .enumerate()
-                .map(|(i, c)| [(i + 1) as f64, f(c) as f64])
-                .collect()
-        };
-        vec![
-            ("Treatment Wins".into(), map_pts(|c| c.wins)),
-            ("Treatment Losses".into(), map_pts(|c| c.losses)),
-            ("Unresolved Ties".into(), map_pts(|c| c.ties)),
-        ]
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -362,10 +343,6 @@ impl InteractiveTool for WinRatioWorkbenchTool {
 
     fn save_state(&self) -> Option<String> {
         self.serialize_state(true)
-    }
-
-    fn save_url_state(&self) -> Option<String> {
-        self.serialize_state(false)
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
@@ -401,12 +378,43 @@ impl InteractiveTool for WinRatioWorkbenchTool {
         ToolStateBounds::DEFAULT
     }
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id)
-            .min_width(310.0)
-            .show_inside(ui, |ui| self.render_side_controls(ui));
-        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_plot(ui));
+    fn save_url_state(&self) -> Option<String> {
+        self.serialize_state(false)
+    }
+}
+
+impl crate::framework::ToolExporter for WinRatioWorkbenchTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        if self.active_view == WinRatioView::WeibullSimulator {
+            if let Some(sim) = &self.weibull_eval {
+                return vec![
+                    ("Control Survival S0(t)".into(), sim.s0_curve.clone()),
+                    ("Treatment Survival S1(t)".into(), sim.s1_curve.clone()),
+                    ("Probability Win Ratio PR(t)".into(), sim.pr_curve.clone()),
+                ];
+            }
+        }
+        let Some(eval) = &self.cohort_eval else {
+            return Vec::new();
+        };
+        let map_pts = |f: fn(
+            &math_explorer::medicine::win_ratio::pair_comparison::TierOutcomeCounts,
+        ) -> usize| {
+            eval.tiers
+                .iter()
+                .enumerate()
+                .map(|(i, c)| [(i + 1) as f64, f(c) as f64])
+                .collect()
+        };
+        vec![
+            ("Treatment Wins".into(), map_pts(|c| c.wins)),
+            ("Treatment Losses".into(), map_pts(|c| c.losses)),
+            ("Unresolved Ties".into(), map_pts(|c| c.ties)),
+        ]
     }
 }
 
@@ -430,7 +438,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for WinRatioWorkbenchTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for WinRatioWorkbenchTool {
     fn theory_description(&self) -> String {
         format!(
             "Prioritized composite-endpoint Win Ratio $R_W = N_W / N_L$ across {} active tiers with asymptotic 95% confidence intervals and bivariate Weibull joint survival $S(t, x) = \\exp(-(\\lambda_1 t + \\lambda_2 x)^\\alpha)$.",
@@ -444,17 +452,10 @@ impl scientific_metadata::theory::TheoryDescribable for WinRatioWorkbenchTool {
         "The Win Ratio: A New Approach to the Analysis of Composite Endpoints in Clinical Trials Based on Clinical Priorities (Pocock et al., 2012)".into()
     }
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        let mut map = std::collections::HashMap::new();
-        map.insert(
-            "CohortWaterfall".into(),
-            "All-pairs or 1:1 matched hierarchical pairwise win-loss-tie waterfall evaluation"
-                .into(),
-        );
-        map.insert(
-            "WeibullSimulator".into(),
-            "Analytical bivariate Weibull survival model and Clenshaw-Curtis probability win-ratio integration".into(),
-        );
-        map
+        crate::theory_descriptions!(
+            "CohortWaterfall" => "All-pairs or 1:1 matched hierarchical pairwise win-loss-tie waterfall evaluation",
+            "WeibullSimulator" => "Analytical bivariate Weibull survival model and Clenshaw-Curtis probability win-ratio integration",
+        )
     }
 }
 

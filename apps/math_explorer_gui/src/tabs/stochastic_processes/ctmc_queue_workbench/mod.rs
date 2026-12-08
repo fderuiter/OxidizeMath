@@ -7,6 +7,7 @@ mod render;
 pub mod state;
 
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use egui_plot::PlotPoint;
@@ -15,7 +16,6 @@ use math_explorer::pure_math::statistics::markov::ctmc::ContinuousMarkovChain;
 use math_explorer::pure_math::statistics::poisson::{InhomogeneousPoisson, IntensityProfile};
 use math_explorer::pure_math::statistics::queueing::{MmcQueue, QueueMetrics};
 use math_explorer::rng::OxidizeRng;
-use scientific_metadata::theory::TheoryDescribable;
 use state::{ContinuousModelMode, CtmcQueueState, PoissonVariant};
 
 pub(super) const MIN_SERVERS: usize = 1;
@@ -254,21 +254,39 @@ fn build_counting_curve(arrivals: &[f64], horizon: f64) -> Vec<PlotPoint> {
     pts
 }
 
-impl InteractiveTool for CtmcQueueWorkbenchTool {
+impl crate::framework::InteractiveTool for CtmcQueueWorkbenchTool {
     fn name(&self) -> &'static str {
         "CTMC, Poisson & M/M/c Queues"
-    }
-
-    fn domain(&self) -> &'static str {
-        "stochastic_processes"
     }
 
     fn theory(&self) -> &dyn TheoryDescribable {
         self
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_workspace(ui);
+    }
+
+    fn show_ui(&mut self, ui: &mut egui::Ui) {
+        self.render_controls_panel(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(CtmcQueueWorkbenchTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for CtmcQueueWorkbenchTool {
+    fn domain(&self) -> &'static str {
+        "stochastic_processes"
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -338,13 +356,11 @@ impl InteractiveTool for CtmcQueueWorkbenchTool {
         self.recompute_all();
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
-    }
-
-    fn show_ui(&mut self, ui: &mut egui::Ui) {
-        self.render_controls_panel(ui);
+impl crate::framework::ToolExporter for CtmcQueueWorkbenchTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
@@ -354,20 +370,12 @@ impl InteractiveTool for CtmcQueueWorkbenchTool {
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_export_primitives()
     }
+}
 
+impl crate::framework::ToolStepping for CtmcQueueWorkbenchTool {
     fn step_simulation(&mut self) {
         self.seed = self.seed.wrapping_add(1);
         self.recompute_all();
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

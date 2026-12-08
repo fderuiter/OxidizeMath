@@ -217,7 +217,7 @@ impl IsingModelTool {
     }
 
     pub(super) fn render_ising_atlas_panel(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        use scientific_metadata::theory::TheoryDescribable;
+        use crate::scientific_metadata::theory::TheoryDescribable;
         use std::hash::{Hash, Hasher};
         use std::sync::Arc;
         if !self.atlas.is_visible() {

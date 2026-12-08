@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::clamp_finite;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{
     ExportCapabilities, FiniteStateGuard, InteractiveTool, ToolStateBounds, TraceSnapshotManager,
 };
@@ -159,7 +160,7 @@ impl RelativisticJetBeamingLab {
     /// Evaluates observables and pre-allocated angular profiles inside `VerifiedEngine::run_verified`.
     #[cfg(test)]
     pub(crate) fn recalculate_inside_verified_engine(&mut self) -> (u64, u64) {
-        let ((), metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+        let ((), metrics) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             self.refresh_buffers();
         });
         (metrics.function_calls, metrics.arithmetic_ops)
@@ -236,72 +237,12 @@ impl FiniteStateGuard for RelativisticJetBeamingLab {
     }
 }
 
-impl InteractiveTool for RelativisticJetBeamingLab {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for RelativisticJetBeamingLab {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Relativistic Jet Beaming Lab"
-    }
-    fn domain(&self) -> &'static str {
-        "astrophysics"
-    }
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-    fn state_bounds(&self) -> ToolStateBounds {
-        ToolStateBounds::default()
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-    fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
-    }
-    fn clamp_parameters(&mut self) -> bool {
-        FiniteStateGuard::clamp_parameters(self);
-        true
-    }
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&self.cfg).ok()
-    }
-    fn save_recovery_state(&self) -> Option<String> {
-        let recovery_cfg = RelativisticJetState {
-            snapshot_manager: TraceSnapshotManager::new(),
-            ..self.cfg
-        };
-        serde_json::to_string(&recovery_cfg).ok()
-    }
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        let parsed: RelativisticJetState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid jet beaming recovery state: {e}"))?;
-        self.apply_loaded_state(parsed, true)
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        let parsed: RelativisticJetState =
-            serde_json::from_str(state).map_err(|e| format!("Invalid jet beaming state: {e}"))?;
-        self.apply_loaded_state(parsed, false)
-    }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let datasets = egui_plot::get_last_plot_datasets();
-        if !datasets.is_empty() {
-            return datasets;
-        }
-        match self.cfg.plot_mode {
-            JetPlotMode::PolarTwinJetLobe => vec![
-                ("Approaching Jet Lobe".into(), self.approaching_lobe.clone()),
-                (
-                    "Receding Counter-Jet Lobe".into(),
-                    self.receding_lobe.clone(),
-                ),
-            ],
-            JetPlotMode::AccretionRingProfile => vec![(
-                "Accretion Ring Beaming I_nu / I_0".into(),
-                self.ring_profile.clone(),
-            )],
-        }
     }
     #[cfg(test)]
     fn as_any(&self) -> Option<&dyn std::any::Any> {
@@ -337,6 +278,75 @@ impl InteractiveTool for RelativisticJetBeamingLab {
     }
 }
 
+math_explorer_gui_framework::impl_default_tool_capabilities!(RelativisticJetBeamingLab: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for RelativisticJetBeamingLab {
+    fn domain(&self) -> &'static str {
+        "astrophysics"
+    }
+    fn state_revision(&self) -> u64 {
+        self.revision
+    }
+    fn state_bounds(&self) -> ToolStateBounds {
+        ToolStateBounds::default()
+    }
+    fn has_finite_parameters(&self) -> bool {
+        FiniteStateGuard::is_finite_state(self)
+    }
+    fn clamp_parameters(&mut self) -> bool {
+        FiniteStateGuard::clamp_parameters(self);
+        true
+    }
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&self.cfg).ok()
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.state_bounds().validate_json(state)?;
+        let parsed: RelativisticJetState =
+            serde_json::from_str(state).map_err(|e| format!("Invalid jet beaming state: {e}"))?;
+        self.apply_loaded_state(parsed, false)
+    }
+
+    fn save_recovery_state(&self) -> Option<String> {
+        let recovery_cfg = RelativisticJetState {
+            snapshot_manager: TraceSnapshotManager::new(),
+            ..self.cfg
+        };
+        serde_json::to_string(&recovery_cfg).ok()
+    }
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+        self.state_bounds().validate_json(state)?;
+        let parsed: RelativisticJetState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid jet beaming recovery state: {e}"))?;
+        self.apply_loaded_state(parsed, true)
+    }
+}
+
+impl crate::framework::ToolExporter for RelativisticJetBeamingLab {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let datasets = egui_plot::get_last_plot_datasets();
+        if !datasets.is_empty() {
+            return datasets;
+        }
+        match self.cfg.plot_mode {
+            JetPlotMode::PolarTwinJetLobe => vec![
+                ("Approaching Jet Lobe".into(), self.approaching_lobe.clone()),
+                (
+                    "Receding Counter-Jet Lobe".into(),
+                    self.receding_lobe.clone(),
+                ),
+            ],
+            JetPlotMode::AccretionRingProfile => vec![(
+                "Accretion Ring Beaming I_nu / I_0".into(),
+                self.ring_profile.clone(),
+            )],
+        }
+    }
+}
+
 // [cite:general_relativity_geodesics]
 
 inventory::submit! {
@@ -352,7 +362,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for RelativisticJetBeamingLab {
+impl crate::scientific_metadata::theory::TheoryDescribable for RelativisticJetBeamingLab {
     fn theory_description(&self) -> String {
         format!(
             "Relativistic jet and accretion-ring Doppler beaming $S_\\nu = D^{{3 + \\alpha}} S_{{\\nu,0}}$ ($\\beta = {:.3}$, $\\theta = {:.1}^\\circ$, $\\alpha = {:.2}$) coupled to Rankine-Hugoniot shock compression $r = (\\hat{{\\gamma}} + 1)/(\\hat{{\\gamma}} - 1)$, synchrotron radiation, and Li & Ma (1983) likelihood significance.",

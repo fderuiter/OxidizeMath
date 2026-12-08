@@ -364,7 +364,7 @@ impl BraessNetworkParadoxTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for BraessNetworkParadoxTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for BraessNetworkParadoxTool {
     fn theory_description(&self) -> String {
         "Braess's network paradox & Mean-Field congestion: adding a zero-cost link $A \\to B$ to a 4-node Wheatstone network shifts Wardrop Nash equilibrium ($x^* \\in B(x^*)$) from latency $1.50$ to $2.00$ ($\\text{PoA} = 4/3$), whereas coupled backward HJB and forward Fokker-Planck PDEs model continuum crowd concentration.".into()
     }
@@ -379,8 +379,9 @@ impl scientific_metadata::theory::TheoryDescribable for BraessNetworkParadoxTool
     }
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
-        use scientific_metadata::theory::ParameterConstraint;
+    ) -> std::collections::HashMap<String, crate::scientific_metadata::theory::ParameterConstraint>
+    {
+        use crate::scientific_metadata::theory::ParameterConstraint;
         std::collections::HashMap::from([
             (
                 "demand".to_string(),

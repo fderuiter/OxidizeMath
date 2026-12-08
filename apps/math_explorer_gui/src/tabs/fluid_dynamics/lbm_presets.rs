@@ -5,11 +5,11 @@
 use super::lattice_boltzmann::{LbmUnified, LBM_HEIGHT, LBM_WIDTH};
 use super::lbm_fairing::{LBM_CELL_COUNT, LBM_CORE_RADIUS, LBM_CORE_X, LBM_CORE_Y, LBM_INLET_COLS};
 use crate::async_sim::unified::{UnifiedModel, UnifiedSimTool};
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::physics::fluid_dynamics::lattice_boltzmann::{
     BgkCollision, LatticeBoltzmannD2Q9,
 };
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::collections::HashMap;
 
 pub(super) fn stamp_disk_into_fairing_mask(

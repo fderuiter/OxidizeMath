@@ -22,9 +22,9 @@ pub struct TraceabilityTab {
     unlinked_code: Vec<String>,
     invalid_links: Vec<(String, String)>,
     crate_maturity_tiers:
-        std::collections::BTreeMap<String, scientific_metadata::theory::MaturityTier>,
+        std::collections::BTreeMap<String, crate::scientific_metadata::theory::MaturityTier>,
     module_maturity_tiers:
-        std::collections::BTreeMap<String, scientific_metadata::theory::MaturityTier>,
+        std::collections::BTreeMap<String, crate::scientific_metadata::theory::MaturityTier>,
     live_proof_bindings:
         std::collections::BTreeMap<String, oxidize_traceability::traceability::LeanProofBinding>,
     repo_path: Option<String>,
@@ -61,7 +61,6 @@ impl Default for TraceabilityTab {
     }
 }
 
-#[allow(missing_docs)]
 impl TraceabilityTab {
     #[cfg(test)]
     pub fn retry(&mut self) {
@@ -208,7 +207,8 @@ impl TraceabilityTab {
             .map(|(k, v)| {
                 (
                     k,
-                    scientific_metadata::theory::MaturityTier::parse_label(&v).unwrap_or_default(),
+                    crate::scientific_metadata::theory::MaturityTier::parse_label(&v)
+                        .unwrap_or_default(),
                 )
             })
             .collect();
@@ -218,7 +218,8 @@ impl TraceabilityTab {
             .map(|(k, v)| {
                 (
                     k,
-                    scientific_metadata::theory::MaturityTier::parse_label(&v).unwrap_or_default(),
+                    crate::scientific_metadata::theory::MaturityTier::parse_label(&v)
+                        .unwrap_or_default(),
                 )
             })
             .collect();

@@ -8,11 +8,11 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
 use crate::async_sim::atlas::AtlasTeleportEvent;
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
 use math_explorer::physics::high_energy::{
     kerr_bpt_isco, photon_sphere_radius, KerrEquatorialMetric, SchwarzschildBlackHole,
 };
-use scientific_metadata::theory::ParameterConstraint;
 
 use super::{kerr_prograde_critical_b, GeodesicPlaygroundTool, SpacetimePreset, TrajectorySample};
 

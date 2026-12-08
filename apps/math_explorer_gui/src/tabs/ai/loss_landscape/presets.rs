@@ -22,7 +22,7 @@ impl PredictorMode {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for LossLandscapeTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for LossLandscapeTool {
     fn theory_description(&self) -> String {
         if self.surface == LandscapeSurface::LinearMse {
             format!(

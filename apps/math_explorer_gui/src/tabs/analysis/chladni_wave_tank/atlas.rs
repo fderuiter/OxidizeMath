@@ -6,12 +6,12 @@
 use std::collections::HashMap;
 use std::f64::consts::TAU;
 
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
 use math_explorer::pure_math::analysis::pde::wave_2d::{
     circular_drumhead_eigenfrequency_hz, evaluate_eigenmode_amplitude, populate_eigenmodes,
     square_plate_eigenfrequency_hz, Eigenmode2D, PinConstraint2D, Wave2DMedium, Wave2DParams,
 };
-use scientific_metadata::theory::ParameterConstraint;
 
 pub(crate) use super::lock_in::chladni_parameter_constraints;
 use super::{

@@ -266,4 +266,25 @@ pub(super) fn render_strategy_badge_row(
     });
 }
 
+impl crate::framework::ToolExporter for super::ParrondoParadoxTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_export_datasets()
+    }
+
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_export_primitives()
+    }
+}
+
+impl crate::framework::ToolStepping for super::ParrondoParadoxTool {
+    fn step_simulation(&mut self) {
+        self.seed = self.seed.wrapping_add(1);
+        self.recompute_ensembles_only();
+    }
+}
+
 // [cite:clinical_trials_statistics]

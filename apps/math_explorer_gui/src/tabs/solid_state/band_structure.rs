@@ -272,35 +272,47 @@ impl BandStructureTool {
     }
 }
 
-impl InteractiveTool for BandStructureTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for BandStructureTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Band Structure"
     }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.datasheet_export.poll();
+        let panel_id = scoped_panel_id(parent_ui, "band_structure_controls");
+        PaneSidePanel::right(panel_id)
+            .resizable(false)
+            .min_width(260.0)
+            .show_inside(parent_ui, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    self.render_sidebar(ui);
+                });
+            });
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.render_plot(ui);
+        });
+    }
+
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(BandStructureTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for BandStructureTool {
     fn domain(&self) -> &'static str {
         "solid_state"
     }
     fn state_revision(&self) -> u64 {
         self.revision
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let mut ds = vec![(
-            "Tight Binding E(k) (eV)".to_string(),
-            self.tb_points.clone(),
-        )];
-        if self.show_free_electron {
-            ds.push((
-                "Free Electron E(k) (eV)".to_string(),
-                self.fe_points.clone(),
-            ));
-        }
-        ds
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -384,29 +396,25 @@ impl InteractiveTool for BandStructureTool {
         self.revision = self.revision.wrapping_add(1).max(1);
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.datasheet_export.poll();
-        let panel_id = scoped_panel_id(parent_ui, "band_structure_controls");
-        PaneSidePanel::right(panel_id)
-            .resizable(false)
-            .min_width(260.0)
-            .show_inside(parent_ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    self.render_sidebar(ui);
-                });
-            });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.render_plot(ui);
-        });
+impl crate::framework::ToolExporter for BandStructureTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let mut ds = vec![(
+            "Tight Binding E(k) (eV)".to_string(),
+            self.tb_points.clone(),
+        )];
+        if self.show_free_electron {
+            ds.push((
+                "Free Electron E(k) (eV)".to_string(),
+                self.fe_points.clone(),
+            ));
+        }
+        ds
     }
 }
 
@@ -423,7 +431,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for BandStructureTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for BandStructureTool {
     fn theory_description(&self) -> String {
         let model_str = if self.show_free_electron {
             format!(
@@ -447,16 +455,10 @@ impl scientific_metadata::theory::TheoryDescribable for BandStructureTool {
         "Introduction to Solid State Physics (Kittel, 2004); Solid State Physics (Ashcroft & Mermin, 1976)".into()
     }
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        let mut map = std::collections::HashMap::new();
-        map.insert(
-            "TightBinding".into(),
-            "E(k) = E_0 - 2t cos(ka) atomic orbital overlap model".into(),
-        );
-        map.insert(
-            "FreeElectron".into(),
-            "E(k) = hbar^2 k^2 / (2m) parabolic free Fermi gas dispersion".into(),
-        );
-        map
+        crate::theory_descriptions!(
+            "TightBinding" => "E(k) = E_0 - 2t cos(ka) atomic orbital overlap model",
+            "FreeElectron" => "E(k) = hbar^2 k^2 / (2m) parabolic free Fermi gas dispersion",
+        )
     }
 }
 

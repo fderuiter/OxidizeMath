@@ -1,4 +1,4 @@
-use scientific_metadata::theory::TheoryDescribable;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use std::collections::HashMap;
 
 /// GUI [`TheoryDescribable`] wrapper for `domain_applied::applied::favoritism::UnifiedFavoritismModel`.
@@ -49,8 +49,8 @@ impl TheoryDescribable for FavoritismTheory {
         )
     }
 
-    fn maturity_tier(&self) -> scientific_metadata::theory::MaturityTier {
-        scientific_metadata::theory::MaturityTier::Experimental
+    fn maturity_tier(&self) -> crate::scientific_metadata::theory::MaturityTier {
+        crate::scientific_metadata::theory::MaturityTier::Experimental
     }
 }
 

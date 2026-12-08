@@ -14,8 +14,8 @@ mod tests;
 pub mod ui;
 
 use crate::framework::{ExportCapabilities, InteractiveTool};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
-use scientific_metadata::theory::TheoryDescribable;
 use state::{evaluate_workbench, CalibrationWorkbenchConfig, WorkbenchEvaluation};
 
 /// Standalone interactive workbench for proper scoring rules, reliability curves,
@@ -46,21 +46,43 @@ impl CalibrationWorkbenchTool {
     }
 }
 
-impl InteractiveTool for CalibrationWorkbenchTool {
+impl crate::framework::InteractiveTool for CalibrationWorkbenchTool {
     fn name(&self) -> &'static str {
         "Calibration Workbench"
-    }
-
-    fn domain(&self) -> &'static str {
-        "ai"
     }
 
     fn theory(&self) -> &dyn TheoryDescribable {
         self
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        if ui::draw_controls_panel(ui, &mut self.config, &self.evaluation) {
+            self.recompute();
+        }
+        plots::draw_workbench_plot(ui, &self.config, &self.evaluation);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(CalibrationWorkbenchTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for CalibrationWorkbenchTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("raw_brier", self.evaluation.raw_metrics.brier),
+            ("cal_brier", self.evaluation.cal_metrics.brier),
+            ("raw_ece", self.evaluation.raw_metrics.ece),
+            ("cal_ece", self.evaluation.cal_metrics.ece),
+            ("raw_log_loss", self.evaluation.raw_metrics.log_loss),
+            ("cal_log_loss", self.evaluation.cal_metrics.log_loss),
+            ("roc_auc", self.evaluation.cal_metrics.roc_auc),
+            ("pr_auc", self.evaluation.cal_metrics.pr_auc_step),
+            ("mean_crps", self.evaluation.mean_cal_crps),
+        ]
+    }
+}
+
+impl crate::framework::ToolPersistence for CalibrationWorkbenchTool {
+    fn domain(&self) -> &'static str {
+        "ai"
     }
 
     fn state_revision(&self) -> u64 {
@@ -81,20 +103,6 @@ impl InteractiveTool for CalibrationWorkbenchTool {
         clamped
     }
 
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("raw_brier", self.evaluation.raw_metrics.brier),
-            ("cal_brier", self.evaluation.cal_metrics.brier),
-            ("raw_ece", self.evaluation.raw_metrics.ece),
-            ("cal_ece", self.evaluation.cal_metrics.ece),
-            ("raw_log_loss", self.evaluation.raw_metrics.log_loss),
-            ("cal_log_loss", self.evaluation.cal_metrics.log_loss),
-            ("roc_auc", self.evaluation.cal_metrics.roc_auc),
-            ("pr_auc", self.evaluation.cal_metrics.pr_auc_step),
-            ("mean_crps", self.evaluation.mean_cal_crps),
-        ]
-    }
-
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.config).ok()
     }
@@ -107,12 +115,11 @@ impl InteractiveTool for CalibrationWorkbenchTool {
         self.recompute();
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if ui::draw_controls_panel(ui, &mut self.config, &self.evaluation) {
-            self.recompute();
-        }
-        plots::draw_workbench_plot(ui, &self.config, &self.evaluation);
+impl crate::framework::ToolExporter for CalibrationWorkbenchTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 }
 

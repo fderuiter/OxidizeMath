@@ -3,6 +3,8 @@
 use super::presets::PRESET_FRACTRAN_PRIMEGAME;
 use super::state::{FractranMachineTool, FractranPreset, FractranToolConfig, MAX_STEPS_PER_FRAME};
 use super::AlgorithmicInfoTab;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use crate::tabs::ExplorerTab;
 use eframe::egui;
@@ -84,7 +86,7 @@ fn test_algorithmic_fractran_sonification_complexity_timbre_and_cycle_mute() {
     let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    let (checked, _metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let (checked, _metrics) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         let mut last = crate::audio::SonificationFrame::silent();
         for _ in 0..200 {
             last = tool.current_sonification_frame();

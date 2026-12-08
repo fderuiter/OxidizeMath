@@ -1,11 +1,9 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{HeatmapView, QTableInspectorTool, SculptedQTableRunner};
-use crate::async_sim::SimulationRunner;
 use crate::tabs::ai::rl_sculpt::{
     apply_rle_to_mdp, encode_custom_cells_rle, is_zero_f64, RlSolverMode,
 };
 use math_explorer::ai::reinforcement_learning::SculptedGridMdp;
+use math_explorer_gui_framework::async_sim::SimulationRunner;
 
 fn default_dim() -> i32 {
     5

@@ -73,7 +73,7 @@ pub(super) fn default_state_for_preset(preset: SandpilePreset) -> SandpileStudio
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for AbelianSandpileStudio {
+impl crate::scientific_metadata::theory::TheoryDescribable for AbelianSandpileStudio {
     fn theory_description(&self) -> String {
         "2D Bak-Tang-Wiesenfeld Abelian sandpile cellular automaton exhibiting parameter-free self-organized criticality (1/f power-law avalanche distributions) and finite Abelian group structure G ~= Z^(W*H) / Delta Z^(W*H) with Creutz recurrent identity e = (2*z_max - (2*z_max)^o)^o, Dhar's burning recurrence waves, and exact Bareiss Kirchhoff determinants.".into()
     }

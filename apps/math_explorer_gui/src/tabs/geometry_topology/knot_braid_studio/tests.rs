@@ -6,6 +6,8 @@ use super::viewport::diagram_theme_colors;
 use super::KnotBraidStudioTool;
 use crate::app::theme::{contrast_ratio, ThemeMode};
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::url_state::MAX_DECODED_URL_STATE_BYTES;
 use eframe::egui;
 use std::collections::HashMap;

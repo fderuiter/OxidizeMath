@@ -150,26 +150,29 @@ impl BcsSuperconductivityTool {
     }
 }
 
-impl InteractiveTool for BcsSuperconductivityTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for BcsSuperconductivityTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "BCS Superconductivity"
     }
-    fn domain(&self) -> &'static str {
-        "solid_state"
-    }
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        export::collect_export_datasets(self)
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        ui::show_bcs_inside(self, parent_ui);
     }
 
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(BcsSuperconductivityTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for BcsSuperconductivityTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         vec![
             ("delta_t_mev", self.metrics.delta_t_mev),
@@ -179,9 +182,17 @@ impl InteractiveTool for BcsSuperconductivityTool {
             ("zero_bias_conductance", self.metrics.zero_bias_conductance),
         ]
     }
-
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
         self.callout_manager.sync_specs(callouts);
+    }
+}
+
+impl crate::framework::ToolPersistence for BcsSuperconductivityTool {
+    fn domain(&self) -> &'static str {
+        "solid_state"
+    }
+    fn state_revision(&self) -> u64 {
+        self.revision
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -269,17 +280,14 @@ impl InteractiveTool for BcsSuperconductivityTool {
         self.revision = self.revision.wrapping_add(1).max(1);
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        ui::show_bcs_inside(self, parent_ui);
+impl crate::framework::ToolExporter for BcsSuperconductivityTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
-
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        export::collect_export_datasets(self)
     }
 }
 
@@ -324,7 +332,7 @@ fn validate_bcs_state(s: &BcsState) -> Result<(), String> {
     Ok(())
 }
 
-impl scientific_metadata::theory::TheoryDescribable for BcsSuperconductivityTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for BcsSuperconductivityTool {
     fn theory_description(&self) -> String {
         format!(
             "Bardeen-Cooper-Schrieffer (BCS) finite-temperature gap equation $1 = N(0)V \\int_0^{{\\hbar\\omega_D}} \\frac{{\\tanh(E_k / 2k_B T)}}{{E_k}}\\,d\\xi_k$ with $E_k = \\sqrt{{\\xi_k^2 + \\Delta(T)^2}}$. At $T = {:.2}\\text{{ K}}$, $\\Delta(T) = {:.3}\\text{{ meV}}$, $T_c = {:.2}\\text{{ K}}$, and $2\\Delta(0)/(k_B T_c) = {:.3}$.",

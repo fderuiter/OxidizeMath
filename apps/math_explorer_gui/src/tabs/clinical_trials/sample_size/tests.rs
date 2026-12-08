@@ -2,6 +2,8 @@
 
 use super::export::{format_protocol_csv, format_protocol_markdown};
 use super::*;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 
 #[test]
 fn test_means_and_proportions_power_curves_monotone_and_exportable() {

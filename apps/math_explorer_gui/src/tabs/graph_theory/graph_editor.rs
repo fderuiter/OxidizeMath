@@ -108,44 +108,13 @@ impl Default for GraphEditorTool {
     }
 }
 
-impl InteractiveTool for GraphEditorTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for GraphEditorTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
     fn name(&self) -> &'static str {
         "Graph Editor"
-    }
-    fn domain(&self) -> &'static str {
-        "graph_theory"
-    }
-
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
-    }
-
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_editor_plot_primitives()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_editor_datasets()
-    }
-
-    fn state_revision(&self) -> u64 {
-        self.compute_state_revision()
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.focused_canvas_id
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.check_finite_graph() && self.brush_weight.is_finite()
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_borrowed_state()
     }
 
     fn as_any(&self) -> Option<&dyn std::any::Any> {
@@ -154,10 +123,6 @@ impl InteractiveTool for GraphEditorTool {
 
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_serialized_state(state)
     }
 
     fn show_ui(&mut self, ui: &mut egui::Ui) {
@@ -187,10 +152,21 @@ impl InteractiveTool for GraphEditorTool {
         self.sync_workspace_bus(ui.ctx());
     }
 
+    fn draw(&mut self, ui: &mut egui::Ui, response: &egui::Response, painter: &egui::Painter) {
+        self.draw_graph_canvas(ui, response, painter);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(GraphEditorTool: atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolInputTarget for GraphEditorTool {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.focused_canvas_id
+    }
+
     fn on_keyboard(&mut self, ctx: &InteractionContext) {
         self.handle_keyboard(ctx);
     }
-
     fn on_hover(&mut self, ctx: &InteractionContext) {
         self.hovered_node = None;
         self.hovered_edge = None;
@@ -201,7 +177,6 @@ impl InteractiveTool for GraphEditorTool {
             }
         }
     }
-
     fn on_drag(&mut self, ctx: &InteractionContext) {
         match self.mode {
             EditorMode::AddNode => {
@@ -232,7 +207,6 @@ impl InteractiveTool for GraphEditorTool {
             }
         }
     }
-
     fn on_click(&mut self, ctx: &InteractionContext) {
         if !ctx.is_clicked
             || self.dragged_node.is_some()
@@ -262,9 +236,41 @@ impl InteractiveTool for GraphEditorTool {
             }
         }
     }
+}
 
-    fn draw(&mut self, ui: &mut egui::Ui, response: &egui::Response, painter: &egui::Painter) {
-        self.draw_graph_canvas(ui, response, painter);
+impl crate::framework::ToolPersistence for GraphEditorTool {
+    fn domain(&self) -> &'static str {
+        "graph_theory"
+    }
+
+    fn state_revision(&self) -> u64 {
+        self.compute_state_revision()
+    }
+
+    fn has_finite_parameters(&self) -> bool {
+        self.check_finite_graph() && self.brush_weight.is_finite()
+    }
+
+    fn save_state(&self) -> Option<String> {
+        self.serialize_borrowed_state()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.load_serialized_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for GraphEditorTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_editor_plot_primitives()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_editor_datasets()
     }
 }
 

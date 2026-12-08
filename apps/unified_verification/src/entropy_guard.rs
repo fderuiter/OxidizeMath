@@ -435,48 +435,59 @@ pub fn scan_paths_internal_with_cache(
     all_violations
 }
 
-pub fn check_entropy(members: &[String]) -> Vec<String> {
-    let mut cache = oxidize_traceability::traceability::AstCache::new();
-    check_entropy_with_cache(members, &mut cache)
+pub fn check_entropy_in_dir(root: &Path, members: &[String]) -> Vec<String> {
+    check_entropy_in_dir_with_cache(
+        root,
+        members,
+        &mut oxidize_traceability::traceability::AstCache::new(),
+    )
 }
 
-pub fn check_entropy_with_cache(
+fn strings_or_default(opt: Option<Vec<String>>, defaults: &[&str]) -> Vec<String> {
+    opt.filter(|v| !v.is_empty())
+        .unwrap_or_else(|| defaults.iter().map(|s| (*s).to_string()).collect())
+}
+
+pub fn check_entropy_in_dir_with_cache(
+    root: &Path,
     members: &[String],
     cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> Vec<String> {
     println!("Running Entropy Guard and Secrets Scanner...");
-    let config = match load_whitelist_config(None) {
+    let wl = root.join(crate::whitelist::WHITELIST_FILE_NAME);
+    let config = match load_whitelist_config(wl.exists().then_some(wl.as_path())) {
         Ok(cfg) => cfg,
         Err(err) => {
             eprintln!("[!] {}", err);
             return vec![format!("Entropy Guard Configuration Error: {}", err)];
         }
     };
-    let scan_targets: Vec<String> = if !members.is_empty() {
+    let raw_targets = if !members.is_empty() {
         members.to_vec()
     } else {
-        config
-            .scan_paths
-            .as_ref()
-            .filter(|p| !p.is_empty())
-            .cloned()
-            .unwrap_or_else(|| DEFAULT_SCAN_PATHS.iter().map(|s| s.to_string()).collect())
+        strings_or_default(config.scan_paths, DEFAULT_SCAN_PATHS)
     };
-
-    let target_extensions: Vec<String> = config
-        .target_extensions
-        .as_ref()
-        .filter(|exts| !exts.is_empty())
-        .cloned()
-        .unwrap_or_else(|| {
-            DEFAULT_TARGET_EXTENSIONS
-                .iter()
-                .map(|s| s.to_string())
-                .collect()
-        });
-
+    let scan_targets: Vec<String> = raw_targets
+        .into_iter()
+        .map(|t| {
+            let p = Path::new(&t);
+            if p.is_absolute() || root == Path::new(".") {
+                t
+            } else {
+                crate::whitelist::lossy_slash_path(&root.join(p))
+            }
+        })
+        .collect();
+    let target_extensions = strings_or_default(config.target_extensions, DEFAULT_TARGET_EXTENSIONS);
     let allowlist: Vec<String> = config.allowlist.unwrap_or_default();
     scan_paths_internal_with_cache(&scan_targets, &target_extensions, &allowlist, cache)
+}
+
+pub fn check_entropy_with_cache(
+    members: &[String],
+    cache: &mut oxidize_traceability::traceability::AstCache,
+) -> Vec<String> {
+    check_entropy_in_dir_with_cache(&crate::manifest_cache::workspace_root_dir(), members, cache)
 }
 
 #[cfg(test)]

@@ -7,11 +7,11 @@ use super::ParrondoParadoxTool;
 use crate::async_sim::atlas::{
     atlas_regime_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use eframe::egui;
 pub use math_explorer::pure_math::statistics::markov::parrondo::{
     solve_parrondo_ratchet_stack, ParrondoGame, MAX_SCHEDULE_LEN,
 };
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 
 /// Supported 2D parameter atlas axis pairs for [`ParrondoParadoxTool`].
 pub const PARRONDO_ATLAS_AXIS_PAIRS: &[(&str, &str)] = &[

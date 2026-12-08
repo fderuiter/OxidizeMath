@@ -8,6 +8,7 @@ use super::kspace_types::{
     KSpaceMaskPreset, MriKSpaceSnapshot, MriKSpaceToolState, PhantomPreset, StudioBrushMode,
 };
 use crate::async_sim::{SimWorkerState, SimulationRunner};
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata, InteractiveTool};
 use std::sync::Arc;
 

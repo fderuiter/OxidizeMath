@@ -3,6 +3,7 @@
 //! State model, parameter validation, and `InteractiveTool` implementation for [`FractranMachineTool`].
 
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use math_explorer::math_types::Integer;
 use math_explorer::pure_math::algorithmic_information::fractran::{
@@ -13,7 +14,6 @@ use math_explorer::pure_math::algorithmic_information::kolmogorov::{
     bdm_complexity, exponents_to_bits, integer_to_bits, k_floor_r, lz76_complexity,
     prefix_kolmogorov_approx, shannon_entropy_bits,
 };
-use scientific_metadata::theory::TheoryDescribable;
 use serde::{Deserialize, Serialize};
 
 /// Hard per-frame stepping cap preventing browser/UI stalls on `wasm32` and desktop.
@@ -388,7 +388,7 @@ impl TheoryDescribable for FractranMachineTool {
     }
 }
 
-impl InteractiveTool for FractranMachineTool {
+impl crate::framework::InteractiveTool for FractranMachineTool {
     fn name(&self) -> &'static str {
         "FRACTRAN Virtual Machine"
     }
@@ -397,6 +397,35 @@ impl InteractiveTool for FractranMachineTool {
         self
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        if self.is_playing {
+            self.step_frame_batch();
+            parent_ui.ctx().request_repaint();
+        }
+        let side_id = crate::framework::scoped_panel_id(parent_ui, "fractran_controls_panel");
+        crate::framework::PaneSidePanel::left(side_id).show_inside(parent_ui, |ui| {
+            self.show_controls_panel(ui);
+        });
+        self.show_complexity_panel(parent_ui);
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_registers_and_rules(ui);
+        });
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(FractranMachineTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for FractranMachineTool {
     fn domain(&self) -> &'static str {
         "algorithmic_information"
     }
@@ -438,7 +467,9 @@ impl InteractiveTool for FractranMachineTool {
             serde_json::from_str(state).map_err(|e| format!("Invalid FRACTRAN state: {e}"))?;
         self.apply_config(parsed)
     }
+}
 
+impl crate::framework::ToolExporter for FractranMachineTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -450,34 +481,11 @@ impl InteractiveTool for FractranMachineTool {
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_export_primitives()
     }
+}
 
+impl crate::framework::ToolStepping for FractranMachineTool {
     fn step_simulation(&mut self) {
         let _ = self.step_once();
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        if self.is_playing {
-            self.step_frame_batch();
-            parent_ui.ctx().request_repaint();
-        }
-        let side_id = crate::framework::scoped_panel_id(parent_ui, "fractran_controls_panel");
-        crate::framework::PaneSidePanel::left(side_id).show_inside(parent_ui, |ui| {
-            self.show_controls_panel(ui);
-        });
-        self.show_complexity_panel(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_registers_and_rules(ui);
-        });
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

@@ -4,7 +4,7 @@
 //! Unit and 1,000-step zero-allocation verification tests for relativistic Doppler, synchrotron
 //! beaming, and horizon-guard sonification in `relativity_astrophysics`.
 
-use verified_engine::engine::VerifiedEngine;
+use crate::verified_engine::engine::VerifiedEngine;
 
 use super::frame::{WaveformPreset, LIMITER_CEILING_LINEAR};
 use super::mappings::{galactic_orbits_frame, geodesic_bundle_frame, GeodesicVoiceSample};

@@ -225,8 +225,8 @@ fn validate_loaded_state(s: &KnotBraidState) -> Result<(), String> {
     Ok(())
 }
 
-impl InteractiveTool for KnotBraidStudioTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for KnotBraidStudioTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -234,23 +234,32 @@ impl InteractiveTool for KnotBraidStudioTool {
         "Knot, Braid & Skein Studio"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.sync_model();
+        self.draw_side_panel(ui);
+        self.draw_viewports(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(KnotBraidStudioTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for KnotBraidStudioTool {
     fn domain(&self) -> &'static str {
         "geometry_topology"
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
         ToolStateBounds::new(crate::url_state::MAX_DECODED_URL_STATE_BYTES, 12, 128)
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
-    }
-
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        Some(
-            build_link_tubular_mesh(&self.model.link_3d, self.tube_radius, self.radial_segments)
-                .map_err(|e| e.to_string()),
-        )
     }
 
     fn state_revision(&self) -> u64 {
@@ -334,21 +343,18 @@ impl InteractiveTool for KnotBraidStudioTool {
         self.sync_model();
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.sync_model();
-        self.draw_side_panel(ui);
-        self.draw_viewports(ui);
+impl crate::framework::ToolExporter for KnotBraidStudioTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        Some(
+            build_link_tubular_mesh(&self.model.link_3d, self.tube_radius, self.radial_segments)
+                .map_err(|e| e.to_string()),
+        )
     }
 }
 
@@ -365,7 +371,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for KnotBraidStudioTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for KnotBraidStudioTool {
     fn theory_description(&self) -> String {
         format!(
             "3D spatial knot and Artin braid closure studio ({}): Bishop parallel-transport frames, \
@@ -383,8 +389,8 @@ impl scientific_metadata::theory::TheoryDescribable for KnotBraidStudioTool {
         "Kauffman (1987), State Models and the Jones Polynomial; Birman (1974), Braids, Links, and Mapping Class Groups".into()
     }
 
-    fn maturity_tier(&self) -> scientific_metadata::theory::MaturityTier {
-        scientific_metadata::theory::MaturityTier::Validated
+    fn maturity_tier(&self) -> crate::scientific_metadata::theory::MaturityTier {
+        crate::scientific_metadata::theory::MaturityTier::Validated
     }
 
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {

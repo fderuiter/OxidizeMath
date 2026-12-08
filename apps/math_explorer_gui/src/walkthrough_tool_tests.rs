@@ -2,9 +2,9 @@
 
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
 use crate::framework::{scoped_panel_id, InteractiveTool, PaneSidePanel, ToolMetadata};
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use crate::starter_gallery::StarterPresetMetadata;
 use eframe::egui;
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -141,25 +141,13 @@ impl TheoryDescribable for HarmonicOscillatorTool {
     }
 }
 
-impl InteractiveTool for HarmonicOscillatorTool {
+impl crate::framework::InteractiveTool for HarmonicOscillatorTool {
     fn name(&self) -> &'static str {
         "Harmonic Oscillator"
     }
 
-    fn domain(&self) -> &'static str {
-        "physics"
-    }
-
     fn theory(&self) -> &dyn TheoryDescribable {
         self
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_state_json()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.restore_state_json(state)
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
@@ -203,7 +191,25 @@ impl InteractiveTool for HarmonicOscillatorTool {
             painter.circle_filled(bob_pos, 15.0, egui::Color32::from_rgb(50, 150, 250));
         });
     }
+}
 
+math_explorer_gui_framework::impl_default_tool_capabilities!(HarmonicOscillatorTool: input, atlas, challenge, exporter, sonifier);
+
+impl crate::framework::ToolPersistence for HarmonicOscillatorTool {
+    fn domain(&self) -> &'static str {
+        "physics"
+    }
+
+    fn save_state(&self) -> Option<String> {
+        self.serialize_state_json()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.restore_state_json(state)
+    }
+}
+
+impl crate::framework::ToolStepping for HarmonicOscillatorTool {
     fn step_simulation(&mut self) {
         self.advance_step(0.05);
     }

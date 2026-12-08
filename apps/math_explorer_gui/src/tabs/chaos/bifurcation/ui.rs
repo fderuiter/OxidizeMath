@@ -122,7 +122,7 @@ impl BifurcationDiagram {
     fn draw_live_orbit_and_audio_controls(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             if ui.button("⏭ Step Orbit").clicked() {
-                <Self as crate::framework::InteractiveTool>::step_simulation(self);
+                <Self as crate::framework::ToolStepping>::step_simulation(self);
             }
             if ui.button("↺ Reset Orbit").clicked() {
                 self.reset_live_orbit();

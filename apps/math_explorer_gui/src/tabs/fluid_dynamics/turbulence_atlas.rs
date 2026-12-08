@@ -7,11 +7,11 @@ use crate::async_sim::atlas::{
     atlas_regime_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, AtlasTeleportEvent,
     RegimeCartographer,
 };
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use eframe::egui;
 use math_explorer::physics::fluid_dynamics::regimes::{
     FlatPlateClassifier, FlowClassifier, FlowRegime, PipeFlowClassifier,
 };
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::hash::{Hash, Hasher};
 
 /// Supported 2D parameter atlas axis pairs for [`TurbulenceTool`].

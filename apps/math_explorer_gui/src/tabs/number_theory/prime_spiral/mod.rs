@@ -110,8 +110,8 @@ impl PrimeSpiralWidget {
     }
 }
 
-impl InteractiveTool for PrimeSpiralWidget {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for PrimeSpiralWidget {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -119,6 +119,34 @@ impl InteractiveTool for PrimeSpiralWidget {
         "Prime Spiral (Ulam Spiral)"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.advance_playhead_clock(ui.ctx());
+        let theme = crate::app::ThemeMode::from_visuals(ui.visuals());
+        if self.texture.is_none() || self.last_theme != Some(theme) {
+            self.regenerate_texture(ui.ctx());
+        }
+        PaneSidePanel::left(scoped_panel_id(ui, "ulam_spiral_controls")).show_inside(ui, |ui| {
+            self.render_playhead_controls(ui);
+        });
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            self.render_spiral_canvas(ui);
+        });
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(PrimeSpiralWidget: input, atlas, challenge);
+
+impl crate::framework::ToolPersistence for PrimeSpiralWidget {
     fn domain(&self) -> &'static str {
         "number_theory"
     }
@@ -207,11 +235,9 @@ impl InteractiveTool for PrimeSpiralWidget {
         }
         Ok(())
     }
+}
 
-    fn step_simulation(&mut self) {
-        self.step_playhead_delta(1);
-    }
-
+impl crate::framework::ToolExporter for PrimeSpiralWidget {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot().with_audio()
     }
@@ -220,6 +246,22 @@ impl InteractiveTool for PrimeSpiralWidget {
         export::build_prime_spiral_tables(self)
     }
 
+    fn export_raster_image(&self) -> Option<ColorImage> {
+        let size = self.grid_size.max(2);
+        if self.pixels_buffer.len() == size * size {
+            return Some(ColorImage::new([size, size], self.pixels_buffer.clone()));
+        }
+        Some(Self::build_spiral_image(size))
+    }
+}
+
+impl crate::framework::ToolStepping for PrimeSpiralWidget {
+    fn step_simulation(&mut self) {
+        self.step_playhead_delta(1);
+    }
+}
+
+impl crate::framework::ToolSonifier for PrimeSpiralWidget {
     fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
         Some(self.current_sonification_frame())
     }
@@ -237,38 +279,6 @@ impl InteractiveTool for PrimeSpiralWidget {
         frame_count: usize,
     ) -> Vec<crate::audio::SonificationFrame> {
         self.render_wav_frames(frame_count)
-    }
-
-    fn export_raster_image(&self) -> Option<ColorImage> {
-        let size = self.grid_size.max(2);
-        if self.pixels_buffer.len() == size * size {
-            return Some(ColorImage::new([size, size], self.pixels_buffer.clone()));
-        }
-        Some(Self::build_spiral_image(size))
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.advance_playhead_clock(ui.ctx());
-        let theme = crate::app::ThemeMode::from_visuals(ui.visuals());
-        if self.texture.is_none() || self.last_theme != Some(theme) {
-            self.regenerate_texture(ui.ctx());
-        }
-        PaneSidePanel::left(scoped_panel_id(ui, "ulam_spiral_controls")).show_inside(ui, |ui| {
-            self.render_playhead_controls(ui);
-        });
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            self.render_spiral_canvas(ui);
-        });
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 
@@ -408,7 +418,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for PrimeSpiralWidget {
+impl crate::scientific_metadata::theory::TheoryDescribable for PrimeSpiralWidget {
     fn theory_description(&self) -> String {
         format!(
             "Ulam prime spiral mapping natural numbers along a rectangular 2D spiral of size {}x{}, visualizing diagonal clustering of prime numbers along quadratic polynomials $f(n) = 4n^2 + bn + c$.",

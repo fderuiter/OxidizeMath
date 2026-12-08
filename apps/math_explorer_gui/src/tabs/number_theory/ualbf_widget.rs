@@ -31,19 +31,31 @@ struct UalbfState {
     stop_threshold_log: f64,
 }
 
-impl InteractiveTool for UalbfWidget {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for UalbfWidget {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "UALBF"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::dataset_only()
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            ui.heading("UALBF: Unified Algebraic-Lattice Bipartition Framework");
+            ui.label(
+                "A synthesis of ALCF and AMBS for proving lower bounds on quasiperfect numbers.",
+            );
+            ui.add_space(10.0);
+            self.render_parameters_group(ui);
+            ui.label(&self.status_message);
+            self.render_results_panel(ui);
+        });
     }
-    fn export_tables(&self) -> Vec<ExportTable> {
-        self.build_ualbf_tables()
-    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(UalbfWidget: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for UalbfWidget {
     fn domain(&self) -> &'static str {
         "number_theory"
     }
@@ -74,18 +86,14 @@ impl InteractiveTool for UalbfWidget {
         self.status_message = String::from("Ready. Configure parameters and click Run.");
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            ui.heading("UALBF: Unified Algebraic-Lattice Bipartition Framework");
-            ui.label(
-                "A synthesis of ALCF and AMBS for proving lower bounds on quasiperfect numbers.",
-            );
-            ui.add_space(10.0);
-            self.render_parameters_group(ui);
-            ui.label(&self.status_message);
-            self.render_results_panel(ui);
-        });
+impl crate::framework::ToolExporter for UalbfWidget {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::dataset_only()
+    }
+    fn export_tables(&self) -> Vec<ExportTable> {
+        self.build_ualbf_tables()
     }
 }
 
@@ -225,7 +233,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for UalbfWidget {
+impl crate::scientific_metadata::theory::TheoryDescribable for UalbfWidget {
     fn theory_description(&self) -> String {
         format!(
             "Unified Algebraic-Lattice Bipartition Framework (UALBF) for establishing lower bounds on hypothetical quasiperfect numbers, searching prime base $p \\le {}$ with maximum exponent {}.",

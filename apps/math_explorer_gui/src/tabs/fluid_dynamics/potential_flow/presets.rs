@@ -185,7 +185,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for super::PotentialFlowTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for super::PotentialFlowTool {
     fn theory_description(&self) -> String {
         "Two-dimensional incompressible irrotational potential flow governed by Laplace's equation $\\nabla^2 \\phi = 0$ for velocity potential $\\phi$, where fluid velocity is given by $\\vec{V} = \\nabla \\phi = (u, v)$ with linear superposition of elementary solutions.".into()
     }

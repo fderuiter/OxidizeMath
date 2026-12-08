@@ -1,7 +1,7 @@
 //! Presets, URL-safe state schema, [`TheoryDescribable`], and `StarterPresetMetadata` cards
 //! for [`super::EvolutionaryBiologyTool`].
 
-use scientific_metadata::theory::TheoryDescribable;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 

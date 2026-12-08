@@ -406,4 +406,28 @@ fn partition_orbit_points(
     sets
 }
 
+impl crate::framework::ToolStepping for GalacticOrbitSimulator {
+    fn step_simulation(&mut self) {
+        self.advance_burst();
+    }
+}
+
+impl crate::framework::ToolSonifier for GalacticOrbitSimulator {
+    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
+        use crate::framework::ToolPersistence;
+        Some(if self.has_finite_parameters() {
+            self.build_audio_frame()
+        } else {
+            crate::audio::SonificationFrame::silent()
+        })
+    }
+    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
+        self.cfg.audio
+    }
+    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
+        self.cfg.audio = settings.sanitized();
+        self.revision = self.revision.wrapping_add(1).max(1);
+    }
+}
+
 // [cite:dwarf_galaxy_empirical_dependencies]

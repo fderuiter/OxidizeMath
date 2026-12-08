@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::clamp_finite;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ExportCapabilities, FiniteStateGuard, InteractiveTool, ToolStateBounds};
 use eframe::egui;
 use math_explorer::physics::high_energy::{
@@ -274,74 +275,12 @@ impl FiniteStateGuard for BlackHoleGeodesicWorkbench {
     }
 }
 
-impl InteractiveTool for BlackHoleGeodesicWorkbench {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for BlackHoleGeodesicWorkbench {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Black Hole Geodesic Workbench"
-    }
-    fn domain(&self) -> &'static str {
-        "astrophysics"
-    }
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-    fn state_bounds(&self) -> ToolStateBounds {
-        ToolStateBounds::default()
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-    fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
-    }
-    fn clamp_parameters(&mut self) -> bool {
-        FiniteStateGuard::clamp_parameters(self);
-        true
-    }
-    fn step_simulation(&mut self) {
-        self.advance_burst();
-    }
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&self.cfg).ok()
-    }
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        self.try_load_state(state)
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        let s: BlackHoleGeodesicState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid Schwarzschild geodesic state: {e}"))?;
-        let valid_floats = [
-            (s.probe_b_over_rs, 0.3, 12.0),
-            (s.launch_x_over_rs, 5.0, 40.0),
-            (s.fan_half_span_over_rs, 0.0, 6.0),
-            (s.r0_over_rs, 1.6, 20.0),
-            (s.l_over_l_isco, 0.2, 2.0),
-            (s.inward_nudge, 0.0, 0.4),
-            (s.d_lambda, 0.005, 0.25),
-        ]
-        .into_iter()
-        .all(|(v, lo, hi)| v.is_finite() && (lo..=hi).contains(&v));
-        if !valid_floats
-            || !(1..=MAX_GEODESIC_TRAJECTORIES).contains(&s.ray_count)
-            || !(1..=32).contains(&s.substeps_per_frame)
-        {
-            return Err("Schwarzschild geodesic parameters out of valid physical bounds".into());
-        }
-        self.cfg = s;
-        self.rebuild_bundle(800);
-        Ok(())
-    }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let datasets = egui_plot::get_last_plot_datasets();
-        if datasets.is_empty() {
-            self.collect_geodesic_datasets()
-        } else {
-            datasets
-        }
     }
     #[cfg(test)]
     fn as_any(&self) -> Option<&dyn std::any::Any> {
@@ -381,6 +320,80 @@ impl InteractiveTool for BlackHoleGeodesicWorkbench {
     }
 }
 
+math_explorer_gui_framework::impl_default_tool_capabilities!(BlackHoleGeodesicWorkbench: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for BlackHoleGeodesicWorkbench {
+    fn domain(&self) -> &'static str {
+        "astrophysics"
+    }
+    fn state_revision(&self) -> u64 {
+        self.revision
+    }
+    fn state_bounds(&self) -> ToolStateBounds {
+        ToolStateBounds::default()
+    }
+    fn has_finite_parameters(&self) -> bool {
+        FiniteStateGuard::is_finite_state(self)
+    }
+    fn clamp_parameters(&mut self) -> bool {
+        FiniteStateGuard::clamp_parameters(self);
+        true
+    }
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&self.cfg).ok()
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.state_bounds().validate_json(state)?;
+        let s: BlackHoleGeodesicState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid Schwarzschild geodesic state: {e}"))?;
+        let valid_floats = [
+            (s.probe_b_over_rs, 0.3, 12.0),
+            (s.launch_x_over_rs, 5.0, 40.0),
+            (s.fan_half_span_over_rs, 0.0, 6.0),
+            (s.r0_over_rs, 1.6, 20.0),
+            (s.l_over_l_isco, 0.2, 2.0),
+            (s.inward_nudge, 0.0, 0.4),
+            (s.d_lambda, 0.005, 0.25),
+        ]
+        .into_iter()
+        .all(|(v, lo, hi)| v.is_finite() && (lo..=hi).contains(&v));
+        if !valid_floats
+            || !(1..=MAX_GEODESIC_TRAJECTORIES).contains(&s.ray_count)
+            || !(1..=32).contains(&s.substeps_per_frame)
+        {
+            return Err("Schwarzschild geodesic parameters out of valid physical bounds".into());
+        }
+        self.cfg = s;
+        self.rebuild_bundle(800);
+        Ok(())
+    }
+
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+        self.state_bounds().validate_json(state)?;
+        self.try_load_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for BlackHoleGeodesicWorkbench {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let datasets = egui_plot::get_last_plot_datasets();
+        if datasets.is_empty() {
+            self.collect_geodesic_datasets()
+        } else {
+            datasets
+        }
+    }
+}
+
+impl crate::framework::ToolStepping for BlackHoleGeodesicWorkbench {
+    fn step_simulation(&mut self) {
+        self.advance_burst();
+    }
+}
+
 // [cite:general_relativity_geodesics]
 
 inventory::submit! {
@@ -396,7 +409,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for BlackHoleGeodesicWorkbench {
+impl crate::scientific_metadata::theory::TheoryDescribable for BlackHoleGeodesicWorkbench {
     fn theory_description(&self) -> String {
         format!(
             "Schwarzschild affine geodesic integration $d^2 x^\\mu / d\\lambda^2 + \\Gamma^\\mu_{{\\alpha\\beta}} u^\\alpha u^\\beta = 0$ in {} mode ($b / R_s = {:.3}$, $\\ell / \\ell_{{\\text{{ISCO}}}} = {:.3}$) contrasting photon-sphere capture ($b_{{\\text{{crit}}}} = 2.598\\,R_s$) and ISCO plunges ($r_{{\\text{{ISCO}}}} = 3\\,R_s$) against Newtonian gravity.",

@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::verified_engine::engine::VerifiedEngine;
 use engine_spectral::{fft_1d_workspace_bytes, try_fft_1d_inplace};
 use math_memory::OwnedByteArena;
 use num_complex::Complex;
-use verified_engine::engine::VerifiedEngine;
 
 use super::backend::{MuteReason, SonificationBackend};
 #[cfg(feature = "pure_math")]

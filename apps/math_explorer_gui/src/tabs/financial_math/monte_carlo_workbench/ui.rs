@@ -219,4 +219,29 @@ impl MonteCarloWorkbenchTool {
     }
 }
 
+impl crate::framework::ToolExporter for MonteCarloWorkbenchTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot().with_compute_shader()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_export_datasets()
+    }
+
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_export_primitives()
+    }
+
+    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
+        self.build_mc_compute_wgsl()
+    }
+}
+
+impl crate::framework::ToolStepping for MonteCarloWorkbenchTool {
+    fn step_simulation(&mut self) {
+        self.seed = self.seed.wrapping_add(1);
+        self.recompute();
+    }
+}
+
 // [cite:clinical_trials_statistics]

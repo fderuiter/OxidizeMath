@@ -15,6 +15,7 @@ use super::presets::{
 use crate::async_sim::atlas::{
     atlas_scalar_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
 use math_commons::ast::{CompiledExpr, Expr};
 use math_explorer::physics::quantum::{
@@ -22,7 +23,6 @@ use math_explorer::physics::quantum::{
     gauss_hermite_wavepacket_transmission, piecewise_potential_transmission,
     rectangular_barrier_transmission, symmetric_double_barrier_transmission,
 };
-use scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 
 const SLICES_1D: usize = 96;

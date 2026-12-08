@@ -3,11 +3,12 @@
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::async_sim::{BackgroundWorker, SimCommand, SimWorkerState, StateSnapshot};
 use crate::framework::shader_foundry::{emit_fractal_shader, ShaderPreviewState};
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, MathExpressionInputBar, ShaderExportFormat};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use math_commons::math_kernel::colormap::ShaderPalette;
 use num_complex::Complex;
-use scientific_metadata::theory::TheoryDescribable;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 
@@ -188,74 +189,13 @@ impl Default for FractalViewer {
     }
 }
 
-impl InteractiveTool for FractalViewer {
+impl crate::framework::InteractiveTool for FractalViewer {
     fn theory(&self) -> &dyn TheoryDescribable {
         self
     }
 
     fn name(&self) -> &'static str {
         "Fractal Viewer"
-    }
-
-    fn domain(&self) -> &'static str {
-        "chaos"
-    }
-
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-        self.atlas.set_suspended(suspended);
-    }
-
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot().with_shader()
-    }
-
-    fn export_glsl_shader(
-        &self,
-        dialect: crate::framework::ShaderDialect,
-    ) -> Result<String, String> {
-        self.build_glsl_shader(dialect)
-    }
-
-    fn export_raster_image(&self) -> Option<egui::ColorImage> {
-        self.build_fractal_raster_export()
-    }
-
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_fractal_export_tables()
-    }
-
-    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, String> {
-        let (expr, use_julia_seed) = self.resolve_active_shader_expr()?;
-        emit_fractal_shader(
-            format,
-            &expr,
-            use_julia_seed,
-            &self.shader_uniform_defaults(),
-        )
-    }
-
-    fn step_simulation(&mut self) {
-        self.zoom = (self.zoom * 1.06).clamp(ZOOM_MIN, ZOOM_MAX);
-        self.sync_active_plane_view();
-        self.mark_dirty();
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.build_state(false).validate_bounds().is_ok()
-            && self
-                .math_input
-                .param_slice()
-                .iter()
-                .all(|v| v.is_finite() && (-1.0e4..=1.0e4).contains(v))
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&self.build_state(true)).ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.apply_loaded_state(state)
     }
 
     #[cfg(test)]
@@ -280,6 +220,75 @@ impl InteractiveTool for FractalViewer {
         self.sync_texture_from_worker(&ctx, max_side);
         self.draw_side_panel(parent_ui);
         self.draw_central_panel(parent_ui, &ctx, max_side);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(FractalViewer: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for FractalViewer {
+    fn domain(&self) -> &'static str {
+        "chaos"
+    }
+
+    fn has_finite_parameters(&self) -> bool {
+        self.build_state(false).validate_bounds().is_ok()
+            && self
+                .math_input
+                .param_slice()
+                .iter()
+                .all(|v| v.is_finite() && (-1.0e4..=1.0e4).contains(v))
+    }
+
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&self.build_state(true)).ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.apply_loaded_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for FractalViewer {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot().with_shader()
+    }
+
+    fn export_raster_image(&self) -> Option<egui::ColorImage> {
+        self.build_fractal_raster_export()
+    }
+
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_fractal_export_tables()
+    }
+
+    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, String> {
+        let (expr, use_julia_seed) = self.resolve_active_shader_expr()?;
+        emit_fractal_shader(
+            format,
+            &expr,
+            use_julia_seed,
+            &self.shader_uniform_defaults(),
+        )
+    }
+
+    fn export_glsl_shader(
+        &self,
+        dialect: crate::framework::ShaderDialect,
+    ) -> Result<String, String> {
+        self.build_glsl_shader(dialect)
+    }
+}
+
+impl crate::framework::ToolStepping for FractalViewer {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
+        self.atlas.set_suspended(suspended);
+    }
+
+    fn step_simulation(&mut self) {
+        self.zoom = (self.zoom * 1.06).clamp(ZOOM_MIN, ZOOM_MAX);
+        self.sync_active_plane_view();
+        self.mark_dirty();
     }
 }
 

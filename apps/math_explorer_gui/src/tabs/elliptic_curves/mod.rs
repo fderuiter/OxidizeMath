@@ -11,6 +11,7 @@ mod chord_tangent_canvas;
 mod chord_tangent_scene;
 pub mod chord_tangent_tool;
 mod chord_tangent_ui;
+mod elliptic_packs;
 pub mod handoff;
 pub mod modular_invariants_tool;
 mod modular_invariants_ui;

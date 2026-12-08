@@ -41,22 +41,18 @@ fn test_whitelist_fails_closed_on_invalid_or_unknown_fields() {
 
 #[test]
 fn test_check_entropy_fails_closed_and_allows_missing_default_whitelist() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
-    let _guard = CurrentDirGuard(std::env::current_dir().unwrap());
-
     let root = create_test_dir("test_cwd_whitelist");
     let nested = root.join("a/b/c");
     write_fixture(&nested, "src/clean.rs", "pub fn ok() {}\n");
-    std::env::set_current_dir(&nested).unwrap();
 
-    assert!(check_entropy(&["src".into()]).is_empty());
+    assert!(check_entropy_in_dir(&nested, &["src".into()]).is_empty());
 
     write_fixture(
         &nested,
         "verification_whitelist.toml",
         "[entropy_guard\nbad =",
     );
-    let err_violations = check_entropy(&["src".into()]);
+    let err_violations = check_entropy_in_dir(&nested, &["src".into()]);
     assert_eq!(err_violations.len(), 1);
     assert!(err_violations[0].contains("Failed to parse"));
 
@@ -65,7 +61,7 @@ fn test_check_entropy_fails_closed_and_allows_missing_default_whitelist() {
         "verification_whitelist.toml",
         "[entropy_guard]\nbad_key = 1\n",
     );
-    let unknown_violations = check_entropy(&["src".into()]);
+    let unknown_violations = check_entropy_in_dir(&nested, &["src".into()]);
     assert_eq!(unknown_violations.len(), 1);
     assert!(unknown_violations[0].contains("Failed to parse"));
 }
@@ -89,18 +85,14 @@ fn test_whitelist_config_aliases() {
 
 #[test]
 fn test_workspace_whitelist_and_default_scan_paths_parity() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
-    let _guard = CurrentDirGuard(std::env::current_dir().unwrap());
     let root = crate::manifest_cache::workspace_root_dir();
-    if root != Path::new(".") {
-        std::env::set_current_dir(root).unwrap();
-    }
 
     for required in [".githooks", ".env", "Dockerfile"] {
         assert!(DEFAULT_SCAN_PATHS.contains(&required));
     }
 
-    let cfg = load_whitelist_config(None).expect("workspace whitelist should parse");
+    let wl_path = root.join(crate::whitelist::WHITELIST_FILE_NAME);
+    let cfg = load_whitelist_config(Some(&wl_path)).expect("workspace whitelist should parse");
     let expected: Vec<String> = DEFAULT_SCAN_PATHS
         .iter()
         .map(|s| (*s).to_string())
@@ -114,7 +106,7 @@ fn test_workspace_whitelist_and_default_scan_paths_parity() {
             .any(|p| p == "unified_verification:api_baseline/")
     );
 
-    let violations = check_entropy(&[]);
+    let violations = check_entropy_in_dir(&root, &[]);
     assert!(
         violations.is_empty(),
         "Workspace entropy violations: {violations:?}"

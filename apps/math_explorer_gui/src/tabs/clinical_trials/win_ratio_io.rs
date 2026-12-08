@@ -1,8 +1,6 @@
 //! Cohort CSV/TSV parsing, hierarchical tier evaluation, table formatting, and local file I/O
 //! helpers for [`super::win_ratio_workbench::WinRatioWorkbenchTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use std::sync::mpsc::{channel, Receiver};
 
 use crate::web_io::{

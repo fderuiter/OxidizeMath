@@ -222,7 +222,7 @@ impl GraphEditorTool {
     }
 
     pub(crate) fn load_serialized_state(&mut self, state: &str) -> Result<(), String> {
-        crate::framework::InteractiveTool::state_bounds(self).validate_json(state)?;
+        crate::framework::ToolPersistence::state_bounds(self).validate_json(state)?;
         let loaded: SerializedGraphState =
             serde_json::from_str(state).map_err(|e| format!("Invalid graph state: {e}"))?;
         loaded.validate()?;
@@ -368,7 +368,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for GraphEditorTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for GraphEditorTool {
     fn theory_description(&self) -> String {
         format!(
             "Combinatorial graph structure $G = (V, E)$ with $|V| = {}$ nodes and $|E| = {}$ edges under force-directed spring-electrical embedding and Wardrop congestion equilibrium $l_e(f_e) = a_e f_e + b_e$.",

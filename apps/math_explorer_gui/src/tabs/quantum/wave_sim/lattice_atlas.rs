@@ -14,6 +14,7 @@ use super::WaveSimulatorTool;
 use crate::async_sim::atlas::{
     atlas_scalar_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
 use math_commons::ast::{CompiledExpr, Expr};
 pub use math_explorer::physics::quantum::{
@@ -21,7 +22,6 @@ pub use math_explorer::physics::quantum::{
     populate_lattice_potential_into, supersampled_lattice_transmission, LatticePotentialKind,
     DEFAULT_PIXEL_K_SUPERSAMPLES,
 };
-use scientific_metadata::theory::ParameterConstraint;
 #[cfg(test)]
 use std::sync::Arc;
 

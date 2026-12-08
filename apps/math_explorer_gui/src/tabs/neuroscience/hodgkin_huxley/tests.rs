@@ -6,6 +6,10 @@ use crate::framework::recovery::FiniteStateGuard;
 use crate::framework::InteractiveTool;
 #[cfg(feature = "physics")]
 use crate::framework::SimulationFramework;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 #[cfg(feature = "physics")]
 use crate::presets::{serialize_compact_preset_envelope, PresetDialogState};
 #[cfg(feature = "physics")]

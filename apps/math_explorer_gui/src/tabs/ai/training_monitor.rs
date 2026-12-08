@@ -314,13 +314,27 @@ struct TrainingMonitorState {
     is_training: bool,
 }
 
-impl InteractiveTool for TrainingMonitorTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for TrainingMonitorTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Training Monitor"
     }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        if self.is_training {
+            self.step();
+            ui.ctx().request_repaint();
+        }
+        self.draw_controls(ui);
+        self.draw_plots(ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(TrainingMonitorTool: input, atlas, challenge, exporter, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for TrainingMonitorTool {
     fn domain(&self) -> &'static str {
         "ai"
     }
@@ -352,15 +366,6 @@ impl InteractiveTool for TrainingMonitorTool {
         self.reinit_model();
         self.is_training = parsed.is_training;
         Ok(())
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if self.is_training {
-            self.step();
-            ui.ctx().request_repaint();
-        }
-        self.draw_controls(ui);
-        self.draw_plots(ui);
     }
 }
 
@@ -421,7 +426,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for TrainingMonitorTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for TrainingMonitorTool {
     fn theory_description(&self) -> String {
         format!(
             "Neural network training dynamics for a two-layer MLP with hidden dimension {}, {} initialization, and {} optimizer ($\\alpha = {:.4}$): empirical risk minimization with live $p(y=0 \\mid x) = 0.50$ decision-boundary contour.",

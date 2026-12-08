@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, TraceSeries};
 use crate::tabs::analysis::ode::OdeSolverTool;
 use crate::tabs::epidemiology::sir::SirTool;

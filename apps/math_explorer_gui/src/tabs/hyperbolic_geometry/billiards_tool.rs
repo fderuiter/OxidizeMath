@@ -124,25 +124,43 @@ impl HyperbolicBilliardsTool {
     }
 }
 
-impl InteractiveTool for HyperbolicBilliardsTool {
+impl crate::framework::InteractiveTool for HyperbolicBilliardsTool {
     fn name(&self) -> &'static str {
         "Hyperbolic Geodesic Billiards"
     }
 
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
+        self
+    }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_billiards_tool(ui);
+    }
+
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(HyperbolicBilliardsTool: atlas, challenge, sonifier);
+
+impl crate::framework::ToolInputTarget for HyperbolicBilliardsTool {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.last_canvas_id
+    }
+}
+
+impl crate::framework::ToolPersistence for HyperbolicBilliardsTool {
     fn domain(&self) -> &'static str {
         "hyperbolic_geometry"
     }
 
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
-    }
-
     fn state_revision(&self) -> u64 {
         self.revision
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.last_canvas_id
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -254,11 +272,9 @@ impl InteractiveTool for HyperbolicBilliardsTool {
         self.is_playing = false;
         self.rebuild_system(true)
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_billiards_tool(ui);
-    }
-
+impl crate::framework::ToolExporter for HyperbolicBilliardsTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -270,21 +286,15 @@ impl InteractiveTool for HyperbolicBilliardsTool {
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         egui_plot::export_primitives::datasets_to_primitives(&self.export_datasets())
     }
+}
 
+impl crate::framework::ToolStepping for HyperbolicBilliardsTool {
     fn step_simulation(&mut self) {
         self.system.step(self.step_ds);
     }
-
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for HyperbolicBilliardsTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for HyperbolicBilliardsTool {
     fn theory_description(&self) -> String {
         let sample = self.system.latest_sample();
         format!(

@@ -8,6 +8,7 @@ use super::{
     MAX_SURFACE_MORPHO_RES, MIN_SURFACE_MORPHO_RES,
 };
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{Camera3D, InteractiveTool};
 use crate::tabs::geometry_topology::custom_surface::SurfaceType;
 use crate::tabs::geometry_topology::export_utils::{

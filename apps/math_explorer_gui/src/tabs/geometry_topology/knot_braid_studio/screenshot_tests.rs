@@ -6,6 +6,7 @@ use super::presets::{
 use super::KnotBraidStudioTool;
 use crate::app::theme::ThemeMode;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolPersistence as _;
 
 fn render_studio_preset_png(preset_json: &str, file_name: &str) {
     let mut tool = KnotBraidStudioTool::default();

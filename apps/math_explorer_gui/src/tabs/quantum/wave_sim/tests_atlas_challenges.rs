@@ -9,6 +9,7 @@ use crate::async_sim::atlas::{
     AtlasTeleportEvent, RegimeCartographer, ATLAS_STRIDES, DEFAULT_ATLAS_SIDE,
 };
 use crate::async_sim::SimulationRunner;
+use crate::framework::ToolChallengeHost as _;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use crate::starter_gallery::find_challenge_metadata;
 #[cfg(all(
@@ -67,7 +68,7 @@ fn test_zero_alloc_lattice_recurrence_and_double_barrier_resonances() {
         let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             t_r1 = compute_lattice_steady_transmission_from_slice(&pot, dx, 2.898);
             t_r2 = compute_lattice_steady_transmission_from_slice(&pot, dx, 5.671);
             t_off = compute_lattice_steady_transmission_from_slice(&pot, dx, 4.20);

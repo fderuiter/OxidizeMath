@@ -17,7 +17,13 @@ use visitor::{
 
 const MAX_MODULES_PER_CRATE: usize = 10_000;
 
-const INTERNAL_HARNESS_CRATES: &[&str] = &["markdown_tests", "scientific_verification"];
+const INTERNAL_HARNESS_CRATES: &[&str] = &[
+    "markdown_tests",
+    "scientific_verification",
+    "math_explorer_gui",
+    "math_explorer_gui_framework",
+    "unified_verification",
+];
 
 const COMPANION_EXEMPT_CRATES: &[&str] = &["verified_engine", "verified_engine_macros"];
 

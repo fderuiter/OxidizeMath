@@ -3,6 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{SirTool, MAX_SIR_STEPS};
+use crate::framework::ToolPersistence as _;
 use crate::framework::{CodeArtifact, InteractiveTool};
 use math_commons::ast::{format_latex_scalar, format_python_float, format_rust_f64};
 
@@ -166,4 +167,18 @@ fn build_sir_python(spec: &SirSpec) -> Option<String> {
          if __name__ == \"__main__\":\n\
         \x20   print(f\"Final SIR({{sol.t[-1]:.1f}}) = ({{sol.y[0, -1]:.4f}}, {{sol.y[1, -1]:.4f}}, {{sol.y[2, -1]:.4f}})\")\n"
     ))
+}
+
+impl crate::framework::ToolExporter for super::sir::SirTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot_with_code()
+    }
+
+    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
+        self.build_code_artifact()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.collect_sir_export_datasets()
+    }
 }

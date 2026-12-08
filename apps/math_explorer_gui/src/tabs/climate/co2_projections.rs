@@ -24,34 +24,12 @@ struct Co2State {
     synthetic_walk: bool,
 }
 
-impl InteractiveTool for Co2ProjectionsTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for Co2ProjectionsTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "CO2 Projections"
-    }
-    fn domain(&self) -> &'static str {
-        "climate"
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&Co2State {
-            reduction_scenario: self.reduction_scenario,
-            synthetic_walk: self.synthetic_walk,
-        })
-        .ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let s: Co2State =
-            serde_json::from_str(state).map_err(|e| format!("Invalid CO2 state: {e}"))?;
-        if !s.reduction_scenario.is_finite() || !(0.0..=1.0).contains(&s.reduction_scenario) {
-            return Err("reduction_scenario must be finite within [0.0, 1.0]".into());
-        }
-        self.reduction_scenario = s.reduction_scenario;
-        self.synthetic_walk = s.synthetic_walk;
-        Ok(())
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -99,6 +77,33 @@ impl InteractiveTool for Co2ProjectionsTool {
     }
 }
 
+math_explorer_gui_framework::impl_default_tool_capabilities!(Co2ProjectionsTool: input, atlas, challenge, exporter, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for Co2ProjectionsTool {
+    fn domain(&self) -> &'static str {
+        "climate"
+    }
+
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&Co2State {
+            reduction_scenario: self.reduction_scenario,
+            synthetic_walk: self.synthetic_walk,
+        })
+        .ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        let s: Co2State =
+            serde_json::from_str(state).map_err(|e| format!("Invalid CO2 state: {e}"))?;
+        if !s.reduction_scenario.is_finite() || !(0.0..=1.0).contains(&s.reduction_scenario) {
+            return Err("reduction_scenario must be finite within [0.0, 1.0]".into());
+        }
+        self.reduction_scenario = s.reduction_scenario;
+        self.synthetic_walk = s.synthetic_walk;
+        Ok(())
+    }
+}
+
 // [cite:isosurface_extraction]
 
 inventory::submit! {
@@ -114,7 +119,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for Co2ProjectionsTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for Co2ProjectionsTool {
     fn theory_description(&self) -> String {
         format!(
             "Atmospheric carbon cycle mass balance model projecting CO2 concentration trajectories under an annual emissions reduction rate of {:.1}%: $C(t) = C_0 + \\int_0^t (E(t') - S(t')) dt'$.",
@@ -160,7 +165,7 @@ inventory::submit! {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use scientific_metadata::theory::TheoryDescribable;
+    use crate::scientific_metadata::theory::TheoryDescribable;
 
     #[test]
     fn test_co2_percentage_formatting_and_single_heading_slider_label() {

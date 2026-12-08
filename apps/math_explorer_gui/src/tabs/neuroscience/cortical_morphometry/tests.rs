@@ -7,6 +7,8 @@ use super::presets::{
 use super::{CorticalMorphometryTool, CorticalOverlayMode, SurfaceDisplayMode};
 use crate::framework::recovery::FiniteStateGuard;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::tabs::geometry_topology::export_utils::{
     count_open_and_nonmanifold_edges, signed_volume,
 };
@@ -221,7 +223,7 @@ fn test_cached_thickness_workspace_reuses_buffers_with_zero_allocations() {
     let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    let ((), metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let ((), metrics) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         tool.cache.evaluate_thickness(&white, &pial);
     });
     assert!(metrics.function_calls > 0);

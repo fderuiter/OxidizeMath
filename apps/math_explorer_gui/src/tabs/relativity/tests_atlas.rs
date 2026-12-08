@@ -3,6 +3,7 @@
 //! Desktop unit tests for 2D lensing atlas zero-allocation convergence, click-to-teleport,
 //! URL round-trip persistence, and guided story / playable challenge registrations.
 
+use crate::framework::ToolPersistence as _;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, RwLock};
 
@@ -37,7 +38,7 @@ fn relativity_atlas_converges_zero_alloc_under_verified_allocator() {
         let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             for _ in 0..64 {
                 runner.step();
                 if runner.is_complete() {

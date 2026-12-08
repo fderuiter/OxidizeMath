@@ -224,7 +224,7 @@ pub(super) fn default_state_for_preset(preset: TankPreset) -> ChladniWaveTankSta
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for ChladniWaveTankTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for ChladniWaveTankTool {
     fn theory_description(&self) -> String {
         "2D Störmer-Verlet solver integrating hyperbolic wave propagation u_tt + gamma u_t = c(x,y)^2 nabla^2 u + F and fourth-order Kirchhoff-Love biharmonic thin-plate bending u_tt + gamma u_t = -D nabla^4 u + F with Chladni sand nodal drift and pre-planned 2D FFT spectral decomposition.".into()
     }
@@ -261,7 +261,8 @@ impl scientific_metadata::theory::TheoryDescribable for ChladniWaveTankTool {
 
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
+    ) -> std::collections::HashMap<String, crate::scientific_metadata::theory::ParameterConstraint>
+    {
         super::atlas::chladni_parameter_constraints()
     }
 }

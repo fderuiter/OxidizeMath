@@ -1,8 +1,6 @@
 //! Bounded lab `.csv` cycling-log parser and Levenberg-Marquardt calibration driver
 //! for [`super::CapacityFadeTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 // [cite:battery_degradation]
 
 use super::CapacityFadeTool;

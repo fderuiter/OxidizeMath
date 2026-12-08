@@ -199,14 +199,6 @@ pub(crate) mod test_utils {
             let _ = fs::remove_dir_all(&self.0);
         }
     }
-
-    pub(crate) struct CurrentDirGuard(pub(crate) PathBuf);
-
-    impl Drop for CurrentDirGuard {
-        fn drop(&mut self) {
-            let _ = std::env::set_current_dir(&self.0);
-        }
-    }
 }
 
 #[cfg(test)]
@@ -215,8 +207,10 @@ mod tests {
 
     #[test]
     fn test_check_file_lengths() {
-        let _lock = crate::DIR_LOCK.lock().unwrap();
-        let members = vec!["crates/01_pure/pure_math".to_string()];
+        let root = crate::manifest_cache::workspace_root_dir();
+        let members = vec![crate::whitelist::lossy_slash_path(
+            &root.join("crates/01_pure/pure_math"),
+        )];
         let violations = check_file_lengths(&members);
         // files should not exceed 500 lines limit in pure_math
         assert!(violations.is_empty(), "Violations: {:?}", violations);
@@ -224,7 +218,6 @@ mod tests {
 
     #[test]
     fn test_check_staged_duplicates_run() {
-        let _lock = crate::DIR_LOCK.lock().unwrap();
         // Should execute git diff without panic
         check_staged_duplicates();
     }

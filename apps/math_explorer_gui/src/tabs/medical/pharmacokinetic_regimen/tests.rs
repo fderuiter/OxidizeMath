@@ -2,6 +2,8 @@
 #![cfg(feature = "medicine")]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use egui_plot::export::ExportOptions;
 use egui_plot::export_primitives::{export_primitives_svg, render_primitives_image};
 use math_explorer::medicine::pharmacokinetics::{t_max, MAX_REGIMEN_EVENTS};

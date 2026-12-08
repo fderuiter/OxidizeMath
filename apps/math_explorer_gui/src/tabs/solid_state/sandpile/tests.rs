@@ -1,5 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use eframe::egui;
 use math_explorer::fit::FitModel;
 

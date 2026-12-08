@@ -343,8 +343,8 @@ impl SurvivalAnalysisTool {
     }
 }
 
-impl InteractiveTool for SurvivalAnalysisTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for SurvivalAnalysisTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -352,16 +352,16 @@ impl InteractiveTool for SurvivalAnalysisTool {
         "Survival Curves (Kaplan-Meier)"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        ui::show_survival_inside(self, ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(SurvivalAnalysisTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for SurvivalAnalysisTool {
     fn domain(&self) -> &'static str {
         "clinical_trials"
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        export::collect_export_datasets(self)
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -378,10 +378,6 @@ impl InteractiveTool for SurvivalAnalysisTool {
             control_text: self.control_text.clone(),
         })
         .ok()
-    }
-
-    fn save_url_state(&self) -> Option<String> {
-        None
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
@@ -404,8 +400,18 @@ impl InteractiveTool for SurvivalAnalysisTool {
         Ok(())
     }
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        ui::show_survival_inside(self, ui);
+    fn save_url_state(&self) -> Option<String> {
+        None
+    }
+}
+
+impl crate::framework::ToolExporter for SurvivalAnalysisTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        export::collect_export_datasets(self)
     }
 }
 
@@ -432,7 +438,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for SurvivalAnalysisTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for SurvivalAnalysisTool {
     fn theory_description(&self) -> String {
         format!(
             "Kaplan-Meier non-parametric maximum likelihood estimator of survival function $S(t) = \\prod_{{t_i \\le t}} \\left(1 - \\frac{{d_i}}{{n_i}}\\right)$ across {} observations ({} arm(s)), paired with Mantel-Haenszel log-rank testing and incidence-density hazard ratio estimation.",
@@ -450,16 +456,10 @@ impl scientific_metadata::theory::TheoryDescribable for SurvivalAnalysisTool {
     }
 
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        let mut map = std::collections::HashMap::new();
-        map.insert(
-            "Kaplan-Meier Product-Limit".into(),
-            "Stepwise right-censored survival probability estimation with risk-set tracking".into(),
-        );
-        map.insert(
-            "Incidence-Density Hazard Ratio".into(),
-            "Two-arm event-rate ratio HR = (d_1 / T_1) / (d_2 / T_2)".into(),
-        );
-        map
+        crate::theory_descriptions!(
+            "Kaplan-Meier Product-Limit" => "Stepwise right-censored survival probability estimation with risk-set tracking",
+            "Incidence-Density Hazard Ratio" => "Two-arm event-rate ratio HR = (d_1 / T_1) / (d_2 / T_2)",
+        )
     }
 }
 

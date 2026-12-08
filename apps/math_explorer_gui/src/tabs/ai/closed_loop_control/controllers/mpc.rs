@@ -3,11 +3,11 @@
 //! Zero-allocation receding-horizon projected `MPC` controller (`MpcController`) for `PkPlantTwin`.
 
 use super::super::state::{ClosedLoopState, PlantKind};
-use engine_opt::ilqr::ControlModel;
-use engine_opt::mpc::{
+use crate::engine_opt::ilqr::ControlModel;
+use crate::engine_opt::mpc::{
     mpc_workspace_len, solve_mpc, warm_start_shift_controls, MpcConfig, MpcProblem, MpcStats,
 };
-use engine_opt::{OptError, ScalarWorkspace};
+use crate::engine_opt::{OptError, ScalarWorkspace};
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::applied::algorithms::kalman::{pk_rhs_and_jac, rk4_step_with_jacobian, FastEkf};
 
@@ -56,7 +56,7 @@ impl ControlModel for PkMpcModel {
         PK_NU
     }
 
-    #[verified_engine::verified]
+    #[crate::verified_engine::verified]
     fn step_and_linearize(
         &self,
         _step: usize,
@@ -130,7 +130,7 @@ impl MpcController {
     }
 
     /// Resets warm-start trajectories and telemetry in place without heap allocations.
-    #[verified_engine::verified]
+    #[crate::verified_engine::verified]
     pub fn reset_in_place(&mut self) {
         self.u_warm = [0.0; MPC_PK_HORIZON];
         self.x_pred = [0.0; PK_NX * (MPC_PK_HORIZON + 1)];
@@ -145,7 +145,7 @@ impl MpcController {
     }
 
     /// Computes optimal bounded oral dose $u_0^* \in [0, D_{\max}]$ (mg) from posterior `FastEkf<3>` state and covariance.
-    #[verified_engine::verified]
+    #[crate::verified_engine::verified]
     pub fn solve_pk_dose_mg(&mut self, ekf: &FastEkf<3>, cfg: &ClosedLoopState) -> f64 {
         let dt = PlantKind::Pharmacokinetics.dt();
         let d_max = 42.0 * cfg.actuation_budget.max(0.0);
@@ -210,7 +210,7 @@ impl MpcController {
     }
 
     /// Maps the optimal receding-horizon oral dose $u_0^*$ into normalized `[-1.0, 1.0]` actuation for `PkPlantTwin::step`.
-    #[verified_engine::verified]
+    #[crate::verified_engine::verified]
     pub fn act_pk_normalized(&mut self, ekf: &FastEkf<3>, cfg: &ClosedLoopState) -> f64 {
         let d_max = 42.0 * cfg.actuation_budget.max(0.0);
         if d_max <= 1.0e-9 {
@@ -222,7 +222,7 @@ impl MpcController {
     }
 
     /// Evaluates normalized actuation in `[-1.0, 1.0]` for the active `PlantKind`.
-    #[verified_engine::verified]
+    #[crate::verified_engine::verified]
     pub fn act_for_plant(
         &mut self,
         cfg: &ClosedLoopState,
@@ -238,7 +238,7 @@ impl MpcController {
     }
 }
 
-#[verified_engine::verified]
+#[crate::verified_engine::verified]
 fn build_pk_tube_targets(
     ekf: &FastEkf<3>,
     cfg: &ClosedLoopState,

@@ -187,13 +187,8 @@ fn test_evaluate_integrity_gates_enforces_ratcheted_floors() {
 
 #[test]
 fn test_collect_rs_files_and_unverified_modules() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
-    let orig = std::env::current_dir().unwrap();
-    let _guard = crate::utils::test_utils::CurrentDirGuard(orig);
-    if !Path::new("crates").is_dir() && Path::new("../../crates").is_dir() {
-        std::env::set_current_dir("../..").unwrap();
-    }
-    let files = collect_rs_files();
+    let root = crate::manifest_cache::workspace_root_dir();
+    let files = collect_rs_files_in_dir(&root);
     assert!(!files.is_empty());
     let mut saw_egui_plot = false;
     for f in &files {
@@ -204,7 +199,10 @@ fn test_collect_rs_files_and_unverified_modules() {
             saw_egui_plot = true;
         }
     }
-    if Path::new("crates/04_bindings/egui_plot/src/file_io.rs").is_file() {
+    if root
+        .join("crates/04_bindings/egui_plot/src/file_io.rs")
+        .is_file()
+    {
         assert!(
             saw_egui_plot,
             "collect_rs_files must include egui_plot sources for WASM coverage"
@@ -212,13 +210,10 @@ fn test_collect_rs_files_and_unverified_modules() {
     }
 
     let pure_dir =
-        oxidize_traceability::workspace::find_package_member_path_std(Path::new("."), "pure_math")
+        oxidize_traceability::workspace::find_package_member_path_std(&root, "pure_math").unwrap();
+    let core_dir =
+        oxidize_traceability::workspace::find_package_member_path_std(&root, "oxidize_core")
             .unwrap();
-    let core_dir = oxidize_traceability::workspace::find_package_member_path_std(
-        Path::new("."),
-        "oxidize_core",
-    )
-    .unwrap();
     let unverified = check_unverified_modules(&[
         "crates/04_bindings/egui_plot".to_string(),
         pure_dir.clone(),
@@ -318,7 +313,6 @@ fn test_collect_llvm_cov_json_cleans_only_after_parsing() {
 
 #[test]
 fn test_comment_markers_in_vfs_and_accessibility_never_mark_files_or_crates_verified() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let ws_root = crate::manifest_cache::workspace_root_dir();
     let core_rel = oxidize_traceability::workspace::find_package_member_path_std(
         &ws_root,

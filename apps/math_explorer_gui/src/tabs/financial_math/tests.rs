@@ -5,6 +5,7 @@
 use super::market_devig::MarketDeviggingTool;
 use super::market_execution::{ExecutionCalculatorMode, MarketExecutionTool};
 use super::FinancialMathTab;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ExportFormat, InteractiveTool, SimulationFramework};
 use crate::tabs::ExplorerTab;
 use eframe::egui;

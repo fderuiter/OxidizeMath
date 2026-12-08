@@ -119,7 +119,7 @@ fn build_primary_module_submenu(app: &MathExplorerApp) -> Submenu {
         let domain_menu = Submenu::new(domain.name(), true);
         let mut has_items = false;
         for (i, tab) in app.tabs.iter().enumerate() {
-            if AcademicDomain::from_str(tab.academic_domain()) == Some(domain) {
+            if AcademicDomain::parse(tab.academic_domain()) == Some(domain) {
                 let item =
                     MenuItem::with_id(MenuId::new(format!("tab_{i}")), tab.name(), true, None);
                 domain_menu.append(&item).unwrap();

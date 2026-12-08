@@ -5,6 +5,9 @@ use super::galactic_orbits_tool::GalacticOrbitSimulator;
 use super::relativistic_jet_tool::RelativisticJetBeamingLab;
 use super::rotation_curve_tool::RotationCurveExplorer;
 use super::*;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{FiniteStateGuard, InteractiveTool};
 use egui_plot::export::{color32_image_to_png, format_csv, ExportOptions};
 use egui_plot::export_primitives::{
@@ -234,7 +237,7 @@ fn test_interactive_orbit_caustic_drag_and_nfw_vs_burkert_exports() {
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             rc.recalculate_zero_alloc();
         });
     }
@@ -294,7 +297,7 @@ fn test_astrophysics_mystery_halo_fit_zero_alloc_residuals_and_clamping() {
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             tool.cfg.halo_kind = HaloKindChoice::BurkertCore;
             tool.cfg.halo_log10_mass = 10.15;
             tool.cfg.halo_scale_kpc = 2.40;

@@ -3,6 +3,7 @@
 //! Synthetic genus-0 folded/inflated cortical hemisphere generator, deformable surface
 //! evolution driver, and cached morphometry orchestrator.
 
+use crate::framework::ToolPersistence as _;
 #[path = "volume_glm.rs"]
 mod volume_glm;
 

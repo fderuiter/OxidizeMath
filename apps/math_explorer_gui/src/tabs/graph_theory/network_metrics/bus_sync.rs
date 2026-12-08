@@ -8,6 +8,7 @@ use crate::app::data_bus::{
     read_shared_graph, SharedGraph, SESSION_MAX_BUS_EDGES, SESSION_MAX_BUS_NODES,
 };
 use crate::framework::InteractiveTool;
+use crate::framework::ToolPersistence as _;
 use eframe::egui::{self, Pos2};
 use math_explorer::pure_math::graph_theory::graph::Graph;
 use std::sync::Arc;

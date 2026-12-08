@@ -83,7 +83,7 @@ impl TailRiskDrawdownTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for TailRiskDrawdownTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for TailRiskDrawdownTool {
     fn theory_description(&self) -> String {
         format!(
             "Coherent Expected Shortfall ($\\text{{CVaR}}_\\alpha$) vs Value-at-Risk ($\\text{{VaR}}_\\alpha$) at $\\alpha = {:.1}\\%$: compares empirical Acerbi-Tasche tail averages, Gaussian quantiles, and 4th-order Cornish-Fisher skewness/kurtosis expansions alongside Sharpe, Sortino, and Calmar drawdown ratios.",

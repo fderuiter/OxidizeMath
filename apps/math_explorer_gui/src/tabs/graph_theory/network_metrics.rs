@@ -390,51 +390,18 @@ impl NetworkMetricsTool {
     }
 }
 
-impl InteractiveTool for NetworkMetricsTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for NetworkMetricsTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Network Metrics"
-    }
-    fn domain(&self) -> &'static str {
-        "graph_theory"
-    }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("node_count", self.node_positions.len() as f64),
-            ("edge_count", self.edges.len() as f64),
-            (
-                "synced_bus_revision",
-                self.synced_bus_revision.unwrap_or(0) as f64,
-            ),
-        ]
-    }
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
-    }
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_metrics_plot_primitives()
-    }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_metrics_datasets()
-    }
-    fn state_revision(&self) -> u64 {
-        self.revision.max(1)
     }
     fn as_any(&self) -> Option<&dyn std::any::Any> {
         Some(self)
     }
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.save_metrics_state()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_metrics_state(state)
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
@@ -448,6 +415,49 @@ impl InteractiveTool for NetworkMetricsTool {
             self.sync_from_bus(&ctx);
         }
         self.render_canvas(parent_ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(NetworkMetricsTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for NetworkMetricsTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("node_count", self.node_positions.len() as f64),
+            ("edge_count", self.edges.len() as f64),
+            (
+                "synced_bus_revision",
+                self.synced_bus_revision.unwrap_or(0) as f64,
+            ),
+        ]
+    }
+}
+
+impl crate::framework::ToolPersistence for NetworkMetricsTool {
+    fn domain(&self) -> &'static str {
+        "graph_theory"
+    }
+    fn state_revision(&self) -> u64 {
+        self.revision.max(1)
+    }
+
+    fn save_state(&self) -> Option<String> {
+        self.save_metrics_state()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.load_metrics_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for NetworkMetricsTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_metrics_plot_primitives()
+    }
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_metrics_datasets()
     }
 }
 

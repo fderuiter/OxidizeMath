@@ -311,25 +311,56 @@ impl PharmacokineticsTool {
     }
 }
 
-impl InteractiveTool for PharmacokineticsTool {
+impl crate::framework::InteractiveTool for PharmacokineticsTool {
     fn name(&self) -> &'static str {
         "Pharmacokinetics (ADME)"
     }
 
-    fn domain(&self) -> &'static str {
-        "clinical_trials"
-    }
-
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        ui::show_pharmacokinetics_inside(self, ui);
     }
 
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        export::collect_export_datasets(self)
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(PharmacokineticsTool: input, stepping, sonifier);
+impl crate::framework::ToolAtlasProvider for PharmacokineticsTool {
+    fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
+        PK_ATLAS_AXIS_PAIRS
+    }
+    fn active_atlas_coords(&self, axis_keys: (&'static str, &'static str)) -> (f64, f64) {
+        self.pk_atlas_coords(axis_keys)
+    }
+    fn atlas_context_signature(&self, axis_keys: (&'static str, &'static str)) -> u64 {
+        self.pk_atlas_signature(axis_keys)
+    }
+    fn build_atlas_cartographer(
+        &self,
+        axis_keys: (&'static str, &'static str),
+    ) -> Option<std::sync::Arc<dyn RegimeCartographer>> {
+        PharmacokineticsCartographer::new(self, axis_keys)
+            .map(|c| std::sync::Arc::new(c) as std::sync::Arc<dyn RegimeCartographer>)
+    }
+    fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
+        self.apply_pk_atlas_teleport(ev);
+    }
+}
+
+impl crate::framework::ToolPersistence for PharmacokineticsTool {
+    fn domain(&self) -> &'static str {
+        "clinical_trials"
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -352,18 +383,19 @@ impl InteractiveTool for PharmacokineticsTool {
         self.serialize_full_state()
     }
 
-    fn save_recovery_state(&self) -> Option<String> {
-        self.serialize_recovery_state()
-    }
-
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.load_pk_state(state, false)
     }
 
+    fn save_recovery_state(&self) -> Option<String> {
+        self.serialize_recovery_state()
+    }
     fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
         self.load_pk_state(state, true)
     }
+}
 
+impl crate::framework::ToolChallengeHost for PharmacokineticsTool {
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
         self.set_pk_challenge(challenge_id)
     }
@@ -375,43 +407,15 @@ impl InteractiveTool for PharmacokineticsTool {
     fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
         self.eval_pk_challenge()
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        ui::show_pharmacokinetics_inside(self, ui);
+impl crate::framework::ToolExporter for PharmacokineticsTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
-        PK_ATLAS_AXIS_PAIRS
-    }
-
-    fn active_atlas_coords(&self, axis_keys: (&'static str, &'static str)) -> (f64, f64) {
-        self.pk_atlas_coords(axis_keys)
-    }
-
-    fn atlas_context_signature(&self, axis_keys: (&'static str, &'static str)) -> u64 {
-        self.pk_atlas_signature(axis_keys)
-    }
-
-    fn build_atlas_cartographer(
-        &self,
-        axis_keys: (&'static str, &'static str),
-    ) -> Option<std::sync::Arc<dyn RegimeCartographer>> {
-        PharmacokineticsCartographer::new(self, axis_keys)
-            .map(|c| std::sync::Arc::new(c) as std::sync::Arc<dyn RegimeCartographer>)
-    }
-
-    fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
-        self.apply_pk_atlas_teleport(ev);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        export::collect_export_datasets(self)
     }
 }
 

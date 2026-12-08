@@ -93,17 +93,25 @@ struct MarketDevigState {
     offered_decimal_odds: f64,
 }
 
-impl InteractiveTool for MarketDeviggingTool {
+impl crate::framework::InteractiveTool for MarketDeviggingTool {
     fn name(&self) -> &'static str {
         "Fair Odds & +EV Devigger"
     }
 
-    fn domain(&self) -> &'static str {
-        "financial_math"
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
+        self
     }
 
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        ui::render_devig_tool(self, ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(MarketDeviggingTool: input, atlas, challenge, exporter, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for MarketDeviggingTool {
+    fn domain(&self) -> &'static str {
+        "financial_math"
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -169,10 +177,6 @@ impl InteractiveTool for MarketDeviggingTool {
         self.offered_decimal_odds = s.offered_decimal_odds;
         Ok(())
     }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        ui::render_devig_tool(self, ui);
-    }
 }
 
 inventory::submit! {
@@ -188,7 +192,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for MarketDeviggingTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for MarketDeviggingTool {
     fn theory_description(&self) -> String {
         format!(
             "Bookmaker vig removal over $n = {}$ outcomes recovering simplex probabilities $\\sum_{{i=1}}^n p_i = 1$ via Multiplicative ($p_i = \\pi_i / S$), Additive ($p_i = \\pi_i - (S - 1)/n$), Power ($\\sum \\pi_i^k = 1$), and Shin insider-trading equilibrium ($\\sum p_i(z) = 1$) calibrated with zero-allocation Brent root-finding, paired with Kelly sizing on ${:.0}$ bankroll.",

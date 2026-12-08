@@ -11,6 +11,7 @@ use super::runner::{MorphogenesisKineticsState, MorphogenesisSharedParams};
 use super::{MorphogenesisTool, SimpleRng};
 use crate::async_sim::{SculptStatePayload, SimCommand, SimWorkerState};
 use crate::framework::InteractiveTool;
+use crate::framework::ToolPersistence as _;
 use crate::presets::MorphogenesisKineticsMode;
 #[cfg(test)]
 use eframe::egui;

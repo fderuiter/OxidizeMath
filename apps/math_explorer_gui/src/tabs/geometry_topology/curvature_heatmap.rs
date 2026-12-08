@@ -151,8 +151,8 @@ fn validate_curvature_radii_and_res(loaded: &CurvatureHeatmapState) -> Result<()
     Ok(())
 }
 
-impl InteractiveTool for CurvatureHeatmap {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for CurvatureHeatmap {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -160,20 +160,27 @@ impl InteractiveTool for CurvatureHeatmap {
         "Curvature Heatmap"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.draw_side_panel(ui);
+        self.draw_viewport(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(CurvatureHeatmap: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for CurvatureHeatmap {
     fn domain(&self) -> &'static str {
         "geometry_topology"
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
-    }
-
-    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_colored_mesh_3d())
-    }
-
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_colored_mesh_3d().map(|cm| cm.mesh))
     }
 
     fn state_revision(&self) -> u64 {
@@ -256,20 +263,18 @@ impl InteractiveTool for CurvatureHeatmap {
         );
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.draw_side_panel(ui);
-        self.draw_viewport(ui);
+impl crate::framework::ToolExporter for CurvatureHeatmap {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
+        Some(self.build_colored_mesh_3d())
     }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        Some(self.build_colored_mesh_3d().map(|cm| cm.mesh))
     }
 }
 
@@ -288,7 +293,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for CurvatureHeatmap {
+impl crate::scientific_metadata::theory::TheoryDescribable for CurvatureHeatmap {
     fn theory_description(&self) -> String {
         let surf_name = match self.surface_type {
             SurfaceType::Sphere => "sphere",

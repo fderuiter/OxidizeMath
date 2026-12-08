@@ -220,7 +220,7 @@ impl QTableInspectorTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for QTableInspectorTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for QTableInspectorTool {
     fn theory_description(&self) -> String {
         "Bellman optimality $V^*(s) = \\max_a \\sum_{s'} P(s'|s,a)[R + \\gamma V^*(s')]$ compared against empirical temporal-difference $Q(s,a)$ and policy-gradient $V_\\pi(s)$ value tables.".into()
     }

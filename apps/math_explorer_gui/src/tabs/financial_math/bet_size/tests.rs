@@ -3,6 +3,9 @@
 use super::export::{format_kelly_rows_csv, format_kelly_rows_markdown};
 use super::*;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use egui_plot::PlotPoint;
 use math_explorer::pure_math::statistics::kelly::{
@@ -12,7 +15,6 @@ use math_explorer::pure_math::statistics::kelly::{
     UnitInterval,
 };
 use math_explorer::pure_math::statistics::validation::{devig_two_way, single_bet_clv};
-use scientific_metadata::theory::TheoryDescribable;
 
 #[test]
 fn test_bet_size_growth_curve_and_plot_exports() {

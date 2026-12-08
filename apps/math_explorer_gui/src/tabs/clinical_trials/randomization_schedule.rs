@@ -401,4 +401,47 @@ pub const STARTER_PRESET_JSON: &str = r#"{
   }
 }"#;
 
+impl crate::scientific_metadata::theory::TheoryDescribable
+    for super::randomization::RandomizationTool
+{
+    fn theory_description(&self) -> String {
+        let scheme = match self.randomization_type {
+            RandomizationType::Simple => {
+                "simple Bernoulli randomization with equal allocation probability $P(\\text{Treatment}) = 0.5$"
+            }
+            RandomizationType::Block => {
+                "permuted block randomization guaranteeing periodic balance"
+            }
+            RandomizationType::Stratified => {
+                "stratified permuted-block randomization balancing prognostic strata to prevent Simpson's paradox confounding"
+            }
+        };
+        format!(
+            "Clinical trial subject allocation using {} (seed {}) across {} subjects to eliminate selection bias.",
+            scheme,
+            self.effective_seed(),
+            self.active_schedule().len()
+        )
+    }
+
+    fn phonetic_description(&self) -> String {
+        "Clinical trial randomization allocation theory".into()
+    }
+
+    fn theory_citation(&self) -> String {
+        "Randomization in Clinical Trials: Theory and Practice (Rosenberger & Lachin, 2015)".into()
+    }
+
+    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
+        randomization_available_descriptions()
+    }
+
+    fn theory_parameters(
+        &self,
+    ) -> std::collections::HashMap<String, crate::scientific_metadata::theory::ParameterConstraint>
+    {
+        super::simpson_atlas::simpson_theory_parameters()
+    }
+}
+
 // [cite:clinical_trials_statistics]

@@ -7,12 +7,12 @@ use super::atlas::{grid_u_variance, WASHOUT_VARIANCE_THRESHOLD};
 use crate::async_sim::atlas::{
     atlas_regime_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
 pub use math_explorer::biology::morphogenesis::{
     classify_gray_scott_dispersion, is_gray_scott_pattern_viable, is_gray_scott_v_washed_out,
     GrayScottRegime,
 };
-use scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 
 /// Supported `(x, y)` parameter axis pairs for [`GrayScottCartographer`].

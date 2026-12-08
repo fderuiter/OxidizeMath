@@ -116,3 +116,31 @@ pub(crate) fn select_touched_policy_members(
     }
     select_touched_policy_members_scoped(all_staged, workspace_members)
 }
+
+pub(crate) fn print_debt_items(debt: Vec<String>) -> bool {
+    let passed = debt.is_empty();
+    for item in debt {
+        println!("{}", item);
+    }
+    passed
+}
+
+pub fn run_traceability_with_cache(
+    auto_fix: bool,
+    cache: &mut oxidize_traceability::traceability::AstCache,
+) -> bool {
+    match oxidize_traceability::traceability::run_workspace_traceability_with_cache(auto_fix, cache)
+    {
+        Ok(passed) => passed,
+        Err(err) => {
+            eprintln!("Error scanning repository: {}", err);
+            false
+        }
+    }
+}
+
+pub fn run_traceability_in_process(args: &[String]) -> bool {
+    let auto_fix = args.iter().any(|arg| arg == "--auto-fix");
+    let mut cache = oxidize_traceability::traceability::AstCache::new();
+    run_traceability_with_cache(auto_fix, &mut cache)
+}

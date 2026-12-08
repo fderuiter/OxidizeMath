@@ -9,7 +9,9 @@ use super::math::{
 use super::MyersonAuctionTool;
 use crate::async_sim::atlas::RegimeCartographer;
 use crate::framework::InteractiveTool;
-use scientific_metadata::theory::TheoryDescribable;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolPersistence as _;
+use crate::scientific_metadata::theory::TheoryDescribable;
 
 #[test]
 fn test_uniform_myerson_optimal_reserve_and_single_bidder_exclusion() {
@@ -134,7 +136,7 @@ fn test_auction_cartographer_and_workspace_zero_allocations() {
     );
     let mut ws = AuctionEvalWorkspace::default();
 
-    let (res, _metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let (res, _metrics) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         let mut acc = 0.0;
         for i in 0..16 {
             let r = i as f64 * 6.0;

@@ -5,6 +5,8 @@ use super::scene::{
     VIEWPORT_HALF_EXTENT,
 };
 use super::*;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::volumetric_scene::lensing::project_and_rasterize_lensed_workspace;
 use crate::volumetric_scene::{VolumetricSplatWorkspace, SPLAT_GRID_SIZE as VOL_SPLAT_GRID_SIZE};
 
@@ -42,7 +44,7 @@ fn test_lensed_accretion_disk_workspace_zero_alloc_verified() {
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        let (tel, metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+        let (tel, metrics) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             project_and_rasterize_lensed_workspace(
                 &mut ws,
                 &cam,

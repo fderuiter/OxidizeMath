@@ -2,6 +2,8 @@
 
 use super::*;
 use crate::camera::CAMERA_3D_HELPER_TEXT;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 
 fn test_input(events: Vec<egui::Event>) -> egui::RawInput {
     egui::RawInput {

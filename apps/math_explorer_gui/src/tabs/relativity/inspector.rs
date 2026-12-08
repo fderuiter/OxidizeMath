@@ -8,13 +8,13 @@ use std::collections::{BTreeMap, HashMap};
 use crate::framework::{
     CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool, ToolMetadata, ToolStateBounds,
 };
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
 use math_explorer::nalgebra::SVector;
 use math_explorer::physics::high_energy::{
     KerrEquatorialMetric, MorrisThorneWormhole, SchwarzschildBlackHole,
 };
 use math_explorer::pure_math::tensor::{static_christoffel_symbols, StaticMetric, TwoSphereMetric};
-use scientific_metadata::theory::ParameterConstraint;
 use serde::{Deserialize, Serialize};
 
 use super::playground::sandbox::{
@@ -283,17 +283,59 @@ impl ChristoffelInspectorTool {
     }
 }
 
-impl InteractiveTool for ChristoffelInspectorTool {
+impl crate::framework::InteractiveTool for ChristoffelInspectorTool {
     fn name(&self) -> &'static str {
         "Christoffel Inspector"
     }
 
-    fn domain(&self) -> &'static str {
-        "relativity"
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
+        self
     }
 
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_inspector(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(ChristoffelInspectorTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for ChristoffelInspectorTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        let ev = self.evaluate_current();
+        let diff = ev.as_ref().map_or(0.0, |e| {
+            if e.max_abs_diff.is_finite() {
+                e.max_abs_diff
+            } else {
+                0.0
+            }
+        });
+        let g_r_tt = ev
+            .as_ref()
+            .map_or(0.0, |e| e.numerical[1.min(e.dim - 1)][0][0]);
+        vec![
+            ("max_abs_diff", diff),
+            ("gamma_r_tt", if g_r_tt.is_finite() { g_r_tt } else { 0.0 }),
+            ("radial_coord", self.state.radial_coord),
+            ("scale_radius", self.state.scale_radius),
+        ]
+    }
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callouts.sync_specs(callouts);
+    }
+}
+
+impl crate::framework::ToolPersistence for ChristoffelInspectorTool {
+    fn domain(&self) -> &'static str {
+        "relativity"
     }
 
     fn state_revision(&self) -> u64 {
@@ -317,30 +359,6 @@ impl InteractiveTool for ChristoffelInspectorTool {
         self.sync_sandbox_to_state();
         self.revision = self.revision.wrapping_add(1);
         true
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        let ev = self.evaluate_current();
-        let diff = ev.as_ref().map_or(0.0, |e| {
-            if e.max_abs_diff.is_finite() {
-                e.max_abs_diff
-            } else {
-                0.0
-            }
-        });
-        let g_r_tt = ev
-            .as_ref()
-            .map_or(0.0, |e| e.numerical[1.min(e.dim - 1)][0][0]);
-        vec![
-            ("max_abs_diff", diff),
-            ("gamma_r_tt", if g_r_tt.is_finite() { g_r_tt } else { 0.0 }),
-            ("radial_coord", self.state.radial_coord),
-            ("scale_radius", self.state.scale_radius),
-        ]
-    }
-
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callouts.sync_specs(callouts);
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -370,7 +388,9 @@ impl InteractiveTool for ChristoffelInspectorTool {
         self.revision = self.revision.wrapping_add(1);
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for ChristoffelInspectorTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -378,23 +398,9 @@ impl InteractiveTool for ChristoffelInspectorTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.profile_datasets()
     }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_inspector(ui);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for ChristoffelInspectorTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for ChristoffelInspectorTool {
     fn theory_description(&self) -> String {
         format!(
             "Evaluates Levi-Civita connection coefficients Gamma^mu_(alpha beta)(x) = 1/2 g^(mu nu)(d_alpha g_(nu beta) + d_beta g_(nu alpha) - d_nu g_(alpha beta)) on {}, cross-validating closed-form analytical formulas and live AST metrics against zero-allocation second-order central differences.",

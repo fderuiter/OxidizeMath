@@ -5,12 +5,12 @@ use crate::async_sim::atlas::{
     atlas_regime_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
 use crate::async_sim::unified::UnifiedModel;
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
 use math_explorer::biology::neuroscience::{
     HodgkinHuxleyModel, HodgkinHuxleyParameters, HodgkinHuxleyState,
 };
 use math_explorer::pure_math::analysis::ode::OdeSystem;
-use scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 
 /// Supported `(x, y)` parameter axis pairs for [`HodgkinHuxleyCartographer`].
@@ -263,7 +263,7 @@ impl crate::async_sim::unified::UnifiedUiExtension for HodgkinHuxleyUiExtension 
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for HodgkinHuxleyUnified {
+impl crate::scientific_metadata::theory::TheoryDescribable for HodgkinHuxleyUnified {
     fn theory_description(&self) -> String {
         HodgkinHuxleyModel::new(HodgkinHuxleyParameters::default(), 0.0).theory_description()
     }

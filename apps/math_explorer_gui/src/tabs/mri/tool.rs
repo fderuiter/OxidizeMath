@@ -6,12 +6,12 @@ use super::runner::{MriRunner, MriSharedParams, MAX_MRI_TIME_SCALE, MIN_MRI_TIME
 use super::theory::MriBlochTheory;
 use crate::async_sim::{BackgroundWorker, SimCommand, SimWorkerState};
 use crate::framework::{CalloutManager, ChallengeEvaluation, ExportCapabilities, InteractiveTool};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use egui_plot::PlotPoint;
 use math_explorer::physics::mri::bloch::BlochSimulator;
 use math_explorer::pure_math::analysis::ode::RungeKutta4;
 use nalgebra::Vector3;
-use scientific_metadata::theory::TheoryDescribable;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::hash::{Hash, Hasher};
@@ -291,89 +291,9 @@ impl MriTool {
     }
 }
 
-impl InteractiveTool for MriTool {
+impl crate::framework::InteractiveTool for MriTool {
     fn name(&self) -> &'static str {
         "MRI Bloch Relaxation"
-    }
-
-    fn domain(&self) -> &'static str {
-        "mri"
-    }
-
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_audio()
-    }
-
-    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
-        Some(self.current_sonification_frame())
-    }
-
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
-        self.audio_settings
-    }
-
-    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
-        self.audio_settings = settings.sanitized();
-    }
-
-    fn sample_sonification_frames(
-        &mut self,
-        frame_count: usize,
-    ) -> Vec<crate::audio::SonificationFrame> {
-        self.render_wav_frames(frame_count)
-    }
-
-    fn counterfactual_snapshot(&self) -> Option<crate::framework::DivergenceSnapshot> {
-        self.branch_engine.active_snapshot.clone()
-    }
-
-    fn apply_counterfactual_action(
-        &mut self,
-        action: crate::framework::BranchControlAction,
-    ) -> bool {
-        self.apply_mri_branch_action(action)
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_mri_export_datasets()
-    }
-
-    fn step_simulation(&mut self) {
-        if !self.pulse_config.mode.is_continuous() {
-            self.recompute_pulse_sequence();
-            return;
-        }
-        if self.history.is_empty() {
-            self.history
-                .push_back((self.current_time, self.simulator.magnetization));
-        }
-        let dt = 0.01;
-        let next_t = self.current_time + dt;
-        if let Some(ref mut twin) = self.twin {
-            twin.step_branch_a(next_t, dt, self.max_history);
-        }
-        let used_echo = self.twin.as_mut().is_some_and(|twin| {
-            twin.step_branch_b_spin_echo(&mut self.simulator, &mut self.solver, dt)
-        });
-        if !used_echo {
-            step_bloch_rotating_frame(&mut self.simulator, &mut self.solver, dt, 0.0);
-        }
-        self.current_time = next_t;
-        if self.history.len() >= self.max_history {
-            self.history.pop_front();
-        }
-        self.history
-            .push_back((self.current_time, self.simulator.magnetization));
-        if let Some(ref mut twin) = self.twin {
-            twin.observe_lockstep(self.current_time, self.simulator.magnetization);
-        }
-        self.latest_sonification = self.current_sonification_frame();
-        self.update_plot_buffers();
-        self.sync_mri_branch_engine();
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -382,6 +302,14 @@ impl InteractiveTool for MriTool {
 
     fn theory(&self) -> &dyn TheoryDescribable {
         &self.theory
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(MriTool: input, atlas);
+
+impl crate::framework::ToolPersistence for MriTool {
+    fn domain(&self) -> &'static str {
+        "mri"
     }
 
     fn state_revision(&self) -> u64 {
@@ -421,6 +349,19 @@ impl InteractiveTool for MriTool {
         self.deserialize_mri_state(state)
     }
 
+    fn has_finite_parameters(&self) -> bool {
+        self.simulator.t1.is_finite()
+            && self.simulator.t2.is_finite()
+            && self.simulator.b_field.x.is_finite()
+            && self.simulator.b_field.y.is_finite()
+            && self.simulator.b_field.z.is_finite()
+            && self.time_scale.is_finite()
+            && self.pulse_config.validate().is_ok()
+            && self.worker.state() != SimWorkerState::Faulted
+    }
+}
+
+impl crate::framework::ToolChallengeHost for MriTool {
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
         self.set_mri_challenge(challenge_id)
     }
@@ -432,16 +373,86 @@ impl InteractiveTool for MriTool {
     fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
         self.eval_mri_challenge()
     }
+}
 
-    fn has_finite_parameters(&self) -> bool {
-        self.simulator.t1.is_finite()
-            && self.simulator.t2.is_finite()
-            && self.simulator.b_field.x.is_finite()
-            && self.simulator.b_field.y.is_finite()
-            && self.simulator.b_field.z.is_finite()
-            && self.time_scale.is_finite()
-            && self.pulse_config.validate().is_ok()
-            && self.worker.state() != SimWorkerState::Faulted
+impl crate::framework::ToolExporter for MriTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_audio()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.collect_mri_export_datasets()
+    }
+}
+
+impl crate::framework::ToolStepping for MriTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
+    }
+
+    fn step_simulation(&mut self) {
+        if !self.pulse_config.mode.is_continuous() {
+            self.recompute_pulse_sequence();
+            return;
+        }
+        if self.history.is_empty() {
+            self.history
+                .push_back((self.current_time, self.simulator.magnetization));
+        }
+        let dt = 0.01;
+        let next_t = self.current_time + dt;
+        if let Some(ref mut twin) = self.twin {
+            twin.step_branch_a(next_t, dt, self.max_history);
+        }
+        let used_echo = self.twin.as_mut().is_some_and(|twin| {
+            twin.step_branch_b_spin_echo(&mut self.simulator, &mut self.solver, dt)
+        });
+        if !used_echo {
+            step_bloch_rotating_frame(&mut self.simulator, &mut self.solver, dt, 0.0);
+        }
+        self.current_time = next_t;
+        if self.history.len() >= self.max_history {
+            self.history.pop_front();
+        }
+        self.history
+            .push_back((self.current_time, self.simulator.magnetization));
+        if let Some(ref mut twin) = self.twin {
+            twin.observe_lockstep(self.current_time, self.simulator.magnetization);
+        }
+        self.latest_sonification = self.current_sonification_frame();
+        self.update_plot_buffers();
+        self.sync_mri_branch_engine();
+    }
+
+    fn counterfactual_snapshot(&self) -> Option<crate::framework::DivergenceSnapshot> {
+        self.branch_engine.active_snapshot.clone()
+    }
+    fn apply_counterfactual_action(
+        &mut self,
+        action: crate::framework::BranchControlAction,
+    ) -> bool {
+        self.apply_mri_branch_action(action)
+    }
+}
+
+impl crate::framework::ToolSonifier for MriTool {
+    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
+        Some(self.current_sonification_frame())
+    }
+
+    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
+        self.audio_settings
+    }
+
+    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
+        self.audio_settings = settings.sanitized();
+    }
+
+    fn sample_sonification_frames(
+        &mut self,
+        frame_count: usize,
+    ) -> Vec<crate::audio::SonificationFrame> {
+        self.render_wav_frames(frame_count)
     }
 }
 

@@ -6,6 +6,7 @@
 
 use super::state::dmatrix_to_rows;
 use super::MarkovSequenceWorkbenchTool;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, ToolStateBounds};
 use crate::presets::{
     deserialize_preset_envelope_bounded, DtmcStateKind, MarkovWorkbenchMode,

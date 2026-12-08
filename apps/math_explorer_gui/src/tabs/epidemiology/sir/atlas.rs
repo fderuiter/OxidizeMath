@@ -7,10 +7,10 @@ use crate::async_sim::atlas::{
 };
 use crate::framework::TraceSeries;
 use crate::reflective_ui::render_copyable_metric;
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use eframe::egui;
 use egui_plot::PlotPoint;
 use math_explorer::epidemiology::analytics::calculate_final_size;
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;

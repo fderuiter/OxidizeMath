@@ -1,4 +1,6 @@
 use crate::accessibility::AccessibleHoverText;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ExportCapabilities, ExportCell, ExportTable, InteractiveTool};
 use eframe::egui;
 use math_explorer::pure_math::number_theory::ambs::prime_factors;
@@ -37,19 +39,31 @@ struct FactorizationState {
     input_text: String,
 }
 
-impl InteractiveTool for FactorizationTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for FactorizationTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Factorization Tool"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::dataset_only()
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            ui.heading("Large Number Factorization and Primality Testing");
+            ui.label("Enter an integer to test for primality and find its prime factors.");
+            ui.add_space(10.0);
+
+            self.render_input_row(ui);
+            self.render_chord_presets_row(ui);
+            ui.add_space(12.0);
+            self.render_results_and_sonification(ui);
+        });
     }
-    fn export_tables(&self) -> Vec<ExportTable> {
-        self.build_factorization_tables()
-    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(FactorizationTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for FactorizationTool {
     fn domain(&self) -> &'static str {
         "number_theory"
     }
@@ -79,18 +93,14 @@ impl InteractiveTool for FactorizationTool {
         self.results = Some(Ok(computed));
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            ui.heading("Large Number Factorization and Primality Testing");
-            ui.label("Enter an integer to test for primality and find its prime factors.");
-            ui.add_space(10.0);
-
-            self.render_input_row(ui);
-            self.render_chord_presets_row(ui);
-            ui.add_space(12.0);
-            self.render_results_and_sonification(ui);
-        });
+impl crate::framework::ToolExporter for FactorizationTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::dataset_only()
+    }
+    fn export_tables(&self) -> Vec<ExportTable> {
+        self.build_factorization_tables()
     }
 }
 
@@ -301,7 +311,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for FactorizationTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for FactorizationTool {
     fn theory_description(&self) -> String {
         "Integer factorization into unique prime powers by the Fundamental Theorem of Arithmetic: $n = \\prod_{i=1}^k p_i^{a_i}$, with deterministic 64-bit Miller-Rabin primality certification and Brent-Pollard rho factorization.".into()
     }

@@ -309,29 +309,50 @@ struct CeraState {
     output_size: usize,
 }
 
-impl InteractiveTool for CeraTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for CeraTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "CERA Model"
     }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            ui.heading("CERA Climate Representation Alignment");
+            if self.diverged {
+                if let Some(action) = crate::framework::recovery::render_recovery_banner(
+                    ui,
+                    self.diagnostic_report.as_ref(),
+                ) {
+                    match action {
+                        RecoveryAction::AutoScaleStepSize => {
+                            self.num_levels = (self.num_levels / 2).max(1);
+                            self.diverged = false;
+                            self.diagnostic_report = None;
+                            self.clear_persisted_model();
+                        }
+                        RecoveryAction::ClampParameters => FiniteStateGuard::clamp_parameters(self),
+                        RecoveryAction::ResetParameters => self.reset_parameters(),
+                    }
+                }
+                ui.separator();
+            }
+
+            self.draw_controls(ui);
+            ui.separator();
+            if !self.diverged {
+                self.draw_results(ui);
+            }
+        });
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(CeraTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for CeraTool {
     fn domain(&self) -> &'static str {
         "climate"
-    }
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
-    }
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_cera_plot_primitives()
-    }
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_cera_export_tables()
-    }
-    fn step_simulation(&mut self) {
-        if !self.diverged {
-            self.train_epochs(1);
-        }
     }
     fn state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
@@ -391,35 +412,25 @@ impl InteractiveTool for CeraTool {
         FiniteStateGuard::clamp_parameters(self);
         true
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            ui.heading("CERA Climate Representation Alignment");
-            if self.diverged {
-                if let Some(action) = crate::framework::recovery::render_recovery_banner(
-                    ui,
-                    self.diagnostic_report.as_ref(),
-                ) {
-                    match action {
-                        RecoveryAction::AutoScaleStepSize => {
-                            self.num_levels = (self.num_levels / 2).max(1);
-                            self.diverged = false;
-                            self.diagnostic_report = None;
-                            self.clear_persisted_model();
-                        }
-                        RecoveryAction::ClampParameters => FiniteStateGuard::clamp_parameters(self),
-                        RecoveryAction::ResetParameters => self.reset_parameters(),
-                    }
-                }
-                ui.separator();
-            }
+impl crate::framework::ToolExporter for CeraTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_cera_plot_primitives()
+    }
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_cera_export_tables()
+    }
+}
 
-            self.draw_controls(ui);
-            ui.separator();
-            if !self.diverged {
-                self.draw_results(ui);
-            }
-        });
+impl crate::framework::ToolStepping for CeraTool {
+    fn step_simulation(&mut self) {
+        if !self.diverged {
+            self.train_epochs(1);
+        }
     }
 }
 

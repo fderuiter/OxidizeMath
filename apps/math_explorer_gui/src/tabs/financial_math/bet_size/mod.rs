@@ -351,8 +351,8 @@ impl BetSizeCalculatorTool {
     }
 }
 
-impl InteractiveTool for BetSizeCalculatorTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for BetSizeCalculatorTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -360,18 +360,21 @@ impl InteractiveTool for BetSizeCalculatorTool {
         "Bet Size Calculator"
     }
 
-    fn domain(&self) -> &'static str {
-        "financial_math"
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
     }
 
-    fn has_finite_parameters(&self) -> bool {
-        self.to_serializable_state(true).validate().is_ok()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_calculator(ui);
     }
+}
 
+math_explorer_gui_framework::impl_default_tool_capabilities!(BetSizeCalculatorTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for BetSizeCalculatorTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         vec![
             ("expected_value", self.ev_per_unit.unwrap_or(0.0)),
@@ -379,13 +382,15 @@ impl InteractiveTool for BetSizeCalculatorTool {
             ("optimal_growth_rate", self.optimal_growth_rate),
         ]
     }
+}
 
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_export_datasets()
+impl crate::framework::ToolPersistence for BetSizeCalculatorTool {
+    fn domain(&self) -> &'static str {
+        "financial_math"
     }
 
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_export_primitives()
+    fn has_finite_parameters(&self) -> bool {
+        self.to_serializable_state(true).validate().is_ok()
     }
 
     fn save_state(&self) -> Option<String> {
@@ -400,17 +405,19 @@ impl InteractiveTool for BetSizeCalculatorTool {
         self.apply_validated_state(s, odds);
         Ok(())
     }
+}
 
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for BetSizeCalculatorTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_export_datasets()
     }
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_calculator(ui);
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_export_primitives()
     }
 }
 
@@ -427,7 +434,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for BetSizeCalculatorTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for BetSizeCalculatorTool {
     fn theory_description(&self) -> String {
         let net_b = self.resolve_active_odds().map_or_else(
             |_| (self.decimal_odds - 1.0).max(0.01),

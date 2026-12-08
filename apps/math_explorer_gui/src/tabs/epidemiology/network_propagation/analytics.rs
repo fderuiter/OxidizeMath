@@ -134,7 +134,7 @@ pub(super) fn render_compartment_and_analytics_panel(
     );
 }
 
-impl scientific_metadata::theory::TheoryDescribable for super::NetworkPropagationTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for super::NetworkPropagationTool {
     fn theory_description(&self) -> String {
         let summary = compute_network_analytics(&self.model);
         format!(

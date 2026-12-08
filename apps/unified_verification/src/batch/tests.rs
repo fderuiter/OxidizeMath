@@ -1,7 +1,6 @@
 use super::*;
-use crate::utils::test_utils::{CurrentDirGuard, TempTestDir};
+use crate::utils::test_utils::TempTestDir;
 use std::collections::HashSet;
-use std::env;
 use std::fs;
 use std::path::PathBuf;
 
@@ -77,19 +76,11 @@ fn test_select_touched_policy_members_scopes_md_edits_away_from_markdown_tests()
 
 #[test]
 fn test_readme_only_batch_staged_parses_zero_rust_files_and_catches_staged_md_fence_bypass() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
-    let orig = env::current_dir().unwrap();
-    let _guard = CurrentDirGuard(orig);
-    let root = crate::manifest_cache::workspace_root_dir();
-    if root != Path::new(".") {
-        env::set_current_dir(root).unwrap();
-    }
-
-    let (_, members) = crate::manifest_cache::discover_workspace();
+    let (root, members) = crate::manifest_cache::discover_workspace();
     let staged = vec!["README.md".to_string()];
     let mut cache = AstCache::new();
-    assert!(run_batch_staged_for_paths(
-        &staged, &staged, &members, &mut cache
+    assert!(run_batch_staged_for_paths_in_dir(
+        &root, &staged, &staged, &members, &mut cache
     ));
     assert_eq!(
         cache.parse_calls(),
@@ -123,18 +114,22 @@ fn test_requires_full_traceability_escalates_registry_and_papers() {
     ));
 }
 
-fn setup_minimal_staged_physics_workspace() {
-    fs::create_dir_all("papers").unwrap();
-    fs::write("papers/quantum.tex", "% quantum\n").unwrap();
-    fs::write("traceability.toml", "[links]\nquantum = \"quantum.tex\"\n").unwrap();
+fn setup_minimal_staged_physics_workspace(root: &Path) {
+    fs::create_dir_all(root.join("papers")).unwrap();
+    fs::write(root.join("papers/quantum.tex"), "% quantum\n").unwrap();
     fs::write(
-        "Cargo.toml",
+        root.join("traceability.toml"),
+        "[links]\nquantum = \"quantum.tex\"\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("Cargo.toml"),
         "[workspace]\nmembers = [\"crates/domain_physics\"]\n\n[profile.release]\noverflow-checks = true\n",
     )
     .unwrap();
-    fs::create_dir_all("crates/domain_physics/src").unwrap();
+    fs::create_dir_all(root.join("crates/domain_physics/src")).unwrap();
     fs::write(
-        "crates/domain_physics/Cargo.toml",
+        root.join("crates/domain_physics/Cargo.toml"),
         "[package]\nname = \"domain_physics\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lints]\nworkspace = true\n",
     )
     .unwrap();
@@ -148,7 +143,7 @@ fn setup_minimal_staged_physics_workspace() {
         .collect::<Vec<_>>()
         .join("\n");
     fs::write(
-        "crates/domain_physics/README.md",
+        root.join("crates/domain_physics/README.md"),
         format!("{valid_readme}\n"),
     )
     .unwrap();
@@ -156,21 +151,18 @@ fn setup_minimal_staged_physics_workspace() {
 
 #[test]
 fn test_staged_markdown_fence_policy_and_staged_rs_citation_gate() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let tmp = TempTestDir::new("batch_staged_md_and_cite");
-    let orig = env::current_dir().unwrap();
-    let _guard = CurrentDirGuard(orig);
-    env::set_current_dir(&*tmp).unwrap();
-    setup_minimal_staged_physics_workspace();
+    setup_minimal_staged_physics_workspace(&tmp);
 
     fs::write(
-        "README.md",
+        tmp.join("README.md"),
         "```rust\n#[allow(clippy::all)]\nfn bad() {}\n```\n",
     )
     .unwrap();
     let members = vec!["crates/domain_physics".to_string()];
     let md_staged = vec!["README.md".to_string()];
-    assert!(!run_batch_staged_for_paths(
+    assert!(!run_batch_staged_for_paths_in_dir(
+        &tmp,
         &md_staged,
         &md_staged,
         &members,
@@ -178,7 +170,7 @@ fn test_staged_markdown_fence_policy_and_staged_rs_citation_gate() {
     ));
 
     fs::write(
-        "crates/domain_physics/src/lib.rs",
+        tmp.join("crates/domain_physics/src/lib.rs"),
         concat!(
             "#![doc = include_str!(\"../README.md\")]\n",
             "/// Bad cite [cite",
@@ -189,7 +181,8 @@ fn test_staged_markdown_fence_policy_and_staged_rs_citation_gate() {
     .unwrap();
     let rs_staged = vec!["crates/domain_physics/src/lib.rs".to_string()];
     assert!(
-        !crate::staged_traceability::run_staged_traceability_with_cache(
+        !crate::staged_traceability::run_staged_traceability_in_dir_with_cache(
+            &tmp,
             &rs_staged,
             &members,
             &mut AstCache::new(),
@@ -197,7 +190,7 @@ fn test_staged_markdown_fence_policy_and_staged_rs_citation_gate() {
     );
 
     fs::write(
-        "crates/domain_physics/src/lib.rs",
+        tmp.join("crates/domain_physics/src/lib.rs"),
         concat!(
             "#![doc = include_str!(\"../README.md\")]\n",
             "/// Valid cite [cite",
@@ -207,7 +200,8 @@ fn test_staged_markdown_fence_policy_and_staged_rs_citation_gate() {
     )
     .unwrap();
     assert!(
-        crate::staged_traceability::run_staged_traceability_with_cache(
+        crate::staged_traceability::run_staged_traceability_in_dir_with_cache(
+            &tmp,
             &rs_staged,
             &members,
             &mut AstCache::new(),
@@ -217,17 +211,13 @@ fn test_staged_markdown_fence_policy_and_staged_rs_citation_gate() {
 
 #[test]
 fn test_staged_traceability_item_scoped_opt_out_does_not_suppress_sibling() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let tmp = TempTestDir::new("batch_staged_item_opt_out");
-    let orig = env::current_dir().unwrap();
-    let _guard = CurrentDirGuard(orig);
-    env::set_current_dir(&*tmp).unwrap();
-    setup_minimal_staged_physics_workspace();
+    setup_minimal_staged_physics_workspace(&tmp);
 
     let members = vec!["crates/domain_physics".to_string()];
     let rs_staged = vec!["crates/domain_physics/src/lib.rs".to_string()];
     fs::write(
-        "crates/domain_physics/src/lib.rs",
+        tmp.join("crates/domain_physics/src/lib.rs"),
         concat!(
             "#![doc = include_str!(\"../README.md\")]\n",
             "#[cfg_attr(any(), verified(opt_out = \"gui_tool\"))]\n",
@@ -237,7 +227,8 @@ fn test_staged_traceability_item_scoped_opt_out_does_not_suppress_sibling() {
     )
     .unwrap();
     assert!(
-        !crate::staged_traceability::run_staged_traceability_with_cache(
+        !crate::staged_traceability::run_staged_traceability_in_dir_with_cache(
+            &tmp,
             &rs_staged,
             &members,
             &mut AstCache::new(),
@@ -247,25 +238,20 @@ fn test_staged_traceability_item_scoped_opt_out_does_not_suppress_sibling() {
 
 #[test]
 fn test_run_batch_staged_for_paths_catches_profile_and_doc_failures() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let tmp = TempTestDir::new("batch_staged_profile_doc");
-    let orig = env::current_dir().unwrap();
-    let _guard = CurrentDirGuard(orig);
-
-    env::set_current_dir(&*tmp).unwrap();
-    fs::create_dir_all("crates/demo/src").unwrap();
+    fs::create_dir_all(tmp.join("crates/demo/src")).unwrap();
     fs::write(
-        "Cargo.toml",
+        tmp.join("Cargo.toml"),
         "[workspace]\nmembers = [\"crates/demo\"]\n\n[profile.release]\noverflow-checks = false\n",
     )
     .unwrap();
     fs::write(
-        "crates/demo/Cargo.toml",
+        tmp.join("crates/demo/Cargo.toml"),
         "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lints]\nworkspace = true\n",
     )
     .unwrap();
     fs::write(
-        "crates/demo/src/lib.rs",
+        tmp.join("crates/demo/src/lib.rs"),
         "//! Demo crate.\npub fn ok() {}\n",
     )
     .unwrap();
@@ -274,87 +260,92 @@ fn test_run_batch_staged_for_paths_catches_profile_and_doc_failures() {
     let members = vec!["crates/demo".to_string()];
     let mut cache = AstCache::new();
     assert!(
-        !run_batch_staged_for_paths(&staged, &staged, &members, &mut cache),
+        !run_batch_staged_for_paths_in_dir(&tmp, &staged, &staged, &members, &mut cache),
         "Disabled overflow-checks or missing crate README must fail batch-staged"
     );
 }
 
 #[test]
 fn test_run_batch_staged_for_paths_catches_guide_gate_violations() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let tmp = TempTestDir::new("batch_staged_guide_gate");
-    let orig = env::current_dir().unwrap();
-    let _guard = CurrentDirGuard(orig);
-
-    env::set_current_dir(&*tmp).unwrap();
-    fs::create_dir_all("apps/xtask/src").unwrap();
+    fs::create_dir_all(tmp.join("apps/xtask/src")).unwrap();
     fs::write(
-        "Cargo.toml",
+        tmp.join("Cargo.toml"),
         "[workspace]\nmembers = [\"apps/xtask\"]\n\n[profile.release]\noverflow-checks = true\n",
     )
     .unwrap();
     fs::write(
-        "apps/xtask/Cargo.toml",
+        tmp.join("apps/xtask/Cargo.toml"),
         "[package]\nname = \"xtask\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lints]\nworkspace = true\n",
     )
     .unwrap();
-    fs::write("apps/xtask/README.md", "# xtask\n\nValid helper crate.\n").unwrap();
     fs::write(
-        "apps/xtask/src/main.rs",
+        tmp.join("apps/xtask/README.md"),
+        "# xtask\n\nValid helper crate.\n",
+    )
+    .unwrap();
+    fs::write(
+        tmp.join("apps/xtask/src/main.rs"),
         "#![doc = include_str!(\"../README.md\")]\n#![cfg_attr(any(), verified(opt_out = \"tests\"))]\nfn main() {}\n",
     )
     .unwrap();
     fs::write(
-        "apps/xtask/src/papers.rs",
+        tmp.join("apps/xtask/src/papers.rs"),
         "#![cfg_attr(any(), verified(opt_out = \"tests\"))]\npub fn compile() { let _ = \"pdflatex\"; }\n",
     )
     .unwrap();
-    fs::write("README.md", "Build academic papers with Tectonic 0.15.0.\n").unwrap();
+    fs::write(
+        tmp.join("README.md"),
+        "Build academic papers with Tectonic 0.15.0.\n",
+    )
+    .unwrap();
 
     let staged = vec!["README.md".to_string()];
     let members = vec!["apps/xtask".to_string()];
     let mut cache = AstCache::new();
     assert!(
-        !run_batch_staged_for_paths(&staged, &staged, &members, &mut cache),
+        !run_batch_staged_for_paths_in_dir(&tmp, &staged, &staged, &members, &mut cache),
         "Stale Tectonic guide instruction must fail batch-staged"
     );
 }
 
 #[test]
 fn test_batch_ast_parses_each_unique_workspace_file_at_most_once() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
-    let orig = env::current_dir().unwrap();
-    let _guard = CurrentDirGuard(orig);
-    let root = crate::manifest_cache::workspace_root_dir();
-    if root != Path::new(".") {
-        env::set_current_dir(root).unwrap();
-    }
-
-    let (_, members) = crate::manifest_cache::discover_workspace();
+    let (root, members) = crate::manifest_cache::discover_workspace();
     let mut cache = AstCache::new();
 
     assert!(crate::ast_visitor::run_clone_detector_with_cache(
         &mut cache
     ));
-    let apis = crate::api_drift::extract_apis_in_dir_with_cache(Path::new("."), &mut cache);
+    let apis = crate::api_drift::extract_apis_in_dir_with_cache(&root, &mut cache);
     assert!(!apis.is_empty());
     assert!(run_traceability_with_cache(false, &mut cache));
     assert!(crate::maturity::check_maturity_with_cache(&mut cache));
-    assert!(crate::entropy_guard::check_entropy_with_cache(&[], &mut cache).is_empty());
+    assert!(
+        crate::entropy_guard::check_entropy_in_dir_with_cache(&root, &[], &mut cache).is_empty()
+    );
     let member_refs: Vec<&str> = members.iter().map(String::as_str).collect();
-    assert!(crate::policy_audit::run_policy_audit_with_cache(
+    assert!(crate::policy_audit::run_policy_audit_in_dir_with_caches(
+        &root,
         &member_refs,
-        &mut cache
+        &mut cache,
+        &mut crate::manifest_cache::ManifestCache::new(),
     ));
 
-    let rs_files = crate::report::collect_rs_files();
+    let rs_files = crate::report::collect_rs_files_in_dir(&root);
     let metrics = crate::report::analyze_files_with_cache(&rs_files, &mut cache);
     assert!(metrics.total_funcs > 0.0);
     let pure_dir =
-        oxidize_traceability::workspace::find_package_member_path_std(Path::new("."), "pure_math")
+        oxidize_traceability::workspace::find_package_member_path_std(&root, "pure_math")
             .expect("pure_math member path");
-    let unverified = crate::report::find_unverified_crates_with_cache(&members, &mut cache);
-    assert!(!unverified.contains(&pure_dir));
+    let resolved_members: Vec<String> = members
+        .iter()
+        .map(|m| crate::whitelist::lossy_slash_path(&root.join(m)))
+        .collect();
+    let unverified =
+        crate::report::find_unverified_crates_with_cache(&resolved_members, &mut cache);
+    let pure_full = crate::whitelist::lossy_slash_path(&root.join(&pure_dir));
+    assert!(!unverified.contains(&pure_full));
 
     assert!(cache.parse_calls() > 500);
     assert_eq!(cache.parse_calls(), cache.len());
@@ -430,15 +421,7 @@ fn test_batch_staged_enforces_adr_for_staged_core_changes() {
 
 #[test]
 fn test_batch_static_parses_each_member_manifest_and_checks_lints_once() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
-    let orig = env::current_dir().unwrap();
-    let _guard = CurrentDirGuard(orig);
-    let root = crate::manifest_cache::workspace_root_dir();
-    if root != Path::new(".") {
-        env::set_current_dir(root).unwrap();
-    }
-
-    let (_, members) = crate::manifest_cache::discover_workspace();
+    let (root, members) = crate::manifest_cache::discover_workspace();
     let (passed, manifest_cache) = crate::with_workspace_ast_cache(|ast_cache| {
         let mut mc = crate::manifest_cache::ManifestCache::new();
         let ok = run_batch_static_with_caches(&[], ast_cache, &mut mc);
@@ -449,28 +432,34 @@ fn test_batch_static_parses_each_member_manifest_and_checks_lints_once() {
     assert_eq!(manifest_cache.lint_check_calls(), members.len());
     assert_eq!(manifest_cache.parse_calls(), members.len() + 1);
     for member in &members {
-        let manifest = Path::new(member).join("Cargo.toml");
-        assert_eq!(manifest_cache.parse_count_for(&manifest), 1);
+        let manifest = root.join(member).join("Cargo.toml");
+        let rel_manifest = Path::new(member).join("Cargo.toml");
+        assert_eq!(
+            manifest_cache.parse_count_for(&manifest)
+                + manifest_cache.parse_count_for(&rel_manifest),
+            1
+        );
     }
 }
 
 #[test]
 fn test_batch_staged_enforces_js_file_length_ceiling() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let tmp = TempTestDir::new("batch_staged_js_len");
-    let orig = env::current_dir().unwrap();
-    let _guard = CurrentDirGuard(orig);
-    env::set_current_dir(&*tmp).unwrap();
-    setup_minimal_staged_physics_workspace();
-    fs::create_dir_all("apps/math_explorer_gui").unwrap();
+    setup_minimal_staged_physics_workspace(&tmp);
+    fs::create_dir_all(tmp.join("apps/math_explorer_gui")).unwrap();
 
     let oversized_js = (1..=505)
         .map(|i| format!("export const v{i} = {i};"))
         .collect::<Vec<_>>()
         .join("\n");
-    fs::write("apps/math_explorer_gui/oversized.js", oversized_js).unwrap();
+    fs::write(
+        tmp.join("apps/math_explorer_gui/oversized.js"),
+        oversized_js,
+    )
+    .unwrap();
     let staged = vec!["apps/math_explorer_gui/oversized.js".to_string()];
-    assert!(!run_batch_staged_for_paths(
+    assert!(!run_batch_staged_for_paths_in_dir(
+        &tmp,
         &staged,
         &staged,
         &[],
@@ -478,11 +467,12 @@ fn test_batch_staged_enforces_js_file_length_ceiling() {
     ));
 
     fs::write(
-        "apps/math_explorer_gui/oversized.js",
+        tmp.join("apps/math_explorer_gui/oversized.js"),
         "export const ok = 1;\n",
     )
     .unwrap();
-    assert!(run_batch_staged_for_paths(
+    assert!(run_batch_staged_for_paths_in_dir(
+        &tmp,
         &staged,
         &staged,
         &[],

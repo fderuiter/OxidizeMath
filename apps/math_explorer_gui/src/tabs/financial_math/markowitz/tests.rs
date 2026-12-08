@@ -1,6 +1,8 @@
 //! Unit and zero-allocation tests for [`super::MarkowitzFrontierTool`].
 
 use super::*;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 
 #[test]
 fn test_markowitz_default_frontier_and_tangency_invariants() {
@@ -33,7 +35,7 @@ fn test_markowitz_evaluate_in_place_zero_allocations_up_to_16_assets() {
     let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         tool.evaluate_in_place();
     });
 }

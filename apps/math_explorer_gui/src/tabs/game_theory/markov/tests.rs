@@ -6,6 +6,7 @@
 use super::{MarkovScenario, MarkovSequenceWorkbenchTool};
 use crate::app::ThemeMode;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolPersistence as _;
 use crate::presets::MarkovWorkbenchMode;
 use eframe::egui;
 

@@ -2,6 +2,8 @@ use super::io::{MAX_IMPORT_BYTES, MAX_IMPORT_ROWS};
 use super::state::{AssetConfig, WorkbenchView};
 use super::PortfolioCopulaWorkbenchTool;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 
 #[test]
 fn test_default_three_asset_rho_060_benchmark_metrics() {

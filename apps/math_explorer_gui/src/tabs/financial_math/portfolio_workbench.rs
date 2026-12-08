@@ -101,8 +101,8 @@ impl PortfolioCopulaWorkbenchTool {
     }
 }
 
-impl InteractiveTool for PortfolioCopulaWorkbenchTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for PortfolioCopulaWorkbenchTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -110,21 +110,21 @@ impl InteractiveTool for PortfolioCopulaWorkbenchTool {
         "Portfolio & Copula Risk Workbench"
     }
 
-    fn domain(&self) -> &'static str {
-        "financial_math"
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.poll_io_channels(parent_ui.ctx());
+        let panel_id =
+            crate::framework::scoped_panel_id(parent_ui, "portfolio_copula_workbench_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
+            self.show_controls_panel(ui);
+        });
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_main_workbench(ui);
+        });
     }
+}
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_view_datasets()
-            .into_iter()
-            .filter(|(_, pts)| !pts.is_empty())
-            .collect()
-    }
-
+math_explorer_gui_framework::impl_default_tool_capabilities!(PortfolioCopulaWorkbenchTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for PortfolioCopulaWorkbenchTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         let mut obs = Vec::with_capacity(6);
         if let Some(ref sol) = self.kelly_cache.cov_kelly {
@@ -140,6 +140,12 @@ impl InteractiveTool for PortfolioCopulaWorkbenchTool {
             self.copula_cache.crash_multiplier,
         ));
         obs
+    }
+}
+
+impl crate::framework::ToolPersistence for PortfolioCopulaWorkbenchTool {
+    fn domain(&self) -> &'static str {
+        "financial_math"
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -167,10 +173,6 @@ impl InteractiveTool for PortfolioCopulaWorkbenchTool {
         .ok()
     }
 
-    fn save_url_state(&self) -> Option<String> {
-        serde_json::to_string(&self.state).ok()
-    }
-
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         #[derive(serde::Deserialize)]
         struct PersistedState {
@@ -188,16 +190,21 @@ impl InteractiveTool for PortfolioCopulaWorkbenchTool {
         Ok(())
     }
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.poll_io_channels(parent_ui.ctx());
-        let panel_id =
-            crate::framework::scoped_panel_id(parent_ui, "portfolio_copula_workbench_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            self.show_controls_panel(ui);
-        });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_main_workbench(ui);
-        });
+    fn save_url_state(&self) -> Option<String> {
+        serde_json::to_string(&self.state).ok()
+    }
+}
+
+impl crate::framework::ToolExporter for PortfolioCopulaWorkbenchTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.collect_view_datasets()
+            .into_iter()
+            .filter(|(_, pts)| !pts.is_empty())
+            .collect()
     }
 }
 
@@ -216,7 +223,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for PortfolioCopulaWorkbenchTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for PortfolioCopulaWorkbenchTool {
     fn theory_description(&self) -> String {
         format!(
             "Multi-asset covariance Kelly allocation $w^* = \\Sigma^{{-1}}(\\mu - r\\mathbf{{1}})$ with projected-gradient long-only constraints, `95%`/`99%` Value-at-Risk and Conditional Value-at-Risk, Genz Cholesky QMC Gaussian copula tail dependence ($d = {}$, $\\rho = {:.2}$), Ornstein-Uhlenbeck forecast cones, and closed-form Black-Scholes-Merton Greeks.",

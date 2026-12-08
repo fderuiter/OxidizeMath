@@ -12,19 +12,18 @@ pub use atlas::{HodgkinHuxleyCartographer, HH_ATLAS_AXIS_PAIRS};
 use crate::async_sim::atlas::RegimeCartographer;
 use crate::async_sim::unified::{UnifiedModel, UnifiedSimTool, UnifiedUiExtension};
 use crate::async_sim::{CheckpointParams, CheckpointPayload, StateSnapshot, TimeTravelCheckpoint};
+use crate::scientific_metadata::theory::ParameterConstraint;
 use math_explorer::biology::neuroscience::{
     HodgkinHuxleyModel, HodgkinHuxleyParameters, HodgkinHuxleyState,
 };
 use math_explorer::pure_math::analysis::ode::{Euler, SolverExt};
 use oxidize_core::rng::OxidizeRng;
-use scientific_metadata::theory::ParameterConstraint;
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 const HH_MAX_HISTORY: usize = 10_000;
 
-#[allow(missing_docs)]
 pub struct HodgkinHuxleyUnified {
     state: HodgkinHuxleyState,
     params: HodgkinHuxleyParameters,

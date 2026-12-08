@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{BrushMode, BrushStroke, RasterBrushStroke};
 use crate::tabs::ai::rl_sculpt::RlOverlayMode;
 use crate::url_state::{

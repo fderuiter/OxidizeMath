@@ -265,29 +265,59 @@ impl Default for ChladniWaveTankTool {
     }
 }
 
-impl InteractiveTool for ChladniWaveTankTool {
+impl crate::framework::InteractiveTool for ChladniWaveTankTool {
     fn name(&self) -> &'static str {
         "Wave Tank & 2D Chladni Plate"
     }
 
-    fn domain(&self) -> &'static str {
-        "analysis"
-    }
-
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
-    fn state_revision(&self) -> u64 {
-        self.playback.state_rev
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        if !self.playback.paused {
+            for _ in 0..self.playback.steps_per_frame {
+                self.advance_physics_step();
+            }
+            self.refresh_analysis_outputs();
+            parent_ui.ctx().request_repaint();
+        } else if self.playback.analysis_dirty {
+            self.refresh_analysis_outputs();
+        }
+        self.draw_controls_panel(parent_ui);
+        self.draw_central_workspace(parent_ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(ChladniWaveTankTool: atlas, sonifier);
+
+impl crate::framework::ToolInputTarget for ChladniWaveTankTool {
     fn on_brush(&mut self, ctx: &InteractionContext) {
         if let Some(stroke) = ctx.brush_stroke {
             if self.playback.active_challenge.is_none() {
                 self.apply_sculpt_stroke(stroke);
             }
         }
+    }
+}
+
+impl crate::framework::ToolPersistence for ChladniWaveTankTool {
+    fn domain(&self) -> &'static str {
+        "analysis"
+    }
+
+    fn state_revision(&self) -> u64 {
+        self.playback.state_rev
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -328,7 +358,9 @@ impl InteractiveTool for ChladniWaveTankTool {
         self.rebuild_domain_and_warmup(0);
         Ok(())
     }
+}
 
+impl crate::framework::ToolChallengeHost for ChladniWaveTankTool {
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
         self.set_chladni_challenge(challenge_id)
     }
@@ -344,11 +376,12 @@ impl InteractiveTool for ChladniWaveTankTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         self.compute_observables()
     }
-
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
         self.render.callout_manager.sync_specs(callouts);
     }
+}
 
+impl crate::framework::ToolExporter for ChladniWaveTankTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -364,7 +397,9 @@ impl InteractiveTool for ChladniWaveTankTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
+}
 
+impl crate::framework::ToolStepping for ChladniWaveTankTool {
     fn step_simulation(&mut self) {
         self.advance_physics_step();
         self.refresh_analysis_outputs();
@@ -372,29 +407,5 @@ impl InteractiveTool for ChladniWaveTankTool {
 
     fn set_suspended(&mut self, suspended: bool) {
         self.atlas.set_suspended(suspended);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        if !self.playback.paused {
-            for _ in 0..self.playback.steps_per_frame {
-                self.advance_physics_step();
-            }
-            self.refresh_analysis_outputs();
-            parent_ui.ctx().request_repaint();
-        } else if self.playback.analysis_dirty {
-            self.refresh_analysis_outputs();
-        }
-        self.draw_controls_panel(parent_ui);
-        self.draw_central_workspace(parent_ui);
     }
 }

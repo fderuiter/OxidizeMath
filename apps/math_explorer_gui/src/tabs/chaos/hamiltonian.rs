@@ -10,6 +10,7 @@
 // [cite:chaos_theory]
 
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolMetadata};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use math_explorer::physics::astrophysics::nbody::FigureEightThreeBody;
 use math_explorer::physics::chaos::{
@@ -19,7 +20,6 @@ use math_explorer::pure_math::analysis::ode::{
     ArrayState, GaussLegendre4, ImplicitMidpoint, RungeKutta4, StormerVerlet, SymplecticMethod,
     Yoshida4,
 };
-use scientific_metadata::theory::TheoryDescribable;
 use std::collections::HashMap;
 
 #[path = "hamiltonian/canvas.rs"]
@@ -356,17 +356,40 @@ impl HamiltonianChaosLab {
     }
 }
 
-impl InteractiveTool for HamiltonianChaosLab {
+impl crate::framework::InteractiveTool for HamiltonianChaosLab {
     fn name(&self) -> &'static str {
         "Hamiltonian Chaos Lab"
     }
 
-    fn domain(&self) -> &'static str {
-        "chaos"
-    }
-
     fn theory(&self) -> &dyn TheoryDescribable {
         self
+    }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        if self.is_playing {
+            self.step_frame_with_budget();
+            ui.ctx().request_repaint();
+        }
+        self.render_side_panel(ui);
+        self.render_central_workspace(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(HamiltonianChaosLab: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for HamiltonianChaosLab {
+    fn domain(&self) -> &'static str {
+        "chaos"
     }
 
     fn state_revision(&self) -> u64 {
@@ -387,6 +410,16 @@ impl InteractiveTool for HamiltonianChaosLab {
         true
     }
 
+    fn save_state(&self) -> Option<String> {
+        self.serialize_lab_state()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.deserialize_lab_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for HamiltonianChaosLab {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -398,36 +431,11 @@ impl InteractiveTool for HamiltonianChaosLab {
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.collect_export_primitives()
     }
+}
 
+impl crate::framework::ToolStepping for HamiltonianChaosLab {
     fn step_simulation(&mut self) {
         self.step_batch(self.steps_per_frame.clamp(1, 128));
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_lab_state()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_lab_state(state)
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if self.is_playing {
-            self.step_frame_with_budget();
-            ui.ctx().request_repaint();
-        }
-        self.render_side_panel(ui);
-        self.render_central_workspace(ui);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

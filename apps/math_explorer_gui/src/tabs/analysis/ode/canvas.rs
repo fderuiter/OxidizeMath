@@ -14,77 +14,12 @@ use egui_plot::{Line, Plot, PlotPoints};
 use math_explorer::pure_math::analysis::ode::IntegrationMethod;
 use std::sync::Arc;
 
-impl InteractiveTool for OdeSolverTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for OdeSolverTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "ODE Solvers"
-    }
-    fn domain(&self) -> &'static str {
-        "analysis"
-    }
-
-    fn state_revision(&self) -> u64 {
-        self.compute_state_revision()
-    }
-
-    fn url_state_revision(&self) -> u64 {
-        self.compute_url_state_revision()
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.phase.focused_canvas
-    }
-
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot_with_code().with_compute_shader()
-    }
-
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        self.build_ode_compute_wgsl()
-    }
-
-    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
-        self.build_code_artifact()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_full_export_datasets()
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_full_state()
-    }
-
-    fn save_recovery_state(&self) -> Option<String> {
-        self.serialize_recovery_state()
-    }
-
-    fn export_url_state(&self) -> Option<String> {
-        self.serialize_recovery_state()
-    }
-
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        self.deserialize_state(state, true)
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_state(state, false)
-    }
-
-    fn clamp_parameters(&mut self) -> bool {
-        FiniteStateGuard::clamp_parameters(self);
-        true
-    }
-
-    fn set_suspended(&mut self, suspended: bool) {
-        self.atlas.set_suspended(suspended);
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
@@ -113,6 +48,81 @@ impl InteractiveTool for OdeSolverTool {
     #[cfg(test)]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(OdeSolverTool: atlas, challenge, sonifier);
+
+impl crate::framework::ToolInputTarget for OdeSolverTool {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.phase.focused_canvas
+    }
+}
+
+impl crate::framework::ToolPersistence for OdeSolverTool {
+    fn domain(&self) -> &'static str {
+        "analysis"
+    }
+
+    fn state_revision(&self) -> u64 {
+        self.compute_state_revision()
+    }
+
+    fn url_state_revision(&self) -> u64 {
+        self.compute_url_state_revision()
+    }
+
+    fn has_finite_parameters(&self) -> bool {
+        FiniteStateGuard::is_finite_state(self)
+    }
+
+    fn save_state(&self) -> Option<String> {
+        self.serialize_full_state()
+    }
+
+    fn export_url_state(&self) -> Option<String> {
+        self.serialize_recovery_state()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.deserialize_state(state, false)
+    }
+
+    fn clamp_parameters(&mut self) -> bool {
+        FiniteStateGuard::clamp_parameters(self);
+        true
+    }
+
+    fn save_recovery_state(&self) -> Option<String> {
+        self.serialize_recovery_state()
+    }
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+        self.state_bounds().validate_json(state)?;
+        self.deserialize_state(state, true)
+    }
+}
+
+impl crate::framework::ToolExporter for OdeSolverTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot_with_code().with_compute_shader()
+    }
+
+    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
+        self.build_code_artifact()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_full_export_datasets()
+    }
+
+    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
+        self.build_ode_compute_wgsl()
+    }
+}
+
+impl crate::framework::ToolStepping for OdeSolverTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.atlas.set_suspended(suspended);
     }
 }
 

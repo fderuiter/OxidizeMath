@@ -2,6 +2,7 @@
 
 //! Interactive 2D optical bench, GRIN metamaterial ray tracer, and caustic envelope analyzer.
 
+use crate::framework::ToolPersistence as _;
 // [cite:optics]
 
 use eframe::egui::{self, Color32, ColorImage};
@@ -377,15 +378,35 @@ impl FiniteStateGuard for CausticsRayBenchTool {
     }
 }
 
-impl InteractiveTool for CausticsRayBenchTool {
+impl crate::framework::InteractiveTool for CausticsRayBenchTool {
     fn name(&self) -> &'static str {
         "Caustics & Ray Bench"
     }
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
+        self
+    }
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        if !self.has_finite_parameters() {
+            FiniteStateGuard::clamp_parameters(self);
+        }
+        self.draw_controls_panel(parent_ui);
+        self.draw_central_workspace(parent_ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(CausticsRayBenchTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for CausticsRayBenchTool {
     fn domain(&self) -> &'static str {
         "optics"
-    }
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
     }
     fn state_revision(&self) -> u64 {
         self.revision
@@ -415,6 +436,9 @@ impl InteractiveTool for CausticsRayBenchTool {
         self.recompute();
         Ok(())
     }
+}
+
+impl crate::framework::ToolExporter for CausticsRayBenchTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -427,27 +451,15 @@ impl InteractiveTool for CausticsRayBenchTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
+}
+
+impl crate::framework::ToolStepping for CausticsRayBenchTool {
     fn step_simulation(&mut self) {
         self.recompute();
     }
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        if !self.has_finite_parameters() {
-            FiniteStateGuard::clamp_parameters(self);
-        }
-        self.draw_controls_panel(parent_ui);
-        self.draw_central_workspace(parent_ui);
-    }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for CausticsRayBenchTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for CausticsRayBenchTool {
     fn theory_description(&self) -> String {
         let (n1, n2) = self.interface_indices();
         let tb_deg = brewster_angle(n1, n2).to_degrees();

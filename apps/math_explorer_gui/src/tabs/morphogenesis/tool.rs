@@ -17,9 +17,9 @@ use crate::framework::{
     BranchControlAction, CounterfactualBranchEngine, DivergenceSnapshot, ExportCapabilities,
     InteractionContext, InteractiveTool, SpatialBrushKit,
 };
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use eframe::egui::ColorImage;
-use scientific_metadata::theory::TheoryDescribable;
 use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -132,7 +132,6 @@ impl Default for MorphogenesisTool {
 
 impl MorphogenesisTool {
     #[cfg(test)]
-    #[allow(missing_docs)]
     pub fn restart_worker(&mut self) {
         self.local_runner = self.create_live_runner();
         let runner = self.create_live_runner();
@@ -147,58 +146,14 @@ impl MorphogenesisTool {
     }
 
     #[cfg(test)]
-    #[allow(missing_docs)]
     pub fn retry(&mut self) {
         self.restart_worker();
     }
 }
 
-impl InteractiveTool for MorphogenesisTool {
+impl crate::framework::InteractiveTool for MorphogenesisTool {
     fn name(&self) -> &'static str {
         "Turing Morphogenesis"
-    }
-
-    fn domain(&self) -> &'static str {
-        "morphogenesis"
-    }
-    fn set_suspended(&mut self, suspended: bool) {
-        self.sync_suspended(suspended);
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_compute_shader()
-    }
-
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_morphogenesis_export_tables()
-    }
-
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        self.build_morphogenesis_compute_shader_wgsl()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.export_morpho_twin_datasets()
-    }
-
-    fn export_raster_image(&self) -> Option<ColorImage> {
-        self.export_morpho_raster_image()
-    }
-
-    fn step_simulation(&mut self) {
-        self.advance_morpho_step();
-    }
-
-    fn on_brush(&mut self, ctx: &InteractionContext) {
-        if let Some(stroke) = ctx.brush_stroke {
-            self.dispatch_brush_stroke(stroke, Some(&ctx.response.ctx));
-        }
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.brush_state
-            .focused_id
-            .or_else(|| self.brush_kit.focused_plot_id())
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -232,20 +187,40 @@ impl InteractiveTool for MorphogenesisTool {
         }
     }
 
-    fn counterfactual_snapshot(&self) -> Option<DivergenceSnapshot> {
-        let dt = self.params.read().unwrap_or_else(|e| e.into_inner()).dt;
-        self.local_runner
-            .twin
-            .as_ref()
-            .map(|t| t.snapshot(self.local_runner.step_count, dt))
-    }
-
-    fn apply_counterfactual_action(&mut self, action: BranchControlAction) -> bool {
-        self.apply_morpho_branch_action(action)
-    }
-
     fn theory(&self) -> &dyn TheoryDescribable {
         &self.theory
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(MorphogenesisTool: atlas, challenge, sonifier);
+
+impl crate::framework::ToolInputTarget for MorphogenesisTool {
+    fn on_brush(&mut self, ctx: &InteractionContext) {
+        if let Some(stroke) = ctx.brush_stroke {
+            self.dispatch_brush_stroke(stroke, Some(&ctx.response.ctx));
+        }
+    }
+
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.brush_state
+            .focused_id
+            .or_else(|| self.brush_kit.focused_plot_id())
+    }
+}
+
+impl crate::framework::ToolPersistence for MorphogenesisTool {
+    fn domain(&self) -> &'static str {
+        "morphogenesis"
     }
 
     fn state_revision(&self) -> u64 {
@@ -400,16 +375,6 @@ impl InteractiveTool for MorphogenesisTool {
         Ok(())
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
     fn has_finite_parameters(&self) -> bool {
         let ks = self
             .kinetics_state
@@ -434,6 +399,49 @@ impl InteractiveTool for MorphogenesisTool {
     fn clamp_parameters(&mut self) -> bool {
         FiniteStateGuard::clamp_parameters(self);
         true
+    }
+}
+
+impl crate::framework::ToolExporter for MorphogenesisTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_compute_shader()
+    }
+
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_morphogenesis_export_tables()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.export_morpho_twin_datasets()
+    }
+
+    fn export_raster_image(&self) -> Option<ColorImage> {
+        self.export_morpho_raster_image()
+    }
+
+    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
+        self.build_morphogenesis_compute_shader_wgsl()
+    }
+}
+
+impl crate::framework::ToolStepping for MorphogenesisTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.sync_suspended(suspended);
+    }
+
+    fn step_simulation(&mut self) {
+        self.advance_morpho_step();
+    }
+
+    fn counterfactual_snapshot(&self) -> Option<DivergenceSnapshot> {
+        let dt = self.params.read().unwrap_or_else(|e| e.into_inner()).dt;
+        self.local_runner
+            .twin
+            .as_ref()
+            .map(|t| t.snapshot(self.local_runner.step_count, dt))
+    }
+    fn apply_counterfactual_action(&mut self, action: BranchControlAction) -> bool {
+        self.apply_morpho_branch_action(action)
     }
 }
 

@@ -4,6 +4,8 @@ use super::export::{
     format_markdown_summary, format_risk_set_csv, format_risk_table_csv, render_survival_svg,
 };
 use super::*;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use egui_plot::{HLine, Line};
 
 #[test]

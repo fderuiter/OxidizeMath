@@ -2,10 +2,11 @@
 
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::async_sim::BackgroundWorker;
+use crate::framework::ToolStepping as _;
 use crate::framework::{InteractiveTool, MathExpressionInputBar};
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use eframe::egui;
 use egui_plot::PlotPoint;
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::collections::HashMap;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, RwLock};
@@ -286,7 +287,7 @@ impl TheoryDescribable for BifurcationDiagram {
     }
 }
 
-impl InteractiveTool for BifurcationDiagram {
+impl crate::framework::InteractiveTool for BifurcationDiagram {
     fn theory(&self) -> &dyn TheoryDescribable {
         self
     }
@@ -295,21 +296,29 @@ impl InteractiveTool for BifurcationDiagram {
         "Bifurcation Diagram"
     }
 
-    fn domain(&self) -> &'static str {
-        "chaos"
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 
-    fn step_simulation(&mut self) {
-        let active_r = if (self.probe_r - self.selected_r).abs() > 1e-12 {
-            self.probe_r
-        } else {
-            self.selected_r
-        };
-        let next = self.eval_active_map(active_r, self.orbit_x);
-        if next.is_finite() && next.abs() <= CUSTOM_ESCAPE_GUARD {
-            self.orbit_x = next;
-            self.orbit_step_count = self.orbit_step_count.saturating_add(1);
-        }
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        self.sync_from_worker(&ctx);
+        self.draw_side_panel(ui);
+        self.draw_central_panel(ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(BifurcationDiagram: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for BifurcationDiagram {
+    fn domain(&self) -> &'static str {
+        "chaos"
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -370,15 +379,6 @@ impl InteractiveTool for BifurcationDiagram {
         self.build_state_json(true)
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-        self.atlas.set_suspended(suspended);
-    }
-
-    fn save_url_state(&self) -> Option<String> {
-        self.build_state_json(false)
-    }
-
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         let s: BifurcationState =
             serde_json::from_str(state).map_err(|e| format!("Invalid bifurcation state: {e}"))?;
@@ -411,6 +411,12 @@ impl InteractiveTool for BifurcationDiagram {
         Ok(())
     }
 
+    fn save_url_state(&self) -> Option<String> {
+        self.build_state_json(false)
+    }
+}
+
+impl crate::framework::ToolExporter for BifurcationDiagram {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         let to_vec = |pts: &[PlotPoint]| pts.iter().map(|p| [p.x, p.y]).collect();
         vec![
@@ -423,22 +429,25 @@ impl InteractiveTool for BifurcationDiagram {
             ("Orbit x_n".to_string(), to_vec(&self.orbit_points)),
         ]
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolStepping for BifurcationDiagram {
+    fn step_simulation(&mut self) {
+        let active_r = if (self.probe_r - self.selected_r).abs() > 1e-12 {
+            self.probe_r
+        } else {
+            self.selected_r
+        };
+        let next = self.eval_active_map(active_r, self.orbit_x);
+        if next.is_finite() && next.abs() <= CUSTOM_ESCAPE_GUARD {
+            self.orbit_x = next;
+            self.orbit_step_count = self.orbit_step_count.saturating_add(1);
+        }
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let ctx = ui.ctx().clone();
-        self.sync_from_worker(&ctx);
-        self.draw_side_panel(ui);
-        self.draw_central_panel(ui);
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
+        self.atlas.set_suspended(suspended);
     }
 }
 

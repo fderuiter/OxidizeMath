@@ -2,7 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use verified_engine::engine::VerifiedEngine;
+use crate::verified_engine::engine::VerifiedEngine;
 
 use super::backend::SonificationBackend;
 use super::frame::{LIMITER_CEILING_DBFS, LIMITER_CEILING_LINEAR};

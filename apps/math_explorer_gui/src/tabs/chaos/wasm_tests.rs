@@ -8,9 +8,9 @@ use super::fractals::{FractalMode, FractalRenderRequest, FractalRunner, FractalV
 use crate::async_sim::atlas::{AtlasRenderRequest, AtlasRunner, AtlasTeleportEvent};
 use crate::async_sim::SimulationRunner;
 use crate::framework::InteractiveTool;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use crate::web_io::PlatformInstant;
 use num_complex::Complex;
-use scientific_metadata::theory::TheoryDescribable;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, RwLock};
 use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};

@@ -2,11 +2,13 @@
 
 // [cite:advanced_linear_algebra]
 
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolPersistence as _;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use math_explorer::pure_math::analysis::pde::wave_2d::{
     evaluate_eigenmode_amplitude, BoundaryMode2D, Wave2DMedium,
 };
-use scientific_metadata::theory::TheoryDescribable;
 
 use super::atlas::{
     chladni_parameter_constraints, ChladniModalCartographer, ChladniModalRegime,
@@ -71,7 +73,7 @@ fn test_chladni_cartographer_zero_allocation_128x128_and_wcag_contrast() {
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             while !atlas_runner.is_complete() {
                 atlas_runner.step();
             }

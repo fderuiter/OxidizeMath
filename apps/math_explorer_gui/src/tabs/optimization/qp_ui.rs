@@ -259,7 +259,7 @@ fn render_linear_triple(ui: &mut egui::Ui, label: &str, r: &mut [f64; 3]) -> boo
     changed
 }
 
-impl scientific_metadata::theory::TheoryDescribable for QpActiveSetTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for QpActiveSetTool {
     fn theory_description(&self) -> String {
         "Primal Active-Set Quadratic Programming minimizes $\\frac{1}{2}\\mathbf{x}^\\top Q\\mathbf{x} + \\mathbf{c}^\\top \\mathbf{x}$ ($Q ≻ 0$) subject to $A_{\\text{eq}}\\mathbf{x} = \\mathbf{b}_{\\text{eq}}$ and $C_{\\text{ineq}}\\mathbf{x} \\le \\mathbf{d}_{\\text{ineq}}$ by solving equality-constrained KKT saddle-point systems on the working set $\\mathcal{W}_k$, blocking along primal rays, and dropping constraints with negative KKT multipliers $\\mu_i < 0$.".into()
     }
@@ -275,8 +275,9 @@ impl scientific_metadata::theory::TheoryDescribable for QpActiveSetTool {
     }
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
-        use scientific_metadata::theory::ParameterConstraint;
+    ) -> std::collections::HashMap<String, crate::scientific_metadata::theory::ParameterConstraint>
+    {
+        use crate::scientific_metadata::theory::ParameterConstraint;
         std::collections::HashMap::from([
             (
                 "target_x1".to_string(),

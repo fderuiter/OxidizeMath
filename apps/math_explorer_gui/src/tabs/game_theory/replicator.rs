@@ -283,17 +283,54 @@ impl ReplicatorDynamicsTool {
     }
 }
 
-impl InteractiveTool for ReplicatorDynamicsTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for ReplicatorDynamicsTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Replicator Dynamics"
     }
-    fn domain(&self) -> &'static str {
-        "game_theory"
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let ctx = parent_ui.ctx().clone();
+        self.sync_shared_topology(&ctx);
+        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
+            self.sync_spatial_from_bus(&ctx);
+        }
+        if self.is_playing && !self.trajectory.is_empty() {
+            let dt = f64::from(parent_ui.ctx().input(|i| i.stable_dt));
+            self.playback_time += dt * self.playback_speed;
+            if self.playback_time > self.time_horizon {
+                self.playback_time = 0.0;
+            }
+            parent_ui.ctx().request_repaint();
+        }
+
+        let panel_id = crate::framework::scoped_panel_id(parent_ui, "replicator_control_panel");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
+            self.show_settings_panel(ui);
+        });
+
+        self.show_bottom_panel(parent_ui);
+
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_trajectory_plot(ui);
+        });
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(ReplicatorDynamicsTool: input, atlas, exporter, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for ReplicatorDynamicsTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         if self.trajectory.is_empty() || self.mean_fitness_series.is_empty() {
             return Vec::new();
@@ -330,9 +367,14 @@ impl InteractiveTool for ReplicatorDynamicsTool {
             ("shared_mean_degree", self.shared_mean_degree.unwrap_or(0.0)),
         ]
     }
-
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
         self.callout_manager.sync_specs(callouts);
+    }
+}
+
+impl crate::framework::ToolPersistence for ReplicatorDynamicsTool {
+    fn domain(&self) -> &'static str {
+        "game_theory"
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -368,16 +410,6 @@ impl InteractiveTool for ReplicatorDynamicsTool {
             frozen_graph,
         })
         .ok()
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
@@ -418,33 +450,6 @@ impl InteractiveTool for ReplicatorDynamicsTool {
         }
         Ok(())
     }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let ctx = parent_ui.ctx().clone();
-        self.sync_shared_topology(&ctx);
-        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
-            self.sync_spatial_from_bus(&ctx);
-        }
-        if self.is_playing && !self.trajectory.is_empty() {
-            let dt = f64::from(parent_ui.ctx().input(|i| i.stable_dt));
-            self.playback_time += dt * self.playback_speed;
-            if self.playback_time > self.time_horizon {
-                self.playback_time = 0.0;
-            }
-            parent_ui.ctx().request_repaint();
-        }
-
-        let panel_id = crate::framework::scoped_panel_id(parent_ui, "replicator_control_panel");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            self.show_settings_panel(ui);
-        });
-
-        self.show_bottom_panel(parent_ui);
-
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_trajectory_plot(ui);
-        });
-    }
 }
 
 // [cite:graph_parameters_rust]
@@ -462,7 +467,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for ReplicatorDynamicsTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for ReplicatorDynamicsTool {
     fn theory_description(&self) -> String {
         "Multi-strategy evolutionary replicator dynamics: $\\dot{x}_i = x_i \\left( (A x)_i - x^T A x \\right)$, where strategy frequency $x_i$ increases if its expected payoff $(A x)_i$ exceeds the population average fitness $x^T A x$.".into()
     }

@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, MathExpressionInputBar};
 use eframe::egui;
 use egui_plot::{Legend, Line, Plot, PlotPoints};
@@ -163,8 +164,8 @@ impl ActivationFunctionsTool {
     }
 }
 
-impl InteractiveTool for ActivationFunctionsTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for ActivationFunctionsTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -172,6 +173,35 @@ impl InteractiveTool for ActivationFunctionsTool {
         "Activation Functions"
     }
 
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.draw_controls(parent_ui);
+        let (f_pts, df_pts) = self.evaluate_curves();
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            let line = Line::new("f(x)", PlotPoints::new(f_pts)).width(2.0_f32);
+            let deriv_line = Line::new("f'(x)", PlotPoints::new(df_pts)).width(1.5_f32);
+            Plot::new("activation_function_plot")
+                .legend(Legend::default())
+                .show(ui, |plot_ui| {
+                    plot_ui.line(line);
+                    plot_ui.line(deriv_line);
+                });
+        });
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(ActivationFunctionsTool: input, atlas, challenge, exporter, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for ActivationFunctionsTool {
     fn domain(&self) -> &'static str {
         "ai"
     }
@@ -230,31 +260,6 @@ impl InteractiveTool for ActivationFunctionsTool {
         self.math_input.set_params_map(&parsed.custom_params);
         Ok(())
     }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.draw_controls(parent_ui);
-        let (f_pts, df_pts) = self.evaluate_curves();
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            let line = Line::new("f(x)", PlotPoints::new(f_pts)).width(2.0_f32);
-            let deriv_line = Line::new("f'(x)", PlotPoints::new(df_pts)).width(1.5_f32);
-            Plot::new("activation_function_plot")
-                .legend(Legend::default())
-                .show(ui, |plot_ui| {
-                    plot_ui.line(line);
-                    plot_ui.line(deriv_line);
-                });
-        });
-    }
 }
 
 // [cite:algorithmic_information_rust]
@@ -272,7 +277,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for ActivationFunctionsTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for ActivationFunctionsTool {
     fn theory_description(&self) -> String {
         match self.selected_function {
             ActivationFunction::ReLU => "Rectified Linear Unit: $f(x) = \\max(0, x)$".into(),

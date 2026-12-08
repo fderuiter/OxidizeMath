@@ -202,26 +202,29 @@ impl QuantumStatsPhononTool {
     }
 }
 
-impl InteractiveTool for QuantumStatsPhononTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for QuantumStatsPhononTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Quantum Statistics & Phonons"
     }
-    fn domain(&self) -> &'static str {
-        "solid_state"
-    }
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        export::collect_export_datasets(self)
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        ui::show_quantum_stats_inside(self, parent_ui);
     }
 
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(QuantumStatsPhononTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for QuantumStatsPhononTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         vec![
             ("thermal_energy_mev", self.metrics.thermal_energy_mev),
@@ -231,9 +234,17 @@ impl InteractiveTool for QuantumStatsPhononTool {
             ("debye_cv_per_nk", self.metrics.debye_cv_per_nk),
         ]
     }
-
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
         self.callout_manager.sync_specs(callouts);
+    }
+}
+
+impl crate::framework::ToolPersistence for QuantumStatsPhononTool {
+    fn domain(&self) -> &'static str {
+        "solid_state"
+    }
+    fn state_revision(&self) -> u64 {
+        self.revision
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -326,17 +337,14 @@ impl InteractiveTool for QuantumStatsPhononTool {
         self.revision = self.revision.wrapping_add(1).max(1);
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        ui::show_quantum_stats_inside(self, parent_ui);
+impl crate::framework::ToolExporter for QuantumStatsPhononTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
-
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        export::collect_export_datasets(self)
     }
 }
 
@@ -396,7 +404,7 @@ fn validate_quantum_stats_state(s: &QuantumStatsState) -> Result<(), String> {
     Ok(())
 }
 
-impl scientific_metadata::theory::TheoryDescribable for QuantumStatsPhononTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for QuantumStatsPhononTool {
     fn theory_description(&self) -> String {
         format!(
             "Quantum statistical occupancy $f(E) = [\\exp((E - \\mu)/k_B T) \\pm 1]^{{-1}}$ in physical CODATA SI units ($k_B T = {:.2}\\text{{ meV}}$ at $T = {:.1}\\text{{ K}}$), canonical ensemble $(Z = {:.3}, F = {:.3}\\text{{ eV}}, U = {:.3}\\text{{ eV}})$, Debye $T^3$ lattice heat capacity ($\\Theta_D = {:.0}\\text{{ K}}$), and Thomas-Fermi/Yukawa screening ($k_{{\\text{{TF}}}} = {:.2}\\,\\text{{\\AA}}^{{-1}}$).",

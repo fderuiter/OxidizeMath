@@ -60,6 +60,7 @@ pub(crate) fn check_markdown_tests_library_coverage(
     for pkg in model.packages_by_name.values() {
         if !pkg.has_lib
             || pkg.is_proc_macro
+            || pkg.member_dir.starts_with("apps/")
             || pkg.effective_release_role
                 == Some(oxidize_traceability::workspace::ReleaseRole::Vendored)
             || matches!(

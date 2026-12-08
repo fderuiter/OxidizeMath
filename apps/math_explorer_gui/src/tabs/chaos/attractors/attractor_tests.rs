@@ -3,6 +3,9 @@
 use super::*;
 use crate::async_sim::SimulationRunner;
 use crate::framework::Camera3D;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 use eframe::egui;
 
 #[test]

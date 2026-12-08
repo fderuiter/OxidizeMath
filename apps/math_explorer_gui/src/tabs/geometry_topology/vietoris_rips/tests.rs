@@ -9,6 +9,7 @@ use super::io::{
 use super::plots::PersistencePlotMode;
 use super::presets::{ShapePreset, DEFAULT_PRESET_POINTS};
 use super::*;
+use crate::framework::ToolExporter as _;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use crate::url_state::{UrlStateSignature, UrlSyncController, MAX_DECODED_URL_STATE_BYTES};
 use egui_plot::export::{color32_image_to_png, ExportOptions};

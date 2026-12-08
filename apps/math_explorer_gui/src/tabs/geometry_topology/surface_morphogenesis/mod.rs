@@ -13,11 +13,11 @@ mod ui;
 use super::custom_surface::{CustomSurfaceSandbox, SurfaceType};
 use crate::framework::recovery::FiniteStateGuard as _;
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use math_explorer::pure_math::differential_geometry::surface::{
     KleinBottle, ParametricSurface, Sphere, Torus,
 };
-use scientific_metadata::theory::TheoryDescribable;
 use solver::MorphogenesisSurfaceEngine;
 use state::{
     default_buckling_gain, default_d_u, default_d_v, default_dt, default_gs_feed, default_gs_kill,
@@ -286,7 +286,7 @@ impl TheoryDescribable for SurfaceMorphogenesisTool {
     }
 }
 
-impl InteractiveTool for SurfaceMorphogenesisTool {
+impl crate::framework::InteractiveTool for SurfaceMorphogenesisTool {
     fn theory(&self) -> &dyn TheoryDescribable {
         self
     }
@@ -295,41 +295,27 @@ impl InteractiveTool for SurfaceMorphogenesisTool {
         "Surface Morphogenesis"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.draw_side_panel(ui);
+        self.draw_viewport(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(SurfaceMorphogenesisTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for SurfaceMorphogenesisTool {
     fn domain(&self) -> &'static str {
         "geometry_topology"
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let Some(eng) = self.engine.as_ref() else {
-            return vec![(
-                "Morphogen Equator".to_string(),
-                vec![[0.0, 1.0], [1.0, 1.0]],
-            )];
-        };
-        let row_j = eng.nv / 2;
-        let profile: Vec<[f64; 2]> = (0..eng.nu)
-            .map(|i| {
-                let (u, _) = eng
-                    .topology
-                    .uv_at(eng.range_u, eng.range_v, eng.nu, eng.nv, i, row_j);
-                let val = eng.overlay_field(self.overlay_mode)
-                    [math_commons::math_kernel::types::flatten_2d_index(row_j, i, eng.nv)];
-                [u, val]
-            })
-            .collect();
-        vec![(self.overlay_mode.label().to_string(), profile)]
-    }
-
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_buckled_mesh_3d())
-    }
-
-    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_buckled_colored_mesh_3d())
     }
 
     fn url_state_revision(&self) -> u64 {
@@ -384,20 +370,39 @@ impl InteractiveTool for SurfaceMorphogenesisTool {
         // Zero PDE steps inside try_load_state(); lazy engine rebuild deferred to step/UI/export
         self.apply_loaded_state(state)
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.draw_side_panel(ui);
-        self.draw_viewport(ui);
+impl crate::framework::ToolExporter for SurfaceMorphogenesisTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let Some(eng) = self.engine.as_ref() else {
+            return vec![(
+                "Morphogen Equator".to_string(),
+                vec![[0.0, 1.0], [1.0, 1.0]],
+            )];
+        };
+        let row_j = eng.nv / 2;
+        let profile: Vec<[f64; 2]> = (0..eng.nu)
+            .map(|i| {
+                let (u, _) = eng
+                    .topology
+                    .uv_at(eng.range_u, eng.range_v, eng.nu, eng.nv, i, row_j);
+                let val = eng.overlay_field(self.overlay_mode)
+                    [math_commons::math_kernel::types::flatten_2d_index(row_j, i, eng.nv)];
+                [u, val]
+            })
+            .collect();
+        vec![(self.overlay_mode.label().to_string(), profile)]
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        Some(self.build_buckled_mesh_3d())
+    }
+    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
+        Some(self.build_buckled_colored_mesh_3d())
     }
 }
 

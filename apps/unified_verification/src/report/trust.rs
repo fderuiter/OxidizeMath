@@ -395,3 +395,36 @@ pub fn compute_static_pyramid_telemetry(
         lean4_proof_bindings: trust.lean4_proof_bindings.clone(),
     })
 }
+
+pub(super) fn verify_or_update_declarative_trust(
+    root: &Path,
+    report: &super::IntegrityReport,
+    update_trust: bool,
+) -> bool {
+    let trust_path = root.join(TRUST_FILE_NAME);
+    let live = PyramidTelemetry {
+        certified_solvers: report.certified_solvers,
+        max_interval_width: report.max_interval_width,
+        tier_counts: report.tier_counts.clone(),
+        interval_bounds: report.interval_bounds.clone(),
+        lean4_proof_digests: report.lean4_proof_digests.clone(),
+        lean4_proof_bindings: report.lean4_proof_bindings.clone(),
+    };
+    if update_trust {
+        let manifest = VerificationTrustManifest::from_pyramid(&live);
+        if let Err(errs) = validate_trust_manifest_bounds(&manifest, &trust_path) {
+            errs.iter().for_each(|e| eprintln!("  - {e}"));
+            return false;
+        }
+        return write_trust_manifest(&manifest, &trust_path)
+            .map_err(|e| eprintln!("[!] {e}"))
+            .is_ok();
+    }
+    load_trust_manifest(&trust_path)
+        .and_then(|manifest| verify_pyramid_against_trust(&live, &manifest))
+        .map_err(|errs| {
+            eprintln!("\n[!] Declarative trust check failed:");
+            errs.iter().for_each(|e| eprintln!("  - {e}"));
+        })
+        .is_ok()
+}

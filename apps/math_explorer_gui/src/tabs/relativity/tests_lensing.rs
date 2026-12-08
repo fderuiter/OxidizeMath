@@ -3,10 +3,12 @@
 //! Desktop unit tests for 2D gravitational lensing, Kerr shadow asymmetry, 1,000-step
 //! zero-allocation ray bundles + audio frames, `.wav`/`.frag` exports, and flagship PNGs.
 
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use std::collections::HashSet;
 
+use crate::verified_engine::engine::VerifiedEngine;
 use eframe::egui;
-use verified_engine::engine::VerifiedEngine;
 
 use super::tests::test_raw_input;
 use super::*;
@@ -95,8 +97,7 @@ fn relativity_tools_export_valid_png_svg_csv_and_glsl_artifacts() {
             assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
             if format == ExportFormat::Png {
                 let bytes = fw.export_queue.last_exported_bytes.as_deref().unwrap();
-                let px =
-                    crate::framework::deferred_export_tests::decode_rgba_pixels(bytes).unwrap();
+                let px = decode_rgba_pixels(bytes).unwrap();
                 let colors: HashSet<[u8; 4]> = px.into_iter().collect();
                 assert!(colors.len() >= 2);
             }
@@ -137,7 +138,7 @@ fn flagship_lensing_and_slingshot_png_exports_have_distinct_palettes() {
             fw.show(ctx, "flagship_relativity_png");
         });
         let png = fw.export_queue.last_exported_bytes.as_deref().unwrap();
-        let px = crate::framework::deferred_export_tests::decode_rgba_pixels(png).unwrap();
+        let px = decode_rgba_pixels(png).unwrap();
         let colors: HashSet<[u8; 4]> = px.into_iter().collect();
         assert!(
             colors.len() >= 8,
@@ -175,8 +176,32 @@ fn flagship_galactic_slingshot_png_export_has_distinct_palette() {
         fw.show(ctx, "flagship_galactic_png");
     });
     let gal_png = fw.export_queue.last_exported_bytes.as_deref().unwrap();
-    let gal_px = crate::framework::deferred_export_tests::decode_rgba_pixels(gal_png).unwrap();
+    let gal_px = decode_rgba_pixels(gal_png).unwrap();
     let gal_colors: HashSet<[u8; 4]> = gal_px.into_iter().collect();
     assert!(gal_colors.len() >= 4);
     let _ = std::fs::write("/tmp/galactic_slingshot_orbits.png", gal_png);
+}
+
+fn decode_rgba_pixels(png_bytes: &[u8]) -> Result<Vec<[u8; 4]>, String> {
+    let mut reader = png::Decoder::new(std::io::Cursor::new(png_bytes))
+        .read_info()
+        .map_err(|e| format!("Failed to parse PNG header: {e}"))?;
+    let buf_len = reader
+        .output_buffer_size()
+        .ok_or_else(|| "PNG buffer size overflow".to_string())?;
+    let mut buf = vec![0_u8; buf_len];
+    let info = reader
+        .next_frame(&mut buf)
+        .map_err(|e| format!("Failed to decode PNG frame: {e}"))?;
+    if info.color_type != png::ColorType::Rgba || info.bit_depth != png::BitDepth::Eight {
+        return Err(format!(
+            "Expected 8-bit RGBA PNG, got {:?} {:?}",
+            info.color_type, info.bit_depth
+        ));
+    }
+    let (pixels, rem) = buf[..info.buffer_size()].as_chunks::<4>();
+    if !rem.is_empty() {
+        return Err("Misaligned RGBA pixel buffer".to_string());
+    }
+    Ok(pixels.to_vec())
 }

@@ -2,8 +2,10 @@
 
 use super::*;
 use crate::async_sim::SimulationRunner;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, SimulationFramework};
-use crate::reflective_ui::AnimatedSliderState;
+use crate::reflective_ui::slider::AnimatedSliderState;
 use crate::url_state::{encode_share_fragment, parse_share_location, validate_url_preset_json};
 use crate::web_io::PlatformInstant;
 use eframe::egui;
@@ -235,7 +237,7 @@ fn test_bifurcation_cobweb_orbit_and_backward_compatible_state() {
     );
 
     let x_before = tool.orbit_x;
-    <BifurcationDiagram as InteractiveTool>::step_simulation(&mut tool);
+    <BifurcationDiagram as crate::framework::ToolStepping>::step_simulation(&mut tool);
     assert_eq!(tool.orbit_step_count, 1);
     assert!((tool.orbit_x - 2.8 * x_before * (1.0 - x_before)).abs() < 1e-12);
 
@@ -444,7 +446,7 @@ fn test_bifurcation_custom_1d_map_zero_alloc_and_state_roundtrip() {
     let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    let _ = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let _ = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         tool.recompute();
     });
 

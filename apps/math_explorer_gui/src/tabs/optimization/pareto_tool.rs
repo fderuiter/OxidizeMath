@@ -247,18 +247,34 @@ impl ParetoWorkbenchTool {
     }
 }
 
-impl InteractiveTool for ParetoWorkbenchTool {
+impl crate::framework::InteractiveTool for ParetoWorkbenchTool {
     fn name(&self) -> &'static str {
         "Multi-Objective Pareto Frontier"
     }
-    fn domain(&self) -> &'static str {
-        "optimization"
-    }
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         self.render_pareto_inside(parent_ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(ParetoWorkbenchTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for ParetoWorkbenchTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("epsilon_points", self.epsilon_front.len() as f64),
+            ("weighted_points", self.weighted_front.len() as f64),
+        ]
+    }
+    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
+        self.callouts.sync_specs(specs);
+    }
+}
+
+impl crate::framework::ToolPersistence for ParetoWorkbenchTool {
+    fn domain(&self) -> &'static str {
+        "optimization"
     }
     fn state_revision(&self) -> u64 {
         self.revision
@@ -285,6 +301,9 @@ impl InteractiveTool for ParetoWorkbenchTool {
         self.recompute();
         true
     }
+}
+
+impl crate::framework::ToolExporter for ParetoWorkbenchTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -305,14 +324,5 @@ impl InteractiveTool for ParetoWorkbenchTool {
                     .collect(),
             ),
         ]
-    }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("epsilon_points", self.epsilon_front.len() as f64),
-            ("weighted_points", self.weighted_front.len() as f64),
-        ]
-    }
-    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
-        self.callouts.sync_specs(specs);
     }
 }

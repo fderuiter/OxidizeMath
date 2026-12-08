@@ -55,7 +55,7 @@ fn test_harmonic_equilibrium_root_dt_025_and_nonlinear_preset_fits() {
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             let r = annotations::harmonic_equilibrium_root(&osc);
             assert!(r.is_some());
         });
@@ -112,4 +112,32 @@ fn test_export_promoted_curve_solver_fits_png() {
     .expect("export sinusoidal fit png");
     assert!(!png.is_empty());
     let _ = std::fs::write("/tmp/math_commons_ode_sinusoidal_fit_poi.png", png);
+}
+
+#[test]
+fn test_ode_regime_cartographer_symplectic_methods_zero_alloc() {
+    use super::atlas::{OdeAtlasRegime, OdeRegimeCartographer};
+    use crate::framework::RegimeCartographer;
+    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    for method in IntegrationMethod::ALL {
+        let tool = {
+            let mut ode = OdeSolverTool::default();
+            ode.params.preset = OdePreset::HarmonicOscillator;
+            ode.params.method = method;
+            ode
+        };
+        let cart = OdeRegimeCartographer::from_tool(&tool, ("k", "c"));
+        let (cell, _) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            cart.evaluate_cell(1.5, 0.0)
+        });
+        assert!(cell.primary.is_finite());
+        if method.is_symplectic() {
+            assert_eq!(
+                OdeAtlasRegime::from_u8(cell.regime),
+                OdeAtlasRegime::SustainedCycle
+            );
+        }
+    }
 }

@@ -1,5 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_4};
 
 use super::spin_interaction::{b_field_visual_tip, BlochSteerTarget};
@@ -9,7 +11,7 @@ use crate::framework::Plot3DViewport;
 use crate::url_state::{
     encode_share_fragment, parse_share_location, validate_url_preset_json, MAX_URL_FRAGMENT_BYTES,
 };
-use verified_engine::engine::VerifiedEngine;
+use crate::verified_engine::engine::VerifiedEngine;
 
 #[test]
 fn test_spin_visualizer_initialization_and_reset() {

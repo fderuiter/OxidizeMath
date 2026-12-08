@@ -272,7 +272,7 @@ impl AttractorPlotter {
     }
 
     pub(super) fn deserialize_state(&mut self, state: &str) -> Result<(), String> {
-        <Self as crate::framework::InteractiveTool>::state_bounds(self).validate_json(state)?;
+        <Self as crate::framework::ToolPersistence>::state_bounds(self).validate_json(state)?;
         let s: AttractorState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid AttractorPlotter state: {e}"))?;
         let offsets = validate_attractor_state(&s)?;

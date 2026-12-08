@@ -1,7 +1,5 @@
 //! Structured `.csv` and `.json` protocol takeaway formatters and `web_io` save helpers.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use std::fmt::Write as _;
 use std::sync::mpsc::Sender;
 
@@ -11,7 +9,7 @@ use math_explorer::medicine::win_ratio::simulation::SimulationParams;
 use math_explorer::medicine::win_ratio::u_statistic::UnmatchedWinRatioSummary;
 
 use super::cohort_io::LoadedCohortAnalysis;
-use crate::web_io::{spawn_save_as_file_dialog, SaveAsDialogConfig};
+use math_explorer_gui_framework::web_io::{spawn_save_as_file_dialog, SaveAsDialogConfig};
 
 const CSV_SAVE_CONFIG: SaveAsDialogConfig = SaveAsDialogConfig {
     filter_name: "CSV Protocol Table",

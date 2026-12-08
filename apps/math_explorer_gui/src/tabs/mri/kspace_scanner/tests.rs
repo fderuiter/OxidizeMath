@@ -11,6 +11,7 @@ use super::state::{
 use super::trajectory::{build_parametric_mask, evaluate_bin_scanner_physics};
 use super::{MriKSpaceScannerTool, KSPACE_CENTER, KSPACE_DIM, KSPACE_LEN};
 use crate::async_sim::SimulationRunner;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
 use crate::tabs::mri::{MriRunner, MriSharedParams, MriTab};
 use crate::tabs::ExplorerTab;
@@ -388,7 +389,7 @@ fn test_mri_runner_zero_allocation_preserved_with_sibling_tool() {
     let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         runner.step();
     });
 }

@@ -3,6 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::CapacityFadeTool;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{CodeArtifact, InteractiveTool};
 use math_commons::ast::{format_latex_scalar, format_python_float, format_rust_f64};
 use math_explorer::engineering::battery_degradation::{

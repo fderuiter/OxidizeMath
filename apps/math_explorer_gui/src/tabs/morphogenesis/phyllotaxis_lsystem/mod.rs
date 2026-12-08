@@ -15,13 +15,13 @@ pub use presets::{
 
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use egui_plot::ExportPrimitive;
 use math_explorer::biology::lsystem::{LSystemEngine, MAX_LSYSTEM_SYMBOLS};
 use math_explorer::biology::phyllotaxis::{
     VogelPhyllotaxisEngine, GOLDEN_ANGLE_DEG, MAX_PRIMORDIA,
 };
-use scientific_metadata::theory::TheoryDescribable;
 use std::hash::{Hash, Hasher};
 
 /// Interactive studio pairing Vogel golden-angle phyllotaxis with zero-allocation D0L and
@@ -282,38 +282,35 @@ impl FiniteStateGuard for PhyllotaxisLSystemTool {
     }
 }
 
-impl InteractiveTool for PhyllotaxisLSystemTool {
+impl crate::framework::InteractiveTool for PhyllotaxisLSystemTool {
     fn name(&self) -> &'static str {
         "Phyllotaxis & L-Systems"
-    }
-
-    fn domain(&self) -> &'static str {
-        "morphogenesis"
     }
 
     fn theory(&self) -> &dyn TheoryDescribable {
         &self.theory
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
-        self.build_export_primitives()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_export_datasets()
-    }
-
-    fn step_simulation(&mut self) {
-        self.state.primordia_count = (self.state.primordia_count + 21).min(MAX_PRIMORDIA);
-        self.sync_engines();
-    }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.render_studio(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(PhyllotaxisLSystemTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for PhyllotaxisLSystemTool {
+    fn domain(&self) -> &'static str {
+        "morphogenesis"
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -359,15 +356,26 @@ impl InteractiveTool for PhyllotaxisLSystemTool {
         self.sync_engines();
         Ok(())
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for PhyllotaxisLSystemTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
+        self.build_export_primitives()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_export_datasets()
+    }
+}
+
+impl crate::framework::ToolStepping for PhyllotaxisLSystemTool {
+    fn step_simulation(&mut self) {
+        self.state.primordia_count = (self.state.primordia_count + 21).min(MAX_PRIMORDIA);
+        self.sync_engines();
     }
 }
 

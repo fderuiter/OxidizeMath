@@ -26,13 +26,13 @@ use crate::framework::{
     CalloutManager, CalloutSpec, ChallengeEvaluation, ExportCapabilities, InteractiveTool,
     MathExpressionInputBar, ToolStateBounds,
 };
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use eframe::egui::ColorImage;
 use math_explorer::biology::lenia::{GrowthParams, KernelShells, LeniaEngine, LeniaTelemetry};
 use math_explorer::rng::OxidizeRng;
 use presets::default_brush_radius;
 use sandbox::{build_growth_sandbox, build_kernel_sandbox};
-use scientific_metadata::theory::TheoryDescribable;
 use std::collections::VecDeque;
 use std::hash::{Hash, Hasher};
 
@@ -251,84 +251,35 @@ impl LeniaTool {
     }
 }
 
-impl InteractiveTool for LeniaTool {
+impl crate::framework::InteractiveTool for LeniaTool {
     fn name(&self) -> &'static str {
         "Lenia Studio"
-    }
-
-    fn domain(&self) -> &'static str {
-        "morphogenesis"
     }
 
     fn theory(&self) -> &dyn TheoryDescribable {
         &self.theory
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        Vec::new()
-    }
-
-    fn export_raster_image(&self) -> Option<ColorImage> {
-        let w = self.engine.width();
-        let h = self.engine.height();
-        (w > 0 && h > 0 && self.pixels.len() == w * h).then(|| ColorImage {
-            size: [w, h],
-            pixels: self.pixels.clone(),
-            ..Default::default()
-        })
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_inspector_datasets()
-    }
-
-    fn step_simulation(&mut self) {
-        for _ in 0..2 {
-            self.step_once();
-        }
-    }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.render_studio(ui);
     }
 
-    fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        self.collect_observables()
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
     }
+}
 
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.sync_declarative_callouts(callouts);
-    }
-
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_active_challenge(challenge_id)
-    }
-
-    fn active_challenge_id(&self) -> Option<&'static str> {
-        self.active_challenge
-    }
-
-    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
-        self.evaluate_active_challenge()
-    }
-
-    fn clamp_parameters(&mut self) -> bool {
-        FiniteStateGuard::clamp_parameters(self);
-        true
-    }
-
+math_explorer_gui_framework::impl_default_tool_capabilities!(LeniaTool: input, sonifier);
+impl crate::framework::ToolAtlasProvider for LeniaTool {
     fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
         atlas::LENIA_ATLAS_AXIS_PAIRS
     }
-
     fn active_atlas_coords(&self, axis_keys: (&'static str, &'static str)) -> (f64, f64) {
         let get = |k: &str| match k {
             "mu" => self.mu,
@@ -338,11 +289,9 @@ impl InteractiveTool for LeniaTool {
         };
         (get(axis_keys.0), get(axis_keys.1))
     }
-
     fn atlas_context_signature(&self, axis_keys: (&'static str, &'static str)) -> u64 {
         self.lenia_atlas_context_sig(axis_keys)
     }
-
     fn build_atlas_cartographer(
         &self,
         axis_keys: (&'static str, &'static str),
@@ -351,9 +300,23 @@ impl InteractiveTool for LeniaTool {
             self, axis_keys,
         )))
     }
-
     fn apply_atlas_teleport(&mut self, ev: crate::async_sim::atlas::AtlasTeleportEvent) {
         self.handle_lenia_atlas_teleport(ev);
+    }
+}
+
+impl crate::framework::ToolPersistence for LeniaTool {
+    fn domain(&self) -> &'static str {
+        "morphogenesis"
+    }
+
+    fn has_finite_parameters(&self) -> bool {
+        FiniteStateGuard::is_finite_state(self)
+    }
+
+    fn clamp_parameters(&mut self) -> bool {
+        FiniteStateGuard::clamp_parameters(self);
+        true
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -423,15 +386,58 @@ impl InteractiveTool for LeniaTool {
         self.reseed_current_genome();
         Ok(())
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolChallengeHost for LeniaTool {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+        self.set_active_challenge(challenge_id)
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn active_challenge_id(&self) -> Option<&'static str> {
+        self.active_challenge
+    }
+
+    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
+        self.evaluate_active_challenge()
+    }
+
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        self.collect_observables()
+    }
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.sync_declarative_callouts(callouts);
+    }
+}
+
+impl crate::framework::ToolExporter for LeniaTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        Vec::new()
+    }
+
+    fn export_raster_image(&self) -> Option<ColorImage> {
+        let w = self.engine.width();
+        let h = self.engine.height();
+        (w > 0 && h > 0 && self.pixels.len() == w * h).then(|| ColorImage {
+            size: [w, h],
+            pixels: self.pixels.clone(),
+            ..Default::default()
+        })
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.collect_inspector_datasets()
+    }
+}
+
+impl crate::framework::ToolStepping for LeniaTool {
+    fn step_simulation(&mut self) {
+        for _ in 0..2 {
+            self.step_once();
+        }
     }
 }
 

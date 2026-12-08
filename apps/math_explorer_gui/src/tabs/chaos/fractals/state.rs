@@ -5,9 +5,9 @@ use crate::framework::shader_foundry::{
     bind_complex_shader_params, validate_complex_shader_vars, ShaderUniformDefaults,
 };
 use crate::framework::MAX_SYNTHESIZED_PARAMS;
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use math_commons::ast::{parse, parse_equation, CompiledExpr, Expr};
 use math_commons::math_kernel::colormap::ShaderPalette;
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeMap, HashMap};
 use std::hash::{Hash, Hasher};

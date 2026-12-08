@@ -1,3 +1,4 @@
+use crate::framework::ToolStepping as _;
 // [cite:hurwitz_kronecker]
 // [cite:modular_polynomials_review]
 
@@ -283,131 +284,13 @@ impl WeierstrassPlaygroundTool {
     }
 }
 
-impl InteractiveTool for WeierstrassPlaygroundTool {
+impl crate::framework::InteractiveTool for WeierstrassPlaygroundTool {
     fn name(&self) -> &'static str {
         "Weierstrass Curve Playground"
     }
 
-    fn domain(&self) -> &'static str {
-        "elliptic_curves"
-    }
-
-    fn set_suspended(&mut self, suspended: bool) {
-        self.atlas.set_suspended(suspended);
-    }
-
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
-    }
-
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.state.real_a.is_finite()
-            && self.state.real_b.is_finite()
-            && self.state.real_px.is_finite()
-            && self.state.real_qx.is_finite()
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        let (p_pt, _) = self.current_fp_points();
-        let p_ord = WeierstrassCurveFp::new(self.state.prime_p, self.state.mod_a, self.state.mod_b)
-            .ok()
-            .and_then(|c| c.point_order(curve_point_to_affine_fp(p_pt)).ok())
-            .unwrap_or(1);
-        build_real_and_fp_observables(
-            self.state.field_mode == CurveFieldMode::Real,
-            self.state.real_a,
-            self.state.real_b,
-            self.state.prime_p,
-            self.state.mod_a,
-            self.state.mod_b,
-            p_ord,
-        )
-    }
-
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callouts = callouts.to_vec();
-    }
-
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        match challenge_id {
-            None => {
-                self.active_challenge = None;
-                self.bump_revision();
-                Ok(())
-            }
-            Some(CHALLENGE_HASSE_WEIL_BOUNDARY_P23) => {
-                self.active_challenge = Some(CHALLENGE_HASSE_WEIL_BOUNDARY_P23);
-                self.state.field_mode = CurveFieldMode::FiniteField;
-                self.state.prime_p = 23;
-                let _ = self.atlas.set_axis_keys("mod_a", "mod_b");
-                self.rebuild_lattice();
-                Ok(())
-            }
-            Some(other) => Err(format!(
-                "Unsupported challenge '{other}' for WeierstrassPlaygroundTool"
-            )),
-        }
-    }
-
-    fn active_challenge_id(&self) -> Option<&'static str> {
-        self.active_challenge
-    }
-
-    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
-        self.active_challenge.map(|_| {
-            evaluate_hasse_weil_p23(self.state.mod_a, self.state.mod_b, self.state.prime_p)
-        })
-    }
-
-    fn state_bounds(&self) -> ToolStateBounds {
-        PLAYGROUND_STATE_BOUNDS
-    }
-
-    fn save_state(&self) -> Option<String> {
-        let mut out = self.state.clone();
-        let (xk, yk) = self.atlas.axis_keys();
-        out.atlas_visible = self.atlas.is_visible();
-        out.atlas_axes = [xk.to_string(), yk.to_string()];
-        serde_json::to_string(&out).ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        let parsed: WeierstrassPlaygroundState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid Weierstrass playground state: {e}"))?;
-        validate_playground_state(&parsed)?;
-        self.atlas
-            .set_axis_keys(&parsed.atlas_axes[0], &parsed.atlas_axes[1])?;
-        self.atlas.set_visible(parsed.atlas_visible);
-        self.state = parsed;
-        if self.active_challenge.is_some() {
-            self.state.field_mode = CurveFieldMode::FiniteField;
-            self.state.prime_p = 23;
-        }
-        self.rebuild_lattice();
-        Ok(())
-    }
-
-    fn step_simulation(&mut self) {
-        let max_cycle = match self.state.field_mode {
-            CurveFieldMode::Real => 24_i64,
-            CurveFieldMode::FiniteField => {
-                PrimeWeierstrassCurve::new(self.state.mod_a, self.state.mod_b, self.state.prime_p)
-                    .ok()
-                    .and_then(|c| c.point_count().ok())
-                    .map_or(24_i64, |n| (n as i64).clamp(2, 128))
-            }
-        };
-        self.state.scalar_k = (self.state.scalar_k % max_cycle) + 1;
-        self.bump_revision();
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        chord_tangent_scene::build_export_datasets(self)
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -439,7 +322,133 @@ impl InteractiveTool for WeierstrassPlaygroundTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for WeierstrassPlaygroundTool {
+math_explorer_gui_framework::impl_default_tool_capabilities!(WeierstrassPlaygroundTool: input, atlas, sonifier);
+
+impl crate::framework::ToolPersistence for WeierstrassPlaygroundTool {
+    fn domain(&self) -> &'static str {
+        "elliptic_curves"
+    }
+
+    fn state_revision(&self) -> u64 {
+        self.revision
+    }
+
+    fn has_finite_parameters(&self) -> bool {
+        self.state.real_a.is_finite()
+            && self.state.real_b.is_finite()
+            && self.state.real_px.is_finite()
+            && self.state.real_qx.is_finite()
+    }
+
+    fn state_bounds(&self) -> ToolStateBounds {
+        PLAYGROUND_STATE_BOUNDS
+    }
+
+    fn save_state(&self) -> Option<String> {
+        let mut out = self.state.clone();
+        let (xk, yk) = self.atlas.axis_keys();
+        out.atlas_visible = self.atlas.is_visible();
+        out.atlas_axes = [xk.to_string(), yk.to_string()];
+        serde_json::to_string(&out).ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.state_bounds().validate_json(state)?;
+        let parsed: WeierstrassPlaygroundState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid Weierstrass playground state: {e}"))?;
+        validate_playground_state(&parsed)?;
+        self.atlas
+            .set_axis_keys(&parsed.atlas_axes[0], &parsed.atlas_axes[1])?;
+        self.atlas.set_visible(parsed.atlas_visible);
+        self.state = parsed;
+        if self.active_challenge.is_some() {
+            self.state.field_mode = CurveFieldMode::FiniteField;
+            self.state.prime_p = 23;
+        }
+        self.rebuild_lattice();
+        Ok(())
+    }
+}
+
+impl crate::framework::ToolChallengeHost for WeierstrassPlaygroundTool {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+        match challenge_id {
+            None => {
+                self.active_challenge = None;
+                self.bump_revision();
+                Ok(())
+            }
+            Some(CHALLENGE_HASSE_WEIL_BOUNDARY_P23) => {
+                self.active_challenge = Some(CHALLENGE_HASSE_WEIL_BOUNDARY_P23);
+                self.state.field_mode = CurveFieldMode::FiniteField;
+                self.state.prime_p = 23;
+                let _ = self.atlas.set_axis_keys("mod_a", "mod_b");
+                self.rebuild_lattice();
+                Ok(())
+            }
+            Some(other) => Err(format!(
+                "Unsupported challenge '{other}' for WeierstrassPlaygroundTool"
+            )),
+        }
+    }
+
+    fn active_challenge_id(&self) -> Option<&'static str> {
+        self.active_challenge
+    }
+
+    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
+        self.active_challenge.map(|_| {
+            evaluate_hasse_weil_p23(self.state.mod_a, self.state.mod_b, self.state.prime_p)
+        })
+    }
+
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        let (p_pt, _) = self.current_fp_points();
+        let p_ord = WeierstrassCurveFp::new(self.state.prime_p, self.state.mod_a, self.state.mod_b)
+            .ok()
+            .and_then(|c| c.point_order(curve_point_to_affine_fp(p_pt)).ok())
+            .unwrap_or(1);
+        build_real_and_fp_observables(
+            self.state.field_mode == CurveFieldMode::Real,
+            self.state.real_a,
+            self.state.real_b,
+            self.state.prime_p,
+            self.state.mod_a,
+            self.state.mod_b,
+            p_ord,
+        )
+    }
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callouts = callouts.to_vec();
+    }
+}
+
+impl crate::framework::ToolExporter for WeierstrassPlaygroundTool {
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        chord_tangent_scene::build_export_datasets(self)
+    }
+}
+
+impl crate::framework::ToolStepping for WeierstrassPlaygroundTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.atlas.set_suspended(suspended);
+    }
+
+    fn step_simulation(&mut self) {
+        let max_cycle = match self.state.field_mode {
+            CurveFieldMode::Real => 24_i64,
+            CurveFieldMode::FiniteField => {
+                PrimeWeierstrassCurve::new(self.state.mod_a, self.state.mod_b, self.state.prime_p)
+                    .ok()
+                    .and_then(|c| c.point_count().ok())
+                    .map_or(24_i64, |n| (n as i64).clamp(2, 128))
+            }
+        };
+        self.state.scalar_k = (self.state.scalar_k % max_cycle) + 1;
+        self.bump_revision();
+    }
+}
+impl crate::scientific_metadata::theory::TheoryDescribable for WeierstrassPlaygroundTool {
     fn theory_description(&self) -> String {
         "Short-Weierstrass elliptic curve group law y^2 = x^3 + ax + b over R and prime fields F_p: chord-and-tangent addition P + Q, toroidal secant wrap-around on F_p x F_p, and cyclic subgroup orbits [k]P.".into()
     }
@@ -450,16 +459,10 @@ impl scientific_metadata::theory::TheoryDescribable for WeierstrassPlaygroundToo
         "Silverman, The Arithmetic of Elliptic Curves (2009); Washington, Elliptic Curves: Number Theory and Cryptography (2008)".into()
     }
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        std::collections::HashMap::from([
-            (
-                "Chord-and-Tangent".into(),
-                "Collinear curve intersections P, Q, and -R sum to the identity O, reflecting -R vertically to P + Q".into(),
-            ),
-            (
-                "Toroidal Lattice".into(),
-                "Modular secants wrap periodically across the F_p x F_p torus to reveal cyclic cryptographic subgroups".into(),
-            ),
-        ])
+        crate::theory_descriptions!(
+            "Chord-and-Tangent" => "Collinear curve intersections P, Q, and -R sum to the identity O, reflecting -R vertically to P + Q",
+            "Toroidal Lattice" => "Modular secants wrap periodically across the F_p x F_p torus to reveal cyclic cryptographic subgroups",
+        )
     }
 }
 

@@ -10,6 +10,7 @@ use super::hmm_ou_workbench::state::CalibrationMode;
 use super::hmm_ou_workbench::HmmOuWorkbenchTool;
 use super::StochasticProcessesTab;
 use crate::app::MathExplorerApp;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
 use crate::tabs::ExplorerTab;
 use eframe::egui;

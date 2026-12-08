@@ -328,63 +328,12 @@ impl GridWorldTool {
     }
 }
 
-impl InteractiveTool for GridWorldTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for GridWorldTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Grid World (RL)"
-    }
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
-    }
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_grid_world_primitives()
-    }
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_grid_world_tables()
-    }
-    fn step_simulation(&mut self) {
-        self.ensure_bellman_up_to_date();
-        self.step_agent();
-    }
-    fn domain(&self) -> &'static str {
-        "ai"
-    }
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.brush_state.focused_id
-    }
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-    fn on_brush(&mut self, ctx: &InteractionContext) {
-        let Some(stroke) = ctx.brush_stroke else {
-            return;
-        };
-        if apply_rl_brush_stroke(&mut self.mdp, &stroke) {
-            if self.mdp.cell_role(self.current_state) == GridCellRole::SolidWall {
-                self.current_state = self.mdp.start;
-            }
-            self.bellman_dirty = true;
-            self.ensure_bellman_up_to_date();
-            self.revision = self.revision.wrapping_add(1);
-        }
-    }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        let residual =
-            mean_bellman_residual(&self.mdp, &self.workspace, self.solver_mode, &self.bellman);
-        vec![
-            ("episodes", f64::from(self.episodes)),
-            ("total_reward", self.total_reward),
-            ("bellman_residual", residual),
-            ("wind_slip_prob", self.mdp.wind_slip_prob),
-        ]
-    }
-    fn save_state(&self) -> Option<String> {
-        self.save_preset_state()
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.try_load_preset_state(state)
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
@@ -406,6 +355,73 @@ impl InteractiveTool for GridWorldTool {
         });
         self.draw_side_panel(parent_ui);
         self.draw_central_canvas(parent_ui, input_mode);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(GridWorldTool: atlas, sonifier);
+impl crate::framework::ToolChallengeHost for GridWorldTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        let residual =
+            mean_bellman_residual(&self.mdp, &self.workspace, self.solver_mode, &self.bellman);
+        vec![
+            ("episodes", f64::from(self.episodes)),
+            ("total_reward", self.total_reward),
+            ("bellman_residual", residual),
+            ("wind_slip_prob", self.mdp.wind_slip_prob),
+        ]
+    }
+}
+
+impl crate::framework::ToolInputTarget for GridWorldTool {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.brush_state.focused_id
+    }
+    fn on_brush(&mut self, ctx: &InteractionContext) {
+        let Some(stroke) = ctx.brush_stroke else {
+            return;
+        };
+        if apply_rl_brush_stroke(&mut self.mdp, &stroke) {
+            if self.mdp.cell_role(self.current_state) == GridCellRole::SolidWall {
+                self.current_state = self.mdp.start;
+            }
+            self.bellman_dirty = true;
+            self.ensure_bellman_up_to_date();
+            self.revision = self.revision.wrapping_add(1);
+        }
+    }
+}
+
+impl crate::framework::ToolPersistence for GridWorldTool {
+    fn domain(&self) -> &'static str {
+        "ai"
+    }
+    fn state_revision(&self) -> u64 {
+        self.revision
+    }
+    fn save_state(&self) -> Option<String> {
+        self.save_preset_state()
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.try_load_preset_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for GridWorldTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_grid_world_primitives()
+    }
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_grid_world_tables()
+    }
+}
+
+impl crate::framework::ToolStepping for GridWorldTool {
+    fn step_simulation(&mut self) {
+        self.ensure_bellman_up_to_date();
+        self.step_agent();
     }
 }
 
@@ -433,7 +449,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for GridWorldTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for GridWorldTool {
     fn theory_description(&self) -> String {
         format!(
             "Sculptable Markov Decision Process with bounce-back walls, wind slip $p = {:.2}$, Bellman optimality $V^*(s) = \\max_a \\sum_{{s'}} P(s'|s,a)[R + \\gamma V^*(s')]$, and {} ($\\alpha = {:.2}, \\gamma = {:.2}, \\epsilon = {:.2}$).",

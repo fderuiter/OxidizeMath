@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ExportFormat, ExportStatusSeverity, SimulationFramework};
 
 #[test]
@@ -193,13 +194,14 @@ fn test_fractran_sonification_chords_pow2_chime_halt_mute_and_meter() {
     let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    let (frame_check, _metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
-        let mut last = crate::audio::SonificationFrame::silent();
-        for _ in 0..200 {
-            last = tool.current_sonification_frame();
-        }
-        last
-    });
+    let (frame_check, _metrics) =
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
+            let mut last = crate::audio::SonificationFrame::silent();
+            for _ in 0..200 {
+                last = tool.current_sonification_frame();
+            }
+            last
+        });
     assert_eq!(frame_check, fib_frame);
     drop(_alloc_guard);
 

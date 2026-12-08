@@ -8,6 +8,9 @@ use super::webgpu_dispatch::{interleave_uv_into, step_and_origin};
 use super::*;
 use crate::framework::recovery::FiniteStateGuard;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::tabs::quantum::volumetric_studio::compute_wgsl::{
     build_volumetric_compute_wgsl, build_volumetric_fragment_wgsl,
 };

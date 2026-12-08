@@ -4,7 +4,7 @@ use super::*;
 use crate::async_sim::{
     SimWorkerState, SnapshotHistory, StateSnapshot, TimelineMetadata, MAX_SNAPSHOT_HISTORY_BYTES,
 };
-use crate::framework::PlaybackTransport;
+use crate::framework::{PlaybackAction, PlaybackTransport};
 use std::sync::{Arc, RwLock};
 
 fn key_press_input(key: egui::Key) -> egui::RawInput {

@@ -6,6 +6,7 @@
 use super::{CanvasKeyTarget, DoseCalculationTool, DoseDisplayMode};
 use crate::accessibility::{announce_live_status, register_canvas_accessibility};
 use crate::app::SemanticPalette;
+use crate::framework::ToolInputTarget as _;
 use crate::framework::{
     scoped_panel_id, BrushMode, BrushStroke, InteractionContext, InteractiveTool,
 };

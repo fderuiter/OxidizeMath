@@ -11,6 +11,9 @@ use super::challenge::CHALLENGE_ORBIUM_TAIL_REGEN;
 use super::sandbox::{CHAN_POLYNOMIAL_GROWTH_EXPR, CHAN_POLYNOMIAL_KERNEL_EXPR};
 use super::*;
 use crate::async_sim::atlas::RegimeCartographer;
+use crate::framework::ToolAtlasProvider as _;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolExporter as _;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use crate::starter_gallery::{find_challenge_metadata, GoalChallengeMetadata, PresetStoryMetadata};
 use crate::url_state::{encode_base64url, MAX_DECODED_URL_STATE_BYTES};
@@ -116,7 +119,7 @@ fn test_cartographer_overlay_contour_and_zero_heap_allocations() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let ((c_loc, c_vac, c_custom), _) =
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             (
                 gauss_cart.evaluate_cell(0.15, 0.015),
                 gauss_cart.evaluate_cell(0.02, 0.05),

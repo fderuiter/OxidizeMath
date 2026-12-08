@@ -5,6 +5,7 @@ use super::challenge::{
 };
 use super::rotation_curve_relativity::RotationRelativityConfig;
 use super::{clamp_finite, HaloKindChoice};
+use crate::framework::ToolPersistence as _;
 use crate::framework::{CalloutManager, FiniteStateGuard, InteractiveTool, TraceSnapshotManager};
 use eframe::egui;
 use math_explorer::physics::astrophysics::{
@@ -240,13 +241,59 @@ impl FiniteStateGuard for RotationCurveExplorer {
     }
 }
 
-impl InteractiveTool for RotationCurveExplorer {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for RotationCurveExplorer {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Rotation Curve Explorer"
     }
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        if !self.has_finite_parameters() {
+            FiniteStateGuard::clamp_parameters(self);
+        }
+        let panel_id = crate::framework::scoped_panel_id(ui, "rotation_curve_controls");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                let baryons_before = self.current_baryons();
+                self.render_tillaboev_readouts(ui, &baryons_before);
+                ui.separator();
+                if self.render_controls(ui) {
+                    self.recalculate();
+                }
+                ui.separator();
+                self.render_sensitivity_and_snapshots(ui);
+            });
+        });
+
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            ui.heading("Dwarf-Galaxy Rotation Curve Decomposition");
+            ui.label("Compare Keplerian baryonic falloff against cored (Burkert) and cuspy (NFW) dark-matter halos.");
+            self.sync_rotation_callouts();
+            if self.cfg.relativity.enabled {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    self.render_curve_plot(ui);
+                    self.render_relativity_plot(ui);
+                });
+            } else {
+                self.render_curve_plot(ui);
+            }
+        });
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(RotationCurveExplorer: input, atlas, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for RotationCurveExplorer {
     fn domain(&self) -> &'static str {
         "astrophysics"
     }
@@ -263,6 +310,12 @@ impl InteractiveTool for RotationCurveExplorer {
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.cfg).ok()
     }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        let parsed: RotationCurveState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid rotation curve state: {e}"))?;
+        self.apply_loaded_state(parsed, false)
+    }
+
     fn save_recovery_state(&self) -> Option<String> {
         let mut recovery_cfg = RotationCurveState {
             snapshot_manager: TraceSnapshotManager::new(),
@@ -277,11 +330,21 @@ impl InteractiveTool for RotationCurveExplorer {
             .map_err(|e| format!("Invalid rotation curve recovery state: {e}"))?;
         self.apply_loaded_state(parsed, true)
     }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let parsed: RotationCurveState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid rotation curve state: {e}"))?;
-        self.apply_loaded_state(parsed, false)
+}
+
+impl crate::framework::ToolChallengeHost for RotationCurveExplorer {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+        self.set_astro_challenge(challenge_id)
     }
+    fn active_challenge_id(&self) -> Option<&'static str> {
+        self.active_challenge
+    }
+    fn evaluate_challenge(&self) -> Option<crate::framework::ChallengeEvaluation> {
+        self.eval_astro_challenge()
+    }
+}
+
+impl crate::framework::ToolExporter for RotationCurveExplorer {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         let datasets = egui_plot::get_last_plot_datasets();
         if !datasets.is_empty() {
@@ -327,56 +390,6 @@ impl InteractiveTool for RotationCurveExplorer {
         self.append_relativity_export_datasets(&mut out);
         out
     }
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_astro_challenge(challenge_id)
-    }
-    fn active_challenge_id(&self) -> Option<&'static str> {
-        self.active_challenge
-    }
-    fn evaluate_challenge(&self) -> Option<crate::framework::ChallengeEvaluation> {
-        self.eval_astro_challenge()
-    }
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if !self.has_finite_parameters() {
-            FiniteStateGuard::clamp_parameters(self);
-        }
-        let panel_id = crate::framework::scoped_panel_id(ui, "rotation_curve_controls");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                let baryons_before = self.current_baryons();
-                self.render_tillaboev_readouts(ui, &baryons_before);
-                ui.separator();
-                if self.render_controls(ui) {
-                    self.recalculate();
-                }
-                ui.separator();
-                self.render_sensitivity_and_snapshots(ui);
-            });
-        });
-
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            ui.heading("Dwarf-Galaxy Rotation Curve Decomposition");
-            ui.label("Compare Keplerian baryonic falloff against cored (Burkert) and cuspy (NFW) dark-matter halos.");
-            self.sync_rotation_callouts();
-            if self.cfg.relativity.enabled {
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    self.render_curve_plot(ui);
-                    self.render_relativity_plot(ui);
-                });
-            } else {
-                self.render_curve_plot(ui);
-            }
-        });
-    }
 }
 
 // [cite:dwarf_galaxy_empirical_dependencies]
@@ -394,7 +407,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for RotationCurveExplorer {
+impl crate::scientific_metadata::theory::TheoryDescribable for RotationCurveExplorer {
     fn theory_description(&self) -> String {
         format!(
             "Irregular dwarf-galaxy circular velocity decomposition $v_{{\\text{{circ}}}}(r) = \\sqrt{{v_{{\\text{{disk}}}}^2(r) + v_{{\\text{{gas}}}}^2(r) + v_{{\\text{{halo}}}}^2(r)}}$ pairing empirical baryonic scaling laws ({}) with {} halo kinematics ($\\log_{{10}} M_{{200}} = {:.2}$, $r_s = {:.2}\\,\\text{{kpc}}$).",

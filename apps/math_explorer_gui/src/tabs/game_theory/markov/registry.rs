@@ -11,8 +11,8 @@ use crate::presets::{
 };
 use eframe::egui;
 
-impl InteractiveTool for MarkovSequenceWorkbenchTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for MarkovSequenceWorkbenchTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -20,12 +20,25 @@ impl InteractiveTool for MarkovSequenceWorkbenchTool {
         "Markov Sequence & Reliability"
     }
 
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let ctx = parent_ui.ctx().clone();
+        self.poll_io(&ctx);
+        let side_id = crate::framework::scoped_panel_id(parent_ui, "markov_workbench_side_panel");
+        crate::framework::PaneSidePanel::left(side_id).show_inside(parent_ui, |ui| {
+            self.show_side_controls(ui);
+        });
+        self.show_bottom_dock(parent_ui);
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_central_plot(ui);
+        });
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(MarkovSequenceWorkbenchTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for MarkovSequenceWorkbenchTool {
     fn domain(&self) -> &'static str {
         "game_theory"
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
     }
 
     fn state_revision(&self) -> u64 {
@@ -110,22 +123,15 @@ impl InteractiveTool for MarkovSequenceWorkbenchTool {
             .map_err(|e| format!("Invalid MarkovSequenceWorkbenchTool state: {e}"))?;
         self.apply_config(cfg)
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let ctx = parent_ui.ctx().clone();
-        self.poll_io(&ctx);
-        let side_id = crate::framework::scoped_panel_id(parent_ui, "markov_workbench_side_panel");
-        crate::framework::PaneSidePanel::left(side_id).show_inside(parent_ui, |ui| {
-            self.show_side_controls(ui);
-        });
-        self.show_bottom_dock(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_central_plot(ui);
-        });
+impl crate::framework::ToolExporter for MarkovSequenceWorkbenchTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for MarkovSequenceWorkbenchTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for MarkovSequenceWorkbenchTool {
     fn theory_description(&self) -> String {
         "Unified discrete and continuous Markov workbench: decodes hidden regimes via exact log-space Viterbi dynamic programming and scaled Forward-Backward posteriors $\\gamma_t(i)$, fits HMM parameters via zero-allocation Dirichlet-smoothed Baum-Welch EM, evaluates continuous-time reliability $P(t) = \\exp(G t)$ and MTTF, and solves absorbing chain fundamental matrices $N = (I - Q)^{-1}$ and expected possession value.".into()
     }

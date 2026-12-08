@@ -336,7 +336,7 @@ impl AlgorithmVisualizerTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for AlgorithmVisualizerTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for AlgorithmVisualizerTool {
     fn theory_description(&self) -> String {
         let algo_str = match self.selected_algorithm {
             Algorithm::Dijkstra => {
@@ -412,6 +412,27 @@ inventory::submit! {
         domain: "graph_theory",
         tool_name: Some("AlgorithmVisualizerTool"),
         preset_generator: || STARTER_PRESET_JSON,
+    }
+}
+
+impl crate::framework::ToolExporter for super::AlgorithmVisualizerTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_visualizer_plot_primitives()
+    }
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_visualizer_datasets()
+    }
+}
+
+impl crate::framework::ToolStepping for super::AlgorithmVisualizerTool {
+    fn step_simulation(&mut self) {
+        let total = self.total_steps();
+        if total > 0 {
+            self.animation_step = (self.animation_step + 1) % (total + 1);
+        }
     }
 }
 

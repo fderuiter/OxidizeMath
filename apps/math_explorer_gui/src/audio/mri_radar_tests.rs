@@ -7,7 +7,7 @@ use eframe::egui;
 #[cfg(feature = "engineering")]
 use math_explorer::physics::medical::radar_gating::{BeamState, C};
 use nalgebra::Vector3;
-use verified_engine::engine::VerifiedEngine;
+use crate::verified_engine::engine::VerifiedEngine;
 
 #[cfg(feature = "engineering")]
 use super::backend::MuteReason;

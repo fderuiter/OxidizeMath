@@ -12,6 +12,7 @@ use super::{
     CanvasInteractionMode, LandscapeViewMode, LossLandscapeTool, PredictorMode, LOSS_MIN_SPAN,
     LOSS_PARAM_MAX_BOUND, LOSS_PARAM_MIN_BOUND,
 };
+use crate::framework::ToolStepping as _;
 use crate::framework::{
     bounded_drag_value, enforce_ordered_drag_range, InteractiveTool, PlaybackAction,
     PlaybackTransport,

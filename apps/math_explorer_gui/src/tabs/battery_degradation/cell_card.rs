@@ -1,8 +1,6 @@
 //! Shared cell chemistry choices, downloadable JSON cell cards, CSV sanitization,
 //! and non-blocking `web_io` dialog wrappers for battery degradation tools.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 // [cite:battery_degradation]
 
 use crate::web_io::{

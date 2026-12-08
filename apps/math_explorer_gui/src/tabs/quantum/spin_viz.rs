@@ -209,27 +209,50 @@ struct SpinVisualizerState {
     initial_bloch_angles: Option<[f64; 2]>,
 }
 
-impl InteractiveTool for SpinVisualizer {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for SpinVisualizer {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Spin Dynamics (Bloch Sphere)"
     }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        if !self.paused {
+            self.step(0.05);
+            ui.ctx().request_repaint();
+        }
+
+        let ex = self.sx.expectation_value(&self.psi).re;
+        let ey = self.sy.expectation_value(&self.psi).re;
+        let ez = self.sz.expectation_value(&self.psi).re;
+
+        self.draw_controls(ui, ex, ey, ez);
+        self.draw_bloch_sphere(ui, ex, ey, ez);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(SpinVisualizer: input, atlas, sonifier);
+impl crate::framework::ToolChallengeHost for SpinVisualizer {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        let [bx, by, bz] = self.b_field;
+        let b_mag = (bx * bx + by * by + bz * bz).sqrt();
+        vec![
+            ("bx", bx),
+            ("by", by),
+            ("bz", bz),
+            ("b_magnitude", b_mag),
+            ("expectation_x", self.sx.expectation_value(&self.psi).re),
+            ("expectation_y", self.sy.expectation_value(&self.psi).re),
+            ("expectation_z", self.sz.expectation_value(&self.psi).re),
+            ("time", self.time),
+        ]
+    }
+}
+
+impl crate::framework::ToolPersistence for SpinVisualizer {
     fn domain(&self) -> &'static str {
         "quantum"
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
-    }
-
-    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_bloch_colored_mesh_3d())
-    }
-
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_bloch_colored_mesh_3d().map(|cm| cm.mesh))
     }
 
     fn state_revision(&self) -> u64 {
@@ -300,38 +323,24 @@ impl InteractiveTool for SpinVisualizer {
         self.reset();
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for SpinVisualizer {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
+    }
+
+    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
+        Some(self.build_bloch_colored_mesh_3d())
+    }
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        Some(self.build_bloch_colored_mesh_3d().map(|cm| cm.mesh))
+    }
+}
+
+impl crate::framework::ToolStepping for SpinVisualizer {
     fn step_simulation(&mut self) {
         self.step(0.05);
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        let [bx, by, bz] = self.b_field;
-        let b_mag = (bx * bx + by * by + bz * bz).sqrt();
-        vec![
-            ("bx", bx),
-            ("by", by),
-            ("bz", bz),
-            ("b_magnitude", b_mag),
-            ("expectation_x", self.sx.expectation_value(&self.psi).re),
-            ("expectation_y", self.sy.expectation_value(&self.psi).re),
-            ("expectation_z", self.sz.expectation_value(&self.psi).re),
-            ("time", self.time),
-        ]
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if !self.paused {
-            self.step(0.05);
-            ui.ctx().request_repaint();
-        }
-
-        let ex = self.sx.expectation_value(&self.psi).re;
-        let ey = self.sy.expectation_value(&self.psi).re;
-        let ez = self.sz.expectation_value(&self.psi).re;
-
-        self.draw_controls(ui, ex, ey, ez);
-        self.draw_bloch_sphere(ui, ex, ey, ez);
     }
 }
 
@@ -351,7 +360,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for SpinVisualizer {
+impl crate::scientific_metadata::theory::TheoryDescribable for SpinVisualizer {
     fn theory_description(&self) -> String {
         format!(
             "Quantum spin-1/2 state $|\\psi\\rangle = \\alpha |0\\rangle + \\beta |1\\rangle$ on the Bloch sphere evolved under Zeeman interaction Hamiltonian $H = -\\vec{{\\mu}} \\cdot \\vec{{B}} = -\\frac{{g \\mu_B}}{{\\hbar}} \\vec{{S}} \\cdot \\vec{{B}}$ with magnetic field $\\vec{{B}} = [{:.2}, {:.2}, {:.2}]$.",

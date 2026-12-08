@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::ToolPersistence as _;
 #[path = "sir/atlas.rs"]
 pub mod atlas;
 mod metadata;
@@ -8,13 +9,13 @@ mod metrics;
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::framework::{InteractiveTool, TraceSeries, TraceSnapshotManager};
 use crate::reflective_ui::AnimatedSlider;
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use atlas::{default_sir_atlas_axes, is_default_sir_atlas_axes, SIR_ATLAS_AXIS_PAIRS};
 #[cfg(test)]
 pub use atlas::{SirCartographer, SirRegime};
 use eframe::egui;
 use egui_plot::PlotPoint;
 use math_explorer::epidemiology::compartmental::SIRModel;
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::hash::{Hash, Hasher};
 
 #[path = "sir_code_export.rs"]
@@ -75,7 +76,6 @@ struct SirState {
     atlas_axes: [String; 2],
 }
 
-#[allow(missing_docs)]
 pub struct SirTool {
     pub(crate) n: f64,
     pub(crate) i0: f64,
@@ -135,7 +135,6 @@ impl Default for SirTool {
 }
 
 impl SirTool {
-    #[allow(missing_docs)]
     pub fn param_summary(&self) -> String {
         format!(
             r"\beta={:.2}, \gamma={:.2}, N={:.0}",
@@ -353,27 +352,59 @@ impl SirTool {
     }
 }
 
-impl InteractiveTool for SirTool {
+impl crate::framework::InteractiveTool for SirTool {
     fn theory(&self) -> &dyn TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "SIR Model"
     }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            self.sync_series_cache();
+            ui.vertical(|ui| {
+                ui.heading("Parameters");
+                let sweeps_before =
+                    crate::reflective_ui::slider::current_pass_active_sweep_count(ui.ctx());
+                let changed = self.render_parameter_controls(ui);
+                let sweep_active =
+                    crate::reflective_ui::slider::current_pass_active_sweep_count(ui.ctx())
+                        > sweeps_before;
+                if changed {
+                    self.record_history_and_recalculate(sweep_active);
+                }
+                metrics::render_epidemic_metrics(ui, self);
+                self.render_sir_readouts_and_atlas(ui);
+                self.render_counterfactual_bar(ui);
+                ui.separator();
+                let net_trace = crate::app::data_bus::read_epidemic_trace(ui.ctx());
+                metrics::render_simulation_plot(ui, self, net_trace.as_deref());
+                ui.add_space(6.0);
+                self.render_snapshot_bar(ui);
+                let defer_sensitivity =
+                    crate::sensitivity::is_transient_parameter_gesture(ui.ctx(), sweep_active);
+                self.evaluate_sensitivity(ui, defer_sensitivity);
+            });
+        });
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(SirTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for SirTool {
     fn domain(&self) -> &'static str {
         "epidemiology"
-    }
-
-    fn set_suspended(&mut self, suspended: bool) {
-        self.atlas.set_suspended(suspended);
-    }
-
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot_with_code()
-    }
-
-    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
-        self.build_code_artifact()
     }
 
     fn state_revision(&self) -> u64 {
@@ -417,78 +448,39 @@ impl InteractiveTool for SirTool {
         }
     }
 
-    fn counterfactual_snapshot(&self) -> Option<crate::framework::DivergenceSnapshot> {
-        self.cf.branch_engine.active_snapshot.clone()
-    }
-
-    fn apply_counterfactual_action(
-        &mut self,
-        action: crate::framework::BranchControlAction,
-    ) -> bool {
-        self.apply_sir_branch_action(action)
-    }
-
-    fn step_simulation(&mut self) {
-        self.step_lockstep(5);
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_sir_export_datasets()
-    }
-
     fn save_state(&self) -> Option<String> {
         self.serialize_sir_state(true)
-    }
-
-    fn save_recovery_state(&self) -> Option<String> {
-        self.serialize_sir_state(false)
-    }
-
-    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_sir_state(state, true)
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.load_sir_state(state, false)
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+    fn save_recovery_state(&self) -> Option<String> {
+        self.serialize_sir_state(false)
+    }
+    fn try_load_recovery_state(&mut self, state: &str) -> Result<(), String> {
+        self.load_sir_state(state, true)
+    }
+}
+
+impl crate::framework::ToolStepping for SirTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.atlas.set_suspended(suspended);
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn step_simulation(&mut self) {
+        self.step_lockstep(5);
     }
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            self.sync_series_cache();
-            ui.vertical(|ui| {
-                ui.heading("Parameters");
-                let sweeps_before =
-                    crate::reflective_ui::slider::current_pass_active_sweep_count(ui.ctx());
-                let changed = self.render_parameter_controls(ui);
-                let sweep_active =
-                    crate::reflective_ui::slider::current_pass_active_sweep_count(ui.ctx())
-                        > sweeps_before;
-                if changed {
-                    self.record_history_and_recalculate(sweep_active);
-                }
-                metrics::render_epidemic_metrics(ui, self);
-                self.render_sir_readouts_and_atlas(ui);
-                self.render_counterfactual_bar(ui);
-                ui.separator();
-                let net_trace = crate::app::data_bus::read_epidemic_trace(ui.ctx());
-                metrics::render_simulation_plot(ui, self, net_trace.as_deref());
-                ui.add_space(6.0);
-                self.render_snapshot_bar(ui);
-                let defer_sensitivity =
-                    crate::sensitivity::is_transient_parameter_gesture(ui.ctx(), sweep_active);
-                self.evaluate_sensitivity(ui, defer_sensitivity);
-            });
-        });
+    fn counterfactual_snapshot(&self) -> Option<crate::framework::DivergenceSnapshot> {
+        self.cf.branch_engine.active_snapshot.clone()
+    }
+    fn apply_counterfactual_action(
+        &mut self,
+        action: crate::framework::BranchControlAction,
+    ) -> bool {
+        self.apply_sir_branch_action(action)
     }
 }
 

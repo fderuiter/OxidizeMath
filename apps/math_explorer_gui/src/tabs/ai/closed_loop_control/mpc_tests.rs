@@ -3,7 +3,7 @@
 use super::controllers::mpc::PkMpcModel;
 use super::state::{ClosedLoopState, ControllerKind, PlantKind};
 use super::ClosedLoopControlTool;
-use engine_opt::ilqr::ControlModel;
+use crate::engine_opt::ilqr::ControlModel;
 
 #[test]
 fn test_pk_mpc_model_analytical_jacobians_match_central_finite_differences() {
@@ -79,7 +79,7 @@ fn test_mpc_controller_holds_pk_twin_in_therapeutic_window_without_cold_start_ov
             .lock()
             .unwrap_or_else(|e| e.into_inner());
         let ((in_win, peak_cp, peak_open), _) =
-            verified_engine::engine::VerifiedEngine::run_verified(|| {
+            crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
                 let (mut inside, mut c_max, mut open_max) = (0usize, 0.0_f64, 0.0_f64);
                 for step in 0..total_steps {
                     let out = match step {

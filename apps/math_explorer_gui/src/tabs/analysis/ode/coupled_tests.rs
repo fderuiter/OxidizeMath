@@ -3,6 +3,8 @@
 use super::systems::CustomOdeSpec;
 use super::*;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use math_explorer::pure_math::analysis::ode::{OdeModel, RungeKutta4, TimeStepper, VecState};
 
 #[test]
@@ -62,7 +64,7 @@ fn test_coupled_ode_lotka_volterra_solvers_comparison_and_zero_alloc() {
     let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    let (out, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let (out, _) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         for _ in 0..64 {
             model.step(0.01);
         }

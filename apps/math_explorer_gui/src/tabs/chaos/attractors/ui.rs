@@ -6,6 +6,7 @@ use crate::async_sim::ui::{
     render_custom_fault_banner, render_empty_plot_guidance, render_worker_fault_banner,
 };
 use crate::async_sim::SimWorkerState;
+use crate::framework::ToolStepping as _;
 use crate::framework::{
     fork_marker_callout, render_divergence_strip, CounterfactualTransport, InteractiveTool,
     PlaybackTransport, Plot3DViewport,

@@ -4,6 +4,8 @@ use super::cache::MAX_CONFORMAL_SYNC_INSTRUCTIONS;
 use super::*;
 use crate::accessibility::{all_announcements, clear_test_announcements};
 use crate::framework::SimulationFramework;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::url_state::MAX_DECODED_URL_STATE_BYTES;
 use crate::web_io::PlatformInstant;
 

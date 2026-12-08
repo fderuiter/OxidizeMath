@@ -1,6 +1,6 @@
 use super::AttractorMode;
 
-impl scientific_metadata::theory::TheoryDescribable for super::AttractorPlotter {
+impl crate::scientific_metadata::theory::TheoryDescribable for super::AttractorPlotter {
     fn theory_description(&self) -> String {
         match self.mode {
             AttractorMode::Lorenz => format!(
@@ -27,8 +27,9 @@ impl scientific_metadata::theory::TheoryDescribable for super::AttractorPlotter 
     }
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
-        use scientific_metadata::theory::ParameterConstraint;
+    ) -> std::collections::HashMap<String, crate::scientific_metadata::theory::ParameterConstraint>
+    {
+        use crate::scientific_metadata::theory::ParameterConstraint;
         std::collections::HashMap::from([
             (
                 "sigma".to_string(),
@@ -104,7 +105,7 @@ inventory::submit! {
         icon: "🦋",
         domain: "chaos",
         tool_name: Some("AttractorPlotter"),
-        preset_generator: || crate::starter_gallery::PRESET_3D_ATTRACTOR_TWIN,
+        preset_generator: || crate::tabs::chaos::attractors::PRESET_3D_ATTRACTOR_TWIN,
     }
 }
 

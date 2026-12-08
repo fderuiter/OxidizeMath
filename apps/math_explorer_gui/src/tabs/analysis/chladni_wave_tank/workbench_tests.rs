@@ -3,9 +3,12 @@
 
 // [cite:graph_parameters_rust]
 
+use crate::framework::ToolInputTarget as _;
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
+use crate::verified_engine::engine::VerifiedEngine;
 use eframe::egui::{self, vec2, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};
 use math_explorer::pure_math::analysis::pde::wave_2d::{DriverConfig2D, Wave2DParams};
-use verified_engine::engine::VerifiedEngine;
 
 use super::*;
 use crate::audio::SonificationFrame;

@@ -5,6 +5,7 @@
 
 use super::rotation_curve_tool::{RotationCurveExplorer, RotationCurveState};
 use super::{clamp_finite, HaloKindChoice};
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata, InteractiveTool};
 use math_explorer::physics::astrophysics::{
     decompose_rotation_curve, BaryonicDiskConfig, DwarfMorphology, HaloProfile,

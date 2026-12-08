@@ -1,11 +1,9 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::state::{VrChaosConfig, VrSourceMode};
 use super::MAX_CHAOS_LANDMARKS;
-use crate::web_io::PlatformInstant;
 use math_explorer::pure_math::statistics::tda::{
     farthest_point_landmarks_into, takens_delay_embedding_3d, Point3D,
 };
+use math_explorer_gui_framework::web_io::PlatformInstant;
 
 const WARMUP_STEPS: usize = 600;
 const TRACE_LEN: usize = 1600;

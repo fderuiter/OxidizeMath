@@ -5,7 +5,6 @@ use crate::accessibility::AccessibleHoverText;
 use crate::presets::{deserialize_preset_envelope_bounded, serialize_compact_preset_envelope};
 use serde::{Deserialize, Serialize};
 
-#[allow(missing_docs)]
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum TraceabilityScanState {
     #[default]
@@ -15,7 +14,6 @@ pub enum TraceabilityScanState {
     Failed(String),
 }
 
-#[allow(missing_docs)]
 impl TraceabilityScanState {
     pub fn is_scanning(&self) -> bool {
         matches!(self, Self::Scanning)

@@ -87,13 +87,63 @@ struct CapacityFadeState {
     last_fit: Option<CalibratedLabSummary>,
 }
 
-impl InteractiveTool for CapacityFadeTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for CapacityFadeTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Capacity Fade"
     }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.clamp_operating_bounds();
+        self.poll_dialog_channels();
+        self.render_controls_panel(ui);
+        self.render_projection_panel(ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(CapacityFadeTool: input, challenge, stepping, sonifier);
+impl crate::framework::ToolAtlasProvider for CapacityFadeTool {
+    fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
+        CAPACITY_FADE_ATLAS_AXIS_PAIRS
+    }
+    fn active_atlas_coords(&self, _axis_keys: (&'static str, &'static str)) -> (f64, f64) {
+        (self.dod, self.cycles_to_simulate)
+    }
+    fn atlas_context_signature(&self, _axis_keys: (&'static str, &'static str)) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.temperature.to_bits().hash(&mut h);
+        self.chemistry.hash(&mut h);
+        self.c_rate.to_bits().hash(&mut h);
+        self.exponent_z.to_bits().hash(&mut h);
+        self.calibrated_alpha.map(f64::to_bits).hash(&mut h);
+        h.finish()
+    }
+    fn build_atlas_cartographer(
+        &self,
+        axis_keys: (&'static str, &'static str),
+    ) -> Option<std::sync::Arc<dyn RegimeCartographer>> {
+        CapacityFadeCartographer::new(self, axis_keys)
+            .map(|c| std::sync::Arc::new(c) as std::sync::Arc<dyn RegimeCartographer>)
+    }
+    fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
+        self.apply_capacity_fade_teleport(ev);
+    }
+}
+
+impl crate::framework::ToolPersistence for CapacityFadeTool {
     fn domain(&self) -> &'static str {
         "battery_degradation"
     }
@@ -114,14 +164,6 @@ impl InteractiveTool for CapacityFadeTool {
             && (100.0..=10_000.0).contains(&self.cycles_to_simulate)
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot_with_code()
-    }
-
-    fn export_code_artifact(&self) -> Option<CodeArtifact> {
-        self.build_code_artifact()
-    }
-
     fn state_revision(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -135,53 +177,8 @@ impl InteractiveTool for CapacityFadeTool {
         h.finish().max(1)
     }
 
-    fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
-        CAPACITY_FADE_ATLAS_AXIS_PAIRS
-    }
-
-    fn active_atlas_coords(&self, _axis_keys: (&'static str, &'static str)) -> (f64, f64) {
-        (self.dod, self.cycles_to_simulate)
-    }
-
-    fn atlas_context_signature(&self, _axis_keys: (&'static str, &'static str)) -> u64 {
-        use std::hash::{Hash, Hasher};
-        let mut h = std::collections::hash_map::DefaultHasher::new();
-        self.temperature.to_bits().hash(&mut h);
-        self.chemistry.hash(&mut h);
-        self.c_rate.to_bits().hash(&mut h);
-        self.exponent_z.to_bits().hash(&mut h);
-        self.calibrated_alpha.map(f64::to_bits).hash(&mut h);
-        h.finish()
-    }
-
-    fn build_atlas_cartographer(
-        &self,
-        axis_keys: (&'static str, &'static str),
-    ) -> Option<std::sync::Arc<dyn RegimeCartographer>> {
-        CapacityFadeCartographer::new(self, axis_keys)
-            .map(|c| std::sync::Arc::new(c) as std::sync::Arc<dyn RegimeCartographer>)
-    }
-
-    fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
-        self.apply_capacity_fade_teleport(ev);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
     fn save_state(&self) -> Option<String> {
         self.serialize_state(true)
-    }
-
-    fn save_url_state(&self) -> Option<String> {
-        self.serialize_state(false)
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
@@ -201,6 +198,20 @@ impl InteractiveTool for CapacityFadeTool {
         Ok(())
     }
 
+    fn save_url_state(&self) -> Option<String> {
+        self.serialize_state(false)
+    }
+}
+
+impl crate::framework::ToolExporter for CapacityFadeTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot_with_code()
+    }
+
+    fn export_code_artifact(&self) -> Option<CodeArtifact> {
+        self.build_code_artifact()
+    }
+
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         let mut out = vec![("Capacity".to_string(), self.capacity_curve_points())];
         if !self.lab_samples.is_empty() {
@@ -211,13 +222,6 @@ impl InteractiveTool for CapacityFadeTool {
             ));
         }
         out
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.clamp_operating_bounds();
-        self.poll_dialog_channels();
-        self.render_controls_panel(ui);
-        self.render_projection_panel(ui);
     }
 }
 
@@ -395,7 +399,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for CapacityFadeTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for CapacityFadeTool {
     fn theory_description(&self) -> String {
         format!(
             "Coupled {} capacity fade model: $C(N) = C_0 (1 - 0.3 (N / N_{{70}}(D, T, I_c))^z)$ with Arrhenius acceleration $\\exp(-E_a / (R T))$ at {:.1}% DoD, {:.1}°C, {:.2}C, and $z = {:.2}$.",
@@ -418,8 +422,9 @@ impl scientific_metadata::theory::TheoryDescribable for CapacityFadeTool {
 
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
-        use scientific_metadata::theory::ParameterConstraint;
+    ) -> std::collections::HashMap<String, crate::scientific_metadata::theory::ParameterConstraint>
+    {
+        use crate::scientific_metadata::theory::ParameterConstraint;
         let c = |min, max, step| ParameterConstraint { min, max, step };
         std::collections::HashMap::from([
             ("dod".to_string(), c(5.0, 100.0, 1.0)),

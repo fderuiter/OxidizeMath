@@ -3,12 +3,12 @@
 use crate::async_sim::atlas::{
     atlas_regime_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
 pub use math_explorer::biology::morphogenesis::{
     classify_schnakenberg_dispersion, grid_u_variance, is_pattern_forming_regime,
     MorphogenesisRegime, WASHOUT_VARIANCE_THRESHOLD,
 };
-use scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 
 /// Supported `(x, y)` parameter axis pairs for [`MorphogenesisCartographer`].

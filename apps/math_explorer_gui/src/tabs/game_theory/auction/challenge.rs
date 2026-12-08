@@ -5,6 +5,7 @@
 
 use super::math::{AuctionDistributionKind, AuctionPlotView, AuctionRuleMode};
 use super::{MyersonAuctionPresetConfig, MyersonAuctionTool};
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata, InteractiveTool};
 
 /// Welfare-constrained reserve inverse challenge ID.

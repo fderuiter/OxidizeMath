@@ -240,18 +240,39 @@ impl QpActiveSetTool {
     }
 }
 
-impl InteractiveTool for QpActiveSetTool {
+impl crate::framework::InteractiveTool for QpActiveSetTool {
     fn name(&self) -> &'static str {
         "Quadratic Programming (Active-Set)"
     }
-    fn domain(&self) -> &'static str {
-        "optimization"
-    }
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         self.render_qp_inside(parent_ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(QpActiveSetTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for QpActiveSetTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("x1_opt", self.metrics.x_opt[0]),
+            ("x2_opt", self.metrics.x_opt[1]),
+            ("objective", self.metrics.objective),
+            (
+                "active_count",
+                self.metrics.active_inequalities.len() as f64,
+            ),
+        ]
+    }
+    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
+        self.callouts.sync_specs(specs);
+    }
+}
+
+impl crate::framework::ToolPersistence for QpActiveSetTool {
+    fn domain(&self) -> &'static str {
+        "optimization"
     }
     fn state_revision(&self) -> u64 {
         self.revision
@@ -289,6 +310,9 @@ impl InteractiveTool for QpActiveSetTool {
         self.recompute();
         true
     }
+}
+
+impl crate::framework::ToolExporter for QpActiveSetTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -306,19 +330,5 @@ impl InteractiveTool for QpActiveSetTool {
                 ],
             ),
         ]
-    }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("x1_opt", self.metrics.x_opt[0]),
-            ("x2_opt", self.metrics.x_opt[1]),
-            ("objective", self.metrics.objective),
-            (
-                "active_count",
-                self.metrics.active_inequalities.len() as f64,
-            ),
-        ]
-    }
-    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
-        self.callouts.sync_specs(specs);
     }
 }

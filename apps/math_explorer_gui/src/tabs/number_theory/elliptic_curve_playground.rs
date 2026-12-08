@@ -6,13 +6,13 @@
 use std::fmt::Write as _;
 use std::hash::{Hash, Hasher};
 
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use egui_plot::export_primitives::ExportPrimitive;
 use math_explorer::pure_math::elliptic_curves::{
     sweep_hasse_bounds, AffinePointFp, ChordStepFp, HasseSweepEntry, WeierstrassCurveFp,
 };
 use math_explorer::pure_math::number_theory::primes::{is_prime, primes_up_to};
-use scientific_metadata::theory::TheoryDescribable;
 
 use super::elliptic_curve_canvas::{
     populate_torus_ray_segments, render_torus_canvas, TorusCanvasModel, TorusCanvasOutcome,
@@ -266,43 +266,82 @@ impl EllipticCurvePlayground {
     }
 }
 
-impl InteractiveTool for EllipticCurvePlayground {
+impl crate::framework::InteractiveTool for EllipticCurvePlayground {
     fn name(&self) -> &'static str {
         "Elliptic Curve Playground"
-    }
-    fn domain(&self) -> &'static str {
-        "number_theory"
-    }
-    fn set_suspended(&mut self, suspended: bool) {
-        self.atlas.set_suspended(suspended);
     }
     fn theory(&self) -> &dyn TheoryDescribable {
         self
     }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.advance_animation(ui.ctx());
+        PaneSidePanel::left(scoped_panel_id(ui, "ec_fp_controls")).show_inside(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.heading(self.name());
+                let help_btn = ui
+                    .add(egui::Button::new("❓").small())
+                    .accessible_hover_text("Toggle Theory Context Portal");
+                if help_btn.clicked() {
+                    let key = egui::Id::new("SHOW_THEORY_PORTAL");
+                    let next = !ui.ctx().data(|d| d.get_temp::<bool>(key).unwrap_or(false));
+                    crate::framework::record_theory_portal_toggle(ui.ctx(), help_btn.id, next);
+                }
+            });
+            ui.separator();
+            self.render_controls_panel(ui);
+        });
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            self.render_nt_atlas_split(ui);
+            let model = TorusCanvasModel {
+                p: self.p,
+                a: self.a,
+                b: self.b,
+                is_singular: self.is_singular,
+                points: &self.points_buf[..self.points_len],
+                orbit: &self.orbit_buf[..self.orbit_len],
+                point_p: self.point_p,
+                point_q: self.point_q,
+                scalar_kp: self.scalar_kp,
+                scalar_k: self.scalar_k,
+                chord: self.chord,
+                ray_segments: &self.ray_segments,
+                status_summary: &self.status_summary,
+            };
+            let mut outcome = TorusCanvasOutcome::default();
+            if ui.available_width() >= 680.0_f32 {
+                ui.columns(2, |cols| {
+                    outcome = render_torus_canvas(&mut cols[0], &model, self);
+                    render_hasse_plot(&mut cols[1], &self.plot_buffers, self.hasse_p_max);
+                });
+            } else {
+                let half_h = (ui.available_height() * 0.52_f32).max(220.0_f32);
+                ui.allocate_ui(egui::Vec2::new(ui.available_width(), half_h), |top| {
+                    outcome = render_torus_canvas(top, &model, self);
+                });
+                ui.separator();
+                render_hasse_plot(ui, &self.plot_buffers, self.hasse_p_max);
+            }
+            self.apply_canvas_outcome(ui.ctx(), outcome);
+        });
+    }
+
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(EllipticCurvePlayground: input, atlas, sonifier);
+
+impl crate::framework::ToolPersistence for EllipticCurvePlayground {
+    fn domain(&self) -> &'static str {
+        "number_theory"
+    }
     fn state_bounds(&self) -> ToolStateBounds {
         ToolStateBounds::new(4096, 8, 16)
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        self.nt_observables()
-    }
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callouts = callouts.to_vec();
-    }
-    fn apply_challenge(&mut self, id: Option<&str>) -> Result<(), String> {
-        self.apply_nt_challenge(id)
-    }
-    fn active_challenge_id(&self) -> Option<&'static str> {
-        self.active_challenge
-    }
-    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
-        self.active_challenge
-            .map(|_| evaluate_hasse_weil_p23(self.a, self.b, self.p))
-    }
-    fn save_recovery_state(&self) -> Option<String> {
-        (!self.is_singular).then(|| self.save_state()).flatten()
     }
 
     fn state_revision(&self) -> u64 {
@@ -375,6 +414,36 @@ impl InteractiveTool for EllipticCurvePlayground {
         Ok(())
     }
 
+    fn save_recovery_state(&self) -> Option<String> {
+        (!self.is_singular).then(|| self.save_state()).flatten()
+    }
+}
+
+impl crate::framework::ToolChallengeHost for EllipticCurvePlayground {
+    fn apply_challenge(&mut self, id: Option<&str>) -> Result<(), String> {
+        self.apply_nt_challenge(id)
+    }
+    fn active_challenge_id(&self) -> Option<&'static str> {
+        self.active_challenge
+    }
+    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
+        self.active_challenge
+            .map(|_| evaluate_hasse_weil_p23(self.a, self.b, self.p))
+    }
+
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        self.nt_observables()
+    }
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callouts = callouts.to_vec();
+    }
+}
+
+impl crate::framework::ToolExporter for EllipticCurvePlayground {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.plot_buffers.build_datasets(
             self.p,
@@ -386,69 +455,16 @@ impl InteractiveTool for EllipticCurvePlayground {
     fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
         self.plot_buffers.build_primitives()
     }
+}
+
+impl crate::framework::ToolStepping for EllipticCurvePlayground {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.atlas.set_suspended(suspended);
+    }
 
     fn step_simulation(&mut self) {
         self.step_orbit_hot_loop();
         self.refresh_status_summary();
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.advance_animation(ui.ctx());
-        PaneSidePanel::left(scoped_panel_id(ui, "ec_fp_controls")).show_inside(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.heading(self.name());
-                let help_btn = ui
-                    .add(egui::Button::new("❓").small())
-                    .accessible_hover_text("Toggle Theory Context Portal");
-                if help_btn.clicked() {
-                    let key = egui::Id::new("SHOW_THEORY_PORTAL");
-                    let next = !ui.ctx().data(|d| d.get_temp::<bool>(key).unwrap_or(false));
-                    crate::framework::record_theory_portal_toggle(ui.ctx(), help_btn.id, next);
-                }
-            });
-            ui.separator();
-            self.render_controls_panel(ui);
-        });
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            self.render_nt_atlas_split(ui);
-            let model = TorusCanvasModel {
-                p: self.p,
-                a: self.a,
-                b: self.b,
-                is_singular: self.is_singular,
-                points: &self.points_buf[..self.points_len],
-                orbit: &self.orbit_buf[..self.orbit_len],
-                point_p: self.point_p,
-                point_q: self.point_q,
-                scalar_kp: self.scalar_kp,
-                scalar_k: self.scalar_k,
-                chord: self.chord,
-                ray_segments: &self.ray_segments,
-                status_summary: &self.status_summary,
-            };
-            let mut outcome = TorusCanvasOutcome::default();
-            if ui.available_width() >= 680.0_f32 {
-                ui.columns(2, |cols| {
-                    outcome = render_torus_canvas(&mut cols[0], &model, self);
-                    render_hasse_plot(&mut cols[1], &self.plot_buffers, self.hasse_p_max);
-                });
-            } else {
-                let half_h = (ui.available_height() * 0.52_f32).max(220.0_f32);
-                ui.allocate_ui(egui::Vec2::new(ui.available_width(), half_h), |top| {
-                    outcome = render_torus_canvas(top, &model, self);
-                });
-                ui.separator();
-                render_hasse_plot(ui, &self.plot_buffers, self.hasse_p_max);
-            }
-            self.apply_canvas_outcome(ui.ctx(), outcome);
-        });
-    }
-
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

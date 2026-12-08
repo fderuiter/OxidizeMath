@@ -20,14 +20,21 @@ pub(crate) fn with_workspace_ast_cache<R: Send + 'static>(
         });
         std::sync::Mutex::new(tx)
     });
-    let (res_tx, res_rx) = std::sync::mpsc::sync_channel(1);
+    let (res_tx, res_rx) = std::sync::mpsc::sync_channel::<std::thread::Result<R>>(1);
     tx.lock()
         .unwrap_or_else(|e| e.into_inner())
         .send(Box::new(move |cache| {
-            let _ = res_tx.send(f(cache));
+            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(cache)));
+            let _ = res_tx.send(outcome);
         }))
         .expect("workspace AST cache worker exited");
-    res_rx.recv().expect("workspace AST cache job panicked")
+    match res_rx
+        .recv()
+        .expect("workspace AST cache worker disconnected")
+    {
+        Ok(val) => val,
+        Err(payload) => std::panic::resume_unwind(payload),
+    }
 }
 
 /// Iteratively traverses `allow(...)`, `expect(...)`, and nested `cfg_attr(pred, ...)`

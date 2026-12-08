@@ -1,7 +1,5 @@
 //! Local two-arm cohort `.csv` and `.json` parsing, strict validation, and composite evaluation.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use math_explorer::medicine::clinical_trials::analysis::{calculate_risk_metrics, RiskMetrics};
 use math_explorer::medicine::clinical_trials::survival_analysis::{
     kaplan_meier, try_estimate_hazard_ratio, Observation, TimePoint,
@@ -193,7 +191,7 @@ fn is_treatment_arm(raw: &str, ctx: &str) -> Result<bool, String> {
 
 /// Parses a two-arm composite cohort from CSV (`arm, fatal_time, fatal_event, nonfatal_time, nonfatal_event`).
 pub fn parse_cohort_csv(content: &str) -> Result<(Vec<CohortPatient>, Vec<CohortPatient>), String> {
-    let clean = crate::web_io::strip_utf8_bom(content);
+    let clean = math_explorer_gui_framework::web_io::strip_utf8_bom(content);
     let mut trt = Vec::new();
     let mut ctrl = Vec::new();
     for (idx, raw_line) in clean.lines().enumerate() {
@@ -260,7 +258,7 @@ fn validate_arm_counts(trt: &[CohortPatient], ctrl: &[CohortPatient]) -> Result<
 pub fn parse_cohort_json(
     content: &str,
 ) -> Result<(Vec<CohortPatient>, Vec<CohortPatient>), String> {
-    let clean = crate::web_io::strip_utf8_bom(content).trim();
+    let clean = math_explorer_gui_framework::web_io::strip_utf8_bom(content).trim();
     if clean.starts_with('[') {
         let rows: Vec<JsonPatientRow> =
             serde_json::from_str(clean).map_err(|e| format!("Invalid JSON cohort array: {e}"))?;
@@ -322,7 +320,7 @@ pub fn load_and_analyze_cohort(
             "Cohort file exceeds maximum size of {MAX_COHORT_FILE_BYTES} bytes"
         ));
     }
-    let trimmed = crate::web_io::strip_utf8_bom(content).trim();
+    let trimmed = math_explorer_gui_framework::web_io::strip_utf8_bom(content).trim();
     if trimmed.is_empty() {
         return Err("Cohort file is empty".to_string());
     }

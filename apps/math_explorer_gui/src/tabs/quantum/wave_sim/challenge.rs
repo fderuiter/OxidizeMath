@@ -4,6 +4,7 @@
 //! Federated inverse challenges (`quantum_barrier_50_split` and `quantum_fabry_perot_resonance`),
 //! analytical transmission evaluators, and `CalloutManager` sync for [`super::WaveSimulatorTool`].
 
+use crate::framework::ToolPersistence as _;
 use eframe::egui;
 
 use super::atlas::{compute_inline_steady_transmission, QuantumTunnelingCartographer};

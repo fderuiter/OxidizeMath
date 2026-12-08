@@ -224,29 +224,29 @@ impl WinRatioStressTesterTool {
     }
 }
 
-impl InteractiveTool for WinRatioStressTesterTool {
+impl crate::framework::InteractiveTool for WinRatioStressTesterTool {
     fn name(&self) -> &'static str {
         "Composite Win Ratio Stress Tester"
     }
 
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.poll_async_io(ui.ctx());
+        let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_stress_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id)
+            .show_inside(ui, |ui| self.render_side_controls(ui));
+        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_view(ui));
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(WinRatioStressTesterTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for WinRatioStressTesterTool {
     fn domain(&self) -> &'static str {
         "clinical_trials"
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_export_datasets()
-    }
-
-    fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
-        self.build_export_primitives()
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -291,10 +291,6 @@ impl InteractiveTool for WinRatioStressTesterTool {
 
     fn save_state(&self) -> Option<String> {
         self.serialize_state(true)
-    }
-
-    fn save_url_state(&self) -> Option<String> {
-        self.serialize_state(false)
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
@@ -343,12 +339,22 @@ impl InteractiveTool for WinRatioStressTesterTool {
         Ok(())
     }
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.poll_async_io(ui.ctx());
-        let panel_id = crate::framework::scoped_panel_id(ui, "win_ratio_stress_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id)
-            .show_inside(ui, |ui| self.render_side_controls(ui));
-        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_view(ui));
+    fn save_url_state(&self) -> Option<String> {
+        self.serialize_state(false)
+    }
+}
+
+impl crate::framework::ToolExporter for WinRatioStressTesterTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.build_export_datasets()
+    }
+
+    fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
+        self.build_export_primitives()
     }
 }
 
@@ -375,7 +381,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for WinRatioStressTesterTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for WinRatioStressTesterTool {
     fn theory_description(&self) -> String {
         format!(
             "Unmatched hierarchical composite win ratio $\\widehat{{WR}} = N_W / N_L$ under right censoring with Pocock/Bebu-Lachin two-sample U-statistic variance and bivariate Weibull survival $S(t, x) = \\exp(-(\\lambda_1 t + \\lambda_2 x)^\\alpha)$, $\\theta = {:.2}$, follow-up horizon $C = {:.1}$.",

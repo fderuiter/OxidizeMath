@@ -3,6 +3,7 @@
 use super::*;
 use crate::async_sim::SimulationRunner;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
 use std::collections::BTreeMap;
 use std::sync::atomic::Ordering;
 
@@ -18,7 +19,7 @@ fn test_custom_fractal_escape_zero_alloc() {
     let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    let ((it0, it1), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let ((it0, it1), _) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         (
             job.escape_time(Complex::new(0.0, 0.0), Complex::new(0.1, 0.1), 120),
             job.escape_time(Complex::new(0.0, 0.0), Complex::new(2.0, 1.5), 120),
@@ -189,7 +190,7 @@ fn test_mode_switch_preserves_separate_c_plane_and_z_plane_viewports() {
     let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    let (n, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let (n, _) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         job.trace_critical_orbit(Complex::new(-0.12, 0.75), &mut buf)
     });
     assert_eq!(n, 16);

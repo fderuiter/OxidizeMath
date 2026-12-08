@@ -7,6 +7,7 @@ use super::{CanvasKeyTarget, DoseCalculationTool, DoseDisplayMode};
 use crate::accessibility::{announce_live_status, AccessibleHoverText};
 use crate::app::{SemanticPalette, ThemeMode};
 use crate::audio::mappings::{imrt_delivery_frame, radar_linac_frame, LinacGatePhase};
+use crate::framework::ToolInputTarget as _;
 use crate::framework::{
     bounded_drag_value, scoped_panel_id, BrushInteractionMode, BrushMode, InteractiveTool,
     PaneSidePanel, PlaybackAction, PlaybackTransport,

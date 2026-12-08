@@ -212,7 +212,7 @@ impl GaussianSplattingTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for GaussianSplattingTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for GaussianSplattingTool {
     fn theory_description(&self) -> String {
         format!(
             "3D Gaussian Splatting projects anisotropic 3D Gaussians (scale multiplier {:.2}) via Jacobian covariance $\\Sigma' = J W \\Sigma W^T J^T$ and front-to-back alpha compositing $C = \\sum_i c_i \\alpha_i \\prod_{{j < i}} (1 - \\alpha_j)$.",

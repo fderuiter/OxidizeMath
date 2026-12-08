@@ -159,7 +159,6 @@ mod imp {
     }
 
     pub fn dispatch(cmd: &str, update_trust: bool) -> bool {
-        let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
         match cmd {
             "verify-tier1" | "verify-mms" => {
                 evaluate_tier_with("Tier 1 (MMS & Convergence)", || map_tier(run_tier1()))
@@ -321,7 +320,6 @@ mod tests {
             "Lean 4 sorry token detected".to_string()
         )));
 
-        let _lock = crate::DIR_LOCK.lock().unwrap();
         assert!(dispatch_pyramid_cmd("verify-tier3"));
         assert!(dispatch_pyramid_cmd("verify-tier5"));
         assert!(dispatch_pyramid_cmd("verify-tier6"));

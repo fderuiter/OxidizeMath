@@ -10,8 +10,8 @@ use super::state::{
 };
 use crate::accessibility::AccessibleHoverText;
 use crate::app::SemanticPalette;
+use crate::engine_symbolic::simplify_expr;
 use eframe::egui;
-use engine_symbolic::simplify_expr;
 use math_commons::ast::{
     emit_wgsl_3d_compute_kernel, parse as parse_expr, parse_equation, CompiledExpr,
     ComputeKernelConfig, Expr,

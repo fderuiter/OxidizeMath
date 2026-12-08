@@ -39,7 +39,7 @@ fn test_curated_cold_start_tab_and_flagship_tool_ordering() {
         .tabs
         .iter()
         .map(|t| {
-            let dom = AcademicDomain::from_str(t.academic_domain()).unwrap();
+            let dom = AcademicDomain::parse(t.academic_domain()).unwrap();
             AcademicDomain::ALL.iter().position(|&d| d == dom).unwrap()
         })
         .collect();

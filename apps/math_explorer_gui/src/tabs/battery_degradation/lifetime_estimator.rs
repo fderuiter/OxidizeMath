@@ -88,18 +88,27 @@ struct LifetimeEstimatorState {
     duty_segments: Vec<DutySegmentSpec>,
 }
 
-impl InteractiveTool for LifetimeEstimatorTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for LifetimeEstimatorTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Lifetime Estimator"
     }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.clamp_bounds();
+        self.poll_save_channel();
+        self.render_controls_panel(ui);
+        self.render_lifetime_plot_panel(ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(LifetimeEstimatorTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for LifetimeEstimatorTool {
     fn domain(&self) -> &'static str {
         "battery_degradation"
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
     }
 
     fn save_state(&self) -> Option<String> {
@@ -142,6 +151,12 @@ impl InteractiveTool for LifetimeEstimatorTool {
         self.duty_segments = s.duty_segments;
         Ok(())
     }
+}
+
+impl crate::framework::ToolExporter for LifetimeEstimatorTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
 
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         let (coupled, cycling_only) = self.soh_trajectory_curves();
@@ -149,13 +164,6 @@ impl InteractiveTool for LifetimeEstimatorTool {
             ("Coupled SOH".to_string(), coupled),
             ("Cycling-Only SOH".to_string(), cycling_only),
         ]
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.clamp_bounds();
-        self.poll_save_channel();
-        self.render_controls_panel(ui);
-        self.render_lifetime_plot_panel(ui);
     }
 }
 
@@ -300,7 +308,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for LifetimeEstimatorTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for LifetimeEstimatorTool {
     fn theory_description(&self) -> String {
         format!(
             "Coupled {} battery lifetime and warranty solver integrating stretched cycling fade $0.3 (N / N_{{70}}(D, T, I_c))^z$ and parabolic $\\sqrt{{t}}$ SEI calendar growth toward {:.1}% target SOH.",

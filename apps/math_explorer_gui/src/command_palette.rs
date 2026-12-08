@@ -1,8 +1,7 @@
 pub mod actions;
 mod layout_specs;
 mod plot_specs;
-mod scoring;
-mod theory_index;
+use math_explorer_gui_framework::command_palette as scoring;
 mod ui;
 
 pub use actions::PaletteAction;

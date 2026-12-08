@@ -203,18 +203,28 @@ impl TailRiskDrawdownTool {
     }
 }
 
-impl InteractiveTool for TailRiskDrawdownTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for TailRiskDrawdownTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Tail Risk & Drawdown"
     }
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_workspace(ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(TailRiskDrawdownTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for TailRiskDrawdownTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        self.collect_observables()
+    }
+}
+
+impl crate::framework::ToolPersistence for TailRiskDrawdownTool {
     fn domain(&self) -> &'static str {
         "financial_math"
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
     }
     fn has_finite_parameters(&self) -> bool {
         self.annual_volatility.is_finite()
@@ -224,23 +234,23 @@ impl InteractiveTool for TailRiskDrawdownTool {
             && self.confidence_level.is_finite()
             && self.risk_free_rate.is_finite()
     }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        self.collect_observables()
-    }
     fn save_state(&self) -> Option<String> {
         self.save_state_json()
     }
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.load_state_json(state)
     }
+}
+
+impl crate::framework::ToolExporter for TailRiskDrawdownTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_export_primitives()
-    }
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
     }
 }
 

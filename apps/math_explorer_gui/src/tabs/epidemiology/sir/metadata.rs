@@ -1,5 +1,5 @@
 use super::{SirTool, MAX_SIR_DURATION, MIN_SIR_DURATION};
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::collections::HashMap;
 
 inventory::submit! {

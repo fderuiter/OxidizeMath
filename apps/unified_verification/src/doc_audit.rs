@@ -311,16 +311,6 @@ pub fn run_doc_audit(args: &[String]) -> bool {
     run_doc_audit_in_base(&workspace_root, &members, args, &mut cache)
 }
 
-/// Audits an explicit slice of `members` sharing an existing single-pass `AstCache`.
-pub fn run_doc_audit_for_members_with_cache(
-    members: &[String],
-    args: &[String],
-    cache: &mut oxidize_traceability::traceability::AstCache,
-) -> bool {
-    let workspace_root = crate::manifest_cache::workspace_root_dir();
-    run_doc_audit_in_base(&workspace_root, members, args, cache)
-}
-
 fn count_registered_examples(workspace_root: &Path) -> usize {
     manifest_model::WorkspaceManifestModel::load(workspace_root)
         .ok()
@@ -340,7 +330,7 @@ fn member_is_allowlisted(member: &str, crate_dir: &Path, allowlist: &HashSet<Str
             .any(|pat| crate::whitelist::path_matches_lossy(crate_dir, pat, opts))
 }
 
-fn run_doc_audit_in_base(
+pub(crate) fn run_doc_audit_in_base(
     workspace_root: &Path,
     members: &[String],
     args: &[String],
@@ -406,18 +396,18 @@ fn run_doc_audit_in_base(
 
 /// Audits only touched crates and staged active guides/facade files for `batch-staged`.
 pub fn run_staged_doc_audit(
+    workspace_root: &Path,
     touched_members: &[String],
     all_staged: &[String],
     existing_staged: &[String],
     workspace_members: &[String],
     cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
-    let workspace_root = crate::manifest_cache::workspace_root_dir();
     let mut report = AuditReport::new();
 
     if !touched_members.is_empty() {
         let candidate = crate::manifest_cache::resolve_workspace_path_from(
-            &workspace_root,
+            workspace_root,
             crate::whitelist::WHITELIST_FILE_NAME,
         );
         let whitelist_file =
@@ -426,24 +416,24 @@ pub fn run_staged_doc_audit(
         let patterns = DocAuditPatterns::new();
         for member in touched_members {
             let crate_dir =
-                crate::manifest_cache::resolve_workspace_path_from(&workspace_root, member);
+                crate::manifest_cache::resolve_workspace_path_from(workspace_root, member);
             let is_allowlisted = member_is_allowlisted(member, &crate_dir, &allowlist);
             report.extend(
                 audit_crate_with_patterns(member, &crate_dir, is_allowlisted, &patterns).violations,
             );
         }
         report.extend(doctest_floors::audit_crate_src_doctest_floors(
-            &workspace_root,
+            workspace_root,
             touched_members,
         ));
     }
 
     report.extend(staged_guides::audit_staged_facade_import_hygiene(
-        &workspace_root,
+        workspace_root,
         existing_staged,
     ));
     report.extend(staged_guides::audit_staged_guides_and_manifests(
-        &workspace_root,
+        workspace_root,
         all_staged,
         existing_staged,
     ));
@@ -457,7 +447,7 @@ pub fn run_staged_doc_audit(
     };
     if !math_targets.is_empty() {
         report.extend(math_contracts::audit_math_contracts_with_cache(
-            &workspace_root,
+            workspace_root,
             math_targets,
             cache,
         ));

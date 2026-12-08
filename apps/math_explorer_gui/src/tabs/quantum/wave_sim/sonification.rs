@@ -2,6 +2,9 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{WaveRunner, WaveSimulatorTool};
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolSonifier as _;
+use crate::framework::ToolStepping as _;
 use std::sync::{atomic::AtomicUsize, Arc};
 
 impl WaveRunner {
@@ -95,6 +98,9 @@ impl WaveSimulatorTool {
 mod sonification_tests {
     use super::super::{WavePotentialPreset, WaveSimulatorTool};
     use crate::framework::InteractiveTool;
+    use crate::framework::ToolPersistence as _;
+    use crate::framework::ToolSonifier as _;
+    use crate::framework::ToolStepping as _;
 
     #[test]
     fn test_wave_simulator_sonification_and_audio_roundtrip() {
@@ -122,5 +128,30 @@ mod sonification_tests {
         assert_eq!(restored.preset, WavePotentialPreset::Custom);
         assert!((restored.acoustic_settings().gain - 0.68).abs() < 1e-5);
         assert!((restored.acoustic_settings().pitch_scale - 1.35).abs() < 1e-5);
+    }
+}
+
+impl crate::framework::ToolSonifier for WaveSimulatorTool {
+    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
+        use crate::framework::ToolPersistence;
+        if !self.has_finite_parameters() {
+            return Some(crate::audio::SonificationFrame::silent());
+        }
+        Some(self.latest_sonification.sanitize())
+    }
+
+    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
+        self.audio_settings
+    }
+
+    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
+        self.audio_settings = settings.sanitized();
+    }
+
+    fn sample_sonification_frames(
+        &mut self,
+        num_frames: usize,
+    ) -> Vec<crate::audio::SonificationFrame> {
+        self.sample_wave_sonification_frames(num_frames)
     }
 }

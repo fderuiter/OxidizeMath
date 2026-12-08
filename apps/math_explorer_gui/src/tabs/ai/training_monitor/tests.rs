@@ -4,6 +4,7 @@ use super::canvas::{
 };
 use super::*;
 use crate::app::{SemanticPalette, ThemeMode};
+use crate::framework::ToolPersistence as _;
 use eframe::egui::Color32;
 
 fn relative_luminance(c: Color32) -> f64 {

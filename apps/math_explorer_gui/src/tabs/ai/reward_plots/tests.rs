@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::async_sim::SimulationRunner;
+use crate::framework::ToolPersistence as _;
 use crate::url_state::MAX_DECODED_URL_STATE_BYTES;
 use math_explorer::ai::reinforcement_learning::{GridCellRole, GridState};
 

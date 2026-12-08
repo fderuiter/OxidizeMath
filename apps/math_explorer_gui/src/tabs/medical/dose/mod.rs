@@ -267,38 +267,26 @@ impl DoseCalculationTool {
     }
 }
 
-impl InteractiveTool for DoseCalculationTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for DoseCalculationTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.focused_canvas
-            .or_else(|| self.brush_kit.focused_plot_id())
     }
 
     fn name(&self) -> &'static str {
         "Dose Calculation"
     }
 
-    fn domain(&self) -> &'static str {
-        "medical"
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        ui::show_tool_inside(self, parent_ui);
     }
+}
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
+math_explorer_gui_framework::impl_default_tool_capabilities!(DoseCalculationTool: atlas, sonifier);
 
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        export::build_dose_export_tables(self)
-    }
-
-    fn export_raster_image(&self) -> Option<ColorImage> {
-        Some(self.compute_dose_image_for_contrast(self.high_contrast))
-    }
-
-    fn state_bounds(&self) -> ToolStateBounds {
-        DoseState::STATE_BOUNDS
+impl crate::framework::ToolInputTarget for DoseCalculationTool {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.focused_canvas
+            .or_else(|| self.brush_kit.focused_plot_id())
     }
 
     fn on_brush(&mut self, ctx: &InteractionContext) {
@@ -311,11 +299,15 @@ impl InteractiveTool for DoseCalculationTool {
             }
         }
     }
+}
 
-    fn step_simulation(&mut self) {
-        if self.imrt_mode && self.gating_4d_enabled {
-            let _ = self.step_4d_in_place();
-        }
+impl crate::framework::ToolPersistence for DoseCalculationTool {
+    fn domain(&self) -> &'static str {
+        "medical"
+    }
+
+    fn state_bounds(&self) -> ToolStateBounds {
+        DoseState::STATE_BOUNDS
     }
 
     fn state_revision(&self) -> u64 {
@@ -398,7 +390,9 @@ impl InteractiveTool for DoseCalculationTool {
         self.refresh_model();
         Ok(())
     }
+}
 
+impl crate::framework::ToolChallengeHost for DoseCalculationTool {
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
         match challenge_id {
             None => {
@@ -426,9 +420,27 @@ impl InteractiveTool for DoseCalculationTool {
         self.active_challenge
             .map(|_| self.imrt_workspace.challenge_evaluation(self.oar_limit_gy))
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        ui::show_tool_inside(self, parent_ui);
+impl crate::framework::ToolExporter for DoseCalculationTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        export::build_dose_export_tables(self)
+    }
+
+    fn export_raster_image(&self) -> Option<ColorImage> {
+        Some(self.compute_dose_image_for_contrast(self.high_contrast))
+    }
+}
+
+impl crate::framework::ToolStepping for DoseCalculationTool {
+    fn step_simulation(&mut self) {
+        if self.imrt_mode && self.gating_4d_enabled {
+            let _ = self.step_4d_in_place();
+        }
     }
 }
 

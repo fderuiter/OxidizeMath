@@ -12,6 +12,7 @@ mod ui;
 #[cfg(test)]
 use crate::framework::ProjectionMode;
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use math_explorer::ai::gaussian_splatting::{Gaussian2D, Scene};
 use nalgebra::Point3;
@@ -24,7 +25,6 @@ use scene::{
     DEFAULT_OPACITY_THRESHOLD, ELLIPSE_POINTS, GRAD_THRESHOLD_MAX, GRAD_THRESHOLD_MIN,
     MAX_DYNAMIC_SPLATS, OPACITY_THRESHOLD_MAX, OPACITY_THRESHOLD_MIN, VIEWPORT_HALF_EXTENT,
 };
-use scientific_metadata::theory::TheoryDescribable;
 
 pub use scene::DensityActionCounts;
 #[cfg(test)]
@@ -298,32 +298,33 @@ impl GaussianSplattingTool {
     }
 }
 
-impl InteractiveTool for GaussianSplattingTool {
+impl crate::framework::InteractiveTool for GaussianSplattingTool {
     fn theory(&self) -> &dyn TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Gaussian Splatting"
     }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_splat_ply()
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.draw_side_panel(parent_ui);
+        self.draw_viewport(parent_ui);
     }
-    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, String>> {
-        Some(self.serialize_splats_ply_binary())
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_lensed_figure_primitives()
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
     }
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_splat_export_tables()
-    }
-    fn export_raster_image(&self) -> Option<egui::ColorImage> {
-        Some(self.render_current_splat_image())
-    }
-    fn step_simulation(&mut self) {
-        self.camera.yaw += 0.16;
-        self.invalidate_render_cache();
-    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(GaussianSplattingTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for GaussianSplattingTool {
     fn domain(&self) -> &'static str {
         "ai"
     }
@@ -385,20 +386,31 @@ impl InteractiveTool for GaussianSplattingTool {
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.deserialize_tool_state_json(state)
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.draw_side_panel(parent_ui);
-        self.draw_viewport(parent_ui);
+impl crate::framework::ToolExporter for GaussianSplattingTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_splat_ply()
+    }
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_lensed_figure_primitives()
+    }
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_splat_export_tables()
+    }
+    fn export_raster_image(&self) -> Option<egui::ColorImage> {
+        Some(self.render_current_splat_image())
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, String>> {
+        Some(self.serialize_splats_ply_binary())
     }
+}
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolStepping for GaussianSplattingTool {
+    fn step_simulation(&mut self) {
+        self.camera.yaw += 0.16;
+        self.invalidate_render_cache();
     }
 }
 

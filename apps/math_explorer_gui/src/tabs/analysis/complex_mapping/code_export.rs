@@ -3,6 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{ComplexMappingTool, MappingFunction};
+use crate::framework::ToolPersistence as _;
 use crate::framework::{CodeArtifact, InteractiveTool};
 use math_commons::ast::{
     format_latex_scalar, format_python_float, format_rust_f64, parse_equation, BinaryOp, Expr,
@@ -378,5 +379,43 @@ const fn complex_func_suffix(func: Func) -> &'static str {
         Func::Step => ".step()",
         Func::Rect => ".rect()",
         Func::Min | Func::Max | Func::Clamp | Func::Atan2 => "",
+    }
+}
+
+impl crate::framework::ToolExporter for ComplexMappingTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot_with_code().with_shader()
+    }
+
+    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
+        self.build_code_artifact()
+    }
+
+    fn export_shader_source(
+        &self,
+        format: crate::framework::ShaderExportFormat,
+    ) -> Result<String, String> {
+        let expr = self.resolve_active_shader_expr()?;
+        super::shader::emit_domain_coloring_shader(format, &expr, &self.shader_uniform_defaults())
+    }
+
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_export_primitives()
+    }
+
+    fn export_glsl_shader(
+        &self,
+        dialect: crate::framework::ShaderDialect,
+    ) -> Result<String, String> {
+        self.build_glsl_shader(dialect)
+    }
+}
+
+impl crate::framework::ToolStepping for ComplexMappingTool {
+    fn sample_animation_frames(
+        &mut self,
+        _num_frames: usize,
+    ) -> Vec<egui_plot::export::DatasetFrame> {
+        Vec::new()
     }
 }

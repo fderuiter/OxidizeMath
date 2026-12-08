@@ -302,7 +302,7 @@ fn render_constraint_row_editor(
     changed
 }
 
-impl scientific_metadata::theory::TheoryDescribable for LpSimplexTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for LpSimplexTool {
     fn theory_description(&self) -> String {
         "Two-Phase Revised Simplex with Bland's anti-cycling rule solves $\\min / \\max \\mathbf{c}^\\top \\mathbf{x}$ subject to $A\\mathbf{x} (\\le, =, \\ge) \\mathbf{b}, \\mathbf{x} \\ge \\mathbf{0}$, certifying `Optimal` vertices with dual shadow prices $\\mathbf{y}^* = B^{-\\top}\\mathbf{c}_B$, `Infeasible` sets via Phase I artificial variables, and `Unbounded` recession rays.".into()
     }
@@ -317,8 +317,9 @@ impl scientific_metadata::theory::TheoryDescribable for LpSimplexTool {
     }
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
-        use scientific_metadata::theory::ParameterConstraint;
+    ) -> std::collections::HashMap<String, crate::scientific_metadata::theory::ParameterConstraint>
+    {
+        use crate::scientific_metadata::theory::ParameterConstraint;
         std::collections::HashMap::from([
             (
                 "obj_c1".to_string(),

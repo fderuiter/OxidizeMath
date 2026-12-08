@@ -1,6 +1,11 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolInputTarget as _;
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 use crate::framework::{ShaderDialect, SimulationFramework};
 use std::collections::BTreeMap;
 
@@ -155,7 +160,7 @@ fn potential_flow_skips_source_singularity_and_rebuilds_in_place_without_allocat
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             tool.reconcile_arrows();
             tool.grid_size = 8;
             tool.reconcile_arrows();

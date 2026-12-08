@@ -321,61 +321,12 @@ impl NetworkPropagationTool {
     }
 }
 
-impl InteractiveTool for NetworkPropagationTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for NetworkPropagationTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Network Propagation"
-    }
-    fn domain(&self) -> &'static str {
-        "epidemiology"
-    }
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
-    }
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_epi_plot_primitives()
-    }
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_epi_export_tables()
-    }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        self.topology_observables()
-    }
-    fn has_finite_parameters(&self) -> bool {
-        let on_external = self.last_upstream_graph_rev != 0
-            || self.synced_bus_revision.is_some()
-            || self.active_shared_graph.is_some()
-            || self.seeded_graph.is_some();
-        let min_nodes = if on_external { 1 } else { 10 };
-        let max_nodes = MAX_SHARED_GRAPH_NODES
-            .max(MAX_DATAFLOW_GRAPH_NODES)
-            .max(MAX_EPIDEMIC_NODE_BUDGET);
-        self.model.beta().is_finite()
-            && self.model.gamma().is_finite()
-            && (min_nodes..=max_nodes).contains(&self.model.num_nodes())
-            && (10..=200).contains(&self.local_num_nodes)
-    }
-    fn state_revision(&self) -> u64 {
-        let mut h = std::collections::hash_map::DefaultHasher::new();
-        self.revision.hash(&mut h);
-        self.local_num_nodes.hash(&mut h);
-        self.topology_source.hash(&mut h);
-        self.model.beta().to_bits().hash(&mut h);
-        self.model.gamma().to_bits().hash(&mut h);
-        self.seed.hash(&mut h);
-        self.budget.hash(&mut h);
-        self.vaccinated_nodes.hash(&mut h);
-        self.quarantined_edges.hash(&mut h);
-        self.is_running.hash(&mut h);
-        self.follow_workspace_graph.hash(&mut h);
-        self.applied_bus_revision.hash(&mut h);
-        self.active_challenge.hash(&mut h);
-        h.finish().max(1)
-    }
-    fn save_state(&self) -> Option<String> {
-        self.serialize_net_prop_state()
     }
 
     #[cfg(test)]
@@ -385,26 +336,6 @@ impl InteractiveTool for NetworkPropagationTool {
     #[cfg(test)]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_validated_state_json(state)
-    }
-
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_epi_challenge(challenge_id)
-    }
-
-    fn active_challenge_id(&self) -> Option<&'static str> {
-        self.active_challenge
-    }
-
-    fn evaluate_challenge(&self) -> Option<crate::framework::ChallengeEvaluation> {
-        self.eval_epi_challenge()
-    }
-
-    fn step_simulation(&mut self) {
-        self.step_once();
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -441,6 +372,88 @@ impl InteractiveTool for NetworkPropagationTool {
         });
 
         self.flush_trace_to_bus(&ctx);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(NetworkPropagationTool: input, atlas, sonifier);
+
+impl crate::framework::ToolPersistence for NetworkPropagationTool {
+    fn domain(&self) -> &'static str {
+        "epidemiology"
+    }
+    fn has_finite_parameters(&self) -> bool {
+        let on_external = self.last_upstream_graph_rev != 0
+            || self.synced_bus_revision.is_some()
+            || self.active_shared_graph.is_some()
+            || self.seeded_graph.is_some();
+        let min_nodes = if on_external { 1 } else { 10 };
+        let max_nodes = MAX_SHARED_GRAPH_NODES
+            .max(MAX_DATAFLOW_GRAPH_NODES)
+            .max(MAX_EPIDEMIC_NODE_BUDGET);
+        self.model.beta().is_finite()
+            && self.model.gamma().is_finite()
+            && (min_nodes..=max_nodes).contains(&self.model.num_nodes())
+            && (10..=200).contains(&self.local_num_nodes)
+    }
+    fn state_revision(&self) -> u64 {
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.revision.hash(&mut h);
+        self.local_num_nodes.hash(&mut h);
+        self.topology_source.hash(&mut h);
+        self.model.beta().to_bits().hash(&mut h);
+        self.model.gamma().to_bits().hash(&mut h);
+        self.seed.hash(&mut h);
+        self.budget.hash(&mut h);
+        self.vaccinated_nodes.hash(&mut h);
+        self.quarantined_edges.hash(&mut h);
+        self.is_running.hash(&mut h);
+        self.follow_workspace_graph.hash(&mut h);
+        self.applied_bus_revision.hash(&mut h);
+        self.active_challenge.hash(&mut h);
+        h.finish().max(1)
+    }
+    fn save_state(&self) -> Option<String> {
+        self.serialize_net_prop_state()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.load_validated_state_json(state)
+    }
+}
+
+impl crate::framework::ToolChallengeHost for NetworkPropagationTool {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+        self.set_epi_challenge(challenge_id)
+    }
+
+    fn active_challenge_id(&self) -> Option<&'static str> {
+        self.active_challenge
+    }
+
+    fn evaluate_challenge(&self) -> Option<crate::framework::ChallengeEvaluation> {
+        self.eval_epi_challenge()
+    }
+
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        self.topology_observables()
+    }
+}
+
+impl crate::framework::ToolExporter for NetworkPropagationTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_epi_plot_primitives()
+    }
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_epi_export_tables()
+    }
+}
+
+impl crate::framework::ToolStepping for NetworkPropagationTool {
+    fn step_simulation(&mut self) {
+        self.step_once();
     }
 }
 

@@ -49,51 +49,12 @@ impl Default for TurbulenceTool {
 
 use crate::framework::InteractiveTool;
 
-impl InteractiveTool for TurbulenceTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for TurbulenceTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Turbulence / Reynolds Analysis"
-    }
-
-    fn domain(&self) -> &'static str {
-        "fluid_dynamics"
-    }
-
-    fn state_revision(&self) -> u64 {
-        use std::hash::{Hash, Hasher};
-        let mut h = std::collections::hash_map::DefaultHasher::new();
-        self.density.to_bits().hash(&mut h);
-        self.dynamic_viscosity.to_bits().hash(&mut h);
-        self.velocity.to_bits().hash(&mut h);
-        self.length.to_bits().hash(&mut h);
-        (self.geometry as u8).hash(&mut h);
-        h.finish().max(1)
-    }
-
-    fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
-        TURBULENCE_ATLAS_AXIS_PAIRS
-    }
-
-    fn active_atlas_coords(&self, axis_keys: (&'static str, &'static str)) -> (f64, f64) {
-        self.turb_atlas_coords(axis_keys)
-    }
-
-    fn atlas_context_signature(&self, axis_keys: (&'static str, &'static str)) -> u64 {
-        self.turb_atlas_signature(axis_keys)
-    }
-
-    fn build_atlas_cartographer(
-        &self,
-        axis_keys: (&'static str, &'static str),
-    ) -> Option<std::sync::Arc<dyn RegimeCartographer>> {
-        TurbulenceCartographer::new(self, axis_keys)
-            .map(|c| std::sync::Arc::new(c) as std::sync::Arc<dyn RegimeCartographer>)
-    }
-
-    fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
-        self.apply_turbulence_teleport(ev);
     }
 
     #[cfg(test)]
@@ -104,45 +65,6 @@ impl InteractiveTool for TurbulenceTool {
     #[cfg(test)]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&TurbulenceState {
-            density: self.density,
-            dynamic_viscosity: self.dynamic_viscosity,
-            velocity: self.velocity,
-            length: self.length,
-            geometry: self.geometry,
-        })
-        .ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let loaded: TurbulenceState =
-            serde_json::from_str(state).map_err(|e| format!("Invalid turbulence state: {e}"))?;
-        if ![
-            loaded.density,
-            loaded.dynamic_viscosity,
-            loaded.velocity,
-            loaded.length,
-        ]
-        .iter()
-        .all(|v| v.is_finite())
-            || !(0.0..=20_000.0).contains(&loaded.density)
-            || loaded.density <= 0.0
-            || !(1e-6..=10.0).contains(&loaded.dynamic_viscosity)
-            || !(0.0..=1000.0).contains(&loaded.velocity)
-            || !(0.0..=100.0).contains(&loaded.length)
-            || loaded.length <= 0.0
-        {
-            return Err("Turbulence fluid or geometry parameters out of bounds".into());
-        }
-        self.density = loaded.density;
-        self.dynamic_viscosity = loaded.dynamic_viscosity;
-        self.velocity = loaded.velocity;
-        self.length = loaded.length;
-        self.geometry = loaded.geometry;
-        Ok(())
     }
 
     #[allow(clippy::too_many_lines, clippy::cognitive_complexity)]
@@ -307,6 +229,85 @@ impl InteractiveTool for TurbulenceTool {
     }
 }
 
+math_explorer_gui_framework::impl_default_tool_capabilities!(TurbulenceTool: input, challenge, exporter, stepping, sonifier);
+impl crate::framework::ToolAtlasProvider for TurbulenceTool {
+    fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
+        TURBULENCE_ATLAS_AXIS_PAIRS
+    }
+    fn active_atlas_coords(&self, axis_keys: (&'static str, &'static str)) -> (f64, f64) {
+        self.turb_atlas_coords(axis_keys)
+    }
+    fn atlas_context_signature(&self, axis_keys: (&'static str, &'static str)) -> u64 {
+        self.turb_atlas_signature(axis_keys)
+    }
+    fn build_atlas_cartographer(
+        &self,
+        axis_keys: (&'static str, &'static str),
+    ) -> Option<std::sync::Arc<dyn RegimeCartographer>> {
+        TurbulenceCartographer::new(self, axis_keys)
+            .map(|c| std::sync::Arc::new(c) as std::sync::Arc<dyn RegimeCartographer>)
+    }
+    fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
+        self.apply_turbulence_teleport(ev);
+    }
+}
+
+impl crate::framework::ToolPersistence for TurbulenceTool {
+    fn domain(&self) -> &'static str {
+        "fluid_dynamics"
+    }
+
+    fn state_revision(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.density.to_bits().hash(&mut h);
+        self.dynamic_viscosity.to_bits().hash(&mut h);
+        self.velocity.to_bits().hash(&mut h);
+        self.length.to_bits().hash(&mut h);
+        (self.geometry as u8).hash(&mut h);
+        h.finish().max(1)
+    }
+
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&TurbulenceState {
+            density: self.density,
+            dynamic_viscosity: self.dynamic_viscosity,
+            velocity: self.velocity,
+            length: self.length,
+            geometry: self.geometry,
+        })
+        .ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        let loaded: TurbulenceState =
+            serde_json::from_str(state).map_err(|e| format!("Invalid turbulence state: {e}"))?;
+        if ![
+            loaded.density,
+            loaded.dynamic_viscosity,
+            loaded.velocity,
+            loaded.length,
+        ]
+        .iter()
+        .all(|v| v.is_finite())
+            || !(0.0..=20_000.0).contains(&loaded.density)
+            || loaded.density <= 0.0
+            || !(1e-6..=10.0).contains(&loaded.dynamic_viscosity)
+            || !(0.0..=1000.0).contains(&loaded.velocity)
+            || !(0.0..=100.0).contains(&loaded.length)
+            || loaded.length <= 0.0
+        {
+            return Err("Turbulence fluid or geometry parameters out of bounds".into());
+        }
+        self.density = loaded.density;
+        self.dynamic_viscosity = loaded.dynamic_viscosity;
+        self.velocity = loaded.velocity;
+        self.length = loaded.length;
+        self.geometry = loaded.geometry;
+        Ok(())
+    }
+}
+
 impl TurbulenceTool {
     pub fn update(&mut self, dt: f64) {
         self.time += dt;
@@ -328,7 +329,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for TurbulenceTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for TurbulenceTool {
     fn theory_description(&self) -> String {
         let re = (self.density * self.velocity * self.length) / self.dynamic_viscosity;
         let geom_str = match self.geometry {
@@ -365,8 +366,9 @@ impl scientific_metadata::theory::TheoryDescribable for TurbulenceTool {
 
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
-        use scientific_metadata::theory::ParameterConstraint;
+    ) -> std::collections::HashMap<String, crate::scientific_metadata::theory::ParameterConstraint>
+    {
+        use crate::scientific_metadata::theory::ParameterConstraint;
         let c = |min, max, step| ParameterConstraint { min, max, step };
         std::collections::HashMap::from([
             ("density".to_string(), c(0.1, 20_000.0, 10.0)),

@@ -265,8 +265,8 @@ struct RiemannState {
     custom_params: BTreeMap<String, f64>,
 }
 
-impl InteractiveTool for RiemannIntegrationTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for RiemannIntegrationTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -274,16 +274,29 @@ impl InteractiveTool for RiemannIntegrationTool {
         "Riemann Integration"
     }
 
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        if self.draw_controls(parent_ui) {
+            self.recalculate();
+        }
+        self.draw_plot(parent_ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(RiemannIntegrationTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for RiemannIntegrationTool {
     fn domain(&self) -> &'static str {
         "analysis"
-    }
-
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot_with_code()
-    }
-
-    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
-        self.build_code_artifact()
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -349,22 +362,15 @@ impl InteractiveTool for RiemannIntegrationTool {
         self.recalculate();
         Ok(())
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for RiemannIntegrationTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot_with_code()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        if self.draw_controls(parent_ui) {
-            self.recalculate();
-        }
-        self.draw_plot(parent_ui);
+    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
+        self.build_code_artifact()
     }
 }
 
@@ -383,7 +389,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for RiemannIntegrationTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for RiemannIntegrationTool {
     fn theory_description(&self) -> String {
         format!(
             "Numerical approximation of the definite integral $\\int_a^b f(x) dx$ for {} using {} over interval [{:.2}, {:.2}] (estimated error {:.2e}).",

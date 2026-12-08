@@ -12,6 +12,7 @@ use state::{evaluate_control, evaluate_iid, evaluate_snis, WorkbenchState};
 pub use state::{BootstrapStatKind, WorkbenchBenchmark, WorkbenchViewMode};
 
 use crate::framework::{ExportCapabilities, InteractiveTool};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use egui_plot::PlotPoint;
@@ -22,7 +23,6 @@ use math_explorer::pure_math::statistics::bootstrap::{
 use math_explorer::pure_math::statistics::monte_carlo::{MonteCarloEstimate, MonteCarloWorkspace};
 use math_explorer::registry::MAX_ITERATIONS;
 use oxidize_core::rng::{sample_open, OxidizeRng};
-use scientific_metadata::theory::TheoryDescribable;
 
 pub(super) const MIN_SAMPLES: usize = 32;
 pub(super) const MAX_SAMPLES: usize = MAX_ITERATIONS;
@@ -388,25 +388,39 @@ impl MonteCarloWorkbenchTool {
     }
 }
 
-impl InteractiveTool for MonteCarloWorkbenchTool {
+impl crate::framework::InteractiveTool for MonteCarloWorkbenchTool {
     fn name(&self) -> &'static str {
         "Monte Carlo & Bootstrap Workbench"
-    }
-
-    fn domain(&self) -> &'static str {
-        "financial_math"
     }
 
     fn theory(&self) -> &dyn TheoryDescribable {
         self
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_compute_shader()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_workspace(ui);
     }
 
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        self.build_mc_compute_wgsl()
+    fn show_ui(&mut self, ui: &mut egui::Ui) {
+        self.render_controls_panel(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(MonteCarloWorkbenchTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for MonteCarloWorkbenchTool {
+    fn domain(&self) -> &'static str {
+        "financial_math"
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -457,37 +471,6 @@ impl InteractiveTool for MonteCarloWorkbenchTool {
         self.seed = parsed.seed;
         self.recompute();
         Ok(())
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
-    }
-
-    fn show_ui(&mut self, ui: &mut egui::Ui) {
-        self.render_controls_panel(ui);
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_export_datasets()
-    }
-
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_export_primitives()
-    }
-
-    fn step_simulation(&mut self) {
-        self.seed = self.seed.wrapping_add(1);
-        self.recompute();
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

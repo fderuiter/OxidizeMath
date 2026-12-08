@@ -3,6 +3,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, ToolMetadata};
 use cohort::{ComparatorKind, PairingMode, WinRatioPlotMode};
 use math_commons::registry::{MAX_ITERATIONS, TOLERANCE_FAST};
@@ -103,7 +105,7 @@ fn test_zero_alloc_hot_path_and_headless_ui_and_reports() {
     let mut tool = WinRatioTool::default();
     tool.recalculate();
 
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         tool.evaluate_hot_path();
     });
     assert!(!tool.prc_points.is_empty());

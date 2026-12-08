@@ -2,6 +2,8 @@
 
 use super::*;
 use crate::framework::ShaderExportFormat;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use std::collections::BTreeMap;
 
 #[test]

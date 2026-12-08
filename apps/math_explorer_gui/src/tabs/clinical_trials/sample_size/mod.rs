@@ -223,8 +223,8 @@ impl SampleSizeCalculatorTool {
     }
 }
 
-impl InteractiveTool for SampleSizeCalculatorTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for SampleSizeCalculatorTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -232,16 +232,16 @@ impl InteractiveTool for SampleSizeCalculatorTool {
         "Sample Size Calculator"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        ui::show_sample_size_inside(self, ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(SampleSizeCalculatorTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for SampleSizeCalculatorTool {
     fn domain(&self) -> &'static str {
         "clinical_trials"
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        export::collect_export_datasets(self)
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -333,9 +333,15 @@ impl InteractiveTool for SampleSizeCalculatorTool {
         self.result = Ok(result);
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        ui::show_sample_size_inside(self, ui);
+impl crate::framework::ToolExporter for SampleSizeCalculatorTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        export::collect_export_datasets(self)
     }
 }
 
@@ -362,7 +368,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for SampleSizeCalculatorTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for SampleSizeCalculatorTool {
     fn theory_description(&self) -> String {
         match self.mode {
             CalculationMode::Means => format!(

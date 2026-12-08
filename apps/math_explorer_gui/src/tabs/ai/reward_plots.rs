@@ -278,28 +278,12 @@ impl RewardPlotsTool {
     }
 }
 
-impl InteractiveTool for RewardPlotsTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for RewardPlotsTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Reward Plots"
-    }
-    fn domain(&self) -> &'static str {
-        "ai"
-    }
-
-    fn set_suspended(&mut self, suspended: bool) {
-        self.controller.set_suspended(suspended);
-    }
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-    fn save_state(&self) -> Option<String> {
-        self.save_preset_state()
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.try_load_preset_state(state)
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -332,6 +316,29 @@ impl InteractiveTool for RewardPlotsTool {
     }
 }
 
+math_explorer_gui_framework::impl_default_tool_capabilities!(RewardPlotsTool: input, atlas, challenge, exporter, sonifier);
+
+impl crate::framework::ToolPersistence for RewardPlotsTool {
+    fn domain(&self) -> &'static str {
+        "ai"
+    }
+    fn state_revision(&self) -> u64 {
+        self.revision
+    }
+    fn save_state(&self) -> Option<String> {
+        self.save_preset_state()
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.try_load_preset_state(state)
+    }
+}
+
+impl crate::framework::ToolStepping for RewardPlotsTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.controller.set_suspended(suspended);
+    }
+}
+
 // [cite:modular_polynomials_review]
 
 inventory::submit! {
@@ -356,7 +363,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for RewardPlotsTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for RewardPlotsTool {
     fn theory_description(&self) -> String {
         "Episodic cumulative return $G_t = \\sum_{k=0}^{\\infty} \\gamma^k R_{t+k+1}$ paired with mean Bellman optimality residual $|\\hat{V}(s) - V^*(s)|$ across sculpted windy MDPs.".into()
     }

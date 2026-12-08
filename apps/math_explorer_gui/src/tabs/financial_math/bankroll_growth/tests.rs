@@ -1,6 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolPersistence as _;
 use math_explorer::pure_math::statistics::kelly::{DrawdownConstraint, PushWager};
 
 #[test]
@@ -102,7 +104,7 @@ fn test_f_030_overbetting_divergence_callout_and_zero_allocation() {
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             lab.evaluate_in_place(100.0, &p, &o, 200, 1);
         });
     }
@@ -188,7 +190,7 @@ fn test_push_quarter_line_and_slate_bankroll_models_and_zero_alloc_push_ensemble
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             lab.evaluate_push_and_drawdown_in_place(1000.0, &pw, Some(&dc), 120, 2);
         });
     }
@@ -208,7 +210,7 @@ fn test_full_kelly_50pct_drawdown_risk_and_half_kelly_reduction() {
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             lab.evaluate_in_place(100.0, &p, &o, 200, 0);
         });
     }

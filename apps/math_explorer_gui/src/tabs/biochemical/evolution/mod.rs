@@ -13,11 +13,11 @@ pub use presets::{EvolutionaryBiologyState, EvolutionaryTheory};
 
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use math_explorer::biology::evolution::HawkDovePopulation;
 use math_explorer::primitives::UnitInterval;
 use math_explorer::pure_math::analysis::ode::{ArrayState, RungeKutta4, SolverExt};
-use scientific_metadata::theory::TheoryDescribable;
 use std::hash::{Hash, Hasher};
 
 /// Interactive studio exploring [`HawkDovePopulation`] replicator dynamics, mixed ESS
@@ -153,49 +153,35 @@ impl FiniteStateGuard for EvolutionaryBiologyTool {
     }
 }
 
-impl InteractiveTool for EvolutionaryBiologyTool {
+impl crate::framework::InteractiveTool for EvolutionaryBiologyTool {
     fn name(&self) -> &'static str {
         "Evolutionary Replicator Lab"
-    }
-
-    fn domain(&self) -> &'static str {
-        "biochemical"
     }
 
     fn theory(&self) -> &dyn TheoryDescribable {
         &self.theory
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let dove_pts: Vec<[f64; 2]> = self
-            .primary_hawk_traj
-            .iter()
-            .map(|&[t, p]| [t, 1.0 - p])
-            .collect();
-        vec![
-            (
-                "Hawk Frequency p_H(t)".to_string(),
-                self.primary_hawk_traj.clone(),
-            ),
-            ("Dove Frequency p_D(t)".to_string(), dove_pts),
-            (
-                "Replicator Phase Velocity dp_H/dt".to_string(),
-                self.phase_curve.clone(),
-            ),
-        ]
-    }
-
-    fn step_simulation(&mut self) {
-        self.state.horizon = (self.state.horizon + 2.0).min(80.0);
-        self.recompute();
-    }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.render_studio(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(EvolutionaryBiologyTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for EvolutionaryBiologyTool {
+    fn domain(&self) -> &'static str {
+        "biochemical"
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -237,15 +223,37 @@ impl InteractiveTool for EvolutionaryBiologyTool {
         self.recompute();
         Ok(())
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for EvolutionaryBiologyTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let dove_pts: Vec<[f64; 2]> = self
+            .primary_hawk_traj
+            .iter()
+            .map(|&[t, p]| [t, 1.0 - p])
+            .collect();
+        vec![
+            (
+                "Hawk Frequency p_H(t)".to_string(),
+                self.primary_hawk_traj.clone(),
+            ),
+            ("Dove Frequency p_D(t)".to_string(), dove_pts),
+            (
+                "Replicator Phase Velocity dp_H/dt".to_string(),
+                self.phase_curve.clone(),
+            ),
+        ]
+    }
+}
+
+impl crate::framework::ToolStepping for EvolutionaryBiologyTool {
+    fn step_simulation(&mut self) {
+        self.state.horizon = (self.state.horizon + 2.0).min(80.0);
+        self.recompute();
     }
 }
 

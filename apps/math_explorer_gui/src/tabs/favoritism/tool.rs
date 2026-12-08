@@ -4,10 +4,10 @@ use super::state::{clamp_selected_child_index, ChildInputsState, ChildState, Fav
 use super::theory::FavoritismTheory;
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::{ExportCapabilities, InteractiveTool};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use egui_plot::{Bar, BarChart, Plot};
 use math_explorer::applied::favoritism::{calculate_favoritism_score, FavoritismInputs};
-use scientific_metadata::theory::TheoryDescribable;
 use std::hash::{Hash, Hasher};
 
 /// Runtime representation of a family member and their evaluated favoritism score.
@@ -316,35 +316,9 @@ impl FavoritismTool {
     }
 }
 
-impl InteractiveTool for FavoritismTool {
+impl crate::framework::InteractiveTool for FavoritismTool {
     fn name(&self) -> &'static str {
         "Favoritism"
-    }
-
-    fn domain(&self) -> &'static str {
-        "favoritism"
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let sorted = self.sorted_children();
-        if sorted.is_empty() {
-            return Vec::new();
-        }
-        let points: Vec<[f64; 2]> = sorted
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| c.score.is_finite())
-            .map(|(i, c)| [i as f64, c.score])
-            .collect();
-        if points.is_empty() {
-            Vec::new()
-        } else {
-            vec![("Favoritism Scores".to_string(), points)]
-        }
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -355,6 +329,14 @@ impl InteractiveTool for FavoritismTool {
 
     fn theory(&self) -> &dyn TheoryDescribable {
         &self.theory
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(FavoritismTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for FavoritismTool {
+    fn domain(&self) -> &'static str {
+        "favoritism"
     }
 
     fn state_revision(&self) -> u64 {
@@ -394,5 +376,29 @@ impl InteractiveTool for FavoritismTool {
             clamp_selected_child_index(parsed.selected_child_index, self.children.len());
         self.new_child_name = parsed.new_child_name;
         Ok(())
+    }
+}
+
+impl crate::framework::ToolExporter for FavoritismTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let sorted = self.sorted_children();
+        if sorted.is_empty() {
+            return Vec::new();
+        }
+        let points: Vec<[f64; 2]> = sorted
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.score.is_finite())
+            .map(|(i, c)| [i as f64, c.score])
+            .collect();
+        if points.is_empty() {
+            Vec::new()
+        } else {
+            vec![("Favoritism Scores".to_string(), points)]
+        }
     }
 }

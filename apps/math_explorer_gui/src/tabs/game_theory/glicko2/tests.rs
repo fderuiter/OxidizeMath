@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::framework::SimulationFramework;
+use crate::framework::ToolPersistence as _;
 use crate::presets::Glicko2PlayerPreset;
 
 #[test]

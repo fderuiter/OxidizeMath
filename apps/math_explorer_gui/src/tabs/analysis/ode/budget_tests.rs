@@ -5,6 +5,8 @@ use super::budget::{
 };
 use super::*;
 use crate::accessibility::{all_announcements, clear_test_announcements};
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{SimulationFramework, MAX_TOOL_STATE_BYTES};
 use crate::presets::ReplicatorPresetConfig;
 use crate::url_state::MAX_DECODED_URL_STATE_BYTES;

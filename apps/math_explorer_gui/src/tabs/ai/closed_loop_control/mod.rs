@@ -138,23 +138,12 @@ impl ClosedLoopControlTool {
     }
 }
 
-impl InteractiveTool for ClosedLoopControlTool {
+impl crate::framework::InteractiveTool for ClosedLoopControlTool {
     fn name(&self) -> &'static str {
         "Closed-Loop EKF Control"
     }
 
-    fn domain(&self) -> &'static str {
-        "ai"
-    }
-
-    fn set_suspended(&mut self, suspended: bool) {
-        self.suspended = suspended;
-        if let Some(worker) = &mut self.worker {
-            worker.set_suspended(suspended);
-        }
-    }
-
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -167,11 +156,10 @@ impl InteractiveTool for ClosedLoopControlTool {
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         ui::show_tool_inside(self, ui);
     }
+}
 
-    fn has_finite_parameters(&self) -> bool {
-        self.state.is_finite()
-    }
-
+math_explorer_gui_framework::impl_default_tool_capabilities!(ClosedLoopControlTool: input, atlas, sonifier);
+impl crate::framework::ToolChallengeHost for ClosedLoopControlTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         let out = self.pipeline.last_output;
         vec![
@@ -187,6 +175,16 @@ impl InteractiveTool for ClosedLoopControlTool {
                 f64::from(self.pipeline.episodes_trained),
             ),
         ]
+    }
+}
+
+impl crate::framework::ToolPersistence for ClosedLoopControlTool {
+    fn domain(&self) -> &'static str {
+        "ai"
+    }
+
+    fn has_finite_parameters(&self) -> bool {
+        self.state.is_finite()
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -212,7 +210,9 @@ impl InteractiveTool for ClosedLoopControlTool {
         self.rebuild_simulation();
         true
     }
+}
 
+impl crate::framework::ToolExporter for ClosedLoopControlTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -260,13 +260,22 @@ impl InteractiveTool for ClosedLoopControlTool {
             ..Default::default()
         })
     }
+}
+
+impl crate::framework::ToolStepping for ClosedLoopControlTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.suspended = suspended;
+        if let Some(worker) = &mut self.worker {
+            worker.set_suspended(suspended);
+        }
+    }
 
     fn step_simulation(&mut self) {
         let _ = self.step_closed_loop();
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for ClosedLoopControlTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for ClosedLoopControlTool {
     fn theory_description(&self) -> String {
         "Nonlinear Extended Kalman Filtering propagates discrete RK4 tangent Jacobians $F_k = \\partial f_{\\text{RK4}} / \\partial x$ to reconstruct hidden state coordinates and posterior covariance $P_{k|k}$ from noisy scalar observations $z_k = h(x_k) + v_k$. Coupling $\\hat{x}_{k|k}$ to critic-free Group Relative Policy Optimization ($\\hat{A}_g = (R_g - \\mu_R)/(\\sigma_R + \\epsilon)$ with clipped importance ratios) or zero-allocation tabular Q-learning stabilizes unstable Lorenz periodic orbits via OGY Rayleigh thrusts, suppresses SEIR epidemic peaks from inferred latent exposures, and maintains Bateman ADME plasma drug levels inside $[\\text{MEC}, \\text{MTC}]$.".to_string()
     }

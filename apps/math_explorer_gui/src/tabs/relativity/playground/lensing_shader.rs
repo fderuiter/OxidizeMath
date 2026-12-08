@@ -2,6 +2,7 @@
 
 //! Standalone WGSL (`.wgsl`), GLSL (`.glsl`), WebGL2 (`#version 300 es`), and Shadertoy (`mainImage`) lensing shaders.
 
+use crate::framework::ToolPersistence as _;
 use std::fmt::Write;
 
 use crate::framework::{InteractiveTool, ShaderDialect};

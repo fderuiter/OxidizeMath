@@ -162,7 +162,7 @@ fn test_primary_module_each_domain_shows_only_belonging_modules() {
         let sub_texts = run_menu_frame(&ctx, &mut app, vec![egui::Event::PointerMoved(dom_pos)]);
 
         for tab in &app.tabs {
-            let belongs = AcademicDomain::from_str(tab.academic_domain()) == Some(domain);
+            let belongs = AcademicDomain::parse(tab.academic_domain()) == Some(domain);
             // Scope lookup to child flyout column to the right of the domain button
             let shown = sub_texts
                 .iter()
@@ -390,22 +390,22 @@ fn test_split_viewport_pane_header_flyout_assigns_biology_module() {
 #[test]
 fn test_academic_domain_from_str_variants_and_empty_domain_graceful_skip() {
     assert_eq!(
-        AcademicDomain::from_str("Pure Math"),
+        AcademicDomain::parse("Pure Math"),
         Some(AcademicDomain::PureMath)
     );
     assert_eq!(
-        AcademicDomain::from_str("  pure_math "),
+        AcademicDomain::parse("  pure_math "),
         Some(AcademicDomain::PureMath)
     );
     assert_eq!(
-        AcademicDomain::from_str("applied-math"),
+        AcademicDomain::parse("applied-math"),
         Some(AcademicDomain::AppliedMath)
     );
     assert_eq!(
-        AcademicDomain::from_str("Artificial Intelligence"),
+        AcademicDomain::parse("Artificial Intelligence"),
         Some(AcademicDomain::Ai)
     );
-    assert_eq!(AcademicDomain::from_str("unknown_category"), None);
+    assert_eq!(AcademicDomain::parse("unknown_category"), None);
 
     // Simulate disabled optional features where tabs list is empty
     let ctx = egui::Context::default();

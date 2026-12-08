@@ -3,6 +3,8 @@
 use super::*;
 use crate::app::MathExplorerApp;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolPersistence as _;
 use eframe::egui::{self, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect};
 use math_explorer::epidemiology::networks::{NetworkEpidemicModel, NodeState};
 
@@ -31,7 +33,7 @@ fn test_zero_allocation_step_under_verified_allocator_in_gui() {
     let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         let _ = compute_network_analytics(&tool.model);
         tool.model.step_with_rng(&mut tool.rng);
     });
@@ -401,7 +403,7 @@ fn test_epi_challenges_lockstep_zero_alloc_twin_and_budget_clamping() {
             let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
-            verified_engine::engine::VerifiedEngine::run_verified(|| {
+            crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
                 for _ in 0..90 {
                     tool.step_models_lockstep();
                 }

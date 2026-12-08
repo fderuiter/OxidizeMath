@@ -10,8 +10,8 @@ use crate::async_sim::atlas::{
     atlas_regime_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, AtlasTeleportEvent,
     RegimeCartographer,
 };
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
-use scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;

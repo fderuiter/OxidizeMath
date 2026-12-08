@@ -7,8 +7,8 @@ use super::{
     MIN_SEQ_LEN,
 };
 use crate::framework::{StarterPresetMetadata, ToolMetadata};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use egui_plot::ExportPrimitive;
-use scientific_metadata::theory::TheoryDescribable;
 use serde::{Deserialize, Serialize};
 
 /// Active inference & calibration mode in [`HmmOuWorkbenchTool`].

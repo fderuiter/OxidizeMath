@@ -114,13 +114,31 @@ impl TournamentIoState {
     }
 }
 
-impl InteractiveTool for Glicko2TournamentTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for Glicko2TournamentTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Glicko-2 Tournament"
     }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let ctx = parent_ui.ctx().clone();
+        self.poll_io(&ctx);
+        let side_id = crate::framework::scoped_panel_id(parent_ui, "glicko2_control_panel");
+        crate::framework::PaneSidePanel::left(side_id).show_inside(parent_ui, |ui| {
+            self.show_side_controls(ui);
+        });
+        self.show_bottom_dock(parent_ui);
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_central_plot(ui);
+        });
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(Glicko2TournamentTool: input, atlas, challenge, exporter, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for Glicko2TournamentTool {
     fn domain(&self) -> &'static str {
         "game_theory"
     }
@@ -168,22 +186,9 @@ impl InteractiveTool for Glicko2TournamentTool {
             .map_err(|e| format!("Invalid Glicko2TournamentTool state: {e}"))?;
         self.apply_config(cfg)
     }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        let ctx = parent_ui.ctx().clone();
-        self.poll_io(&ctx);
-        let side_id = crate::framework::scoped_panel_id(parent_ui, "glicko2_control_panel");
-        crate::framework::PaneSidePanel::left(side_id).show_inside(parent_ui, |ui| {
-            self.show_side_controls(ui);
-        });
-        self.show_bottom_dock(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_central_plot(ui);
-        });
-    }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for Glicko2TournamentTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for Glicko2TournamentTool {
     fn theory_description(&self) -> String {
         "Multi-competitor Bayesian skill estimation under Mark Glickman's Glicko-2 system: each rating period freezes pre-period ratings $(\\mu_j, \\phi_j)$, updates volatility $\\sigma'$ via Illinois root-finding, inflates deviation $\\phi^* = \\sqrt{\\phi^2 + \\sigma'^2}$, and computes posterior $(\\mu', \\phi')$ with 95% confidence interval $r \\pm 2\\,\\text{RD}$.".into()
     }

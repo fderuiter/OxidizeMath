@@ -161,9 +161,9 @@ impl CeraTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for CeraTool {
-    fn maturity_tier(&self) -> scientific_metadata::theory::MaturityTier {
-        scientific_metadata::theory::MaturityTier::Experimental
+impl crate::scientific_metadata::theory::TheoryDescribable for CeraTool {
+    fn maturity_tier(&self) -> crate::scientific_metadata::theory::MaturityTier {
+        crate::scientific_metadata::theory::MaturityTier::Experimental
     }
     fn theory_description(&self) -> String {
         format!(

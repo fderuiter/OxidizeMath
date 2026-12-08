@@ -2,6 +2,8 @@
 
 use super::presets::{CUSTOM_RIPPLE_MANIFOLD_PRESET_JSON, STARTER_PRESET_JSON};
 use super::*;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 
 #[test]
 fn surface_viewer_viewport_and_plot_export_work() {

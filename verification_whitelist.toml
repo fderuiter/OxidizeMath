@@ -34,6 +34,9 @@ doctest_floor_exempt_crates = [
 "engine_diffeq" = 3
 "engine_linalg" = 9
 "engine_opt" = 3
+"math_explorer_gui" = 1
+"math_explorer_gui_framework" = 1
+"unified_verification" = 1
 "engine_pde" = 3
 "engine_spectral" = 13
 "engine_symbolic" = 3
@@ -342,7 +345,7 @@ min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 10534
+"gui_tool" = 8993
 "infrastructure" = 47
 "metadata" = 22
 "no_std_engine" = 512
@@ -354,7 +357,42 @@ min_total_density = 0.120
 "engine_linalg" = 201
 "pure_math" = 4
 "scientific_metadata" = 22
-"math_explorer_gui" = 10601
+"math_explorer_gui" = 7837
+"math_explorer_gui_framework" = 1257
+
+[verification_debt.tab_domain_opt_out_caps]
+"ai" = 501
+"algorithmic_information" = 64
+"analysis" = 634
+"astrophysics" = 211
+"battery_degradation" = 100
+"biochemical" = 84
+"cannibalism" = 65
+"chaos" = 496
+"climate" = 17
+"clinical_trials" = 447
+"elliptic_curves" = 54
+"epidemiology" = 206
+"favoritism" = 31
+"financial_math" = 406
+"fluid_dynamics" = 251
+"game_theory" = 263
+"geometry_topology" = 497
+"graph_theory" = 300
+"hyperbolic_geometry" = 90
+"medical" = 247
+"morphogenesis" = 448
+"mri" = 296
+"neuroscience" = 183
+"number_theory" = 119
+"optics" = 107
+"optics_waves" = 78
+"paradox_lab" = 115
+"quantum" = 420
+"relativity" = 192
+"solid_state" = 328
+"stochastic_processes" = 133
+"traceability" = 28
 
 [verification_debt.file_opt_out_caps]
 "math_explorer_gui:src/tabs/optics_waves/tool.rs" = 2
@@ -369,25 +407,6 @@ vendored_crates = [
 
 [missing_docs.files]
 # Per-file outer #[allow(missing_docs)] caps; ratchets strictly downward via test-policy-audit
-"math_explorer_gui:src/async_sim/mod.rs" = 22
-"math_explorer_gui:src/async_sim/registry.rs" = 7
-"math_explorer_gui:src/async_sim/state.rs" = 29
-"math_explorer_gui:src/async_sim/unified/mod.rs" = 2
-"math_explorer_gui:src/async_sim/unified/tool.rs" = 3
-"math_explorer_gui:src/camera/mod.rs" = 1
-"math_explorer_gui:src/framework/mod.rs" = 7
-"math_explorer_gui:src/framework/ui.rs" = 2
-"math_explorer_gui:src/main.rs" = 5
-"math_explorer_gui:src/tabs/ai/q_table_inspector/runner.rs" = 2
-"math_explorer_gui:src/tabs/chaos/attractors/runner.rs" = 3
-"math_explorer_gui:src/tabs/epidemiology/sir.rs" = 2
-"math_explorer_gui:src/tabs/morphogenesis/tool.rs" = 2
-"math_explorer_gui:src/tabs/mri/runner.rs" = 3
-"math_explorer_gui:src/tabs/neuroscience/hodgkin_huxley.rs" = 1
-"math_explorer_gui:src/tabs/solid_state/ising.rs" = 2
-"math_explorer_gui:src/tabs/solid_state/ising/runner.rs" = 2
-"math_explorer_gui:src/tabs/traceability.rs" = 1
-"math_explorer_gui:src/tabs/traceability/presets.rs" = 2
 
 [security]
 allowed_sources = [

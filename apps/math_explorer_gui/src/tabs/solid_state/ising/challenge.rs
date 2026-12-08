@@ -6,6 +6,7 @@
 use super::preset::{FermiGamePreset, IsingInteractionMode};
 use super::runner::{apply_circular_droplet, DropletSeed, MAX_DROPLET_SEEDS};
 use super::{IsingModelTool, IsingState, DEFAULT_ISING_SIZE};
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata, InteractiveTool};
 use math_explorer::physics::stat_mech::ising::SpinLattice;
 use math_explorer::physics::stat_mech::KB;

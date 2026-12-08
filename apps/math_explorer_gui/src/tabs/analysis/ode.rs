@@ -194,14 +194,12 @@ impl OdeSolverTool {
                 )
             }
             OdePreset::PlanarCustom => {
-                crate::tabs::analysis::ode::custom_spec::planar_param_summary(self)
+                crate::tabs::analysis::ode::substates::planar_param_summary(self)
             }
             OdePreset::Custom if self.custom.custom_coupled => {
-                crate::tabs::analysis::ode::custom_spec::coupled_param_summary(self)
+                crate::tabs::analysis::ode::substates::coupled_param_summary(self)
             }
-            OdePreset::Custom => {
-                crate::tabs::analysis::ode::custom_spec::custom_param_summary(self)
-            }
+            OdePreset::Custom => crate::tabs::analysis::ode::substates::custom_param_summary(self),
         }
     }
 

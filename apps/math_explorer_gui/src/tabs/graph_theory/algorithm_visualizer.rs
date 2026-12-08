@@ -357,17 +357,38 @@ impl AlgorithmVisualizerTool {
     }
 }
 
-impl InteractiveTool for AlgorithmVisualizerTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for AlgorithmVisualizerTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
     fn name(&self) -> &'static str {
         "Algorithm Visualizer"
     }
-    fn domain(&self) -> &'static str {
-        "graph_theory"
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        self.sync_shared_topology(&ctx);
+        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
+            self.sync_from_bus(&ctx);
+        }
+        self.update_animation(&ctx);
+        self.render_controls(ui);
+        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
+            self.sync_from_bus(&ctx);
+        }
+        self.render_canvas(ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(AlgorithmVisualizerTool: input, atlas, sonifier);
+impl crate::framework::ToolChallengeHost for AlgorithmVisualizerTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         vec![
             ("node_count", self.node_positions.len() as f64),
@@ -379,29 +400,14 @@ impl InteractiveTool for AlgorithmVisualizerTool {
             ),
         ]
     }
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
-    }
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_visualizer_plot_primitives()
-    }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_visualizer_datasets()
-    }
-    fn step_simulation(&mut self) {
-        let total = self.total_steps();
-        if total > 0 {
-            self.animation_step = (self.animation_step + 1) % (total + 1);
-        }
+}
+
+impl crate::framework::ToolPersistence for AlgorithmVisualizerTool {
+    fn domain(&self) -> &'static str {
+        "graph_theory"
     }
     fn state_revision(&self) -> u64 {
         self.revision.max(1)
-    }
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 
     fn save_state(&self) -> Option<String> {
@@ -462,20 +468,6 @@ impl InteractiveTool for AlgorithmVisualizerTool {
         self.bump_revision();
         self.run_algorithm();
         Ok(())
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let ctx = ui.ctx().clone();
-        self.sync_shared_topology(&ctx);
-        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
-            self.sync_from_bus(&ctx);
-        }
-        self.update_animation(&ctx);
-        self.render_controls(ui);
-        if !SharedSimulationBus::is_link_topology_enabled(&ctx) {
-            self.sync_from_bus(&ctx);
-        }
-        self.render_canvas(ui);
     }
 }
 

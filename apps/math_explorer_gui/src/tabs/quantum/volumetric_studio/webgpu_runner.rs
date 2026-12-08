@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! `128^3` (`2,097,152`-voxel) WebGPU compute & off-main-thread Web Worker volumetric runner
 //! with GPU-resident ping-pong/basis buffers, WGSL extraction downsampling, and host/worker fallback.
 
@@ -14,17 +13,17 @@ use super::state::{
     FieldSourceMode, VolumetricStudioConfig, MAX_VOLUMETRIC_GRID, MAX_WEBGPU_VOLUMETRIC_GRID,
     MIN_VOLUMETRIC_GRID,
 };
-use crate::async_sim::web_worker::{
-    step_schnakenberg_3d_f32, VolumetricStepJob, VolumetricWorkerBridge,
-};
-use crate::async_sim::webgpu::{
-    GpuPulseSpec, WebGpuComputeDispatcher, WebGpuDispatcherState, MAX_PULSES_PER_SUBMIT,
-};
-use crate::web_io::PlatformInstant;
 use math_explorer::applied::isosurface::VoxelGrid;
 use math_explorer::physics::quantum::{
     HydrogenicSuperposition3D, OrbitalQuantumNumbers, QuantumFieldObservable,
 };
+use math_explorer_gui_framework::async_sim::web_worker::{
+    step_schnakenberg_3d_f32, VolumetricStepJob, VolumetricWorkerBridge,
+};
+use math_explorer_gui_framework::async_sim::webgpu::{
+    GpuPulseSpec, WebGpuComputeDispatcher, WebGpuDispatcherState, MAX_PULSES_PER_SUBMIT,
+};
+use math_explorer_gui_framework::web_io::PlatformInstant;
 use webgpu_buffers::{
     apply_pulse_to_uv_slices, build_turing_pulse_spec, enqueue_bounded_pulse,
     hash_quantum_basis_key, SeedRevisionTracker,

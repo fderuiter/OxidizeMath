@@ -1,6 +1,9 @@
 use super::billiards_tool::HyperbolicBilliardsTool;
 use super::disk_tool::HyperbolicDiskTool;
 use super::HyperbolicGeometryTab;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolInputTarget as _;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFramework};
 use crate::tabs::ExplorerTab;
 use eframe::egui;

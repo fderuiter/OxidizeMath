@@ -1,0 +1,114 @@
+{
+  "math_explorer_gui:src/app/mod.rs": [
+    {
+      "signature": "impl MathExplorerApp { pub fn apply_app_state (& mut self , _ : AppState) }"
+    },
+    {
+      "signature": "impl MathExplorerApp { pub fn get_app_state (& self) -> AppState }"
+    },
+    {
+      "signature": "impl MathExplorerApp { pub fn new (_ : & eframe :: CreationContext < '_ >) -> Self }"
+    },
+    {
+      "signature": "impl MathExplorerApp { pub fn redo (& mut self) }"
+    },
+    {
+      "signature": "impl MathExplorerApp { pub fn select_pane_tab (& mut self , _ : & egui :: Context , _ : usize , _ : usize) }"
+    },
+    {
+      "signature": "impl MathExplorerApp { pub fn select_tab (& mut self , _ : & egui :: Context , _ : usize) }"
+    },
+    {
+      "signature": "impl MathExplorerApp { pub fn undo (& mut self) }"
+    },
+    {
+      "signature": "pub struct MathExplorerApp"
+    }
+  ],
+  "math_explorer_gui:src/lib.rs": [
+    {
+      "signature": "pub fn init_framework_hooks ()"
+    },
+    {
+      "signature": "pub fn run_native () -> eframe :: Result"
+    },
+    {
+      "signature": "pub fn run_wasm ()"
+    },
+    {
+      "signature": "pub use app :: MathExplorerApp"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: FileDialogChannel"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: ModalFrameContext"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: ModalLifecycle"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: accessibility"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: async_sim"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: camera"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: csv_parser"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: framework"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: macros"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: plot3d_viewport"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: presets"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: reflective_ui"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: sensitivity"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: starter_gallery"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: tab_metadata"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: telemetry"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: url_state"
+    },
+    {
+      "signature": "pub use math_explorer_gui_framework :: web_io"
+    },
+    {
+      "signature": "pub use oxidizemath :: diagnostics"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_linalg"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_opt"
+    },
+    {
+      "signature": "pub use oxidizemath :: engine_symbolic"
+    },
+    {
+      "signature": "pub use oxidizemath :: scientific_metadata"
+    },
+    {
+      "signature": "pub use oxidizemath :: verified_engine"
+    }
+  ]
+}

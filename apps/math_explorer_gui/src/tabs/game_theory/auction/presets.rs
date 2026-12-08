@@ -6,10 +6,10 @@
 use super::atlas::{default_auction_atlas_axes, is_default_auction_atlas_axes};
 use super::MyersonAuctionTool;
 use crate::framework::TraceSnapshotManager;
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 pub use math_explorer::applied::game_theory::mechanism_design::{
     AuctionDistributionKind, AuctionRuleMode,
 };
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 

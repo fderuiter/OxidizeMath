@@ -221,30 +221,12 @@ impl NeuralNetworkVizTool {
     }
 }
 
-impl InteractiveTool for NeuralNetworkVizTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for NeuralNetworkVizTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Neural Network Viz"
-    }
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
-    }
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_nn_plot_primitives()
-    }
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_nn_export_tables()
-    }
-    fn step_simulation(&mut self) {
-        self.step_once();
-    }
-    fn domain(&self) -> &'static str {
-        "neuroscience"
-    }
-    fn state_revision(&self) -> u64 {
-        self.revision
     }
 
     #[cfg(test)]
@@ -255,29 +237,6 @@ impl InteractiveTool for NeuralNetworkVizTool {
     #[cfg(test)]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("neuron_count", self.neurons.len() as f64),
-            ("synapse_count", self.csr_weights.len() as f64),
-            (
-                "clamped_source_nodes",
-                self.clamped_source_nodes.unwrap_or(0) as f64,
-            ),
-            (
-                "synced_bus_revision",
-                self.synced_bus_revision.unwrap_or(0) as f64,
-            ),
-        ]
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.save_nn_state()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_nn_state(state)
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -309,6 +268,59 @@ impl InteractiveTool for NeuralNetworkVizTool {
     }
 }
 
+math_explorer_gui_framework::impl_default_tool_capabilities!(NeuralNetworkVizTool: input, atlas, sonifier);
+impl crate::framework::ToolChallengeHost for NeuralNetworkVizTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("neuron_count", self.neurons.len() as f64),
+            ("synapse_count", self.csr_weights.len() as f64),
+            (
+                "clamped_source_nodes",
+                self.clamped_source_nodes.unwrap_or(0) as f64,
+            ),
+            (
+                "synced_bus_revision",
+                self.synced_bus_revision.unwrap_or(0) as f64,
+            ),
+        ]
+    }
+}
+
+impl crate::framework::ToolPersistence for NeuralNetworkVizTool {
+    fn domain(&self) -> &'static str {
+        "neuroscience"
+    }
+    fn state_revision(&self) -> u64 {
+        self.revision
+    }
+
+    fn save_state(&self) -> Option<String> {
+        self.save_nn_state()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.load_nn_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for NeuralNetworkVizTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_nn_plot_primitives()
+    }
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_nn_export_tables()
+    }
+}
+
+impl crate::framework::ToolStepping for NeuralNetworkVizTool {
+    fn step_simulation(&mut self) {
+        self.step_once();
+    }
+}
+
 // [cite:cera_framework]
 
 inventory::submit! {
@@ -333,7 +345,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for NeuralNetworkVizTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for NeuralNetworkVizTool {
     fn theory_description(&self) -> String {
         match self.mode {
             NeuralDynamicsMode::HodgkinHuxley => format!(

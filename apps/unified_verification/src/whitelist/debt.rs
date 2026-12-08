@@ -36,6 +36,9 @@ pub struct VerificationDebtConfig {
     /// Per-file `opt_out` cap overrides (`>= 1`) for files allowed above `max_opt_outs_per_file`.
     #[serde(default, alias = "file_caps")]
     pub file_opt_out_caps: BTreeMap<String, usize>,
+    /// Per-domain `src/tabs/<domain>/` maximum `opt_out` counts (`>= 1`).
+    #[serde(default, alias = "tab_domain_caps")]
+    pub tab_domain_opt_out_caps: BTreeMap<String, usize>,
 }
 
 fn validate_positive_cap_map(
@@ -98,6 +101,11 @@ pub(crate) fn validate_verification_debt_config(
         "verification_debt.file_opt_out_caps",
         path,
     )?;
+    validate_positive_cap_map(
+        &cfg.tab_domain_opt_out_caps,
+        "verification_debt.tab_domain_opt_out_caps",
+        path,
+    )?;
     Ok(())
 }
 
@@ -134,11 +142,24 @@ fn lookup_file_cap(cfg: &VerificationDebtConfig, file: &str) -> Option<usize> {
         .or(cfg.max_opt_outs_per_file)
 }
 
+/// Extracts the `<domain>` segment from a `src/tabs/<domain>/...` file path, if present.
+pub(crate) fn tab_domain_for_file(file_path: &str) -> Option<String> {
+    let norm = file_path.trim().replace('\\', "/");
+    let (_, after) = norm.split_once("src/tabs/")?;
+    let domain = after.split('/').next()?;
+    if domain.is_empty() || domain.ends_with(".rs") {
+        None
+    } else {
+        Some(domain.to_string())
+    }
+}
+
 fn append_cap_violations(
     cfg: &VerificationDebtConfig,
     by_reason: BTreeMap<String, usize>,
     by_crate: BTreeMap<String, usize>,
     by_file: BTreeMap<String, usize>,
+    by_tab_domain: BTreeMap<String, usize>,
     violations: &mut Vec<String>,
 ) {
     for (reason, count) in by_reason {
@@ -169,6 +190,20 @@ fn append_cap_violations(
             ));
         }
     }
+    if !cfg.tab_domain_opt_out_caps.is_empty() {
+        for (domain, count) in by_tab_domain {
+            let cap = cfg
+                .tab_domain_opt_out_caps
+                .get(&domain)
+                .copied()
+                .unwrap_or(0);
+            if count > cap {
+                violations.push(format!(
+                    "Exceeded tab-domain opt_out cap for 'src/tabs/{domain}/': found {count} opted-out production fn(s), cap is {cap}"
+                ));
+            }
+        }
+    }
 }
 
 /// Evaluates opted-out production function counts against per-reason and per-crate caps in `cfg`,
@@ -183,6 +218,7 @@ pub(crate) fn evaluate_opt_out_caps(
     let mut by_reason: BTreeMap<String, usize> = BTreeMap::new();
     let mut by_crate: BTreeMap<String, usize> = BTreeMap::new();
     let mut by_file: BTreeMap<String, usize> = BTreeMap::new();
+    let mut by_tab_domain: BTreeMap<String, usize> = BTreeMap::new();
 
     for (raw_file, reason) in opt_outs {
         let norm_file = raw_file
@@ -218,8 +254,18 @@ pub(crate) fn evaluate_opt_out_caps(
         *by_crate
             .entry(crate_prefix_for_file(&norm_file))
             .or_insert(0) += *prod_fn_count;
+        if let Some(domain) = tab_domain_for_file(&norm_file) {
+            *by_tab_domain.entry(domain).or_insert(0) += *prod_fn_count;
+        }
     }
 
-    append_cap_violations(cfg, by_reason, by_crate, by_file, &mut violations);
+    append_cap_violations(
+        cfg,
+        by_reason,
+        by_crate,
+        by_file,
+        by_tab_domain,
+        &mut violations,
+    );
     violations
 }

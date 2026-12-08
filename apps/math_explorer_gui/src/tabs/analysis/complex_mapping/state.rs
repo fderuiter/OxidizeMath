@@ -133,7 +133,7 @@ impl ComplexMappingTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for ComplexMappingTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for ComplexMappingTool {
     fn theory_description(&self) -> String {
         let fn_desc = match self.function {
             MappingFunction::ZSquared => "quadratic power map $w = z^2$",

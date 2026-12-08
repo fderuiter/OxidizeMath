@@ -29,7 +29,6 @@ pub enum SolverExecutionState {
     },
 }
 
-#[allow(missing_docs)]
 pub struct AttractorSharedParams {
     pub sigma: f64,
     pub rho: f64,
@@ -61,7 +60,6 @@ impl Default for AttractorSharedParams {
 }
 
 #[derive(Clone)]
-#[allow(missing_docs)]
 pub struct AttractorSnapshot {
     pub history: VecDeque<Vector3<f64>>,
     pub current_vec: Vector3<f64>,
@@ -86,7 +84,6 @@ impl AttractorSnapshot {
     }
 }
 
-#[allow(missing_docs)]
 pub struct AttractorRunner {
     pub system: LorenzSystem,
     pub params: Arc<std::sync::RwLock<AttractorSharedParams>>,

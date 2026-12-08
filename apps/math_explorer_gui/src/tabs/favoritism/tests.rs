@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
 use eframe::egui::{self, CentralPanel, Frame};
 
@@ -255,7 +256,7 @@ fn test_favoritism_reset_live_region_theory_and_preset_io() {
             .show(ctx, |ui| tab.show_inside(ui, &mut frame));
     });
     assert!(
-        scientific_metadata::citation_registry::CitationRegistry::get("Favoritism")
+        crate::scientific_metadata::citation_registry::CitationRegistry::get("Favoritism")
             .is_some_and(|c| c.contains("Unified Favoritism Theory"))
     );
 }

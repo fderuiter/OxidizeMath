@@ -6,6 +6,7 @@
 use super::phantom::{build_polar_faces, canonical_bits};
 use super::{CorticalMorphometryTool, CorticalOverlayMode, SurfaceDisplayMode};
 use crate::framework::InteractiveTool;
+use crate::framework::ToolPersistence as _;
 use eframe::egui;
 use egui_plot::LineStyle;
 use math_commons::math_kernel::colormap::heatmap_color_high_contrast;

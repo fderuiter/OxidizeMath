@@ -34,7 +34,7 @@ impl CountingVerifiedAllocator {
 
 unsafe impl GlobalAlloc for CountingVerifiedAllocator {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let ptr = unsafe { verified_engine::allocator::VerifiedAllocator.alloc(layout) };
+        let ptr = unsafe { crate::verified_engine::allocator::VerifiedAllocator.alloc(layout) };
         if !ptr.is_null() {
             Self::record_live_delta(layout.size() as isize);
         }
@@ -43,11 +43,12 @@ unsafe impl GlobalAlloc for CountingVerifiedAllocator {
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         Self::record_live_delta(-(layout.size() as isize));
-        unsafe { verified_engine::allocator::VerifiedAllocator.dealloc(ptr, layout) }
+        unsafe { crate::verified_engine::allocator::VerifiedAllocator.dealloc(ptr, layout) }
     }
 
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        let ptr = unsafe { verified_engine::allocator::VerifiedAllocator.alloc_zeroed(layout) };
+        let ptr =
+            unsafe { crate::verified_engine::allocator::VerifiedAllocator.alloc_zeroed(layout) };
         if !ptr.is_null() {
             Self::record_live_delta(layout.size() as isize);
         }
@@ -55,8 +56,9 @@ unsafe impl GlobalAlloc for CountingVerifiedAllocator {
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
-        let next =
-            unsafe { verified_engine::allocator::VerifiedAllocator.realloc(ptr, layout, new_size) };
+        let next = unsafe {
+            crate::verified_engine::allocator::VerifiedAllocator.realloc(ptr, layout, new_size)
+        };
         if !next.is_null() {
             Self::record_live_delta(new_size as isize - layout.size() as isize);
         }
@@ -80,9 +82,9 @@ pub(crate) fn measure_coord_series_allocs<R>(f: impl FnOnce() -> R) -> (R, usize
     let _lock = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    verified_engine::allocator::reset_thread_alloc_stats();
+    crate::verified_engine::allocator::reset_thread_alloc_stats();
     let out = f();
-    let (count, bytes) = verified_engine::allocator::thread_alloc_stats();
+    let (count, bytes) = crate::verified_engine::allocator::thread_alloc_stats();
     (out, count as usize, bytes as usize)
 }
 

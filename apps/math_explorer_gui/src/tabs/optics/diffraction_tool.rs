@@ -2,6 +2,7 @@
 
 //! Far-field Fraunhofer single-slit, multi-slit grating, and circular Airy diffraction tool.
 
+use crate::framework::ToolPersistence as _;
 // [cite:optics]
 
 use eframe::egui::{self, Color32, ColorImage};
@@ -255,15 +256,35 @@ impl FiniteStateGuard for FraunhoferDiffractionTool {
     }
 }
 
-impl InteractiveTool for FraunhoferDiffractionTool {
+impl crate::framework::InteractiveTool for FraunhoferDiffractionTool {
     fn name(&self) -> &'static str {
         "Fraunhofer Diffraction Lab"
     }
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
+        self
+    }
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        if !self.has_finite_parameters() {
+            FiniteStateGuard::clamp_parameters(self);
+        }
+        self.draw_controls_panel(parent_ui);
+        self.draw_central_workspace(parent_ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(FraunhoferDiffractionTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for FraunhoferDiffractionTool {
     fn domain(&self) -> &'static str {
         "optics"
-    }
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
     }
     fn state_revision(&self) -> u64 {
         self.revision
@@ -293,6 +314,9 @@ impl InteractiveTool for FraunhoferDiffractionTool {
         self.recompute();
         Ok(())
     }
+}
+
+impl crate::framework::ToolExporter for FraunhoferDiffractionTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -309,27 +333,15 @@ impl InteractiveTool for FraunhoferDiffractionTool {
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
+}
+
+impl crate::framework::ToolStepping for FraunhoferDiffractionTool {
     fn step_simulation(&mut self) {
         self.recompute();
     }
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        if !self.has_finite_parameters() {
-            FiniteStateGuard::clamp_parameters(self);
-        }
-        self.draw_controls_panel(parent_ui);
-        self.draw_central_workspace(parent_ui);
-    }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for FraunhoferDiffractionTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for FraunhoferDiffractionTool {
     fn theory_description(&self) -> String {
         let airy_coeff = AIRY_FIRST_ZERO_J1 / std::f64::consts::PI;
         format!(

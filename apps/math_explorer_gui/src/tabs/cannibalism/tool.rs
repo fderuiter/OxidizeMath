@@ -5,6 +5,7 @@ use super::theory::CannibalismTheory;
 use crate::framework::{
     DiagnosticReport, ExportCapabilities, FiniteStateGuard, InteractiveTool, ToolStateBounds,
 };
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use egui::{Color32, ColorImage};
 use math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
@@ -13,7 +14,6 @@ use math_explorer::biology::cannibalism::{
     CannibalismModel, JuvenileAdultSolver, McKendrickSolver,
 };
 use nalgebra::Vector2;
-use scientific_metadata::theory::TheoryDescribable;
 use std::collections::VecDeque;
 use std::hash::Hasher;
 
@@ -348,17 +348,30 @@ impl FiniteStateGuard for PopulationStructureTool {
     }
 }
 
-impl InteractiveTool for PopulationStructureTool {
+impl crate::framework::InteractiveTool for PopulationStructureTool {
     fn name(&self) -> &'static str {
         "Population Structure & Cannibalism"
     }
 
-    fn domain(&self) -> &'static str {
-        "cannibalism"
-    }
-
     fn theory(&self) -> &dyn TheoryDescribable {
         &self.theory
+    }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        super::views::render_tool_inside(self, ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(PopulationStructureTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for PopulationStructureTool {
+    fn domain(&self) -> &'static str {
+        "cannibalism"
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -395,7 +408,9 @@ impl InteractiveTool for PopulationStructureTool {
         }
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for PopulationStructureTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -432,17 +447,10 @@ impl InteractiveTool for PopulationStructureTool {
             None
         }
     }
+}
 
+impl crate::framework::ToolStepping for PopulationStructureTool {
     fn step_simulation(&mut self) {
         self.advance_one_step();
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        super::views::render_tool_inside(self, ui);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
     }
 }

@@ -13,11 +13,11 @@ use crate::async_sim::atlas::{
 };
 use crate::framework::math_input::MAX_SYNTHESIZED_PARAMS;
 use crate::presets::OdePreset;
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use eframe::egui;
 use kernel::{classify_stack_dynamics, StackOdeDynamics};
 use math_commons::ast::CompiledExpr;
 use math_explorer::pure_math::analysis::ode::{ArrayState, IntegrationMethod};
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use std::collections::HashMap;
 
 const REGIME_COUNT: u8 = 4;

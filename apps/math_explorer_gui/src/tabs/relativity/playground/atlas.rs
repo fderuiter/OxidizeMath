@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use crate::async_sim::atlas::{
     atlas_regime_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use eframe::egui;
 use math_commons::ast::CompiledExpr;
 use math_explorer::physics::high_energy::{
@@ -14,7 +15,6 @@ use math_explorer::physics::high_energy::{
     RadialAtlasSummary,
 };
 pub use math_explorer::physics::high_energy::{kerr_prograde_critical_b, LensingRegime};
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 
 use super::sim::to_geodesic_kind;
 use super::{GeodesicMode, GeodesicPlaygroundTool, SpacetimePreset};

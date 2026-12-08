@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolExporter as _;
 
 #[test]
 fn test_sir_trace_snapshot_pinning_and_exports() {
@@ -174,7 +175,7 @@ fn test_sir_epidemic_peak_and_logistic_fit_r2() {
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             let pk = metrics::compute_epidemic_peak(&tool.i_points);
             assert!(pk.is_some());
         });

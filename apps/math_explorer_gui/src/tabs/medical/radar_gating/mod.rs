@@ -141,21 +141,13 @@ impl RadarGatingTool {
     }
 }
 
-impl InteractiveTool for RadarGatingTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for RadarGatingTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.focused_canvas
     }
 
     fn name(&self) -> &'static str {
         "Radar Respiratory Gating"
-    }
-
-    fn domain(&self) -> &'static str {
-        "medical"
     }
 
     fn show(&mut self, ctx: &egui::Context) {
@@ -166,6 +158,30 @@ impl InteractiveTool for RadarGatingTool {
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         ui::show_tool_inside(self, ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(RadarGatingTool: atlas, sonifier);
+
+impl crate::framework::ToolInputTarget for RadarGatingTool {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.focused_canvas
+    }
+}
+
+impl crate::framework::ToolPersistence for RadarGatingTool {
+    fn domain(&self) -> &'static str {
+        "medical"
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -223,7 +239,9 @@ impl InteractiveTool for RadarGatingTool {
         self.pipeline.rebuild_all(&self.state);
         true
     }
+}
 
+impl crate::framework::ToolChallengeHost for RadarGatingTool {
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
         self.set_radar_challenge(challenge_id)
     }
@@ -235,17 +253,9 @@ impl InteractiveTool for RadarGatingTool {
     fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
         self.eval_radar_challenge()
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
+impl crate::framework::ToolExporter for RadarGatingTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -293,7 +303,9 @@ impl InteractiveTool for RadarGatingTool {
             ..Default::default()
         })
     }
+}
 
+impl crate::framework::ToolStepping for RadarGatingTool {
     fn step_simulation(&mut self) {
         if self.step_gating() == BeamState::SafetyInterlock {
             crate::audio::notify_solver_diverged();
@@ -301,7 +313,7 @@ impl InteractiveTool for RadarGatingTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for RadarGatingTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for RadarGatingTool {
     fn theory_description(&self) -> String {
         "60 GHz FMCW range resolution is Rayleigh-limited by $\\Delta R = c / (2B)$ ($3.75\\text{ cm}$ at $B = 4\\text{ GHz}$), while slow-time phase unwrapping extracts sub-millimeter thoracic motion $d = \\lambda \\Delta\\phi / (4\\pi)$ after elliptical static-clutter centering. Orthogonal noise-subspace projection (MUSIC) resolves scatterers closer than $c / (2B)$, and a constant-velocity Kalman filter with Schmitt-trigger latency compensation $\\hat{z}(t + \\tau_{\\text{sys}}) = \\hat{z}(t) + \\hat{v}(t)\\tau_{\\text{sys}}$ gates the LINAC beam with IEEE-754 safety interlocks.".to_string()
     }

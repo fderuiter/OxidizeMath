@@ -4,6 +4,8 @@
 use super::*;
 #[cfg(feature = "epidemiology")]
 use crate::async_sim::SimulationRunner;
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 use crate::framework::{
     BranchControlAction, ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFramework,
 };
@@ -140,7 +142,7 @@ fn test_attractor_and_sir_zero_allocation_verified_twin_step() {
     let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         runner.step_branch_a();
         runner.step_branch_b();
         sir_stepper.step_lockstep();

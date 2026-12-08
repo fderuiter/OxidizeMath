@@ -384,7 +384,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for FractranMachineTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for FractranMachineTool {
     fn theory_description(&self) -> String {
         "Conway's FRACTRAN universal register language encodes machine configurations as prime-exponent vectors $N = \\prod_{i=1}^m p_i^{e_i}$ and rational multipliers $f_j = A_j / B_j$ as Minsky counter-machine transitions subtracting $\\nu_p(B_j)$ when divisible and adding $\\nu_p(A_j)$.".into()
     }

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 #[cfg(not(target_arch = "wasm32"))]
 use std::pin::Pin;
 
-#[verified_engine::verified]
+#[crate::verified_engine::verified]
 pub(super) fn has_traversal_sequence(raw: &str) -> bool {
     raw.contains('\0')
         || raw.split(['/', '\\']).any(|seg| seg == "..")

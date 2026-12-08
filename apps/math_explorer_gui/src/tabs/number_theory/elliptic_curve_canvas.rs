@@ -8,9 +8,9 @@ use crate::accessibility::{
     AccessibleTheoryHover,
 };
 use crate::app::SemanticPalette;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke, Vec2};
 use math_explorer::pure_math::elliptic_curves::{AffinePointFp, ChordStepFp};
-use scientific_metadata::theory::TheoryDescribable;
 
 /// Interaction outcome returned by [`render_torus_canvas`].
 #[derive(Clone, Copy, Debug, Default)]

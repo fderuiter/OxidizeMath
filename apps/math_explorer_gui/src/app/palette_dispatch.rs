@@ -22,13 +22,11 @@ impl MathExplorerApp {
         let mut closed_ids = Vec::new();
         for tab in &mut self.tabs {
             let slug = tab.url_slug().to_string();
-            if let Some(fw) = tab.framework_mut() {
-                if fw.show_starter_gallery {
-                    fw.show_starter_gallery = false;
-                    closed_ids.push(format!("{slug}_starter_gallery_overlay"));
-                    for p in 0..4 {
-                        closed_ids.push(format!("pane_{p}_{slug}_starter_gallery_overlay"));
-                    }
+            if let Some(fw) = tab.framework_mut().filter(|f| f.show_starter_gallery) {
+                fw.show_starter_gallery = false;
+                closed_ids.push(format!("{slug}_starter_gallery_overlay"));
+                for p in 0..4 {
+                    closed_ids.push(format!("pane_{p}_{slug}_starter_gallery_overlay"));
                 }
             }
         }

@@ -11,6 +11,7 @@ use super::state::{
 };
 use super::ClosedLoopControlTool;
 use crate::async_sim::SimulationRunner;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use crate::url_state::{MAX_DECODED_URL_STATE_BYTES, MAX_URL_FRAGMENT_BYTES, URL_JSON_BOUNDS};
 use eframe::egui::{self, vec2, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect};
@@ -292,7 +293,7 @@ fn test_verified_allocator_zero_heap_allocations_in_hot_steps_kicks_and_rollouts
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             for step in 0..32 {
                 if step == 10 {
                     let _ = lorenz.apply_kick(0.8, -0.6);

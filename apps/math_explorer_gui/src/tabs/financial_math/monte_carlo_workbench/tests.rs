@@ -6,6 +6,8 @@ use super::{
     BootstrapStatKind, MonteCarloWorkbenchTool, WorkbenchBenchmark, WorkbenchViewMode, MAX_SAMPLES,
 };
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 
 #[test]
 fn test_workbench_defaults_qmc_beat_iid_and_ess_readout() {
@@ -46,7 +48,7 @@ fn test_workbench_zero_allocation_hot_recompute() {
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             tool.seed = 77;
             tool.recompute_in_place();
         });

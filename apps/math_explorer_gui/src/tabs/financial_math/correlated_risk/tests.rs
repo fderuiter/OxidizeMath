@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolPersistence as _;
 
 #[test]
 fn test_copula_matches_independent_at_zero_and_monotonic_in_rho() {

@@ -1,9 +1,9 @@
 //! Presets, URL-safe state schema, [`TheoryDescribable`], and `StarterPresetMetadata` cards
 //! for [`super::PhyllotaxisLSystemTool`].
 
+use crate::scientific_metadata::theory::TheoryDescribable;
 use math_explorer::biology::lsystem::BotanicalLSystemPreset;
 use math_explorer::biology::phyllotaxis::{DivergenceAnglePreset, GOLDEN_ANGLE_DEG, MAX_PRIMORDIA};
-use scientific_metadata::theory::TheoryDescribable;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 

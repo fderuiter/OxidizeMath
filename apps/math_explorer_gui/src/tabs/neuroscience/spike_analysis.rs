@@ -45,28 +45,53 @@ impl Default for SpikeAnalysisTool {
     }
 }
 
-impl InteractiveTool for SpikeAnalysisTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for SpikeAnalysisTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Spike Train Analysis"
     }
-    fn step_simulation(&mut self) {
-        Self::step_simulation(self);
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.draw_controls(ui);
+        self.draw_plots(ui);
     }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(SpikeAnalysisTool: input, atlas, challenge);
+
+impl crate::framework::ToolPersistence for SpikeAnalysisTool {
     fn domain(&self) -> &'static str {
         "neuroscience"
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_audio()
     }
 
     fn state_revision(&self) -> u64 {
         self.compute_state_revision()
     }
 
+    fn save_state(&self) -> Option<String> {
+        self.serialize_state()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.deserialize_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for SpikeAnalysisTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_audio()
+    }
+}
+
+impl crate::framework::ToolStepping for SpikeAnalysisTool {
+    fn step_simulation(&mut self) {
+        Self::step_simulation(self);
+    }
+}
+
+impl crate::framework::ToolSonifier for SpikeAnalysisTool {
     fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
         Some(self.current_sonification_frame())
     }
@@ -84,19 +109,6 @@ impl InteractiveTool for SpikeAnalysisTool {
         frame_count: usize,
     ) -> Vec<crate::audio::SonificationFrame> {
         self.render_wav_frames(frame_count)
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_state()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_state(state)
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.draw_controls(ui);
-        self.draw_plots(ui);
     }
 }
 
@@ -385,7 +397,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for SpikeAnalysisTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for SpikeAnalysisTool {
     fn theory_description(&self) -> String {
         format!(
             "Hodgkin-Huxley action potential kinetics and inter-spike interval (ISI) statistical distribution under injected current $I_{{ext}} = {:.1}\\,\\mu\\text{{A/cm}}^2$: $C_m \\frac{{dV}}{{dt}} = I_{{ext}} - \\bar{{g}}_{{Na}} m^3 h (V - E_{{Na}}) - \\bar{{g}}_K n^4 (V - E_K) - g_L (V - E_L)$ with detection threshold ${:.1}\\,\\text{{mV}}$.",
@@ -404,65 +416,8 @@ impl scientific_metadata::theory::TheoryDescribable for SpikeAnalysisTool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_spike_analysis_simulation_and_borrowed_slices() {
-        let mut tool = SpikeAnalysisTool::default();
-        assert!(tool.history_points.is_empty());
-        assert!(tool.spike_plot_points.is_empty());
-
-        tool.step_once();
-        assert!(!tool.is_running);
-        assert_eq!(tool.history_points.len(), 1);
-        assert!((tool.time - 0.01).abs() < 1e-9);
-
-        tool.simulation_speed = 50;
-        tool.input_current = 20.0;
-        for _ in 0..100 {
-            tool.step_simulation();
-        }
-
-        assert!(!tool.history_points.is_empty());
-
-        {
-            let history_slice: &[PlotPoint] = &tool.history_points[..];
-            let history_points: egui_plot::PlotPoints<'_> = history_slice.into();
-            assert!(matches!(history_points, egui_plot::PlotPoints::Borrowed(_)));
-            assert_eq!(history_points.points().len(), tool.history_points.len());
-
-            let spike_slice: &[PlotPoint] = &tool.spike_plot_points[..];
-            let spike_plot_points: egui_plot::PlotPoints<'_> = spike_slice.into();
-            assert!(matches!(
-                spike_plot_points,
-                egui_plot::PlotPoints::Borrowed(_)
-            ));
-            assert_eq!(
-                spike_plot_points.points().len(),
-                tool.spike_plot_points.len()
-            );
-        }
-
-        let old_threshold = tool.spike_threshold;
-        tool.record_spike(12.34);
-        assert!(!tool.spike_plot_points.is_empty());
-        assert_eq!(tool.spike_plot_points.last().unwrap().y, old_threshold);
-
-        let new_threshold = 15.0;
-        tool.spike_threshold = new_threshold;
-        for pt in &mut tool.spike_plot_points {
-            pt.y = tool.spike_threshold;
-        }
-        assert_eq!(tool.spike_plot_points.last().unwrap().y, new_threshold);
-
-        tool.reset();
-        assert!(tool.history_points.is_empty());
-        assert!(tool.spike_plot_points.is_empty());
-        assert!(tool.spike_times.is_empty());
-        assert_eq!(tool.time, 0.0);
-    }
-}
+#[path = "spike_analysis_tests.rs"]
+mod tests;
 
 const STARTER_PRESET_JSON: &str = r#"{
   "metadata": {

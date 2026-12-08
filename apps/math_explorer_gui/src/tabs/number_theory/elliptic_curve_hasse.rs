@@ -444,7 +444,7 @@ impl EllipticCurvePlayground {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for EllipticCurvePlayground {
+impl crate::scientific_metadata::theory::TheoryDescribable for EllipticCurvePlayground {
     fn theory_description(&self) -> String {
         format!(
             "Short Weierstrass elliptic curve $E(\\mathbb{{F}}_{0}): y^2 \\equiv x^3 + {1}x + {2} \\pmod{{{0}}}$ with non-singular discriminant $\\Delta = -16(4a^3 + 27b^2) \\not\\equiv 0 \\pmod{{{0}}}$. Secant and tangent lines wrap geodesically across $(\\mathbb{{Z}}/{0}\\mathbb{{Z}})^2$, while Frobenius traces $a_q = q + 1 - \\#E(\\mathbb{{F}}_q)$ obey Hasse's bound $|a_q| \\le 2\\sqrt{{q}}$.",

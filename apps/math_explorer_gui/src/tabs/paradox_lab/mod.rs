@@ -154,7 +154,7 @@ mod tests {
         let mut parrondo = ParrondoParadoxTool::default();
         parrondo.prepare_stepping();
         let mut braess = BraessNetworkParadoxTool::default();
-        let _ = verified_engine::engine::VerifiedEngine::run_verified(|| {
+        let _ = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             for _ in 0..16 {
                 parrondo.step_parrondo_zero_alloc();
                 braess.step_braess_zero_alloc();
@@ -223,7 +223,7 @@ mod wasm_tests {
         let mut parrondo = ParrondoParadoxTool::default();
         parrondo.prepare_stepping();
         let mut braess = BraessNetworkParadoxTool::default();
-        let _ = verified_engine::engine::VerifiedEngine::run_verified(|| {
+        let _ = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             parrondo.step_parrondo_zero_alloc();
             braess.step_braess_zero_alloc();
         });

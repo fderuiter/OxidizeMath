@@ -4,8 +4,8 @@
 
 use super::{DtmcTensorWorkbenchTool, MAX_MC_STEPS, MIN_MC_STEPS};
 use crate::framework::{StarterPresetMetadata, ToolMetadata};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use egui_plot::ExportPrimitive;
-use scientific_metadata::theory::TheoryDescribable;
 use serde::{Deserialize, Serialize};
 
 /// Canonical DTMC and `TransitionTensor` regime presets.

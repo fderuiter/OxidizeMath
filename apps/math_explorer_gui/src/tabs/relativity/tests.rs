@@ -4,6 +4,9 @@
 //! `Orbit`/`Slingshot`/`PhotonFan` modes, photon-ring normalization, Kerr/ISCO geometry,
 //! custom AST metrics, AccessKit semantics, and `#tab=relativity` URL sharing.
 
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolInputTarget as _;
+use crate::framework::ToolPersistence as _;
 use std::collections::HashMap;
 
 use eframe::egui;
@@ -334,7 +337,7 @@ fn custom_ast_lapse_matches_schwarzschild_christoffel_and_steps_720_zero_alloc()
         let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             playground.rebuild_trajectory(720);
         });
     }
@@ -362,8 +365,8 @@ fn custom_ast_lapse_matches_schwarzschild_christoffel_and_steps_720_zero_alloc()
 #[test]
 fn atomic_ast_hydration_rollback_and_maturity_tiers_align_with_upstream_contracts() {
     use crate::framework::maturity_badge::resolve_tool_maturity_tier;
+    use crate::scientific_metadata::theory::MaturityTier;
     use crate::tabs::astrophysics::galactic_orbits_tool::GalacticOrbitSimulator;
-    use scientific_metadata::theory::MaturityTier;
 
     let h5 = (0..5).fold("r*r".to_string(), |acc, _| format!("({acc})*({acc})"));
     let over_256_nodes = format!("{h5}+{h5}+r");

@@ -9,6 +9,7 @@ const UI_CRATE_ROOTS: &[&str] = &[
     "egui",
     "egui_plot",
     "js_sys",
+    "math_explorer_gui_framework",
     "muda",
     "rfd",
     "wasm_bindgen",
@@ -20,16 +21,13 @@ const UI_CRATE_ROOTS: &[&str] = &[
 const GUI_FRAMEWORK_MODULES: &[&str] = &[
     "accessibility",
     "app",
-    "async_sim",
     "audio",
     "camera",
     "command_palette",
     "framework",
     "presets",
     "starter_gallery",
-    "url_state",
     "volumetric_scene",
-    "web_io",
     "webgl_recovery",
 ];
 

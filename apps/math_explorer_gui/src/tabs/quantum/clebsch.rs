@@ -1,8 +1,8 @@
 use crate::accessibility::AccessibleTheoryHover;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use egui_plot::{Bar, BarChart, Plot};
 use math_explorer::physics::quantum::clebsch_gordan;
-use scientific_metadata::theory::TheoryDescribable;
 use std::collections::HashMap;
 
 use crate::framework::InteractiveTool;
@@ -80,55 +80,13 @@ struct ClebschGordanState {
     m: f64,
 }
 
-impl InteractiveTool for ClebschGordanTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for ClebschGordanTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
     fn name(&self) -> &'static str {
         "Clebsch-Gordan"
-    }
-    fn domain(&self) -> &'static str {
-        "quantum"
-    }
-
-    fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&ClebschGordanState {
-            j1: self.j1,
-            m1: self.m1,
-            j2: self.j2,
-            m2: self.m2,
-            j: self.j,
-            m: self.m,
-        })
-        .ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let parsed: ClebschGordanState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid Clebsch-Gordan state: {e}"))?;
-        if ![
-            parsed.j1, parsed.m1, parsed.j2, parsed.m2, parsed.j, parsed.m,
-        ]
-        .iter()
-        .all(|v| v.is_finite())
-            || !(0.0..=10.0).contains(&parsed.j1)
-            || !(-10.0..=10.0).contains(&parsed.m1)
-            || !(0.0..=10.0).contains(&parsed.j2)
-            || !(-10.0..=10.0).contains(&parsed.m2)
-            || !(0.0..=20.0).contains(&parsed.j)
-            || !(-20.0..=20.0).contains(&parsed.m)
-        {
-            return Err("Clebsch-Gordan quantum numbers out of bounds".into());
-        }
-        self.j1 = parsed.j1;
-        self.m1 = parsed.m1;
-        self.j2 = parsed.j2;
-        self.m2 = parsed.m2;
-        self.j = parsed.j;
-        self.m = parsed.m;
-        self.calculate();
-        Ok(())
     }
 
     #[allow(clippy::too_many_lines, clippy::cognitive_complexity)]
@@ -271,7 +229,10 @@ impl InteractiveTool for ClebschGordanTool {
             }
         });
     }
+}
 
+math_explorer_gui_framework::impl_default_tool_capabilities!(ClebschGordanTool: input, atlas, exporter, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for ClebschGordanTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         let amp = if self.result.is_finite() {
             self.result
@@ -288,6 +249,51 @@ impl InteractiveTool for ClebschGordanTool {
             ("cg_amplitude", amp),
             ("cg_probability", amp * amp),
         ]
+    }
+}
+
+impl crate::framework::ToolPersistence for ClebschGordanTool {
+    fn domain(&self) -> &'static str {
+        "quantum"
+    }
+
+    fn save_state(&self) -> Option<String> {
+        serde_json::to_string(&ClebschGordanState {
+            j1: self.j1,
+            m1: self.m1,
+            j2: self.j2,
+            m2: self.m2,
+            j: self.j,
+            m: self.m,
+        })
+        .ok()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        let parsed: ClebschGordanState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid Clebsch-Gordan state: {e}"))?;
+        if ![
+            parsed.j1, parsed.m1, parsed.j2, parsed.m2, parsed.j, parsed.m,
+        ]
+        .iter()
+        .all(|v| v.is_finite())
+            || !(0.0..=10.0).contains(&parsed.j1)
+            || !(-10.0..=10.0).contains(&parsed.m1)
+            || !(0.0..=10.0).contains(&parsed.j2)
+            || !(-10.0..=10.0).contains(&parsed.m2)
+            || !(0.0..=20.0).contains(&parsed.j)
+            || !(-20.0..=20.0).contains(&parsed.m)
+        {
+            return Err("Clebsch-Gordan quantum numbers out of bounds".into());
+        }
+        self.j1 = parsed.j1;
+        self.m1 = parsed.m1;
+        self.j2 = parsed.j2;
+        self.m2 = parsed.m2;
+        self.j = parsed.j;
+        self.m = parsed.m;
+        self.calculate();
+        Ok(())
     }
 }
 

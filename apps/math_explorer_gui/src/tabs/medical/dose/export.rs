@@ -107,7 +107,7 @@ pub(super) fn build_dose_export_tables(tool: &DoseCalculationTool) -> Vec<Export
     vec![table]
 }
 
-impl scientific_metadata::theory::TheoryDescribable for DoseCalculationTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for DoseCalculationTool {
     fn theory_description(&self) -> String {
         format!(
             "Radiation therapy dose distribution computed via point spread function (PSF) kernel convolution: $D(\\vec{{r}}) = \\int \\Phi(\\vec{{r}}') K(\\vec{{r}} - \\vec{{r}}') d^3\\vec{{r}}'$, using an exponential kernel $K(r) = \\frac{{A}}{{r^2}} e^{{-\\beta r}}$ with amplitude $A = {:.2}$ and attenuation coefficient $\\beta = {:.2}$, coupled with 4D respiratory tissue-shift accumulation and LINAC beam-loading scaling $E(I_b) = E_0 - R_b I_b$.",

@@ -5,6 +5,7 @@
 
 use crate::audio::frame::{SonificationFrame, WaveformPreset};
 use crate::audio::mappings::{geodesic_bundle_frame, GeodesicVoiceSample};
+use crate::framework::ToolPersistence as _;
 
 use super::sim::MAX_BUNDLE_RAYS;
 use super::{GeodesicMode, GeodesicPlaygroundTool};

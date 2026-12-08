@@ -312,8 +312,8 @@ impl RandomizationTool {
     }
 }
 
-impl InteractiveTool for RandomizationTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for RandomizationTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -321,19 +321,34 @@ impl InteractiveTool for RandomizationTool {
         "Randomization"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.io_state.poll_save("allocation schedule");
+        let panel_id = crate::framework::scoped_panel_id(ui, "randomization_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id)
+            .min_width(300.0)
+            .show_inside(ui, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| self.render_controls_panel(ui));
+            });
+        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_panel(ui));
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(RandomizationTool: input, atlas, sonifier);
+impl crate::framework::ToolChallengeHost for RandomizationTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        self.simpson_lab.observables()
+    }
+    fn sync_callouts(&mut self, specs: &[crate::framework::CalloutSpec]) {
+        if !specs.is_empty() && self.randomization_type == RandomizationType::Stratified {
+            self.stratified_view = StratifiedView::SimpsonParadox;
+        }
+        self.simpson_lab.set_hud_callouts(specs);
+    }
+}
+
+impl crate::framework::ToolPersistence for RandomizationTool {
     fn domain(&self) -> &'static str {
         "clinical_trials"
-    }
-
-    fn set_suspended(&mut self, suspended: bool) {
-        self.simpson_lab.atlas.set_suspended(suspended);
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        build_cumulative_balance_datasets(self.active_schedule())
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -390,27 +405,20 @@ impl InteractiveTool for RandomizationTool {
         }
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.io_state.poll_save("allocation schedule");
-        let panel_id = crate::framework::scoped_panel_id(ui, "randomization_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id)
-            .min_width(300.0)
-            .show_inside(ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| self.render_controls_panel(ui));
-            });
-        egui::CentralPanel::default().show_inside(ui, |ui| self.render_central_panel(ui));
+impl crate::framework::ToolExporter for RandomizationTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        self.simpson_lab.observables()
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        build_cumulative_balance_datasets(self.active_schedule())
     }
+}
 
-    fn sync_callouts(&mut self, specs: &[crate::framework::CalloutSpec]) {
-        if !specs.is_empty() && self.randomization_type == RandomizationType::Stratified {
-            self.stratified_view = StratifiedView::SimpsonParadox;
-        }
-        self.simpson_lab.set_hud_callouts(specs);
+impl crate::framework::ToolStepping for RandomizationTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.simpson_lab.atlas.set_suspended(suspended);
     }
 }
 
@@ -432,46 +440,6 @@ inventory::submit! {
         module_tokens: &[],
         default_priority: 1,
         build: || Box::new(RandomizationTool::default()),
-    }
-}
-
-impl scientific_metadata::theory::TheoryDescribable for RandomizationTool {
-    fn theory_description(&self) -> String {
-        let scheme = match self.randomization_type {
-            RandomizationType::Simple => {
-                "simple Bernoulli randomization with equal allocation probability $P(\\text{Treatment}) = 0.5$"
-            }
-            RandomizationType::Block => {
-                "permuted block randomization guaranteeing periodic balance"
-            }
-            RandomizationType::Stratified => {
-                "stratified permuted-block randomization balancing prognostic strata to prevent Simpson's paradox confounding"
-            }
-        };
-        format!(
-            "Clinical trial subject allocation using {} (seed {}) across {} subjects to eliminate selection bias.",
-            scheme,
-            self.effective_seed(),
-            self.active_schedule().len()
-        )
-    }
-
-    fn phonetic_description(&self) -> String {
-        "Clinical trial randomization allocation theory".into()
-    }
-
-    fn theory_citation(&self) -> String {
-        "Randomization in Clinical Trials: Theory and Practice (Rosenberger & Lachin, 2015)".into()
-    }
-
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        randomization_available_descriptions()
-    }
-
-    fn theory_parameters(
-        &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
-        super::simpson_atlas::simpson_theory_parameters()
     }
 }
 

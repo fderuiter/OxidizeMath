@@ -111,7 +111,7 @@ impl CellMask2D {
     #[verified_engine::verified]
     pub fn get(&self, x: usize, y: usize) -> ReactionCellRole {
         if x < self.width && y < self.height {
-            ReactionCellRole::from_u8(self.roles[y * self.width + x])
+            ReactionCellRole::from_u8(self.roles[math_scalars::flatten_2d_index(x, y, self.width)])
         } else {
             ReactionCellRole::Free
         }
@@ -121,7 +121,7 @@ impl CellMask2D {
     #[verified_engine::verified]
     pub fn set(&mut self, x: usize, y: usize, role: ReactionCellRole) {
         if x < self.width && y < self.height {
-            self.roles[y * self.width + x] = role as u8;
+            self.roles[math_scalars::flatten_2d_index(x, y, self.width)] = role as u8;
             if role != ReactionCellRole::Free {
                 self.has_active = true;
             } else {

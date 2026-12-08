@@ -1,6 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolPersistence as _;
 use std::collections::BTreeMap;
 
 #[test]

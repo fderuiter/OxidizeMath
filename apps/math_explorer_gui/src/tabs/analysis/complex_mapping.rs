@@ -291,8 +291,8 @@ impl ComplexMappingTool {
     }
 }
 
-impl InteractiveTool for ComplexMappingTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for ComplexMappingTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -300,42 +300,34 @@ impl InteractiveTool for ComplexMappingTool {
         "Complex Mapping"
     }
 
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.high_contrast = crate::app::ThemeMode::from_visuals(parent_ui.visuals())
+            == crate::app::ThemeMode::HighContrast;
+        self.draw_controls(parent_ui);
+        let grid_ok = self.ensure_cached_contours();
+        self.draw_central_canvas(parent_ui, grid_ok);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(ComplexMappingTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for ComplexMappingTool {
     fn domain(&self) -> &'static str {
         "analysis"
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot_with_code().with_shader()
-    }
-
-    fn export_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
-        self.build_code_artifact()
-    }
-
-    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, String> {
-        let expr = self.resolve_active_shader_expr()?;
-        emit_domain_coloring_shader(format, &expr, &self.shader_uniform_defaults())
-    }
-
     fn state_revision(&self) -> u64 {
         self.compute_state_revision()
-    }
-
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_export_primitives()
-    }
-
-    fn sample_animation_frames(
-        &mut self,
-        _num_frames: usize,
-    ) -> Vec<egui_plot::export::DatasetFrame> {
-        Vec::new()
-    }
-    fn export_glsl_shader(
-        &self,
-        dialect: crate::framework::ShaderDialect,
-    ) -> Result<String, String> {
-        self.build_glsl_shader(dialect)
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -383,24 +375,6 @@ impl InteractiveTool for ComplexMappingTool {
         self.shader_preview.invalidate();
         let _ = self.ensure_cached_contours();
         Ok(())
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.high_contrast = crate::app::ThemeMode::from_visuals(parent_ui.visuals())
-            == crate::app::ThemeMode::HighContrast;
-        self.draw_controls(parent_ui);
-        let grid_ok = self.ensure_cached_contours();
-        self.draw_central_canvas(parent_ui, grid_ok);
     }
 }
 

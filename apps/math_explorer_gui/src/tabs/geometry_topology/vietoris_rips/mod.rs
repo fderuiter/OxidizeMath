@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::ToolPersistence as _;
 pub mod chaos_bridge;
 #[cfg(test)]
 mod chaos_tests;
@@ -328,17 +329,13 @@ impl VietorisRipsTool {
     }
 }
 
-impl InteractiveTool for VietorisRipsTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for VietorisRipsTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
     fn name(&self) -> &'static str {
         "Vietoris-Rips Complex"
-    }
-
-    fn domain(&self) -> &'static str {
-        "geometry_topology"
     }
 
     #[cfg(test)]
@@ -351,16 +348,16 @@ impl InteractiveTool for VietorisRipsTool {
         Some(self)
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        plots::render_workbench(self, ui);
     }
+}
 
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        export::build_export_datasets(self)
-    }
+math_explorer_gui_framework::impl_default_tool_capabilities!(VietorisRipsTool: input, atlas, challenge, sonifier);
 
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        export::build_export_primitives(self)
+impl crate::framework::ToolPersistence for VietorisRipsTool {
+    fn domain(&self) -> &'static str {
+        "geometry_topology"
     }
 
     fn state_revision(&self) -> u64 {
@@ -402,16 +399,28 @@ impl InteractiveTool for VietorisRipsTool {
         self.state_bounds().validate_json(state)?;
         deserialize_tool_state(self, state)
     }
+}
 
+impl crate::framework::ToolExporter for VietorisRipsTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        export::build_export_datasets(self)
+    }
+
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        export::build_export_primitives(self)
+    }
+}
+
+impl crate::framework::ToolStepping for VietorisRipsTool {
     fn step_simulation(&mut self) {
         if matches!(self.mode, VrSourceMode::Lorenz3D | VrSourceMode::Takens3D) {
             self.chaos.advance_live_steps(5);
             let _ = self.rebuild_chaos_landmarks();
         }
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        plots::render_workbench(self, ui);
     }
 }
 
@@ -428,7 +437,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for VietorisRipsTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for VietorisRipsTool {
     fn theory_description(&self) -> String {
         let (b0, b1) = self.betti;
         let count = if self.mode.is_3d() {

@@ -385,18 +385,36 @@ fn solve_via_nelder_mead(
     }
 }
 
-impl InteractiveTool for ConstrainedContourTool {
+impl crate::framework::InteractiveTool for ConstrainedContourTool {
     fn name(&self) -> &'static str {
         "Constrained Nonlinear Workbench"
     }
-    fn domain(&self) -> &'static str {
-        "optimization"
-    }
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         self.render_nonlinear_inside(parent_ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(ConstrainedContourTool: input, atlas, stepping, sonifier);
+impl crate::framework::ToolChallengeHost for ConstrainedContourTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("x1_opt", self.metrics.x_opt[0]),
+            ("x2_opt", self.metrics.x_opt[1]),
+            ("objective", self.metrics.objective),
+            ("max_violation", self.metrics.max_violation),
+        ]
+    }
+    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
+        self.callouts.sync_specs(specs);
+    }
+}
+
+impl crate::framework::ToolPersistence for ConstrainedContourTool {
+    fn domain(&self) -> &'static str {
+        "optimization"
     }
     fn state_revision(&self) -> u64 {
         self.revision
@@ -430,6 +448,9 @@ impl InteractiveTool for ConstrainedContourTool {
         self.recompute();
         true
     }
+}
+
+impl crate::framework::ToolExporter for ConstrainedContourTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -441,16 +462,5 @@ impl InteractiveTool for ConstrainedContourTool {
                 self.metrics.x_opt,
             ],
         )]
-    }
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("x1_opt", self.metrics.x_opt[0]),
-            ("x2_opt", self.metrics.x_opt[1]),
-            ("objective", self.metrics.objective),
-            ("max_violation", self.metrics.max_violation),
-        ]
-    }
-    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
-        self.callouts.sync_specs(specs);
     }
 }

@@ -4,6 +4,8 @@
 
 use super::{export, BcsPlotView, BcsSuperconductivityTool};
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use eframe::egui::{self, accesskit::Role};
 
 fn test_screen() -> egui::RawInput {

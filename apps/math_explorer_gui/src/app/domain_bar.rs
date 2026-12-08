@@ -4,85 +4,7 @@ use crate::accessibility::{announce_live_status, AccessibleHoverText};
 use crate::app::MathExplorerApp;
 use eframe::egui;
 
-/// Academic domains used for categorizing simulation modules in the persistent top navigation bar.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum AcademicDomain {
-    Physics,
-    PureMath,
-    AppliedMath,
-    Biology,
-    Climate,
-    Ai,
-}
-
-impl AcademicDomain {
-    /// Ordered list of all academic domains.
-    pub const ALL: &'static [AcademicDomain] = &[
-        AcademicDomain::Physics,
-        AcademicDomain::PureMath,
-        AcademicDomain::AppliedMath,
-        AcademicDomain::Biology,
-        AcademicDomain::Climate,
-        AcademicDomain::Ai,
-    ];
-
-    /// Returns the human-readable display name for the academic domain.
-    pub fn name(&self) -> &'static str {
-        match self {
-            AcademicDomain::PureMath => "Pure Math",
-            AcademicDomain::Physics => "Physics",
-            AcademicDomain::AppliedMath => "Applied Math",
-            AcademicDomain::Biology => "Biology",
-            AcademicDomain::Climate => "Climate",
-            AcademicDomain::Ai => "AI",
-        }
-    }
-
-    /// Returns the display name prefixed with an active selection indicator.
-    pub const fn active_name(&self) -> &'static str {
-        match self {
-            AcademicDomain::PureMath => "● Pure Math",
-            AcademicDomain::Physics => "● Physics",
-            AcademicDomain::AppliedMath => "● Applied Math",
-            AcademicDomain::Biology => "● Biology",
-            AcademicDomain::Climate => "● Climate",
-            AcademicDomain::Ai => "● AI",
-        }
-    }
-
-    /// Parses an academic domain from string identifier or display name without heap allocation.
-    pub fn from_str(s: &str) -> Option<Self> {
-        let trimmed = s.trim();
-        match trimmed {
-            "Pure Math" => return Some(AcademicDomain::PureMath),
-            "Physics" => return Some(AcademicDomain::Physics),
-            "Applied Math" => return Some(AcademicDomain::AppliedMath),
-            "Biology" => return Some(AcademicDomain::Biology),
-            "Climate" => return Some(AcademicDomain::Climate),
-            "AI" => return Some(AcademicDomain::Ai),
-            _ => {}
-        }
-        let norm = trimmed
-            .bytes()
-            .filter(|b| !matches!(b, b' ' | b'_' | b'&' | b'-'))
-            .map(|b| b.to_ascii_lowercase());
-        if norm.clone().eq(*b"puremath") || norm.clone().eq(*b"pure") {
-            Some(AcademicDomain::PureMath)
-        } else if norm.clone().eq(*b"physics") {
-            Some(AcademicDomain::Physics)
-        } else if norm.clone().eq(*b"appliedmath") || norm.clone().eq(*b"applied") {
-            Some(AcademicDomain::AppliedMath)
-        } else if norm.clone().eq(*b"biology") || norm.clone().eq(*b"bio") {
-            Some(AcademicDomain::Biology)
-        } else if norm.clone().eq(*b"climate") {
-            Some(AcademicDomain::Climate)
-        } else if norm.clone().eq(*b"ai") || norm.eq(*b"artificialintelligence") {
-            Some(AcademicDomain::Ai)
-        } else {
-            None
-        }
-    }
-}
+pub use math_explorer_gui_framework::AcademicDomain;
 
 /// Selects an active tab by index, updating the focused pane and emitting accessibility announcements.
 pub fn select_tab(app: &mut MathExplorerApp, ctx: &egui::Context, tab_idx: usize) {
@@ -261,7 +183,7 @@ pub fn render_domain_module_submenus(
 ) -> Option<usize> {
     let active_domain = tabs
         .get(active_tab_idx)
-        .and_then(|t| AcademicDomain::from_str(t.academic_domain()));
+        .and_then(|t| AcademicDomain::parse(t.academic_domain()));
     let mut selected_idx = None;
 
     for &domain in AcademicDomain::ALL {
@@ -284,7 +206,7 @@ fn render_single_domain_submenu(
 ) -> Option<usize> {
     let has_modules = tabs
         .iter()
-        .any(|t| AcademicDomain::from_str(t.academic_domain()) == Some(domain));
+        .any(|t| AcademicDomain::parse(t.academic_domain()) == Some(domain));
     if !has_modules {
         return None;
     }
@@ -299,7 +221,7 @@ fn render_single_domain_submenu(
     let menu_resp = ui.menu_button(domain_label, |sub_ui| {
         sub_ui.set_min_width(180.0);
         for (tab_idx, tab) in tabs.iter().enumerate() {
-            if AcademicDomain::from_str(tab.academic_domain()) != Some(domain) {
+            if AcademicDomain::parse(tab.academic_domain()) != Some(domain) {
                 continue;
             }
             let tab_name = tab.name();
@@ -339,7 +261,7 @@ pub fn render_domain_switcher_bar(
         let active_domain = app
             .tabs
             .get(focused_tab_idx)
-            .and_then(|t| AcademicDomain::from_str(t.academic_domain()));
+            .and_then(|t| AcademicDomain::parse(t.academic_domain()));
         let active_tab_name = app
             .tabs
             .get(focused_tab_idx)
@@ -383,7 +305,7 @@ fn render_domain_button(
     let mut first_module_idx = None;
     let mut module_count = 0usize;
     for (idx, tab) in app.tabs.iter().enumerate() {
-        if AcademicDomain::from_str(tab.academic_domain()) == Some(domain) {
+        if AcademicDomain::parse(tab.academic_domain()) == Some(domain) {
             if first_module_idx.is_none() {
                 first_module_idx = Some(idx);
             }
@@ -411,7 +333,7 @@ fn render_domain_button(
         .ui(ui, |ui| {
             ui.set_min_width(180.0);
             for (tab_idx, tab) in app.tabs.iter().enumerate() {
-                if AcademicDomain::from_str(tab.academic_domain()) != Some(domain) {
+                if AcademicDomain::parse(tab.academic_domain()) != Some(domain) {
                     continue;
                 }
                 let tab_name = tab.name();

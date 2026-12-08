@@ -3,6 +3,7 @@
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
 use egui::{CentralPanel, Frame};
 use math_commons::math_kernel::colormap::heatmap_color;
@@ -346,7 +347,7 @@ fn test_morphogenesis_poisoned_lock_and_zero_allocation_step_and_png_export() {
         let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| runner.step());
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| runner.step());
     }
     assert!(FiniteStateGuard::is_finite_state(&runner));
 
@@ -457,8 +458,10 @@ fn test_morphogenesis_undo_mws_reset_live_region_theory_and_preset_io() {
     assert!(tab.framework.show_theory_portal);
     render_tab_frame(&ctx, &mut tab);
     assert!(
-        scientific_metadata::citation_registry::CitationRegistry::get("Turing Morphogenesis")
-            .is_some_and(|c| !c.is_empty())
+        crate::scientific_metadata::citation_registry::CitationRegistry::get(
+            "Turing Morphogenesis"
+        )
+        .is_some_and(|c| !c.is_empty())
     );
     assert_workspace_undo_and_mws_roundtrip(&ctx);
 }

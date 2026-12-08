@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::ToolPersistence as _;
 use eframe::egui;
 use math_explorer::verified_engine::engine::VerifiedEngine;
 
@@ -63,7 +64,9 @@ fn optics_url_hash_roundtrip_and_state_bounds_guard() {
     assert!(bench.try_load_state(r#"{"unknown":1}"#).is_err());
     bench.state.wavelength_nm = f64::NAN;
     assert!(!bench.has_finite_parameters());
-    assert!(InteractiveTool::clamp_parameters(&mut bench));
+    assert!(crate::framework::ToolPersistence::clamp_parameters(
+        &mut bench
+    ));
     assert!(bench.has_finite_parameters());
 
     let mut diff = FraunhoferDiffractionTool::default();

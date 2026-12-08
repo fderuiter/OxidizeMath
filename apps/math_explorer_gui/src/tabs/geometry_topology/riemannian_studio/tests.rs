@@ -11,6 +11,9 @@ use super::state::PdeRegime;
 use super::RiemannianPdeStudio;
 use crate::accessibility::{all_announcements, clear_test_announcements};
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolSonifier as _;
 use crate::tabs::geometry_topology::export_utils::{
     count_open_and_nonmanifold_edges, signed_volume,
 };

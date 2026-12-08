@@ -3,9 +3,9 @@
 use super::web_snapshot::{lean_proof_url, VerificationCertificate};
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::maturity_badge::badge_colors_for_tier;
+use crate::scientific_metadata::theory::MaturityTier;
 use eframe::egui;
 use oxidize_traceability::traceability::LeanProofBinding;
-use scientific_metadata::theory::MaturityTier;
 use std::collections::BTreeMap;
 
 /// Returns `true` iff `module_name` has a kernel-verified, non-empty theorem binding in a passing certificate.

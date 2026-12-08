@@ -3,6 +3,7 @@
 //! Interactive 3D FreeSurfer cortical surface reconstruction, inflation, MRF segmentation,
 //! thickness mapping, and cohort GLM statistical morphometry studio.
 
+use crate::framework::ToolPersistence as _;
 #[path = "cortical_morphometry/phantom.rs"]
 mod phantom;
 #[path = "cortical_morphometry/presets.rs"]
@@ -282,8 +283,8 @@ impl FiniteStateGuard for CorticalMorphometryTool {
     }
 }
 
-impl InteractiveTool for CorticalMorphometryTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for CorticalMorphometryTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -291,20 +292,37 @@ impl InteractiveTool for CorticalMorphometryTool {
         "Cortical Morphometry"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.draw_side_panel(ui);
+        self.draw_viewport(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(CorticalMorphometryTool: input, atlas, sonifier);
+impl crate::framework::ToolChallengeHost for CorticalMorphometryTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        vec![
+            ("mean_thickness_mm", self.cache.mean_thickness_mm),
+            ("total_energy", self.cache.total_energy),
+            ("mrf_accuracy", self.cache.mrf_accuracy),
+            ("peak_abs_t_stat", self.cache.peak_abs_t_stat),
+        ]
+    }
+}
+
+impl crate::framework::ToolPersistence for CorticalMorphometryTool {
     fn domain(&self) -> &'static str {
         "neuroscience"
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
-    }
-
-    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_colored_mesh_3d())
-    }
-
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_colored_mesh_3d().map(|cm| cm.mesh))
     }
 
     fn state_revision(&self) -> u64 {
@@ -335,15 +353,6 @@ impl InteractiveTool for CorticalMorphometryTool {
     fn clamp_parameters(&mut self) -> bool {
         FiniteStateGuard::clamp_parameters(self);
         true
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        vec![
-            ("mean_thickness_mm", self.cache.mean_thickness_mm),
-            ("total_energy", self.cache.total_energy),
-            ("mrf_accuracy", self.cache.mrf_accuracy),
-            ("peak_abs_t_stat", self.cache.peak_abs_t_stat),
-        ]
     }
 
     fn save_state(&self) -> Option<String> {
@@ -402,24 +411,24 @@ impl InteractiveTool for CorticalMorphometryTool {
         self.cache.invalidate();
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for CorticalMorphometryTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
+    }
+
+    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
+        Some(self.build_colored_mesh_3d())
+    }
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        Some(self.build_colored_mesh_3d().map(|cm| cm.mesh))
+    }
+}
+
+impl crate::framework::ToolStepping for CorticalMorphometryTool {
     fn step_simulation(&mut self) {
         self.step_deformable_guarded();
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.draw_side_panel(ui);
-        self.draw_viewport(ui);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 
@@ -436,7 +445,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for CorticalMorphometryTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for CorticalMorphometryTool {
     fn theory_description(&self) -> String {
         "FreeSurfer cortical surface reconstruction minimizes E_total = E_int + E_ext on a genus-0 triangular manifold, combining edge membrane tension (α), 1-ring Laplacian bending (β), and Gaussian-smoothed MRI boundary gradients (-‖∇G_σ * I‖²). Tissue segmentation couples Gaussian intensity likelihoods with a 6-connected Potts Markov Random Field prior via red-black Iterated Conditional Modes, while symmetric white-to-pial distance maps feed per-vertex General Linear Model t-contrasts.".into()
     }

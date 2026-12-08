@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolExporter as _;
 use crate::framework::{ExportFormat, InteractiveTool, ShaderExportFormat, SimulationFramework};
 use crate::url_state::{encode_share_fragment, parse_share_location, validate_url_preset_json};
 use eframe::egui;
@@ -48,7 +49,7 @@ fn test_custom_recurrence_smooth_coloring_zero_alloc_and_palette_variation() {
     let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    let ((s0, s1), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let ((s0, s1), _) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         (
             job.smooth_escape_time(Complex::new(0.0, 0.0), Complex::new(0.1, 0.1), 80),
             job.smooth_escape_time(Complex::new(0.0, 0.0), Complex::new(2.0, 1.5), 80),

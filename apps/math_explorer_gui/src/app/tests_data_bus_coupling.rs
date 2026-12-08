@@ -7,6 +7,8 @@ use crate::app::data_bus::{
     MAX_SPIN_NODE_BUDGET,
 };
 use crate::framework::InteractiveTool;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolPersistence as _;
 use crate::tabs::epidemiology::network_propagation::NetworkPropagationTool;
 use crate::tabs::epidemiology::sir::SirTool;
 use crate::tabs::game_theory::replicator::ReplicatorDynamicsTool;

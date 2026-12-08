@@ -8,16 +8,18 @@ use crate::async_sim::ui::{
 };
 use crate::async_sim::{SimCommand, SimulationRunner};
 use crate::framework::recovery::{FiniteStateGuard, RecoveryAction};
+use crate::framework::ToolInputTarget as _;
+use crate::framework::ToolStepping as _;
 use crate::framework::{
     fork_marker_callout, render_divergence_strip, BrushMode, CounterfactualTransport,
     InteractiveTool, PlaybackAction, PlaybackTransport, PlotBrushController, PlotBrushFrame,
     RasterBrushCanvas,
 };
 use crate::presets::MorphogenesisKineticsMode;
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use eframe::egui;
 use egui_plot::{Plot, PlotImage, PlotPoint};
 use math_explorer::biology::morphogenesis::GrayScottKinetics;
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 
 impl MorphogenesisTool {
     fn draw_kinetics_selector(&mut self, ui: &mut egui::Ui) {

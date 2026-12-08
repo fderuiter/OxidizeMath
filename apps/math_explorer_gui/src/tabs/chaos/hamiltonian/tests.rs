@@ -10,6 +10,8 @@ use super::{
     MAX_SECTION_POINTS,
 };
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use eframe::egui::{self, Context, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect};
 
 fn raw_viewport() -> RawInput {

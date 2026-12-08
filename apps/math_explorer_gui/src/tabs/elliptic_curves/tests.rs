@@ -5,6 +5,9 @@ use super::chord_tangent_tool::{CurveFieldMode, WeierstrassPlaygroundTool};
 use super::modular_invariants_tool::{ModularInvariantsTool, ModularPlotMode, ModularQSeriesKind};
 use super::EllipticCurvesTab;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 use crate::tabs::ExplorerTab;
 use eframe::egui;
 

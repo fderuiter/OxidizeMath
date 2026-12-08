@@ -96,7 +96,6 @@ impl IsingBrushMode {
     }
 }
 
-#[allow(missing_docs)]
 pub struct IsingSharedParams {
     pub temperature: f64,
     pub j_coupling: f64,
@@ -146,7 +145,6 @@ pub fn ising_spin_color(spin: i8, palette: &crate::app::SemanticPalette) -> egui
     }
 }
 
-#[allow(missing_docs)]
 pub struct IsingRunner {
     pub lattice: SpinLattice,
     pub params: Arc<std::sync::RwLock<IsingSharedParams>>,

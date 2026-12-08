@@ -1,18 +1,16 @@
 //! Zero-allocation symplectic stepping and cubic-Hermite Poincaré section capture.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{
     GhostComparator, HamiltonianChaosLab, HamiltonianModelKind, OrbitSlot, SymplecticSolverChoice,
     FRAME_BUDGET_MS, MAX_ORBITS, MAX_SECTION_POINTS, MAX_TRAIL_POINTS,
 };
-use crate::web_io::PlatformInstant;
 use math_explorer::physics::astrophysics::nbody::FigureEightThreeBody;
 use math_explorer::physics::chaos::metrics::{array_lyapunov_exponent, lyapunov_exponent_4d};
 use math_explorer::physics::chaos::poincare::PoincareSection;
 use math_explorer::pure_math::analysis::ode::{
     ArrayState, HamiltonianSystem, OdeSystem, SymplecticMethod, VectorOperations,
 };
+use math_explorer_gui_framework::web_io::PlatformInstant;
 use std::f64::consts::PI;
 
 const WARMUP_STEPS_ON_SEED: usize = 320;

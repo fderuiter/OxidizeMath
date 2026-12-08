@@ -7,10 +7,11 @@ use crate::accessibility::{
 };
 use crate::framework::bounded_drag_value;
 use crate::framework::shader_foundry::render_shader_preview_section;
+use crate::framework::ToolExporter as _;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use math_commons::math_kernel::colormap::ShaderPalette;
 use num_complex::Complex;
-use scientific_metadata::theory::TheoryDescribable;
 
 impl FractalViewer {
     pub(super) fn draw_side_panel(&mut self, parent_ui: &mut egui::Ui) {

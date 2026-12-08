@@ -7,12 +7,12 @@ use crate::async_sim::atlas::{
     atlas_regime_color, atlas_scalar_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell,
     RegimeCartographer,
 };
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
 use math_explorer::pure_math::elliptic_curves::{
     FpSingularCubic, RealSingularCubic, SingularityKind, WeierstrassCurveFp,
 };
 use math_explorer::pure_math::number_theory::primes::is_prime;
-use scientific_metadata::theory::ParameterConstraint;
 
 /// Canonical `(x_key, y_key)` axis pairs shared across elliptic curve tools.
 pub const ELLIPTIC_ATLAS_AXIS_PAIRS: &[(&str, &str)] = &[("real_a", "real_b"), ("mod_a", "mod_b")];
@@ -62,7 +62,7 @@ pub enum WeierstrassAtlasRegime {
 impl WeierstrassAtlasRegime {
     /// Decodes a `u8` regime index into [`Self`].
     #[must_use]
-    #[verified_engine::verified]
+    #[crate::verified_engine::verified]
     pub const fn from_u8(code: u8) -> Self {
         match code {
             0 => Self::RealTwoComponent,
@@ -100,7 +100,7 @@ impl WeierstrassAtlasRegime {
     }
 }
 
-#[verified_engine::verified]
+#[crate::verified_engine::verified]
 fn eval_real_moduli_cell(a: f64, b: f64, band_tol: f64) -> AtlasCell {
     let core = 4.0 * a * a * a + 27.0 * b * b;
     let delta = -16.0 * core;
@@ -157,7 +157,7 @@ fn eval_real_moduli_cell(a: f64, b: f64, band_tol: f64) -> AtlasCell {
     }
 }
 
-#[verified_engine::verified]
+#[crate::verified_engine::verified]
 fn eval_fp_moduli_cell(p1: f64, p2: f64, p: i64) -> AtlasCell {
     let ai = p1.round() as i64;
     let bi = p2.round() as i64;
@@ -271,7 +271,7 @@ impl RegimeCartographer for WeierstrassRegimeCartographer {
         self.axes.clone()
     }
 
-    #[verified_engine::verified]
+    #[crate::verified_engine::verified]
     fn evaluate_cell(&self, p1: f64, p2: f64) -> AtlasCell {
         if self.is_fp_mode {
             eval_fp_moduli_cell(p1, p2, self.prime_p)

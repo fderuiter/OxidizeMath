@@ -3,12 +3,12 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use crate::framework::MAX_SYNTHESIZED_PARAMS;
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use math_commons::ast::{parse_equation, CompiledExpr};
 use math_explorer::biology::lenia::{
     GrowthParams, LeniaSpecies, MAX_GRID_SIZE, MAX_KERNEL_RADIUS, MAX_KERNEL_RINGS, MIN_GRID_SIZE,
     MIN_KERNEL_RADIUS,
 };
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 

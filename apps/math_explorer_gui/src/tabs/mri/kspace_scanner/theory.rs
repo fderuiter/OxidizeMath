@@ -1,7 +1,7 @@
 //! Theoretical equations, peer-reviewed citations, and curated starter gallery presets
 //! for [`super::tool::MriKSpaceScannerTool`].
 
-use scientific_metadata::theory::TheoryDescribable;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use std::collections::HashMap;
 
 /// [`TheoryDescribable`] metadata for cross-domain 2D MRI k-space Fourier imaging.

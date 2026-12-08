@@ -243,7 +243,6 @@ pub fn run_check_security_cli(args: &[String]) -> bool {
             return false;
         }
     };
-    let _root_guard = crate::manifest_cache::WorkspaceRootGuard::enter();
     let ws_root = crate::manifest_cache::workspace_root_dir();
     run_check_security_in_workspace(&ws_root, &opts)
 }

@@ -16,6 +16,7 @@ pub use state::{KellyEdgeBadge, ParrondoViewMode};
 
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::framework::{CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use egui_plot::PlotPoint;
@@ -24,7 +25,6 @@ use math_explorer::pure_math::statistics::markov::parrondo::{
     ParrondoReport, ParrondoSchedule, ALLOWED_MODULI, MAX_MODULUS,
 };
 use oxidize_core::rng::OxidizeRng;
-use scientific_metadata::theory::TheoryDescribable;
 
 const DEFAULT_WALKERS: usize = 256;
 const DEFAULT_STEPS: usize = 180;
@@ -308,21 +308,77 @@ fn fill_plot_points(dst: &mut Vec<PlotPoint>, values: &[f64]) {
     }
 }
 
-impl InteractiveTool for ParrondoParadoxTool {
+impl crate::framework::InteractiveTool for ParrondoParadoxTool {
     fn name(&self) -> &'static str {
         "Parrondo's Kelly Ratchet"
-    }
-
-    fn domain(&self) -> &'static str {
-        "financial_math"
     }
 
     fn theory(&self) -> &dyn TheoryDescribable {
         self
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_workspace(ui);
+    }
+
+    fn show_ui(&mut self, ui: &mut egui::Ui) {
+        self.render_controls_panel(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(ParrondoParadoxTool: input, sonifier);
+impl crate::framework::ToolChallengeHost for ParrondoParadoxTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        let Some(ref r) = self.report else {
+            return Vec::new();
+        };
+        vec![
+            ("gain_a", r.gain_a),
+            ("gain_b", r.gain_b),
+            ("gain_mix", r.gain_mix),
+            ("gain_schedule", r.gain_schedule),
+        ]
+    }
+    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
+        self.callouts.sync_specs(specs);
+    }
+}
+
+impl crate::framework::ToolAtlasProvider for ParrondoParadoxTool {
+    fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
+        PARRONDO_ATLAS_AXIS_PAIRS
+    }
+    fn active_atlas_coords(&self, axis_keys: (&'static str, &'static str)) -> (f64, f64) {
+        self.par_atlas_coords(axis_keys)
+    }
+    fn atlas_context_signature(&self, axis_keys: (&'static str, &'static str)) -> u64 {
+        self.par_atlas_signature(axis_keys)
+    }
+    fn build_atlas_cartographer(
+        &self,
+        axis_keys: (&'static str, &'static str),
+    ) -> Option<std::sync::Arc<dyn RegimeCartographer>> {
+        ParrondoCartographer::new(self, axis_keys)
+            .map(|c| std::sync::Arc::new(c) as std::sync::Arc<dyn RegimeCartographer>)
+    }
+    fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
+        self.apply_parrondo_atlas_teleport(ev);
+    }
+}
+
+impl crate::framework::ToolPersistence for ParrondoParadoxTool {
+    fn domain(&self) -> &'static str {
+        "financial_math"
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -383,30 +439,6 @@ impl InteractiveTool for ParrondoParadoxTool {
         h.finish().max(1)
     }
 
-    fn atlas_axis_pairs(&self) -> &'static [(&'static str, &'static str)] {
-        PARRONDO_ATLAS_AXIS_PAIRS
-    }
-
-    fn active_atlas_coords(&self, axis_keys: (&'static str, &'static str)) -> (f64, f64) {
-        self.par_atlas_coords(axis_keys)
-    }
-
-    fn atlas_context_signature(&self, axis_keys: (&'static str, &'static str)) -> u64 {
-        self.par_atlas_signature(axis_keys)
-    }
-
-    fn build_atlas_cartographer(
-        &self,
-        axis_keys: (&'static str, &'static str),
-    ) -> Option<std::sync::Arc<dyn RegimeCartographer>> {
-        ParrondoCartographer::new(self, axis_keys)
-            .map(|c| std::sync::Arc::new(c) as std::sync::Arc<dyn RegimeCartographer>)
-    }
-
-    fn apply_atlas_teleport(&mut self, ev: AtlasTeleportEvent) {
-        self.apply_parrondo_atlas_teleport(ev);
-    }
-
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.state_bounds().validate_json(state)?;
         let parsed: ParrondoToolState =
@@ -442,53 +474,6 @@ impl InteractiveTool for ParrondoParadoxTool {
         self.schedule_error = None;
         self.recompute_all();
         Ok(())
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_workspace(ui);
-    }
-
-    fn show_ui(&mut self, ui: &mut egui::Ui) {
-        self.render_controls_panel(ui);
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.build_export_datasets()
-    }
-
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_export_primitives()
-    }
-
-    fn step_simulation(&mut self) {
-        self.seed = self.seed.wrapping_add(1);
-        self.recompute_ensembles_only();
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        let Some(ref r) = self.report else {
-            return Vec::new();
-        };
-        vec![
-            ("gain_a", r.gain_a),
-            ("gain_b", r.gain_b),
-            ("gain_mix", r.gain_mix),
-            ("gain_schedule", r.gain_schedule),
-        ]
-    }
-
-    fn sync_callouts(&mut self, specs: &[CalloutSpec]) {
-        self.callouts.sync_specs(specs);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

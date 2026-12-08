@@ -1,5 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 #[path = "crystal_export.rs"]
 mod crystal_export;
 
@@ -183,27 +185,33 @@ struct CrystalState {
     zoom: Option<f32>,
 }
 
-impl InteractiveTool for CrystalViewer {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for CrystalViewer {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Crystal Lattice Viewer"
     }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.draw_side_panel(parent_ui);
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
+            self.populate_scene(palette.graph_edge, palette.axis_x);
+            let mut camera = self.camera;
+            Plot3DViewport::new("crystal_plot", 3.5).show(ui, &mut camera, |plot_ui| {
+                self.scene_builder.finish(plot_ui);
+            });
+            self.camera = camera;
+        });
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(CrystalViewer: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for CrystalViewer {
     fn domain(&self) -> &'static str {
         "solid_state"
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
-    }
-
-    fn export_colored_mesh_3d(&self) -> Option<Result<ColoredMesh, String>> {
-        Some(self.build_crystal_colored_mesh())
-    }
-
-    fn export_mesh_3d(&self) -> Option<Result<Mesh, String>> {
-        Some(self.build_crystal_colored_mesh().map(|cm| cm.mesh))
     }
 
     fn state_revision(&self) -> u64 {
@@ -255,18 +263,18 @@ impl InteractiveTool for CrystalViewer {
         self.camera.apply_pose(camera);
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.draw_side_panel(parent_ui);
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
-            self.populate_scene(palette.graph_edge, palette.axis_x);
-            let mut camera = self.camera;
-            Plot3DViewport::new("crystal_plot", 3.5).show(ui, &mut camera, |plot_ui| {
-                self.scene_builder.finish(plot_ui);
-            });
-            self.camera = camera;
-        });
+impl crate::framework::ToolExporter for CrystalViewer {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
+    }
+
+    fn export_colored_mesh_3d(&self) -> Option<Result<ColoredMesh, String>> {
+        Some(self.build_crystal_colored_mesh())
+    }
+    fn export_mesh_3d(&self) -> Option<Result<Mesh, String>> {
+        Some(self.build_crystal_colored_mesh().map(|cm| cm.mesh))
     }
 }
 
@@ -285,7 +293,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for CrystalViewer {
+impl crate::scientific_metadata::theory::TheoryDescribable for CrystalViewer {
     fn theory_description(&self) -> String {
         let (sys_name, formula) = match self.system {
             CrystalSystemEnum::SimpleCubic => (

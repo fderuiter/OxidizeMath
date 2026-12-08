@@ -373,59 +373,13 @@ impl PotentialFlowTool {
     }
 }
 
-impl InteractiveTool for PotentialFlowTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for PotentialFlowTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
     fn name(&self) -> &'static str {
         "Potential Flow"
-    }
-
-    fn domain(&self) -> &'static str {
-        "fluid_dynamics"
-    }
-
-    fn state_revision(&self) -> u64 {
-        self.compute_state_revision()
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        self.compute_aerodynamic_observables()
-    }
-
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callout_manager.sync_specs(callouts);
-    }
-
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot_with_shader()
-    }
-
-    fn export_shader_source(
-        &self,
-        format: crate::framework::ShaderExportFormat,
-    ) -> Result<String, String> {
-        self.build_shader_source(format)
-    }
-
-    fn export_glsl_shader(
-        &self,
-        dialect: crate::framework::ShaderDialect,
-    ) -> Result<String, String> {
-        self.build_glsl_shader(dialect)
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        self.check_finite_parameters()
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.save_state_json()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.load_state_json(state)
     }
 
     #[cfg(test)]
@@ -436,26 +390,6 @@ impl InteractiveTool for PotentialFlowTool {
     #[cfg(test)]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
-    }
-
-    fn on_click(&mut self, ctx: &InteractionContext) {
-        self.handle_flow_click(ctx);
-    }
-
-    fn on_drag(&mut self, ctx: &InteractionContext) {
-        self.handle_flow_drag(ctx);
-    }
-
-    fn on_brush(&mut self, ctx: &InteractionContext) {
-        self.apply_flow_brush_context(ctx);
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.brush_kit.focused_plot_id()
-    }
-
-    fn step_simulation(&mut self) {
-        self.step_dye_tracers(0.03 * self.dye_speed);
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -473,6 +407,55 @@ impl InteractiveTool for PotentialFlowTool {
         }
         self.draw_sidebar_controls(ui);
         self.draw_wind_tunnel_canvas(ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(PotentialFlowTool: atlas, sonifier);
+impl crate::framework::ToolChallengeHost for PotentialFlowTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        self.compute_aerodynamic_observables()
+    }
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callout_manager.sync_specs(callouts);
+    }
+}
+
+impl crate::framework::ToolInputTarget for PotentialFlowTool {
+    fn on_brush(&mut self, ctx: &InteractionContext) {
+        self.apply_flow_brush_context(ctx);
+    }
+
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.brush_kit.focused_plot_id()
+    }
+
+    fn on_click(&mut self, ctx: &InteractionContext) {
+        self.handle_flow_click(ctx);
+    }
+    fn on_drag(&mut self, ctx: &InteractionContext) {
+        self.handle_flow_drag(ctx);
+    }
+}
+
+impl crate::framework::ToolPersistence for PotentialFlowTool {
+    fn domain(&self) -> &'static str {
+        "fluid_dynamics"
+    }
+
+    fn state_revision(&self) -> u64 {
+        self.compute_state_revision()
+    }
+
+    fn has_finite_parameters(&self) -> bool {
+        self.check_finite_parameters()
+    }
+
+    fn save_state(&self) -> Option<String> {
+        self.save_state_json()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.load_state_json(state)
     }
 }
 

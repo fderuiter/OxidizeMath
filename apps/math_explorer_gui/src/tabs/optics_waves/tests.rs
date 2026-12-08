@@ -11,6 +11,8 @@ use crate::app::ThemeMode;
 use crate::async_sim::SimulationRunner;
 use crate::framework::recovery::FiniteStateGuard;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::tabs::ExplorerTab;
 use eframe::egui::{self, vec2, Color32, Context, Event, Key, Modifiers, Pos2, RawInput, Rect};
 use math_explorer::physics::optics::refraction::OpticsPreset;
@@ -42,7 +44,7 @@ fn test_optics_runner_step_zero_heap_allocation() {
     // Warm up once before locking allocations.
     runner.step();
 
-    let (ok, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let (ok, _) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         for _ in 0..8 {
             runner.step();
         }

@@ -67,6 +67,17 @@ impl CloneDetectorVisitor {
         self.mul_255_count = prev_muls;
     }
 
+    fn is_index_operand(expr: &syn::Expr) -> bool {
+        match expr {
+            syn::Expr::Path(p) => p.path.get_ident().is_some(),
+            syn::Expr::Field(f) => {
+                matches!(&*f.base, syn::Expr::Path(p) if p.path.get_ident().is_some())
+            }
+            syn::Expr::Paren(p) => Self::is_index_operand(&p.expr),
+            _ => false,
+        }
+    }
+
     fn is_a_b_plus_c(expr: &syn::Expr) -> bool {
         if let syn::Expr::Binary(i) = expr
             && let syn::BinOp::Add(_) = i.op
@@ -77,8 +88,6 @@ impl CloneDetectorVisitor {
                 matches!(*i.right, syn::Expr::Binary(ref b) if matches!(b.op, syn::BinOp::Mul(_)));
 
             if left_is_mul || right_is_mul {
-                let is_ident = |expr: &syn::Expr| matches!(expr, syn::Expr::Path(p) if p.path.get_ident().is_some());
-
                 let (mul_expr, other_expr) = if left_is_mul {
                     (&*i.left, &*i.right)
                 } else {
@@ -86,9 +95,9 @@ impl CloneDetectorVisitor {
                 };
 
                 if let syn::Expr::Binary(b) = mul_expr
-                    && is_ident(&b.left)
-                    && is_ident(&b.right)
-                    && is_ident(other_expr)
+                    && Self::is_index_operand(&b.left)
+                    && Self::is_index_operand(&b.right)
+                    && Self::is_index_operand(other_expr)
                 {
                     return true;
                 }

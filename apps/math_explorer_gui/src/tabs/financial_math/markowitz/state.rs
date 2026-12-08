@@ -187,7 +187,7 @@ impl MarkowitzFrontierTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for MarkowitzFrontierTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for MarkowitzFrontierTool {
     fn theory_description(&self) -> String {
         format!(
             "Markowitz mean-variance quadratic program $\\min_w \\frac{{1}}{{2}} w^T \\Sigma w$ subject to $\\mathbf{{1}}^T w = 1,\\; \\mu^T w = \\mu_p,\\; 0 \\le w_i \\le {:.2}$ across $n = {}$ correlated assets vs unconstrained Merton two-fund frontier.",

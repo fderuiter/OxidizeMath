@@ -4,6 +4,8 @@
 
 use super::{MathExplorerApp, ViewportLayout};
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolStepping as _;
 use crate::tabs::chaos::attractors::AttractorPlotter;
 use crate::tabs::epidemiology::network_propagation::NetworkPropagationTool;
 use crate::tabs::geometry_topology::surface_viewer::SurfaceViewer;
@@ -205,12 +207,12 @@ fn test_gui_hodgkin_huxley_and_kuramoto_step_zero_alloc_under_verified_engine() 
     let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    let ((), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let ((), _) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         for _ in 0..32 {
             hh_tool.step();
         }
     });
-    let ((r, psi), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let ((r, psi), _) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         for _ in 0..32 {
             km_tool.step();
         }

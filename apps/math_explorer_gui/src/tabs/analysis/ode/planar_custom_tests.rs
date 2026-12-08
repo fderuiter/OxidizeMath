@@ -3,6 +3,8 @@ use super::phase::PlotViewMode;
 use super::*;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, SimulationFramework};
 use math_explorer::pure_math::analysis::ode::{OdeModel, RungeKutta4, TimeStepper, VecState};
 
@@ -402,7 +404,7 @@ fn test_planar_custom_zero_alloc_solver_and_regime_atlas_with_teleport() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let ((damped, cycle, stepped), _) =
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             for _ in 0..64 {
                 model.step(0.02);
             }

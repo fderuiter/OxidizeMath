@@ -103,7 +103,6 @@ impl IsingModelTool {
     }
 
     #[cfg(test)]
-    #[allow(missing_docs)]
     pub fn restart_worker(&mut self) {
         self.params
             .read()
@@ -119,7 +118,6 @@ impl IsingModelTool {
     }
 
     #[cfg(test)]
-    #[allow(missing_docs)]
     pub fn retry(&mut self) {
         self.restart_worker();
     }
@@ -210,26 +208,88 @@ impl Default for IsingModelTool {
     }
 }
 
-impl InteractiveTool for IsingModelTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for IsingModelTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Ising Model"
     }
-    fn domain(&self) -> &'static str {
-        "solid_state"
+
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-        self.atlas.set_suspended(suspended);
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        self.sync_shared_topology(&ctx);
+        if !crate::app::SharedSimulationBus::is_link_topology_enabled(&ctx) {
+            self.sync_graph_from_bus(&ctx);
+        }
+        self.sync_brush_fields_before_frame();
+        let theme = crate::app::ThemeMode::from_visuals(ui.visuals());
+        if self.last_theme != Some(theme) {
+            self.last_theme = Some(theme);
+            self.params.write().unwrap_or_else(|e| e.into_inner()).theme = theme;
+            self.dirty = true;
+        }
+        if self.is_graph_mode() {
+            if self.graph_running || self.worker.state() == SimWorkerState::Running {
+                let trials = self.steps_per_frame.clamp(16, 4_000);
+                self.step_graph_trials(trials);
+                ctx.request_repaint();
+            }
+        } else {
+            let fallback_m = self.magnetization;
+            let fallback_e = self.energy;
+            if let Some((m, e, mu, ms)) = self
+                .worker
+                .update()
+                .map(|s| Self::extract_snapshot_metrics(s, fallback_m, fallback_e))
+            {
+                self.magnetization = m;
+                self.energy = e;
+                self.uniform_magnetization = mu;
+                self.staggered_magnetization = ms;
+                self.record_snapshot_progress();
+                self.stepped_pixels = None;
+                self.dirty = true;
+            }
+        }
+
+        if matches!(
+            self.worker.state(),
+            SimWorkerState::Running | SimWorkerState::Stepping
+        ) {
+            ctx.request_repaint();
+        }
+
+        self.draw_side_panel(ui, &ctx);
+        self.draw_central_panel(ui, &ctx);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(IsingModelTool: atlas, sonifier);
+
+impl crate::framework::ToolInputTarget for IsingModelTool {
     fn focused_canvas_id(&self) -> Option<egui::Id> {
         (!self.is_graph_mode())
             .then_some(self.brush_state.focused_id)
             .flatten()
+    }
+
+    fn on_brush(&mut self, ctx: &InteractionContext) {
+        self.handle_plot_brush(ctx);
+    }
+}
+
+impl crate::framework::ToolPersistence for IsingModelTool {
+    fn domain(&self) -> &'static str {
+        "solid_state"
     }
 
     fn state_revision(&self) -> u64 {
@@ -291,6 +351,28 @@ impl InteractiveTool for IsingModelTool {
         true
     }
 
+    fn save_state(&self) -> Option<String> {
+        self.serialize_ising_state()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.deserialize_ising_state(state)
+    }
+}
+
+impl crate::framework::ToolChallengeHost for IsingModelTool {
+    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
+        self.set_ising_challenge(challenge_id)
+    }
+
+    fn active_challenge_id(&self) -> Option<&'static str> {
+        self.active_challenge
+    }
+
+    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
+        self.eval_ising_challenge()
+    }
+
     fn observables(&self) -> Vec<(&'static str, f64)> {
         vec![
             ("magnetization", self.magnetization),
@@ -308,7 +390,9 @@ impl InteractiveTool for IsingModelTool {
             ),
         ]
     }
+}
 
+impl crate::framework::ToolExporter for IsingModelTool {
     fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
         crate::framework::ExportCapabilities::plot()
     }
@@ -330,9 +414,12 @@ impl InteractiveTool for IsingModelTool {
         }
         Some(egui::ColorImage::new([snap.width, snap.height], px.clone()))
     }
+}
 
-    fn on_brush(&mut self, ctx: &InteractionContext) {
-        self.handle_plot_brush(ctx);
+impl crate::framework::ToolStepping for IsingModelTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
+        self.atlas.set_suspended(suspended);
     }
 
     fn step_simulation(&mut self) {
@@ -342,82 +429,6 @@ impl InteractiveTool for IsingModelTool {
             return;
         }
         self.step_ising_simulation();
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_ising_state()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_ising_state(state)
-    }
-
-    fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
-        self.set_ising_challenge(challenge_id)
-    }
-
-    fn active_challenge_id(&self) -> Option<&'static str> {
-        self.active_challenge
-    }
-
-    fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
-        self.eval_ising_challenge()
-    }
-
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let ctx = ui.ctx().clone();
-        self.sync_shared_topology(&ctx);
-        if !crate::app::SharedSimulationBus::is_link_topology_enabled(&ctx) {
-            self.sync_graph_from_bus(&ctx);
-        }
-        self.sync_brush_fields_before_frame();
-        let theme = crate::app::ThemeMode::from_visuals(ui.visuals());
-        if self.last_theme != Some(theme) {
-            self.last_theme = Some(theme);
-            self.params.write().unwrap_or_else(|e| e.into_inner()).theme = theme;
-            self.dirty = true;
-        }
-        if self.is_graph_mode() {
-            if self.graph_running || self.worker.state() == SimWorkerState::Running {
-                let trials = self.steps_per_frame.clamp(16, 4_000);
-                self.step_graph_trials(trials);
-                ctx.request_repaint();
-            }
-        } else {
-            let fallback_m = self.magnetization;
-            let fallback_e = self.energy;
-            if let Some((m, e, mu, ms)) = self
-                .worker
-                .update()
-                .map(|s| Self::extract_snapshot_metrics(s, fallback_m, fallback_e))
-            {
-                self.magnetization = m;
-                self.energy = e;
-                self.uniform_magnetization = mu;
-                self.staggered_magnetization = ms;
-                self.record_snapshot_progress();
-                self.stepped_pixels = None;
-                self.dirty = true;
-            }
-        }
-
-        if matches!(
-            self.worker.state(),
-            SimWorkerState::Running | SimWorkerState::Stepping
-        ) {
-            ctx.request_repaint();
-        }
-
-        self.draw_side_panel(ui, &ctx);
-        self.draw_central_panel(ui, &ctx);
     }
 }
 

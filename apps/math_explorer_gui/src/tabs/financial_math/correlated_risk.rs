@@ -110,18 +110,31 @@ impl Default for CorrelatedRiskScenarioTool {
     }
 }
 
-impl InteractiveTool for CorrelatedRiskScenarioTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for CorrelatedRiskScenarioTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Correlated Risk Scenarios"
     }
+
+    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        self.poll_save_channel(parent_ui.ctx());
+        let panel_id = crate::framework::scoped_panel_id(parent_ui, "correlated_risk_side_panel");
+        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
+            self.show_controls_panel(ui);
+        });
+        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
+            self.show_main_workbench(ui);
+        });
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(CorrelatedRiskScenarioTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for CorrelatedRiskScenarioTool {
     fn domain(&self) -> &'static str {
         "financial_math"
-    }
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -165,16 +178,11 @@ impl InteractiveTool for CorrelatedRiskScenarioTool {
         self.apply_validated_state(parsed);
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        self.poll_save_channel(parent_ui.ctx());
-        let panel_id = crate::framework::scoped_panel_id(parent_ui, "correlated_risk_side_panel");
-        crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            self.show_controls_panel(ui);
-        });
-        egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.show_main_workbench(ui);
-        });
+impl crate::framework::ToolExporter for CorrelatedRiskScenarioTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 }
 
@@ -193,7 +201,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for CorrelatedRiskScenarioTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for CorrelatedRiskScenarioTool {
     fn theory_description(&self) -> String {
         format!(
             "Bivariate Gaussian copula $C(u_1, u_2; \\rho) = \\Phi_\\rho(\\Phi^{{-1}}(u_1), \\Phi^{{-1}}(u_2))$ ($p_A = {:.2}, p_B = {:.2}, \\rho = {:.2}$) paired with Ornstein-Uhlenbeck mean-reverting SDE $dX_t = \\theta(\\mu - X_t)\\,dt + \\sigma\\,dW_t$ ($\\mu = {:.2}, \\theta = {:.2}, \\sigma = {:.2}$) integrated via Euler-Maruyama.",

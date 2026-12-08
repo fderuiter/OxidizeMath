@@ -53,7 +53,7 @@ impl MorphogenesisTool {
         let mut theory = self.theory.clone();
         theory.mode = mode;
         let theory_params =
-            scientific_metadata::theory::TheoryDescribable::theory_parameters(&theory);
+            crate::scientific_metadata::theory::TheoryDescribable::theory_parameters(&theory);
         let (a, b, d_u, d_v, dt) = {
             let p = self.params.read().unwrap_or_else(|e| e.into_inner());
             (p.a, p.b, p.d_u, p.d_v, p.dt)

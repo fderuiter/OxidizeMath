@@ -186,7 +186,7 @@ impl ParetoWorkbenchTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for ParetoWorkbenchTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for ParetoWorkbenchTool {
     fn theory_description(&self) -> String {
         "Multi-objective Pareto analysis compares linear weighted-sum scalarization $\\min \\sum_i w_i f_i(x)$ (which supports only the convex hull of $\\mathcal{F}$) against $\\varepsilon$-constraint optimization $\\min f_1(x)$ s.t. $f_2(x) \\le \\varepsilon_k$ (which recovers non-convex Pareto-optimal trade-offs) and pairwise dominance filtering.".into()
     }
@@ -201,8 +201,9 @@ impl scientific_metadata::theory::TheoryDescribable for ParetoWorkbenchTool {
     }
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
-        use scientific_metadata::theory::ParameterConstraint;
+    ) -> std::collections::HashMap<String, crate::scientific_metadata::theory::ParameterConstraint>
+    {
+        use crate::scientific_metadata::theory::ParameterConstraint;
         std::collections::HashMap::from([(
             "curvature_gamma".to_string(),
             ParameterConstraint {

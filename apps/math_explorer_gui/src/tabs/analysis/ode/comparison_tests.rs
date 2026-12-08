@@ -2,6 +2,8 @@
 
 use super::*;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 
 #[test]
 fn test_ode_solver_method_selection_and_accuracy_ordering() {

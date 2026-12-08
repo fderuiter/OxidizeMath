@@ -7,7 +7,12 @@
 use crate::app::MathExplorerApp;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::command_palette::CommandPalette;
+use crate::framework::ToolAtlasProvider as _;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{InteractiveTool, SimulationFramework, ToolMetadata};
+use crate::scientific_metadata::citation_registry::CitationRegistry;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use crate::starter_gallery::{GoalChallengeMetadata, PresetStoryMetadata};
 use crate::tabs::clinical_trials::randomization::RandomizationTool;
 use crate::tabs::clinical_trials::simpson_atlas::{simpson_theory_parameters, SimpsonCartographer};
@@ -21,8 +26,6 @@ use crate::tabs::paradox_lab::braess_atlas::BraessCartographer;
 use crate::tabs::paradox_lab::parrondo::{ParrondoJumpRatchetTool, ParrondoVariant};
 use crate::tabs::paradox_lab::parrondo_atlas::ParrondoJumpCartographer;
 use eframe::egui;
-use scientific_metadata::citation_registry::CitationRegistry;
-use scientific_metadata::theory::TheoryDescribable;
 use std::collections::HashSet;
 
 fn contrast_on_black(c: egui::Color32) -> f64 {
@@ -43,7 +46,7 @@ fn assert_cartographer_zero_alloc_and_contrast<C: RegimeCartographer>(cart: &C) 
     let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         for sy in 0..32 {
             for sx in 0..32 {
                 let (p1, p2) = axes.pixel_to_coords(sx, sy, 32, 32);

@@ -20,13 +20,13 @@ pub mod webgpu_runner;
 
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolMetadata, ToolStateBounds};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use crate::web_io::PlatformInstant;
 use ast_field::CustomAstFieldController;
 use eframe::egui;
 use engine::VolumetricEngine;
 use implicit::ImplicitFormulaUi;
 use oxidize_core::mesh::{ColoredMesh, Mesh};
-use scientific_metadata::theory::TheoryDescribable;
 use state::{FieldSourceMode, VolumetricRenderMode, VolumetricStudioConfig};
 use std::hash::{Hash, Hasher};
 use webgpu_runner::{ComputeBackend, WebGpuVolumetricRunner};
@@ -209,49 +209,62 @@ impl FiniteStateGuard for VolumetricFieldStudioTool {
     }
 }
 
-impl InteractiveTool for VolumetricFieldStudioTool {
+impl crate::framework::InteractiveTool for VolumetricFieldStudioTool {
     fn name(&self) -> &'static str {
         "Volumetric Field Studio"
-    }
-
-    fn domain(&self) -> &'static str {
-        "quantum"
     }
 
     fn theory(&self) -> &dyn TheoryDescribable {
         self
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        let base = if self.config.render_mode == VolumetricRenderMode::GaussianRadianceCloud {
-            ExportCapabilities::plot().with_3d_splat_ply()
-        } else {
-            ExportCapabilities::plot().with_3d_solid()
-        };
-        base.with_compute_shader()
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        if self
+            .webgpu_runner
+            .enforce_navigator_gpu_fallback(&mut self.config)
+        {
+            self.refresh_zero_alloc();
+        }
+        self.poll_async_and_playback(ui.ctx());
+        self.draw_side_panel(ui);
+        self.draw_viewport(ui);
+        if self.webgpu_runner.gpu_dispatcher.has_pending_readback() {
+            ui.ctx().request_repaint();
+        }
     }
 
-    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
-        compute_wgsl::build_volumetric_compute_wgsl(&self.config)
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
     }
 
-    fn export_mesh_3d(&self) -> Option<Result<Mesh, String>> {
-        self.config
-            .render_mode
-            .uses_mesh()
-            .then(|| self.engine.export_solid_mesh_3d(&self.config))
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
     }
+}
 
-    fn export_colored_mesh_3d(&self) -> Option<Result<ColoredMesh, String>> {
-        self.config
-            .render_mode
-            .uses_mesh()
-            .then(|| self.build_colored_solid_mesh_3d())
+math_explorer_gui_framework::impl_default_tool_capabilities!(VolumetricFieldStudioTool: input, atlas, sonifier);
+impl crate::framework::ToolChallengeHost for VolumetricFieldStudioTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        let tris = (self.engine.pos_mesh.indices.len() + self.engine.neg_mesh.indices.len()) / 3;
+        let splats = self.engine.splat_ws.scene.gaussians.len();
+        let radial_nodes = self.engine.count_cutting_plane_radial_nodes(&self.config);
+        vec![
+            ("grid_resolution", self.active_voxel_dimension() as f64),
+            ("iso_threshold", self.config.iso_threshold),
+            ("mesh_triangles", tris as f64),
+            ("active_splats", splats as f64),
+            ("slice_contours", self.engine.slice_contours.len() as f64),
+            ("radial_nodes", radial_nodes as f64),
+            ("superposition_mix", self.config.superposition_mix),
+        ]
     }
+}
 
-    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, String>> {
-        (self.config.render_mode == VolumetricRenderMode::GaussianRadianceCloud)
-            .then(|| self.export_splat_ply_bytes())
+impl crate::framework::ToolPersistence for VolumetricFieldStudioTool {
+    fn domain(&self) -> &'static str {
+        "quantum"
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -324,49 +337,42 @@ impl InteractiveTool for VolumetricFieldStudioTool {
         self.refresh_zero_alloc();
         true
     }
+}
 
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        let tris = (self.engine.pos_mesh.indices.len() + self.engine.neg_mesh.indices.len()) / 3;
-        let splats = self.engine.splat_ws.scene.gaussians.len();
-        let radial_nodes = self.engine.count_cutting_plane_radial_nodes(&self.config);
-        vec![
-            ("grid_resolution", self.active_voxel_dimension() as f64),
-            ("iso_threshold", self.config.iso_threshold),
-            ("mesh_triangles", tris as f64),
-            ("active_splats", splats as f64),
-            ("slice_contours", self.engine.slice_contours.len() as f64),
-            ("radial_nodes", radial_nodes as f64),
-            ("superposition_mix", self.config.superposition_mix),
-        ]
+impl crate::framework::ToolExporter for VolumetricFieldStudioTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        let base = if self.config.render_mode == VolumetricRenderMode::GaussianRadianceCloud {
+            ExportCapabilities::plot().with_3d_splat_ply()
+        } else {
+            ExportCapabilities::plot().with_3d_solid()
+        };
+        base.with_compute_shader()
     }
 
+    fn export_compute_shader_wgsl(&self) -> Result<String, String> {
+        compute_wgsl::build_volumetric_compute_wgsl(&self.config)
+    }
+    fn export_mesh_3d(&self) -> Option<Result<Mesh, String>> {
+        self.config
+            .render_mode
+            .uses_mesh()
+            .then(|| self.engine.export_solid_mesh_3d(&self.config))
+    }
+    fn export_colored_mesh_3d(&self) -> Option<Result<ColoredMesh, String>> {
+        self.config
+            .render_mode
+            .uses_mesh()
+            .then(|| self.build_colored_solid_mesh_3d())
+    }
+    fn export_splat_ply_3d(&self) -> Option<Result<Vec<u8>, String>> {
+        (self.config.render_mode == VolumetricRenderMode::GaussianRadianceCloud)
+            .then(|| self.export_splat_ply_bytes())
+    }
+}
+
+impl crate::framework::ToolStepping for VolumetricFieldStudioTool {
     fn step_simulation(&mut self) {
         self.step_zero_alloc();
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        if self
-            .webgpu_runner
-            .enforce_navigator_gpu_fallback(&mut self.config)
-        {
-            self.refresh_zero_alloc();
-        }
-        self.poll_async_and_playback(ui.ctx());
-        self.draw_side_panel(ui);
-        self.draw_viewport(ui);
-        if self.webgpu_runner.gpu_dispatcher.has_pending_readback() {
-            ui.ctx().request_repaint();
-        }
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }
 

@@ -1,4 +1,6 @@
 use super::*;
+use crate::framework::ToolInputTarget as _;
+use crate::framework::ToolPersistence as _;
 
 #[test]
 fn test_undo_redo_add_node() {

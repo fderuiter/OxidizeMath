@@ -2,6 +2,8 @@
 
 use super::{KellyEdgeBadge, ParrondoParadoxTool, ParrondoViewMode};
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use egui_plot::PlotPoints;
 
 #[test]

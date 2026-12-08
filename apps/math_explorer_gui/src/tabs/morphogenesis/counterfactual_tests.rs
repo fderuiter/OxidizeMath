@@ -4,6 +4,8 @@ use super::counterfactual::{render_morphogenesis_heatmap, MorphogenesisHeatmapMo
 use super::*;
 use crate::app::ThemeMode;
 use crate::async_sim::SimulationRunner;
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 use crate::framework::{
     BranchControlAction, ExportFormat, ExportStatusSeverity, InteractiveTool, SimulationFramework,
 };
@@ -107,7 +109,7 @@ fn test_mri_t2_intervention_zero_alloc_and_twin_exports() {
     let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         runner.step_branch_a();
         runner.step_branch_b();
     });
@@ -144,7 +146,7 @@ fn test_morphogenesis_1000_step_zero_perturbation_parity_and_zero_alloc() {
     let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         runner.step_branch_a();
         runner.step_branch_b();
     });
@@ -261,7 +263,7 @@ fn test_morphogenesis_sculpted_maze_twin_parity_and_zero_alloc() {
     let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         runner.step_branch_a();
         runner.step_branch_b();
     });

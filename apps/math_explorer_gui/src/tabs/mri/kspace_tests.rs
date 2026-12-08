@@ -8,6 +8,9 @@ use super::kspace_types::{
 use super::{MriKSpaceTool, MriTab};
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
 use crate::framework::InteractiveTool;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::tabs::ExplorerTab;
 use crate::url_state::{
     encode_share_fragment, parse_share_location, validate_url_preset_json,
@@ -245,7 +248,7 @@ fn test_runner_step_is_zero_allocation_on_64_and_128_grids() {
             ..Default::default()
         });
         runner.step();
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             runner.step();
         });
     }
@@ -337,7 +340,7 @@ fn test_mri_kspace_radial_cs_challenge_zero_alloc_metrics_and_clamping() {
         let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             base_runner.step();
             let (nrmse, accel) = base_runner.compute_kspace_metrics();
             assert!(nrmse.is_finite() && accel >= 1.0);
@@ -433,7 +436,7 @@ fn test_mri_hahn_echo_scrub_sonification_and_zero_alloc_pulse() {
     let mut ws = MriPulseWorkspace::default();
     let cfg = mri.pulse_config;
     let b = mri.simulator.b_field;
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         let _ = ws.evaluate_hahn_echo(1.5, 1.0, 0.08, 1.0, &cfg);
         for idx in 0..1_000usize {
             let _ = ws.sample_sonification_frame(

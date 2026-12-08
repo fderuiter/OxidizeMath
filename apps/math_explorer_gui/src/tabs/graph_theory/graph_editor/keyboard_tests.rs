@@ -1,6 +1,8 @@
 use super::tests::{dispatch_key, last_announcement, run_tool_frame};
 use super::*;
 use crate::app::{contrast_ratio, focus_outline_color, ThemeMode};
+use crate::framework::ToolInputTarget as _;
+use crate::framework::ToolPersistence as _;
 use egui_plot::commands::{CommandRegistryData, CommandTrigger};
 
 fn key_press(key: egui::Key, modifiers: egui::Modifiers) -> egui::Event {
@@ -29,7 +31,7 @@ fn has_inside_focus_stroke(shapes: &[egui::epaint::ClippedShape], color: egui::C
 
 struct DummyFocusTool;
 
-impl scientific_metadata::theory::TheoryDescribable for DummyFocusTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for DummyFocusTool {
     fn theory_description(&self) -> String {
         "Dummy focus test tool".to_string()
     }
@@ -44,14 +46,16 @@ impl scientific_metadata::theory::TheoryDescribable for DummyFocusTool {
     }
 }
 
-impl InteractiveTool for DummyFocusTool {
+impl crate::framework::InteractiveTool for DummyFocusTool {
     fn name(&self) -> &'static str {
         "Dummy Focus Tool"
     }
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 }
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(DummyFocusTool: input, persistence, atlas, challenge, exporter, stepping, sonifier);
 
 fn focus_graph_canvas_via_tab(ctx: &egui::Context, tool: &mut GraphEditorTool) -> egui::Id {
     for _ in 0..60 {

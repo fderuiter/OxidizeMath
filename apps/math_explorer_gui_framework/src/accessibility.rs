@@ -1,0 +1,395 @@
+/// WCAG 2.2 SC 1.4.13 & SC 4.1.3 widget tooltip traits and state helpers.
+pub mod tooltip;
+
+#[cfg(test)]
+use eframe::egui::WidgetText;
+
+pub use self::tooltip::{
+    dismiss_widget_tooltip, is_action_announcement_active, is_tooltip_dismissed,
+    layer_may_handle_escape, mark_tooltip_announced, set_action_announcement_active,
+    show_accessible_widget_tooltip, AccessibleHoverText, AccessibleTheoryHover,
+    ACTION_ANNOUNCED_KEY, TOOLTIP_ANNOUNCED_KEY, TOOLTIP_DISMISSED_KEY, TOOLTIP_HOVER_MARGIN,
+};
+
+/// State container modeling WAI-ARIA twin-slot ping-pong live-region alternation.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TwinSlotLiveRegion {
+    /// Active slot index (`0` or `1`).
+    pub active_slot: usize,
+    /// Text contents of slot `0` and slot `1`.
+    pub slots: [String; 2],
+}
+
+impl TwinSlotLiveRegion {
+    /// Creates a new empty twin-slot live region.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Alternates to the sibling slot, clears the previous slot, and populates the new active slot.
+    pub fn dispatch(&mut self, message: &str) -> usize {
+        let next_slot = 1 - self.active_slot;
+        self.slots[self.active_slot].clear();
+        self.slots[next_slot] = message.to_string();
+        self.active_slot = next_slot;
+        next_slot
+    }
+}
+
+#[cfg(any(target_arch = "wasm32", test))]
+fn next_live_slot(toggle: &std::sync::atomic::AtomicBool) -> usize {
+    usize::from(toggle.fetch_xor(true, std::sync::atomic::Ordering::SeqCst))
+}
+
+#[cfg(target_arch = "wasm32")]
+static POLITE_SLOT_TOGGLE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(target_arch = "wasm32")]
+static ASSERTIVE_SLOT_TOGGLE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(target_arch = "wasm32")]
+fn ensure_live_region_container(
+    document: &web_sys::Document,
+    body: &web_sys::HtmlElement,
+    container_id: &str,
+    role: &str,
+    live: &str,
+    slot0_id: &str,
+    slot1_id: &str,
+) {
+    if document.get_element_by_id(container_id).is_some() {
+        return;
+    }
+    let Ok(container) = document.create_element("div") else {
+        return;
+    };
+    container.set_id(container_id);
+    let _ = container.set_attribute("role", role);
+    let _ = container.set_attribute("aria-live", live);
+    let _ = container.set_attribute("aria-atomic", "true");
+    let _ = container.set_attribute("class", "sr-only");
+    let _ = container.set_attribute(
+        "style",
+        "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;",
+    );
+    for slot_id in [slot0_id, slot1_id] {
+        if let Ok(slot) = document.create_element("span") {
+            slot.set_id(slot_id);
+            let _ = container.append_child(&slot);
+        }
+    }
+    let _ = body.append_child(&container);
+}
+
+/// Initializes the WAI-ARIA polite and assertive live-region DOM containers on WebAssembly targets.
+#[cfg(target_arch = "wasm32")]
+pub fn init_accessibility_bridge() {
+    use crate::web_shell_contract as wsc;
+    if let Some(document) = web_sys::window().and_then(|w| w.document()) {
+        if let Some(body) = document.body() {
+            ensure_live_region_container(
+                &document,
+                &body,
+                wsc::DOM_ID_ARIA_LIVE_POLITE,
+                "status",
+                "polite",
+                wsc::DOM_ID_ARIA_LIVE_POLITE_SLOT_0,
+                wsc::DOM_ID_ARIA_LIVE_POLITE_SLOT_1,
+            );
+            ensure_live_region_container(
+                &document,
+                &body,
+                wsc::DOM_ID_ARIA_LIVE_ASSERTIVE,
+                "alert",
+                "assertive",
+                wsc::DOM_ID_ARIA_LIVE_ASSERTIVE_SLOT_0,
+                wsc::DOM_ID_ARIA_LIVE_ASSERTIVE_SLOT_1,
+            );
+        }
+    }
+    ensure_plot_live_bridge();
+}
+
+#[cfg(any(test, feature = "test-utils"))]
+thread_local! {
+    static TEST_ANNOUNCEMENTS: std::cell::RefCell<Vec<(String, String)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Initializes the `egui_plot` live-region announcer bridge on native targets.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn init_accessibility_bridge() {
+    ensure_plot_live_bridge();
+}
+
+/// Ensures `egui_plot` live messages route directly into [`TwinSlotLiveRegion`] and root `ctx` data.
+pub fn ensure_plot_live_bridge() {
+    egui_plot::set_live_region_announcer(|ctx, message, assertive| {
+        if assertive {
+            announce_live_assertive_status(ctx, message);
+        } else {
+            announce_live_status(ctx, message);
+        }
+    });
+}
+
+/// Synchronizes `aria_live_message` and `aria_live_assertive_message` temp keys on `ctx`
+/// with [`TwinSlotLiveRegion`], optionally clearing previous-frame keys after dispatch.
+pub fn sync_context_live_messages(ctx: &eframe::egui::Context, clear_keys: bool) {
+    let should_clear = clear_keys && ctx.current_pass_index() == 0;
+    if should_clear {
+        set_action_announcement_active(ctx, false);
+    }
+    for (msg_key, flag_key, priority) in [
+        ("aria_live_message", "aria_live_dispatched", "polite"),
+        (
+            "aria_live_assertive_message",
+            "aria_live_assertive_dispatched",
+            "assertive",
+        ),
+    ] {
+        let pending = ctx.data_mut(|d| {
+            let m_id = eframe::egui::Id::new(msg_key);
+            let f_id = eframe::egui::Id::new(flag_key);
+            let msg = d.get_temp::<String>(m_id);
+            let dispatched = d.get_temp::<bool>(f_id).unwrap_or(false);
+            if should_clear {
+                d.remove::<String>(m_id);
+                d.remove::<bool>(f_id);
+            } else if msg.is_some() && !dispatched {
+                d.insert_temp(f_id, true);
+            }
+            msg.filter(|_| !dispatched)
+        });
+        if let Some(msg) = pending {
+            announce_status_with_priority(&msg, priority);
+            if !should_clear {
+                let slot = with_live_region(|r| r.active_slot);
+                ctx.data_mut(|d| d.insert_temp(eframe::egui::Id::new("aria_live_slot"), slot));
+            }
+        }
+    }
+}
+
+thread_local! {
+    static LIVE_REGION: std::cell::RefCell<TwinSlotLiveRegion> =
+        std::cell::RefCell::new(TwinSlotLiveRegion::new());
+}
+
+/// Inspects the thread-local [`TwinSlotLiveRegion`] state backing screen-reader announcements.
+pub fn with_live_region<R>(f: impl FnOnce(&TwinSlotLiveRegion) -> R) -> R {
+    LIVE_REGION.with(|region| f(&region.borrow()))
+}
+
+/// Dispatches a polite status message to the WAI-ARIA twin-slot live region.
+#[cfg(target_arch = "wasm32")]
+pub fn announce_status(message: &str) {
+    announce_status_with_priority(message, "polite");
+}
+
+/// Dispatches a `"polite"` or `"assertive"` message to the WAI-ARIA twin-slot live region.
+#[cfg(target_arch = "wasm32")]
+pub fn announce_status_with_priority(message: &str, priority: &str) {
+    #[cfg(any(test, feature = "test-utils"))]
+    TEST_ANNOUNCEMENTS.with(|a| {
+        a.borrow_mut()
+            .push((message.to_string(), priority.to_string()));
+    });
+
+    LIVE_REGION.with(|region| {
+        let mut r = region.borrow_mut();
+        let active = r.dispatch(message);
+        let _ = &r.slots[active];
+    });
+
+    if let Some(window) = web_sys::window() {
+        if let Some(document) = window.document() {
+            let is_assertive = priority.eq_ignore_ascii_case("assertive")
+                || priority.eq_ignore_ascii_case("alert");
+            let container_id = if is_assertive {
+                crate::web_shell_contract::DOM_ID_ARIA_LIVE_ASSERTIVE
+            } else {
+                crate::web_shell_contract::DOM_ID_ARIA_LIVE_POLITE
+            };
+
+            if document.get_element_by_id(container_id).is_none() {
+                init_accessibility_bridge();
+            }
+
+            let toggle = if is_assertive {
+                &ASSERTIVE_SLOT_TOGGLE
+            } else {
+                &POLITE_SLOT_TOGGLE
+            };
+            let slot_idx = next_live_slot(toggle);
+            let sibling_idx = 1 - slot_idx;
+
+            let active_id = format!("{container_id}-slot-{slot_idx}");
+            let sibling_id = format!("{container_id}-slot-{sibling_idx}");
+
+            if let Some(sibling_slot) = document.get_element_by_id(&sibling_id) {
+                sibling_slot.set_text_content(Some(""));
+            }
+
+            if let Some(active_slot) = document.get_element_by_id(&active_id) {
+                active_slot.set_text_content(Some(message));
+            }
+        }
+    }
+}
+
+/// Dispatches a polite status message to the thread-local [`TwinSlotLiveRegion`].
+#[cfg(not(target_arch = "wasm32"))]
+pub fn announce_status(message: &str) {
+    announce_status_with_priority(message, "polite");
+}
+
+/// Dispatches a `"polite"` or `"assertive"` status message to the thread-local [`TwinSlotLiveRegion`].
+#[cfg(not(target_arch = "wasm32"))]
+pub fn announce_status_with_priority(message: &str, priority: &str) {
+    LIVE_REGION.with(|region| {
+        let mut r = region.borrow_mut();
+        let active = r.dispatch(message);
+        let _ = &r.slots[active];
+    });
+    #[cfg(any(test, feature = "test-utils"))]
+    TEST_ANNOUNCEMENTS.with(|a| {
+        a.borrow_mut()
+            .push((message.to_string(), priority.to_string()));
+    });
+    #[cfg(not(any(test, feature = "test-utils")))]
+    let _ = priority;
+}
+
+/// Returns all recorded `(message, priority)` status announcements for the current test thread.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn all_announcements() -> Vec<(String, String)> {
+    TEST_ANNOUNCEMENTS.with(|a| a.borrow().clone())
+}
+
+/// Clears all recorded status announcements and resets the twin-slot live region for the current test thread.
+#[cfg(any(test, feature = "test-utils"))]
+pub fn clear_test_announcements() {
+    LIVE_REGION.with(|region| {
+        *region.borrow_mut() = TwinSlotLiveRegion::new();
+    });
+    TEST_ANNOUNCEMENTS.with(|a| a.borrow_mut().clear());
+}
+
+pub(crate) fn announce_tooltip_status(ctx: &eframe::egui::Context, message: &str) {
+    announce_status(message);
+    let active_slot = with_live_region(|r| r.active_slot);
+    ctx.data_mut(|d| {
+        d.insert_temp(
+            eframe::egui::Id::new("aria_live_message"),
+            message.to_owned(),
+        );
+        d.insert_temp(eframe::egui::Id::new("aria_live_slot"), active_slot);
+        d.insert_temp(eframe::egui::Id::new("aria_live_dispatched"), true);
+    });
+}
+
+/// Announces a polite status message to the live region, records the action-announcement
+/// guard for the current frame, and stores the message in `ctx` temp data.
+pub fn announce_live_status(ctx: &eframe::egui::Context, message: impl Into<String>) {
+    let message = message.into();
+    set_action_announcement_active(ctx, true);
+    announce_status(&message);
+    let active_slot = with_live_region(|r| r.active_slot);
+    ctx.data_mut(|d| {
+        d.insert_temp(eframe::egui::Id::new("aria_live_message"), message);
+        d.insert_temp(eframe::egui::Id::new("aria_live_slot"), active_slot);
+        d.insert_temp(eframe::egui::Id::new("aria_live_dispatched"), true);
+    });
+}
+
+/// Announces an assertive alert message to the live region, records the action-announcement
+/// guard for the current frame, and stores the message in `ctx` temp data.
+pub fn announce_live_assertive_status(ctx: &eframe::egui::Context, message: impl Into<String>) {
+    let message = message.into();
+    set_action_announcement_active(ctx, true);
+    announce_status_with_priority(&message, "assertive");
+    let active_slot = with_live_region(|r| r.active_slot);
+    ctx.data_mut(|d| {
+        d.insert_temp(
+            eframe::egui::Id::new("aria_live_assertive_message"),
+            message,
+        );
+        d.insert_temp(eframe::egui::Id::new("aria_live_slot"), active_slot);
+        d.insert_temp(
+            eframe::egui::Id::new("aria_live_assertive_dispatched"),
+            true,
+        );
+    });
+}
+
+/// Attaches `WidgetInfo` and `AccessKit` node metadata (`role`, `label`, and optional `value`)
+/// to a custom canvas or visualization widget.
+pub fn register_canvas_accessibility(
+    ui: &eframe::egui::Ui,
+    response: &eframe::egui::Response,
+    role: eframe::egui::accesskit::Role,
+    label: &str,
+    value: Option<&str>,
+) {
+    let mut info =
+        eframe::egui::WidgetInfo::labeled(eframe::egui::WidgetType::Other, ui.is_enabled(), label);
+    if let Some(val) = value {
+        info.current_text_value = Some(val.to_string());
+    }
+    response.widget_info({
+        let info = info.clone();
+        move || info.clone()
+    });
+    ui.ctx().data_mut(|d| {
+        d.insert_temp(response.id.with("canvas_widget_info"), info);
+    });
+    ui.ctx().accesskit_node_builder(response.id, |builder| {
+        builder.set_role(role);
+        builder.set_label(label);
+        if let Some(val) = value {
+            builder.set_value(val);
+        }
+    });
+}
+
+/// Paints a high-contrast focus ring inside `response.rect` when the widget holds keyboard focus.
+pub fn paint_canvas_focus_ring(ui: &eframe::egui::Ui, response: &eframe::egui::Response) {
+    if response.has_focus() {
+        let color = crate::app::palette::SemanticPalette::from_visuals(ui.visuals()).accent;
+        ui.painter().rect_stroke(
+            response.rect,
+            2.0_f32,
+            eframe::egui::Stroke::new(2.0_f32, color),
+            eframe::egui::StrokeKind::Inside,
+        );
+    }
+}
+
+/// Locks horizontal and vertical arrow keys to `response.id` strictly while focused,
+/// leaving `Tab` and `Escape` unlocked so keyboard traversal is never trapped.
+pub fn lock_canvas_arrow_keys(ui: &eframe::egui::Ui, response: &eframe::egui::Response) {
+    if response.has_focus() {
+        if response.gained_focus() {
+            ui.ctx().request_repaint();
+        }
+        ui.memory_mut(|m| {
+            m.set_focus_lock_filter(
+                response.id,
+                eframe::egui::EventFilter {
+                    tab: false,
+                    horizontal_arrows: true,
+                    vertical_arrows: true,
+                    escape: false,
+                },
+            );
+        });
+    }
+}
+
+#[cfg(test)]
+#[path = "accessibility_tests.rs"]
+mod tests;

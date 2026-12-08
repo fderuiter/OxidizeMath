@@ -2,6 +2,8 @@
 
 use super::presets::CUSTOM_SADDLE_CURVATURE_PRESET_JSON;
 use super::*;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 
 #[test]
 fn curvature_heatmap_camera_preset_and_export_work() {

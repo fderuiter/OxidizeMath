@@ -30,7 +30,6 @@ pub fn sanitize_mri_time_scale(time_scale: f64) -> f64 {
     }
 }
 
-#[allow(missing_docs)]
 pub struct MriSharedParams {
     pub t1: f64,
     pub t2: f64,
@@ -39,7 +38,6 @@ pub struct MriSharedParams {
 }
 
 #[derive(Clone)]
-#[allow(missing_docs)]
 pub struct MriSnapshot {
     pub current_time: f64,
     pub magnetization: Vector3<f64>,
@@ -47,7 +45,6 @@ pub struct MriSnapshot {
     pub twin: Option<super::MriTwinState>,
 }
 
-#[allow(missing_docs)]
 pub struct MriRunner {
     pub simulator: BlochSimulator,
     pub solver: RungeKutta4<Vector3<f64>>,

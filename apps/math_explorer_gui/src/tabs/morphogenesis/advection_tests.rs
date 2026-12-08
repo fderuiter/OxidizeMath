@@ -10,6 +10,8 @@ use super::runner::{
 use super::{MorphogenesisTab, MorphogenesisTool, MorphogenesisToolState};
 use crate::async_sim::{SimCommand, SimulationRunner};
 use crate::framework::recovery::FiniteStateGuard;
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 use crate::framework::{
     BrushMode, BrushStroke, ExportFormat, ExportStatusSeverity, InteractiveTool, SpatialBrushKit,
 };
@@ -122,7 +124,7 @@ fn test_coupled_wind_tunnel_50_steps_zero_heap_allocations() {
         let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             for _ in 0..50 {
                 runner.step();
             }

@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::ToolPersistence as _;
 // [cite:gaussian_splatting]
 
 use std::fmt::Write as _;

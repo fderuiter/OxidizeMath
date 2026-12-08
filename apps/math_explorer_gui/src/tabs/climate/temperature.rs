@@ -1,4 +1,5 @@
 use crate::framework::InteractiveTool;
+use crate::framework::ToolPersistence as _;
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
 use std::sync::OnceLock;
@@ -65,13 +66,53 @@ struct TempState {
     synthetic_walk: bool,
 }
 
-impl InteractiveTool for TemperatureAnomaliesTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for TemperatureAnomaliesTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Temperature Anomalies"
     }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.heading("Global Temperature Anomalies (1951–1980 Baseline)");
+                if ui
+                    .checkbox(&mut self.synthetic_walk, "Synthetic Random Walk")
+                    .changed()
+                {
+                    if self.synthetic_walk {
+                        self.custom_series = None;
+                    }
+                    self.revision = self.revision.wrapping_add(1).max(1);
+                }
+            });
+
+            let plot = Plot::new("temperature_anomalies_plot")
+                .view_aspect(2.0)
+                .x_axis_formatter(|x, _range| format!("{:.0}", x.value))
+                .y_axis_formatter(|y, _range| format!("{:.2}°C", y.value))
+                .legend(egui_plot::Legend::default());
+
+            let series_name = if self.custom_series.is_none() && self.synthetic_walk {
+                "Synthetic Random Walk"
+            } else {
+                "GISTEMP Temperature Anomaly"
+            };
+            let active_series = self.active_series();
+            plot.show(ui, |plot_ui| {
+                let points = PlotPoints::from_iter(active_series.iter().copied());
+                let line = Line::new(series_name, points).width(2.0_f32);
+                plot_ui.line(line);
+            });
+        });
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(TemperatureAnomaliesTool: input, atlas, challenge, exporter, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for TemperatureAnomaliesTool {
     fn domain(&self) -> &'static str {
         "climate"
     }
@@ -113,41 +154,6 @@ impl InteractiveTool for TemperatureAnomaliesTool {
         self.revision = self.revision.wrapping_add(1).max(1);
         Ok(())
     }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.heading("Global Temperature Anomalies (1951–1980 Baseline)");
-                if ui
-                    .checkbox(&mut self.synthetic_walk, "Synthetic Random Walk")
-                    .changed()
-                {
-                    if self.synthetic_walk {
-                        self.custom_series = None;
-                    }
-                    self.revision = self.revision.wrapping_add(1).max(1);
-                }
-            });
-
-            let plot = Plot::new("temperature_anomalies_plot")
-                .view_aspect(2.0)
-                .x_axis_formatter(|x, _range| format!("{:.0}", x.value))
-                .y_axis_formatter(|y, _range| format!("{:.2}°C", y.value))
-                .legend(egui_plot::Legend::default());
-
-            let series_name = if self.custom_series.is_none() && self.synthetic_walk {
-                "Synthetic Random Walk"
-            } else {
-                "GISTEMP Temperature Anomaly"
-            };
-            let active_series = self.active_series();
-            plot.show(ui, |plot_ui| {
-                let points = PlotPoints::from_iter(active_series.iter().copied());
-                let line = Line::new(series_name, points).width(2.0_f32);
-                plot_ui.line(line);
-            });
-        });
-    }
 }
 
 // [cite:dwarf_galaxy_empirical_dependencies]
@@ -165,7 +171,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for TemperatureAnomaliesTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for TemperatureAnomaliesTool {
     fn theory_description(&self) -> String {
         "Global surface temperature anomalies relative to the 1951-1980 climatological baseline: $\\Delta T(t) = T(t) - T_{\\text{baseline}}$, tracking global warming trends and radiative forcing.".into()
     }

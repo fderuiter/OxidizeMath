@@ -6,11 +6,11 @@
 use crate::async_sim::atlas::{
     atlas_scalar_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
 pub use math_explorer::physics::solid_state::{
     eval_ising_order_parameter, eval_spatial_dilemma_cell, onsager_critical_temp, IsingAtlasRegime,
 };
-use scientific_metadata::theory::ParameterConstraint;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 

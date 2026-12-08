@@ -1,7 +1,7 @@
 use super::runner::WaveData;
+use crate::scientific_metadata::theory::ParameterConstraint;
 use math_commons::ast::{parse_equation, Expr};
 use nalgebra::DVector;
-use scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 
 /// Number of spatial grid points on the fixed 1D Dirichlet interval `[-5.0, 5.0]`.

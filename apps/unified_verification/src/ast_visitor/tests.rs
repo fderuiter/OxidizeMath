@@ -25,7 +25,6 @@ fn test_clone_detector_is_a_b_plus_c() {
 
 #[test]
 fn test_run_clone_detector_execution() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     assert!(
         run_clone_detector(),
         "First-party code should pass clone detector"
@@ -116,7 +115,6 @@ fn test_target_resolution_and_metadata_extraction() {
 
 #[test]
 fn test_run_ast_visitor_execution() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     assert!(run_ast_visitor());
 }
 

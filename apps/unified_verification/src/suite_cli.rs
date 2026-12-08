@@ -140,7 +140,8 @@ fn run_security_checks(
     entropy_debt
 }
 
-pub(crate) fn evaluate_coverage_and_report_with<F>(
+pub(crate) fn evaluate_coverage_and_report_in_dir_with<F>(
+    root: &std::path::Path,
     members: &[String],
     entropy_debt: &[String],
     opts: &VerifySuiteOptions,
@@ -153,14 +154,24 @@ where
     println!("Gathering native execution coverage...");
 
     let cov_json = collect_cov(opts.mode)?;
-    let rs_files = report::collect_rs_files();
+    let rs_files = report::collect_rs_files_in_dir(root);
     let (native_lines_total, native_lines_covered) = report::parse_coverage(&cov_json);
     let m = report::analyze_files_with_cache(&rs_files, cache);
-    let unverified_crates = report::find_unverified_crates_with_cache(members, cache);
+    let resolved_members: Vec<String> = members
+        .iter()
+        .map(|mem| {
+            if root == std::path::Path::new(".") {
+                mem.clone()
+            } else {
+                crate::whitelist::lossy_slash_path(&root.join(mem))
+            }
+        })
+        .collect();
+    let unverified_crates = report::find_unverified_crates_with_cache(&resolved_members, cache);
     let file_len_debt = if opts.coverage_only {
         Vec::new()
     } else {
-        check_file_lengths(members)
+        check_file_lengths(&resolved_members)
     };
 
     let native_cov_pct = if native_lines_total > 0.0 {
@@ -180,9 +191,9 @@ where
         entropy_debt,
         extra_debt: &[],
     };
-    Ok(report::run_report_with_options(
-        native_cov_pct,
-        wasm_cov_pct,
+    Ok(report::run_report_in_dir_with_options(
+        root,
+        (native_cov_pct, wasm_cov_pct),
         &m,
         &debt,
         opts.mode,
@@ -214,7 +225,8 @@ fn run_default_verify_suite_static_gates(
     entropy_debt
 }
 
-pub(crate) fn run_verify_suite_with<S, C>(
+pub(crate) fn run_verify_suite_in_dir_with<S, C>(
+    root: &std::path::Path,
     opts: VerifySuiteOptions,
     members: &[String],
     cache: &mut oxidize_traceability::traceability::AstCache,
@@ -230,7 +242,35 @@ where
     } else {
         run_static_gates(members, opts.auto_fix, cache)
     };
-    evaluate_coverage_and_report_with(members, &entropy_debt, &opts, cache, collect_cov)
+    evaluate_coverage_and_report_in_dir_with(
+        root,
+        members,
+        &entropy_debt,
+        &opts,
+        cache,
+        collect_cov,
+    )
+}
+
+pub(crate) fn run_verify_suite_with<S, C>(
+    opts: VerifySuiteOptions,
+    members: &[String],
+    cache: &mut oxidize_traceability::traceability::AstCache,
+    run_static_gates: S,
+    collect_cov: C,
+) -> Result<bool, String>
+where
+    S: FnOnce(&[String], bool, &mut oxidize_traceability::traceability::AstCache) -> Vec<String>,
+    C: FnOnce(report::ReportMode) -> Result<serde_json::Value, String>,
+{
+    run_verify_suite_in_dir_with(
+        std::path::Path::new("."),
+        opts,
+        members,
+        cache,
+        run_static_gates,
+        collect_cov,
+    )
 }
 
 pub(crate) fn verify_suite(args: &[String]) {
@@ -243,7 +283,6 @@ pub(crate) fn verify_suite(args: &[String]) {
     };
     println!("=== High-Integrity Verified Suite ({:?}) ===", opts.mode);
 
-    let _root_guard = manifest_cache::WorkspaceRootGuard::enter();
     let (_, members) = manifest_cache::discover_workspace();
     let mut cache = oxidize_traceability::traceability::AstCache::new();
     let update_trust = opts.update_trust;

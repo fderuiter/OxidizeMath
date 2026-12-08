@@ -41,7 +41,7 @@ graph TD
 
 ## Crate Dependency Topology
 
-The following Mermaid diagram shows the primary dependency graph across all 40 workspace crates:
+The following Mermaid diagram shows the primary dependency graph across all 41 workspace crates:
 
 ```mermaid
 graph TD
@@ -50,6 +50,7 @@ graph TD
         Verify[unified_verification]
         Cli["oxidize-cli"]
         GUI[math_explorer_gui]
+        GuiFramework[math_explorer_gui_framework]
     end
 
     subgraph Tier_04_Bindings["crates/04_bindings"]
@@ -109,7 +110,8 @@ graph TD
     MdTests -.-> Facade & WasmSdk & Explorer & Meta & CoreCrate & TraceCrate & Registry & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Rng & Scalars
 
     Cli --> Facade
-    GUI --> Explorer & Plot & Meta & Registry & Diag & Linalg & Opt & Sym & Commons & CoreCrate & TraceCrate & Engine & Mem
+    GUI --> GuiFramework & Explorer & Facade & Plot & Registry & Commons & CoreCrate & TraceCrate
+    GuiFramework --> Facade & Plot & Registry & Commons & CoreCrate & TraceCrate
     Plot --> Opt & Commons
     Explorer --> Facade
     WasmSdk --> Commons & Linalg & DiffEq & Pde & Spec & Sym & Scalars & Rng & MathDiag & Engine
@@ -146,6 +148,7 @@ graph TD
     Engine --> Macros & Meta
 
     style GUI fill:#cde,stroke:#333
+    style GuiFramework fill:#cde,stroke:#333
     style Facade fill:#cde,stroke:#333
     style WasmSdk fill:#cde,stroke:#333
     style Explorer fill:#cde,stroke:#333
@@ -156,7 +159,7 @@ graph TD
 
 ## Workspace Crate Catalog
 
-The workspace contains all 40 member crates declared in `Cargo.toml`:
+The workspace contains all 41 member crates declared in `Cargo.toml`:
 
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
@@ -198,6 +201,7 @@ The workspace contains all 40 member crates declared in `Cargo.toml`:
 | `crates/04_bindings/scientific_verification` | 6-tier scientific verification pyramid and proof certificates | [scientific_verification](../../crates/04_bindings/scientific_verification/README.md) |
 | `apps/oxidize-cli` | CLI runner and 32 runnable domain simulation examples | [oxidize-cli](../../apps/oxidize-cli/README.md) |
 | `apps/math_explorer_gui` | Interactive GUI for visualization and simulation | [interactive_tool_walkthrough](interactive_tool_walkthrough.md) |
+| `apps/math_explorer_gui_framework` | Domain-free GUI framework library, capability subtraits, async sim host, audio, camera, URL state, and web I/O | [math_explorer_gui_framework](../../apps/math_explorer_gui_framework/README.md) |
 | `apps/unified_verification` | Unified verification and compliance gate | [unified_verification](../../apps/unified_verification/README.md) |
 | `apps/xtask` | Build automation, code generation, and linting | [xtask](../../apps/xtask/README.md) |
 

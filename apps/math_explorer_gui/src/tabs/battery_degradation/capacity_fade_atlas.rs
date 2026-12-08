@@ -10,11 +10,11 @@ use crate::async_sim::atlas::{
     atlas_regime_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, AtlasTeleportEvent,
     RegimeCartographer,
 };
+use crate::scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use eframe::egui;
 use math_explorer::engineering::battery_degradation::{
     Capacity, Cycles, DepthOfDischarge, ElectrochemicalAgingModel,
 };
-use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 
 /// Supported 2D parameter atlas axis pairs for [`CapacityFadeTool`].
 pub const CAPACITY_FADE_ATLAS_AXIS_PAIRS: &[(&str, &str)] = &[("dod", "cycles_to_simulate")];

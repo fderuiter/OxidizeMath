@@ -3,11 +3,12 @@
 use super::atlas::AttractorRegime;
 use super::*;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
+use crate::framework::ToolStepping as _;
+use crate::scientific_metadata::theory::TheoryDescribable;
+use crate::verified_engine::engine::VerifiedEngine;
 use math_explorer::physics::chaos::fractals::correlation_dimension_in_place;
 use math_explorer::physics::chaos::metrics::lorenz_lyapunov;
 use math_explorer::pure_math::analysis::ode::RungeKutta4;
-use scientific_metadata::theory::TheoryDescribable;
-use verified_engine::engine::VerifiedEngine;
 
 #[test]
 fn test_evaluate_attractor_metrics_in_place_zero_allocations_and_signs() {

@@ -273,3 +273,31 @@ pub(crate) fn build_export_datasets(tool: &ModularInvariantsTool) -> Vec<(String
         )],
     }
 }
+
+impl crate::framework::ToolStepping for ModularInvariantsTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.atlas.set_suspended(suspended);
+    }
+}
+
+impl crate::scientific_metadata::theory::TheoryDescribable for ModularInvariantsTool {
+    fn theory_description(&self) -> String {
+        format!(
+            "Hasse-Weil Frobenius trace bounds |a_p| <= 2*sqrt(p), imaginary quadratic class numbers h(a_p^2 - 4p), Hurwitz-Kronecker trace sums sum H(t^2 - p) = (p - 2)/3, Breuer modular polynomial p-adic valuations at level N = {}, and modular form q-series expansions.",
+            self.state.level_n
+        )
+    }
+    fn phonetic_description(&self) -> String {
+        "Hasse Weil Frobenius traces, Hurwitz Kronecker class numbers, Breuer modular polynomial bounds, and modular q series".into()
+    }
+    fn theory_citation(&self) -> String {
+        "Breuer, Divisibility of Coefficients of Classical Modular Polynomials; Kronecker-Hurwitz Class Number Trace Formula; Silverman, The Arithmetic of Elliptic Curves (2009)".into()
+    }
+    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
+        crate::theory_descriptions!(
+            "Hasse-Weil" => "Frobenius trace a_p = p + 1 - #E(F_p) bounded within [-2*sqrt(p), 2*sqrt(p)]",
+            "Hurwitz-Kronecker" => "Weighted imaginary quadratic class number trace formula over prime fields",
+            "Breuer Valuations" => "Lower bounds on 2-, 3-, 5-, and 7-adic valuations of classical modular polynomial coefficients",
+        )
+    }
+}

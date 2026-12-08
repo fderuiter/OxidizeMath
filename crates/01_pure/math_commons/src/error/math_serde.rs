@@ -38,6 +38,7 @@ const KNOWN_NUMERICAL_REASONS: &[&str] = &[
     "ContinuousMarkovChain state space must be non-empty",
     "Standard normal distribution initialization failed",
     "CSR graph exceeds maximum spin system bounds",
+    "CSR graph slices failed structural or finiteness validation",
     "CSR row_ptr must have length n_nodes + 1 starting at 0",
     "CSR col_idx and weights lengths must match row_ptr[n_nodes]",
     "CSR row_ptr must be monotonically non-decreasing",

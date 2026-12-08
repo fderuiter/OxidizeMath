@@ -4,6 +4,7 @@
 //! `Orbit` / `Slingshot` / `PhotonFan` modes, $V_{\text{eff}}(r)$ with $\frac{1}{2}e^2$, twin worldlines,
 //! custom AST metrics, 2D lensing regime cartography, and sonification.
 
+use crate::framework::ToolPersistence as _;
 use std::collections::{BTreeMap, HashMap};
 
 use crate::async_sim::atlas::ParameterAtlasController;
@@ -12,13 +13,13 @@ use crate::framework::{
     CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool, ShaderDialect,
     ShaderExportFormat, ToolMetadata, ToolStateBounds,
 };
+use crate::scientific_metadata::theory::ParameterConstraint;
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use math_explorer::physics::astrophysics::GalacticDiskSystem;
 use math_explorer::physics::high_energy::{
     DeflectionTable, LensingMetricSpec, DEFAULT_DEFLECTION_BINS,
 };
-use scientific_metadata::theory::ParameterConstraint;
 use serde::{Deserialize, Serialize};
 
 #[path = "playground/atlas.rs"]
@@ -258,21 +259,49 @@ impl Default for GeodesicPlaygroundTool {
     }
 }
 
-impl InteractiveTool for GeodesicPlaygroundTool {
+impl crate::framework::InteractiveTool for GeodesicPlaygroundTool {
     fn name(&self) -> &'static str {
         "Geodesic Playground"
     }
 
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
+        self
+    }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_tool(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(GeodesicPlaygroundTool: atlas);
+impl crate::framework::ToolChallengeHost for GeodesicPlaygroundTool {
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        self.collect_observables()
+    }
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callouts.sync_specs(callouts);
+    }
+}
+
+impl crate::framework::ToolInputTarget for GeodesicPlaygroundTool {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.focused_canvas
+    }
+}
+
+impl crate::framework::ToolPersistence for GeodesicPlaygroundTool {
     fn domain(&self) -> &'static str {
         "relativity"
-    }
-
-    fn set_suspended(&mut self, suspended: bool) {
-        self.atlas.set_suspended(suspended);
-    }
-
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
     }
 
     fn state_revision(&self) -> u64 {
@@ -309,14 +338,6 @@ impl InteractiveTool for GeodesicPlaygroundTool {
         }
         self.revision = self.revision.wrapping_add(1);
         true
-    }
-
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        self.collect_observables()
-    }
-
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callouts.sync_specs(callouts);
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -359,10 +380,44 @@ impl InteractiveTool for GeodesicPlaygroundTool {
         self.revision = self.revision.wrapping_add(1);
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for GeodesicPlaygroundTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot().with_audio().with_shader()
     }
+
+    fn export_raster_image(&self) -> Option<egui::ColorImage> {
+        Some(self.build_lensing_color_image())
+    }
+
+    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, String> {
+        match format {
+            ShaderExportFormat::Wgsl => self.build_lensing_wgsl_shader(),
+            ShaderExportFormat::Glsl => self.build_lensing_glsl_shader(ShaderDialect::WebGl2Es300),
+        }
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.collect_export_datasets()
+    }
+
+    fn export_glsl_shader(&self, dialect: ShaderDialect) -> Result<String, String> {
+        self.build_lensing_glsl_shader(dialect)
+    }
+}
+
+impl crate::framework::ToolStepping for GeodesicPlaygroundTool {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.atlas.set_suspended(suspended);
+    }
+
+    fn step_simulation(&mut self) {
+        self.advance_steps(self.state.steps_per_frame.clamp(1, 32));
+    }
+}
+
+impl crate::framework::ToolSonifier for GeodesicPlaygroundTool {
     fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
         Some(if self.has_finite_parameters() {
             self.build_audio_frame()
@@ -383,50 +438,9 @@ impl InteractiveTool for GeodesicPlaygroundTool {
     ) -> Vec<crate::audio::SonificationFrame> {
         self.sample_geodesic_wav_frames(num_frames)
     }
-
-    fn export_raster_image(&self) -> Option<egui::ColorImage> {
-        Some(self.build_lensing_color_image())
-    }
-
-    fn export_shader_source(&self, format: ShaderExportFormat) -> Result<String, String> {
-        match format {
-            ShaderExportFormat::Wgsl => self.build_lensing_wgsl_shader(),
-            ShaderExportFormat::Glsl => self.build_lensing_glsl_shader(ShaderDialect::WebGl2Es300),
-        }
-    }
-
-    fn export_glsl_shader(&self, dialect: ShaderDialect) -> Result<String, String> {
-        self.build_lensing_glsl_shader(dialect)
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_export_datasets()
-    }
-
-    fn step_simulation(&mut self) {
-        self.advance_steps(self.state.steps_per_frame.clamp(1, 32));
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.focused_canvas
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_tool(ui);
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for GeodesicPlaygroundTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for GeodesicPlaygroundTool {
     fn theory_description(&self) -> String {
         format!(
             "Integrates stack-allocated RK4 geodesic bundles d^2x^mu/dlambda^2 + Gamma^mu_(alpha beta) dx^alpha/dlambda dx^beta/dlambda = 0 and deflection-table lensing on {} ({}, {}) with scale R = {:.2}, visualizing 3D embeddings, V_eff(r) vs 1/2 e^2, twin worldline bifurcation, 2D lensing cartography, and Doppler sonification.",

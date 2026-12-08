@@ -300,16 +300,12 @@ impl HyperbolicGeometryTool {
     }
 }
 
-impl InteractiveTool for HyperbolicGeometryTool {
+impl crate::framework::InteractiveTool for HyperbolicGeometryTool {
     fn name(&self) -> &'static str {
         "Hyperbolic Geometry"
     }
 
-    fn domain(&self) -> &'static str {
-        "geometry_topology"
-    }
-
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -327,6 +323,24 @@ impl InteractiveTool for HyperbolicGeometryTool {
         egui::CentralPanel::default().show_inside(ui, |ui| {
             self.render_canvases(ui);
         });
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(HyperbolicGeometryTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for HyperbolicGeometryTool {
+    fn domain(&self) -> &'static str {
+        "geometry_topology"
     }
 
     fn state_revision(&self) -> u64 {
@@ -392,7 +406,9 @@ impl InteractiveTool for HyperbolicGeometryTool {
         self.bump_revision();
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for HyperbolicGeometryTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -404,7 +420,9 @@ impl InteractiveTool for HyperbolicGeometryTool {
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_export_primitives()
     }
+}
 
+impl crate::framework::ToolStepping for HyperbolicGeometryTool {
     fn step_simulation(&mut self) {
         match self.state.mode {
             LabMode::TilingExplorer => {
@@ -419,15 +437,5 @@ impl InteractiveTool for HyperbolicGeometryTool {
             }
         }
         self.bump_revision();
-    }
-
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
     }
 }

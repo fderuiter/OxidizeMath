@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{IsingModelTool, DEFAULT_ISING_SIZE};
+use crate::framework::ToolPersistence as _;
 use math_commons::math_kernel::types::flatten_2d_index;
 
 /// Lattice evolution kernel selection for [`IsingModelTool`].
@@ -328,7 +329,7 @@ impl IsingModelTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for IsingModelTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for IsingModelTool {
     fn theory_description(&self) -> String {
         "Two-dimensional square lattice ferromagnetic Ising model governed by Hamiltonian $H = -J \\sum_{\\langle i, j \\rangle} s_i s_j - h \\sum_i s_i$ with Onsager critical temperature $T_c = \\frac{2J}{k_B \\ln(1 + \\sqrt{2})} \\approx 2.269 \\frac{J}{k_B}$.".into()
     }
@@ -343,8 +344,9 @@ impl scientific_metadata::theory::TheoryDescribable for IsingModelTool {
     }
     fn theory_parameters(
         &self,
-    ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {
-        use scientific_metadata::theory::ParameterConstraint;
+    ) -> std::collections::HashMap<String, crate::scientific_metadata::theory::ParameterConstraint>
+    {
+        use crate::scientific_metadata::theory::ParameterConstraint;
         [
             ("temperature", 0.1, 6.0, 0.05),
             ("j_coupling", -2.0, 2.0, 0.02),

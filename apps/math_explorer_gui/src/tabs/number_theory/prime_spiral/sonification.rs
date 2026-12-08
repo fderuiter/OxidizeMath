@@ -5,6 +5,7 @@
 use super::PrimeSpiralWidget;
 use crate::audio::SonificationFrame;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolPersistence as _;
 use math_explorer::pure_math::number_theory::primes::primes_up_to;
 
 impl PrimeSpiralWidget {

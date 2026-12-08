@@ -1,4 +1,4 @@
-use scientific_metadata::theory::TheoryDescribable;
+use crate::scientific_metadata::theory::TheoryDescribable;
 use std::collections::HashMap;
 
 /// GUI [`TheoryDescribable`] wrapper for `domain_physics::physics::mri::bloch::BlochSimulator`.

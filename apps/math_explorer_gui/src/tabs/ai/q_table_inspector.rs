@@ -353,51 +353,12 @@ impl QTableInspectorTool {
 
 pub(crate) use canvas::q_value_cell_color;
 
-impl InteractiveTool for QTableInspectorTool {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for QTableInspectorTool {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Q-Table Inspector"
-    }
-    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
-        crate::framework::ExportCapabilities::plot()
-    }
-    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        self.build_q_table_primitives()
-    }
-    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
-        self.build_q_table_export_tables()
-    }
-    fn step_simulation(&mut self) {
-        self.step_q_table_episode();
-    }
-    fn domain(&self) -> &'static str {
-        "ai"
-    }
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-    }
-    fn state_revision(&self) -> u64 {
-        self.revision
-    }
-    fn on_brush(&mut self, ctx: &InteractionContext) {
-        let Some(stroke) = ctx.brush_stroke else {
-            return;
-        };
-        if apply_rl_brush_stroke(&mut self.mdp, &stroke) {
-            self.refresh_snapshot_bellman();
-            let _ = self
-                .worker
-                .send_command(SimCommand::ApplyBrushStroke(stroke));
-            self.revision = self.revision.wrapping_add(1);
-        }
-    }
-    fn save_state(&self) -> Option<String> {
-        self.save_preset_state()
-    }
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.try_load_preset_state(state)
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -424,6 +385,59 @@ impl InteractiveTool for QTableInspectorTool {
         };
         self.draw_side_panel(ui, &ctx, legend_size);
         self.draw_heatmap(ui, 60.0);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(QTableInspectorTool: atlas, challenge, sonifier);
+
+impl crate::framework::ToolInputTarget for QTableInspectorTool {
+    fn on_brush(&mut self, ctx: &InteractionContext) {
+        let Some(stroke) = ctx.brush_stroke else {
+            return;
+        };
+        if apply_rl_brush_stroke(&mut self.mdp, &stroke) {
+            self.refresh_snapshot_bellman();
+            let _ = self
+                .worker
+                .send_command(SimCommand::ApplyBrushStroke(stroke));
+            self.revision = self.revision.wrapping_add(1);
+        }
+    }
+}
+
+impl crate::framework::ToolPersistence for QTableInspectorTool {
+    fn domain(&self) -> &'static str {
+        "ai"
+    }
+    fn state_revision(&self) -> u64 {
+        self.revision
+    }
+    fn save_state(&self) -> Option<String> {
+        self.save_preset_state()
+    }
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.try_load_preset_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for QTableInspectorTool {
+    fn export_capabilities(&self) -> crate::framework::ExportCapabilities {
+        crate::framework::ExportCapabilities::plot()
+    }
+    fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
+        self.build_q_table_primitives()
+    }
+    fn export_tables(&self) -> Vec<crate::framework::ExportTable> {
+        self.build_q_table_export_tables()
+    }
+}
+
+impl crate::framework::ToolStepping for QTableInspectorTool {
+    fn step_simulation(&mut self) {
+        self.step_q_table_episode();
+    }
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
     }
 }
 

@@ -7,10 +7,10 @@ use super::{
     MIN_SAMPLES,
 };
 use crate::framework::{StarterPresetMetadata, ToolMetadata};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use egui_plot::{ExportPrimitive, PlotPoint};
 use math_explorer::pure_math::statistics::monte_carlo::{normal_cdf_fast, normal_inv_cdf_fast};
-use scientific_metadata::theory::TheoryDescribable;
 use serde::{Deserialize, Serialize};
 
 /// Analytical benchmark family evaluated inside [`MonteCarloWorkbenchTool`].

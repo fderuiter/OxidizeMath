@@ -196,7 +196,6 @@ fn test_preserves_workflow_call_tag_only_and_repo_ci_workflow() {
         assert_eq!(check_concurrency(non_branch_push), Ok(()));
     }
 
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let ci_path = crate::manifest_cache::resolve_workspace_path(".github/workflows/ci.yml");
     let ci_content = fs::read_to_string(&ci_path).expect("ci.yml should be readable");
     assert_eq!(check_concurrency(&ci_content), Ok(()));

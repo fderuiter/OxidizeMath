@@ -185,25 +185,43 @@ impl HyperbolicDiskTool {
     }
 }
 
-impl InteractiveTool for HyperbolicDiskTool {
+impl crate::framework::InteractiveTool for HyperbolicDiskTool {
     fn name(&self) -> &'static str {
         "Hyperbolic Disk Explorer"
     }
 
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
+        self
+    }
+
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_disk_tool(ui);
+    }
+
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(HyperbolicDiskTool: atlas, challenge, sonifier);
+
+impl crate::framework::ToolInputTarget for HyperbolicDiskTool {
+    fn focused_canvas_id(&self) -> Option<egui::Id> {
+        self.last_canvas_id
+    }
+}
+
+impl crate::framework::ToolPersistence for HyperbolicDiskTool {
     fn domain(&self) -> &'static str {
         "hyperbolic_geometry"
     }
 
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
-    }
-
     fn state_revision(&self) -> u64 {
         self.revision
-    }
-
-    fn focused_canvas_id(&self) -> Option<egui::Id> {
-        self.last_canvas_id
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -307,11 +325,9 @@ impl InteractiveTool for HyperbolicDiskTool {
         self.revision = self.revision.wrapping_add(1);
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_disk_tool(ui);
-    }
-
+impl crate::framework::ToolExporter for HyperbolicDiskTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -323,21 +339,15 @@ impl InteractiveTool for HyperbolicDiskTool {
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         egui_plot::export_primitives::datasets_to_primitives(&self.export_datasets())
     }
+}
 
+impl crate::framework::ToolStepping for HyperbolicDiskTool {
     fn step_simulation(&mut self) {
         self.apply_mobius_pan(Complex64::new(0.06, 0.035));
     }
-
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
-    }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for HyperbolicDiskTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for HyperbolicDiskTool {
     fn theory_description(&self) -> String {
         let gb = gauss_bonnet_triangle(
             self.ruler_vertices[0],

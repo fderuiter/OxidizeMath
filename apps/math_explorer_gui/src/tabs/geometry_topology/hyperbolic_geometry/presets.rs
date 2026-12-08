@@ -17,7 +17,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for HyperbolicGeometryTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for HyperbolicGeometryTool {
     fn theory_description(&self) -> String {
         match self.state.mode {
             LabMode::TilingExplorer => {

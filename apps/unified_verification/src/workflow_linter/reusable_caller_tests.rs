@@ -235,7 +235,6 @@ fn test_local_reusable_workflow_forwards_exceptions_and_detects_cycles() {
 
 #[test]
 fn test_repo_workflows_enforce_least_privilege_node24_pins_and_env_bound_runs() {
-    let _lock = crate::DIR_LOCK.lock().unwrap();
     let root = crate::manifest_cache::workspace_root_dir();
     let ci_raw =
         fs::read_to_string(root.join(".github/workflows/ci.yml")).expect("ci.yml readable");

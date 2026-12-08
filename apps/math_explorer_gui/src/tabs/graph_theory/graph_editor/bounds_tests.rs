@@ -2,6 +2,8 @@
 
 use super::*;
 use crate::framework::SimulationFramework;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::presets::{serialize_compact_preset_envelope, PresetDialogState};
 use federated_registry::Severity;
 use std::sync::mpsc::channel;

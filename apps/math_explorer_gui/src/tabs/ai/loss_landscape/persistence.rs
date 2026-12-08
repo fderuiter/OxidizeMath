@@ -229,3 +229,35 @@ fn validate_target_and_arena(p: &LossLandscapeState) -> Result<(), String> {
     }
     Ok(())
 }
+
+impl crate::framework::ToolExporter for LossLandscapeTool {
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.resolve_export_datasets_2d()
+    }
+
+    fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
+        self.resolve_export_datasets_3d()
+    }
+}
+
+impl crate::framework::ToolStepping for LossLandscapeTool {
+    fn step_simulation(&mut self) {
+        use crate::framework::ToolPersistence;
+        if self.has_finite_parameters() {
+            let bounds = self.domain_bounds();
+            let emp = Self::build_empirical(
+                self.surface,
+                self.predictor_mode,
+                self.target_mode,
+                self.loss_metric,
+                self.huber_delta,
+                &self.cached_targets,
+                &self.math_input,
+            );
+            let eval =
+                super::evaluator::SurfaceEvaluator::new(self.surface, &self.sculpt_bumps, emp);
+            self.arena.step_once(&self.arena_config, eval, bounds);
+            self.box_barrier.project_arena_racers(&mut self.arena, eval);
+        }
+    }
+}

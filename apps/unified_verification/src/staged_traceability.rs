@@ -178,6 +178,7 @@ fn collect_visitor_traceability_errors(
 }
 
 fn check_single_staged_rs_file(
+    workspace_root: &Path,
     rel: &str,
     is_traced_module_file: bool,
     registered_modules: &HashSet<String>,
@@ -185,7 +186,8 @@ fn check_single_staged_rs_file(
     cache: &mut AstCache,
 ) -> Vec<String> {
     let mut errors = Vec::new();
-    let path = Path::new(rel);
+    let full_path = workspace_root.join(rel);
+    let path = full_path.as_path();
     let Some(entry) = cache.get_or_load_fs(path) else {
         return errors;
     };
@@ -221,25 +223,25 @@ fn check_single_staged_rs_file(
     errors
 }
 
-/// Validates citations and module registrations on staged `.rs` files without scanning all files.
-pub(crate) fn run_staged_traceability_with_cache(
+/// Validates citations and module registrations on staged `.rs` files rooted at `workspace_root`.
+pub(crate) fn run_staged_traceability_in_dir_with_cache(
+    workspace_root: &Path,
     existing_staged: &[String],
     _workspace_members: &[String],
     cache: &mut AstCache,
 ) -> bool {
-    let workspace_root = crate::manifest_cache::workspace_root_dir();
-    let packages = discover_workspace_packages_std(&workspace_root).unwrap_or_default();
+    let packages = discover_workspace_packages_std(workspace_root).unwrap_or_default();
     let staged_rs: Vec<String> = existing_staged
         .iter()
         .map(|p| p.replace('\\', "/"))
         .map(|p| p.trim_start_matches("./").to_string())
-        .filter(|rel| is_first_party_rs_path(rel, &packages) && Path::new(rel).is_file())
+        .filter(|rel| is_first_party_rs_path(rel, &packages) && workspace_root.join(rel).is_file())
         .collect();
     if staged_rs.is_empty() {
         return true;
     }
 
-    let snapshot = match load_registry_snapshot(&workspace_root) {
+    let snapshot = match load_registry_snapshot(workspace_root) {
         Ok(Some(snap)) => snap,
         Ok(None) => return true,
         Err(err) => {
@@ -255,10 +257,15 @@ pub(crate) fn run_staged_traceability_with_cache(
         ));
     }
 
-    let verify_suite = crate::opt_out_scope::load_workspace_verify_suite();
+    let wl_path = workspace_root.join(crate::whitelist::WHITELIST_FILE_NAME);
+    let verify_suite = crate::whitelist::load_whitelist_strict(None, &[wl_path.as_path()])
+        .ok()
+        .and_then(|c| c.verify_suite)
+        .unwrap_or_default();
     for rel in &staged_rs {
         let is_traced = is_traced_module_rs_path(rel, &packages);
         errors.extend(check_single_staged_rs_file(
+            workspace_root,
             rel,
             is_traced,
             &snapshot.registered_modules,

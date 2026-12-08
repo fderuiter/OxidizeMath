@@ -19,7 +19,7 @@ fn test_all_21_modules_categorized_into_academic_domains() {
     let mut domain_counts: HashMap<AcademicDomain, Vec<&'static str>> = HashMap::new();
     for tab in &app.tabs {
         let domain_str = tab.academic_domain();
-        let parsed_domain = AcademicDomain::from_str(domain_str);
+        let parsed_domain = AcademicDomain::parse(domain_str);
         assert!(
             parsed_domain.is_some(),
             "Module '{}' has unknown domain '{}'",
@@ -160,7 +160,7 @@ fn test_command_palette_synchronizes_active_domain_and_module() {
     let mut app = MathExplorerApp::default();
 
     // Initially at tab 0 (Quantum Mechanics -> Physics)
-    let initial_domain = AcademicDomain::from_str(app.tabs[app.selected_tab].academic_domain());
+    let initial_domain = AcademicDomain::parse(app.tabs[app.selected_tab].academic_domain());
     assert_eq!(initial_domain, Some(AcademicDomain::Physics));
 
     // Switch to Number Theory (Pure Math)
@@ -172,7 +172,7 @@ fn test_command_palette_synchronizes_active_domain_and_module() {
 
     app.select_tab(&ctx, pure_math_idx);
 
-    let current_domain = AcademicDomain::from_str(app.tabs[app.selected_tab].academic_domain());
+    let current_domain = AcademicDomain::parse(app.tabs[app.selected_tab].academic_domain());
     assert_eq!(current_domain, Some(AcademicDomain::PureMath));
     assert_ne!(initial_domain, current_domain);
     assert_eq!(app.selected_tab, pure_math_idx);
@@ -221,7 +221,7 @@ fn test_generate_domain_switcher_bar_screenshot() {
         let count = app
             .tabs
             .iter()
-            .filter(|t| AcademicDomain::from_str(t.academic_domain()) == Some(*domain))
+            .filter(|t| AcademicDomain::parse(t.academic_domain()) == Some(*domain))
             .count() as f64;
         let x = domain_idx as f64;
         datasets.push((

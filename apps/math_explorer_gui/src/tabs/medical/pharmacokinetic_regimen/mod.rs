@@ -223,17 +223,25 @@ impl PharmacokineticRegimenTool {
     }
 }
 
-impl InteractiveTool for PharmacokineticRegimenTool {
+impl crate::framework::InteractiveTool for PharmacokineticRegimenTool {
     fn name(&self) -> &'static str {
         "Pharmacokinetic Regimen"
     }
 
-    fn domain(&self) -> &'static str {
-        "medical"
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
+        self
     }
 
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.render_inside(ui);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(PharmacokineticRegimenTool: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for PharmacokineticRegimenTool {
+    fn domain(&self) -> &'static str {
+        "medical"
     }
 
     fn state_bounds(&self) -> ToolStateBounds {
@@ -263,7 +271,9 @@ impl InteractiveTool for PharmacokineticRegimenTool {
         self.recalculate();
         Ok(())
     }
+}
 
+impl crate::framework::ToolExporter for PharmacokineticRegimenTool {
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
     }
@@ -274,10 +284,6 @@ impl InteractiveTool for PharmacokineticRegimenTool {
 
     fn export_plot_primitives(&self) -> Vec<ExportPrimitive> {
         export::build_export_primitives(&self.state, &self.curves, self.theme_mode)
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.render_inside(ui);
     }
 }
 

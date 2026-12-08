@@ -1,6 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 
 #[test]
 fn test_attractor_watertight_tube_export_and_cold_path_stepping() {

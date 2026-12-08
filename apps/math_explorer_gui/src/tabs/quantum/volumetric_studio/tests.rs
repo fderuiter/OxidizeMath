@@ -2,6 +2,8 @@
 //! Unit, zero-allocation (`VerifiedAllocator`), cutting-plane, millimeter-scaled manifold 3D
 //! solid export, custom 3D implicit CAD/AST, and 3DGS `.ply` tests for `VolumetricFieldStudioTool`.
 
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 #[path = "tests_ast.rs"]
 mod tests_ast;
 
@@ -54,7 +56,7 @@ fn test_zero_alloc_hot_path_quantum_turing_and_implicit_under_verified_allocator
     let _alloc_lock = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    verified_engine::engine::VerifiedEngine::run_verified(|| {
+    crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         tool.step_zero_alloc();
         turing_tool.step_zero_alloc();
         implicit_tool.config.implicit_level = 0.12;

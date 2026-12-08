@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Domain mask assembly, physics stepping, and spectral/contour analysis refresh for [`super::ChladniWaveTankTool`].
 
 use math_explorer::pure_math::analysis::pde::wave_2d::{
@@ -97,7 +95,7 @@ impl ChladniWaveTankTool {
     }
 
     pub(crate) fn advance_physics_step(&mut self) {
-        let start = crate::web_io::PlatformInstant::now();
+        let start = math_explorer_gui_framework::web_io::PlatformInstant::now();
         let params = self.pde_params();
         let driver = self.driver_config();
         let det_col = Some(self.state.detector_x.min(GRID_SIZE - 2));

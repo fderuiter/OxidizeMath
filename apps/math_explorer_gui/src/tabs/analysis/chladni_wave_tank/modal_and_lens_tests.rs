@@ -2,6 +2,8 @@
 
 // [cite:graph_parameters_rust]
 
+use crate::framework::ToolPersistence as _;
+use crate::framework::ToolStepping as _;
 use std::f64::consts::TAU;
 
 use eframe::egui::{vec2, Context, Pos2, RawInput, Rect};

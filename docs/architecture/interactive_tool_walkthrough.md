@@ -212,21 +212,15 @@ Note that the interactive frame loop invokes `show_inside()` every frame (never 
 
 ```rust,ignore
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
-use crate::framework::{InteractiveTool, PaneSidePanel, scoped_panel_id};
+use crate::framework::{
+    InteractiveTool, PaneSidePanel, ToolPersistence, ToolStepping, scoped_panel_id,
+};
 use eframe::egui;
 use scientific_metadata::theory::TheoryDescribable;
 
-impl InteractiveTool for HarmonicOscillatorTool {
-    fn name(&self) -> &'static str {
-        "Harmonic Oscillator"
-    }
-
+impl ToolPersistence for HarmonicOscillatorTool {
     fn domain(&self) -> &'static str {
         "physics"
-    }
-
-    fn theory(&self) -> &dyn TheoryDescribable {
-        self
     }
 
     fn save_state(&self) -> Option<String> {
@@ -235,6 +229,28 @@ impl InteractiveTool for HarmonicOscillatorTool {
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.restore_state_json(state)
+    }
+}
+
+impl ToolStepping for HarmonicOscillatorTool {
+    /// Invoked exclusively during offscreen multi-frame GIF animation export (`sample_animation_frames`).
+    fn step_simulation(&mut self) {
+        self.advance_step(0.05);
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(
+    HarmonicOscillatorTool;
+    input, atlas, challenge, exporter, sonifier
+);
+
+impl InteractiveTool for HarmonicOscillatorTool {
+    fn name(&self) -> &'static str {
+        "Harmonic Oscillator"
+    }
+
+    fn theory(&self) -> &dyn TheoryDescribable {
+        self
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
@@ -277,11 +293,6 @@ impl InteractiveTool for HarmonicOscillatorTool {
             );
             painter.circle_filled(bob_pos, 15.0, egui::Color32::from_rgb(50, 150, 250));
         });
-    }
-
-    /// Invoked exclusively during offscreen multi-frame GIF animation export (`sample_animation_frames`).
-    fn step_simulation(&mut self) {
-        self.advance_step(0.05);
     }
 }
 ```

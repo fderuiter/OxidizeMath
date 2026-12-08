@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::ToolExporter as _;
 #[path = "surface_viewer/cache.rs"]
 mod cache;
 #[path = "surface_viewer/field_surface.rs"]
@@ -171,8 +172,8 @@ fn validate_surface_viewer_state(loaded: &SurfaceViewerState) -> Result<(), Stri
     Ok(())
 }
 
-impl InteractiveTool for SurfaceViewer {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for SurfaceViewer {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
 
@@ -180,27 +181,28 @@ impl InteractiveTool for SurfaceViewer {
         "Surface Viewer"
     }
 
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        self.sync_live_dataflow(ui.ctx());
+        self.draw_side_panel(ui);
+        self.draw_viewport(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(SurfaceViewer: input, atlas, challenge, stepping, sonifier);
+
+impl crate::framework::ToolPersistence for SurfaceViewer {
     fn domain(&self) -> &'static str {
         "geometry_topology"
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_3d_solid()
-    }
-
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        let surface = self.create_surface();
-        let (u_range, v_range) = self.active_uv_domain();
-        Some(
-            super::export_utils::surface_to_mesh_with_domain_and_thickness(
-                surface.as_ref(),
-                u_range,
-                v_range,
-                self.u_resolution,
-                self.v_resolution,
-                self.wall_thickness,
-            ),
-        )
     }
 
     fn state_revision(&self) -> u64 {
@@ -287,21 +289,26 @@ impl InteractiveTool for SurfaceViewer {
         );
         Ok(())
     }
+}
 
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        self.sync_live_dataflow(ui.ctx());
-        self.draw_side_panel(ui);
-        self.draw_viewport(ui);
+impl crate::framework::ToolExporter for SurfaceViewer {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_3d_solid()
     }
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        let surface = self.create_surface();
+        let (u_range, v_range) = self.active_uv_domain();
+        Some(
+            super::export_utils::surface_to_mesh_with_domain_and_thickness(
+                surface.as_ref(),
+                u_range,
+                v_range,
+                self.u_resolution,
+                self.v_resolution,
+                self.wall_thickness,
+            ),
+        )
     }
 }
 
@@ -320,7 +327,7 @@ inventory::submit! {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for SurfaceViewer {
+impl crate::scientific_metadata::theory::TheoryDescribable for SurfaceViewer {
     fn theory_description(&self) -> String {
         let surf_desc = match self.surface_type {
             SurfaceType::Sphere => "sphere $S^2$: $\\vec{r}(u, v) = (R \\sin u \\cos v, R \\sin u \\sin v, R \\cos u)$",

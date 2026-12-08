@@ -1,0 +1,103 @@
+[package]
+name = "math_explorer_gui_framework"
+version.workspace = true
+edition = "2021"
+authors = ["Frederick de Ruiter <127706008+fderuiter@users.noreply.github.com>"]
+description = "Domain-agnostic GUI framework, capability traits, async simulation host, audio, camera, URL state, accessibility, and cross-platform file I/O for Math Explorer"
+homepage = "https://github.com/fderuiter/OxidizeMath"
+license = "AGPL-3.0-or-later"
+
+[lib]
+name = "math_explorer_gui_framework"
+path = "src/lib.rs"
+bench = false
+
+[package.metadata.oxidize]
+tier = "apps"
+release_role = "release"
+facade_role = "none"
+traceability = false
+wasm_target = true
+theory_verified = false
+security_required = false
+
+[features]
+default = []
+test-utils = []
+
+[dependencies]
+eframe = { workspace = true }
+egui_plot = { version = "0.34.1", features = ["serde"] }
+oxidizemath = { path = "../../crates/04_bindings/oxidizemath", features = ["pure_math"] }
+oxidize_core = { path = "../../crates/01_pure/oxidize_core" }
+oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability" }
+federated_registry = { path = "../../crates/01_pure/federated_registry" }
+math_commons = { path = "../../crates/01_pure/math_commons" }
+inventory = { workspace = true }
+serde = { workspace = true, features = ["std", "derive"] }
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+chrono = { workspace = true }
+flate2 = { version = "1.1.9", default-features = false, features = ["rust_backend"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+eframe = { workspace = true, default-features = true }
+rfd = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }
+web-sys = { workspace = true, features = [
+    "AnalyserNode",
+    "AudioContext",
+    "AudioContextState",
+    "AudioDestinationNode",
+    "AudioNode",
+    "AudioParam",
+    "BaseAudioContext",
+    "BiquadFilterNode",
+    "BiquadFilterType",
+    "Blob",
+    "BlobPropertyBag",
+    "CssStyleDeclaration",
+    "Document",
+    "DynamicsCompressorNode",
+    "Element",
+    "ErrorEvent",
+    "Event",
+    "EventInit",
+    "GainNode",
+    "History",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "Location",
+    "MediaQueryList",
+    "MessageEvent",
+    "Navigator",
+    "Node",
+    "NodeList",
+    "OscillatorNode",
+    "OscillatorType",
+    "PeriodicWave",
+    "PeriodicWaveOptions",
+    "Response",
+    "StereoPannerNode",
+    "Storage",
+    "Url",
+    "Window",
+    "Worker",
+    "WorkerOptions",
+    "WorkerType",
+] }
+
+[target.wasm32-unknown-unknown.dependencies]
+wasm-bindgen-futures = { workspace = true }
+
+[dev-dependencies]
+verified_engine = { path = "../../crates/00_foundation/verified_engine", features = ["runtime-metrics"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+eframe = { workspace = true, features = ["default_fonts"] }
+wasm-bindgen-test = { workspace = true }
+
+[lints]
+workspace = true

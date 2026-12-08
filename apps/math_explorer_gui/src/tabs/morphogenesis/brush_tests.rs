@@ -11,6 +11,7 @@ use super::presets::{
 use super::*;
 use crate::app::ThemeMode;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
+use crate::framework::ToolPersistence as _;
 use crate::framework::{decode_u8_grid, encode_u8_grid, InteractiveTool, RasterBrushStroke};
 use crate::presets::MorphogenesisKineticsMode;
 use crate::url_state::{encode_share_fragment, parse_share_location, URL_JSON_BOUNDS};
@@ -63,7 +64,7 @@ fn test_morphogenesis_chemical_seed_and_hybrid_spot_stripe_mask_evolution() {
         let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             runner.step();
         });
     }
@@ -219,7 +220,7 @@ fn test_cfl_substepping_500_steps_zero_alloc_across_four_presets() {
             let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
-            verified_engine::engine::VerifiedEngine::run_verified(|| {
+            crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
                 runner.step();
             });
         }

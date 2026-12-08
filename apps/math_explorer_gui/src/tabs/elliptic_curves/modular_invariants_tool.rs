@@ -315,39 +315,77 @@ impl ModularInvariantsTool {
     }
 }
 
-impl InteractiveTool for ModularInvariantsTool {
+impl crate::framework::InteractiveTool for ModularInvariantsTool {
     fn name(&self) -> &'static str {
         "Modular Invariants & Traces"
     }
 
-    fn domain(&self) -> &'static str {
-        "elliptic_curves"
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
+        self
     }
 
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
-        self
+    fn show_inside(&mut self, ui: &mut egui::Ui) {
+        let panel_id = scoped_panel_id(ui, "modular_invariants_controls");
+        PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
+            ui.heading(self.name());
+            ui.separator();
+            modular_invariants_ui::render_controls(self, ui);
+        });
+        egui::CentralPanel::default().show_inside(ui, |ui| {
+            modular_invariants_ui::render_modular_atlas_split(self, ui);
+            modular_invariants_ui::render_plot(self, ui);
+        });
+    }
+
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(ModularInvariantsTool: input, atlas, sonifier);
+
+impl crate::framework::ToolPersistence for ModularInvariantsTool {
+    fn domain(&self) -> &'static str {
+        "elliptic_curves"
     }
 
     fn state_revision(&self) -> u64 {
         self.revision
     }
 
-    fn observables(&self) -> Vec<(&'static str, f64)> {
-        build_real_and_fp_observables(
-            false,
-            self.state.coeff_a as f64,
-            self.state.coeff_b as f64,
-            self.state.inspect_prime as i64,
-            self.state.coeff_a,
-            self.state.coeff_b,
-            1,
-        )
+    fn state_bounds(&self) -> ToolStateBounds {
+        MODULAR_STATE_BOUNDS
     }
 
-    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callouts = callouts.to_vec();
+    fn save_state(&self) -> Option<String> {
+        let mut out = self.state.clone();
+        let (xk, yk) = self.atlas.axis_keys();
+        out.atlas_visible = self.atlas.is_visible();
+        out.atlas_axes = [xk.to_string(), yk.to_string()];
+        serde_json::to_string(&out).ok()
     }
 
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.state_bounds().validate_json(state)?;
+        let parsed: ModularInvariantsState = serde_json::from_str(state)
+            .map_err(|e| format!("Invalid modular invariants state: {e}"))?;
+        validate_modular_state(&parsed)?;
+        self.atlas
+            .set_axis_keys(&parsed.atlas_axes[0], &parsed.atlas_axes[1])?;
+        self.atlas.set_visible(parsed.atlas_visible);
+        self.state = parsed;
+        if self.active_challenge.is_some() {
+            self.state.inspect_prime = 23;
+        }
+        self.recompute();
+        Ok(())
+    }
+}
+
+impl crate::framework::ToolChallengeHost for ModularInvariantsTool {
     fn apply_challenge(&mut self, challenge_id: Option<&str>) -> Result<(), String> {
         match challenge_id {
             None => {
@@ -382,91 +420,25 @@ impl InteractiveTool for ModularInvariantsTool {
         })
     }
 
-    fn state_bounds(&self) -> ToolStateBounds {
-        MODULAR_STATE_BOUNDS
+    fn observables(&self) -> Vec<(&'static str, f64)> {
+        build_real_and_fp_observables(
+            false,
+            self.state.coeff_a as f64,
+            self.state.coeff_b as f64,
+            self.state.inspect_prime as i64,
+            self.state.coeff_a,
+            self.state.coeff_b,
+            1,
+        )
     }
-
-    fn save_state(&self) -> Option<String> {
-        let mut out = self.state.clone();
-        let (xk, yk) = self.atlas.axis_keys();
-        out.atlas_visible = self.atlas.is_visible();
-        out.atlas_axes = [xk.to_string(), yk.to_string()];
-        serde_json::to_string(&out).ok()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.state_bounds().validate_json(state)?;
-        let parsed: ModularInvariantsState = serde_json::from_str(state)
-            .map_err(|e| format!("Invalid modular invariants state: {e}"))?;
-        validate_modular_state(&parsed)?;
-        self.atlas
-            .set_axis_keys(&parsed.atlas_axes[0], &parsed.atlas_axes[1])?;
-        self.atlas.set_visible(parsed.atlas_visible);
-        self.state = parsed;
-        if self.active_challenge.is_some() {
-            self.state.inspect_prime = 23;
-        }
-        self.recompute();
-        Ok(())
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        modular_invariants_ui::build_export_datasets(self)
-    }
-
-    fn set_suspended(&mut self, suspended: bool) {
-        self.atlas.set_suspended(suspended);
-    }
-
-    fn show_inside(&mut self, ui: &mut egui::Ui) {
-        let panel_id = scoped_panel_id(ui, "modular_invariants_controls");
-        PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            ui.heading(self.name());
-            ui.separator();
-            modular_invariants_ui::render_controls(self, ui);
-        });
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            modular_invariants_ui::render_modular_atlas_split(self, ui);
-            modular_invariants_ui::render_plot(self, ui);
-        });
-    }
-
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
-    }
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
+        self.callouts = callouts.to_vec();
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for ModularInvariantsTool {
-    fn theory_description(&self) -> String {
-        format!(
-            "Hasse-Weil Frobenius trace bounds |a_p| <= 2*sqrt(p), imaginary quadratic class numbers h(a_p^2 - 4p), Hurwitz-Kronecker trace sums sum H(t^2 - p) = (p - 2)/3, Breuer modular polynomial p-adic valuations at level N = {}, and modular form q-series expansions.",
-            self.state.level_n
-        )
-    }
-    fn phonetic_description(&self) -> String {
-        "Hasse Weil Frobenius traces, Hurwitz Kronecker class numbers, Breuer modular polynomial bounds, and modular q series".into()
-    }
-    fn theory_citation(&self) -> String {
-        "Breuer, Divisibility of Coefficients of Classical Modular Polynomials; Kronecker-Hurwitz Class Number Trace Formula; Silverman, The Arithmetic of Elliptic Curves (2009)".into()
-    }
-    fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        std::collections::HashMap::from([
-            (
-                "Hasse-Weil".into(),
-                "Frobenius trace a_p = p + 1 - #E(F_p) bounded within [-2*sqrt(p), 2*sqrt(p)]".into(),
-            ),
-            (
-                "Hurwitz-Kronecker".into(),
-                "Weighted imaginary quadratic class number trace formula over prime fields".into(),
-            ),
-            (
-                "Breuer Valuations".into(),
-                "Lower bounds on 2-, 3-, 5-, and 7-adic valuations of classical modular polynomial coefficients".into(),
-            ),
-        ])
+impl crate::framework::ToolExporter for ModularInvariantsTool {
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        modular_invariants_ui::build_export_datasets(self)
     }
 }
 

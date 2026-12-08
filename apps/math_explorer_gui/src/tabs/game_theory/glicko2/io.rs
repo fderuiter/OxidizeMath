@@ -5,6 +5,7 @@
 pub(crate) use super::state::TournamentIoState;
 use super::Glicko2TournamentTool;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolPersistence as _;
 use crate::presets::{
     Glicko2MatchPreset, Glicko2PeriodPreset, Glicko2PlayerPreset, Glicko2TournamentPresetConfig,
     MAX_TOURNAMENT_PERIODS, MAX_TOURNAMENT_PLAYERS,

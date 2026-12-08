@@ -5,6 +5,8 @@ use super::presets::{
 };
 use super::PhyllotaxisLSystemTool;
 use crate::framework::InteractiveTool;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 
 #[test]
 fn test_phyllotaxis_lsystem_golden_vs_rational_and_presets() {

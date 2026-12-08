@@ -3,6 +3,7 @@
 use super::runner::MAX_MRI_STEPS_PER_FRAME;
 use super::*;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationRunner};
+use crate::framework::ToolPersistence as _;
 use crate::framework::{ExportFormat, ExportStatusSeverity, InteractiveTool};
 use egui::{CentralPanel, Frame};
 use egui_plot::PlotPoint;
@@ -60,7 +61,7 @@ fn test_mri_worker_simulation_step_and_zero_allocation() {
         let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             runner.step();
         });
     }
@@ -392,8 +393,10 @@ fn test_mri_reset_live_region_theory_and_preset_io() {
             .show(ctx, |ui| tab.show_inside(ui, &mut frame));
     });
     assert!(
-        scientific_metadata::citation_registry::CitationRegistry::get("MRI Bloch Relaxation")
-            .is_some_and(|c| c.contains("Bloch, F. (1946)"))
+        crate::scientific_metadata::citation_registry::CitationRegistry::get(
+            "MRI Bloch Relaxation"
+        )
+        .is_some_and(|c| c.contains("Bloch, F. (1946)"))
     );
 }
 

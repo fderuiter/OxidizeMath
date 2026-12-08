@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::ToolPersistence as _;
 #[path = "tests_sim_bus/isolation_and_bounds.rs"]
 mod isolation_and_bounds;
 

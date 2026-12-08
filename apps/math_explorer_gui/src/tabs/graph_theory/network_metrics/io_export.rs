@@ -404,7 +404,7 @@ impl NetworkMetricsTool {
     }
 }
 
-impl scientific_metadata::theory::TheoryDescribable for NetworkMetricsTool {
+impl crate::scientific_metadata::theory::TheoryDescribable for NetworkMetricsTool {
     fn theory_description(&self) -> String {
         let metric_str = match self.selected_metric {
             MetricType::DegreeCentrality => "degree centrality $C_D(v) = \\frac{\\deg(v)}{|V|-1}$",

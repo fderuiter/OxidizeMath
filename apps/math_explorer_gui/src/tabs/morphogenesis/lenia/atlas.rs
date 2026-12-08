@@ -11,6 +11,7 @@ use crate::async_sim::atlas::{
     atlas_regime_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
 use crate::framework::InteractiveTool;
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
 use math_explorer::biology::lenia::{
     evaluate_lenia_probe_32_preseeded, fft_2d_forward_32, fft_2d_inverse_32,
@@ -19,7 +20,6 @@ use math_explorer::biology::lenia::{
     MAX_KERNEL_RINGS, MAX_LENIA_RULE_PARAMS, MIN_KERNEL_RADIUS, PROBE_CELLS, PROBE_STEPS,
 };
 use num_complex::Complex;
-use scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 
 /// Supported `(x_key, y_key)` parameter axis pairs for [`LeniaCartographer`].

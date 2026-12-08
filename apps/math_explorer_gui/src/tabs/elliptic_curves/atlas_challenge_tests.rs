@@ -8,15 +8,18 @@ use super::observables::CHALLENGE_HASSE_WEIL_BOUNDARY_P23;
 use super::EllipticCurvesTab;
 use crate::app::domain_bar::poll_cross_tab_tool_handoffs;
 use crate::async_sim::atlas::RegimeCartographer;
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolPersistence as _;
 use crate::framework::{CompiledGoalPredicate, InteractiveTool};
 use crate::starter_gallery::{
     find_challenge_metadata, find_goal_challenge_by_id, find_story_by_id,
 };
 use crate::tabs::number_theory::elliptic_curve_playground::EllipticCurvePlayground;
 use crate::tabs::ExplorerTab;
+use crate::verified_engine::engine::VerifiedEngine;
 use eframe::egui;
 use math_explorer::pure_math::elliptic_curves::{AffinePointFp, CurvePoint, PrimeWeierstrassCurve};
-use verified_engine::engine::VerifiedEngine;
 
 const EXPECTED_OBSERVABLE_KEYS: [&str; 9] = [
     "discriminant",

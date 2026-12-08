@@ -9,6 +9,7 @@ use super::{
     GraphTheoryTab, TopologyHandoffTarget,
 };
 use crate::framework::InteractiveTool;
+use crate::framework::ToolPersistence as _;
 use crate::tabs::ExplorerTab;
 use crate::url_state::{MAX_URL_FRAGMENT_BYTES, URL_JSON_BOUNDS};
 use eframe::egui;

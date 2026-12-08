@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use crate::framework::ToolInputTarget as _;
 // [cite:graph_parameters_rust]
 
 use eframe::egui::{self, EventFilter, Key, Modifiers, Pos2, Rect, Shape};

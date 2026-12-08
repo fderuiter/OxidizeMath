@@ -133,6 +133,19 @@ impl<'ast> Visit<'ast> for BindingCollector {
     }
 }
 
+fn fnv1a_hash_tokens(tokens: &[String]) -> u64 {
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for tok in tokens {
+        for byte in tok.as_bytes() {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x100000001b3);
+        }
+        hash ^= 0x1f;
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    hash
+}
+
 fn normalize_tokens(
     stream: proc_macro2::TokenStream,
     locals: &HashSet<String>,
@@ -164,7 +177,7 @@ fn normalize_tokens(
                 }
             }
             TokenTree::Punct(punct) => out.push(punct.as_char().to_string()),
-            TokenTree::Literal(lit) => out.push(lit.to_string()),
+            TokenTree::Literal(_) => out.push("$lit".to_string()),
         }
     }
 }
@@ -191,11 +204,12 @@ fn fingerprint_function(
         return None;
     }
 
+    let hash = fnv1a_hash_tokens(&tokens);
     Some(FunctionFingerprint {
         path: path_str.to_string(),
         fn_name: sig.ident.to_string(),
         line: sig.ident.span().start().line,
-        normalized_body: tokens.join(" "),
+        normalized_body: format!("{hash:016x}:{}", tokens.join(" ")),
     })
 }
 

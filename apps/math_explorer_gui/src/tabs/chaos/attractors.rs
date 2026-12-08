@@ -330,102 +330,12 @@ impl AttractorPlotter {
     }
 }
 
-impl InteractiveTool for AttractorPlotter {
-    fn theory(&self) -> &dyn scientific_metadata::theory::TheoryDescribable {
+impl crate::framework::InteractiveTool for AttractorPlotter {
+    fn theory(&self) -> &dyn crate::scientific_metadata::theory::TheoryDescribable {
         self
     }
     fn name(&self) -> &'static str {
         "Attractor Plotter"
-    }
-    fn domain(&self) -> &'static str {
-        "chaos"
-    }
-
-    fn set_suspended(&mut self, suspended: bool) {
-        self.worker.set_suspended(suspended);
-        self.atlas.set_suspended(suspended);
-    }
-
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot().with_audio().with_3d_solid()
-    }
-
-    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
-        Some(self.current_sonification_frame())
-    }
-
-    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
-        self.audio_settings
-    }
-
-    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
-        self.audio_settings = settings.sanitized();
-    }
-
-    fn sample_sonification_frames(
-        &mut self,
-        frame_count: usize,
-    ) -> Vec<crate::audio::SonificationFrame> {
-        self.render_wav_frames(frame_count)
-    }
-
-    fn state_revision(&self) -> u64 {
-        self.compute_state_revision()
-    }
-
-    fn has_finite_parameters(&self) -> bool {
-        !self.diverged() && self.is_finite_state()
-    }
-
-    fn save_state(&self) -> Option<String> {
-        self.serialize_state()
-    }
-
-    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        self.deserialize_state(state)
-    }
-
-    fn step_simulation(&mut self) {
-        self.advance_step_simulation();
-    }
-
-    fn counterfactual_snapshot(&self) -> Option<crate::framework::DivergenceSnapshot> {
-        self.twin
-            .as_ref()
-            .map(|t| t.snapshot(self.step_count, self.dt))
-    }
-
-    fn apply_counterfactual_action(
-        &mut self,
-        action: crate::framework::BranchControlAction,
-    ) -> bool {
-        let changed = match action {
-            crate::framework::BranchControlAction::ForkHere => self.fork_here(),
-            crate::framework::BranchControlAction::SwapBranches => self.swap_branches(),
-            crate::framework::BranchControlAction::ClearFork => self.clear_fork(),
-            crate::framework::BranchControlAction::SetPerturbation(delta) => {
-                self.branch_engine.set_effective_delta(delta);
-                true
-            }
-        };
-        self.latest_sonification = self.current_sonification_frame();
-        changed
-    }
-
-    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
-        Some(self.build_trajectory_mesh_3d())
-    }
-
-    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
-        Some(self.build_trajectory_colored_mesh_3d())
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        self.collect_export_datasets_2d()
-    }
-
-    fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
-        self.collect_export_datasets_3d()
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {
@@ -447,6 +357,104 @@ impl InteractiveTool for AttractorPlotter {
     #[cfg(test)]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(AttractorPlotter: input, atlas, challenge);
+
+impl crate::framework::ToolPersistence for AttractorPlotter {
+    fn domain(&self) -> &'static str {
+        "chaos"
+    }
+
+    fn state_revision(&self) -> u64 {
+        self.compute_state_revision()
+    }
+
+    fn has_finite_parameters(&self) -> bool {
+        !self.diverged() && self.is_finite_state()
+    }
+
+    fn save_state(&self) -> Option<String> {
+        self.serialize_state()
+    }
+
+    fn try_load_state(&mut self, state: &str) -> Result<(), String> {
+        self.deserialize_state(state)
+    }
+}
+
+impl crate::framework::ToolExporter for AttractorPlotter {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot().with_audio().with_3d_solid()
+    }
+
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        self.collect_export_datasets_2d()
+    }
+
+    fn export_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::Mesh, String>> {
+        Some(self.build_trajectory_mesh_3d())
+    }
+    fn export_colored_mesh_3d(&self) -> Option<Result<oxidize_core::mesh::ColoredMesh, String>> {
+        Some(self.build_trajectory_colored_mesh_3d())
+    }
+    fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
+        self.collect_export_datasets_3d()
+    }
+}
+
+impl crate::framework::ToolStepping for AttractorPlotter {
+    fn set_suspended(&mut self, suspended: bool) {
+        self.worker.set_suspended(suspended);
+        self.atlas.set_suspended(suspended);
+    }
+
+    fn step_simulation(&mut self) {
+        self.advance_step_simulation();
+    }
+
+    fn counterfactual_snapshot(&self) -> Option<crate::framework::DivergenceSnapshot> {
+        self.twin
+            .as_ref()
+            .map(|t| t.snapshot(self.step_count, self.dt))
+    }
+    fn apply_counterfactual_action(
+        &mut self,
+        action: crate::framework::BranchControlAction,
+    ) -> bool {
+        let changed = match action {
+            crate::framework::BranchControlAction::ForkHere => self.fork_here(),
+            crate::framework::BranchControlAction::SwapBranches => self.swap_branches(),
+            crate::framework::BranchControlAction::ClearFork => self.clear_fork(),
+            crate::framework::BranchControlAction::SetPerturbation(delta) => {
+                self.branch_engine.set_effective_delta(delta);
+                true
+            }
+        };
+        self.latest_sonification = self.current_sonification_frame();
+        changed
+    }
+}
+
+impl crate::framework::ToolSonifier for AttractorPlotter {
+    fn sonification_frame(&self) -> Option<crate::audio::SonificationFrame> {
+        Some(self.current_sonification_frame())
+    }
+
+    fn acoustic_settings(&self) -> crate::audio::AcousticSettings {
+        self.audio_settings
+    }
+
+    fn set_acoustic_settings(&mut self, settings: crate::audio::AcousticSettings) {
+        self.audio_settings = settings.sanitized();
+    }
+
+    fn sample_sonification_frames(
+        &mut self,
+        frame_count: usize,
+    ) -> Vec<crate::audio::SonificationFrame> {
+        self.render_wav_frames(frame_count)
     }
 }
 

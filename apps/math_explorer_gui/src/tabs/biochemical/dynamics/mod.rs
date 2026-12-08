@@ -13,13 +13,13 @@ pub use presets::{BiochemicalDynamicsState, BiochemicalTheory};
 
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
+use crate::scientific_metadata::theory::TheoryDescribable;
 use eframe::egui;
 use math_explorer::biology::diffusion::FiniteDifference1D;
 use math_explorer::biology::kinetics::{HillKinetics, KineticsModel, MichaelisMenten};
 use math_explorer::biology::reaction_diffusion::{HillSubstrateReaction, ReactionDiffusionSystem};
 use math_explorer::math_kernel::types::StepSize;
 use math_explorer::pure_math::analysis::ode::Euler;
-use scientific_metadata::theory::TheoryDescribable;
 use std::hash::{Hash, Hasher};
 
 const COOPERATIVE_FRAME_BUDGET_SECS: f64 = 0.008;
@@ -291,45 +291,35 @@ impl FiniteStateGuard for BiochemicalDynamicsTool {
     }
 }
 
-impl InteractiveTool for BiochemicalDynamicsTool {
+impl crate::framework::InteractiveTool for BiochemicalDynamicsTool {
     fn name(&self) -> &'static str {
         "Enzyme Kinetics & Reaction-Diffusion"
-    }
-
-    fn domain(&self) -> &'static str {
-        "biochemical"
     }
 
     fn theory(&self) -> &dyn TheoryDescribable {
         &self.theory
     }
 
-    fn export_capabilities(&self) -> ExportCapabilities {
-        ExportCapabilities::plot()
-    }
-
-    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let (mm_pts, hill_pts) = self.sample_kinetics_curves();
-        let (u_pts, s_pts) = self.sample_spatial_profiles();
-        vec![
-            ("Michaelis-Menten Velocity".to_string(), mm_pts),
-            (
-                format!("Hill Cooperative Velocity (n={:.2})", self.state.hill_n),
-                hill_pts,
-            ),
-            ("1D Activator Concentration u(x)".to_string(), u_pts),
-            ("1D Substrate Concentration s(x)".to_string(), s_pts),
-        ]
-    }
-
-    fn step_simulation(&mut self) {
-        for _ in 0..4 {
-            self.step_once();
-        }
-    }
-
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.render_studio(ui);
+    }
+
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+}
+
+math_explorer_gui_framework::impl_default_tool_capabilities!(BiochemicalDynamicsTool: input, atlas, challenge, sonifier);
+
+impl crate::framework::ToolPersistence for BiochemicalDynamicsTool {
+    fn domain(&self) -> &'static str {
+        "biochemical"
     }
 
     fn has_finite_parameters(&self) -> bool {
@@ -377,15 +367,33 @@ impl InteractiveTool for BiochemicalDynamicsTool {
         self.rebuild_reaction_diffusion();
         Ok(())
     }
+}
 
-    #[cfg(test)]
-    fn as_any(&self) -> Option<&dyn std::any::Any> {
-        Some(self)
+impl crate::framework::ToolExporter for BiochemicalDynamicsTool {
+    fn export_capabilities(&self) -> ExportCapabilities {
+        ExportCapabilities::plot()
     }
 
-    #[cfg(test)]
-    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
-        Some(self)
+    fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        let (mm_pts, hill_pts) = self.sample_kinetics_curves();
+        let (u_pts, s_pts) = self.sample_spatial_profiles();
+        vec![
+            ("Michaelis-Menten Velocity".to_string(), mm_pts),
+            (
+                format!("Hill Cooperative Velocity (n={:.2})", self.state.hill_n),
+                hill_pts,
+            ),
+            ("1D Activator Concentration u(x)".to_string(), u_pts),
+            ("1D Substrate Concentration s(x)".to_string(), s_pts),
+        ]
+    }
+}
+
+impl crate::framework::ToolStepping for BiochemicalDynamicsTool {
+    fn step_simulation(&mut self) {
+        for _ in 0..4 {
+            self.step_once();
+        }
     }
 }
 

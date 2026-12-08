@@ -1,5 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use crate::framework::ToolChallengeHost as _;
+use crate::framework::ToolExporter as _;
+use crate::framework::ToolStepping as _;
 #[path = "tests_atlas_challenges.rs"]
 mod tests_atlas_challenges;
 
@@ -251,7 +254,7 @@ fn test_zero_allocation_hot_path_propagator_cache_and_state_guard_rollback() {
         let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
             .lock()
             .unwrap_or_else(|e| e.into_inner());
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             for _ in 0..3 {
                 runner.step();
             }
@@ -423,7 +426,7 @@ fn test_wave_runner_scales_to_max_grid_size_1000_zero_alloc_latency_and_sculpt()
             .lock()
             .unwrap_or_else(|e| e.into_inner());
         let t0 = PlatformInstant::now();
-        verified_engine::engine::VerifiedEngine::run_verified(|| {
+        crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
             runner.step_with_dt(0.01);
             runner.step_with_dt(0.015);
             runner.process_command(SimCommand::ApplyBrushStroke(stroke));

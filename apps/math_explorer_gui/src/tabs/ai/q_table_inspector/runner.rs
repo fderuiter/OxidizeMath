@@ -20,7 +20,6 @@ use std::sync::Arc;
 
 /// Structured worker snapshot carrying learned tables, sculpted MDP, and exact Bellman values.
 #[derive(Clone)]
-#[allow(missing_docs)]
 pub struct QTableSnapshot {
     pub episodes_trained: u32,
     pub mdp: SculptedGridMdp,
@@ -62,7 +61,6 @@ pub(crate) fn default_q_agent() -> TabularQAgent<GridState, Move> {
 
 /// Legacy baseline runner preserved with exact public fields for existing integration tests.
 #[cfg(test)]
-#[allow(missing_docs)]
 pub struct QTableRunner {
     pub env: GridWorldEnv,
     pub agent: TabularQAgent<GridState, Move>,

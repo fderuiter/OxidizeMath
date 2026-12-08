@@ -106,7 +106,7 @@ fn test_all_six_tools_zero_allocation_hot_path_synthesis() {
     let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    let (peak, _metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
+    let (peak, _metrics) = crate::verified_engine::engine::VerifiedEngine::run_verified(|| {
         let frames = [
             spike
                 .sonification_frame()

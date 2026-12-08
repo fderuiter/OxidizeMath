@@ -7,8 +7,8 @@ use super::lbm_fairing::LBM_REF_DIAMETER;
 use crate::async_sim::atlas::{
     atlas_regime_color, AtlasAxisPair, AtlasAxisSpec, AtlasCell, RegimeCartographer,
 };
+use crate::scientific_metadata::theory::ParameterConstraint;
 use eframe::egui;
-use scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 
 /// Supported 2D parameter atlas axis pairs for [`LbmUnified`].
