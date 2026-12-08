@@ -58,13 +58,15 @@ result_unit_err = "deny"
 broken_intra_doc_links = "warn"
 
 [workspace.dependencies]
+accesskit_consumer = "0.31.0"
 approx = "0.5.1"
 arboard = "3.4"
 bytemuck = { version = "1.25.2", default-features = false, features = ["min_const_generics"] }
 chrono = "0.4"
 console_error_panic_hook = "0.1.7"
 dashu = { version = "0.4.4", features = ["num-traits_v02"] }
-eframe = { version = "0.33.3", default-features = false, features = ["accesskit", "glow", "web_screen_reader"] }
+eframe = { version = "0.33.3", default-features = false, features = ["accesskit", "glow"] }
+egui_glow = { version = "0.33.3", default-features = false }
 epaint_default_fonts = "0.33.3"
 futures = "0.3"
 getrandom = { version = "0.2.17", features = ["js"] }

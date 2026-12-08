@@ -113,6 +113,7 @@ impl AudioController {
     fn suspend_with_reason(&mut self, reason: MuteReason, always_announce: bool) {
         let was_active = !self.backend.is_muted();
         self.backend.mute_and_suspend(reason);
+        crate::accessibility::speech::on_audio_muted();
         if was_active || always_announce {
             announce_status(reason.aria_announcement());
         }
@@ -183,6 +184,7 @@ pub(crate) fn set_muted_from_user_gesture_target(target_muted: bool) {
         match ctrl.backend.set_muted_from_user_gesture(target_muted) {
             Ok(()) => {
                 if target_muted {
+                    crate::accessibility::speech::on_audio_muted();
                     announce_status(MuteReason::UserMuted.aria_announcement());
                 } else {
                     let frame = ctrl.latest_frame;

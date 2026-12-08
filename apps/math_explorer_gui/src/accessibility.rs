@@ -1,5 +1,11 @@
+/// `Accessibility & Speech` popover UI and top-bar trigger controls.
+pub mod popover;
+/// Opt-in, gain-linked speech synthesis controller with live-alert ducking.
+pub mod speech;
 /// WCAG 2.2 SC 1.4.13 & SC 4.1.3 widget tooltip traits and state helpers.
 pub mod tooltip;
+/// Incremental `accesskit_consumer` tree diffing and Shadow DOM patch/action translation.
+pub mod tree_adapter;
 
 #[cfg(test)]
 use eframe::egui::WidgetText;
@@ -11,13 +17,26 @@ pub use self::tooltip::{
     ACTION_ANNOUNCED_KEY, TOOLTIP_ANNOUNCED_KEY, TOOLTIP_DISMISSED_KEY, TOOLTIP_HOVER_MARGIN,
 };
 
-/// State container modeling WAI-ARIA twin-slot ping-pong live-region alternation.
+/// State container modeling WAI-ARIA twin-slot ping-pong live-region alternation
+/// with dedicated polite (`Role::Status`) and assertive (`Role::Alert`) channels.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TwinSlotLiveRegion {
-    /// Active slot index (`0` or `1`).
+    /// Active combined slot index (`0` or `1`) preserved for backwards-compatible inspection.
     pub active_slot: usize,
-    /// Text contents of slot `0` and slot `1`.
+    /// Text contents of combined slot `0` and slot `1`.
     pub slots: [String; 2],
+    /// Active polite channel slot index (`0` or `1`).
+    pub polite_active_slot: usize,
+    /// Dedicated polite twin-slot buffers (`Role::Status`, `Live::Polite`).
+    pub polite_slots: [String; 2],
+    /// Monotonic counter incremented on every polite announcement.
+    pub polite_seq: u64,
+    /// Active assertive channel slot index (`0` or `1`).
+    pub assertive_active_slot: usize,
+    /// Dedicated assertive twin-slot buffers (`Role::Alert`, `Live::Assertive`).
+    pub assertive_slots: [String; 2],
+    /// Monotonic counter incremented on every assertive announcement.
+    pub assertive_seq: u64,
 }
 
 impl TwinSlotLiveRegion {
@@ -34,6 +53,39 @@ impl TwinSlotLiveRegion {
         self.slots[next_slot] = message.to_string();
         self.active_slot = next_slot;
         next_slot
+    }
+
+    /// Dispatches a message to its dedicated polite or assertive twin-slot channel
+    /// while keeping combined `active_slot`/`slots` synchronized.
+    pub fn dispatch_with_priority(&mut self, message: &str, assertive: bool) -> usize {
+        self.dispatch(message);
+        if assertive {
+            let next = 1 - self.assertive_active_slot;
+            self.assertive_slots[self.assertive_active_slot].clear();
+            self.assertive_slots[next] = message.to_string();
+            self.assertive_active_slot = next;
+            self.assertive_seq = self.assertive_seq.wrapping_add(1);
+            next
+        } else {
+            let next = 1 - self.polite_active_slot;
+            self.polite_slots[self.polite_active_slot].clear();
+            self.polite_slots[next] = message.to_string();
+            self.polite_active_slot = next;
+            self.polite_seq = self.polite_seq.wrapping_add(1);
+            next
+        }
+    }
+
+    /// Returns the active polite channel message (empty if none dispatched).
+    #[must_use]
+    pub fn active_polite_message(&self) -> &str {
+        &self.polite_slots[self.polite_active_slot]
+    }
+
+    /// Returns the active assertive channel message (empty if none dispatched).
+    #[must_use]
+    pub fn active_assertive_message(&self) -> &str {
+        &self.assertive_slots[self.assertive_active_slot]
     }
 }
 
@@ -199,16 +251,18 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
             .push((message.to_string(), priority.to_string()));
     });
 
+    let is_assertive =
+        priority.eq_ignore_ascii_case("assertive") || priority.eq_ignore_ascii_case("alert");
+    speech::notify_live_announcement(is_assertive);
+
     LIVE_REGION.with(|region| {
         let mut r = region.borrow_mut();
-        let active = r.dispatch(message);
-        let _ = &r.slots[active];
+        let active = r.dispatch_with_priority(message, is_assertive);
+        let _ = active;
     });
 
     if let Some(window) = web_sys::window() {
         if let Some(document) = window.document() {
-            let is_assertive = priority.eq_ignore_ascii_case("assertive")
-                || priority.eq_ignore_ascii_case("alert");
             let container_id = if is_assertive {
                 crate::web_shell_contract::DOM_ID_ARIA_LIVE_ASSERTIVE
             } else {
@@ -250,19 +304,21 @@ pub fn announce_status(message: &str) {
 /// Dispatches a `"polite"` or `"assertive"` status message to the thread-local [`TwinSlotLiveRegion`].
 #[cfg(not(target_arch = "wasm32"))]
 pub fn announce_status_with_priority(message: &str, priority: &str) {
+    let is_assertive =
+        priority.eq_ignore_ascii_case("assertive") || priority.eq_ignore_ascii_case("alert");
+    speech::notify_live_announcement(is_assertive);
     LIVE_REGION.with(|region| {
         let mut r = region.borrow_mut();
-        let active = r.dispatch(message);
-        let _ = &r.slots[active];
+        let _ = r.dispatch_with_priority(message, is_assertive);
     });
     #[cfg(test)]
     TEST_ANNOUNCEMENTS.with(|a| {
         a.borrow_mut()
             .push((message.to_string(), priority.to_string()));
     });
-    #[cfg(not(test))]
-    let _ = priority;
 }
+
+pub use popover::emit_live_region_accesskit_nodes;
 
 /// Returns all recorded `(message, priority)` status announcements for the current test thread.
 #[cfg(test)]
@@ -393,3 +449,6 @@ pub fn lock_canvas_arrow_keys(ui: &eframe::egui::Ui, response: &eframe::egui::Re
 #[cfg(test)]
 #[path = "accessibility_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod adapter_tests;
