@@ -1,0 +1,1848 @@
+{
+  "domain_finance:src/error.rs": [
+    {
+      "signature": "pub enum CopulaError"
+    },
+    {
+      "signature": "pub enum EloError"
+    },
+    {
+      "signature": "pub enum Glicko2Error"
+    },
+    {
+      "signature": "pub enum MarketPricingError"
+    },
+    {
+      "signature": "pub use crate :: finance :: black_scholes :: OptionPricingError"
+    },
+    {
+      "signature": "pub use crate :: finance :: portfolio :: PortfolioError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: KellyError"
+    },
+    {
+      "signature": "pub use umbrella :: FinanceError"
+    }
+  ],
+  "domain_finance:src/error/umbrella.rs": [
+    {
+      "signature": "pub enum FinanceError"
+    }
+  ],
+  "domain_finance:src/finance/black_scholes.rs": [
+    {
+      "signature": "impl BlackScholesParams { pub fn dividend_yield (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BlackScholesParams { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , OptionPricingError > }"
+    },
+    {
+      "signature": "impl BlackScholesParams { pub fn rate (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BlackScholesParams { pub fn spot (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BlackScholesParams { pub fn strike (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BlackScholesParams { pub fn time_to_expiry (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BlackScholesParams { pub fn volatility (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BlackScholesParams { pub fn with_dividend_yield (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , OptionPricingError > }"
+    },
+    {
+      "signature": "pub enum OptionPricingError"
+    },
+    {
+      "signature": "pub enum OptionType"
+    },
+    {
+      "signature": "pub fn black_scholes_merton (_ : & BlackScholesParams) -> BlackScholesPair"
+    },
+    {
+      "signature": "pub fn price_and_greeks (_ : & BlackScholesParams , _ : OptionType) -> OptionGreeks"
+    },
+    {
+      "signature": "pub struct BlackScholesPair"
+    },
+    {
+      "signature": "pub struct BlackScholesParams"
+    },
+    {
+      "signature": "pub struct OptionGreeks"
+    }
+  ],
+  "domain_finance:src/finance/copula/bivariate.rs": [
+    {
+      "signature": "pub const RHO_SPLIT : f64"
+    },
+    {
+      "signature": "pub fn bivariate_copula_cdf (_ : Probability , _ : Probability , _ : Correlation ,) -> Result < Probability , CopulaError >"
+    },
+    {
+      "signature": "pub fn bivariate_normal_cdf (_ : f64 , _ : f64 , _ : f64) -> Result < f64 , CopulaError >"
+    }
+  ],
+  "domain_finance:src/finance/copula/core.rs": [
+    {
+      "signature": "impl Correlation { pub fn new (_ : f64) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "impl Correlation { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "impl CorrelationMatrix { pub fn bivariate (_ : Correlation) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "impl CorrelationMatrix { pub fn cholesky_factor (& self) -> & DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl CorrelationMatrix { pub fn dimension (& self) -> usize }"
+    },
+    {
+      "signature": "impl CorrelationMatrix { pub fn equicorrelated (_ : usize , _ : Correlation) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "impl CorrelationMatrix { pub fn get_correlation (& self , _ : usize , _ : usize) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl CorrelationMatrix { pub fn matrix (& self) -> & DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl CorrelationMatrix { pub fn new (_ : DMatrix < f64 >) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "impl CorrelationMatrix { pub fn new_with_workspace (_ : DMatrix < f64 > , _ : DMatrix < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "impl CorrelationMatrix { pub fn workspace_bytes (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl Probability { pub fn new (_ : f64) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "impl Probability { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "pub struct Correlation"
+    },
+    {
+      "signature": "pub struct CorrelationMatrix"
+    },
+    {
+      "signature": "pub struct Probability"
+    }
+  ],
+  "domain_finance:src/finance/copula/gaussian.rs": [
+    {
+      "signature": "impl GaussianCopula { pub const fn scratch_len (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl GaussianCopula { pub fn bivariate (_ : Correlation) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "impl GaussianCopula { pub fn cdf (& self , _ : & [Probability]) -> Result < Probability , CopulaError > }"
+    },
+    {
+      "signature": "impl GaussianCopula { pub fn cdf_with_scratch (& self , _ : & [Probability] , _ : & mut [f64] ,) -> Result < Probability , CopulaError > }"
+    },
+    {
+      "signature": "impl GaussianCopula { pub fn cdf_with_seed (& self , _ : & [Probability] , _ : u64 , _ : usize ,) -> Result < Probability , CopulaError > }"
+    },
+    {
+      "signature": "impl GaussianCopula { pub fn cdf_with_workspace (& self , _ : & [Probability] , _ : u64 , _ : usize , _ : & mut CopulaQmcWorkspace ,) -> Result < Probability , CopulaError > }"
+    },
+    {
+      "signature": "impl GaussianCopula { pub fn correlation (& self) -> & CorrelationMatrix }"
+    },
+    {
+      "signature": "impl GaussianCopula { pub fn multivariate_cdf (& self , _ : & [Probability]) -> Result < Probability , CopulaError > }"
+    },
+    {
+      "signature": "impl GaussianCopula { pub fn multivariate_cdf_with_error (& self , _ : & [Probability] , _ : usize , _ : u64 ,) -> Result < (Probability , f64) , CopulaError > }"
+    },
+    {
+      "signature": "impl GaussianCopula { pub fn new (_ : CorrelationMatrix) -> Self }"
+    },
+    {
+      "signature": "pub const MAX_STACK_LEGS : usize"
+    },
+    {
+      "signature": "pub fn sgp_joint_probability (_ : & [Probability] , _ : & CorrelationMatrix ,) -> Result < Probability , CopulaError >"
+    },
+    {
+      "signature": "pub fn sgp_joint_probability_with_scratch (_ : & [Probability] , _ : & CorrelationMatrix , _ : & mut [f64] ,) -> Result < Probability , CopulaError >"
+    },
+    {
+      "signature": "pub struct GaussianCopula"
+    }
+  ],
+  "domain_finance:src/finance/copula/mod.rs": [
+    {
+      "signature": "pub use bivariate :: RHO_SPLIT"
+    },
+    {
+      "signature": "pub use bivariate :: bivariate_copula_cdf"
+    },
+    {
+      "signature": "pub use bivariate :: bivariate_normal_cdf"
+    },
+    {
+      "signature": "pub use core :: Correlation"
+    },
+    {
+      "signature": "pub use core :: CorrelationMatrix"
+    },
+    {
+      "signature": "pub use core :: Probability"
+    },
+    {
+      "signature": "pub use gaussian :: GaussianCopula"
+    },
+    {
+      "signature": "pub use gaussian :: MAX_STACK_LEGS"
+    },
+    {
+      "signature": "pub use gaussian :: sgp_joint_probability"
+    },
+    {
+      "signature": "pub use gaussian :: sgp_joint_probability_with_scratch"
+    },
+    {
+      "signature": "pub use parlay :: ParlayPricingReport"
+    },
+    {
+      "signature": "pub use parlay :: parlay_simulation_scratch_len"
+    },
+    {
+      "signature": "pub use parlay :: price_correlated_parlay"
+    },
+    {
+      "signature": "pub use parlay :: price_correlated_parlay_with_scratch"
+    },
+    {
+      "signature": "pub use parlay :: simulate_correlated_parlay"
+    },
+    {
+      "signature": "pub use parlay :: simulate_correlated_parlay_into"
+    },
+    {
+      "signature": "pub use qmc :: CopulaQmcWorkspace"
+    },
+    {
+      "signature": "pub use qmc :: DEFAULT_COPULA_QMC_PAIRS"
+    },
+    {
+      "signature": "pub use qmc :: MAX_INLINE_COPULA_LEGS"
+    },
+    {
+      "signature": "pub use transforms :: NormalTransform"
+    },
+    {
+      "signature": "pub use transforms :: ProbabilityTransform"
+    },
+    {
+      "signature": "pub use transforms :: inverse_standard_normal"
+    },
+    {
+      "signature": "pub use transforms :: standard_normal_cdf"
+    }
+  ],
+  "domain_finance:src/finance/copula/parlay.rs": [
+    {
+      "signature": "pub const fn parlay_simulation_scratch_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn price_correlated_parlay (_ : & [Probability] , _ : & CorrelationMatrix ,) -> Result < ParlayPricingReport , CopulaError >"
+    },
+    {
+      "signature": "pub fn price_correlated_parlay_with_scratch (_ : & [Probability] , _ : & CorrelationMatrix , _ : & mut [f64] ,) -> Result < ParlayPricingReport , CopulaError >"
+    },
+    {
+      "signature": "pub fn simulate_correlated_parlay (_ : & [Probability] , _ : & CorrelationMatrix , _ : usize , _ : & mut OxidizeRng ,) -> Result < ParlayPricingReport , CopulaError >"
+    },
+    {
+      "signature": "pub fn simulate_correlated_parlay_into (_ : & [Probability] , _ : & CorrelationMatrix , _ : usize , _ : & mut OxidizeRng , _ : & mut [f64] ,) -> Result < ParlayPricingReport , CopulaError >"
+    },
+    {
+      "signature": "pub struct ParlayPricingReport"
+    }
+  ],
+  "domain_finance:src/finance/copula/qmc.rs": [
+    {
+      "signature": "impl CopulaQmcWorkspace { pub fn ensure_capacity (& mut self , _ : usize) }"
+    },
+    {
+      "signature": "impl CopulaQmcWorkspace { pub fn try_with_capacity (_ : usize) -> Result < Self , math_memory :: ArenaError > }"
+    },
+    {
+      "signature": "impl CopulaQmcWorkspace { pub fn with_capacity (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub const DEFAULT_COPULA_QMC_PAIRS : usize"
+    },
+    {
+      "signature": "pub const MAX_INLINE_COPULA_LEGS : usize"
+    },
+    {
+      "signature": "pub struct CopulaQmcWorkspace"
+    }
+  ],
+  "domain_finance:src/finance/copula/transforms.rs": [
+    {
+      "signature": "impl NormalTransform { pub fn new (_ : f64 , _ : f64) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "impl NormalTransform { pub fn standard () -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "pub fn inverse_standard_normal (_ : Probability) -> Result < f64 , CopulaError >"
+    },
+    {
+      "signature": "pub fn standard_normal_cdf (_ : f64) -> Result < Probability , CopulaError >"
+    },
+    {
+      "signature": "pub struct NormalTransform"
+    },
+    {
+      "signature": "pub trait ProbabilityTransform"
+    },
+    {
+      "signature": "pub trait ProbabilityTransform { fn inverse_transform (& self , _ : Probability) -> f64 }"
+    },
+    {
+      "signature": "pub trait ProbabilityTransform { fn to_uniform (& self , _ : f64) -> Result < Probability , CopulaError > }"
+    }
+  ],
+  "domain_finance:src/finance/elo/batch.rs": [
+    {
+      "signature": "impl EloBatchMatch { pub fn from_goals (_ : usize , _ : usize , _ : u32 , _ : u32 , _ : Venue ,) -> Result < Self , EloError > }"
+    },
+    {
+      "signature": "impl EloBatchMatch { pub fn new (_ : usize , _ : usize , _ : f64 , _ : u32 , _ : Venue ,) -> Result < Self , EloError > }"
+    },
+    {
+      "signature": "impl EloBatchMatch { pub fn score_away (& self) -> f64 }"
+    },
+    {
+      "signature": "pub fn evaluate_elo_batch (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig ,) -> Result < Vec < EloRating > , EloError >"
+    },
+    {
+      "signature": "pub fn evaluate_elo_batch_into (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig , _ : & mut [f64] , _ : & mut [EloRating] ,) -> Result < () , EloError >"
+    },
+    {
+      "signature": "pub fn evaluate_elo_sequential (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig ,) -> Result < Vec < EloRating > , EloError >"
+    },
+    {
+      "signature": "pub fn evaluate_elo_sequential_into (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig , _ : & mut [EloRating] ,) -> Result < () , EloError >"
+    },
+    {
+      "signature": "pub struct EloBatchMatch"
+    }
+  ],
+  "domain_finance:src/finance/elo/core.rs": [
+    {
+      "signature": "impl EloConfig { pub fn home_advantage (& self) -> f64 }"
+    },
+    {
+      "signature": "impl EloConfig { pub fn k_factor (& self) -> f64 }"
+    },
+    {
+      "signature": "impl EloConfig { pub fn margin_scaling (& self) -> MarginScaling }"
+    },
+    {
+      "signature": "impl EloConfig { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : MarginScaling ,) -> Result < Self , EloError > }"
+    },
+    {
+      "signature": "impl EloConfig { pub fn scale (& self) -> f64 }"
+    },
+    {
+      "signature": "impl EloConfig { pub fn with_margin_scaling (self , _ : MarginScaling) -> Self }"
+    },
+    {
+      "signature": "impl EloRating { pub fn new (_ : f64) -> Result < Self , EloError > }"
+    },
+    {
+      "signature": "impl EloRating { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "pub const DEFAULT_ELO_K_FACTOR : f64"
+    },
+    {
+      "signature": "pub const DEFAULT_ELO_RATING : f64"
+    },
+    {
+      "signature": "pub const DEFAULT_ELO_SCALE : f64"
+    },
+    {
+      "signature": "pub const DEFAULT_HOME_ADVANTAGE : f64"
+    },
+    {
+      "signature": "pub enum MarginScaling"
+    },
+    {
+      "signature": "pub enum Venue"
+    },
+    {
+      "signature": "pub struct EloConfig"
+    },
+    {
+      "signature": "pub struct EloRating"
+    }
+  ],
+  "domain_finance:src/finance/elo/markets.rs": [
+    {
+      "signature": "pub fn elo_expected_margin (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig , _ : f64 ,) -> Result < f64 , EloError >"
+    },
+    {
+      "signature": "pub fn elo_moneyline_odds (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig ,) -> Result < (Odds , Odds) , EloError >"
+    },
+    {
+      "signature": "pub fn elo_point_spread (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig , _ : f64 ,) -> Result < f64 , EloError >"
+    },
+    {
+      "signature": "pub fn elo_win_probability (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig ,) -> Result < UnitInterval , EloError >"
+    },
+    {
+      "signature": "pub fn probability_to_fair_odds (_ : UnitInterval) -> Result < Odds , EloError >"
+    },
+    {
+      "signature": "pub fn spread_to_elo_diff (_ : f64 , _ : f64) -> Result < f64 , EloError >"
+    }
+  ],
+  "domain_finance:src/finance/elo/mod.rs": [
+    {
+      "signature": "pub use batch :: EloBatchMatch"
+    },
+    {
+      "signature": "pub use batch :: evaluate_elo_batch"
+    },
+    {
+      "signature": "pub use batch :: evaluate_elo_batch_into"
+    },
+    {
+      "signature": "pub use batch :: evaluate_elo_sequential"
+    },
+    {
+      "signature": "pub use batch :: evaluate_elo_sequential_into"
+    },
+    {
+      "signature": "pub use core :: DEFAULT_ELO_K_FACTOR"
+    },
+    {
+      "signature": "pub use core :: DEFAULT_ELO_RATING"
+    },
+    {
+      "signature": "pub use core :: DEFAULT_ELO_SCALE"
+    },
+    {
+      "signature": "pub use core :: DEFAULT_HOME_ADVANTAGE"
+    },
+    {
+      "signature": "pub use core :: EloConfig"
+    },
+    {
+      "signature": "pub use core :: EloRating"
+    },
+    {
+      "signature": "pub use core :: MarginScaling"
+    },
+    {
+      "signature": "pub use core :: Venue"
+    },
+    {
+      "signature": "pub use markets :: elo_expected_margin"
+    },
+    {
+      "signature": "pub use markets :: elo_moneyline_odds"
+    },
+    {
+      "signature": "pub use markets :: elo_point_spread"
+    },
+    {
+      "signature": "pub use markets :: elo_win_probability"
+    },
+    {
+      "signature": "pub use markets :: probability_to_fair_odds"
+    },
+    {
+      "signature": "pub use markets :: spread_to_elo_diff"
+    },
+    {
+      "signature": "pub use update :: adjusted_rating_diff"
+    },
+    {
+      "signature": "pub use update :: autocorrelated_margin_multiplier"
+    },
+    {
+      "signature": "pub use update :: elo_rating_delta"
+    },
+    {
+      "signature": "pub use update :: expected_score"
+    },
+    {
+      "signature": "pub use update :: expected_score_with_config"
+    },
+    {
+      "signature": "pub use update :: log_margin_multiplier"
+    },
+    {
+      "signature": "pub use update :: margin_multiplier"
+    },
+    {
+      "signature": "pub use update :: regress_roster_into"
+    },
+    {
+      "signature": "pub use update :: regress_to_mean"
+    },
+    {
+      "signature": "pub use update :: update_elo_from_goals"
+    },
+    {
+      "signature": "pub use update :: update_elo_ratings"
+    }
+  ],
+  "domain_finance:src/finance/elo/update.rs": [
+    {
+      "signature": "pub fn adjusted_rating_diff (_ : EloRating , _ : EloRating , _ : Venue , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn autocorrelated_margin_multiplier (_ : u32 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn elo_rating_delta (_ : EloRating , _ : EloRating , _ : f64 , _ : u32 , _ : Venue , _ : & EloConfig ,) -> Result < f64 , EloError >"
+    },
+    {
+      "signature": "pub fn expected_score (_ : EloRating , _ : EloRating , _ : f64 , _ : f64 ,) -> Result < f64 , EloError >"
+    },
+    {
+      "signature": "pub fn expected_score_with_config (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig ,) -> Result < f64 , EloError >"
+    },
+    {
+      "signature": "pub fn log_margin_multiplier (_ : u32) -> f64"
+    },
+    {
+      "signature": "pub fn margin_multiplier (_ : MarginScaling , _ : u32 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn regress_roster_into (_ : & [EloRating] , _ : EloRating , _ : f64 , _ : & mut [EloRating] ,) -> Result < () , EloError >"
+    },
+    {
+      "signature": "pub fn regress_to_mean (_ : EloRating , _ : EloRating , _ : f64 ,) -> Result < EloRating , EloError >"
+    },
+    {
+      "signature": "pub fn update_elo_from_goals (_ : EloRating , _ : EloRating , _ : u32 , _ : u32 , _ : Venue , _ : & EloConfig ,) -> Result < (EloRating , EloRating) , EloError >"
+    },
+    {
+      "signature": "pub fn update_elo_ratings (_ : EloRating , _ : EloRating , _ : f64 , _ : u32 , _ : Venue , _ : & EloConfig ,) -> Result < (EloRating , EloRating) , EloError >"
+    }
+  ],
+  "domain_finance:src/finance/glicko2/core.rs": [
+    {
+      "signature": "impl GlickoPlayer { pub fn new (_ : Rating , _ : RatingDeviation , _ : Volatility) -> Self }"
+    },
+    {
+      "signature": "impl GlickoPlayer { pub fn to_glicko2_scale (& self) -> (f64 , f64 , f64) }"
+    },
+    {
+      "signature": "impl MatchResult { pub fn new (_ : GlickoPlayer , _ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl Rating { pub fn from_glicko2_scale (_ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl Rating { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl Rating { pub fn to_glicko2_scale (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Rating { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "impl RatingDeviation { pub fn from_glicko2_scale (_ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl RatingDeviation { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl RatingDeviation { pub fn to_glicko2_scale (& self) -> f64 }"
+    },
+    {
+      "signature": "impl RatingDeviation { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "impl SystemConstant { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl SystemConstant { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Volatility { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl Volatility { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "pub fn expected_outcome (_ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn g_function (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct GlickoPlayer"
+    },
+    {
+      "signature": "pub struct MatchResult"
+    },
+    {
+      "signature": "pub struct Rating"
+    },
+    {
+      "signature": "pub struct RatingDeviation"
+    },
+    {
+      "signature": "pub struct SystemConstant"
+    },
+    {
+      "signature": "pub struct Volatility"
+    }
+  ],
+  "domain_finance:src/finance/glicko2/mod.rs": [
+    {
+      "signature": "pub use core :: GlickoPlayer"
+    },
+    {
+      "signature": "pub use core :: MatchResult"
+    },
+    {
+      "signature": "pub use core :: Rating"
+    },
+    {
+      "signature": "pub use core :: RatingDeviation"
+    },
+    {
+      "signature": "pub use core :: SystemConstant"
+    },
+    {
+      "signature": "pub use core :: Volatility"
+    },
+    {
+      "signature": "pub use core :: expected_outcome"
+    },
+    {
+      "signature": "pub use core :: g_function"
+    },
+    {
+      "signature": "pub use rating :: increase_rd_for_inactivity"
+    },
+    {
+      "signature": "pub use rating :: update_rating"
+    },
+    {
+      "signature": "pub use tournament :: Pairing"
+    },
+    {
+      "signature": "pub use tournament :: PeriodMatch"
+    },
+    {
+      "signature": "pub use tournament :: SwissRoundPlan"
+    },
+    {
+      "signature": "pub use tournament :: evaluate_rating_period"
+    },
+    {
+      "signature": "pub use tournament :: evaluate_rating_period_into"
+    },
+    {
+      "signature": "pub use tournament :: evaluate_sequential_period"
+    },
+    {
+      "signature": "pub use tournament :: head_to_head_win_probability"
+    },
+    {
+      "signature": "pub use tournament :: pairwise_win_matrix"
+    },
+    {
+      "signature": "pub use tournament :: round_robin_schedule"
+    },
+    {
+      "signature": "pub use tournament :: simulate_period_matches"
+    },
+    {
+      "signature": "pub use tournament :: swiss_pairings"
+    }
+  ],
+  "domain_finance:src/finance/glicko2/rating.rs": [
+    {
+      "signature": "pub fn increase_rd_for_inactivity (_ : & GlickoPlayer) -> GlickoPlayer"
+    },
+    {
+      "signature": "pub fn update_rating (_ : & GlickoPlayer , _ : & [MatchResult] , _ : & SystemConstant ,) -> Result < GlickoPlayer , Glicko2Error >"
+    }
+  ],
+  "domain_finance:src/finance/glicko2/tournament.rs": [
+    {
+      "signature": "impl Pairing { pub fn new (_ : usize , _ : usize) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl PeriodMatch { pub fn new (_ : usize , _ : usize , _ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl PeriodMatch { pub fn score_b (& self) -> f64 }"
+    },
+    {
+      "signature": "pub fn evaluate_rating_period (_ : & [GlickoPlayer] , _ : & [PeriodMatch] , _ : & SystemConstant ,) -> Result < Vec < GlickoPlayer > , Glicko2Error >"
+    },
+    {
+      "signature": "pub fn evaluate_rating_period_into (_ : & [GlickoPlayer] , _ : & [PeriodMatch] , _ : & SystemConstant , _ : & mut [MatchResult] , _ : & mut [GlickoPlayer] ,) -> Result < () , Glicko2Error >"
+    },
+    {
+      "signature": "pub fn evaluate_sequential_period (_ : & [GlickoPlayer] , _ : & [PeriodMatch] , _ : & SystemConstant ,) -> Result < Vec < GlickoPlayer > , Glicko2Error >"
+    },
+    {
+      "signature": "pub fn head_to_head_win_probability (_ : & GlickoPlayer , _ : & GlickoPlayer) -> f64"
+    },
+    {
+      "signature": "pub fn pairwise_win_matrix (_ : & [GlickoPlayer]) -> DMatrix < f64 >"
+    },
+    {
+      "signature": "pub fn round_robin_schedule (_ : usize) -> Result < Vec < Vec < Pairing > > , Glicko2Error >"
+    },
+    {
+      "signature": "pub fn simulate_period_matches (_ : & [GlickoPlayer] , _ : & [Pairing] , _ : f64 , _ : & mut OxidizeRng ,) -> Result < Vec < PeriodMatch > , Glicko2Error >"
+    },
+    {
+      "signature": "pub fn swiss_pairings (_ : & [GlickoPlayer] , _ : & [f64] , _ : & [PeriodMatch] ,) -> Result < SwissRoundPlan , Glicko2Error >"
+    },
+    {
+      "signature": "pub struct Pairing"
+    },
+    {
+      "signature": "pub struct PeriodMatch"
+    },
+    {
+      "signature": "pub struct SwissRoundPlan"
+    }
+  ],
+  "domain_finance:src/finance/kelly/core.rs": [
+    {
+      "signature": "impl DrawdownConstraint { pub fn alpha (& self) -> f64 }"
+    },
+    {
+      "signature": "impl DrawdownConstraint { pub fn beta (& self) -> f64 }"
+    },
+    {
+      "signature": "impl DrawdownConstraint { pub fn gamma (& self) -> f64 }"
+    },
+    {
+      "signature": "impl DrawdownConstraint { pub fn lambda (& self) -> f64 }"
+    },
+    {
+      "signature": "impl DrawdownConstraint { pub fn new (_ : f64 , _ : f64) -> Result < Self , KellyError > }"
+    },
+    {
+      "signature": "pub const EXACT_CONVOLUTION_MAX_WAGERS : usize"
+    },
+    {
+      "signature": "pub const LAPLACE_QUADRATURE_NODES : usize"
+    },
+    {
+      "signature": "pub const MAX_MARKET_OUTCOMES : usize"
+    },
+    {
+      "signature": "pub const MAX_SLATE_WAGERS : usize"
+    },
+    {
+      "signature": "pub const PROBABILITY_SUM_TOLERANCE : f64"
+    },
+    {
+      "signature": "pub struct DrawdownConstraint"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: statistics :: wager_types :: BankrollFraction"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: statistics :: wager_types :: Odds"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: statistics :: wager_types :: UnitInterval"
+    }
+  ],
+  "domain_finance:src/finance/kelly/criterion.rs": [
+    {
+      "signature": "pub fn expected_growth_rate (_ : & UnitInterval , _ : & Odds , _ : & BankrollFraction ,) -> f64"
+    },
+    {
+      "signature": "pub fn expected_value (_ : & UnitInterval , _ : & Odds) -> f64"
+    },
+    {
+      "signature": "pub fn fractional_kelly (_ : & UnitInterval , _ : & Odds , _ : f64 ,) -> Result < BankrollFraction , KellyError >"
+    },
+    {
+      "signature": "pub fn kelly_fraction (_ : & UnitInterval , _ : & Odds ,) -> Result < BankrollFraction , KellyError >"
+    },
+    {
+      "signature": "pub mod variants"
+    },
+    {
+      "signature": "pub mod variants { pub fn half_kelly (_ : & UnitInterval , _ : & Odds ,) -> Result < BankrollFraction , KellyError > }"
+    },
+    {
+      "signature": "pub mod variants { pub fn quarter_kelly (_ : & UnitInterval , _ : & Odds ,) -> Result < BankrollFraction , KellyError > }"
+    }
+  ],
+  "domain_finance:src/finance/kelly/drawdown.rs": [
+    {
+      "signature": "pub fn drawdown_constrained_kelly (_ : & UnitInterval , _ : & Odds , _ : & DrawdownConstraint ,) -> Result < BankrollFraction , KellyError >"
+    },
+    {
+      "signature": "pub fn drawdown_constrained_push_kelly (_ : & PushWager , _ : & DrawdownConstraint ,) -> Result < BankrollFraction , KellyError >"
+    },
+    {
+      "signature": "pub fn drawdown_constrained_quarter_line_kelly (_ : & QuarterLineWager , _ : & DrawdownConstraint ,) -> Result < BankrollFraction , KellyError >"
+    },
+    {
+      "signature": "pub fn solve_drawdown_constrained_slate (_ : & [SlateWager] , _ : & DrawdownConstraint , _ : & mut SlateScratch ,) -> Result < SlateSolution , KellyError >"
+    },
+    {
+      "signature": "pub fn solve_drawdown_constrained_slate_with_mode (_ : & [SlateWager] , _ : & DrawdownConstraint , _ : SlateEvalMode , _ : & mut SlateScratch ,) -> Result < SlateSolution , KellyError >"
+    }
+  ],
+  "domain_finance:src/finance/kelly/market.rs": [
+    {
+      "signature": "impl MarketAllocation { pub fn expected_growth_rate (& self) -> f64 }"
+    },
+    {
+      "signature": "impl MarketAllocation { pub fn expected_value (& self) -> f64 }"
+    },
+    {
+      "signature": "impl MarketAllocation { pub fn kkt_residual (& self) -> f64 }"
+    },
+    {
+      "signature": "impl MarketAllocation { pub fn reserve_rate (& self) -> f64 }"
+    },
+    {
+      "signature": "impl MarketAllocation { pub fn stakes (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl MarketAllocation { pub fn total_fraction (& self) -> f64 }"
+    },
+    {
+      "signature": "impl MarketOutcome { pub fn gross_return (& self) -> f64 }"
+    },
+    {
+      "signature": "impl MarketOutcome { pub fn new (_ : UnitInterval , _ : Odds) -> Self }"
+    },
+    {
+      "signature": "impl MarketOutcome { pub fn odds (& self) -> Odds }"
+    },
+    {
+      "signature": "impl MarketOutcome { pub fn probability (& self) -> UnitInterval }"
+    },
+    {
+      "signature": "impl MarketScratch { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "pub fn solve_mutually_exclusive_market (_ : & [MarketOutcome] , _ : & mut MarketScratch ,) -> Result < MarketAllocation , KellyError >"
+    },
+    {
+      "signature": "pub struct MarketAllocation"
+    },
+    {
+      "signature": "pub struct MarketOutcome"
+    },
+    {
+      "signature": "pub struct MarketScratch"
+    }
+  ],
+  "domain_finance:src/finance/kelly/mod.rs": [
+    {
+      "signature": "pub use core :: BankrollFraction"
+    },
+    {
+      "signature": "pub use core :: DrawdownConstraint"
+    },
+    {
+      "signature": "pub use core :: EXACT_CONVOLUTION_MAX_WAGERS"
+    },
+    {
+      "signature": "pub use core :: LAPLACE_QUADRATURE_NODES"
+    },
+    {
+      "signature": "pub use core :: MAX_MARKET_OUTCOMES"
+    },
+    {
+      "signature": "pub use core :: MAX_SLATE_WAGERS"
+    },
+    {
+      "signature": "pub use core :: Odds"
+    },
+    {
+      "signature": "pub use core :: PROBABILITY_SUM_TOLERANCE"
+    },
+    {
+      "signature": "pub use core :: UnitInterval"
+    },
+    {
+      "signature": "pub use criterion :: expected_growth_rate"
+    },
+    {
+      "signature": "pub use criterion :: expected_value"
+    },
+    {
+      "signature": "pub use criterion :: fractional_kelly"
+    },
+    {
+      "signature": "pub use criterion :: kelly_fraction"
+    },
+    {
+      "signature": "pub use criterion :: variants"
+    },
+    {
+      "signature": "pub use drawdown :: drawdown_constrained_kelly"
+    },
+    {
+      "signature": "pub use drawdown :: drawdown_constrained_push_kelly"
+    },
+    {
+      "signature": "pub use drawdown :: drawdown_constrained_quarter_line_kelly"
+    },
+    {
+      "signature": "pub use drawdown :: solve_drawdown_constrained_slate"
+    },
+    {
+      "signature": "pub use drawdown :: solve_drawdown_constrained_slate_with_mode"
+    },
+    {
+      "signature": "pub use market :: MarketAllocation"
+    },
+    {
+      "signature": "pub use market :: MarketOutcome"
+    },
+    {
+      "signature": "pub use market :: MarketScratch"
+    },
+    {
+      "signature": "pub use market :: solve_mutually_exclusive_market"
+    },
+    {
+      "signature": "pub use portfolio :: PortfolioKellyMetrics"
+    },
+    {
+      "signature": "pub use portfolio :: PortfolioKellySolution"
+    },
+    {
+      "signature": "pub use portfolio :: PortfolioKellyWorkspace"
+    },
+    {
+      "signature": "pub use portfolio :: evaluate_portfolio_kelly_metrics"
+    },
+    {
+      "signature": "pub use portfolio :: independent_kelly_into"
+    },
+    {
+      "signature": "pub use portfolio :: independent_kelly_weights"
+    },
+    {
+      "signature": "pub use portfolio :: long_only_kelly_projected_gradient"
+    },
+    {
+      "signature": "pub use portfolio :: solve_long_only_kelly_into"
+    },
+    {
+      "signature": "pub use portfolio :: solve_unconstrained_kelly_into"
+    },
+    {
+      "signature": "pub use portfolio :: unconstrained_covariance_kelly"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: statistics :: ruin"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: statistics :: validation"
+    },
+    {
+      "signature": "pub use push :: PushOutcome"
+    },
+    {
+      "signature": "pub use push :: PushWager"
+    },
+    {
+      "signature": "pub use push :: push_expected_growth_rate"
+    },
+    {
+      "signature": "pub use push :: push_expected_value"
+    },
+    {
+      "signature": "pub use push :: push_kelly_fraction"
+    },
+    {
+      "signature": "pub use quarter_line :: QuarterLineOutcome"
+    },
+    {
+      "signature": "pub use quarter_line :: QuarterLineWager"
+    },
+    {
+      "signature": "pub use quarter_line :: quarter_line_expected_growth_rate"
+    },
+    {
+      "signature": "pub use quarter_line :: quarter_line_expected_value"
+    },
+    {
+      "signature": "pub use quarter_line :: quarter_line_growth_derivative"
+    },
+    {
+      "signature": "pub use quarter_line :: quarter_line_kelly_fraction"
+    },
+    {
+      "signature": "pub use slate :: SlateSolution"
+    },
+    {
+      "signature": "pub use slate :: solve_simultaneous_slate"
+    },
+    {
+      "signature": "pub use slate :: solve_simultaneous_slate_with_mode"
+    },
+    {
+      "signature": "pub use slate_eval :: MAX_CONVOLUTION_STATES"
+    },
+    {
+      "signature": "pub use slate_eval :: SlateEvalMode"
+    },
+    {
+      "signature": "pub use slate_eval :: SlateScratch"
+    },
+    {
+      "signature": "pub use slate_eval :: SlateWager"
+    },
+    {
+      "signature": "pub use tail_risk :: PortfolioHorizonSpec"
+    },
+    {
+      "signature": "pub use tail_risk :: TailRiskEstimate"
+    },
+    {
+      "signature": "pub use tail_risk :: TailRiskMetrics"
+    },
+    {
+      "signature": "pub use tail_risk :: empirical_tail_risk"
+    },
+    {
+      "signature": "pub use tail_risk :: empirical_tail_risk_in_place"
+    },
+    {
+      "signature": "pub use tail_risk :: empirical_var_cvar_in_place"
+    },
+    {
+      "signature": "pub use tail_risk :: parametric_lognormal_tail_risk"
+    },
+    {
+      "signature": "pub use tail_risk :: simulate_portfolio_tail_risk_into"
+    },
+    {
+      "signature": "pub use tail_risk :: simulated_portfolio_tail_risk"
+    },
+    {
+      "signature": "pub use tail_risk :: simulated_portfolio_tail_risk_with_rng"
+    }
+  ],
+  "domain_finance:src/finance/kelly/portfolio.rs": [
+    {
+      "signature": "impl PortfolioKellyWorkspace { pub fn try_with_capacity (_ : usize) -> Result < Self , math_memory :: ArenaError > }"
+    },
+    {
+      "signature": "impl PortfolioKellyWorkspace { pub fn with_capacity (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub fn evaluate_portfolio_kelly_metrics (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : f64 ,) -> Result < PortfolioKellyMetrics , KellyError >"
+    },
+    {
+      "signature": "pub fn independent_kelly_into (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 , _ : & mut [f64] , _ : & mut PortfolioKellyWorkspace ,) -> Result < PortfolioKellyMetrics , KellyError >"
+    },
+    {
+      "signature": "pub fn independent_kelly_weights (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 ,) -> Result < PortfolioKellySolution , KellyError >"
+    },
+    {
+      "signature": "pub fn long_only_kelly_projected_gradient (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 , _ : Option < f64 > ,) -> Result < PortfolioKellySolution , KellyError >"
+    },
+    {
+      "signature": "pub fn solve_long_only_kelly_into (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 , _ : Option < f64 > , _ : & mut [f64] , _ : & mut PortfolioKellyWorkspace ,) -> Result < PortfolioKellyMetrics , KellyError >"
+    },
+    {
+      "signature": "pub fn solve_unconstrained_kelly_into (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 , _ : & mut [f64] , _ : & mut PortfolioKellyWorkspace ,) -> Result < PortfolioKellyMetrics , KellyError >"
+    },
+    {
+      "signature": "pub fn unconstrained_covariance_kelly (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 ,) -> Result < PortfolioKellySolution , KellyError >"
+    },
+    {
+      "signature": "pub struct PortfolioKellyMetrics"
+    },
+    {
+      "signature": "pub struct PortfolioKellySolution"
+    },
+    {
+      "signature": "pub struct PortfolioKellyWorkspace"
+    }
+  ],
+  "domain_finance:src/finance/kelly/push.rs": [
+    {
+      "signature": "impl PushWager { pub fn from_win_and_push (_ : f64 , _ : f64 , _ : Odds) -> Result < Self , KellyError > }"
+    },
+    {
+      "signature": "impl PushWager { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : Odds) -> Result < Self , KellyError > }"
+    },
+    {
+      "signature": "impl PushWager { pub fn odds (& self) -> Odds }"
+    },
+    {
+      "signature": "impl PushWager { pub fn p_loss (& self) -> f64 }"
+    },
+    {
+      "signature": "impl PushWager { pub fn p_push (& self) -> f64 }"
+    },
+    {
+      "signature": "impl PushWager { pub fn p_win (& self) -> f64 }"
+    },
+    {
+      "signature": "impl PushWager { pub fn sample_outcome (& self , _ : f64) -> PushOutcome }"
+    },
+    {
+      "signature": "impl PushWager { pub fn settle (& self , _ : f64 , _ : & BankrollFraction , _ : PushOutcome) -> f64 }"
+    },
+    {
+      "signature": "pub enum PushOutcome"
+    },
+    {
+      "signature": "pub fn push_expected_growth_rate (_ : & PushWager , _ : & BankrollFraction) -> f64"
+    },
+    {
+      "signature": "pub fn push_expected_value (_ : & PushWager) -> f64"
+    },
+    {
+      "signature": "pub fn push_kelly_fraction (_ : & PushWager) -> Result < BankrollFraction , KellyError >"
+    },
+    {
+      "signature": "pub struct PushWager"
+    }
+  ],
+  "domain_finance:src/finance/kelly/quarter_line.rs": [
+    {
+      "signature": "impl QuarterLineWager { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : Odds ,) -> Result < Self , KellyError > }"
+    },
+    {
+      "signature": "impl QuarterLineWager { pub fn odds (& self) -> Odds }"
+    },
+    {
+      "signature": "impl QuarterLineWager { pub fn p_full_loss (& self) -> f64 }"
+    },
+    {
+      "signature": "impl QuarterLineWager { pub fn p_full_win (& self) -> f64 }"
+    },
+    {
+      "signature": "impl QuarterLineWager { pub fn p_half_loss (& self) -> f64 }"
+    },
+    {
+      "signature": "impl QuarterLineWager { pub fn p_half_win (& self) -> f64 }"
+    },
+    {
+      "signature": "impl QuarterLineWager { pub fn p_push (& self) -> f64 }"
+    },
+    {
+      "signature": "impl QuarterLineWager { pub fn sample_outcome (& self , _ : f64) -> QuarterLineOutcome }"
+    },
+    {
+      "signature": "impl QuarterLineWager { pub fn settle (& self , _ : f64 , _ : & BankrollFraction , _ : QuarterLineOutcome ,) -> f64 }"
+    },
+    {
+      "signature": "pub enum QuarterLineOutcome"
+    },
+    {
+      "signature": "pub fn quarter_line_expected_growth_rate (_ : & QuarterLineWager , _ : & BankrollFraction ,) -> f64"
+    },
+    {
+      "signature": "pub fn quarter_line_expected_value (_ : & QuarterLineWager) -> f64"
+    },
+    {
+      "signature": "pub fn quarter_line_growth_derivative (_ : & QuarterLineWager , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn quarter_line_kelly_fraction (_ : & QuarterLineWager ,) -> Result < BankrollFraction , KellyError >"
+    },
+    {
+      "signature": "pub struct QuarterLineWager"
+    }
+  ],
+  "domain_finance:src/finance/kelly/slate.rs": [
+    {
+      "signature": "impl SlateSolution { pub fn drawdown_expectation (& self) -> f64 }"
+    },
+    {
+      "signature": "impl SlateSolution { pub fn eval_mode_used (& self) -> SlateEvalMode }"
+    },
+    {
+      "signature": "impl SlateSolution { pub fn expected_growth_rate (& self) -> f64 }"
+    },
+    {
+      "signature": "impl SlateSolution { pub fn expected_value (& self) -> f64 }"
+    },
+    {
+      "signature": "impl SlateSolution { pub fn kkt_residual (& self) -> f64 }"
+    },
+    {
+      "signature": "impl SlateSolution { pub fn stakes (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl SlateSolution { pub fn total_fraction (& self) -> f64 }"
+    },
+    {
+      "signature": "pub fn solve_simultaneous_slate (_ : & [SlateWager] , _ : & mut SlateScratch ,) -> Result < SlateSolution , KellyError >"
+    },
+    {
+      "signature": "pub fn solve_simultaneous_slate_with_mode (_ : & [SlateWager] , _ : SlateEvalMode , _ : & mut SlateScratch ,) -> Result < SlateSolution , KellyError >"
+    },
+    {
+      "signature": "pub struct SlateSolution"
+    }
+  ],
+  "domain_finance:src/finance/kelly/slate_eval.rs": [
+    {
+      "signature": "impl SlateScratch { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl SlateWager { pub fn binary (_ : UnitInterval , _ : Odds) -> Self }"
+    },
+    {
+      "signature": "impl SlateWager { pub fn expected_value (& self) -> f64 }"
+    },
+    {
+      "signature": "impl SlateWager { pub fn from_push (_ : PushWager) -> Self }"
+    },
+    {
+      "signature": "impl SlateWager { pub fn from_quarter_line (_ : QuarterLineWager) -> Self }"
+    },
+    {
+      "signature": "impl SlateWager { pub fn sample_net_return (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl SlateWager { pub fn state_count (& self) -> usize }"
+    },
+    {
+      "signature": "pub const MAX_CONVOLUTION_STATES : usize"
+    },
+    {
+      "signature": "pub enum SlateEvalMode"
+    },
+    {
+      "signature": "pub struct SlateScratch"
+    },
+    {
+      "signature": "pub struct SlateWager"
+    }
+  ],
+  "domain_finance:src/finance/kelly/tail_risk.rs": [
+    {
+      "signature": "impl PortfolioHorizonSpec { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , KellyError > }"
+    },
+    {
+      "signature": "pub fn empirical_tail_risk (_ : & [f64]) -> Result < TailRiskMetrics , KellyError >"
+    },
+    {
+      "signature": "pub fn empirical_tail_risk_in_place (_ : & mut [f64] ,) -> Result < TailRiskMetrics , KellyError >"
+    },
+    {
+      "signature": "pub fn empirical_var_cvar_in_place (_ : & mut [f64] , _ : f64 ,) -> Result < TailRiskEstimate , KellyError >"
+    },
+    {
+      "signature": "pub fn parametric_lognormal_tail_risk (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : PortfolioHorizonSpec ,) -> Result < TailRiskMetrics , KellyError >"
+    },
+    {
+      "signature": "pub fn simulate_portfolio_tail_risk_into (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : PortfolioHorizonSpec , _ : & mut OxidizeRng , _ : & mut [f64] , _ : & mut PortfolioKellyWorkspace ,) -> Result < TailRiskMetrics , KellyError >"
+    },
+    {
+      "signature": "pub fn simulated_portfolio_tail_risk (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : PortfolioHorizonSpec , _ : usize , _ : u64 ,) -> Result < TailRiskMetrics , KellyError >"
+    },
+    {
+      "signature": "pub fn simulated_portfolio_tail_risk_with_rng (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : PortfolioHorizonSpec , _ : usize , _ : & mut OxidizeRng ,) -> Result < TailRiskMetrics , KellyError >"
+    },
+    {
+      "signature": "pub struct PortfolioHorizonSpec"
+    },
+    {
+      "signature": "pub struct TailRiskEstimate"
+    },
+    {
+      "signature": "pub struct TailRiskMetrics"
+    }
+  ],
+  "domain_finance:src/finance/market_pricing/devig.rs": [
+    {
+      "signature": "pub enum DevigMethod"
+    },
+    {
+      "signature": "pub fn devig_additive_detailed_into (_ : & [Odds] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn devig_additive_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn devig_into (_ : & [Odds] , _ : DevigMethod , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn devig_multiplicative_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn devig_power_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn devig_shin_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn fair_decimal_odds_into (_ : & [f64] , _ : & mut [f64] ,) -> Result < () , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn fair_odds_from_probabilities_into (_ : & [f64] , _ : & mut [Odds] ,) -> Result < () , MarketPricingError >"
+    },
+    {
+      "signature": "pub struct DevigMetadata"
+    },
+    {
+      "signature": "pub struct SimplexViolationDiagnostic"
+    }
+  ],
+  "domain_finance:src/finance/market_pricing/dutching.rs": [
+    {
+      "signature": "pub enum DutchingMode"
+    },
+    {
+      "signature": "pub fn dutch_outcomes_into (_ : & [Odds] , _ : DutchingMode , _ : & mut [f64] ,) -> Result < DutchingReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn dutch_subset_into (_ : & [Odds] , _ : & [usize] , _ : DutchingMode , _ : & mut [f64] ,) -> Result < DutchingReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn evaluate_arbitrage_into (_ : & [Odds] , _ : f64 , _ : & mut [f64] ,) -> Result < ArbitrageReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn evaluate_two_way_arbitrage (_ : Odds , _ : Odds , _ : f64 ,) -> Result < (ArbitrageReport , [f64 ; 2]) , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn is_arbitrage (_ : & [Odds]) -> Result < bool , MarketPricingError >"
+    },
+    {
+      "signature": "pub struct ArbitrageReport"
+    },
+    {
+      "signature": "pub struct DutchingReport"
+    }
+  ],
+  "domain_finance:src/finance/market_pricing/ev.rs": [
+    {
+      "signature": "impl AllMethodsEvReport { pub fn for_method (& self , _ : DevigMethod) -> & EvEvaluation }"
+    },
+    {
+      "signature": "impl EvEvaluation { pub fn recommended_stakes (& self , _ : f64) -> Result < (f64 , f64 , f64) , KellyError > }"
+    },
+    {
+      "signature": "pub fn compare_outcome_ev_all_methods (_ : & [Odds] , _ : usize , _ : Odds ,) -> Result < AllMethodsEvReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn evaluate_ev_from_probability (_ : UnitInterval , _ : Odds ,) -> Result < EvEvaluation , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn evaluate_outcome_ev (_ : & [Odds] , _ : usize , _ : Odds , _ : DevigMethod ,) -> Result < EvEvaluation , MarketPricingError >"
+    },
+    {
+      "signature": "pub struct AllMethodsEvReport"
+    },
+    {
+      "signature": "pub struct EvEvaluation"
+    }
+  ],
+  "domain_finance:src/finance/market_pricing/execution.rs": [
+    {
+      "signature": "pub enum HedgeMode"
+    },
+    {
+      "signature": "pub fn evaluate_hedge (_ : f64 , _ : Odds , _ : Odds , _ : HedgeMode ,) -> Result < HedgeReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn evaluate_middle (_ : Odds , _ : Odds , _ : f64 , _ : Option < UnitInterval > ,) -> Result < MiddleReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn evaluate_middle_custom_stakes (_ : Odds , _ : f64 , _ : Odds , _ : f64 , _ : Option < UnitInterval > ,) -> Result < MiddleReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub struct HedgeReport"
+    },
+    {
+      "signature": "pub struct MiddleReport"
+    }
+  ],
+  "domain_finance:src/finance/market_pricing/mod.rs": [
+    {
+      "signature": "pub const MAX_MARKET_OUTCOMES : usize"
+    },
+    {
+      "signature": "pub use crate :: error :: MarketPricingError"
+    },
+    {
+      "signature": "pub use devig :: DevigMetadata"
+    },
+    {
+      "signature": "pub use devig :: DevigMethod"
+    },
+    {
+      "signature": "pub use devig :: SimplexViolationDiagnostic"
+    },
+    {
+      "signature": "pub use devig :: devig_additive_detailed_into"
+    },
+    {
+      "signature": "pub use devig :: devig_additive_into"
+    },
+    {
+      "signature": "pub use devig :: devig_into"
+    },
+    {
+      "signature": "pub use devig :: devig_multiplicative_into"
+    },
+    {
+      "signature": "pub use devig :: devig_power_into"
+    },
+    {
+      "signature": "pub use devig :: devig_shin_into"
+    },
+    {
+      "signature": "pub use devig :: fair_decimal_odds_into"
+    },
+    {
+      "signature": "pub use devig :: fair_odds_from_probabilities_into"
+    },
+    {
+      "signature": "pub use dutching :: ArbitrageReport"
+    },
+    {
+      "signature": "pub use dutching :: DutchingMode"
+    },
+    {
+      "signature": "pub use dutching :: DutchingReport"
+    },
+    {
+      "signature": "pub use dutching :: dutch_outcomes_into"
+    },
+    {
+      "signature": "pub use dutching :: dutch_subset_into"
+    },
+    {
+      "signature": "pub use dutching :: evaluate_arbitrage_into"
+    },
+    {
+      "signature": "pub use dutching :: evaluate_two_way_arbitrage"
+    },
+    {
+      "signature": "pub use dutching :: is_arbitrage"
+    },
+    {
+      "signature": "pub use ev :: AllMethodsEvReport"
+    },
+    {
+      "signature": "pub use ev :: EvEvaluation"
+    },
+    {
+      "signature": "pub use ev :: compare_outcome_ev_all_methods"
+    },
+    {
+      "signature": "pub use ev :: evaluate_ev_from_probability"
+    },
+    {
+      "signature": "pub use ev :: evaluate_outcome_ev"
+    },
+    {
+      "signature": "pub use execution :: HedgeMode"
+    },
+    {
+      "signature": "pub use execution :: HedgeReport"
+    },
+    {
+      "signature": "pub use execution :: MiddleReport"
+    },
+    {
+      "signature": "pub use execution :: evaluate_hedge"
+    },
+    {
+      "signature": "pub use execution :: evaluate_middle"
+    },
+    {
+      "signature": "pub use execution :: evaluate_middle_custom_stakes"
+    },
+    {
+      "signature": "pub use overround :: MarketOverround"
+    },
+    {
+      "signature": "pub use overround :: booksum"
+    },
+    {
+      "signature": "pub use overround :: implied_probabilities_into"
+    },
+    {
+      "signature": "pub use overround :: market_overround"
+    },
+    {
+      "signature": "pub use overround :: overround"
+    },
+    {
+      "signature": "pub use overround :: turnover_margin"
+    }
+  ],
+  "domain_finance:src/finance/market_pricing/overround.rs": [
+    {
+      "signature": "pub fn booksum (_ : & [Odds]) -> Result < f64 , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn implied_probabilities_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < MarketOverround , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn market_overround (_ : & [Odds]) -> Result < MarketOverround , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn overround (_ : & [Odds]) -> Result < f64 , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn turnover_margin (_ : & [Odds]) -> Result < f64 , MarketPricingError >"
+    },
+    {
+      "signature": "pub struct MarketOverround"
+    }
+  ],
+  "domain_finance:src/finance/mod.rs": [
+    {
+      "signature": "pub use crate :: error"
+    }
+  ],
+  "domain_finance:src/finance/portfolio/frontier.rs": [
+    {
+      "signature": "pub fn constrained_frontier_in_place (_ : & PortfolioSpec , _ : f64 , _ : & [f64] , _ : & mut [PortfolioAllocation] ,) -> Result < usize , PortfolioError >"
+    },
+    {
+      "signature": "pub fn constrained_min_variance (_ : & PortfolioSpec , _ : f64 , _ : & [f64] ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn constrained_tangency (_ : & PortfolioSpec , _ : f64 , _ : & [f64] ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn constrained_target_return (_ : & PortfolioSpec , _ : f64 , _ : f64 , _ : & [f64] ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn long_only_frontier_in_place (_ : & PortfolioSpec , _ : f64 , _ : & mut [PortfolioAllocation] ,) -> Result < usize , PortfolioError >"
+    },
+    {
+      "signature": "pub fn long_only_min_variance (_ : & PortfolioSpec , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn long_only_tangency (_ : & PortfolioSpec , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn long_only_target_return (_ : & PortfolioSpec , _ : f64 , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    }
+  ],
+  "domain_finance:src/finance/portfolio/mod.rs": [
+    {
+      "signature": "impl PortfolioAllocation { pub fn weights_slice (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn asset_count (& self) -> usize }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn covariance_at (& self , _ : usize , _ : usize) -> Result < f64 , PortfolioError > }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn evaluate_weights (& self , _ : & [f64] , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError > }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn expected_returns (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn from_covariance (_ : & [f64] , _ : & [f64] ,) -> Result < Self , PortfolioError > }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn from_upper_correlations (_ : & [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < Self , PortfolioError > }"
+    },
+    {
+      "signature": "impl PortfolioSpec { pub fn from_volatilities_and_correlations (_ : & [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < Self , PortfolioError > }"
+    },
+    {
+      "signature": "pub const MAX_PORTFOLIO_ASSETS : usize"
+    },
+    {
+      "signature": "pub enum PortfolioError"
+    },
+    {
+      "signature": "pub struct PortfolioAllocation"
+    },
+    {
+      "signature": "pub struct PortfolioSpec"
+    },
+    {
+      "signature": "pub use frontier :: constrained_frontier_in_place"
+    },
+    {
+      "signature": "pub use frontier :: constrained_min_variance"
+    },
+    {
+      "signature": "pub use frontier :: constrained_tangency"
+    },
+    {
+      "signature": "pub use frontier :: constrained_target_return"
+    },
+    {
+      "signature": "pub use frontier :: long_only_frontier_in_place"
+    },
+    {
+      "signature": "pub use frontier :: long_only_min_variance"
+    },
+    {
+      "signature": "pub use frontier :: long_only_tangency"
+    },
+    {
+      "signature": "pub use frontier :: long_only_target_return"
+    },
+    {
+      "signature": "pub use unconstrained :: unconstrained_frontier_in_place"
+    },
+    {
+      "signature": "pub use unconstrained :: unconstrained_min_variance"
+    },
+    {
+      "signature": "pub use unconstrained :: unconstrained_tangency"
+    },
+    {
+      "signature": "pub use unconstrained :: unconstrained_target_return"
+    }
+  ],
+  "domain_finance:src/finance/portfolio/unconstrained.rs": [
+    {
+      "signature": "pub fn unconstrained_frontier_in_place (_ : & PortfolioSpec , _ : f64 , _ : f64 , _ : f64 , _ : & mut [PortfolioAllocation] ,) -> Result < usize , PortfolioError >"
+    },
+    {
+      "signature": "pub fn unconstrained_min_variance (_ : & PortfolioSpec , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn unconstrained_tangency (_ : & PortfolioSpec , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    },
+    {
+      "signature": "pub fn unconstrained_target_return (_ : & PortfolioSpec , _ : f64 , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    }
+  ],
+  "domain_finance:src/lib.rs": [
+    {
+      "signature": "pub mod __doctest_facade"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod applied { pub use crate :: finance :: portfolio } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod applied }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: CopulaError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EloError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: FinanceError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: Glicko2Error } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: KellyError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MarketPricingError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: OptionPricingError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PortfolioError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: CopulaError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: EloError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: FinanceError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: Glicko2Error } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: KellyError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: MarketPricingError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: OptionPricingError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: PortfolioError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: finance :: black_scholes } } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: finance :: copula } } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: finance :: elo } } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: finance :: glicko2 } } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: finance :: kelly } } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: finance :: market_pricing } } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use pure_math :: pure_math :: statistics :: * } } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: algebra } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: algorithmic_information } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: analysis } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: differential_geometry } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: elliptic_curves } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: graph_theory } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: hyperbolic } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: knot_theory } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: number_theory } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: special_functions } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: tensor } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use crate :: finance }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: ast }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: bootstrap }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: constants }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: diagnostics }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_kernel }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_memory }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_scalars }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_types }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: petgraph }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: poi }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: primitives }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: qmc }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rand }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: registry }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rng }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: series }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: wigner }"
+    },
+    {
+      "signature": "pub mod prelude"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: error :: * }"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: finance :: * }"
+    }
+  ]
+}

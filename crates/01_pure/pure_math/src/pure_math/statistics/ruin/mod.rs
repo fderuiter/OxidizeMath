@@ -21,7 +21,7 @@
 //!
 //! ```rust
 //! # use pure_math::__doctest_facade as math_explorer;
-//! use math_explorer::pure_math::statistics::kelly::{Odds, UnitInterval, kelly_fraction};
+//! use math_explorer::pure_math::statistics::wager_types::{Odds, UnitInterval, kelly_fraction};
 //! use math_explorer::pure_math::statistics::ruin::{
 //!     BankrollEnsembleWorkspace, ProportionalPortfolioBet, kelly_barrier_risk,
 //! };

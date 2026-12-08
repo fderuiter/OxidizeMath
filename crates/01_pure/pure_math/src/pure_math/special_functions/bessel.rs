@@ -2,7 +2,7 @@
 //! High-precision Bessel functions $J_\nu(x)$, $Y_\nu(x)$, and $j_\ell(x)$ across small,
 //! intermediate (Steed CF1/CF2 + Temme), and asymptotic (Hankel) domains.
 
-use statrs::function::gamma::gamma;
+use super::gamma_beta::gamma_function as gamma;
 use std::f64::consts::{EULER_GAMMA, PI};
 
 const STEED_EPS: f64 = 1e-16;

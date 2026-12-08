@@ -16,7 +16,7 @@
 //!
 //! ```rust
 //! # use pure_math::__doctest_facade as math_explorer;
-//! use math_explorer::pure_math::statistics::kelly::{Odds, UnitInterval};
+//! use math_explorer::pure_math::statistics::wager_types::{Odds, UnitInterval};
 //! use math_explorer::pure_math::statistics::validation::{
 //!     SettledBet, evaluate_yield_significance, single_bet_clv, summarize_clv,
 //! };

@@ -14,13 +14,17 @@ pub mod prelude {
 pub mod __doctest_facade {
     /// Doctest error re-exports.
     pub mod error {
-        pub use crate::error::AIError;
+        pub use crate::error::{AIError, LoraError};
         pub use ::pure_math::__doctest_facade::error::*;
     }
     /// Doctest prelude re-exports.
     pub mod prelude {
-        pub use crate::error::AIError;
+        pub use crate::error::{AIError, LoraError};
         pub use ::pure_math::__doctest_facade::prelude::*;
+    }
+    /// Historical `applied` shim for doctests.
+    pub mod applied {
+        pub use crate::ai::{grpo, lorahub};
     }
     pub use crate::ai;
     pub use ::engine_opt;
@@ -37,3 +41,6 @@ static TEST_ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
 
 #[cfg(test)]
 pub(crate) static VERIFIED_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[cfg(test)]
+pub(crate) static VERIFIED_ENGINE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());

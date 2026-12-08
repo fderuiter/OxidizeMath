@@ -1,6 +1,6 @@
 //! Compact URL-bounded state and clinical scenario builders for [`super::PharmacokineticRegimenTool`].
 
-use math_explorer::applied::pharmacokinetics::{
+use math_explorer::medicine::pharmacokinetics::{
     DoseEvent, ReleaseFormulation, TherapeuticWindow, MAX_REGIMEN_EVENTS,
 };
 use serde::{Deserialize, Serialize};

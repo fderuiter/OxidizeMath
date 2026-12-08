@@ -334,7 +334,7 @@ impl InteractiveTool for WinRatioWorkbenchTool {
             return Vec::new();
         };
         let map_pts = |f: fn(
-            &math_explorer::applied::win_ratio::pair_comparison::TierOutcomeCounts,
+            &math_explorer::medicine::win_ratio::pair_comparison::TierOutcomeCounts,
         ) -> usize| {
             eval.tiers
                 .iter()

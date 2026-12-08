@@ -3,7 +3,7 @@
 
 use super::grid::ScoreGrid;
 use crate::error::MatchModelError;
-use crate::pure_math::statistics::kelly::{Odds, UnitInterval};
+use crate::pure_math::statistics::wager_types::{Odds, UnitInterval};
 use serde::{Deserialize, Serialize};
 
 #[verified_engine::verified]

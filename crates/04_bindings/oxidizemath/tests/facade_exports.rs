@@ -11,6 +11,8 @@ static ALLOCATOR: oxidizemath::verified_engine::allocator::VerifiedAllocator =
     feature = "climate",
     feature = "engineering",
     feature = "epidemiology",
+    feature = "finance",
+    feature = "medicine",
     feature = "physics"
 ))]
 #[path = "facade_exports/umbrella_checks.rs"]
@@ -20,7 +22,11 @@ mod umbrella_checks;
 #[path = "facade_exports/engineering_checks.rs"]
 mod engineering_checks;
 
-#[cfg(feature = "pure_math")]
+#[cfg(feature = "physics")]
+#[path = "facade_exports/physics_checks.rs"]
+mod physics_checks;
+
+#[cfg(feature = "finance")]
 #[path = "facade_exports/kelly_checks.rs"]
 mod kelly_checks;
 
@@ -154,22 +160,14 @@ fn assert_pure_math_twenty_one_errors() {
     let severities = [
         e::NumberTheoryError::ModuloError.severity(),
         e::KellyError::InvalidOdds { value: 0.5 }.severity(),
-        e::MarketPricingError::NoArbitrage {
-            reciprocal_sum: 1.05,
-        }
-        .severity(),
         e::MarkovError::InvalidProbability { value: -0.1 }.severity(),
         e::MonteCarloError::ZeroReplicates.severity(),
-        e::OptionPricingError::InvalidVolatility { value: 0.0 }.severity(),
         e::OuError::InvalidTimeStep { value: 0.0 }.severity(),
         e::PoissonError::InvalidRate { rate: 0.0 }.severity(),
         e::QueueingError::InvalidServerCount { servers: 0 }.severity(),
         e::RiskError::EmptySeries.severity(),
         e::ZipError::InvalidCount { value: -1.0 }.severity(),
         e::TdaError::EmptyPointCloud.severity(),
-        e::CopulaError::NotSymmetric.severity(),
-        e::EloError::InvalidScale { value: 0.0 }.severity(),
-        e::Glicko2Error::EmptyMatchResults.severity(),
         e::GraphTheoryError::UnknownEndpoint { node: 7 }.severity(),
         e::MatchModelError::InvalidGoalRate { value: 0.0 }.severity(),
         e::AnalysisError::ConvergenceError(0.0).severity(),
@@ -188,8 +186,6 @@ fn assert_pure_math_twenty_one_errors() {
         umbrella.severity(),
     ];
     assert!(severities.iter().all(|s| *s == Severity::Error));
-    kelly_checks::assert_kelly_validation_and_ruin_exports();
-    kelly_checks::assert_portfolio_kelly_tail_risk_copula_and_bsm();
 }
 
 #[cfg(feature = "pure_math")]
@@ -232,8 +228,6 @@ fn pure_math_facade_exports_containers_third_party_types_and_all_twenty_one_erro
     let (a, b) = (g.add_node("a"), g.add_node("b"));
     g.add_edge(a, b, 1.0);
     assert_eq!(g.node_count(), 2);
-    let r = oxidizemath::pure_math::statistics::elo::EloRating::default();
-    assert_eq!(r.value(), 1500.0);
     let dc =
         oxidizemath::pure_math::statistics::match_models::DixonColesParams::new(1.35, 1.15, -0.13)
             .expect("valid Dixon-Coles params");
@@ -281,15 +275,12 @@ fn ai_facade_exports_adam_and_ai_error_without_internal_crate_imports() {
 
 #[cfg(feature = "applied")]
 #[test]
-fn applied_facade_exports_all_nine_errors_and_umbrella() {
+fn applied_facade_exports_errors_and_umbrella() {
     use oxidizemath::applied::error as inner_error;
     use oxidizemath::applied::game_theory::mechanism_design::{ContinuousCDF, Distribution};
-    use oxidizemath::applied::portfolio::{PortfolioSpec, long_only_tangency};
     use oxidizemath::diagnostics::{Diagnostic, Severity};
     use oxidizemath::error::{
-        AppliedError, ClinicalTrialError, EngineeringError, Error, GameTheoryError,
-        IsosurfaceError, KalmanError, LoraError, PharmacokineticsError, PortfolioError,
-        VoxelGridError,
+        AppliedError, Error, GameTheoryError, IsosurfaceError, KalmanError, VoxelGridError,
     };
 
     let dist =
@@ -301,25 +292,66 @@ fn applied_facade_exports_all_nine_errors_and_umbrella() {
     let umbrella = AppliedError::from(VoxelGridError::InvalidDimensions);
     let _facade: Error = umbrella.into();
     let severities = [
+        GameTheoryError::NonSquarePayoffMatrix { rows: 2, cols: 3 }.severity(),
+        IsosurfaceError::InvalidGrid("too small".to_string()).severity(),
+        KalmanError::MatrixInversionError.severity(),
+        VoxelGridError::DataSizeMismatch.severity(),
+        inner_error::VoxelGridError::InvalidDimensions.severity(),
+    ];
+    assert!(severities.iter().all(|s| *s == Severity::Error));
+}
+
+#[cfg(feature = "finance")]
+#[test]
+fn finance_facade_exports_errors_and_solvers() {
+    use oxidizemath::diagnostics::{Diagnostic, Severity};
+    use oxidizemath::error::{
+        CopulaError, EloError, Error, FinanceError, Glicko2Error, MarketPricingError,
+        OptionPricingError, PortfolioError,
+    };
+    use oxidizemath::finance::portfolio::{PortfolioSpec, long_only_tangency};
+
+    let r = oxidizemath::pure_math::statistics::elo::EloRating::default();
+    assert_eq!(r.value(), 1500.0);
+    let _facade: Error = FinanceError::from(PortfolioError::NotPositiveDefinite).into();
+    let severities = [
+        CopulaError::NotSymmetric.severity(),
+        EloError::InvalidScale { value: 0.0 }.severity(),
+        Glicko2Error::EmptyMatchResults.severity(),
+        MarketPricingError::NoArbitrage {
+            reciprocal_sum: 1.05,
+        }
+        .severity(),
+        OptionPricingError::InvalidVolatility { value: 0.0 }.severity(),
+        PortfolioError::NotPositiveDefinite.severity(),
+    ];
+    assert!(severities.iter().all(|s| *s == Severity::Error));
+    let spec =
+        PortfolioSpec::from_upper_correlations(&[0.10, 0.06], &[0.18, 0.10], &[0.2]).unwrap();
+    assert!(long_only_tangency(&spec, 0.02).unwrap().sharpe_ratio > 0.0);
+    kelly_checks::assert_kelly_validation_and_ruin_exports();
+    kelly_checks::assert_portfolio_kelly_tail_risk_copula_and_bsm();
+}
+
+#[cfg(feature = "medicine")]
+#[test]
+fn medicine_facade_exports_errors_and_umbrella() {
+    use oxidizemath::diagnostics::{Diagnostic, Severity};
+    use oxidizemath::error::{
+        ClinicalTrialError, EngineeringError, Error, MedicineError, PharmacokineticsError,
+    };
+
+    let _facade: Error = MedicineError::from(ClinicalTrialError::ZeroTotalCount).into();
+    let severities = [
         ClinicalTrialError::ZeroTotalCount.severity(),
         EngineeringError::InvalidParameter {
             name: "bits".to_string(),
             value: 0.0,
         }
         .severity(),
-        GameTheoryError::NonSquarePayoffMatrix { rows: 2, cols: 3 }.severity(),
-        IsosurfaceError::InvalidGrid("too small".to_string()).severity(),
-        KalmanError::MatrixInversionError.severity(),
-        LoraError::EmptyEnsemble.severity(),
         PharmacokineticsError::InvalidParameter("v".to_string()).severity(),
-        PortfolioError::NotPositiveDefinite.severity(),
-        VoxelGridError::DataSizeMismatch.severity(),
-        inner_error::LoraError::EmptyWeights.severity(),
     ];
     assert!(severities.iter().all(|s| *s == Severity::Error));
-    let spec =
-        PortfolioSpec::from_upper_correlations(&[0.10, 0.06], &[0.18, 0.10], &[0.2]).unwrap();
-    assert!(long_only_tangency(&spec, 0.02).unwrap().sharpe_ratio > 0.0);
 }
 
 #[cfg(feature = "engineering")]
@@ -435,40 +467,7 @@ fn epidemiology_facade_exports_both_errors_and_umbrella() {
 #[cfg(feature = "physics")]
 #[test]
 fn physics_facade_exports_all_ten_physics_errors_and_umbrella() {
-    use oxidizemath::diagnostics::{Diagnostic, Severity};
-    use oxidizemath::error::{
-        ChaosError, DoseFluenceError, Error, FluidError, GatingError, HighEnergyError,
-        NuclearError, PhysicsError, QuantumError, SandpileError, SolidStateError,
-        StandardModelError, StatMechError,
-    };
-    use oxidizemath::physics::error as inner_error;
-
-    let _facade: Error = PhysicsError::from(NuclearError::VolumeZero).into();
-    let severities = [
-        ChaosError::InvalidParameter("dt".to_string()).severity(),
-        DoseFluenceError::Singularity.severity(),
-        FluidError::InvalidDensity { value: 0.0 }.severity(),
-        GatingError::NotInterlocked.severity(),
-        HighEnergyError::InvalidMomentum.severity(),
-        NuclearError::InvalidVelocity.severity(),
-        QuantumError::InvalidPrincipalQuantumNumber {
-            n: 0,
-            min: 1,
-            max: 6,
-        }
-        .severity(),
-        SandpileError::InvalidDimensions {
-            width: 0,
-            height: 8,
-            max_dim: 128,
-        }
-        .severity(),
-        SolidStateError::InvalidParameter("gap".to_string()).severity(),
-        StandardModelError::LandauPole { scale: 1e12 }.severity(),
-        StatMechError::InvalidTemperature(-1.0).severity(),
-        inner_error::DoseFluenceError::NegativeRadius.severity(),
-    ];
-    assert!(severities.iter().all(|s| *s == Severity::Error));
+    physics_checks::assert_all_physics_errors_and_umbrella();
 }
 
 #[cfg(all(
@@ -479,6 +478,8 @@ fn physics_facade_exports_all_ten_physics_errors_and_umbrella() {
     feature = "climate",
     feature = "engineering",
     feature = "epidemiology",
+    feature = "finance",
+    feature = "medicine",
     feature = "physics"
 ))]
 #[test]
@@ -487,7 +488,7 @@ fn all_fifty_three_leaf_errors_and_umbrellas_convert_and_emit_diagnostics() {
     umbrella_checks::verify_bus_capture_and_zero_alloc_facade_result();
 }
 
-#[cfg(feature = "pure_math")]
+#[cfg(feature = "finance")]
 #[test]
 fn pure_math_facade_exports_multi_state_and_drawdown_kelly_solvers() {
     kelly_checks::assert_multi_state_and_drawdown_kelly_solvers();

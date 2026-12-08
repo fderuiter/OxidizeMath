@@ -4,8 +4,8 @@
 
 use crate::web_io::strip_utf8_bom;
 use math_commons::registry::MAX_ITERATIONS;
-use math_explorer::applied::clinical_trials::design::Group;
-use math_explorer::applied::win_ratio::bmi::calculate_bmi;
+use math_explorer::medicine::clinical_trials::design::Group;
+use math_explorer::medicine::win_ratio::bmi::calculate_bmi;
 
 /// Maximum threshold magnitude permitted for [`ComparatorKind::Threshold`].
 pub const MAX_THRESHOLD: f64 = 10_000.0;

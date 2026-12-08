@@ -14,13 +14,13 @@ pub mod astrophysics;
 pub mod battery_degradation;
 #[cfg(feature = "biology")]
 pub mod biochemical;
-#[cfg(feature = "applied")]
+#[cfg(feature = "biology")]
 pub mod cannibalism;
 #[cfg(feature = "physics")]
 pub mod chaos;
 #[cfg(feature = "climate")]
 pub mod climate;
-#[cfg(feature = "applied")]
+#[cfg(feature = "medicine")]
 pub mod clinical_trials;
 #[cfg(feature = "pure_math")]
 pub mod elliptic_curves;
@@ -28,7 +28,7 @@ pub mod elliptic_curves;
 pub mod epidemiology;
 #[cfg(feature = "applied")]
 pub mod favoritism;
-#[cfg(feature = "pure_math")]
+#[cfg(feature = "finance")]
 pub mod financial_math;
 #[cfg(feature = "physics")]
 pub mod fluid_dynamics;

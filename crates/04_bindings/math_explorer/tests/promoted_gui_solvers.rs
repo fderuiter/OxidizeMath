@@ -3,8 +3,10 @@
 
 #![cfg(all(
     feature = "pure_math",
+    feature = "ai",
     feature = "applied",
     feature = "biology",
+    feature = "medicine",
     feature = "physics"
 ))]
 

@@ -45,6 +45,8 @@ pub mod krylov;
 /// ```
 pub mod lu;
 #[cfg(feature = "nalgebra")]
+pub use nalgebra;
+#[cfg(feature = "nalgebra")]
 pub mod nalgebra_ops;
 /// Matrix norms (`norm_l1`, `norm_linf`, `norm_frobenius`, `norm_spectral`) and condition numbers.
 ///

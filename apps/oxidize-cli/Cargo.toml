@@ -30,6 +30,8 @@ biology = ["pure_math", "oxidizemath/biology"]
 climate = ["pure_math", "oxidizemath/climate"]
 engineering = ["pure_math", "oxidizemath/engineering"]
 epidemiology = ["pure_math", "oxidizemath/epidemiology"]
+finance = ["pure_math", "oxidizemath/finance"]
+medicine = ["pure_math", "oxidizemath/medicine"]
 or = ["pure_math", "oxidizemath/or"]
 physics = ["pure_math", "oxidizemath/physics"]
 serde = ["oxidizemath/serde"]
@@ -76,7 +78,7 @@ required-features = ["climate"]
 
 [[example]]
 name = "grpo_demo"
-required-features = ["applied"]
+required-features = ["applied", "ai"]
 
 [[example]]
 name = "bench_mfg"
@@ -100,11 +102,11 @@ required-features = ["biology"]
 
 [[example]]
 name = "glicko2_demo"
-required-features = ["pure_math"]
+required-features = ["pure_math", "finance"]
 
 [[example]]
 name = "bench_lorahub"
-required-features = ["applied"]
+required-features = ["applied", "ai"]
 
 [[example]]
 name = "bench_lbm_custom"
@@ -148,7 +150,7 @@ required-features = ["ai"]
 
 [[example]]
 name = "sports_analytics_demo"
-required-features = ["pure_math"]
+required-features = ["pure_math", "finance"]
 
 [[example]]
 name = "demo_neuron_builder"

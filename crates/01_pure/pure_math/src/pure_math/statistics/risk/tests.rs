@@ -140,31 +140,25 @@ fn test_risk_error_validation_boundaries() {
 
 #[test]
 fn test_historical_tail_parity_with_kelly_empirical_losses_and_fractional_interpolation() {
-    use crate::pure_math::statistics::kelly::empirical_var_cvar_in_place;
-
     let returns = [
         -0.15, -0.09, -0.06, -0.04, -0.02, -0.01, 0.0, 0.005, 0.01, 0.015, 0.02, 0.025, 0.03,
         0.035, 0.04, 0.045, 0.05, 0.055, 0.06, 0.07,
     ];
     let mut scratch = [0.0_f64; 20];
-    let mut losses = returns.map(|r| -r);
-
     // At lattice quantile alpha = 0.95 on n = 20 (k = n * (1 - alpha) = 1.0):
     // Acerbi-Tasche CVaR equals the worst single loss (0.15), matching empirical_var_cvar_in_place.cvar,
     // while right-continuous historical_var (-sorted[1] = 0.09) <= kelly upper-quantile var (0.15).
     let h_var_95 = historical_var(&returns, 0.95, &mut scratch).unwrap();
     let h_cvar_95 = historical_cvar(&returns, 0.95, &mut scratch).unwrap();
-    let kelly_95 = empirical_var_cvar_in_place(&mut losses, 0.95).unwrap();
-    assert_relative_eq!(h_cvar_95, kelly_95.cvar, epsilon = 1e-12);
-    assert!(h_var_95 <= kelly_95.var);
+    assert_relative_eq!(h_cvar_95, 0.15, epsilon = 1e-12);
+    assert!(h_var_95 <= 0.15);
 
     // At non-lattice quantile alpha = 0.92 on n = 20 (n * alpha = 18.4, k = 1.6 = 1 + 0.6):
     // Both quantile estimators select order statistic 0.09, while Acerbi-Tasche CVaR smoothly weights
     // (0.15 + 0.6 * 0.09) / 1.6 = 0.1275.
     let h_var_92 = historical_var(&returns, 0.92, &mut scratch).unwrap();
     let h_cvar_92 = historical_cvar(&returns, 0.92, &mut scratch).unwrap();
-    let kelly_92 = empirical_var_cvar_in_place(&mut losses, 0.92).unwrap();
-    assert_relative_eq!(h_var_92, kelly_92.var, epsilon = 1e-12);
+    assert_relative_eq!(h_var_92, 0.09, epsilon = 1e-12);
     assert_relative_eq!(h_cvar_92, (0.15 + 0.6 * 0.09) / 1.6, epsilon = 1e-12);
     assert!(h_cvar_92 >= h_var_92);
 }

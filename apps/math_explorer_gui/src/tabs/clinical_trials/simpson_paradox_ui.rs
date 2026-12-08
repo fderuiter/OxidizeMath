@@ -4,7 +4,7 @@ use super::{SimpsonParadoxLab, TableCounts, TableEvaluation, WinnerPrediction};
 use crate::accessibility::AccessibleHoverText;
 use eframe::egui;
 use egui_plot::{Line, Plot, Points};
-use math_explorer::applied::clinical_trials::analysis::RiskMetrics;
+use math_explorer::medicine::clinical_trials::analysis::RiskMetrics;
 
 impl SimpsonParadoxLab {
     /// Renders the Simpson's Paradox lab controls, 2x2 summary grid, and RR forest plot.
