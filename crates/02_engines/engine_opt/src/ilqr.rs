@@ -274,6 +274,40 @@ fn try_armijo_rollout<M: ControlModel, C: StageCost>(
     armijo_line_search(model, cost, cfg, curr_cost, d_lin, &policy, &mut roll_sc)
 }
 
+#[verified_engine::verified]
+pub(crate) fn validate_box_bounds(
+    dim: usize,
+    lo: Option<&[f64]>,
+    hi: Option<&[f64]>,
+) -> Result<(), OptError> {
+    if lo.is_some_and(|b| b.len() != dim) || hi.is_some_and(|b| b.len() != dim) {
+        return Err(OptError::InvalidDimension);
+    }
+    if lo.is_some_and(|b| b.iter().any(|v| v.is_nan()))
+        || hi.is_some_and(|b| b.iter().any(|v| v.is_nan()))
+    {
+        return Err(OptError::NonFiniteInput);
+    }
+    if let Some(min_b) = lo
+        && min_b.contains(&f64::INFINITY)
+    {
+        return Err(OptError::InvalidParameter);
+    }
+    if let Some(max_b) = hi
+        && max_b.contains(&f64::NEG_INFINITY)
+    {
+        return Err(OptError::InvalidParameter);
+    }
+    if let (Some(min_b), Some(max_b)) = (lo, hi) {
+        for j in 0..dim {
+            if min_b[j] > max_b[j] {
+                return Err(OptError::InvalidParameter);
+            }
+        }
+    }
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 #[verified_engine::verified]
 fn validate_ilqr_inputs(
@@ -286,12 +320,14 @@ fn validate_ilqr_inputs(
     x_len: usize,
     u_len: usize,
 ) -> Result<(), OptError> {
+    let expected_x_len = cfg.horizon.checked_add(1).and_then(|h1| h1.checked_mul(nx));
+    let expected_u_len = cfg.horizon.checked_mul(nu);
     if nx == 0
         || nu == 0
         || cfg.horizon == 0
         || x0.len() != nx
-        || x_len != (cfg.horizon + 1) * nx
-        || u_len != cfg.horizon * nu
+        || expected_x_len != Some(x_len)
+        || expected_u_len != Some(u_len)
     {
         return Err(OptError::InvalidDimension);
     }
@@ -310,22 +346,5 @@ fn validate_ilqr_inputs(
     {
         return Err(OptError::InvalidParameter);
     }
-    if let Some(lo) = u_min
-        && lo.len() != nu
-    {
-        return Err(OptError::InvalidDimension);
-    }
-    if let Some(hi) = u_max
-        && hi.len() != nu
-    {
-        return Err(OptError::InvalidDimension);
-    }
-    if let (Some(lo), Some(hi)) = (u_min, u_max) {
-        for j in 0..nu {
-            if lo[j] > hi[j] {
-                return Err(OptError::InvalidParameter);
-            }
-        }
-    }
-    Ok(())
+    validate_box_bounds(nu, u_min, u_max)
 }
