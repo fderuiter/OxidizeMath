@@ -1,5 +1,7 @@
 //! Reusable zero-allocation test models and KKT assertions for `verified_opt_solvers`.
 
+mod equilibrium_and_mfg;
+
 use engine_linalg::mat_idx;
 use engine_opt::ilqr::{
     ControlModel, IlqrConfig, QuadraticBoxCost, StageCost, ilqr_workspace_len, solve_ilqr,
