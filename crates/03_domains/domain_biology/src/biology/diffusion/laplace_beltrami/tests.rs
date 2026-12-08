@@ -271,3 +271,152 @@ fn saddle_anisotropy_modulates_gray_scott_patterns() {
         "Stretched x-slope (E > G) on saddle must slow x-diffusion ({spread_x}) relative to flat y-direction ({spread_y})"
     );
 }
+
+#[test]
+fn open_neumann_cos_u_converges_second_order_and_conserves_trapezoidal_mass() {
+    let flat_expr = CompiledExpr::compile_with_vars(&parse("0").unwrap(), &["x", "y"]).unwrap();
+    let flat = CompiledHeightfieldSurface::new(flat_expr, &[]);
+    let mut bnd_errs = Vec::new();
+    for n in [17_usize, 33, 65] {
+        let op = LaplaceBeltramiDiffusion2D::from_surface(
+            &flat,
+            SurfaceTopology::OpenNeumann,
+            (0.0, PI),
+            (0.0, PI),
+            n,
+            n,
+        );
+        let mut f = vec![0.0_f64; n * n];
+        for i in 0..n {
+            let u = PI * (i as f64) / ((n - 1) as f64);
+            for j in 0..n {
+                f[flatten_2d_index(j, i, n)] = u.cos();
+            }
+        }
+        let mut lap = vec![0.0_f64; n * n];
+        op.map_diffusion([&f], [1.0], |idx, _, diffs| lap[idx] = diffs[0]);
+        let err_left = (lap[flatten_2d_index(n / 2, 0, n)] + 1.0).abs();
+        let err_right = (lap[flatten_2d_index(n / 2, n - 1, n)] - 1.0).abs();
+        bnd_errs.push(err_left.max(err_right));
+    }
+    assert!(bnd_errs[0] / bnd_errs[1] > 3.8 && bnd_errs[1] / bnd_errs[2] > 3.8);
+
+    // Non-orthogonal curved patch with nonzero mixed contravariant term g^{12}
+    let skew_expr =
+        CompiledExpr::compile_with_vars(&parse("0.5 * x * y").unwrap(), &["x", "y"]).unwrap();
+    let skew = CompiledHeightfieldSurface::new(skew_expr, &[]);
+    let (nu, nv) = (17, 15);
+    let op = LaplaceBeltramiDiffusion2D::from_surface(
+        &skew,
+        SurfaceTopology::OpenNeumann,
+        (-1.0, 1.0),
+        (-1.0, 1.0),
+        nu,
+        nv,
+    );
+    let mut f = vec![0.0_f64; nu * nv];
+    for i in 0..nu {
+        for j in 0..nv {
+            f[flatten_2d_index(j, i, nv)] = 1.0 + 0.3 * (i as f64).sin() + 0.2 * (j as f64).cos();
+        }
+    }
+    let mut lap = vec![0.0_f64; nu * nv];
+    op.map_diffusion([&f], [1.0], |idx, _, diffs| lap[idx] = diffs[0]);
+    let div_integral = op.surface_integral(&lap).abs();
+    assert!(
+        div_integral < 1e-12,
+        "Trapezoidal surface integral of OpenNeumann divergence must vanish, got {div_integral}"
+    );
+}
+
+struct ZeroKinetics2;
+impl crate::biology::morphogenesis::ReactionKinetics<2> for ZeroKinetics2 {
+    fn reaction(&self, _: [f64; 2]) -> [f64; 2] {
+        [0.0, 0.0]
+    }
+}
+
+#[test]
+fn polar_sphere_apply_synchronizes_azimuths() {
+    let sphere = Sphere { radius: 1.0 };
+    let (nu, nv) = (24, 25);
+    let op = LaplaceBeltramiDiffusion2D::from_surface(
+        &sphere,
+        SurfaceTopology::PolarSphere,
+        (0.0, TAU),
+        (0.0, PI),
+        nu,
+        nv,
+    );
+    let mut cs = ChemicalState::new(1, nu * nv);
+    let mut out = ChemicalState::new(1, nu * nv);
+    for i in 0..nu {
+        cs.species_mut(0)[flatten_2d_index(0, i, nv)] = i as f64;
+        cs.species_mut(0)[flatten_2d_index(nv - 1, i, nv)] = (nu - i) as f64;
+    }
+    DiffusionModel::apply(&op, &cs, &mut out, &[1.0]);
+    let n0 = out.species(0)[flatten_2d_index(0, 0, nv)];
+    let s0 = out.species(0)[flatten_2d_index(nv - 1, 0, nv)];
+    for i in 1..nu {
+        assert!((out.species(0)[flatten_2d_index(0, i, nv)] - n0).abs() < 1e-12);
+        assert!((out.species(0)[flatten_2d_index(nv - 1, i, nv)] - s0).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn polar_sphere_turing_time_matches_harmonic_decay_and_zero_alloc_substeps() {
+    let sphere = Sphere { radius: 1.0 };
+    let (nu, nv) = (24, 25);
+    let op = LaplaceBeltramiDiffusion2D::from_surface(
+        &sphere,
+        SurfaceTopology::PolarSphere,
+        (0.0, TAU),
+        (0.0, PI),
+        nu,
+        nv,
+    );
+    let d_u = 0.25;
+    let mut sys = TuringSystem::new_with_kinetics(
+        Dimension(nu * nv),
+        DiffusionCoeff(d_u),
+        DiffusionCoeff(d_u),
+        ZeroKinetics2,
+        op.clone(),
+    );
+    for i in 0..nu {
+        for j in 0..nv {
+            let theta = PI * (j as f64) / ((nv - 1) as f64);
+            let idx = flatten_2d_index(j, i, nv);
+            sys.u_mut()[idx] = theta.cos();
+            sys.v_mut()[idx] = 0.0;
+        }
+    }
+    let target_t = 0.20;
+    let ((), _) = VerifiedEngine::run_verified(|| {
+        for _ in 0..10 {
+            sys.step(0.02);
+        }
+    });
+    assert!((sys.time() - target_t).abs() < 1e-12);
+    let expected_pole = (-2.0 * d_u * target_t).exp();
+    let actual_pole = sys.u()[flatten_2d_index(0, 0, nv)];
+    assert!(
+        (actual_pole - expected_pole).abs() < 1e-2,
+        "Y_1^0 decay mismatch: actual={actual_pole} expected={expected_pole}"
+    );
+
+    let (u_in, v_in) = (vec![1.0_f64; nu * nv], vec![0.5_f64; nu * nv]);
+    let (mut u_out, mut v_out) = (vec![0.0_f64; nu * nv], vec![0.0_f64; nu * nv]);
+    let ((), m) = VerifiedEngine::run_verified(|| {
+        SpatialDiffusion::<2>::step_fused(
+            &op,
+            [&u_in, &v_in],
+            [&mut u_out, &mut v_out],
+            0.05,
+            [d_u, d_u],
+            &ZeroKinetics2,
+        );
+    });
+    assert!(m.function_calls > 0);
+    assert!((u_out[0] - 1.0).abs() < 1e-12);
+}

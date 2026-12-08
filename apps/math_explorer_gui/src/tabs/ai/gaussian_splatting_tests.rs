@@ -366,3 +366,50 @@ fn test_gaussian_splatting_exports_valid_inria_3dgs_ply_binary() {
     // 8 splats * 17 f32 properties * 4 bytes = 544 payload bytes
     assert_eq!(ply_bytes.len() - header_end, 8 * 17 * 4);
 }
+
+#[test]
+fn test_opaque_dark_splat_retains_alpha_and_perspective_culls_behind_camera() {
+    use math_explorer::ai::gaussian_splatting::Gaussian3D;
+    use nalgebra::{UnitQuaternion, Vector3};
+
+    let mut camera = Camera3D::new(0.0, 0.0, 1.0).with_perspective_distance(5.0);
+    camera.projection = ProjectionMode::Perspective;
+    let mut tool = GaussianSplattingTool {
+        camera,
+        ..Default::default()
+    };
+    tool.scene = Scene {
+        gaussians: vec![
+            // Opaque dark splat at origin (in front of camera at dist=5.0)
+            Gaussian3D {
+                mean: Point3::new(0.0, 0.0, 0.0),
+                scale: Vector3::new(0.5, 0.5, 0.5),
+                rotation: UnitQuaternion::identity(),
+                opacity: 0.85,
+                color: Vector3::new(0.0, 0.0, 0.0),
+            },
+            // Behind-camera splat (vz = +6.0 => dist - vz = -1.0 <= 0.2 -> culled)
+            Gaussian3D {
+                mean: Point3::new(0.0, 0.0, 6.0),
+                scale: Vector3::new(0.5, 0.5, 0.5),
+                rotation: UnitQuaternion::identity(),
+                opacity: 0.9,
+                color: Vector3::new(1.0, 0.0, 0.0),
+            },
+        ],
+    };
+
+    let ctx = egui::Context::default();
+    let _ = ctx.run(test_input(Vec::new()), |sub_ctx| tool.show(sub_ctx));
+
+    assert_eq!(
+        tool.projected_splats.len(),
+        1,
+        "Behind-camera splat must be culled in perspective mode"
+    );
+    let max_alpha = tool.pixel_buffer.iter().map(|px| px.a()).max().unwrap_or(0);
+    assert!(
+        max_alpha > 180,
+        "Opaque dark splat must retain accumulated alpha > 180, got {max_alpha}"
+    );
+}

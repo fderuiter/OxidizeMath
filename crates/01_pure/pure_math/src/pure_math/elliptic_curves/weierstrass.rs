@@ -4,9 +4,11 @@
 //! `point_order`), cyclic torsion subgroup orbits, and point enumeration via Tonelli-Shanks
 //! writing into caller-supplied slices with zero dynamic heap allocations.
 
+mod ct_ladder;
 mod fp_curve;
 mod real_curve;
 
+pub use ct_ladder::{ConstantTimeWeierstrassCurve, ProjectivePoint};
 pub use fp_curve::{
     FpWeierstrassCurve, MAX_LATTICE_PRIME, PrimeWeierstrassCurve, hasse_weil_bound,
 };

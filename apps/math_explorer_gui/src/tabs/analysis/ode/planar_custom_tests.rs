@@ -138,19 +138,14 @@ fn assert_planar_ui_renders_single_synthesized_bank(tool: &mut OdeSolverTool) {
     );
 }
 
-fn new_planar_custom_tool() -> OdeSolverTool {
-    let mut ode = OdeSolverTool::default();
-    ode.params.preset = OdePreset::PlanarCustom;
-    ode.params.ic_y0 = 1.0;
-    ode.params.ic_v0 = 0.5;
-    ode.params.dt = 0.05;
-    ode.params.total_time = 3.0;
-    ode
-}
-
 #[test]
 fn test_planar_custom_scope_rules_and_caps_preserve_last_valid_bytecode() {
-    let mut tool = new_planar_custom_tool();
+    let mut tool = OdeSolverTool::default();
+    tool.params.preset = OdePreset::PlanarCustom;
+    tool.params.ic_y0 = 1.0;
+    tool.params.ic_v0 = 0.5;
+    tool.params.dt = 0.05;
+    tool.params.total_time = 3.0;
     tool.custom
         .planar_x_input
         .set_expression("r * x * (1 - x / cap_k) - k * x * y");
@@ -187,34 +182,23 @@ fn test_planar_custom_scope_rules_and_caps_preserve_last_valid_bytecode() {
         "got: {v_err}"
     );
 
-    // > 6 combined free parameters across both bars
-    tool.custom
-        .planar_x_input
-        .set_expression("p1*x + p2*y + p3*t + p4");
-    tool.custom
-        .planar_y_input
-        .set_expression("p5*x + p6*y + p7");
-    tool.recalculate();
-    let param_err = tool
-        .custom
-        .planar_bank
-        .first_error(&tool.custom.planar_x_input, &tool.custom.planar_y_input)
-        .expect(">6 params error");
+    let check_bank_err = |t: &mut OdeSolverTool, x_expr: &str, y_expr: &str| {
+        t.custom.planar_x_input.set_expression(x_expr);
+        t.custom.planar_y_input.set_expression(y_expr);
+        t.recalculate();
+        t.custom
+            .planar_bank
+            .first_error(&t.custom.planar_x_input, &t.custom.planar_y_input)
+            .expect("expected planar bank error")
+    };
+    let param_err = check_bank_err(&mut tool, "p1*x + p2*y + p3*t + p4", "p5*x + p6*y + p7");
     assert!(param_err.contains("free parameters") && param_err.contains('6'));
     assert!(!tool.diverged());
     assert_eq!(*tool.y_series.last().expect("preserved y"), valid_end_y);
 
-    // > 384 combined compiled instructions across two individually valid (~201 inst) bars
     let heavy = build_200_inst_planar_expr();
-    tool.custom.planar_x_input.set_expression(&heavy);
-    tool.custom.planar_y_input.set_expression(&heavy);
+    let inst_err = check_bank_err(&mut tool, &heavy, &heavy);
     assert!(tool.custom.planar_x_input.is_valid() && tool.custom.planar_y_input.is_valid());
-    tool.recalculate();
-    let inst_err = tool
-        .custom
-        .planar_bank
-        .first_error(&tool.custom.planar_x_input, &tool.custom.planar_y_input)
-        .expect(">384 instructions error");
     assert!(inst_err.contains("384"), "got: {inst_err}");
 }
 

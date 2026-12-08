@@ -289,16 +289,15 @@ pub(in crate::framework) fn dispatch_shader_export(
         return;
     };
     let caps = tool.export_capabilities();
-    if format == ExportFormat::WgslCompute {
-        if !caps.compute_shader {
-            fw.set_export_status(
-                ExportStatusSeverity::Warning,
-                caps.compute_shader_disabled_reason,
-            );
-            return;
-        }
-    } else if !caps.shader {
-        fw.set_export_status(ExportStatusSeverity::Warning, caps.shader_disabled_reason);
+    let disabled_reason = if format == ExportFormat::WgslCompute && !caps.compute_shader {
+        Some(caps.compute_shader_disabled_reason)
+    } else if format != ExportFormat::WgslCompute && !caps.shader {
+        Some(caps.shader_disabled_reason)
+    } else {
+        None
+    };
+    if let Some(reason) = disabled_reason {
+        fw.set_export_status(ExportStatusSeverity::Warning, reason);
         return;
     }
     let tool_name = tool.name().to_string();

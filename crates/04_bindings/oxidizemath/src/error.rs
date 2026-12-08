@@ -28,6 +28,12 @@ pub use domain_biology::error::{
 
 #[cfg(feature = "climate")]
 pub use domain_climate::error::ClimateError;
+#[cfg(feature = "cs")]
+pub use domain_cs::error::{CodingError, CryptoError, CsDomainError, FormalVerificationError};
+#[cfg(feature = "economics")]
+pub use domain_economics::error::{
+    EconometricsError, EconomicsError, MacroeconomicsError, SocialChoiceError, TimeSeriesError,
+};
 #[cfg(feature = "engineering")]
 pub use domain_engineering::error::{
     BatteryError, EngineeringDomainError, HardwareError, RadarError,
@@ -40,8 +46,9 @@ pub use domain_epidemiology::error::{
 
 #[cfg(feature = "finance")]
 pub use domain_finance::error::{
-    CopulaError, EloError, FinanceError, Glicko2Error, MarketPricingError, OptionPricingError,
-    PortfolioError,
+    CopulaError, EloError, FinanceError, Glicko2Error, ImpliedVolError, MarketPricingError,
+    MicrostructureError, OptionPricingError, PortfolioError, RoughVolError, VolSurfaceError,
+    YieldCurveError,
 };
 
 #[cfg(feature = "medicine")]
@@ -172,6 +179,21 @@ define_facade_error! {
         /// Black-Scholes-Merton option pricing error.
         #[cfg(feature = "finance")]
         OptionPricing(OptionPricingError),
+        /// Implied volatility inversion error.
+        #[cfg(feature = "finance")]
+        ImpliedVol(ImpliedVolError),
+        /// Rough volatility Volterra kernel error.
+        #[cfg(feature = "finance")]
+        RoughVol(RoughVolError),
+        /// Fourier or SABR volatility surface error.
+        #[cfg(feature = "finance")]
+        VolSurface(VolSurfaceError),
+        /// Affine yield curve or short-rate model error.
+        #[cfg(feature = "finance")]
+        YieldCurve(YieldCurveError),
+        /// Limit order book or market microstructure error.
+        #[cfg(feature = "finance")]
+        Microstructure(MicrostructureError),
         /// Markowitz portfolio optimization error.
         #[cfg(feature = "finance")]
         Portfolio(PortfolioError),
@@ -208,6 +230,35 @@ define_facade_error! {
         /// Climate modeling and representation alignment error.
         #[cfg(feature = "climate")]
         Climate(ClimateError),
+
+        /// Computer Science crate umbrella error.
+        #[cfg(feature = "cs")]
+        CsDomain(CsDomainError),
+        /// Post-quantum cryptography, signature, or bilinear pairing error.
+        #[cfg(feature = "cs")]
+        Crypto(CryptoError),
+        /// Channel error-correction or entropy coding error.
+        #[cfg(feature = "cs")]
+        Coding(CodingError),
+        /// SAT, SMT, automata, or temporal model-checking error.
+        #[cfg(feature = "cs")]
+        FormalVerification(FormalVerificationError),
+
+        /// Computational economics crate umbrella error.
+        #[cfg(feature = "economics")]
+        Economics(EconomicsError),
+        /// Econometrics (`OLS`, `2SLS`, `GMM`, `DiD`, `ZIP`) error.
+        #[cfg(feature = "economics")]
+        Econometrics(EconometricsError),
+        /// Time series (`VAR`, `SVAR`, `FEVD`, `ARCH`, `GARCH`) error.
+        #[cfg(feature = "economics")]
+        TimeSeries(TimeSeriesError),
+        /// Macroeconomics (`DSGE`, `HANK`, `Aiyagari`) error.
+        #[cfg(feature = "economics")]
+        Macroeconomics(MacroeconomicsError),
+        /// Social choice (voting, matching, Shapley) error.
+        #[cfg(feature = "economics")]
+        SocialChoice(SocialChoiceError),
 
         /// Epidemiology crate umbrella error.
         #[cfg(feature = "epidemiology")]

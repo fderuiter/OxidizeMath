@@ -82,13 +82,19 @@ pub mod polynomial;
 /// Submodule providing `traits` types, traits, and algorithms.
 pub mod traits;
 
-pub use fields::Fp;
+pub use fields::{
+    Fp, MontgomeryContext, MontgomeryLimbs, ct_choice_mask, ct_mod_inv_u64, ct_mod_pow_u64,
+};
 pub use group::{
     BraidError, BraidWord, CyclicElement, MAX_BRAID_STRANDS, MAX_BRAID_WORD_LEN, Permutation, Zn,
     generate_left_coset, generate_right_coset, is_normal_subgroup, is_subgroup,
 };
 pub use linear_algebra::LinearAlgebraError;
-pub use polynomial::{LaurentError, LaurentPolynomial, MAX_LAURENT_SPAN, Polynomial};
+pub use polynomial::{
+    LaurentError, LaurentPolynomial, MAX_LAURENT_SPAN, MAX_NTT_LEN, Polynomial,
+    cyclotomic_reduce_in_place, ntt_forward_in_place, ntt_inverse_in_place,
+    ntt_mul_negacyclic_in_place,
+};
 pub use traits::{
     AbelianGroup, EuclideanDomain, Field, Group, Monoid, RefOps, Ring, Scalar, Semigroup,
 };

@@ -169,9 +169,11 @@
         </form>
     </div>
 
-    <canvas id="the_canvas_id" tabindex="0" role="application" aria-label="Math Explorer Application">
-        Math Explorer interactive scientific simulation and mathematical visualization canvas. Your browser does not support the HTML5 canvas element or WebGL.
-    </canvas>
+    <div id="canvas_host" class="canvas-host">
+        <canvas id="the_canvas_id" tabindex="0" role="application" aria-label="Math Explorer Application">
+            Math Explorer interactive scientific simulation and mathematical visualization canvas. Your browser does not support the HTML5 canvas element or WebGL.
+        </canvas>
+    </div>
 
     <!-- Non-blocking Safe Mode notice shown when startup quarantined local workspace state -->
     <div id="safe_mode_banner" role="region" aria-labelledby="safe_mode_heading" hidden>

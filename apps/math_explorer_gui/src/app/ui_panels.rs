@@ -374,7 +374,19 @@ fn render_appearance_and_help_menus(
                 ui.close();
             }
         }
+        ui.separator();
+        let mut speech_enabled = crate::audio::is_browser_speech_enabled();
+        if ui.checkbox(&mut speech_enabled, "Browser Speech").changed() {
+            crate::audio::set_browser_speech_enabled(ctx, speech_enabled);
+            ui.close();
+        }
     });
+
+    crate::accessibility::popover::render_menu_bar_accessibility_button(
+        ui,
+        &mut app.chrome.show_accessibility_popover,
+        ctx,
+    );
 
     ui.menu_button("Help", |ui| {
         if ui

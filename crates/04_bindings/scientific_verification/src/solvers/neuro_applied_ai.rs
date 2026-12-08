@@ -1,9 +1,5 @@
 use crate::mms::{SolverCertificate, ols_convergence_order};
 use domain_ai::ai::reinforcement_learning::{BellmanSolution, SculptedGridMdp};
-use domain_applied::applied::game_theory::evolutionary::ReplicatorDynamics;
-use domain_applied::applied::game_theory::mean_field::{
-    FixedPointSolver, MFGConfigBuilder, MFGSolver,
-};
 use domain_biology::biology::cannibalism::{
     CannibalismKernel, JuvenileAdultParams, JuvenileAdultSolver, McKendrickSolver,
 };
@@ -12,6 +8,10 @@ use domain_biology::biology::neuroscience::{
     HodgkinHuxleyModel, HodgkinHuxleyParameters, HodgkinHuxleyState, KuramotoNetwork,
 };
 use domain_climate::climate::autoencoder::ConvLayer;
+use domain_economics::economics::game_theory::evolutionary::ReplicatorDynamics;
+use domain_economics::economics::game_theory::mean_field::{
+    FixedPointSolver, MFGConfigBuilder, MFGSolver,
+};
 use nalgebra::{DMatrix, DVector};
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::analysis::ode::{RungeKutta4, Solver};

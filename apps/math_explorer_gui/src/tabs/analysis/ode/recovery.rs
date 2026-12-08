@@ -119,10 +119,11 @@ fn are_seeded_orbits_finite(tool: &OdeSolverTool) -> bool {
 }
 
 fn preset_params_finite(tool: &OdeSolverTool) -> bool {
-    match tool.params.preset {
-        OdePreset::Exponential => tool.params.param_k.is_finite(),
+    let p = &tool.params;
+    match p.preset {
+        OdePreset::Exponential => p.param_k.is_finite(),
         OdePreset::Custom if tool.custom.custom_coupled => {
-            tool.params.ic_v0.is_finite()
+            p.ic_v0.is_finite()
                 && tool
                     .custom
                     .coupled_bank
@@ -131,9 +132,9 @@ fn preset_params_finite(tool: &OdeSolverTool) -> bool {
                     .all(|v| v.is_finite())
         }
         OdePreset::Custom => {
-            tool.params.param_k.is_finite()
-                && tool.params.param_r.is_finite()
-                && tool.params.param_cap_k.is_finite()
+            p.param_k.is_finite()
+                && p.param_r.is_finite()
+                && p.param_cap_k.is_finite()
                 && tool
                     .custom
                     .math_input
@@ -141,21 +142,16 @@ fn preset_params_finite(tool: &OdeSolverTool) -> bool {
                     .iter()
                     .all(|v| v.is_finite())
         }
-        OdePreset::HarmonicOscillator => {
-            tool.params.param_k.is_finite() && tool.params.ic_v0.is_finite()
-        }
-        OdePreset::LogisticGrowth => {
-            tool.params.param_r.is_finite() && tool.params.param_cap_k.is_finite()
-        }
+        OdePreset::HarmonicOscillator => p.param_k.is_finite() && p.ic_v0.is_finite(),
+        OdePreset::LogisticGrowth => p.param_r.is_finite() && p.param_cap_k.is_finite(),
         OdePreset::LinearSystem2D => {
-            tool.params.ic_v0.is_finite()
-                && tool.params.matrix_a.iter().flatten().all(|v| v.is_finite())
+            p.ic_v0.is_finite() && p.matrix_a.iter().flatten().all(|v| v.is_finite())
         }
         OdePreset::PlanarCustom => {
-            tool.params.param_k.is_finite()
-                && tool.params.param_r.is_finite()
-                && tool.params.param_cap_k.is_finite()
-                && tool.params.ic_v0.is_finite()
+            p.param_k.is_finite()
+                && p.param_r.is_finite()
+                && p.param_cap_k.is_finite()
+                && p.ic_v0.is_finite()
                 && tool
                     .custom
                     .planar_bank

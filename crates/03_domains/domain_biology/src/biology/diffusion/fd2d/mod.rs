@@ -12,6 +12,41 @@ pub mod mask;
 pub use advection::AdvectedSpatialDiffusion;
 pub use mask::{CellMask2D, MaskedFiniteDifference2D, ReactionCellRole};
 
+#[inline]
+#[verified_engine::verified]
+pub(super) fn is_reflective_for_species(role: u8, species: usize, num_species: usize) -> bool {
+    match ReactionCellRole::from_u8(role) {
+        ReactionCellRole::ZeroFluxWall => true,
+        ReactionCellRole::EmitterU => species != 0,
+        ReactionCellRole::EmitterV => num_species > 1 && species != 1,
+        ReactionCellRole::Free | ReactionCellRole::Sink => false,
+    }
+}
+
+#[inline]
+#[verified_engine::verified]
+pub(super) fn bounded_cfl_substeps(dt: f64, max_rate: f64, cap: usize) -> (usize, f64) {
+    let max_steps = cap.max(1);
+    if !dt.is_finite() || dt <= 0.0 {
+        return (1, 0.0);
+    }
+    if !max_rate.is_finite() || max_rate <= 1e-15 {
+        return (1, dt);
+    }
+    let cfl = 0.8 / max_rate;
+    if !cfl.is_finite() || dt <= cfl {
+        return (1, dt);
+    }
+    let needed = (dt / cfl).ceil();
+    let substeps = if needed.is_finite() && needed < (max_steps as f64) {
+        (needed as usize).max(1)
+    } else {
+        max_steps
+    };
+    let sub_dt = (dt / (substeps as f64)).min(cfl);
+    (substeps, sub_dt)
+}
+
 use boundary::NeumannBoundary;
 use geometry::{Cartesian2D, GeometryStrategy};
 use iteration::{IterationStrategy, LoopSplittingIteration};

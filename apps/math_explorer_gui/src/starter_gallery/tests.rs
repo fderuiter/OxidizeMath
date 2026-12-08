@@ -84,7 +84,10 @@ fn test_preset_json_validity() {
     }
 }
 
-fn assert_preset_payload_valid(tool: &ToolMetadata, preset: &StarterPresetMetadata) {
+fn assert_valid_starter_preset_payload(
+    tool: &'static ToolMetadata,
+    preset: &'static StarterPresetMetadata,
+) {
     let parsed: serde_json::Value =
         serde_json::from_str(preset.generate_preset()).unwrap_or_else(|e| {
             panic!(
@@ -93,9 +96,8 @@ fn assert_preset_payload_valid(tool: &ToolMetadata, preset: &StarterPresetMetada
             )
         });
     assert!(parsed.is_object(), "Payload must be a JSON object");
-    let meta = &parsed["metadata"];
-    assert_eq!(meta["schema_version"], "1.0");
-    assert_eq!(meta["domain"], tool.domain);
+    assert_eq!(parsed["metadata"]["schema_version"], "1.0");
+    assert_eq!(parsed["metadata"]["domain"], tool.domain);
     assert!(parsed["config"].is_object(), "Config must be a JSON object");
 }
 
@@ -154,7 +156,7 @@ fn test_all_registered_tools_have_starter_presets() {
             tool.domain
         );
         for preset in matching {
-            assert_preset_payload_valid(tool, preset);
+            assert_valid_starter_preset_payload(tool, preset);
         }
     }
 }

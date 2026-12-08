@@ -68,6 +68,8 @@ pub mod volumetric_scene;
 mod walkthrough_tool_tests;
 mod wasm_startup;
 pub mod web_io;
+#[cfg(target_arch = "wasm32")]
+mod web_runner;
 pub(crate) mod web_shell_contract;
 #[cfg(target_arch = "wasm32")]
 mod webgl_recovery;
@@ -112,7 +114,7 @@ fn main() -> eframe::Result {
         "Math Explorer",
         native_options,
         Box::new(|cc| {
-            cc.egui_ctx.options_mut(|o| o.screen_reader = true);
+            cc.egui_ctx.options_mut(|o| o.screen_reader = false);
             Ok(Box::new(MathExplorerApp::new(cc)))
         }),
     )
@@ -164,18 +166,13 @@ fn main() {
             }
         };
 
-        let runner = eframe::WebRunner::new();
-        let web_options = eframe::WebOptions::default();
+        let runner = crate::web_runner::WebRunner::new();
 
         let start_res = runner
-            .start(
-                canvas.clone(),
-                web_options,
-                Box::new(|cc| {
-                    cc.egui_ctx.options_mut(|o| o.screen_reader = true);
-                    Ok(Box::new(MathExplorerApp::new(cc)))
-                }),
-            )
+            .start(canvas.clone(), |cc| {
+                cc.egui_ctx.options_mut(|o| o.screen_reader = false);
+                MathExplorerApp::new(cc)
+            })
             .await;
 
         finish_wasm_startup(doc, window.as_ref(), &canvas, runner, start_res);

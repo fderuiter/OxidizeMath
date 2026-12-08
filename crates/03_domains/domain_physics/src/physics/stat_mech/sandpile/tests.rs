@@ -120,11 +120,29 @@ fn sandpile_element_group_subgroups_cosets_and_zn_homomorphism() {
     assert_abelian_group_laws(&r1, &r2, &r3);
 
     // Transient all-zero configuration is non-recurrent; wave depths remain zero.
-    let zero_raw = SandpileElement::<3, 3>::from_stabilized_raw([[0; 3]; 3]);
-    let (rec, depths, max_d) = zero_raw.burning_waves();
+    let zero_transient = TransientSandpile::<3, 3>::from_stabilized_raw([[0; 3]; 3]);
+    let (rec, depths, max_d) = zero_transient.burning_waves();
     assert!(!rec);
     assert_eq!(max_d, 0);
     assert_eq!(depths, [[0; 3]; 3]);
+
+    // SandpileElement::from_stabilized_raw and Deserialize project onto recurrent group elements.
+    let zero_proj = SandpileElement::<3, 3>::from_stabilized_raw([[0; 3]; 3]);
+    assert!(zero_proj.is_recurrent());
+    assert_eq!(zero_proj, zero_transient.into_recurrent());
+    assert_abelian_group_laws(&zero_proj, &r1, &r2);
+
+    let deser = serde::de::value::SeqDeserializer::<_, serde::de::value::Error>::new(
+        [0_u32; 9].into_iter(),
+    );
+    let deser_zero: SandpileElement<3, 3> =
+        serde::Deserialize::deserialize(deser).expect("deserialize nine zeros");
+    assert!(deser_zero.is_recurrent());
+    assert_eq!(SandpileElement::operate(&deser_zero, &e), deser_zero);
+    assert_eq!(
+        SandpileElement::operate(&deser_zero, &deser_zero.inverse()),
+        e
+    );
 
     // 2x2 sandpile group has order 192; symmetric corner generator generates a cyclic subgroup.
     let gen_2x2 = SandpileElement::<2, 2>::new([[3, 2], [2, 3]]);
@@ -132,6 +150,15 @@ fn sandpile_element_group_subgroups_cosets_and_zn_homomorphism() {
     assert!(subgroup.len() > 1);
     assert_eq!(192 % subgroup.len(), 0);
     assert!(is_subgroup(&subgroup));
+
+    let mut orbit_buf = [SandpileElement::<2, 2>::identity(); 32];
+    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let (orbit_len, _) =
+        VerifiedEngine::run_verified(|| gen_2x2.cyclic_subgroup_into(&mut orbit_buf));
+    drop(_alloc_guard);
+    assert_eq!(&orbit_buf[..orbit_len], subgroup.as_slice());
 
     let shift = SandpileElement::<2, 2>::new([[3, 3], [2, 1]]);
     let coset = generate_left_coset(&subgroup, &shift);

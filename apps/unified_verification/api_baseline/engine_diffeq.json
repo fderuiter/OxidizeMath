@@ -25,6 +25,62 @@
       "signature": "pub struct BaoabParams < T : Scalar >"
     }
   ],
+  "engine_diffeq:src/cir_qe.rs": [
+    {
+      "signature": "impl AndersenQeParams { pub fn try_new (_ : CirParams , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , DiffeqError > }"
+    },
+    {
+      "signature": "impl AndersenQeStepper { pub const fn new (_ : AndersenQeParams) -> Self }"
+    },
+    {
+      "signature": "impl AndersenQeStepper { pub const fn params (& self) -> AndersenQeParams }"
+    },
+    {
+      "signature": "impl AndersenQeStepper { pub fn try_step < R : RngCore + ? Sized > (& self , _ : HestonState , _ : f64 , _ : & mut R ,) -> Result < HestonState , DiffeqError > }"
+    },
+    {
+      "signature": "impl AndersenQeStepper { pub fn try_step_variance < R : RngCore + ? Sized > (& self , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < f64 , DiffeqError > }"
+    },
+    {
+      "signature": "impl CirExactStepper { pub const fn new (_ : CirParams) -> Self }"
+    },
+    {
+      "signature": "impl CirExactStepper { pub const fn params (& self) -> CirParams }"
+    },
+    {
+      "signature": "impl CirExactStepper { pub fn try_simulate_path_into < R : RngCore + ? Sized > (& self , _ : f64 , _ : f64 , _ : & mut R , _ : & mut [f64] ,) -> Result < () , DiffeqError > }"
+    },
+    {
+      "signature": "impl CirExactStepper { pub fn try_step < R : RngCore + ? Sized > (& self , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < f64 , DiffeqError > }"
+    },
+    {
+      "signature": "impl CirParams { pub fn feller_ratio (& self) -> f64 }"
+    },
+    {
+      "signature": "impl CirParams { pub fn satisfies_feller (& self) -> bool }"
+    },
+    {
+      "signature": "impl CirParams { pub fn try_new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , DiffeqError > }"
+    },
+    {
+      "signature": "pub const DEFAULT_QE_PSI_CRITICAL : f64"
+    },
+    {
+      "signature": "pub struct AndersenQeParams"
+    },
+    {
+      "signature": "pub struct AndersenQeStepper"
+    },
+    {
+      "signature": "pub struct CirExactStepper"
+    },
+    {
+      "signature": "pub struct CirParams"
+    },
+    {
+      "signature": "pub struct HestonState"
+    }
+  ],
   "engine_diffeq:src/control.rs": [
     {
       "signature": "pub fn positive_control_fraction (_ : f64) -> f64"
@@ -170,6 +226,15 @@
   ],
   "engine_diffeq:src/jump.rs": [
     {
+      "signature": "pub use crate :: ogata :: HawkesEvent"
+    },
+    {
+      "signature": "pub use crate :: ogata :: HawkesParams"
+    },
+    {
+      "signature": "pub use crate :: ogata :: OgataThinningSolver"
+    },
+    {
       "signature": "pub use math_commons :: math_kernel :: types :: ssa_sample_event"
     }
   ],
@@ -250,6 +315,24 @@
     },
     {
       "signature": "pub use baoab :: BaoabParams"
+    },
+    {
+      "signature": "pub use cir_qe :: AndersenQeParams"
+    },
+    {
+      "signature": "pub use cir_qe :: AndersenQeStepper"
+    },
+    {
+      "signature": "pub use cir_qe :: CirExactStepper"
+    },
+    {
+      "signature": "pub use cir_qe :: CirParams"
+    },
+    {
+      "signature": "pub use cir_qe :: DEFAULT_QE_PSI_CRITICAL"
+    },
+    {
+      "signature": "pub use cir_qe :: HestonState"
     },
     {
       "signature": "pub use dopri5 :: Dopri5Stepper"
@@ -346,6 +429,15 @@
     },
     {
       "signature": "pub use ode_implicit :: Sdirk2Stepper"
+    },
+    {
+      "signature": "pub use ogata :: HawkesEvent"
+    },
+    {
+      "signature": "pub use ogata :: HawkesParams"
+    },
+    {
+      "signature": "pub use ogata :: OgataThinningSolver"
     },
     {
       "signature": "pub use sriw1 :: CorrelatedWienerIncrement"
@@ -484,6 +576,35 @@
     },
     {
       "signature": "pub struct Sdirk2Stepper < T >"
+    }
+  ],
+  "engine_diffeq:src/ogata.rs": [
+    {
+      "signature": "impl < 'a > HawkesParams < 'a > { pub const fn dim (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a > HawkesParams < 'a > { pub fn max_branching_row_sum (& self) -> f64 }"
+    },
+    {
+      "signature": "impl < 'a > HawkesParams < 'a > { pub fn try_new (_ : & 'a [f64] , _ : & 'a [f64] , _ : & 'a [f64]) -> Result < Self , DiffeqError > }"
+    },
+    {
+      "signature": "impl < 'a > HawkesParams < 'a > { pub fn univariate_stationary_rate (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl OgataThinningSolver { pub const fn scratch_len (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl OgataThinningSolver { pub fn try_simulate_into < R : RngCore + ? Sized > (_ : & HawkesParams < '_ > , _ : f64 , _ : & mut R , _ : & mut [f64] , _ : & mut [HawkesEvent] ,) -> Result < usize , DiffeqError > }"
+    },
+    {
+      "signature": "pub struct HawkesEvent"
+    },
+    {
+      "signature": "pub struct HawkesParams < 'a >"
+    },
+    {
+      "signature": "pub struct OgataThinningSolver"
     }
   ],
   "engine_diffeq:src/sriw1.rs": [

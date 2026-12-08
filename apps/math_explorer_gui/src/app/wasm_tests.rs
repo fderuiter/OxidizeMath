@@ -70,7 +70,7 @@ fn wasm_self_synced_reload_preserves_multi_pane_and_undo_while_external_url_push
     source.set_pane_tab(2, 3);
     source.set_pane_tab(3, 4);
     source.focused_pane = 3;
-    source.layout.quad_split_ratios = (0.36, 0.68);
+    source.set_quad_split_ratios((0.36, 0.68));
 
     let ws_frag = source.encode_current_share_fragment().unwrap();
     replace_browser_url_fragment(&ws_frag).unwrap();

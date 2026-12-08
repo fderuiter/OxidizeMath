@@ -385,7 +385,6 @@ impl SimulationFramework {
     pub(crate) fn copy_active_share_link(&mut self, ctx: &egui::Context) {
         super::url_share::copy_active_share_link(self, ctx);
     }
-
     pub fn active_tool_id(&self) -> Option<&'static str> {
         super::url_share::active_tool_id(self)
     }

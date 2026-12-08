@@ -57,6 +57,33 @@
       "signature": "pub use domain_climate :: error :: ClimateError"
     },
     {
+      "signature": "pub use domain_cs :: error :: CodingError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: CryptoError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: CsDomainError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: FormalVerificationError"
+    },
+    {
+      "signature": "pub use domain_economics :: error :: EconometricsError"
+    },
+    {
+      "signature": "pub use domain_economics :: error :: EconomicsError"
+    },
+    {
+      "signature": "pub use domain_economics :: error :: MacroeconomicsError"
+    },
+    {
+      "signature": "pub use domain_economics :: error :: SocialChoiceError"
+    },
+    {
+      "signature": "pub use domain_economics :: error :: TimeSeriesError"
+    },
+    {
       "signature": "pub use domain_engineering :: error :: BatteryError"
     },
     {
@@ -90,13 +117,28 @@
       "signature": "pub use domain_finance :: error :: Glicko2Error"
     },
     {
+      "signature": "pub use domain_finance :: error :: ImpliedVolError"
+    },
+    {
       "signature": "pub use domain_finance :: error :: MarketPricingError"
+    },
+    {
+      "signature": "pub use domain_finance :: error :: MicrostructureError"
     },
     {
       "signature": "pub use domain_finance :: error :: OptionPricingError"
     },
     {
       "signature": "pub use domain_finance :: error :: PortfolioError"
+    },
+    {
+      "signature": "pub use domain_finance :: error :: RoughVolError"
+    },
+    {
+      "signature": "pub use domain_finance :: error :: VolSurfaceError"
+    },
+    {
+      "signature": "pub use domain_finance :: error :: YieldCurveError"
     },
     {
       "signature": "pub use domain_medicine :: error :: ClinicalTrialError"
@@ -356,13 +398,13 @@
       "signature": "pub mod applied { pub use domain_applied :: applied :: favoritism }"
     },
     {
-      "signature": "pub mod applied { pub use domain_applied :: applied :: game_theory }"
-    },
-    {
       "signature": "pub mod applied { pub use domain_applied :: applied :: isosurface }"
     },
     {
       "signature": "pub mod applied { pub use domain_biology :: biology :: cannibalism }"
+    },
+    {
+      "signature": "pub mod applied { pub use domain_economics :: economics :: game_theory }"
     },
     {
       "signature": "pub mod applied { pub use domain_engineering :: engineering :: battery_degradation }"
@@ -474,6 +516,12 @@
     },
     {
       "signature": "pub use domain_climate :: climate"
+    },
+    {
+      "signature": "pub use domain_cs :: cs"
+    },
+    {
+      "signature": "pub use domain_economics :: economics"
     },
     {
       "signature": "pub use domain_engineering :: engineering"

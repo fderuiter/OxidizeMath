@@ -351,7 +351,7 @@ pub fn render_domain_switcher_bar(
         }
 
         render_explore_catalog_button(app, ctx, ui);
-        render_active_path_label(ui, active_domain, active_tab_name);
+        render_right_bar_controls(app, ctx, ui, active_domain, active_tab_name);
     });
 }
 
@@ -448,14 +448,21 @@ fn render_domain_button(
     }
 }
 
-fn render_active_path_label(
+fn render_right_bar_controls(
+    app: &mut MathExplorerApp,
+    ctx: &egui::Context,
     ui: &mut egui::Ui,
     active_domain: Option<AcademicDomain>,
     active_tab_name: &str,
 ) {
-    if let Some(active_dom) = active_domain {
-        if ui.available_width() > 200.0 {
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        crate::accessibility::popover::render_domain_bar_accessibility_button(
+            ui,
+            &mut app.chrome.show_accessibility_popover,
+            ctx,
+        );
+        if let Some(active_dom) = active_domain {
+            if ui.available_width() > 140.0 {
                 let text = egui::RichText::new(format!(
                     "Active: {} › {}",
                     active_dom.name(),
@@ -463,7 +470,7 @@ fn render_active_path_label(
                 ))
                 .weak();
                 ui.add(egui::Label::new(text).truncate());
-            });
+            }
         }
-    }
+    });
 }

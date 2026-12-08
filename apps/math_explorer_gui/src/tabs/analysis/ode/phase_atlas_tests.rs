@@ -31,32 +31,29 @@ fn wcag_contrast_on_black(color: egui::Color32) -> f64 {
 
 #[test]
 fn test_non_autonomous_ode_clock_sine_decay_and_duffing_forcing() {
-    let mut tool = {
-        let mut __ode = OdeSolverTool::default();
-        __ode.params.preset = OdePreset::Custom;
-        __ode.custom.custom_coupled = false;
-        __ode.params.method = IntegrationMethod::RungeKutta4;
-        __ode.params.dt = 0.05;
-        __ode.params.total_time = 10.0;
-        __ode.params.param_k = 1.0;
-        __ode.params.ic_y0 = 1.0;
-        __ode
-    };
+    let mut tool = OdeSolverTool::default();
+    tool.params.preset = OdePreset::Custom;
+    tool.custom.custom_coupled = false;
+    tool.params.method = IntegrationMethod::RungeKutta4;
+    tool.params.dt = 0.05;
+    tool.params.total_time = 10.0;
+    tool.params.param_k = 1.0;
+    tool.params.ic_y0 = 1.0;
     tool.custom.math_input.set_expression("-k * y * sin(t)");
     tool.custom.math_input.set_param("k", 1.0);
     tool.recalculate();
 
     assert_eq!(tool.time_series.len(), 201);
-    let mut max_err = 0.0_f64;
-    for (&t, &y) in tool.time_series.iter().zip(&tool.y_series) {
-        let exact = (t.cos() - 1.0).exp();
-        max_err = max_err.max((y - exact).abs());
-    }
+    let max_err = tool
+        .time_series
+        .iter()
+        .zip(&tool.y_series)
+        .map(|(&t, &y)| (y - (t.cos() - 1.0).exp()).abs())
+        .fold(0.0_f64, f64::max);
     assert!(
         max_err < 1e-4,
         "RK4 non-autonomous y' = -k*y*sin(t) max error {max_err:.3e} exceeded 1e-4"
     );
-
     let spec = tool.build_custom_ode_spec();
     let p_map = HashMap::from([("k".to_string(), 1.0), ("y0".to_string(), 1.0)]);
     let final_y = eval_ode_final_state(
@@ -68,8 +65,6 @@ fn test_non_autonomous_ode_clock_sine_decay_and_duffing_forcing() {
         spec.as_ref(),
     );
     assert!((final_y - (10.0_f64.cos() - 1.0).exp()).abs() < 1e-4);
-
-    // Duffing forced oscillator from rest: advancing cos(w * t) reverses forcing sign across half-periods.
     let mut duffing = OdeSolverTool::default();
     duffing.params.preset = OdePreset::Custom;
     duffing.custom.custom_coupled = true;
@@ -85,14 +80,16 @@ fn test_non_autonomous_ode_clock_sine_decay_and_duffing_forcing() {
         duffing.custom.coupled_bank.set_param(k, v);
     }
     duffing.recalculate();
+    let has_pos_v = duffing.v_series.iter().any(|&v| v > 0.15);
+    let has_neg_v = duffing.v_series.iter().any(|&v| v < -0.15);
     assert!(
-        duffing.v_series.iter().any(|&v| v > 0.15) && duffing.v_series.iter().any(|&v| v < -0.15),
+        has_pos_v && has_neg_v,
         "Duffing cos(w*t) forcing must alternate velocity sign as elapsed_time advances"
     );
 }
 
 #[test]
-fn test_phase_portrait_quiver_slice_updates() {
+fn test_phase_portrait_quiver_slice_updates_and_multi_solver_projection() {
     let mut scalar_tool = OdeSolverTool::default();
     scalar_tool.params.preset = OdePreset::Custom;
     scalar_tool.custom.custom_coupled = false;
@@ -127,10 +124,7 @@ fn test_phase_portrait_quiver_slice_updates() {
     duffing.set_t_slice(std::f64::consts::PI);
     let (_, d_tips_pi) = duffing.quiver_vectors();
     assert_ne!(d_tips_0.as_slice(), d_tips_pi.as_slice());
-}
 
-#[test]
-fn test_phase_portrait_multi_solver_projection() {
     let mut osc = OdeSolverTool::default();
     osc.params.preset = OdePreset::HarmonicOscillator;
     osc.phase.view_mode = PlotViewMode::PhasePortrait;
@@ -142,21 +136,17 @@ fn test_phase_portrait_multi_solver_projection() {
     osc.set_comparison_mode(true);
     let orbits = super::phase::projected_comparison_orbits(&osc);
     assert_eq!(orbits.len(), 3);
-    let rk4_end = orbits
-        .iter()
-        .find(|(n, _)| n.contains("Runge-Kutta"))
-        .unwrap()
-        .1
-        .last()
-        .unwrap();
-    let euler_end = orbits
-        .iter()
-        .find(|(n, _)| n.contains("Euler"))
-        .unwrap()
-        .1
-        .last()
-        .unwrap();
-    let (rk4_r, euler_r) = (rk4_end.x.hypot(rk4_end.y), euler_end.x.hypot(euler_end.y));
+    let final_r = |tag: &str| {
+        let p = orbits
+            .iter()
+            .find(|(n, _)| n.contains(tag))
+            .unwrap()
+            .1
+            .last()
+            .unwrap();
+        p.x.hypot(p.y)
+    };
+    let (rk4_r, euler_r) = (final_r("Runge-Kutta"), final_r("Euler"));
     assert!(
         (rk4_r - 1.0).abs() < 1e-2 && euler_r > 1.45,
         "Expected RK4 closed orbit (r={rk4_r:.4}) vs Euler outward spiral (r={euler_r:.4})"
@@ -457,11 +447,17 @@ fn test_ode_app_accesskit_exposes_phase_and_atlas_controls() {
         |ctx| app.update(ctx, &mut frame),
     );
     let ak = out.platform_output.accesskit_update.as_ref().unwrap();
-    let labels: Vec<&str> = ak.nodes.iter().filter_map(|(_, n)| n.label()).collect();
-    assert!(
-        labels.iter().any(|l| l.contains("Phase Portrait"))
-            && labels.iter().any(|l| l.contains("2D Parameter Atlas"))
-    );
+    let has_phase = ak
+        .nodes
+        .iter()
+        .filter_map(|(_, n)| n.label())
+        .any(|l| l.contains("Phase Portrait"));
+    let has_atlas = ak
+        .nodes
+        .iter()
+        .filter_map(|(_, n)| n.label())
+        .any(|l| l.contains("2D Parameter Atlas"));
+    assert!(has_phase && has_atlas);
 }
 
 #[test]
@@ -483,9 +479,12 @@ fn test_ode_regime_cartographer_symplectic_methods_zero_alloc() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     for method in IntegrationMethod::ALL {
-        let mut tool = OdeSolverTool::default();
-        tool.params.preset = OdePreset::HarmonicOscillator;
-        tool.params.method = method;
+        let tool = {
+            let mut __ode = OdeSolverTool::default();
+            __ode.params.preset = OdePreset::HarmonicOscillator;
+            __ode.params.method = method;
+            __ode
+        };
         let cart = OdeRegimeCartographer::from_tool(&tool, ("k", "c"));
         let (cell, _) =
             verified_engine::engine::VerifiedEngine::run_verified(|| cart.evaluate_cell(1.5, 0.0));

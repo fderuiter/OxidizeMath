@@ -82,7 +82,7 @@ pub(super) fn active_param_map(tool: &OdeSolverTool) -> HashMap<String, f64> {
     params
 }
 
-fn build_scalar_for_tool(
+fn build_tool_scalar_artifact(
     tool: &OdeSolverTool,
     expr: &Expr,
     symbolic_rhs: &str,
@@ -114,16 +114,21 @@ pub(super) fn build_code_artifact(tool: &OdeSolverTool) -> Option<CodeArtifact> 
         OdePreset::Custom => {
             let expr = tool.custom.math_input.expr()?;
             let sym = expr.to_latex();
-            build_scalar_for_tool(tool, expr, &sym, &params, steps)
+            build_tool_scalar_artifact(tool, expr, &sym, &params, steps)
         }
         OdePreset::Exponential => {
             let (_, expr) = parse_equation("k * y").ok()?;
-            build_scalar_for_tool(tool, &expr, r"k \cdot y", &params, steps)
+            build_tool_scalar_artifact(tool, &expr, r"k \cdot y", &params, steps)
         }
         OdePreset::LogisticGrowth => {
             let (_, expr) = parse_equation("r * y * (1 - y / cap_k)").ok()?;
-            let rhs = r"r \cdot y \cdot \left(1 - \frac{y}{K}\right)";
-            build_scalar_for_tool(tool, &expr, rhs, &params, steps)
+            build_tool_scalar_artifact(
+                tool,
+                &expr,
+                r"r \cdot y \cdot \left(1 - \frac{y}{K}\right)",
+                &params,
+                steps,
+            )
         }
         OdePreset::HarmonicOscillator => build_harmonic_ode_artifact(
             tool.params.param_k,

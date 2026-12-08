@@ -301,7 +301,54 @@
       "signature": "pub fn softmax (_ : & Vector) -> Vector"
     }
   ],
+  "domain_ai:src/ai/gaussian_splatting/backward.rs": [
+    {
+      "signature": "pub fn blend_gaussians_backward (_ : & [Gaussian2D] , _ : & Point2 < f64 > , _ : & Vector3 < f64 > , _ : f64 ,) -> Vec < Gaussian2DGradient >"
+    },
+    {
+      "signature": "pub fn blend_gaussians_backward_into (_ : & [Gaussian2D] , _ : & Point2 < f64 > , _ : & Vector3 < f64 > , _ : f64 , _ : & mut [Gaussian2DGradient] ,)"
+    },
+    {
+      "signature": "pub fn project_splat_backward (_ : & Gaussian3D , _ : & SplatCameraProjection , _ : & Vector2 < f64 > , _ : & Matrix2 < f64 > ,) -> Gaussian3DGradient"
+    },
+    {
+      "signature": "pub fn project_splat_backward_with_pixel_spacing (_ : & Gaussian3D , _ : & SplatCameraProjection , _ : (f64 , f64) , _ : & Vector2 < f64 > , _ : & Matrix2 < f64 > ,) -> Gaussian3DGradient"
+    },
+    {
+      "signature": "pub struct Gaussian2DGradient"
+    },
+    {
+      "signature": "pub struct Gaussian3DGradient"
+    }
+  ],
   "domain_ai:src/ai/gaussian_splatting/mod.rs": [
+    {
+      "signature": "pub use backward :: Gaussian2DGradient"
+    },
+    {
+      "signature": "pub use backward :: Gaussian3DGradient"
+    },
+    {
+      "signature": "pub use backward :: blend_gaussians_backward"
+    },
+    {
+      "signature": "pub use backward :: blend_gaussians_backward_into"
+    },
+    {
+      "signature": "pub use backward :: project_splat_backward"
+    },
+    {
+      "signature": "pub use backward :: project_splat_backward_with_pixel_spacing"
+    },
+    {
+      "signature": "pub use optimization :: DensityControlConfig"
+    },
+    {
+      "signature": "pub use optimization :: DensityControlSummary"
+    },
+    {
+      "signature": "pub use projection :: EWA_LOW_PASS_VARIANCE"
+    },
     {
       "signature": "pub use projection :: LensedProjectionOutcome"
     },
@@ -309,7 +356,16 @@
       "signature": "pub use projection :: LensedSplatImageSpec"
     },
     {
+      "signature": "pub use projection :: NEAR_PLANE_Z"
+    },
+    {
       "signature": "pub use projection :: SplatCameraProjection"
+    },
+    {
+      "signature": "pub use projection :: ewa_low_pass_covariance"
+    },
+    {
+      "signature": "pub use projection :: invert_covariance_2d"
     },
     {
       "signature": "pub use projection :: project_lensed_covariance"
@@ -319,6 +375,30 @@
     },
     {
       "signature": "pub use projection :: project_scene_lensed_into"
+    },
+    {
+      "signature": "pub use projection :: project_scene_lensed_with_pixel_spacing_into"
+    },
+    {
+      "signature": "pub use projection :: project_scene_with_pixel_spacing_into"
+    },
+    {
+      "signature": "pub use rendering :: MAX_SPLAT_ALPHA"
+    },
+    {
+      "signature": "pub use rendering :: blend_gaussians_rgba"
+    },
+    {
+      "signature": "pub use sh :: SH_NUM_COEFFS"
+    },
+    {
+      "signature": "pub use sh :: SphericalHarmonics"
+    },
+    {
+      "signature": "pub use sh :: project_scene_sh_into"
+    },
+    {
+      "signature": "pub use sh :: project_scene_sh_with_pixel_spacing_into"
     },
     {
       "signature": "pub use structs :: Gaussian2D"
@@ -331,6 +411,9 @@
     }
   ],
   "domain_ai:src/ai/gaussian_splatting/optimization.rs": [
+    {
+      "signature": "impl Scene { pub fn apply_density_control (& mut self , _ : & [f64] , _ : Option < & [Vector3 < f64 >] > , _ : & DensityControlConfig ,) -> Result < DensityControlSummary , AIError > }"
+    },
     {
       "signature": "pub const fn splat_tape_capacity (_ : usize) -> TapeCapacity"
     },
@@ -345,11 +428,32 @@
     },
     {
       "signature": "pub fn plan_splat_density_actions_into < W : SolverWorkspace + ? Sized > (_ : & [Gaussian2D] , _ : & [f64] , _ : [f64 ; 2] , _ : [f64 ; 3] , _ : f64 , _ : f64 , _ : f64 , _ : & mut W , _ : & mut [DensityAction] ,) -> Result < f64 , SymbolicError >"
+    },
+    {
+      "signature": "pub struct DensityControlConfig"
+    },
+    {
+      "signature": "pub struct DensityControlSummary"
     }
   ],
   "domain_ai:src/ai/gaussian_splatting/projection.rs": [
     {
+      "signature": "pub const EWA_LOW_PASS_VARIANCE : f64"
+    },
+    {
+      "signature": "pub const MIN_COVARIANCE_DET : f64"
+    },
+    {
+      "signature": "pub const NEAR_PLANE_Z : f64"
+    },
+    {
       "signature": "pub fn compute_jacobian (_ : & Vector3 < f64 > , _ : f64 , _ : f64) -> SMatrix < f64 , 2 , 3 >"
+    },
+    {
+      "signature": "pub fn ewa_low_pass_covariance (_ : f64 , _ : f64) -> Matrix2 < f64 >"
+    },
+    {
+      "signature": "pub fn invert_covariance_2d (_ : & Matrix2 < f64 >) -> Option < Matrix2 < f64 > >"
     },
     {
       "signature": "pub fn project_covariance (_ : & Matrix3 < f64 > , _ : & Matrix4 < f64 > , _ : & SMatrix < f64 , 2 , 3 > ,) -> Matrix2 < f64 >"
@@ -364,6 +468,12 @@
       "signature": "pub fn project_scene_lensed_into < F > (_ : & Scene , _ : & SplatCameraProjection , _ : F , _ : & mut Vec < Gaussian2D > ,) where F : FnMut (usize , & Gaussian3D , & Vector3 < f64 > , Point2 < f64 >) -> LensedProjectionOutcome ,"
     },
     {
+      "signature": "pub fn project_scene_lensed_with_pixel_spacing_into < F > (_ : & Scene , _ : & SplatCameraProjection , _ : (f64 , f64) , _ : F , _ : & mut Vec < Gaussian2D > ,) where F : FnMut (usize , & Gaussian3D , & Vector3 < f64 > , Point2 < f64 >) -> LensedProjectionOutcome ,"
+    },
+    {
+      "signature": "pub fn project_scene_with_pixel_spacing_into (_ : & Scene , _ : & SplatCameraProjection , _ : (f64 , f64) , _ : & mut Vec < Gaussian2D > ,)"
+    },
+    {
       "signature": "pub struct LensedProjectionOutcome"
     },
     {
@@ -375,10 +485,60 @@
   ],
   "domain_ai:src/ai/gaussian_splatting/rendering.rs": [
     {
+      "signature": "pub const MAX_SPLAT_ALPHA : f64"
+    },
+    {
+      "signature": "pub const TRANSMITTANCE_CUTOFF : f64"
+    },
+    {
       "signature": "pub fn blend_gaussians (_ : & [Gaussian2D] , _ : & nalgebra :: Point2 < f64 > ,) -> Vector3 < f64 >"
     },
     {
+      "signature": "pub fn blend_gaussians_rgba (_ : & [Gaussian2D] , _ : & nalgebra :: Point2 < f64 > ,) -> (Vector3 < f64 > , f64)"
+    },
+    {
       "signature": "pub fn evaluate_gaussian_opacity (_ : & Gaussian2D , _ : & nalgebra :: Point2 < f64 >) -> f64"
+    }
+  ],
+  "domain_ai:src/ai/gaussian_splatting/sh.rs": [
+    {
+      "signature": "impl SphericalHarmonics { pub const fn active_coeff_count (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl SphericalHarmonics { pub fn eval_basis (_ : & Vector3 < f64 > , _ : usize) -> [f64 ; SH_NUM_COEFFS] }"
+    },
+    {
+      "signature": "impl SphericalHarmonics { pub fn evaluate (& self , _ : & Vector3 < f64 > , _ : usize) -> Vector3 < f64 > }"
+    },
+    {
+      "signature": "impl SphericalHarmonics { pub fn evaluate_backward (& self , _ : & Vector3 < f64 > , _ : usize , _ : & Vector3 < f64 > ,) -> (Self , Vector3 < f64 >) }"
+    },
+    {
+      "signature": "impl SphericalHarmonics { pub fn from_rgb (_ : Vector3 < f64 >) -> Self }"
+    },
+    {
+      "signature": "pub const SH_C0 : f64"
+    },
+    {
+      "signature": "pub const SH_C1 : f64"
+    },
+    {
+      "signature": "pub const SH_C2 : [f64 ; 5]"
+    },
+    {
+      "signature": "pub const SH_C3 : [f64 ; 7]"
+    },
+    {
+      "signature": "pub const SH_NUM_COEFFS : usize"
+    },
+    {
+      "signature": "pub fn project_scene_sh_into (_ : & Scene , _ : & [SphericalHarmonics] , _ : usize , _ : & SplatCameraProjection , _ : & mut Vec < Gaussian2D > ,)"
+    },
+    {
+      "signature": "pub fn project_scene_sh_with_pixel_spacing_into (_ : & Scene , _ : & [SphericalHarmonics] , _ : usize , _ : & SplatCameraProjection , _ : (f64 , f64) , _ : & mut Vec < Gaussian2D > ,)"
+    },
+    {
+      "signature": "pub struct SphericalHarmonics"
     }
   ],
   "domain_ai:src/ai/gaussian_splatting/structs.rs": [
@@ -424,6 +584,9 @@
       "signature": "pub const ROLLOUT_HORIZON : usize"
     },
     {
+      "signature": "pub fn trajectory_log_likelihood (_ : & [f64 ; POLICY_DIM] , _ : & [[f64 ; POLICY_DIM] ; ROLLOUT_HORIZON] , _ : & [f64 ; ROLLOUT_HORIZON] ,) -> f64"
+    },
+    {
       "signature": "pub struct GrpoController"
     },
     {
@@ -453,6 +616,15 @@
       "signature": "pub fn solver_empirical_accuracy (_ : & [String] , _ : & str) -> f64"
     },
     {
+      "signature": "pub fn try_clipped_surrogate_objective (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , AIError >"
+    },
+    {
+      "signature": "pub fn try_clipped_surrogate_objective_log_probs (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 , _ : Option < & [f64] > , _ : f64 ,) -> Result < f64 , AIError >"
+    },
+    {
+      "signature": "pub fn unbiased_kl_divergence (_ : f64 , _ : f64) -> f64"
+    },
+    {
       "signature": "pub use super :: metrics :: pairwise_distance_bleu"
     },
     {
@@ -471,6 +643,9 @@
   "domain_ai:src/ai/grpo/metrics.rs": [
     {
       "signature": "pub fn pairwise_distance_bleu (_ : & str , _ : & str) -> f64"
+    },
+    {
+      "signature": "pub fn smoothed_bleu (_ : & str , _ : & str) -> f64"
     }
   ],
   "domain_ai:src/ai/grpo/mod.rs": [
@@ -538,6 +713,12 @@
       "signature": "pub use optimization :: LoraWeightOptResult"
     },
     {
+      "signature": "pub use optimization :: LowRankComposition"
+    },
+    {
+      "signature": "pub use optimization :: compose_low_rank_adapters"
+    },
+    {
       "signature": "pub use types :: LoraStateDict"
     }
   ],
@@ -549,10 +730,16 @@
       "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn optimize_weights_nelder_mead < F > (& self , _ : F , _ : f64 , _ : & LoraWeightOptConfig ,) -> Result < LoraWeightOptResult , LoraError > where F : FnMut (& LoraStateDict) -> f64 , }"
     },
     {
+      "signature": "pub fn compose_low_rank_adapters (_ : & [DMatrix < f64 >] , _ : & [DMatrix < f64 >] , _ : & [f64] ,) -> Result < LowRankComposition , LoraError >"
+    },
+    {
       "signature": "pub struct LoraWeightOptConfig"
     },
     {
       "signature": "pub struct LoraWeightOptResult"
+    },
+    {
+      "signature": "pub struct LowRankComposition"
     }
   ],
   "domain_ai:src/ai/lorahub/strategies.rs": [
@@ -1282,6 +1469,21 @@
       "signature": "impl NoiseSchedule { pub fn new (_ : usize) -> Self }"
     },
     {
+      "signature": "impl NoiseSchedule { pub fn try_ddim_reverse_step (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : usize , _ : usize ,) -> Result < DMatrix < f64 > , crate :: error :: AIError > }"
+    },
+    {
+      "signature": "impl NoiseSchedule { pub fn try_ddim_reverse_step_with_rng < R : Rng + ? Sized > (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : usize , _ : usize , _ : f64 , _ : & mut R ,) -> Result < DMatrix < f64 > , crate :: error :: AIError > }"
+    },
+    {
+      "signature": "impl NoiseSchedule { pub fn try_ddpm_reverse_step_with_rng < R : Rng + ? Sized > (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : usize , _ : & mut R ,) -> Result < DMatrix < f64 > , crate :: error :: AIError > }"
+    },
+    {
+      "signature": "impl NoiseSchedule { pub fn try_get_scales (& self , _ : usize) -> Result < (f64 , f64) , crate :: error :: AIError > }"
+    },
+    {
+      "signature": "impl NoiseSchedule { pub fn try_new (_ : usize) -> Result < Self , crate :: error :: AIError > }"
+    },
+    {
       "signature": "pub fn generate_noise (_ : usize , _ : usize) -> Result < DMatrix < f64 > , crate :: error :: AIError >"
     },
     {
@@ -1298,6 +1500,9 @@
     },
     {
       "signature": "pub fn step_vp_sde_in_place < R : Rng + ? Sized > (_ : & mut DMatrix < f64 > , _ : f64 , _ : f64 , _ : & mut R ,)"
+    },
+    {
+      "signature": "pub fn try_sample_timestep_with_rng < R : Rng + ? Sized > (_ : usize , _ : & mut R ,) -> Result < usize , crate :: error :: AIError >"
     },
     {
       "signature": "pub fn try_step_vp_sde_in_place < R : Rng + ? Sized > (_ : & mut DMatrix < f64 > , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < () , crate :: error :: AIError >"
@@ -1416,6 +1621,9 @@
     },
     {
       "signature": "pub trait DifferentiableNeRF { fn backward (& self , _ : & RayBundle , _ : & DMatrix < f64 >) -> DMatrix < f64 > }"
+    },
+    {
+      "signature": "pub trait DifferentiableNeRF { fn try_backward (& self , _ : & RayBundle , _ : & DMatrix < f64 > ,) -> Result < DMatrix < f64 > , AIError > }"
     },
     {
       "signature": "pub trait Optimizer"
@@ -1621,7 +1829,34 @@
       "signature": "impl LayerNorm { pub fn new (_ : usize) -> Self }"
     },
     {
+      "signature": "impl LayerNorm { pub fn try_forward (& self , _ : & DMatrix < f64 >) -> Result < DMatrix < f64 > , AIError > }"
+    },
+    {
+      "signature": "impl LayerNorm { pub fn try_from_params (_ : f64 , _ : RowDVector < f64 > , _ : RowDVector < f64 > ,) -> Result < Self , AIError > }"
+    },
+    {
+      "signature": "impl RMSNorm { pub const fn epsilon (& self) -> f64 }"
+    },
+    {
+      "signature": "impl RMSNorm { pub const fn gamma (& self) -> & RowDVector < f64 > }"
+    },
+    {
+      "signature": "impl RMSNorm { pub fn forward (& self , _ : & DMatrix < f64 >) -> DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl RMSNorm { pub fn new (_ : usize) -> Self }"
+    },
+    {
+      "signature": "impl RMSNorm { pub fn try_forward (& self , _ : & DMatrix < f64 >) -> Result < DMatrix < f64 > , AIError > }"
+    },
+    {
+      "signature": "impl RMSNorm { pub fn try_from_params (_ : f64 , _ : RowDVector < f64 >) -> Result < Self , AIError > }"
+    },
+    {
       "signature": "pub struct LayerNorm"
+    },
+    {
+      "signature": "pub struct RMSNorm"
     }
   ],
   "domain_ai:src/ai/transformer/mod.rs": [
@@ -1647,7 +1882,13 @@
       "signature": "pub use layer_norm :: LayerNorm"
     },
     {
+      "signature": "pub use layer_norm :: RMSNorm"
+    },
+    {
       "signature": "pub use model :: Transformer"
+    },
+    {
+      "signature": "pub use positional_encoding :: RoPE"
     },
     {
       "signature": "pub use tape_grad :: DecoderLayerTapeHandles"
@@ -1665,6 +1906,12 @@
       "signature": "pub use tape_grad :: record_mha_on_tape"
     },
     {
+      "signature": "pub use tape_grad :: record_mha_on_tape_masked"
+    },
+    {
+      "signature": "pub use tokenization :: BpeTokenizer"
+    },
+    {
       "signature": "pub use traits :: AttentionMechanism"
     },
     {
@@ -1676,12 +1923,42 @@
   ],
   "domain_ai:src/ai/transformer/model.rs": [
     {
+      "signature": "impl < A : AttentionMechanism , F : FeedForwardNetwork , N : NormalizationLayer > Transformer < A , F , N > { pub fn causal_mask (_ : usize) -> DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl < A : AttentionMechanism , F : FeedForwardNetwork , N : NormalizationLayer > Transformer < A , F , N > { pub fn forward (& self , _ : DMatrix < f64 > , _ : DMatrix < f64 > , _ : Option < & DMatrix < f64 > > , _ : Option < & DMatrix < f64 > > , _ : Option < & DMatrix < f64 > > ,) -> DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl Transformer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn new (_ : usize , _ : usize , _ : usize , _ : usize , _ : usize ,) -> Self }"
+    },
+    {
+      "signature": "impl Transformer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn try_new (_ : usize , _ : usize , _ : usize , _ : usize , _ : usize ,) -> Result < Self , AIError > }"
+    },
+    {
       "signature": "pub struct Transformer < A : AttentionMechanism = MultiHeadAttention , F : FeedForwardNetwork = FeedForward , N : NormalizationLayer = LayerNorm , >"
     }
   ],
   "domain_ai:src/ai/transformer/positional_encoding.rs": [
     {
+      "signature": "impl RoPE { pub const fn base (& self) -> f64 }"
+    },
+    {
+      "signature": "impl RoPE { pub const fn dim (& self) -> usize }"
+    },
+    {
+      "signature": "impl RoPE { pub fn apply (& self , _ : & DMatrix < f64 > , _ : usize) -> Result < DMatrix < f64 > , AIError > }"
+    },
+    {
+      "signature": "impl RoPE { pub fn new (_ : usize) -> Self }"
+    },
+    {
+      "signature": "impl RoPE { pub fn try_new (_ : usize , _ : f64) -> Result < Self , AIError > }"
+    },
+    {
       "signature": "pub fn generate_positional_encoding (_ : usize , _ : usize) -> DMatrix < f64 >"
+    },
+    {
+      "signature": "pub struct RoPE"
     }
   ],
   "domain_ai:src/ai/transformer/tape_grad.rs": [
@@ -1696,6 +1973,9 @@
     },
     {
       "signature": "pub fn record_mha_on_tape < 'a , T : RealField > (_ : & mut ReverseTape < 'a , T > , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : usize , _ : usize , _ : usize , _ : usize ,) -> Result < (MhaTapeHandles , TapeSlice) , SymbolicError >"
+    },
+    {
+      "signature": "pub fn record_mha_on_tape_masked < 'a , T : RealField > (_ : & mut ReverseTape < 'a , T > , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : Option < & [T] > , _ : usize , _ : usize , _ : usize , _ : usize ,) -> Result < (MhaTapeHandles , TapeSlice) , SymbolicError >"
     },
     {
       "signature": "pub struct DecoderLayerTapeHandles"
@@ -1724,10 +2004,25 @@
   ],
   "domain_ai:src/ai/transformer/tokenization.rs": [
     {
+      "signature": "impl BpeTokenizer { pub fn from_merges (_ : Vec < (String , String) >) -> Self }"
+    },
+    {
+      "signature": "impl BpeTokenizer { pub fn merges (& self) -> & [(String , String)] }"
+    },
+    {
+      "signature": "impl BpeTokenizer { pub fn tokenize_word (& self , _ : & str) -> Vec < String > }"
+    },
+    {
+      "signature": "impl BpeTokenizer { pub fn train (_ : & str , _ : usize) -> Self }"
+    },
+    {
       "signature": "impl PseudoEmbedding { pub fn embed_sequence (& self , _ : & [String]) -> DMatrix < f64 > }"
     },
     {
       "signature": "impl PseudoEmbedding { pub fn embed_token (& self , _ : & str) -> Vec < f64 > }"
+    },
+    {
+      "signature": "pub struct BpeTokenizer"
     },
     {
       "signature": "pub struct CharTokenizer"

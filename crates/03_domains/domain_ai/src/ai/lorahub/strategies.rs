@@ -47,7 +47,11 @@ impl CombinationStrategy for LinearCombinationStrategy {
             .collect();
 
         // Accumulate the rest
+        let expected_keys = final_state_dict.iter().count();
         for (i, lora_state_dict) in modules.iter().enumerate().skip(1) {
+            if lora_state_dict.iter().count() != expected_keys {
+                return Err(LoraError::KeyMismatch);
+            }
             for (key, final_tensor) in &mut final_state_dict {
                 if let Some(tensor) = lora_state_dict.get(key) {
                     if final_tensor.shape() != tensor.shape() {
@@ -93,5 +97,27 @@ impl ObjectiveStrategy for L1RegularizationStrategy {
         let sum_abs = weights.iter().map(|w| w.abs()).sum::<f64>();
         let reg_term = self.alpha * sum_abs / (weights.len() as f64);
         mock_loss + reg_term
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nalgebra::DMatrix;
+
+    #[test]
+    #[verified_engine::verified]
+    fn test_linear_combination_rejects_extra_keys_in_subsequent_modules() {
+        let mut m0 = LoraStateDict::new();
+        m0.insert("q_proj".to_string(), DMatrix::from_element(2, 2, 1.0));
+
+        let mut m1 = LoraStateDict::new();
+        m1.insert("q_proj".to_string(), DMatrix::from_element(2, 2, 2.0));
+        m1.insert("k_proj".to_string(), DMatrix::from_element(2, 2, 3.0));
+
+        let err = LinearCombinationStrategy
+            .combine(&[m0, m1], &[0.5, 0.5])
+            .expect_err("extra key in modules[1] must return KeyMismatch");
+        assert_eq!(err, LoraError::KeyMismatch);
     }
 }

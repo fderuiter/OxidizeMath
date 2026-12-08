@@ -1,5 +1,5 @@
 //! WebAssembly pre-boot/post-boot DOM synchronization, boot sentinel clearing,
-//! Safe Mode detection, and `eframe::WebRunner` startup completion helpers.
+//! Safe Mode detection, and custom `web_runner::WebRunner` startup completion helpers.
 
 #[cfg(any(target_arch = "wasm32", test))]
 use crate::web_shell_contract;
@@ -262,6 +262,7 @@ fn show_fallback_error_screen(
         let _ = canvas.set_attribute("aria-hidden", "true");
         let _ = canvas.set_attribute("style", "display: none;");
     }
+    crate::accessibility::dom_overlay_wasm::set_overlay_inert(doc, true);
     select_error_category_dom(doc, category, title, message);
     if let Some(error_container) = doc.get_element_by_id(web_shell_contract::DOM_ID_ERROR_CONTAINER)
     {
@@ -343,7 +344,7 @@ pub(crate) fn finish_wasm_startup(
     doc: &web_sys::Document,
     window: Option<&web_sys::Window>,
     canvas: &web_sys::HtmlCanvasElement,
-    runner: eframe::WebRunner,
+    runner: crate::web_runner::WebRunner,
     start_res: Result<(), wasm_bindgen::JsValue>,
 ) {
     use wasm_bindgen::JsCast;
@@ -367,11 +368,13 @@ pub(crate) fn finish_wasm_startup(
             }
 
             crate::webgl_recovery::install_webgl_recovery(canvas, doc, window, runner);
+            crate::accessibility::dom_overlay_wasm::set_overlay_inert(doc, false);
 
             if let Some(canvas_el) = doc
                 .get_element_by_id(web_shell_contract::DOM_ID_CANVAS)
                 .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
             {
+                let _ = canvas_el.style().remove_property("outline");
                 let _ = canvas_el.focus();
             }
         }
@@ -385,7 +388,7 @@ pub(crate) fn finish_wasm_startup(
             runner.destroy();
             let err_msg = format!("{err:?}");
             let is_runtime_trap = panic_summary.is_some() || is_runtime_trap_message(&err_msg);
-            eprintln!("Failed to start eframe WebRunner: {err_msg}");
+            eprintln!("Failed to start custom WebRunner: {err_msg}");
             if is_runtime_trap {
                 let detail = panic_summary
                     .filter(|s| !s.is_empty())
