@@ -53,6 +53,8 @@ fn hash_instruction<H: Hasher>(inst: Instruction, state: &mut H) {
         Instruction::Unary(op) => (4_u8, op).hash(state),
         Instruction::Binary(op) => (5_u8, op).hash(state),
         Instruction::Call(func) => (6_u8, func).hash(state),
+        Instruction::TeeLocal(slot) => (7_u8, slot).hash(state),
+        Instruction::LoadLocal(slot) => (8_u8, slot).hash(state),
     }
 }
 

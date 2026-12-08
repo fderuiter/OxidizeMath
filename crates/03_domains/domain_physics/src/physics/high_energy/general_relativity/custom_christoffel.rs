@@ -8,11 +8,31 @@
 // [cite:engine_symbolic]
 
 use engine_symbolic::{SymbolicError, compile_derivative_with_vars};
-use math_commons::ast::{CompiledExpr, Expr};
+use math_commons::ast::{CompiledExpr, EvalError, Expr};
 use nalgebra::{SMatrix, SVector};
 use pure_math::pure_math::tensor::{StaticMetric, TensorError};
 
 use super::custom_metric::{MIN_REGULAR_LAPSE, MIN_REGULAR_THROAT};
+
+fn map_eval_error(err: EvalError) -> SymbolicError {
+    match err {
+        EvalError::InstructionLimitExceeded(max) | EvalError::OutputLimitExceeded(max) => {
+            SymbolicError::CapacityExceeded {
+                required: max.saturating_add(1),
+                capacity: max,
+            }
+        }
+        EvalError::RecursionLimitExceeded(limit) => SymbolicError::DepthLimitExceeded { limit },
+        EvalError::WrongArgumentCount {
+            expected, found, ..
+        } => SymbolicError::DimensionMismatch {
+            expected,
+            actual: found,
+        },
+        EvalError::UnknownVariable(_) => SymbolicError::UnknownVariable { var_id: u16::MAX },
+        EvalError::DomainError(_) => SymbolicError::UnsupportedOperation { op: "eval_domain" },
+    }
+}
 
 /// Compiled symbolic 4D static spherically symmetric radial-lapse connection $(ct, r, \theta, \varphi)$.
 ///
@@ -47,12 +67,7 @@ impl SymbolicLapseConnection4D {
     /// Returns [`SymbolicError`] if the expression or its simplified derivative exceeds AST/bytecode bounds.
     #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn compile(expr: &Expr) -> Result<Self, SymbolicError> {
-        let raw = CompiledExpr::compile_with_vars(expr, &["r", "Rs"]).map_err(|_| {
-            SymbolicError::CapacityExceeded {
-                required: 257,
-                capacity: 256,
-            }
-        })?;
+        let raw = CompiledExpr::compile_with_vars(expr, &["r", "Rs"]).map_err(map_eval_error)?;
         let param_refs: Vec<&str> = raw.param_names().iter().map(String::as_str).collect();
         let f_compiled = compile_derivative_with_vars(expr, "r", 0, &["r", "Rs"], &param_refs)?;
         let df_dr_compiled = compile_derivative_with_vars(expr, "r", 1, &["r", "Rs"], &param_refs)?;
@@ -214,12 +229,7 @@ impl SymbolicWormholeConnection3D {
     /// Returns [`SymbolicError`] if the expression or its simplified derivative exceeds AST/bytecode bounds.
     #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn compile(expr: &Expr) -> Result<Self, SymbolicError> {
-        let raw = CompiledExpr::compile_with_vars(expr, &["l", "b0"]).map_err(|_| {
-            SymbolicError::CapacityExceeded {
-                required: 257,
-                capacity: 256,
-            }
-        })?;
+        let raw = CompiledExpr::compile_with_vars(expr, &["l", "b0"]).map_err(map_eval_error)?;
         let param_refs: Vec<&str> = raw.param_names().iter().map(String::as_str).collect();
         let b_compiled = compile_derivative_with_vars(expr, "l", 0, &["l", "b0"], &param_refs)?;
         let db_dl_compiled = compile_derivative_with_vars(expr, "l", 1, &["l", "b0"], &param_refs)?;

@@ -196,3 +196,77 @@ fn differentiable_nerf_reverse_tape_gradient_parity_and_zero_alloc() {
         );
     }
 }
+
+#[test]
+#[verified_engine::verified]
+fn nerf_wide_hidden_query_not_truncated_at_64() {
+    use crate::ai::sds::rendering::NeRFModel;
+    use crate::ai::sds::training::VolumetricRadianceNeRF;
+    use nalgebra::Vector3;
+
+    let wide = VolumetricRadianceNeRF::new(72, 0.5, 2.0, 2, 31);
+    let pos = Vector3::new(0.1, -0.2, 0.3);
+    let dir = Vector3::new(0.0, 0.0, 1.0);
+    let (sig_w, col_w) = wide.query(&pos, &dir);
+    let mut wide_zero_tail = wide.clone();
+    let ws_off = 72 * 6 + 72;
+    for r in 64..72 {
+        wide_zero_tail.params[ws_off + r] = 0.0;
+    }
+    let (sig_trunc, _) = wide_zero_tail.query(&pos, &dir);
+    assert!(
+        (sig_w - sig_trunc).abs() > 1e-6 && col_w.iter().all(|c| c.is_finite()),
+        "query must include hidden units beyond 64"
+    );
+}
+
+#[test]
+#[verified_engine::verified]
+fn nerf_chunked_backward_over_256_rays_and_try_backward() {
+    use crate::ai::sds::rendering::{Ray, RayBundle};
+    use crate::ai::sds::training::VolumetricRadianceNeRF;
+    use engine_symbolic::{SymbolicError, tape_workspace_bytes};
+    use math_memory::OwnedByteArena;
+    use nalgebra::Vector3;
+    use verified_engine::engine::VerifiedEngine;
+
+    let nerf = VolumetricRadianceNeRF::new(4, 0.5, 2.0, 2, 19);
+    let rays: Vec<Ray> = (0..300)
+        .map(|i| Ray {
+            origin: Vector3::new(0.0, 0.0, -1.0),
+            direction: Vector3::new((i as f64) * 1e-3, -0.05, 1.0).normalize(),
+        })
+        .collect();
+    let bundle = RayBundle {
+        rays,
+        width: 20,
+        height: 15,
+    };
+    let img_grad_vec: Vec<f64> = (0..900).map(|i| ((i % 7) as f64 - 3.0) * 0.1).collect();
+    let img_grad_mat = DMatrix::from_column_slice(900, 1, &img_grad_vec);
+
+    let try_grads = nerf
+        .try_backward(&bundle, &img_grad_mat)
+        .expect("chunked try_backward succeeds");
+    let cap = nerf.tape_capacity(bundle.rays.len());
+    let mut arena = OwnedByteArena::try_with_capacity(tape_workspace_bytes::<f64>(cap)).unwrap();
+    let mut ws_grads = vec![0.0_f64; nerf.params.len()];
+
+    let _guard = crate::VERIFIED_TEST_LOCK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let (res, metrics) = VerifiedEngine::run_verified(|| {
+        nerf.backward_into(&bundle, &img_grad_vec, &mut arena, &mut ws_grads)
+    });
+    res.expect("chunked backward_into succeeds");
+    assert_eq!(metrics.heap_allocations, 0);
+    for (a, b) in try_grads.as_slice().iter().zip(ws_grads.iter()) {
+        assert_relative_eq!(a, b, epsilon = 1e-12);
+    }
+
+    let bad_grad = DMatrix::zeros(3, 1);
+    assert!(matches!(
+        nerf.try_backward(&bundle, &bad_grad),
+        Err(SymbolicError::DimensionMismatch { .. })
+    ));
+}

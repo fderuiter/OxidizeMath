@@ -355,13 +355,13 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
     /// Reads the primal value of `var`.
     #[inline]
     pub fn value(&self, var: TapeVar) -> Result<T, SymbolicError> {
-        self.values
-            .get(var.index())
-            .copied()
-            .ok_or(SymbolicError::InvalidIndex {
+        if var.index() >= self.num_vars {
+            return Err(SymbolicError::InvalidIndex {
                 index: var.index(),
                 len: self.num_vars,
-            })
+            });
+        }
+        Ok(self.values[var.index()])
     }
 
     /// Reads the primal slice corresponding to `slice`.
@@ -381,13 +381,13 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
     /// Reads the accumulated adjoint $\partial \mathcal{L} / \partial v$ of `var`.
     #[inline]
     pub fn grad(&self, var: TapeVar) -> Result<T, SymbolicError> {
-        self.adjoints
-            .get(var.index())
-            .copied()
-            .ok_or(SymbolicError::InvalidIndex {
+        if var.index() >= self.num_vars {
+            return Err(SymbolicError::InvalidIndex {
                 index: var.index(),
                 len: self.num_vars,
-            })
+            });
+        }
+        Ok(self.adjoints[var.index()])
     }
 
     /// Reads the accumulated adjoint slice corresponding to `slice`.

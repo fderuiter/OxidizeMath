@@ -90,6 +90,9 @@
       "signature": "impl CompiledExpr { pub fn eval_slice (& self , _ : & [f64]) -> f64 }"
     },
     {
+      "signature": "impl CompiledExpr { pub fn from_instructions (_ : Vec < Instruction > , _ : Vec < String > , _ : usize ,) -> Result < Self , EvalError > }"
+    },
+    {
       "signature": "impl CompiledExpr { pub fn instruction_count (& self) -> usize }"
     },
     {
