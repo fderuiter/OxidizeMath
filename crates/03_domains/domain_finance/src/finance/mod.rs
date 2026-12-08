@@ -5,11 +5,9 @@
 
 /// Closed-form Black-Scholes-Merton European option pricing and analytical Greeks.
 pub mod black_scholes;
-/// Gaussian copula pricing and zero-allocation correlated parlay simulation.
 pub mod copula;
 /// Safeguarded rational Halley-Brent implied volatility inversion.
 pub mod implied_vol;
-/// Kelly criterion and multi-state convex bankroll allocation.
 pub mod kelly;
 /// Discrete limit order books, Avellaneda-Stoikov quoting, and Hawkes Almgren-Chriss execution.
 pub mod microstructure;

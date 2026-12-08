@@ -25,7 +25,7 @@
 //! - Rational arithmetic, Tonnetz operators, and Plomp-Levelt pair evaluation
 //!   run in $O(1)$ time with zero heap allocations.
 //! - Bjorklund rhythm generation runs in $O(n^2)$ worst-case time using caller
-//!   [`oxidize_core::arena::OwnedByteArena`] scratch storage and zero heap allocations.
+//!   [`math_memory::OwnedByteArena`] scratch storage and zero heap allocations.
 //! - Spectrum roughness runs in $O(m^2)$ time over $m$ partials with zero heap
 //!   allocations.
 //!

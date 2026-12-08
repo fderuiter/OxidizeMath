@@ -65,7 +65,7 @@ impl Partial {
 ///
 /// # Errors
 ///
-/// Returns [`MusicTheoryError::InvalidPartial`] if either partial has invalid
+/// Returns [`MusicTheoryError::InvalidParameter`] if either partial has invalid
 /// frequency or amplitude.
 ///
 /// # Examples
@@ -107,7 +107,7 @@ pub fn plomp_levelt_pair_roughness(p1: Partial, p2: Partial) -> Result<f64, Musi
 ///
 /// # Errors
 ///
-/// Returns [`MusicTheoryError::InvalidPartial`] if any partial is invalid.
+/// Returns [`MusicTheoryError::InvalidParameter`] if any partial is invalid.
 ///
 /// # Examples
 ///

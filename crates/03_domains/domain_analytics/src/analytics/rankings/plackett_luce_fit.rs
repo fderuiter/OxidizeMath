@@ -20,7 +20,7 @@ use math_memory::{OwnedByteArena, SolverWorkspace};
 /// Monotonically non-decreasing log-likelihood per MM step; normalizes worths to unit mean.
 ///
 /// # Domain of Validity
-/// Requires $m \ge 2$, non-empty valid rankings, `worths_out.len() == m`, and arena sized by [`plackett_luce_workspace_bytes`].
+/// Requires $m \ge 2$, non-empty valid rankings, `worths_out.len() == m`, and arena sized by [`super::plackett_luce::plackett_luce_workspace_bytes`].
 #[verified_engine::verified]
 pub fn fit_plackett_luce_mm_into(
     num_competitors: usize,
@@ -117,7 +117,7 @@ pub fn fit_plackett_luce_mm_into(
 /// via `engine_linalg::cholesky_factor` with backtracking line search and zero-mean centering.
 ///
 /// # Domain of Validity
-/// Requires $m \ge 2$, non-empty valid rankings, `config.ridge > 0`, and arena sized by [`plackett_luce_workspace_bytes`].
+/// Requires $m \ge 2$, non-empty valid rankings, `config.ridge > 0`, and arena sized by [`super::plackett_luce::plackett_luce_workspace_bytes`].
 #[verified_engine::verified]
 pub fn fit_plackett_luce_newton_into(
     num_competitors: usize,

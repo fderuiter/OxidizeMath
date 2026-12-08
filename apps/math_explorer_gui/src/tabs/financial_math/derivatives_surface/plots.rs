@@ -3,6 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::DerivativesRoughVolTool;
+use crate::app::palette::SemanticPalette;
 use eframe::egui;
 use egui_plot::{Legend, Line, LineStyle, Plot, PlotPoints};
 
@@ -60,10 +61,11 @@ impl DerivativesRoughVolTool {
         changed |= ui
             .add(egui::Slider::new(&mut self.base_vol, 0.08..=0.60).text("Base Vol (sigma0)"))
             .changed();
+        let pal = SemanticPalette::from_visuals(ui.visuals());
         let feller_color = if self.feller_ratio < 1.0 {
-            egui::Color32::from_rgb(255, 183, 131)
+            pal.warning
         } else {
-            egui::Color32::from_rgb(78, 230, 170)
+            pal.success
         };
         let guard = if self.feller_ratio < 1.0 {
             "Feller < 1 [QE Guard Active]"
@@ -102,11 +104,13 @@ impl DerivativesRoughVolTool {
             ui.small(format!("{:.2} ms", self.last_compute_ms));
         });
         if let Some(ref err) = self.last_error {
-            ui.colored_label(egui::Color32::LIGHT_RED, err);
+            let pal = SemanticPalette::from_visuals(ui.visuals());
+            ui.colored_label(pal.error, err);
         }
     }
 
     fn render_smile_plot(&mut self, ui: &mut egui::Ui) {
+        let pal = SemanticPalette::from_visuals(ui.visuals());
         Plot::new("derivatives_iv_smile_plot")
             .legend(Legend::default())
             .x_axis_label("Log-Moneyness ln(K/S0)")
@@ -118,7 +122,7 @@ impl DerivativesRoughVolTool {
                         format!("rBergomi (H={:.2})", self.hurst),
                         PlotPoints::Borrowed(&self.rbergomi_pts),
                     )
-                    .color(egui::Color32::from_rgb(142, 213, 255))
+                    .color(pal.series[0])
                     .width(2.2_f32),
                 );
                 plot_ui.line(
@@ -126,12 +130,12 @@ impl DerivativesRoughVolTool {
                         format!("Heston FFT (nu={:.2})", self.vol_of_vol),
                         PlotPoints::Borrowed(&self.heston_pts),
                     )
-                    .color(egui::Color32::from_rgb(255, 183, 131))
+                    .color(pal.series[1])
                     .width(1.8_f32),
                 );
                 plot_ui.line(
                     Line::new("Hagan SABR", PlotPoints::Borrowed(&self.sabr_pts))
-                        .color(egui::Color32::from_rgb(78, 230, 170))
+                        .color(pal.series[2])
                         .width(1.6_f32),
                 );
                 plot_ui.line(
@@ -139,7 +143,7 @@ impl DerivativesRoughVolTool {
                         format!("BS Flat ({:.1}%)", self.base_vol * 100.0),
                         PlotPoints::Borrowed(&self.bs_flat_pts),
                     )
-                    .color(egui::Color32::GRAY)
+                    .color(pal.muted_text)
                     .style(LineStyle::dashed_dense()),
                 );
                 self.callout_manager.render_on_plot(plot_ui);
