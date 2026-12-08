@@ -2,12 +2,13 @@
 // [cite:math_commons]
 
 use super::eval::{MAX_EVAL_DEPTH, lookup_universal_real_const};
-use super::expr::Expr;
+use super::expr::{BinaryOp, Expr, Func, UnaryOp};
 use super::limits::{MAX_AST_NODES, MAX_GLSL_OUTPUT_BYTES};
 use super::shader::{ShaderEmitError, format_shader_f32};
 use super::shader_preludes::wgsl_real_prelude;
+use alloc::boxed::Box;
 use alloc::format;
-use alloc::string::String;
+use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use core::fmt::Write as _;
 
@@ -84,14 +85,10 @@ impl ComputeKernelConfig {
     }
 }
 
-fn is_valid_compute_param_ident(ident: &str) -> bool {
+fn is_valid_compute_param_syntax(ident: &str) -> bool {
     if ident.is_empty()
         || matches!(ident, "x" | "y" | "z" | "t")
         || lookup_universal_real_const(ident).is_some()
-        || COMPUTE_RESERVED_IDENTS.contains(&ident)
-        || ident.starts_with("om_")
-        || ident.starts_with("c_")
-        || ident.starts_with("gl_")
     {
         return false;
     }
@@ -103,9 +100,51 @@ fn is_valid_compute_param_ident(ident: &str) -> bool {
         && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
 }
 
+fn needs_compute_param_mangling(ident: &str) -> bool {
+    COMPUTE_RESERVED_IDENTS.contains(&ident)
+        || matches!(
+            ident,
+            "fn" | "let"
+                | "var"
+                | "const"
+                | "struct"
+                | "return"
+                | "discard"
+                | "uniform"
+                | "in"
+                | "out"
+                | "inout"
+                | "void"
+                | "float"
+                | "int"
+                | "uint"
+                | "bool"
+                | "vec2"
+                | "vec3"
+                | "vec4"
+                | "f32"
+                | "i32"
+                | "u32"
+                | "main"
+                | "fs_main"
+                | "mainImage"
+        )
+        || ident.starts_with("om_")
+        || ident.starts_with("c_")
+        || ident.starts_with("gl_")
+}
+
 pub(super) fn validate_expr_allowed_vars(
     expr: &Expr,
     allowed_vars: &[&str],
+) -> Result<(), ShaderEmitError> {
+    validate_expr_vars_inner(expr, allowed_vars, true)
+}
+
+fn validate_expr_vars_inner(
+    expr: &Expr,
+    allowed_vars: &[&str],
+    reject_compute_reserved: bool,
 ) -> Result<(), ShaderEmitError> {
     let mut visited = 0usize;
     let mut stack = Vec::with_capacity(16);
@@ -126,9 +165,10 @@ pub(super) fn validate_expr_allowed_vars(
                 }
             }
             Expr::Variable(name) => {
+                let reserved_blocked =
+                    reject_compute_reserved && COMPUTE_RESERVED_IDENTS.contains(&name.as_str());
                 if lookup_universal_real_const(name).is_none()
-                    && (COMPUTE_RESERVED_IDENTS.contains(&name.as_str())
-                        || !allowed_vars.contains(&name.as_str()))
+                    && (reserved_blocked || !allowed_vars.contains(&name.as_str()))
                 {
                     return Err(ShaderEmitError::InvalidIdentifier(name.clone()));
                 }
@@ -239,20 +279,124 @@ fn om_voxel_world_pos(gid: vec3<u32>, dims: vec3<u32>) -> vec3<f32> {
     return mix(bmin, bmax, uvw);
 }"#;
 
+type ParamRenames<'a> = Vec<(&'a str, String)>;
+
 fn collect_compute_param_consts<'a>(
     params: &'a [(String, f64)],
     allowed_vars: &mut Vec<&'a str>,
-) -> Result<String, ShaderEmitError> {
+) -> Result<(String, ParamRenames<'a>), ShaderEmitError> {
     let mut param_consts = String::new();
-    for (name, val) in params {
-        if !is_valid_compute_param_ident(name) || allowed_vars.contains(&name.as_str()) {
+    let mut renames: ParamRenames<'a> = Vec::new();
+    for (idx, (name, val)) in params.iter().enumerate() {
+        if !is_valid_compute_param_syntax(name) || allowed_vars.contains(&name.as_str()) {
             return Err(ShaderEmitError::InvalidIdentifier(name.clone()));
         }
         let lit = format_shader_f32(*val)?;
-        let _ = writeln!(param_consts, "const {name}: f32 = {lit};");
+        if needs_compute_param_mangling(name) {
+            let mut wgsl_name = format!("user_param_{idx}");
+            while params.iter().any(|(other, _)| other == &wgsl_name) {
+                wgsl_name.push('_');
+            }
+            let _ = writeln!(param_consts, "const {wgsl_name}: f32 = {lit};");
+            renames.push((name.as_str(), wgsl_name));
+        } else {
+            let _ = writeln!(param_consts, "const {name}: f32 = {lit};");
+        }
         allowed_vars.push(name.as_str());
     }
-    Ok(param_consts)
+    Ok((param_consts, renames))
+}
+
+enum RewriteTask<'a> {
+    Visit(&'a Expr, usize),
+    BuildUnary(UnaryOp),
+    BuildBinary(BinaryOp),
+    BuildFunc(Func, usize),
+}
+
+fn push_rewrite_node<'a>(
+    node: &'a Expr,
+    depth: usize,
+    renames: &[(&str, String)],
+    tasks: &mut Vec<RewriteTask<'a>>,
+    out: &mut Vec<Expr>,
+) {
+    match node {
+        Expr::Number(v) => out.push(Expr::Number(*v)),
+        Expr::Variable(name) => {
+            let mapped = renames
+                .iter()
+                .find(|(orig, _)| *orig == name.as_str())
+                .map_or_else(|| name.clone(), |(_, repl)| repl.clone());
+            out.push(Expr::Variable(mapped));
+        }
+        Expr::Unary { op, expr: inner } => {
+            tasks.push(RewriteTask::BuildUnary(*op));
+            tasks.push(RewriteTask::Visit(inner, depth + 1));
+        }
+        Expr::Binary { op, left, right } => {
+            tasks.push(RewriteTask::BuildBinary(*op));
+            tasks.push(RewriteTask::Visit(right, depth + 1));
+            tasks.push(RewriteTask::Visit(left, depth + 1));
+        }
+        Expr::Function { func, args } => {
+            tasks.push(RewriteTask::BuildFunc(*func, args.len()));
+            for arg in args.iter().rev() {
+                tasks.push(RewriteTask::Visit(arg, depth + 1));
+            }
+        }
+    }
+}
+
+fn rewrite_expr_vars(expr: &Expr, renames: &[(&str, String)]) -> Result<Expr, ShaderEmitError> {
+    let mut visited = 0usize;
+    let mut tasks = Vec::with_capacity(16);
+    let mut out = Vec::with_capacity(16);
+    tasks.push(RewriteTask::Visit(expr, 0));
+
+    while let Some(task) = tasks.pop() {
+        match task {
+            RewriteTask::Visit(node, depth) => {
+                if depth > MAX_EVAL_DEPTH {
+                    return Err(ShaderEmitError::RecursionLimitExceeded(MAX_EVAL_DEPTH));
+                }
+                visited += 1;
+                if visited > MAX_AST_NODES {
+                    return Err(ShaderEmitError::NodeLimitExceeded(MAX_AST_NODES));
+                }
+                push_rewrite_node(node, depth, renames, &mut tasks, &mut out);
+            }
+            RewriteTask::BuildUnary(op) => {
+                let inner = out.pop().ok_or_else(|| {
+                    ShaderEmitError::InvalidIdentifier("rewrite_underflow".to_string())
+                })?;
+                out.push(Expr::Unary {
+                    op,
+                    expr: Box::new(inner),
+                });
+            }
+            RewriteTask::BuildBinary(op) => {
+                let right = out.pop().ok_or_else(|| {
+                    ShaderEmitError::InvalidIdentifier("rewrite_underflow".to_string())
+                })?;
+                let left = out.pop().ok_or_else(|| {
+                    ShaderEmitError::InvalidIdentifier("rewrite_underflow".to_string())
+                })?;
+                out.push(Expr::Binary {
+                    op,
+                    left: Box::new(left),
+                    right: Box::new(right),
+                });
+            }
+            RewriteTask::BuildFunc(func, arity) => {
+                let start = out.len().saturating_sub(arity);
+                let args = out.drain(start..).collect();
+                out.push(Expr::Function { func, args });
+            }
+        }
+    }
+    out.pop()
+        .ok_or_else(|| ShaderEmitError::InvalidIdentifier("rewrite_empty".to_string()))
 }
 
 /// Emits a complete standalone WebGPU `@compute` WGSL shader evaluating `expr` over a 3D voxel grid.
@@ -264,8 +408,13 @@ pub fn emit_wgsl_3d_compute_kernel(
     let (bmin, bmax) = format_bounds_triple(config.x_bounds, config.y_bounds, config.z_bounds)?;
     let mut allowed_vars = Vec::with_capacity(4 + config.params.len());
     allowed_vars.extend_from_slice(&["x", "y", "z", "t"]);
-    let param_consts = collect_compute_param_consts(&config.params, &mut allowed_vars)?;
-    let expr_wgsl = expr.to_wgsl_3d_with_vars(&allowed_vars)?;
+    let (param_consts, renames) = collect_compute_param_consts(&config.params, &mut allowed_vars)?;
+    validate_expr_vars_inner(expr, &allowed_vars, false)?;
+    let expr_wgsl = if renames.is_empty() {
+        expr.to_wgsl()?
+    } else {
+        rewrite_expr_vars(expr, &renames)?.to_wgsl()?
+    };
     let [nx, ny, nz] = config.grid_dims;
     let [wx, wy, wz] = config.workgroup_size;
     let prelude = wgsl_real_prelude();

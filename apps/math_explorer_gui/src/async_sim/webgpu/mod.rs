@@ -238,6 +238,79 @@ impl WebGpuComputeDispatcher {
         }
     }
 
+    /// Returns `true` when a completed `MAP_READ` staging readback is ready to copy.
+    #[must_use]
+    pub fn has_completed_readback(&self) -> bool {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.inner.has_completed_readback()
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let _ = self;
+            false
+        }
+    }
+
+    /// Stored fault reason when WebGPU initialization failed or a `Ready` session retired.
+    #[must_use]
+    pub fn fault_reason(&self) -> Option<String> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.inner.fault_reason()
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.host.fault_reason.clone()
+        }
+    }
+
+    /// Returns `true` after a `Ready` WebGPU session has retired one-way to `Unavailable`.
+    #[must_use]
+    pub fn is_retired(&self) -> bool {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.inner.is_retired()
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.host.retired_from_ready
+        }
+    }
+
+    /// Drains the one-shot screen-reader fallback announcement queued upon `Ready -> Unavailable` retirement.
+    pub fn take_retirement_announcement(&mut self) -> Option<String> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.inner.take_retirement_announcement()
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.host.pending_retirement_announcement.take()
+        }
+    }
+
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) fn force_ready_for_test(&mut self) {
+        self.host.state = WebGpuDispatcherState::Ready;
+        self.host.fault_reason = None;
+        self.host.retired_from_ready = false;
+        self.host.pending_retirement_announcement = None;
+    }
+
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) fn retire_with_fault_for_test(&mut self, reason: &str) {
+        self.host.retire_with_fault(reason);
+    }
+
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) fn fail_adapter_init_for_test(&mut self, reason: &str) {
+        self.host.state = WebGpuDispatcherState::Unavailable;
+        if self.host.fault_reason.is_none() {
+            self.host.fault_reason = Some(reason.to_string());
+        }
+    }
+
     /// Polls any completed `MAP_READ` staging buffer into `dst`, returning elapsed milliseconds.
     pub fn poll_readback(&mut self, dst: &mut [f32]) -> Option<f64> {
         #[cfg(target_arch = "wasm32")]
@@ -258,6 +331,9 @@ struct HostWebGpuStub {
     staging_slot: usize,
     turing_parity: usize,
     last_copy_bytes: usize,
+    fault_reason: Option<String>,
+    retired_from_ready: bool,
+    pending_retirement_announcement: Option<String>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -273,6 +349,34 @@ impl HostWebGpuStub {
             staging_slot: 0,
             turing_parity: 0,
             last_copy_bytes: 0,
+            fault_reason: None,
+            retired_from_ready: false,
+            pending_retirement_announcement: None,
+        }
+    }
+
+    #[cfg(test)]
+    fn retire_with_fault(&mut self, reason: &str) {
+        let was_ready = self.state == WebGpuDispatcherState::Ready;
+        self.state = WebGpuDispatcherState::Unavailable;
+        if self.fault_reason.is_none() {
+            self.fault_reason = Some(reason.to_string());
+        }
+        if was_ready {
+            self.retired_from_ready = true;
+            self.pending_retirement_announcement =
+                Some(format!("{reason}. Clamped to 48 cubed CPU fallback."));
+            diagnostics::global_bus().emit(diagnostics::DiagnosticEvent {
+                severity: diagnostics::Severity::Warning,
+                message: format!(
+                    "WebGPU compute session retired ({reason}); clamped to 48³ CPU fallback."
+                ),
+                metadata: std::collections::HashMap::from([(
+                    "source".to_string(),
+                    "WasmWebGpuDispatcher".to_string(),
+                )]),
+                thread_name: None,
+            });
         }
     }
 

@@ -9,7 +9,7 @@ use super::state::{
     FieldSourceMode, QuantumObservableChoice, SliceAxis, VolumetricRenderMode, MAX_EXPORT_SIZE_MM,
     MIN_EXPORT_SIZE_MM, MIN_VOLUMETRIC_GRID,
 };
-use super::webgpu_runner::{ComputeBackend, WebGpuAdapterStatus};
+use super::webgpu_runner::ComputeBackend;
 use super::VolumetricFieldStudioTool;
 use crate::accessibility::AccessibleHoverText;
 use crate::app::SemanticPalette;
@@ -24,6 +24,13 @@ const FRAME_STEP_INTERVAL: Duration = Duration::from_millis(28);
 
 impl VolumetricFieldStudioTool {
     pub(super) fn poll_async_and_playback(&mut self, ctx: &egui::Context) {
+        if let Some(msg) = self
+            .webgpu_runner
+            .gpu_dispatcher
+            .take_retirement_announcement()
+        {
+            crate::accessibility::announce_live_status(ctx, msg);
+        }
         if self
             .webgpu_runner
             .poll_worker_into(&self.config, &mut self.engine.voxel_grid)
@@ -321,7 +328,6 @@ impl VolumetricFieldStudioTool {
         let active_dim = self.active_voxel_dimension();
         let backend_tag = self
             .webgpu_runner
-            .adapter_status
             .hud_backend_label(self.config.compute_backend);
         let msg = if self.config.compute_backend == ComputeBackend::WebGpuCompute {
             let vox = self.config.grid_resolution.pow(3);
@@ -423,8 +429,8 @@ impl VolumetricFieldStudioTool {
 
     fn draw_compute_backend_toggle(&mut self, ui: &mut egui::Ui) -> bool {
         let prev = self.config.compute_backend;
-        let gpu_available =
-            self.webgpu_runner.adapter_status != WebGpuAdapterStatus::BrowserWorkerFallback;
+        let gpu_available = !self.webgpu_runner.is_webgpu_unavailable();
+        let fallback_reason = self.webgpu_runner.fallback_reason();
         ui.label("Compute Backend");
         ui.horizontal(|ui| {
             ui.add_enabled_ui(gpu_available, |ui| {
@@ -434,9 +440,10 @@ impl VolumetricFieldStudioTool {
                     ComputeBackend::WebGpuCompute.label(),
                 );
                 if !gpu_available {
-                    resp.accessible_hover_text(
+                    let tip = fallback_reason.as_deref().unwrap_or(
                         "navigator.gpu unavailable in this browser; clamped to <= 48³ CPU Zero-Alloc",
                     );
+                    resp.accessible_hover_text(tip);
                 }
             });
             ui.selectable_value(
@@ -445,15 +452,19 @@ impl VolumetricFieldStudioTool {
                 ComputeBackend::CpuZeroAlloc.label(),
             );
         });
+        if let Some(reason) = fallback_reason {
+            let color = SemanticPalette::from_visuals(ui.visuals()).warning;
+            let text = format!("⚠ {reason}. Clamped to 48³ CPU fallback.");
+            ui.add(egui::Label::new(egui::RichText::new(text).small().color(color)).wrap());
+        }
         if !gpu_available {
             self.config.compute_backend = ComputeBackend::CpuZeroAlloc;
         }
-        if self.config.compute_backend != prev {
+        let changed = self.config.compute_backend != prev;
+        if changed {
             self.config.clamp_in_place();
-            true
-        } else {
-            false
         }
+        changed
     }
 }
 

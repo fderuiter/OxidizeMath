@@ -103,18 +103,6 @@ impl WebGpuVolumetricRunner {
         hash_quantum_basis_key(&self.quantum_key)
     }
 
-    /// Clamps `cfg` down to `<= 48^3` `CpuZeroAlloc` stepping when the browser lacks `navigator.gpu`.
-    pub fn enforce_navigator_gpu_fallback(&self, cfg: &mut VolumetricStudioConfig) -> bool {
-        if self.adapter_status == WebGpuAdapterStatus::BrowserWorkerFallback
-            && cfg.compute_backend == ComputeBackend::WebGpuCompute
-        {
-            cfg.compute_backend = ComputeBackend::CpuZeroAlloc;
-            cfg.clamp_in_place();
-            return true;
-        }
-        false
-    }
-
     /// Returns `true` when `high_res_grid` is active and holds finite values.
     #[must_use]
     pub fn is_finite(&self) -> bool {
@@ -175,12 +163,17 @@ impl WebGpuVolumetricRunner {
         self.ensure_capacity(target_dim, cfg.viewport_half_extents());
         let _ = self.ensure_turing_seeded(cfg, target_dim);
         let pulse = build_turing_pulse_spec(target_dim, world_pt);
+        let mut dispatched = false;
         if self.adapter_status == WebGpuAdapterStatus::NavigatorGpuAvailable
             && self.gpu_dispatcher.state() == WebGpuDispatcherState::Ready
         {
             enqueue_bounded_pulse(&mut self.pending_pulses, pulse);
-            let _ = self.try_dispatch_turing_gpu(cfg, target_dim, ext_dim, false);
-        } else {
+            dispatched = self.try_dispatch_turing_gpu(cfg, target_dim, ext_dim, false);
+            if !dispatched {
+                self.pending_pulses.clear();
+            }
+        }
+        if !dispatched {
             apply_pulse_to_uv_slices(pulse, &mut self.u_buf, &mut self.v_buf);
             self.write_turing_to_grids(cfg, extract_grid);
         }
@@ -197,14 +190,20 @@ impl WebGpuVolumetricRunner {
             return false;
         }
         if let Some((exp_dim, exp_src)) = self.pending_gpu_extract {
-            let expected_len = exp_dim * exp_dim * exp_dim;
-            if exp_src == cfg.source
-                && extract_grid.width() == exp_dim
-                && extract_grid.data().len() == expected_len
-            {
-                if let Some(gpu_ms) = self.gpu_dispatcher.poll_readback(extract_grid.data_mut()) {
-                    self.last_step_ms = gpu_ms.max(0.05);
-                    return true;
+            if exp_src == cfg.source {
+                if self.gpu_dispatcher.has_completed_readback() {
+                    let (ext_step, ext_orig) =
+                        step_and_origin(exp_dim, cfg.viewport_half_extents());
+                    let _ = extract_grid.reconfigure_in_place(
+                        (exp_dim, exp_dim, exp_dim),
+                        ext_step,
+                        ext_orig,
+                    );
+                    if let Some(gpu_ms) = self.gpu_dispatcher.poll_readback(extract_grid.data_mut())
+                    {
+                        self.last_step_ms = gpu_ms.max(0.05);
+                        return true;
+                    }
                 }
             } else {
                 let _ = self.gpu_dispatcher.poll_readback(&mut []);
@@ -251,12 +250,6 @@ impl WebGpuVolumetricRunner {
             let _ = hi.reconfigure_in_place((target_dim, target_dim, target_dim), step, orig);
         }
         let ext_dim = target_dim.min(MAX_VOLUMETRIC_GRID);
-        let (ext_step, ext_orig) = step_and_origin(ext_dim, half_ext);
-        let _ =
-            engine
-                .voxel_grid
-                .reconfigure_in_place((ext_dim, ext_dim, ext_dim), ext_step, ext_orig);
-
         match cfg.source {
             FieldSourceMode::TuringMorphogenesis => {
                 self.eval_turing_mode(
@@ -273,21 +266,19 @@ impl WebGpuVolumetricRunner {
             }
             FieldSourceMode::CustomImplicit => {
                 engine.implicit_eval.sync_zero_alloc(cfg);
-                if !self.try_dispatch_formula_gpu(cfg, target_dim, ext_dim)
-                    && self.gpu_dispatcher.state() != WebGpuDispatcherState::Ready
-                {
+                if !self.try_dispatch_formula_gpu(cfg, target_dim, ext_dim) {
                     if let Some(hi) = &mut self.high_res_grid {
                         engine.implicit_eval.populate_grid_in_place(cfg, hi);
+                        reconfigure_extract_grid(&mut engine.voxel_grid, ext_dim, half_ext);
                         downsample_or_copy(hi, &mut engine.voxel_grid);
                     }
                 }
             }
             FieldSourceMode::CustomImplicitAst => {
-                if !self.try_dispatch_formula_gpu(cfg, target_dim, ext_dim)
-                    && self.gpu_dispatcher.state() != WebGpuDispatcherState::Ready
-                {
+                if !self.try_dispatch_formula_gpu(cfg, target_dim, ext_dim) {
                     if let Some(hi) = &mut self.high_res_grid {
                         engine.ast_kernel.populate_voxel_grid_in_place(hi);
+                        reconfigure_extract_grid(&mut engine.voxel_grid, ext_dim, half_ext);
                         downsample_or_copy(hi, &mut engine.voxel_grid);
                     }
                 }
@@ -333,9 +324,6 @@ impl WebGpuVolumetricRunner {
             }
             return;
         }
-        if self.gpu_dispatcher.state() == WebGpuDispatcherState::Ready {
-            return;
-        }
         if advance_time {
             let job = VolumetricStepJob {
                 dim,
@@ -371,6 +359,8 @@ impl WebGpuVolumetricRunner {
         let Some(hi) = &mut self.high_res_grid else {
             return;
         };
+        let ext_dim = hi.width().min(MAX_VOLUMETRIC_GRID);
+        reconfigure_extract_grid(extract_grid, ext_dim, cfg.viewport_half_extents());
         let u_ss = (cfg.turing_a + cfg.turing_b) as f32;
         for (dst_slot, &u_val) in hi.data_mut().iter_mut().zip(self.u_buf.iter()) {
             *dst_slot = u_val - u_ss;
@@ -391,16 +381,19 @@ impl WebGpuVolumetricRunner {
             if fresh_basis {
                 if let (Some(q), Some(hi)) = (&self.quantum_hi, &mut self.high_res_grid) {
                     q.write_field_into(cfg.observable.to_physics(), hi.data_mut());
+                    reconfigure_extract_grid(
+                        &mut engine.voxel_grid,
+                        ext_dim,
+                        cfg.viewport_half_extents(),
+                    );
                     downsample_or_copy(hi, &mut engine.voxel_grid);
                 }
             }
             return;
         }
-        if self.gpu_dispatcher.state() == WebGpuDispatcherState::Ready {
-            return;
-        }
         if let (Some(q), Some(hi)) = (&self.quantum_hi, &mut self.high_res_grid) {
             q.write_field_into(cfg.observable.to_physics(), hi.data_mut());
+            reconfigure_extract_grid(&mut engine.voxel_grid, ext_dim, cfg.viewport_half_extents());
             downsample_or_copy(hi, &mut engine.voxel_grid);
         }
     }
@@ -462,6 +455,15 @@ impl WebGpuVolumetricRunner {
     }
 }
 
+fn reconfigure_extract_grid(extract_grid: &mut VoxelGrid, ext_dim: usize, half_ext: [f64; 3]) {
+    let (ext_step, ext_orig) = step_and_origin(ext_dim, half_ext);
+    let _ = extract_grid.reconfigure_in_place((ext_dim, ext_dim, ext_dim), ext_step, ext_orig);
+}
+
 #[cfg(test)]
 #[path = "webgpu_runner_tests.rs"]
 mod tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "webgpu_retirement_tests.rs"]
+mod retirement_tests;
