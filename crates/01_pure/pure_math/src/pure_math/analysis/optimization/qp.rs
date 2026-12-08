@@ -11,6 +11,7 @@ mod qp_kkt;
 mod qp_validation;
 use qp_kkt::{
     compute_blocking_step, evaluate_qp_objective, solve_active_kkt, step_curvature_and_slope,
+    try_append_independent_row,
 };
 use qp_validation::{
     find_feasible_start_zero_alloc, is_feasible_point, matrix_inf_norm, validate_qp_inputs,
@@ -232,12 +233,21 @@ impl QuadraticProgram {
         let n = self.c.len();
         ws.working_set.clear();
         ws.is_active.fill(false);
+        let mut basis_len = 0_usize;
+        for r in 0..self.b_eq.len() {
+            let _ = try_append_independent_row(&self.a_eq, r, n, &mut basis_len, ws);
+        }
         for r in 0..self.b_ineq.len() {
+            if basis_len >= n {
+                break;
+            }
             let mut lhs = 0.0;
             for j in 0..n {
                 lhs += self.a_ineq[(r, j)] * x_out[j];
             }
-            if (self.b_ineq[r] - lhs).abs() <= 10.0 * tol {
+            if (self.b_ineq[r] - lhs).abs() <= 10.0 * tol
+                && try_append_independent_row(&self.a_ineq, r, n, &mut basis_len, ws)
+            {
                 ws.working_set.push(r);
                 ws.is_active[r] = true;
             }
