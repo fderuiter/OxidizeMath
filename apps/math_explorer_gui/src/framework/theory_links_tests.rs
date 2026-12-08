@@ -298,7 +298,7 @@ fn run_portal_frame(
         },
         |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
-                framework.show_theory_portal(ui, "portal_verify");
+                super::theory_portal::show_theory_portal(framework, ui, "portal_verify");
             });
         },
     )

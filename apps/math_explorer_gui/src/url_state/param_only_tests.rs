@@ -20,18 +20,19 @@ fn write_restored_plot_png(path: &str, datasets: &[(String, Vec<[f64; 2]>)]) {
 #[cfg(feature = "pure_math")]
 fn build_populated_ode_200k_with_15_runs() -> crate::tabs::analysis::ode::OdeSolverTool {
     use crate::framework::TraceSeries;
-    use crate::presets::{OdePreset, MAX_ODE_STEPS};
+    use crate::presets::MAX_ODE_STEPS;
     use crate::tabs::analysis::ode::OdeSolverTool;
     use math_explorer::pure_math::analysis::ode::IntegrationMethod;
 
     let mut ode = OdeSolverTool::default();
-    ode.preset = OdePreset::LogisticGrowth;
-    ode.method = IntegrationMethod::Heun;
-    ode.total_time = 100.0;
-    ode.dt = ode.total_time / (MAX_ODE_STEPS as f64);
-    ode.param_r = 2.4;
-    ode.param_cap_k = 42.0;
-    ode.ic_y0 = 3.5;
+    ode.configure_logistic_test(
+        IntegrationMethod::Heun,
+        100.0,
+        100.0 / (MAX_ODE_STEPS as f64),
+        2.4,
+        42.0,
+        3.5,
+    );
     ode.recalculate();
     assert_eq!(ode.y_series.len(), MAX_ODE_STEPS + 1);
 
@@ -71,10 +72,7 @@ fn assert_ode_url_restore_and_snapshot_revision_isolation(fw: &mut SimulationFra
         .downcast_ref::<OdeSolverTool>()
         .unwrap();
     assert!(restored_ode.snapshot_manager.is_empty());
-    assert_eq!(restored_ode.param_r, 2.4);
-    assert_eq!(restored_ode.param_cap_k, 42.0);
-    assert_eq!(restored_ode.ic_y0, 3.5);
-    assert_eq!(restored_ode.total_time, 100.0);
+    assert_eq!(restored_ode.logistic_test_params(), (2.4, 42.0, 3.5, 100.0));
     assert_eq!(restored_fw.url_state_revision(), fw.url_state_revision());
     #[cfg(not(target_arch = "wasm32"))]
     write_restored_plot_png(

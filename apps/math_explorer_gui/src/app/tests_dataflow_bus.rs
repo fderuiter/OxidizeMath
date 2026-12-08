@@ -146,7 +146,7 @@ fn test_pipeline_dag_rejects_self_loops_and_cycles_with_twin_slot_aria() {
         .is_some_and(|m| m.contains("cycle") || m.contains("rejected")));
 
     assert!(app.disconnect_pane_pipeline_interactive(Some(&ctx), 1));
-    assert!(app.pipeline_dag.is_empty());
+    assert!(app.buses.pipeline_dag.is_empty());
     with_live_region(|r| assert!(r.slots[r.active_slot].contains("Disconnected")));
 }
 
@@ -165,7 +165,7 @@ fn test_pipeline_dag_remaps_swap_rotate_clone_and_prune_inactive() {
 
     app.swap_pane_pair(0, 1);
     assert_eq!(
-        app.pipeline_dag.upstream_for(0),
+        app.buses.pipeline_dag.upstream_for(0),
         Some(PaneLink {
             from_pane: 1,
             to_pane: 0,
@@ -176,20 +176,20 @@ fn test_pipeline_dag_remaps_swap_rotate_clone_and_prune_inactive() {
 
     // Clockwise QuadGrid rotation moves 0 -> 1 -> 3 -> 2 -> 0, so edge 0 -> 1 becomes 1 -> 3.
     app.rotate_panes(true);
-    assert_eq!(app.pipeline_dag.links().len(), 2);
+    assert_eq!(app.buses.pipeline_dag.links().len(), 2);
     assert_eq!(
-        app.pipeline_dag.upstream_for(3).map(|l| l.from_pane),
+        app.buses.pipeline_dag.upstream_for(3).map(|l| l.from_pane),
         Some(1)
     );
 
     app.set_layout(ViewportLayout::QuadGrid);
     select_pane_tool(&mut app, 0, "GraphEditorTool");
     select_pane_tool(&mut app, 1, "NetworkPropagationTool");
-    app.pipeline_dag.clear();
+    app.buses.pipeline_dag.clear();
     assert!(app.connect_pane_pipeline_interactive(None, 0, 1).is_ok());
     assert!(app.clone_pane_to(1, 3));
     assert_eq!(
-        app.pipeline_dag.upstream_for(3),
+        app.buses.pipeline_dag.upstream_for(3),
         Some(PaneLink {
             from_pane: 0,
             to_pane: 3,
@@ -198,11 +198,11 @@ fn test_pipeline_dag_remaps_swap_rotate_clone_and_prune_inactive() {
     );
 
     app.set_layout(ViewportLayout::SplitHorizontal);
-    assert_eq!(app.pipeline_dag.links().len(), 1);
-    assert!(app.pipeline_dag.upstream_for(3).is_none());
+    assert_eq!(app.buses.pipeline_dag.links().len(), 1);
+    assert!(app.buses.pipeline_dag.upstream_for(3).is_none());
 
     app.set_layout(ViewportLayout::Single);
-    assert!(app.pipeline_dag.is_empty());
+    assert!(app.buses.pipeline_dag.is_empty());
 }
 
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
@@ -249,7 +249,10 @@ fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
     let mut from_mws = MathExplorerApp::default();
     from_mws.load_state_from_json(&mws_json);
     assert_eq!(from_mws.viewport_layout, ViewportLayout::SplitHorizontal);
-    assert_eq!(from_mws.pipeline_dag.links(), app.pipeline_dag.links());
+    assert_eq!(
+        from_mws.buses.pipeline_dag.links(),
+        app.buses.pipeline_dag.links()
+    );
 
     let pipe_frag = app.encode_current_share_fragment().unwrap();
     assert!(pipe_frag.contains("&pipe="));
@@ -261,7 +264,10 @@ fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
         Ok(true)
     );
     assert_eq!(from_url.viewport_layout, ViewportLayout::SplitHorizontal);
-    assert_eq!(from_url.pipeline_dag.links(), app.pipeline_dag.links());
+    assert_eq!(
+        from_url.buses.pipeline_dag.links(),
+        app.buses.pipeline_dag.links()
+    );
 
     let sanitized = GraphTopologyPayload::sanitized(
         1,
@@ -318,7 +324,7 @@ fn test_tampered_cyclic_pipeline_url_rejected_atomically() {
         .apply_share_location_strings(&tampered_cyclic_frag, "", Some(&ctx))
         .is_err());
     assert_eq!(app.selected_tab, baseline_tab);
-    assert!(app.pipeline_dag.is_empty());
+    assert!(app.buses.pipeline_dag.is_empty());
 }
 
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
@@ -360,7 +366,7 @@ fn test_over_200_node_pipeline_url_rejected_atomically() {
     assert!(app
         .apply_share_location_strings(&tampered_over_frag, "", Some(&ctx))
         .is_err());
-    assert!(app.pipeline_dag.is_empty());
+    assert!(app.buses.pipeline_dag.is_empty());
 }
 
 #[cfg(feature = "pure_math")]
@@ -401,21 +407,21 @@ fn test_pipeline_links_undo_redo_and_challenge_lock_guard() {
     select_pane_tool(&mut app, 1, "NetworkPropagationTool");
 
     let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
-    assert!(app.pipeline_dag.is_empty());
+    assert!(app.buses.pipeline_dag.is_empty());
 
     assert!(app
         .connect_pane_pipeline_interactive(Some(&ctx), 0, 1)
         .is_ok());
     let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
-    assert_eq!(app.pipeline_dag.links().len(), 1);
+    assert_eq!(app.buses.pipeline_dag.links().len(), 1);
 
     app.undo();
     let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
-    assert!(app.pipeline_dag.is_empty());
+    assert!(app.buses.pipeline_dag.is_empty());
 
     app.redo();
     let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
-    assert_eq!(app.pipeline_dag.links().len(), 1);
+    assert_eq!(app.buses.pipeline_dag.links().len(), 1);
 
     if let Some(fw) = app.pane_tab_mut(1).and_then(|t| t.framework_mut()) {
         assert!(fw

@@ -86,8 +86,8 @@ fn test_duplicate_focused_pane_shortcut_clones_tool_and_registers_command() {
 
     assert_eq!(app.viewport_layout, ViewportLayout::SplitHorizontal);
     assert_eq!(app.focused_pane, 1);
-    assert_eq!(app.pane_tabs[0], src_idx);
-    assert_eq!(app.pane_tabs[1], src_idx);
+    assert_eq!(app.layout.pane_tabs[0], src_idx);
+    assert_eq!(app.layout.pane_tabs[1], src_idx);
     assert_eq!(
         app.pane_tab(1).and_then(|t| t.save_state()),
         Some(expected_state)
@@ -117,14 +117,14 @@ fn test_initial_split_and_quad_clone_primary_simulation_state() {
     };
 
     app.set_layout(ViewportLayout::SplitHorizontal);
-    assert_eq!(app.pane_tabs[1], src_idx);
-    assert_eq!(app.secondary_tab, src_idx);
+    assert_eq!(app.layout.pane_tabs[1], src_idx);
+    assert_eq!(app.layout.secondary_tab, src_idx);
     let cloned_split = app.pane_tab_mut(1).and_then(|t| t.save_state());
     assert_eq!(cloned_split, Some(expected_state.clone()));
 
     app.set_layout(ViewportLayout::QuadGrid);
     for pane in 2..4 {
-        assert_eq!(app.pane_tabs[pane], src_idx);
+        assert_eq!(app.layout.pane_tabs[pane], src_idx);
         let cloned_quad = app.pane_tab_mut(pane).and_then(|t| t.save_state());
         assert_eq!(cloned_quad, Some(expected_state.clone()));
     }
@@ -163,7 +163,7 @@ fn test_ctrl_z_restores_pre_clone_layout_and_persists_sync_toggles() {
 
     app.redo();
     assert_eq!(app.viewport_layout, ViewportLayout::SplitHorizontal);
-    assert_eq!(app.pane_tabs[1], src_idx);
+    assert_eq!(app.layout.pane_tabs[1], src_idx);
 }
 
 #[test]
@@ -193,7 +193,7 @@ fn test_session_envelope_recovery_and_undo_preserve_comparison_sync_toggles() {
     let mut restored = MathExplorerApp::default();
     restored.load_state_from_json(&envelope);
     assert_eq!(
-        restored.compare_sync,
+        restored.layout.compare_sync,
         ComparisonSyncConfig {
             link_axes: true,
             link_cursors: true,
@@ -205,12 +205,12 @@ fn test_session_envelope_recovery_and_undo_preserve_comparison_sync_toggles() {
     let snap = app.capture_recovery_snapshot();
     let mut recovered = MathExplorerApp::default();
     recovered.restore_recovery_snapshot(&snap, &ctx);
-    assert_eq!(recovered.compare_sync, app.compare_sync);
+    assert_eq!(recovered.layout.compare_sync, app.layout.compare_sync);
 
     app.undo();
-    assert_eq!(app.compare_sync, ComparisonSyncConfig::default());
+    assert_eq!(app.layout.compare_sync, ComparisonSyncConfig::default());
     app.redo();
-    assert!(app.compare_sync.link_axes && app.compare_sync.sync_playback);
+    assert!(app.layout.compare_sync.link_axes && app.layout.compare_sync.sync_playback);
 }
 
 fn collect_pane_texts(
@@ -465,7 +465,10 @@ fn test_pane_header_duplicate_button_and_sync_flyout_controls() {
         ]
     };
     let _ = run_app_events(&ctx, &mut app, click(dup_pos), egui::Modifiers::NONE);
-    assert_eq!(app.pane_tabs[1], 0, "Header Duplicate must clone Left Pane");
+    assert_eq!(
+        app.layout.pane_tabs[1], 0,
+        "Header Duplicate must clone Left Pane"
+    );
 
     let sync_pos = find_galley_center(&out.shapes, "Sync").expect("Header Sync menu button");
     let _ = run_app_events(&ctx, &mut app, click(sync_pos), egui::Modifiers::NONE);
@@ -478,5 +481,5 @@ fn test_pane_header_duplicate_button_and_sync_flyout_controls() {
     let axes_pos =
         find_galley_center(&menu_out.shapes, "Link Plot Axes").expect("Link Plot Axes checkbox");
     let _ = run_app_events(&ctx, &mut app, click(axes_pos), egui::Modifiers::NONE);
-    assert!(app.compare_sync.link_axes);
+    assert!(app.layout.compare_sync.link_axes);
 }

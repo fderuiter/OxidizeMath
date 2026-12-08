@@ -311,8 +311,8 @@ fn render_view_menu(app: &mut MathExplorerApp, ctx: &egui::Context, ui: &mut egu
             .add(egui::Button::new("🔍 Command Palette...").shortcut_text(cmd_shortcut))
             .clicked()
         {
-            app.command_palette.toggle();
-            let status_msg = if app.command_palette.is_open {
+            app.chrome.command_palette.toggle();
+            let status_msg = if app.chrome.command_palette.is_open {
                 "Command palette opened"
             } else {
                 "Command palette closed"
@@ -351,7 +351,7 @@ fn render_view_menu(app: &mut MathExplorerApp, ctx: &egui::Context, ui: &mut egu
         ui.separator();
         if ui
             .checkbox(
-                &mut app.show_diagnostics_panel,
+                &mut app.diagnostics.show_diagnostics_panel,
                 "Issues & Diagnostics Panel",
             )
             .clicked()
@@ -378,7 +378,7 @@ fn render_appearance_and_help_menus(
 
     ui.menu_button("Help", |ui| {
         if ui
-            .checkbox(&mut app.show_help_menu, "Keyboard Shortcuts")
+            .checkbox(&mut app.chrome.show_help_menu, "Keyboard Shortcuts")
             .clicked()
         {
             ui.close();

@@ -239,7 +239,7 @@ fn test_menu_modal_and_sash_focus_never_activate_simulation_controls() {
         .iter()
         .any(|(m, _)| m.contains("Simulation playing")));
 
-    app.show_help_menu = true;
+    app.chrome.show_help_menu = true;
     let _ = run_frame(&ctx, &mut app, Vec::new());
     clear_test_announcements();
     for key in [egui::Key::Space, egui::Key::Enter, egui::Key::Tab] {
@@ -248,9 +248,9 @@ fn test_menu_modal_and_sash_focus_never_activate_simulation_controls() {
     assert!(!all_announcements()
         .iter()
         .any(|(m, _)| m.contains("Simulation playing")));
-    app.show_help_menu = false;
+    app.chrome.show_help_menu = false;
 
-    app.command_palette.open();
+    app.chrome.command_palette.open();
     let _ = run_frame(&ctx, &mut app, Vec::new());
     clear_test_announcements();
     for key in [egui::Key::Space, egui::Key::Tab] {

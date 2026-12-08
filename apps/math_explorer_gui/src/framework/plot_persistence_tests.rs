@@ -169,11 +169,12 @@ pub(super) fn rich_test_snapshot() -> PlotOverlaySnapshot {
 fn test_framework_roundtrip_all_overlays_and_tool_switch_isolation() {
     let mut fw = build_test_framework();
     let expected = rich_test_snapshot();
-    fw.saved_plot_states
+    fw.persistence
+        .saved_plot_states
         .entry("Mock Tool A".to_string())
         .or_default()
         .insert("shared_canvas".to_string(), expected.clone());
-    fw.bump_plot_sync_generation();
+    crate::framework::plot_persistence::bump_plot_sync_generation(&mut fw);
 
     let ctx = egui::Context::default();
     let _ = ctx.run(egui::RawInput::default(), |ctx| {
@@ -188,14 +189,14 @@ fn test_framework_roundtrip_all_overlays_and_tool_switch_isolation() {
     let _ = ctx.run(egui::RawInput::default(), |ctx| {
         egui::CentralPanel::default().show(ctx, |ui| fw.show_inside(ui, "pane_0"));
     });
-    assert!(!fw.saved_plot_states.contains_key("Mock Tool B"));
+    assert!(!fw.persistence.saved_plot_states.contains_key("Mock Tool B"));
 
     fw.select_tool(0);
     let _ = ctx.run(egui::RawInput::default(), |ctx| {
         egui::CentralPanel::default().show(ctx, |ui| fw.show_inside(ui, "pane_0"));
     });
     assert_eq!(
-        fw.saved_plot_states["Mock Tool A"]["shared_canvas"],
+        fw.persistence.saved_plot_states["Mock Tool A"]["shared_canvas"],
         expected
     );
 
@@ -206,7 +207,7 @@ fn test_framework_roundtrip_all_overlays_and_tool_switch_isolation() {
         egui::CentralPanel::default().show(ctx, |ui| restored_fw.show_inside(ui, "pane_reloaded"));
     });
     assert_eq!(
-        restored_fw.saved_plot_states["Mock Tool A"]["shared_canvas"],
+        restored_fw.persistence.saved_plot_states["Mock Tool A"]["shared_canvas"],
         expected
     );
 }
@@ -222,18 +223,20 @@ fn test_multi_pane_plot_state_isolation() {
         .push(SavedCallout::new([5.0, 5.0], "Right Only", [-15.0, 15.0]));
 
     pane_left
+        .persistence
         .saved_plot_states
         .entry("Mock Tool A".to_string())
         .or_default()
         .insert("shared_canvas".to_string(), left_snap.clone());
-    pane_left.bump_plot_sync_generation();
+    super::plot_persistence::bump_plot_sync_generation(&mut pane_left);
 
     pane_right
+        .persistence
         .saved_plot_states
         .entry("Mock Tool A".to_string())
         .or_default()
         .insert("shared_canvas".to_string(), right_snap.clone());
-    pane_right.bump_plot_sync_generation();
+    super::plot_persistence::bump_plot_sync_generation(&mut pane_right);
 
     let shared_ctx = egui::Context::default();
     let _ = shared_ctx.run(egui::RawInput::default(), |ctx| {
@@ -244,11 +247,11 @@ fn test_multi_pane_plot_state_isolation() {
     });
 
     assert_eq!(
-        pane_left.saved_plot_states["Mock Tool A"]["shared_canvas"],
+        pane_left.persistence.saved_plot_states["Mock Tool A"]["shared_canvas"],
         left_snap
     );
     assert_eq!(
-        pane_right.saved_plot_states["Mock Tool A"]["shared_canvas"],
+        pane_right.persistence.saved_plot_states["Mock Tool A"]["shared_canvas"],
         right_snap
     );
 }
@@ -256,11 +259,12 @@ fn test_multi_pane_plot_state_isolation() {
 #[test]
 fn test_preset_starter_and_reset_clear_manual_bounds() {
     let mut fw = build_test_framework();
-    fw.saved_plot_states
+    fw.persistence
+        .saved_plot_states
         .entry("Mock Tool A".to_string())
         .or_default()
         .insert("shared_canvas".to_string(), rich_test_snapshot());
-    fw.bump_plot_sync_generation();
+    crate::framework::plot_persistence::bump_plot_sync_generation(&mut fw);
 
     let preset_env = fw
         .active_tool
@@ -270,13 +274,14 @@ fn test_preset_starter_and_reset_clear_manual_bounds() {
         .expect("export preset");
     fw.import_url_preset_json(Some("MockToolA"), Some(&preset_env))
         .expect("import preset resets manual bounds");
-    let after_preset = &fw.saved_plot_states["Mock Tool A"]["shared_canvas"];
+    let after_preset = &fw.persistence.saved_plot_states["Mock Tool A"]["shared_canvas"];
     assert_eq!(after_preset.bounds, None);
     assert_eq!(after_preset.auto_bounds, None);
     assert_eq!(after_preset.imported_datasets.len(), 1);
     assert_eq!(after_preset.callouts.len(), 1);
 
-    fw.saved_plot_states
+    fw.persistence
+        .saved_plot_states
         .get_mut("Mock Tool A")
         .unwrap()
         .get_mut("shared_canvas")
@@ -285,11 +290,12 @@ fn test_preset_starter_and_reset_clear_manual_bounds() {
     fw.apply_starter_card("Starter", Some("MockToolA"), Some(&preset_env))
         .expect("starter card");
     assert_eq!(
-        fw.saved_plot_states["Mock Tool A"]["shared_canvas"].bounds,
+        fw.persistence.saved_plot_states["Mock Tool A"]["shared_canvas"].bounds,
         None
     );
 
-    fw.saved_plot_states
+    fw.persistence
+        .saved_plot_states
         .get_mut("Mock Tool A")
         .unwrap()
         .get_mut("shared_canvas")
@@ -297,7 +303,7 @@ fn test_preset_starter_and_reset_clear_manual_bounds() {
         .bounds = Some(PlotBounds::from_min_max([3.0, 3.0], [30.0, 30.0]));
     fw.reset_parameters();
     assert_eq!(
-        fw.saved_plot_states["Mock Tool A"]["shared_canvas"].bounds,
+        fw.persistence.saved_plot_states["Mock Tool A"]["shared_canvas"].bounds,
         None
     );
 }
@@ -321,15 +327,21 @@ fn test_challenge_commit_clears_manual_bounds_and_preserves_overlays() {
         };
 
     let mut fw = build_test_framework();
-    fw.saved_plot_states
+    fw.persistence
+        .saved_plot_states
         .entry("Mock Tool A".to_string())
         .or_default()
         .insert("shared_canvas".to_string(), rich_test_snapshot());
-    fw.bump_plot_sync_generation();
+    crate::framework::plot_persistence::bump_plot_sync_generation(&mut fw);
 
-    fw.commit_challenge_instance(0, &MOCK_CHALLENGE, r#"{"scale":2.5}"#)
-        .expect("challenge commit resets manual bounds");
-    let after_challenge = &fw.saved_plot_states["Mock Tool A"]["shared_canvas"];
+    crate::framework::challenge::commit_challenge_instance(
+        &mut fw,
+        0,
+        &MOCK_CHALLENGE,
+        r#"{"scale":2.5}"#,
+    )
+    .expect("challenge commit resets manual bounds");
+    let after_challenge = &fw.persistence.saved_plot_states["Mock Tool A"]["shared_canvas"];
     assert_eq!(after_challenge.bounds, None);
     assert_eq!(after_challenge.auto_bounds, None);
     assert_eq!(after_challenge.callouts.len(), 1);
@@ -352,7 +364,7 @@ fn test_untrusted_json_rejects_non_finite_and_clamps_fit_degree() {
     .to_string();
     fw.load_state(&untrusted_degree);
     assert_eq!(
-        fw.saved_plot_states["Mock Tool A"]["shared_canvas"].fit_model,
+        fw.persistence.saved_plot_states["Mock Tool A"]["shared_canvas"].fit_model,
         Some(FitType::Quartic)
     );
 
@@ -374,7 +386,7 @@ fn test_untrusted_json_rejects_non_finite_and_clamps_fit_degree() {
     })
     .to_string();
     fw.load_state(&corrupted_bounds);
-    assert!(fw.saved_plot_states.is_empty());
+    assert!(fw.persistence.saved_plot_states.is_empty());
 }
 
 #[test]

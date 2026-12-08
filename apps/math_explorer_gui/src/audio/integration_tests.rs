@@ -215,7 +215,7 @@ fn test_framework_default_muted_and_20ms_divergence_pause_webgl_guards() {
     let mut fw = SimulationFramework::new("chaos");
     assert!(fw.select_tool_by_name("AttractorPlotter"));
     assert!(fw.is_audio_muted(), "SimulationFramework must boot muted");
-    assert!(!fw.audio_controller.has_audio_context());
+    assert!(!fw.audio_controller_mut().has_audio_context());
 
     let _ = ctx.run(eframe::egui::RawInput::default(), |ctx| {
         eframe::egui::CentralPanel::default().show(ctx, |ui| fw.show_inside(ui, "chaos"));
@@ -228,9 +228,9 @@ fn test_framework_default_muted_and_20ms_divergence_pause_webgl_guards() {
     fw.unmute_audio_with_gesture();
     assert!(!fw.is_audio_muted());
 
-    fw.audio_controller.silence_on_pause();
+    fw.audio_controller_mut().silence_on_pause();
     assert_eq!(
-        fw.audio_controller
+        fw.audio_controller()
             .current_gain_after_elapsed(std::time::Duration::from_millis(20)),
         0.0
     );
@@ -241,7 +241,7 @@ fn test_framework_default_muted_and_20ms_divergence_pause_webgl_guards() {
     });
     assert!(fw.is_audio_muted(), "Divergence must auto-mute immediately");
     assert_eq!(
-        fw.audio_controller
+        fw.audio_controller()
             .current_gain_after_elapsed(std::time::Duration::from_millis(20)),
         0.0
     );

@@ -122,7 +122,7 @@ fn ode_param_k_and_runs(app: &MathExplorerApp, analysis_idx: usize) -> (f64, usi
         .unwrap()
         .downcast_ref::<crate::tabs::analysis::ode::OdeSolverTool>()
         .unwrap();
-    (tool.param_k, tool.snapshot_manager.history_runs().len())
+    (tool.param_k(), tool.snapshot_manager.history_runs().len())
 }
 
 #[cfg(feature = "pure_math")]

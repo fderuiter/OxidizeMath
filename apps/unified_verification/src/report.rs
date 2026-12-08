@@ -68,6 +68,7 @@ pub struct FileMetrics {
     pub test_funcs: f64,
     pub test_asserts: f64,
     pub opt_outs: Vec<(String, String)>,
+    pub opted_out_prod_funcs: Vec<(String, String, usize)>,
     pub legacy_funcs: Vec<(String, String)>,
 }
 
@@ -106,30 +107,35 @@ pub(crate) fn analyze_file_ast_into(
     filepath: &Path,
     ast: &syn::File,
     wasm_counts: (usize, usize),
+    inherited_opt_out: Option<String>,
     m: &mut FileMetrics,
 ) {
-    let mut visitor = AstVisitor::with_test_scope(is_dedicated_test_path(filepath));
+    let is_test = is_dedicated_test_path(filepath);
+    let mut visitor =
+        AstVisitor::with_scope(is_test, if is_test { None } else { inherited_opt_out });
     visitor.visit_file(ast);
 
     let norm = normalize_report_path(filepath);
-    for reason in visitor.opt_outs {
-        m.opt_outs.push((norm.clone(), reason));
+    if !is_test {
+        for reason in visitor.opt_outs {
+            m.opt_outs.push((norm.clone(), reason));
+        }
+        for (reason, count) in visitor.opted_out_prod_reasons {
+            m.opted_out_prod_funcs.push((norm.clone(), reason, count));
+        }
     }
     for fn_name in visitor.legacy_funcs {
         m.legacy_funcs.push((norm.clone(), fn_name));
     }
 
-    let unverified_funcs = visitor.total_funcs.saturating_sub(visitor.verified_funcs);
-    let unverified_asserts = visitor
-        .total_asserts
-        .saturating_sub(visitor.verified_asserts);
-
     m.total_funcs += visitor.total_funcs as f64;
     m.total_asserts += visitor.total_asserts as f64;
     m.verified_funcs += visitor.verified_funcs as f64;
     m.verified_asserts += visitor.verified_asserts as f64;
-    m.unverified_funcs += unverified_funcs as f64;
-    m.unverified_asserts += unverified_asserts as f64;
+    m.unverified_funcs += visitor.total_funcs.saturating_sub(visitor.verified_funcs) as f64;
+    m.unverified_asserts += visitor
+        .total_asserts
+        .saturating_sub(visitor.verified_asserts) as f64;
     m.prod_funcs += visitor.prod_funcs as f64;
     m.prod_asserts += visitor.prod_asserts as f64;
     m.verified_prod_funcs += visitor.verified_prod_funcs as f64;
@@ -142,15 +148,19 @@ pub(crate) fn analyze_file_ast_into(
 
 pub fn analyze_files_with_cache(rs_files: &[PathBuf], cache: &mut AstCache) -> FileMetrics {
     cache.preload_sources(rs_files);
+    let verify_suite = crate::opt_out_scope::load_workspace_verify_suite();
     let mut m = FileMetrics::default();
     for filepath in rs_files {
         let wasm_counts =
             crate::wasm_coverage::count_file_wasm_coverage_with_cache(filepath, cache);
+        let inherited =
+            crate::opt_out_scope::resolve_inherited_opt_out(filepath, &verify_suite, cache);
         if let Some(ast) = cache.get_or_load_fs(filepath).and_then(|e| e.ast.as_ref()) {
-            analyze_file_ast_into(filepath, ast, wasm_counts, &mut m);
+            analyze_file_ast_into(filepath, ast, wasm_counts, inherited, &mut m);
         }
     }
     m.opt_outs.sort();
+    m.opted_out_prod_funcs.sort();
     m.legacy_funcs.sort();
     m
 }
@@ -269,41 +279,40 @@ pub(crate) fn build_gate_errors(
     config: &VerifySuiteConfig,
 ) -> Vec<String> {
     let mut errors = Vec::new();
-    check_density_floor(
-        "Verified modules density",
-        report.verified_modules_density,
-        config.min_verified_assertion_density,
-        "required",
-        &mut errors,
-    );
-    check_density_floor(
-        "Total assertion density",
-        report.total_assertion_density,
-        config.min_total_assertion_density,
-        "ratcheted floor",
-        &mut errors,
-    );
-    check_density_floor(
-        "Total production density",
-        report.total_production_assertion_density,
-        config.min_total_production_density,
-        "ratcheted floor",
-        &mut errors,
-    );
-    check_density_floor(
-        "Verified production density",
-        report.verified_production_assertion_density,
-        config.min_verified_production_density,
-        "ratcheted floor",
-        &mut errors,
-    );
-    check_density_floor(
-        "Test assertion density",
-        report.test_assertion_density,
-        config.min_test_assertion_density,
-        "ratcheted floor",
-        &mut errors,
-    );
+    for (label, actual, floor, kind) in [
+        (
+            "Verified modules density",
+            report.verified_modules_density,
+            config.min_verified_assertion_density,
+            "required",
+        ),
+        (
+            "Total assertion density",
+            report.total_assertion_density,
+            config.min_total_assertion_density,
+            "ratcheted floor",
+        ),
+        (
+            "Total production density",
+            report.total_production_assertion_density,
+            config.min_total_production_density,
+            "ratcheted floor",
+        ),
+        (
+            "Verified production density",
+            report.verified_production_assertion_density,
+            config.min_verified_production_density,
+            "ratcheted floor",
+        ),
+        (
+            "Test assertion density",
+            report.test_assertion_density,
+            config.min_test_assertion_density,
+            "ratcheted floor",
+        ),
+    ] {
+        check_density_floor(label, actual, floor, kind, &mut errors);
+    }
     check_coverage_floor(
         "WASM path coverage",
         report.wasm_path_coverage_pct,
@@ -467,6 +476,7 @@ pub fn run_report_with_options(
         combined_extra.extend(crate::whitelist::debt::evaluate_opt_out_caps(
             cfg,
             &m.opt_outs,
+            &m.opted_out_prod_funcs,
         ));
     }
     let merged_debt = DebtSources {

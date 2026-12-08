@@ -69,11 +69,11 @@ fn wasm_quad_grid_and_split_multi_pane_graph_bus_propagation() {
         ..Default::default()
     };
     let _ = ctx.run(raw.clone(), |c| app.update(c, &mut frame));
-    assert!(app.data_bus.graph_revision() >= 1);
+    assert!(app.buses.data_bus.graph_revision() >= 1);
 
     // Second frame delivers Pane 3's published graph to Panes 0..2 and settles
     let _ = ctx.run(raw, |c| app.update(c, &mut frame));
-    assert!(app.data_bus.shared_graph.is_some());
+    assert!(app.buses.data_bus.shared_graph.is_some());
 }
 
 #[wasm_bindgen_test]

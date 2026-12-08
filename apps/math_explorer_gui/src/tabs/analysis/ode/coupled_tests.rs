@@ -7,21 +7,23 @@ use math_explorer::pure_math::analysis::ode::{OdeModel, RungeKutta4, TimeStepper
 
 #[test]
 fn test_coupled_ode_lotka_volterra_solvers_comparison_and_zero_alloc() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        custom_coupled: true,
-        ic_y0: 2.0,
-        ic_v0: 1.0,
-        dt: 0.05,
-        total_time: 4.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.custom.custom_coupled = true;
+        __ode.params.ic_y0 = 2.0;
+        __ode.params.ic_v0 = 1.0;
+        __ode.params.dt = 0.05;
+        __ode.params.total_time = 4.0;
+        __ode
     };
-    tool.coupled_bank
+    tool.custom
+        .coupled_bank
         .set_expressions(&["a * y - b * y * v", "d * y * v - g * v"]);
-    tool.coupled_bank.set_param("a", 1.1);
-    tool.coupled_bank.set_param("b", 0.4);
-    tool.coupled_bank.set_param("d", 0.1);
-    tool.coupled_bank.set_param("g", 0.4);
+    tool.custom.coupled_bank.set_param("a", 1.1);
+    tool.custom.coupled_bank.set_param("b", 0.4);
+    tool.custom.coupled_bank.set_param("d", 0.1);
+    tool.custom.coupled_bank.set_param("g", 0.4);
     tool.set_comparison_mode(true);
 
     assert!(!tool.diverged());
@@ -38,14 +40,16 @@ fn test_coupled_ode_lotka_volterra_solvers_comparison_and_zero_alloc() {
 
     // Transient syntax edit retains last valid CompiledExpr without FiniteStateGuard rollback
     let y_last_valid = *tool.y_series.last().expect("last y");
-    tool.coupled_bank.set_expression(0, "a * y -");
+    tool.custom.coupled_bank.set_expression(0, "a * y -");
     tool.recalculate();
-    assert!(!tool.coupled_bank.is_valid());
+    assert!(!tool.custom.coupled_bank.is_valid());
     assert!(!tool.diverged());
     assert_eq!(*tool.y_series.last().expect("retained y"), y_last_valid);
 
     // Restore valid expression and verify zero heap allocations in RK4 step loop
-    tool.coupled_bank.set_expression(0, "a * y - b * y * v");
+    tool.custom
+        .coupled_bank
+        .set_expression(0, "a * y - b * y * v");
     let code_art = tool.export_code_artifact().expect("coupled code artifact");
     assert!(code_art.validate().is_ok());
     assert!(code_art.calibrated_latex.contains("1.1"));
@@ -69,28 +73,34 @@ fn test_coupled_ode_lotka_volterra_solvers_comparison_and_zero_alloc() {
 
 #[test]
 fn test_coupled_ode_persistence_and_url_roundtrip() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        custom_coupled: true,
-        ic_y0: 1.5,
-        ic_v0: -0.5,
-        method: IntegrationMethod::Heun,
-        comparison_mode: true,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.custom.custom_coupled = true;
+        __ode.params.ic_y0 = 1.5;
+        __ode.params.ic_v0 = -0.5;
+        __ode.params.method = IntegrationMethod::Heun;
+        __ode.analysis.comparison_mode = true;
+        __ode
     };
-    tool.coupled_bank.set_expressions(&["v", "-k * y - c * v"]);
-    tool.coupled_bank.set_param("k", 2.25);
-    tool.coupled_bank.set_param("c", 0.35);
+    tool.custom
+        .coupled_bank
+        .set_expressions(&["v", "-k * y - c * v"]);
+    tool.custom.coupled_bank.set_param("k", 2.25);
+    tool.custom.coupled_bank.set_param("c", 0.35);
     tool.recalculate();
 
     let json = tool.save_state().expect("save state");
     assert!(json.len() < 4096);
     let mut restored = OdeSolverTool::default();
     restored.try_load_state(&json).expect("load state");
-    assert_eq!(restored.preset, OdePreset::Custom);
-    assert!(restored.custom_coupled);
-    assert_eq!(restored.coupled_bank.raw_text(1), "-k * y - c * v");
-    assert_eq!(restored.coupled_bank.params_map().get("k"), Some(&2.25));
+    assert_eq!(restored.params.preset, OdePreset::Custom);
+    assert!(restored.custom.custom_coupled);
+    assert_eq!(restored.custom.coupled_bank.raw_text(1), "-k * y - c * v");
+    assert_eq!(
+        restored.custom.coupled_bank.params_map().get("k"),
+        Some(&2.25)
+    );
     assert_eq!(restored.y_series, tool.y_series);
     assert_eq!(restored.v_series, tool.v_series);
 
@@ -100,17 +110,20 @@ fn test_coupled_ode_persistence_and_url_roundtrip() {
 
     // CustomOdeSpec scalar fallback check
     let scalar_tool = OdeSolverTool::default();
-    assert!(CustomOdeSpec::from_scalar_bar(&scalar_tool.math_input, 1.0, 1.0, 10.0).is_some());
+    assert!(
+        CustomOdeSpec::from_scalar_bar(&scalar_tool.custom.math_input, 1.0, 1.0, 10.0).is_some()
+    );
 }
 
 #[test]
 fn test_linear_2d_and_planar_custom_code_exports_validate_and_compile() {
-    let mut lin = OdeSolverTool {
-        preset: OdePreset::LinearSystem2D,
-        matrix_a: [[-0.25, 1.0], [-1.0, -0.25]],
-        ic_y0: 1.0,
-        ic_v0: 0.0,
-        ..Default::default()
+    let mut lin = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::LinearSystem2D;
+        __ode.params.matrix_a = [[-0.25, 1.0], [-1.0, -0.25]];
+        __ode.params.ic_y0 = 1.0;
+        __ode.params.ic_v0 = 0.0;
+        __ode
     };
     lin.recalculate();
     let lin_art = lin.export_code_artifact().expect("linear 2d code artifact");
@@ -118,12 +131,13 @@ fn test_linear_2d_and_planar_custom_code_exports_validate_and_compile() {
     assert!(lin_art.calibrated_latex.contains("-0.25"));
     assert!(lin_art.python_source.contains("x, y = float(state[0])"));
 
-    let mut planar = OdeSolverTool {
-        preset: OdePreset::PlanarCustom,
-        param_k: 1.5,
-        ic_y0: 1.2,
-        ic_v0: 0.0,
-        ..Default::default()
+    let mut planar = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::PlanarCustom;
+        __ode.params.param_k = 1.5;
+        __ode.params.ic_y0 = 1.2;
+        __ode.params.ic_v0 = 0.0;
+        __ode
     };
     planar.recalculate();
     let pl_art = planar

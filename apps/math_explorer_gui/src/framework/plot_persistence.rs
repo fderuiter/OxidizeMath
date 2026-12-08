@@ -193,137 +193,155 @@ pub(crate) fn merge_migrated_callouts_into_tab_json(
     serde_json::to_string(&root).ok()
 }
 
-impl SimulationFramework {
-    pub(super) fn bump_plot_sync_generation(&mut self) {
-        self.plot_sync_generation = self.plot_sync_generation.wrapping_add(1).max(1);
-    }
+pub(in crate::framework) fn bump_plot_sync_generation(fw: &mut SimulationFramework) {
+    fw.persistence.plot_sync_generation =
+        fw.persistence.plot_sync_generation.wrapping_add(1).max(1);
+}
 
-    pub(super) fn hash_saved_plot_states(&self, hasher: &mut impl Hasher) {
-        self.saved_plot_states.len().hash(hasher);
-        for (tool_key, plot_map) in &self.saved_plot_states {
-            tool_key.hash(hasher);
-            plot_map.len().hash(hasher);
-            for (plot_key, snap) in plot_map {
-                plot_key.hash(hasher);
-                snap.hash_state(hasher);
-            }
+pub(in crate::framework) fn hash_saved_plot_states(
+    fw: &SimulationFramework,
+    hasher: &mut impl Hasher,
+) {
+    fw.persistence.saved_plot_states.len().hash(hasher);
+    for (tool_key, plot_map) in &fw.persistence.saved_plot_states {
+        tool_key.hash(hasher);
+        plot_map.len().hash(hasher);
+        for (plot_key, snap) in plot_map {
+            plot_key.hash(hasher);
+            snap.hash_state(hasher);
         }
     }
+}
 
-    pub(super) fn promote_legacy_plot_keys_for_active_tool(&mut self) {
-        let Some(tool_name) = self.active_tool.as_ref().map(|t| t.name().to_owned()) else {
-            return;
-        };
-        let mut promoted = false;
-        let alias_id = self
-            .selected_tool_index
-            .and_then(|idx| self.available_tools.get(idx))
-            .map(|meta| meta.id)
-            .filter(|&id| id != tool_name);
-        if let Some(alias_map) = alias_id.and_then(|id| self.saved_plot_states.remove(id)) {
-            let target = self.saved_plot_states.entry(tool_name.clone()).or_default();
-            for (k, v) in alias_map {
-                target.entry(k).or_insert(v);
-            }
-            promoted = true;
+pub(in crate::framework) fn promote_legacy_plot_keys_for_active_tool(fw: &mut SimulationFramework) {
+    let Some(tool_name) = fw.active_tool.as_ref().map(|t| t.name().to_owned()) else {
+        return;
+    };
+    let mut promoted = false;
+    let alias_id = fw
+        .session
+        .selected_tool_index
+        .and_then(|idx| fw.available_tools.get(idx))
+        .map(|meta| meta.id)
+        .filter(|&id| id != tool_name);
+    if let Some(alias_map) = alias_id.and_then(|id| fw.persistence.saved_plot_states.remove(id)) {
+        let target = fw
+            .persistence
+            .saved_plot_states
+            .entry(tool_name.clone())
+            .or_default();
+        for (k, v) in alias_map {
+            target.entry(k).or_insert(v);
         }
-        if let Some(wildcard_tool_map) = self.saved_plot_states.remove("*") {
-            let target = self.saved_plot_states.entry(tool_name).or_default();
-            for (k, v) in wildcard_tool_map {
-                match target.get_mut(&k) {
-                    Some(existing) => {
-                        existing.callouts.extend(v.callouts);
-                        let _ = existing.sanitize_and_validate();
-                    }
-                    None => {
-                        target.insert(k, v);
-                    }
+        promoted = true;
+    }
+    if let Some(wildcard_tool_map) = fw.persistence.saved_plot_states.remove("*") {
+        let target = fw
+            .persistence
+            .saved_plot_states
+            .entry(tool_name)
+            .or_default();
+        for (k, v) in wildcard_tool_map {
+            match target.get_mut(&k) {
+                Some(existing) => {
+                    existing.callouts.extend(v.callouts);
+                    let _ = existing.sanitize_and_validate();
                 }
-            }
-            promoted = true;
-        }
-        if promoted {
-            self.bump_plot_sync_generation();
-            self.bump_framework_revision();
-        }
-    }
-
-    pub(super) fn begin_plot_scope(&mut self, ctx: &egui::Context) {
-        self.promote_legacy_plot_keys_for_active_tool();
-        if self.plot_sync_generation == 0 {
-            self.plot_sync_generation = 1;
-        }
-        let empty = ToolPlotSnapshotMap::new();
-        let seed = self
-            .active_tool
-            .as_ref()
-            .and_then(|tool| self.saved_plot_states.get(tool.name()))
-            .unwrap_or(&empty);
-        egui_plot::begin_plot_persistence_scope(
-            ctx,
-            self.instance_id,
-            self.plot_sync_generation,
-            seed,
-        );
-    }
-
-    pub(super) fn end_plot_scope(&mut self, ctx: &egui::Context) {
-        let mut updated = egui_plot::end_plot_persistence_scope(ctx, self.instance_id);
-        let Some(tool_name) = self.active_tool.as_ref().map(|t| t.name()) else {
-            return;
-        };
-        let _ = cap_tool_plot_map(&mut updated);
-        let changed = match self.saved_plot_states.get(tool_name) {
-            Some(existing) => existing != &updated,
-            None => !updated.is_empty(),
-        };
-        if changed {
-            if updated.is_empty() {
-                self.saved_plot_states.remove(tool_name);
-            } else {
-                self.saved_plot_states.insert(tool_name.to_owned(), updated);
-            }
-            self.bump_framework_revision();
-        }
-    }
-
-    /// Clears persisted manual 2D viewport bounds for the active tool while retaining overlays
-    /// (imported CSV datasets, callouts, log scales, fits, and table state).
-    pub fn reset_active_tool_manual_bounds(&mut self) {
-        let mut keys_to_reset = Vec::with_capacity(2);
-        if let Some(tool) = &self.active_tool {
-            keys_to_reset.push(tool.name().to_owned());
-        }
-        if let Some(&meta) = self
-            .selected_tool_index
-            .and_then(|idx| self.available_tools.get(idx))
-        {
-            keys_to_reset.push(meta.id.to_owned());
-        }
-        for key in keys_to_reset {
-            if let Some(plot_map) = self.saved_plot_states.get_mut(&key) {
-                for snap in plot_map.values_mut() {
-                    snap.clear_manual_bounds();
-                }
-                plot_map.retain(|_, snap| !snap.is_default());
-                if plot_map.is_empty() {
-                    self.saved_plot_states.remove(&key);
+                None => {
+                    target.insert(k, v);
                 }
             }
         }
-        self.bump_plot_sync_generation();
-        self.bump_framework_revision();
+        promoted = true;
     }
+    if promoted {
+        bump_plot_sync_generation(fw);
+        fw.bump_framework_revision();
+    }
+}
 
-    pub(super) fn poll_preset_import_and_sync(&mut self, ctx: &egui::Context) {
-        let imported = self.active_tool.as_mut().is_some_and(|tool| {
-            self.preset_dialog
-                .poll_pending_import(|json_str| tool.import_preset_json(json_str))
-        });
-        if imported {
-            self.reset_active_tool_manual_bounds();
-            self.sync_active_baseline();
-            ctx.request_repaint();
+pub(in crate::framework) fn begin_plot_scope(fw: &mut SimulationFramework, ctx: &egui::Context) {
+    promote_legacy_plot_keys_for_active_tool(fw);
+    if fw.persistence.plot_sync_generation == 0 {
+        fw.persistence.plot_sync_generation = 1;
+    }
+    let empty = ToolPlotSnapshotMap::new();
+    let seed = fw
+        .active_tool
+        .as_ref()
+        .and_then(|tool| fw.persistence.saved_plot_states.get(tool.name()))
+        .unwrap_or(&empty);
+    egui_plot::begin_plot_persistence_scope(
+        ctx,
+        fw.session.instance_id,
+        fw.persistence.plot_sync_generation,
+        seed,
+    );
+}
+
+pub(in crate::framework) fn end_plot_scope(fw: &mut SimulationFramework, ctx: &egui::Context) {
+    let mut updated = egui_plot::end_plot_persistence_scope(ctx, fw.session.instance_id);
+    let Some(tool_name) = fw.active_tool.as_ref().map(|t| t.name()) else {
+        return;
+    };
+    let _ = cap_tool_plot_map(&mut updated);
+    let changed = match fw.persistence.saved_plot_states.get(tool_name) {
+        Some(existing) => existing != &updated,
+        None => !updated.is_empty(),
+    };
+    if changed {
+        if updated.is_empty() {
+            fw.persistence.saved_plot_states.remove(tool_name);
+        } else {
+            fw.persistence
+                .saved_plot_states
+                .insert(tool_name.to_owned(), updated);
         }
+        fw.bump_framework_revision();
+    }
+}
+
+/// Clears persisted manual 2D viewport bounds for the active tool while retaining overlays
+/// (imported CSV datasets, callouts, log scales, fits, and table state).
+pub(in crate::framework) fn reset_active_tool_manual_bounds(fw: &mut SimulationFramework) {
+    let mut keys_to_reset = Vec::with_capacity(2);
+    if let Some(tool) = &fw.active_tool {
+        keys_to_reset.push(tool.name().to_owned());
+    }
+    if let Some(&meta) = fw
+        .session
+        .selected_tool_index
+        .and_then(|idx| fw.available_tools.get(idx))
+    {
+        keys_to_reset.push(meta.id.to_owned());
+    }
+    for key in keys_to_reset {
+        if let Some(plot_map) = fw.persistence.saved_plot_states.get_mut(&key) {
+            for snap in plot_map.values_mut() {
+                snap.clear_manual_bounds();
+            }
+            plot_map.retain(|_, snap| !snap.is_default());
+            if plot_map.is_empty() {
+                fw.persistence.saved_plot_states.remove(&key);
+            }
+        }
+    }
+    bump_plot_sync_generation(fw);
+    fw.bump_framework_revision();
+}
+
+pub(in crate::framework) fn poll_preset_import_and_sync(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+) {
+    let imported = fw.active_tool.as_mut().is_some_and(|tool| {
+        fw.persistence
+            .preset_dialog
+            .poll_pending_import(|json_str| tool.import_preset_json(json_str))
+    });
+    if imported {
+        reset_active_tool_manual_bounds(fw);
+        crate::framework::state_guard::rollback::sync_active_baseline(fw);
+        ctx.request_repaint();
     }
 }

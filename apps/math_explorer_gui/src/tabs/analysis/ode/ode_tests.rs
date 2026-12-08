@@ -10,8 +10,8 @@ fn test_ode_divergence_detection() {
     assert!(!tool.diverged());
 
     // Set exponential growth rate and initial value that causes f64 overflow/divergence
-    tool.param_k = 1e300;
-    tool.ic_y0 = 1e300;
+    tool.params.param_k = 1e300;
+    tool.params.ic_y0 = 1e300;
     tool.recalculate();
 
     assert!(tool.diverged());
@@ -27,11 +27,12 @@ fn test_ode_divergence_detection() {
 
 #[test]
 fn test_ode_harmonic_oscillator_divergence() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        param_k: 1e300,
-        ic_y0: 1e300,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::HarmonicOscillator;
+        __ode.params.param_k = 1e300;
+        __ode.params.ic_y0 = 1e300;
+        __ode
     };
     tool.recalculate();
 
@@ -42,12 +43,13 @@ fn test_ode_harmonic_oscillator_divergence() {
 
 #[test]
 fn test_ode_logistic_growth_divergence() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::LogisticGrowth,
-        param_r: 1e300,
-        param_cap_k: 1.0,
-        ic_y0: 1e300,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::LogisticGrowth;
+        __ode.params.param_r = 1e300;
+        __ode.params.param_cap_k = 1.0;
+        __ode.params.ic_y0 = 1e300;
+        __ode
     };
     tool.recalculate();
 
@@ -57,9 +59,10 @@ fn test_ode_logistic_growth_divergence() {
 
 #[test]
 fn test_ode_trace_snapshot_pinning_and_export() {
-    let mut tool = OdeSolverTool {
-        param_k: 1.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.param_k = 1.0;
+        __ode
     };
     tool.recalculate();
 
@@ -79,7 +82,7 @@ fn test_ode_trace_snapshot_pinning_and_export() {
     assert_eq!(tool.snapshot_manager.len(), 1);
 
     // Change parameter k=2.5 and recalculate active simulation
-    tool.param_k = 2.5;
+    tool.params.param_k = 2.5;
     tool.recalculate();
 
     // Pinned snapshot retains baseline curve points
@@ -115,7 +118,7 @@ fn test_ode_auto_history_buffering() {
             .collect();
         tool.snapshot_manager
             .push_history_run(old_summary, vec![TraceSeries::new("y(t)", pts)]);
-        tool.param_k = i as f64 * 0.5;
+        tool.params.param_k = i as f64 * 0.5;
         tool.recalculate();
     }
 
@@ -172,15 +175,16 @@ fn test_ode_auto_callout_annotations_and_persistence() {
 
 #[test]
 fn test_ode_custom_equation_rk4() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        param_k: 1.5,
-        ic_y0: 2.0,
-        dt: 0.05,
-        total_time: 5.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.params.param_k = 1.5;
+        __ode.params.ic_y0 = 2.0;
+        __ode.params.dt = 0.05;
+        __ode.params.total_time = 5.0;
+        __ode
     };
-    tool.math_input.set_expression("-k * y * sin(t)");
+    tool.custom.math_input.set_expression("-k * y * sin(t)");
     tool.recalculate();
 
     assert!(!tool.diverged());
@@ -190,7 +194,7 @@ fn test_ode_custom_equation_rk4() {
 
     // Verify changing k produces different trajectory
     let original_final_y = *tool.y_series.last().unwrap();
-    tool.param_k = 3.0;
+    tool.params.param_k = 3.0;
     tool.recalculate();
     let new_final_y = *tool.y_series.last().unwrap();
     assert_ne!(original_final_y, new_final_y);
@@ -198,31 +202,35 @@ fn test_ode_custom_equation_rk4() {
 
 #[test]
 fn test_ode_custom_equation_divergence_handling() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        ic_y0: 1.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.params.ic_y0 = 1.0;
+        __ode
     };
-    tool.math_input.set_expression("1 / (y - 1)");
+    tool.custom.math_input.set_expression("1 / (y - 1)");
     tool.recalculate();
     assert!(tool.diverged());
 }
 
 #[test]
 fn test_ode_custom_state_roundtrip() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode
     };
-    tool.math_input.set_expression("y' = -k * y * sin(t)");
+    tool.custom
+        .math_input
+        .set_expression("y' = -k * y * sin(t)");
     tool.recalculate();
 
     let state = tool.save_state().expect("save state");
     let mut restored = OdeSolverTool::default();
     restored.load_state(&state);
 
-    assert_eq!(restored.preset, OdePreset::Custom);
-    assert_eq!(restored.math_input.raw_text, "y' = -k * y * sin(t)");
+    assert_eq!(restored.params.preset, OdePreset::Custom);
+    assert_eq!(restored.custom.math_input.raw_text, "y' = -k * y * sin(t)");
     assert!(!restored.diverged());
 }
 
@@ -234,28 +242,31 @@ fn test_ode_deep_custom_expr_preset_and_state_rejected() {
     );
     let mut tool = OdeSolverTool::default();
     assert!(tool.import_preset_json(&preset_payload).is_err());
-    assert_eq!(tool.preset, OdePreset::Exponential);
-    assert!(tool.math_input.is_valid());
+    assert_eq!(tool.params.preset, OdePreset::Exponential);
+    assert!(tool.custom.math_input.is_valid());
 
     let state_payload = format!(
         r#"{{"preset":"Custom","dt":0.05,"total_time":0.1,"param_k":1.0,"param_r":1.0,"param_cap_k":10.0,"ic_y0":1.0,"ic_v0":0.0,"custom_expr":"{deep_expr}"}}"#
     );
     assert!(tool.try_load_state(&state_payload).is_err());
-    assert_eq!(tool.preset, OdePreset::Exponential);
-    assert!(tool.math_input.is_valid());
+    assert_eq!(tool.params.preset, OdePreset::Exponential);
+    assert!(tool.custom.math_input.is_valid());
 }
 
 #[test]
 fn test_generate_custom_ode_and_complex_screenshots() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        param_k: 2.0,
-        ic_y0: 1.0,
-        dt: 0.02,
-        total_time: 10.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.params.param_k = 2.0;
+        __ode.params.ic_y0 = 1.0;
+        __ode.params.dt = 0.02;
+        __ode.params.total_time = 10.0;
+        __ode
     };
-    tool.math_input.set_expression("y' = -k * y * sin(t)");
+    tool.custom
+        .math_input
+        .set_expression("y' = -k * y * sin(t)");
     tool.recalculate();
 
     let datasets = tool.export_datasets();
@@ -320,20 +331,20 @@ fn test_ode_annotations_toggle_and_rendering() {
 
     // 1. Exponential
     tool.show_annotations = true;
-    tool.preset = OdePreset::Exponential;
-    tool.param_k = -0.5;
+    tool.params.preset = OdePreset::Exponential;
+    tool.params.param_k = -0.5;
     tool.recalculate();
     let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
 
     // 2. Harmonic Oscillator
-    tool.preset = OdePreset::HarmonicOscillator;
+    tool.params.preset = OdePreset::HarmonicOscillator;
     tool.recalculate();
     let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
 
     // 3. Logistic Growth
-    tool.preset = OdePreset::LogisticGrowth;
-    tool.param_cap_k = 12.0;
-    tool.ic_y0 = 2.0;
+    tool.params.preset = OdePreset::LogisticGrowth;
+    tool.params.param_cap_k = 12.0;
+    tool.params.ic_y0 = 2.0;
     tool.recalculate();
     let _ = ctx.run(egui::RawInput::default(), |ctx| tool.show(ctx));
 
@@ -351,9 +362,10 @@ fn test_ode_annotations_toggle_and_rendering() {
 
 #[test]
 fn test_ode_presets_theory_metadata() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Exponential,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Exponential;
+        __ode
     };
     assert_eq!(
         tool.theory_latex_equation(),
@@ -362,7 +374,7 @@ fn test_ode_presets_theory_metadata() {
     assert!(tool.theory_citation().contains("Perko"));
     assert!(!tool.theory_description().is_empty());
 
-    tool.preset = OdePreset::HarmonicOscillator;
+    tool.params.preset = OdePreset::HarmonicOscillator;
     assert_eq!(
         tool.theory_latex_equation(),
         Some(r"\frac{d^2 y}{dt^2} = -k y".into())
@@ -370,7 +382,7 @@ fn test_ode_presets_theory_metadata() {
     assert!(tool.theory_citation().contains("Goldstein"));
     assert!(!tool.theory_description().is_empty());
 
-    tool.preset = OdePreset::LogisticGrowth;
+    tool.params.preset = OdePreset::LogisticGrowth;
     assert_eq!(
         tool.theory_latex_equation(),
         Some(r"\frac{dy}{dt} = r y (1 - \frac{y}{K})".into())
@@ -383,19 +395,20 @@ fn test_ode_presets_theory_metadata() {
 
 #[test]
 fn test_ode_200k_steps_decimates_display_polyline_and_preserves_full_exports() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        param_k: 4.0,
-        ic_y0: 1.5,
-        ic_v0: -0.5,
-        dt: 0.0005,
-        total_time: 100.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::HarmonicOscillator;
+        __ode.params.param_k = 4.0;
+        __ode.params.ic_y0 = 1.5;
+        __ode.params.ic_v0 = -0.5;
+        __ode.params.dt = 0.0005;
+        __ode.params.total_time = 100.0;
+        __ode
     };
     tool.recalculate();
     assert_eq!(tool.y_series.len(), 200_001);
-    assert!(tool.display_y.len() <= crate::framework::MAX_DISPLAY_POLYLINE_POINTS);
-    assert!(tool.display_v.len() <= crate::framework::MAX_DISPLAY_POLYLINE_POINTS);
+    assert!(tool.display.display_y.len() <= crate::framework::MAX_DISPLAY_POLYLINE_POINTS);
+    assert!(tool.display.display_v.len() <= crate::framework::MAX_DISPLAY_POLYLINE_POINTS);
 
     let full_min = tool.y_series.iter().copied().fold(f64::INFINITY, f64::min);
     let full_max = tool
@@ -404,11 +417,13 @@ fn test_ode_200k_steps_decimates_display_polyline_and_preserves_full_exports() {
         .copied()
         .fold(f64::NEG_INFINITY, f64::max);
     let disp_min = tool
+        .display
         .display_y
         .iter()
         .map(|p| p.y)
         .fold(f64::INFINITY, f64::min);
     let disp_max = tool
+        .display
         .display_y
         .iter()
         .map(|p| p.y)

@@ -205,22 +205,22 @@ fn handle_pointer_drag(
     let is_hovered = !modal_open
         && (sash_resp.hovered() || hover_pos.is_some_and(|pos| divider_rect.contains(pos)));
     let is_down = ctx.input(|i| i.pointer.primary_down());
-    let was_dragging = app.is_dragging_divider;
+    let was_dragging = app.layout.is_dragging_divider;
     let drag_start_key = sash_resp.id.with("drag_start_ratio");
 
     if is_hovered && ctx.input(|i| i.pointer.any_pressed()) {
-        if !app.is_dragging_divider {
+        if !app.layout.is_dragging_divider {
             ctx.data_mut(|d| d.insert_temp(drag_start_key, app.split_ratio));
         }
-        app.is_dragging_divider = true;
+        app.layout.is_dragging_divider = true;
         sash_resp.request_focus();
     }
     if !is_down {
-        app.is_dragging_divider = false;
+        app.layout.is_dragging_divider = false;
     }
 
     let mut changed = false;
-    if app.is_dragging_divider {
+    if app.layout.is_dragging_divider {
         let prev = app.split_ratio;
         let delta = ctx.input(|i| i.pointer.delta());
         let ratio_delta = match app.viewport_layout {
@@ -245,7 +245,7 @@ fn handle_pointer_drag(
         }
     }
 
-    if is_hovered || app.is_dragging_divider {
+    if is_hovered || app.layout.is_dragging_divider {
         ctx.set_cursor_icon(match app.viewport_layout {
             ViewportLayout::SplitHorizontal => egui::CursorIcon::ResizeColumn,
             ViewportLayout::SplitVertical => egui::CursorIcon::ResizeRow,
@@ -331,9 +331,9 @@ pub(super) fn interact_split_sash(
     let sash_id = split_sash_id();
     let mut sash_resp = ui.interact(divider_rect, sash_id, egui::Sense::click_and_drag());
 
-    let modal_open = app.command_palette.is_open
+    let modal_open = app.chrome.command_palette.is_open
         || app.show_starter_gallery
-        || app.show_help_menu
+        || app.chrome.show_help_menu
         || egui::Popup::is_any_open(ctx)
         || ctx.memory(|m| m.top_modal_layer().is_some());
 

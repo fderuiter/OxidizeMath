@@ -26,7 +26,6 @@ pub const MAX_STAGING_READBACK_BYTES: usize = MAX_STAGING_READBACK_SCALARS * 4;
 /// Maximum localized WGSL activator pulses encoded in a single command submission.
 pub const MAX_PULSES_PER_SUBMIT: usize = 4;
 
-#[path = "webgpu_specs.rs"]
 mod specs;
 pub use specs::*;
 
@@ -291,9 +290,7 @@ impl HostWebGpuStub {
 }
 
 #[cfg(target_arch = "wasm32")]
-#[path = "webgpu_wasm.rs"]
 mod wasm_impl;
 
 #[cfg(test)]
-#[path = "webgpu_tests.rs"]
 mod tests;

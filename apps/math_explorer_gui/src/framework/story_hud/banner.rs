@@ -17,105 +17,116 @@ enum HudBannerAction {
     CloseHud,
 }
 
-impl SimulationFramework {
-    pub(in crate::framework) fn render_challenge_hud_panel(
-        &mut self,
-        ui: &mut egui::Ui,
-        ctx: &egui::Context,
-        id_source: &str,
-    ) {
-        if matches!(self.challenge_hud.mode, ChallengeHudMode::Inactive)
-            && !self.challenge_hud.sandbox.is_open
-        {
-            return;
-        }
-        self.flush_hud_announcements(ctx);
-        let observables = self
-            .active_tool
-            .as_ref()
-            .map(|t| t.observables())
-            .unwrap_or_default();
-        let panel_id = scoped_panel_id(ui, format!("{id_source}_challenge_hud_banner"));
-        let mut action = HudBannerAction::None;
-        egui::TopBottomPanel::top(panel_id).show_inside(ui, |ui| {
-            action = match &self.challenge_hud.mode {
-                ChallengeHudMode::Story {
-                    story, step_index, ..
-                } => draw_story_banner(ui, story, *step_index, &observables),
-                ChallengeHudMode::Challenge {
-                    challenge,
-                    solved,
-                    currently_satisfied,
-                    show_hint,
-                    ..
-                } => draw_challenge_banner(
-                    ui,
-                    challenge,
-                    (*solved, *currently_satisfied, *show_hint, self.is_diverged),
-                    &observables,
-                ),
-                ChallengeHudMode::Inactive => HudBannerAction::None,
-            };
-            if self.challenge_hud.sandbox.is_open {
-                ui.separator();
-                self.draw_sandbox_row(ui, &observables);
-            }
-        });
-        self.apply_hud_banner_action(ctx, action);
+pub(in crate::framework) fn render_challenge_hud_panel(
+    fw: &mut SimulationFramework,
+    ui: &mut egui::Ui,
+    ctx: &egui::Context,
+    id_source: &str,
+) {
+    if matches!(fw.challenge.challenge_hud.mode, ChallengeHudMode::Inactive)
+        && !fw.challenge.challenge_hud.sandbox.is_open
+    {
+        return;
     }
-
-    fn draw_sandbox_row(&mut self, ui: &mut egui::Ui, observables: &[(&'static str, f64)]) {
-        let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
-        let mut edited = false;
-        ui.horizontal_wrapped(|ui| {
-            ui.strong("🧪 AST Sandbox:");
-            edited = ui
-                .add(
-                    egui::TextEdit::singleline(&mut self.challenge_hud.sandbox.formula)
-                        .hint_text("e.g. expected_growth_rate < 0 && stake_multiplier > 2")
-                        .desired_width(280.0),
-                )
-                .changed();
-            match &self.challenge_hud.sandbox.last_eval {
-                Ok(true) => ui.colored_label(palette.success, "✅ Predicate TRUE"),
-                Ok(false) => ui.colored_label(ui.visuals().weak_text_color(), "⏳ Predicate FALSE"),
-                Err(err) => ui.colored_label(palette.error, format!("⚠️ {err}")),
-            };
-        });
-        if edited {
-            let next = self.challenge_hud.sandbox.formula.clone();
-            self.challenge_hud.sandbox.set_formula(&next);
-            self.eval_sandbox_with_observables(observables, Some(&ui.ctx().clone()));
+    crate::framework::story_hud::flush_hud_announcements(fw, ctx);
+    let observables = fw
+        .active_tool
+        .as_ref()
+        .map(|t| t.observables())
+        .unwrap_or_default();
+    let panel_id = scoped_panel_id(ui, format!("{id_source}_challenge_hud_banner"));
+    let mut action = HudBannerAction::None;
+    egui::TopBottomPanel::top(panel_id).show_inside(ui, |ui| {
+        action = match &fw.challenge.challenge_hud.mode {
+            ChallengeHudMode::Story {
+                story, step_index, ..
+            } => draw_story_banner(ui, story, *step_index, &observables),
+            ChallengeHudMode::Challenge {
+                challenge,
+                solved,
+                currently_satisfied,
+                show_hint,
+                ..
+            } => draw_challenge_banner(
+                ui,
+                challenge,
+                (*solved, *currently_satisfied, *show_hint, fw.is_diverged),
+                &observables,
+            ),
+            ChallengeHudMode::Inactive => HudBannerAction::None,
+        };
+        if fw.challenge.challenge_hud.sandbox.is_open {
+            ui.separator();
+            draw_sandbox_row(fw, ui, &observables);
         }
-    }
+    });
+    apply_hud_banner_action(fw, ctx, action);
+}
 
-    fn apply_hud_banner_action(&mut self, ctx: &egui::Context, action: HudBannerAction) {
-        match action {
-            HudBannerAction::None => {}
-            HudBannerAction::StepStory(idx) => {
-                let _ = self.step_story(idx);
-                self.flush_hud_announcements(ctx);
-                ctx.request_repaint();
+pub(in crate::framework) fn draw_sandbox_row(
+    fw: &mut SimulationFramework,
+    ui: &mut egui::Ui,
+    observables: &[(&'static str, f64)],
+) {
+    let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
+    let mut edited = false;
+    ui.horizontal_wrapped(|ui| {
+        ui.strong("🧪 AST Sandbox:");
+        edited = ui
+            .add(
+                egui::TextEdit::singleline(&mut fw.challenge.challenge_hud.sandbox.formula)
+                    .hint_text("e.g. expected_growth_rate < 0 && stake_multiplier > 2")
+                    .desired_width(280.0),
+            )
+            .changed();
+        match &fw.challenge.challenge_hud.sandbox.last_eval {
+            Ok(true) => ui.colored_label(palette.success, "✅ Predicate TRUE"),
+            Ok(false) => ui.colored_label(ui.visuals().weak_text_color(), "⏳ Predicate FALSE"),
+            Err(err) => ui.colored_label(palette.error, format!("⚠️ {err}")),
+        };
+    });
+    if edited {
+        let next = fw.challenge.challenge_hud.sandbox.formula.clone();
+        fw.challenge.challenge_hud.sandbox.set_formula(&next);
+        crate::framework::story_hud::eval_sandbox_with_observables(
+            fw,
+            observables,
+            Some(&ui.ctx().clone()),
+        );
+    }
+}
+
+fn apply_hud_banner_action(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+    action: HudBannerAction,
+) {
+    match action {
+        HudBannerAction::None => {}
+        HudBannerAction::StepStory(idx) => {
+            let _ = crate::framework::story_hud::step_story(fw, idx);
+            crate::framework::story_hud::flush_hud_announcements(fw, ctx);
+            ctx.request_repaint();
+        }
+        HudBannerAction::ToggleHint => {
+            if let ChallengeHudMode::Challenge {
+                ref mut show_hint, ..
+            } = fw.challenge.challenge_hud.mode
+            {
+                *show_hint = !*show_hint;
             }
-            HudBannerAction::ToggleHint => {
-                if let ChallengeHudMode::Challenge {
-                    ref mut show_hint, ..
-                } = self.challenge_hud.mode
-                {
-                    *show_hint = !*show_hint;
-                }
-            }
-            HudBannerAction::ResetChallenge => {
-                let _ = self.reset_active_challenge();
-                ctx.request_repaint();
-            }
-            HudBannerAction::ToggleSandbox => {
-                self.challenge_hud.sandbox.is_open = !self.challenge_hud.sandbox.is_open;
-            }
-            HudBannerAction::CloseHud => {
-                self.clear_challenge_hud();
-                ctx.request_repaint();
-            }
+        }
+        HudBannerAction::ResetChallenge => {
+            let _ = crate::framework::story_hud::reset_active_challenge(fw);
+            ctx.request_repaint();
+        }
+        HudBannerAction::ToggleSandbox => {
+            fw.challenge.challenge_hud.sandbox.is_open =
+                !fw.challenge.challenge_hud.sandbox.is_open;
+        }
+        HudBannerAction::CloseHud => {
+            crate::framework::story_hud::clear_challenge_hud(fw);
+            ctx.request_repaint();
         }
     }
 }

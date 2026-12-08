@@ -78,8 +78,15 @@ pub(crate) fn collect_rs_files_filtered<P: AsRef<Path>>(
     collect_files_by_extensions(roots, &["rs"], excluded_dirs)
 }
 
-pub fn check_file_lengths(members: &[String]) -> Vec<String> {
+pub const FILE_LENGTH_WARN_LINES: usize = 450;
+pub const FILE_LENGTH_MAX_LINES: usize = 500;
+
+pub fn check_file_lengths_with_warnings(
+    members: &[String],
+    warn_threshold: usize,
+) -> (Vec<String>, Vec<String>) {
     let mut exceeding = Vec::new();
+    let mut warnings = Vec::new();
 
     for path in collect_files_by_extensions(
         members,
@@ -88,16 +95,26 @@ pub fn check_file_lengths(members: &[String]) -> Vec<String> {
     ) {
         if let Ok(content) = fs::read_to_string(&path) {
             let lines = content.lines().count();
-            if lines > 500 {
+            if lines > FILE_LENGTH_MAX_LINES {
                 exceeding.push(format!(
                     "File length violation: {} ({} lines)",
+                    path.display(),
+                    lines
+                ));
+            } else if lines >= warn_threshold {
+                warnings.push(format!(
+                    "WARN: File approaching {FILE_LENGTH_MAX_LINES}-line ceiling: {} ({} lines; consider splitting or moving #[cfg(test)] to a sibling tests.rs)",
                     path.display(),
                     lines
                 ));
             }
         }
     }
-    exceeding
+    (exceeding, warnings)
+}
+
+pub fn check_file_lengths(members: &[String]) -> Vec<String> {
+    check_file_lengths_with_warnings(members, usize::MAX).0
 }
 
 pub fn check_staged_duplicates() {

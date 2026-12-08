@@ -137,7 +137,7 @@ fn test_all_tabs_render_undo_and_redo_buttons_matching_can_undo_and_can_redo() {
     let _ = run_frame(&ctx, &mut app, Vec::new());
     for tab_idx in 0..app.tabs.len() {
         app.selected_tab = tab_idx;
-        app.pane_tabs[0] = tab_idx;
+        app.layout.pane_tabs[0] = tab_idx;
         app.session_manager = WorkspaceSessionManager::default();
         let out_idle = run_frame(&ctx, &mut app, Vec::new());
         let undo_btns = find_buttons_matching(&out_idle, "↩ Undo");
@@ -288,13 +288,13 @@ fn test_focused_camera3d_and_pane_allow_ctrl_z_ctrl_y_and_questionmark() {
         &mut app,
         vec![key_ev(egui::Key::Questionmark, egui::Modifiers::NONE)],
     );
-    assert!(app.show_help_menu);
+    assert!(app.chrome.show_help_menu);
     let _ = run_frame(
         &ctx,
         &mut app,
         vec![key_ev(egui::Key::Questionmark, egui::Modifiers::NONE)],
     );
-    assert!(!app.show_help_menu);
+    assert!(!app.chrome.show_help_menu);
 }
 
 #[cfg(all(feature = "physics", feature = "ai"))]
@@ -427,9 +427,9 @@ fn test_chrome_toggles_and_focused_pane_leave_undo_depth_and_redo_stack_intact()
     }
     let _ = run_frame(&ctx, &mut app, Vec::new());
     app.show_starter_gallery = true;
-    app.show_diagnostics_panel = true;
-    app.show_info = false;
-    app.show_warnings = false;
+    app.diagnostics.show_diagnostics_panel = true;
+    app.diagnostics.show_info = false;
+    app.diagnostics.show_warnings = false;
     app.theme = ThemeMode::HighContrast;
     app.focus_pane(1);
     let _ = run_frame(&ctx, &mut app, Vec::new());
@@ -442,7 +442,7 @@ fn test_chrome_toggles_and_focused_pane_leave_undo_depth_and_redo_stack_intact()
     assert!((app.split_ratio - 0.72).abs() < 1e-5);
     assert_eq!(app.theme, ThemeMode::HighContrast);
     assert_eq!(app.focused_pane, 1);
-    assert!(app.show_diagnostics_panel && app.show_starter_gallery);
+    assert!(app.diagnostics.show_diagnostics_panel && app.show_starter_gallery);
     if let Some(fw) = app.pane_tab(0).and_then(|t| t.framework()) {
         assert!(fw.show_theory_portal);
     }

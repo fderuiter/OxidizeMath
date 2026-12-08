@@ -1,5 +1,7 @@
 //! Parallel and pinhole perspective 3D projection mathematics for [`super::Camera3D`].
 
+#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
+
 use super::{Camera3D, ProjectionMode};
 
 /// Default pinhole perspective camera distance (in world units) matching Gaussian Splatting.

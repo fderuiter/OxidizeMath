@@ -100,192 +100,204 @@ impl OdeSimSpec<'_> {
     }
 }
 
-impl OdeSolverTool {
-    /// Returns the per-RHS instruction cost of the active preset or custom expression(s).
-    #[must_use]
-    pub fn rhs_instruction_cost(&self) -> usize {
-        match self.preset {
-            OdePreset::Exponential
-            | OdePreset::HarmonicOscillator
-            | OdePreset::LogisticGrowth
-            | OdePreset::LinearSystem2D => 1,
-            OdePreset::Custom if self.custom_coupled => {
-                self.coupled_bank.total_instruction_count().max(1)
-            }
-            OdePreset::Custom => self.math_input.instruction_count().max(1),
-            OdePreset::PlanarCustom => self
-                .planar_bank
-                .total_instruction_count(&self.planar_x_input, &self.planar_y_input)
-                .max(1),
+/// Returns the per-RHS instruction cost of the active preset or custom expression(s).
+#[must_use]
+pub fn rhs_instruction_cost(tool: &OdeSolverTool) -> usize {
+    match tool.params.preset {
+        OdePreset::Exponential
+        | OdePreset::HarmonicOscillator
+        | OdePreset::LogisticGrowth
+        | OdePreset::LinearSystem2D => 1,
+        OdePreset::Custom if tool.custom.custom_coupled => {
+            tool.custom.coupled_bank.total_instruction_count().max(1)
         }
+        OdePreset::Custom => tool.custom.math_input.instruction_count().max(1),
+        OdePreset::PlanarCustom => tool
+            .custom
+            .planar_bank
+            .total_instruction_count(&tool.custom.planar_x_input, &tool.custom.planar_y_input)
+            .max(1),
     }
+}
 
-    /// Computes `(effective_dt, optional_notice)` for primary and seeded phase-plane trajectories.
-    #[must_use]
-    pub fn effective_primary_dt(&self) -> (f64, Option<String>) {
-        let Some(requested_steps) = checked_ode_step_count(self.dt, self.total_time) else {
-            return (self.dt, None);
-        };
-        let orbit_count = if self.has_second_state() {
-            (1 + self.seeded_ic.len()).min(1 + MAX_SEEDED_ORBITS)
+/// Computes `(effective_dt, optional_notice)` for primary and seeded phase-plane trajectories.
+#[must_use]
+pub fn effective_primary_dt(tool: &OdeSolverTool) -> (f64, Option<String>) {
+    let Some(requested_steps) = checked_ode_step_count(tool.params.dt, tool.params.total_time)
+    else {
+        return (tool.params.dt, None);
+    };
+    let orbit_count = if tool.has_second_state() {
+        (1 + tool.phase.seeded_ic.len()).min(1 + MAX_SEEDED_ORBITS)
+    } else {
+        1
+    };
+    let step_cap_by_orbits = (MAX_ODE_STEPS / orbit_count).max(1);
+    let ops_per_step = orbit_count
+        .saturating_mul(stages_for_method(tool.params.method))
+        .saturating_mul(rhs_instruction_cost(tool));
+    let step_cap_by_budget =
+        if requested_steps.saturating_mul(ops_per_step) <= MAX_ODE_SYNC_INSTRUCTIONS {
+            requested_steps
         } else {
-            1
+            (MAX_ODE_SYNC_INSTRUCTIONS / ops_per_step.max(1))
+                .clamp(MIN_ODE_BUDGET_STEPS, requested_steps)
         };
-        let step_cap_by_orbits = (MAX_ODE_STEPS / orbit_count).max(1);
-        let ops_per_step = orbit_count
-            .saturating_mul(stages_for_method(self.method))
-            .saturating_mul(self.rhs_instruction_cost());
-        let step_cap_by_budget =
-            if requested_steps.saturating_mul(ops_per_step) <= MAX_ODE_SYNC_INSTRUCTIONS {
-                requested_steps
-            } else {
-                (MAX_ODE_SYNC_INSTRUCTIONS / ops_per_step.max(1))
-                    .clamp(MIN_ODE_BUDGET_STEPS, requested_steps)
-            };
-        let max_steps = requested_steps
-            .min(step_cap_by_orbits)
-            .min(step_cap_by_budget);
-        if max_steps < requested_steps {
-            let eff_dt = (self.total_time / max_steps as f64).max(self.dt).max(1e-6);
-            let notice = format!(
-                "Solver work budget applied: scaled steps from {requested_steps} to {max_steps} (effective dt = {eff_dt:.4}s, {MAX_ODE_SYNC_INSTRUCTIONS} instruction cap)."
-            );
-            (eff_dt, Some(notice))
-        } else {
-            (self.dt, None)
-        }
-    }
-
-    /// Computes `(comparison_dt, optional_notice)` across Euler + Heun + RK4 (plus active symplectic method when rescaled).
-    #[must_use]
-    pub fn effective_comparison_dt(&self, primary_dt: f64) -> (f64, Option<String>) {
-        let base_dt = primary_dt.max(self.dt);
-        let Some(base_steps) = checked_ode_step_count(base_dt, self.total_time) else {
-            return (base_dt, None);
-        };
-        let rhs_cost = self.rhs_instruction_cost();
-        let base_ops = 7_usize.saturating_mul(rhs_cost);
-        if base_steps.saturating_mul(base_ops) <= MAX_ODE_COMPARISON_SYNC_INSTRUCTIONS {
-            return (base_dt, None);
-        }
-        let comp_stages = if self.method.is_symplectic() {
-            7 + stages_for_method(self.method)
-        } else {
-            7
-        };
-        let ops_per_step = comp_stages.saturating_mul(rhs_cost);
-        let capped_steps = (MAX_ODE_COMPARISON_SYNC_INSTRUCTIONS / ops_per_step.max(1))
-            .clamp(MIN_ODE_BUDGET_STEPS, base_steps);
-        if capped_steps < base_steps {
-            let comp_dt = (self.total_time / capped_steps as f64)
-                .max(base_dt)
-                .max(1e-6);
-            let notice = format!(
-                "Multi-solver comparison budget applied: aligned Euler/Heun/RK4 to {capped_steps} steps (comparison dt = {comp_dt:.4}s, {MAX_ODE_COMPARISON_SYNC_INSTRUCTIONS} instruction cap)."
-            );
-            (comp_dt, Some(notice))
-        } else {
-            (base_dt, None)
-        }
-    }
-
-    /// Validates bounds, dormant byte caps, and active custom expressions on isolated probes before mutating `self`.
-    pub(super) fn validate_deserialized_ode_state(&self, s: &OdeState) -> Result<(), String> {
-        validate_deserialized_ode_scalars(s)?;
-        validate_deserialized_ode_collections_and_axes(s)?;
-        validate_dormant_ode_expr_lengths(s)?;
-        let target_preset = s.preset.unwrap_or(self.preset);
-        match target_preset {
-            OdePreset::Custom if s.custom_coupled => self.validate_loaded_coupled_ode(s),
-            OdePreset::Custom => self.validate_loaded_scalar_ode(s),
-            OdePreset::PlanarCustom => validate_loaded_planar_ode(s),
-            _ => Ok(()),
-        }
-    }
-
-    fn validate_loaded_scalar_ode(&self, s: &OdeState) -> Result<(), String> {
-        let mut probe = default_scalar_ode_input();
-        let expr_src = if s.custom_expr.is_empty() {
-            self.math_input.raw_text.as_str()
-        } else {
-            s.custom_expr.as_str()
-        };
-        probe.set_expression(expr_src);
-        let param_k = s.custom_params.get("k").copied().unwrap_or(s.param_k);
-        let param_r = s.custom_params.get("r").copied().unwrap_or(s.param_r);
-        let param_cap_k = s
-            .custom_params
-            .get("cap_k")
-            .or_else(|| s.custom_params.get("K"))
-            .copied()
-            .unwrap_or(s.param_cap_k);
-        let mut merged = default_ode_custom_params(param_k, param_r, param_cap_k);
-        for (k, &v) in &s.custom_params {
-            merged.insert(k.clone(), v);
-        }
-        probe.set_params_map(&merged);
-        if let Some(err) = probe.error_message() {
-            return Err(reject_ode_formula(&err));
-        }
-        Ok(())
-    }
-
-    fn validate_loaded_coupled_ode(&self, s: &OdeState) -> Result<(), String> {
-        let mut bank = default_coupled_ode_bank();
-        let exprs = match &s.coupled_exprs {
-            Some([e0, e1]) => [e0.as_str(), e1.as_str()],
-            None => [self.coupled_bank.raw_text(0), self.coupled_bank.raw_text(1)],
-        };
-        bank.set_expressions(&exprs);
-        if !s.coupled_params.is_empty() {
-            bank.set_params_map(&s.coupled_params);
-        }
-        if let Some(err) = bank.first_error() {
-            return Err(reject_ode_formula(&err));
-        }
-        Ok(())
-    }
-
-    /// Computes `(sens_dt, inst_per_eval)` and updates `sensitivity_engine` with any budget notice.
-    pub(super) fn prepare_sensitivity_budget(&mut self, param_count: usize) -> (f64, usize) {
-        let primary_dt = self.budget_state.effective_dt.max(self.dt);
-        let base_steps = checked_ode_step_count(primary_dt, self.total_time).unwrap_or(1);
-        let stages = stages_for_method(self.method);
-        let inst_per_rhs = self.rhs_instruction_cost();
-        let (sens_steps, sens_notice) =
-            crate::sensitivity::SensitivityEngine::scale_steps_for_budget(
-                param_count,
-                base_steps,
-                stages,
-                inst_per_rhs,
-            );
-        let sens_dt = if sens_steps < base_steps {
-            (self.total_time / sens_steps as f64).max(primary_dt)
-        } else {
-            primary_dt
-        };
-        self.sensitivity_engine.set_budget_notice(sens_notice);
-        let inst_per_eval = sens_steps
-            .saturating_mul(stages)
-            .saturating_mul(inst_per_rhs);
-        (sens_dt, inst_per_eval)
-    }
-
-    pub(super) fn render_budget_notices(&mut self, ui: &mut egui::Ui) {
-        let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
-        announce_and_render_notice(
-            ui,
-            palette.warning,
-            self.budget_state.primary_notice.as_deref(),
-            &mut self.budget_state.last_announced_primary,
+    let max_steps = requested_steps
+        .min(step_cap_by_orbits)
+        .min(step_cap_by_budget);
+    if max_steps < requested_steps {
+        let eff_dt = (tool.params.total_time / max_steps as f64)
+            .max(tool.params.dt)
+            .max(1e-6);
+        let notice = format!(
+            "Solver work budget applied: scaled steps from {requested_steps} to {max_steps} (effective dt = {eff_dt:.4}s, {MAX_ODE_SYNC_INSTRUCTIONS} instruction cap)."
         );
-        announce_and_render_notice(
-            ui,
-            palette.warning,
-            self.budget_state.comparison_notice.as_deref(),
-            &mut self.budget_state.last_announced_comparison,
-        );
+        (eff_dt, Some(notice))
+    } else {
+        (tool.params.dt, None)
     }
+}
+
+/// Computes `(comparison_dt, optional_notice)` across Euler + Heun + RK4 (plus active symplectic method when rescaled).
+#[must_use]
+pub fn effective_comparison_dt(tool: &OdeSolverTool, primary_dt: f64) -> (f64, Option<String>) {
+    let base_dt = primary_dt.max(tool.params.dt);
+    let Some(base_steps) = checked_ode_step_count(base_dt, tool.params.total_time) else {
+        return (base_dt, None);
+    };
+    let rhs_cost = rhs_instruction_cost(tool);
+    let base_ops = 7_usize.saturating_mul(rhs_cost);
+    if base_steps.saturating_mul(base_ops) <= MAX_ODE_COMPARISON_SYNC_INSTRUCTIONS {
+        return (base_dt, None);
+    }
+    let comp_stages = if tool.params.method.is_symplectic() {
+        7 + stages_for_method(tool.params.method)
+    } else {
+        7
+    };
+    let ops_per_step = comp_stages.saturating_mul(rhs_cost);
+    let capped_steps = (MAX_ODE_COMPARISON_SYNC_INSTRUCTIONS / ops_per_step.max(1))
+        .clamp(MIN_ODE_BUDGET_STEPS, base_steps);
+    if capped_steps < base_steps {
+        let comp_dt = (tool.params.total_time / capped_steps as f64)
+            .max(base_dt)
+            .max(1e-6);
+        let notice = format!(
+            "Multi-solver comparison budget applied: aligned Euler/Heun/RK4 to {capped_steps} steps (comparison dt = {comp_dt:.4}s, {MAX_ODE_COMPARISON_SYNC_INSTRUCTIONS} instruction cap)."
+        );
+        (comp_dt, Some(notice))
+    } else {
+        (base_dt, None)
+    }
+}
+
+/// Validates bounds, dormant byte caps, and active custom expressions on isolated probes before mutating `tool`.
+pub(super) fn validate_deserialized_ode_state(
+    tool: &OdeSolverTool,
+    s: &OdeState,
+) -> Result<(), String> {
+    validate_deserialized_ode_scalars(s)?;
+    validate_deserialized_ode_collections_and_axes(s)?;
+    validate_dormant_ode_expr_lengths(s)?;
+    let target_preset = s.preset.unwrap_or(tool.params.preset);
+    match target_preset {
+        OdePreset::Custom if s.custom_coupled => validate_loaded_coupled_ode(tool, s),
+        OdePreset::Custom => validate_loaded_scalar_ode(tool, s),
+        OdePreset::PlanarCustom => validate_loaded_planar_ode(s),
+        _ => Ok(()),
+    }
+}
+
+fn validate_loaded_scalar_ode(tool: &OdeSolverTool, s: &OdeState) -> Result<(), String> {
+    let mut probe = default_scalar_ode_input();
+    let expr_src = if s.custom_expr.is_empty() {
+        tool.custom.math_input.raw_text.as_str()
+    } else {
+        s.custom_expr.as_str()
+    };
+    probe.set_expression(expr_src);
+    let param_k = s.custom_params.get("k").copied().unwrap_or(s.param_k);
+    let param_r = s.custom_params.get("r").copied().unwrap_or(s.param_r);
+    let param_cap_k = s
+        .custom_params
+        .get("cap_k")
+        .or_else(|| s.custom_params.get("K"))
+        .copied()
+        .unwrap_or(s.param_cap_k);
+    let mut merged = default_ode_custom_params(param_k, param_r, param_cap_k);
+    for (k, &v) in &s.custom_params {
+        merged.insert(k.clone(), v);
+    }
+    probe.set_params_map(&merged);
+    if let Some(err) = probe.error_message() {
+        return Err(reject_ode_formula(&err));
+    }
+    Ok(())
+}
+
+fn validate_loaded_coupled_ode(tool: &OdeSolverTool, s: &OdeState) -> Result<(), String> {
+    let mut bank = default_coupled_ode_bank();
+    let exprs = match &s.coupled_exprs {
+        Some([e0, e1]) => [e0.as_str(), e1.as_str()],
+        None => [
+            tool.custom.coupled_bank.raw_text(0),
+            tool.custom.coupled_bank.raw_text(1),
+        ],
+    };
+    bank.set_expressions(&exprs);
+    if !s.coupled_params.is_empty() {
+        bank.set_params_map(&s.coupled_params);
+    }
+    if let Some(err) = bank.first_error() {
+        return Err(reject_ode_formula(&err));
+    }
+    Ok(())
+}
+
+/// Computes `(sens_dt, inst_per_eval)` and updates `sensitivity_engine` with any budget notice.
+pub(super) fn prepare_sensitivity_budget(
+    tool: &mut OdeSolverTool,
+    param_count: usize,
+) -> (f64, usize) {
+    let primary_dt = tool.analysis.budget_state.effective_dt.max(tool.params.dt);
+    let base_steps = checked_ode_step_count(primary_dt, tool.params.total_time).unwrap_or(1);
+    let stages = stages_for_method(tool.params.method);
+    let inst_per_rhs = rhs_instruction_cost(tool);
+    let (sens_steps, sens_notice) = crate::sensitivity::SensitivityEngine::scale_steps_for_budget(
+        param_count,
+        base_steps,
+        stages,
+        inst_per_rhs,
+    );
+    let sens_dt = if sens_steps < base_steps {
+        (tool.params.total_time / sens_steps as f64).max(primary_dt)
+    } else {
+        primary_dt
+    };
+    tool.analysis
+        .sensitivity_engine
+        .set_budget_notice(sens_notice);
+    let inst_per_eval = sens_steps
+        .saturating_mul(stages)
+        .saturating_mul(inst_per_rhs);
+    (sens_dt, inst_per_eval)
+}
+
+pub(super) fn render_budget_notices(tool: &mut OdeSolverTool, ui: &mut egui::Ui) {
+    let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
+    announce_and_render_notice(
+        ui,
+        palette.warning,
+        tool.analysis.budget_state.primary_notice.as_deref(),
+        &mut tool.analysis.budget_state.last_announced_primary,
+    );
+    announce_and_render_notice(
+        ui,
+        palette.warning,
+        tool.analysis.budget_state.comparison_notice.as_deref(),
+        &mut tool.analysis.budget_state.last_announced_comparison,
+    );
 }
 
 fn announce_and_render_notice(

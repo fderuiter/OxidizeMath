@@ -299,11 +299,11 @@ fn test_keyboard_shortcuts_modal_renders_and_closes_with_updated_aria() {
     };
 
     let open_output = run_frame_with_rect(&ctx, &mut app, &mut frame, q_event());
-    assert!(app.show_help_menu);
+    assert!(app.chrome.show_help_menu);
     assert!(!open_output.shapes.is_empty());
 
     let _ = run_frame_with_rect(&ctx, &mut app, &mut frame, q_event());
-    assert!(!app.show_help_menu);
+    assert!(!app.chrome.show_help_menu);
     let close_aria = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
     assert_eq!(close_aria, Some("Keyboard shortcuts closed".to_string()));
 }

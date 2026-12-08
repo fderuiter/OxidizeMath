@@ -66,11 +66,11 @@ impl OdeSolverTool {
         y: f64,
         custom_spec: Option<&CustomOdeSpec>,
     ) -> [f64; 2] {
-        match self.preset {
-            OdePreset::HarmonicOscillator => [y, -self.param_k * x],
+        match self.params.preset {
+            OdePreset::HarmonicOscillator => [y, -self.params.param_k * x],
             OdePreset::LinearSystem2D => [
-                self.matrix_a[0][0] * x + self.matrix_a[0][1] * y,
-                self.matrix_a[1][0] * x + self.matrix_a[1][1] * y,
+                self.params.matrix_a[0][0] * x + self.params.matrix_a[0][1] * y,
+                self.params.matrix_a[1][0] * x + self.params.matrix_a[1][1] * y,
             ],
             OdePreset::PlanarCustom => {
                 if let Some(CustomOdeSpec::Coupled {
@@ -83,16 +83,20 @@ impl OdeSolverTool {
                     let p = &params[..*param_len];
                     [dy.eval_3d(t, x, y, p), dv.eval_3d(t, x, y, p)]
                 } else {
-                    let spec = self.planar_bank.to_coupled_spec(
-                        &self.planar_x_input,
-                        &self.planar_y_input,
-                        [self.param_k, self.param_r, self.param_cap_k],
-                        self.synced_legacy_params,
+                    let spec = self.custom.planar_bank.to_coupled_spec(
+                        &self.custom.planar_x_input,
+                        &self.custom.planar_y_input,
+                        [
+                            self.params.param_k,
+                            self.params.param_r,
+                            self.params.param_cap_k,
+                        ],
+                        self.params.synced_legacy_params,
                     );
                     self.eval_planar_rhs_at(t, x, y, Some(&spec))
                 }
             }
-            OdePreset::Custom if self.custom_coupled => {
+            OdePreset::Custom if self.custom.custom_coupled => {
                 if let Some(CustomOdeSpec::Coupled {
                     dy,
                     dv,
@@ -103,8 +107,8 @@ impl OdeSolverTool {
                     let p = &params[..*param_len];
                     [dy.eval_3d(t, x, y, p), dv.eval_3d(t, x, y, p)]
                 } else {
-                    let compiled = self.coupled_bank.active_compiled();
-                    let p = self.coupled_bank.param_slice();
+                    let compiled = self.custom.coupled_bank.active_compiled();
+                    let p = self.custom.coupled_bank.param_slice();
                     match (compiled.first(), compiled.get(1)) {
                         (Some(dy), Some(dv)) => [dy.eval_3d(t, x, y, p), dv.eval_3d(t, x, y, p)],
                         _ => [f64::NAN, f64::NAN],
@@ -337,24 +341,24 @@ impl OdeSolverTool {
         use crate::sensitivity::canonical_f64_bits;
 
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
-        (self.preset as u8, self.method as u8).hash(&mut hasher);
+        (self.params.preset as u8, self.params.method as u8).hash(&mut hasher);
         for val in [
-            self.dt,
-            self.total_time,
-            self.param_k,
-            self.param_r,
-            self.param_cap_k,
-            self.ic_y0,
-            self.ic_v0,
+            self.params.dt,
+            self.params.total_time,
+            self.params.param_k,
+            self.params.param_r,
+            self.params.param_cap_k,
+            self.params.ic_y0,
+            self.params.ic_v0,
         ] {
             canonical_f64_bits(val).hash(&mut hasher);
         }
-        for val in self.matrix_a.iter().flatten() {
+        for val in self.params.matrix_a.iter().flatten() {
             canonical_f64_bits(*val).hash(&mut hasher);
         }
-        if self.preset == OdePreset::PlanarCustom {
-            self.planar_x_input.raw_text.hash(&mut hasher);
-            self.planar_y_input.raw_text.hash(&mut hasher);
+        if self.params.preset == OdePreset::PlanarCustom {
+            self.custom.planar_x_input.raw_text.hash(&mut hasher);
+            self.custom.planar_y_input.raw_text.hash(&mut hasher);
         }
         if let Some(spec) = custom_spec {
             1_u8.hash(&mut hasher);
@@ -371,20 +375,23 @@ impl OdeSolverTool {
         custom_spec: Option<&CustomOdeSpec>,
         param_refs: &[(&str, f64)],
     ) -> Option<f64> {
-        if self.diverged || self.has_custom_input_error() {
+        if self.analysis.diverged || self.has_custom_input_error() {
             return None;
         }
-        let steps = crate::presets::checked_ode_step_count(primary_dt, self.total_time)?;
+        let steps = crate::presets::checked_ode_step_count(primary_dt, self.params.total_time)?;
         if self.y_series.len() != steps + 1
             || (self.has_second_state() && self.v_series.len() != steps + 1)
         {
             return None;
         }
-        if self.active_baseline_hash != Some(self.compute_active_baseline_hash(custom_spec)) {
+        if self.display.active_baseline_hash != Some(self.compute_active_baseline_hash(custom_spec))
+        {
             return None;
         }
-        if matches!(self.preset, OdePreset::Custom | OdePreset::PlanarCustom)
-            && !custom_spec.is_some_and(|spec| spec.matches_baseline_params(param_refs))
+        if matches!(
+            self.params.preset,
+            OdePreset::Custom | OdePreset::PlanarCustom
+        ) && !custom_spec.is_some_and(|spec| spec.matches_baseline_params(param_refs))
         {
             return None;
         }
@@ -393,41 +400,45 @@ impl OdeSolverTool {
 
     pub(super) fn run_sensitivity_analysis(&mut self, defer_gesture: bool) {
         if defer_gesture {
-            self.sensitivity_engine.defer_for_gesture();
+            self.analysis.sensitivity_engine.defer_for_gesture();
             return;
         }
-        self.sync_custom_params();
+        crate::tabs::analysis::ode::custom_spec::sync_custom_params(self);
 
         use crate::sensitivity::canonical_f64_bits;
 
-        let dynamic_params = self.collect_sensitivity_params();
+        let dynamic_params = crate::tabs::analysis::ode::ui::collect_sensitivity_params(self);
         let param_refs: Vec<(&str, f64)> = dynamic_params
             .iter()
             .map(|(k, v)| (k.as_str(), *v))
             .collect();
 
-        let primary_dt = self.budget_state.effective_dt.max(self.dt);
-        let (sens_dt, inst_per_eval) = self.prepare_sensitivity_budget(param_refs.len());
+        let primary_dt = self.analysis.budget_state.effective_dt.max(self.params.dt);
+        let (sens_dt, inst_per_eval) =
+            crate::tabs::analysis::ode::budget::prepare_sensitivity_budget(self, param_refs.len());
 
         let custom_spec = self.build_custom_ode_spec();
         let baseline_hint = ((sens_dt - primary_dt).abs() <= 1e-15)
             .then(|| self.reusable_baseline_final_y(primary_dt, custom_spec.as_ref(), &param_refs))
             .flatten();
         let base_spec = super::comparison::OdeSimSpec {
-            preset: self.preset,
-            method: self.method,
+            preset: self.params.preset,
+            method: self.params.method,
             dt: sens_dt,
-            total_time: self.total_time,
-            param_k: self.param_k,
-            param_r: self.param_r,
-            param_cap_k: self.param_cap_k,
-            ic_y0: self.ic_y0,
-            ic_v0: self.ic_v0,
-            matrix_a: self.matrix_a,
+            total_time: self.params.total_time,
+            param_k: self.params.param_k,
+            param_r: self.params.param_r,
+            param_cap_k: self.params.param_cap_k,
+            ic_y0: self.params.ic_y0,
+            ic_v0: self.params.ic_v0,
+            matrix_a: self.params.matrix_a,
             custom_spec: custom_spec.as_ref(),
         };
-        let custom_ctx = matches!(self.preset, OdePreset::Custom | OdePreset::PlanarCustom)
-            .then_some(CustomOdeContext(custom_spec.as_ref()));
+        let custom_ctx = matches!(
+            self.params.preset,
+            OdePreset::Custom | OdePreset::PlanarCustom
+        )
+        .then_some(CustomOdeContext(custom_spec.as_ref()));
         let context = (
             base_spec.preset as u8,
             base_spec.method as u8,
@@ -436,12 +447,14 @@ impl OdeSolverTool {
             custom_ctx,
         );
 
-        self.sensitivity_engine.compute_budgeted_with_baseline(
-            &param_refs,
-            &context,
-            baseline_hint,
-            inst_per_eval,
-            |p_map| eval_ode_final_state_planar(&base_spec, p_map),
-        );
+        self.analysis
+            .sensitivity_engine
+            .compute_budgeted_with_baseline(
+                &param_refs,
+                &context,
+                baseline_hint,
+                inst_per_eval,
+                |p_map| eval_ode_final_state_planar(&base_spec, p_map),
+            );
     }
 }

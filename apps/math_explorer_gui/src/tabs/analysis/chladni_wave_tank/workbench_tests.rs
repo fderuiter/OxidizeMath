@@ -192,11 +192,14 @@ fn test_chladni_noisy_sculpt_mask_coarsens_under_4kib() {
     use crate::url_state::MAX_DECODED_URL_STATE_BYTES;
 
     let mut noisy_tool = ChladniWaveTankTool::default();
-    for idx in 0..noisy_tool.sculpt_mask.len() {
-        noisy_tool.sculpt_mask[idx] = ((idx * 7 + (idx / GRID_SIZE) * 3) % 8) as u8;
+    for idx in 0..noisy_tool.sculpt.sculpt_mask.len() {
+        noisy_tool.sculpt.sculpt_mask[idx] = ((idx * 7 + (idx / GRID_SIZE) * 3) % 8) as u8;
     }
-    noisy_tool.state.sculpt_rle =
-        super::sculpt::encode_bounded_sculpt_rle(&noisy_tool.sculpt_mask, GRID_SIZE, GRID_SIZE);
+    noisy_tool.state.sculpt_rle = super::sculpt::encode_bounded_sculpt_rle(
+        &noisy_tool.sculpt.sculpt_mask,
+        GRID_SIZE,
+        GRID_SIZE,
+    );
     let noisy_json = noisy_tool.save_state().unwrap();
     assert!(noisy_json.len() < MAX_DECODED_URL_STATE_BYTES);
     assert!(noisy_tool.try_load_state(&noisy_json).is_ok());
@@ -253,8 +256,8 @@ fn test_chladni_accesskit_sculpt_reticle_space_stamp_meter_and_tab_exit() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let mut tool = ChladniWaveTankTool::default();
-    tool.brush_kit.interaction_mode = BrushInteractionMode::Sculpt;
-    tool.brush_kit.mode = BrushMode::PotentialBarrier;
+    tool.sculpt.brush_kit.interaction_mode = BrushInteractionMode::Sculpt;
+    tool.sculpt.brush_kit.mode = BrushMode::PotentialBarrier;
     tool.step_simulation();
 
     let ctx = Context::default();
@@ -264,14 +267,14 @@ fn test_chladni_accesskit_sculpt_reticle_space_stamp_meter_and_tab_exit() {
     }
 
     let canvas_nodes = focus_canvas_and_verify_meter(&ctx, &mut tool);
-    let start_cursor = tool.brush_kit.cursor_pos;
-    let start_radius = tool.brush_kit.radius;
+    let start_cursor = tool.sculpt.brush_kit.cursor_pos;
+    let start_radius = tool.sculpt.brush_kit.radius;
     let _ = ctx.run(raw_key(Key::ArrowRight), |ctx| tool.show(ctx));
     let _ = ctx.run(raw_key(Key::ArrowUp), |ctx| tool.show(ctx));
     let _ = ctx.run(raw_key(Key::CloseBracket), |ctx| tool.show(ctx));
-    assert!(tool.brush_kit.cursor_pos[0] > start_cursor[0]);
-    assert!(tool.brush_kit.cursor_pos[1] > start_cursor[1]);
-    assert!(tool.brush_kit.radius > start_radius);
+    assert!(tool.sculpt.brush_kit.cursor_pos[0] > start_cursor[0]);
+    assert!(tool.sculpt.brush_kit.cursor_pos[1] > start_cursor[1]);
+    assert!(tool.sculpt.brush_kit.radius > start_radius);
 
     assert!(tool.state.sculpt_rle.is_empty());
     let _ = ctx.run(raw_key(Key::Space), |ctx| tool.show(ctx));
@@ -297,7 +300,7 @@ fn test_phononic_bravais_crystal_ast_potential_and_dispersion_mashup() {
     baseline.apply_preset(TankPreset::AcousticLens);
     baseline.state.lens_enabled = false;
     baseline.rebuild_domain_and_warmup(240);
-    let base_energy: f64 = baseline.detector_buf.iter().sum();
+    let base_energy: f64 = baseline.spectral.detector_buf.iter().sum();
     assert!(base_energy > 0.0);
 
     let mut crystal = ChladniWaveTankTool::default();
@@ -313,7 +316,7 @@ fn test_phononic_bravais_crystal_ast_potential_and_dispersion_mashup() {
         assert!(!crystal.state.sculpt_rle.is_empty());
     }
     crystal.rebuild_domain_and_warmup(240);
-    let crystal_energy: f64 = crystal.detector_buf.iter().sum();
+    let crystal_energy: f64 = crystal.spectral.detector_buf.iter().sum();
     assert!((crystal_energy - base_energy).abs() > 1.0e-3 * base_energy);
 
     let mut ast_tool = ChladniWaveTankTool::default();
@@ -324,7 +327,7 @@ fn test_phononic_bravais_crystal_ast_potential_and_dispersion_mashup() {
         .set_ast_formula("sqrt(max(0.55, 2.0 - ((x - 0.44)^2 + (y - 0.5)^2) / 0.045))");
     ast_tool.metamaterial.ast_enabled = true;
     ast_tool.rebuild_domain_and_warmup(240);
-    let ast_energy: f64 = ast_tool.detector_buf.iter().sum();
+    let ast_energy: f64 = ast_tool.spectral.detector_buf.iter().sum();
     assert!((ast_energy - base_energy).abs() > 1.0e-3 * base_energy);
 
     ast_tool.stamp_ast_potential_to_sculpt();

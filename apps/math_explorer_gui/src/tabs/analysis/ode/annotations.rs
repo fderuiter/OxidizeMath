@@ -50,12 +50,12 @@ fn render_preset_asymptote_callout(
     text_color: Color32,
     palette: &crate::app::SemanticPalette,
 ) {
-    match tool.preset {
+    match tool.params.preset {
         OdePreset::LogisticGrowth => {
-            if tool.param_cap_k.is_finite() && tool.total_time.is_finite() {
+            if tool.params.param_cap_k.is_finite() && tool.params.total_time.is_finite() {
                 let callout_cap = Callout::new(
-                    [tool.total_time, tool.param_cap_k],
-                    format!("Carrying Capacity: K = {:.2}", tool.param_cap_k),
+                    [tool.params.total_time, tool.params.param_cap_k],
+                    format!("Carrying Capacity: K = {:.2}", tool.params.param_cap_k),
                 )
                 .offset(Vec2::new(-45.0, -25.0))
                 .leader_stroke(Stroke::new(1.5_f32, palette.success))
@@ -67,13 +67,14 @@ fn render_preset_asymptote_callout(
             }
         }
         OdePreset::Exponential => {
-            if tool.param_k <= 0.0 && tool.total_time.is_finite() {
-                let callout_ss = Callout::new([tool.total_time, 0.0], "Steady State: y = 0.00")
-                    .offset(Vec2::new(-40.0, -25.0))
-                    .leader_stroke(Stroke::new(1.5_f32, palette.series_color(1)))
-                    .frame(bg_fill, frame_stroke)
-                    .corner_radius(CornerRadius::same(4))
-                    .text_color(text_color);
+            if tool.params.param_k <= 0.0 && tool.params.total_time.is_finite() {
+                let callout_ss =
+                    Callout::new([tool.params.total_time, 0.0], "Steady State: y = 0.00")
+                        .offset(Vec2::new(-40.0, -25.0))
+                        .leader_stroke(Stroke::new(1.5_f32, palette.series_color(1)))
+                        .frame(bg_fill, frame_stroke)
+                        .corner_radius(CornerRadius::same(4))
+                        .text_color(text_color);
 
                 plot_ui.callout(callout_ss);
             }
@@ -96,34 +97,39 @@ fn render_preset_asymptote_callout(
 
 /// Locates an interpolated zero crossing $y(t) = 0$ of the simulated trajectory near the horizon midpoint.
 pub(crate) fn harmonic_equilibrium_root(tool: &OdeSolverTool) -> Option<f64> {
-    if tool.series_cache.matches_all(
+    if tool.display.series_cache.matches_all(
         &tool.time_series,
         &tool.y_series,
         &tool.v_series,
-        tool.total_time,
-        tool.ic_y0,
-        tool.ic_v0,
+        tool.params.total_time,
+        tool.params.ic_y0,
+        tool.params.ic_v0,
     ) {
-        return tool.series_cache.harmonic_root();
+        return tool.display.series_cache.harmonic_root();
     }
-    if !tool.total_time.is_finite() {
+    if !tool.params.total_time.is_finite() {
         return None;
     }
     let series = (&tool.time_series[..], &tool.y_series[..]);
-    let mid = 0.5 * tool.total_time;
+    let mid = 0.5 * tool.params.total_time;
     math_explorer::poi::closest_threshold_crossing(&series, 0.0, mid)
-        .filter(|t| t.is_finite() && *t >= 0.0 && *t <= tool.total_time)
-        .or_else(|| (tool.ic_y0.abs() <= 1e-12 && tool.ic_v0.abs() <= 1e-12).then_some(0.0))
+        .filter(|t| t.is_finite() && *t >= 0.0 && *t <= tool.params.total_time)
+        .or_else(|| {
+            (tool.params.ic_y0.abs() <= 1e-12 && tool.params.ic_v0.abs() <= 1e-12).then_some(0.0)
+        })
 }
 
 /// Renders simulation callout annotations onto the ODE plot canvas.
 pub fn render_ode_callouts(plot_ui: &mut PlotUi<'_>, tool: &OdeSolverTool) {
     let (bg_fill, frame_stroke, text_color, palette) = callout_frame_styling(plot_ui);
     if tool.is_2d_phase_portrait() {
-        if tool.ic_y0.is_finite() && tool.ic_v0.is_finite() {
+        if tool.params.ic_y0.is_finite() && tool.params.ic_v0.is_finite() {
             let callout_ic = Callout::new(
-                [tool.ic_y0, tool.ic_v0],
-                format!("Initial State: ({:.2}, {:.2})", tool.ic_y0, tool.ic_v0),
+                [tool.params.ic_y0, tool.params.ic_v0],
+                format!(
+                    "Initial State: ({:.2}, {:.2})",
+                    tool.params.ic_y0, tool.params.ic_v0
+                ),
             )
             .offset(Vec2::new(35.0, -30.0))
             .leader_stroke(Stroke::new(1.5_f32, palette.series_color(0)))
@@ -132,7 +138,7 @@ pub fn render_ode_callouts(plot_ui: &mut PlotUi<'_>, tool: &OdeSolverTool) {
             .text_color(text_color);
             plot_ui.callout(callout_ic);
         }
-        if tool.preset == OdePreset::HarmonicOscillator {
+        if tool.params.preset == OdePreset::HarmonicOscillator {
             let callout_eq = Callout::new([0.0, 0.0], "Center Equilibrium (0, 0)")
                 .offset(Vec2::new(-35.0, 25.0))
                 .leader_stroke(Stroke::new(1.5_f32, palette.series_color(1)))
@@ -145,7 +151,7 @@ pub fn render_ode_callouts(plot_ui: &mut PlotUi<'_>, tool: &OdeSolverTool) {
     }
     render_initial_condition_callout(
         plot_ui,
-        tool.ic_y0,
+        tool.params.ic_y0,
         bg_fill,
         frame_stroke,
         text_color,
@@ -154,45 +160,44 @@ pub fn render_ode_callouts(plot_ui: &mut PlotUi<'_>, tool: &OdeSolverTool) {
     render_preset_asymptote_callout(plot_ui, tool, bg_fill, frame_stroke, text_color, &palette);
 }
 
-impl OdeSolverTool {
-    pub(crate) fn update_callouts(&mut self) {
-        if !self.diverged() && !self.y_series.is_empty() {
-            if self.is_2d_phase_portrait() {
-                self.callout_manager.set_auto_callout(
-                    "initial_condition",
-                    [self.ic_y0, self.ic_v0],
-                    format!("Initial ({:.2}, {:.2})", self.ic_y0, self.ic_v0),
-                    [-25.0, -25.0],
+pub(crate) fn update_callouts(tool: &mut OdeSolverTool) {
+    if !tool.diverged() && !tool.y_series.is_empty() {
+        if tool.is_2d_phase_portrait() {
+            tool.callout_manager.set_auto_callout(
+                "initial_condition",
+                [tool.params.ic_y0, tool.params.ic_v0],
+                format!(
+                    "Initial ({:.2}, {:.2})",
+                    tool.params.ic_y0, tool.params.ic_v0
+                ),
+                [-25.0, -25.0],
+            );
+            if let (Some(&last_y), Some(&last_v)) = (tool.y_series.last(), tool.v_series.last()) {
+                tool.callout_manager.set_auto_callout(
+                    "final_state",
+                    [last_y, last_v],
+                    format!("Final ({:.2}, {:.2})", last_y, last_v),
+                    [25.0, -25.0],
                 );
-                if let (Some(&last_y), Some(&last_v)) = (self.y_series.last(), self.v_series.last())
-                {
-                    self.callout_manager.set_auto_callout(
-                        "final_state",
-                        [last_y, last_v],
-                        format!("Final ({:.2}, {:.2})", last_y, last_v),
-                        [25.0, -25.0],
-                    );
-                }
-            } else {
-                self.callout_manager.set_auto_callout(
-                    "initial_condition",
-                    [0.0, self.ic_y0],
-                    format!("Initial (0, {:.2})", self.ic_y0),
-                    [-25.0, -25.0],
-                );
-                if let (Some(&last_t), Some(&last_y)) =
-                    (self.time_series.last(), self.y_series.last())
-                {
-                    self.callout_manager.set_auto_callout(
-                        "final_state",
-                        [last_t, last_y],
-                        format!("Final ({:.2}, {:.2})", last_t, last_y),
-                        [25.0, -25.0],
-                    );
-                }
             }
-        } else if self.diverged() {
-            self.callout_manager.clear_auto();
+        } else {
+            tool.callout_manager.set_auto_callout(
+                "initial_condition",
+                [0.0, tool.params.ic_y0],
+                format!("Initial (0, {:.2})", tool.params.ic_y0),
+                [-25.0, -25.0],
+            );
+            if let (Some(&last_t), Some(&last_y)) = (tool.time_series.last(), tool.y_series.last())
+            {
+                tool.callout_manager.set_auto_callout(
+                    "final_state",
+                    [last_t, last_y],
+                    format!("Final ({:.2}, {:.2})", last_t, last_y),
+                    [25.0, -25.0],
+                );
+            }
         }
+    } else if tool.diverged() {
+        tool.callout_manager.clear_auto();
     }
 }

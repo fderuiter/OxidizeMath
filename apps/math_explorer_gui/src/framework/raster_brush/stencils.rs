@@ -1,3 +1,5 @@
+#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
+
 use super::bresenham::bresenham_line;
 
 /// Preset geometric brush and obstacle stencils for 2D raster sculpting.

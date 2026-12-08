@@ -58,13 +58,13 @@ fn begin_or_end_quad_drag(
             || horiz_resp.hovered()
             || hover_pos.is_some_and(|p| horiz_rect.contains(p)));
 
-    let was_dragging = app.dragging_quad_axes;
+    let was_dragging = app.layout.dragging_quad_axes;
     let start_key = vert_resp.id.with("quad_drag_start");
     if (vert_hovered || horiz_hovered) && ctx.input(|i| i.pointer.any_pressed()) {
-        if app.dragging_quad_axes == (false, false) {
-            ctx.data_mut(|d| d.insert_temp(start_key, app.quad_split_ratios));
+        if app.layout.dragging_quad_axes == (false, false) {
+            ctx.data_mut(|d| d.insert_temp(start_key, app.layout.quad_split_ratios));
         }
-        app.dragging_quad_axes = if in_intersection || (vert_hovered && horiz_hovered) {
+        app.layout.dragging_quad_axes = if in_intersection || (vert_hovered && horiz_hovered) {
             vert_resp.request_focus();
             (true, true)
         } else if vert_hovered {
@@ -76,7 +76,7 @@ fn begin_or_end_quad_drag(
         };
     }
     if !ctx.input(|i| i.pointer.primary_down()) {
-        app.dragging_quad_axes = (false, false);
+        app.layout.dragging_quad_axes = (false, false);
     }
     ((vert_hovered, horiz_hovered), was_dragging)
 }
@@ -91,40 +91,44 @@ fn apply_quad_drag_delta_and_cursor(
 ) -> (bool, bool) {
     let mut changed = (false, false);
     let delta = ctx.input(|i| i.pointer.delta());
-    if app.dragging_quad_axes.0 && total_rect.width() > 0.0 {
-        let prev = app.quad_split_ratios.0;
-        app.quad_split_ratios.0 =
+    if app.layout.dragging_quad_axes.0 && total_rect.width() > 0.0 {
+        let prev = app.layout.quad_split_ratios.0;
+        app.layout.quad_split_ratios.0 =
             (prev + delta.x / total_rect.width()).clamp(MIN_SPLIT_RATIO, MAX_SPLIT_RATIO);
-        changed.0 = (app.quad_split_ratios.0 - prev).abs() > 1e-6;
+        changed.0 = (app.layout.quad_split_ratios.0 - prev).abs() > 1e-6;
     }
-    if app.dragging_quad_axes.1 && total_rect.height() > 0.0 {
-        let prev = app.quad_split_ratios.1;
-        app.quad_split_ratios.1 =
+    if app.layout.dragging_quad_axes.1 && total_rect.height() > 0.0 {
+        let prev = app.layout.quad_split_ratios.1;
+        app.layout.quad_split_ratios.1 =
             (prev + delta.y / total_rect.height()).clamp(MIN_SPLIT_RATIO, MAX_SPLIT_RATIO);
-        changed.1 = (app.quad_split_ratios.1 - prev).abs() > 1e-6;
+        changed.1 = (app.layout.quad_split_ratios.1 - prev).abs() > 1e-6;
     }
 
-    if app.dragging_quad_axes == (false, false) && was_dragging != (false, false) {
+    if app.layout.dragging_quad_axes == (false, false) && was_dragging != (false, false) {
         let start = ctx.data_mut(|d| {
             let val = d.get_temp::<(f32, f32)>(start_key);
             d.remove::<(f32, f32)>(start_key);
             val
         });
         if let Some((sx, sy)) = start {
-            if was_dragging.0 && (app.quad_split_ratios.0 - sx).abs() > 1e-4 {
-                announce_quad_axis_ratio(ctx, "Quad vertical split ratio", app.quad_split_ratios.0);
+            if was_dragging.0 && (app.layout.quad_split_ratios.0 - sx).abs() > 1e-4 {
+                announce_quad_axis_ratio(
+                    ctx,
+                    "Quad vertical split ratio",
+                    app.layout.quad_split_ratios.0,
+                );
             }
-            if was_dragging.1 && (app.quad_split_ratios.1 - sy).abs() > 1e-4 {
+            if was_dragging.1 && (app.layout.quad_split_ratios.1 - sy).abs() > 1e-4 {
                 announce_quad_axis_ratio(
                     ctx,
                     "Quad horizontal split ratio",
-                    app.quad_split_ratios.1,
+                    app.layout.quad_split_ratios.1,
                 );
             }
         }
     }
 
-    let active = app.dragging_quad_axes;
+    let active = app.layout.dragging_quad_axes;
     if active == (true, true) || (hovered.0 && hovered.1) {
         ctx.set_cursor_icon(egui::CursorIcon::Move);
     } else if active.0 || hovered.0 {
@@ -193,9 +197,9 @@ pub(super) fn interact_quad_sashes(
     let sense = egui::Sense::click_and_drag();
     let mut vert_resp = ui.interact(vert_rect, quad_vertical_sash_id(), sense);
     let mut horiz_resp = ui.interact(horiz_rect, quad_horizontal_sash_id(), sense);
-    let modal_open = app.command_palette.is_open
+    let modal_open = app.chrome.command_palette.is_open
         || app.show_starter_gallery
-        || app.show_help_menu
+        || app.chrome.show_help_menu
         || egui::Popup::is_any_open(ctx)
         || ctx.memory(|m| m.top_modal_layer().is_some());
 
@@ -223,7 +227,7 @@ pub(super) fn interact_quad_sashes(
         ctx,
         ui,
         &mut vert_resp,
-        &mut app.quad_split_ratios.0,
+        &mut app.layout.quad_split_ratios.0,
         v_spec,
     );
 
@@ -238,7 +242,7 @@ pub(super) fn interact_quad_sashes(
         ctx,
         ui,
         &mut horiz_resp,
-        &mut app.quad_split_ratios.1,
+        &mut app.layout.quad_split_ratios.1,
         h_spec,
     );
 

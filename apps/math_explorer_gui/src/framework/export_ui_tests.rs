@@ -160,9 +160,9 @@ fn test_framework_custom_figure_options_and_slug_filenames() {
     }));
 
     assert!(!framework.show_export_modal);
-    assert!(framework.export_bg_dark);
+    assert!(framework.export.export_bg_dark);
 
-    framework.open_export_modal_for_active_tool();
+    super::export_modal_host::open_export_modal_for_active_tool(&mut framework);
     assert!(framework.show_export_modal);
     assert_eq!(framework.export_options.width, 640);
     assert_eq!(framework.export_options.height, 480);
@@ -170,11 +170,12 @@ fn test_framework_custom_figure_options_and_slug_filenames() {
         framework.export_options.aspect_ratio,
         egui_plot::export::AspectRatioOption::Free
     );
-    assert!(!framework.export_bg_dark);
+    assert!(!framework.export.export_bg_dark);
     assert!(framework.export_options.log_x);
     assert!(!framework.export_options.log_y);
 
-    let (png, svg, gif) = SimulationFramework::export_filenames_for_tool("Custom Wave Solver");
+    let (png, svg, gif) =
+        crate::framework::export_modal_host::export_filenames_for_tool("Custom Wave Solver");
     assert_eq!(png, "custom_wave_solver_figure.png");
     assert_eq!(svg, "custom_wave_solver_figure.svg");
     assert_eq!(gif, "custom_wave_solver_animation.gif");
@@ -247,8 +248,8 @@ fn test_framework_polls_scoped_clipboard_status_when_modal_closed() {
     let framework_b = SimulationFramework::new("non_existent_domain_xyz");
     assert!(!framework_a.show_export_modal);
 
-    let scope_a = framework_a.export_modal_scope_id("shared_domain");
-    let scope_b = framework_b.export_modal_scope_id("shared_domain");
+    let scope_a = super::export_modal_host::export_modal_scope_id(&framework_a, "shared_domain");
+    let scope_b = super::export_modal_host::export_modal_scope_id(&framework_b, "shared_domain");
     assert_ne!(scope_a, scope_b);
     ctx.data_mut(|d| {
         d.insert_temp(
@@ -396,7 +397,7 @@ fn test_export_toast_buttons_announce_and_dismiss_on_escape() {
     }
     framework.export_queue.status = None;
 
-    framework.preset_dialog.toast_info = Some("Preset loaded".to_string());
+    framework.persistence.preset_dialog.toast_info = Some("Preset loaded".to_string());
     assert_framework_hover_and_escape(
         &ctx,
         &mut framework,
@@ -404,8 +405,8 @@ fn test_export_toast_buttons_announce_and_dismiss_on_escape() {
         "✖",
         "Dismiss notification",
     );
-    framework.preset_dialog.toast_info = None;
+    framework.persistence.preset_dialog.toast_info = None;
 
-    framework.preset_dialog.toast_error = Some("Bad preset".to_string());
+    framework.persistence.preset_dialog.toast_error = Some("Bad preset".to_string());
     assert_framework_hover_and_escape(&ctx, &mut framework, "toast_a11y", "✖", "Dismiss warning");
 }

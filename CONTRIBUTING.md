@@ -179,7 +179,7 @@ cargo check --workspace
 ```
 
 If you add new functionality, **you must add tests**.
-- **Unit Tests**: Place them in the same file as the code, in a `mod tests` module.
+- **Unit Tests**: Place them in an inline `#[cfg(test)] mod tests { ... }` block or extract them into an out-of-line `#[cfg(test)] mod tests;` sibling `tests.rs` (or `*_tests.rs`) file so unit tests receive a dedicated 500-line file budget without requiring file-level `opt_out = "tests"` attributes.
 - **Integration Tests**: Place them in the `tests/` directory.
 
 ##  Contributing to the GUI

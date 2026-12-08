@@ -126,6 +126,78 @@ pub fn parse_density_floors_toml(
     }))
 }
 
+/// Authorized `[[verify_suite.opt_outs]]` rule loaded from `verification_whitelist.toml`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct OptOutAllowRule {
+    pub(crate) path: String,
+    pub(crate) reason: String,
+}
+
+/// Parses `[[verify_suite.opt_outs]]` rules from `verification_whitelist.toml` TOML content.
+pub(crate) fn parse_verify_suite_opt_outs_toml(content: &str) -> Vec<OptOutAllowRule> {
+    let Ok(parsed) = content.parse::<toml::Table>() else {
+        return Vec::new();
+    };
+    let Some(entries) = parsed
+        .get("verify_suite")
+        .and_then(|v| v.as_table())
+        .and_then(|t| t.get("opt_outs"))
+        .and_then(|v| v.as_array())
+    else {
+        return Vec::new();
+    };
+    entries
+        .iter()
+        .filter_map(|v| {
+            let tbl = v.as_table()?;
+            let path = tbl.get("path")?.as_str()?.trim().to_string();
+            let reason = tbl.get("reason")?.as_str()?.trim().to_string();
+            (!path.is_empty() && !reason.is_empty()).then_some(OptOutAllowRule { path, reason })
+        })
+        .collect()
+}
+
+/// Returns `true` when `(file, reason)` matches an authorized `[[verify_suite.opt_outs]]` rule.
+pub(crate) fn is_opt_out_rule_allowed(rules: &[OptOutAllowRule], file: &str, reason: &str) -> bool {
+    let norm_file = file.replace('\\', "/");
+    let clean_file = norm_file.trim_start_matches("./");
+    rules.iter().any(|entry| {
+        if entry.reason != reason {
+            return false;
+        }
+        let norm_pat = entry.path.replace('\\', "/");
+        let clean_pat = norm_pat.trim_start_matches("./");
+        if clean_pat.is_empty() {
+            return false;
+        }
+        let is_dir_prefix = clean_pat.ends_with('/') || clean_pat.ends_with(':');
+        if let Some((pkg, rel)) = clean_pat.split_once(':') {
+            let suffix = format!("{}/{}", pkg.trim(), rel.trim_start_matches('/'));
+            return if is_dir_prefix {
+                clean_file.contains(&format!("/{suffix}")) || clean_file.starts_with(&suffix)
+            } else {
+                clean_file == suffix || clean_file.ends_with(&format!("/{suffix}"))
+            };
+        }
+        if is_dir_prefix {
+            clean_file.starts_with(clean_pat) || clean_file.contains(&format!("/{clean_pat}"))
+        } else {
+            clean_file == clean_pat || clean_file.ends_with(&format!("/{clean_pat}"))
+        }
+    })
+}
+
+/// Loads `[[verify_suite.opt_outs]]` rules from workspace `verification_whitelist.toml` when present.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn load_workspace_opt_out_rules() -> Vec<OptOutAllowRule> {
+    let Some(path) = find_workspace_whitelist_file() else {
+        return Vec::new();
+    };
+    std::fs::read_to_string(&path)
+        .map(|content| parse_verify_suite_opt_outs_toml(&content))
+        .unwrap_or_default()
+}
+
 /// Loads ratcheted [`DensityFloors`] from `verification_whitelist.toml` when present,
 /// falling back to [`DensityFloors::default`] outside a configured workspace.
 pub fn load_workspace_density_floors() -> Result<DensityFloors, std::io::Error> {

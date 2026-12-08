@@ -194,275 +194,293 @@ fn hash_callout_entry(c: &crate::framework::CalloutData, hasher: &mut impl Hashe
     c.color_rgb.hash(hasher);
 }
 
-impl OdeSolverTool {
-    fn hash_planar_ode_parameters(&self, hasher: &mut impl Hasher) {
-        self.planar_x_input.raw_text.hash(hasher);
-        self.planar_y_input.raw_text.hash(hasher);
-        if self.preset == OdePreset::PlanarCustom {
-            self.planar_bank.param_names().hash(hasher);
-            let planar_slice = self.planar_bank.param_slice();
-            planar_slice.len().hash(hasher);
-            for &v in planar_slice {
+fn hash_planar_ode_parameters(tool: &OdeSolverTool, hasher: &mut impl Hasher) {
+    tool.custom.planar_x_input.raw_text.hash(hasher);
+    tool.custom.planar_y_input.raw_text.hash(hasher);
+    if tool.params.preset == OdePreset::PlanarCustom {
+        tool.custom.planar_bank.param_names().hash(hasher);
+        let planar_slice = tool.custom.planar_bank.param_slice();
+        planar_slice.len().hash(hasher);
+        for &v in planar_slice {
+            v.to_bits().hash(hasher);
+        }
+    }
+    for val in tool.params.matrix_a.iter().flatten() {
+        val.to_bits().hash(hasher);
+    }
+    tool.phase.phase_plane_mode.hash(hasher);
+    tool.phase.show_quiver.hash(hasher);
+    tool.phase.quiver_density.hash(hasher);
+    tool.phase.show_nullclines.hash(hasher);
+    tool.phase.seeded_ic.len().hash(hasher);
+    for &[sx, sy] in &tool.phase.seeded_ic {
+        sx.to_bits().hash(hasher);
+        sy.to_bits().hash(hasher);
+    }
+}
+
+fn hash_shared_ode_parameters(tool: &OdeSolverTool, hasher: &mut impl Hasher) {
+    (tool.params.preset as u8).hash(hasher);
+    (tool.params.method as u8).hash(hasher);
+    for val in [
+        tool.params.dt,
+        tool.params.total_time,
+        tool.params.param_k,
+        tool.params.param_r,
+        tool.params.param_cap_k,
+        tool.params.ic_y0,
+        tool.params.ic_v0,
+    ] {
+        val.to_bits().hash(hasher);
+    }
+    tool.custom.math_input.raw_text.hash(hasher);
+    if tool.params.preset == OdePreset::Custom {
+        tool.custom.custom_coupled.hash(hasher);
+        if tool.custom.custom_coupled {
+            tool.custom.coupled_bank.raw_text(0).hash(hasher);
+            tool.custom.coupled_bank.raw_text(1).hash(hasher);
+            tool.custom.coupled_bank.param_names().hash(hasher);
+            let coupled_slice = tool.custom.coupled_bank.param_slice();
+            coupled_slice.len().hash(hasher);
+            for &v in coupled_slice {
                 v.to_bits().hash(hasher);
             }
-        }
-        for val in self.matrix_a.iter().flatten() {
-            val.to_bits().hash(hasher);
-        }
-        self.phase_plane_mode.hash(hasher);
-        self.show_quiver.hash(hasher);
-        self.quiver_density.hash(hasher);
-        self.show_nullclines.hash(hasher);
-        self.seeded_ic.len().hash(hasher);
-        for &[sx, sy] in &self.seeded_ic {
-            sx.to_bits().hash(hasher);
-            sy.to_bits().hash(hasher);
-        }
-    }
-
-    fn hash_shared_ode_parameters(&self, hasher: &mut impl Hasher) {
-        (self.preset as u8).hash(hasher);
-        (self.method as u8).hash(hasher);
-        for val in [
-            self.dt,
-            self.total_time,
-            self.param_k,
-            self.param_r,
-            self.param_cap_k,
-            self.ic_y0,
-            self.ic_v0,
-        ] {
-            val.to_bits().hash(hasher);
-        }
-        self.math_input.raw_text.hash(hasher);
-        if self.preset == OdePreset::Custom {
-            self.custom_coupled.hash(hasher);
-            if self.custom_coupled {
-                self.coupled_bank.raw_text(0).hash(hasher);
-                self.coupled_bank.raw_text(1).hash(hasher);
-                self.coupled_bank.param_names().hash(hasher);
-                let coupled_slice = self.coupled_bank.param_slice();
-                coupled_slice.len().hash(hasher);
-                for &v in coupled_slice {
-                    v.to_bits().hash(hasher);
-                }
-            } else {
-                self.math_input.active_param_names().hash(hasher);
-                let param_slice = self.math_input.param_slice();
-                param_slice.len().hash(hasher);
-                for &val in param_slice {
-                    val.to_bits().hash(hasher);
-                }
-            }
-        }
-        self.hash_planar_ode_parameters(hasher);
-        self.comparison_mode.hash(hasher);
-        self.show_annotations.hash(hasher);
-        (self.view_mode as u8).hash(hasher);
-        self.t_slice.to_bits().hash(hasher);
-        self.atlas.is_visible().hash(hasher);
-        self.atlas.axis_keys().hash(hasher);
-        let callouts = self.callout_manager.callouts();
-        callouts.len().hash(hasher);
-        for c in callouts {
-            hash_callout_entry(c, hasher);
-        }
-    }
-
-    pub(crate) fn compute_state_revision(&self) -> u64 {
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
-        self.revision.hash(&mut hasher);
-        self.hash_shared_ode_parameters(&mut hasher);
-        self.snapshot_manager.len().hash(&mut hasher);
-        self.snapshot_manager.history_len().hash(&mut hasher);
-        hasher.finish().max(1)
-    }
-
-    pub(crate) fn compute_url_state_revision(&self) -> u64 {
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
-        self.hash_shared_ode_parameters(&mut hasher);
-        hasher.finish().max(1)
-    }
-
-    fn custom_serialization_maps(&self) -> CustomSerializationMaps<'_> {
-        if self.preset == OdePreset::PlanarCustom {
-            let (dx, _, vals, len) = self.planar_bank.snapshot_compiled_and_params(
-                &self.planar_x_input,
-                &self.planar_y_input,
-                [self.param_k, self.param_r, self.param_cap_k],
-                self.synced_legacy_params,
-            );
-            let mut planar_params = BTreeMap::new();
-            for (name, &val) in dx.param_names().iter().take(len).zip(&vals[..len]) {
-                if val.is_finite() {
-                    planar_params.insert(name.clone(), val.clamp(-1e4, 1e4));
-                }
-            }
-            return CustomSerializationMaps {
-                coupled_exprs: None,
-                custom_params: BTreeMap::new(),
-                coupled_params: BTreeMap::new(),
-                planar_params,
-            };
-        }
-        if self.preset != OdePreset::Custom {
-            return CustomSerializationMaps {
-                coupled_exprs: None,
-                custom_params: BTreeMap::new(),
-                coupled_params: BTreeMap::new(),
-                planar_params: BTreeMap::new(),
-            };
-        }
-        if self.custom_coupled {
-            CustomSerializationMaps {
-                coupled_exprs: Some([self.coupled_bank.raw_text(0), self.coupled_bank.raw_text(1)]),
-                custom_params: BTreeMap::new(),
-                coupled_params: self.coupled_bank.params_map(),
-                planar_params: BTreeMap::new(),
-            }
         } else {
-            CustomSerializationMaps {
-                coupled_exprs: None,
-                custom_params: self.math_input.params_map(),
-                coupled_params: BTreeMap::new(),
-                planar_params: BTreeMap::new(),
+            tool.custom.math_input.active_param_names().hash(hasher);
+            let param_slice = tool.custom.math_input.param_slice();
+            param_slice.len().hash(hasher);
+            for &val in param_slice {
+                val.to_bits().hash(hasher);
             }
         }
     }
+    hash_planar_ode_parameters(tool, hasher);
+    tool.analysis.comparison_mode.hash(hasher);
+    tool.show_annotations.hash(hasher);
+    (tool.phase.view_mode as u8).hash(hasher);
+    tool.phase.t_slice.to_bits().hash(hasher);
+    tool.atlas.is_visible().hash(hasher);
+    tool.atlas.axis_keys().hash(hasher);
+    let callouts = tool.callout_manager.callouts();
+    callouts.len().hash(hasher);
+    for c in callouts {
+        hash_callout_entry(c, hasher);
+    }
+}
 
-    fn serialize_ode_state(&self, include_snapshots: bool) -> Option<String> {
-        let CustomSerializationMaps {
-            coupled_exprs,
-            custom_params,
-            coupled_params,
+pub(crate) fn compute_state_revision(tool: &OdeSolverTool) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    tool.display.revision.hash(&mut hasher);
+    hash_shared_ode_parameters(tool, &mut hasher);
+    tool.snapshot_manager.len().hash(&mut hasher);
+    tool.snapshot_manager.history_len().hash(&mut hasher);
+    hasher.finish().max(1)
+}
+
+pub(crate) fn compute_url_state_revision(tool: &OdeSolverTool) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    hash_shared_ode_parameters(tool, &mut hasher);
+    hasher.finish().max(1)
+}
+
+fn custom_serialization_maps(tool: &OdeSolverTool) -> CustomSerializationMaps<'_> {
+    if tool.params.preset == OdePreset::PlanarCustom {
+        let (dx, _, vals, len) = tool.custom.planar_bank.snapshot_compiled_and_params(
+            &tool.custom.planar_x_input,
+            &tool.custom.planar_y_input,
+            [
+                tool.params.param_k,
+                tool.params.param_r,
+                tool.params.param_cap_k,
+            ],
+            tool.params.synced_legacy_params,
+        );
+        let mut planar_params = BTreeMap::new();
+        for (name, &val) in dx.param_names().iter().take(len).zip(&vals[..len]) {
+            if val.is_finite() {
+                planar_params.insert(name.clone(), val.clamp(-1e4, 1e4));
+            }
+        }
+        return CustomSerializationMaps {
+            coupled_exprs: None,
+            custom_params: BTreeMap::new(),
+            coupled_params: BTreeMap::new(),
             planar_params,
-        } = self.custom_serialization_maps();
-        let (ax, ay) = self.atlas.axis_keys();
-        serde_json::to_string(&OdeStateRef {
-            preset: Some(self.preset),
-            dt: self.dt,
-            total_time: self.total_time,
-            param_k: self.param_k,
-            param_r: self.param_r,
-            param_cap_k: self.param_cap_k,
-            ic_y0: self.ic_y0,
-            ic_v0: self.ic_v0,
-            custom_expr: &self.math_input.raw_text,
-            planar_x_expr: &self.planar_x_input.raw_text,
-            planar_y_expr: &self.planar_y_input.raw_text,
-            matrix_a: self.matrix_a,
-            phase_plane_mode: self.phase_plane_mode,
-            show_quiver: self.show_quiver,
-            quiver_density: self.quiver_density,
-            show_nullclines: self.show_nullclines,
-            seeded_ic: &self.seeded_ic,
-            custom_coupled: self.custom_coupled,
-            coupled_exprs,
-            custom_params,
-            coupled_params,
-            planar_params,
-            snapshot_manager: include_snapshots.then_some(&self.snapshot_manager),
-            callout_manager: &self.callout_manager,
-            method: self.method,
-            comparison_mode: self.comparison_mode,
-            show_annotations: self.show_annotations,
-            view_mode: self.view_mode,
-            t_slice: self.t_slice,
-            atlas_visible: self.atlas.is_visible(),
-            atlas_axes: [ax.to_string(), ay.to_string()],
-        })
-        .ok()
-    }
-
-    pub(crate) fn serialize_full_state(&self) -> Option<String> {
-        self.serialize_ode_state(true)
-    }
-
-    pub(crate) fn serialize_recovery_state(&self) -> Option<String> {
-        self.serialize_ode_state(false)
-    }
-
-    fn apply_loaded_expressions(&mut self, s: &OdeState) {
-        self.custom_coupled = s.custom_coupled;
-        let mut merged_params =
-            default_ode_custom_params(self.param_k, self.param_r, self.param_cap_k);
-        for (k, &v) in &s.custom_params {
-            merged_params.insert(k.clone(), v);
-        }
-        if !s.custom_expr.is_empty() {
-            self.math_input.set_expression(&s.custom_expr);
-        }
-        self.math_input.set_params_map(&merged_params);
-        self.synced_legacy_params = [self.param_k, self.param_r, self.param_cap_k];
-        if let Some(ref exprs) = s.coupled_exprs {
-            self.coupled_bank.set_expressions(exprs);
-        }
-        if !s.coupled_params.is_empty() {
-            self.coupled_bank.set_params_map(&s.coupled_params);
-        }
-        self.planar_x_input.set_expression(&s.planar_x_expr);
-        self.planar_y_input.set_expression(&s.planar_y_expr);
-        let mut merged_planar =
-            default_ode_custom_params(self.param_k, self.param_r, self.param_cap_k);
-        for (k, &v) in &s.planar_params {
-            merged_planar.insert(k.clone(), v);
-        }
-        self.planar_bank
-            .load_state(&self.planar_x_input, &self.planar_y_input, &merged_planar);
-    }
-
-    pub(crate) fn deserialize_state(
-        &mut self,
-        state: &str,
-        preserve_snapshots: bool,
-    ) -> Result<(), String> {
-        let s: OdeState =
-            serde_json::from_str(state).map_err(|e| format!("Invalid OdeSolverTool state: {e}"))?;
-        self.validate_deserialized_ode_state(&s)?;
-        self.apply_deserialized_ode_state(s, preserve_snapshots);
-        self.recalculate();
-        Ok(())
-    }
-
-    fn apply_deserialized_ode_state(&mut self, s: OdeState, preserve_snapshots: bool) {
-        if let Some(p) = s.preset {
-            self.preset = p;
-        }
-        self.dt = s.dt;
-        self.total_time = s.total_time;
-        let legacy_map = if self.preset == OdePreset::PlanarCustom {
-            &s.planar_params
-        } else {
-            &s.custom_params
         };
-        self.param_k = legacy_map.get("k").copied().unwrap_or(s.param_k);
-        self.param_r = legacy_map.get("r").copied().unwrap_or(s.param_r);
-        self.param_cap_k = legacy_map
-            .get("cap_k")
-            .or_else(|| legacy_map.get("K"))
-            .copied()
-            .unwrap_or(s.param_cap_k);
-        self.ic_y0 = s.ic_y0;
-        self.ic_v0 = s.ic_v0;
-        self.apply_loaded_expressions(&s);
-        self.matrix_a = s.matrix_a;
-        self.phase_plane_mode = s.phase_plane_mode;
-        self.show_quiver = s.show_quiver;
-        self.quiver_density = s.quiver_density;
-        self.show_nullclines = s.show_nullclines;
-        self.seeded_ic = s.seeded_ic;
-        if !preserve_snapshots {
-            self.snapshot_manager = s.snapshot_manager;
-        }
-        self.callout_manager = s.callout_manager;
-        self.method = s.method;
-        self.comparison_mode = s.comparison_mode;
-        self.show_annotations = s.show_annotations;
-        self.view_mode = s.view_mode;
-        self.t_slice = s.t_slice.clamp(0.0, self.total_time);
-        let _ = self.atlas.set_axis_keys(&s.atlas_axes[0], &s.atlas_axes[1]);
-        self.atlas.set_visible(s.atlas_visible);
-        self.phase_cursor = None;
-        self.pending_sweep_run = None;
     }
+    if tool.params.preset != OdePreset::Custom {
+        return CustomSerializationMaps {
+            coupled_exprs: None,
+            custom_params: BTreeMap::new(),
+            coupled_params: BTreeMap::new(),
+            planar_params: BTreeMap::new(),
+        };
+    }
+    if tool.custom.custom_coupled {
+        CustomSerializationMaps {
+            coupled_exprs: Some([
+                tool.custom.coupled_bank.raw_text(0),
+                tool.custom.coupled_bank.raw_text(1),
+            ]),
+            custom_params: BTreeMap::new(),
+            coupled_params: tool.custom.coupled_bank.params_map(),
+            planar_params: BTreeMap::new(),
+        }
+    } else {
+        CustomSerializationMaps {
+            coupled_exprs: None,
+            custom_params: tool.custom.math_input.params_map(),
+            coupled_params: BTreeMap::new(),
+            planar_params: BTreeMap::new(),
+        }
+    }
+}
+
+fn serialize_ode_state(tool: &OdeSolverTool, include_snapshots: bool) -> Option<String> {
+    let CustomSerializationMaps {
+        coupled_exprs,
+        custom_params,
+        coupled_params,
+        planar_params,
+    } = custom_serialization_maps(tool);
+    let (ax, ay) = tool.atlas.axis_keys();
+    serde_json::to_string(&OdeStateRef {
+        preset: Some(tool.params.preset),
+        dt: tool.params.dt,
+        total_time: tool.params.total_time,
+        param_k: tool.params.param_k,
+        param_r: tool.params.param_r,
+        param_cap_k: tool.params.param_cap_k,
+        ic_y0: tool.params.ic_y0,
+        ic_v0: tool.params.ic_v0,
+        custom_expr: &tool.custom.math_input.raw_text,
+        planar_x_expr: &tool.custom.planar_x_input.raw_text,
+        planar_y_expr: &tool.custom.planar_y_input.raw_text,
+        matrix_a: tool.params.matrix_a,
+        phase_plane_mode: tool.phase.phase_plane_mode,
+        show_quiver: tool.phase.show_quiver,
+        quiver_density: tool.phase.quiver_density,
+        show_nullclines: tool.phase.show_nullclines,
+        seeded_ic: &tool.phase.seeded_ic,
+        custom_coupled: tool.custom.custom_coupled,
+        coupled_exprs,
+        custom_params,
+        coupled_params,
+        planar_params,
+        snapshot_manager: include_snapshots.then_some(&tool.snapshot_manager),
+        callout_manager: &tool.callout_manager,
+        method: tool.params.method,
+        comparison_mode: tool.analysis.comparison_mode,
+        show_annotations: tool.show_annotations,
+        view_mode: tool.phase.view_mode,
+        t_slice: tool.phase.t_slice,
+        atlas_visible: tool.atlas.is_visible(),
+        atlas_axes: [ax.to_string(), ay.to_string()],
+    })
+    .ok()
+}
+
+pub(crate) fn serialize_full_state(tool: &OdeSolverTool) -> Option<String> {
+    serialize_ode_state(tool, true)
+}
+
+pub(crate) fn serialize_recovery_state(tool: &OdeSolverTool) -> Option<String> {
+    serialize_ode_state(tool, false)
+}
+
+fn apply_loaded_expressions(tool: &mut OdeSolverTool, s: &OdeState) {
+    tool.custom.custom_coupled = s.custom_coupled;
+    let mut merged_params = default_ode_custom_params(
+        tool.params.param_k,
+        tool.params.param_r,
+        tool.params.param_cap_k,
+    );
+    for (k, &v) in &s.custom_params {
+        merged_params.insert(k.clone(), v);
+    }
+    if !s.custom_expr.is_empty() {
+        tool.custom.math_input.set_expression(&s.custom_expr);
+    }
+    tool.custom.math_input.set_params_map(&merged_params);
+    tool.params.synced_legacy_params = [
+        tool.params.param_k,
+        tool.params.param_r,
+        tool.params.param_cap_k,
+    ];
+    if let Some(ref exprs) = s.coupled_exprs {
+        tool.custom.coupled_bank.set_expressions(exprs);
+    }
+    if !s.coupled_params.is_empty() {
+        tool.custom.coupled_bank.set_params_map(&s.coupled_params);
+    }
+    tool.custom.planar_x_input.set_expression(&s.planar_x_expr);
+    tool.custom.planar_y_input.set_expression(&s.planar_y_expr);
+    let mut merged_planar = default_ode_custom_params(
+        tool.params.param_k,
+        tool.params.param_r,
+        tool.params.param_cap_k,
+    );
+    for (k, &v) in &s.planar_params {
+        merged_planar.insert(k.clone(), v);
+    }
+    tool.custom.planar_bank.load_state(
+        &tool.custom.planar_x_input,
+        &tool.custom.planar_y_input,
+        &merged_planar,
+    );
+}
+
+pub(crate) fn deserialize_state(
+    tool: &mut OdeSolverTool,
+    state: &str,
+    preserve_snapshots: bool,
+) -> Result<(), String> {
+    let s: OdeState =
+        serde_json::from_str(state).map_err(|e| format!("Invalid OdeSolverTool state: {e}"))?;
+    crate::tabs::analysis::ode::budget::validate_deserialized_ode_state(tool, &s)?;
+    apply_deserialized_ode_state(tool, s, preserve_snapshots);
+    tool.recalculate();
+    Ok(())
+}
+
+fn apply_deserialized_ode_state(tool: &mut OdeSolverTool, s: OdeState, preserve_snapshots: bool) {
+    if let Some(p) = s.preset {
+        tool.params.preset = p;
+    }
+    tool.params.dt = s.dt;
+    tool.params.total_time = s.total_time;
+    let legacy_map = if tool.params.preset == OdePreset::PlanarCustom {
+        &s.planar_params
+    } else {
+        &s.custom_params
+    };
+    tool.params.param_k = legacy_map.get("k").copied().unwrap_or(s.param_k);
+    tool.params.param_r = legacy_map.get("r").copied().unwrap_or(s.param_r);
+    tool.params.param_cap_k = legacy_map
+        .get("cap_k")
+        .or_else(|| legacy_map.get("K"))
+        .copied()
+        .unwrap_or(s.param_cap_k);
+    tool.params.ic_y0 = s.ic_y0;
+    tool.params.ic_v0 = s.ic_v0;
+    apply_loaded_expressions(tool, &s);
+    tool.params.matrix_a = s.matrix_a;
+    tool.phase.phase_plane_mode = s.phase_plane_mode;
+    tool.phase.show_quiver = s.show_quiver;
+    tool.phase.quiver_density = s.quiver_density;
+    tool.phase.show_nullclines = s.show_nullclines;
+    tool.phase.seeded_ic = s.seeded_ic;
+    if !preserve_snapshots {
+        tool.snapshot_manager = s.snapshot_manager;
+    }
+    tool.callout_manager = s.callout_manager;
+    tool.params.method = s.method;
+    tool.analysis.comparison_mode = s.comparison_mode;
+    tool.show_annotations = s.show_annotations;
+    tool.phase.view_mode = s.view_mode;
+    tool.phase.t_slice = s.t_slice.clamp(0.0, tool.params.total_time);
+    let _ = tool.atlas.set_axis_keys(&s.atlas_axes[0], &s.atlas_axes[1]);
+    tool.atlas.set_visible(s.atlas_visible);
+    tool.phase.phase_cursor = None;
+    tool.analysis.pending_sweep_run = None;
 }

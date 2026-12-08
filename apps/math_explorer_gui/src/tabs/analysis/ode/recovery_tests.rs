@@ -16,8 +16,8 @@ fn test_ode_structured_diagnostic_report_and_finite_state_guard() {
     assert!(!FiniteStateGuard::diverged(&tool));
     assert!(FiniteStateGuard::diagnostic_report(&tool).is_none());
 
-    tool.param_k = 1e300;
-    tool.ic_y0 = 1e300;
+    tool.params.param_k = 1e300;
+    tool.params.ic_y0 = 1e300;
     tool.recalculate();
 
     assert!(FiniteStateGuard::diverged(&tool));
@@ -44,23 +44,23 @@ fn test_ode_structured_diagnostic_report_and_finite_state_guard() {
 #[test]
 fn test_ode_autoscale_step_size_recovery() {
     let mut tool = OdeSolverTool::default();
-    assert_eq!(tool.dt, 0.05);
+    assert_eq!(tool.params.dt, 0.05);
 
     FiniteStateGuard::auto_scale_step_size(&mut tool);
-    assert_eq!(tool.dt, 0.025);
+    assert_eq!(tool.params.dt, 0.025);
 
     FiniteStateGuard::auto_scale_step_size(&mut tool);
-    assert_eq!(tool.dt, 0.0125);
+    assert_eq!(tool.params.dt, 0.0125);
 
     // Test recovering finite trajectories via step size auto-scaling
     // In Harmonic Oscillator with k = 50000.0 and dt = 0.05, RK4 diverges.
     // Halving dt to 0.025 and then 0.0125 brings the solver into the stability region.
-    tool.preset = OdePreset::HarmonicOscillator;
-    tool.param_k = 50000.0;
-    tool.total_time = 10.0;
-    tool.dt = 0.05;
-    tool.ic_y0 = 1.0;
-    tool.ic_v0 = 0.0;
+    tool.params.preset = OdePreset::HarmonicOscillator;
+    tool.params.param_k = 50000.0;
+    tool.params.total_time = 10.0;
+    tool.params.dt = 0.05;
+    tool.params.ic_y0 = 1.0;
+    tool.params.ic_v0 = 0.0;
     tool.recalculate();
     assert!(FiniteStateGuard::diverged(&tool));
 
@@ -85,30 +85,32 @@ fn test_ode_autoscale_step_size_recovery() {
 
 #[test]
 fn test_ode_autoscale_minimum_floor() {
-    let mut tool = OdeSolverTool {
-        dt: 1e-6,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.dt = 1e-6;
+        __ode
     };
     FiniteStateGuard::auto_scale_step_size(&mut tool);
-    assert_eq!(tool.dt, 1e-6);
+    assert_eq!(tool.params.dt, 1e-6);
 
-    tool.dt = 1e-8;
+    tool.params.dt = 1e-8;
     FiniteStateGuard::auto_scale_step_size(&mut tool);
-    assert_eq!(tool.dt, 1e-6);
+    assert_eq!(tool.params.dt, 1e-6);
 
-    tool.dt = f64::NAN;
+    tool.params.dt = f64::NAN;
     assert!(!FiniteStateGuard::is_finite_state(&tool));
     FiniteStateGuard::auto_scale_step_size(&mut tool);
-    assert_eq!(tool.dt, 0.05);
+    assert_eq!(tool.params.dt, 0.05);
     assert!(FiniteStateGuard::is_finite_state(&tool));
 }
 
 #[test]
 fn test_ode_clamp_instability_parameters_exponential_and_non_finite_edges() {
-    let mut tool = OdeSolverTool {
-        param_k: 1e300,
-        ic_y0: 1e300,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.param_k = 1e300;
+        __ode.params.ic_y0 = 1e300;
+        __ode
     };
     tool.recalculate();
     assert!(FiniteStateGuard::diverged(&tool));
@@ -116,34 +118,35 @@ fn test_ode_clamp_instability_parameters_exponential_and_non_finite_edges() {
     FiniteStateGuard::clamp_parameters(&mut tool);
     assert!(!FiniteStateGuard::diverged(&tool));
     assert!(FiniteStateGuard::is_finite_state(&tool));
-    assert!(tool.param_k <= 5.0 && tool.param_k >= -5.0);
-    assert!(tool.ic_y0 <= 10.0 && tool.ic_y0 >= -10.0);
+    assert!(tool.params.param_k <= 5.0 && tool.params.param_k >= -5.0);
+    assert!(tool.params.ic_y0 <= 10.0 && tool.params.ic_y0 >= -10.0);
     assert!(!tool.y_series.is_empty());
     assert!(tool.y_series.iter().all(|y| y.is_finite()));
 
     // Verify NaN and Inf parameters/initial conditions clamp to preset defaults
-    tool.param_k = f64::NAN;
-    tool.ic_y0 = f64::INFINITY;
-    tool.ic_v0 = f64::NEG_INFINITY;
+    tool.params.param_k = f64::NAN;
+    tool.params.ic_y0 = f64::INFINITY;
+    tool.params.ic_v0 = f64::NEG_INFINITY;
     tool.recalculate();
     assert!(FiniteStateGuard::diverged(&tool));
 
     FiniteStateGuard::clamp_parameters(&mut tool);
     assert!(!FiniteStateGuard::diverged(&tool));
-    assert_eq!(tool.param_k, 1.0);
-    assert_eq!(tool.ic_y0, 1.0);
-    assert_eq!(tool.ic_v0, 0.0);
+    assert_eq!(tool.params.param_k, 1.0);
+    assert_eq!(tool.params.ic_y0, 1.0);
+    assert_eq!(tool.params.ic_v0, 0.0);
 }
 
 #[test]
 fn test_ode_clamp_instability_parameters_harmonic_logistic_and_custom() {
     // Harmonic Oscillator
-    let mut tool_harmonic = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        param_k: 1e300,
-        ic_y0: 1e300,
-        ic_v0: 1e300,
-        ..Default::default()
+    let mut tool_harmonic = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::HarmonicOscillator;
+        __ode.params.param_k = 1e300;
+        __ode.params.ic_y0 = 1e300;
+        __ode.params.ic_v0 = 1e300;
+        __ode
     };
     tool_harmonic.recalculate();
     assert!(FiniteStateGuard::diverged(&tool_harmonic));
@@ -151,17 +154,18 @@ fn test_ode_clamp_instability_parameters_harmonic_logistic_and_custom() {
     FiniteStateGuard::clamp_parameters(&mut tool_harmonic);
     assert!(!FiniteStateGuard::diverged(&tool_harmonic));
     assert!(FiniteStateGuard::is_finite_state(&tool_harmonic));
-    assert!(tool_harmonic.param_k <= 10.0);
-    assert!(tool_harmonic.ic_y0 <= 10.0);
-    assert!(tool_harmonic.ic_v0 <= 10.0);
+    assert!(tool_harmonic.params.param_k <= 10.0);
+    assert!(tool_harmonic.params.ic_y0 <= 10.0);
+    assert!(tool_harmonic.params.ic_v0 <= 10.0);
 
     // Logistic Growth (including NaN / Inf edge cases)
-    let mut tool_logistic = OdeSolverTool {
-        preset: OdePreset::LogisticGrowth,
-        param_r: f64::INFINITY,
-        param_cap_k: f64::NAN,
-        ic_y0: 1e300,
-        ..Default::default()
+    let mut tool_logistic = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::LogisticGrowth;
+        __ode.params.param_r = f64::INFINITY;
+        __ode.params.param_cap_k = f64::NAN;
+        __ode.params.ic_y0 = 1e300;
+        __ode
     };
     tool_logistic.recalculate();
     assert!(FiniteStateGuard::diverged(&tool_logistic));
@@ -169,16 +173,17 @@ fn test_ode_clamp_instability_parameters_harmonic_logistic_and_custom() {
     FiniteStateGuard::clamp_parameters(&mut tool_logistic);
     assert!(!FiniteStateGuard::diverged(&tool_logistic));
     assert!(FiniteStateGuard::is_finite_state(&tool_logistic));
-    assert_eq!(tool_logistic.param_r, 1.0);
-    assert_eq!(tool_logistic.param_cap_k, 10.0);
-    assert_eq!(tool_logistic.ic_y0, 10.0);
+    assert_eq!(tool_logistic.params.param_r, 1.0);
+    assert_eq!(tool_logistic.params.param_cap_k, 10.0);
+    assert_eq!(tool_logistic.params.ic_y0, 10.0);
 
     // Custom preset with NaN parameter
-    let mut tool_custom = OdeSolverTool {
-        preset: OdePreset::Custom,
-        param_k: f64::NAN,
-        ic_y0: f64::NAN,
-        ..Default::default()
+    let mut tool_custom = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.params.param_k = f64::NAN;
+        __ode.params.ic_y0 = f64::NAN;
+        __ode
     };
     tool_custom.recalculate();
     assert!(FiniteStateGuard::diverged(&tool_custom));
@@ -186,58 +191,61 @@ fn test_ode_clamp_instability_parameters_harmonic_logistic_and_custom() {
     FiniteStateGuard::clamp_parameters(&mut tool_custom);
     assert!(!FiniteStateGuard::diverged(&tool_custom));
     assert!(FiniteStateGuard::is_finite_state(&tool_custom));
-    assert_eq!(tool_custom.param_k, 1.0);
-    assert_eq!(tool_custom.ic_y0, 1.0);
+    assert_eq!(tool_custom.params.param_k, 1.0);
+    assert_eq!(tool_custom.params.ic_y0, 1.0);
 }
 
 #[test]
 fn test_ode_clamp_nan_and_inf_parameters_and_initial_conditions() {
     // Exponential with NaN/Inf
-    let mut exp_tool = OdeSolverTool {
-        preset: OdePreset::Exponential,
-        param_k: f64::NAN,
-        ic_y0: f64::INFINITY,
-        dt: f64::NAN,
-        total_time: f64::INFINITY,
-        ..Default::default()
+    let mut exp_tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Exponential;
+        __ode.params.param_k = f64::NAN;
+        __ode.params.ic_y0 = f64::INFINITY;
+        __ode.params.dt = f64::NAN;
+        __ode.params.total_time = f64::INFINITY;
+        __ode
     };
     assert!(!FiniteStateGuard::is_finite_state(&exp_tool));
     FiniteStateGuard::clamp_parameters(&mut exp_tool);
     assert!(FiniteStateGuard::is_finite_state(&exp_tool));
-    assert_eq!(exp_tool.param_k, 1.0);
-    assert_eq!(exp_tool.ic_y0, 1.0);
-    assert_eq!(exp_tool.dt, 0.05);
-    assert_eq!(exp_tool.total_time, 10.0);
+    assert_eq!(exp_tool.params.param_k, 1.0);
+    assert_eq!(exp_tool.params.ic_y0, 1.0);
+    assert_eq!(exp_tool.params.dt, 0.05);
+    assert_eq!(exp_tool.params.total_time, 10.0);
 
     // Harmonic Oscillator with -Inf/NaN
-    let mut osc_tool = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        param_k: f64::NEG_INFINITY,
-        ic_y0: f64::NAN,
-        ic_v0: f64::INFINITY,
-        ..Default::default()
+    let mut osc_tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::HarmonicOscillator;
+        __ode.params.param_k = f64::NEG_INFINITY;
+        __ode.params.ic_y0 = f64::NAN;
+        __ode.params.ic_v0 = f64::INFINITY;
+        __ode
     };
     assert!(!FiniteStateGuard::is_finite_state(&osc_tool));
     FiniteStateGuard::clamp_parameters(&mut osc_tool);
     assert!(FiniteStateGuard::is_finite_state(&osc_tool));
-    assert_eq!(osc_tool.param_k, 1.0);
-    assert_eq!(osc_tool.ic_y0, 1.0);
-    assert_eq!(osc_tool.ic_v0, 0.0);
+    assert_eq!(osc_tool.params.param_k, 1.0);
+    assert_eq!(osc_tool.params.ic_y0, 1.0);
+    assert_eq!(osc_tool.params.ic_v0, 0.0);
 
     // Logistic Growth with Inf/NaN
-    let mut log_tool = OdeSolverTool {
-        preset: OdePreset::LogisticGrowth,
-        param_r: f64::INFINITY,
-        param_cap_k: f64::NAN,
-        ic_y0: f64::NEG_INFINITY,
-        ..Default::default()
+    let mut log_tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::LogisticGrowth;
+        __ode.params.param_r = f64::INFINITY;
+        __ode.params.param_cap_k = f64::NAN;
+        __ode.params.ic_y0 = f64::NEG_INFINITY;
+        __ode
     };
     assert!(!FiniteStateGuard::is_finite_state(&log_tool));
     FiniteStateGuard::clamp_parameters(&mut log_tool);
     assert!(FiniteStateGuard::is_finite_state(&log_tool));
-    assert_eq!(log_tool.param_r, 1.0);
-    assert_eq!(log_tool.param_cap_k, 10.0);
-    assert_eq!(log_tool.ic_y0, 1.0);
+    assert_eq!(log_tool.params.param_r, 1.0);
+    assert_eq!(log_tool.params.param_cap_k, 10.0);
+    assert_eq!(log_tool.params.ic_y0, 1.0);
 }
 
 #[test]
@@ -246,10 +254,11 @@ fn test_ode_divergence_and_recovery_telemetry() {
     let mut found_div_event = None;
     for _ in 0..5 {
         let _ = federated_registry::global_registry().try_recv_all();
-        let mut tool = OdeSolverTool {
-            param_k: 1e300,
-            ic_y0: 1e300,
-            ..Default::default()
+        let mut tool = {
+            let mut __ode = OdeSolverTool::default();
+            __ode.params.param_k = 1e300;
+            __ode.params.ic_y0 = 1e300;
+            __ode
         };
         tool.recalculate();
 
@@ -300,10 +309,11 @@ fn test_ode_divergence_and_recovery_telemetry() {
 #[test]
 fn test_ode_recovery_banner_and_action_dispatch() {
     let ctx = egui::Context::default();
-    let mut tool = OdeSolverTool {
-        param_k: 1e300,
-        ic_y0: 1e300,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.param_k = 1e300;
+        __ode.params.ic_y0 = 1e300;
+        __ode
     };
     tool.recalculate();
     assert!(FiniteStateGuard::diverged(&tool));
@@ -333,7 +343,7 @@ fn test_ode_recovery_banner_and_action_dispatch() {
         &mut pv,
     );
     assert!(changed);
-    assert_eq!(tool.dt, 0.025);
+    assert_eq!(tool.params.dt, 0.025);
 
     changed = false;
     recovery::apply_recovery_action(
@@ -357,29 +367,30 @@ fn test_ode_recovery_banner_and_action_dispatch() {
         &mut pv,
     );
     assert!(changed);
-    assert_eq!(tool.dt, 0.05);
-    assert_eq!(tool.param_k, 1.0);
+    assert_eq!(tool.params.dt, 0.05);
+    assert_eq!(tool.params.param_k, 1.0);
     assert!(FiniteStateGuard::is_finite_state(&tool));
 }
 
 #[test]
 fn test_ode_multi_solver_divergence_warning() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        param_k: 1.0,
-        ic_y0: 1.0,
-        ic_v0: 0.0,
-        dt: 0.05,
-        total_time: 10.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::HarmonicOscillator;
+        __ode.params.param_k = 1.0;
+        __ode.params.ic_y0 = 1.0;
+        __ode.params.ic_v0 = 0.0;
+        __ode.params.dt = 0.05;
+        __ode.params.total_time = 10.0;
+        __ode
     };
     tool.set_comparison_mode(true);
     assert!(!tool.diverged());
 
     // Large time step causes lower-order Euler to diverge or produce non-finite values
-    tool.dt = 2.5;
-    tool.param_k = 1e150;
-    tool.ic_y0 = 1e150;
+    tool.params.dt = 2.5;
+    tool.params.param_k = 1e150;
+    tool.params.ic_y0 = 1e150;
     tool.recalculate();
 
     assert!(tool.diverged());
@@ -399,34 +410,37 @@ fn test_ode_multi_solver_divergence_warning() {
 fn test_ode_autoscale_and_clamp_align_with_max_steps() {
     use crate::presets::{checked_ode_step_count, MAX_ODE_STEPS};
 
-    let mut tool = OdeSolverTool {
-        dt: 0.001,
-        total_time: 100.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.dt = 0.001;
+        __ode.params.total_time = 100.0;
+        __ode
     };
     for _ in 0..12 {
         FiniteStateGuard::auto_scale_step_size(&mut tool);
-        assert!(checked_ode_step_count(tool.dt, tool.total_time).is_some());
+        assert!(checked_ode_step_count(tool.params.dt, tool.params.total_time).is_some());
         assert!(!tool.time_series.is_empty());
         assert!(tool.time_series.len() <= MAX_ODE_STEPS + 1);
     }
 
-    let mut clamped = OdeSolverTool {
-        dt: 1e-300,
-        total_time: 100.0,
-        ..Default::default()
+    let mut clamped = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.dt = 1e-300;
+        __ode.params.total_time = 100.0;
+        __ode
     };
     FiniteStateGuard::clamp_parameters(&mut clamped);
-    assert!(checked_ode_step_count(clamped.dt, clamped.total_time).is_some());
+    assert!(checked_ode_step_count(clamped.params.dt, clamped.params.total_time).is_some());
     assert!(!clamped.time_series.is_empty());
     assert!(clamped.time_series.len() <= MAX_ODE_STEPS + 1);
 }
 
 #[test]
 fn test_ode_nan_initial_condition() {
-    let mut tool = OdeSolverTool {
-        ic_y0: f64::NAN,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.ic_y0 = f64::NAN;
+        __ode
     };
     tool.recalculate();
 

@@ -248,7 +248,10 @@ fn test_framework_session_per_entry_and_session_byte_limits() {
         valid_cera, oversized_blob
     );
     fw.load_state(&mixed_session);
-    assert!(!fw.saved_tool_states.contains_key("OversizedTool"));
+    assert!(!fw
+        .persistence
+        .saved_tool_states
+        .contains_key("OversizedTool"));
     let restored_val: serde_json::Value =
         serde_json::from_str(&fw.active_tool.as_ref().unwrap().save_state().unwrap()).unwrap();
     assert_eq!(restored_val, valid_cera);
@@ -264,7 +267,7 @@ fn test_framework_session_per_entry_and_session_byte_limits() {
         "{{\"selected_tool_index\":null,\"selected_tool_name\":\"CERA Model\",\"show_theory_portal\":false,\"tool_states\":{{\"LegacyDeep\":{deep_escaped}}}}}"
     );
     fw.load_state(&escaped_session);
-    assert!(!fw.saved_tool_states.contains_key("LegacyDeep"));
+    assert!(!fw.persistence.saved_tool_states.contains_key("LegacyDeep"));
 
     // Session-wide >8 MiB payload rejected before parsing
     let huge_session = format!(

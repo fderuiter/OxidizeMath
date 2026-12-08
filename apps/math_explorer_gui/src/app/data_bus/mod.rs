@@ -196,28 +196,28 @@ pub fn validate_embedded_url_bus_fields(parsed: &serde_json::Value) -> Result<()
     Ok(())
 }
 
-/// Projects `app.data_bus` onto `egui::Context` before single- or multi-pane viewport rendering.
+/// Projects `app.buses.data_bus` onto `egui::Context` before single- or multi-pane viewport rendering.
 pub(crate) fn sync_app_bus_before_viewport(app: &super::MathExplorerApp, ctx: &egui::Context) {
-    let bus_clone = app.data_bus.clone();
+    let bus_clone = app.buses.data_bus.clone();
     ctx.data_mut(|d| {
         d.insert_temp(egui::Id::new(WORKSPACE_DATA_BUS_ID), bus_clone);
     });
 }
 
-/// Commits any newer revisions published during viewport rendering back to `app.data_bus`.
+/// Commits any newer revisions published during viewport rendering back to `app.buses.data_bus`.
 ///
 /// Requests an immediate repaint if a revision advanced mid-frame in a multi-pane layout so
 /// earlier-rendered panes apply the new snapshot on the very next frame without idle polling.
 pub(crate) fn commit_app_bus_after_viewport(app: &mut super::MathExplorerApp, ctx: &egui::Context) {
-    let prev_graph_rev = app.data_bus.graph_revision();
-    let prev_trace_rev = app.data_bus.trace_revision();
+    let prev_graph_rev = app.buses.data_bus.graph_revision();
+    let prev_trace_rev = app.buses.data_bus.trace_revision();
 
     let updated =
         ctx.data_mut(|d| d.get_temp::<WorkspaceDataBus>(egui::Id::new(WORKSPACE_DATA_BUS_ID)));
     if let Some(bus) = updated {
         let advanced =
             bus.graph_revision() > prev_graph_rev || bus.trace_revision() > prev_trace_rev;
-        app.data_bus = bus;
+        app.buses.data_bus = bus;
         if advanced && app.viewport_layout.pane_count() > 1 {
             ctx.request_repaint();
         }

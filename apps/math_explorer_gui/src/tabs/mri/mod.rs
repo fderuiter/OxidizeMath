@@ -88,11 +88,7 @@ impl MriTab {
         current_state.paused = None;
         if let Ok(updated_json) = serde_json::to_string(&current_state) {
             if tool.try_load_state(&updated_json).is_ok() {
-                if let Some(saved) = tool.save_state() {
-                    self.framework
-                        .saved_tool_states
-                        .insert(tool.name().to_string(), saved);
-                }
+                self.framework.sync_active_tool_saved_state();
                 self.framework.cache_valid_snapshot();
             }
         }

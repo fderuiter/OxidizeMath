@@ -5,7 +5,7 @@
 #[path = "atlas/kernel.rs"]
 mod kernel;
 #[path = "atlas/panel.rs"]
-mod panel;
+pub(super) mod panel;
 
 use super::OdeSolverTool;
 use crate::async_sim::atlas::{
@@ -176,11 +176,15 @@ fn snapshot_planar_expr(
     tool: &OdeSolverTool,
     axis_keys: (&str, &str),
 ) -> PlanarCartographerSnapshot {
-    let (dx, dy, params, len) = tool.planar_bank.snapshot_compiled_and_params(
-        &tool.planar_x_input,
-        &tool.planar_y_input,
-        [tool.param_k, tool.param_r, tool.param_cap_k],
-        tool.synced_legacy_params,
+    let (dx, dy, params, len) = tool.custom.planar_bank.snapshot_compiled_and_params(
+        &tool.custom.planar_x_input,
+        &tool.custom.planar_y_input,
+        [
+            tool.params.param_k,
+            tool.params.param_r,
+            tool.params.param_cap_k,
+        ],
+        tool.params.synced_legacy_params,
     );
     let slot_x = find_param_slot(dx.param_names(), len, axis_keys.0);
     let slot_y = find_param_slot(dx.param_names(), len, axis_keys.1);
@@ -207,11 +211,11 @@ fn snapshot_scalar_expr(
     Option<usize>,
 ) {
     let mut params = [0.0; MAX_SYNTHESIZED_PARAMS];
-    let expr = tool.math_input.active_compiled().cloned();
+    let expr = tool.custom.math_input.active_compiled().cloned();
     let Some(compiled) = &expr else {
         return (None, params, 0, None, None);
     };
-    let slice = tool.math_input.param_slice();
+    let slice = tool.custom.math_input.param_slice();
     let len = compiled
         .param_names()
         .len()
@@ -235,13 +239,13 @@ impl OdeRegimeCartographer {
         let (scalar_expr, scalar_params, scalar_len, scalar_slot_x, scalar_slot_y) =
             snapshot_scalar_expr(tool, axis_keys);
         let planar = snapshot_planar_expr(tool, axis_keys);
-        let compiled = tool.coupled_bank.active_compiled();
-        let c_slice = tool.coupled_bank.param_slice();
+        let compiled = tool.custom.coupled_bank.active_compiled();
+        let c_slice = tool.custom.coupled_bank.param_slice();
         let coupled_len = c_slice.len().min(MAX_SYNTHESIZED_PARAMS);
         let mut coupled_params = [0.0; MAX_SYNTHESIZED_PARAMS];
         coupled_params[..coupled_len].copy_from_slice(&c_slice[..coupled_len]);
-        let names = tool.coupled_bank.param_names();
-        let base_c = if tool.preset == OdePreset::PlanarCustom {
+        let names = tool.custom.coupled_bank.param_names();
+        let base_c = if tool.params.preset == OdePreset::PlanarCustom {
             planar.base_c
         } else {
             find_param_slot(names, coupled_len, "c").map_or(0.0, |idx| coupled_params[idx])
@@ -249,17 +253,17 @@ impl OdeRegimeCartographer {
 
         Self {
             axes,
-            preset: tool.preset,
-            method: tool.method,
-            custom_coupled: tool.custom_coupled,
-            base_dt: tool.dt,
-            base_k: tool.param_k,
+            preset: tool.params.preset,
+            method: tool.params.method,
+            custom_coupled: tool.custom.custom_coupled,
+            base_dt: tool.params.dt,
+            base_k: tool.params.param_k,
             base_c,
-            base_r: tool.param_r,
-            base_cap_k: tool.param_cap_k,
-            base_y0: tool.ic_y0,
-            base_v0: tool.ic_v0,
-            matrix_a: tool.matrix_a,
+            base_r: tool.params.param_r,
+            base_cap_k: tool.params.param_cap_k,
+            base_y0: tool.params.ic_y0,
+            base_v0: tool.params.ic_v0,
+            matrix_a: tool.params.matrix_a,
             planar_dx: planar.dx,
             planar_dy: planar.dy,
             planar_params: planar.params,

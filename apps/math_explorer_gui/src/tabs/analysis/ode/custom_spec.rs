@@ -343,146 +343,176 @@ fn format_named_param_summary(names: &[String], vals: &[f64], dt: f64) -> String
     parts.join(", ")
 }
 
-impl OdeSolverTool {
-    pub(crate) fn seed_default_custom_params(&mut self) {
-        let defaults = default_ode_custom_params(self.param_k, self.param_r, self.param_cap_k);
-        self.math_input.set_params_map(&defaults);
-        self.planar_bank
-            .load_state(&self.planar_x_input, &self.planar_y_input, &defaults);
-        self.synced_legacy_params = [self.param_k, self.param_r, self.param_cap_k];
-    }
+pub(crate) fn seed_default_custom_params(tool: &mut OdeSolverTool) {
+    let defaults = default_ode_custom_params(
+        tool.params.param_k,
+        tool.params.param_r,
+        tool.params.param_cap_k,
+    );
+    tool.custom.math_input.set_params_map(&defaults);
+    tool.custom.planar_bank.load_state(
+        &tool.custom.planar_x_input,
+        &tool.custom.planar_y_input,
+        &defaults,
+    );
+    tool.params.synced_legacy_params = [
+        tool.params.param_k,
+        tool.params.param_r,
+        tool.params.param_cap_k,
+    ];
+}
 
-    pub(crate) fn reset_custom_parameters(&mut self) {
-        self.param_k = 1.0;
-        self.param_r = 1.0;
-        self.param_cap_k = 10.0;
-        self.ic_y0 = 1.0;
-        self.seed_default_custom_params();
-        self.math_input.set_expression("-k * y * sin(t)");
-    }
+pub(crate) fn reset_custom_parameters(tool: &mut OdeSolverTool) {
+    tool.params.param_k = 1.0;
+    tool.params.param_r = 1.0;
+    tool.params.param_cap_k = 10.0;
+    tool.params.ic_y0 = 1.0;
+    seed_default_custom_params(tool);
+    tool.custom.math_input.set_expression("-k * y * sin(t)");
+}
 
-    pub(crate) fn reset_planar_custom_parameters(&mut self) {
-        self.param_k = 1.0;
-        self.param_r = 1.0;
-        self.param_cap_k = 10.0;
-        self.ic_y0 = 1.0;
-        self.ic_v0 = 0.0;
-        self.planar_x_input
-            .set_expression(super::phase_plane::DEFAULT_PLANAR_X_EXPR);
-        self.planar_y_input
-            .set_expression(super::phase_plane::DEFAULT_PLANAR_Y_EXPR);
-        let defaults = default_ode_custom_params(self.param_k, self.param_r, self.param_cap_k);
-        self.planar_bank
-            .load_state(&self.planar_x_input, &self.planar_y_input, &defaults);
-        self.synced_legacy_params = [self.param_k, self.param_r, self.param_cap_k];
-    }
+pub(crate) fn reset_planar_custom_parameters(tool: &mut OdeSolverTool) {
+    tool.params.param_k = 1.0;
+    tool.params.param_r = 1.0;
+    tool.params.param_cap_k = 10.0;
+    tool.params.ic_y0 = 1.0;
+    tool.params.ic_v0 = 0.0;
+    tool.custom
+        .planar_x_input
+        .set_expression(super::phase_plane::DEFAULT_PLANAR_X_EXPR);
+    tool.custom
+        .planar_y_input
+        .set_expression(super::phase_plane::DEFAULT_PLANAR_Y_EXPR);
+    let defaults = default_ode_custom_params(
+        tool.params.param_k,
+        tool.params.param_r,
+        tool.params.param_cap_k,
+    );
+    tool.custom.planar_bank.load_state(
+        &tool.custom.planar_x_input,
+        &tool.custom.planar_y_input,
+        &defaults,
+    );
+    tool.params.synced_legacy_params = [
+        tool.params.param_k,
+        tool.params.param_r,
+        tool.params.param_cap_k,
+    ];
+}
 
-    pub(crate) fn push_clamped_legacy_params_to_bar(&mut self) {
-        for (name, val) in [
-            ("k", self.param_k),
-            ("r", self.param_r),
-            ("cap_k", self.param_cap_k),
-            ("K", self.param_cap_k),
-        ] {
-            self.math_input.set_param(name, val);
-            self.planar_bank.set_param(name, val);
-        }
-        self.synced_legacy_params = [self.param_k, self.param_r, self.param_cap_k];
+pub(crate) fn push_clamped_legacy_params_to_bar(tool: &mut OdeSolverTool) {
+    for (name, val) in [
+        ("k", tool.params.param_k),
+        ("r", tool.params.param_r),
+        ("cap_k", tool.params.param_cap_k),
+        ("K", tool.params.param_cap_k),
+    ] {
+        tool.custom.math_input.set_param(name, val);
+        tool.custom.planar_bank.set_param(name, val);
     }
+    tool.params.synced_legacy_params = [
+        tool.params.param_k,
+        tool.params.param_r,
+        tool.params.param_cap_k,
+    ];
+}
 
-    pub(crate) fn sync_legacy_params_from_math_input(&mut self) {
-        if let Some(k) = self.math_input.active_param_value("k") {
-            self.param_k = k;
-        }
-        if let Some(r) = self.math_input.active_param_value("r") {
-            self.param_r = r;
-        }
-        if let Some(cap_k) = self
-            .math_input
-            .active_param_value("cap_k")
-            .or_else(|| self.math_input.active_param_value("K"))
-        {
-            self.param_cap_k = cap_k;
-        }
-        self.push_clamped_legacy_params_to_bar();
+pub(crate) fn sync_legacy_params_from_math_input(tool: &mut OdeSolverTool) {
+    if let Some(k) = tool.custom.math_input.active_param_value("k") {
+        tool.params.param_k = k;
     }
+    if let Some(r) = tool.custom.math_input.active_param_value("r") {
+        tool.params.param_r = r;
+    }
+    if let Some(cap_k) = tool
+        .custom
+        .math_input
+        .active_param_value("cap_k")
+        .or_else(|| tool.custom.math_input.active_param_value("K"))
+    {
+        tool.params.param_cap_k = cap_k;
+    }
+    push_clamped_legacy_params_to_bar(tool);
+}
 
-    pub(crate) fn sync_legacy_params_from_planar_bank(&mut self) {
-        if let Some(k) = self.planar_bank.active_value("k") {
-            self.param_k = k;
-        }
-        if let Some(r) = self.planar_bank.active_value("r") {
-            self.param_r = r;
-        }
-        if let Some(cap_k) = self
+pub(crate) fn sync_legacy_params_from_planar_bank(tool: &mut OdeSolverTool) {
+    if let Some(k) = tool.custom.planar_bank.active_value("k") {
+        tool.params.param_k = k;
+    }
+    if let Some(r) = tool.custom.planar_bank.active_value("r") {
+        tool.params.param_r = r;
+    }
+    if let Some(cap_k) = tool
+        .custom
+        .planar_bank
+        .active_value("cap_k")
+        .or_else(|| tool.custom.planar_bank.active_value("K"))
+    {
+        tool.params.param_cap_k = cap_k;
+    }
+    push_clamped_legacy_params_to_bar(tool);
+}
+
+pub(crate) fn sync_custom_params(tool: &mut OdeSolverTool) {
+    if !tool
+        .custom
+        .planar_bank
+        .is_synced(&tool.custom.planar_x_input, &tool.custom.planar_y_input)
+    {
+        tool.custom
             .planar_bank
-            .active_value("cap_k")
-            .or_else(|| self.planar_bank.active_value("K"))
-        {
-            self.param_cap_k = cap_k;
-        }
-        self.push_clamped_legacy_params_to_bar();
+            .recompile(&tool.custom.planar_x_input, &tool.custom.planar_y_input);
     }
+    let mode = (
+        tool.params.preset == crate::presets::OdePreset::PlanarCustom,
+        tool.params.preset == crate::presets::OdePreset::Custom && !tool.custom.custom_coupled,
+    );
+    sync_legacy_slot(
+        &mut tool.custom.math_input,
+        &mut tool.custom.planar_bank,
+        &["k"],
+        mode,
+        &mut tool.params.param_k,
+        &mut tool.params.synced_legacy_params[0],
+    );
+    sync_legacy_slot(
+        &mut tool.custom.math_input,
+        &mut tool.custom.planar_bank,
+        &["r"],
+        mode,
+        &mut tool.params.param_r,
+        &mut tool.params.synced_legacy_params[1],
+    );
+    sync_legacy_slot(
+        &mut tool.custom.math_input,
+        &mut tool.custom.planar_bank,
+        &["cap_k", "K"],
+        mode,
+        &mut tool.params.param_cap_k,
+        &mut tool.params.synced_legacy_params[2],
+    );
+}
 
-    pub(crate) fn sync_custom_params(&mut self) {
-        if !self
-            .planar_bank
-            .is_synced(&self.planar_x_input, &self.planar_y_input)
-        {
-            self.planar_bank
-                .recompile(&self.planar_x_input, &self.planar_y_input);
-        }
-        let mode = (
-            self.preset == crate::presets::OdePreset::PlanarCustom,
-            self.preset == crate::presets::OdePreset::Custom && !self.custom_coupled,
-        );
-        sync_legacy_slot(
-            &mut self.math_input,
-            &mut self.planar_bank,
-            &["k"],
-            mode,
-            &mut self.param_k,
-            &mut self.synced_legacy_params[0],
-        );
-        sync_legacy_slot(
-            &mut self.math_input,
-            &mut self.planar_bank,
-            &["r"],
-            mode,
-            &mut self.param_r,
-            &mut self.synced_legacy_params[1],
-        );
-        sync_legacy_slot(
-            &mut self.math_input,
-            &mut self.planar_bank,
-            &["cap_k", "K"],
-            mode,
-            &mut self.param_cap_k,
-            &mut self.synced_legacy_params[2],
-        );
-    }
+pub(crate) fn custom_param_summary(tool: &OdeSolverTool) -> String {
+    format_named_param_summary(
+        tool.custom.math_input.active_param_names(),
+        tool.custom.math_input.param_slice(),
+        tool.params.dt,
+    )
+}
 
-    pub(crate) fn custom_param_summary(&self) -> String {
-        format_named_param_summary(
-            self.math_input.active_param_names(),
-            self.math_input.param_slice(),
-            self.dt,
-        )
-    }
+pub(crate) fn coupled_param_summary(tool: &OdeSolverTool) -> String {
+    format_named_param_summary(
+        tool.custom.coupled_bank.param_names(),
+        tool.custom.coupled_bank.param_slice(),
+        tool.params.dt,
+    )
+}
 
-    pub(crate) fn coupled_param_summary(&self) -> String {
-        format_named_param_summary(
-            self.coupled_bank.param_names(),
-            self.coupled_bank.param_slice(),
-            self.dt,
-        )
-    }
-
-    pub(crate) fn planar_param_summary(&self) -> String {
-        format_named_param_summary(
-            self.planar_bank.param_names(),
-            self.planar_bank.param_slice(),
-            self.dt,
-        )
-    }
+pub(crate) fn planar_param_summary(tool: &OdeSolverTool) -> String {
+    format_named_param_summary(
+        tool.custom.planar_bank.param_names(),
+        tool.custom.planar_bank.param_slice(),
+        tool.params.dt,
+    )
 }

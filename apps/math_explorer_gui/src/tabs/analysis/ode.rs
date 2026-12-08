@@ -14,84 +14,46 @@ mod planar_spec;
 pub mod poincare_map;
 pub mod recovery;
 mod series_cache;
+mod substates;
 pub mod systems;
 mod theory;
 pub mod ui;
 
+use comparison::simulate_ode;
 #[cfg(test)]
 use comparison::simulate_preset;
-use comparison::{simulate_ode, SolverDiscrepancy, SolverTrajectory};
-use phase_plane::DEFAULT_QUIVER_GRID;
+#[cfg(test)]
+use comparison::SolverDiscrepancy;
 pub(super) use planar_spec::default_ode_math_inputs;
-use planar_spec::PlanarCustomBank;
-use poincare_map::{trace_det_from_matrix, DEFAULT_MATRIX_A};
-use systems::{default_coupled_ode_bank, CustomOdeSpec};
+use poincare_map::trace_det_from_matrix;
+use substates::{OdeAnalysisState, OdeCustomExprs, OdeDisplayState, OdeModelParams, OdePhaseState};
+use systems::CustomOdeSpec;
 
 use crate::async_sim::atlas::ParameterAtlasController;
-use crate::framework::math_input::CoupledExpressionBank;
 use crate::framework::recovery::emit_divergence_telemetry;
 pub use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
 #[cfg(test)]
 use crate::framework::InteractiveTool;
-use crate::framework::{CalloutManager, MathExpressionInputBar, TraceSeries, TraceSnapshotManager};
+use crate::framework::{CalloutManager, MathExpressionInputBar, TraceSnapshotManager};
 use crate::presets::OdePreset;
 #[cfg(test)]
 use eframe::egui;
+#[cfg(test)]
 use math_explorer::pure_math::analysis::ode::IntegrationMethod;
 
 pub struct OdeSolverTool {
-    pub(crate) preset: OdePreset,
-    pub(crate) method: IntegrationMethod,
-    pub(crate) dt: f64,
-    pub(crate) total_time: f64,
-    pub(crate) param_k: f64,
-    pub(crate) param_r: f64,
-    pub(crate) param_cap_k: f64,
-    pub(crate) ic_y0: f64,
-    pub(crate) ic_v0: f64,
     pub time_series: Vec<f64>,
     pub y_series: Vec<f64>,
     pub v_series: Vec<f64>,
-    pub(crate) display_y: std::sync::Arc<Vec<egui_plot::PlotPoint>>,
-    pub(crate) display_v: std::sync::Arc<Vec<egui_plot::PlotPoint>>,
-    pub(crate) display_phase: std::sync::Arc<Vec<egui_plot::PlotPoint>>,
-    pub(crate) view_mode: phase::PlotViewMode,
-    pub(crate) t_slice: f64,
-    pub(crate) phase_cursor: Option<[f64; 2]>,
-    pub(crate) focused_canvas: Option<eframe::egui::Id>,
-    pub(crate) quiver_cache: phase::QuiverCache,
     pub atlas: ParameterAtlasController,
-    pub(crate) diverged: bool,
-    pub(crate) math_input: MathExpressionInputBar,
-    pub(crate) custom_coupled: bool,
-    pub(crate) coupled_bank: CoupledExpressionBank,
-    pub(crate) planar_x_input: MathExpressionInputBar,
-    pub(crate) planar_y_input: MathExpressionInputBar,
-    pub(crate) planar_bank: PlanarCustomBank,
-    pub(crate) matrix_a: [[f64; 2]; 2],
-    pub(crate) phase_plane_mode: bool,
-    pub(crate) show_quiver: bool,
-    pub(crate) quiver_density: usize,
-    pub(crate) show_nullclines: bool,
-    pub(crate) seeded_ic: Vec<[f64; 2]>,
-    pub(crate) seeded_trajectories: Vec<SolverTrajectory>,
-    pub(crate) diagnostic_report: Option<DiagnosticReport>,
-    pub(crate) comparison_mode: bool,
-    pub(crate) discrepancy_euler_rk4: SolverDiscrepancy,
-    pub(crate) discrepancy_heun_rk4: SolverDiscrepancy,
-    pub(crate) discrepancy_euler_heun: SolverDiscrepancy,
     pub snapshot_manager: TraceSnapshotManager,
-    pub(crate) comparison_manager: TraceSnapshotManager,
     pub callout_manager: CalloutManager,
-    pub(crate) sensitivity_engine: crate::sensitivity::SensitivityEngine,
-    pub(crate) last_param_summary: String,
-    pub(crate) pending_sweep_run: Option<(String, Vec<TraceSeries>)>,
     pub show_annotations: bool,
-    pub(crate) revision: u64,
-    pub(crate) series_cache: series_cache::OdeSeriesCache,
-    pub(crate) synced_legacy_params: [f64; 3],
-    pub(crate) active_baseline_hash: Option<u64>,
-    pub(crate) budget_state: budget::OdeBudgetState,
+    params: OdeModelParams,
+    display: OdeDisplayState,
+    phase: OdePhaseState,
+    custom: OdeCustomExprs,
+    analysis: OdeAnalysisState,
 }
 
 pub(super) fn default_scalar_ode_input() -> MathExpressionInputBar {
@@ -127,62 +89,21 @@ pub(super) fn default_scalar_ode_input() -> MathExpressionInputBar {
 impl Default for OdeSolverTool {
     fn default() -> Self {
         let (math_input, planar_x_input, planar_y_input) = default_ode_math_inputs();
-        let planar_bank = PlanarCustomBank::new(&planar_x_input, &planar_y_input);
         let mut tool = Self {
-            preset: OdePreset::Exponential,
-            method: IntegrationMethod::RungeKutta4,
-            dt: 0.05,
-            total_time: 10.0,
-            param_k: 1.0,
-            param_r: 1.0,
-            param_cap_k: 10.0,
-            ic_y0: 1.0,
-            ic_v0: 0.0,
             time_series: Vec::new(),
             y_series: Vec::new(),
             v_series: Vec::new(),
-            display_y: std::sync::Arc::new(Vec::new()),
-            display_v: std::sync::Arc::new(Vec::new()),
-            display_phase: std::sync::Arc::new(Vec::new()),
-            view_mode: phase::PlotViewMode::TimeSeries,
-            t_slice: 0.0,
-            phase_cursor: None,
-            focused_canvas: None,
-            quiver_cache: phase::QuiverCache::default(),
             atlas: ParameterAtlasController::new(atlas::ODE_ATLAS_AXIS_PAIRS.to_vec()),
-            diverged: false,
-            math_input,
-            custom_coupled: false,
-            coupled_bank: default_coupled_ode_bank(),
-            planar_x_input,
-            planar_y_input,
-            planar_bank,
-            matrix_a: DEFAULT_MATRIX_A,
-            phase_plane_mode: false,
-            show_quiver: true,
-            quiver_density: DEFAULT_QUIVER_GRID,
-            show_nullclines: false,
-            seeded_ic: Vec::new(),
-            seeded_trajectories: Vec::new(),
-            diagnostic_report: None,
-            comparison_mode: false,
-            discrepancy_euler_rk4: SolverDiscrepancy::default(),
-            discrepancy_heun_rk4: SolverDiscrepancy::default(),
-            discrepancy_euler_heun: SolverDiscrepancy::default(),
             snapshot_manager: TraceSnapshotManager::new(),
-            comparison_manager: TraceSnapshotManager::new(),
             callout_manager: CalloutManager::new(),
-            sensitivity_engine: crate::sensitivity::SensitivityEngine::new(),
-            last_param_summary: String::new(),
-            pending_sweep_run: None,
             show_annotations: true,
-            revision: 1,
-            series_cache: series_cache::OdeSeriesCache::default(),
-            synced_legacy_params: [1.0, 1.0, 10.0],
-            active_baseline_hash: None,
-            budget_state: budget::OdeBudgetState::default(),
+            params: OdeModelParams::default(),
+            display: OdeDisplayState::default(),
+            phase: OdePhaseState::default(),
+            custom: OdeCustomExprs::new(math_input, planar_x_input, planar_y_input),
+            analysis: OdeAnalysisState::default(),
         };
-        tool.seed_default_custom_params();
+        custom_spec::seed_default_custom_params(&mut tool);
         tool.recalculate();
         tool
     }
@@ -190,22 +111,23 @@ impl Default for OdeSolverTool {
 
 impl OdeSolverTool {
     pub(crate) fn bump_revision(&mut self) {
-        self.revision = self.revision.wrapping_add(1).max(1);
+        self.display.revision = self.display.revision.wrapping_add(1).max(1);
     }
 
     #[must_use]
     pub(crate) fn has_second_state(&self) -> bool {
-        self.preset.is_2d() || (self.preset == OdePreset::Custom && self.custom_coupled)
+        self.params.preset.is_2d()
+            || (self.params.preset == OdePreset::Custom && self.custom.custom_coupled)
     }
 
     #[must_use]
     pub(crate) fn active_state_labels(
         &self,
     ) -> (&'static str, &'static str, &'static str, &'static str) {
-        if self.preset == OdePreset::Custom && self.custom_coupled {
+        if self.params.preset == OdePreset::Custom && self.custom.custom_coupled {
             ("y(t)", "v(t)", "y", "v")
         } else {
-            self.preset.state_labels()
+            self.params.preset.state_labels()
         }
     }
 
@@ -215,127 +137,218 @@ impl OdeSolverTool {
     }
 
     pub(crate) fn has_custom_input_error(&self) -> bool {
-        match self.preset {
-            OdePreset::Custom if self.custom_coupled => !self.coupled_bank.is_valid(),
-            OdePreset::Custom => !self.math_input.is_valid(),
+        match self.params.preset {
+            OdePreset::Custom if self.custom.custom_coupled => !self.custom.coupled_bank.is_valid(),
+            OdePreset::Custom => !self.custom.math_input.is_valid(),
             OdePreset::PlanarCustom => !self
+                .custom
                 .planar_bank
-                .is_valid(&self.planar_x_input, &self.planar_y_input),
+                .is_valid(&self.custom.planar_x_input, &self.custom.planar_y_input),
             _ => false,
         }
     }
 
     pub(crate) fn build_custom_ode_spec(&self) -> Option<CustomOdeSpec> {
-        match self.preset {
-            OdePreset::Custom if self.custom_coupled => {
-                CustomOdeSpec::from_coupled_bank(&self.coupled_bank)
+        match self.params.preset {
+            OdePreset::Custom if self.custom.custom_coupled => {
+                CustomOdeSpec::from_coupled_bank(&self.custom.coupled_bank)
             }
             OdePreset::Custom => CustomOdeSpec::from_scalar_bar(
-                &self.math_input,
-                self.param_k,
-                self.param_r,
-                self.param_cap_k,
+                &self.custom.math_input,
+                self.params.param_k,
+                self.params.param_r,
+                self.params.param_cap_k,
             ),
-            OdePreset::PlanarCustom => Some(self.planar_bank.to_coupled_spec(
-                &self.planar_x_input,
-                &self.planar_y_input,
-                [self.param_k, self.param_r, self.param_cap_k],
-                self.synced_legacy_params,
+            OdePreset::PlanarCustom => Some(self.custom.planar_bank.to_coupled_spec(
+                &self.custom.planar_x_input,
+                &self.custom.planar_y_input,
+                [
+                    self.params.param_k,
+                    self.params.param_r,
+                    self.params.param_cap_k,
+                ],
+                self.params.synced_legacy_params,
             )),
             _ => None,
         }
     }
 
     pub fn param_summary(&self) -> String {
-        match self.preset {
+        match self.params.preset {
             OdePreset::Exponential | OdePreset::HarmonicOscillator => {
-                format!(r"k={:.2}, \Delta t={:.2}", self.param_k, self.dt)
+                format!(
+                    r"k={:.2}, \Delta t={:.2}",
+                    self.params.param_k, self.params.dt
+                )
             }
             OdePreset::LogisticGrowth => format!(
                 r"r={:.2}, K={:.2}, \Delta t={:.2}",
-                self.param_r, self.param_cap_k, self.dt
+                self.params.param_r, self.params.param_cap_k, self.params.dt
             ),
             OdePreset::LinearSystem2D => {
-                let (tau, delta) = trace_det_from_matrix(self.matrix_a);
-                format!(r"\tau={tau:.2}, \Delta={delta:.2}, \Delta t={:.2}", self.dt)
+                let (tau, delta) = trace_det_from_matrix(self.params.matrix_a);
+                format!(
+                    r"\tau={tau:.2}, \Delta={delta:.2}, \Delta t={:.2}",
+                    self.params.dt
+                )
             }
-            OdePreset::PlanarCustom => self.planar_param_summary(),
-            OdePreset::Custom if self.custom_coupled => self.coupled_param_summary(),
-            OdePreset::Custom => self.custom_param_summary(),
+            OdePreset::PlanarCustom => {
+                crate::tabs::analysis::ode::custom_spec::planar_param_summary(self)
+            }
+            OdePreset::Custom if self.custom.custom_coupled => {
+                crate::tabs::analysis::ode::custom_spec::coupled_param_summary(self)
+            }
+            OdePreset::Custom => {
+                crate::tabs::analysis::ode::custom_spec::custom_param_summary(self)
+            }
         }
     }
 
     #[must_use]
     pub fn diverged(&self) -> bool {
-        self.diverged || !FiniteStateGuard::is_finite_state(self)
+        self.analysis.diverged || !FiniteStateGuard::is_finite_state(self)
     }
 
     #[must_use]
     pub fn diagnostic_report(&self) -> Option<&DiagnosticReport> {
-        self.diagnostic_report.as_ref()
+        self.analysis.diagnostic_report.as_ref()
     }
 
     #[cfg(test)]
     #[must_use]
     pub fn method(&self) -> IntegrationMethod {
-        self.method
+        self.params.method
     }
 
     #[cfg(test)]
     pub fn set_method(&mut self, method: IntegrationMethod) {
-        self.method = method;
+        self.params.method = method;
         self.recalculate();
     }
 
     #[cfg(test)]
     #[must_use]
     pub fn comparison_mode(&self) -> bool {
-        self.comparison_mode
+        self.analysis.comparison_mode
     }
 
     #[cfg(test)]
     pub fn set_comparison_mode(&mut self, enabled: bool) {
-        self.comparison_mode = enabled;
+        self.analysis.comparison_mode = enabled;
         self.recalculate();
     }
 
     #[cfg(test)]
     #[must_use]
     pub fn discrepancy_euler_rk4(&self) -> SolverDiscrepancy {
-        self.discrepancy_euler_rk4
+        self.analysis.discrepancy_euler_rk4
     }
 
     #[cfg(test)]
     #[must_use]
     pub fn discrepancy_heun_rk4(&self) -> SolverDiscrepancy {
-        self.discrepancy_heun_rk4
+        self.analysis.discrepancy_heun_rk4
     }
 
     #[cfg(test)]
     #[must_use]
     pub fn discrepancy_euler_heun(&self) -> SolverDiscrepancy {
-        self.discrepancy_euler_heun
+        self.analysis.discrepancy_euler_heun
     }
 
     #[cfg(test)]
     #[must_use]
     pub fn comparison_manager(&self) -> &TraceSnapshotManager {
-        &self.comparison_manager
+        &self.analysis.comparison_manager
+    }
+
+    #[cfg(test)]
+    pub(crate) fn comparison_manager_mut(&mut self) -> &mut TraceSnapshotManager {
+        &mut self.analysis.comparison_manager
+    }
+
+    #[cfg(test)]
+    #[must_use]
+    pub(crate) fn param_k(&self) -> f64 {
+        self.params.param_k
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_param_k(&mut self, k: f64) {
+        self.params.param_k = k;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn configure_logistic_test(
+        &mut self,
+        method: IntegrationMethod,
+        total_time: f64,
+        dt: f64,
+        param_r: f64,
+        param_cap_k: f64,
+        ic_y0: f64,
+    ) {
+        self.params.preset = OdePreset::LogisticGrowth;
+        self.params.method = method;
+        self.params.total_time = total_time;
+        self.params.dt = dt;
+        self.params.param_r = param_r;
+        self.params.param_cap_k = param_cap_k;
+        self.params.ic_y0 = ic_y0;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn logistic_test_params(&self) -> (f64, f64, f64, f64) {
+        (
+            self.params.param_r,
+            self.params.param_cap_k,
+            self.params.ic_y0,
+            self.params.total_time,
+        )
+    }
+
+    #[cfg(test)]
+    pub(crate) fn configure_code_export_test(
+        &mut self,
+        preset: OdePreset,
+        expr: Option<&str>,
+        param_k: Option<f64>,
+        ic_y0: Option<f64>,
+        dt: Option<f64>,
+        total_time: Option<f64>,
+    ) {
+        self.params.preset = preset;
+        if let Some(expr) = expr {
+            self.custom.math_input.set_expression(expr);
+        }
+        if let Some(k) = param_k {
+            self.params.param_k = k;
+        }
+        if let Some(y0) = ic_y0 {
+            self.params.ic_y0 = y0;
+        }
+        if let Some(dt_val) = dt {
+            self.params.dt = dt_val;
+        }
+        if let Some(t) = total_time {
+            self.params.total_time = t;
+        }
     }
 
     pub(super) fn apply_sidebar_changes(&mut self, changed: bool, sweep_active: bool) {
         if sweep_active {
             if changed {
-                if self.pending_sweep_run.is_none() {
+                if self.analysis.pending_sweep_run.is_none() {
                     let series = self.build_current_trace_series();
-                    self.pending_sweep_run = Some((self.last_param_summary.clone(), series));
+                    self.analysis.pending_sweep_run =
+                        Some((self.params.last_param_summary.clone(), series));
                 }
                 self.recalculate();
             }
             return;
         }
 
-        if let Some((summary, series)) = self.pending_sweep_run.take() {
+        if let Some((summary, series)) = self.analysis.pending_sweep_run.take() {
             self.snapshot_manager.push_history_run(summary, series);
             if changed {
                 self.recalculate();
@@ -345,75 +358,79 @@ impl OdeSolverTool {
         } else if changed {
             let series = self.build_current_trace_series();
             self.snapshot_manager
-                .push_history_run(&self.last_param_summary, series);
+                .push_history_run(&self.params.last_param_summary, series);
             self.recalculate();
         }
     }
 
     pub fn recalculate(&mut self) {
-        self.sync_custom_params();
+        crate::tabs::analysis::ode::custom_spec::sync_custom_params(self);
         self.bump_revision();
         self.time_series.clear();
         self.y_series.clear();
         self.v_series.clear();
-        self.diverged = false;
-        self.diagnostic_report = None;
-        self.active_baseline_hash = None;
-        let (primary_dt, primary_notice) = self.effective_primary_dt();
-        self.budget_state.effective_dt = primary_dt;
-        self.budget_state.primary_notice = primary_notice;
-        self.budget_state.comparison_notice = None;
+        self.analysis.diverged = false;
+        self.analysis.diagnostic_report = None;
+        self.display.active_baseline_hash = None;
+        let (primary_dt, primary_notice) =
+            crate::tabs::analysis::ode::budget::effective_primary_dt(self);
+        self.analysis.budget_state.effective_dt = primary_dt;
+        self.analysis.budget_state.primary_notice = primary_notice;
+        self.analysis.budget_state.comparison_notice = None;
 
         self.recalculate_active(primary_dt);
-        self.recalculate_seeded_orbits(primary_dt);
-        self.series_cache.rebuild(
+        crate::tabs::analysis::ode::phase_plane::recalculate_seeded_orbits(self, primary_dt);
+        self.display.series_cache.rebuild(
             &self.time_series,
             &self.y_series,
             &self.v_series,
-            self.total_time,
-            self.ic_y0,
-            self.ic_v0,
+            self.params.total_time,
+            self.params.ic_y0,
+            self.params.ic_v0,
         );
         let cap = crate::framework::MAX_DISPLAY_POLYLINE_POINTS;
-        self.display_y =
+        self.display.display_y =
             crate::framework::decimate_xy_series_minmax(&self.time_series, &self.y_series, cap);
-        self.display_v =
+        self.display.display_v =
             crate::framework::decimate_xy_series_minmax(&self.time_series, &self.v_series, cap);
-        self.display_phase =
+        self.display.display_phase =
             crate::framework::decimate_xy_series_minmax(&self.y_series, &self.v_series, cap);
-        if !self.t_slice.is_finite() || self.t_slice < 0.0 {
-            self.t_slice = 0.0;
-        } else if self.total_time.is_finite() && self.total_time > 0.0 {
-            self.t_slice = self.t_slice.min(self.total_time);
+        if !self.phase.t_slice.is_finite() || self.phase.t_slice < 0.0 {
+            self.phase.t_slice = 0.0;
+        } else if self.params.total_time.is_finite() && self.params.total_time > 0.0 {
+            self.phase.t_slice = self.phase.t_slice.min(self.params.total_time);
         }
         self.recalculate_comparison();
-        self.last_param_summary = self.param_summary();
+        self.params.last_param_summary = self.param_summary();
         self.update_callouts();
     }
 
     fn recalculate_active(&mut self, primary_dt: f64) {
         let input_has_err = self.has_custom_input_error();
         let custom_spec = self.build_custom_ode_spec();
-        let active_traj =
-            simulate_ode(&self.sim_spec_with_dt(self.method, primary_dt, custom_spec.as_ref()));
+        let active_traj = simulate_ode(&self.sim_spec_with_dt(
+            self.params.method,
+            primary_dt,
+            custom_spec.as_ref(),
+        ));
         if input_has_err && (active_traj.diverged || active_traj.divergence_info.is_some()) {
             return;
         }
         self.time_series = active_traj.time_series;
         self.y_series = active_traj.y_series;
         self.v_series = active_traj.v_series;
-        self.diverged = active_traj.diverged;
+        self.analysis.diverged = active_traj.diverged;
 
         if let Some((t_div, step_idx, var_name)) = active_traj.divergence_info {
-            self.diverged = true;
+            self.analysis.diverged = true;
             let message = format!(
                 "Simulation diverged at t={t_div:.4}s (step {step_idx}) in variable {var_name}"
             );
             emit_divergence_telemetry("OdeSolverTool", t_div, step_idx, &var_name, &message);
-            self.diagnostic_report =
+            self.analysis.diagnostic_report =
                 Some(DiagnosticReport::new(t_div, step_idx, var_name, message));
-        } else if !self.diverged {
-            self.active_baseline_hash =
+        } else if !self.analysis.diverged {
+            self.display.active_baseline_hash =
                 Some(self.compute_active_baseline_hash(custom_spec.as_ref()));
         }
     }

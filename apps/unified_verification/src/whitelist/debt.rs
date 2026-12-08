@@ -134,10 +134,13 @@ fn lookup_file_cap(cfg: &VerificationDebtConfig, file: &str) -> Option<usize> {
         .or(cfg.max_opt_outs_per_file)
 }
 
-/// Evaluates `m.opt_outs` against per-reason, per-crate, and per-file caps in `cfg`.
+/// Evaluates opted-out production function counts against per-reason and per-crate caps in `cfg`,
+/// while enforcing per-file attribute caps and rejecting unauthorized legacy functions.
+/// Dedicated test paths matched by `is_dedicated_test_path` do not increment debt caps.
 pub(crate) fn evaluate_opt_out_caps(
     cfg: &VerificationDebtConfig,
     opt_outs: &[(String, String)],
+    opted_out_prod_funcs: &[(String, String, usize)],
 ) -> Vec<String> {
     let mut violations = Vec::new();
     let mut by_reason: BTreeMap<String, usize> = BTreeMap::new();
@@ -155,20 +158,38 @@ pub(crate) fn evaluate_opt_out_caps(
             ));
             continue;
         }
-        *by_reason.entry(reason.clone()).or_insert(0) += 1;
+        if oxidize_core::ast_visitor::is_dedicated_test_path(Path::new(&norm_file)) {
+            continue;
+        }
+        if !cfg.opt_out_reasons.contains_key(reason) {
+            by_reason.entry(reason.clone()).or_insert(0);
+        }
+        *by_file.entry(norm_file).or_insert(0) += 1;
+    }
+
+    for (raw_file, reason, prod_fn_count) in opted_out_prod_funcs {
+        let norm_file = raw_file
+            .replace('\\', "/")
+            .trim_start_matches("./")
+            .to_string();
+        if *prod_fn_count == 0
+            || oxidize_core::ast_visitor::is_dedicated_test_path(Path::new(&norm_file))
+        {
+            continue;
+        }
+        *by_reason.entry(reason.clone()).or_insert(0) += *prod_fn_count;
         *by_crate
             .entry(crate_prefix_for_file(&norm_file))
-            .or_insert(0) += 1;
-        *by_file.entry(norm_file).or_insert(0) += 1;
+            .or_insert(0) += *prod_fn_count;
     }
 
     for (reason, count) in by_reason {
         match cfg.opt_out_reasons.get(&reason) {
             None => violations.push(format!(
-                "Unauthorized opt_out reason '{reason}' ({count} occurrence(s); not in [verification_debt.opt_out_reasons])"
+                "Unauthorized opt_out reason '{reason}' ({count} opted-out production fn(s); not in [verification_debt.opt_out_reasons])"
             )),
             Some(&cap) if count > cap => violations.push(format!(
-                "Exceeded opt_out reason cap for '{reason}': found {count}, cap is {cap}"
+                "Exceeded opt_out reason cap for '{reason}': found {count} opted-out production fn(s), cap is {cap}"
             )),
             Some(_) => {}
         }
@@ -178,7 +199,7 @@ pub(crate) fn evaluate_opt_out_caps(
         let cap = lookup_crate_cap(cfg, &krate);
         if count > cap {
             violations.push(format!(
-                "Exceeded crate opt_out cap for '{krate}': found {count}, cap is {cap}"
+                "Exceeded crate opt_out cap for '{krate}': found {count} opted-out production fn(s), cap is {cap}"
             ));
         }
     }

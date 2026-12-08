@@ -79,9 +79,9 @@ fn test_app_state_save_and_restore() {
     if app1.tabs.len() > 1 {
         app1.selected_tab = 1;
     }
-    app1.show_info = false;
-    app1.show_warnings = true;
-    app1.show_diagnostics_panel = false;
+    app1.diagnostics.show_info = false;
+    app1.diagnostics.show_warnings = true;
+    app1.diagnostics.show_diagnostics_panel = false;
     app1.theme = ThemeMode::Light;
 
     let json = app1.save_state_to_json();
@@ -93,9 +93,9 @@ fn test_app_state_save_and_restore() {
     if app1.tabs.len() > 1 {
         assert_eq!(app2.selected_tab, 1);
     }
-    assert!(!app2.show_info);
-    assert!(app2.show_warnings);
-    assert!(!app2.show_diagnostics_panel);
+    assert!(!app2.diagnostics.show_info);
+    assert!(app2.diagnostics.show_warnings);
+    assert!(!app2.diagnostics.show_diagnostics_panel);
     assert_eq!(app2.theme, ThemeMode::Light);
 }
 
@@ -131,7 +131,7 @@ fn test_invalid_json_fallback_to_defaults() {
     let invalid_json = "{ invalid_json_content: true, ";
     app.load_state_from_json(invalid_json);
     assert_eq!(app.selected_tab, initial_tab);
-    assert!(app.show_info);
+    assert!(app.diagnostics.show_info);
     assert_eq!(app.theme, ThemeMode::Dark);
 }
 
@@ -163,7 +163,7 @@ fn test_cheatsheet_shortcut_question() {
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
-    assert!(!app.show_help_menu);
+    assert!(!app.chrome.show_help_menu);
     send_key(
         &ctx,
         &mut app,
@@ -171,7 +171,7 @@ fn test_cheatsheet_shortcut_question() {
         egui::Key::Questionmark,
         egui::Modifiers::NONE,
     );
-    assert!(app.show_help_menu);
+    assert!(app.chrome.show_help_menu);
     send_key(
         &ctx,
         &mut app,
@@ -179,7 +179,7 @@ fn test_cheatsheet_shortcut_question() {
         egui::Key::Questionmark,
         egui::Modifiers::NONE,
     );
-    assert!(!app.show_help_menu);
+    assert!(!app.chrome.show_help_menu);
 }
 
 #[test]
@@ -188,14 +188,14 @@ fn test_cheatsheet_shortcut_ctrl_slash() {
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
-    assert!(!app.show_help_menu);
+    assert!(!app.chrome.show_help_menu);
     let modifiers = if cfg!(target_os = "macos") {
         egui::Modifiers::MAC_CMD
     } else {
         egui::Modifiers::CTRL
     };
     send_key(&ctx, &mut app, &mut frame, egui::Key::Slash, modifiers);
-    assert!(app.show_help_menu);
+    assert!(app.chrome.show_help_menu);
 }
 
 #[test]
@@ -204,7 +204,7 @@ fn test_cheatsheet_shortcut_wants_keyboard_input_ignored() {
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
-    assert!(!app.show_help_menu);
+    assert!(!app.chrome.show_help_menu);
     let mut dummy_string = String::new();
     let raw_input = egui::RawInput {
         events: vec![egui::Event::Key {
@@ -223,7 +223,7 @@ fn test_cheatsheet_shortcut_wants_keyboard_input_ignored() {
         });
         app.update(ctx, &mut frame);
     });
-    assert!(!app.show_help_menu);
+    assert!(!app.chrome.show_help_menu);
 }
 
 #[test]
@@ -239,7 +239,7 @@ fn test_cheatsheet_shortcut_aria_announcements() {
         egui::Key::Questionmark,
         egui::Modifiers::NONE,
     );
-    assert!(app.show_help_menu);
+    assert!(app.chrome.show_help_menu);
     let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
     assert_eq!(aria_msg, Some("Keyboard shortcuts opened".to_string()));
 }

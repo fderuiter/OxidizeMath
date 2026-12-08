@@ -148,7 +148,7 @@ fn test_simulation_framework_and_theory_portal_render_maturity_badges() {
 
     let mut framework = SimulationFramework::new("analysis");
     framework.available_tools = tools;
-    framework.selected_tool_index = None;
+    framework.session.selected_tool_index = None;
     let ode_idx = framework
         .available_tools
         .iter()

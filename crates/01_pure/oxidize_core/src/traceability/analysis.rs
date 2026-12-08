@@ -329,12 +329,21 @@ pub(super) fn analyze_parsed_ast(
     is_module: bool,
     final_citations: &[String],
     registered_modules: &HashSet<String>,
+    inherited_opt_out: Option<String>,
     report: &mut TraceabilityReport,
 ) {
     let Some(ast) = ast else {
         return;
     };
-    let mut visitor = crate::ast_visitor::AstVisitor::new();
+    let is_dedicated_test = crate::ast_visitor::is_dedicated_test_path(std::path::Path::new(file));
+    let mut visitor = crate::ast_visitor::AstVisitor::with_scope(
+        is_dedicated_test,
+        if is_dedicated_test {
+            None
+        } else {
+            inherited_opt_out
+        },
+    );
     visitor.verified_modules.extend(final_citations.to_vec());
     syn::visit::Visit::visit_file(&mut visitor, ast);
 
@@ -464,6 +473,9 @@ fn record_visitor_violations(
                     .push((file.to_string(), module.clone(), line));
             }
         }
+    }
+    if crate::ast_visitor::is_dedicated_test_path(std::path::Path::new(file)) {
+        return;
     }
     let unopted_funcs = visitor.total_funcs.saturating_sub(visitor.opted_out_funcs);
     if unopted_funcs > 0

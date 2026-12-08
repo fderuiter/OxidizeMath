@@ -184,6 +184,7 @@ pub(crate) fn render_portal_links_for_framework(
     citation: &str,
 ) {
     let active_meta: Option<&ToolMetadata> = framework
+        .session
         .selected_tool_index
         .and_then(|idx| framework.available_tools.get(idx).copied());
     let tool_id = active_meta.map_or_else(|| tool.name(), |m| m.id);

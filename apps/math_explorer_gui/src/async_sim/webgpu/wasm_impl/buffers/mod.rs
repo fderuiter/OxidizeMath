@@ -2,7 +2,6 @@
 //! hydrogenic basis, scalar evaluation field), `442,368`-byte `MAP_READ` staging pair, and cached
 //! alternating `GpuBindGroup`s for [`super::WasmWebGpuDispatcher`].
 
-#[path = "webgpu_wasm_passes.rs"]
 mod passes;
 
 use super::super::{

@@ -30,43 +30,45 @@ fn test_planar_custom_synthesizes_shared_sliders_and_updates_dynamics_and_ui() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
 
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::PlanarCustom,
-        phase_plane_mode: true,
-        show_nullclines: true,
-        comparison_mode: true,
-        ic_y0: 1.2,
-        ic_v0: -0.4,
-        dt: 0.05,
-        total_time: 6.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::PlanarCustom;
+        __ode.phase.phase_plane_mode = true;
+        __ode.phase.show_nullclines = true;
+        __ode.analysis.comparison_mode = true;
+        __ode.params.ic_y0 = 1.2;
+        __ode.params.ic_v0 = -0.4;
+        __ode.params.dt = 0.05;
+        __ode.params.total_time = 6.0;
+        __ode
     };
-    tool.planar_x_input
+    tool.custom
+        .planar_x_input
         .set_expression("mu * (x - x^3 / 3 - y) + a");
-    tool.planar_y_input.set_expression("x / mu - b * y");
+    tool.custom.planar_y_input.set_expression("x / mu - b * y");
     tool.seed_orbit([0.6, 0.8]);
     tool.recalculate();
 
     assert!(!tool.diverged());
     assert!(FiniteStateGuard::is_finite_state(&tool));
-    assert_eq!(tool.planar_bank.param_names(), &["mu", "a", "b"]);
+    assert_eq!(tool.custom.planar_bank.param_names(), &["mu", "a", "b"]);
 
-    tool.planar_bank.set_param("mu", 0.5);
-    tool.planar_bank.set_param("a", 0.1);
-    tool.planar_bank.set_param("b", 0.2);
+    tool.custom.planar_bank.set_param("mu", 0.5);
+    tool.custom.planar_bank.set_param("a", 0.1);
+    tool.custom.planar_bank.set_param("b", 0.2);
     tool.recalculate();
     let y_mu_low = tool.y_series.clone();
     let v_mu_low = tool.v_series.clone();
-    let seeded_low = tool.seeded_trajectories[0].y_series.clone();
+    let seeded_low = tool.phase.seeded_trajectories[0].y_series.clone();
     let quiver_low = tool.compute_quiver_arrows().1;
     let null_x_low = tool.compute_nullcline_segments().0;
 
-    tool.planar_bank.set_param("mu", 2.6);
-    tool.planar_bank.set_param("a", 0.9);
-    tool.planar_bank.set_param("b", 0.7);
+    tool.custom.planar_bank.set_param("mu", 2.6);
+    tool.custom.planar_bank.set_param("a", 0.9);
+    tool.custom.planar_bank.set_param("b", 0.7);
     tool.recalculate();
     assert_ne!(tool.y_series, y_mu_low);
-    assert_ne!(tool.seeded_trajectories[0].y_series, seeded_low);
+    assert_ne!(tool.phase.seeded_trajectories[0].y_series, seeded_low);
     assert_ne!(tool.compute_quiver_arrows().1, quiver_low);
     assert_ne!(tool.compute_nullcline_segments().0, null_x_low);
     assert_eq!(tool.comparison_manager().len(), 3);
@@ -138,49 +140,63 @@ fn assert_planar_ui_renders_single_synthesized_bank(tool: &mut OdeSolverTool) {
 
 #[test]
 fn test_planar_custom_scope_rules_and_caps_preserve_last_valid_bytecode() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::PlanarCustom,
-        ic_y0: 1.0,
-        ic_v0: 0.5,
-        dt: 0.05,
-        total_time: 3.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::PlanarCustom;
+        __ode.params.ic_y0 = 1.0;
+        __ode.params.ic_v0 = 0.5;
+        __ode.params.dt = 0.05;
+        __ode.params.total_time = 3.0;
+        __ode
     };
-    tool.planar_x_input
+    tool.custom
+        .planar_x_input
         .set_expression("r * x * (1 - x / cap_k) - k * x * y");
-    tool.planar_y_input.set_expression("k * x * y - y");
+    tool.custom.planar_y_input.set_expression("k * x * y - y");
     tool.recalculate();
     assert!(!tool.has_custom_input_error());
-    assert_eq!(tool.planar_bank.param_names(), &["r", "cap_k", "k"]);
-    assert_eq!(tool.planar_bank.active_value("cap_k"), Some(10.0));
-    tool.planar_bank.set_param("cap_k", 24.0);
+    assert_eq!(tool.custom.planar_bank.param_names(), &["r", "cap_k", "k"]);
+    assert_eq!(tool.custom.planar_bank.active_value("cap_k"), Some(10.0));
+    tool.custom.planar_bank.set_param("cap_k", 24.0);
     tool.recalculate();
-    assert_eq!(tool.param_cap_k, 24.0);
+    assert_eq!(tool.params.param_cap_k, 24.0);
     let valid_end_y = *tool.y_series.last().expect("valid final x(t)");
 
     // Disallowed z variable
-    tool.planar_x_input.set_expression("x + z");
-    let z_err = tool.planar_x_input.error_message().expect("z disallowed");
+    tool.custom.planar_x_input.set_expression("x + z");
+    let z_err = tool
+        .custom
+        .planar_x_input
+        .error_message()
+        .expect("z disallowed");
     assert!(z_err.contains("allowed variables: t, x, y"), "got: {z_err}");
     assert!(tool.has_custom_input_error());
 
     // Disallowed v variable
-    tool.planar_x_input.set_expression("y");
-    tool.planar_y_input.set_expression("-x - 0.2 * v");
-    let v_err = tool.planar_y_input.error_message().expect("v disallowed");
+    tool.custom.planar_x_input.set_expression("y");
+    tool.custom.planar_y_input.set_expression("-x - 0.2 * v");
+    let v_err = tool
+        .custom
+        .planar_y_input
+        .error_message()
+        .expect("v disallowed");
     assert!(
         v_err.contains("allowed variables: t, x, y") && v_err.contains("Coupled"),
         "got: {v_err}"
     );
 
     // > 6 combined free parameters across both bars
-    tool.planar_x_input
+    tool.custom
+        .planar_x_input
         .set_expression("p1*x + p2*y + p3*t + p4");
-    tool.planar_y_input.set_expression("p5*x + p6*y + p7");
+    tool.custom
+        .planar_y_input
+        .set_expression("p5*x + p6*y + p7");
     tool.recalculate();
     let param_err = tool
+        .custom
         .planar_bank
-        .first_error(&tool.planar_x_input, &tool.planar_y_input)
+        .first_error(&tool.custom.planar_x_input, &tool.custom.planar_y_input)
         .expect(">6 params error");
     assert!(param_err.contains("free parameters") && param_err.contains('6'));
     assert!(!tool.diverged());
@@ -188,34 +204,38 @@ fn test_planar_custom_scope_rules_and_caps_preserve_last_valid_bytecode() {
 
     // > 384 combined compiled instructions across two individually valid (~201 inst) bars
     let heavy = build_200_inst_planar_expr();
-    tool.planar_x_input.set_expression(&heavy);
-    tool.planar_y_input.set_expression(&heavy);
-    assert!(tool.planar_x_input.is_valid() && tool.planar_y_input.is_valid());
+    tool.custom.planar_x_input.set_expression(&heavy);
+    tool.custom.planar_y_input.set_expression(&heavy);
+    assert!(tool.custom.planar_x_input.is_valid() && tool.custom.planar_y_input.is_valid());
     tool.recalculate();
     let inst_err = tool
+        .custom
         .planar_bank
-        .first_error(&tool.planar_x_input, &tool.planar_y_input)
+        .first_error(&tool.custom.planar_x_input, &tool.custom.planar_y_input)
         .expect(">384 instructions error");
     assert!(inst_err.contains("384"), "got: {inst_err}");
 }
 
 #[test]
 fn test_planar_custom_url_state_roundtrip_legacy_fallback_and_atomic_rejection() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::PlanarCustom,
-        phase_plane_mode: true,
-        ic_y0: 1.25,
-        ic_v0: -0.35,
-        dt: 0.04,
-        total_time: 4.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::PlanarCustom;
+        __ode.phase.phase_plane_mode = true;
+        __ode.params.ic_y0 = 1.25;
+        __ode.params.ic_v0 = -0.35;
+        __ode.params.dt = 0.04;
+        __ode.params.total_time = 4.0;
+        __ode
     };
-    tool.planar_x_input.set_expression("mu * (x - x^3 / 3 - y)");
-    tool.planar_y_input.set_expression("x / mu + a");
+    tool.custom
+        .planar_x_input
+        .set_expression("mu * (x - x^3 / 3 - y)");
+    tool.custom.planar_y_input.set_expression("x / mu + a");
     tool.recalculate();
     let rev_before = tool.url_state_revision();
-    tool.planar_bank.set_param("mu", 2.35);
-    tool.planar_bank.set_param("a", -0.15);
+    tool.custom.planar_bank.set_param("mu", 2.35);
+    tool.custom.planar_bank.set_param("a", -0.15);
     tool.recalculate();
     assert_ne!(tool.url_state_revision(), rev_before);
 
@@ -225,9 +245,9 @@ fn test_planar_custom_url_state_roundtrip_legacy_fallback_and_atomic_rejection()
     restored
         .try_load_state(&saved)
         .expect("restore planar state");
-    assert_eq!(restored.preset, OdePreset::PlanarCustom);
-    assert_eq!(restored.planar_bank.active_value("mu"), Some(2.35));
-    assert_eq!(restored.planar_bank.active_value("a"), Some(-0.15));
+    assert_eq!(restored.params.preset, OdePreset::PlanarCustom);
+    assert_eq!(restored.custom.planar_bank.active_value("mu"), Some(2.35));
+    assert_eq!(restored.custom.planar_bank.active_value("a"), Some(-0.15));
     assert_eq!(restored.y_series, tool.y_series);
     assert_eq!(restored.v_series, tool.v_series);
 
@@ -248,7 +268,7 @@ fn assert_legacy_planar_fallback_and_rejections(restored: &mut OdeSolverTool, ex
     ] {
         assert!(restored.try_load_state(&bad).is_err(), "expected rejection: {bad}");
         assert_eq!(restored.y_series, expected_y);
-        assert_eq!(restored.planar_bank.active_value("mu"), Some(2.35));
+        assert_eq!(restored.custom.planar_bank.active_value("mu"), Some(2.35));
     }
 
     // Legacy URL JSON without planar_params populates k, r, K from scalar fields
@@ -261,47 +281,48 @@ fn assert_legacy_planar_fallback_and_rejections(restored: &mut OdeSolverTool, ex
         .expect("legacy planar URL preset should hydrate");
     let mut legacy_tool = OdeSolverTool::default();
     legacy_tool.try_load_state(legacy).expect("legacy load");
-    assert_eq!(legacy_tool.planar_bank.active_value("k"), Some(2.2));
-    assert_eq!(legacy_tool.planar_bank.active_value("r"), Some(1.4));
-    assert_eq!(legacy_tool.planar_bank.active_value("K"), Some(25.0));
+    assert_eq!(legacy_tool.custom.planar_bank.active_value("k"), Some(2.2));
+    assert_eq!(legacy_tool.custom.planar_bank.active_value("r"), Some(1.4));
+    assert_eq!(legacy_tool.custom.planar_bank.active_value("K"), Some(25.0));
 }
 
 #[test]
 fn test_planar_custom_sensitivity_recovery_and_calibrated_code_export() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::PlanarCustom,
-        view_mode: PlotViewMode::PhasePortrait,
-        phase_plane_mode: false,
-        ic_y0: 1.5,
-        ic_v0: 0.5,
-        dt: 0.04,
-        total_time: 3.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::PlanarCustom;
+        __ode.phase.view_mode = PlotViewMode::PhasePortrait;
+        __ode.phase.phase_plane_mode = false;
+        __ode.params.ic_y0 = 1.5;
+        __ode.params.ic_v0 = 0.5;
+        __ode.params.dt = 0.04;
+        __ode.params.total_time = 3.0;
+        __ode
     };
-    tool.planar_x_input.set_expression("-a * x + b * y");
-    tool.planar_y_input.set_expression("-b * x - a * y");
+    tool.custom.planar_x_input.set_expression("-a * x + b * y");
+    tool.custom.planar_y_input.set_expression("-b * x - a * y");
     tool.recalculate();
-    tool.planar_bank.set_param("a", 0.45);
-    tool.planar_bank.set_param("b", 1.15);
+    tool.custom.planar_bank.set_param("a", 0.45);
+    tool.custom.planar_bank.set_param("b", 1.15);
     tool.recalculate();
 
-    let sens_names: Vec<_> = tool
-        .collect_sensitivity_params()
+    let sens_names: Vec<_> = super::ui::collect_sensitivity_params(&tool)
         .into_iter()
         .map(|(n, _)| n)
         .collect();
     assert_eq!(sens_names, vec!["a", "b", "y0", "v0"]);
     tool.run_sensitivity_analysis(false);
     tool.run_sensitivity_analysis(false);
-    assert!(tool.sensitivity_engine.is_converged());
+    assert!(tool.analysis.sensitivity_engine.is_converged());
     assert!(tool
+        .analysis
         .sensitivity_engine
         .metrics
         .iter()
         .any(|m| m.param_name == "a" && m.partial_derivative.abs() > 1e-4));
 
     let (_, tips_a) = tool.quiver_vectors();
-    tool.planar_bank.set_param("b", 2.4);
+    tool.custom.planar_bank.set_param("b", 2.4);
     tool.recalculate();
     let (_, tips_b) = tool.quiver_vectors();
     assert_ne!(tips_a, tips_b);
@@ -342,31 +363,34 @@ fn assert_planar_export_and_recovery(tool: &mut OdeSolverTool) {
     );
 
     // Recovery clamping & reset on synthesized planar parameters
-    tool.planar_bank.set_param("a", 250.0);
+    tool.custom.planar_bank.set_param("a", 250.0);
     tool.clamp_instability_parameters();
-    assert_eq!(tool.planar_bank.active_value("a"), Some(10.0));
+    assert_eq!(tool.custom.planar_bank.active_value("a"), Some(10.0));
     assert!(FiniteStateGuard::is_finite_state(tool));
 
     tool.reset_parameters();
-    assert_eq!(tool.planar_bank.param_names(), &["k"]);
-    assert_eq!(tool.planar_bank.active_value("k"), Some(1.0));
+    assert_eq!(tool.custom.planar_bank.param_names(), &["k"]);
+    assert_eq!(tool.custom.planar_bank.active_value("k"), Some(1.0));
     assert!(FiniteStateGuard::is_finite_state(tool));
 }
 
 #[test]
 fn test_planar_custom_zero_alloc_solver_and_regime_atlas_with_teleport() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::PlanarCustom,
-        ic_y0: 2.0,
-        ic_v0: 0.0,
-        dt: 0.06,
-        total_time: 6.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::PlanarCustom;
+        __ode.params.ic_y0 = 2.0;
+        __ode.params.ic_v0 = 0.0;
+        __ode.params.dt = 0.06;
+        __ode.params.total_time = 6.0;
+        __ode
     };
-    tool.planar_x_input.set_expression("y");
-    tool.planar_y_input.set_expression("mu * (1 - x^2) * y - x");
+    tool.custom.planar_x_input.set_expression("y");
+    tool.custom
+        .planar_y_input
+        .set_expression("mu * (1 - x^2) * y - x");
     tool.recalculate();
-    tool.planar_bank.set_param("mu", 0.8);
+    tool.custom.planar_bank.set_param("mu", 0.8);
     tool.recalculate();
 
     let spec = tool.build_custom_ode_spec().expect("planar coupled spec");
@@ -401,8 +425,8 @@ fn test_planar_custom_zero_alloc_solver_and_regime_atlas_with_teleport() {
 }
 
 fn assert_planar_ab_atlas_and_teleport(tool: &mut OdeSolverTool) {
-    tool.planar_x_input.set_expression("a * x - y");
-    tool.planar_y_input.set_expression("x + b * y");
+    tool.custom.planar_x_input.set_expression("a * x - y");
+    tool.custom.planar_y_input.set_expression("x + b * y");
     tool.recalculate();
     let cart_ab = OdeRegimeCartographer::from_tool(tool, ("a", "b"));
     let c_stable = cart_ab.evaluate_cell(-0.5, -0.5);
@@ -423,8 +447,8 @@ fn assert_planar_ab_atlas_and_teleport(tool: &mut OdeSolverTool) {
         y_val: -0.45,
         regime_label: "Underdamped Spiral (c² < 4k)",
     });
-    assert_eq!(tool.planar_bank.active_value("a"), Some(-0.35));
-    assert_eq!(tool.planar_bank.active_value("b"), Some(-0.45));
-    assert!((tool.atlas_param_value("a") - (-0.35)).abs() < 1e-12);
+    assert_eq!(tool.custom.planar_bank.active_value("a"), Some(-0.35));
+    assert_eq!(tool.custom.planar_bank.active_value("b"), Some(-0.45));
+    assert!((super::atlas::panel::atlas_param_value(&tool, "a") - (-0.35)).abs() < 1e-12);
     assert_eq!(tool.snapshot_manager.history_len(), 1);
 }

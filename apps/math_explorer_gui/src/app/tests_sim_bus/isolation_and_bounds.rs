@@ -49,7 +49,7 @@ fn test_two_workspaces_isolated_3d_landmark_streams_and_zero_globals() {
 
     let (ctx_a, mut app_a) = (egui::Context::default(), MathExplorerApp::default());
     let (ctx_b, mut app_b) = (egui::Context::default(), MathExplorerApp::default());
-    assert!(!app_a.sim_bus.ptr_eq(&app_b.sim_bus));
+    assert!(!app_a.buses.sim_bus.ptr_eq(&app_b.buses.sim_bus));
     run_app_frame(&ctx_a, &mut app_a);
     run_app_frame(&ctx_b, &mut app_b);
 
@@ -119,7 +119,7 @@ fn test_mws_envelope_preserves_link_topology_and_pane_source() {
     assert!(parsed_state.compare_sync.link_topology);
     let mut restored = MathExplorerApp::default();
     parsed_state.apply(&mut restored);
-    assert!(restored.compare_sync.link_topology);
+    assert!(restored.layout.compare_sync.link_topology);
     assert_eq!(
         pane_tool_ref::<AlgorithmVisualizerTool>(&mut restored, 1).topology_source,
         TopologySource::LocalPreset

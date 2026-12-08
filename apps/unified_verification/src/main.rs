@@ -11,6 +11,7 @@ mod entropy_guard;
 mod error_contracts;
 mod manifest_cache;
 mod maturity;
+mod opt_out_scope;
 mod policy_audit;
 mod profile;
 mod pyramid_cli;

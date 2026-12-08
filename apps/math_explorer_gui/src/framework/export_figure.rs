@@ -189,98 +189,102 @@ fn copy_tool_image_to_clipboard_scoped(
     }
 }
 
-impl SimulationFramework {
-    pub(super) fn ensure_figure_exportable(&mut self) -> Option<String> {
-        let tool = self.active_tool.as_ref()?;
-        let caps = tool.export_capabilities();
-        if !caps.figure {
-            self.set_export_status(ExportStatusSeverity::Warning, caps.figure_disabled_reason);
-            return None;
-        }
-        Some(tool.name().to_string())
+pub(in crate::framework) fn ensure_figure_exportable(
+    fw: &mut SimulationFramework,
+) -> Option<String> {
+    let tool = fw.active_tool.as_ref()?;
+    let caps = tool.export_capabilities();
+    if !caps.figure {
+        fw.set_export_status(ExportStatusSeverity::Warning, caps.figure_disabled_reason);
+        return None;
     }
+    Some(tool.name().to_string())
+}
 
-    pub(super) fn dispatch_png_export(&mut self) {
-        let Some(tool_name) = self.ensure_figure_exportable() else {
-            return;
-        };
-        let filename = Self::build_export_filename(&tool_name, ExportFormat::Png);
-        let fallback = self.export_datasets_with_fallback();
-        let tool = self
-            .active_tool
-            .as_ref()
-            .expect("verified active tool")
-            .as_ref();
-        match render_tool_png_with_fallback(tool, &fallback, &self.export_options) {
-            Ok(bytes) => self.complete_file_export(
-                ExportFormat::Png,
+pub(in crate::framework) fn dispatch_png_export(fw: &mut SimulationFramework) {
+    let Some(tool_name) = ensure_figure_exportable(fw) else {
+        return;
+    };
+    let filename =
+        crate::framework::export_persistence::build_export_filename(&tool_name, ExportFormat::Png);
+    let fallback = crate::framework::export_dataset::export_datasets_with_fallback(fw);
+    let tool = fw
+        .active_tool
+        .as_ref()
+        .expect("verified active tool")
+        .as_ref();
+    match render_tool_png_with_fallback(tool, &fallback, &fw.export_options) {
+        Ok(bytes) => crate::framework::export_persistence::complete_file_export(
+            fw,
+            ExportFormat::Png,
+            &filename,
+            &bytes,
+            None,
+            "PNG image",
+            "Export failed",
+        ),
+        Err(err) => {
+            fw.set_export_status(ExportStatusSeverity::Error, format!("Export failed: {err}"))
+        }
+    }
+}
+
+pub(in crate::framework) fn dispatch_png_clipboard_export(
+    fw: &mut SimulationFramework,
+    ctx: Option<&egui::Context>,
+) {
+    if ensure_figure_exportable(fw).is_none() {
+        return;
+    };
+    let fallback = crate::framework::export_dataset::export_datasets_with_fallback(fw);
+    let scope_id = fw
+        .session
+        .sync_state
+        .last_modal_scope_id
+        .unwrap_or_else(|| {
+            crate::framework::export_modal_host::export_modal_scope_id(fw, &fw.domain)
+        });
+    let tool = fw
+        .active_tool
+        .as_ref()
+        .expect("verified active tool")
+        .as_ref();
+    match copy_tool_image_to_clipboard_scoped(tool, &fallback, &fw.export_options, ctx, scope_id) {
+        Ok(msg) => fw.set_export_status(ExportStatusSeverity::Success, msg),
+        Err(err) => fw.set_export_status(
+            ExportStatusSeverity::Error,
+            format!("Clipboard copy failed: {err}"),
+        ),
+    }
+}
+
+pub(in crate::framework) fn dispatch_svg_export(fw: &mut SimulationFramework) {
+    let Some(tool_name) = ensure_figure_exportable(fw) else {
+        return;
+    };
+    let filename =
+        crate::framework::export_persistence::build_export_filename(&tool_name, ExportFormat::Svg);
+    let fallback = crate::framework::export_dataset::export_datasets_with_fallback(fw);
+    let tool = fw
+        .active_tool
+        .as_ref()
+        .expect("verified active tool")
+        .as_ref();
+    match render_tool_svg_with_fallback(tool, &fallback, &fw.export_options) {
+        Ok(svg) => {
+            let bytes = svg.as_bytes().to_vec();
+            crate::framework::export_persistence::complete_file_export(
+                fw,
+                ExportFormat::Svg,
                 &filename,
                 &bytes,
-                None,
-                "PNG image",
+                Some(svg),
+                "SVG image",
                 "Export failed",
-            ),
-            Err(err) => {
-                self.set_export_status(ExportStatusSeverity::Error, format!("Export failed: {err}"))
-            }
+            );
         }
-    }
-
-    pub(super) fn dispatch_png_clipboard_export(&mut self, ctx: Option<&egui::Context>) {
-        if self.ensure_figure_exportable().is_none() {
-            return;
-        };
-        let fallback = self.export_datasets_with_fallback();
-        let scope_id = self
-            .sync_state
-            .last_modal_scope_id
-            .unwrap_or_else(|| self.export_modal_scope_id(&self.domain));
-        let tool = self
-            .active_tool
-            .as_ref()
-            .expect("verified active tool")
-            .as_ref();
-        match copy_tool_image_to_clipboard_scoped(
-            tool,
-            &fallback,
-            &self.export_options,
-            ctx,
-            scope_id,
-        ) {
-            Ok(msg) => self.set_export_status(ExportStatusSeverity::Success, msg),
-            Err(err) => self.set_export_status(
-                ExportStatusSeverity::Error,
-                format!("Clipboard copy failed: {err}"),
-            ),
-        }
-    }
-
-    pub(super) fn dispatch_svg_export(&mut self) {
-        let Some(tool_name) = self.ensure_figure_exportable() else {
-            return;
-        };
-        let filename = Self::build_export_filename(&tool_name, ExportFormat::Svg);
-        let fallback = self.export_datasets_with_fallback();
-        let tool = self
-            .active_tool
-            .as_ref()
-            .expect("verified active tool")
-            .as_ref();
-        match render_tool_svg_with_fallback(tool, &fallback, &self.export_options) {
-            Ok(svg) => {
-                let bytes = svg.as_bytes().to_vec();
-                self.complete_file_export(
-                    ExportFormat::Svg,
-                    &filename,
-                    &bytes,
-                    Some(svg),
-                    "SVG image",
-                    "Export failed",
-                );
-            }
-            Err(err) => {
-                self.set_export_status(ExportStatusSeverity::Error, format!("Export failed: {err}"))
-            }
+        Err(err) => {
+            fw.set_export_status(ExportStatusSeverity::Error, format!("Export failed: {err}"))
         }
     }
 }

@@ -116,7 +116,7 @@ fn test_sidebar_and_launchpad_render_display_names_without_struct_ids() {
         );
 
         framework.active_tool = None;
-        framework.selected_tool_index = None;
+        framework.session.selected_tool_index = None;
         let launchpad_out = ctx.run(egui::RawInput::default(), |ctx| {
             framework.show(ctx, domain);
         });

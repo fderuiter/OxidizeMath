@@ -44,15 +44,14 @@ impl FavoritismTab {
             current_state.children.len(),
         );
         current_state.new_child_name = legacy.new_child_name;
-        if let Ok(updated_json) = serde_json::to_string(&current_state) {
-            if tool.try_load_state(&updated_json).is_ok() {
-                if let Some(saved) = tool.save_state() {
-                    self.framework
-                        .saved_tool_states
-                        .insert(tool.name().to_string(), saved);
-                }
-                self.framework.cache_valid_snapshot();
-            }
+        let loaded = if let Ok(updated_json) = serde_json::to_string(&current_state) {
+            tool.try_load_state(&updated_json).is_ok()
+        } else {
+            false
+        };
+        if loaded {
+            self.framework.sync_active_tool_saved_state();
+            self.framework.cache_valid_snapshot();
         }
         true
     }

@@ -146,7 +146,7 @@ fn test_select_tab_updates_state_and_announces() {
     app.select_tab(&ctx, fluid_idx);
 
     assert_eq!(app.selected_tab, fluid_idx);
-    assert_eq!(app.pane_tabs[0], fluid_idx);
+    assert_eq!(app.layout.pane_tabs[0], fluid_idx);
 
     let aria_msg = ctx.data(|d| d.get_temp::<String>(egui::Id::new("aria_live_message")));
     assert_eq!(aria_msg, Some("Switched to tab Fluid Dynamics".to_string()));
