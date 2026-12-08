@@ -277,3 +277,85 @@ fn test_music_exact_peak_clamping_and_localization() {
     assert!(spectrum[25].1 > spectrum[24].1 * 100.0 && spectrum[25].1 > spectrum[26].1 * 100.0);
     assert!(spectrum[65].1 > spectrum[64].1 * 100.0 && spectrum[65].1 > spectrum[66].1 * 100.0);
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_music_sliding_window_matches_fresh_covariance_and_recovers_from_nan() {
+    let (n, m, p) = (16, 8, 2);
+    let (bandwidth, c) = (4.0e9, 3.0e8);
+    let initial = synthesize_snapshots(n, m, &[0.60, 1.50], bandwidth, c, 0.05);
+    let replacement = synthesize_snapshots(n, m, &[0.95, 2.05], bandwidth, c, 0.05);
+
+    let mut sliding = MusicEstimator::new(n, m, p).unwrap();
+    for snap in &initial {
+        sliding.add_snapshot(snap).unwrap();
+    }
+    // Prime cache on initial window, then slide in 4 new snapshots
+    let _ = sliding
+        .compute_spectrum(0.2, 2.5, 0.02, bandwidth, c)
+        .unwrap();
+    for snap in replacement.iter().take(4) {
+        sliding.add_snapshot(snap).unwrap();
+    }
+
+    let mut expected_window = Vec::with_capacity(m);
+    expected_window.extend_from_slice(&initial[4..]);
+    expected_window.extend_from_slice(&replacement[..4]);
+    let actual_slide = sliding
+        .compute_spectrum(0.2, 2.5, 0.02, bandwidth, c)
+        .unwrap();
+    let expected_slide =
+        dense_reference_spectrum(&expected_window, p, (0.2, 2.5, 0.02), (bandwidth, c));
+    assert_spectrum_parity(&actual_slide, &expected_slide, 1e-9);
+
+    // Inject a NaN snapshot, confirm NumericalError, then flush it out with m clean snapshots
+    let nan_chirp = vec![Complex::new(f64::NAN, 0.0); n];
+    sliding.add_snapshot(&nan_chirp).unwrap();
+    assert!(matches!(
+        sliding.compute_spectrum(0.2, 2.5, 0.02, bandwidth, c),
+        Err(RadarError::Math(
+            math_commons::error::MathError::NumericalError { .. }
+        ))
+    ));
+    for snap in &replacement {
+        sliding.add_snapshot(snap).unwrap();
+    }
+    let recovered = sliding
+        .compute_spectrum(0.2, 2.5, 0.02, bandwidth, c)
+        .unwrap();
+    let fresh_expected =
+        dense_reference_spectrum(&replacement, p, (0.2, 2.5, 0.02), (bandwidth, c));
+    assert_spectrum_parity(&recovered, &fresh_expected, 1e-9);
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_music_tiny_direct_and_repeated_bluestein_sweeps_match_dense() {
+    let (n, m, p) = (16, 10, 2);
+    let (bandwidth, c) = (4.0e9, 3.0e8);
+    let snapshots = synthesize_snapshots(n, m, &[0.75, 1.85], bandwidth, c, 0.06);
+
+    let mut estimator = MusicEstimator::new(n, m, p).unwrap();
+    for snap in &snapshots {
+        estimator.add_snapshot(snap).unwrap();
+    }
+
+    // Tiny sweep (11 bins <= 16) exercises direct recurrence path
+    let tiny = estimator
+        .compute_spectrum(0.5, 1.5, 0.1, bandwidth, c)
+        .unwrap();
+    let tiny_exp = dense_reference_spectrum(&snapshots, p, (0.5, 1.5, 0.1), (bandwidth, c));
+    assert_eq!(tiny.len(), 11);
+    assert_spectrum_parity(&tiny, &tiny_exp, 1e-9);
+
+    // Repeated large sweeps (> 16 bins) reuse cached subspace across different windows
+    let wide1 = estimator
+        .compute_spectrum(0.2, 2.6, 0.01, bandwidth, c)
+        .unwrap();
+    let wide2 = estimator
+        .compute_spectrum(0.2, 2.6, 0.01, bandwidth, c)
+        .unwrap();
+    let wide_exp = dense_reference_spectrum(&snapshots, p, (0.2, 2.6, 0.01), (bandwidth, c));
+    assert_eq!(wide1, wide2);
+    assert_spectrum_parity(&wide1, &wide_exp, 1e-9);
+}

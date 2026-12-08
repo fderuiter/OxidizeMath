@@ -31,6 +31,96 @@ pub fn czt_workspace_bytes<T: RealField>(n: usize, m: usize) -> usize {
         .saturating_add(3 * core::mem::align_of::<T>())
 }
 
+const CHIRP_REANCHOR_STRIDE: usize = 16;
+
+/// Second-difference phasor recurrence for unit-circle Bluestein chirps $v_p = e^{i \beta p^2}$.
+struct UnitChirpRecurrence<T: RealField> {
+    half_phi: T,
+    v: (T, T),
+    delta: (T, T),
+    step2: (T, T),
+    idx: usize,
+}
+
+impl<T: RealField> UnitChirpRecurrence<T> {
+    #[inline]
+    #[verified_engine::verified]
+    fn new(half_phi: T) -> Self {
+        let (s1, c1) = half_phi.sin_cos();
+        let (s2, c2) = (half_phi + half_phi).sin_cos();
+        debug_assert!(c1.is_finite() && s1.is_finite());
+        Self {
+            half_phi,
+            v: (T::ONE, T::ZERO),
+            delta: (c1, s1),
+            step2: (c2, s2),
+            idx: 0,
+        }
+    }
+
+    #[inline]
+    #[verified_engine::verified]
+    fn next_phasor(&mut self) -> (T, T) {
+        let out = self.v;
+        self.idx += 1;
+        if self.idx.is_multiple_of(CHIRP_REANCHOR_STRIDE) {
+            let p = T::from_usize(self.idx);
+            let (sv, cv) = (self.half_phi * p * p).sin_cos();
+            let (sd, cd) = (self.half_phi * T::from_usize(2 * self.idx + 1)).sin_cos();
+            self.v = (cv, sv);
+            self.delta = (cd, sd);
+        } else {
+            let (vr, vi) = self.v;
+            let (dr, di) = self.delta;
+            self.v = (vr * dr - vi * di, vr * di + vi * dr);
+            let (sr, si) = self.step2;
+            self.delta = (dr * sr - di * si, dr * si + di * sr);
+        }
+        debug_assert!(self.v.0.is_finite() && self.v.1.is_finite());
+        out
+    }
+}
+
+/// First-difference phasor recurrence for unit-circle $e^{i \omega n}$ with periodic re-anchoring.
+struct UnitLinearRecurrence<T: RealField> {
+    omega: T,
+    val: (T, T),
+    step: (T, T),
+    idx: usize,
+}
+
+impl<T: RealField> UnitLinearRecurrence<T> {
+    #[inline]
+    #[verified_engine::verified]
+    fn new(omega: T) -> Self {
+        let (s, c) = omega.sin_cos();
+        debug_assert!(c.is_finite() && s.is_finite());
+        Self {
+            omega,
+            val: (T::ONE, T::ZERO),
+            step: (c, s),
+            idx: 0,
+        }
+    }
+
+    #[inline]
+    #[verified_engine::verified]
+    fn next_phasor(&mut self) -> (T, T) {
+        let out = self.val;
+        self.idx += 1;
+        if self.idx.is_multiple_of(CHIRP_REANCHOR_STRIDE) {
+            let (s, c) = (self.omega * T::from_usize(self.idx)).sin_cos();
+            self.val = (c, s);
+        } else {
+            let (vr, vi) = self.val;
+            let (sr, si) = self.step;
+            self.val = (vr * sr - vi * si, vr * si + vi * sr);
+        }
+        debug_assert!(self.val.0.is_finite() && self.val.1.is_finite());
+        out
+    }
+}
+
 #[inline]
 #[verified_engine::verified]
 fn spiral_chirp_half_power<T: RealField>(r: T, phi: T, p: usize, invert: bool) -> (T, T) {
@@ -50,6 +140,114 @@ fn spiral_chirp_half_power<T: RealField>(r: T, phi: T, p: usize, invert: bool) -
     };
     let (s, c) = angle.sin_cos();
     (mag * c, mag * s)
+}
+
+#[verified_engine::verified]
+fn fill_czt_kernel<T: RealField>(
+    b: &mut [T],
+    n: usize,
+    m: usize,
+    l: usize,
+    r: T,
+    phi: T,
+    unit_w: bool,
+) {
+    debug_assert!(b.len() >= 2 * l && l >= n + m - 1);
+    b[0] = T::ONE;
+    let limit = m.max(n);
+    if unit_w {
+        let mut chirp = UnitChirpRecurrence::new(-T::from_f64(0.5) * phi);
+        let _ = chirp.next_phasor();
+        for idx in 1..limit {
+            let (vr, vi) = chirp.next_phasor();
+            if idx < m {
+                b[2 * idx] = vr;
+                b[2 * idx + 1] = vi;
+            }
+            if idx < n {
+                let wrap = 2 * (l - idx);
+                b[wrap] = vr;
+                b[wrap + 1] = vi;
+            }
+        }
+        return;
+    }
+    for idx in 1..limit {
+        let (vr, vi) = spiral_chirp_half_power(r, phi, idx, true);
+        if idx < m {
+            b[2 * idx] = vr;
+            b[2 * idx + 1] = vi;
+        }
+        if idx < n {
+            let wrap = 2 * (l - idx);
+            b[wrap] = vr;
+            b[wrap + 1] = vi;
+        }
+    }
+}
+
+#[verified_engine::verified]
+fn fill_czt_input<T: RealField>(
+    signal: &[Complex<T>],
+    a: &mut [T],
+    polar_a: (T, T, bool),
+    polar_w: (T, T, bool),
+) {
+    let (rho, theta, unit_a) = polar_a;
+    let (r, phi, unit_w) = polar_w;
+    debug_assert!(a.len() >= 2 * signal.len());
+    if unit_a && unit_w {
+        let mut a_rec = UnitLinearRecurrence::new(-theta);
+        let mut w_rec = UnitChirpRecurrence::new(T::from_f64(0.5) * phi);
+        for (idx, x) in signal.iter().enumerate() {
+            let (ar, ai) = a_rec.next_phasor();
+            let (vr, vi) = w_rec.next_phasor();
+            let (fr, fi) = (ar * vr - ai * vi, ar * vi + ai * vr);
+            a[2 * idx] = x.re * fr - x.im * fi;
+            a[2 * idx + 1] = x.re * fi + x.im * fr;
+        }
+        return;
+    }
+    for (idx, x) in signal.iter().enumerate() {
+        let a_mag = if unit_a {
+            T::ONE
+        } else {
+            rho.powf(-T::from_usize(idx))
+        };
+        let (sa, ca) = (-theta * T::from_usize(idx)).sin_cos();
+        let (ar, ai) = (a_mag * ca, a_mag * sa);
+        let (vr, vi) = spiral_chirp_half_power(r, phi, idx, false);
+        let (fr, fi) = (ar * vr - ai * vi, ar * vi + ai * vr);
+        a[2 * idx] = x.re * fr - x.im * fi;
+        a[2 * idx + 1] = x.re * fi + x.im * fr;
+    }
+}
+
+#[verified_engine::verified]
+fn apply_czt_post_chirp<T: RealField>(
+    a: &[T],
+    output: &mut [Complex<T>],
+    r: T,
+    phi: T,
+    unit_w: bool,
+) {
+    debug_assert!(a.len() >= 2 * output.len());
+    if unit_w {
+        let mut chirp = UnitChirpRecurrence::new(T::from_f64(0.5) * phi);
+        for (k, dst) in output.iter_mut().enumerate() {
+            let (vr, vi) = chirp.next_phasor();
+            let (cr, ci) = (a[2 * k], a[2 * k + 1]);
+            dst.re = cr * vr - ci * vi;
+            dst.im = cr * vi + ci * vr;
+        }
+        return;
+    }
+    for (k, dst) in output.iter_mut().enumerate() {
+        let (vr, vi) = spiral_chirp_half_power(r, phi, k, false);
+        let (cr, ci) = (a[2 * k], a[2 * k + 1]);
+        dst.re = cr * vr - ci * vi;
+        dst.im = cr * vi + ci * vr;
+    }
 }
 
 #[verified_engine::verified]
@@ -109,8 +307,7 @@ pub fn try_czt<T: RealField, W: SolverWorkspace + ?Sized>(
     output: &mut [Complex<T>],
     ws: &mut W,
 ) -> Result<(), SpectralError> {
-    let n = signal.len();
-    let m = output.len();
+    let (n, m) = (signal.len(), output.len());
     if n == 0 || m == 0 {
         return Err(SpectralError::EmptyInput);
     }
@@ -121,54 +318,23 @@ pub fn try_czt<T: RealField, W: SolverWorkspace + ?Sized>(
     {
         return Err(SpectralError::NonFiniteInput);
     }
-    let rho = a_start.re.hypot(a_start.im);
-    let r = w_step.re.hypot(w_step.im);
+    let (rho, r) = (a_start.re.hypot(a_start.im), w_step.re.hypot(w_step.im));
     if rho <= T::ZERO || r <= T::ZERO {
         return Err(SpectralError::InvalidParameter);
     }
-    let theta = a_start.im.atan2(a_start.re);
-    let phi = w_step.im.atan2(w_step.re);
+    let (theta, phi) = (a_start.im.atan2(a_start.re), w_step.im.atan2(w_step.re));
+    let unit_a = (rho - T::ONE).abs() <= T::EPSILON;
+    let unit_w = (r - T::ONE).abs() <= T::EPSILON;
 
     let l = czt_conv_len(n, m)?;
     let mut cur = ws.cursor();
     let a = cur.alloc_slice::<T>(2 * l)?;
     let b = cur.alloc_slice::<T>(2 * l)?;
 
-    b[0] = T::ONE;
-    for idx in 1..m {
-        let (vr, vi) = spiral_chirp_half_power(r, phi, idx, true);
-        b[2 * idx] = vr;
-        b[2 * idx + 1] = vi;
-    }
-    for idx in 1..n {
-        let (vr, vi) = spiral_chirp_half_power(r, phi, idx, true);
-        let wrap = 2 * (l - idx);
-        b[wrap] = vr;
-        b[wrap + 1] = vi;
-    }
-
-    let unit_a = (rho - T::ONE).abs() <= T::EPSILON;
-    for (idx, x) in signal.iter().enumerate() {
-        let a_mag = if unit_a {
-            T::ONE
-        } else {
-            rho.powf(-T::from_usize(idx))
-        };
-        let (sa, ca) = (-theta * T::from_usize(idx)).sin_cos();
-        let (ar, ai) = (a_mag * ca, a_mag * sa);
-        let (vr, vi) = spiral_chirp_half_power(r, phi, idx, false);
-        let (fr, fi) = (ar * vr - ai * vi, ar * vi + ai * vr);
-        a[2 * idx] = x.re * fr - x.im * fi;
-        a[2 * idx + 1] = x.re * fi + x.im * fr;
-    }
-
+    fill_czt_kernel(b, n, m, l, r, phi, unit_w);
+    fill_czt_input(signal, a, (rho, theta, unit_a), (r, phi, unit_w));
     convolve_czt_interleaved(a, b, l)?;
-    for (k, dst) in output.iter_mut().enumerate() {
-        let (vr, vi) = spiral_chirp_half_power(r, phi, k, false);
-        let (cr, ci) = (a[2 * k], a[2 * k + 1]);
-        dst.re = cr * vr - ci * vi;
-        dst.im = cr * vi + ci * vr;
-    }
+    apply_czt_post_chirp(a, output, r, phi, unit_w);
     debug_assert!(l >= n + m - 1 && l.is_power_of_two());
     Ok(())
 }
