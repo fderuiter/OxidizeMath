@@ -10,6 +10,7 @@
 use serde::{Deserialize, Serialize};
 
 pub use super::implicit_midpoint::{ImplicitMidpoint, MAX_FIXED_POINT_ITERS};
+use super::implicit_newton_gl4::newton_gauss_legendre4;
 use super::state::ArrayState;
 use super::traits::{OdeSystem, SeparableHamiltonian, Solver, VectorOperations};
 
@@ -313,7 +314,7 @@ impl<State: Clone> GaussLegendre4<State> {
 }
 
 impl<const N: usize> GaussLegendre4<ArrayState<N>> {
-    /// Advances `state` by `dt`, rolling back to `y_n` and returning `false` if any component becomes non-finite.
+    /// Advances `state` by `dt`, rolling back to `y_n` and returning `false` if any component becomes non-finite or Newton iteration fails to converge.
     #[verified_engine::verified]
     pub fn try_step_array<S>(
         &mut self,
@@ -329,8 +330,8 @@ impl<const N: usize> GaussLegendre4<ArrayState<N>> {
             return false;
         }
         self.initial_state.copy_from(state);
-        self.step(system, t, state, dt);
-        if state.is_finite() {
+        let converged = self.try_step_all_substeps(system, t, state, dt);
+        if converged && state.is_finite() {
             true
         } else {
             state.copy_from(&self.initial_state);
@@ -341,17 +342,39 @@ impl<const N: usize> GaussLegendre4<ArrayState<N>> {
 
 impl<State: VectorOperations> GaussLegendre4<State> {
     #[verified_engine::verified]
-    fn step_single<S>(&mut self, system: &S, t: f64, state: &mut State, dt: f64)
+    fn step_single<S>(&mut self, system: &S, t: f64, state: &mut State, dt: f64) -> bool
     where
         S: OdeSystem<State> + ?Sized,
     {
         system.derivative_in_place(t, state, &mut self.k1);
         self.k2.copy_from(&self.k1);
 
+        let iters = self.max_iters.clamp(1, Self::MAX_ALLOWED_ITERS);
+        if let Some(converged) = newton_gauss_legendre4(
+            system,
+            t,
+            dt,
+            iters,
+            state,
+            &mut self.stage,
+            &mut self.k1,
+            &mut self.k2,
+            &mut self.k1_next,
+            &mut self.k2_next,
+        ) {
+            if !converged {
+                return false;
+            }
+            let half_dt = 0.5 * dt;
+            state.scale_add(&self.k1, half_dt);
+            state.scale_add(&self.k2, half_dt);
+            return state
+                .as_f64_slice()
+                .is_none_or(|s| s.iter().all(|v| v.is_finite()));
+        }
+
         let t1 = t + GL4_C1 * dt;
         let t2 = t + GL4_C2 * dt;
-        let iters = self.max_iters.clamp(1, Self::MAX_ALLOWED_ITERS);
-
         for _ in 0..iters {
             self.stage.copy_from_scaled(state, &self.k1, GL4_A11 * dt);
             self.stage.scale_add(&self.k2, GL4_A12 * dt);
@@ -368,6 +391,22 @@ impl<State: VectorOperations> GaussLegendre4<State> {
         let half_dt = 0.5 * dt;
         state.scale_add(&self.k1, half_dt);
         state.scale_add(&self.k2, half_dt);
+        true
+    }
+
+    #[verified_engine::verified]
+    fn try_step_all_substeps<S>(&mut self, system: &S, t: f64, state: &mut State, dt: f64) -> bool
+    where
+        S: OdeSystem<State> + ?Sized,
+    {
+        let n_sub = self.substeps.clamp(1, Self::MAX_ALLOWED_SUBSTEPS);
+        let sub_dt = dt / (n_sub as f64);
+        for sub in 0..n_sub {
+            if !self.step_single(system, t + (sub as f64) * sub_dt, state, sub_dt) {
+                return false;
+            }
+        }
+        true
     }
 }
 
@@ -377,10 +416,9 @@ impl<State: VectorOperations> Solver<State> for GaussLegendre4<State> {
     where
         S: OdeSystem<State> + ?Sized,
     {
-        let n_sub = self.substeps.clamp(1, Self::MAX_ALLOWED_SUBSTEPS);
-        let sub_dt = dt / (n_sub as f64);
-        for sub in 0..n_sub {
-            self.step_single(system, t + (sub as f64) * sub_dt, state, sub_dt);
+        self.initial_state.copy_from(state);
+        if !self.try_step_all_substeps(system, t, state, dt) {
+            state.copy_from(&self.initial_state);
         }
     }
 }

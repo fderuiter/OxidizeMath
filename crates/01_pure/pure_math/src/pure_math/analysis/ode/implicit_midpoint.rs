@@ -6,6 +6,7 @@
 
 // [cite:advanced_linear_algebra]
 
+use super::implicit_newton::newton_implicit_midpoint;
 use super::state::ArrayState;
 use super::traits::{OdeSystem, Solver, VectorOperations};
 
@@ -94,7 +95,7 @@ impl<State: Clone> ImplicitMidpoint<State> {
 }
 
 impl<const N: usize> ImplicitMidpoint<ArrayState<N>> {
-    /// Advances `state` by `dt`, rolling back to `y_n` and returning `false` if any component becomes non-finite.
+    /// Advances `state` by `dt`, rolling back to `y_n` and returning `false` if any component becomes non-finite or Newton iteration fails to converge.
     #[verified_engine::verified]
     pub fn try_step_array<S>(
         &mut self,
@@ -109,8 +110,8 @@ impl<const N: usize> ImplicitMidpoint<ArrayState<N>> {
         if !dt.is_finite() || !state.is_finite() {
             return false;
         }
-        self.step(system, t, state, dt);
-        if state.is_finite() {
+        let converged = self.try_step_internal(system, t, state, dt);
+        if converged && state.is_finite() {
             true
         } else {
             state.copy_from(&self.initial_state);
@@ -119,9 +120,9 @@ impl<const N: usize> ImplicitMidpoint<ArrayState<N>> {
     }
 }
 
-impl<State: VectorOperations> Solver<State> for ImplicitMidpoint<State> {
+impl<State: VectorOperations> ImplicitMidpoint<State> {
     #[verified_engine::verified]
-    fn step<S>(&mut self, system: &S, t: f64, state: &mut State, dt: f64)
+    fn try_step_internal<S>(&mut self, system: &S, t: f64, state: &mut State, dt: f64) -> bool
     where
         S: OdeSystem<State> + ?Sized,
     {
@@ -132,6 +133,26 @@ impl<State: VectorOperations> Solver<State> for ImplicitMidpoint<State> {
         let t_mid = t + half_dt;
         let iters = self.max_iters.clamp(1, MAX_FIXED_POINT_ITERS);
 
+        if let Some(converged) = newton_implicit_midpoint(
+            system,
+            t_mid,
+            half_dt,
+            iters,
+            &self.initial_state,
+            &mut self.stage,
+            &mut self.k,
+            &mut self.k_next,
+        ) {
+            if !converged {
+                state.copy_from(&self.initial_state);
+                return false;
+            }
+            state.copy_from_scaled(&self.initial_state, &self.k, dt);
+            return state
+                .as_f64_slice()
+                .is_none_or(|s| s.iter().all(|v| v.is_finite()));
+        }
+
         for _ in 0..iters {
             self.stage
                 .copy_from_scaled(&self.initial_state, &self.k, half_dt);
@@ -140,5 +161,18 @@ impl<State: VectorOperations> Solver<State> for ImplicitMidpoint<State> {
         }
 
         state.copy_from_scaled(&self.initial_state, &self.k, dt);
+        true
+    }
+}
+
+impl<State: VectorOperations> Solver<State> for ImplicitMidpoint<State> {
+    #[verified_engine::verified]
+    fn step<S>(&mut self, system: &S, t: f64, state: &mut State, dt: f64)
+    where
+        S: OdeSystem<State> + ?Sized,
+    {
+        if !self.try_step_internal(system, t, state, dt) {
+            state.copy_from(&self.initial_state);
+        }
     }
 }

@@ -3,8 +3,8 @@
 
 use crate::error::WasmSdkError;
 use engine_diffeq::{
-    BaoabLangevinSolver, BaoabParams, EulerMaruyamaSolver, LangevinSystem, OwnedByteArena,
-    OxidizeRng, SdeSystem, StochasticCalculus,
+    BaoabLangevinSolver, BaoabParams, Dopri5Stepper, EulerMaruyamaSolver, LangevinSystem,
+    OdeSystem, OwnedByteArena, OxidizeRng, SdeSystem, Sdirk2Stepper, StochasticCalculus,
 };
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_scalars::ArenaLayout;
@@ -264,5 +264,155 @@ impl WasmSdeWorkspace {
         self.state_buf[..d].copy_from_slice(q);
         self.momentum_buf[..d].copy_from_slice(p);
         Ok(())
+    }
+}
+
+struct HarmonicOde2d {
+    dim: usize,
+    omega_sq: f64,
+}
+
+impl OdeSystem<f64> for HarmonicOde2d {
+    fn state_dim(&self) -> usize {
+        self.dim
+    }
+
+    fn rhs(&self, _t: f64, y: &[f64], dy_dt: &mut [f64]) {
+        let pairs = self.dim / 2;
+        for p in 0..pairs {
+            let idx = 2 * p;
+            dy_dt[idx] = y[idx + 1];
+            dy_dt[idx + 1] = -self.omega_sq * y[idx];
+        }
+    }
+}
+
+struct LinearDecayOde {
+    dim: usize,
+    lambda: f64,
+}
+
+impl OdeSystem<f64> for LinearDecayOde {
+    fn state_dim(&self) -> usize {
+        self.dim
+    }
+
+    fn rhs(&self, _t: f64, y: &[f64], dy_dt: &mut [f64]) {
+        for (dy, &yi) in dy_dt.iter_mut().zip(y.iter()).take(self.dim) {
+            *dy = -self.lambda * yi;
+        }
+    }
+}
+
+/// Reusable zero-allocation deterministic ODE workspace exposing adaptive Dormand-Prince 5(4)
+/// and L-stable SDIRK2 integrators from `engine_diffeq`.
+#[wasm_bindgen]
+#[derive(Debug, Clone)]
+pub struct WasmOdeWorkspace {
+    dim: usize,
+    scratch: OwnedByteArena,
+    state_buf: Vec<f64>,
+}
+
+#[wasm_bindgen]
+impl WasmOdeWorkspace {
+    /// Pre-allocates a deterministic ODE workspace for state dimension `dim`.
+    #[wasm_bindgen(js_name = tryNew)]
+    pub fn try_new(dim: usize) -> Result<Self, WasmSdkError> {
+        if dim == 0 || dim > MAX_SDE_DIM {
+            return Err(WasmSdkError::invalid_argument(
+                "E_ODE_DIM",
+                format!("ODE dimension {dim} must be within 1..={MAX_SDE_DIM}"),
+                MAX_SDE_DIM,
+                dim,
+            ));
+        }
+        let dopri_cap = Dopri5Stepper::<f64>::scratch_len(dim);
+        let sdirk_cap = Sdirk2Stepper::<f64>::scratch_len(dim);
+        let mut layout = ArenaLayout::new();
+        layout.reserve::<f64>(dopri_cap.max(sdirk_cap) + 16)?;
+        let scratch = OwnedByteArena::try_with_capacity(layout.total_bytes())?;
+        Ok(Self {
+            dim,
+            scratch,
+            state_buf: vec![0.0; dim],
+        })
+    }
+
+    /// Configured ODE state dimension.
+    #[wasm_bindgen(js_name = dim)]
+    #[must_use]
+    pub fn dim(&self) -> usize {
+        self.dim
+    }
+
+    /// Byte offset of the internal `dim`-element state buffer in WASM linear memory.
+    #[wasm_bindgen(js_name = statePtr)]
+    #[must_use]
+    pub fn state_ptr(&self) -> usize {
+        self.state_buf.as_ptr() as usize
+    }
+
+    /// Advances coupled 2D harmonic oscillator pairs using adaptive Dormand-Prince 5(4).
+    /// Returns the controller's recommended next step size `dt_next`.
+    #[wasm_bindgen(js_name = stepDopri5Harmonic)]
+    pub fn step_dopri5_harmonic(
+        &mut self,
+        omega_sq: f64,
+        t: f64,
+        dt: f64,
+        rtol: f64,
+        atol: f64,
+        state: &mut [f64],
+    ) -> Result<f64, WasmSdkError> {
+        let d = state.len();
+        if d < 2 || d > self.dim || !d.is_multiple_of(2) {
+            return Err(WasmSdkError::invalid_argument(
+                "E_ODE_STATE_LEN",
+                "Harmonic ODE state slice length must be an even integer within 2..=dim",
+                self.dim,
+                d,
+            ));
+        }
+        let mut stepper = Dopri5Stepper::try_new(rtol, atol)?;
+        let sys = HarmonicOde2d { dim: d, omega_sq };
+        let mut ws = self.scratch.as_arena();
+        let outcome = stepper.try_step(&sys, t, dt, state, &mut ws)?;
+        self.state_buf[..d].copy_from_slice(state);
+        Ok(outcome.dt_next)
+    }
+
+    /// Advances stiff linear decay $y' = -\lambda y$ using L-stable 2-stage SDIRK2.
+    #[wasm_bindgen(js_name = stepSdirk2Decay)]
+    pub fn step_sdirk2_decay(
+        &mut self,
+        lambda: f64,
+        t: f64,
+        dt: f64,
+        state: &mut [f64],
+    ) -> Result<(), WasmSdkError> {
+        let d = state.len();
+        if d == 0 || d > self.dim {
+            return Err(WasmSdkError::invalid_argument(
+                "E_ODE_STATE_LEN",
+                "ODE state slice length must be within 1..=dim",
+                self.dim,
+                d,
+            ));
+        }
+        let stepper = Sdirk2Stepper::try_new(1e-10, 12)?;
+        let sys = LinearDecayOde { dim: d, lambda };
+        let mut ws = self.scratch.as_arena();
+        stepper.try_step(&sys, t, dt, state, &mut ws)?;
+        self.state_buf[..d].copy_from_slice(state);
+        Ok(())
+    }
+}
+
+impl WasmOdeWorkspace {
+    /// Immutable Rust slice view of the internal ODE state buffer.
+    #[must_use]
+    pub fn state_slice(&self) -> &[f64] {
+        &self.state_buf
     }
 }

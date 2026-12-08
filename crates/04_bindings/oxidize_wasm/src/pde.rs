@@ -3,8 +3,9 @@
 
 use crate::error::WasmSdkError;
 use engine_pde::{
-    FusedStencilStepper, OwnedByteArena, PdeError, StencilNeighbors3D, StencilOperators,
-    try_fft_1d_inplace, try_fft_2d_inplace,
+    BoundaryCondition, FusedStencilStepper, OwnedByteArena, PdeError, PoissonMethod, PoissonSolver,
+    StencilNeighbors3D, StencilOperators, VerletWave2DStepper, try_fft_1d_inplace,
+    try_fft_2d_inplace,
 };
 use math_commons::math_kernel::types::{StepSize, flatten_3d_index};
 use wasm_bindgen::prelude::*;
@@ -21,6 +22,7 @@ pub const MAX_PDE_CELLS: usize = 2_097_152;
 #[derive(Debug, Clone)]
 pub struct WasmPdeWorkspace {
     dims: (usize, usize, usize),
+    spacings: (f64, f64, f64),
     stepper: FusedStencilStepper,
     u_curr: Vec<f64>,
     v_curr: Vec<f64>,
@@ -70,11 +72,15 @@ impl WasmPdeWorkspace {
         } else {
             FusedStencilStepper::try_new_3d(sx, sy, sz)?
         };
-        let scratch_bytes = cells.min(65_536).saturating_mul(std::mem::size_of::<f64>());
+        let scratch_bytes = cells
+            .saturating_mul(6)
+            .min(524_288)
+            .saturating_mul(std::mem::size_of::<f64>());
         let scratch = OwnedByteArena::try_with_capacity(scratch_bytes)?;
         let col_cap = ny.max(nx).saturating_mul(2);
         Ok(Self {
             dims: (nx, ny, nz),
+            spacings: (dx, dy, dz),
             stepper,
             u_curr: vec![0.0; cells],
             v_curr: vec![0.0; cells],
@@ -273,6 +279,95 @@ impl WasmPdeWorkspace {
             &mut self.col_scratch[..req_col],
             inverse,
         )?;
+        Ok(())
+    }
+
+    /// Solves the 2D Poisson equation $\nabla^2 u = \text{rhs}$ in place into the `u` buffer
+    /// (accessible zero-copy via `uPtr()`), returning the CG iteration count.
+    #[wasm_bindgen(js_name = solvePoisson2d)]
+    pub fn solve_poisson_2d(
+        &mut self,
+        rhs: &[f64],
+        neumann: bool,
+        tol: f64,
+        max_iters: usize,
+    ) -> Result<usize, WasmSdkError> {
+        let (nx, ny, nz) = self.dims;
+        if nz != 1 {
+            return Err(PdeError::InvalidGridDimension {
+                axis: "z",
+                size: nz,
+            }
+            .into());
+        }
+        let solver = PoissonSolver::try_new(PoissonMethod::ConjugateGradient { tol, max_iters })?;
+        let req_bytes = solver
+            .scratch_len_2d(nx, ny)
+            .saturating_mul(std::mem::size_of::<f64>())
+            .saturating_add(128);
+        if self.scratch.byte_capacity() < req_bytes {
+            self.scratch = OwnedByteArena::try_with_capacity(req_bytes)?;
+        }
+        let bc = if neumann {
+            BoundaryCondition::Neumann
+        } else {
+            BoundaryCondition::Dirichlet(0.0)
+        };
+        let (dx, dy, _) = self.spacings;
+        let mut ws = self.scratch.as_arena();
+        let report = solver.solve_2d(rhs, &mut self.u_curr, nx, ny, dx, dy, bc, &mut ws)?;
+        Ok(report.iterations)
+    }
+
+    /// Advances the 2D damped wave equation in place using step-ratio Störmer-Verlet (`v` = $u^{n-1}$, `u` = $u^n$).
+    #[wasm_bindgen(js_name = stepWave2dInPlace)]
+    pub fn step_wave_2d_in_place(
+        &mut self,
+        wave_speed: f64,
+        damping: f64,
+        dt: f64,
+        prev_dt: f64,
+        steps: usize,
+    ) -> Result<(), WasmSdkError> {
+        let (nx, ny, nz) = self.dims;
+        if nz != 1 {
+            return Err(PdeError::InvalidGridDimension {
+                axis: "z",
+                size: nz,
+            }
+            .into());
+        }
+        let (dx, dy, _) = self.spacings;
+        let stepper = VerletWave2DStepper::try_new(
+            dx,
+            dy,
+            wave_speed,
+            damping,
+            BoundaryCondition::Dirichlet(0.0),
+        )?;
+        let req_bytes = VerletWave2DStepper::scratch_len(nx, ny)
+            .saturating_mul(std::mem::size_of::<f64>())
+            .saturating_add(128);
+        if self.scratch.byte_capacity() < req_bytes {
+            self.scratch = OwnedByteArena::try_with_capacity(req_bytes)?;
+        }
+        let mut cur_prev_dt = prev_dt;
+        for _ in 0..steps.max(1) {
+            let mut ws = self.scratch.as_arena();
+            stepper.step_variable_dt(
+                &self.v_curr,
+                &self.u_curr,
+                &mut self.u_next,
+                nx,
+                ny,
+                dt,
+                cur_prev_dt,
+                &mut ws,
+            )?;
+            std::mem::swap(&mut self.v_curr, &mut self.u_curr);
+            std::mem::swap(&mut self.u_curr, &mut self.u_next);
+            cur_prev_dt = dt;
+        }
         Ok(())
     }
 }

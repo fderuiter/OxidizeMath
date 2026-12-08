@@ -23,12 +23,17 @@ extern crate alloc;
 /// assert!(BaoabLangevinSolver::<f64>::scratch_len(3) >= 3);
 /// ```
 pub mod baoab;
+/// Zero-allocation embedded 5(4) Dormand-Prince (`DOPRI5`) adaptive ODE stepper.
+pub mod dopri5;
 /// Stack-allocated `#![no_std]` error types for differential equation solvers.
 pub mod error;
 /// Multivariate Itô and Stratonovich Euler-Maruyama / Euler-Heun SDE solver.
 pub mod euler_maruyama;
 /// Zero-allocation 2-state Constant-Velocity scalar Kalman filter (`FastCvKalman`).
 pub mod fast_cv;
+/// Zero-allocation 2-stage 4th-order Newton-converged symplectic Gauss-Legendre (`GL4`) stepper.
+#[cfg(feature = "linalg")]
+pub mod gl4;
 /// Zero-allocation discrete stochastic jump (Gillespie SSA) selection helpers.
 ///
 /// # Example
@@ -48,15 +53,23 @@ pub mod jump;
 pub mod kalman;
 /// Multivariate Itô and Stratonovich Milstein strong-order-1.0 SDE solver.
 pub mod milstein;
+/// Zero-allocation explicit ODE steppers (`Euler`, `Heun`, `RK4`) and Hermite dense output.
+pub mod ode_explicit;
+/// Zero-allocation stiff (`SDIRK2`) and Newton-converged symplectic (`ImplicitMidpoint`) ODE steppers.
+#[cfg(feature = "linalg")]
+pub mod ode_implicit;
 /// Derivative-free strong-order-1.5 Stochastic Runge-Kutta (`SRIW1`) SDE solver.
 pub mod sriw1;
-/// Multivariate SDE and Langevin system traits and calculus definitions.
+/// Multivariate ODE, SDE, and Langevin system traits and calculus definitions.
 pub mod system;
 
 pub use baoab::{BaoabLangevinSolver, BaoabParams};
+pub use dopri5::Dopri5Stepper;
 pub use error::{DiffeqError, KalmanError};
 pub use euler_maruyama::EulerMaruyamaSolver;
 pub use fast_cv::FastCvKalman;
+#[cfg(feature = "linalg")]
+pub use gl4::GaussLegendre4Stepper;
 pub use jump::ssa_sample_event;
 #[cfg(feature = "nalgebra")]
 pub use kalman::{KalmanFilter, KalmanFilterBuilder, KalmanModel, KalmanSystem};
@@ -66,10 +79,14 @@ pub use math_memory::OwnedByteArena;
 pub use math_memory::{ArenaCheckpoint, ArenaError, ByteArena, ByteCursor, SolverWorkspace};
 pub use math_rng::{BASE_SEED, OxidizeRng};
 pub use milstein::MilsteinSolver;
+pub use ode_explicit::{EulerStepper, HeunStepper, Rk4Stepper, try_hermite_interpolate};
+#[cfg(feature = "linalg")]
+pub use ode_implicit::{ImplicitMidpointStepper, Sdirk2Stepper};
 pub use sriw1::{CorrelatedWienerIncrement, Sriw1Solver};
 pub use system::{
-    LangevinSystem, SdeSystem, StochasticCalculus, eval_ito_effective_drift,
-    try_eval_ito_effective_drift,
+    LangevinSystem, OdeJacobian, OdeSystem, SdeSystem, StepOutcome, StochasticCalculus,
+    eval_ito_effective_drift, fd_jacobian_scratch_len, try_eval_ito_effective_drift,
+    try_finite_difference_jacobian,
 };
 
 #[cfg(all(test, feature = "std"))]

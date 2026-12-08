@@ -7,6 +7,7 @@ mod canvas;
 mod code_export;
 pub mod comparison;
 mod custom_spec;
+mod dopri5_export;
 mod persistence;
 pub mod phase;
 pub mod phase_plane;

@@ -7,6 +7,10 @@ use super::analysis::bernoulli_constant;
 use super::conservation::{Euler as InviscidEuler, MomentumEquation};
 use super::potential_flow::{FlowElement, PotentialFlowField};
 use super::types::{FlowState, FluidProperties, SpatialGradients};
+use engine_pde::{
+    BoundaryCondition, PdeError, PoissonMethod, PoissonReport, PoissonSolver, SolverWorkspace,
+};
+use math_commons::math_kernel::types::flatten_2d_index;
 use nalgebra::{Matrix3, Vector2, Vector3};
 use pure_math::pure_math::analysis::ode::{OdeSystem, RungeKutta4, SolverExt, TimeStepper};
 
@@ -49,6 +53,100 @@ impl<'a, M: MomentumEquation> FluidParticleSystem<'a, M> {
             body_force,
             state: initial_state,
         }
+    }
+
+    /// Solves the 2D incompressible pressure-Poisson equation $\nabla^2 p = \text{rhs}$ via
+    /// [`PoissonSolver`] and updates `self.state.pressure` and `self.gradients.pressure_gradient`
+    /// at `probe_cell = (px, py)`.
+    ///
+    /// Reference: Chorin (1968), *Numerical Solution of the Navier-Stokes Equations*,
+    /// Math. Comp. 22, DOI: 10.1090/S0025-5718-1968-0242392-2.
+    ///
+    /// # Stability
+    /// Uses symmetric positive-definite conjugate-gradient iteration with zero-mean projection
+    /// for Neumann/Periodic boundaries and finite central-difference pressure gradient sampling.
+    ///
+    /// # Domain of Validity
+    /// Requires `dims = (nx, ny)` with `nx >= 3`, `ny >= 3`, positive spacings `(dx, dy)`,
+    /// `rhs.len() == pressure_field.len() == nx * ny`, and `probe_cell` inside `[1..nx-1, 1..ny-1]`.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// # use domain_physics as math_explorer;
+    /// use math_explorer::physics::fluid_dynamics::conservation::Euler;
+    /// use math_explorer::physics::fluid_dynamics::solver::FluidParticleSystem;
+    /// use math_explorer::physics::fluid_dynamics::types::{
+    ///     FlowState, FluidProperties, SpatialGradients,
+    /// };
+    /// use engine_pde::{BoundaryCondition, OwnedByteArena, PoissonSolver};
+    /// use nalgebra::{Matrix3, Vector3};
+    ///
+    /// let props = FluidProperties::water();
+    /// let mut sys = FluidParticleSystem::new(
+    ///     &props,
+    ///     Euler,
+    ///     SpatialGradients::new(Matrix3::zeros(), Vector3::zeros(), Vector3::zeros()),
+    ///     Vector3::zeros(),
+    ///     FlowState::new(Vector3::zeros(), 0.0),
+    /// );
+    /// let (nx, ny) = (9, 9);
+    /// let mut rhs = vec![0.0_f64; nx * ny];
+    /// rhs[4 * nx + 4] = -1.0;
+    /// let mut p = vec![0.0_f64; nx * ny];
+    /// let mut ws = OwnedByteArena::try_with_capacity(
+    ///     4 * nx * ny * core::mem::size_of::<f64>() + 128,
+    /// )
+    /// .unwrap();
+    /// let report = sys
+    ///     .project_pressure_2d(
+    ///         (nx, ny),
+    ///         (0.125, 0.125),
+    ///         BoundaryCondition::Dirichlet(0.0),
+    ///         &rhs,
+    ///         &mut p,
+    ///         (4, 4),
+    ///         &mut ws.as_arena(),
+    ///     )
+    ///     .unwrap();
+    /// assert!(report.residual_norm < 1e-9);
+    /// assert!(sys.state.pressure.is_finite());
+    /// ```
+    #[allow(clippy::too_many_arguments)]
+    #[verified_engine::verified]
+    pub fn project_pressure_2d<W: SolverWorkspace + ?Sized>(
+        &mut self,
+        dims: (usize, usize),
+        spacing: (f64, f64),
+        boundary: BoundaryCondition,
+        rhs: &[f64],
+        pressure_field: &mut [f64],
+        probe_cell: (usize, usize),
+        workspace: &mut W,
+    ) -> Result<PoissonReport, PdeError> {
+        let (nx, ny) = dims;
+        let (dx, dy) = spacing;
+        let (px, py) = probe_cell;
+        if px == 0 || px + 1 >= nx || py == 0 || py + 1 >= ny {
+            return Err(PdeError::InvalidParameter {
+                parameter: "probe_cell",
+            });
+        }
+        let solver = PoissonSolver::try_new(PoissonMethod::ConjugateGradient {
+            tol: 1e-10,
+            max_iters: 400,
+        })?;
+        let report = solver.solve_2d(rhs, pressure_field, nx, ny, dx, dy, boundary, workspace)?;
+        let center_idx = flatten_2d_index(px, py, nx);
+        let dp_dx = (pressure_field[flatten_2d_index(px + 1, py, nx)]
+            - pressure_field[flatten_2d_index(px - 1, py, nx)])
+            / (2.0 * dx);
+        let dp_dy = (pressure_field[flatten_2d_index(px, py + 1, nx)]
+            - pressure_field[flatten_2d_index(px, py - 1, nx)])
+            / (2.0 * dy);
+        self.state.pressure = pressure_field[center_idx];
+        self.gradients.pressure_gradient = Vector3::new(dp_dx, dp_dy, 0.0);
+        Ok(report)
     }
 }
 

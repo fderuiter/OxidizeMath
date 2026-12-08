@@ -74,7 +74,7 @@ pub mod pde;
 pub mod spectral;
 
 pub use ast_eval::WasmAstKernel;
-pub use diffeq::{MAX_SDE_DIM, WasmSdeWorkspace};
+pub use diffeq::{MAX_SDE_DIM, WasmOdeWorkspace, WasmSdeWorkspace};
 pub use error::{DiagnosticField, WasmSdkError, WasmSdkResult};
 pub use linalg::{MAX_LINALG_DIM, WasmLinalgWorkspace};
 pub use memory::{MAX_WASM_F32_BUFFER_LEN, MAX_WASM_F64_BUFFER_LEN, WasmF32Buffer, WasmF64Buffer};

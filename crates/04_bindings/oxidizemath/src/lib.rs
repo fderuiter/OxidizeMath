@@ -120,6 +120,8 @@ pub mod physics {
 }
 
 #[cfg(feature = "pure_math")]
+pub mod boundary_shims;
+#[cfg(feature = "pure_math")]
 pub use ::pure_math::math_types;
 #[cfg(feature = "pure_math")]
 pub use ::pure_math::pure_math::statistics::{bootstrap, monte_carlo, qmc};
@@ -131,7 +133,7 @@ pub use nalgebra;
 #[cfg(feature = "pure_math")]
 pub use num_complex;
 #[cfg(feature = "pure_math")]
-pub use oxidize_core::{mesh, rng};
+pub use oxidize_core::{boundary, mesh, rng};
 #[cfg(feature = "pure_math")]
 pub use petgraph;
 #[cfg(feature = "pure_math")]

@@ -476,7 +476,14 @@ impl Wave2DSolver {
             return curr + 0.5 * dt_sq * accel / (1.0 + gamma);
         }
         let prev = self.u_prev[idx];
-        (2.0 * curr - (1.0 - gamma) * prev + dt_sq * accel) / (1.0 + gamma)
+        let prev_dt = if self.last_dt > 0.0 && self.last_dt.is_finite() {
+            self.last_dt
+        } else {
+            dt
+        };
+        let r = dt / prev_dt;
+        let dt_eff_sq = 0.5 * dt * (dt + prev_dt);
+        ((1.0 + r) * curr - (r - gamma) * prev + dt_eff_sq * accel) / (1.0 + gamma)
     }
 
     fn accumulate_detector_column(&mut self, det_x: usize) {
