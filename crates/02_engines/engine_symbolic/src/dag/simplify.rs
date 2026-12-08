@@ -39,7 +39,11 @@ impl<'a> ArenaDag<'a> {
             return Err(SymbolicError::NonFiniteValue);
         }
         if coeff == 0.0 {
-            return Ok(self.zero_id);
+            return if self.is_total_real(base) {
+                Ok(self.zero_id)
+            } else {
+                self.intern_raw(TAG_MUL, 0, self.zero_id.0, base.0, 0, 0)
+            };
         }
         if coeff == 1.0 {
             return Ok(base);
@@ -65,7 +69,7 @@ impl<'a> ArenaDag<'a> {
     pub fn sub(&mut self, a: NodeId, b: NodeId) -> Result<NodeId, SymbolicError> {
         self.check_node(a)?;
         self.check_node(b)?;
-        if a == b {
+        if a == b && self.is_total_real(a) {
             return Ok(self.zero_id);
         }
         let neg_b = self.neg(b)?;
@@ -123,6 +127,9 @@ impl<'a> ArenaDag<'a> {
             return Ok(None);
         };
         if ua == ub {
+            if ca + cb == 0.0 && !self.is_total_real(ua) {
+                return Ok(None);
+            }
             return self.scale_base(ca + cb, ua).map(Some);
         }
         self.try_factor_common_product(ca, ua, cb, ub)
@@ -199,7 +206,10 @@ impl<'a> ArenaDag<'a> {
         (out, count)
     }
 
-    fn build_sorted_product(&mut self, factors: &[NodeId]) -> Result<NodeId, SymbolicError> {
+    pub(super) fn build_sorted_product(
+        &mut self,
+        factors: &[NodeId],
+    ) -> Result<NodeId, SymbolicError> {
         if factors.is_empty() {
             return Ok(self.one_id);
         }
@@ -226,8 +236,19 @@ impl<'a> ArenaDag<'a> {
     pub fn mul(&mut self, a: NodeId, b: NodeId) -> Result<NodeId, SymbolicError> {
         self.check_node(a)?;
         self.check_node(b)?;
-        if a == self.zero_id || b == self.zero_id {
-            return Ok(self.zero_id);
+        if a == self.zero_id {
+            return if self.is_total_real(b) {
+                Ok(self.zero_id)
+            } else {
+                self.intern_raw(TAG_MUL, 0, self.zero_id.0, b.0, 0, 0)
+            };
+        }
+        if b == self.zero_id {
+            return if self.is_total_real(a) {
+                Ok(self.zero_id)
+            } else {
+                self.intern_raw(TAG_MUL, 0, self.zero_id.0, a.0, 0, 0)
+            };
         }
         if a == self.one_id {
             return Ok(b);

@@ -3,7 +3,8 @@
 
 use super::arena_dag::{ArenaDag, dag_workspace_bytes};
 use super::bridge_helpers::{
-    lookup_universal_const, map_func1, resolve_or_insert_var, unmap_func1,
+    lookup_universal_const, lower_dag_to_compiled_expr, map_func1, resolve_or_insert_var,
+    unmap_func1,
 };
 use super::node::{DagFunc2, DagOp, MAX_DAG_DEPTH, NodeId};
 use crate::error::SymbolicError;
@@ -15,6 +16,7 @@ use math_commons::ast::{BinaryOp, CompiledExpr, Expr, Func, UnaryOp};
 use math_memory::OwnedByteArena;
 
 const DEFAULT_BRIDGE_CAPACITY: usize = 512;
+const MAX_LOWERED_EXPR_NODES: usize = 4_096;
 
 enum LiftFrame<'e> {
     Visit { expr: &'e Expr, depth: usize },
@@ -51,16 +53,17 @@ pub fn differentiate_expr(expr: &Expr, wrt_var: &str, order: usize) -> Result<Ex
     dag.to_expr(current, &var_names)
 }
 
-/// Simplifies `expr` through [`ArenaDag`] and compiles the compact AST into [`CompiledExpr`].
+/// Simplifies `expr` through [`ArenaDag`] and lowers shared DAG nodes to CSE [`CompiledExpr`] bytecode.
 pub fn compile_simplified(expr: &Expr) -> Result<CompiledExpr, SymbolicError> {
-    let simplified = simplify_expr(expr)?;
-    CompiledExpr::compile(&simplified).map_err(|_| SymbolicError::CapacityExceeded {
-        required: 257,
-        capacity: 256,
-    })
+    let mut arena =
+        OwnedByteArena::try_with_capacity(dag_workspace_bytes(DEFAULT_BRIDGE_CAPACITY))?;
+    let mut dag = ArenaDag::new(&mut arena, DEFAULT_BRIDGE_CAPACITY)?;
+    let mut var_names = Vec::new();
+    let root = dag.intern_expr(expr, &[], &mut var_names, false)?;
+    lower_dag_to_compiled_expr(&dag, root, var_names, 0)
 }
 
-/// Simplifies `expr` preserving explicit `axes` slots `0..axes.len()` and compiles to [`CompiledExpr`].
+/// Simplifies `expr` preserving explicit `axes` slots `0..axes.len()` and lowers to CSE [`CompiledExpr`].
 pub fn compile_simplified_with_vars(
     expr: &Expr,
     axes: &[&str],
@@ -70,16 +73,10 @@ pub fn compile_simplified_with_vars(
     let mut dag = ArenaDag::new(&mut arena, DEFAULT_BRIDGE_CAPACITY)?;
     let mut var_names: Vec<String> = axes.iter().map(|&s| s.to_string()).collect();
     let root = dag.intern_expr(expr, axes, &mut var_names, false)?;
-    let simplified = dag.to_expr(root, &var_names)?;
-    CompiledExpr::compile_with_vars(&simplified, axes).map_err(|_| {
-        SymbolicError::CapacityExceeded {
-            required: 257,
-            capacity: 256,
-        }
-    })
+    lower_dag_to_compiled_expr(&dag, root, var_names, axes.len())
 }
 
-/// Differentiates `expr` `order` times with respect to `wrt_var` and compiles with `axes` + `shared_params`.
+/// Differentiates `expr` `order` times with respect to `wrt_var` and lowers to CSE [`CompiledExpr`] with `axes` + `shared_params`.
 pub fn compile_derivative_with_vars(
     expr: &Expr,
     wrt_var: &str,
@@ -101,13 +98,7 @@ pub fn compile_derivative_with_vars(
     for _ in 0..order {
         current = dag.differentiate(current, wrt_slot)?;
     }
-    let lowered = dag.to_expr(current, &var_names)?;
-    CompiledExpr::compile_with_vars_and_params(&lowered, axes, shared_params).map_err(|_| {
-        SymbolicError::CapacityExceeded {
-            required: 257,
-            capacity: 256,
-        }
-    })
+    lower_dag_to_compiled_expr(&dag, current, var_names, axes.len())
 }
 
 impl<'a> ArenaDag<'a> {
@@ -243,7 +234,7 @@ impl<'a> ArenaDag<'a> {
         var_names: &mut Vec<String>,
         complex_mode: bool,
     ) -> Result<NodeId, SymbolicError> {
-        if axes.contains(&name) {
+        if axes.contains(&name) || var_names.iter().any(|v| v == name) {
             let slot = resolve_or_insert_var(var_names, name)?;
             return self.variable(slot);
         }
@@ -301,7 +292,7 @@ impl<'a> ArenaDag<'a> {
         }
     }
 
-    /// Lowers `root` iteratively back into a compact [`Expr`] tree using `var_names`.
+    /// Lowers `root` iteratively back into a bounded [`Expr`] tree using `var_names`.
     pub fn to_expr(&self, root: NodeId, var_names: &[String]) -> Result<Expr, SymbolicError> {
         if root.index() >= self.len {
             return Err(SymbolicError::InvalidIndex {
@@ -310,6 +301,7 @@ impl<'a> ArenaDag<'a> {
             });
         }
         let mut built: Vec<Option<Expr>> = vec![None; self.len];
+        let mut sizes: Vec<usize> = vec![0; self.len];
         let mut stack = vec![LowerFrame::Visit { id: root, depth: 0 }];
 
         while let Some(frame) = stack.pop() {
@@ -335,7 +327,18 @@ impl<'a> ArenaDag<'a> {
                 }
                 LowerFrame::Build(id) => {
                     if built[id.index()].is_none() {
+                        let mut node_size = 1usize;
+                        for child in self.node_children(id).into_iter().flatten() {
+                            node_size = node_size.saturating_add(sizes[child.index()]);
+                        }
+                        if node_size > MAX_LOWERED_EXPR_NODES {
+                            return Err(SymbolicError::CapacityExceeded {
+                                required: node_size,
+                                capacity: MAX_LOWERED_EXPR_NODES,
+                            });
+                        }
                         let expr = self.build_lowered_node(id, var_names, &built)?;
+                        sizes[id.index()] = node_size;
                         built[id.index()] = Some(expr);
                     }
                 }
@@ -349,7 +352,7 @@ impl<'a> ArenaDag<'a> {
             })
     }
 
-    fn node_children(&self, id: NodeId) -> [Option<NodeId>; 3] {
+    pub(super) fn node_children(&self, id: NodeId) -> [Option<NodeId>; 3] {
         match self.decode_unchecked(id.index()) {
             DagOp::Const(_) | DagOp::Var(_) | DagOp::ImagUnit => [None, None, None],
             DagOp::Neg(a) | DagOp::Func1(_, a) => [Some(a), None, None],

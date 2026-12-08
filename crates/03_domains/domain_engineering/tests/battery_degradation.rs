@@ -269,3 +269,34 @@ fn test_verified_zero_heap_allocations_for_coupled_aging_calibration_and_duty() 
     assert!(years_80.is_finite() && years_80 > 0.0);
     assert!(metrics.function_calls > 0);
 }
+
+#[test]
+fn test_calibrate_electrochemical_model_post_clamp_residuals_match_fit_model() {
+    let dod = DepthOfDischarge::new_clamped(80.0);
+    let seed = ElectrochemicalAgingModel::from_preset(ChemistryPreset::Nmc811)
+        .with_temperature_c(45.0)
+        .with_c_rate(2.0);
+    // Extreme long-life lab data that would push alpha past clamp bounds if unbounded.
+    let samples = [
+        [0.0, 1.0],
+        [500.0, 0.999999],
+        [1_000.0, 0.999998],
+        [2_000.0, 0.999995],
+        [4_000.0, 0.999990],
+        [8_000.0, 0.999980],
+    ];
+    let fit = calibrate_electrochemical_model(&seed, &samples, dod).expect("calibration succeeds");
+    let mean_y = samples.iter().map(|p| p[1]).sum::<f64>() / samples.len() as f64;
+    let sse: f64 = samples
+        .iter()
+        .map(|&[x, y]| {
+            let pred = fit.model.capacity(Cycles::new_clamped(x), dod).as_f64();
+            (y - pred).powi(2)
+        })
+        .sum();
+    let sst: f64 = samples.iter().map(|&[_, y]| (y - mean_y).powi(2)).sum();
+    let expected_rmse = (sse / samples.len() as f64).sqrt();
+    let expected_r2 = (1.0 - sse / sst).min(1.0);
+    assert!((fit.rmse - expected_rmse).abs() <= 1e-12);
+    assert!((fit.r_squared - expected_r2).abs() <= 1e-12);
+}

@@ -9,12 +9,15 @@ use super::node::{
 use crate::error::SymbolicError;
 use math_memory::{ByteCursor, SolverWorkspace, padded_slice_bytes};
 
+pub(crate) const MAX_TRAVERSAL_STACK: usize = 3 * MAX_DAG_DEPTH + 1;
+
 /// Computes a conservative byte budget for an [`ArenaDag`] of `capacity` nodes.
 #[inline]
 #[must_use]
 pub const fn dag_workspace_bytes(capacity: usize) -> usize {
     let cap = if capacity < 8 { 8 } else { capacity };
     let hash_cap = (cap * 2).next_power_of_two();
+    let memo_cap = hash_cap * 2;
     let Some(b_tags) = padded_slice_bytes::<u8>(cap) else {
         return usize::MAX;
     };
@@ -36,10 +39,10 @@ pub const fn dag_workspace_bytes(capacity: usize) -> usize {
     let Some(b_ht) = padded_slice_bytes::<u32>(hash_cap) else {
         return usize::MAX;
     };
-    let Some(b_mk) = padded_slice_bytes::<u64>(hash_cap) else {
+    let Some(b_mk) = padded_slice_bytes::<u64>(memo_cap) else {
         return usize::MAX;
     };
-    let Some(b_mv) = padded_slice_bytes::<u32>(hash_cap) else {
+    let Some(b_mv) = padded_slice_bytes::<u32>(memo_cap) else {
         return usize::MAX;
     };
     let Some(b_eval) = padded_slice_bytes::<f64>(cap) else {
@@ -76,6 +79,7 @@ pub struct ArenaDag<'a> {
     pub(crate) buckets: &'a mut [u32],
     pub(crate) memo_keys: &'a mut [u64],
     pub(crate) memo_vals: &'a mut [u32],
+    pub(crate) memo_len: usize,
     pub(crate) eval_buf: &'a mut [f64],
     pub(crate) eval_state: &'a mut [u8],
     pub(crate) len: usize,
@@ -105,6 +109,12 @@ impl<'a> ArenaDag<'a> {
             capacity: cap,
         })?)
         .next_power_of_two();
+        let memo_cap = hash_cap
+            .checked_mul(2)
+            .ok_or(SymbolicError::CapacityExceeded {
+                required: usize::MAX,
+                capacity: hash_cap,
+            })?;
 
         let tags = cursor.alloc_slice::<u8>(cap)?;
         let subtags = cursor.alloc_slice::<u8>(cap)?;
@@ -113,8 +123,8 @@ impl<'a> ArenaDag<'a> {
         let arg2 = cursor.alloc_slice::<u32>(cap)?;
         let payloads = cursor.alloc_slice::<u64>(cap)?;
         let buckets = cursor.alloc_slice::<u32>(hash_cap)?;
-        let memo_keys = cursor.alloc_slice::<u64>(hash_cap)?;
-        let memo_vals = cursor.alloc_slice::<u32>(hash_cap)?;
+        let memo_keys = cursor.alloc_slice::<u64>(memo_cap)?;
+        let memo_vals = cursor.alloc_slice::<u32>(memo_cap)?;
         let eval_buf = cursor.alloc_slice::<f64>(cap)?;
         let eval_state = cursor.alloc_slice::<u8>(cap)?;
         buckets.fill(u32::MAX);
@@ -129,6 +139,7 @@ impl<'a> ArenaDag<'a> {
             buckets,
             memo_keys,
             memo_vals,
+            memo_len: 0,
             eval_buf,
             eval_state,
             len: 0,
@@ -152,6 +163,7 @@ impl<'a> ArenaDag<'a> {
         self.len = 0;
         self.buckets.fill(u32::MAX);
         self.memo_keys.fill(0);
+        self.memo_len = 0;
         self.seed_sentinels()
     }
 
@@ -314,19 +326,24 @@ impl<'a> ArenaDag<'a> {
             });
         }
         self.eval_state[..self.len].fill(0);
-        let mut stack = [(0u32, false); MAX_DAG_DEPTH];
-        stack[0] = (root.0, false);
+        let mut stack = [(0u32, false, 0usize); MAX_TRAVERSAL_STACK];
+        stack[0] = (root.0, false, 0);
         let mut sp = 1usize;
 
         while sp > 0 {
             sp -= 1;
-            let (id_u32, ready) = stack[sp];
+            let (id_u32, ready, depth) = stack[sp];
             let idx = id_u32 as usize;
             if self.eval_state[idx] == 2 {
                 continue;
             }
             if !ready {
-                sp = self.push_eval_children(idx, &mut stack, sp)?;
+                if depth >= MAX_DAG_DEPTH {
+                    return Err(SymbolicError::DepthLimitExceeded {
+                        limit: MAX_DAG_DEPTH,
+                    });
+                }
+                sp = self.push_eval_children(idx, depth, &mut stack, sp)?;
             } else {
                 self.eval_buf[idx] = self.eval_ready_node(idx, vars)?;
                 self.eval_state[idx] = 2;
@@ -338,15 +355,16 @@ impl<'a> ArenaDag<'a> {
     fn push_eval_children(
         &self,
         idx: usize,
-        stack: &mut [(u32, bool); MAX_DAG_DEPTH],
+        depth: usize,
+        stack: &mut [(u32, bool, usize); MAX_TRAVERSAL_STACK],
         mut sp: usize,
     ) -> Result<usize, SymbolicError> {
-        if sp >= MAX_DAG_DEPTH {
+        if sp >= MAX_TRAVERSAL_STACK {
             return Err(SymbolicError::DepthLimitExceeded {
                 limit: MAX_DAG_DEPTH,
             });
         }
-        stack[sp] = (idx as u32, true);
+        stack[sp] = (idx as u32, true, depth);
         sp += 1;
         let children: [Option<u32>; 3] = match self.tags[idx] {
             TAG_CONST | TAG_VAR | TAG_IMAG => [None, None, None],
@@ -360,12 +378,12 @@ impl<'a> ArenaDag<'a> {
         };
         for child in children.into_iter().flatten() {
             if self.eval_state[child as usize] != 2 {
-                if sp >= MAX_DAG_DEPTH {
+                if sp >= MAX_TRAVERSAL_STACK {
                     return Err(SymbolicError::DepthLimitExceeded {
                         limit: MAX_DAG_DEPTH,
                     });
                 }
-                stack[sp] = (child, false);
+                stack[sp] = (child, false, depth + 1);
                 sp += 1;
             }
         }
@@ -385,10 +403,15 @@ impl<'a> ArenaDag<'a> {
             DagOp::Sub(a, b) => Ok(self.eval_buf[a.index()] - self.eval_buf[b.index()]),
             DagOp::Mul(a, b) => Ok(self.eval_buf[a.index()] * self.eval_buf[b.index()]),
             DagOp::Div(a, b) => Ok(self.eval_buf[a.index()] / self.eval_buf[b.index()]),
-            DagOp::Pow(a, b) => Ok(libm::pow(
-                self.eval_buf[a.index()],
-                self.eval_buf[b.index()],
-            )),
+            DagOp::Pow(a, b) => {
+                let base = self.eval_buf[a.index()];
+                let exp = self.eval_buf[b.index()];
+                if base.is_nan() || exp.is_nan() {
+                    Ok(f64::NAN)
+                } else {
+                    Ok(libm::pow(base, exp))
+                }
+            }
             DagOp::Func1(f, a) => Ok(f.eval_f64(self.eval_buf[a.index()])),
             DagOp::Func2(f, a, b) => {
                 Ok(f.eval_f64(self.eval_buf[a.index()], self.eval_buf[b.index()]))

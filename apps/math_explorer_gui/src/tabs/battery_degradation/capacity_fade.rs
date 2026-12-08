@@ -81,6 +81,10 @@ struct CapacityFadeState {
     exponent_z: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     calibrated_alpha: Option<f64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    lab_samples: Vec<[f64; 2]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_fit: Option<CalibratedLabSummary>,
 }
 
 impl InteractiveTool for CapacityFadeTool {
@@ -173,22 +177,11 @@ impl InteractiveTool for CapacityFadeTool {
     }
 
     fn save_state(&self) -> Option<String> {
-        let default_z = self.chemistry.to_preset().default_exponent_z();
-        let custom_z = if (self.exponent_z - default_z).abs() > 1e-9 {
-            Some(self.exponent_z)
-        } else {
-            None
-        };
-        serde_json::to_string(&CapacityFadeState {
-            dod: self.dod,
-            temperature: self.temperature,
-            cycles_to_simulate: self.cycles_to_simulate,
-            chemistry: self.chemistry,
-            c_rate: self.c_rate,
-            exponent_z: custom_z,
-            calibrated_alpha: self.calibrated_alpha,
-        })
-        .ok()
+        self.serialize_state(true)
+    }
+
+    fn save_url_state(&self) -> Option<String> {
+        self.serialize_state(false)
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
@@ -203,6 +196,8 @@ impl InteractiveTool for CapacityFadeTool {
         self.c_rate = s.c_rate;
         self.exponent_z = s.exponent_z.unwrap_or_else(|| preset.default_exponent_z());
         self.calibrated_alpha = s.calibrated_alpha;
+        self.lab_samples = s.lab_samples;
+        self.last_fit = s.last_fit;
         Ok(())
     }
 
@@ -248,10 +243,50 @@ fn validate_capacity_fade_state(s: &CapacityFadeState) -> Result<(), String> {
             return Err("Calibrated prefactor alpha out of bounds".into());
         }
     }
+    if s.lab_samples.len() > io::MAX_CALIBRATION_CSV_ROWS
+        || s.lab_samples
+            .iter()
+            .any(|&[x, y]| !x.is_finite() || !y.is_finite() || x < 0.0 || !(0.0..=1.2).contains(&y))
+    {
+        return Err("Persisted lab samples out of valid bounds".into());
+    }
+    if let Some(ref fit) = s.last_fit {
+        if !fit.fitted_n70_cycles.is_finite()
+            || !fit.fitted_exponent_z.is_finite()
+            || !fit.rmse.is_finite()
+            || !fit.r_squared.is_finite()
+        {
+            return Err("Persisted calibration summary contains non-finite values".into());
+        }
+    }
     Ok(())
 }
 
 impl CapacityFadeTool {
+    fn serialize_state(&self, include_lab_data: bool) -> Option<String> {
+        let default_z = self.chemistry.to_preset().default_exponent_z();
+        let custom_z = ((self.exponent_z - default_z).abs() > 1e-9).then_some(self.exponent_z);
+        serde_json::to_string(&CapacityFadeState {
+            dod: self.dod,
+            temperature: self.temperature,
+            cycles_to_simulate: self.cycles_to_simulate,
+            chemistry: self.chemistry,
+            c_rate: self.c_rate,
+            exponent_z: custom_z,
+            calibrated_alpha: self.calibrated_alpha,
+            lab_samples: if include_lab_data {
+                self.lab_samples.clone()
+            } else {
+                Vec::new()
+            },
+            last_fit: if include_lab_data {
+                self.last_fit.clone()
+            } else {
+                None
+            },
+        })
+        .ok()
+    }
     pub(crate) fn clamp_operating_bounds(&mut self) {
         self.dod = self.dod.clamp(0.0, 100.0);
         self.temperature = self.temperature.clamp(MIN_TEMPERATURE_C, MAX_TEMPERATURE_C);

@@ -8,6 +8,7 @@ pub(crate) const DOMAIN_FEATURES: &[&str] = &[
     "climate",
     "engineering",
     "epidemiology",
+    "or",
     "physics",
 ];
 
@@ -114,6 +115,14 @@ pub(crate) fn cargo_invocations_for_selector(selector: &FeatureSelector) -> Vec<
     ];
     lib_test.extend(selector.oxidizemath_test_feature_flags());
 
+    let mut lib_docs = vec![
+        "test".to_string(),
+        "--doc".to_string(),
+        "-p".to_string(),
+        "math_explorer".to_string(),
+    ];
+    lib_docs.extend(flags.iter().cloned());
+
     let mut lib_benches = vec![
         "test".to_string(),
         "-p".to_string(),
@@ -142,7 +151,7 @@ pub(crate) fn cargo_invocations_for_selector(selector: &FeatureSelector) -> Vec<
     gui_clippy.extend(flags);
     gui_clippy.extend(["--".to_string(), "-D".to_string(), "warnings".to_string()]);
 
-    vec![lib_test, lib_benches, gui_check, gui_clippy]
+    vec![lib_test, lib_docs, lib_benches, gui_check, gui_clippy]
 }
 
 pub(crate) fn test_features(args: &[String]) {
@@ -192,6 +201,13 @@ mod tests {
                     ]),
                     strs(&[
                         "test",
+                        "--doc",
+                        "-p",
+                        "math_explorer",
+                        "--no-default-features",
+                    ]),
+                    strs(&[
+                        "test",
                         "-p",
                         "math_explorer",
                         "--benches",
@@ -233,47 +249,17 @@ mod tests {
         assert_eq!(
             cmds,
             vec![
-                strs(&[
-                    "test",
-                    "-p",
-                    "oxidizemath",
-                    "--no-default-features",
-                    "--features",
-                    "physics,runtime-metrics",
-                ]),
-                strs(&[
-                    "test",
-                    "-p",
-                    "math_explorer",
-                    "--benches",
-                    "--no-default-features",
-                    "--features",
-                    "physics",
-                ]),
-                strs(&[
-                    "check",
-                    "-p",
-                    "math_explorer_gui",
-                    "--bins",
-                    "--tests",
-                    "--no-default-features",
-                    "--features",
-                    "physics",
-                ]),
-                strs(&[
-                    "clippy",
-                    "--no-deps",
-                    "-p",
-                    "math_explorer_gui",
-                    "--bins",
-                    "--tests",
-                    "--no-default-features",
-                    "--features",
-                    "physics",
-                    "--",
-                    "-D",
-                    "warnings",
-                ]),
+                words(
+                    "test -p oxidizemath --no-default-features --features physics,runtime-metrics"
+                ),
+                words("test --doc -p math_explorer --no-default-features --features physics"),
+                words("test -p math_explorer --benches --no-default-features --features physics"),
+                words(
+                    "check -p math_explorer_gui --bins --tests --no-default-features --features physics"
+                ),
+                words(
+                    "clippy --no-deps -p math_explorer_gui --bins --tests --no-default-features --features physics -- -D warnings"
+                ),
             ]
         );
     }
@@ -301,6 +287,9 @@ mod tests {
                     "test -p oxidizemath --no-default-features --features biology,epidemiology,runtime-metrics"
                 ),
                 words(
+                    "test --doc -p math_explorer --no-default-features --features biology,epidemiology"
+                ),
+                words(
                     "test -p math_explorer --benches --no-default-features --features biology,epidemiology"
                 ),
                 words(
@@ -323,6 +312,7 @@ mod tests {
                 cmds,
                 vec![
                     strs(&["test", "-p", "oxidizemath", "--all-features"]),
+                    strs(&["test", "--doc", "-p", "math_explorer", "--all-features"]),
                     strs(&["test", "-p", "math_explorer", "--benches", "--all-features"]),
                     strs(&[
                         "check",

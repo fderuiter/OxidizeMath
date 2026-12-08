@@ -123,11 +123,13 @@ fn test_two_arm_tsv_bom_log_rank_hazard_ratio_and_risk_table_exports() {
     assert!(lr.statistic > 0.0 && (0.0..=1.0).contains(&lr.p_value));
 
     let csv = format_risk_table_csv(&tool.arms);
-    assert!(csv.starts_with("arm,time,survival_probability,n_at_risk,n_events,n_censored\n"));
+    assert!(csv.starts_with(
+        "arm,time,survival_probability,ci_lower,ci_upper,n_at_risk,n_events,n_censored\n"
+    ));
     assert!(csv.contains("Treatment,"));
     assert!(csv.contains("Control,"));
     let datasets = tool.export_datasets();
-    assert_eq!(datasets.len(), 8);
+    assert_eq!(datasets.len(), 12);
 }
 
 #[test]
@@ -179,7 +181,9 @@ fn test_multi_arm_csv_and_tsv_import_hazard_ratio_and_exports() {
     assert!(hr > 0.0 && hr < 1.0, "Expected protective HR < 1, got {hr}");
 
     let csv = format_risk_set_csv(&tool);
-    assert!(csv.starts_with("arm,time,n_at_risk,n_events,n_censored,survival_probability\n"));
+    assert!(csv.starts_with(
+        "arm,time,n_at_risk,n_events,n_censored,survival_probability,ci_lower,ci_upper\n"
+    ));
     assert!(csv.contains("Treatment,8.0000,3,1,0"));
     assert!(csv.contains("Control,4.0000,3,1,0"));
 
@@ -189,7 +193,7 @@ fn test_multi_arm_csv_and_tsv_import_hazard_ratio_and_exports() {
 
     let svg = render_survival_svg(&tool).expect("SVG export succeeds");
     assert!(svg.contains("<svg") && svg.len() > 250);
-    assert_eq!(tool.export_datasets().len(), 8);
+    assert_eq!(tool.export_datasets().len(), 12);
 }
 
 #[test]
@@ -213,7 +217,7 @@ Placebo,9.0,1";
     assert_eq!(tool.arms.len(), 3);
     assert!(tool.hazard_ratio.is_none());
     assert!(tool.log_rank.is_none());
-    assert_eq!(tool.export_datasets().len(), 12);
+    assert_eq!(tool.export_datasets().len(), 18);
 
     let csv = format_risk_table_csv(&tool.arms);
     assert!(csv.contains("HighDose,"));
@@ -229,6 +233,49 @@ Placebo,9.0,1";
         .import_cohort_str(mixed_rows)
         .expect_err("mixed 2-column and 3-column rows must be rejected");
     assert!(err.contains("Cannot mix 2-column and 3-column survival rows"));
+}
+
+#[test]
+fn test_time_event_arm_binary_zero_one_parses_two_arms_and_bootstrap_ci() {
+    let csv = "\
+time,event,arm
+4.0,1,0
+6.0,1,0
+9.0,0,0
+11.0,1,0
+8.0,1,1
+14.0,0,1
+20.0,0,1
+24.0,1,1";
+    let mut tool = SurvivalAnalysisTool::default();
+    let (n_arms, n_obs) = tool.import_cohort_str(csv).expect("time,event,arm parses");
+    assert_eq!((n_arms, n_obs), (2, 8));
+    assert_eq!(tool.arms[0].name, "Treatment");
+    assert_eq!(tool.arms[1].name, "Control");
+    for arm in &tool.arms {
+        assert!(!arm.bootstrap_band.is_empty());
+        for pt in &arm.bootstrap_band {
+            assert!(
+                pt.ci_lower <= pt.survival_probability + 1e-12
+                    && pt.survival_probability <= pt.ci_upper + 1e-12
+            );
+            assert!((0.0..=1.0).contains(&pt.ci_lower) && (0.0..=1.0).contains(&pt.ci_upper));
+        }
+    }
+    let risk_csv = format_risk_table_csv(&tool.arms);
+    assert!(risk_csv.starts_with(
+        "arm,time,survival_probability,ci_lower,ci_upper,n_at_risk,n_events,n_censored\n"
+    ));
+    let datasets = tool.export_datasets();
+    assert!(datasets.iter().any(|(n, _)| n.contains("95% CI Lower")));
+    assert!(datasets.iter().any(|(n, _)| n.contains("95% CI Upper")));
+
+    // Headerless time,event,arm with 0/1 arms also parses into two arms.
+    let headerless = "4.0,1,0\n6.0,1,0\n8.0,1,1\n14.0,0,1\n";
+    let (h_arms, h_obs) = tool
+        .import_cohort_str(headerless)
+        .expect("headerless time,event,arm parses");
+    assert_eq!((h_arms, h_obs), (2, 4));
 }
 
 #[cfg(target_arch = "wasm32")]

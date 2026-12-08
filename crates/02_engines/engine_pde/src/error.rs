@@ -270,6 +270,7 @@ mod pde_serde {
         "lambda",
         "intensity",
         "diffusivity",
+        "boundary",
         "parameter",
     ];
 

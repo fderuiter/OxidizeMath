@@ -5,16 +5,24 @@
 use super::{ArmSurvival, SurvivalAnalysisTool};
 use std::fmt::Write as _;
 
-/// Formats all arm `TimePoint` records (`survival_probability`, `n_at_risk`, `n_events`, `n_censored`) as CSV.
+/// Formats all arm `TimePoint` records (`survival_probability`, `ci_lower`, `ci_upper`, `n_at_risk`, `n_events`, `n_censored`) as CSV.
 #[must_use]
 pub fn format_risk_table_csv(arms: &[ArmSurvival]) -> String {
-    let mut out = String::from("arm,time,survival_probability,n_at_risk,n_events,n_censored\n");
+    let mut out = String::from(
+        "arm,time,survival_probability,ci_lower,ci_upper,n_at_risk,n_events,n_censored\n",
+    );
     for arm in arms {
         let safe_arm = sanitize_csv_cell(&arm.name);
-        for pt in &arm.curve {
+        for (idx, pt) in arm.curve.iter().enumerate() {
+            let (lo, hi) = arm
+                .bootstrap_band
+                .get(idx)
+                .map_or((pt.survival_probability, pt.survival_probability), |b| {
+                    (b.ci_lower, b.ci_upper)
+                });
             let _ = writeln!(
                 out,
-                "{safe_arm},{:.6},{:.6},{},{},{}",
+                "{safe_arm},{:.6},{:.6},{lo:.6},{hi:.6},{},{},{}",
                 pt.time, pt.survival_probability, pt.n_at_risk, pt.n_events, pt.n_censored
             );
         }
@@ -28,13 +36,19 @@ pub fn format_risk_set_csv(tool: &SurvivalAnalysisTool) -> String {
     let mut out = String::with_capacity(1024);
     let _ = writeln!(
         out,
-        "arm,time,n_at_risk,n_events,n_censored,survival_probability"
+        "arm,time,n_at_risk,n_events,n_censored,survival_probability,ci_lower,ci_upper"
     );
     for arm in &tool.arms {
-        for pt in &arm.curve {
+        for (idx, pt) in arm.curve.iter().enumerate() {
+            let (lo, hi) = arm
+                .bootstrap_band
+                .get(idx)
+                .map_or((pt.survival_probability, pt.survival_probability), |b| {
+                    (b.ci_lower, b.ci_upper)
+                });
             let _ = writeln!(
                 out,
-                "{},{:.4},{},{},{},{:.6}",
+                "{},{:.4},{},{},{},{:.6},{lo:.6},{hi:.6}",
                 sanitize_csv_cell(&arm.name),
                 pt.time,
                 pt.n_at_risk,
@@ -137,14 +151,18 @@ fn append_markdown_risk_set_table(out: &mut String, tool: &SurvivalAnalysisTool)
     let _ = writeln!(out, "## Risk-Set Trajectory (`TimePoint`)\n");
     let _ = writeln!(
         out,
-        "| Arm | Time | At Risk (`n_i`) | Events (`d_i`) | Censored (`c_i`) | `S(t)` |"
+        "| Arm | Time | At Risk (`n_i`) | Events (`d_i`) | Censored (`c_i`) | `S(t)` | 95% CI |"
     );
-    let _ = writeln!(out, "| :--- | :--- | :--- | :--- | :--- | :--- |");
+    let _ = writeln!(out, "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |");
     for arm in &tool.arms {
-        for pt in &arm.curve {
+        for (idx, pt) in arm.curve.iter().enumerate() {
+            let ci_str = arm.bootstrap_band.get(idx).map_or_else(
+                || "N/A".to_string(),
+                |b| format!("[{:.4}, {:.4}]", b.ci_lower, b.ci_upper),
+            );
             let _ = writeln!(
                 out,
-                "| {} | {:.2} | {} | {} | {} | {:.4} |",
+                "| {} | {:.2} | {} | {} | {} | {:.4} | {ci_str} |",
                 arm.name,
                 pt.time,
                 pt.n_at_risk,
@@ -156,10 +174,10 @@ fn append_markdown_risk_set_table(out: &mut String, tool: &SurvivalAnalysisTool)
     }
 }
 
-/// Collects Kaplan-Meier step curves and `TimePoint` risk-set series (`n_at_risk`, `n_events`, `n_censored`) for dataset exports.
+/// Collects Kaplan-Meier step curves, 95% bootstrap confidence bands, and `TimePoint` risk-set series for dataset exports.
 #[must_use]
 pub fn collect_export_datasets(tool: &SurvivalAnalysisTool) -> Vec<(String, Vec<[f64; 2]>)> {
-    let mut datasets = Vec::with_capacity(tool.arms.len().saturating_mul(4));
+    let mut datasets = Vec::with_capacity(tool.arms.len().saturating_mul(6));
     for arm in &tool.arms {
         if arm.curve.is_empty() {
             continue;
@@ -168,6 +186,16 @@ pub fn collect_export_datasets(tool: &SurvivalAnalysisTool) -> Vec<(String, Vec<
             format!("{} Survival Probability", arm.name),
             arm.build_step_points(),
         ));
+        if !arm.bootstrap_band.is_empty() {
+            datasets.push((
+                format!("{} 95% CI Lower", arm.name),
+                arm.build_ci_lower_step_points(),
+            ));
+            datasets.push((
+                format!("{} 95% CI Upper", arm.name),
+                arm.build_ci_upper_step_points(),
+            ));
+        }
         datasets.push((
             format!("{} n_at_risk", arm.name),
             arm.curve

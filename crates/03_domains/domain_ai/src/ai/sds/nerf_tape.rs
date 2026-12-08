@@ -42,6 +42,9 @@ pub struct VolumetricRadianceNeRF {
     pub n_samples: usize,
 }
 
+/// Maximum number of rays recorded onto the [`ReverseTape`] per chunk in [`VolumetricRadianceNeRF::backward_into`].
+const MAX_RAY_CHUNK: usize = 256;
+
 impl VolumetricRadianceNeRF {
     /// Total flattened scalar parameter count `11 * H + 4`.
     #[must_use]
@@ -68,14 +71,16 @@ impl VolumetricRadianceNeRF {
         }
     }
 
-    /// Computes the [`TapeCapacity`] required to render and differentiate `num_rays` rays.
+    /// Computes the [`TapeCapacity`] required to render and differentiate `num_rays` rays
+    /// (capped to `256` rays per workspace sweep).
     #[must_use]
     #[verified_engine::verified]
     pub fn tape_capacity(&self, num_rays: usize) -> TapeCapacity {
         let s = self.n_samples.max(1);
         let h = self.hidden_dim.max(1);
         let per_sample = 6 + 2 * h + 16;
-        let vars = self.params.len() + num_rays.max(1) * (s * per_sample + 12) + 32;
+        let chunk_rays = num_rays.clamp(1, MAX_RAY_CHUNK);
+        let vars = self.params.len() + chunk_rays * (s * per_sample + 12) + 32;
         TapeCapacity::new(vars, vars + 64)
     }
 
@@ -162,7 +167,8 @@ impl VolumetricRadianceNeRF {
         Ok((p_s, out))
     }
 
-    /// Evaluates $\nabla_{\boldsymbol{\theta}} \mathcal{L}$ into `grads_out` inside `workspace` with zero heap allocations.
+    /// Evaluates $\nabla_{\boldsymbol{\theta}} \mathcal{L}$ into `grads_out` inside `workspace` with zero heap allocations,
+    /// chunking bundles larger than 256 rays across reusable tape sweeps.
     #[verified_engine::verified]
     pub fn backward_into<W: SolverWorkspace + ?Sized>(
         &self,
@@ -171,33 +177,71 @@ impl VolumetricRadianceNeRF {
         workspace: &mut W,
         grads_out: &mut [f64],
     ) -> Result<(), SymbolicError> {
-        let mut ray_buf = [([0.0_f64; 3], [0.0_f64; 3]); 256];
-        if bundle.rays.len() > ray_buf.len() {
-            return Err(SymbolicError::CapacityExceeded {
-                required: bundle.rays.len(),
-                capacity: ray_buf.len(),
+        let expected_img = bundle.rays.len() * 3;
+        if image_grad.len() != expected_img {
+            return Err(SymbolicError::DimensionMismatch {
+                expected: expected_img,
+                actual: image_grad.len(),
             });
         }
-        for (i, r) in bundle.rays.iter().enumerate() {
-            ray_buf[i] = (
-                [r.origin.x, r.origin.y, r.origin.z],
-                [r.direction.x, r.direction.y, r.direction.z],
-            );
+        if grads_out.len() != self.params.len() {
+            return Err(SymbolicError::DimensionMismatch {
+                expected: self.params.len(),
+                actual: grads_out.len(),
+            });
         }
+        grads_out.fill(0.0);
+        if bundle.rays.is_empty() {
+            return Ok(());
+        }
+        let mut ray_buf = [([0.0_f64; 3], [0.0_f64; 3]); MAX_RAY_CHUNK];
         let cap = self.tape_capacity(bundle.rays.len());
         let mut tape = ReverseTape::<f64>::new(workspace, cap)?;
-        let (p_s, out_s) = Self::record_bundle_on_tape(
-            &mut tape,
-            self.params.as_slice(),
-            self.hidden_dim,
-            &ray_buf[..bundle.rays.len()],
-            self.t_near,
-            self.t_far,
-            self.n_samples,
-        )?;
-        tape.backward_with_grad(out_s, image_grad)?;
-        grads_out.copy_from_slice(tape.grad_slice(p_s)?);
+        let mut offset = 0usize;
+        for chunk in bundle.rays.chunks(MAX_RAY_CHUNK) {
+            for (i, r) in chunk.iter().enumerate() {
+                ray_buf[i] = (
+                    [r.origin.x, r.origin.y, r.origin.z],
+                    [r.direction.x, r.direction.y, r.direction.z],
+                );
+            }
+            tape.reset();
+            let (p_s, out_s) = Self::record_bundle_on_tape(
+                &mut tape,
+                self.params.as_slice(),
+                self.hidden_dim,
+                &ray_buf[..chunk.len()],
+                self.t_near,
+                self.t_far,
+                self.n_samples,
+            )?;
+            let grad_slice = &image_grad[offset * 3..(offset + chunk.len()) * 3];
+            tape.backward_with_grad(out_s, grad_slice)?;
+            for (dst, &src) in grads_out.iter_mut().zip(tape.grad_slice(p_s)?) {
+                *dst += src;
+            }
+            offset += chunk.len();
+        }
         Ok(())
+    }
+
+    /// Fallible variant of [`DifferentiableNeRF::backward`] that surfaces workspace or dimension errors.
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    pub fn try_backward(
+        &self,
+        bundle: &RayBundle,
+        image_grad: &DMatrix<f64>,
+    ) -> Result<DMatrix<f64>, SymbolicError> {
+        let cap = self.tape_capacity(bundle.rays.len());
+        let mut grads = DMatrix::zeros(self.params.nrows(), self.params.ncols());
+        let mut arena = OwnedByteArena::try_with_capacity(tape_workspace_bytes::<f64>(cap))?;
+        self.backward_into(
+            bundle,
+            image_grad.as_slice(),
+            &mut arena,
+            grads.as_mut_slice(),
+        )?;
+        Ok(grads)
     }
 }
 
@@ -287,28 +331,25 @@ impl NeRFModel for VolumetricRadianceNeRF {
         let wc_off = bs_off + 1;
         let bc_off = wc_off + 3 * h;
 
-        let mut act = [0.0_f64; 64];
-        let h_cap = h.min(act.len());
-        for r in 0..h_cap {
+        let mut raw_sig = p[bs_off];
+        let mut rgb_raw = [p[bc_off], p[bc_off + 1], p[bc_off + 2]];
+        for r in 0..h {
             let mut sum = p[b1_off + r];
             for (c, &qc) in q.iter().enumerate() {
                 sum += p[math_commons::math_kernel::types::flatten_2d_index(r, c, h)] * qc;
             }
-            act[r] = sum.tanh();
-        }
-        let mut raw_sig = p[bs_off];
-        for (r, &ar) in act.iter().enumerate().take(h_cap) {
+            let ar = sum.tanh();
             raw_sig += p[ws_off + r] * ar;
-        }
-        let mut rgb = [0.0_f64; 3];
-        for ch in 0..3 {
-            let mut sum = p[bc_off + ch];
-            for (r, &ar) in act.iter().enumerate().take(h_cap) {
-                sum +=
+            for (ch, rgb_acc) in rgb_raw.iter_mut().enumerate() {
+                *rgb_acc +=
                     p[wc_off + math_commons::math_kernel::types::flatten_2d_index(ch, r, 3)] * ar;
             }
-            rgb[ch] = 1.0 / (1.0 + (-sum).exp());
         }
+        let rgb = [
+            1.0 / (1.0 + (-rgb_raw[0]).exp()),
+            1.0 / (1.0 + (-rgb_raw[1]).exp()),
+            1.0 / (1.0 + (-rgb_raw[2]).exp()),
+        ];
         (raw_sig.exp(), Vector3::new(rgb[0], rgb[1], rgb[2]))
     }
 }
@@ -316,18 +357,7 @@ impl NeRFModel for VolumetricRadianceNeRF {
 impl DifferentiableNeRF for VolumetricRadianceNeRF {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn backward(&self, bundle: &RayBundle, image_grad: &DMatrix<f64>) -> DMatrix<f64> {
-        let cap = self.tape_capacity(bundle.rays.len());
-        let mut grads = DMatrix::zeros(self.params.nrows(), self.params.ncols());
-        let Ok(mut arena) = OwnedByteArena::try_with_capacity(tape_workspace_bytes::<f64>(cap))
-        else {
-            return grads;
-        };
-        let _ = self.backward_into(
-            bundle,
-            image_grad.as_slice(),
-            &mut arena,
-            grads.as_mut_slice(),
-        );
-        grads
+        self.try_backward(bundle, image_grad)
+            .unwrap_or_else(|_| DMatrix::zeros(self.params.nrows(), self.params.ncols()))
     }
 }

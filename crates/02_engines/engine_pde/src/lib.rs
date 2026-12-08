@@ -10,12 +10,34 @@ pub mod adi;
 /// Conservative 2D donor-cell upwind advection, Courant/Péclet diagnostics, and combined CFL bounds.
 pub mod advection_2d;
 /// Boundary condition specifications and ghost-cell lookup helpers for 1D, 2D, and 3D grids.
+///
+/// # Example
+///
+/// ```rust
+/// use engine_pde::BoundaryCondition;
+///
+/// let field = [1.0_f64, 2.0, 3.0, 4.0];
+/// let (left, center, right) = BoundaryCondition::Periodic.sample_1d(&field, 4, 0);
+/// assert_eq!((left, center, right), (4.0, 1.0, 2.0));
+/// ```
 pub mod boundary;
 /// `#![no_std]` zero-allocation 1D and 2D Crank-Nicolson parabolic diffusion steppers.
 pub mod crank_nicolson;
 /// Stack-allocated `#![no_std]` error types for continuum PDE and SPDE solvers.
 pub mod error;
 /// `#![no_std]` zero-allocation radix-2 1D/2D Cooley-Tukey FFT and Orszag 2/3-rule dealiasing.
+///
+/// # Example
+///
+/// ```rust
+/// use engine_pde::try_fft_1d_inplace;
+///
+/// let mut buf = [1.0_f64, 0.0, 2.0, 0.0, 3.0, 0.0, 4.0, 0.0];
+/// try_fft_1d_inplace(&mut buf, 4, false).expect("forward FFT");
+/// try_fft_1d_inplace(&mut buf, 4, true).expect("inverse FFT");
+/// assert!((buf[0] - 1.0).abs() < 1e-12);
+/// assert!((buf[6] - 4.0).abs() < 1e-12);
+/// ```
 pub mod fft;
 mod fourier_kernels;
 /// Radix-2 semi-implicit Fourier SPDE stepper for Cahn-Hilliard, KPZ, and Edwards-Wilkinson fields.
@@ -30,6 +52,17 @@ pub mod spde_noise;
 /// Explicit and operator-split SPDE stencil steppers with additive and conserved-flux noise.
 pub mod spde_stencil;
 /// 1D, 2D, and 3D Laplacian, gradient, upwind, and public 2D Biharmonic stencil operators.
+///
+/// # Example
+///
+/// ```rust
+/// use engine_pde::StencilOperators;
+///
+/// let ops = StencilOperators::try_new_1d_f64(0.5).expect("positive step");
+/// // Second derivative of f(x) = x^2 at x = 0.5 with dx = 0.5 is 2.0
+/// let d2 = ops.central_diff_2nd(0.0, 0.25, 1.0);
+/// assert!((d2 - 2.0).abs() < 1e-12);
+/// ```
 pub mod stencil;
 /// `#![no_std]` zero-allocation 2D damped wave Verlet stepper with variable-step ratio scaling.
 pub mod wave_verlet;

@@ -76,6 +76,7 @@ impl QpActiveSetTool {
         let (lbl, col) = match m.status {
             QpStatus::Optimal => ("KKT OPTIMAL", p.success),
             QpStatus::Infeasible => ("INFEASIBLE", p.error),
+            QpStatus::Unbounded => ("UNBOUNDED", p.error),
             QpStatus::MaxIterationsReached => ("MAX ITERATIONS", p.warning),
         };
         ui.horizontal_wrapped(|ui| {

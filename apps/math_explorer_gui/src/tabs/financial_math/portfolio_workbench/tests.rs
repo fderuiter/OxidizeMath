@@ -128,3 +128,62 @@ fn test_tearsheet_exports_and_12_asset_url_state_budget() {
         .expect("roundtrips 12-asset state");
     assert_eq!(restored.state.assets.len(), 12);
 }
+
+#[test]
+fn test_gaussian_copula_corr_upper_ou_sliders_and_horizon_matched_empirical_var() {
+    let mut tool = PortfolioCopulaWorkbenchTool::default();
+    tool.state.copula_legs = 3;
+    tool.state.assets = (0..3).map(AssetConfig::benchmark_leg).collect();
+    // Heterogeneous correlation matrix with a strong negative hedge leg vs equicorrelated mean_rho.
+    tool.state.corr_upper = vec![0.8, -0.5, -0.5];
+    tool.recalculate_all();
+    let hetero_joint = tool.copula_cache.active_crash_prob;
+
+    let mean_rho = (0.8 - 0.5 - 0.5) / 3.0;
+    tool.state.corr_upper = vec![mean_rho, mean_rho, mean_rho];
+    tool.recalculate_all();
+    let equi_joint = tool.copula_cache.active_crash_prob;
+    assert!(
+        equi_joint > 2.0 * hetero_joint && (hetero_joint - equi_joint).abs() > 1e-5,
+        "GaussianCopula must use full corr_upper ({hetero_joint} vs equicorrelated {equi_joint})"
+    );
+
+    // Import returns, verify OU sliders update cones & tearsheet half_life, and horizon scales empirical VaR.
+    let csv = "A,B,C\n0.012,0.009,0.006\n-0.028,-0.022,-0.018\n0.015,0.011,0.008\n-0.035,-0.029,-0.024\n0.010,0.007,0.005\n-0.019,-0.014,-0.011\n0.014,0.012,0.009\n-0.025,-0.018,-0.015\n";
+    tool.import_return_series_str("returns.csv", csv)
+        .expect("CSV import");
+    tool.state.ou_theta = 4.0;
+    tool.recalculate_all();
+    let hl_fast = tool.ou_cache.half_life;
+    let cone_fast = tool.ou_cache.p05_band.last().copied().unwrap().y;
+    tool.state.ou_theta = 0.5;
+    tool.recalculate_all();
+    let hl_slow = tool.ou_cache.half_life;
+    let cone_slow = tool.ou_cache.p05_band.last().copied().unwrap().y;
+    assert!((hl_fast - (2.0_f64.ln() / 4.0)).abs() < 1e-12);
+    assert!((hl_slow - (2.0_f64.ln() / 0.5)).abs() < 1e-12);
+    assert!((cone_slow - cone_fast).abs() > 1e-4);
+    let ts: serde_json::Value = serde_json::from_str(&tool.export_tearsheet_json()).unwrap();
+    assert!((ts["ou_analyzer"]["half_life"].as_f64().unwrap() - hl_slow).abs() < 1e-12);
+
+    tool.state.horizon = 1.0 / 252.0;
+    tool.recalculate_all();
+    let var_1d = tool.kelly_cache.empirical_tail.as_ref().unwrap().var_95;
+    tool.state.horizon = 1.0;
+    tool.recalculate_all();
+    let var_1y = tool.kelly_cache.empirical_tail.as_ref().unwrap().var_95;
+    assert!(
+        (var_1y - var_1d).abs() > 1.0 && var_1y > var_1d,
+        "Horizon-scaled empirical VaR must scale from 1-day ({var_1d}) to 1-year ({var_1y})"
+    );
+
+    // Session save_state round-trips imported dataset; URL save_url_state omits it.
+    let session = tool.save_state().expect("session serializes");
+    let url = tool.save_url_state().expect("URL serializes");
+    assert!(session.contains("returns.csv"));
+    assert!(!url.contains("returns.csv"));
+    let mut restored = PortfolioCopulaWorkbenchTool::default();
+    restored.try_load_state(&session).expect("session restores");
+    assert!(restored.imported.is_some());
+    assert!(restored.kelly_cache.empirical_tail.is_some());
+}

@@ -6,6 +6,22 @@
 extern crate alloc;
 
 /// Symmetric `B-A-O-A-B` underdamped Langevin dynamics solver.
+///
+/// # Example
+///
+/// ```rust
+/// use engine_diffeq::{BaoabLangevinSolver, BaoabParams};
+///
+/// let params = BaoabParams {
+///     mass: 1.0_f64,
+///     friction: 0.5,
+///     temperature: 1.0,
+///     dt: 0.01,
+/// };
+/// let solver = BaoabLangevinSolver::try_new(params).expect("valid BAOAB params");
+/// assert_eq!(solver.params().dt, 0.01);
+/// assert!(BaoabLangevinSolver::<f64>::scratch_len(3) >= 3);
+/// ```
 pub mod baoab;
 /// Zero-allocation embedded 5(4) Dormand-Prince (`DOPRI5`) adaptive ODE stepper.
 pub mod dopri5;
@@ -19,6 +35,18 @@ pub mod fast_cv;
 #[cfg(feature = "linalg")]
 pub mod gl4;
 /// Zero-allocation discrete stochastic jump (Gillespie SSA) selection helpers.
+///
+/// # Example
+///
+/// ```rust
+/// use engine_diffeq::{BASE_SEED, OxidizeRng, ssa_sample_event};
+///
+/// let mut rng = OxidizeRng::new(BASE_SEED);
+/// let rates = [0.5_f64, 1.5_f64];
+/// let (tau, event_idx) = ssa_sample_event(&rates, &mut rng).expect("positive propensity");
+/// assert!(tau > 0.0 && tau.is_finite());
+/// assert!(event_idx < rates.len());
+/// ```
 pub mod jump;
 /// Generic discrete-time linear and Extended Kalman Filter (`EKF`) state estimation.
 #[cfg(feature = "nalgebra")]

@@ -22,6 +22,7 @@ biology = ["pure_math", "oxidizemath/biology"]
 climate = ["pure_math", "oxidizemath/climate"]
 engineering = ["pure_math", "oxidizemath/engineering"]
 epidemiology = ["pure_math", "oxidizemath/epidemiology"]
+or = ["pure_math", "oxidizemath/or"]
 physics = ["pure_math", "oxidizemath/physics"]
 serde = ["oxidizemath/serde"]
 

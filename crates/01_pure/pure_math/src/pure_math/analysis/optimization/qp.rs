@@ -2,14 +2,20 @@
 //! Phase I linear feasibility initialization, and exact KKT Lagrange multipliers.
 
 use super::OptimizationError;
-use super::lp::{
-    LinearProgram, LpConstraintSense, LpStatus, SimplexConfig, SimplexSolver, SimplexWorkspace,
-};
+use super::lp::{LpConstraintSense, SimplexWorkspace};
 use nalgebra::{DMatrix, DVector};
 
 #[path = "qp_kkt.rs"]
 mod qp_kkt;
-use qp_kkt::{compute_blocking_step, evaluate_qp_objective, solve_active_kkt};
+#[path = "qp_validation.rs"]
+mod qp_validation;
+use qp_kkt::{
+    compute_blocking_step, evaluate_qp_objective, solve_active_kkt, step_curvature_and_slope,
+};
+use qp_validation::{
+    find_feasible_start_zero_alloc, is_feasible_point, matrix_inf_norm, validate_qp_inputs,
+    verify_kkt_residuals,
+};
 
 /// Termination status of [`QuadraticProgram::solve_with_workspace`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,6 +24,8 @@ pub enum QpStatus {
     Optimal,
     /// Linear equality/inequality constraints are mutually inconsistent.
     Infeasible,
+    /// Objective decreases without bound along a feasible zero-curvature descent ray.
+    Unbounded,
     /// Stopped at `max_iterations` before full KKT convergence.
     MaxIterationsReached,
 }
@@ -180,7 +188,7 @@ pub struct QuadraticProgram {
 
 impl QuadraticProgram {
     /// Constructs a general convex quadratic program with equality and inequality constraints.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(
         q: DMatrix<f64>,
         c: DVector<f64>,
@@ -189,37 +197,7 @@ impl QuadraticProgram {
         a_ineq: DMatrix<f64>,
         b_ineq: DVector<f64>,
     ) -> Result<Self, OptimizationError> {
-        let n = c.len();
-        if q.nrows() != n || q.ncols() != n {
-            return Err(OptimizationError::DimensionMismatch {
-                expected: n,
-                actual: if q.nrows() != n { q.nrows() } else { q.ncols() },
-            });
-        }
-        if (!b_eq.is_empty() && a_eq.ncols() != n) || a_eq.nrows() != b_eq.len() {
-            return Err(OptimizationError::DimensionMismatch {
-                expected: n,
-                actual: a_eq.ncols(),
-            });
-        }
-        if (!b_ineq.is_empty() && a_ineq.ncols() != n) || a_ineq.nrows() != b_ineq.len() {
-            return Err(OptimizationError::DimensionMismatch {
-                expected: n,
-                actual: a_ineq.ncols(),
-            });
-        }
-        if n == 0
-            || !q.iter().all(|v| v.is_finite())
-            || !c.iter().all(|v| v.is_finite())
-            || !a_eq.iter().all(|v| v.is_finite())
-            || !b_eq.iter().all(|v| v.is_finite())
-            || !a_ineq.iter().all(|v| v.is_finite())
-            || !b_ineq.iter().all(|v| v.is_finite())
-        {
-            return Err(OptimizationError::InvalidInput {
-                reason: "QP matrices and vectors must be non-empty and finite".to_owned(),
-            });
-        }
+        validate_qp_inputs(&q, &c, &a_eq, &b_eq, &a_ineq, &b_ineq)?;
         Ok(Self {
             q,
             c,
@@ -250,86 +228,84 @@ impl QuadraticProgram {
     }
 
     #[verified_engine::verified]
-    fn is_feasible_point(&self, x: &DVector<f64>, tol: f64) -> bool {
+    fn init_working_set(&self, x_out: &DVector<f64>, ws: &mut QpWorkspace, tol: f64) {
         let n = self.c.len();
-        for r in 0..self.b_eq.len() {
-            let mut s = -self.b_eq[r];
-            for j in 0..n {
-                s += self.a_eq[(r, j)] * x[j];
-            }
-            if s.abs() > 100.0 * tol {
-                return false;
-            }
-        }
+        ws.working_set.clear();
+        ws.is_active.fill(false);
         for r in 0..self.b_ineq.len() {
-            let mut s = -self.b_ineq[r];
+            let mut lhs = 0.0;
             for j in 0..n {
-                s += self.a_ineq[(r, j)] * x[j];
+                lhs += self.a_ineq[(r, j)] * x_out[j];
             }
-            if s > 100.0 * tol {
-                return false;
+            if (self.b_ineq[r] - lhs).abs() <= 10.0 * tol {
+                ws.working_set.push(r);
+                ws.is_active[r] = true;
             }
         }
-        true
     }
 
     #[verified_engine::verified]
-    fn find_feasible_start_zero_alloc(
+    fn step_active_set_iteration(
         &self,
+        config: &QpConfig,
+        q_inf: f64,
         ws: &mut QpWorkspace,
         x_out: &mut DVector<f64>,
-        tol: f64,
-    ) -> Result<bool, OptimizationError> {
+        eq_mult_out: &mut DVector<f64>,
+        ineq_mult_out: &mut DVector<f64>,
+    ) -> Option<QpStatus> {
         let n = self.c.len();
-        let m_eq = self.b_eq.len();
-        let m_ineq = self.b_ineq.len();
-        let m_tot = m_eq + m_ineq;
-        if m_tot == 0 {
-            return Ok(true);
+        solve_active_kkt(self, x_out, ws, eq_mult_out, ineq_mult_out);
+        let p_inf = ws.step_p.iter().fold(0.0_f64, |acc, v| acc.max(v.abs()));
+        if !p_inf.is_finite() {
+            return Some(QpStatus::MaxIterationsReached);
         }
-        ws.lp_c.fill(1e-6);
-        ws.lp_a.fill(0.0);
-        for r in 0..m_eq {
-            for j in 0..n {
-                ws.lp_a[(r, j)] = self.a_eq[(r, j)];
-                ws.lp_a[(r, n + j)] = -self.a_eq[(r, j)];
+        if p_inf <= config.tolerance {
+            let mut min_mu = -config.tolerance;
+            let mut drop_pos: Option<usize> = None;
+            for (pos, &ineq_idx) in ws.working_set.iter().enumerate() {
+                if ineq_mult_out[ineq_idx] < min_mu {
+                    min_mu = ineq_mult_out[ineq_idx];
+                    drop_pos = Some(pos);
+                }
             }
-            ws.lp_b[r] = self.b_eq[r];
-            ws.lp_senses[r] = LpConstraintSense::Equal;
-        }
-        for r in 0..m_ineq {
-            let row = m_eq + r;
-            for j in 0..n {
-                ws.lp_a[(row, j)] = self.a_ineq[(r, j)];
-                ws.lp_a[(row, n + j)] = -self.a_ineq[(r, j)];
+            if let Some(pos) = drop_pos {
+                let removed = ws.working_set.remove(pos);
+                ws.is_active[removed] = false;
+                ineq_mult_out[removed] = 0.0;
+                return None;
             }
-            ws.lp_b[row] = self.b_ineq[r];
-            ws.lp_senses[row] = LpConstraintSense::LessEqual;
+            for mu in ineq_mult_out.iter_mut() {
+                if *mu < 0.0 && *mu >= -10.0 * config.tolerance {
+                    *mu = 0.0;
+                }
+            }
+            return Some(
+                if verify_kkt_residuals(self, x_out, eq_mult_out, ineq_mult_out, config.tolerance) {
+                    QpStatus::Optimal
+                } else {
+                    QpStatus::MaxIterationsReached
+                },
+            );
         }
-        let lp_ref = LinearProgram {
-            c: std::mem::take(&mut ws.lp_c),
-            a: std::mem::take(&mut ws.lp_a),
-            b: std::mem::take(&mut ws.lp_b),
-            senses: std::mem::take(&mut ws.lp_senses),
-        };
-        let solver = SimplexSolver::new(SimplexConfig {
-            max_iterations: 2_000,
-            tolerance: tol.min(1e-9),
-        });
-        let res =
-            solver.solve_with_workspace(&lp_ref, &mut ws.lp_ws, &mut ws.lp_x, &mut ws.lp_shadow);
-        ws.lp_c = lp_ref.c;
-        ws.lp_a = lp_ref.a;
-        ws.lp_b = lp_ref.b;
-        ws.lp_senses = lp_ref.senses;
-        let stats = res?;
-        if stats.status == LpStatus::Infeasible {
-            return Ok(false);
+        let (p_q_p, g_dot_p) = step_curvature_and_slope(self, x_out, &ws.step_p);
+        let zero_curv = p_q_p <= 1e-14 * q_inf * p_inf * p_inf;
+        let (alpha, blocking) =
+            compute_blocking_step(self, x_out, ws, config.tolerance, !zero_curv);
+        if zero_curv && blocking.is_none() {
+            if g_dot_p < -config.tolerance * p_inf {
+                return Some(QpStatus::Unbounded);
+            }
+            return Some(QpStatus::MaxIterationsReached);
         }
         for j in 0..n {
-            x_out[j] = ws.lp_x[j] - ws.lp_x[n + j];
+            x_out[j] += alpha * ws.step_p[j];
         }
-        Ok(true)
+        if let Some(block_idx) = blocking {
+            ws.working_set.push(block_idx);
+            ws.is_active[block_idx] = true;
+        }
+        None
     }
 
     /// Solves the convex QP in-place using preallocated `ws` with zero heap allocations.
@@ -375,8 +351,8 @@ impl QuadraticProgram {
         x_out.copy_from(x0);
         eq_mult_out.fill(0.0);
         ineq_mult_out.fill(0.0);
-        if !self.is_feasible_point(x_out, config.tolerance)
-            && !self.find_feasible_start_zero_alloc(ws, x_out, config.tolerance)?
+        if !is_feasible_point(self, x_out, config.tolerance)
+            && !find_feasible_start_zero_alloc(self, ws, x_out, config.tolerance)?
         {
             return Ok(QpStats {
                 status: QpStatus::Infeasible,
@@ -385,60 +361,22 @@ impl QuadraticProgram {
             });
         }
 
-        ws.working_set.clear();
-        ws.is_active.fill(false);
-        for r in 0..m_ineq {
-            let mut lhs = 0.0;
-            for j in 0..n {
-                lhs += self.a_ineq[(r, j)] * x_out[j];
-            }
-            if (self.b_ineq[r] - lhs).abs() <= 10.0 * config.tolerance {
-                ws.working_set.push(r);
-                ws.is_active[r] = true;
-            }
-        }
-
+        self.init_working_set(x_out, ws, config.tolerance);
+        let q_inf = matrix_inf_norm(&self.q);
         for iter in 0..config.max_iterations {
-            solve_active_kkt(self, x_out, ws, eq_mult_out, ineq_mult_out);
-            let mut p_inf = 0.0_f64;
-            for j in 0..n {
-                p_inf = p_inf.max(ws.step_p[j].abs());
-            }
-            if p_inf <= config.tolerance {
-                let mut min_mu = -config.tolerance;
-                let mut drop_pos: Option<usize> = None;
-                for (pos, &ineq_idx) in ws.working_set.iter().enumerate() {
-                    let mu = ineq_mult_out[ineq_idx];
-                    if mu < min_mu {
-                        min_mu = mu;
-                        drop_pos = Some(pos);
-                    }
-                }
-                if let Some(pos) = drop_pos {
-                    let removed = ws.working_set.remove(pos);
-                    ws.is_active[removed] = false;
-                    ineq_mult_out[removed] = 0.0;
+            if let Some(status) =
+                self.step_active_set_iteration(config, q_inf, ws, x_out, eq_mult_out, ineq_mult_out)
+            {
+                let objective = if status == QpStatus::Unbounded {
+                    f64::NEG_INFINITY
                 } else {
-                    for mu in ineq_mult_out.iter_mut() {
-                        if *mu < 0.0 && *mu >= -10.0 * config.tolerance {
-                            *mu = 0.0;
-                        }
-                    }
-                    return Ok(QpStats {
-                        status: QpStatus::Optimal,
-                        objective: evaluate_qp_objective(self, x_out),
-                        iterations: iter + 1,
-                    });
-                }
-            } else {
-                let (alpha, blocking) = compute_blocking_step(self, x_out, ws, config.tolerance);
-                for j in 0..n {
-                    x_out[j] += alpha * ws.step_p[j];
-                }
-                if let Some(block_idx) = blocking {
-                    ws.working_set.push(block_idx);
-                    ws.is_active[block_idx] = true;
-                }
+                    evaluate_qp_objective(self, x_out)
+                };
+                return Ok(QpStats {
+                    status,
+                    objective,
+                    iterations: iter + 1,
+                });
             }
         }
 

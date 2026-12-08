@@ -6,16 +6,69 @@
 // [cite:math_commons]
 
 /// Symbolic expression bytecode evaluation and WebGPU `@compute` WGSL emission.
+///
+/// # Example
+///
+/// ```rust
+/// use oxidize_wasm::WasmAstKernel;
+///
+/// let mut ast = WasmAstKernel::try_compile_3d("sin(k * x) + y + z").expect("valid AST");
+/// ast.set_param("k", 2.0).expect("parameter k");
+/// let wgsl = ast.to_compute_wgsl(16, 1.0).expect("WGSL");
+/// assert!(wgsl.contains("@compute"));
+/// ```
 pub mod ast_eval;
 /// Multivariate SDE and BAOAB Langevin pre-allocated workspace handles.
+///
+/// # Example
+///
+/// ```rust
+/// use oxidize_wasm::WasmSdeWorkspace;
+///
+/// let mut sde = WasmSdeWorkspace::try_new(2, 2, 42).expect("SDE workspace");
+/// let mut state = [1.0, -0.5];
+/// sde.step_ou(0.0, 0.01, 1.5, 0.0, 0.2, &mut state).expect("OU step");
+/// assert!(state[0].is_finite() && state[1].is_finite());
+/// ```
 pub mod diffeq;
 /// Typed [`Diagnostic`](math_diagnostics::Diagnostic) to JavaScript `Error` conversion.
 pub mod error;
 /// Pre-allocated dense and sparse numerical linear algebra workspace handles.
+///
+/// # Example
+///
+/// ```rust
+/// use oxidize_wasm::WasmLinalgWorkspace;
+///
+/// let mut ws = WasmLinalgWorkspace::try_new(2).expect("linalg workspace");
+/// let a = [4.0, 1.0, 1.0, 3.0];
+/// let b = [1.0, 2.0];
+/// let mut x = [0.0; 2];
+/// ws.solve_cholesky(&a, &b, &mut x, 2).expect("Cholesky solve");
+/// assert!((4.0 * x[0] + x[1] - 1.0).abs() < 1e-12);
+/// ```
 pub mod linalg;
 /// Zero-copy linear-memory `Float64Array` buffer descriptors.
+///
+/// # Example
+///
+/// ```rust
+/// use oxidize_wasm::WasmF32Buffer;
+///
+/// let buf = WasmF32Buffer::try_new(8).expect("f32 buffer");
+/// assert_eq!(buf.len(), 8);
+/// ```
 pub mod memory;
 /// Continuum 1D/2D/3D finite-difference stencil and radix-2 FFT workspace handles.
+///
+/// # Example
+///
+/// ```rust
+/// use oxidize_wasm::WasmPdeWorkspace;
+///
+/// let pde = WasmPdeWorkspace::try_new_2d(8, 8, 1.0, 1.0).expect("2D PDE workspace");
+/// assert_eq!(pde.grid_len(), 64);
+/// ```
 pub mod pde;
 /// Arbitrary-length 1D/2D Bluestein FFT, RFFT, CZT, STFT, and wavelet workspace handles.
 pub mod spectral;

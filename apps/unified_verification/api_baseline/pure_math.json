@@ -953,6 +953,15 @@
       "signature": "pub trait EuclideanDomain : Ring + Div < Output = Self > + Rem < Output = Self >"
     },
     {
+      "signature": "pub trait EuclideanDomain { fn abs_canonical (& self) -> Self }"
+    },
+    {
+      "signature": "pub trait EuclideanDomain { fn from_ibig (_ : & dashu :: integer :: IBig) -> Option < Self > }"
+    },
+    {
+      "signature": "pub trait EuclideanDomain { fn to_ibig (& self) -> Option < dashu :: integer :: IBig > }"
+    },
+    {
       "signature": "pub trait Group : Monoid"
     },
     {

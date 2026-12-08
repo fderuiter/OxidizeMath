@@ -38,11 +38,11 @@ fn test_glicko2_atomic_csv_and_json_import_rejects_invalid_without_mutation() {
     let after_valid_state = tool.save_state().unwrap();
     assert_ne!(after_valid_state, baseline_state);
 
-    // Reject self-match, out-of-range score, and unknown player without mutating state
+    // Reject self-match, out-of-range score, and out-of-bounds numeric index without mutating state
     for bad_payload in [
         "period,player_a,player_b,score_a\n2,Carlsen,Carlsen,1.0\n",
         "period,player_a,player_b,score_a\n2,Carlsen,Nakamura,1.5\n",
-        "period,player_a,player_b,score_a\n2,Carlsen,UnknownGM,1.0\n",
+        "period,player_a,player_b,score_a\n2,0,99,1.0\n",
         "[{\"period\":2,\"player_a\":\"Carlsen\",\"player_b\":\"Carlsen\",\"score_a\":0.5}]",
         "[{\"period\":2,\"player_a\":0,\"player_b\":99,\"score_a\":1.0}]",
     ] {
@@ -158,4 +158,18 @@ fn test_glicko2_render_all_four_plot_modes_and_manual_round_commit() {
             "Plot mode {mode:?} must emit datasets for figure/CSV export"
         );
     }
+}
+
+#[test]
+fn test_glicko2_default_starts_empty_and_imports_2_match_csv_with_new_players_as_1_period() {
+    let mut tool = Glicko2TournamentTool::default();
+    assert_eq!(tool.completed_periods.len(), 0);
+    let initial_players = tool.competitors.len();
+    let csv = "period,player_a,player_b,score_a\n1,Alice,Bob,1.0\n1,Carlsen,Alice,0.5\n";
+    let imported = tool.import_match_log_str(csv).expect("2-match CSV imports");
+    assert_eq!(imported, 2);
+    assert_eq!(tool.completed_periods.len(), 1);
+    assert_eq!(tool.competitors.len(), initial_players + 2);
+    assert!(tool.competitors.iter().any(|c| c.name == "Alice"));
+    assert!(tool.competitors.iter().any(|c| c.name == "Bob"));
 }

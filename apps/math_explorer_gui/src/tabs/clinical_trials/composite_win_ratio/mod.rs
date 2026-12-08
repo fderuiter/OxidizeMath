@@ -23,7 +23,9 @@ use cohort::{
 use eframe::egui;
 use engine::WinRatioEvaluation;
 use math_explorer::applied::clinical_trials::types::GroupData;
-use math_explorer::applied::win_ratio::pair_comparison::{OutcomeComparator, WinRatioAnalysis};
+use math_explorer::applied::win_ratio::pair_comparison::{
+    OutcomeComparator, UnmatchedScratch, WinRatioAnalysis,
+};
 
 /// Interactive workbench for hierarchical composite Win Ratio and Bivariate Weibull `PR(c)` analysis.
 pub struct WinRatioTool {
@@ -68,6 +70,8 @@ pub struct WinRatioTool {
 
     pub(crate) parsed_cohort: ParsedCompositeCohort,
     pub(crate) compiled_analysis: Option<WinRatioAnalysis<f64>>,
+    pub(crate) compiled_prefix_analyses: Vec<WinRatioAnalysis<f64>>,
+    pub(crate) unmatched_scratch: UnmatchedScratch,
     pub(crate) compiled_tier_comparators: Vec<Box<dyn OutcomeComparator<f64>>>,
     pub(crate) ttest_groups: Option<(GroupData, GroupData)>,
     pub(crate) prc_points: Vec<[f64; 2]>,
@@ -104,6 +108,8 @@ impl Default for WinRatioTool {
             plot_mode: WinRatioPlotMode::WeibullPrc,
             parsed_cohort: ParsedCompositeCohort::default(),
             compiled_analysis: None,
+            compiled_prefix_analyses: Vec::with_capacity(3),
+            unmatched_scratch: UnmatchedScratch::default(),
             compiled_tier_comparators: Vec::with_capacity(3),
             ttest_groups: None,
             prc_points: Vec::with_capacity(MAX_PRC_SAMPLES),
@@ -141,7 +147,8 @@ struct WinRatioState {
     ctrl_weight_kg: f64,
     ctrl_height_m: f64,
     plot_mode: WinRatioPlotMode,
-    cohort_text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cohort_text: Option<String>,
 }
 
 impl WinRatioTool {
@@ -191,7 +198,7 @@ impl WinRatioTool {
         Ok(counts)
     }
 
-    fn to_state(&self) -> WinRatioState {
+    fn to_state(&self, include_cohort: bool) -> WinRatioState {
         WinRatioState {
             weibull_theta: self.weibull_theta,
             weibull_lambda1: self.weibull_lambda1,
@@ -211,7 +218,7 @@ impl WinRatioTool {
             ctrl_weight_kg: self.ctrl_weight_kg,
             ctrl_height_m: self.ctrl_height_m,
             plot_mode: self.plot_mode,
-            cohort_text: self.cohort_text.clone(),
+            cohort_text: include_cohort.then(|| self.cohort_text.clone()),
         }
     }
 
@@ -334,8 +341,19 @@ impl InteractiveTool for WinRatioTool {
         true
     }
 
+    fn url_state_revision(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.save_url_state().hash(&mut h);
+        h.finish().max(1)
+    }
+
     fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&self.to_state()).ok()
+        serde_json::to_string(&self.to_state(true)).ok()
+    }
+
+    fn save_url_state(&self) -> Option<String> {
+        serde_json::to_string(&self.to_state(false)).ok()
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
@@ -344,7 +362,9 @@ impl InteractiveTool for WinRatioTool {
             serde_json::from_str(state).map_err(|e| format!("Invalid WinRatioTool state: {e}"))?;
         Self::validate_state(&s)?;
         let mut candidate = Self {
-            cohort_text: s.cohort_text,
+            cohort_text: s
+                .cohort_text
+                .unwrap_or_else(|| DEFAULT_COHORT_CSV.to_string()),
             pairing_mode: s.pairing_mode,
             tier1_kind: s.tier1_kind,
             tier2_kind: s.tier2_kind,

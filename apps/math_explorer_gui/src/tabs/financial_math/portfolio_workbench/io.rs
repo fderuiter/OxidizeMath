@@ -227,6 +227,7 @@ fn calibrate_from_matrix(
             row_count: rows.len(),
             column_names: headers,
             equal_weight_losses: eq_losses,
+            return_rows: rows.to_vec(),
             ou_calibrated,
         },
     })

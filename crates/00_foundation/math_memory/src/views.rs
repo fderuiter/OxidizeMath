@@ -8,6 +8,19 @@
 use crate::error::ArenaError;
 
 /// Mutable byte-per-flag boolean view over a zeroed `&'a mut [u8]` arena slice.
+///
+/// # Example
+///
+/// ```rust
+/// use math_memory::{AlignedBytes, ByteArena};
+///
+/// let mut storage = AlignedBytes::<64>::zeroed();
+/// let mut arena = ByteArena::new(storage.as_mut_slice());
+/// let mut flags = arena.alloc_flags(4).expect("flag slice");
+/// flags.set(2, true);
+/// assert!(!flags.get(0));
+/// assert!(flags.get(2));
+/// ```
 #[derive(Debug)]
 pub struct FlagSlice<'a> {
     bytes: &'a mut [u8],

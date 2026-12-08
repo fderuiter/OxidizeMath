@@ -10,7 +10,8 @@ use math_explorer::applied::clinical_trials::types::GroupData;
 use math_explorer::applied::win_ratio::bmi::calculate_bmi;
 use math_explorer::applied::win_ratio::pair_comparison::{
     calculate_statistics, ComparisonResult, HigherIsBetter, LowerIsBetter, MatchedPairing,
-    OutcomeComparator, ThresholdComparator, UnmatchedPairing, WinRatioAnalysis, WinRatioStats,
+    OutcomeComparator, ThresholdComparator, UnmatchedScratch, UnmatchedWinRatioSummary,
+    WinRatioAnalysis, WinRatioStats,
 };
 use math_explorer::applied::win_ratio::probability_win_ratio::{
     calculate_probability_win_ratio, ProbabilityWinRatioContext,
@@ -109,6 +110,7 @@ impl WinRatioTool {
     pub(crate) fn prepare_workspace(&mut self) {
         self.error_message = None;
         self.compiled_analysis = None;
+        self.compiled_prefix_analyses.clear();
         self.compiled_tier_comparators.clear();
         self.ttest_groups = None;
         self.eval.ttest_note = None;
@@ -136,9 +138,21 @@ impl WinRatioTool {
         let tier_count = parsed.treatment[0].len().min(3);
         let kinds = [self.tier1_kind, self.tier2_kind, self.tier3_kind];
         let mut analysis = WinRatioAnalysis::new();
-        for &kind in kinds.iter().take(tier_count) {
+        for (idx, &kind) in kinds.iter().take(tier_count).enumerate() {
             analysis = analysis.add_strategy(build_comparator(kind));
             self.compiled_tier_comparators.push(build_comparator(kind));
+            let mut prefix = WinRatioAnalysis::new();
+            for &pk in kinds.iter().take(idx + 1) {
+                prefix = prefix.add_strategy(build_comparator(pk));
+            }
+            self.compiled_prefix_analyses.push(prefix);
+        }
+        let (n1, n2) = (parsed.treatment.len(), parsed.control.len());
+        if self.unmatched_scratch.max_treatment() < n1
+            || self.unmatched_scratch.max_control() < n2
+            || self.unmatched_scratch.max_tiers() < tier_count
+        {
+            self.unmatched_scratch = UnmatchedScratch::with_capacity(n1, n2, tier_count);
         }
         self.prepare_ttest_groups(&parsed.treatment, &parsed.control, tier_count);
         self.parsed_cohort = parsed;
@@ -201,34 +215,88 @@ impl WinRatioTool {
     }
 
     fn evaluate_empirical_hierarchy(&mut self) {
+        if self.compiled_analysis.is_none() {
+            return;
+        }
+        match self.pairing_mode {
+            PairingMode::Unmatched => self.evaluate_unmatched_hierarchy(),
+            PairingMode::Matched => self.evaluate_matched_hierarchy(),
+        }
+    }
+
+    fn evaluate_unmatched_hierarchy(&mut self) {
         let Some(ref analysis) = self.compiled_analysis else {
             return;
         };
         let treat = &self.parsed_cohort.treatment;
         let ctrl = &self.parsed_cohort.control;
-        let (wins, losses) = match self.pairing_mode {
-            PairingMode::Unmatched => analysis.evaluate_pairs(treat, ctrl, &UnmatchedPairing),
-            PairingMode::Matched => analysis.evaluate_pairs(treat, ctrl, &MatchedPairing),
+        let tier_count = self.compiled_tier_comparators.len().min(3);
+        let total_pairs = treat.len() * ctrl.len();
+        let overall =
+            analysis.evaluate_unmatched_into(treat, ctrl, 0.05, &mut self.unmatched_scratch);
+
+        let mut tier_w = [0_i32; 3];
+        let mut tier_l = [0_i32; 3];
+        let mut rem_ties = [0_i32; 3];
+        let tc = self.unmatched_scratch.tier_counts();
+        for k in 0..tier_count {
+            tier_w[k] = tc[k].wins as i32;
+            tier_l[k] = tc[k].losses as i32;
+            rem_ties[k] = tc[k].ties_remaining as i32;
+        }
+
+        let wins: i32 = tier_w[..tier_count].iter().sum();
+        let losses: i32 = tier_l[..tier_count].iter().sum();
+        self.eval.total_pairs = total_pairs;
+        self.eval.wins = wins;
+        self.eval.losses = losses;
+        self.eval.ties = (total_pairs as i32) - wins - losses;
+        self.eval.stats = overall.map(|s| s.as_stats());
+        self.eval.active_tier_count = tier_count;
+
+        for k in 0..tier_count {
+            let tier_summary = if k + 1 == tier_count {
+                overall
+            } else {
+                self.compiled_prefix_analyses[k].evaluate_unmatched_into(
+                    treat,
+                    ctrl,
+                    0.05,
+                    &mut self.unmatched_scratch,
+                )
+            };
+            self.eval.tiers[k] = TierResolution {
+                tier_index: k + 1,
+                tier_wins: tier_w[k],
+                tier_losses: tier_l[k],
+                remaining_ties: rem_ties[k],
+                cumulative_wr: tier_summary.map_or(1.0, |s| s.win_ratio),
+                cumulative_ci_low: tier_summary.map_or(1.0, |s| s.ci_low),
+                cumulative_ci_high: tier_summary.map_or(1.0, |s| s.ci_high),
+            };
+        }
+        self.update_pocock_two_tier_summary(tier_w, tier_l, overall);
+    }
+
+    fn evaluate_matched_hierarchy(&mut self) {
+        let Some(ref analysis) = self.compiled_analysis else {
+            return;
         };
-        let total_pairs = match self.pairing_mode {
-            PairingMode::Unmatched => treat.len() * ctrl.len(),
-            PairingMode::Matched => treat.len(),
-        };
+        let treat = &self.parsed_cohort.treatment;
+        let ctrl = &self.parsed_cohort.control;
+        let (wins, losses) = analysis.evaluate_pairs(treat, ctrl, &MatchedPairing);
+        let total_pairs = treat.len();
         self.eval.total_pairs = total_pairs;
         self.eval.wins = wins;
         self.eval.losses = losses;
         self.eval.ties = (total_pairs as i32) - wins - losses;
         self.eval.stats = calculate_statistics(wins, losses);
-        self.compute_tier_breakdown(total_pairs);
-    }
 
-    fn compute_tier_breakdown(&mut self, total_pairs: usize) {
         let tier_count = self.compiled_tier_comparators.len().min(3);
         self.eval.active_tier_count = tier_count;
         let mut tier_w = [0_i32; 3];
         let mut tier_l = [0_i32; 3];
-
-        let mut tally_pair = |s1: &[f64], s2: &[f64]| {
+        for (s1, s2) in treat.iter().zip(ctrl.iter()) {
             for k in 0..tier_count {
                 match self.compiled_tier_comparators[k].compare(&s1[k], &s2[k]) {
                     ComparisonResult::Win => {
@@ -242,30 +310,8 @@ impl WinRatioTool {
                     ComparisonResult::Tie => {}
                 }
             }
-        };
-
-        match self.pairing_mode {
-            PairingMode::Unmatched => {
-                for s1 in &self.parsed_cohort.treatment {
-                    for s2 in &self.parsed_cohort.control {
-                        tally_pair(s1, s2);
-                    }
-                }
-            }
-            PairingMode::Matched => {
-                for (s1, s2) in self
-                    .parsed_cohort
-                    .treatment
-                    .iter()
-                    .zip(self.parsed_cohort.control.iter())
-                {
-                    tally_pair(s1, s2);
-                }
-            }
         }
-
-        let mut cum_w = 0_i32;
-        let mut cum_l = 0_i32;
+        let (mut cum_w, mut cum_l) = (0_i32, 0_i32);
         for k in 0..tier_count {
             cum_w += tier_w[k];
             cum_l += tier_l[k];
@@ -280,24 +326,37 @@ impl WinRatioTool {
                 cumulative_ci_high: stats.map_or(1.0, |s| s.ci_high),
             };
         }
-        self.update_pocock_two_tier_summary(tier_w, tier_l);
+        self.update_pocock_two_tier_summary(tier_w, tier_l, None);
     }
 
-    fn update_pocock_two_tier_summary(&mut self, tier_w: [i32; 3], tier_l: [i32; 3]) {
+    fn update_pocock_two_tier_summary(
+        &mut self,
+        tier_w: [i32; 3],
+        tier_l: [i32; 3],
+        unmatched_summary: Option<UnmatchedWinRatioSummary>,
+    ) {
         let counts = WinLossCounts::new(
             tier_l[0].max(0) as u32,
             tier_w[0].max(0) as u32,
-            tier_l[1].max(0) as u32,
-            tier_w[1].max(0) as u32,
+            (tier_l[1] + tier_l[2]).max(0) as u32,
+            (tier_w[1] + tier_w[2]).max(0) as u32,
         );
         let nw = counts.n_wins();
         let nl = counts.n_losses();
+        let (ci, z_statistic) = match (self.pairing_mode, unmatched_summary) {
+            (PairingMode::Unmatched, Some(s)) => ((s.ci_low, s.ci_high), s.z_score),
+            (PairingMode::Unmatched, None) => ((1.0, 1.0), 0.0),
+            (PairingMode::Matched, _) => (
+                calculate_confidence_interval(nw, nl),
+                calculate_significance_test_statistic(nw, nl),
+            ),
+        };
         self.eval.pocock = PocockTwoTierSummary {
             counts: Some(counts),
             sample_wr: calculate_sample_win_ratio(&counts),
             win_proportion: calculate_win_proportion(nw, nl),
-            ci: calculate_confidence_interval(nw, nl),
-            z_statistic: calculate_significance_test_statistic(nw, nl),
+            ci,
+            z_statistic,
         };
     }
 

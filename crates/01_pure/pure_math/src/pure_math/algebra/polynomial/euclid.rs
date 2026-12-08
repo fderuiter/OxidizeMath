@@ -2,6 +2,7 @@
 
 // [cite:advanced_linear_algebra]
 
+use super::subresultant::{ibig_gcd, try_ring_gcd_via_ibig};
 use crate::pure_math::algebra::polynomial::Polynomial;
 use crate::pure_math::algebra::traits::{EuclideanDomain, Field, Ring};
 use math_commons::error::MathError;
@@ -24,12 +25,19 @@ fn ring_from_usize<T: Ring>(mut n: usize) -> T {
 
 #[verified_engine::verified]
 fn scalar_euclid_gcd<T: EuclideanDomain>(mut a: T, mut b: T) -> T {
+    if let (Some(ia), Some(ib)) = (a.to_ibig(), b.to_ibig()) {
+        let g = ibig_gcd(ia, ib);
+        if let Some(narrow) = T::from_ibig(&g) {
+            return narrow;
+        }
+        return a;
+    }
     while !b.is_zero() {
         let r = a % b.clone();
         a = b;
         b = r;
     }
-    a
+    a.abs_canonical()
 }
 
 impl<T: Ring> Polynomial<T> {
@@ -176,7 +184,7 @@ impl<T: EuclideanDomain> Polynomial<T> {
         Ok((Self::new(quot), Self::new(rem)))
     }
 
-    /// Scalar content $\text{cont}(p) = \gcd(c_0, c_1, \dots, c_n)$ over a [`EuclideanDomain`].
+    /// Scalar content $\text{cont}(p) = \gcd(c_0, c_1, \dots, c_n) \ge 0$ over a [`EuclideanDomain`].
     #[must_use]
     #[verified_engine::verified]
     pub fn content(&self) -> T {
@@ -184,7 +192,7 @@ impl<T: EuclideanDomain> Polynomial<T> {
         for c in &self.coeffs {
             if !c.is_zero() {
                 g = if g.is_zero() {
-                    c.clone()
+                    c.abs_canonical()
                 } else {
                     scalar_euclid_gcd(g, c.clone())
                 };
@@ -209,7 +217,7 @@ impl<T: EuclideanDomain> Polynomial<T> {
         Self::new(coeffs)
     }
 
-    /// Greatest common divisor in $D\[x\]$ for a [`EuclideanDomain`] $D$ via primitive pseudo-remainders.
+    /// Greatest common divisor in $D\[x\]$ for a [`EuclideanDomain`] $D$ via subresultant PRS.
     #[must_use]
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn ring_gcd(&self, other: &Self) -> Self {
@@ -218,6 +226,9 @@ impl<T: EuclideanDomain> Polynomial<T> {
         }
         if other.is_zero() {
             return self.clone();
+        }
+        if let Some(exact) = try_ring_gcd_via_ibig(self, other) {
+            return exact;
         }
         let c_gcd = scalar_euclid_gcd(self.content(), other.content());
         let mut a = self.primitive_part();
@@ -244,8 +255,6 @@ impl<T: Field> Polynomial<T> {
         let Some(lc) = self.leading_coeff() else {
             return Self::zero();
         };
-        let inv = lc.clone() / (lc.clone() * lc.clone());
-        let _ = inv;
         let coeffs = self.coeffs.iter().map(|c| c.clone() / lc.clone()).collect();
         Self::new(coeffs)
     }
@@ -357,5 +366,21 @@ mod tests {
         let g = p.ring_gcd(&q);
         assert_eq!(g.degree(), Some(1));
         assert!(g == Polynomial::new(vec![-2_i64, 2]) || g == Polynomial::new(vec![2_i64, -2]));
+    }
+
+    #[test]
+    fn ring_gcd_high_degree_i64_no_overflow_and_nonnegative_content() {
+        // Common factor: x^2 + 3x - 5
+        let common = Polynomial::new(vec![-5_i64, 3, 1]);
+        let a = &common * &Polynomial::new(vec![7_i64, -11, 13, -5, 3]);
+        let b = &common * &Polynomial::new(vec![-3_i64, 5, -7, 11, 2]);
+        let g = a.ring_gcd(&b);
+        assert_eq!(g, common);
+
+        // Content must be non-negative and handle i64::MIN without overflowing
+        let neg_poly = Polynomial::new(vec![-6_i64, -12, -18]);
+        assert_eq!(neg_poly.content(), 6);
+        let min_poly = Polynomial::new(vec![i64::MIN, 4_i64]);
+        assert_eq!(min_poly.content(), 4);
     }
 }

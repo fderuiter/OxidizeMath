@@ -57,7 +57,7 @@ depends = [
 ]
 
 [features]
-default = ["math_explorer", "ai", "applied", "biology", "climate", "engineering", "epidemiology", "physics", "pure_math"]
+default = ["math_explorer", "ai", "applied", "biology", "climate", "engineering", "epidemiology", "or", "physics", "pure_math"]
 pure_math = ["math_explorer/pure_math"]
 applied = ["math_explorer/applied", "pure_math"]
 ai = ["math_explorer/ai", "pure_math"]
@@ -65,6 +65,7 @@ biology = ["math_explorer/biology", "pure_math"]
 climate = ["math_explorer/climate", "pure_math"]
 engineering = ["math_explorer/engineering", "pure_math"]
 epidemiology = ["math_explorer/epidemiology", "pure_math"]
+or = ["math_explorer/or", "pure_math"]
 physics = ["math_explorer/physics", "pure_math"]
 
 [dependencies]
