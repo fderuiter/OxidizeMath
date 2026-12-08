@@ -4,7 +4,7 @@
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
 use num_complex::Complex;
 use pure_math::pure_math::analysis::pde::tridiagonal::{
-    apply_tridiagonal, factor_tridiagonal, solve_tridiagonal_factored,
+    apply_tridiagonal, factor_tridiagonal, solve_tridiagonal_factored_in_place,
 };
 
 /// Preallocated complex band and Thomas-sweep scratch buffers for zero-allocation 1D Cayley stepping.
@@ -164,8 +164,12 @@ impl TridiagonalWorkspace {
         let rhs_vec = cur.region_mut(self.rhs_vec);
         let sweep_scratch = cur.region_mut(self.sweep_scratch);
         if n == 1 {
-            psi[0] = (rhs_main[0] * psi[0]) * inv_denom[0];
-            return psi[0].re.is_finite() && psi[0].im.is_finite();
+            let next = (rhs_main[0] * psi[0]) * inv_denom[0];
+            if !next.re.is_finite() || !next.im.is_finite() {
+                return false;
+            }
+            psi[0] = next;
+            return true;
         }
         let n_off = n - 1;
         if !apply_tridiagonal(
@@ -175,19 +179,17 @@ impl TridiagonalWorkspace {
             psi,
             &mut rhs_vec[..n],
         ) {
-            psi.fill(Complex::new(f64::NAN, f64::NAN));
             return false;
         }
-        let ok = solve_tridiagonal_factored(
+        let ok = solve_tridiagonal_factored_in_place(
             &lhs_off[..n_off],
             &c_prime[..n_off],
             &inv_denom[..n],
-            &rhs_vec[..n],
+            &mut rhs_vec[..n],
             &mut sweep_scratch[..n],
-            psi,
         );
-        if !ok {
-            psi.fill(Complex::new(f64::NAN, f64::NAN));
+        if ok {
+            psi.copy_from_slice(&rhs_vec[..n]);
         }
         ok
     }

@@ -87,7 +87,18 @@ fn test_empty_single_point_and_invalid_dt_dx_edge_cases() {
     assert!(!one_solver.configure(&[1.5], 0.5, -0.01, 1.0, 1.0));
     assert!(!one_solver.configure(&[1.5], 0.5, f64::INFINITY, 1.0, 1.0));
 
+    let before = one_state.vector.clone();
     one_prop.configure_dt(&one_h, -0.01, 1.0);
-    one_prop.evolve_in_place(&mut one_state);
-    assert!(!one_state.vector[0].re.is_finite());
+    assert_eq!(one_prop.dt(), None);
+    assert!(!one_prop.is_valid());
+    assert!(one_prop.try_evolve_in_place(&mut one_state).is_err());
+    assert_eq!(one_state.vector, before);
+
+    // Singular dx poisons the Hamiltonian; configure_dt must clear dt() and reject stepping
+    let singular_h = TridiagonalHamiltonian1D::from_potential_slice(&[1.5], 0.0, 1.0, 1.0);
+    assert!(one_prop.try_configure_dt(&singular_h, 0.05, 1.0).is_err());
+    assert_eq!(one_prop.dt(), None);
+    assert!(!one_prop.is_valid());
+    assert!(one_prop.try_evolve_in_place(&mut one_state).is_err());
+    assert_eq!(one_state.vector, before);
 }

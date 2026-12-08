@@ -13,7 +13,9 @@
 //!
 //! The core function `evolve_state` computes the state at time $t$ given an initial state and a Hamiltonian.
 
+use crate::physics::quantum::QuantumError;
 use crate::physics::quantum::types::{QuantumOperator, QuantumState};
+use math_commons::error::MathError;
 use nalgebra::{DMatrix, DVector};
 use num_complex::Complex;
 
@@ -156,11 +158,70 @@ fn real_symmetric_propagator(real_h: DMatrix<f64>, omega: f64) -> Option<Quantum
     Some(QuantumOperator::new(u_matrix))
 }
 
+/// Fallibly calculates the time evolution operator $U(t) = e^{-i\hat{H}t/\hbar}$.
+///
+/// # Errors
+/// Returns [`QuantumError::DimensionMismatch`] when `hamiltonian.matrix` is not square, or
+/// [`QuantumError::Math`] when `t`, `h_bar`, or any Hamiltonian entry is non-finite or `h_bar == 0.0`.
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
+pub fn try_time_evolution_operator(
+    hamiltonian: &QuantumOperator,
+    t: f64,
+    h_bar: f64,
+) -> Result<QuantumOperator, QuantumError> {
+    let nrows = hamiltonian.matrix.nrows();
+    let ncols = hamiltonian.matrix.ncols();
+    if nrows != ncols {
+        return Err(QuantumError::DimensionMismatch {
+            context: "time_evolution_operator",
+            expected: nrows,
+            actual: ncols,
+        });
+    }
+    if nrows == 0 {
+        return Ok(QuantumOperator::new(DMatrix::zeros(0, 0)));
+    }
+    let finite_h = hamiltonian
+        .matrix
+        .as_slice()
+        .iter()
+        .all(|c| c.re.is_finite() && c.im.is_finite());
+    if !t.is_finite() || !h_bar.is_finite() || h_bar == 0.0 || !finite_h {
+        return Err(QuantumError::Math(MathError::NumericalError {
+            reason: "numerical computation failure",
+        }));
+    }
+    let omega = -t / h_bar;
+    if !omega.is_finite() {
+        return Err(QuantumError::Math(MathError::NumericalError {
+            reason: "numerical computation failure",
+        }));
+    }
+    if nrows == 2 {
+        let mut u2 = DMatrix::<Complex<f64>>::zeros(2, 2);
+        if write_closed_form_2x2_hermitian(&hamiltonian.matrix, omega, &mut u2) {
+            return Ok(QuantumOperator::new(u2));
+        }
+    }
+    if let Some(op) = try_extract_real_symmetric(&hamiltonian.matrix)
+        .and_then(|real_h| real_symmetric_propagator(real_h, omega))
+    {
+        return Ok(op);
+    }
+
+    // Fallback for complex Hermitian or general non-symmetric finite operators
+    let factor = Complex::new(0.0, omega);
+    let scaled_h = &hamiltonian.matrix * factor;
+    Ok(QuantumOperator::new(scaled_h.exp()))
+}
+
 /// Calculates the time evolution operator $U(t) = e^{-i\hat{H}t/\hbar}$.
 ///
 /// This implementation assumes the Hamiltonian $\hat{H}$ is time-independent.
 /// The operator is computed via orthogonal spectral decomposition (`SymmetricEigen`) for finite
 /// real-symmetric Hamiltonians and Padé complex matrix exponentiation otherwise.
+/// Non-square or non-finite inputs return an `nrows x ncols` `NaN` operator without panicking;
+/// prefer [`try_time_evolution_operator`] for typed error reporting.
 ///
 /// $$ U(t) = \exp\left(-\frac{i}{\hbar} \hat{H} t\right) $$
 ///
@@ -192,45 +253,13 @@ pub fn time_evolution_operator(
 ) -> QuantumOperator {
     let nrows = hamiltonian.matrix.nrows();
     let ncols = hamiltonian.matrix.ncols();
-    if nrows == 0 && ncols == 0 {
-        return QuantumOperator::new(DMatrix::zeros(0, 0));
-    }
-    let finite_h = hamiltonian
-        .matrix
-        .as_slice()
-        .iter()
-        .all(|c| c.re.is_finite() && c.im.is_finite());
-    if !t.is_finite() || !h_bar.is_finite() || h_bar == 0.0 || !finite_h {
-        return QuantumOperator::new(DMatrix::from_element(
+    try_time_evolution_operator(hamiltonian, t, h_bar).unwrap_or_else(|_| {
+        QuantumOperator::new(DMatrix::from_element(
             nrows,
             ncols,
             Complex::new(f64::NAN, f64::NAN),
-        ));
-    }
-    let omega = -t / h_bar;
-    if !omega.is_finite() {
-        return QuantumOperator::new(DMatrix::from_element(
-            nrows,
-            ncols,
-            Complex::new(f64::NAN, f64::NAN),
-        ));
-    }
-    if nrows == 2 && ncols == 2 {
-        let mut u2 = DMatrix::<Complex<f64>>::zeros(2, 2);
-        if write_closed_form_2x2_hermitian(&hamiltonian.matrix, omega, &mut u2) {
-            return QuantumOperator::new(u2);
-        }
-    }
-    if let Some(op) = try_extract_real_symmetric(&hamiltonian.matrix)
-        .and_then(|real_h| real_symmetric_propagator(real_h, omega))
-    {
-        return op;
-    }
-
-    // Fallback for complex Hermitian or general non-symmetric finite operators
-    let factor = Complex::new(0.0, omega);
-    let scaled_h = &hamiltonian.matrix * factor;
-    QuantumOperator::new(scaled_h.exp())
+        ))
+    })
 }
 
 /// Evolves a quantum state over time using the Schrödinger equation.
@@ -388,89 +417,5 @@ pub fn transmission_probability(state: &QuantumState, split_idx: usize) -> f64 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::physics::quantum::hamiltonian::construct_1d_hamiltonian;
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_real_symmetric_spectral_propagator_parity_and_complex_fallback() {
-        let n = 24;
-        let potential = DVector::from_fn(n, |i, _| {
-            let x = -2.0 + i as f64 * 0.18;
-            0.4 * x * x + if (7..=10).contains(&i) { 9.5 } else { 0.0 }
-        });
-        let h_real = construct_1d_hamiltonian(&potential, 0.18, 1.0, 1.0);
-        let dt = 0.04;
-        let fast_u = time_evolution_operator(&h_real, dt, 1.0);
-        let ref_u = (&h_real.matrix * Complex::new(0.0, -dt)).exp();
-        assert!((&fast_u.matrix - &ref_u).norm() < 1e-11);
-
-        let identity = DMatrix::<Complex<f64>>::identity(n, n);
-        let unitarity_err = (fast_u.matrix.adjoint() * &fast_u.matrix - identity).norm();
-        assert!(unitarity_err < 1e-12);
-
-        let mut h_complex = h_real.matrix.clone();
-        h_complex[(0, 1)] += Complex::new(0.0, 0.35);
-        h_complex[(1, 0)] -= Complex::new(0.0, 0.35);
-        let op_complex = QuantumOperator::new(h_complex.clone());
-        let u_complex = time_evolution_operator(&op_complex, dt, 1.0);
-        let expected_complex = (h_complex * Complex::new(0.0, -dt)).exp();
-        assert!((u_complex.matrix - expected_complex).norm() < 1e-12);
-    }
-}
-
-#[cfg(all(test, not(target_arch = "wasm32")))]
-mod proptest_suite {
-    use super::*;
-    use proptest::prelude::*;
-    use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
-
-    #[test]
-    #[verified_engine::verified]
-    fn proptest_quantum_propagator_unitarity_and_group_law() {
-        let mut runner = TestRunner::new_with_rng(
-            Config::with_cases(64),
-            TestRng::deterministic_rng(RngAlgorithm::ChaCha),
-        );
-        let strategy = (
-            -3.0f64..3.0f64,
-            -3.0f64..3.0f64,
-            -2.0f64..2.0f64,
-            -2.0f64..2.0f64,
-            0.01f64..1.5f64,
-            0.01f64..1.5f64,
-        );
-        runner
-            .run(&strategy, |(e0, e1, v_re, v_im, t1, t2)| {
-                let h_mat = DMatrix::from_row_slice(
-                    2,
-                    2,
-                    &[
-                        Complex::new(e0, 0.0),
-                        Complex::new(v_re, v_im),
-                        Complex::new(v_re, -v_im),
-                        Complex::new(e1, 0.0),
-                    ],
-                );
-                let h = QuantumOperator::new(h_mat);
-                let u1 = time_evolution_operator(&h, t1, 1.0);
-                let u2 = time_evolution_operator(&h, t2, 1.0);
-                let u12 = time_evolution_operator(&h, t1 + t2, 1.0);
-                let id = DMatrix::<Complex<f64>>::identity(2, 2);
-
-                prop_assert!((u1.matrix.adjoint() * &u1.matrix - &id).norm() < 1e-11);
-                prop_assert!((&u1.matrix * &u2.matrix - &u12.matrix).norm() < 1e-11);
-
-                let psi0 = QuantumState::new(DVector::from_vec(vec![
-                    Complex::new(0.6, -0.2),
-                    Complex::new(-0.5, 0.6),
-                ]));
-                let n0 = state_norm_squared(&psi0);
-                let psi1 = evolve_state(&psi0, &h, t1, 1.0);
-                prop_assert!((state_norm_squared(&psi1) - n0).abs() < 1e-11);
-                Ok(())
-            })
-            .unwrap();
-    }
-}
+#[path = "schrodinger_tests.rs"]
+mod tests;

@@ -3465,6 +3465,9 @@
       "signature": "pub use schrodinger :: try_evolve_state_in_place"
     },
     {
+      "signature": "pub use schrodinger :: try_time_evolution_operator"
+    },
+    {
       "signature": "pub use spin :: set_spin_bloch_angles_in_place"
     },
     {
@@ -3554,6 +3557,9 @@
     },
     {
       "signature": "pub fn try_evolve_state_in_place (_ : & mut QuantumState , _ : & QuantumOperator , _ : & mut DVector < Complex < f64 > > ,) -> Result < () , crate :: physics :: quantum :: QuantumError >"
+    },
+    {
+      "signature": "pub fn try_time_evolution_operator (_ : & QuantumOperator , _ : f64 , _ : f64 ,) -> Result < QuantumOperator , QuantumError >"
     }
   ],
   "domain_physics:src/physics/quantum/spin.rs": [
@@ -3593,10 +3599,16 @@
       "signature": "impl CrankNicolsonPropagator1D { pub fn is_empty (& self) -> bool }"
     },
     {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn is_valid (& self) -> bool }"
+    },
+    {
       "signature": "impl CrankNicolsonPropagator1D { pub fn len (& self) -> usize }"
     },
     {
       "signature": "impl CrankNicolsonPropagator1D { pub fn new (_ : & TridiagonalHamiltonian1D , _ : f64 , _ : f64) -> Self }"
+    },
+    {
+      "signature": "impl CrankNicolsonPropagator1D { pub fn try_configure_dt (& mut self , _ : & TridiagonalHamiltonian1D , _ : f64 , _ : f64 ,) -> Result < () , QuantumError > }"
     },
     {
       "signature": "impl CrankNicolsonPropagator1D { pub fn try_evolve_in_place (& mut self , _ : & mut QuantumState) -> Result < () , QuantumError > }"
@@ -3664,6 +3676,9 @@
       "signature": "impl QuantumOperator { pub fn commutator (& self , _ : & QuantumOperator) -> QuantumOperator }"
     },
     {
+      "signature": "impl QuantumOperator { pub fn commutator_into (& self , _ : & QuantumOperator , _ : & mut QuantumOperator ,) -> Result < () , crate :: physics :: quantum :: QuantumError > }"
+    },
+    {
       "signature": "impl QuantumOperator { pub fn expectation_value (& self , _ : & QuantumState) -> Complex < f64 > }"
     },
     {
@@ -3671,6 +3686,9 @@
     },
     {
       "signature": "impl QuantumOperator { pub fn new (_ : DMatrix < Complex < f64 > >) -> Self }"
+    },
+    {
+      "signature": "impl QuantumOperator { pub fn try_expectation_value (& self , _ : & QuantumState ,) -> Result < Complex < f64 > , crate :: physics :: quantum :: QuantumError > }"
     },
     {
       "signature": "impl QuantumState { pub fn inner_product (& self , _ : & QuantumState) -> Complex < f64 > }"
@@ -4234,6 +4252,9 @@
       "signature": "pub fn helmholtz_free_energy_ev (_ : & [ElectronVolts] , _ : Kelvin) -> ElectronVolts"
     },
     {
+      "signature": "pub fn helmholtz_free_energy_from_energies (_ : & [f64] , _ : f64) -> f64"
+    },
+    {
       "signature": "pub struct CanonicalThermodynamics"
     }
   ],
@@ -4552,6 +4573,9 @@
       "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn cyclic_subgroup (& self , _ : usize) -> Vec < Self > }"
     },
     {
+      "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn cyclic_subgroup_into (& self , _ : & mut [Self]) -> usize }"
+    },
+    {
       "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn from_stabilized_raw (_ : [[u32 ; W] ; H]) -> Self }"
     },
     {
@@ -4570,7 +4594,25 @@
       "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn zn_homomorphism < const N : usize > (& self , _ : Zn < N >) -> Self }"
     },
     {
+      "signature": "impl < const W : usize , const H : usize > TransientSandpile < W , H > { pub const fn heights (& self) -> & [[u32 ; W] ; H] }"
+    },
+    {
+      "signature": "impl < const W : usize , const H : usize > TransientSandpile < W , H > { pub fn burning_waves (& self) -> (bool , [[u16 ; W] ; H] , u16) }"
+    },
+    {
+      "signature": "impl < const W : usize , const H : usize > TransientSandpile < W , H > { pub fn from_stabilized_raw (_ : [[u32 ; W] ; H]) -> Self }"
+    },
+    {
+      "signature": "impl < const W : usize , const H : usize > TransientSandpile < W , H > { pub fn into_recurrent (self) -> SandpileElement < W , H > }"
+    },
+    {
+      "signature": "impl < const W : usize , const H : usize > TransientSandpile < W , H > { pub fn is_recurrent (& self) -> bool }"
+    },
+    {
       "signature": "pub struct SandpileElement < const W : usize , const H : usize >"
+    },
+    {
+      "signature": "pub struct TransientSandpile < const W : usize , const H : usize >"
     }
   ],
   "domain_physics:src/physics/stat_mech/sandpile/kirchhoff.rs": [
@@ -4656,6 +4698,9 @@
     },
     {
       "signature": "pub use algebra :: SandpileElement"
+    },
+    {
+      "signature": "pub use algebra :: TransientSandpile"
     },
     {
       "signature": "pub use kirchhoff :: MAX_BAREISS_CELLS"
