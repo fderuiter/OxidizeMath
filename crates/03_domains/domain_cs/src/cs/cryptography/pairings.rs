@@ -64,12 +64,16 @@ impl Fp2Element {
     pub fn mul(self, rhs: Self, p: u64) -> Self {
         debug_assert!(p > 2, "prime p > 2");
         let p128 = u128::from(p);
-        let a0 = u128::from(self.c0);
-        let a1 = u128::from(self.c1);
-        let b0 = u128::from(rhs.c0);
-        let b1 = u128::from(rhs.c1);
-        let re = (a0 * b0 + p128 - ((a1 * b1) % p128)) % p128;
-        let im = (a0 * b1 + a1 * b0) % p128;
+        let a0 = u128::from(self.c0 % p);
+        let a1 = u128::from(self.c1 % p);
+        let b0 = u128::from(rhs.c0 % p);
+        let b1 = u128::from(rhs.c1 % p);
+        let a0b0 = (a0 * b0) % p128;
+        let a1b1 = (a1 * b1) % p128;
+        let a0b1 = (a0 * b1) % p128;
+        let a1b0 = (a1 * b0) % p128;
+        let re = (a0b0 + p128 - a1b1) % p128;
+        let im = (a0b1 + a1b0) % p128;
         debug_assert!(re < p128 && im < p128, "reduced mod p");
         Self {
             c0: re as u64,
@@ -82,13 +86,15 @@ impl Fp2Element {
     #[verified_engine::verified]
     pub fn inv(self, p: u64) -> Option<Self> {
         let p128 = u128::from(p);
-        let norm = ((u128::from(self.c0) * u128::from(self.c0)
-            + u128::from(self.c1) * u128::from(self.c1))
-            % p128) as u64;
+        let c0_red = u128::from(self.c0 % p);
+        let c1_red = u128::from(self.c1 % p);
+        let c0_sq = (c0_red * c0_red) % p128;
+        let c1_sq = (c1_red * c1_red) % p128;
+        let norm = ((c0_sq + c1_sq) % p128) as u64;
         let norm_inv = ct_mod_inv_u64(norm, p).ok()?;
-        let c0 = ((u128::from(self.c0) * u128::from(norm_inv)) % p128) as u64;
-        let neg_c1 = if self.c1 == 0 { 0 } else { p - self.c1 };
-        let c1 = ((u128::from(neg_c1) * u128::from(norm_inv)) % p128) as u64;
+        let c0 = ((c0_red * u128::from(norm_inv)) % p128) as u64;
+        let neg_c1 = if c1_red == 0 { 0 } else { p128 - c1_red };
+        let c1 = ((neg_c1 * u128::from(norm_inv)) % p128) as u64;
         debug_assert!(c0 < p && c1 < p, "inverse reduced mod p");
         Some(Self { c0, c1 })
     }
@@ -288,6 +294,21 @@ impl BilinearPairingCurve {
         debug_assert!(res.c0 < p && res.c1 < p, "line eval reduced");
         res
     }
+
+    #[verified_engine::verified]
+    fn vertical_eval(&self, pt: PairingPoint, q: PairingPoint) -> Fp2Element {
+        match (pt, q) {
+            (PairingPoint::Affine { x: xt, .. }, PairingPoint::Affine { x: xq, .. }) => {
+                let res = xq.sub(xt, self.p);
+                debug_assert!(
+                    res.c0 < self.p && res.c1 < self.p,
+                    "vertical line eval reduced"
+                );
+                res
+            }
+            _ => Fp2Element::one(),
+        }
+    }
 }
 
 /// Evaluates the reduced Tate pairing $e(P, Q) = f_{r, P}(Q)^{(p^2 - 1)/r} \in \mu_r \subset \mathbb{F}_{p^2}^*$
@@ -319,19 +340,29 @@ pub fn tate_pairing(
     let p = curve.p;
     let msb = 63 - curve.r.leading_zeros();
     let mut t = pt_p;
-    let mut f = Fp2Element::one();
+    let mut f_num = Fp2Element::one();
+    let mut f_den = Fp2Element::one();
     let mut bit = msb;
     while bit > 0 {
         bit -= 1;
         let line_tt = curve.line_eval(t, t, pt_q);
-        f = f.mul(f, p).mul(line_tt, p);
         t = curve.add(t, t);
+        let vert_2t = curve.vertical_eval(t, pt_q);
+        f_num = f_num.mul(f_num, p).mul(line_tt, p);
+        f_den = f_den.mul(f_den, p).mul(vert_2t, p);
         if ((curve.r >> bit) & 1) == 1 {
             let line_tp = curve.line_eval(t, pt_p, pt_q);
-            f = f.mul(line_tp, p);
             t = curve.add(t, pt_p);
+            let vert_tp = curve.vertical_eval(t, pt_q);
+            f_num = f_num.mul(line_tp, p);
+            f_den = f_den.mul(vert_tp, p);
         }
     }
+    let f_den_inv = f_den.inv(p).ok_or(CryptoError::InvalidParameter {
+        name: "pt_q",
+        reason: "Miller loop vertical denominator vanished",
+    })?;
+    let f = f_num.mul(f_den_inv, p);
     let final_exp = (u128::from(p) * u128::from(p) - 1) / u128::from(curve.r);
     let out = f.pow_u128(final_exp, p);
     debug_assert!(
