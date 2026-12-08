@@ -12,6 +12,16 @@ use core::ops::{Deref, DerefMut};
 pub const MAX_ARENA_ALIGN: usize = 16;
 
 /// Stack-allocated byte array aligned to [`MAX_ARENA_ALIGN`] (`16` bytes) on 32-bit and 64-bit targets.
+///
+/// # Example
+///
+/// ```rust
+/// use math_memory::{AlignedBytes, MAX_ARENA_ALIGN};
+///
+/// let buf = AlignedBytes::<64>::zeroed();
+/// assert_eq!(buf.as_slice().len(), 64);
+/// assert_eq!((buf.as_slice().as_ptr() as usize) % MAX_ARENA_ALIGN, 0);
+/// ```
 #[repr(C, align(16))]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct AlignedBytes<const N: usize>(pub [u8; N]);

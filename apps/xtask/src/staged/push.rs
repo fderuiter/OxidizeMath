@@ -25,8 +25,33 @@ pub(crate) struct PushLintPlan {
     pub host_clippy_packages: Vec<String>,
     pub host_clippy_args: Option<Vec<String>>,
     pub wasm_clippy_args: Option<Vec<String>>,
+    pub doctest_packages: Vec<String>,
+    pub doctest_args: Option<Vec<String>>,
     pub run_markdown_doctest_policy: bool,
     pub run_full_traceability: bool,
+}
+
+fn build_doctest_args(packages: &[String]) -> Option<Vec<String>> {
+    if packages.is_empty() {
+        return None;
+    }
+    let mut args = vec!["test".to_string(), "--doc".to_string()];
+    for pkg in packages {
+        args.push("-p".to_string());
+        args.push(pkg.clone());
+    }
+    args.push("--all-features".to_string());
+    Some(args)
+}
+
+fn select_library_doctest_packages<'a>(
+    crates: impl IntoIterator<Item = &'a WorkspaceCrate>,
+) -> Vec<String> {
+    crates
+        .into_iter()
+        .filter(|c| c.has_lib && !c.dir.starts_with("apps/"))
+        .map(|c| c.package_name.clone())
+        .collect()
 }
 
 fn is_zero_oid(oid: &str) -> bool {
@@ -180,17 +205,23 @@ fn collect_paths_for_cli_push(repo_root: &Path) -> Vec<String> {
 pub(crate) fn build_push_plan(changed_paths: &[String], crates: &[WorkspaceCrate]) -> PushLintPlan {
     let full_workspace = changed_paths.iter().any(|p| is_root_config_escalation(p));
     if full_workspace {
+        let doctest_packages = select_library_doctest_packages(crates.iter());
+        let doctest_args = build_doctest_args(&doctest_packages);
         return PushLintPlan {
             full_workspace: true,
             host_clippy_packages: crates.iter().map(|c| c.package_name.clone()).collect(),
             host_clippy_args: Some(HOST_CLIPPY_ARGS.iter().map(|s| (*s).to_string()).collect()),
             wasm_clippy_args: Some(WASM_CLIPPY_ARGS.iter().map(|s| (*s).to_string()).collect()),
+            doctest_packages,
+            doctest_args,
             run_markdown_doctest_policy: true,
             run_full_traceability: true,
         };
     }
 
     let direct_crates = select_direct_touched_crates(changed_paths, crates);
+    let doctest_packages = select_library_doctest_packages(direct_crates.iter().copied());
+    let doctest_args = build_doctest_args(&doctest_packages);
     let affected_crates = expand_reverse_dependents(&direct_crates, crates);
     let host_clippy_packages: Vec<String> = affected_crates
         .iter()
@@ -206,6 +237,8 @@ pub(crate) fn build_push_plan(changed_paths: &[String], crates: &[WorkspaceCrate
         host_clippy_packages,
         host_clippy_args,
         wasm_clippy_args: build_wasm_clippy_args(&touched_web),
+        doctest_packages,
+        doctest_args,
         run_markdown_doctest_policy,
         run_full_traceability: true,
     }
@@ -222,6 +255,34 @@ fn read_hook_updates() -> Vec<PushRefUpdate> {
     let mut buf = String::new();
     let _ = stdin.lock().read_to_string(&mut buf);
     parse_pre_push_stdin(&buf)
+}
+
+fn run_optional_cargo_step(banner: &str, args: Option<&[String]>, repo_root: &Path) {
+    if let Some(cmd_args) = args {
+        println!("\n--- {banner} ---");
+        let refs: Vec<&str> = cmd_args.iter().map(String::as_str).collect();
+        run_cmd_in_path("cargo", &refs, repo_root);
+    }
+}
+
+fn run_full_traceability_gates(repo_root: &Path) {
+    println!("\n--- Pre-Push Architectural Decision Records Verification ---");
+    let raw_base = std::env::var("BASE_SHA").ok();
+    if let Some(base_sha) = branch_records_base_sha_in_dir(repo_root, raw_base.as_deref()) {
+        run_verification_with_env(
+            "verify-records",
+            &[],
+            &[("BASE_SHA", base_sha.as_str()), ("HEAD_SHA", "HEAD")],
+        );
+    } else {
+        run_verification("verify-records");
+    }
+
+    println!("\n--- Pre-Push Full Workspace Traceability Verification ---");
+    run_verification("traceability");
+
+    println!("\n--- Pre-Push Declarative Trust & Quality Floors Verification ---");
+    run_verification("check-certificate");
 }
 
 pub fn lint_push(args: &[String]) {
@@ -247,17 +308,21 @@ pub fn lint_push(args: &[String]) {
     let crates = load_workspace_crates(&repo_root);
     let plan = build_push_plan(&changed_paths, &crates);
 
-    if let Some(host_args) = &plan.host_clippy_args {
-        println!("\n--- Pre-Push Reverse-Dependent Clippy Lints (Host) ---");
-        let refs: Vec<&str> = host_args.iter().map(String::as_str).collect();
-        run_cmd_in_path("cargo", &refs, &repo_root);
-    }
-
-    if let Some(wasm_args) = &plan.wasm_clippy_args {
-        println!("\n--- Pre-Push Reverse-Dependent Clippy Lints (WebAssembly) ---");
-        let refs: Vec<&str> = wasm_args.iter().map(String::as_str).collect();
-        run_cmd_in_path("cargo", &refs, &repo_root);
-    }
+    run_optional_cargo_step(
+        "Pre-Push Reverse-Dependent Clippy Lints (Host)",
+        plan.host_clippy_args.as_deref(),
+        &repo_root,
+    );
+    run_optional_cargo_step(
+        "Pre-Push Reverse-Dependent Clippy Lints (WebAssembly)",
+        plan.wasm_clippy_args.as_deref(),
+        &repo_root,
+    );
+    run_optional_cargo_step(
+        "Pre-Push Scoped Library Doctests",
+        plan.doctest_args.as_deref(),
+        &repo_root,
+    );
 
     if plan.run_markdown_doctest_policy {
         println!("\n--- Pre-Push Workspace Markdown Doctest Policy Audit ---");
@@ -270,23 +335,7 @@ pub fn lint_push(args: &[String]) {
     }
 
     if plan.run_full_traceability {
-        println!("\n--- Pre-Push Architectural Decision Records Verification ---");
-        let raw_base = std::env::var("BASE_SHA").ok();
-        if let Some(base_sha) = branch_records_base_sha_in_dir(&repo_root, raw_base.as_deref()) {
-            run_verification_with_env(
-                "verify-records",
-                &[],
-                &[("BASE_SHA", base_sha.as_str()), ("HEAD_SHA", "HEAD")],
-            );
-        } else {
-            run_verification("verify-records");
-        }
-
-        println!("\n--- Pre-Push Full Workspace Traceability Verification ---");
-        run_verification("traceability");
-
-        println!("\n--- Pre-Push Declarative Trust & Quality Floors Verification ---");
-        run_verification("check-certificate");
+        run_full_traceability_gates(&repo_root);
     }
 
     println!("\n=== Pre-Push Verification Passed Successfully ===");

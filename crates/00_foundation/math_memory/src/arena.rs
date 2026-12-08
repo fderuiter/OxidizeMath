@@ -90,6 +90,23 @@ pub const fn padded_slice_bytes<T>(len: usize) -> Option<usize> {
 }
 
 /// Fallible `#![no_std]` bump allocator over a caller-borrowed `&'a mut [u8]` slice.
+///
+/// # Example
+///
+/// ```rust
+/// use math_memory::{AlignedBytes, ByteArena};
+///
+/// let mut storage = AlignedBytes::<128>::zeroed();
+/// let mut arena = ByteArena::new(storage.as_mut_slice());
+/// let cp = arena.checkpoint();
+/// {
+///     let xs = arena.alloc_slice::<f64>(4).expect("aligned f64 slice");
+///     xs.copy_from_slice(&[1.0, 2.0, 3.0, 4.0]);
+///     assert_eq!(xs[3], 4.0);
+/// }
+/// arena.rewind(cp).expect("rewind checkpoint");
+/// assert_eq!(arena.used_bytes(), 0);
+/// ```
 #[derive(Debug)]
 pub struct ByteArena<'a> {
     buf: &'a mut [u8],

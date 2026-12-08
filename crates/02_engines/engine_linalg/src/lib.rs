@@ -7,12 +7,57 @@
 #[cfg(feature = "alloc")]
 extern crate alloc;
 
+/// Cholesky ($LL^T$) factorization and SPD linear system solvers.
+///
+/// # Example
+///
+/// ```rust
+/// use engine_linalg::{cholesky_factor, cholesky_solve_factored};
+///
+/// let a = [4.0_f64, 2.0, 2.0, 5.0];
+/// let mut l = [0.0_f64; 4];
+/// cholesky_factor(&a, &mut l, 2).expect("SPD Cholesky factor");
+/// let b = [6.0_f64, 7.0];
+/// let mut x = [0.0_f64; 2];
+/// cholesky_solve_factored(&l, &b, &mut x, 2).expect("Cholesky solve");
+/// assert!((x[0] - 1.0).abs() < 1e-12);
+/// assert!((x[1] - 1.0).abs() < 1e-12);
+/// ```
 pub mod cholesky;
 pub mod eigen_hermitian;
 pub mod krylov;
+/// Partial-pivoting LU factorization, determinant, solve, and inverse routines.
+///
+/// # Example
+///
+/// ```rust
+/// use engine_linalg::{lu_determinant, lu_factor_in_place, lu_solve_factored};
+///
+/// let mut lu = [2.0_f64, 1.0, 5.0, 3.0];
+/// let mut pivots = [0_usize; 2];
+/// let parity = lu_factor_in_place(&mut lu, 2, &mut pivots, 1e-12).expect("LU factor");
+/// let det = lu_determinant(&lu, 2, parity).expect("determinant");
+/// assert!((det - 1.0).abs() < 1e-12);
+/// let mut x = [0.0_f64; 2];
+/// lu_solve_factored(&lu, 2, &pivots, &[3.0, 8.0], &mut x).expect("LU solve");
+/// assert!((x[0] - 1.0).abs() < 1e-12);
+/// assert!((x[1] - 1.0).abs() < 1e-12);
+/// ```
 pub mod lu;
 #[cfg(feature = "nalgebra")]
 pub mod nalgebra_ops;
+/// Matrix norms (`norm_l1`, `norm_linf`, `norm_frobenius`, `norm_spectral`) and condition numbers.
+///
+/// # Example
+///
+/// ```rust
+/// use engine_linalg::{norm_frobenius, norm_l1, norm_linf};
+///
+/// let a = [3.0_f64, 0.0, 0.0, 4.0];
+/// assert!((norm_frobenius(&a, 2, 2).expect("frobenius") - 5.0).abs() < 1e-12);
+/// assert!((norm_l1(&a, 2, 2).expect("l1") - 4.0).abs() < 1e-12);
+/// assert!((norm_linf(&a, 2, 2).expect("linf") - 4.0).abs() < 1e-12);
+/// ```
 pub mod norms;
 pub mod qr;
 pub mod scalar;

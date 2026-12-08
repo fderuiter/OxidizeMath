@@ -510,6 +510,9 @@
       "signature": "pub use math_memory"
     },
     {
+      "signature": "pub use math_rng"
+    },
+    {
       "signature": "pub use math_scalars"
     },
     {

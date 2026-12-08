@@ -3,11 +3,51 @@
 allowlist = [
     "egui_plot",
 ]
+# Only thin re-export, markdown harness, and vendored crates are exempt from src/ doctest floors
+doctest_floor_exempt_crates = [
+    "egui_plot",
+    "markdown_tests",
+    "math_explorer",
+]
 
 [doc_verification.approved_ignore_fences]
 # Binary-only math_explorer_gui crate::, out-of-line tab mod, and egui widget snippets that cannot link into library doctests
 "docs/architecture/interactive_tool_walkthrough.md" = 6
 "math_explorer_gui:README.md" = 3
+"math_explorer_gui:src/app/viewport/sash.rs" = 1
+"math_explorer_gui:src/audio/mappings/acoustics.rs" = 1
+"math_explorer_gui:src/tabs/mod.rs" = 1
+
+[doc_verification.min_src_doctests]
+# Ratcheted per-crate executable src/ doctest floors across all 28 non-exempt library crates
+"diagnostics" = 2
+"domain_ai" = 8
+"domain_applied" = 40
+"domain_biology" = 12
+"domain_climate" = 5
+"domain_engineering" = 3
+"domain_epidemiology" = 6
+"domain_physics" = 54
+"engine_diffeq" = 3
+"engine_linalg" = 9
+"engine_opt" = 3
+"engine_pde" = 3
+"engine_spectral" = 13
+"engine_symbolic" = 3
+"federated_registry" = 5
+"math_commons" = 12
+"math_diagnostics" = 1
+"math_memory" = 3
+"math_rng" = 4
+"math_scalars" = 4
+"oxidize_core" = 4
+"oxidize_wasm" = 5
+"oxidizemath" = 3
+"pure_math" = 220
+"scientific_metadata" = 9
+"scientific_verification" = 2
+"verified_engine" = 5
+"verified_engine_macros" = 6
 
 [entropy_guard]
 scan_paths = [

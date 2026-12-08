@@ -5,7 +5,31 @@
 static TEST_ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
     verified_engine::allocator::VerifiedAllocator;
 
+/// Unified facade error types (`MathError`, `MathResult`, `LinalgError`, `OptError`, `DiffeqError`, `PdeError`).
+///
+/// # Example
+///
+/// ```rust
+/// use oxidizemath::error::MathError;
+/// use oxidizemath::prelude::PositiveFloat;
+///
+/// let err: MathError = PositiveFloat::new(-1.0).unwrap_err();
+/// assert!(!err.to_string().is_empty());
+/// ```
 pub mod error;
+/// Ergonomic prelude re-exporting bounded numeric primitives, diagnostics, and maturity metadata.
+///
+/// # Example
+///
+/// ```rust
+/// use oxidizemath::prelude::{PositiveFloat, UnitInterval};
+///
+/// let dt = PositiveFloat::new(0.01).expect("positive step");
+/// let prob = UnitInterval::new(0.5).expect("unit interval");
+/// assert!(PositiveFloat::new(-1.0).is_err());
+/// assert_eq!(dt, PositiveFloat::new(0.01).unwrap());
+/// assert_eq!(prob, UnitInterval::new(0.5).unwrap());
+/// ```
 pub mod prelude;
 
 pub use diagnostics;
@@ -20,6 +44,7 @@ pub use math_commons::{
     ast, constants, math_kernel, poi, primitives, registry, series, stochastic, wigner,
 };
 pub use math_memory;
+pub use math_rng;
 pub use math_scalars;
 pub use scientific_metadata;
 pub use verified_engine;
@@ -30,6 +55,15 @@ pub use domain_ai::ai;
 #[cfg(feature = "applied")]
 pub mod applied {
     //! Applied mathematics, scientific computing, finance, and clinical statistics.
+    //!
+    //! # Example
+    //!
+    //! ```rust
+    //! use oxidizemath::applied::win_ratio::pair_comparison::CensoredOutcome;
+    //!
+    //! assert!(CensoredOutcome::new(5.0, false).is_ok());
+    //! assert!(CensoredOutcome::new(-1.0, false).is_err());
+    //! ```
     pub use ::domain_applied::applied::{
         algorithms, cannibalism, clinical_trials, error, favoritism, freesurfer, game_theory, grpo,
         isosurface, lorahub, pharmacokinetics, portfolio, win_ratio,
