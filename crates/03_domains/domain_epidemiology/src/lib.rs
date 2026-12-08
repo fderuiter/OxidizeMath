@@ -6,11 +6,11 @@ pub mod error;
 #[doc(hidden)]
 pub mod __doctest_facade {
     pub mod error {
-        pub use crate::error::{EpidemiologyDomainError, EpidemiologyError, NetworkModelError};
+        pub use crate::error::*;
         pub use ::pure_math::__doctest_facade::error::*;
     }
     pub mod prelude {
-        pub use crate::error::{EpidemiologyDomainError, EpidemiologyError, NetworkModelError};
+        pub use crate::error::*;
         pub use ::pure_math::__doctest_facade::prelude::*;
     }
     pub use crate::epidemiology;

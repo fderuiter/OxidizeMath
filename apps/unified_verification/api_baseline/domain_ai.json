@@ -1679,25 +1679,25 @@
       "signature": "pub mod __doctest_facade { pub mod applied }"
     },
     {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: AIError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: LoraError } }"
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
     },
     {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: Result } }"
+    },
+    {
       "signature": "pub mod __doctest_facade { pub mod error }"
     },
     {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: AIError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: LoraError } }"
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: * } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: Result } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod prelude }"

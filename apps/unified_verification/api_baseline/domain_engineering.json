@@ -743,16 +743,7 @@
       "signature": "pub mod __doctest_facade"
     },
     {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: BatteryError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EngineeringDomainError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: HardwareError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: RadarError } }"
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod error { pub use engine_diffeq :: DiffeqError } }"
@@ -767,25 +758,13 @@
       "signature": "pub mod __doctest_facade { pub mod error { pub use engine_opt :: error :: OptError } }"
     },
     {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use engine_opt :: error :: PdeError } }"
-    },
-    {
       "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod error }"
     },
     {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: BatteryError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: EngineeringDomainError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: HardwareError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: RadarError } }"
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: * } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod prelude { pub use engine_diffeq :: DiffeqError } }"

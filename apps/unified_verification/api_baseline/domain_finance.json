@@ -1650,28 +1650,7 @@
       "signature": "pub mod __doctest_facade { pub mod applied }"
     },
     {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: CopulaError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EloError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: FinanceError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: Glicko2Error } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: KellyError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MarketPricingError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: OptionPricingError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PortfolioError } }"
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
@@ -1680,28 +1659,7 @@
       "signature": "pub mod __doctest_facade { pub mod error }"
     },
     {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: CopulaError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: EloError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: FinanceError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: Glicko2Error } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: KellyError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: MarketPricingError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: OptionPricingError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: PortfolioError } }"
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: * } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"

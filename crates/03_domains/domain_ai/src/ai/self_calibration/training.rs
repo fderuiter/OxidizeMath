@@ -12,10 +12,8 @@ fn calculate_target_distribution(responses: &[Response]) -> Result<Vec<f64>, AIE
     let entropy = calculate_answer_entropy(responses);
     let temperature = map_entropy_to_temperature(entropy);
     if !temperature.is_finite() || temperature < 0.0 {
-        return Err(AIError::Math(
-            math_commons::error::MathError::NumericalError {
-                reason: "KL divergence temperature must be finite and positive",
-            },
+        return Err(AIError::NumericalInvalid(
+            "KL divergence temperature must be finite and positive",
         ));
     }
     if temperature < math_commons::registry::TOLERANCE_STANDARD {
@@ -43,10 +41,8 @@ fn calculate_target_distribution(responses: &[Response]) -> Result<Vec<f64>, AIE
     let exps: Vec<f64> = log_logits.iter().map(|&l| (l - max_logit).exp()).collect();
     let sum_exps: f64 = exps.iter().sum();
     if !sum_exps.is_finite() || sum_exps <= 0.0 {
-        return Err(AIError::Math(
-            math_commons::error::MathError::NumericalError {
-                reason: "KL divergence response probabilities must have positive sum",
-            },
+        return Err(AIError::NumericalInvalid(
+            "KL divergence response probabilities must have positive sum",
         ));
     }
     Ok(exps.into_iter().map(|e| e / sum_exps).collect())
@@ -62,47 +58,37 @@ fn validate_kl_inputs(responses: &[Response], predicted_dist: &[f64]) -> Result<
         ));
     }
     if responses.is_empty() {
-        return Err(AIError::Math(
-            math_commons::error::MathError::NumericalError {
-                reason: "KL divergence requires non-empty distributions",
-            },
+        return Err(AIError::NumericalInvalid(
+            "KL divergence requires non-empty distributions",
         ));
     }
     let mut response_mass = 0.0_f64;
     for r in responses {
         if !r.probability.is_finite() || r.probability < 0.0 {
-            return Err(AIError::Math(
-                math_commons::error::MathError::NumericalError {
-                    reason: "KL divergence inputs must be finite and non-negative",
-                },
+            return Err(AIError::NumericalInvalid(
+                "KL divergence inputs must be finite and non-negative",
             ));
         }
         response_mass += r.probability;
     }
     if !response_mass.is_finite() || response_mass <= 0.0 {
-        return Err(AIError::Math(
-            math_commons::error::MathError::NumericalError {
-                reason: "KL divergence response probabilities must have positive sum",
-            },
+        return Err(AIError::NumericalInvalid(
+            "KL divergence response probabilities must have positive sum",
         ));
     }
 
     let mut sum_q = 0.0_f64;
     for &q in predicted_dist {
         if !q.is_finite() || !(0.0..=1.0).contains(&q) {
-            return Err(AIError::Math(
-                math_commons::error::MathError::NumericalError {
-                    reason: "KL divergence inputs must be finite and non-negative",
-                },
+            return Err(AIError::NumericalInvalid(
+                "KL divergence inputs must be finite and non-negative",
             ));
         }
         sum_q += q;
     }
     if !sum_q.is_finite() || (sum_q - 1.0).abs() > SIMPLEX_SUM_TOLERANCE {
-        return Err(AIError::Math(
-            math_commons::error::MathError::NumericalError {
-                reason: "KL divergence predicted distribution must sum to 1.0",
-            },
+        return Err(AIError::NumericalInvalid(
+            "KL divergence predicted distribution must sum to 1.0",
         ));
     }
     Ok(())

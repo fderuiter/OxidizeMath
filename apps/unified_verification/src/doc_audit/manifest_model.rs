@@ -250,46 +250,6 @@ impl WorkspaceManifestModel {
             .collect()
     }
 
-    /// Returns Tier 2 `#![no_std]` engine package names (`engine_*`) reachable from `pkg_name` without hopping across peer domain crates.
-    pub fn transitive_engine_deps(&self, pkg_name: &str) -> BTreeSet<String> {
-        let Some(start_pkg) = self.packages_by_name.get(pkg_name) else {
-            return BTreeSet::new();
-        };
-        let mut visited = BTreeSet::new();
-        let mut queue: Vec<String> = start_pkg
-            .normal_deps
-            .iter()
-            .filter(|dep| {
-                self.packages_by_name
-                    .get(*dep)
-                    .is_some_and(|p| p.metadata.facade_role == FacadeRole::Engine)
-            })
-            .cloned()
-            .collect();
-        let mut engines = BTreeSet::new();
-        while let Some(curr) = queue.pop() {
-            if !visited.insert(curr.clone()) {
-                continue;
-            }
-            let Some(pkg) = self.packages_by_name.get(&curr) else {
-                continue;
-            };
-            if pkg.metadata.facade_role == FacadeRole::Engine && curr != "math_commons" {
-                engines.insert(curr.clone());
-            }
-            for dep in &pkg.normal_deps {
-                if self
-                    .packages_by_name
-                    .get(dep)
-                    .is_some_and(|p| p.metadata.facade_role == FacadeRole::Engine)
-                {
-                    queue.push(dep.clone());
-                }
-            }
-        }
-        engines
-    }
-
     /// Audits acyclic 5-tier dependency ordering (`00_foundation <= ... <= 04_bindings <= apps`).
     pub fn audit_tier_dependencies(&self) -> Vec<String> {
         super::manifest_dag_checks::audit_manifest_tier_dependencies(&self.packages_by_name)

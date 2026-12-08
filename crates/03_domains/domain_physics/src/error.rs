@@ -9,6 +9,9 @@ pub enum ChaosError {
     /// The simulation parameters are invalid (e.g., negative time step).
     #[error("Invalid chaos simulation parameter: {0}")]
     InvalidParameter(String),
+    /// Trajectory integration produced a non-finite state or norm.
+    #[error("Non-finite state during Lyapunov integration")]
+    NonFiniteState,
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
     Math(#[from] math_commons::error::MathError),
@@ -211,6 +214,12 @@ pub enum HighEnergyError {
         /// Human-readable validation failure reason.
         reason: String,
     },
+    /// Numerical instability encountered during high-energy statistical evaluation.
+    #[error("{reason}")]
+    NumericalInstability {
+        /// Static description of the numerical failure.
+        reason: &'static str,
+    },
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
     Math(#[from] math_commons::error::MathError),
@@ -242,6 +251,9 @@ pub enum FluidError {
         /// Requested grid height.
         height: usize,
     },
+    /// A lattice velocity stencil component fell outside the nearest-neighbor range `[-1, 1]`.
+    #[error("Lattice directions must be within [-1, 1]")]
+    InvalidLatticeDirection,
     /// Wrapped centralized mathematical error.
     #[error("{0}")]
     Math(#[from] math_commons::error::MathError),
@@ -264,6 +276,14 @@ pub enum StatMechError {
         energy: f64,
         /// Physical constraint violated (e.g. Bose-Einstein $\mu > \varepsilon$).
         reason: String,
+    },
+    /// 2D Ginzburg-Landau grid dimensions overflowed addressable capacity.
+    #[error("2D Ginzburg-Landau grid dimensions overflowed usize ({width}x{height})")]
+    GridDimensionsOverflow {
+        /// Requested grid width.
+        width: usize,
+        /// Requested grid height.
+        height: usize,
     },
     /// Wrapped differential-equation solver error.
     #[error("{0}")]

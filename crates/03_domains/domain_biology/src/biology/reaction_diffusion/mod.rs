@@ -104,6 +104,14 @@ pub enum ReactionDiffusionError {
     /// Builder configured zero spatial grid cells (`grid_size == 0`).
     #[error("Grid size cannot be zero")]
     ZeroGridSize,
+    /// 2D spatial grid dimensions overflowed addressable capacity.
+    #[error("Mask grid size overflow ({width}x{height})")]
+    GridDimensionsOverflow {
+        /// Requested grid width.
+        width: usize,
+        /// Requested grid height.
+        height: usize,
+    },
     /// Required builder field was omitted prior to `build()`.
     #[error("Missing parameter: {0}")]
     MissingParameter(&'static str),

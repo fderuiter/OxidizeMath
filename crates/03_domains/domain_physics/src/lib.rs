@@ -12,21 +12,13 @@ pub mod prelude {
 #[doc(hidden)]
 pub mod __doctest_facade {
     pub mod error {
-        pub use crate::error::{
-            ChaosError, DoseFluenceError, FluidError, GatingError, HighEnergyError, NuclearError,
-            PhysicsError, QuantumError, SandpileError, SolidStateError, StandardModelError,
-            StatMechError,
-        };
+        pub use crate::error::*;
         pub use ::pure_math::__doctest_facade::error::*;
         pub use engine_diffeq::KalmanError;
         pub use engine_opt::error::FitError;
     }
     pub mod prelude {
-        pub use crate::error::{
-            ChaosError, DoseFluenceError, FluidError, GatingError, HighEnergyError, NuclearError,
-            PhysicsError, QuantumError, SandpileError, SolidStateError, StandardModelError,
-            StatMechError,
-        };
+        pub use crate::error::*;
         pub use ::pure_math::__doctest_facade::prelude::*;
         pub use engine_diffeq::KalmanError;
         pub use engine_opt::fit::FitModel;

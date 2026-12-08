@@ -26,23 +26,14 @@ fn validate_mse_inputs<T: RealField + Copy>(
         .into());
     }
     if y_pred.is_empty() {
-        return Err(math_commons::error::MathError::NumericalError {
-            reason: "MSE loss requires non-empty vectors",
-        }
-        .into());
+        return Err(AIError::NumericalInvalid(
+            "MSE loss requires non-empty vectors",
+        ));
     }
     if !y_pred.iter().all(|v| v.is_finite()) || !y_true.iter().all(|v| v.is_finite()) {
-        return Err(math_commons::error::MathError::NumericalError {
-            reason: "MSE loss inputs must be finite",
-        }
-        .into());
+        return Err(AIError::NumericalInvalid("MSE loss inputs must be finite"));
     }
-    T::from_usize(y_pred.len()).ok_or_else(|| {
-        math_commons::error::MathError::ConversionError {
-            reason: "Failed to convert usize to T",
-        }
-        .into()
-    })
+    T::from_usize(y_pred.len()).ok_or(AIError::NumericalInvalid("Failed to convert usize to T"))
 }
 
 /// Mean Squared Error (MSE) Loss function.
@@ -62,10 +53,9 @@ pub fn mean_squared_error<T: RealField + Copy>(
     }
     let mse = sum_sq / n;
     if !mse.is_finite() {
-        return Err(math_commons::error::MathError::NumericalError {
-            reason: "MSE loss overflowed to non-finite value",
-        }
-        .into());
+        return Err(AIError::NumericalInvalid(
+            "MSE loss overflowed to non-finite value",
+        ));
     }
     Ok(mse)
 }
@@ -78,15 +68,12 @@ pub fn mse_prime<T: RealField + Copy>(
     y_true: &DVector<T>,
 ) -> Result<DVector<T>, AIError> {
     let n = validate_mse_inputs(y_pred, y_true)?;
-    let two = T::from_f64(2.0).ok_or(math_commons::error::MathError::ConversionError {
-        reason: "Failed to convert 2.0 to T",
-    })?;
+    let two = T::from_f64(2.0).ok_or(AIError::NumericalInvalid("Failed to convert 2.0 to T"))?;
     let grad = (y_pred - y_true) * (two / n);
     if !grad.iter().all(|v| v.is_finite()) {
-        return Err(math_commons::error::MathError::NumericalError {
-            reason: "MSE gradient overflowed to non-finite value",
-        }
-        .into());
+        return Err(AIError::NumericalInvalid(
+            "MSE gradient overflowed to non-finite value",
+        ));
     }
     Ok(grad)
 }
@@ -96,10 +83,9 @@ fn validate_probability_vector<T: RealField + Copy>(values: &DVector<T>) -> Resu
     let one = T::one();
     for &v in values.iter() {
         if !v.is_finite() || !(v >= zero && v <= one) {
-            return Err(math_commons::error::MathError::NumericalError {
-                reason: "Probability vector contains non-finite or out-of-[0, 1] value",
-            }
-            .into());
+            return Err(AIError::NumericalInvalid(
+                "Probability vector contains non-finite or out-of-[0, 1] value",
+            ));
         }
     }
     Ok(())
@@ -133,20 +119,17 @@ pub fn cross_entropy_loss<T: RealField + Copy>(
         .into());
     }
     if y_pred.is_empty() {
-        return Err(math_commons::error::MathError::NumericalError {
-            reason: "cross_entropy_loss requires non-empty vectors",
-        }
-        .into());
+        return Err(AIError::NumericalInvalid(
+            "cross_entropy_loss requires non-empty vectors",
+        ));
     }
     validate_probability_vector(y_pred)?;
     validate_probability_vector(y_true)?;
 
-    let eps_base = T::from_f64(1e-15).ok_or(math_commons::error::MathError::ConversionError {
-        reason: "Failed to convert 1e-15 to T",
-    })?;
-    let sixteen = T::from_f64(16.0).ok_or(math_commons::error::MathError::ConversionError {
-        reason: "Failed to convert 16.0 to T",
-    })?;
+    let eps_base =
+        T::from_f64(1e-15).ok_or(AIError::NumericalInvalid("Failed to convert 1e-15 to T"))?;
+    let sixteen =
+        T::from_f64(16.0).ok_or(AIError::NumericalInvalid("Failed to convert 16.0 to T"))?;
     let min_eps = T::default_epsilon() * sixteen;
     let epsilon = if eps_base > min_eps {
         eps_base

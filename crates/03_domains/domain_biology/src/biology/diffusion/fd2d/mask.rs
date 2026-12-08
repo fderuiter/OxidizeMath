@@ -62,11 +62,10 @@ impl CellMask2D {
             return Err(crate::biology::reaction_diffusion::ReactionDiffusionError::ZeroGridSize);
         }
         let len = width.checked_mul(height).ok_or(
-            crate::biology::reaction_diffusion::ReactionDiffusionError::Math(
-                math_commons::error::MathError::NumericalError {
-                    reason: "Mask grid size overflow",
-                },
-            ),
+            crate::biology::reaction_diffusion::ReactionDiffusionError::GridDimensionsOverflow {
+                width,
+                height,
+            },
         )?;
         Ok(Self {
             width,

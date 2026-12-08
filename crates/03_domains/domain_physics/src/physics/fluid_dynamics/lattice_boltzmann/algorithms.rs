@@ -33,20 +33,12 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
         }
         for &dx in &L::directions_x() {
             if dx.abs() > 1 {
-                return Err(crate::error::FluidError::Math(
-                    math_commons::error::MathError::NumericalError {
-                        reason: "Lattice directions must be within [-1, 1]",
-                    },
-                ));
+                return Err(crate::error::FluidError::InvalidLatticeDirection);
             }
         }
         for &dy in &L::directions_y() {
             if dy.abs() > 1 {
-                return Err(crate::error::FluidError::Math(
-                    math_commons::error::MathError::NumericalError {
-                        reason: "Lattice directions must be within [-1, 1]",
-                    },
-                ));
+                return Err(crate::error::FluidError::InvalidLatticeDirection);
             }
         }
 
@@ -63,7 +55,7 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
     #[verified_engine::verified]
     pub fn new_with_model(width: usize, height: usize, collision_model: C) -> Self {
         Self::try_new_with_model(width, height, collision_model)
-            .expect("Lattice directions and grid dimensions must be valid")
+            .unwrap_or_else(|err| panic!("{err}"))
     }
 
     /// Initializes the grid to a uniform equilibrium state (rho=1, u=0).
