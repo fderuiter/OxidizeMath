@@ -1,8 +1,8 @@
 //! Integration tests for `StencilOperators` and `FusedStencilStepper` migrated from `pure_math`.
 
-use engine_pde::{FusedStencilStepper, StencilOperators};
+use engine_pde::{FusedStencilStepper, PdeError, StencilNeighbors3D, StencilOperators};
 use math_commons::error::MathError;
-use math_commons::math_kernel::types::{StepSize, flatten_3d_index};
+use math_commons::math_kernel::types::{StepSize, flatten_2d_index, flatten_3d_index};
 
 #[test]
 fn test_stencil_operators_precomputation_and_try_constructors() {
@@ -99,4 +99,257 @@ fn test_3d_coupled_neumann_mass_conservation() {
     );
     let final_mass: f64 = dst.iter().sum();
     assert!((initial_mass - final_mass).abs() < 1e-11);
+}
+
+fn schnakenberg_rhs(u: f64, v: f64, lap_u: f64, lap_v: f64) -> [f64; 2] {
+    let u2v = u * u * v;
+    [0.1 * lap_u + 0.1 - u + u2v, 0.05 * lap_v + 0.9 - u2v]
+}
+
+fn sinusoidal_pair(len: usize) -> (Vec<f64>, Vec<f64>) {
+    let u = (0..len)
+        .map(|i| 1.0 + 0.25 * (0.37 * i as f64).sin())
+        .collect();
+    let v = (0..len)
+        .map(|i| 0.9 + 0.2 * (0.53 * i as f64).cos())
+        .collect();
+    (u, v)
+}
+
+#[test]
+fn test_1d_coupled_neumann_exact_parity_across_degenerate_and_interior_grids() {
+    let stepper = FusedStencilStepper::new(StepSize(0.5));
+    let dt = 0.01;
+    for n in [0usize, 1, 2, 3, 17, 64] {
+        let (u, v) = sinusoidal_pair(n);
+        let (mut nu, mut nv) = (vec![0.0; n], vec![0.0; n]);
+        stepper
+            .try_step_1d_coupled_neumann(
+                n,
+                [&u, &v],
+                [&mut nu, &mut nv],
+                dt,
+                1.0,
+                |_i, p, c, nx, ops| {
+                    let lu = ops.central_diff_2nd(p[0], c[0], nx[0]);
+                    let lv = ops.central_diff_2nd(p[1], c[1], nx[1]);
+                    schnakenberg_rhs(c[0], c[1], lu, lv)
+                },
+            )
+            .expect("valid 1D buffers");
+
+        for i in 0..n {
+            let p = i.saturating_sub(1);
+            let nx = (i + 1).min(n - 1);
+            let lu = stepper.ops.central_diff_2nd(u[p], u[i], u[nx]);
+            let lv = stepper.ops.central_diff_2nd(v[p], v[i], v[nx]);
+            let rhs = schnakenberg_rhs(u[i], v[i], lu, lv);
+            assert_eq!((nu[i] - (u[i] + dt * rhs[0])).abs(), 0.0);
+            assert_eq!((nv[i] - (v[i] + dt * rhs[1])).abs(), 0.0);
+        }
+    }
+}
+
+#[test]
+fn test_2d_coupled_neumann_exact_parity_across_degenerate_and_interior_grids() {
+    let stepper = FusedStencilStepper::new_2d(StepSize(0.5), StepSize(0.25));
+    let dt = 0.005;
+    for (w, h) in [
+        (0, 4),
+        (4, 0),
+        (1, 1),
+        (1, 4),
+        (4, 1),
+        (2, 2),
+        (2, 5),
+        (5, 2),
+        (11, 9),
+    ] {
+        let len = w * h;
+        let (u, v) = sinusoidal_pair(len);
+        let (mut nu, mut nv) = (vec![0.0; len], vec![0.0; len]);
+        stepper
+            .try_step_2d_coupled_neumann(
+                (w, h),
+                [&u, &v],
+                [&mut nu, &mut nv],
+                dt,
+                1.0,
+                |_i, c, l, r, up, dn, ops| {
+                    let lu = ops.central_diff_2nd_2d(c[0], l[0], r[0], up[0], dn[0]);
+                    let lv = ops.central_diff_2nd_2d(c[1], l[1], r[1], up[1], dn[1]);
+                    schnakenberg_rhs(c[0], c[1], lu, lv)
+                },
+            )
+            .expect("valid 2D buffers");
+
+        for y in 0..h {
+            for x in 0..w {
+                let idx = flatten_2d_index(x, y, w);
+                let l = if x > 0 { idx - 1 } else { idx };
+                let r = if x + 1 < w { idx + 1 } else { idx };
+                let up = if y > 0 { idx - w } else { idx };
+                let dn = if y + 1 < h { idx + w } else { idx };
+                let lu = stepper
+                    .ops
+                    .central_diff_2nd_2d(u[idx], u[l], u[r], u[up], u[dn]);
+                let lv = stepper
+                    .ops
+                    .central_diff_2nd_2d(v[idx], v[l], v[r], v[up], v[dn]);
+                let rhs = schnakenberg_rhs(u[idx], v[idx], lu, lv);
+                assert_eq!((nu[idx] - (u[idx] + dt * rhs[0])).abs(), 0.0);
+                assert_eq!((nv[idx] - (v[idx] + dt * rhs[1])).abs(), 0.0);
+            }
+        }
+    }
+}
+
+#[test]
+fn test_3d_coupled_neumann_exact_parity_across_degenerate_and_interior_grids() {
+    let stepper = FusedStencilStepper::new_3d(StepSize(0.5), StepSize(0.4), StepSize(0.3));
+    let dt = 0.002;
+    for (w, h, d) in [
+        (0, 3, 3),
+        (3, 0, 3),
+        (3, 3, 0),
+        (1, 1, 1),
+        (1, 2, 3),
+        (2, 2, 2),
+        (5, 4, 6),
+    ] {
+        let len = w * h * d;
+        let slice = w * h;
+        let (u, v) = sinusoidal_pair(len);
+        let (mut nu, mut nv) = (vec![0.0; len], vec![0.0; len]);
+        stepper
+            .try_step_3d_coupled_neumann(
+                (w, h, d),
+                [&u, &v],
+                [&mut nu, &mut nv],
+                dt,
+                1.0,
+                |_i, c, nb: StencilNeighbors3D<2>, ops| {
+                    let lu = ops.central_diff_2nd_3d(
+                        c[0],
+                        [nb.xm[0], nb.xp[0], nb.ym[0], nb.yp[0], nb.zm[0], nb.zp[0]],
+                    );
+                    let lv = ops.central_diff_2nd_3d(
+                        c[1],
+                        [nb.xm[1], nb.xp[1], nb.ym[1], nb.yp[1], nb.zm[1], nb.zp[1]],
+                    );
+                    schnakenberg_rhs(c[0], c[1], lu, lv)
+                },
+            )
+            .expect("valid 3D buffers");
+
+        for z in 0..d {
+            for y in 0..h {
+                for x in 0..w {
+                    let idx = flatten_3d_index(x, y, z, w, h);
+                    let nb_idx = [
+                        if x > 0 { idx - 1 } else { idx },
+                        if x + 1 < w { idx + 1 } else { idx },
+                        if y > 0 { idx - w } else { idx },
+                        if y + 1 < h { idx + w } else { idx },
+                        if z > 0 { idx - slice } else { idx },
+                        if z + 1 < d { idx + slice } else { idx },
+                    ];
+                    let lu = stepper
+                        .ops
+                        .central_diff_2nd_3d(u[idx], nb_idx.map(|j| u[j]));
+                    let lv = stepper
+                        .ops
+                        .central_diff_2nd_3d(v[idx], nb_idx.map(|j| v[j]));
+                    let rhs = schnakenberg_rhs(u[idx], v[idx], lu, lv);
+                    assert_eq!((nu[idx] - (u[idx] + dt * rhs[0])).abs(), 0.0);
+                    assert_eq!((nv[idx] - (v[idx] + dt * rhs[1])).abs(), 0.0);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn test_try_step_coupled_neumann_rejects_undersized_buffers() {
+    let stepper = FusedStencilStepper::new_3d(StepSize(0.5), StepSize(0.5), StepSize(0.5));
+    let src = [1.0_f64; 8];
+    let short_src = [1.0_f64; 3];
+    let mut dst = [0.0_f64; 8];
+    let mut short_dst = [0.0_f64; 5];
+
+    assert_eq!(
+        stepper.try_step_1d_coupled_neumann(
+            8,
+            [&short_src],
+            [&mut dst],
+            0.01,
+            1.0,
+            |_, _, c, _, _| c,
+        ),
+        Err(PdeError::BufferTooSmall {
+            buffer: "src",
+            required: 8,
+            actual: 3,
+        })
+    );
+    assert_eq!(
+        stepper.try_step_2d_coupled_neumann(
+            (4, 2),
+            [&src],
+            [&mut short_dst],
+            0.01,
+            1.0,
+            |_, c, _, _, _, _, _| c,
+        ),
+        Err(PdeError::BufferTooSmall {
+            buffer: "dst",
+            required: 8,
+            actual: 5,
+        })
+    );
+    assert_eq!(
+        stepper.try_step_3d_coupled_neumann(
+            (2, 2, 2),
+            [&short_src],
+            [&mut dst],
+            0.01,
+            1.0,
+            |_, c, _, _| c,
+        ),
+        Err(PdeError::BufferTooSmall {
+            buffer: "src",
+            required: 8,
+            actual: 3,
+        })
+    );
+}
+
+#[test]
+fn test_try_step_coupled_neumann_rejects_dimension_overflow() {
+    let stepper = FusedStencilStepper::new_3d(StepSize(0.5), StepSize(0.5), StepSize(0.5));
+    let src = [1.0_f64; 8];
+    let mut dst = [0.0_f64; 8];
+
+    assert!(matches!(
+        stepper.try_step_2d_coupled_neumann(
+            (usize::MAX, 2),
+            [&src],
+            [&mut dst],
+            0.01,
+            1.0,
+            |_, c, _, _, _, _, _| c,
+        ),
+        Err(PdeError::InvalidGridDimension { axis: "grid", .. })
+    ));
+    assert!(matches!(
+        stepper.try_step_3d_coupled_neumann(
+            (usize::MAX, 2, 2),
+            [&src],
+            [&mut dst],
+            0.01,
+            1.0,
+            |_, c, _, _| c,
+        ),
+        Err(PdeError::InvalidGridDimension { axis: "grid", .. })
+    ));
 }

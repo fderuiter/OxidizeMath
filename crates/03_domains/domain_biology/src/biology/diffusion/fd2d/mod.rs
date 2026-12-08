@@ -3,7 +3,6 @@ use super::SpatialDiffusion;
 pub mod advection;
 /// Cardinal 2D boundary-index resolution strategies.
 pub mod boundary;
-mod fused_pair;
 /// 2D Cartesian grid dimension and spacing descriptors.
 pub mod geometry;
 /// Loop-splitting 2D stencil traversal strategies.
@@ -119,7 +118,7 @@ impl<const N: usize> SpatialDiffusion<N> for FiniteDifference2D {
     fn step_fused<K: crate::biology::morphogenesis::reaction::ReactionKinetics<N>>(
         &self,
         state: [&[f64]; N],
-        mut next_state: [&mut [f64]; N],
+        next_state: [&mut [f64]; N],
         dt: f64,
         coeffs: [f64; N],
         kinetics: &K,
@@ -132,23 +131,6 @@ impl<const N: usize> SpatialDiffusion<N> for FiniteDifference2D {
             return;
         }
         let stepper = SpatialDiffusion::<N>::stepper(self);
-        if N == 2
-            && let [nu, nv] = &mut next_state[..]
-        {
-            fused_pair::step_fused_pair(
-                (*self.geometry.width, *self.geometry.height),
-                state[0],
-                state[1],
-                nu,
-                nv,
-                dt,
-                [coeffs[0], coeffs[1]],
-                &stepper.ops,
-                kinetics,
-            );
-            return;
-        }
-
         stepper.step_2d_coupled_neumann(
             (*self.geometry.width, *self.geometry.height),
             state,

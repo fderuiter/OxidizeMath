@@ -252,6 +252,8 @@ mod pde_serde {
         "rhs",
         "out_lap",
         "laplacian",
+        "src",
+        "dst",
         "buffer",
     ];
     const KNOWN_PARAMETERS: &[&str] = &[
