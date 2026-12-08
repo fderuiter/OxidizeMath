@@ -89,7 +89,8 @@ pub use crate::{
         TabularSeries, Text, VLine, render_snapped_hover_point_named,
     },
     latex::{
-        parse_latex_to_layout_job, parse_plot_label_to_layout_job, parse_prose_with_inline_math,
+        format_math_for_speech, parse_latex_to_layout_job, parse_plot_label_to_layout_job,
+        parse_plot_label_with_font, parse_prose_with_font, parse_prose_with_inline_math,
         render_math_label,
     },
     legend::{ColorConflictHandling, Corner, Legend, LegendGrouping},
@@ -2319,7 +2320,10 @@ impl<'a> Plot<'a> {
             || !critical_points.is_empty()
             || (effective_allow_csv_import && items.is_empty());
         let plot_a11y_label = match title.as_deref() {
-            Some(t) => format!("Interactive Plot ({t}), {series_count} series"),
+            Some(t) => format!(
+                "Interactive Plot ({}), {series_count} series",
+                crate::latex::format_math_for_speech(t)
+            ),
             None => format!("Interactive Plot, {series_count} series"),
         };
         let plot_enabled = ui.is_enabled();

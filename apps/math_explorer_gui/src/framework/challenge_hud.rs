@@ -102,21 +102,22 @@ fn render_hud_top_row(
     let mut action = None;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
-        ui.label(
-            egui::RichText::new(format!("{} {}", meta.icon, meta.title))
-                .strong()
-                .color(ui.visuals().text_color()),
+        let title_job = egui_plot::parse_prose_with_inline_math(
+            &format!("{} {}", meta.icon, meta.title),
+            egui::TextStyle::Body,
+            ui,
+            ui.visuals().strong_text_color(),
         );
+        ui.label(title_job);
         render_pass_badge(ui, eval.passed, palette);
         render_score_meter(ui, eval.score, eval.passed, palette);
-        ui.label(
-            egui::RichText::new(format!(
-                "{}: {:.4}",
-                eval.residual_label, eval.residual_value
-            ))
-            .monospace()
-            .color(palette.info),
+        let residual_job = egui_plot::parse_prose_with_inline_math(
+            &format!("{}: {:.4}", eval.residual_label, eval.residual_value),
+            egui::TextStyle::Monospace,
+            ui,
+            palette.info,
         );
+        ui.label(residual_job);
 
         if ui
             .button("↻ Baseline Reset")
@@ -204,27 +205,35 @@ fn render_hud_constraints_row(
 ) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
-        ui.label(
-            egui::RichText::new(format!("🔒 Locked: {}", meta.locked_inputs))
-                .small()
-                .color(palette.muted_text),
+        let locked_job = egui_plot::parse_prose_with_inline_math(
+            &format!("🔒 Locked: {}", meta.locked_inputs),
+            egui::TextStyle::Small,
+            ui,
+            palette.muted_text,
         );
-        ui.label(
-            egui::RichText::new(format!("🎛 Budget: {}", meta.tunable_budget))
-                .small()
-                .color(palette.muted_text),
+        ui.label(locked_job);
+        let budget_job = egui_plot::parse_prose_with_inline_math(
+            &format!("🎛 Budget: {}", meta.tunable_budget),
+            egui::TextStyle::Small,
+            ui,
+            palette.muted_text,
         );
-        ui.label(
-            egui::RichText::new(format!("🎯 Target: {}", meta.target_summary))
-                .small()
-                .color(ui.visuals().text_color()),
+        ui.label(budget_job);
+        let target_job = egui_plot::parse_prose_with_inline_math(
+            &format!("🎯 Target: {}", meta.target_summary),
+            egui::TextStyle::Small,
+            ui,
+            ui.visuals().text_color(),
         );
+        ui.label(target_job);
         if !eval.detail.is_empty() {
-            ui.label(
-                egui::RichText::new(format!("• {}", eval.detail))
-                    .small()
-                    .color(palette.info),
+            let detail_job = egui_plot::parse_prose_with_inline_math(
+                &format!("• {}", eval.detail),
+                egui::TextStyle::Small,
+                ui,
+                palette.info,
             );
+            ui.label(detail_job);
         }
     });
 }

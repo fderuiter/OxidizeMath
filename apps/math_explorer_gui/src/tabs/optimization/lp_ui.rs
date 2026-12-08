@@ -141,9 +141,21 @@ impl LpSimplexTool {
             };
             ui.label(format!("Binding Constraints: {active_txt}"));
             ui.separator();
-            ui.label(RichText::new("Dual Shadow Prices (∂z*/∂b_i):").strong());
+            let dual_job = egui_plot::parse_prose_with_inline_math(
+                "Dual Shadow Prices (∂z*/∂b_i):",
+                egui::TextStyle::Body,
+                ui,
+                ui.visuals().strong_text_color(),
+            );
+            ui.label(dual_job);
             for (idx, &y) in m.shadow_prices.iter().enumerate() {
-                ui.monospace(format!("  y_{} = {:+.4}", idx + 1, y));
+                let y_job = egui_plot::parse_prose_with_inline_math(
+                    &format!("  y_{} = {:+.4}", idx + 1, y),
+                    egui::TextStyle::Monospace,
+                    ui,
+                    ui.visuals().text_color(),
+                );
+                ui.label(y_job);
             }
         }
     }

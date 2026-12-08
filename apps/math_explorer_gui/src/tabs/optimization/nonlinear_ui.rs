@@ -191,13 +191,31 @@ impl ConstrainedContourTool {
             m.max_violation
         ));
         if m.stationarity > 0.0 {
-            ui.label(format!("Projected Grad ‖g_P‖∞ = {:.2e}", m.stationarity));
+            let grad_job = egui_plot::parse_prose_with_inline_math(
+                &format!("Projected Grad ‖g_P‖∞ = {:.2e}", m.stationarity),
+                egui::TextStyle::Body,
+                ui,
+                ui.visuals().text_color(),
+            );
+            ui.label(grad_job);
         }
         if let Some(mu) = m.disk_multiplier {
-            ui.monospace(format!("  μ_disk* = {mu:+.4}"));
+            let mu_job = egui_plot::parse_prose_with_inline_math(
+                &format!("  μ_disk* = {mu:+.4}"),
+                egui::TextStyle::Monospace,
+                ui,
+                ui.visuals().text_color(),
+            );
+            ui.label(mu_job);
         }
         if let Some(lam) = m.eq_multiplier {
-            ui.monospace(format!("  λ_eq*   = {lam:+.4}"));
+            let lam_job = egui_plot::parse_prose_with_inline_math(
+                &format!("  λ_eq*   = {lam:+.4}"),
+                egui::TextStyle::Monospace,
+                ui,
+                ui.visuals().text_color(),
+            );
+            ui.label(lam_job);
         }
     }
 

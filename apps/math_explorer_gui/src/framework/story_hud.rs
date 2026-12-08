@@ -466,7 +466,10 @@ pub(in crate::framework) fn eval_sandbox_with_observables(
     let now_true = matches!(eval_res, Ok(true));
     if now_true && !hud.sandbox.announced_satisfied {
         if let Some(egui_ctx) = ctx {
-            let msg = format!("Sandbox AST goal satisfied: {}", hud.sandbox.formula);
+            let msg = egui_plot::format_math_for_speech(&format!(
+                "Sandbox AST goal satisfied: {}",
+                hud.sandbox.formula
+            ));
             crate::accessibility::announce_live_status(egui_ctx, msg);
             hud.sandbox.announced_satisfied = true;
         }

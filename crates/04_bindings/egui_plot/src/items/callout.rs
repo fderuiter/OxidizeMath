@@ -149,12 +149,24 @@ impl PlotItem for Callout {
                 visuals.text_color()
             };
 
-        let galley = self.text.clone().into_galley(
-            ui,
-            Some(egui::TextWrapMode::Extend),
-            f32::INFINITY,
-            TextStyle::Small,
-        );
+        let galley = match &self.text {
+            egui::WidgetText::LayoutJob(_) | egui::WidgetText::Galley(_) => {
+                self.text.clone().into_galley(
+                    ui,
+                    Some(egui::TextWrapMode::Extend),
+                    f32::INFINITY,
+                    TextStyle::Small,
+                )
+            }
+            _ => {
+                let job = crate::latex::parse_plot_label_with_font(
+                    self.text.text(),
+                    TextStyle::Small.resolve(ui.style()),
+                    text_color,
+                );
+                ui.painter().layout_job(job)
+            }
+        };
 
         let target_pos = transform.position_from_point(&self.target_point);
         let padding = Vec2::new(6.0, 4.0);

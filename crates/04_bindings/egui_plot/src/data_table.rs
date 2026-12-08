@@ -13,8 +13,8 @@ pub(crate) use format::{
 pub(crate) use table_3d::show_data_table_modal_3d;
 
 use egui::{
-    Align, Align2, Color32, Context, FontId, Id, Key, Modifiers, Rect, RichText, ScrollArea, Sense,
-    Stroke, TextStyle, Ui, UiBuilder, pos2, vec2,
+    Align, Color32, Context, FontId, Id, Key, Modifiers, Rect, RichText, ScrollArea, Sense, Stroke,
+    TextStyle, Ui, UiBuilder, pos2, vec2,
 };
 
 use crate::{
@@ -234,13 +234,10 @@ impl RowCells<'_> {
                 painter.circle_filled(pos2(x + 4.0, cell.center().y), 4.0, c);
                 x += 12.0;
             }
-            painter.text(
-                pos2(x, cell.center().y),
-                Align2::LEFT_CENTER,
-                text,
-                self.font.clone(),
-                fg,
-            );
+            let job = crate::latex::parse_plot_label_with_font(text, self.font.clone(), fg);
+            let galley = painter.layout_job(job);
+            let text_y = cell.center().y - galley.size().y * 0.5;
+            painter.galley(pos2(x, text_y), galley, fg);
         }
         cell
     }
@@ -305,7 +302,7 @@ impl TableView<'_> {
                 let pt = s.points.get(row_idx)?;
                 parts.push(format!(
                     "{} = {}",
-                    s.display_name(i),
+                    crate::latex::format_math_for_speech(&s.display_name(i)),
                     format_table_value(pt[1])
                 ));
             }
@@ -323,7 +320,7 @@ impl TableView<'_> {
             let s = self.series.get(idx)?;
             let pt = s.points.get(row_idx)?;
             let (x, y) = (format_table_value(pt[0]), format_table_value(pt[1]));
-            let name = s.display_name(idx);
+            let name = crate::latex::format_math_for_speech(&s.display_name(idx));
             Some(format!(
                 "Row {} of {rows}: X = {x}, {name} = {y}",
                 row_idx + 1
@@ -485,13 +482,14 @@ impl TableView<'_> {
                 );
                 for (i, y_rect) in y_rects.into_iter().enumerate() {
                     let col_name = cols.get(i).map_or("Y", |(name, _)| name.as_str());
+                    let spoken_col = crate::latex::format_math_for_speech(col_name);
                     let _ = register_cell_node(
                         row_ui,
                         row_id.with(("cell_y", i)),
                         y_rect,
                         egui::accesskit::Role::Cell,
                         i + 2,
-                        format!("{col_name}: {}", y_txts[i]),
+                        format!("{spoken_col}: {}", y_txts[i]),
                         false,
                         row_bg,
                     );
@@ -616,7 +614,14 @@ impl TableView<'_> {
             self.state.selected_series = idx;
             self.state.selected_row = self.state.selected_row.min(item.points.len() - 1);
             self.state.scroll_to_selected = true;
-            emit_plot_live_message(ctx, format!("Selected series tab: {label}"), false);
+            emit_plot_live_message(
+                ctx,
+                format!(
+                    "Selected series tab: {}",
+                    crate::latex::format_math_for_speech(label)
+                ),
+                false,
+            );
         }
     }
 
@@ -786,13 +791,14 @@ fn render_header_row(ui: &mut Ui, table_id: Id, cols: &[(String, Color32)], widt
                 hdr_bg,
             );
             for (i, ((name, _), cell_rect)) in cols.iter().zip(col_rects).enumerate() {
+                let spoken_name = crate::latex::format_math_for_speech(name);
                 let _ = register_cell_node(
                     hdr_ui,
                     row_id.with(("hdr_col", i)),
                     cell_rect,
                     egui::accesskit::Role::ColumnHeader,
                     i + 2,
-                    name.clone(),
+                    spoken_name,
                     true,
                     hdr_bg,
                 )
