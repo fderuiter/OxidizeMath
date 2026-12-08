@@ -5,7 +5,7 @@ use crate::cs::CsScratch;
 use crate::cs::cryptography::keccak::{KeccakSponge, sha3_256, sha3_512};
 use crate::cs::cryptography::ml_kem_poly::{
     ML_KEM_N, add_q, byte_decode_d, byte_encode_d, compress_d, decompress_d, intt_in_place,
-    mac_ntts, ntt_in_place, sample_ntt, sample_poly_cbd, sub_q,
+    mac_ntts, ntt_in_place, sample_ntt, sample_poly_cbd, sub_q, validate_encaps_key_modulus,
 };
 use crate::error::CryptoError;
 use math_rng::{OxidizeRng, RngCore};
@@ -123,7 +123,7 @@ fn k_pke_encrypt(
         let slot: &mut [u16; ML_KEM_N] = (&mut t_hat[i * ML_KEM_N..(i + 1) * ML_KEM_N])
             .try_into()
             .expect("256 coeffs");
-        byte_decode_d(&ek[384 * i..384 * (i + 1)], 12, slot);
+        byte_decode_d(&ek[384 * i..384 * (i + 1)], 12, slot)?;
     }
     let mut nonce = 0_u8;
     for i in 0..k {
@@ -158,7 +158,7 @@ fn k_pke_encrypt(
     }
     k_pke_encrypt_v(
         k, du, dv, nonce, coins, m, t_hat, r_hat, tmp_poly, a_poly, ct_out,
-    );
+    )?;
     Ok(())
 }
 
@@ -176,7 +176,7 @@ fn k_pke_encrypt_v(
     v_buf: &mut [u16],
     tmp_buf: &mut [u16],
     ct_out: &mut [u8],
-) {
+) -> Result<(), CryptoError> {
     assert!(v_buf.len() == ML_KEM_N && tmp_buf.len() == ML_KEM_N, "256");
     let v_arr: &mut [u16; ML_KEM_N] = v_buf.try_into().expect("256");
     let tmp_arr: &mut [u16; ML_KEM_N] = tmp_buf.try_into().expect("256");
@@ -195,7 +195,7 @@ fn k_pke_encrypt_v(
     for idx in 0..ML_KEM_N {
         v_arr[idx] = add_q(v_arr[idx], tmp_arr[idx]);
     }
-    byte_decode_d(m, 1, tmp_arr);
+    byte_decode_d(m, 1, tmp_arr)?;
     for idx in 0..ML_KEM_N {
         let mu = decompress_d(tmp_arr[idx], 1);
         v_arr[idx] = compress_d(add_q(v_arr[idx], mu), dv as u32);
@@ -203,6 +203,7 @@ fn k_pke_encrypt_v(
     let v_off = 32 * du * k;
     byte_encode_d(v_arr, dv, &mut ct_out[v_off..v_off + 32 * dv]);
     assert!(ct_out.len() == v_off + 32 * dv, "ciphertext size match");
+    Ok(())
 }
 
 /// NIST FIPS 203 `K-PKE.Decrypt` recovering 32-byte message `m_out` inside `scratch`.
@@ -225,17 +226,17 @@ fn k_pke_decrypt(
     let u_arr: &mut [u16; ML_KEM_N] = u_poly.try_into().expect("256");
     acc_arr.fill(0);
     for i in 0..k {
-        byte_decode_d(&ct[32 * du * i..32 * du * (i + 1)], du, u_arr);
+        byte_decode_d(&ct[32 * du * i..32 * du * (i + 1)], du, u_arr)?;
         for c in u_arr.iter_mut() {
             *c = decompress_d(*c, du as u32);
         }
         ntt_in_place(u_arr);
-        byte_decode_d(&dk_pke[384 * i..384 * (i + 1)], 12, s_arr);
+        byte_decode_d(&dk_pke[384 * i..384 * (i + 1)], 12, s_arr)?;
         mac_ntts(acc_arr, s_arr, u_arr);
     }
     intt_in_place(acc_arr);
     let v_off = 32 * du * k;
-    byte_decode_d(&ct[v_off..v_off + 32 * dv], dv, u_arr);
+    byte_decode_d(&ct[v_off..v_off + 32 * dv], dv, u_arr)?;
     for idx in 0..ML_KEM_N {
         let v_val = decompress_d(u_arr[idx], dv as u32);
         let w = sub_q(v_val, acc_arr[idx]);
@@ -363,6 +364,7 @@ pub fn ml_kem_encaps_derand_in_place(
             actual: ct_out.len(),
         });
     }
+    validate_encaps_key_modulus(ek, sizes.k)?;
     let h_ek = sha3_256(ek);
     let (k_bar, coins) = hash_g_encaps(m, &h_ek);
     k_pke_encrypt(variant, ek, m, &coins, ct_out, scratch)?;

@@ -1,28 +1,26 @@
 // [cite:cs]
 //! Polynomial arithmetic, rejection sampling, and packing helpers for FIPS 204 `ML-DSA`.
 
+use super::ct_ops::{
+    ct_add_mod_u64, ct_centered_inf_norm_u64, ct_sub_mod_u64, decode_canonical_u32_le,
+};
 use super::keccak::KeccakSponge;
 use super::ml_dsa::{ML_DSA_N, ML_DSA_Q};
+use crate::error::CryptoError;
 
 #[inline]
 pub(super) fn add_q(a: u64, b: u64) -> u64 {
-    let s = a + b;
-    if s >= ML_DSA_Q { s - ML_DSA_Q } else { s }
+    ct_add_mod_u64(a, b, ML_DSA_Q)
 }
 
 #[inline]
 pub(super) fn sub_q(a: u64, b: u64) -> u64 {
-    if a >= b { a - b } else { a + ML_DSA_Q - b }
+    ct_sub_mod_u64(a, b, ML_DSA_Q)
 }
 
 #[inline]
 pub(super) fn centered_inf_norm(val: u64) -> i64 {
-    let half = ML_DSA_Q / 2;
-    if val <= half {
-        val as i64
-    } else {
-        (ML_DSA_Q - val) as i64
-    }
+    ct_centered_inf_norm_u64(val, ML_DSA_Q)
 }
 
 /// FIPS 204 Algorithm 36 (`Decompose`): splits `r` mod `q` into `(r1, r0)` with `alpha = 2 * gamma2`.
@@ -67,23 +65,49 @@ pub(super) fn expand_poly_a(rho: &[u8; 32], row: usize, col: usize, out: &mut [u
     assert!(idx == ML_DSA_N, "filled 256 A coefficients");
 }
 
+/// FIPS 204 Algorithm 15 (`CoeffFromHalfByte`) mapping a 4-bit nibble into $[-\eta, \eta]$.
+#[inline]
+fn coeff_from_half_byte(nibble: u8, eta: i64) -> Option<u64> {
+    let centered = if eta == 2 {
+        if nibble >= 15 {
+            return None;
+        }
+        let r = nibble - 5 * (u8::from(nibble >= 5) + u8::from(nibble >= 10));
+        2 - i64::from(r)
+    } else {
+        if nibble >= 9 {
+            return None;
+        }
+        4 - i64::from(nibble)
+    };
+    let neg_mask = (centered >> 63) as u64;
+    Some((centered as u64).wrapping_add(ML_DSA_Q & neg_mask))
+}
+
 #[verified_engine::verified]
 pub(super) fn sample_bounded_eta(seed: &[u8; 32], nonce: u16, eta: i64, out: &mut [u64]) {
-    assert!(out.len() == ML_DSA_N && eta > 0, "valid eta poly");
+    assert!(out.len() == ML_DSA_N && (eta == 2 || eta == 4), "valid eta");
     let mut sp = KeccakSponge::new_shake256();
     sp.absorb(seed);
     sp.absorb(&nonce.to_le_bytes());
-    let mut raw = [0_u8; 256];
-    sp.squeeze(&mut raw);
-    let span = (2 * eta + 1) as u64;
-    for (slot, &b) in out.iter_mut().zip(raw.iter()) {
-        let centered = (u64::from(b) % span) as i64 - eta;
-        *slot = if centered >= 0 {
-            centered as u64
-        } else {
-            (ML_DSA_Q as i64 + centered) as u64
-        };
+    let mut byte = [0_u8; 1];
+    let mut idx = 0_usize;
+    let mut steps = 0_usize;
+    while idx < ML_DSA_N && steps < 2048 {
+        steps += 1;
+        sp.squeeze(&mut byte);
+        if let Some(c0) = coeff_from_half_byte(byte[0] & 0x0F, eta) {
+            out[idx] = c0;
+            idx += 1;
+        }
+        if idx < ML_DSA_N
+            && let Some(c1) = coeff_from_half_byte(byte[0] >> 4, eta)
+        {
+            out[idx] = c1;
+            idx += 1;
+        }
     }
+    assert!(idx == ML_DSA_N, "filled 256 eta coefficients");
     assert!(out.iter().all(|&v| v < ML_DSA_Q), "eta poly reduced");
 }
 
@@ -144,12 +168,16 @@ pub(super) fn pack_polys(polys: &[u64], out: &mut [u8]) {
 }
 
 #[verified_engine::verified]
-pub(super) fn unpack_polys(bytes: &[u8], out: &mut [u64]) {
+pub(super) fn unpack_polys(bytes: &[u8], out: &mut [u64]) -> Result<(), CryptoError> {
     assert!(bytes.len() == out.len() * 4, "unpack byte length");
     for (i, slot) in out.iter_mut().enumerate() {
-        let mut b = [0_u8; 4];
-        b.copy_from_slice(&bytes[4 * i..4 * (i + 1)]);
-        *slot = u64::from(u32::from_le_bytes(b)) % ML_DSA_Q;
+        let Some(val) = decode_canonical_u32_le(&bytes[4 * i..4 * (i + 1)], ML_DSA_Q) else {
+            return Err(CryptoError::VerificationFailed {
+                reason: "non-canonical ML-DSA coefficient >= q",
+            });
+        };
+        *slot = val;
     }
     assert!(out.iter().all(|&v| v < ML_DSA_Q), "unpacked coeffs < q");
+    Ok(())
 }
