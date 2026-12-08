@@ -202,7 +202,22 @@ mod active {
                 available: 4,
             },
             MathError::NumericalError { reason: "singular" },
+            MathError::NumericalError {
+                reason: "Quadrature integration bounds [a, b] must be finite",
+            },
+            MathError::NumericalError {
+                reason: "polynomial division by zero",
+            },
+            MathError::NumericalError {
+                reason: "Wave2DSolver grid dimensions must be >= 4",
+            },
+            MathError::NumericalError {
+                reason: "MarkovChain state space must be non-empty",
+            },
             MathError::ConversionError { reason: "overflow" },
+            MathError::ConversionError {
+                reason: "Failed to convert Tarjan tolerance 1e-15 to scalar type",
+            },
         ];
         for err in math_errors {
             assert_eq!(roundtrip_json(&err), err);

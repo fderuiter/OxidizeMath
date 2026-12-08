@@ -68,7 +68,7 @@ pub use almgren_chriss::{
     solve_almgren_chriss_mpc_into,
 };
 pub use dp::{dp_finite_workspace_len, dp_infinite_workspace_len};
-pub use error::{FitError, LinalgError, OptError, PdeError};
+pub use error::{FitError, LinalgError, OptError};
 pub use ilqr::ilqr_workspace_len;
 pub use math_scalars::series::{PointSeries, Sample2D};
 pub use math_scalars::workspace::{ScalarWorkspace, SolverWorkspace};

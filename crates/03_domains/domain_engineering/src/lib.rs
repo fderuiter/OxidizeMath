@@ -15,14 +15,14 @@ pub mod prelude {
 pub mod __doctest_facade {
     /// Doctest error re-exports.
     pub mod error {
-        pub use crate::error::{BatteryError, EngineeringDomainError, HardwareError, RadarError};
+        pub use crate::error::*;
         pub use ::pure_math::__doctest_facade::error::*;
         pub use engine_diffeq::{DiffeqError, KalmanError};
-        pub use engine_opt::error::{FitError, OptError, PdeError};
+        pub use engine_opt::error::{FitError, OptError};
     }
     /// Doctest prelude re-exports.
     pub mod prelude {
-        pub use crate::error::{BatteryError, EngineeringDomainError, HardwareError, RadarError};
+        pub use crate::error::*;
         pub use ::pure_math::__doctest_facade::prelude::*;
         pub use engine_diffeq::{DiffeqError, KalmanError};
         pub use engine_opt::fit::FitModel;

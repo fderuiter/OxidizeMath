@@ -65,12 +65,6 @@
       "signature": "pub use engine_linalg :: LinalgError"
     },
     {
-      "signature": "pub use engine_pde :: PdeError"
-    },
-    {
-      "signature": "pub use engine_pde :: SpectralError"
-    },
-    {
       "signature": "pub use math_diagnostics :: Diagnostic"
     },
     {
@@ -361,9 +355,6 @@
     },
     {
       "signature": "pub use error :: OptError"
-    },
-    {
-      "signature": "pub use error :: PdeError"
     },
     {
       "signature": "pub use ilqr :: ilqr_workspace_len"

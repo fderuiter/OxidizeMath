@@ -187,9 +187,13 @@ fn write_tier2_engine_error_fixtures(dir: &Path, engines: &[(&str, &str)]) {
 }
 
 #[test]
-fn detects_unreexported_tier2_engine_error_and_missing_umbrella_from() {
+fn detects_unreexported_tier2_engine_error_and_scopes_umbrella_from_to_usage() {
     let dir = crate::utils::test_utils::create_temp_test_dir("facade_tier2_engine_error_gap");
-    write_minimal_facade_fixture(&dir, true, "");
+    write_minimal_facade_fixture(
+        &dir,
+        true,
+        "use engine_linalg::LinalgKernelError;\npub fn solve() -> Result<(), LinalgKernelError> { todo!() }",
+    );
     let engines = [
         ("engine_linalg", "LinalgKernelError"),
         ("engine_diffeq", "DiffeqStepError"),
@@ -198,44 +202,44 @@ fn detects_unreexported_tier2_engine_error_and_missing_umbrella_from() {
     ];
     write_tier2_engine_error_fixtures(&dir, &engines);
 
-    let apis = extract_apis_in_dir(&dir);
-    let violations = check_facade_completeness_in_dir(&dir, &apis);
+    let violations = check_facade_completeness_in_dir(&dir, &extract_apis_in_dir(&dir));
+    let has = |a: &str, b: &str| violations.iter().any(|v| v.contains(a) && v.contains(b));
     for &(_, err_ident) in &engines {
         assert!(
-            violations
-                .iter()
-                .any(|v| v.contains("Facade error gap") && v.contains(err_ident)),
-            "Expected Tier 2 engine facade error gap for {err_ident}, got: {violations:?}"
-        );
-        assert!(
-            violations.iter().any(|v| {
-                v.contains("Umbrella conversion gap")
-                    && v.contains("AIError")
-                    && v.contains(&format!("From<{err_ident}>"))
-            }),
-            "Expected Tier 2 engine umbrella From<{err_ident}> gap, got: {violations:?}"
+            has("Facade error gap", err_ident),
+            "missing {err_ident}: {violations:?}"
         );
     }
     assert!(
-        !violations.iter().any(|v| v.contains("SolverWorkspace")),
-        "Non-error engine structs must not be flagged as errors: {violations:?}"
+        has("Umbrella conversion gap", "From<LinalgKernelError>"),
+        "{violations:?}"
     );
+    for unref in [
+        "DiffeqStepError",
+        "PdeStencilError",
+        "SpectralTransformError",
+    ] {
+        assert!(
+            !has("Umbrella conversion gap", unref),
+            "unexpected {unref}: {violations:?}"
+        );
+    }
+    assert!(!has("SolverWorkspace", ""));
 
     fs::write(
         dir.join("math_explorer/src/error.rs"),
-        "pub use domain_ai::error::AIError;\npub use engine_linalg::LinalgKernelError;\npub use engine_diffeq::DiffeqStepError;\npub use engine_pde::PdeStencilError;\npub use engine_spectral::SpectralTransformError;\n",
+        "pub use domain_ai::error::AIError;\npub use engine_linalg::LinalgKernelError;\npub use engine_diffeq::DiffeqStepError;\npub use engine_pde::PdeStencilError;\npub use engine_spectral::SpectralTransformError;\ndefine_facade_error! { io: { Io(std::io::Error) }, variants: { AI(AIError), L(LinalgKernelError), D(DiffeqStepError), P(PdeStencilError), S(SpectralTransformError) } }\n",
     )
     .unwrap();
     fs::write(
         dir.join("crates/domain_ai/src/error.rs"),
-        "pub enum AIError { Invalid, L(#[from] LinalgKernelError), D(#[from] DiffeqStepError), P(#[from] PdeStencilError), S(#[from] SpectralTransformError) }\n",
+        "pub enum AIError { Invalid, L(#[from] LinalgKernelError) }\n",
     )
     .unwrap();
-    let apis_fixed = extract_apis_in_dir(&dir);
-    let fixed_violations = check_facade_completeness_in_dir(&dir, &apis_fixed);
+    let fixed_violations = check_facade_completeness_in_dir(&dir, &extract_apis_in_dir(&dir));
     assert!(
         fixed_violations.is_empty(),
-        "Expected zero violations once Tier 2 errors are re-exported and converted, got: {fixed_violations:?}"
+        "Unexpected violations: {fixed_violations:?}"
     );
     let _ = fs::remove_dir_all(&dir);
 }

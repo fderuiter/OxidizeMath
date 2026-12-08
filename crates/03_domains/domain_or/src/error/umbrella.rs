@@ -1,6 +1,6 @@
 // [cite:or]
 use super::{InventoryError, NetworkFlowError, RoutingError, SchedulingError};
-use engine_opt::error::{FitError, OptError, PdeError, SpectralError};
+use engine_opt::error::{FitError, OptError};
 use math_commons::error::{ArenaError, MathCommonsError, MathError};
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use pure_math::error::PureMathError;
@@ -37,12 +37,6 @@ pub enum OrDomainError {
     /// Foundational `#![no_std]` dynamic programming and optimization engine error.
     #[error("{0}")]
     Opt(#[from] OptError),
-    /// Foundational `#![no_std]` partial-differential-equation solver error.
-    #[error("{0}")]
-    Pde(#[from] PdeError),
-    /// Foundational `#![no_std]` spectral and wavelet transform engine error.
-    #[error("{0}")]
-    Spectral(#[from] SpectralError),
     /// Upstream `pure_math` umbrella error.
     #[error("{0}")]
     PureMath(#[from] PureMathError),
@@ -68,8 +62,6 @@ impl OrDomainError {
             Self::MathCommons(err) => err,
             Self::Fit(err) => err,
             Self::Opt(err) => err,
-            Self::Pde(err) => err,
-            Self::Spectral(err) => err,
             Self::PureMath(err) => err,
         }
     }

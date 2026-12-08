@@ -11,11 +11,11 @@ pub mod prelude {
 #[doc(hidden)]
 pub mod __doctest_facade {
     pub mod error {
-        pub use crate::error::ClimateError;
+        pub use crate::error::*;
         pub use ::pure_math::__doctest_facade::error::*;
     }
     pub mod prelude {
-        pub use crate::error::ClimateError;
+        pub use crate::error::*;
         pub use ::pure_math::__doctest_facade::prelude::*;
     }
     pub use crate::climate;

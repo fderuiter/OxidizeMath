@@ -187,3 +187,69 @@ fn trait_contract_allowlist_is_strictly_sorted_for_binary_search() {
         "TRAIT_CONTRACT_ALLOWLIST must remain strictly sorted for binary_search"
     );
 }
+
+#[test]
+fn rejects_unregistered_math_error_literals_and_accepts_registered_ones() {
+    let tmp = TempWorkspace::new("math_serde_literals");
+    let serde_dir = tmp.path().join("crates/01_pure/math_commons/src/error");
+    fs::create_dir_all(&serde_dir).expect("create math_serde dir");
+    fs::write(
+        serde_dir.join("math_serde.rs"),
+        r#"
+const KNOWN_NUMERICAL_REASONS: &[&str] = &["known numerical"];
+const KNOWN_CONVERSION_REASONS: &[&str] = &["known conversion"];
+"#,
+    )
+    .expect("write math_serde.rs");
+
+    write_crate_lib(
+        tmp.path(),
+        "sample_math_literals",
+        r#"
+pub fn ok_known() -> Result<(), ()> {
+    let _ = MathError::NumericalError { reason: "known numerical" };
+    let _ = MathError::ConversionError { reason: "known conversion" };
+    let _ = MathError::from("known numerical");
+    let _ = require(true, "known numerical");
+    Ok(())
+}
+
+pub fn bad_unlisted() -> Result<(), ()> {
+    let _ = MathError::NumericalError { reason: "unlisted numerical" };
+    let _ = MathError::ConversionError { reason: "unlisted conversion" };
+    let _ = MathError::from("unlisted from");
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    fn ignored_in_tests() {
+        let _ = MathError::NumericalError { reason: "test-only literal" };
+    }
+}
+"#,
+    );
+
+    let mut cache = AstCache::new();
+    let violations = collect_error_contract_violations_in_dir(tmp.path(), &mut cache);
+    assert!(
+        violations.iter().any(|v| v.contains("unlisted numerical")),
+        "expected unlisted numerical violation, got: {violations:?}"
+    );
+    assert!(
+        violations.iter().any(|v| v.contains("unlisted conversion")),
+        "expected unlisted conversion violation, got: {violations:?}"
+    );
+    assert!(
+        violations.iter().any(|v| v.contains("unlisted from")),
+        "expected unlisted from violation, got: {violations:?}"
+    );
+    assert!(
+        !violations.iter().any(|v| v.contains("known numerical")),
+        "registered numerical literal should not fail: {violations:?}"
+    );
+    assert!(
+        !violations.iter().any(|v| v.contains("test-only literal")),
+        "cfg(test) literal should be ignored: {violations:?}"
+    );
+}

@@ -486,4 +486,13 @@ impl<'ast> Visit<'ast> for ApiVisitor {
             self.record_inherent_impl(i);
         }
     }
+
+    fn visit_item_macro(&mut self, i: &'ast syn::ItemMacro) {
+        if i.mac.path.is_ident("define_facade_error")
+            && !has_cfg_test(&i.attrs)
+            && self.active_allows("Error")
+        {
+            self.push_item("pub enum Error".to_string(), &i.attrs, None);
+        }
+    }
 }

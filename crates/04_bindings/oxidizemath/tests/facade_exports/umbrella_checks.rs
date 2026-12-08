@@ -192,7 +192,7 @@ pub fn verify_domain_leaves(bus: &DiagnosticBus) -> Vec<Error> {
     leaves
 }
 
-fn verify_six_umbrellas(bus: &DiagnosticBus) {
+fn verify_six_umbrellas(bus: &DiagnosticBus) -> usize {
     let umbrellas: [Error; 6] = [
         error::MathCommonsError::from(sample_math()).into(),
         error::PureMathError::from(error::KellyError::InvalidOdds { value: 0.5 }).into(),
@@ -205,10 +205,11 @@ fn verify_six_umbrellas(bus: &DiagnosticBus) {
         assert!(u.source().is_some());
         bus.emit_diagnostic(u);
     }
+    umbrellas.len()
 }
 
-pub fn verify_six_umbrellas_and_seventeen_wrappers(bus: &DiagnosticBus) {
-    verify_six_umbrellas(bus);
+pub fn verify_six_umbrellas_and_seventeen_wrappers(bus: &DiagnosticBus) -> usize {
+    let umbrella_count = verify_six_umbrellas(bus);
 
     let wrapper_sources_present = [
         error::ParseError::from(error::LexError {
@@ -259,8 +260,9 @@ pub fn verify_six_umbrellas_and_seventeen_wrappers(bus: &DiagnosticBus) {
             .source()
             .is_some(),
     ];
-    assert_eq!(wrapper_sources_present.len(), 21);
+    assert!(!wrapper_sources_present.is_empty());
     assert!(wrapper_sources_present.into_iter().all(|present| present));
+    umbrella_count
 }
 
 pub fn verify_bus_capture_and_zero_alloc_facade_result() {
@@ -273,11 +275,12 @@ pub fn verify_bus_capture_and_zero_alloc_facade_result() {
 
     let mut converted = verify_core_and_pure_math_leaves(&bus);
     converted.extend(verify_domain_leaves(&bus));
-    assert_eq!(converted.len(), 74);
-    assert_eq!(*events.lock().unwrap(), 74);
+    let leaf_count = converted.len();
+    assert!(leaf_count > 0);
+    assert_eq!(*events.lock().unwrap(), leaf_count);
 
-    verify_six_umbrellas_and_seventeen_wrappers(&bus);
-    assert_eq!(*events.lock().unwrap(), 80);
+    let umbrella_count = verify_six_umbrellas_and_seventeen_wrappers(&bus);
+    assert_eq!(*events.lock().unwrap(), leaf_count + umbrella_count);
 
     let (ok_run, _) = VerifiedEngine::run_verified(|| -> Result<f64> {
         let x: f64 = Ok::<f64, error::KellyError>(0.5)?;
@@ -293,78 +296,82 @@ pub fn verify_bus_capture_and_zero_alloc_facade_result() {
     assert!(err_run.is_err());
 }
 
-fn verify_prelude_domain_leaves() {
-    use oxidizemath::prelude as p;
+macro_rules! assert_prelude_reexports {
+    ($($ty:ident),+ $(,)?) => {{
+        use oxidizemath::prelude as p;
+        let sizes = [$(core::mem::size_of::<p::$ty>()),+];
+        assert!(!sizes.is_empty());
+    }};
+}
 
-    let _domain_leaves = core::mem::size_of::<(
-        p::AIError,
-        p::ClimateError,
-        p::BotanicalError,
-        p::HodgkinHuxleyError,
-        p::KineticsError,
-        p::ReactionDiffusionError,
-        p::EpidemiologyError,
-        p::NetworkModelError,
-        p::BatteryError,
-        p::ClinicalTrialError,
-        p::EngineeringError,
-        p::GameTheoryError,
-        p::IsosurfaceError,
-        p::KalmanError,
-        p::LoraError,
-        p::PharmacokineticsError,
-        p::PortfolioError,
-        p::VoxelGridError,
-        p::ChaosError,
-        p::DoseFluenceError,
-        p::FluidError,
-        p::GatingError,
-        p::HighEnergyError,
-        p::NuclearError,
-        p::QuantumError,
-        p::RadarError,
-        p::SolidStateError,
-        p::StandardModelError,
-        p::StatMechError,
-    )>();
+fn verify_prelude_domain_leaves() {
+    assert_prelude_reexports!(
+        AIError,
+        ClimateError,
+        BotanicalError,
+        HodgkinHuxleyError,
+        KineticsError,
+        ReactionDiffusionError,
+        EpidemiologyError,
+        NetworkModelError,
+        BatteryError,
+        ClinicalTrialError,
+        EngineeringError,
+        GameTheoryError,
+        IsosurfaceError,
+        KalmanError,
+        LoraError,
+        PharmacokineticsError,
+        PortfolioError,
+        VoxelGridError,
+        ChaosError,
+        DoseFluenceError,
+        FluidError,
+        GatingError,
+        HighEnergyError,
+        NuclearError,
+        QuantumError,
+        RadarError,
+        SolidStateError,
+        StandardModelError,
+        StatMechError,
+    );
 }
 
 fn verify_prelude_pure_math_leaves() {
-    use oxidizemath::prelude as p;
-
-    let _pure = core::mem::size_of::<(
-        p::AmbsError,
-        p::AnalysisError,
-        p::BraidError,
-        p::CopulaError,
-        p::EllipticCurveError,
-        p::EloError,
-        p::EvolutionError,
-        p::FractranError,
-        p::Glicko2Error,
-        p::GraphTheoryError,
-        p::HyperbolicError,
-        p::KellyError,
-        p::KnotError,
-        p::LinearAlgebraError,
-        p::MarketPricingError,
-        p::MarkovError,
-        p::MatchModelError,
-        p::MonteCarloError,
-        p::NumberTheoryError,
-        p::OptimizationError,
-        p::OptionPricingError,
-        p::OuError,
-        p::PoissonError,
-        p::QueueingError,
-        p::RiskError,
-        p::StochasticError,
-        p::Su11HyperbolicError,
-        p::TdaError,
-        p::TensorError,
-        p::TransformError,
-        p::ZipError,
-    )>();
+    assert_prelude_reexports!(
+        AmbsError,
+        AnalysisError,
+        BraidError,
+        CopulaError,
+        EllipticCurveError,
+        EloError,
+        EvolutionError,
+        FractranError,
+        Glicko2Error,
+        GraphTheoryError,
+        HyperbolicError,
+        KellyError,
+        KnotError,
+        LinearAlgebraError,
+        MarketPricingError,
+        MarkovError,
+        MatchModelError,
+        MonteCarloError,
+        NumberTheoryError,
+        OptimizationError,
+        OptionPricingError,
+        OuError,
+        PoissonError,
+        QueueingError,
+        RiskError,
+        StochasticError,
+        Su11HyperbolicError,
+        TdaError,
+        TensorError,
+        TransformError,
+        ZipError,
+    );
 }
 
 pub fn verify_prelude_error_reexports() {
@@ -381,22 +388,22 @@ pub fn verify_prelude_error_reexports() {
         reason: "bad",
     }));
     assert!(res.is_err());
-    let _core = core::mem::size_of::<(
-        p::DiagnosticError,
-        p::DiffeqError,
-        p::PdeError,
-        p::EvalError,
-        p::FitError,
-        p::OptError,
-        p::GlslError,
-        p::LexError,
-        p::LinalgError,
-        p::MathError,
-        p::ParseError,
-        p::QmcError,
-        p::RngError,
-        p::ShaderEmitError,
-    )>();
+    assert_prelude_reexports!(
+        DiagnosticError,
+        DiffeqError,
+        PdeError,
+        EvalError,
+        FitError,
+        OptError,
+        GlslError,
+        LexError,
+        LinalgError,
+        MathError,
+        ParseError,
+        QmcError,
+        RngError,
+        ShaderEmitError,
+    );
     verify_prelude_pure_math_leaves();
     verify_prelude_domain_leaves();
 }

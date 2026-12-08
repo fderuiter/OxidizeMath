@@ -104,6 +104,10 @@ pub enum AIError {
         code: u8,
     },
 
+    /// Numerical precondition or scalar conversion failed during AI loss or optimizer execution.
+    #[error("{0}")]
+    NumericalInvalid(&'static str),
+
     /// Wrapped foundational error from `math_commons`.
     #[error("{0}")]
     Math(#[from] math_commons::error::MathError),
@@ -112,29 +116,13 @@ pub enum AIError {
     #[error("{0}")]
     Arena(#[from] math_commons::error::ArenaError),
 
-    /// Foundational `#![no_std]` differential-equation solver error.
+    /// Foundational `#![no_std]` ODE/SDE solver error.
     #[error("{0}")]
     Diffeq(#[from] engine_diffeq::DiffeqError),
-
-    /// Foundational `#![no_std]` Kalman filter tracking error.
-    #[error("{0}")]
-    Kalman(#[from] engine_diffeq::KalmanError),
-
-    /// Foundational `#![no_std]` curve-fitting solver error.
-    #[error("{0}")]
-    Fit(#[from] engine_opt::error::FitError),
 
     /// Foundational `#![no_std]` optimization, control, DP, MFG, and Nash engine error.
     #[error("{0}")]
     Opt(#[from] engine_opt::error::OptError),
-
-    /// Foundational `#![no_std]` partial-differential-equation solver error.
-    #[error("{0}")]
-    Pde(#[from] engine_opt::PdeError),
-
-    /// Foundational `#![no_std]` spectral and wavelet transform engine error.
-    #[error("{0}")]
-    Spectral(#[from] engine_opt::error::SpectralError),
 
     /// Foundational `#![no_std]` symbolic DAG, polynomial, and reverse-AD tape error.
     #[error("{0}")]
@@ -166,11 +154,7 @@ impl Diagnostic for AIError {
             Self::Math(err) => err.severity(),
             Self::Arena(err) => err.severity(),
             Self::Diffeq(err) => err.severity(),
-            Self::Kalman(err) => err.severity(),
-            Self::Fit(err) => err.severity(),
             Self::Opt(err) => err.severity(),
-            Self::Pde(err) => err.severity(),
-            Self::Spectral(err) => err.severity(),
             Self::Symbolic(err) => err.severity(),
             Self::Optimization(err) => err.severity(),
             Self::LinearAlgebra(err) => err.severity(),
@@ -184,11 +168,7 @@ impl Diagnostic for AIError {
             Self::Math(err) => err.visit_fields(visitor),
             Self::Arena(err) => err.visit_fields(visitor),
             Self::Diffeq(err) => err.visit_fields(visitor),
-            Self::Kalman(err) => err.visit_fields(visitor),
-            Self::Fit(err) => err.visit_fields(visitor),
             Self::Opt(err) => err.visit_fields(visitor),
-            Self::Pde(err) => err.visit_fields(visitor),
-            Self::Spectral(err) => err.visit_fields(visitor),
             Self::Symbolic(err) => err.visit_fields(visitor),
             Self::Optimization(err) => err.visit_fields(visitor),
             Self::LinearAlgebra(err) => err.visit_fields(visitor),
