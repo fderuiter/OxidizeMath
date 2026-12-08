@@ -36,15 +36,16 @@ impl ParetoWorkspace {
 /// Returns `true` if objective vector `a` Pareto-dominates `b` under component-wise minimization:
 ///
 /// $$
-/// \mathbf{a} \prec \mathbf{b} \iff \bigl(\forall m,\; a_m \le b_m + \tau\bigr) \;\wedge\; \bigl(\exists m,\; a_m < b_m - \tau\bigr)
+/// \mathbf{a} \prec \mathbf{b} \iff \bigl(\forall m,\; a_m \le b_m\bigr) \;\wedge\; \bigl(\exists m,\; a_m < b_m - \tau\bigr)
 /// $$
 ///
 /// Reference: Ehrgott (2005), *Multicriteria Optimization* (2nd ed.), Definition 2.1,
 /// DOI: 10.1007/3-540-27659-9; [`docs/math_specs/pure_math.md`](../../../../../../../docs/math_specs/pure_math.md).
 ///
 /// # Stability
-/// Uses tolerance $\tau \ge 0$ to avoid numerical noise splitting identical objective vectors into
-/// mutual pseudo-dominance cycles.
+/// Forbids component-wise regressions ($a_m > b_m$) while requiring a strict improvement margin
+/// $\tau \ge 0$ on at least one objective, guaranteeing an irreflexive, asymmetric, transitive
+/// strict partial order.
 ///
 /// # Domain of Validity
 /// Requires non-empty slices `a` and `b` of equal length with finite entries.
@@ -56,7 +57,7 @@ pub fn dominates(a: &[f64], b: &[f64], tolerance: f64) -> bool {
     let tol = tolerance.max(0.0);
     let mut strictly_better = false;
     for (&ai, &bi) in a.iter().zip(b.iter()) {
-        if !ai.is_finite() || !bi.is_finite() || ai > bi + tol {
+        if !ai.is_finite() || !bi.is_finite() || ai > bi {
             return false;
         }
         if ai < bi - tol {
@@ -64,6 +65,36 @@ pub fn dominates(a: &[f64], b: &[f64], tolerance: f64) -> bool {
         }
     }
     strictly_better
+}
+
+#[verified_engine::verified]
+fn row_lex_less(objectives_flat: &[f64], num_objectives: usize, lhs: usize, rhs: usize) -> bool {
+    let a = &objectives_flat[lhs * num_objectives..(lhs + 1) * num_objectives];
+    let b = &objectives_flat[rhs * num_objectives..(rhs + 1) * num_objectives];
+    for (&ai, &bi) in a.iter().zip(b.iter()) {
+        if ai < bi {
+            return true;
+        }
+        if ai > bi {
+            return false;
+        }
+    }
+    lhs < rhs
+}
+
+#[verified_engine::verified]
+fn within_chebyshev_tol(
+    objectives_flat: &[f64],
+    num_objectives: usize,
+    lhs: usize,
+    rhs: usize,
+    tol: f64,
+) -> bool {
+    let a = &objectives_flat[lhs * num_objectives..(lhs + 1) * num_objectives];
+    let b = &objectives_flat[rhs * num_objectives..(rhs + 1) * num_objectives];
+    a.iter()
+        .zip(b.iter())
+        .all(|(&ai, &bi)| (ai - bi).abs() <= tol)
 }
 
 /// Extracts the indices of all non-dominated rows of an `num_points x num_objectives` row-major
@@ -125,15 +156,30 @@ pub fn extract_pareto_frontier_indices_into(
     }
     for k in 1..count {
         let idx_k = out_indices[k];
-        let f0_k = objectives_flat[idx_k * num_objectives];
         let mut p = k;
-        while p > 0 && objectives_flat[out_indices[p - 1] * num_objectives] > f0_k {
+        while p > 0 && row_lex_less(objectives_flat, num_objectives, idx_k, out_indices[p - 1]) {
             out_indices[p] = out_indices[p - 1];
             p -= 1;
         }
         out_indices[p] = idx_k;
     }
-    Ok(count)
+    let tol = tolerance.max(0.0);
+    let mut kept = 0usize;
+    for k in 0..count {
+        let idx_k = out_indices[k];
+        let mut duplicate = false;
+        for &prev_idx in &out_indices[..kept] {
+            if within_chebyshev_tol(objectives_flat, num_objectives, idx_k, prev_idx, tol) {
+                duplicate = true;
+                break;
+            }
+        }
+        if !duplicate {
+            out_indices[kept] = idx_k;
+            kept += 1;
+        }
+    }
+    Ok(kept)
 }
 
 /// Filters `candidates` down to its non-dominated Pareto frontier sorted by $f_0$.
@@ -338,7 +384,7 @@ where
             &mut al_ws,
             &mut x_sol,
         )?;
-        if stats.max_violation > 20.0 * tolerance.max(1e-5) {
+        if !stats.converged || stats.max_violation > 20.0 * tolerance.max(1e-5) {
             let retry_solver = AugmentedLagrangianSolver::new(AugmentedLagrangianConfig {
                 initial_penalty: 200.0,
                 feasibility_tolerance: tolerance.max(1e-6),
@@ -362,7 +408,7 @@ where
             )?;
         }
         eval_bi_objective(x_sol.as_slice(), &mut f_pair, &mut jac_2d);
-        if stats.max_violation <= 20.0 * tolerance.max(1e-5) {
+        if stats.converged && stats.max_violation <= 20.0 * tolerance.max(1e-5) {
             x_warm.copy_from(&x_sol);
             candidates.push(ParetoPoint {
                 x: x_sol.clone(),
