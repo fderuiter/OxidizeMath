@@ -1,3 +1,4 @@
+#![cfg(test)]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use std::cell::Cell;
