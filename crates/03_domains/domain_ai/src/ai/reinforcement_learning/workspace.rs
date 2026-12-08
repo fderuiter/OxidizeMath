@@ -44,6 +44,7 @@ struct DenseRlRegions {
     state_values: ArenaRegion<f64>,
     pg_delta_buf: ArenaRegion<[f64; 4]>,
     critic_delta_buf: ArenaRegion<f64>,
+    visit_count_buf: ArenaRegion<u32>,
     ep_states: ArenaRegion<usize>,
     ep_actions: ArenaRegion<usize>,
     ep_rewards: ArenaRegion<f64>,
@@ -63,6 +64,9 @@ fn build_dense_rl_arena(count: usize, cap: usize) -> (OwnedByteArena, DenseRlReg
     let critic_delta_buf = layout
         .reserve::<f64>(count)
         .expect("critic_delta_buf layout");
+    let visit_count_buf = layout
+        .reserve::<u32>(count)
+        .expect("visit_count_buf layout");
     let ep_states = layout.reserve::<usize>(cap).expect("ep_states layout");
     let ep_actions = layout.reserve::<usize>(cap).expect("ep_actions layout");
     let ep_rewards = layout.reserve::<f64>(cap).expect("ep_rewards layout");
@@ -76,6 +80,7 @@ fn build_dense_rl_arena(count: usize, cap: usize) -> (OwnedByteArena, DenseRlReg
             state_values,
             pg_delta_buf,
             critic_delta_buf,
+            visit_count_buf,
             ep_states,
             ep_actions,
             ep_rewards,
@@ -88,6 +93,7 @@ pub(super) type ReinforceMutSlices<'a> = (
     &'a mut [f64],
     &'a mut [[f64; 4]],
     &'a mut [f64],
+    &'a mut [u32],
     &'a [usize],
     &'a [usize],
     &'a [f64],
@@ -286,6 +292,7 @@ impl DenseRlWorkspace {
         let state_values = cursor.region_mut(regs.state_values);
         let pg_delta_buf = cursor.region_mut(regs.pg_delta_buf);
         let critic_delta_buf = cursor.region_mut(regs.critic_delta_buf);
+        let visit_count_buf = cursor.region_mut(regs.visit_count_buf);
         let ep_states = &cursor.region_mut(regs.ep_states)[..len];
         let ep_actions = &cursor.region_mut(regs.ep_actions)[..len];
         let ep_rewards = &cursor.region_mut(regs.ep_rewards)[..len];
@@ -294,6 +301,7 @@ impl DenseRlWorkspace {
             state_values,
             pg_delta_buf,
             critic_delta_buf,
+            visit_count_buf,
             ep_states,
             ep_actions,
             ep_rewards,
@@ -311,6 +319,9 @@ impl DenseRlWorkspace {
         self.arena
             .region_slice_mut(self.regions.critic_delta_buf)
             .fill(0.0);
+        self.arena
+            .region_slice_mut(self.regions.visit_count_buf)
+            .fill(0);
         self.ep_len = 0;
         self.current_state = start;
         self.episode_steps = 0;
@@ -352,37 +363,40 @@ impl DenseRlWorkspace {
         }
     }
 
-    /// Reads $Q(s, a)$ from the dense table (`0.0` if out of bounds).
     #[inline]
-    #[must_use]
-    pub fn q_value(&self, state: GridState, action: Move) -> f64 {
+    fn in_bounds_index(&self, state: GridState) -> Option<usize> {
         if state.x < 0
             || state.y < 0
             || (state.x as usize) >= self.width
             || (state.y as usize) >= self.height
         {
-            return 0.0;
+            return None;
         }
-        let idx = flatten_2d_index(state.x as usize, state.y as usize, self.width);
-        self.q_table()[idx][move_to_index(action)]
+        Some(flatten_2d_index(
+            state.x as usize,
+            state.y as usize,
+            self.width,
+        ))
+    }
+
+    /// Reads $Q(s, a)$ from the dense table (`0.0` if out of bounds).
+    #[inline]
+    #[must_use]
+    pub fn q_value(&self, state: GridState, action: Move) -> f64 {
+        self.in_bounds_index(state)
+            .map_or(0.0, |idx| self.q_table()[idx][move_to_index(action)])
     }
 
     /// Returns $\max_a Q(s, a)$ for `state`.
     #[inline]
     #[must_use]
     pub fn max_q(&self, state: GridState) -> f64 {
-        if state.x < 0
-            || state.y < 0
-            || (state.x as usize) >= self.width
-            || (state.y as usize) >= self.height
-        {
-            return 0.0;
-        }
-        let idx = flatten_2d_index(state.x as usize, state.y as usize, self.width);
-        self.q_table()[idx]
-            .iter()
-            .copied()
-            .fold(f64::NEG_INFINITY, f64::max)
+        self.in_bounds_index(state).map_or(0.0, |idx| {
+            self.q_table()[idx]
+                .iter()
+                .copied()
+                .fold(f64::NEG_INFINITY, f64::max)
+        })
     }
 
     /// Alias returning $\max_a Q(s, a)$ for `state`.
@@ -396,14 +410,8 @@ impl DenseRlWorkspace {
     #[inline]
     #[must_use]
     pub fn state_value_at(&self, state: GridState) -> f64 {
-        if state.x < 0
-            || state.y < 0
-            || (state.x as usize) >= self.width
-            || (state.y as usize) >= self.height
-        {
-            return 0.0;
-        }
-        self.state_values()[flatten_2d_index(state.x as usize, state.y as usize, self.width)]
+        self.in_bounds_index(state)
+            .map_or(0.0, |idx| self.state_values()[idx])
     }
 
     /// Resizes workspace buffers if dimensions changed and clears all learned parameters.
@@ -434,48 +442,15 @@ impl DenseRlWorkspace {
     /// Returns the greedy $\arg\max_a Q(s, a)$ action when learned values are non-uniform.
     #[must_use]
     pub fn greedy_q_action(&self, state: GridState) -> Option<Move> {
-        if state.x < 0
-            || state.y < 0
-            || (state.x as usize) >= self.width
-            || (state.y as usize) >= self.height
-        {
-            return None;
-        }
-        let row = self.q_table()[flatten_2d_index(state.x as usize, state.y as usize, self.width)];
-        if row.iter().all(|v| v.abs() <= 1e-12) {
-            return None;
-        }
-        let mut best = 0usize;
-        for i in 1..4 {
-            if row[i] > row[best] {
-                best = i;
-            }
-        }
-        Some(index_to_move(best))
+        let row = self.q_table()[self.in_bounds_index(state)?];
+        argmax_action(row)
     }
 
     /// Returns the greedy $\arg\max_a \theta(s, a)$ softmax policy action when preferences are non-uniform.
     #[must_use]
     pub fn greedy_policy_action(&self, state: GridState) -> Option<Move> {
-        if state.x < 0
-            || state.y < 0
-            || (state.x as usize) >= self.width
-            || (state.y as usize) >= self.height
-        {
-            return None;
-        }
-        let row =
-            self.theta_logits()[flatten_2d_index(state.x as usize, state.y as usize, self.width)];
-        if row.iter().all(|v| v.abs() <= 1e-12) {
-            return None;
-        }
-        let mut best = 0usize;
-        for i in 1..4 {
-            if row[i] > row[best] {
-                best = i;
-            }
-        }
-        Some(index_to_move(best))
+        let row = self.theta_logits()[self.in_bounds_index(state)?];
+        argmax_action(row)
     }
 
     /// Returns `true` when all learned Q-values, policy logits, and critic values are finite.
@@ -492,4 +467,18 @@ impl DenseRlWorkspace {
                 .all(|row| row.iter().all(|v| v.is_finite()))
             && self.state_values().iter().all(|v| v.is_finite())
     }
+}
+
+#[inline]
+fn argmax_action(row: [f64; 4]) -> Option<Move> {
+    if row.iter().all(|v| v.abs() <= 1e-12) {
+        return None;
+    }
+    let mut best = 0usize;
+    for i in 1..4 {
+        if row[i] > row[best] {
+            best = i;
+        }
+    }
+    Some(index_to_move(best))
 }

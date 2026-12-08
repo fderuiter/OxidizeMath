@@ -308,3 +308,50 @@ fn transformer_backward_all_on_workspace_zero_alloc_and_parity() {
     let rel = (dec_buf.ca.w_v[0] - fd).abs() / fd.abs().max(1e-12);
     assert!(rel < 1e-5, "dec cross_attn w_v[0] rel_err = {rel:e}");
 }
+
+#[test]
+fn transformer_multi_layer_causal_backward_all_finite_diff_parity() {
+    let mut rng = oxidize_core::rng::OxidizeRng::default().with_stream(777);
+    let (seq_src, seq_tgt, d_model, heads, d_ff) = (2, 3, 4, 2, 6);
+    let mut model = Transformer::new(2, 2, d_model, heads, d_ff);
+    let src = random_matrix(seq_src, d_model, &mut rng);
+    let tgt = random_matrix(seq_tgt, d_model, &mut rng);
+    let seed = random_matrix(seq_tgt, d_model, &mut rng);
+
+    let cap = model.tape_capacity(seq_src, seq_tgt);
+    let mut arena = OwnedByteArena::try_with_capacity(tape_workspace_bytes::<f64>(cap)).unwrap();
+    let (mut d_src, mut d_tgt) = (vec![0.0; src.len()], vec![0.0; tgt.len()]);
+    let mut enc0 = OwnedEncGrads::zeros(d_model, d_ff);
+    let mut enc1 = OwnedEncGrads::zeros(d_model, d_ff);
+    let mut dec0 = OwnedDecGrads::zeros(d_model, d_ff);
+    let mut dec1 = OwnedDecGrads::zeros(d_model, d_ff);
+    let mut enc_g = [enc0.as_mut(), enc1.as_mut()];
+    let mut dec_g = [dec0.as_mut(), dec1.as_mut()];
+
+    model
+        .backward_all_on_workspace(
+            &src, &tgt, &seed, &mut arena, &mut d_src, &mut d_tgt, &mut enc_g, &mut dec_g,
+        )
+        .expect("2-layer backward_all_on_workspace");
+
+    let h = 1e-5_f64;
+    let orig_e1 = model.encoder.layers[1].self_attn.w_k.as_slice()[0];
+    let mut probe_e1 = |delta: f64| -> f64 {
+        model.encoder.layers[1].self_attn.w_k.as_mut_slice()[0] = orig_e1 + delta;
+        causal_loss(&model, &src, &tgt, &seed)
+    };
+    let fd_e1 = (probe_e1(h) - probe_e1(-h)) / (2.0 * h);
+    model.encoder.layers[1].self_attn.w_k.as_mut_slice()[0] = orig_e1;
+    let rel_e1 = (enc1.sa.w_k[0] - fd_e1).abs() / fd_e1.abs().max(1e-10);
+    assert!(rel_e1 < 1e-4, "enc layer 1 w_k[0] rel_err = {rel_e1:e}");
+
+    let orig_d1 = model.decoder.layers[1].self_attn.w_o.as_slice()[0];
+    let mut probe_d1 = |delta: f64| -> f64 {
+        model.decoder.layers[1].self_attn.w_o.as_mut_slice()[0] = orig_d1 + delta;
+        causal_loss(&model, &src, &tgt, &seed)
+    };
+    let fd_d1 = (probe_d1(h) - probe_d1(-h)) / (2.0 * h);
+    model.decoder.layers[1].self_attn.w_o.as_mut_slice()[0] = orig_d1;
+    let rel_d1 = (dec1.sa.w_o[0] - fd_d1).abs() / fd_d1.abs().max(1e-10);
+    assert!(rel_d1 < 1e-4, "dec layer 1 w_o[0] rel_err = {rel_d1:e}");
+}

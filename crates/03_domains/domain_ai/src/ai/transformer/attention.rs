@@ -4,6 +4,7 @@ use crate::ai::activations::softmax_row_wise;
 use crate::ai::transformer::traits::AttentionMechanism;
 use crate::error::AIError;
 use nalgebra::{DMatrix, DMatrixView};
+use oxidize_core::rng::{OxidizeRng, sample_standard_normal_f64};
 
 /// Computes the Scaled Dot-Product Attention from strided matrix views.
 #[verified_engine::verified]
@@ -99,8 +100,19 @@ fn validate_head_matrix(
     Ok(())
 }
 
+fn xavier_normal_matrix(rows: usize, cols: usize, stream: u64) -> DMatrix<f64> {
+    if rows == 0 || cols == 0 {
+        return DMatrix::zeros(rows, cols);
+    }
+    let scale = (2.0 / ((rows + cols) as f64)).sqrt();
+    let mut rng = OxidizeRng::default().split_stream(stream);
+    DMatrix::from_fn(rows, cols, |_, _| {
+        sample_standard_normal_f64(&mut rng) * scale
+    })
+}
+
 impl MultiHeadAttention {
-    /// Fallibly constructs a zero-initialized `MultiHeadAttention` layer.
+    /// Fallibly constructs a deterministically Xavier-initialized `MultiHeadAttention` layer.
     ///
     /// Returns [`AIError::InvalidHeadConfiguration`] if `h == 0` or `d_model` is not divisible by `h`.
     #[verified_engine::verified(alloc_ok = "constructor")]
@@ -113,17 +125,14 @@ impl MultiHeadAttention {
             d_model,
             h,
             d_k,
-            w_q: DMatrix::zeros(d_model, d_model),
-            w_k: DMatrix::zeros(d_model, d_model),
-            w_v: DMatrix::zeros(d_model, d_model),
-            w_o: DMatrix::zeros(d_model, d_model),
+            w_q: xavier_normal_matrix(d_model, d_model, 0xA110_0001),
+            w_k: xavier_normal_matrix(d_model, d_model, 0xA110_0002),
+            w_v: xavier_normal_matrix(d_model, d_model, 0xA110_0003),
+            w_o: xavier_normal_matrix(d_model, d_model, 0xA110_0004),
         })
     }
 
-    /// Creates a new `MultiHeadAttention` instance with zero-initialized weights.
-    ///
-    /// In a real model, the weight matrices would be initialized randomly.
-    /// Here, they are initialized as zeros for simplicity.
+    /// Creates a new `MultiHeadAttention` instance with deterministic Xavier-initialized weights.
     #[verified_engine::verified]
     pub fn new(d_model: usize, h: usize) -> Self {
         Self::try_new(d_model, h)
@@ -342,109 +351,5 @@ impl AttentionMechanism for MultiHeadAttention {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_scaled_dot_product_attention_dims() {
-        let seq_len = 10;
-        let d_k = 64;
-        let d_v = 64;
-        let q = DMatrix::zeros(seq_len, d_k);
-        let k = DMatrix::zeros(seq_len, d_k);
-        let v = DMatrix::zeros(seq_len, d_v);
-
-        let (output, attn_weights) = scaled_dot_product_attention(&q, &k, &v, None);
-
-        assert_eq!(output.nrows(), seq_len);
-        assert_eq!(output.ncols(), d_v);
-        assert_eq!(attn_weights.nrows(), seq_len);
-        assert_eq!(attn_weights.ncols(), seq_len);
-    }
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_multi_head_attention_dims() {
-        let seq_len = 10;
-        let d_model = 512;
-        let h = 8;
-
-        let q = DMatrix::zeros(seq_len, d_model);
-        let k = DMatrix::zeros(seq_len, d_model);
-        let v = DMatrix::zeros(seq_len, d_model);
-
-        let mha = MultiHeadAttention::new(d_model, h);
-        let output = mha.forward(&q, &k, &v, None);
-
-        assert_eq!(output.nrows(), seq_len);
-        assert_eq!(output.ncols(), d_model);
-    }
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_scaled_dot_product_attention_zero_dim() {
-        use approx::assert_relative_eq;
-        let seq_len = 5;
-        let d_k = 0; // Trigger potential division by zero
-        let d_v = 10;
-
-        let q = DMatrix::zeros(seq_len, d_k);
-        let k = DMatrix::zeros(seq_len, d_k);
-        let v = DMatrix::zeros(seq_len, d_v);
-
-        let (_output, weights) = scaled_dot_product_attention(&q, &k, &v, None);
-
-        // With d_k=0, scores should be 0. Softmax should be uniform (1/seq_len = 0.2).
-        let expected_weight = 1.0 / (seq_len as f64);
-
-        // Check that we don't have NaNs and weights are uniform
-        assert!(!weights[(0, 0)].is_nan());
-        assert_relative_eq!(
-            weights[(0, 0)],
-            expected_weight,
-            epsilon = math_commons::registry::TOLERANCE_FAST
-        );
-    }
-
-    #[test]
-    #[should_panic(expected = "d_model must be divisible by the number of heads h")]
-    #[verified_engine::verified]
-    fn test_non_divisible_d_model_panics() {
-        let _ = MultiHeadAttention::new(65, 8);
-    }
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_from_head_weights_roundtrip() {
-        let d_model = 16;
-        let h = 4;
-        let d_k = d_model / h;
-
-        let w_q: Vec<DMatrix<f64>> = (0..h)
-            .map(|head| {
-                DMatrix::from_fn(d_model, d_k, |r, c| (head * 100 + r * 10 + c) as f64 * 0.01)
-            })
-            .collect();
-        let w_k: Vec<DMatrix<f64>> = (0..h)
-            .map(|head| {
-                DMatrix::from_fn(d_model, d_k, |r, c| (head * 200 + r * 10 + c) as f64 * 0.01)
-            })
-            .collect();
-        let w_v: Vec<DMatrix<f64>> = (0..h)
-            .map(|head| {
-                DMatrix::from_fn(d_model, d_k, |r, c| (head * 300 + r * 10 + c) as f64 * 0.01)
-            })
-            .collect();
-        let w_o = DMatrix::from_fn(d_model, d_model, |r, c| (r * 10 + c) as f64 * 0.01);
-
-        let mha = MultiHeadAttention::from_head_weights(d_model, h, &w_q, &w_k, &w_v, w_o.clone())
-            .unwrap();
-        let (rec_q, rec_k, rec_v) = mha.to_head_weights();
-
-        assert_eq!(rec_q, w_q);
-        assert_eq!(rec_k, w_k);
-        assert_eq!(rec_v, w_v);
-        assert_eq!(mha.w_o, w_o);
-    }
-}
+#[path = "attention_tests.rs"]
+mod tests;

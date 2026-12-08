@@ -4,6 +4,8 @@ use super::encoder::Encoder;
 use super::feed_forward::FeedForward;
 use super::layer_norm::LayerNorm;
 use crate::ai::transformer::traits::{AttentionMechanism, FeedForwardNetwork, NormalizationLayer};
+use crate::error::AIError;
+use nalgebra::DMatrix;
 
 use verified_engine::Theory;
 
@@ -74,4 +76,95 @@ pub struct Transformer<
     pub encoder: Encoder<A, F, N>,
     /// The stack of Decoder layers (Masked Self-Attention + Cross-Attention + Feed-Forward).
     pub decoder: Decoder<A, F, N>,
+}
+
+impl Transformer<MultiHeadAttention, FeedForward, LayerNorm> {
+    /// Fallibly constructs an Encoder-Decoder [`Transformer`] with deterministic Xavier/He weights.
+    #[verified_engine::verified(alloc_ok = "constructor")]
+    pub fn try_new(
+        num_encoder_layers: usize,
+        num_decoder_layers: usize,
+        d_model: usize,
+        num_heads: usize,
+        d_ff: usize,
+    ) -> Result<Self, AIError> {
+        if num_heads == 0 || !d_model.is_multiple_of(num_heads) {
+            return Err(AIError::InvalidHeadConfiguration {
+                d_model,
+                heads: num_heads,
+            });
+        }
+        Ok(Self {
+            encoder: Encoder::new(num_encoder_layers, d_model, num_heads, d_ff),
+            decoder: Decoder::new(num_decoder_layers, d_model, num_heads, d_ff),
+        })
+    }
+
+    /// Constructs an Encoder-Decoder [`Transformer`] with `num_encoder_layers` and `num_decoder_layers`.
+    #[must_use]
+    #[verified_engine::verified(alloc_ok = "constructor")]
+    pub fn new(
+        num_encoder_layers: usize,
+        num_decoder_layers: usize,
+        d_model: usize,
+        num_heads: usize,
+        d_ff: usize,
+    ) -> Self {
+        Self::try_new(
+            num_encoder_layers,
+            num_decoder_layers,
+            d_model,
+            num_heads,
+            d_ff,
+        )
+        .unwrap_or_else(|_| panic!("d_model must be divisible by the number of heads"))
+    }
+}
+
+impl<A: AttentionMechanism, F: FeedForwardNetwork, N: NormalizationLayer> Transformer<A, F, N> {
+    /// Builds a `(seq_len, seq_len)` upper-triangular causal attention mask (`-inf` for `col > row`).
+    #[must_use]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    pub fn causal_mask(seq_len: usize) -> DMatrix<f64> {
+        DMatrix::from_fn(seq_len, seq_len, |r, c| {
+            if c > r { f64::NEG_INFINITY } else { 0.0 }
+        })
+    }
+
+    /// Runs the unified Encoder-Decoder forward pass: encodes `src`, then decodes `tgt` conditioned
+    /// on the encoder output with optional source, target, and cross-attention masks.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn forward(
+        &self,
+        src: DMatrix<f64>,
+        tgt: DMatrix<f64>,
+        src_mask: Option<&DMatrix<f64>>,
+        tgt_mask: Option<&DMatrix<f64>>,
+        cross_mask: Option<&DMatrix<f64>>,
+    ) -> DMatrix<f64> {
+        let enc_output = self.encoder.forward(src, src_mask);
+        self.decoder.forward(tgt, &enc_output, tgt_mask, cross_mask)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[verified_engine::verified]
+    fn test_transformer_new_and_unified_forward_causal() {
+        assert!(Transformer::try_new(1, 1, 10, 3, 16).is_err());
+
+        let model = Transformer::new(2, 2, 8, 2, 16);
+        let src = DMatrix::from_fn(3, 8, |r, c| ((r * 8 + c) as f64 + 1.0) * 0.1);
+        let tgt = DMatrix::from_fn(4, 8, |r, c| ((r * 8 + c) as f64 - 3.0) * 0.1);
+        let mask = Transformer::<MultiHeadAttention, FeedForward, LayerNorm>::causal_mask(4);
+
+        let out = model.forward(src, tgt, None, Some(&mask), None);
+        assert_eq!(out.shape(), (4, 8));
+        assert!(out.iter().all(|v| v.is_finite()));
+        assert!(out.norm() > 0.0);
+    }
 }
