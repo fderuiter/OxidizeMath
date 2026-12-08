@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! Starter gallery preset cards for [`super::VolumetricFieldStudioTool`].
 // [cite:quantum_mechanics]
 // [cite:favorite_child]

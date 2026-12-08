@@ -3,6 +3,7 @@
 //! (`L-BFGS-B`, `ProjectedGradient`, `AugmentedLagrangian`, `NelderMead`), and Multi-Objective
 //! Pareto Frontier workbenches.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::accessibility::AccessibleHoverText;
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;

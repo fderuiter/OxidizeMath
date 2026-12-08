@@ -1,5 +1,6 @@
 //! Preview formatting and inline `.tex` / `.rs` / `.py` snippet export controls for [`super::MathExpressionInputBar`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::accessibility::AccessibleHoverText;
 use eframe::egui;
 use math_commons::ast::Expr;

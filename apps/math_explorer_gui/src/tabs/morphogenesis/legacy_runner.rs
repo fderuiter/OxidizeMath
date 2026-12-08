@@ -1,7 +1,5 @@
 //! Legacy single-kinetics Schnakenberg runner retained for unit tests.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::atlas::{grid_u_variance, is_pattern_forming_regime, WASHOUT_VARIANCE_THRESHOLD};
 use super::brush::{apply_brush_sim_command, apply_mask_rle_to_kinetics};
 use super::runner::{
@@ -27,6 +25,7 @@ pub struct MorphogenesisRunner {
 }
 
 impl FiniteStateGuard for MorphogenesisRunner {
+    #[verified_engine::verified]
     fn is_finite_state(&self) -> bool {
         self.system.u().iter().all(|&x| x.is_finite())
             && self.system.v().iter().all(|&x| x.is_finite())

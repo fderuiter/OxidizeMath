@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use math_explorer::biology::cannibalism::{CannibalismKernel, JuvenileAdultParams};
 use serde::{Deserialize, Serialize};
 use std::hash::{Hash, Hasher};
@@ -75,6 +73,7 @@ pub struct PopulationStructureState {
 }
 
 impl Default for PopulationStructureState {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         Self {
             age_bins: 64,

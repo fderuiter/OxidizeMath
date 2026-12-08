@@ -33,6 +33,7 @@ pub struct RadarDopplerAudioInput {
 /// Computes the monostatic 60 GHz Doppler shift $f_D = 2 f_c v / c$ in `Hz`.
 #[inline]
 #[must_use]
+#[verified_engine::verified]
 pub fn doppler_shift_60ghz_hz(velocity_m_s: f64) -> f64 {
     if !velocity_m_s.is_finite() {
         return 0.0;

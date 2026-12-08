@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:hurwitz_kronecker]
 // [cite:modular_polynomials_review]
 
@@ -151,7 +152,7 @@ pub(crate) fn render_interactive_canvas(tool: &mut WeierstrassPlaygroundTool, ui
     register_canvas_accessibility(
         ui,
         &response,
-        egui::accesskit::Role::GraphicsDocument,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         "Weierstrass Elliptic Curve Canvas",
         Some(&summary),
     );

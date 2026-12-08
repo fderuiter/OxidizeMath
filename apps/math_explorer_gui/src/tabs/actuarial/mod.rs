@@ -1,3 +1,5 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+
 use crate::framework::{ExportCapabilities, InteractiveTool};
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;

@@ -5,6 +5,7 @@
 //! progressive, non-blocking 2D regime explorer inside [`SimulationFramework`] without needing
 //! bespoke UI wiring or extra fields in `#[serde(deny_unknown_fields)]` state structs.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{scoped_panel_id, AccessibleHoverText, InteractiveTool, SimulationFramework};
 use crate::async_sim::atlas::ParameterAtlasController;
 use eframe::egui;

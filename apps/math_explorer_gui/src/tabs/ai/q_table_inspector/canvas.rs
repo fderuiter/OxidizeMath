@@ -304,7 +304,7 @@ impl QTableInspectorTool {
             register_canvas_accessibility(
                 ui,
                 &response,
-                egui::accesskit::Role::GraphicsDocument,
+                crate::accessibility::CanvasSemanticRole::GraphicsDocument,
                 "Q-Table Heatmap Visualization",
                 Some(&summary),
             );

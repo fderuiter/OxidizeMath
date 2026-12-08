@@ -1,6 +1,7 @@
 //! Decentralized [`crate::tabs::TabDescriptor`] and [`crate::framework::ToolMetadata`] lookup
 //! indices built directly from static `inventory` descriptors with zero heap tab instantiation.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::app::AcademicDomain;
 use crate::framework::ToolMetadata;
 use crate::tabs::TabDescriptor;

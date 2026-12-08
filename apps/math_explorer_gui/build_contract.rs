@@ -121,6 +121,7 @@ fn emit_theme_and_trap_consts(out: &mut String, root: &Value) {
         ("THEME_DARK", "dark"),
         ("THEME_LIGHT", "light"),
         ("THEME_HIGH_CONTRAST", "high_contrast"),
+        ("THEME_HIGH_CONTRAST_LIGHT", "high_contrast_light"),
     ] {
         let t = themes.get(key).expect("theme entry");
         push_str_const(

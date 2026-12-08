@@ -1,9 +1,11 @@
 //! Multi-pass `@compute` command encoders (`cs_pulse`, `cs_main`, `cs_extract`) and
 //! `442,368`-byte `MAP_READ` staging copy helpers for [`super::ResidentGpuWorkspace`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::super::super::{
-    compute_workgroup_counts, GpuExtractSpec, WebGpuDispatchSpec, WebGpuFormulaStepSpec,
-    WebGpuQuantumStepSpec, WebGpuTuringStepSpec, MAX_PULSES_PER_SUBMIT, MAX_STAGING_READBACK_BYTES,
+    compute_workgroup_counts, GpuExtractSpec, GpuPulseSpec, WebGpuDispatchSpec,
+    WebGpuFormulaStepSpec, WebGpuQuantumStepSpec, WebGpuTuringStepSpec, MAX_PULSES_PER_SUBMIT,
+    MAX_STAGING_READBACK_BYTES,
 };
 use super::super::{
     GpuBindGroup, GpuBuffer, GpuCommandEncoder, GpuComputePipeline, GpuDevice, GpuQueue,
@@ -33,27 +35,24 @@ impl ResidentGpuWorkspace {
         )?;
         let turing = self.turing.as_mut()?;
         let queue = device.queue();
-        if turing.seed_revision != spec.seed_revision || turing.dim != spec.dim {
+        let (mut next_parity, mut next_dim, mut next_seed_rev) =
+            (turing.parity, turing.dim, turing.seed_revision);
+        if next_seed_rev != spec.seed_revision || next_dim != spec.dim {
             let in_arr = js_sys::Float32Array::from(spec.seed_uv?);
             queue.write_buffer(&turing.uv_pair[0], 0.0, &in_arr).ok()?;
-            turing.parity = 0;
-            turing.dim = spec.dim;
-            turing.seed_revision = spec.seed_revision;
+            next_parity = 0;
+            next_dim = spec.dim;
+            next_seed_rev = spec.seed_revision;
         }
         let enc = device.create_command_encoder().ok()?;
-        for (i, pulse) in spec.pulses.iter().take(MAX_PULSES_PER_SUBMIT).enumerate() {
-            core.write_u8_32(
-                &queue,
-                &core.pulse_uniform_bufs[i],
-                &pulse.to_uniform_bytes(),
-            )?;
-            encode_dispatch(
-                &enc,
-                &core.pulse_pipeline,
-                &turing.pulse_bind_groups[i][turing.parity],
-                pulse.workgroups(),
-            )?;
-        }
+        encode_turing_pulses(
+            &queue,
+            &enc,
+            core,
+            &turing.pulse_bind_groups,
+            next_parity,
+            spec.pulses,
+        )?;
         if spec.advance_time {
             core.write_u8_32(&queue, &core.step_uniform_buf, spec.uniform_bytes)?;
             let d32 = spec.dim as u32;
@@ -61,19 +60,23 @@ impl ResidentGpuWorkspace {
             encode_dispatch(
                 &enc,
                 &step_pipe,
-                &turing.step_bind_groups.as_ref()?[turing.parity],
+                &turing.step_bind_groups.as_ref()?[next_parity],
                 wgs,
             )?;
-            turing.parity ^= 1;
+            next_parity ^= 1;
         }
-        finish_extract_and_submit(
+        let res = finish_extract_and_submit(
             &queue,
             enc,
             core,
-            &turing.extract_bind_groups[turing.parity],
+            &turing.extract_bind_groups[next_parity],
             spec.extract,
             slot_idx,
-        )
+        )?;
+        turing.parity = next_parity;
+        turing.dim = next_dim;
+        turing.seed_revision = next_seed_rev;
+        Some(res)
     }
 
     pub(in super::super) fn encode_quantum_resident(
@@ -90,11 +93,13 @@ impl ResidentGpuWorkspace {
         let quantum = self.quantum.as_mut()?;
         let scalar = self.scalar.as_ref()?;
         let queue = device.queue();
-        if quantum.basis_key != spec.basis_key || quantum.dim != spec.dim {
+        let mut next_basis_key = quantum.basis_key;
+        let mut next_dim = quantum.dim;
+        if next_basis_key != spec.basis_key || next_dim != spec.dim {
             let in_arr = js_sys::Float32Array::from(spec.basis_uv?);
             queue.write_buffer(&quantum.basis_buf, 0.0, &in_arr).ok()?;
-            quantum.basis_key = spec.basis_key;
-            quantum.dim = spec.dim;
+            next_basis_key = spec.basis_key;
+            next_dim = spec.dim;
         }
         let sk = (pipe_key, scalar.generation);
         if quantum.step_bind_group.is_none() || quantum.step_key != sk {
@@ -118,14 +123,17 @@ impl ResidentGpuWorkspace {
             quantum.step_bind_group.as_ref()?,
             compute_workgroup_counts([d32, d32, d32], [4, 4, 4]),
         )?;
-        finish_extract_and_submit(
+        let res = finish_extract_and_submit(
             &queue,
             enc,
             core,
             &scalar.extract_bind_group,
             spec.extract,
             slot_idx,
-        )
+        )?;
+        quantum.basis_key = next_basis_key;
+        quantum.dim = next_dim;
+        Some(res)
     }
 
     pub(in super::super) fn encode_formula_resident(
@@ -234,6 +242,30 @@ impl ResidentGpuWorkspace {
             .ok()?;
         Some((staging, spec.output_len, out_bytes))
     }
+}
+
+fn encode_turing_pulses(
+    queue: &GpuQueue,
+    enc: &GpuCommandEncoder,
+    core: &SharedGpuCore,
+    pulse_bgs: &[[GpuBindGroup; 2]],
+    parity: usize,
+    pulses: &[GpuPulseSpec],
+) -> Option<()> {
+    for (i, pulse) in pulses.iter().take(MAX_PULSES_PER_SUBMIT).enumerate() {
+        core.write_u8_32(
+            queue,
+            &core.pulse_uniform_bufs[i],
+            &pulse.to_uniform_bytes(),
+        )?;
+        encode_dispatch(
+            enc,
+            &core.pulse_pipeline,
+            &pulse_bgs[i][parity],
+            pulse.workgroups(),
+        )?;
+    }
+    Some(())
 }
 
 fn encode_dispatch(

@@ -1,10 +1,9 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::framework::{ExportCell, ExportTable};
 use math_commons::math_kernel::types::flatten_2d_index;
 
 use super::PrimeSpiralWidget;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(super) fn build_prime_spiral_tables(tool: &PrimeSpiralWidget) -> Vec<ExportTable> {
     let size = tool.grid_size.max(2);
     let num_pixels = size * size;

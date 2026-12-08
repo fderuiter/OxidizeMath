@@ -3,7 +3,10 @@
 
 pub(crate) mod edit;
 
-use super::macos_menu_view::{build_view_menu, handle_focus_pane_event, handle_view_layout_event};
+use super::macos_menu_view::{
+    append_input_and_motion_preferences, build_view_menu, handle_focus_pane_event,
+    handle_input_and_motion_pref_event, handle_view_layout_event,
+};
 use super::{MathExplorerApp, ThemeMode};
 use eframe::egui;
 use muda::{Menu, MenuId, MenuItem, PredefinedMenuItem, Submenu};
@@ -44,7 +47,7 @@ fn build_file_menu() -> Submenu {
     file_menu
 }
 
-fn build_appearance_menu() -> Submenu {
+fn build_appearance_menu(app: &MathExplorerApp) -> Submenu {
     let appearance_menu = Submenu::new("Appearance", true);
     let dark_item = MenuItem::with_id(
         MenuId::new("theme_dark"),
@@ -64,6 +67,12 @@ fn build_appearance_menu() -> Submenu {
         true,
         None,
     );
+    let hc_light_item = MenuItem::with_id(
+        MenuId::new("theme_high_contrast_light"),
+        ThemeMode::HighContrastLight.name(),
+        true,
+        None,
+    );
     let speech_item = MenuItem::with_id(
         MenuId::new("appearance_browser_speech"),
         "Toggle Browser Speech",
@@ -73,10 +82,15 @@ fn build_appearance_menu() -> Submenu {
     appearance_menu.append(&dark_item).unwrap();
     appearance_menu.append(&light_item).unwrap();
     appearance_menu.append(&hc_item).unwrap();
+    appearance_menu.append(&hc_light_item).unwrap();
     appearance_menu
         .append(&PredefinedMenuItem::separator())
         .unwrap();
     appearance_menu.append(&speech_item).unwrap();
+    appearance_menu
+        .append(&PredefinedMenuItem::separator())
+        .unwrap();
+    append_input_and_motion_preferences(&appearance_menu, app);
     appearance_menu
 }
 
@@ -109,7 +123,7 @@ pub(super) fn setup_macos_menu(app: &MathExplorerApp) {
     menu.append(&build_file_menu()).unwrap();
     menu.append(&edit::build_edit_menu(app)).unwrap();
     menu.append(&build_view_menu(app)).unwrap();
-    menu.append(&build_appearance_menu()).unwrap();
+    menu.append(&build_appearance_menu(app)).unwrap();
     menu.append(&build_help_menu()).unwrap();
 
     menu.init_for_nsapp();
@@ -168,6 +182,10 @@ fn handle_palette_theme_event(app: &mut MathExplorerApp, ctx: &egui::Context, id
             app.theme = ThemeMode::HighContrast;
             app.theme.apply_to_context(ctx);
         }
+        "theme_high_contrast_light" => {
+            app.theme = ThemeMode::HighContrastLight;
+            app.theme.apply_to_context(ctx);
+        }
         "appearance_browser_speech" => {
             let next = !crate::audio::is_browser_speech_enabled();
             crate::audio::set_browser_speech_enabled(ctx, next);
@@ -187,6 +205,7 @@ pub(super) fn handle_macos_menu_events(app: &mut MathExplorerApp, ctx: &egui::Co
             || edit::handle_edit_menu_action(app, ctx, id)
             || handle_view_layout_event(app, ctx, id)
             || handle_focus_pane_event(app, ctx, id)
+            || handle_input_and_motion_pref_event(app, ctx, id)
             || handle_palette_theme_event(app, ctx, id)
         {
             return;

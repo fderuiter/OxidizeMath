@@ -70,7 +70,7 @@ fn test_point_selection_updates_algebra_accesskit_and_never_traps_tab_or_escape(
         .nodes
         .iter()
         .find_map(|(id, node)| {
-            (node.role() == egui::accesskit::Role::Canvas
+            (node.role() == egui::accesskit::Role::GraphicsDocument
                 && node.label() == Some("Elliptic curve F_p torus lattice"))
             .then_some(*id)
         })

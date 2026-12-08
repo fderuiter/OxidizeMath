@@ -70,6 +70,7 @@ const fn default_beta() -> f64 {
     DEFAULT_DRAWDOWN_BETA
 }
 
+#[verified_engine::verified]
 fn approx_eq(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-12
 }

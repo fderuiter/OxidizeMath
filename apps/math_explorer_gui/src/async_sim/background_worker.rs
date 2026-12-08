@@ -14,6 +14,7 @@ pub struct BackgroundWorker<T: SimulationRunner> {
 
 impl<T: SimulationRunner> BackgroundWorker<T> {
     /// Spawns a background worker executing the given simulation runner.
+    #[verified_engine::verified]
     pub fn new(runner: T) -> Self {
         Self::new_with_suspended(runner, false)
     }

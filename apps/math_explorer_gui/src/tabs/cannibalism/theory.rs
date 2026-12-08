@@ -6,6 +6,7 @@ use std::collections::HashMap;
 pub struct CannibalismTheory;
 
 impl TheoryDescribable for CannibalismTheory {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn theory_description(&self) -> String {
         "Age-structured cannibalism couples McKendrick-von Foerster advection along characteristics \
          with Diekmann vulnerability and Ricker saturation kernels, van den Bosch juvenile-adult \

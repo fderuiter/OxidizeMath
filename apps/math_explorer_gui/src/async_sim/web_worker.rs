@@ -3,7 +3,6 @@
 //! standard non-isolated static hosts (such as GitHub Pages).
 
 use crate::web_io::PlatformInstant;
-use math_commons::math_kernel::types::flatten_3d_index;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
 
@@ -64,6 +63,7 @@ pub const fn select_wasm_transport(
 
 /// Probes `crossOriginIsolated`, `SharedArrayBuffer`, and `Worker` support in the current runtime.
 #[must_use]
+#[verified_engine::verified]
 pub fn probe_web_worker_capabilities() -> WebWorkerCapabilities {
     #[cfg(target_arch = "wasm32")]
     {
@@ -99,7 +99,7 @@ pub struct VolumetricStepJob {
     pub substeps: u32,
 }
 
-/// Executes `job.substeps` 7-point periodic 3D Schnakenberg sweeps in `f32` using `flatten_3d_index`.
+/// Executes `job.substeps` 7-point periodic 3D Schnakenberg sweeps in `f32` via `domain_biology`.
 pub fn step_schnakenberg_3d_f32(
     job: VolumetricStepJob,
     u: &mut [f32],
@@ -107,60 +107,24 @@ pub fn step_schnakenberg_3d_f32(
     u_next: &mut [f32],
     v_next: &mut [f32],
 ) {
-    let d = job.dim;
-    let total = d.saturating_mul(d).saturating_mul(d);
-    if d < 3 || u.len() < total || v.len() < total || u_next.len() < total || v_next.len() < total {
-        return;
+    #[cfg(feature = "biology")]
+    {
+        let domain_job = math_explorer::biology::morphogenesis::VolumetricStepJob {
+            dim: job.dim,
+            dt: job.dt,
+            du: job.du,
+            dv: job.dv,
+            a: job.a,
+            b: job.b,
+            substeps: job.substeps,
+        };
+        math_explorer::biology::morphogenesis::step_schnakenberg_3d_f32(
+            domain_job, u, v, u_next, v_next,
+        );
     }
-    let steps = job.substeps.clamp(1, 8);
-    for _ in 0..steps {
-        sweep_single_schnakenberg_substep(job, &u[..total], &v[..total], u_next, v_next);
-        u[..total].copy_from_slice(&u_next[..total]);
-        v[..total].copy_from_slice(&v_next[..total]);
-    }
-}
-
-fn sweep_single_schnakenberg_substep(
-    job: VolumetricStepJob,
-    u: &[f32],
-    v: &[f32],
-    u_out: &mut [f32],
-    v_out: &mut [f32],
-) {
-    let d = job.dim;
-    for z in 0..d {
-        let zm = if z == 0 { d - 1 } else { z - 1 };
-        let zp = if z + 1 == d { 0 } else { z + 1 };
-        for y in 0..d {
-            let ym = if y == 0 { d - 1 } else { y - 1 };
-            let yp = if y + 1 == d { 0 } else { y + 1 };
-            for x in 0..d {
-                let xm = if x == 0 { d - 1 } else { x - 1 };
-                let xp = if x + 1 == d { 0 } else { x + 1 };
-                let idx = flatten_3d_index(x, y, z, d, d);
-                let uc = u[idx];
-                let vc = v[idx];
-                let lap_u = u[flatten_3d_index(xm, y, z, d, d)]
-                    + u[flatten_3d_index(xp, y, z, d, d)]
-                    + u[flatten_3d_index(x, ym, z, d, d)]
-                    + u[flatten_3d_index(x, yp, z, d, d)]
-                    + u[flatten_3d_index(x, y, zm, d, d)]
-                    + u[flatten_3d_index(x, y, zp, d, d)]
-                    - 6.0 * uc;
-                let lap_v = v[flatten_3d_index(xm, y, z, d, d)]
-                    + v[flatten_3d_index(xp, y, z, d, d)]
-                    + v[flatten_3d_index(x, ym, z, d, d)]
-                    + v[flatten_3d_index(x, yp, z, d, d)]
-                    + v[flatten_3d_index(x, y, zm, d, d)]
-                    + v[flatten_3d_index(x, y, zp, d, d)]
-                    - 6.0 * vc;
-                let u2v = uc * uc * vc;
-                let du_dt = job.du * lap_u + (job.a - uc + u2v);
-                let dv_dt = job.dv * lap_v + (job.b - u2v);
-                u_out[idx] = (uc + job.dt * du_dt).clamp(0.0, 12.0);
-                v_out[idx] = (vc + job.dt * dv_dt).clamp(0.0, 12.0);
-            }
-        }
+    #[cfg(not(feature = "biology"))]
+    {
+        let _ = (job, u, v, u_next, v_next);
     }
 }
 

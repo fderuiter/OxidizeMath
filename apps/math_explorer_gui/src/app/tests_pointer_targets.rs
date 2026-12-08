@@ -10,7 +10,12 @@ use crate::reflective_ui::AnimatedSlider;
 use eframe::{egui, App};
 use egui::accesskit::Role;
 
-const ALL_THEMES: [ThemeMode; 3] = [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast];
+const ALL_THEMES: [ThemeMode; 4] = [
+    ThemeMode::Dark,
+    ThemeMode::Light,
+    ThemeMode::HighContrast,
+    ThemeMode::HighContrastLight,
+];
 
 fn raw_screen(size: egui::Vec2, events: Vec<egui::Event>) -> egui::RawInput {
     egui::RawInput {

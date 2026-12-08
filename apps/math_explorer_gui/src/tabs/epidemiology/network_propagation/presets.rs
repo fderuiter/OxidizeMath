@@ -1,11 +1,10 @@
 //! Starter and containment challenge presets for [`super::NetworkPropagationTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{DEFAULT_CONTAINMENT_BUDGET, DEFAULT_NETWORK_SEED};
 use crate::app::data_bus::SharedGraph;
 use crate::app::TopologySource;
 
+#[verified_engine::verified]
 const fn default_seed() -> u64 {
     DEFAULT_NETWORK_SEED
 }

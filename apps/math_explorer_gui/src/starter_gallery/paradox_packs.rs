@@ -1,14 +1,13 @@
 //! Multi-step guided story tours (`PresetStoryMetadata`) and live `math_commons::ast`
 //! (`CompiledExpr`) playable challenges (`GoalChallengeMetadata`) for all four paradox labs.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 #[cfg(any(feature = "pure_math", feature = "applied"))]
 use super::{GoalChallengeMetadata, PresetStoryMetadata, StoryStep};
 #[cfg(any(feature = "pure_math", feature = "applied"))]
 use crate::framework::CalloutSpec;
 
 #[cfg(any(feature = "pure_math", feature = "applied"))]
+#[verified_engine::verified]
 const fn pin(
     tag: &'static str,
     target_point: [f64; 2],

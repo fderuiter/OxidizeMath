@@ -3,10 +3,17 @@ use egui::{
     text::{LayoutJob, TextFormat},
 };
 
+#[path = "latex_aligned.rs"]
+mod latex_aligned;
 #[path = "latex_delims.rs"]
 mod latex_delims;
+#[path = "latex_prose.rs"]
+mod latex_prose;
+#[path = "latex_speech.rs"]
+mod latex_speech;
 
 pub use latex_delims::{MathAccent, MathDelimiter};
+pub use latex_speech::format_math_for_speech;
 
 /// A 2D box node representing TeX mathematical layout elements.
 #[derive(Clone, Debug, PartialEq)]
@@ -47,6 +54,8 @@ pub enum MathBox {
         kind: MathAccent,
         color: Color32,
     },
+    /// Multi-row, multi-column 2D aligned grid (such as `\begin{aligned}...\end{aligned}`).
+    Aligned(Vec<Vec<MathBox>>),
 }
 
 const MAX_LATEX_INPUT_BYTES: usize = 2_048;
@@ -125,6 +134,19 @@ pub fn render_math_box_ui(ui: &mut Ui, math_box: &MathBox) -> Response {
         paint_math_box(painter, rect.min, math_box, &geom);
     }
 
+    let spoken = latex_speech::math_box_to_speech(math_box);
+    if !spoken.is_empty() {
+        let enabled = ui.is_enabled();
+        let info_label = spoken.clone();
+        response.widget_info(move || {
+            egui::WidgetInfo::labeled(egui::WidgetType::Label, enabled, info_label.clone())
+        });
+        ui.ctx().accesskit_node_builder(response.id, |builder| {
+            builder.set_role(egui::accesskit::Role::Label);
+            builder.set_label(spoken);
+        });
+    }
+
     response
 }
 
@@ -170,7 +192,7 @@ pub fn parse_plot_label_with_font(text: &str, font_id: FontId, color: Color32) -
         append_upright_fallback(&mut job, text, font_id, color, MAX_FALLBACK_CHARS);
         return job;
     }
-    layout_plain_plot_label(text, font_id, color)
+    latex_prose::layout_prose_without_dollars(text, font_id, color, false)
 }
 
 fn parse_latex_single_line_with_font(text: &str, font_id: FontId, color: Color32) -> LayoutJob {
@@ -185,110 +207,11 @@ fn parse_latex_single_line_with_font(text: &str, font_id: FontId, color: Color32
     job
 }
 
-fn read_plain_label_script(rest: &str) -> Option<(&str, usize)> {
-    let first = rest.chars().next()?;
-    if first == '{' {
-        let mut depth = 0_usize;
-        for (idx, ch) in rest.char_indices() {
-            if ch == '\n' {
-                return None;
-            }
-            if ch == '{' {
-                depth += 1;
-                if depth > MAX_LATEX_DEPTH {
-                    return None;
-                }
-            } else if ch == '}' {
-                depth -= 1;
-                if depth == 0 {
-                    let inner = &rest[1..idx];
-                    return (!inner.is_empty()).then_some((inner, idx + 1));
-                }
-            }
-        }
-        return None;
-    }
-    let sign_len = if matches!(first, '+' | '-') {
-        first.len_utf8()
-    } else {
-        0
-    };
-    let alnum_len: usize = rest[sign_len..]
-        .chars()
-        .take_while(|c| c.is_alphanumeric())
-        .map(char::len_utf8)
-        .sum();
-    if alnum_len > 0 {
-        let end = sign_len + alnum_len;
-        return Some((&rest[..end], end));
-    }
-    if matches!(first, '+' | '-' | '*' | '′') {
-        let len = first.len_utf8();
-        return Some((&rest[..len], len));
-    }
-    None
-}
-
-fn layout_plain_plot_label(text: &str, font_id: FontId, color: Color32) -> LayoutJob {
-    let mut job = LayoutJob::default();
-    let script_font_id = FontId::new((font_id.size * 0.75).max(8.0), font_id.family.clone());
-    let base_fmt = TextFormat {
-        font_id,
-        color,
-        valign: Align::Center,
-        ..Default::default()
-    };
-    let mut remaining_chars = MAX_LAYOUT_CHARS;
-    let mut remaining_nodes = MAX_MATH_BOX_NODES;
-    let mut plain_start = 0_usize;
-    let mut cursor = 0_usize;
-    let mut has_base = false;
-
-    while cursor < text.len() && remaining_chars > 0 {
-        let ch = text[cursor..].chars().next().unwrap_or('\0');
-        let ch_len = ch.len_utf8();
-        if (ch == '_' || ch == '^')
-            && has_base
-            && remaining_nodes > 0
-            && let Some((script, consumed)) = read_plain_label_script(&text[cursor + ch_len..])
-        {
-            append_bounded(
-                &mut job,
-                &text[plain_start..cursor],
-                0.0,
-                base_fmt.clone(),
-                &mut remaining_chars,
-            );
-            let script_fmt = TextFormat {
-                font_id: script_font_id.clone(),
-                color,
-                valign: if ch == '_' { Align::Max } else { Align::Min },
-                ..Default::default()
-            };
-            append_bounded(&mut job, script, 0.0, script_fmt, &mut remaining_chars);
-            remaining_nodes -= 1;
-            cursor += ch_len + consumed;
-            plain_start = cursor;
-            has_base = true;
-            continue;
-        }
-        has_base = !ch.is_whitespace() && !matches!(ch, '(' | '[' | '{' | '=' | '/' | ',' | ':');
-        cursor += ch_len;
-    }
-    append_bounded(
-        &mut job,
-        &text[plain_start..],
-        0.0,
-        base_fmt,
-        &mut remaining_chars,
-    );
-    job
-}
-
 /// Parses prose containing optional `$...$` or `$$...$$` inline LaTeX math into a `LayoutJob`.
 ///
-/// Text outside `$...$` delimiters renders as upright prose without math italicization or
-/// `_`/`^` script parsing, and inline `\frac{num}{den}` terms format on one line with `⁄`.
+/// Text outside `$...$` delimiters renders as upright prose without math italicization,
+/// formats recognized TeX commands and math scripts while keeping snake-case identifiers upright,
+/// and formats inline `\frac{num}{den}` terms on one line with `⁄`.
 pub fn parse_prose_with_inline_math(
     text: &str,
     style: TextStyle,
@@ -306,13 +229,7 @@ pub fn parse_prose_with_font(text: &str, font_id: FontId, color: Color32) -> Lay
         return job;
     }
     if !text.contains('$') {
-        let cap = if text.len() > MAX_LATEX_INPUT_BYTES {
-            MAX_FALLBACK_CHARS
-        } else {
-            MAX_LAYOUT_CHARS
-        };
-        append_upright_fallback(&mut job, text, font_id, color, cap);
-        return job;
+        return latex_prose::layout_prose_without_dollars(text, font_id, color, true);
     }
     match parse_prose_to_box(text, &font_id, color) {
         Ok(math_box) => {
@@ -491,6 +408,37 @@ fn simplify_boxes(
     boxes: Vec<MathBox>,
     remaining_nodes: &mut usize,
 ) -> Result<MathBox, LatexParseError> {
+    let has_line_break = boxes
+        .iter()
+        .any(|b| matches!(b, MathBox::Text { text, .. } if text == "\n"));
+    if has_line_break {
+        let mut rows: Vec<Vec<MathBox>> = Vec::new();
+        let mut cur_row: Vec<MathBox> = Vec::new();
+        for b in boxes {
+            if matches!(&b, MathBox::Text { text, .. } if text == "\n") {
+                let row_box = if cur_row.len() == 1 {
+                    cur_row.pop().unwrap()
+                } else {
+                    consume_node(remaining_nodes)?;
+                    MathBox::Row(std::mem::take(&mut cur_row))
+                };
+                rows.push(vec![row_box]);
+            } else {
+                cur_row.push(b);
+            }
+        }
+        if !cur_row.is_empty() {
+            let row_box = if cur_row.len() == 1 {
+                cur_row.pop().unwrap()
+            } else {
+                consume_node(remaining_nodes)?;
+                MathBox::Row(cur_row)
+            };
+            rows.push(vec![row_box]);
+        }
+        consume_node(remaining_nodes)?;
+        return Ok(MathBox::Aligned(rows));
+    }
     if boxes.len() == 1 {
         Ok(boxes.into_iter().next().unwrap())
     } else {
@@ -597,6 +545,8 @@ fn parse_math_expression_boxes(
             boxes.push(gbox);
         } else if c == '}' {
             return Err(LatexParseError::SyntaxError);
+        } else if c == '&' {
+            i += 1;
         } else if c.is_ascii_alphabetic() {
             let start = i;
             while i < len && chars[i].is_ascii_alphabetic() {
@@ -688,6 +638,16 @@ fn process_command_box(
         );
     }
     match cmd {
+        "begin" => latex_aligned::process_begin_command(
+            chars,
+            i,
+            base_font_id,
+            color,
+            depth,
+            remaining_nodes,
+            boxes,
+        ),
+        "end" => latex_aligned::process_stray_end_command(chars, i),
         "text" | "mathrm" | "mathbf" | "operatorname" | "mathcal" => {
             process_text_command(cmd, chars, i, base_font_id, color, remaining_nodes, boxes)
         }
@@ -1308,7 +1268,10 @@ fn is_compound_inline_term(node: &MathBox, rendered_text: &str) -> bool {
                 is_compound_inline_term(body, rendered_text)
             }
         }
-        MathBox::Sqrt(_) | MathBox::Script { .. } | MathBox::Accent { .. } => false,
+        MathBox::Sqrt(_)
+        | MathBox::Script { .. }
+        | MathBox::Accent { .. }
+        | MathBox::Aligned(_) => false,
     }
 }
 
@@ -1557,6 +1520,13 @@ fn math_box_to_layout_job_mode(
             remaining_chars,
             inline_fractions,
         ),
+        MathBox::Aligned(rows) => latex_aligned::aligned_to_layout_job(
+            rows,
+            job,
+            depth,
+            remaining_chars,
+            inline_fractions,
+        ),
     }
 }
 
@@ -1684,6 +1654,7 @@ fn measure_math_box_bounded(ui: &Ui, b: &MathBox, depth: usize) -> BoxGeom {
             color,
         } => latex_delims::measure_delimited_box(ui, *open, body, *close, font_id, *color, depth),
         MathBox::Accent { base, .. } => latex_delims::measure_accent_box(ui, base, depth),
+        MathBox::Aligned(rows) => latex_aligned::measure_aligned_box(ui, rows, depth),
     }
 }
 
@@ -1888,6 +1859,9 @@ fn paint_math_box_bounded(
                 painter, origin, base, *kind, *color, geom, base_g, depth,
             );
         }
+        (MathBox::Aligned(rows), row_geoms) => {
+            latex_aligned::paint_aligned_box(painter, origin, rows, row_geoms, depth);
+        }
         _ => {}
     }
 }
@@ -1905,12 +1879,20 @@ fn get_color(b: &MathBox, depth: usize) -> Option<Color32> {
             .as_deref()
             .and_then(|child| get_color(child, depth + 1)),
         MathBox::Delimited { color, .. } | MathBox::Accent { color, .. } => Some(*color),
+        MathBox::Aligned(rows) => rows
+            .iter()
+            .flat_map(|r| r.iter())
+            .find_map(|cell| get_color(cell, depth + 1)),
     }
 }
 
 #[cfg(test)]
 #[path = "latex_audit_tests.rs"]
 mod latex_audit_tests;
+
+#[cfg(test)]
+#[path = "latex_unify_tests.rs"]
+mod latex_unify_tests;
 
 #[cfg(test)]
 mod tests {

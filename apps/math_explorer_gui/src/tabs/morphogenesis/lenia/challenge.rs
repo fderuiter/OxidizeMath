@@ -1,8 +1,6 @@
 //! Observables, declarative plot callouts, and the locked-kernel `"lenia_orbium_tail_regeneration"`
 //! inverse challenge for [`super::LeniaTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::presets::{default_brush_radius, LeniaSpeciesPreset, LeniaToolState};
 use super::{sandbox, LeniaTool};
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
@@ -22,6 +20,7 @@ const MIN_GLIDE_SPEED: f64 = 0.50;
 const MAX_GLIDE_SPEED: f64 = 15.0;
 const MIN_STABILIZED_TIME: f64 = 4.0;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn generate_orbium_regen_baseline() -> String {
     let baseline = LeniaToolState {
         radius: LOCKED_ORBIUM_RADIUS,

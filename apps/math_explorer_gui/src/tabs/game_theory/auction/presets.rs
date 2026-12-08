@@ -1,8 +1,6 @@
 //! Preset configuration, validation, `TheoryDescribable`, and `StarterPresetMetadata`
 //! registrations for [`super::MyersonAuctionTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::atlas::{default_auction_atlas_axes, is_default_auction_atlas_axes};
 use super::MyersonAuctionTool;
 use crate::framework::TraceSnapshotManager;
@@ -27,6 +25,7 @@ pub enum AuctionPlotView {
 
 pub(super) const DEFAULT_MC_SEED: u64 = 0x4D59_4552_534F_4E31;
 
+#[verified_engine::verified]
 pub(super) fn default_mc_samples() -> usize {
     2_000
 }

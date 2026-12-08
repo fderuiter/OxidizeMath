@@ -1,3 +1,7 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+
+#[path = "ualbf_diagram.rs"]
+mod diagram;
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::{ExportCapabilities, ExportCell, ExportTable, InteractiveTool};
 use eframe::egui;
@@ -9,6 +13,7 @@ pub struct UalbfWidget {
     stop_threshold_log: f64,
     result: Option<UalbfSearchResult>,
     status_message: String,
+    selected_phase: usize,
 }
 
 impl Default for UalbfWidget {
@@ -19,6 +24,7 @@ impl Default for UalbfWidget {
             stop_threshold_log: 10.0,
             result: None,
             status_message: String::from("Ready. Configure parameters and click Run."),
+            selected_phase: 0,
         }
     }
 }
@@ -84,6 +90,15 @@ impl InteractiveTool for UalbfWidget {
             ui.add_space(10.0);
             self.render_parameters_group(ui);
             ui.label(&self.status_message);
+            ui.add_space(6.0);
+            diagram::render_ualbf_bounds_diagram(
+                ui,
+                self.limit_p,
+                self.max_exponent,
+                self.stop_threshold_log,
+                self.result.as_ref(),
+                &mut self.selected_phase,
+            );
             self.render_results_panel(ui);
         });
     }

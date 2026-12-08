@@ -47,6 +47,7 @@ const PLATE_CONCERT_SCALE_HZ: f64 = 1_920.0;
 /// assert!(frame.is_audible());
 /// ```
 #[must_use]
+#[verified_engine::verified]
 pub fn chladni_plate_frame(
     peaks: &[SpectralPeak2D],
     probe: WaveProbeSample,

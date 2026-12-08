@@ -142,6 +142,7 @@ pub struct CalibrationWorkbenchConfig {
 }
 
 impl Default for CalibrationWorkbenchConfig {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         Self {
             logit_scale: 2.8,

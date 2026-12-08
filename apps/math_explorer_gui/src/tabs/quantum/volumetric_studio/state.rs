@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! Validated configuration, bounds, and enums for [`super::VolumetricFieldStudioTool`].
 // [cite:quantum_mechanics]
 // [cite:isosurface_extraction]
@@ -62,6 +61,7 @@ pub enum FieldSourceMode {
 
 impl FieldSourceMode {
     /// Human-readable UI label.
+    #[verified_engine::verified]
     pub fn label(self) -> &'static str {
         match self {
             Self::QuantumSuperposition => "3D Hydrogenic Superposition",

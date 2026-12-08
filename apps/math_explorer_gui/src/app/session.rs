@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 mod io;
 mod persistence;
 pub(crate) mod quota;

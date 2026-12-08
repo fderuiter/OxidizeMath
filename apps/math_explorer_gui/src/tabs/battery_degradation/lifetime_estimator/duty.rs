@@ -56,6 +56,7 @@ pub struct DutySegmentSpec {
 impl DutySegmentSpec {
     /// Constructs default operating parameters for `kind`.
     #[must_use]
+    #[verified_engine::verified]
     pub fn from_kind(kind: DutyPhaseKind) -> Self {
         match kind {
             DutyPhaseKind::Commute => Self {

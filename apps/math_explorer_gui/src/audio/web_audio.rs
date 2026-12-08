@@ -1,5 +1,6 @@
 //! Native browser `WebAudioNodeBackend` (`wasm32-unknown-unknown`) without `AudioWorklet` scripts.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use wasm_bindgen::JsValue;
 use web_sys::{
     AnalyserNode, AudioContext, AudioContextState, AudioDestinationNode, BiquadFilterNode,

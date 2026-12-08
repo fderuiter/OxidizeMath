@@ -36,6 +36,7 @@ impl CustomFitEvaluator for CompiledCustomFitEvaluator {
         &self.param_names
     }
 
+    #[verified_engine::verified]
     fn eval(&self, x: f64, params: &[f64]) -> Option<f64> {
         let y = self.compiled.eval_1d(x, params);
         y.is_finite().then_some(y)

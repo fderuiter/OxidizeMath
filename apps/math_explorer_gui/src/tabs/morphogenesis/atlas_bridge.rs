@@ -1,8 +1,6 @@
 //! Mode-aware atlas context, washout detection, auto-reseed, and teleportation bridge
 //! for [`super::MorphogenesisTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::atlas::{
     grid_u_variance, is_pattern_forming_regime, MorphogenesisCartographer, MORPHO_ATLAS_AXIS_PAIRS,
     WASHOUT_VARIANCE_THRESHOLD,
@@ -21,6 +19,7 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 impl MorphogenesisTool {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn effective_reseed_dt(&self, d_u: f64, d_v: f64, dt: f64) -> f64 {
         let adv_on = self
             .advection_state

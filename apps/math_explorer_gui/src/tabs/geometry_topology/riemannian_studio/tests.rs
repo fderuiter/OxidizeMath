@@ -73,8 +73,8 @@ fn test_default_studio_is_lightweight_and_exposes_3d_accessibility_controls() {
     assert!(
         ak.nodes
             .iter()
-            .any(|(_, n)| n.role() == egui::accesskit::Role::Canvas),
-        "Must expose AccessKit Role::Canvas for the 3D manifold viewport"
+            .any(|(_, n)| n.role() == egui::accesskit::Role::GraphicsDocument),
+        "Must expose AccessKit Role::GraphicsDocument for the 3D manifold viewport"
     );
 }
 

@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::io::{
     file_name_str, handle_transition_error, notify, spawn_open_dialog, spawn_save_as_dialog,
     spawn_save_direct,

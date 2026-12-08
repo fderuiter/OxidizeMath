@@ -197,7 +197,7 @@ fn step_keyboard_canvas(
         egui::CentralPanel::default().show(ctx, |ui| {
             let _ = ui.button("Before");
             let (_, stroke) = RasterBrushCanvas::new("test_grid", 20, 20, "Test Raster Grid")
-                .role(egui::accesskit::Role::GraphicsDocument)
+                .role(crate::accessibility::CanvasSemanticRole::GraphicsDocument)
                 .show_custom(ui, state, |painter, rect, palette| {
                     painter.rect_filled(rect, 0.0, palette.surface_fill);
                 });

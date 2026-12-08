@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use std::sync::Arc;
 
 use crate::async_sim::SimulationRunner;
@@ -10,6 +8,7 @@ use super::runner::{OpticsFrameData, OpticsWaveRunner};
 use super::tool::OpticsWaveTool;
 
 impl OpticsWaveTool {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn resolve_export_frame(&self) -> OpticsFrameData {
         if let Some(ref frame) = self.latest_frame {
             if frame.field.len() == self.grid_size * self.grid_size {

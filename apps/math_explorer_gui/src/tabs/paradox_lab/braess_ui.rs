@@ -192,7 +192,7 @@ impl BraessNetworkParadoxTool {
         register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Wheatstone 4-node traffic network (Click or press Space to toggle A to B shortcut)",
             Some(&summary),
         );

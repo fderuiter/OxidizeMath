@@ -22,9 +22,6 @@ pub(super) use volume_glm::evaluate_cohort_glm;
 use volume_glm::evaluate_cohort_glm;
 use volume_glm::{sample_gm_posteriors_on_cortex, synthesize_mri_and_truth, tissue_classes};
 
-pub(super) const MRI_DIMS: [usize; 3] = [16, 16, 16];
-pub(super) const MRI_ORIGIN_MM: [f64; 3] = [-45.0, -45.0, -45.0];
-pub(super) const MRI_VOXEL_MM: f64 = 6.0;
 pub(super) const SEMI_AXES_MM: [f64; 3] = [21.0, 27.0, 19.5];
 
 #[derive(Default)]

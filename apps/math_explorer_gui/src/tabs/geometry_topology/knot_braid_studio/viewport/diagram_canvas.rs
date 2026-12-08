@@ -1,5 +1,6 @@
 //! Planar link diagram world-to-screen mapping, under-crossing gap cues, and crossing badges.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:knot_braid_topology]
 
 use super::{DiagramThemeColors, UNDER_CROSSING_GAP_PX};

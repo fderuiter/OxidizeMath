@@ -21,6 +21,7 @@ pub enum LinacGatePhase {
 
 #[cfg(feature = "physics")]
 impl From<math_explorer::physics::medical::radar_gating::BeamState> for LinacGatePhase {
+    #[verified_engine::verified]
     fn from(state: math_explorer::physics::medical::radar_gating::BeamState) -> Self {
         use math_explorer::physics::medical::radar_gating::BeamState;
         match state {

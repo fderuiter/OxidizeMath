@@ -6,7 +6,6 @@ use super::{MonteCarloWorkbenchTool, WorkbenchViewMode};
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
 use crate::app::SemanticPalette;
 use eframe::egui;
-use eframe::egui::accesskit::Role;
 use egui_plot::{Bar, BarChart, Legend, Line, LineStyle, Plot};
 
 impl MonteCarloWorkbenchTool {
@@ -66,7 +65,7 @@ impl MonteCarloWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &plot_resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Monte Carlo and Quasi-Monte Carlo Log-Log Error Decay Plot",
             Some(&summary),
         );
@@ -165,7 +164,7 @@ impl MonteCarloWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &plot_resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Percentile versus BCa Bootstrap Replicate Histogram",
             Some(&summary),
         );

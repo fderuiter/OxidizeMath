@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #[path = "cera_export.rs"]
 mod export;
 
@@ -241,8 +242,10 @@ impl CeraTool {
                 .show(ui, |plot_ui| {
                     plot_ui.line(Line::new("CERA Loss", PlotPoints::new(pts)).width(2.0_f32));
                 });
-            ui.separator();
+        } else {
+            self.draw_cold_start_preview_plot(ui);
         }
+        ui.separator();
 
         match &self.prediction_result {
             Some(Ok(predictions)) => {

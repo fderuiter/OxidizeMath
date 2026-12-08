@@ -27,7 +27,7 @@ pub struct OpticsOverlayPalette {
 pub fn optics_overlay_palette(theme: ThemeMode) -> OpticsOverlayPalette {
     let sem = SemanticPalette::for_theme(theme);
     let halo = match theme {
-        ThemeMode::Light => Color32::WHITE,
+        ThemeMode::Light | ThemeMode::HighContrastLight => Color32::WHITE,
         ThemeMode::Dark | ThemeMode::HighContrast => Color32::BLACK,
     };
     OpticsOverlayPalette {

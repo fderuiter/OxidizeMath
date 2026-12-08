@@ -96,6 +96,9 @@
       "signature": "impl FastFourierTransform { pub fn ensure_capacity (& mut self , _ : usize) -> Result < () , TransformError > }"
     },
     {
+      "signature": "impl FastFourierTransform { pub fn forward_in_place (& mut self , _ : & mut [Complex64]) -> Result < () , TransformError > }"
+    },
+    {
       "signature": "impl FastFourierTransform { pub fn forward_into (& mut self , _ : & [Complex64] , _ : & mut [Complex64] ,) -> Result < () , TransformError > }"
     },
     {

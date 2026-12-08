@@ -1,8 +1,6 @@
 //! State serialization, streamline/stagnation contour caching, polyline chaining,
 //! aerodynamic observables, and `RungeKutta4` dye advection.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{
     DyeStreak, ElementType, PotentialFlowTool, SerializedFlowElement, DYE_EMITTER_COUNT,
     DYE_SPEED_MAX, DYE_SPEED_MIN, DYE_TRAIL_CAP, FLOW_ANGLE_MAX, FLOW_ANGLE_MIN, FLOW_POS_MAX,
@@ -67,6 +65,7 @@ struct PotentialFlowState {
 }
 
 impl PotentialFlowState {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn is_valid(&self) -> bool {
         (2..=math_commons::registry::MAX_GRID_SIZE).contains(&self.grid_size)
             && self.view_range.is_finite()

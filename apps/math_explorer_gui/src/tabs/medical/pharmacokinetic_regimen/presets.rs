@@ -1,7 +1,5 @@
 //! `ToolMetadata`, `StarterPresetMetadata` cards, and `TheoryDescribable` implementation.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -10,6 +8,7 @@ use scientific_metadata::theory::TheoryDescribable;
 use super::state::RegimenState;
 use super::PharmacokineticRegimenTool;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn preset_loading_dose_json() -> &'static str {
     static JSON: OnceLock<String> = OnceLock::new();
     JSON.get_or_init(|| {

@@ -1,5 +1,6 @@
 //! Interactive FRACTRAN prime-exponent virtual machine and Minsky counter-machine explorer.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub mod diagram;
 mod panels;
 

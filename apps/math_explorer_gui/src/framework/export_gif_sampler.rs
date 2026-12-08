@@ -1,5 +1,6 @@
 //! GIF frame sampling helpers for raster, dataset, progressive-primitive, and stepped-primitive tools.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use eframe::egui;
 use egui_plot::export::{compute_dataset_frames_bounds, DatasetFrame, ExportOptions};
 use egui_plot::export_primitives::{

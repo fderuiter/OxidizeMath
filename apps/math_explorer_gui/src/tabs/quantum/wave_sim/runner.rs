@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 #[path = "latch.rs"]
 mod latch;
 
@@ -48,6 +46,7 @@ pub struct WaveSimConfig {
 }
 
 impl Default for WaveSimConfig {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         Self {
             preset: WavePotentialPreset::InfiniteWell,

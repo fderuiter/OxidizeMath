@@ -67,7 +67,7 @@ impl HyperbolicGeometryTool {
         register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::Canvas,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Poincaré Disk Conformal Viewport (PSU(1,1) Drag)",
             Some(&a11y_val),
         );

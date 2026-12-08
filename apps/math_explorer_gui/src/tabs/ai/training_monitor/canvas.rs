@@ -1,6 +1,7 @@
 //! Decision-boundary probability raster, `MarchingSquares2D` `p = 0.50` iso-contour,
 //! and live training plots for [`super::TrainingMonitorTool`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use std::sync::Arc;
 
 use crate::accessibility::register_canvas_accessibility;
@@ -277,7 +278,7 @@ impl TrainingMonitorTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "MLP spiral decision boundary canvas",
             Some(&summary),
         );

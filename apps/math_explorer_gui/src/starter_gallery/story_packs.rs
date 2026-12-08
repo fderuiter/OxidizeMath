@@ -1,8 +1,6 @@
 //! Built-in flagship guided story tours and AST target challenges for Kelly Criterion,
 //! Replicator Dynamics, and Potential Flow.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 #[cfg(any(
     feature = "pure_math",
     feature = "applied",
@@ -24,6 +22,7 @@ use crate::framework::CalloutSpec;
     feature = "physics",
     feature = "biology"
 ))]
+#[verified_engine::verified]
 const fn pin(
     tag: &'static str,
     target_point: [f64; 2],

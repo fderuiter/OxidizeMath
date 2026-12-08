@@ -162,6 +162,11 @@
       "data_theme": "high-contrast",
       "color_scheme": "dark",
       "theme_color": "#000000"
+    },
+    "high_contrast_light": {
+      "data_theme": "high-contrast-light",
+      "color_scheme": "light",
+      "theme_color": "#ffffff"
     }
   },
   "globals": {

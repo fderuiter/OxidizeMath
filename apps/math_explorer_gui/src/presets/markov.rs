@@ -122,6 +122,7 @@ pub struct MarkovWorkbenchPresetConfig {
     pub dtmc: AbsorbingDtmcWorkbenchConfig,
 }
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn validate_labels(labels: &[String], min: usize, max: usize, kind: &str) -> Result<(), String> {
     if labels.len() < min || labels.len() > max {
         return Err(format!(

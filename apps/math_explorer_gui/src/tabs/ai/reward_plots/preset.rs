@@ -6,6 +6,7 @@ use crate::tabs::ai::rl_sculpt::{
 };
 use math_explorer::ai::reinforcement_learning::SculptedGridMdp;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn default_dim() -> i32 {
     5
 }

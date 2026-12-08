@@ -14,7 +14,6 @@ use crate::accessibility::{
 use crate::app::SemanticPalette;
 use crate::async_sim::atlas::AtlasTeleportEvent;
 use eframe::egui;
-use eframe::egui::accesskit::Role;
 use egui_plot::{Legend, Line, MarkerShape, Plot, PlotPoint, Points};
 use math_explorer::pure_math::statistics::markov::parrondo::{
     scan_parrondo_phase_region, ParrondoParams, ParrondoPhaseGridConfig, ParrondoReport,
@@ -236,7 +235,7 @@ impl ParrondoParadoxTool {
         register_canvas_accessibility(
             ui,
             &plot_resp.response,
-            Role::Canvas,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Parrondo Paradox p_A versus epsilon Phase Wedge",
             Some(&summary),
         );

@@ -77,6 +77,7 @@ pub struct ClosedLoopPipeline {
 
 impl ClosedLoopPipeline {
     /// Allocates all simulation buffers up front and runs `cfg.warmup_episodes` + preview steps.
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn new(cfg: &ClosedLoopState) -> Self {
         let mut pipeline = Self {
             live_lorenz: LorenzPlantTwin::new(cfg),

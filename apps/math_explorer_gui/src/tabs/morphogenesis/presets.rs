@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::advection::{
     default_morpho_inlet_u, default_morpho_viscosity, is_default_morpho_inlet_u,
     is_default_morpho_viscosity, MorphogenesisAdvectionState, MAX_LATTICE_JET_SPEED,
@@ -16,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 impl FiniteStateGuard for MorphogenesisTool {
+    #[verified_engine::verified]
     fn is_finite_state(&self) -> bool {
         self.worker.state() != SimWorkerState::Faulted
             && self.worker.diagnostic_report().is_none()

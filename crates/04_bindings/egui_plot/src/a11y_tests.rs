@@ -552,3 +552,43 @@ fn test_snapped_point_tooltip_anchored_hover_persistent_and_escape_dismissible()
         "Hovering over open snapped-point tooltip must keep it open"
     );
 }
+
+#[test]
+fn test_status_text_auto_color_and_export_palette_meet_wcag() {
+    for visuals in [egui::Visuals::dark(), egui::Visuals::light()] {
+        let err_fg =
+            super::accessible_text_color(&visuals, visuals.error_fg_color, visuals.window_fill);
+        assert!(
+            contrast_ratio(err_fg, visuals.window_fill) >= 4.5,
+            "accessible_text_color error_fg_color must meet >= 4.5:1"
+        );
+        let ctx = Context::default();
+        ctx.set_visuals(visuals.clone());
+        let mut colors = Vec::new();
+        let _ = ctx.run(base_input(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                Plot::new("wcag_auto_color_check").show(ui, |plot_ui| {
+                    for _ in 0..8 {
+                        colors.push(plot_ui.auto_color());
+                    }
+                });
+            });
+        });
+        for (idx, c) in colors.into_iter().enumerate() {
+            assert!(
+                contrast_ratio(c, visuals.extreme_bg_color) >= 3.0,
+                "auto_color[{idx}] must reach >= 3.0:1 on extreme_bg_color"
+            );
+            assert!(
+                contrast_ratio(c, visuals.panel_fill) >= 3.0,
+                "auto_color[{idx}] must reach >= 3.0:1 on panel_fill"
+            );
+        }
+    }
+    for (idx, &c) in crate::export::EXPORT_PALETTE.iter().enumerate() {
+        assert!(
+            contrast_ratio(c, Color32::WHITE) >= 3.0,
+            "EXPORT_PALETTE[{idx}] must reach >= 3.0:1 on WHITE"
+        );
+    }
+}

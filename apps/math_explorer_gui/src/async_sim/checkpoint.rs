@@ -1,7 +1,5 @@
 //! Bounded time-travel keyframe ring buffer and deterministic sub-step replay.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::SimulationRunner;
 use oxidize_core::rng::OxidizeRng;
 use std::collections::{HashMap, VecDeque};
@@ -28,6 +26,7 @@ pub struct TimelineMetadata {
 impl TimelineMetadata {
     /// Computes the target step when jumping backward by one keyframe stride (`[`).
     #[must_use]
+    #[verified_engine::verified]
     pub fn previous_keyframe_step(&self) -> usize {
         if self.current_step <= self.min_step {
             return self.min_step;

@@ -332,6 +332,13 @@ pub(super) fn contains_tall_math(b: &MathBox, depth: usize) -> bool {
                     .as_deref()
                     .is_some_and(|c| contains_tall_math(c, depth + 1))
         }
+        MathBox::Aligned(rows) => {
+            rows.len() > 1
+                || rows
+                    .iter()
+                    .flat_map(|r| r.iter())
+                    .any(|c| contains_tall_math(c, depth + 1))
+        }
         MathBox::Text { .. } => false,
     }
 }

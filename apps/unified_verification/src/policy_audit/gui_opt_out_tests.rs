@@ -63,6 +63,61 @@ fn rejects_headless_gui_tool_opt_out_without_ui_imports_and_allows_ui_files() {
 }
 
 #[test]
+fn rejects_framework_loophole_and_unannotated_production_files() {
+    // Loophole 1 closed: importing non-UI crate::framework / crate::camera / crate::presets
+    // modules no longer authorizes `opt_out = "gui_tool"`.
+    let framework_loophole_ast = syn::parse_file(
+        r#"
+        #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+        use crate::camera::Camera3D;
+
+        pub fn compute_matrix(_c: &Camera3D) -> f64 {
+            1.0
+        }
+        "#,
+    )
+    .expect("valid syntax");
+    assert!(!audit_headless_gui_opt_out(
+        &framework_loophole_ast,
+        "apps/math_explorer_gui/src/tabs/demo/math_helper.rs",
+        Some("math_explorer_gui"),
+    ));
+
+    // Loophole 2 closed: unannotated production files inside math_explorer_gui/src/
+    // fail closed even if they include a `[cite:...]` comment.
+    let unannotated_ast = syn::parse_file(
+        r#"
+        // [cite:freesurfer]
+        pub fn hidden_solver(x: f64) -> f64 {
+            x * x
+        }
+        "#,
+    )
+    .expect("valid syntax");
+    assert!(!audit_headless_gui_opt_out(
+        &unannotated_ast,
+        "apps/math_explorer_gui/src/tabs/demo/unannotated.rs",
+        Some("math_explorer_gui"),
+    ));
+
+    // Verified production helpers inside math_explorer_gui/src/ are accepted.
+    let verified_ast = syn::parse_file(
+        r#"
+        #[verified_engine::verified]
+        pub fn verified_adapter(x: f64) -> f64 {
+            x * x
+        }
+        "#,
+    )
+    .expect("valid syntax");
+    assert!(audit_headless_gui_opt_out(
+        &verified_ast,
+        "apps/math_explorer_gui/src/tabs/demo/adapter.rs",
+        Some("math_explorer_gui"),
+    ));
+}
+
+#[test]
 fn policy_audit_fails_closed_on_headless_gui_tool_member_file() {
     let dir = TempTestDir::new("policy_audit_headless_gui_tool");
     let gui_dir = dir.join("apps/math_explorer_gui");

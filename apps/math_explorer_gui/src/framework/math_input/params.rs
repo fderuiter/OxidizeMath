@@ -1,5 +1,6 @@
 //! Free-parameter discovery and `AnimatedSlider` bank for `MathExpressionInputBar`.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::reflective_ui::slider::{
     load_slider_settings, resolve_scoped_slider_id, save_slider_settings,
 };

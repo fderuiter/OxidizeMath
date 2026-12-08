@@ -21,6 +21,7 @@ pub struct EmpiricalConfig<'a> {
 
 impl<'a> EmpiricalConfig<'a> {
     #[must_use]
+    #[verified_engine::verified]
     pub fn evaluate_base(self, w: f64, b: f64) -> Option<f64> {
         let n = self.targets.len();
         if n == 0 {

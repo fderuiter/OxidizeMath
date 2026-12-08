@@ -70,6 +70,8 @@ pub mod advection;
 pub mod dispersion;
 /// Local N-species autocatalytic reaction kinetics (Schnakenberg and Gray-Scott).
 pub mod reaction;
+/// Zero-allocation periodic 3D Schnakenberg reaction-diffusion `f32` grid stepper.
+pub mod schnakenberg_3d;
 /// Fused forward-Euler and generic ODE-adapter Turing time-stepping strategies.
 pub mod solvers;
 /// Spatially heterogeneous Schnakenberg kinetics with preallocated masks.
@@ -88,6 +90,7 @@ pub use dispersion::{
     is_gray_scott_v_washed_out, is_pattern_forming_regime, mode_growth_and_euler_amp,
 };
 pub use reaction::{GrayScottKinetics, ReactionKinetics, SchnakenbergKinetics};
+pub use schnakenberg_3d::{VolumetricStepJob, step_schnakenberg_3d_f32};
 pub use solvers::{FusedEulerSolver, StandardSolverAdapter, TuringDynamics, TuringSolverStrategy};
 pub use spatial_reaction::SpatialSchnakenbergKinetics;
 pub use state::TuringState;

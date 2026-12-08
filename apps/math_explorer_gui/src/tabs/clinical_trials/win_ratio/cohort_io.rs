@@ -1,7 +1,5 @@
 //! Local two-arm cohort `.csv` and `.json` parsing, strict validation, and composite evaluation.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use math_explorer::medicine::clinical_trials::analysis::{calculate_risk_metrics, RiskMetrics};
 use math_explorer::medicine::clinical_trials::survival_analysis::{
     kaplan_meier, try_estimate_hazard_ratio, Observation, TimePoint,
@@ -72,6 +70,7 @@ pub struct PersistedUploadedCohort {
     pub apply_horizon_to_cohort: bool,
 }
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(crate) fn snapshot_uploaded_cohort(
     cohort: &LoadedCohortAnalysis,
     apply_horizon_to_cohort: bool,

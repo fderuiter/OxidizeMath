@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub(super) use super::code_export_modal::{export_action_button, wrapped_colored_label};
 use super::*;
 use eframe::egui;

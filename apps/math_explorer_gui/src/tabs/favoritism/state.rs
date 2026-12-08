@@ -36,6 +36,7 @@ pub struct ChildInputsState {
 
 impl ChildInputsState {
     /// Extracts all 13 interactive parameters from a domain [`FavoritismInputs`] struct.
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn from_inputs(inputs: &FavoritismInputs) -> Self {
         Self {
             days_integrated: inputs.time.t,

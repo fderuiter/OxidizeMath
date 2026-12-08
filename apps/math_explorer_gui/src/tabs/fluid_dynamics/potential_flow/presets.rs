@@ -1,7 +1,5 @@
 //! Aerodynamic potential-flow presets, theory descriptions, and Starter Template Gallery registrations.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{ElementType, SerializedFlowElement};
 use crate::starter_gallery::{
     StarterPresetMetadata, PRESET_LIFTING_CYLINDER, PRESET_RANKINE_OVAL, PRESET_SOURCE_SINK,
@@ -10,6 +8,7 @@ use crate::starter_gallery::{
 use std::collections::HashMap;
 use std::f64::consts::PI;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(crate) fn theory_element_descriptions() -> HashMap<String, String> {
     let mut map = HashMap::new();
     map.insert(

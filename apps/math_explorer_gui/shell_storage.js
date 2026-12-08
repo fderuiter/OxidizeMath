@@ -20,6 +20,7 @@
         dark: themeTok('dark', 'dark', '#121214'),
         light: themeTok('light', 'light', '#f8f8f8'),
         'high-contrast': themeTok('high_contrast', 'dark', '#000000'),
+        'high-contrast-light': themeTok('high_contrast_light', 'light', '#ffffff'),
     };
 
     let swRegistered = false;
@@ -35,21 +36,13 @@
     }
 
     function normalizeSavedTheme(rawTheme) {
-        if (typeof rawTheme !== 'string') {
-            return null;
+        if (typeof rawTheme !== 'string') return null;
+        const n = rawTheme.trim().toLowerCase();
+        if (n === 'dark' || n === 'light') return n;
+        if (n === 'highcontrastlight' || n === 'high-contrast-light' || n === 'high_contrast_light') {
+            return 'high-contrast-light';
         }
-        const normalized = rawTheme.trim().toLowerCase();
-        if (normalized === 'dark') {
-            return 'dark';
-        }
-        if (normalized === 'light') {
-            return 'light';
-        }
-        if (
-            normalized === 'highcontrast' ||
-            normalized === 'high-contrast' ||
-            normalized === 'high_contrast'
-        ) {
+        if (n === 'highcontrast' || n === 'high-contrast' || n === 'high_contrast') {
             return 'high-contrast';
         }
         return null;
@@ -125,13 +118,11 @@
 
     function matchesMediaQuery(query) {
         try {
-            return Boolean(
-                typeof window.matchMedia === 'function' && window.matchMedia(query).matches,
-            );
-        } catch (_err) {
-            return false;
-        }
+            return Boolean(typeof window.matchMedia === 'function' && window.matchMedia(query).matches);
+        } catch (_err) { return false; }
     }
+
+    const prefersReducedMotion = () => matchesMediaQuery('(prefers-reduced-motion: reduce)');
 
     function syncShellThemeFromStorage() {
         const root = document.documentElement;
@@ -139,6 +130,7 @@
         const savedTheme = readSavedThemeFromStorage() || preserved;
         const forcedColors = matchesMediaQuery('(forced-colors: active)');
         const prefersLight = matchesMediaQuery('(prefers-color-scheme: light)');
+        if (root && root.dataset) { root.dataset.reducedMotion = prefersReducedMotion() ? 'true' : 'false'; }
         const tokens = savedTheme && SHELL_THEME_TOKENS[savedTheme];
         if (!tokens && !forcedColors) {
             return null;
@@ -161,7 +153,7 @@
         }
         const resolvedThemeColor = forcedColors
             ? prefersLight
-                ? SHELL_THEME_TOKENS.light.themeColor
+                ? SHELL_THEME_TOKENS['high-contrast-light'].themeColor
                 : SHELL_THEME_TOKENS['high-contrast'].themeColor
             : tokens.themeColor;
         const themeMetas = document.querySelectorAll('meta[name="theme-color"]');
@@ -473,27 +465,24 @@
     }
 
     window.__mathExplorerShell = {
-        DEFAULT_RECOVERY_FILENAME: DEFAULT_RECOVERY_FILENAME,
-        markBootManaged: markBootManaged,
-        normalizeSavedTheme: normalizeSavedTheme,
-        readSavedThemeFromStorage: readSavedThemeFromStorage,
-        syncShellThemeFromStorage: syncShellThemeFromStorage,
-        armBootSentinel: armBootSentinel,
-        clearBootSentinel: clearBootSentinel,
-        isSentinelArmed: function () {
-            return sentinelArmed;
-        },
-        hasPersistedBootSentinel: hasPersistedBootSentinel,
-        quarantineWorkspace: quarantineWorkspace,
-        checkAndQuarantineAbortedBoot: checkAndQuarantineAbortedBoot,
-        isSafeModeActive: function () {
-            return Boolean(activeSafeModeState);
-        },
-        sanitizeRecoveryFilename: sanitizeRecoveryFilename,
-        resolveStoredWorkspace: resolveStoredWorkspace,
-        triggerBlobDownload: triggerBlobDownload,
-        resetWorkspaceAndReload: resetWorkspaceAndReload,
-        syncSafeModeBanner: syncSafeModeBanner,
-        registerAppShellServiceWorker: registerAppShellServiceWorker,
+        DEFAULT_RECOVERY_FILENAME,
+        markBootManaged,
+        normalizeSavedTheme,
+        readSavedThemeFromStorage,
+        syncShellThemeFromStorage,
+        prefersReducedMotion,
+        armBootSentinel,
+        clearBootSentinel,
+        isSentinelArmed: () => sentinelArmed,
+        hasPersistedBootSentinel,
+        quarantineWorkspace,
+        checkAndQuarantineAbortedBoot,
+        isSafeModeActive: () => Boolean(activeSafeModeState),
+        sanitizeRecoveryFilename,
+        resolveStoredWorkspace,
+        triggerBlobDownload,
+        resetWorkspaceAndReload,
+        syncSafeModeBanner,
+        registerAppShellServiceWorker,
     };
 }

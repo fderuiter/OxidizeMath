@@ -1,9 +1,8 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{BifurcationDiagram, BifurcationState, DEFAULT_CUSTOM_EXPR, DEFAULT_X0};
 use crate::framework::MathExpressionInputBar;
 use std::collections::BTreeMap;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(super) fn default_bifurcation_input_bar() -> MathExpressionInputBar {
     MathExpressionInputBar::new(
         "x_{n+1}",

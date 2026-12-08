@@ -13,7 +13,7 @@ use crate::accessibility::{
 use crate::app::SemanticPalette;
 use crate::framework::{scoped_panel_id, PaneSidePanel};
 use crate::reflective_ui::render_copyable_metric;
-use eframe::egui::{self, accesskit::Role};
+use eframe::egui;
 use egui_plot::{Corner, HLine, Legend, Line, LineStyle, Plot, PlotPoints, PlotUi, Points, VLine};
 
 /// Renders the sidebar controls and central spectroscopy plot for `BcsSuperconductivityTool`.
@@ -281,7 +281,7 @@ fn render_central_panel(tool: &mut BcsSuperconductivityTool, ui: &mut egui::Ui) 
     register_canvas_accessibility(
         ui,
         &resp.response,
-        Role::GraphicsDocument,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         "BCS Superconductivity Spectroscopy Plot",
         Some(&summary),
     );

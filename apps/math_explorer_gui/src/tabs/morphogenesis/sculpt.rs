@@ -145,8 +145,16 @@ pub(crate) fn overlay_cell_mask_colors(
     if mask_bytes.len() != image.pixels.len() {
         return;
     }
-    let wall_color = Color32::from_gray(if high_contrast { 210 } else { 55 });
-    let sink_color = Color32::from_gray(if high_contrast { 145 } else { 25 });
+    let wall_color = if high_contrast {
+        crate::app::palette::HIGH_CONTRAST_PALETTE.node_stroke
+    } else {
+        crate::app::palette::DARK_PALETTE.node_stroke
+    };
+    let sink_color = if high_contrast {
+        crate::app::palette::HIGH_CONTRAST_PALETTE.graph_edge
+    } else {
+        crate::app::palette::DARK_PALETTE.graph_edge
+    };
     let emit_u_rgb = if high_contrast {
         heatmap_color_high_contrast(0.95)
     } else {

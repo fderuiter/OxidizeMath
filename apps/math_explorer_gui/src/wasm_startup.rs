@@ -1,6 +1,7 @@
 //! WebAssembly pre-boot/post-boot DOM synchronization, boot sentinel clearing,
 //! Safe Mode detection, and custom `web_runner::WebRunner` startup completion helpers.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #[cfg(any(target_arch = "wasm32", test))]
 use crate::web_shell_contract;
 

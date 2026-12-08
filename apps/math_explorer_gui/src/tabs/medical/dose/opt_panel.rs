@@ -1,5 +1,6 @@
 //! Constrained `L-BFGS-B` fluence solver and clinical Tumor-RMSE vs OAR-Max Pareto trade-off
 //! workbench panel for [`super::DoseCalculationTool`].
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:medical]
 // [cite:pure_math]
 
@@ -128,10 +129,16 @@ pub fn render_imrt_solver_and_pareto_panel(
     ui.separator();
     ui.group(|ui| {
         ui.label(RichText::new("Inverse Optimizer & Clinical Pareto Curve").strong());
+        let beta_job = egui_plot::parse_prose_with_inline_math(
+            "OAR Penalty β_OAR",
+            egui::TextStyle::Body,
+            ui,
+            ui.visuals().text_color(),
+        );
         ui.add(
             egui::Slider::new(&mut tool.opt_state.oar_weight_beta, 0.0..=50.0)
                 .logarithmic(true)
-                .text("OAR Penalty β_OAR"),
+                .text(beta_job),
         );
         ui.horizontal_wrapped(|ui| {
             let solve_btn = ui

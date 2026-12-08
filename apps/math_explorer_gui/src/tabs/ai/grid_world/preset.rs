@@ -1,7 +1,5 @@
 //! Compact RLE URL/preset serialization and starter gallery registrations for [`super::GridWorldTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::GridWorldTool;
 use crate::framework::{decode_u8_grid, encode_u8_grid};
 use crate::tabs::ai::rl_sculpt::{
@@ -14,6 +12,7 @@ use math_explorer::ai::reinforcement_learning::{
     DenseRlWorkspace, GridCellRole, GridState, SculptedGridMdp,
 };
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn default_rl_rate() -> f64 {
     0.1
 }

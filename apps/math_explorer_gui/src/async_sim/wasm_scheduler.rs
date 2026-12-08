@@ -1,5 +1,6 @@
 //! Frame-paced `requestAnimationFrame` coordinator and shared 8 ms slice budget for WASM workers.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::WASM_FRAME_SLICE_BUDGET;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};

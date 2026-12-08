@@ -1,7 +1,5 @@
 //! Compact UI-side sculpt state and JSON preset/URL persistence helpers for [`super::UnifiedSimTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 pub use super::runner::UnifiedSimRunner;
 use super::{UnifiedModel, UnifiedSimTool};
 use crate::async_sim::SculptStatePayload;
@@ -12,6 +10,7 @@ use std::hash::{Hash, Hasher};
 impl SculptStatePayload {
     /// Returns `true` when neither RLE 2D masks nor sparse 1D potentials are populated.
     #[must_use]
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn is_empty(&self) -> bool {
         self.rle_mask.is_empty() && self.sparse_potential.is_empty()
     }

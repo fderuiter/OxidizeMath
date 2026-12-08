@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:biology]
 
 #[path = "hodgkin_huxley/atlas.rs"]
@@ -39,6 +38,7 @@ pub struct HodgkinHuxleyUnified {
     diagnostic_report: Option<crate::framework::recovery::DiagnosticReport>,
 }
 
+#[verified_engine::verified]
 fn sanitize_conductance(val: f64) -> f64 {
     if val.is_finite() {
         val.max(0.0)

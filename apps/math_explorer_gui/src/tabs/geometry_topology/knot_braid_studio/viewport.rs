@@ -1,5 +1,6 @@
 //! 3D tubular `Plot3DViewport` and interactive WCAG-accessible 2D planar diagram canvas.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:knot_braid_topology]
 
 mod diagram_canvas;
@@ -201,7 +202,7 @@ impl KnotBraidStudioTool {
         register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "2D Planar Link Diagram Canvas",
             Some(&summary),
         );

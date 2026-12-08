@@ -11,11 +11,11 @@ fn wasm_theme_queries_media_flags_and_synchronizes_document_metadata() {
     let resolved = resolve_startup_theme(forced_colors, prefers_contrast, prefers_light, None);
     assert!(matches!(
         resolved,
-        ThemeMode::Dark | ThemeMode::Light | ThemeMode::HighContrast
+        ThemeMode::Dark | ThemeMode::Light | ThemeMode::HighContrast | ThemeMode::HighContrastLight
     ));
     assert_eq!(
-        resolve_document_theme_metadata(ThemeMode::HighContrast, true, true),
-        ("high-contrast", None, "dark light", "#f8f8f8")
+        resolve_document_theme_metadata(ThemeMode::HighContrastLight, true, true),
+        ("high-contrast-light", None, "dark light", "#ffffff")
     );
 
     let doc = web_sys::window()
@@ -30,6 +30,12 @@ fn wasm_theme_queries_media_flags_and_synchronizes_document_metadata() {
     for (mode, expected_theme, expected_scheme, expected_hex) in [
         (ThemeMode::Light, "light", "light", "#f8f8f8"),
         (ThemeMode::HighContrast, "high-contrast", "dark", "#000000"),
+        (
+            ThemeMode::HighContrastLight,
+            "high-contrast-light",
+            "light",
+            "#ffffff",
+        ),
         (ThemeMode::Dark, "dark", "dark", "#121214"),
     ] {
         sync_document_theme(mode);

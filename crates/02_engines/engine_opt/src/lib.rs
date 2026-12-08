@@ -62,6 +62,8 @@ pub mod mfg;
 pub mod mpc;
 /// Lemke-Howson bimatrix complementary pivoting and polymatrix regret-matching Nash solvers.
 pub mod nash;
+/// Central finite-difference parameter perturbation, elasticity, and instruction-budget math.
+pub mod sensitivity;
 
 pub use almgren_chriss::{
     AlmgrenChrissConfig, almgren_chriss_analytical_trajectory_into, almgren_chriss_workspace_len,

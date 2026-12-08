@@ -353,3 +353,71 @@ pub(super) fn parabolic_vertex_raw(p0: [f64; 2], p1: [f64; 2], p2: [f64; 2]) -> 
         p1
     }
 }
+
+/// Counts interior local maxima exceeding `min_height` separated by valleys at least
+/// `min_prominence` deep below the lower adjacent peak.
+///
+/// ## Mathematical Formulation
+/// Scans interior samples $y_i$ ($1 \le i \le N - 2$) satisfying $y_i \ge h_{\min}$,
+/// $y_i \ge y_{i-1}$, and $y_i > y_{i+1}$, then merges consecutive candidate peaks $(i_1, h_1)$
+/// and $(i_2, h_2)$ whenever $\min(h_1, h_2) - \min_{k \in [i_1, i_2]} y_k < p_{\min}$,
+/// retaining the taller peak.
+///
+/// ## Complexity
+/// - **Time**: $\mathcal{O}(N)$ single pass over `curve` (each valley segment is scanned once).
+/// - **Space**: $\mathcal{O}(P)$ where $P \le N/2$ is the number of candidate peaks.
+///
+/// ## Error Bounds & Conditioning
+/// Purely order-based comparisons on finite `f64` ordinates; non-finite samples never trigger
+/// false peaks.
+///
+/// # Examples
+/// ```rust
+/// use math_commons::poi::count_prominent_peaks;
+///
+/// let curve = [
+///     [0.0, 0.0],
+///     [1.0, 0.9],
+///     [2.0, 0.1],
+///     [3.0, 0.85],
+///     [4.0, 0.0],
+/// ];
+/// assert_eq!(count_prominent_peaks(&curve, 0.25, 0.20), 2);
+/// ```
+#[cfg(feature = "alloc")]
+#[must_use]
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
+pub fn count_prominent_peaks(curve: &[[f64; 2]], min_height: f64, min_prominence: f64) -> usize {
+    if curve.len() < 3 {
+        return 0;
+    }
+    let mut candidates: Vec<(usize, f64)> = Vec::new();
+    for i in 1..(curve.len() - 1) {
+        let y = curve[i][1];
+        if y >= min_height && y >= curve[i - 1][1] && y > curve[i + 1][1] {
+            candidates.push((i, y));
+        }
+    }
+    if candidates.len() <= 1 {
+        return candidates.len();
+    }
+    let mut kept: Vec<(usize, f64)> = Vec::new();
+    for (idx, height) in candidates {
+        if let Some(&(prev_idx, prev_h)) = kept.last() {
+            let valley = curve[prev_idx..=idx]
+                .iter()
+                .map(|pt| pt[1])
+                .fold(f64::INFINITY, f64::min);
+            if prev_h.min(height) - valley < min_prominence {
+                if height > prev_h
+                    && let Some(last) = kept.last_mut()
+                {
+                    *last = (idx, height);
+                }
+                continue;
+            }
+        }
+        kept.push((idx, height));
+    }
+    kept.len()
+}

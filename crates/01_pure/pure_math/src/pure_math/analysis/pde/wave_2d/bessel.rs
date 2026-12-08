@@ -61,6 +61,16 @@ pub(super) const BESSEL_FIRST_PEAK: [f64; MAX_BESSEL_ORDER + 1] = [
     6.415_616_375_700_241,
 ];
 
+/// Extended tabulated roots $\alpha_{m, n}$ of $J_m(\alpha_{m, n}) = 0$ for $m \in 0..=5$, $n \in 5..=6$.
+const BESSEL_JN_ZEROS_EXTENDED: [[f64; 2]; MAX_BESSEL_ORDER + 1] = [
+    [14.930_917_708_487_787, 18.071_063_967_910_924],
+    [16.470_630_050_877_634, 19.615_858_510_468_243],
+    [17.959_819_494_987_826, 21.116_997_053_021_845],
+    [19.409_415_226_435_014, 22.582_729_593_104_445],
+    [20.826_932_956_962_39, 24.019_019_524_771_11],
+    [22.217_799_896_561_275, 25.430_340_702_234_64],
+];
+
 /// Returns the $n$-th positive root $\alpha_{m, n}$ ($n \ge 1$) of $J_m(z) = 0$.
 #[must_use]
 #[verified_engine::verified]
@@ -68,6 +78,9 @@ pub fn bessel_jn_zero(order_m: usize, radial_n: usize) -> f64 {
     let n_idx = radial_n.max(1);
     if order_m <= MAX_BESSEL_ORDER && n_idx <= MAX_BESSEL_RADIAL {
         return BESSEL_JN_ZEROS[order_m][n_idx - 1];
+    }
+    if order_m <= MAX_BESSEL_ORDER && n_idx <= MAX_BESSEL_RADIAL + 2 {
+        return BESSEL_JN_ZEROS_EXTENDED[order_m][n_idx - MAX_BESSEL_RADIAL - 1];
     }
     let m_f = order_m as f64;
     let beta = ((n_idx as f64) + 0.5 * m_f - 0.25) * PI;
@@ -323,5 +336,20 @@ pub(super) fn distance_to_nearest_pin(x: f64, y: f64, pins: PinConstraint2D) -> 
             }
             best
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bessel_jn_zero_5_5_matches_dlmf_reference() {
+        let z55 = bessel_jn_zero(5, 5);
+        assert!(
+            (z55 - 22.217_799_896_6).abs() < 1.0e-9,
+            "expected j_{{5,5}} ≈ 22.2177998966, got {z55}"
+        );
+        assert!(bessel_jn(5, z55).abs() < 1.0e-9);
     }
 }

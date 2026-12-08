@@ -16,6 +16,7 @@ struct ScheduleRow {
     milestone: String,
 }
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn push_csv_row(
     out: &mut String,
     chemistry: &str,

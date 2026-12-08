@@ -20,6 +20,7 @@ pub(super) const fn default_pickup_y() -> f64 {
     0.52
 }
 
+#[verified_engine::verified]
 pub(super) fn is_default_pickup_x(val: &f64) -> bool {
     (*val - default_pickup_x()).abs() < 1.0e-12
 }

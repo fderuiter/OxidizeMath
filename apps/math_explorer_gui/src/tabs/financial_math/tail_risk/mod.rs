@@ -4,6 +4,7 @@
 //! estimators alongside Sharpe, Sortino, Calmar, and underwater recovery metrics with zero
 //! heap allocations in [`TailRiskDrawdownTool::evaluate_in_place`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 mod plots;
 mod state;
 

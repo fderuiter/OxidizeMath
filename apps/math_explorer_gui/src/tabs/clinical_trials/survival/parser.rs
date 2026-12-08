@@ -1,12 +1,11 @@
 //! Single-arm, multi-arm CSV/TSV, and optional separate Control-arm cohort parser for [`super::SurvivalAnalysisTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use math_explorer::medicine::clinical_trials::survival_analysis::Observation;
 use math_explorer::medicine::clinical_trials::types::SurvivalTime;
 
 pub(crate) type ArmBucket = (String, Vec<Observation>);
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn parse_event_flag(line_idx: usize, event_str: &str) -> Result<bool, String> {
     match event_str.parse::<u8>() {
         Ok(1) => Ok(true),

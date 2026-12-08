@@ -1,5 +1,6 @@
 //! UI controls, objective-space Pareto frontier plotting, `TheoryDescribable`, and
 //! starter preset for [`super::pareto_tool::ParetoWorkbenchTool`].
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:pure_math]
 
 use super::pareto_tool::{ParetoBenchmarkKind, ParetoWorkbenchTool};
@@ -120,7 +121,7 @@ impl ParetoWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &resp,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Bi-objective Pareto frontier comparison canvas",
             Some(&summary),
         );

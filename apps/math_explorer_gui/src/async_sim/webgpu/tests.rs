@@ -135,6 +135,53 @@ fn assert_resident_dispatcher_contracts(pulse: GpuPulseSpec, extract: GpuExtract
     assert_eq!(dispatcher.last_staging_copy_bytes(), 442_368);
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn test_ready_to_unavailable_retirement_records_fault_and_emits_single_warning() {
+    use std::sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    };
+
+    let mut dispatcher = WebGpuComputeDispatcher::new();
+    dispatcher.force_ready_for_test();
+    assert_eq!(dispatcher.state(), WebGpuDispatcherState::Ready);
+    assert!(!dispatcher.is_retired());
+    assert!(dispatcher.fault_reason().is_none());
+
+    let warnings = Arc::new(AtomicUsize::new(0));
+    let warnings_clone = Arc::clone(&warnings);
+    diagnostics::global_bus().register_listener(move |ev| {
+        if ev.severity == diagnostics::Severity::Warning
+            && ev.metadata.get("source").map(String::as_str) == Some("WasmWebGpuDispatcher")
+        {
+            warnings_clone.fetch_add(1, Ordering::SeqCst);
+        }
+    });
+
+    dispatcher.retire_with_fault_for_test("WebGPU device lost");
+    assert_eq!(dispatcher.state(), WebGpuDispatcherState::Unavailable);
+    assert!(dispatcher.is_retired());
+    assert_eq!(
+        dispatcher.fault_reason().as_deref(),
+        Some("WebGPU device lost")
+    );
+    let announcement = dispatcher
+        .take_retirement_announcement()
+        .expect("one-shot retirement announcement");
+    assert!(announcement.contains("WebGPU device lost"));
+    assert!(dispatcher.take_retirement_announcement().is_none());
+
+    // Subsequent faults after retirement must not overwrite the original fault or re-emit warnings.
+    dispatcher.retire_with_fault_for_test("WebGPU staging mapAsync rejected");
+    assert_eq!(
+        dispatcher.fault_reason().as_deref(),
+        Some("WebGPU device lost")
+    );
+    assert!(dispatcher.take_retirement_announcement().is_none());
+    assert_eq!(warnings.load(Ordering::SeqCst), 1);
+}
+
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen_test]
 fn wasm_webgpu_dispatcher_probes_navigator_gpu_and_handles_missing_adapter_cleanly() {

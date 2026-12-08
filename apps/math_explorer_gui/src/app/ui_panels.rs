@@ -1,9 +1,11 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #[cfg(any(not(target_os = "macos"), test))]
 #[path = "ui_viewport_menus.rs"]
 mod viewport_menus;
 
 #[cfg(any(not(target_os = "macos"), test))]
-use crate::app::{MathExplorerApp, ThemeMode};
+use crate::app::ThemeMode;
+use crate::app::{MathExplorerApp, MotionPreference};
 use eframe::egui;
 use federated_registry::{Severity, TelemetryEvent};
 
@@ -135,11 +137,27 @@ fn render_command_entry(ui: &mut egui::Ui, cmd: &egui_plot::commands::CommandMet
     });
 }
 
-/// Renders the global keyboard shortcuts modal window.
-pub fn render_help_window(ctx: &egui::Context, show_help_menu: &mut bool) {
+/// Renders the global keyboard shortcuts modal window bound to `MathExplorerApp` preferences.
+pub fn render_help_window_for_app(app: &mut MathExplorerApp, ctx: &egui::Context) {
+    render_help_window_with_preferences(
+        ctx,
+        &mut app.chrome.show_help_menu,
+        &mut app.character_shortcuts_enabled,
+        &mut app.motion_preference,
+    );
+}
+
+/// Renders the global keyboard shortcuts modal window with editable shortcut and motion preferences.
+pub fn render_help_window_with_preferences(
+    ctx: &egui::Context,
+    show_help_menu: &mut bool,
+    character_shortcuts_enabled: &mut bool,
+    motion_preference: &mut MotionPreference,
+) {
     crate::ModalLifecycle::new(egui::Id::new("keyboard_shortcuts_modal"))
-        .default_width(440.0)
-        .max_height(560.0)
+        .default_width(500.0)
+        .max_width(540.0)
+        .max_height(580.0)
         .show(ctx, show_help_menu, |ui, frame_ctx| {
             ui.horizontal(|ui| {
                 ui.heading("Keyboard Shortcuts");
@@ -149,6 +167,13 @@ pub fn render_help_window(ctx: &egui::Context, show_help_menu: &mut bool) {
                     }
                 });
             });
+            ui.separator();
+            super::preferences::render_help_preferences_bar(
+                ui,
+                ctx,
+                character_shortcuts_enabled,
+                motion_preference,
+            );
             ui.separator();
 
             let registry_data = ctx.data(|d| {
@@ -163,18 +188,31 @@ pub fn render_help_window(ctx: &egui::Context, show_help_menu: &mut bool) {
                 return;
             }
 
-            egui::ScrollArea::vertical()
-                .max_height(460.0)
-                .show(ui, |ui| {
-                    for (context_name, cmds) in group_commands_by_context(registry_data.commands) {
-                        ui.label(egui::RichText::new(&context_name).heading().strong());
-                        for cmd in &cmds {
-                            render_command_entry(ui, cmd);
-                        }
-                        ui.add_space(6.0);
-                    }
-                });
+            for (context_name, cmds) in group_commands_by_context(registry_data.commands) {
+                ui.label(egui::RichText::new(&context_name).heading().strong());
+                for cmd in &cmds {
+                    render_command_entry(ui, cmd);
+                }
+                ui.add_space(6.0);
+            }
         });
+}
+
+/// Renders the global keyboard shortcuts modal window.
+#[cfg(test)]
+pub fn render_help_window(ctx: &egui::Context, show_help_menu: &mut bool) {
+    let mut character_shortcuts_enabled = super::theme::are_character_shortcuts_enabled(ctx);
+    let mut motion_preference = if super::theme::is_reduced_motion_active(ctx) {
+        MotionPreference::Reduced
+    } else {
+        MotionPreference::System
+    };
+    render_help_window_with_preferences(
+        ctx,
+        show_help_menu,
+        &mut character_shortcuts_enabled,
+        &mut motion_preference,
+    );
 }
 
 /// Renders the top menu bar in the UI.
@@ -368,7 +406,12 @@ fn render_appearance_and_help_menus(
     ui: &mut egui::Ui,
 ) {
     ui.menu_button("Appearance", |ui| {
-        for mode in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast] {
+        for mode in [
+            ThemeMode::Dark,
+            ThemeMode::Light,
+            ThemeMode::HighContrast,
+            ThemeMode::HighContrastLight,
+        ] {
             if ui.radio_value(&mut app.theme, mode, mode.name()).clicked() {
                 app.theme.apply_to_context(ctx);
                 ui.close();
@@ -380,6 +423,24 @@ fn render_appearance_and_help_menus(
             crate::audio::set_browser_speech_enabled(ctx, speech_enabled);
             ui.close();
         }
+        ui.separator();
+        let mut shortcuts_enabled = app.character_shortcuts_enabled;
+        if ui
+            .checkbox(&mut shortcuts_enabled, "Character Shortcuts")
+            .changed()
+        {
+            app.set_character_shortcuts_enabled(ctx, shortcuts_enabled);
+            ui.close();
+        }
+        ui.menu_button("Motion", |ui| {
+            for pref in MotionPreference::ALL {
+                let mut current = app.motion_preference;
+                if ui.radio_value(&mut current, pref, pref.name()).clicked() {
+                    app.set_motion_preference(ctx, pref);
+                    ui.close();
+                }
+            }
+        });
     });
 
     crate::accessibility::popover::render_menu_bar_accessibility_button(

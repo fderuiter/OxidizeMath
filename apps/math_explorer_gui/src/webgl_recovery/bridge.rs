@@ -1,5 +1,6 @@
 //! DOM, `localStorage`, and `window.__mathExplorerBoot` bridge helpers for [`super`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::accessibility;
 use crate::web_shell_contract;
 use std::rc::Rc;

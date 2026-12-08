@@ -1,5 +1,6 @@
 //! Accessible Minsky counter-machine state-transition graph canvas.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
 use crate::app::SemanticPalette;
 use eframe::egui;
@@ -39,7 +40,7 @@ pub fn draw_minsky_diagram(ui: &mut egui::Ui, model: &MinskyDiagramModel<'_>) {
     register_canvas_accessibility(
         ui,
         &response,
-        egui::accesskit::Role::GraphicsDocument,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         MINSKY_CANVAS_LABEL,
         Some(&summary),
     );

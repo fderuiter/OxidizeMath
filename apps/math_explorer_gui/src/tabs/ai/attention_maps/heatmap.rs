@@ -52,7 +52,7 @@ pub fn compute_attention_cell_color(
     match theme_mode {
         ThemeContrastMode::HighContrast => color_high_contrast(normalized),
         ThemeContrastMode::Dark => color_dark(normalized),
-        ThemeContrastMode::Light => color_light(normalized),
+        ThemeContrastMode::Light | ThemeContrastMode::HighContrastLight => color_light(normalized),
     }
 }
 
@@ -260,7 +260,7 @@ impl HeatmapTexture {
             register_canvas_accessibility(
                 ui,
                 response,
-                egui::accesskit::Role::GraphicsDocument,
+                crate::accessibility::CanvasSemanticRole::GraphicsDocument,
                 name,
                 None,
             );
@@ -313,7 +313,7 @@ impl HeatmapTexture {
         register_canvas_accessibility(
             ui,
             response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             &format!("{name} Heatmap"),
             Some(&readout),
         );

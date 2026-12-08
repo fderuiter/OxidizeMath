@@ -57,6 +57,7 @@ impl GatingTelemetry {
 }
 
 impl Default for GatingTelemetry {
+    #[verified_engine::verified]
     fn default() -> Self {
         Self::empty()
     }

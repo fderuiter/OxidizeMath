@@ -1,7 +1,5 @@
 //! Quantized acoustic cell roles, `< 4 KiB` bounded RLE codec, and preset label/pin helpers.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 // [cite:graph_parameters_rust]
 
 use math_explorer::math_kernel::types::flatten_2d_index;
@@ -17,6 +15,7 @@ pub(crate) const MAX_SCULPT_RLE_RUNS: usize = 400;
 const MAX_SCULPT_RLE_BYTES: usize = 2_850;
 
 impl TankPreset {
+    #[verified_engine::verified]
     pub(crate) fn label(self) -> &'static str {
         match self {
             Self::SquareChladniPlate => "Square Chladni Plate",

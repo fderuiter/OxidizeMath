@@ -40,6 +40,13 @@ fn collect_box_texts(b: &MathBox, out: &mut String) {
             out.push_str(close.glyph());
         }
         MathBox::Accent { base, .. } => collect_box_texts(base, out),
+        MathBox::Aligned(rows) => {
+            for row in rows {
+                for cell in row {
+                    collect_box_texts(cell, out);
+                }
+            }
+        }
     }
 }
 

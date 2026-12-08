@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::framework::{ExportCell, ExportTable};
 use crate::tabs::medical::imrt::{IMRT_BEAM_COUNT, IMRT_GRID_DIM, IMRT_PHANTOM_SIZE_CM};
 use math_commons::math_kernel::types::flatten_2d_index;
@@ -8,6 +6,7 @@ use math_explorer::physics::medical::dose::kernel::{DoseKernel, ExponentialKerne
 use super::canvas::active_imrt_dose_slice;
 use super::DoseCalculationTool;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn build_imrt_tables(tool: &DoseCalculationTool) -> Vec<ExportTable> {
     let mut plan_rows = Vec::with_capacity(IMRT_BEAM_COUNT);
     for idx in 0..IMRT_BEAM_COUNT {

@@ -26,6 +26,7 @@ pub enum MuteReason {
 impl MuteReason {
     /// Polite ARIA live status message announced via `accessibility.rs` on state transition.
     #[must_use]
+    #[verified_engine::verified]
     pub const fn aria_announcement(self) -> &'static str {
         match self {
             Self::InitialDefault => "Sonification muted by default until enabled.",

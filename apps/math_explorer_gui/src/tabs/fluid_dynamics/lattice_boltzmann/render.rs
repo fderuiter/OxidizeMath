@@ -94,10 +94,9 @@ pub(crate) fn render_lbm_snapshot_pixels(
     let mut pixels = vec![Color32::BLACK; width * height];
     let mut max_vort = 0.0_f64;
     let obs_color = if high_contrast {
-        let rgb = ensure_dark_canvas_contrast([180, 180, 180]);
-        Color32::from_rgb(rgb[0], rgb[1], rgb[2])
+        crate::app::palette::HIGH_CONTRAST_PALETTE.graph_edge
     } else {
-        Color32::from_gray(50)
+        crate::app::palette::DARK_PALETTE.graph_edge
     };
     let ux = solver.state.velocity_x();
     let uy = solver.state.velocity_y();

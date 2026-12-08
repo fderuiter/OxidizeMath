@@ -4,6 +4,7 @@
 
 use super::MarkovSequenceWorkbenchTool;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn csv_escape_field(text: &str) -> String {
     if text.contains([',', '"', '\n', '\r']) {
         format!("\"{}\"", text.replace('"', "\"\""))

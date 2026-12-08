@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! Cold-path watertight vertex-colored 3D solid mesh (`.ply`) and INRIA-standard 3DGS `.ply`
 //! exporters plus zero-allocation implicit splat sampling for [`super::VolumetricFieldStudioTool`].
 // [cite:isosurface_extraction]
@@ -30,6 +29,7 @@ const IMPLICIT_HIGH_RGB: [u8; 3] = [84, 230, 176];
 
 impl VolumetricFieldStudioTool {
     /// Builds a watertight, outward-oriented, millimeter-scaled [`ColoredMesh`] for `.ply` export.
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn build_colored_solid_mesh_3d(&self) -> Result<ColoredMesh, String> {
         let cut = self.config.active_cut_filter().map(to_cut_plane_cap);
         let mut out = extract_colored_solid(&self.engine.voxel_grid, &self.config, cut)?;

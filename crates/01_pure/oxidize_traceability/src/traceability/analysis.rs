@@ -414,20 +414,20 @@ fn record_unverified_module_violation(
     has_inherited_opt_out: bool,
     report: &mut TraceabilityReport,
 ) {
-    let is_dedicated_test = crate::ast_visitor::is_dedicated_test_path(std::path::Path::new(file));
-    let effective_opted_out = summary.opted_out || (!is_dedicated_test && has_inherited_opt_out);
-    let opted_out_funcs = if !is_dedicated_test && has_inherited_opt_out {
-        summary.opted_out_funcs + summary.unscoped_unverified_funcs
-    } else {
-        summary.opted_out_funcs
-    };
-    let unopted_funcs = summary.total_funcs.saturating_sub(opted_out_funcs);
-    if is_dedicated_test
-        || unopted_funcs == 0
+    let is_test = crate::ast_visitor::is_dedicated_test_path(std::path::Path::new(file));
+    let inherited = !is_test && has_inherited_opt_out;
+    let opted =
+        summary.opted_out_funcs + usize::from(inherited) * summary.unscoped_unverified_funcs;
+    let unopted = summary.total_funcs.saturating_sub(opted);
+    let is_gui_src = file.replace('\\', "/").contains("math_explorer_gui/src/");
+    let cite_ok =
+        !is_gui_src && (!summary.verified_modules.is_empty() || !final_citations.is_empty());
+    if is_test
+        || unopted == 0
         || summary.verified_funcs > 0
-        || !summary.verified_modules.is_empty()
-        || !final_citations.is_empty()
-        || effective_opted_out
+        || cite_ok
+        || summary.opted_out
+        || inherited
     {
         return;
     }

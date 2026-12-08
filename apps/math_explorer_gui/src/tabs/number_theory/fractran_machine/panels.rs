@@ -1,5 +1,6 @@
 //! Control toolbars, status banners, register bar plot, trace view, and tool metadata.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{
     FractranMachineTool, MachineStopReason, PresetChoice, MAX_BREAKPOINT_STEPS_PER_FRAME,
     MAX_STEPS_PER_FRAME,

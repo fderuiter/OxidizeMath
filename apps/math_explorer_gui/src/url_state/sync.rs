@@ -1,7 +1,5 @@
 //! 300 ms debounced address-bar `replaceState` controller with zero idle allocations.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::web_io::PlatformInstant;
 use std::time::Duration;
 
@@ -45,6 +43,7 @@ pub struct UrlStateSignature {
 }
 
 impl Default for UrlStateSignature {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         let half = 0.5_f32.to_bits();
         Self {

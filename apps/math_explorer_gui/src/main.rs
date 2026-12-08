@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #![doc = include_str!("../README.md")]
 #[allow(missing_docs)]
 pub mod accessibility;

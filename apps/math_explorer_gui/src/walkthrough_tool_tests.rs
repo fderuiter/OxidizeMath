@@ -188,7 +188,7 @@ impl InteractiveTool for HarmonicOscillatorTool {
             register_canvas_accessibility(
                 ui,
                 &response,
-                egui::accesskit::Role::GraphicsDocument,
+                crate::accessibility::CanvasSemanticRole::GraphicsDocument,
                 "Damped Harmonic Oscillator Canvas",
                 Some(&summary),
             );

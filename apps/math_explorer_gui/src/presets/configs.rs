@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! Domain-specific simulation preset enums and configuration schemas.
 
 use serde::{Deserialize, Serialize};
@@ -33,6 +32,7 @@ impl OdePreset {
 
     /// User-friendly display name of the ODE preset.
     #[must_use]
+    #[verified_engine::verified]
     pub fn name(&self) -> &'static str {
         match self {
             OdePreset::Exponential => "y' = k*y (Exponential)",

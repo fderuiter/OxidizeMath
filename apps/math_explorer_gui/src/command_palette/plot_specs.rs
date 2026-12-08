@@ -395,6 +395,7 @@ static PLOT_NAVIGATION_AND_FIT_SPECS: &[BuiltinCommandSpec] = &[
     ),
 ];
 
+#[verified_engine::verified]
 pub(super) fn plot_and_camera_specs() -> impl Iterator<Item = &'static BuiltinCommandSpec> {
     PLAYBACK_AND_CAMERA_SPECS
         .iter()

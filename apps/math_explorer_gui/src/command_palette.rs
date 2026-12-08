@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub mod actions;
 mod layout_specs;
 mod plot_specs;

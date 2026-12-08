@@ -1,8 +1,6 @@
 //! Zero-allocation 3D chaotic attractor stereo pan and FM sonification helpers
 //! for [`crate::tabs::chaos::attractors::AttractorPlotter`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{AttractorMode, AttractorPlotter, CompiledFlowJob};
 use crate::audio::mappings::attractor_frame;
 use crate::audio::SonificationFrame;
@@ -10,6 +8,7 @@ use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 
 impl AttractorPlotter {
     #[inline]
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub(super) fn current_sonification_frame(&self) -> SonificationFrame {
         if self.diverged() || !self.is_finite_state() {
             return SonificationFrame::silent();

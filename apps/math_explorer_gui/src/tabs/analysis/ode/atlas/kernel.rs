@@ -1,15 +1,15 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Stack-only zero-allocation ODE dynamics and 2x2 Jacobian regime classifier for [`super::OdeRegimeCartographer`].
 
 use super::OdeAtlasRegime;
 use crate::async_sim::atlas::AtlasCell;
 use crate::framework::math_input::MAX_SYNTHESIZED_PARAMS;
 use math_commons::ast::CompiledExpr;
+use math_explorer::pure_math::algebra::linear_algebra::eigen;
 use math_explorer::pure_math::analysis::ode::{
     ArrayState, Euler, GaussLegendre4, Heun, ImplicitMidpoint, IntegrationMethod, OdeModel,
     OdeSystem, RungeKutta4, Solver, TimeStepper,
 };
+use nalgebra::DMatrix;
 
 const ATLAS_EVAL_STEPS: usize = 80;
 
@@ -53,6 +53,7 @@ impl StackOdeDynamics<'_> {
 }
 
 impl OdeSystem<ArrayState<2>> for StackOdeDynamics<'_> {
+    #[verified_engine::verified]
     fn derivative(&self, t: f64, state: &ArrayState<2>) -> ArrayState<2> {
         let mut out = ArrayState::zeros();
         self.derivative_in_place(t, state, &mut out);
@@ -201,9 +202,20 @@ fn jacobian_invariants_2d(
     let j01 = (fp.0[0] - fm.0[0]) / (2.0 * eps);
     let j11 = (fp.0[1] - fm.0[1]) / (2.0 * eps);
 
-    let trace = j00 + j11;
-    let det = j00 * j11 - j01 * j10;
-    let disc = trace * trace - 4.0 * det;
+    let jac = DMatrix::from_row_slice(2, 2, &[j00, j01, j10, j11]);
+    let trace = jac.trace();
+    let det = jac.determinant();
+    let disc = match eigen::try_matrix_eigenvalues(&jac) {
+        Ok(eigs) if eigs.len() == 2 => {
+            if eigs[0].im.abs() > 1.0e-12 {
+                -4.0 * eigs[0].im * eigs[0].im
+            } else {
+                let diff = eigs[0].re - eigs[1].re;
+                diff * diff
+            }
+        }
+        _ => trace * trace - 4.0 * det,
+    };
     (trace, det, disc)
 }
 

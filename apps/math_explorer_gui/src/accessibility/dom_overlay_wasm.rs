@@ -1,5 +1,6 @@
 //! WebAssembly DOM synchronization backend for the sibling `#accesskit_dom_overlay` container.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::dom_overlay::{
     project_accesskit_update, queue_click_action, queue_focus_action, queue_numeric_value_action,
     queue_text_value_action, MirroredControlSpec, DOM_ID_ACCESSKIT_OVERLAY,

@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::framework::BrushStroke;
 use std::sync::Arc;
 

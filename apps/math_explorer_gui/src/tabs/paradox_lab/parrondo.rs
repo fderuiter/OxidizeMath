@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::framework::CalloutManager;
 use math_explorer::pure_math::analysis::stochastic::GillespieSolver;
@@ -47,6 +45,7 @@ pub struct ParrondoState {
 }
 
 impl Default for ParrondoState {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         Self {
             bias_epsilon: 0.005,

@@ -89,7 +89,8 @@ pub use crate::{
         TabularSeries, Text, VLine, render_snapped_hover_point_named,
     },
     latex::{
-        parse_latex_to_layout_job, parse_plot_label_to_layout_job, parse_prose_with_inline_math,
+        format_math_for_speech, parse_latex_to_layout_job, parse_plot_label_to_layout_job,
+        parse_plot_label_with_font, parse_prose_with_font, parse_prose_with_inline_math,
         render_math_label,
     },
     legend::{ColorConflictHandling, Corner, Legend, LegendGrouping},
@@ -1786,17 +1787,33 @@ impl<'a> Plot<'a> {
                 if response.dragged_by(boxed_zoom_pointer_button) {
                     response = response.on_hover_cursor(CursorIcon::ZoomIn);
                     let rect = epaint::Rect::from_two_pos(box_start_pos, box_end_pos);
+                    let visuals = ui.visuals();
+                    let preferred_outer = if visuals.dark_mode {
+                        visuals.hyperlink_color
+                    } else {
+                        visuals.selection.stroke.color
+                    };
+                    let outer_color = crate::a11y::accessible_marker_color(
+                        visuals,
+                        preferred_outer,
+                        visuals.extreme_bg_color,
+                    );
+                    let inner_color = if visuals.dark_mode {
+                        Color32::BLACK
+                    } else {
+                        Color32::WHITE
+                    };
                     boxed_zoom_rect = Some((
                         epaint::RectShape::stroke(
                             rect,
                             0.0,
-                            epaint::Stroke::new(4_f32, Color32::DARK_BLUE),
+                            epaint::Stroke::new(4_f32, outer_color),
                             egui::StrokeKind::Middle,
                         ), // Outer stroke
                         epaint::RectShape::stroke(
                             rect,
                             0.0,
-                            epaint::Stroke::new(2_f32, Color32::WHITE),
+                            epaint::Stroke::new(2_f32, inner_color),
                             egui::StrokeKind::Middle,
                         ), // Inner stroke
                     ));
@@ -2303,7 +2320,10 @@ impl<'a> Plot<'a> {
             || !critical_points.is_empty()
             || (effective_allow_csv_import && items.is_empty());
         let plot_a11y_label = match title.as_deref() {
-            Some(t) => format!("Interactive Plot ({t}), {series_count} series"),
+            Some(t) => format!(
+                "Interactive Plot ({}), {series_count} series",
+                crate::latex::format_math_for_speech(t)
+            ),
             None => format!("Interactive Plot, {series_count} series"),
         };
         let plot_enabled = ui.is_enabled();

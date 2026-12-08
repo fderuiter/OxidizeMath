@@ -1,13 +1,12 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! Uniform packing, conditional seed/basis staging, resident `WebGpuComputeDispatcher` submission
 //! helpers, and nearest-neighbor downsampling across all four [`FieldSourceMode`] kernels.
 
 use super::super::compute_wgsl::build_volumetric_compute_wgsl;
 use super::super::state::{FieldSourceMode, QuantumObservableChoice, VolumetricStudioConfig};
 use super::webgpu_buffers::build_extract_spec;
-use super::{WebGpuAdapterStatus, WebGpuVolumetricRunner};
+use super::{ComputeBackend, WebGpuAdapterStatus, WebGpuVolumetricRunner};
 use crate::async_sim::webgpu::{
-    WebGpuFormulaStepSpec, WebGpuQuantumStepSpec, WebGpuTuringStepSpec,
+    WebGpuDispatcherState, WebGpuFormulaStepSpec, WebGpuQuantumStepSpec, WebGpuTuringStepSpec,
 };
 use math_commons::math_kernel::types::flatten_3d_index;
 use math_explorer::cs::geometry::isosurface::{Point3D, VoxelGrid};
@@ -61,6 +60,7 @@ pub(super) fn pack_volume_ast_uniform_bytes(dim: usize) -> [u8; 48] {
 }
 
 /// Interleaves `u` and `v` scalar slices into `dst` (`[u0, v0, u1, v1, ...]`) without reallocating.
+#[verified_engine::verified]
 pub(super) fn interleave_uv_into(u: &[f32], v: &[f32], dst: &mut [f32]) {
     let n = u.len().min(v.len()).min(dst.len() / 2);
     for i in 0..n {
@@ -80,6 +80,56 @@ pub(super) fn deinterleave_uv_into(src: &[f32], u: &mut [f32], v: &mut [f32]) {
 }
 
 impl WebGpuVolumetricRunner {
+    /// Returns `true` when browser WebGPU is absent, failed initialization, or retired after a fault.
+    #[must_use]
+    pub fn is_webgpu_unavailable(&self) -> bool {
+        self.adapter_status == WebGpuAdapterStatus::BrowserWorkerFallback
+            || (self.adapter_status == WebGpuAdapterStatus::NavigatorGpuAvailable
+                && self.gpu_dispatcher.state() == WebGpuDispatcherState::Unavailable)
+            || self.gpu_dispatcher.is_retired()
+    }
+
+    /// Returns `true` when WebGPU failed or retired and the studio is operating in CPU fallback.
+    #[must_use]
+    pub fn is_cpu_fallback_active(&self) -> bool {
+        self.gpu_dispatcher.is_retired()
+            || (self.adapter_status == WebGpuAdapterStatus::NavigatorGpuAvailable
+                && self.gpu_dispatcher.state() == WebGpuDispatcherState::Unavailable)
+    }
+
+    /// Human-readable fault reason when WebGPU failed initialization or retired from `Ready`.
+    #[must_use]
+    pub fn fallback_reason(&self) -> Option<String> {
+        if !self.is_cpu_fallback_active() {
+            return None;
+        }
+        Some(
+            self.gpu_dispatcher
+                .fault_reason()
+                .unwrap_or_else(|| "WebGPU device lost".to_string()),
+        )
+    }
+
+    /// HUD and sidebar backend label reflecting retired/failed WebGPU fallback state.
+    #[must_use]
+    pub fn hud_backend_label(&self, backend: ComputeBackend) -> &'static str {
+        if self.is_cpu_fallback_active() {
+            "CPU Fallback"
+        } else {
+            self.adapter_status.hud_backend_label(backend)
+        }
+    }
+
+    /// Clamps `cfg` down to `<= 48^3` `CpuZeroAlloc` stepping when WebGPU is unavailable or retired.
+    pub fn enforce_navigator_gpu_fallback(&self, cfg: &mut VolumetricStudioConfig) -> bool {
+        if self.is_webgpu_unavailable() && cfg.compute_backend == ComputeBackend::WebGpuCompute {
+            cfg.compute_backend = ComputeBackend::CpuZeroAlloc;
+            cfg.clamp_in_place();
+            return true;
+        }
+        false
+    }
+
     pub(super) fn try_dispatch_turing_gpu(
         &mut self,
         cfg: &VolumetricStudioConfig,

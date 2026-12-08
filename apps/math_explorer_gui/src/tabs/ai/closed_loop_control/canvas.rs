@@ -8,7 +8,7 @@ use crate::accessibility::{
     lock_canvas_arrow_keys, paint_canvas_focus_ring, register_canvas_accessibility,
 };
 use crate::app::theme::SemanticPalette;
-use eframe::egui::{self, accesskit::Role, Color32, Key, Pos2, Rect, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, Key, Pos2, Rect, Sense, Stroke, Vec2};
 
 /// Outcome of rendering and interacting with the 2D phase-portrait perturbation pad.
 pub struct PhaseCanvasInteraction {
@@ -75,7 +75,7 @@ pub fn show_phase_kick_canvas(
     register_canvas_accessibility(
         ui,
         &response,
-        Role::GraphicsDocument,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         &a11y_label,
         Some(&a11y_val),
     );

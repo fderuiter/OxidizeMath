@@ -12,6 +12,7 @@ enum BindFrame<'a> {
     Func { func: Func, arity: usize },
 }
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn visit_bind_node<'a>(
     expr: &'a Expr,
     depth: usize,

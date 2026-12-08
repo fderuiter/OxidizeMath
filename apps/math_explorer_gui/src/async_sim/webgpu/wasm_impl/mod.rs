@@ -1,7 +1,9 @@
 //! Thin `wasm-bindgen` / `web-sys` WebGPU (`navigator.gpu`) bindings, adapter/device setup,
 //! and zero-allocation recycled `MAP_READ` staging readbacks for `wasm32-unknown-unknown`.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 mod buffers;
+mod lifecycle;
 
 use super::{
     WebGpuDispatchSpec, WebGpuDispatcherState, WebGpuFormulaStepSpec, WebGpuQuantumStepSpec,
@@ -9,6 +11,7 @@ use super::{
 };
 use crate::web_io::PlatformInstant;
 use buffers::ResidentGpuWorkspace;
+use lifecycle::{attach_device_fault_listeners, extract_js_error_message, retire_shared};
 use std::cell::RefCell;
 use std::rc::Rc;
 use wasm_bindgen::{prelude::*, JsCast, JsValue};
@@ -33,6 +36,20 @@ extern "C" {
     pub(self) type GpuDevice;
     #[wasm_bindgen(method, getter)]
     fn queue(this: &GpuDevice) -> GpuQueue;
+    #[wasm_bindgen(method, getter)]
+    fn lost(this: &GpuDevice) -> JsValue;
+    #[wasm_bindgen(method, catch, js_name = addEventListener)]
+    fn add_event_listener(
+        this: &GpuDevice,
+        event_type: &str,
+        listener: &js_sys::Function,
+    ) -> Result<(), JsValue>;
+    #[wasm_bindgen(method, catch, js_name = removeEventListener)]
+    fn remove_event_listener(
+        this: &GpuDevice,
+        event_type: &str,
+        listener: &js_sys::Function,
+    ) -> Result<(), JsValue>;
     #[wasm_bindgen(method, catch, js_name = createShaderModule)]
     fn create_shader_module(this: &GpuDevice, desc: &JsValue) -> Result<GpuShaderModule, JsValue>;
     #[wasm_bindgen(method, catch, js_name = createComputePipeline)]
@@ -128,6 +145,7 @@ struct ReadyGpuContext {
     _adapter: GpuAdapter,
     device: GpuDevice,
     workspace: ResidentGpuWorkspace,
+    on_uncaptured_error: Option<Closure<dyn FnMut(JsValue)>>,
 }
 
 struct SharedDispatcherSlot {
@@ -139,6 +157,9 @@ struct SharedDispatcherSlot {
     completed_len: usize,
     completed_elapsed_ms: f64,
     has_completed: bool,
+    fault_reason: Option<String>,
+    retired_from_ready: bool,
+    pending_retirement_announcement: Option<String>,
 }
 
 pub(super) struct WasmWebGpuDispatcher {
@@ -176,6 +197,9 @@ impl WasmWebGpuDispatcher {
                 completed_len: 0,
                 completed_elapsed_ms: 0.0,
                 has_completed: false,
+                fault_reason: None,
+                retired_from_ready: false,
+                pending_retirement_announcement: None,
             })),
             staging_slot: 0,
         }
@@ -183,6 +207,25 @@ impl WasmWebGpuDispatcher {
 
     pub(super) fn state(&self) -> WebGpuDispatcherState {
         self.shared.borrow().state
+    }
+
+    pub(super) fn fault_reason(&self) -> Option<String> {
+        self.shared.borrow().fault_reason.clone()
+    }
+
+    pub(super) fn is_retired(&self) -> bool {
+        self.shared.borrow().retired_from_ready
+    }
+
+    pub(super) fn take_retirement_announcement(&mut self) -> Option<String> {
+        self.shared
+            .borrow_mut()
+            .pending_retirement_announcement
+            .take()
+    }
+
+    pub(super) fn has_completed_readback(&self) -> bool {
+        self.shared.borrow().has_completed
     }
 
     pub(super) const fn active_staging_slot(&self) -> usize {
@@ -232,7 +275,7 @@ impl WasmWebGpuDispatcher {
                 Err(_) => None,
             };
             let Some(adapter_js) = adapter_val.filter(|v| !v.is_null() && !v.is_undefined()) else {
-                shared.borrow_mut().state = WebGpuDispatcherState::Unavailable;
+                retire_shared(&shared, "WebGPU adapter unavailable");
                 return;
             };
             let adapter: GpuAdapter = adapter_js.unchecked_into();
@@ -241,15 +284,25 @@ impl WasmWebGpuDispatcher {
                 Err(_) => None,
             };
             let Some(device_js) = device_val.filter(|v| !v.is_null() && !v.is_undefined()) else {
-                shared.borrow_mut().state = WebGpuDispatcherState::Unavailable;
+                retire_shared(&shared, "WebGPU device request failed");
                 return;
             };
+            let device: GpuDevice = device_js.unchecked_into();
+            let on_uncaptured_error = attach_device_fault_listeners(&device, &shared);
             let mut guard = shared.borrow_mut();
+            if guard.state != WebGpuDispatcherState::Initializing {
+                if let Some(cb) = on_uncaptured_error {
+                    let _ = device
+                        .remove_event_listener("uncapturederror", cb.as_ref().unchecked_ref());
+                }
+                return;
+            }
             guard.readback_buf.resize(MAX_STAGING_READBACK_SCALARS, 0.0);
             guard.ctx = Some(ReadyGpuContext {
                 _adapter: adapter,
-                device: device_js.unchecked_into(),
+                device,
                 workspace: ResidentGpuWorkspace::new(),
+                on_uncaptured_error,
             });
             guard.state = WebGpuDispatcherState::Ready;
         });
@@ -299,6 +352,7 @@ impl WasmWebGpuDispatcher {
             ctx.workspace.encode_generic(&ctx.device, spec, slot_idx)
         };
         let Some((staging, out_len, bytes)) = encoded else {
+            retire_shared(&self.shared, "WebGPU compute pass encoding failed");
             return false;
         };
         self.finalize_submission(slot_idx, staging, out_len, bytes);
@@ -318,6 +372,7 @@ impl WasmWebGpuDispatcher {
                 .encode_turing_resident(&ctx.device, spec, slot_idx)
         };
         let Some((staging, out_len, bytes)) = encoded else {
+            retire_shared(&self.shared, "WebGPU Turing compute pass failed");
             return false;
         };
         self.finalize_submission(slot_idx, staging, out_len, bytes);
@@ -337,6 +392,7 @@ impl WasmWebGpuDispatcher {
                 .encode_quantum_resident(&ctx.device, spec, slot_idx)
         };
         let Some((staging, out_len, bytes)) = encoded else {
+            retire_shared(&self.shared, "WebGPU quantum compute pass failed");
             return false;
         };
         self.finalize_submission(slot_idx, staging, out_len, bytes);
@@ -356,6 +412,7 @@ impl WasmWebGpuDispatcher {
                 .encode_formula_resident(&ctx.device, spec, slot_idx)
         };
         let Some((staging, out_len, bytes)) = encoded else {
+            retire_shared(&self.shared, "WebGPU formula compute pass failed");
             return false;
         };
         self.finalize_submission(slot_idx, staging, out_len, bytes);
@@ -366,31 +423,40 @@ impl WasmWebGpuDispatcher {
         let shared = Rc::clone(&self.shared);
         let t0 = PlatformInstant::now();
         wasm_bindgen_futures::spawn_local(async move {
-            let mapped_ok = match staging.map_async(GPU_MAP_MODE_READ) {
-                Ok(p) => JsFuture::from(p).await.is_ok(),
-                Err(_) => false,
+            let map_res = match staging.map_async(GPU_MAP_MODE_READ) {
+                Ok(p) => JsFuture::from(p).await.map(|_| ()),
+                Err(e) => Err(e),
             };
+            if let Err(err) = map_res {
+                let reason = extract_js_error_message(&err, "WebGPU staging mapAsync rejected");
+                retire_shared(&shared, reason);
+                return;
+            }
             let mut recycled = std::mem::take(&mut shared.borrow_mut().readback_buf);
             let mut copied = 0usize;
-            if mapped_ok {
-                if let Ok(range) = staging.get_mapped_range() {
-                    let view = js_sys::Float32Array::new(&range);
-                    let copy_len = (view.length() as usize).min(out_len).min(recycled.len());
-                    if copy_len > 0 {
-                        view.subarray(0, copy_len as u32)
-                            .copy_to(&mut recycled[..copy_len]);
-                        copied = copy_len;
-                    }
+            if let Ok(range) = staging.get_mapped_range() {
+                let view = js_sys::Float32Array::new(&range);
+                let copy_len = (view.length() as usize).min(out_len).min(recycled.len());
+                if copy_len > 0 {
+                    view.subarray(0, copy_len as u32)
+                        .copy_to(&mut recycled[..copy_len]);
+                    copied = copy_len;
                 }
-                let _ = staging.unmap();
             }
-            let mut guard = shared.borrow_mut();
-            guard.readback_buf = recycled;
-            guard.staging_in_flight[slot_idx] = false;
-            if copied > 0 {
-                guard.completed_len = copied;
-                guard.completed_elapsed_ms = (t0.elapsed().as_secs_f64() * 1_000.0).max(0.05);
-                guard.has_completed = true;
+            let _ = staging.unmap();
+            {
+                let mut guard = shared.borrow_mut();
+                guard.readback_buf = recycled;
+                guard.staging_in_flight[slot_idx] = false;
+                if copied > 0 && guard.state == WebGpuDispatcherState::Ready {
+                    guard.completed_len = copied;
+                    guard.completed_elapsed_ms = (t0.elapsed().as_secs_f64() * 1_000.0).max(0.05);
+                    guard.has_completed = true;
+                    return;
+                }
+            }
+            if copied == 0 {
+                retire_shared(&shared, "WebGPU staging readback failed");
             }
         });
     }

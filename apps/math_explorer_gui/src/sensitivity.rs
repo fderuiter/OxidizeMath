@@ -6,21 +6,11 @@
 //! and normalized sensitivity elasticity metrics for active parameters.
 
 use eframe::egui;
+pub use engine_opt::sensitivity::{
+    canonical_f64_bits, MAX_SENSITIVITY_SYNC_INSTRUCTIONS, MIN_SENSITIVITY_STEPS,
+};
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
-
-/// Normalizes floating-point values to canonical IEEE-754 bit patterns
-/// (`-0.0` maps to `+0.0` and all `NaN` payloads map to a single quiet `NaN`).
-#[must_use]
-pub fn canonical_f64_bits(value: f64) -> u64 {
-    if value == 0.0 {
-        0.0_f64.to_bits()
-    } else if value.is_nan() {
-        f64::NAN.to_bits()
-    } else {
-        value.to_bits()
-    }
-}
 
 fn hash_context<C: Hash>(context: &C) -> u64 {
     let mut hasher = DefaultHasher::new();
@@ -57,12 +47,6 @@ pub struct SensitivityMetric {
 pub fn is_transient_parameter_gesture(ctx: &egui::Context, sweep_active: bool) -> bool {
     sweep_active || ctx.input(|i| i.pointer.any_down())
 }
-
-/// Maximum synchronous instruction budget per pass for sensitivity finite-difference sweeps.
-pub const MAX_SENSITIVITY_SYNC_INSTRUCTIONS: usize = 2_000_000;
-
-/// Minimum ODE integration step count preserved when scaling sensitivity perturbations.
-pub const MIN_SENSITIVITY_STEPS: usize = 32;
 
 /// Sensitivity analysis engine for parameter perturbation calculations.
 #[derive(Debug, Clone, Default)]
@@ -139,25 +123,19 @@ impl SensitivityEngine {
         stages_per_step: usize,
         inst_per_rhs: usize,
     ) -> (usize, Option<String>) {
-        if param_count == 0 || requested_steps <= MIN_SENSITIVITY_STEPS {
-            return (requested_steps, None);
-        }
-        let batch_runs = 1 + 2 * param_count.min(2);
-        let ops_per_step = batch_runs
-            .saturating_mul(stages_per_step.max(1))
-            .saturating_mul(inst_per_rhs.max(1));
-        if requested_steps.saturating_mul(ops_per_step) <= MAX_SENSITIVITY_SYNC_INSTRUCTIONS {
-            return (requested_steps, None);
-        }
-        let capped = (MAX_SENSITIVITY_SYNC_INSTRUCTIONS / ops_per_step.max(1))
-            .clamp(MIN_SENSITIVITY_STEPS, requested_steps);
-        if capped < requested_steps {
+        let (capped, was_scaled) = engine_opt::sensitivity::scale_steps_for_budget(
+            param_count,
+            requested_steps,
+            stages_per_step,
+            inst_per_rhs,
+        );
+        if was_scaled {
             let msg = format!(
                 "Sensitivity budget applied: scaled perturbation steps from {requested_steps} to {capped} ({MAX_SENSITIVITY_SYNC_INSTRUCTIONS} instruction cap)."
             );
             (capped, Some(msg))
         } else {
-            (requested_steps, None)
+            (capped, None)
         }
     }
 
@@ -332,13 +310,7 @@ impl SensitivityEngine {
 }
 
 fn max_params_for_eval_cost(inst_per_eval: usize) -> usize {
-    if inst_per_eval <= MAX_SENSITIVITY_SYNC_INSTRUCTIONS / 5 {
-        2
-    } else if inst_per_eval <= MAX_SENSITIVITY_SYNC_INSTRUCTIONS / 3 {
-        1
-    } else {
-        0
-    }
+    engine_opt::sensitivity::max_params_for_eval_cost(inst_per_eval)
 }
 
 /// Simplifies an [`math_commons::ast::Expr`] through [`engine_symbolic::ArenaDag`] and lowers compact
@@ -360,50 +332,21 @@ fn eval_single_param<F>(
 where
     F: FnMut(&HashMap<String, f64>) -> f64,
 {
-    let delta = if p_val.abs() > 1e-12 {
-        0.01 * p_val.abs()
-    } else {
-        0.01
-    };
-
-    // Evaluate upper perturbation P+ = P + delta
+    let delta = engine_opt::sensitivity::perturbation_delta(p_val);
     set_map_value(baseline_map, name, p_val + delta);
     let y_plus = eval_fn(baseline_map);
-
-    // Evaluate lower perturbation P- = P - delta
     set_map_value(baseline_map, name, p_val - delta);
     let y_minus = eval_fn(baseline_map);
-
-    // Restore baseline
     set_map_value(baseline_map, name, p_val);
 
-    let dy_dp = if delta > 0.0 {
-        (y_plus - y_minus) / (2.0 * delta)
-    } else {
-        0.0
-    };
-
-    let elasticity = if y0.abs() > 1e-12 && p_val.abs() > 1e-12 {
-        (dy_dp * p_val / y0).abs()
-    } else if y0.abs() > 1e-12 {
-        (dy_dp / y0).abs()
-    } else {
-        dy_dp.abs()
-    };
-
-    let dy_dp_clean = if dy_dp.is_finite() { dy_dp } else { 0.0 };
-    let elasticity_clean = if elasticity.is_finite() {
-        elasticity
-    } else {
-        0.0
-    };
-
+    let est =
+        engine_opt::sensitivity::central_difference_estimate(p_val, y0, y_plus, y_minus, delta);
     SensitivityMetric {
         param_name: name.to_string(),
         baseline_value: p_val,
-        partial_derivative: dy_dp_clean,
-        elasticity: elasticity_clean,
-        is_high_sensitivity: elasticity_clean > 2.0,
+        partial_derivative: est.partial_derivative,
+        elasticity: est.elasticity,
+        is_high_sensitivity: est.is_high_sensitivity,
     }
 }
 

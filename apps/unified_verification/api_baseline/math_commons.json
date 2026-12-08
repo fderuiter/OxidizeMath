@@ -663,6 +663,14 @@
       "signature": "pub enum MathCommonsError"
     }
   ],
+  "math_commons:src/geometry.rs": [
+    {
+      "signature": "pub fn covariance_ellipse_ring_points < const N : usize > (_ : [f64 ; 2] , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> [[f64 ; 2] ; N]"
+    },
+    {
+      "signature": "pub fn splat_grid_steps (_ : usize , _ : usize , _ : usize , _ : usize) -> (usize , usize , usize)"
+    }
+  ],
   "math_commons:src/lib.rs": [
     {
       "signature": "pub use math_scalars :: advance_sample2d_plateau"
@@ -847,6 +855,9 @@
   ],
   "math_commons:src/poi/extrema.rs": [
     {
+      "signature": "pub fn count_prominent_peaks (_ : & [[f64 ; 2]] , _ : f64 , _ : f64) -> usize"
+    },
+    {
       "signature": "pub fn detect_local_extrema < P : PointSeries + ? Sized > (_ : & P) -> Vec < LocalExtremum >"
     },
     {
@@ -911,6 +922,9 @@
     },
     {
       "signature": "pub use extrema :: LinePoiScan"
+    },
+    {
+      "signature": "pub use extrema :: count_prominent_peaks"
     },
     {
       "signature": "pub use extrema :: detect_local_extrema"

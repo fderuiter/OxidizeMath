@@ -206,11 +206,12 @@ fn draw_bottom_right_telemetry_pill(
     let dim = tool.active_voxel_dimension();
     let backend_tag = tool
         .webgpu_runner
-        .adapter_status
         .hud_backend_label(tool.config.compute_backend);
     let step_ms = tool.webgpu_runner.last_step_ms;
     let status_dot = if tool.engine.diverged {
         palette.error
+    } else if tool.webgpu_runner.is_cpu_fallback_active() {
+        palette.warning
     } else {
         palette.success
     };

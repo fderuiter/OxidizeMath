@@ -1,5 +1,6 @@
 //! Accessible high-contrast sonification toolbar and peak `dBFS` / dominant `Hz` visual meter.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use eframe::egui;
 
 use super::frame::{
@@ -180,7 +181,7 @@ pub fn render_visual_meter(ui: &mut egui::Ui, meter: &MeterReading, muted: bool)
     register_canvas_accessibility(
         ui,
         &resp,
-        egui::accesskit::Role::Meter,
+        crate::accessibility::CanvasSemanticRole::Meter,
         &aria_label,
         Some(&status_text),
     );

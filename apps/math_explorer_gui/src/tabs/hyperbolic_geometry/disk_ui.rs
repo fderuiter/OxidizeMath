@@ -260,7 +260,7 @@ impl HyperbolicDiskTool {
         register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Hyperbolic Disk Tessellation Canvas",
             Some(&summary),
         );

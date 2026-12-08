@@ -21,6 +21,7 @@ pub struct SeparationTracker {
 impl SeparationTracker {
     /// Initializes a tracker anchored at `(fork_time, initial_l2)`.
     #[must_use]
+    #[verified_engine::verified]
     pub fn new(fork_time: f64, initial_l2: f64) -> Self {
         let clean_t = if fork_time.is_finite() {
             fork_time

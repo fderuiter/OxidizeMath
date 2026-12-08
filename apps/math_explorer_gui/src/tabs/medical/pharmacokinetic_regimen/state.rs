@@ -5,6 +5,7 @@ use math_explorer::medicine::pharmacokinetics::{
 };
 use serde::{Deserialize, Serialize};
 
+#[verified_engine::verified]
 fn is_false(flag: &bool) -> bool {
     !*flag
 }

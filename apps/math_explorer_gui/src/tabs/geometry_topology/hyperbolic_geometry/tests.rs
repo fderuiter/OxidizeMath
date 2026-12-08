@@ -160,7 +160,7 @@ fn test_accesskit_canvas_focus_ring_and_arrow_key_panning_without_tab_trap() {
         .nodes
         .iter()
         .find(|(_, node)| {
-            node.role() == egui::accesskit::Role::Canvas
+            node.role() == egui::accesskit::Role::GraphicsDocument
                 && node.label().unwrap_or("").contains("Poincaré Disk")
         })
         .and_then(|(_, node)| node.bounds())
