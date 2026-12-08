@@ -1,5 +1,5 @@
 // [cite:engine_pde]
-mod helpers;
+pub(crate) mod helpers;
 use crate::boundary::BoundaryCondition;
 use crate::error::{PdeError, carve_f64};
 use crate::fourier_stepper::check_non_neg;
@@ -7,6 +7,7 @@ use crate::spde_noise::{SpdeNoiseKind, try_apply_noise_1d, try_apply_noise_2d};
 use crate::stencil::StencilOperators;
 use helpers::{
     advance_cahn_hilliard_stencil_2d, advance_diffusion_substeps_2d, apply_local_reaction_2d,
+    effective_cahn_hilliard_bc, pin_dirichlet_2d, validate_boundary, validate_noise_kind,
 };
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_memory::{ByteArena, SolverWorkspace};
@@ -75,6 +76,8 @@ impl ExplicitSpdeStencilStepper {
     {
         let n = u.len();
         check_non_neg("dt", dt)?;
+        validate_boundary(self.boundary)?;
+        validate_noise_kind(self.noise)?;
         if n == 0 || dt == 0.0 {
             return Ok(());
         }
@@ -82,6 +85,10 @@ impl ExplicitSpdeStencilStepper {
         let mut cur = ws.cursor();
         let src = carve_f64(&mut cur, n)?;
         let mut noise_ws = ByteArena::new(cur.into_bytes());
+        if let BoundaryCondition::Dirichlet(val) = self.boundary {
+            u[0] = val;
+            u[n - 1] = val;
+        }
         src.copy_from_slice(u);
         for x in 0..n {
             if let BoundaryCondition::Dirichlet(val) = self.boundary
@@ -147,6 +154,8 @@ impl ExplicitSpdeStencilStepper {
             });
         }
         check_non_neg("dt", dt)?;
+        validate_boundary(self.boundary)?;
+        validate_noise_kind(self.noise)?;
         if total == 0 || dt == 0.0 {
             return Ok(());
         }
@@ -154,6 +163,7 @@ impl ExplicitSpdeStencilStepper {
         let mut cur = ws.cursor();
         let src = carve_f64(&mut cur, total)?;
         let mut noise_ws = ByteArena::new(cur.into_bytes());
+        pin_dirichlet_2d(&mut u[..total], width, height, self.boundary);
         src.copy_from_slice(&u[..total]);
         for y in 0..height {
             for x in 0..width {
@@ -232,6 +242,8 @@ impl ExplicitSpdeStencilStepper {
         check_non_neg("mobility", mobility)?;
         check_non_neg("kappa", kappa)?;
         check_non_neg("dt", dt)?;
+        validate_boundary(self.boundary)?;
+        validate_noise_kind(self.noise)?;
         if total == 0 || dt == 0.0 {
             return Ok(());
         }
@@ -241,16 +253,18 @@ impl ExplicitSpdeStencilStepper {
         let bulk_mu = carve_f64(&mut cur, total)?;
         let lap_phi = carve_f64(&mut cur, total)?;
         let mut noise_ws = ByteArena::new(cur.into_bytes());
+        let eff_bc = effective_cahn_hilliard_bc(self.boundary);
+        pin_dirichlet_2d(&mut phi[..total], width, height, eff_bc);
         src.copy_from_slice(&phi[..total]);
         for i in 0..total {
             let p = src[i];
             bulk_mu[i] = p * p * p - p;
         }
         self.ops
-            .try_compute_laplacian_2d(src, width, height, self.boundary, lap_phi)?;
+            .try_compute_laplacian_2d(src, width, height, eff_bc, lap_phi)?;
         advance_cahn_hilliard_stencil_2d(
             &self.ops,
-            self.boundary,
+            eff_bc,
             src,
             bulk_mu,
             lap_phi,
@@ -269,7 +283,7 @@ impl ExplicitSpdeStencilStepper {
             *self.ops.dx,
             *self.ops.dy,
             dt,
-            self.boundary,
+            eff_bc,
             self.noise,
             &mut noise_ws,
             rng,
@@ -372,29 +386,35 @@ impl SplitStepSpdeStencilStepper {
         }
         check_non_neg("diffusivity", diffusivity)?;
         check_non_neg("dt", dt)?;
+        validate_boundary(self.boundary)?;
+        validate_noise_kind(self.noise)?;
         if total == 0 || dt == 0.0 {
             return Ok(());
         }
-        let mut ws = workspace.reborrow();
-        let mut cur = ws.cursor();
-        let src = carve_f64(&mut cur, total)?;
-        let mut noise_ws = ByteArena::new(cur.into_bytes());
         let half_dt = 0.5 * dt;
         apply_local_reaction_2d(u, width, height, half_dt, self.boundary, &mut reaction);
         let sub_dt = dt / (self.diffusion_substeps as f64);
-        advance_diffusion_substeps_2d(
-            &self.ops,
-            self.boundary,
-            self.diffusion_substeps,
-            src,
-            &mut u[..total],
-            width,
-            height,
-            diffusivity,
-            sub_dt,
-        )?;
+        {
+            let mut ws = workspace.reborrow();
+            let mut cur = ws.cursor();
+            let src = carve_f64(&mut cur, total)?;
+            let stage = carve_f64(&mut cur, total)?;
+            advance_diffusion_substeps_2d(
+                &self.ops,
+                self.boundary,
+                self.diffusion_substeps,
+                src,
+                stage,
+                &mut u[..total],
+                width,
+                height,
+                diffusivity,
+                sub_dt,
+            )?;
+        }
         apply_local_reaction_2d(u, width, height, half_dt, self.boundary, &mut reaction);
         debug_assert!(u.len() >= total);
+        let mut noise_ws = workspace.reborrow();
         try_apply_noise_2d(
             &mut u[..total],
             width,

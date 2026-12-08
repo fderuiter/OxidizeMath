@@ -2,95 +2,10 @@
 use crate::boundary::BoundaryCondition;
 use crate::error::PdeError;
 use crate::stencil::StencilOperators;
-
-#[inline]
-fn check_1d(u: &[f64], n: usize, x: usize) -> Result<(), PdeError> {
-    if x >= n {
-        return Err(PdeError::IndexOutOfBounds {
-            axis: "x",
-            index: x,
-            len: n,
-        });
-    }
-    if u.len() < n {
-        return Err(PdeError::BufferTooSmall {
-            buffer: "u",
-            required: n,
-            actual: u.len(),
-        });
-    }
-    Ok(())
-}
-
-#[inline]
-fn check_2d(u: &[f64], width: usize, height: usize, x: usize, y: usize) -> Result<(), PdeError> {
-    if x >= width {
-        return Err(PdeError::IndexOutOfBounds {
-            axis: "x",
-            index: x,
-            len: width,
-        });
-    }
-    if y >= height {
-        return Err(PdeError::IndexOutOfBounds {
-            axis: "y",
-            index: y,
-            len: height,
-        });
-    }
-    let total = width * height;
-    if u.len() < total {
-        return Err(PdeError::BufferTooSmall {
-            buffer: "u",
-            required: total,
-            actual: u.len(),
-        });
-    }
-    Ok(())
-}
-
-#[allow(clippy::too_many_arguments)]
-#[inline]
-fn check_3d(
-    u: &[f64],
-    width: usize,
-    height: usize,
-    depth: usize,
-    x: usize,
-    y: usize,
-    z: usize,
-) -> Result<(), PdeError> {
-    if x >= width {
-        return Err(PdeError::IndexOutOfBounds {
-            axis: "x",
-            index: x,
-            len: width,
-        });
-    }
-    if y >= height {
-        return Err(PdeError::IndexOutOfBounds {
-            axis: "y",
-            index: y,
-            len: height,
-        });
-    }
-    if z >= depth {
-        return Err(PdeError::IndexOutOfBounds {
-            axis: "z",
-            index: z,
-            len: depth,
-        });
-    }
-    let total = width * height * depth;
-    if u.len() < total {
-        return Err(PdeError::BufferTooSmall {
-            buffer: "u",
-            required: total,
-            actual: u.len(),
-        });
-    }
-    Ok(())
-}
+use crate::stencil::eval_helpers::{
+    check_1d, check_2d, check_3d, dirichlet_axis_grad, dirichlet_ghost_1d, dirichlet_ghost_2d,
+    dirichlet_ghost_3d, dirichlet_val_1d, dirichlet_val_2d, dirichlet_val_3d,
+};
 
 impl StencilOperators {
     /// Fallibly evaluates the boundary-aware 1D Laplacian $\partial_{xx} u$ at index `x`.
@@ -213,6 +128,15 @@ impl StencilOperators {
         bc: BoundaryCondition,
     ) -> Result<f64, PdeError> {
         check_1d(u, n, x)?;
+        if let BoundaryCondition::Dirichlet(val) = bc {
+            return Ok(dirichlet_axis_grad(
+                x,
+                n,
+                self.inv_dx,
+                self.inv_two_dx,
+                |xi| dirichlet_val_1d(u, n, xi, val),
+            ));
+        }
         let (prev, _curr, next) = bc.sample_1d(u, n, x);
         debug_assert!(x < n && u.len() >= n);
         Ok(self.central_diff_1st(prev, next))
@@ -239,6 +163,15 @@ impl StencilOperators {
         bc: BoundaryCondition,
     ) -> Result<(f64, f64), PdeError> {
         check_2d(u, width, height, x, y)?;
+        if let BoundaryCondition::Dirichlet(val) = bc {
+            let gx = dirichlet_axis_grad(x, width, self.inv_dx, self.inv_two_dx, |xi| {
+                dirichlet_val_2d(u, width, height, xi, y, val)
+            });
+            let gy = dirichlet_axis_grad(y, height, self.inv_dy, 0.5 * self.inv_dy, |yi| {
+                dirichlet_val_2d(u, width, height, x, yi, val)
+            });
+            return Ok((gx, gy));
+        }
         let (_curr, left, right, up, down) = bc.sample_2d(u, width, height, x, y);
         let gx = (right - left) * self.inv_two_dx;
         let gy = (down - up) * 0.5 * self.inv_dy;
@@ -278,6 +211,19 @@ impl StencilOperators {
         bc: BoundaryCondition,
     ) -> Result<(f64, f64, f64), PdeError> {
         check_3d(u, width, height, depth, x, y, z)?;
+        if let BoundaryCondition::Dirichlet(val) = bc {
+            let inv_dz = 1.0 / *self.dz;
+            let gx = dirichlet_axis_grad(x, width, self.inv_dx, self.inv_two_dx, |xi| {
+                dirichlet_val_3d(u, width, height, depth, xi, y, z, val)
+            });
+            let gy = dirichlet_axis_grad(y, height, self.inv_dy, 0.5 * self.inv_dy, |yi| {
+                dirichlet_val_3d(u, width, height, depth, x, yi, z, val)
+            });
+            let gz = dirichlet_axis_grad(z, depth, inv_dz, 0.5 * inv_dz, |zi| {
+                dirichlet_val_3d(u, width, height, depth, x, y, zi, val)
+            });
+            return Ok((gx, gy, gz));
+        }
         let (_curr, nb) = bc.sample_3d(u, width, height, depth, x, y, z);
         let gx = (nb[1] - nb[0]) * self.inv_two_dx;
         let gy = (nb[3] - nb[2]) * 0.5 * self.inv_dy;
@@ -375,7 +321,10 @@ impl StencilOperators {
         bc: BoundaryCondition,
     ) -> Result<f64, PdeError> {
         check_1d(u, n, x)?;
-        let (prev, curr, next) = bc.sample_1d(u, n, x);
+        let (prev, curr, next) = match bc {
+            BoundaryCondition::Dirichlet(val) => dirichlet_ghost_1d(u, n, x, val),
+            _ => bc.sample_1d(u, n, x),
+        };
         debug_assert!(x < n && u.len() >= n);
         Ok(self.upwind_flux(vx, prev, curr, next))
     }
@@ -410,7 +359,10 @@ impl StencilOperators {
         bc: BoundaryCondition,
     ) -> Result<f64, PdeError> {
         check_2d(u, width, height, x, y)?;
-        let (curr, left, right, up, down) = bc.sample_2d(u, width, height, x, y);
+        let (curr, left, right, up, down) = match bc {
+            BoundaryCondition::Dirichlet(val) => dirichlet_ghost_2d(u, width, height, x, y, val),
+            _ => bc.sample_2d(u, width, height, x, y),
+        };
         let fx = self.upwind_flux(vel.0, left, curr, right);
         let fy = if vel.1 > 0.0 {
             (curr - up) * vel.1 * self.inv_dy
@@ -456,7 +408,12 @@ impl StencilOperators {
         bc: BoundaryCondition,
     ) -> Result<f64, PdeError> {
         check_3d(u, width, height, depth, x, y, z)?;
-        let (curr, nb) = bc.sample_3d(u, width, height, depth, x, y, z);
+        let (curr, nb) = match bc {
+            BoundaryCondition::Dirichlet(val) => {
+                dirichlet_ghost_3d(u, width, height, depth, x, y, z, val)
+            }
+            _ => bc.sample_3d(u, width, height, depth, x, y, z),
+        };
         let fx = self.upwind_flux(vel.0, nb[0], curr, nb[1]);
         let inv_dz = 1.0 / *self.dz;
         let fy = if vel.1 > 0.0 {

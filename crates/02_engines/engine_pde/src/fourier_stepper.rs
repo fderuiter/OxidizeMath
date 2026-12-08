@@ -6,7 +6,7 @@ use crate::fourier_kernels::{
     pack_real, try_eval_dealiased_cubic_1d, try_eval_dealiased_cubic_2d, unpack_real,
     update_cahn_hilliard_1d_modes, update_cahn_hilliard_2d_modes,
 };
-use crate::spde_noise::{try_inject_conserved_flux_noise_1d, try_inject_conserved_flux_noise_2d};
+use crate::spde_noise::{try_inject_additive_noise_1d, try_inject_additive_noise_2d};
 use math_memory::{ByteArena, SolverWorkspace};
 use rand_core::RngCore;
 
@@ -130,6 +130,7 @@ impl SemiImplicitFourierStepper {
         check_radix2_min4("n", n)?;
         check_non_neg("mobility", mobility)?;
         check_non_neg("kappa", kappa)?;
+        check_non_neg("mobility_temp", mobility_temp)?;
         check_non_neg("dt", dt)?;
         if dt == 0.0 {
             return Ok(());
@@ -149,7 +150,7 @@ impl SemiImplicitFourierStepper {
 
         noise_phys.fill(0.0);
         if mobility_temp > 0.0 {
-            try_inject_conserved_flux_noise_1d(
+            try_inject_additive_noise_1d(
                 noise_phys,
                 self.dx,
                 dt,
@@ -219,6 +220,7 @@ impl SemiImplicitFourierStepper {
         }
         check_non_neg("mobility", mobility)?;
         check_non_neg("kappa", kappa)?;
+        check_non_neg("mobility_temp", mobility_temp)?;
         check_non_neg("dt", dt)?;
         if dt == 0.0 {
             return Ok(());
@@ -239,7 +241,7 @@ impl SemiImplicitFourierStepper {
 
         noise_phys.fill(0.0);
         if mobility_temp > 0.0 {
-            try_inject_conserved_flux_noise_2d(
+            try_inject_additive_noise_2d(
                 noise_phys,
                 width,
                 height,
