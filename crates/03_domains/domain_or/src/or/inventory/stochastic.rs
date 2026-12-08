@@ -88,7 +88,10 @@ fn validate_newsvendor_costs(underage_cost: f64, overage_cost: f64) -> Result<f6
             value: overage_cost,
         });
     }
-    Ok(underage_cost / (underage_cost + overage_cost))
+    let scale = underage_cost.max(overage_cost);
+    let u = underage_cost / scale;
+    let o = overage_cost / scale;
+    Ok(u / (u + o))
 }
 
 /// Solves the single-period newsvendor model under Normal demand $D \sim \mathcal{N}(\mu, \sigma^2)$.
@@ -126,12 +129,33 @@ pub fn solve_newsvendor_normal(
         });
     }
     let fractile = validate_newsvendor_costs(underage_cost, overage_cost)?;
+    if fractile <= 0.0 || fractile >= 1.0 {
+        return Err(InventoryError::InvalidParameter {
+            name: "critical_fractile",
+            value: fractile,
+        });
+    }
     let z = inv_normal_cdf(fractile);
     let phi = (-0.5 * z * z).exp() / TAU.sqrt();
+    let optimal_quantity = mean + std_dev * z;
+    let factor = std_dev * phi;
+    let expected_cost = underage_cost * factor + overage_cost * factor;
+    if !optimal_quantity.is_finite() {
+        return Err(InventoryError::InvalidParameter {
+            name: "optimal_quantity",
+            value: optimal_quantity,
+        });
+    }
+    if !expected_cost.is_finite() {
+        return Err(InventoryError::InvalidParameter {
+            name: "expected_cost",
+            value: expected_cost,
+        });
+    }
     Ok(NewsvendorResult {
         critical_fractile: fractile,
-        optimal_quantity: mean + std_dev * z,
-        expected_cost: (underage_cost + overage_cost) * std_dev * phi,
+        optimal_quantity,
+        expected_cost,
     })
 }
 
