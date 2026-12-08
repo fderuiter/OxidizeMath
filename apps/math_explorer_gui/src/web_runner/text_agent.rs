@@ -116,6 +116,31 @@ fn mount_input(
     Ok(())
 }
 
+fn bind_ime_key_listeners(
+    target: &web_sys::EventTarget,
+    core: &Rc<RefCell<Option<RunnerCore>>>,
+    handles: &mut Vec<ListenerHandle>,
+) -> Result<(), JsValue> {
+    let core_kd = Rc::clone(core);
+    handles.push(add_listener(
+        target,
+        "keydown",
+        move |ev: web_sys::KeyboardEvent| {
+            super::events::handle_key_event(&core_kd, &ev, true);
+        },
+    )?);
+
+    let core_ku = Rc::clone(core);
+    handles.push(add_listener(
+        target,
+        "keyup",
+        move |ev: web_sys::KeyboardEvent| {
+            super::events::handle_key_event(&core_ku, &ev, false);
+        },
+    )?);
+    Ok(())
+}
+
 fn bind_ime_listeners(
     input: &HtmlInputElement,
     core: &Rc<RefCell<Option<RunnerCore>>>,
@@ -177,23 +202,6 @@ fn bind_ime_listeners(
         },
     )?);
 
-    let core_kd = Rc::clone(core);
-    handles.push(add_listener(
-        &target,
-        "keydown",
-        move |ev: web_sys::KeyboardEvent| {
-            super::events::handle_key_event(&core_kd, &ev, true);
-        },
-    )?);
-
-    let core_ku = Rc::clone(core);
-    handles.push(add_listener(
-        &target,
-        "keyup",
-        move |ev: web_sys::KeyboardEvent| {
-            super::events::handle_key_event(&core_ku, &ev, false);
-        },
-    )?);
-
+    bind_ime_key_listeners(&target, core, &mut handles)?;
     Ok(handles)
 }

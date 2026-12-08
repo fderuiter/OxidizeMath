@@ -424,38 +424,6 @@ pub fn evaluate_integrity_gates(
     )
 }
 
-fn verify_or_update_declarative_trust(report: &IntegrityReport, update_trust: bool) -> bool {
-    let trust_path = Path::new(trust::TRUST_FILE_NAME);
-    let live = PyramidTelemetry {
-        certified_solvers: report.certified_solvers,
-        max_interval_width: report.max_interval_width,
-        tier_counts: report.tier_counts.clone(),
-        interval_bounds: report.interval_bounds.clone(),
-        lean4_proof_digests: report.lean4_proof_digests.clone(),
-        lean4_proof_bindings: report.lean4_proof_bindings.clone(),
-    };
-    if update_trust {
-        let manifest = trust::VerificationTrustManifest::from_pyramid(&live);
-        if let Err(errs) = trust::validate_trust_manifest_bounds(&manifest, trust_path) {
-            errs.iter().for_each(|e| eprintln!("  - {e}"));
-            return false;
-        }
-        return trust::write_trust_manifest(&manifest, trust_path)
-            .map_err(|err| eprintln!("[!] {err}"))
-            .is_ok();
-    }
-    match trust::load_trust_manifest(trust_path)
-        .and_then(|manifest| trust::verify_pyramid_against_trust(&live, &manifest))
-    {
-        Ok(()) => true,
-        Err(errs) => {
-            eprintln!("\n[!] Declarative trust check failed:");
-            errs.iter().for_each(|e| eprintln!("  - {e}"));
-            false
-        }
-    }
-}
-
 pub fn run_report_with_options(
     native_cov_pct: f64,
     wasm_cov_pct: f64,
@@ -468,33 +436,35 @@ pub fn run_report_with_options(
     let (config, debt_caps) = match load_suite_and_debt_configs_strict(None) {
         Ok(pair) => pair,
         Err(err) => {
-            eprintln!("[!] {err}");
-            return false;
+            return {
+                eprintln!("[!] {err}");
+                false
+            };
         }
     };
     let mut combined_extra: Vec<String> = debt.extra_debt.to_vec();
     if let Some(cfg) = &debt_caps {
-        combined_extra.extend(crate::whitelist::debt::evaluate_opt_out_caps(
+        let caps = crate::whitelist::debt::evaluate_opt_out_caps(
             cfg,
             &m.opt_outs,
             &m.opted_out_prod_funcs,
-        ));
+        );
+        combined_extra.extend(caps);
     }
     let merged_debt = DebtSources {
-        unverified_crates: debt.unverified_crates,
-        file_length_debt: debt.file_length_debt,
-        entropy_debt: debt.entropy_debt,
         extra_debt: &combined_extra,
+        ..*debt
     };
     let eval = evaluate_integrity_gates(native_cov_pct, wasm_cov_pct, m, &merged_debt, &config);
     print_dashboard(&eval);
-    if !eval.report.passed || !verify_or_update_declarative_trust(&eval.report, update_trust) {
+    if !eval.report.passed || !trust::verify_or_update_declarative_trust(&eval.report, update_trust)
+    {
         return false;
     }
 
-    let target = output_cert
-        .or_else(|| (mode == ReportMode::Write).then(|| Path::new(trust::DEFAULT_OUTPUT_CERT_REL)));
-    if let Some(cert_path) = target
+    let default_cert =
+        (mode == ReportMode::Write).then(|| Path::new(trust::DEFAULT_OUTPUT_CERT_REL));
+    if let Some(cert_path) = output_cert.or(default_cert)
         && let Err(err) = certificate::write_certificate_only(&eval.report, cert_path)
     {
         eprintln!("[!] {err}");

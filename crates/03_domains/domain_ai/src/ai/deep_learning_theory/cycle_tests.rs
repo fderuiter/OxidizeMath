@@ -31,6 +31,7 @@ fn test_train_step_rejects_nan_and_dimension_mismatch() {
 }
 
 #[test]
+#[verified_engine::verified]
 fn test_binary_1d_mlp_trains_under_sgd_adam_and_zero_alloc_workspace() {
     let x = Vector::from_vec(vec![1.0, -0.5]);
     let y = Vector::from_vec(vec![1.0]);

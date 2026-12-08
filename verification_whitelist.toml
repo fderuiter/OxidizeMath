@@ -198,6 +198,10 @@ path = "egui_plot:src/sidecar_3d_tests.rs"
 reason = "tests"
 
 [[verify_suite.opt_outs]]
+path = "math_explorer_gui:build_contract.rs"
+reason = "gui_tool"
+
+[[verify_suite.opt_outs]]
 path = "math_explorer_gui:build_snapshot.rs"
 reason = "gui_tool"
 

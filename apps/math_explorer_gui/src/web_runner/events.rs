@@ -101,6 +101,26 @@ pub(crate) fn install_dom_listeners(
     Ok(handles)
 }
 
+fn push_pointer_moved(
+    core: &Rc<RefCell<Option<RunnerCore>>>,
+    canvas: &HtmlCanvasElement,
+    ev: &MouseEvent,
+) {
+    if let Ok(mut guard) = core.try_borrow_mut() {
+        if let Some(runner) = guard.as_mut() {
+            let pos = pos_from_client(
+                canvas,
+                f64::from(ev.client_x()),
+                f64::from(ev.client_y()),
+                runner.egui_ctx.zoom_factor(),
+            );
+            runner.input.raw.modifiers = modifiers_from_mouse(ev);
+            runner.input.raw.events.push(egui::Event::PointerMoved(pos));
+            runner.request_repaint();
+        }
+    }
+}
+
 fn install_pointer_and_wheel_listeners(
     canvas: &HtmlCanvasElement,
     core: &Rc<RefCell<Option<RunnerCore>>>,
@@ -133,21 +153,7 @@ fn install_pointer_and_wheel_listeners(
     handles.push(add_listener(
         &target,
         "mousemove",
-        move |ev: MouseEvent| {
-            if let Ok(mut guard) = core_move.try_borrow_mut() {
-                if let Some(runner) = guard.as_mut() {
-                    let pos = pos_from_client(
-                        &canvas_move,
-                        f64::from(ev.client_x()),
-                        f64::from(ev.client_y()),
-                        runner.egui_ctx.zoom_factor(),
-                    );
-                    runner.input.raw.modifiers = modifiers_from_mouse(&ev);
-                    runner.input.raw.events.push(egui::Event::PointerMoved(pos));
-                    runner.request_repaint();
-                }
-            }
-        },
+        move |ev: MouseEvent| push_pointer_moved(&core_move, &canvas_move, &ev),
     )?);
 
     let core_leave = Rc::clone(core);
@@ -168,9 +174,7 @@ fn install_pointer_and_wheel_listeners(
     handles.push(add_listener(
         &target,
         "contextmenu",
-        move |ev: MouseEvent| {
-            ev.prevent_default();
-        },
+        move |ev: MouseEvent| ev.prevent_default(),
     )?);
     Ok(())
 }

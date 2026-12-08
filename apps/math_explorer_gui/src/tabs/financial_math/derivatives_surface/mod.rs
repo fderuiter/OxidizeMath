@@ -200,6 +200,17 @@ impl DerivativesRoughVolTool {
         }
 
         let v0 = self.base_vol * self.base_vol;
+        self.recompute_heston_smile(v0, &log_k, &strikes);
+        self.recompute_sabr_smile(&log_k, &strikes);
+        self.recompute_rbergomi_smile(v0, &log_k, &strikes);
+    }
+
+    fn recompute_heston_smile(
+        &mut self,
+        v0: f64,
+        log_k: &[f64; SMILE_GRID_LEN],
+        strikes: &[f64; SMILE_GRID_LEN],
+    ) {
         let mkt = MarketContext {
             spot: self.spot,
             rate: self.rate,
@@ -219,14 +230,14 @@ impl DerivativesRoughVolTool {
             if heston_carr_madan_fft_into(
                 &hp,
                 &mkt,
-                &strikes,
+                strikes,
                 &cm_cfg,
                 &mut self.heston_fft_buf,
                 &mut prices,
             )
             .is_ok()
             {
-                heston_smile_iv_into(&mkt, &strikes, &prices, &mut ivs);
+                heston_smile_iv_into(&mkt, strikes, &prices, &mut ivs);
                 for i in 0..SMILE_GRID_LEN {
                     if ivs[i].is_finite() {
                         self.heston_pts
@@ -235,7 +246,13 @@ impl DerivativesRoughVolTool {
                 }
             }
         }
+    }
 
+    fn recompute_sabr_smile(
+        &mut self,
+        log_k: &[f64; SMILE_GRID_LEN],
+        strikes: &[f64; SMILE_GRID_LEN],
+    ) {
         let fwd = self.spot * ((self.rate - self.dividend_yield) * self.expiry).exp();
         let sabr_alpha = self.base_vol * fwd.powf(1.0 - self.sabr_beta);
         if let Ok(sp) = SabrParams::try_new(
@@ -252,7 +269,14 @@ impl DerivativesRoughVolTool {
                 }
             }
         }
+    }
 
+    fn recompute_rbergomi_smile(
+        &mut self,
+        v0: f64,
+        log_k: &[f64; SMILE_GRID_LEN],
+        strikes: &[f64; SMILE_GRID_LEN],
+    ) {
         if let Ok(rb) = RoughBergomiParams::try_new(v0, self.vol_of_vol * 2.0, self.rho, self.hurst)
         {
             let rcfg = RoughSmileConfig {
@@ -272,7 +296,7 @@ impl DerivativesRoughVolTool {
                 fft_a: &mut self.fft_a_buf,
                 fft_b: &mut self.fft_b_buf,
             };
-            if rough_bergomi_smile_into(&rb, &rcfg, &strikes, &mut ws, &mut accum, &mut rb_ivs)
+            if rough_bergomi_smile_into(&rb, &rcfg, strikes, &mut ws, &mut accum, &mut rb_ivs)
                 .is_ok()
             {
                 for i in 0..SMILE_GRID_LEN {
