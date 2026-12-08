@@ -82,6 +82,24 @@ pub(super) fn active_param_map(tool: &OdeSolverTool) -> HashMap<String, f64> {
     params
 }
 
+fn build_scalar_for_tool(
+    tool: &OdeSolverTool,
+    expr: &Expr,
+    symbolic_rhs: &str,
+    params: &HashMap<String, f64>,
+    steps: usize,
+) -> Option<CodeArtifact> {
+    build_scalar_ode_artifact(&ScalarOdeSpec {
+        expr,
+        symbolic_rhs,
+        params,
+        y0: tool.params.ic_y0,
+        dt: tool.params.dt,
+        total_time: tool.params.total_time,
+        steps,
+    })
+}
+
 pub(super) fn build_code_artifact(tool: &OdeSolverTool) -> Option<CodeArtifact> {
     if !tool.has_finite_parameters() {
         return None;
@@ -96,39 +114,16 @@ pub(super) fn build_code_artifact(tool: &OdeSolverTool) -> Option<CodeArtifact> 
         OdePreset::Custom => {
             let expr = tool.custom.math_input.expr()?;
             let sym = expr.to_latex();
-            build_scalar_ode_artifact(&ScalarOdeSpec {
-                expr,
-                symbolic_rhs: &sym,
-                params: &params,
-                y0: tool.params.ic_y0,
-                dt: tool.params.dt,
-                total_time: tool.params.total_time,
-                steps,
-            })
+            build_scalar_for_tool(tool, expr, &sym, &params, steps)
         }
         OdePreset::Exponential => {
             let (_, expr) = parse_equation("k * y").ok()?;
-            build_scalar_ode_artifact(&ScalarOdeSpec {
-                expr: &expr,
-                symbolic_rhs: r"k \cdot y",
-                params: &params,
-                y0: tool.params.ic_y0,
-                dt: tool.params.dt,
-                total_time: tool.params.total_time,
-                steps,
-            })
+            build_scalar_for_tool(tool, &expr, r"k \cdot y", &params, steps)
         }
         OdePreset::LogisticGrowth => {
             let (_, expr) = parse_equation("r * y * (1 - y / cap_k)").ok()?;
-            build_scalar_ode_artifact(&ScalarOdeSpec {
-                expr: &expr,
-                symbolic_rhs: r"r \cdot y \cdot \left(1 - \frac{y}{K}\right)",
-                params: &params,
-                y0: tool.params.ic_y0,
-                dt: tool.params.dt,
-                total_time: tool.params.total_time,
-                steps,
-            })
+            let rhs = r"r \cdot y \cdot \left(1 - \frac{y}{K}\right)";
+            build_scalar_for_tool(tool, &expr, rhs, &params, steps)
         }
         OdePreset::HarmonicOscillator => build_harmonic_ode_artifact(
             tool.params.param_k,

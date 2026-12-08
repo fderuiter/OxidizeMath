@@ -42,6 +42,7 @@ const KNOWN_NUMERICAL_REASONS: &[&str] = &[
     "CSR col_idx and weights lengths must match row_ptr[n_nodes]",
     "CSR row_ptr must be monotonically non-decreasing",
     "CSR column indices must be < n_nodes and weights must be finite",
+    "CSR graph slices failed structural or finiteness validation",
     "Failed to initialize multivariate QMC integrator",
     "Multivariate QMC unit-cube integration failed",
     "Failed to invert (V-U) in Padé approximation",

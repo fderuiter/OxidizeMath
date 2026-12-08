@@ -118,9 +118,8 @@ fn are_seeded_orbits_finite(tool: &OdeSolverTool) -> bool {
         })
 }
 
-/// Checks whether an [`OdeSolverTool`] is in a completely finite numerical state.
-pub(super) fn is_finite_ode_state(tool: &OdeSolverTool) -> bool {
-    let params_finite = match tool.params.preset {
+fn preset_params_finite(tool: &OdeSolverTool) -> bool {
+    match tool.params.preset {
         OdePreset::Exponential => tool.params.param_k.is_finite(),
         OdePreset::Custom if tool.custom.custom_coupled => {
             tool.params.ic_v0.is_finite()
@@ -164,13 +163,17 @@ pub(super) fn is_finite_ode_state(tool: &OdeSolverTool) -> bool {
                     .iter()
                     .all(|v| v.is_finite())
         }
-    };
+    }
+}
+
+/// Checks whether an [`OdeSolverTool`] is in a completely finite numerical state.
+pub(super) fn is_finite_ode_state(tool: &OdeSolverTool) -> bool {
     if tool.analysis.diverged
         || !tool.params.dt.is_finite()
         || !tool.params.total_time.is_finite()
         || !tool.params.ic_y0.is_finite()
         || !tool.phase.t_slice.is_finite()
-        || !params_finite
+        || !preset_params_finite(tool)
         || !are_seeded_orbits_finite(tool)
     {
         return false;

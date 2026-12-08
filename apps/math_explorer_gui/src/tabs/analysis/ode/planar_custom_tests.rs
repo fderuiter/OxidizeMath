@@ -138,17 +138,19 @@ fn assert_planar_ui_renders_single_synthesized_bank(tool: &mut OdeSolverTool) {
     );
 }
 
+fn new_planar_custom_tool() -> OdeSolverTool {
+    let mut ode = OdeSolverTool::default();
+    ode.params.preset = OdePreset::PlanarCustom;
+    ode.params.ic_y0 = 1.0;
+    ode.params.ic_v0 = 0.5;
+    ode.params.dt = 0.05;
+    ode.params.total_time = 3.0;
+    ode
+}
+
 #[test]
 fn test_planar_custom_scope_rules_and_caps_preserve_last_valid_bytecode() {
-    let mut tool = {
-        let mut __ode = OdeSolverTool::default();
-        __ode.params.preset = OdePreset::PlanarCustom;
-        __ode.params.ic_y0 = 1.0;
-        __ode.params.ic_v0 = 0.5;
-        __ode.params.dt = 0.05;
-        __ode.params.total_time = 3.0;
-        __ode
-    };
+    let mut tool = new_planar_custom_tool();
     tool.custom
         .planar_x_input
         .set_expression("r * x * (1 - x / cap_k) - k * x * y");
@@ -449,6 +451,6 @@ fn assert_planar_ab_atlas_and_teleport(tool: &mut OdeSolverTool) {
     });
     assert_eq!(tool.custom.planar_bank.active_value("a"), Some(-0.35));
     assert_eq!(tool.custom.planar_bank.active_value("b"), Some(-0.45));
-    assert!((super::atlas::panel::atlas_param_value(&tool, "a") - (-0.35)).abs() < 1e-12);
+    assert!((super::atlas::panel::atlas_param_value(tool, "a") - (-0.35)).abs() < 1e-12);
     assert_eq!(tool.snapshot_manager.history_len(), 1);
 }

@@ -206,19 +206,8 @@ fn test_pipeline_dag_remaps_swap_rotate_clone_and_prune_inactive() {
 }
 
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
-#[test]
-fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
-    let ctx = egui::Context::default();
-    let mut app = MathExplorerApp::default();
-    app.set_layout(ViewportLayout::SplitHorizontal);
-    select_pane_tool(&mut app, 0, "GraphEditorTool");
-    select_pane_tool(&mut app, 1, "NeuralNetworkVizTool");
-
-    let mut pos = BTreeMap::new();
-    for i in 0..6 {
-        pos.insert(i, (i as f32 * 25.0, 10.0));
-    }
+fn seed_sample_graph_pane(app: &mut MathExplorerApp, pane: usize) {
+    let pos: BTreeMap<usize, (f32, f32)> = (0..6).map(|i| (i, (i as f32 * 25.0, 10.0))).collect();
     let graph_json = serde_json::to_string(&SerializedGraphState {
         node_positions: pos,
         edges: vec![(0, 1, 1.5), (1, 2, 2.0), (0, 3, 1.0)],
@@ -228,7 +217,7 @@ fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
         congestion: Default::default(),
     })
     .unwrap();
-    app.pane_tab_mut(0)
+    app.pane_tab_mut(pane)
         .unwrap()
         .framework_mut()
         .unwrap()
@@ -237,6 +226,18 @@ fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
         .unwrap()
         .try_load_state(&graph_json)
         .unwrap();
+}
+
+#[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
+#[test]
+fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
+    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let ctx = egui::Context::default();
+    let mut app = MathExplorerApp::default();
+    app.set_layout(ViewportLayout::SplitHorizontal);
+    select_pane_tool(&mut app, 0, "GraphEditorTool");
+    select_pane_tool(&mut app, 1, "NeuralNetworkVizTool");
+    seed_sample_graph_pane(&mut app, 0);
 
     let unlinked_frag = app.encode_current_share_fragment().unwrap();
     assert!(!unlinked_frag.contains("&pipe="));

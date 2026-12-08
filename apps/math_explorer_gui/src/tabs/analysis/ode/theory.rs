@@ -360,24 +360,29 @@ impl super::OdeSolverTool {
     pub(crate) fn build_full_export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         super::series_cache::build_full_export_datasets(self)
     }
+    #[cfg(test)]
     pub(crate) fn apply_atlas_teleport(&mut self, ev: crate::async_sim::atlas::AtlasTeleportEvent) {
         super::atlas::panel::apply_atlas_teleport(self, ev);
     }
     pub(crate) fn render_ode_atlas_panel(&mut self, ui: &mut eframe::egui::Ui, changed: &mut bool) {
         super::atlas::panel::render_ode_atlas_panel(self, ui, changed);
     }
+    #[cfg(test)]
     pub(crate) fn clamp_instability_parameters(&mut self) {
         super::recovery::clamp_instability_parameters(self);
     }
+    #[cfg(test)]
     pub(crate) fn reset_parameters(&mut self) {
         super::recovery::reset_parameters(self);
     }
+    #[cfg(test)]
     pub(crate) fn view_mode(&self) -> super::phase::PlotViewMode {
         super::phase::view_mode(self)
     }
     pub(crate) fn set_view_mode(&mut self, mode: super::phase::PlotViewMode) {
         super::phase::set_view_mode(self, mode);
     }
+    #[cfg(test)]
     pub(crate) fn t_slice(&self) -> f64 {
         super::phase::t_slice(self)
     }
@@ -398,12 +403,15 @@ impl super::OdeSolverTool {
     pub(crate) fn is_phase_plane_active(&self) -> bool {
         super::phase_plane::is_phase_plane_active(self)
     }
+    #[cfg(test)]
     pub(crate) fn seed_orbit(&mut self, ic: [f64; 2]) {
         super::phase_plane::seed_orbit(self, ic);
     }
+    #[cfg(test)]
     pub(crate) fn compute_quiver_arrows(&self) -> (Vec<[f64; 2]>, Vec<[f64; 2]>) {
         super::phase_plane::compute_quiver_arrows(self)
     }
+    #[cfg(test)]
     pub(crate) fn compute_nullcline_segments(
         &self,
     ) -> (
@@ -437,9 +445,11 @@ impl super::OdeSolverTool {
     pub(crate) fn build_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
         super::code_export::build_code_artifact(self)
     }
+    #[cfg(test)]
     pub(crate) fn apply_poincare_point(&mut self, tau: f64, delta: f64) {
         super::poincare_map::apply_poincare_point(self, tau, delta);
     }
+    #[cfg(test)]
     pub(crate) fn rhs_instruction_cost(&self) -> usize {
         super::budget::rhs_instruction_cost(self)
     }

@@ -292,6 +292,24 @@ fn test_bet_size_drag_values_sync_formats_and_skip_american_dead_zone() {
     assert!(tool.has_finite_parameters());
 }
 
+fn corrupt_tool_parameter(fw: &mut SimulationFramework, tool_id: &str) {
+    let tool = fw.active_tool.as_mut().unwrap().as_any_mut().unwrap();
+    match tool_id {
+        "FractalViewer" => tool.downcast_mut::<FractalViewer>().unwrap().zoom = f64::NAN,
+        "ActivationFunctionsTool" => {
+            tool.downcast_mut::<ActivationFunctionsTool>()
+                .unwrap()
+                .x_max = 500.0;
+        }
+        "BetSizeCalculatorTool" => {
+            tool.downcast_mut::<BetSizeCalculatorTool>()
+                .unwrap()
+                .american_odds = 0.0;
+        }
+        _ => {}
+    }
+}
+
 fn verify_tool_snapshot_gate_and_rollback(
     ctx: &egui::Context,
     domain: &str,
@@ -306,34 +324,7 @@ fn verify_tool_snapshot_gate_and_rollback(
         .clone()
         .expect("baseline expected");
 
-    if tool_id == "FractalViewer" {
-        fw.active_tool
-            .as_mut()
-            .unwrap()
-            .as_any_mut()
-            .unwrap()
-            .downcast_mut::<FractalViewer>()
-            .unwrap()
-            .zoom = f64::NAN;
-    } else if tool_id == "ActivationFunctionsTool" {
-        fw.active_tool
-            .as_mut()
-            .unwrap()
-            .as_any_mut()
-            .unwrap()
-            .downcast_mut::<ActivationFunctionsTool>()
-            .unwrap()
-            .x_max = 500.0;
-    } else if tool_id == "BetSizeCalculatorTool" {
-        fw.active_tool
-            .as_mut()
-            .unwrap()
-            .as_any_mut()
-            .unwrap()
-            .downcast_mut::<BetSizeCalculatorTool>()
-            .unwrap()
-            .american_odds = 0.0;
-    }
+    corrupt_tool_parameter(&mut fw, tool_id);
     if !fw.active_tool.as_ref().unwrap().has_finite_parameters() {
         fw.cache_valid_snapshot();
         assert_eq!(
