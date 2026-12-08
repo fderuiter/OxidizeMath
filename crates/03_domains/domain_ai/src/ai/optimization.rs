@@ -155,7 +155,20 @@ pub fn cross_entropy_loss<T: RealField + Copy>(
     Ok(if total > T::zero() { total } else { T::zero() })
 }
 
-/// Zero-allocation derivative of Cross-Entropy Loss combined with Softmax written into `out`.
+/// Derivative of Binary Cross-Entropy Loss combined with logistic sigmoid with respect to a scalar logit.
+///
+/// For $L(z, y) = -(y \ln \sigma(z) + (1 - y) \ln(1 - \sigma(z)))$, the analytical gradient is:
+/// $$\frac{\partial L}{\partial z} = \sigma(z) - y$$
+#[inline]
+#[verified_engine::verified]
+pub fn binary_cross_entropy_logit_prime<T: RealField + Copy>(z_logit: T, y_true: T) -> T {
+    if !z_logit.is_finite() || !y_true.is_finite() {
+        return T::zero();
+    }
+    crate::ai::activation_kernels::sigmoid_scalar(z_logit) - y_true
+}
+
+/// Zero-allocation derivative of Cross-Entropy Loss combined with Softmax (multiclass) or Sigmoid (1D binary) written into `out`.
 #[verified_engine::verified]
 pub fn cross_entropy_softmax_prime_into<T: RealField + Copy>(
     z_logits: &DVector<T>,
@@ -173,6 +186,10 @@ pub fn cross_entropy_softmax_prime_into<T: RealField + Copy>(
         out.fill(T::zero());
         return;
     }
+    if z_logits.len() == 1 {
+        out[0] = binary_cross_entropy_logit_prime(z_logits[0], y_true[0]);
+        return;
+    }
     let target_sum = y_true.iter().copied().fold(T::zero(), |acc, v| acc + v);
     if !target_sum.is_finite() {
         out.fill(T::zero());
@@ -184,11 +201,12 @@ pub fn cross_entropy_softmax_prime_into<T: RealField + Copy>(
     }
 }
 
-/// Derivative of Cross-Entropy Loss combined with Softmax.
+/// Derivative of Cross-Entropy Loss combined with Softmax (for `len > 1`) or Sigmoid (for `len == 1`).
 ///
 /// For $L(\mathbf{z}) = -\sum_j y_j \ln \hat{y}_j$ with $\hat{\mathbf{y}} = \operatorname{softmax}(\mathbf{z})$,
 /// the analytical gradient with respect to $\mathbf{z}$ is:
 /// $$\nabla_{\mathbf{z}} L = \left(\sum_j y_j\right)\hat{\mathbf{y}} - \mathbf{y}$$
+/// For 1D binary logits (`len == 1`), dispatches to [`binary_cross_entropy_logit_prime`]: $\sigma(z) - y$.
 #[verified_engine::verified(alloc_ok = "convenience_wrapper")]
 pub fn cross_entropy_softmax_prime<T: RealField + Copy>(
     z_logits: &DVector<T>,
