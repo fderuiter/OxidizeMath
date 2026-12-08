@@ -18,6 +18,12 @@ pub use math_scalars::{CsrError, ScalarError};
 #[cfg(feature = "ai")]
 pub use domain_ai::error::{AIError, LoraError};
 
+#[cfg(feature = "analytics")]
+pub use domain_analytics::error::{
+    AnalyticsError, DemographyError, EloError, Glicko2Error, MarketPricingError, MatchModelError,
+    MusicTheoryError, PsychometricsError, RankingError, StylometryError,
+};
+
 #[cfg(feature = "applied")]
 pub use domain_applied::error::{AppliedError, IsosurfaceError, VoxelGridError};
 
@@ -39,10 +45,7 @@ pub use domain_epidemiology::error::{
 };
 
 #[cfg(feature = "finance")]
-pub use domain_finance::error::{
-    CopulaError, EloError, FinanceError, Glicko2Error, MarketPricingError, OptionPricingError,
-    PortfolioError,
-};
+pub use domain_finance::error::{CopulaError, FinanceError, OptionPricingError, PortfolioError};
 
 #[cfg(feature = "medicine")]
 pub use domain_medicine::error::{
@@ -64,10 +67,9 @@ pub use domain_physics::error::{
 pub use pure_math::error::{
     AmbsError, AnalysisError, BraidError, EllipticCurveError, EvolutionError, FractranError,
     GameTheoryError, GraphTheoryError, HyperbolicError, KellyError, KnotError, LaurentError,
-    LinearAlgebraError, MarkovError, MatchModelError, MonteCarloError, NumberTheoryError,
-    OptimizationError, OuError, PoissonError, PureMathError, QueueingError, RiskError,
-    StochasticError, Su11HyperbolicError, TdaError, TensorError, TransformError, WardropError,
-    ZipError,
+    LinearAlgebraError, MarkovError, MonteCarloError, NumberTheoryError, OptimizationError,
+    OuError, PoissonError, PureMathError, QueueingError, RiskError, StochasticError,
+    Su11HyperbolicError, TdaError, TensorError, TransformError, WardropError, ZipError,
 };
 
 /// Unified result alias defaulting to [`Error`] across active `math_explorer` features.
@@ -135,6 +137,37 @@ define_facade_error! {
         #[cfg(feature = "ai")]
         Lora(LoraError),
 
+        /// Scientific analytics crate umbrella error.
+        #[cfg(feature = "analytics")]
+        Analytics(AnalyticsError),
+        /// Demography (Leslie/Lefkovitch, Euler-Lotka, Lee-Carter) error.
+        #[cfg(feature = "analytics")]
+        Demography(DemographyError),
+        /// Sports Elo rating error.
+        #[cfg(feature = "analytics")]
+        Elo(EloError),
+        /// Glicko-2 rating error.
+        #[cfg(feature = "analytics")]
+        Glicko2(Glicko2Error),
+        /// Market pricing, devigging, and cross-book execution error.
+        #[cfg(feature = "analytics")]
+        MarketPricing(MarketPricingError),
+        /// Calibrated 2D score-grid match model error.
+        #[cfg(feature = "analytics")]
+        MatchModel(MatchModelError),
+        /// Mathematical music theory error.
+        #[cfg(feature = "analytics")]
+        MusicTheory(MusicTheoryError),
+        /// Psychometrics (IRT, GRM, CAT, reliability) error.
+        #[cfg(feature = "analytics")]
+        Psychometrics(PsychometricsError),
+        /// Multi-competitor ranking (Plackett-Luce, Bradley-Terry) error.
+        #[cfg(feature = "analytics")]
+        Ranking(RankingError),
+        /// Quantitative stylometry error.
+        #[cfg(feature = "analytics")]
+        Stylometry(StylometryError),
+
         /// Applied mathematics crate umbrella error.
         #[cfg(feature = "applied")]
         Applied(AppliedError),
@@ -160,15 +193,6 @@ define_facade_error! {
         /// Copula modeling error.
         #[cfg(feature = "finance")]
         Copula(CopulaError),
-        /// Sports Elo rating error.
-        #[cfg(feature = "finance")]
-        Elo(EloError),
-        /// Glicko-2 rating error.
-        #[cfg(feature = "finance")]
-        Glicko2(Glicko2Error),
-        /// Market pricing, devigging, and cross-book execution error.
-        #[cfg(feature = "finance")]
-        MarketPricing(MarketPricingError),
         /// Black-Scholes-Merton option pricing error.
         #[cfg(feature = "finance")]
         OptionPricing(OptionPricingError),
@@ -326,9 +350,6 @@ define_facade_error! {
         /// Markov process error.
         #[cfg(feature = "pure_math")]
         Markov(MarkovError),
-        /// Calibrated 2D score-grid match model error.
-        #[cfg(feature = "pure_math")]
-        MatchModel(MatchModelError),
         /// Monte Carlo, quasi-Monte Carlo, and bootstrap estimation error.
         #[cfg(feature = "pure_math")]
         MonteCarlo(MonteCarloError),

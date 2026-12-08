@@ -21,6 +21,7 @@ members = [
     "crates/02_engines/engine_spectral",
     "crates/02_engines/engine_symbolic",
     "crates/03_domains/domain_ai",
+    "crates/03_domains/domain_analytics",
     "crates/03_domains/domain_applied",
     "crates/03_domains/domain_biology",
     "crates/03_domains/domain_climate",

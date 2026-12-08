@@ -52,6 +52,9 @@ pub use verified_engine;
 #[cfg(feature = "ai")]
 pub use domain_ai::ai;
 
+#[cfg(feature = "analytics")]
+pub use domain_analytics::analytics;
+
 #[cfg(feature = "applied")]
 pub mod applied {
     //! Applied mathematics, scientific computing, control plants, and compatibility re-exports.
@@ -59,15 +62,16 @@ pub mod applied {
     //! # Example
     //!
     //! ```rust
-    //! use oxidizemath::applied::algorithms::sorting::radix_sort_u32;
+    //! use oxidizemath::applied::algorithms::sorting::radix_sort;
     //!
-    //! let mut data = [42_u32, 7, 19, 3];
-    //! radix_sort_u32(&mut data);
-    //! assert_eq!(data, [3, 7, 19, 42]);
+    //! let result = radix_sort(&[42_u64, 7, 19, 3]);
+    //! assert_eq!(result.sorted_data, vec![3, 7, 19, 42]);
     //! ```
     #[cfg(feature = "ai")]
     pub use ::domain_ai::ai::{grpo, lorahub};
-    pub use ::domain_applied::applied::{algorithms, error, favoritism, game_theory, isosurface};
+    #[cfg(feature = "analytics")]
+    pub use ::domain_analytics::analytics::favoritism;
+    pub use ::domain_applied::applied::{algorithms, error, game_theory, isosurface};
     #[cfg(feature = "biology")]
     pub use ::domain_biology::biology::cannibalism;
     #[cfg(feature = "engineering")]

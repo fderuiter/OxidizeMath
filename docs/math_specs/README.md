@@ -1,6 +1,6 @@
 # Canonical Mathematical Specifications
 
-This directory provides canonical 4-part mathematical contracts (governing equations, peer-reviewed bibliography citations, numerical stability bounds, and domains of validity) for public mathematical models, steppers, and solvers across all 17 mathematical and solver crates in OxidizeMath, linked directly to [`papers/references.bib`](../../papers/references.bib) and the LaTeX manuscripts in `papers/`.
+This directory provides canonical 4-part mathematical contracts (governing equations, peer-reviewed bibliography citations, numerical stability bounds, and domains of validity) for public mathematical models, steppers, and solvers across all 18 mathematical and solver crates in OxidizeMath, linked directly to [`papers/references.bib`](../../papers/references.bib) and the LaTeX manuscripts in `papers/`.
 
 ## Crate Specifications
 
@@ -12,6 +12,7 @@ This directory provides canonical 4-part mathematical contracts (governing equat
 - [`engine_symbolic`](engine_symbolic.md): `#![no_std]` hash-consed `ByteArena` expression DAGs, memoized higher-order symbolic differentiation, univariate polynomial algebra (Yun square-free factorization, Sturm isolation, resultants), and zero-allocation flat Wengert `ReverseTape<T>` automatic differentiation.
 - [`pure_math`](pure_math.md): Arbitrary-precision modular arithmetic, dense linear systems, ODE/PDE solvers, discrete Kalman state estimation, evolutionary replicator dynamics, triangulated cortical surface meshes, symplectic/Langevin momentum dynamics, stochastic/Markov dynamics, optimization (`SGD`, `Adam`, $L_1$ least squares), and partition/quasiperfect number theory.
 - [`domain_ai`](domain_ai.md): Multi-layer perceptrons, Transformer multi-head attention, 3D Gaussian Splatting, Score Distillation Sampling, self-calibration, LoRAHub adapter ensembles, GRPO policy optimization, and tabular reinforcement learning.
+- [`domain_analytics`](domain_analytics.md): Plackett-Luce and Bradley-Terry rankings, 1PL/2PL/3PL IRT and Samejima GRM psychometrics with Fisher CAT, Leslie/Lefkovitch/Euler-Lotka/Lee-Carter demography, Burrows's Delta and Zipf-Mandelbrot stylometry, prime-limit/Tonnetz/Bjorklund/Plomp-Levelt music theory, and Elo/Glicko-2/market pricing/Dixon-Coles match models.
 - [`domain_applied`](domain_applied.md): Spatial/mean-field games, mechanism design, Marching Cubes isosurfaces, closed-loop control plants, favoritism models, and core applied algorithms.
 - [`domain_biology`](domain_biology.md): Hodgkin-Huxley membrane excitability, Kuramoto phase synchronization, Turing reaction-diffusion morphogenesis, 2D finite-difference diffusion, FFT Lenia, age-structured cannibalism PDEs, and enzyme kinetics.
 - [`domain_climate`](domain_climate.md): Climate-Invariant Encoding and Representation Alignment (`Cera`, `AutoencoderModel`, `PredictorModel`) with Earth Mover's Distance alignment.
@@ -24,7 +25,7 @@ This directory provides canonical 4-part mathematical contracts (governing equat
 
 ## 4-Part Docstring Contract
 
-Every public mathematical solver, stepper, or model across the 17 mathematical and solver crates satisfies four verifiable docstring sections (inline or via `#[doc = include_str!("...")]`):
+Every public mathematical solver, stepper, or model across the 18 mathematical and solver crates satisfies four verifiable docstring sections (inline or via `#[doc = include_str!("...")]`):
 
 1. **Governing Equation**: Display (`$$...$$`) or inline (`$...$`) LaTeX equation, or compile-time `#[embed_theory("papers/...", label = "...")]` extraction.
 2. **Citation**: Peer-reviewed `DOI` / `arXiv` identifier or relative link to the canonical `docs/math_specs/<crate>.md` specification anchored in [`papers/references.bib`](../../papers/references.bib).

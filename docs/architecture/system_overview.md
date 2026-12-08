@@ -41,7 +41,7 @@ graph TD
 
 ## Crate Dependency Topology
 
-The following Mermaid diagram shows the primary dependency graph across all 40 workspace crates:
+The following Mermaid diagram shows the primary dependency graph across all 41 workspace crates:
 
 ```mermaid
 graph TD
@@ -63,6 +63,7 @@ graph TD
 
     subgraph Tier_03_Domains["03_domains (Isolated Scientific Domains)"]
         AI[domain_ai]
+        Ana[domain_analytics]
         Phys[domain_physics]
         Bio[domain_biology]
         App[domain_applied]
@@ -156,7 +157,7 @@ graph TD
 
 ## Workspace Crate Catalog
 
-The workspace contains all 40 member crates declared in `Cargo.toml`:
+The workspace contains all 41 member crates declared in `Cargo.toml`:
 
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
@@ -181,6 +182,7 @@ The workspace contains all 40 member crates declared in `Cargo.toml`:
 | `crates/02_engines/engine_spectral` | `#![no_std]` Bluestein arbitrary-length 1D/2D FFT/RFFT, CZT, STFT, cross-correlation, and Haar/`db4` wavelets | [engine_spectral](../../crates/02_engines/engine_spectral/README.md) |
 | `crates/02_engines/engine_symbolic` | `#![no_std]` hash-consed `ByteArena` DAG, univariate polynomial algebra, and flat Wengert `ReverseTape` AD | [engine_symbolic](../../crates/02_engines/engine_symbolic/README.md) |
 | `crates/03_domains/domain_ai` | Neural networks, transformers, and RL models | [domain_ai](../../crates/03_domains/domain_ai/README.md) |
+| `crates/03_domains/domain_analytics` | Rankings, psychometrics, demography, stylometry, music theory, and sports/market analytics | [domain_analytics](../../crates/03_domains/domain_analytics/README.md) |
 | `crates/03_domains/domain_applied` | Clinical trials, portfolio QP, mean-field games, isosurfaces | [domain_applied](../../crates/03_domains/domain_applied/README.md) |
 | `crates/03_domains/domain_biology` | Neuroscience, morphogenesis, and kinetics | [domain_biology](../../crates/03_domains/domain_biology/README.md) |
 | `crates/03_domains/domain_climate` | Climate modeling and CERA framework | [cera_framework](cera_framework.md) |

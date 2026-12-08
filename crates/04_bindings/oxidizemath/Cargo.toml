@@ -29,6 +29,7 @@ math_rng = { path = "../../00_foundation/math_rng", features = ["std"] }
 pure_math = { path = "../../01_pure/pure_math", optional = true }
 domain_applied = { path = "../../03_domains/domain_applied", optional = true }
 domain_ai = { path = "../../03_domains/domain_ai", optional = true }
+domain_analytics = { path = "../../03_domains/domain_analytics", optional = true }
 domain_physics = { path = "../../03_domains/domain_physics", optional = true }
 domain_biology = { path = "../../03_domains/domain_biology", optional = true }
 domain_climate = { path = "../../03_domains/domain_climate", optional = true }
@@ -60,6 +61,7 @@ pure_math = [
 ]
 applied = ["pure_math", "dep:domain_applied"]
 ai = ["pure_math", "dep:domain_ai"]
+analytics = ["pure_math", "dep:domain_analytics"]
 biology = ["pure_math", "dep:domain_biology"]
 climate = ["pure_math", "dep:domain_climate"]
 engineering = ["pure_math", "dep:domain_engineering"]

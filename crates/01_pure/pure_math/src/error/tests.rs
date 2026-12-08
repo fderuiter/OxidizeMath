@@ -31,7 +31,6 @@ fn test_pure_math_umbrella_variants_preserve_source_and_diagnostics() {
     let cases: Vec<PureMathError> = vec![
         KellyError::InvalidOdds { value: 0.5 }.into(),
         MarkovError::from(sample_math_err()).into(),
-        MatchModelError::InvalidGoalRate { value: -1.0 }.into(),
         MonteCarloError::ZeroReplicates.into(),
         NumberTheoryError::ModuloError.into(),
         OuError::InvalidTimeStep { value: 0.0 }.into(),

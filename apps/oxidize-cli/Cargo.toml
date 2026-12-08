@@ -26,6 +26,7 @@ default = []
 pure_math = ["oxidizemath/pure_math"]
 applied = ["pure_math", "oxidizemath/applied"]
 ai = ["pure_math", "oxidizemath/ai"]
+analytics = ["pure_math", "oxidizemath/analytics"]
 biology = ["pure_math", "oxidizemath/biology"]
 climate = ["pure_math", "oxidizemath/climate"]
 engineering = ["pure_math", "oxidizemath/engineering"]
@@ -102,7 +103,7 @@ required-features = ["biology"]
 
 [[example]]
 name = "glicko2_demo"
-required-features = ["pure_math", "finance"]
+required-features = ["analytics"]
 
 [[example]]
 name = "bench_lorahub"
@@ -142,7 +143,7 @@ required-features = ["physics"]
 
 [[example]]
 name = "favoritism_demo"
-required-features = ["applied"]
+required-features = ["applied", "analytics"]
 
 [[example]]
 name = "transformer_simple"
@@ -150,7 +151,7 @@ required-features = ["ai"]
 
 [[example]]
 name = "sports_analytics_demo"
-required-features = ["pure_math", "finance"]
+required-features = ["analytics", "finance"]
 
 [[example]]
 name = "demo_neuron_builder"

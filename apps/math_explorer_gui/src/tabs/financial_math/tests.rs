@@ -2,7 +2,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+#[cfg(feature = "analytics")]
 use super::market_devig::MarketDeviggingTool;
+#[cfg(feature = "analytics")]
 use super::market_execution::{ExecutionCalculatorMode, MarketExecutionTool};
 use super::FinancialMathTab;
 use crate::framework::{ExportFormat, InteractiveTool, SimulationFramework};
@@ -24,7 +26,9 @@ pub(crate) fn check_financial_math_tools(ctx: &egui::Context) {
     smoke_check_tool::<super::bet_size::BetSizeCalculatorTool>(ctx);
     smoke_check_tool::<super::bankroll_growth::BankrollGrowthTool>(ctx);
     smoke_check_tool::<super::correlated_risk::CorrelatedRiskScenarioTool>(ctx);
+    #[cfg(feature = "analytics")]
     smoke_check_tool::<MarketDeviggingTool>(ctx);
+    #[cfg(feature = "analytics")]
     smoke_check_tool::<MarketExecutionTool>(ctx);
     smoke_check_tool::<super::monte_carlo_workbench::MonteCarloWorkbenchTool>(ctx);
     smoke_check_tool::<super::portfolio_workbench::PortfolioCopulaWorkbenchTool>(ctx);
@@ -53,7 +57,9 @@ fn run_export_frame(framework: &mut SimulationFramework, format: ExportFormat) {
 #[test]
 fn test_financial_math_tab_selects_market_pricing_tools() {
     let mut tab = FinancialMathTab::default();
+    #[cfg(feature = "analytics")]
     assert!(tab.select_tool_by_name("Fair Odds & +EV Devigger"));
+    #[cfg(feature = "analytics")]
     assert!(tab.select_tool_by_name("Arbitrage, Dutching & Hedge"));
     assert!(tab.select_tool_by_name("Tail Risk & Drawdown"));
     assert!(tab.select_tool_by_name("Portfolio & Copula Risk Workbench"));
@@ -108,6 +114,7 @@ fn test_financial_math_workbenches_deferred_csv_json_png_svg_exports() {
     }
 }
 
+#[cfg(feature = "analytics")]
 #[test]
 fn test_market_devigger_renders_1x2_and_6way_simplex_guard_with_exports() {
     let mut framework = SimulationFramework::new("__devig_test__");
@@ -147,6 +154,7 @@ fn test_market_devigger_renders_1x2_and_6way_simplex_guard_with_exports() {
     assert!(svg.contains("<svg"));
 }
 
+#[cfg(feature = "analytics")]
 #[test]
 fn test_market_execution_renders_all_four_modes_and_exports_figures() {
     for (mode, out_png) in [

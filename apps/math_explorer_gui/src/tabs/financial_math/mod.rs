@@ -7,7 +7,9 @@ pub mod bankroll_ensemble;
 pub mod bankroll_growth;
 pub mod bet_size;
 pub mod correlated_risk;
+#[cfg(feature = "analytics")]
 pub mod market_devig;
+#[cfg(feature = "analytics")]
 pub mod market_execution;
 pub mod markowitz;
 pub mod monte_carlo_workbench;

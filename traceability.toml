@@ -1,4 +1,5 @@
 [links]
+analytics = "spec:domain_analytics_v1"
 radar = "mmwave_radiotherapy_setup.tex"
 generative_turbulence = "generative_turbulence.tex"
 ai = "spec:transformer_v1"
@@ -87,6 +88,7 @@ advanced_linear_algebra = "Validated"
 ai = "Validated"
 algorithmic_information_rust = "Experimental"
 algorithms = "Experimental"
+analytics = "Validated"
 astrophysics = "Validated"
 attention_is_all_you_need_rust = "Experimental"
 battery_degradation = "Validated"
