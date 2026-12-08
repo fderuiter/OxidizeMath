@@ -123,13 +123,16 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
     fn matrix_exponential(&self, a: &DMatrix<T>) -> Result<DMatrix<T>> {
         let n = a.nrows();
         let norm = self.matrix_norm_1(a);
-        let s = if norm > 1.0 {
-            (norm.log2().ceil() as i32).max(0)
-        } else {
-            0
-        };
+        let s = Self::pade_scaling_steps(norm)?;
 
         let scale = T::from_f64(2.0).powi(s);
+        if !scale.is_finite() || scale <= T::zero() {
+            return Err(MarkovError::Math(
+                math_commons::error::MathError::NumericalError {
+                    reason: "Padé matrix exponential scaling overflow or non-finite norm",
+                },
+            ));
+        }
         let a_scaled = a / scale;
 
         let a2 = &a_scaled * &a_scaled;
@@ -137,16 +140,16 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
         let a6 = &a2 * &a4;
 
         let c0 = T::one();
-        let c1 = T::from_f64(0.5);
-        let c2 = T::from_f64(1.0 / 9.0);
-        let c3 = T::from_f64(1.0 / 72.0);
-        let c4 = T::from_f64(1.0 / 1008.0);
-        let c5 = T::from_f64(1.0 / 30240.0);
-        let c6 = T::from_f64(1.0 / 1814400.0);
+        let c1 = T::from_f64(1.0 / 2.0);
+        let c2 = T::from_f64(5.0 / 44.0);
+        let c3 = T::from_f64(1.0 / 66.0);
+        let c4 = T::from_f64(1.0 / 792.0);
+        let c5 = T::from_f64(1.0 / 15840.0);
+        let c6 = T::from_f64(1.0 / 665280.0);
 
         let id = DMatrix::identity(n, n);
-        let u = &a_scaled * (&a6 * c6 + &a4 * c4 + &a2 * c2 + &id * c0);
-        let v = &a6 * c5 + &a4 * c3 + &a2 * c1 + &id * c0;
+        let u = &a_scaled * (&a4 * c5 + &a2 * c3 + &id * c1);
+        let v = &a6 * c6 + &a4 * c4 + &a2 * c2 + &id * c0;
 
         let lhs = &v - &u;
         let rhs = v + u;
@@ -165,6 +168,30 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
     }
 
     #[verified_engine::verified]
+    fn pade_scaling_steps(norm: f64) -> Result<i32> {
+        if !norm.is_finite() {
+            return Err(MarkovError::Math(
+                math_commons::error::MathError::NumericalError {
+                    reason: "Padé matrix exponential scaling overflow or non-finite norm",
+                },
+            ));
+        }
+        if norm > 0.25 {
+            let s_f64 = (norm / 0.25).log2().ceil();
+            if !s_f64.is_finite() || s_f64 > 1022.0 {
+                return Err(MarkovError::Math(
+                    math_commons::error::MathError::NumericalError {
+                        reason: "Padé matrix exponential scaling overflow or non-finite norm",
+                    },
+                ));
+            }
+            Ok((s_f64 as i32).max(0))
+        } else {
+            Ok(0)
+        }
+    }
+
+    #[verified_engine::verified]
     fn matrix_norm_1(&self, a: &DMatrix<T>) -> f64 {
         let mut max_sum: f64 = 0.0;
         for j in 0..a.ncols() {
@@ -172,6 +199,9 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
                 .column(j)
                 .iter()
                 .fold(0.0, |acc, &x| acc + x.to_f64().abs());
+            if !col_sum.is_finite() {
+                return col_sum;
+            }
             max_sum = max_sum.max(col_sum);
         }
         max_sum
@@ -181,7 +211,7 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
     ///
     /// # Errors
     ///
-    /// Returns an error if `transient_states` is empty or $Q$ is singular.
+    /// Returns an error if `transient_states` is empty, contains an out-of-bounds state index, or $Q$ is singular.
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn expected_absorption_times(&self, transient_states: &[usize]) -> Result<DVector<T>> {
         let n_t = transient_states.len();
@@ -189,6 +219,16 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
             return Err(MarkovError::InvalidState {
                 reason: "No transient states specified".to_string(),
             });
+        }
+        for &idx in transient_states {
+            if idx >= self.num_states {
+                return Err(MarkovError::InvalidState {
+                    reason: format!(
+                        "Transient state index {idx} out of bounds for {} states",
+                        self.num_states
+                    ),
+                });
+            }
         }
 
         let mut q = DMatrix::zeros(n_t, n_t);
