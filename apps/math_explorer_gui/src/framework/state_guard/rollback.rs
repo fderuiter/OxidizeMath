@@ -483,3 +483,16 @@ pub(in crate::framework) fn launch_starter_card(
     crate::framework::story_hud::clear_challenge_hud(fw);
     apply_starter_card(fw, card.title, card.tool_name, card.preset_json)
 }
+
+/// Dispatches a StateGuardAction remedy.
+pub(in crate::framework) fn handle_state_guard_action(
+    fw: &mut SimulationFramework,
+    action: StateGuardAction,
+) {
+    match action {
+        StateGuardAction::StepBack => _ = rollback_step_back(fw),
+        StateGuardAction::AutoScaleStepSize => _ = rollback_auto_scale_step_size(fw),
+        StateGuardAction::ClampParameters => clamp_parameters(fw),
+        StateGuardAction::ResetParameters => reset_parameters(fw),
+    }
+}

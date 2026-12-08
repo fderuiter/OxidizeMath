@@ -186,7 +186,7 @@ fn wasm_finish_startup_focuses_canvas_on_ok_and_respects_active_error_boundary()
         .unwrap()
         .dyn_into::<web_sys::HtmlCanvasElement>()
         .unwrap();
-    let runner = eframe::WebRunner::new();
+    let runner = crate::web_runner::WebRunner::new();
     finish_wasm_startup(&doc, Some(&window), &canvas, runner, Ok(()));
     assert!(doc.get_element_by_id("loading_indicator").is_none());
     assert_eq!(
@@ -200,7 +200,7 @@ fn wasm_finish_startup_focuses_canvas_on_ok_and_respects_active_error_boundary()
         .unwrap()
         .dyn_into::<web_sys::HtmlCanvasElement>()
         .unwrap();
-    let runner = eframe::WebRunner::new();
+    let runner = crate::web_runner::WebRunner::new();
     let err_box = doc.get_element_by_id("error_container").unwrap();
     let _ = err_box.set_attribute("style", "display: flex;");
     let _ = js_sys::Reflect::set(
@@ -250,7 +250,7 @@ fn wasm_webgl_context_lost_prevents_default_and_reveals_recovery_overlay() {
         .unwrap()
         .dyn_into::<web_sys::HtmlCanvasElement>()
         .unwrap();
-    let runner = eframe::WebRunner::new();
+    let runner = crate::web_runner::WebRunner::new();
     finish_wasm_startup(&doc, Some(&window), &canvas, runner, Ok(()));
     assert_eq!(
         doc.active_element().map(|el| el.id()).as_deref(),
@@ -423,7 +423,7 @@ fn wasm_finish_startup_routes_runtime_trap_to_runtime_category() {
         .unwrap()
         .dyn_into::<web_sys::HtmlCanvasElement>()
         .unwrap();
-    let runner = eframe::WebRunner::new();
+    let runner = crate::web_runner::WebRunner::new();
     finish_wasm_startup(
         &doc,
         Some(&window),

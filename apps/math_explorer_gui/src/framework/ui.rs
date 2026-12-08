@@ -283,7 +283,9 @@ impl SimulationFramework {
                     self.recovery.diagnostic_report.as_ref(),
                     self.recovery.last_valid_snapshot.is_some(),
                 ) {
-                    self.handle_state_guard_action(action);
+                    crate::framework::state_guard::rollback::handle_state_guard_action(
+                        self, action,
+                    );
                     ui.ctx().request_repaint();
                 }
             });

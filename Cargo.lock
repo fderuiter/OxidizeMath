@@ -1144,6 +1144,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "domain_analytics"
+version = "0.5.0"
+dependencies = [
+ "approx",
+ "diagnostics",
+ "engine_linalg",
+ "engine_opt",
+ "math_commons",
+ "math_diagnostics",
+ "math_memory",
+ "math_scalars",
+ "oxidize_core",
+ "pure_math",
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "verified_engine",
+]
+
+[[package]]
 name = "domain_applied"
 version = "0.5.0"
 dependencies = [
@@ -2773,6 +2794,7 @@ version = "0.1.0"
 dependencies = [
  "diagnostics",
  "domain_ai",
+ "domain_analytics",
  "domain_applied",
  "domain_biology",
  "domain_climate",
@@ -2853,10 +2875,12 @@ dependencies = [
 name = "math_explorer_gui"
 version = "0.5.0"
 dependencies = [
+ "accesskit_consumer",
  "chrono",
  "console_error_panic_hook",
  "diagnostics",
  "eframe",
+ "egui_glow",
  "egui_plot",
  "engine_linalg",
  "engine_opt",
@@ -3634,6 +3658,7 @@ dependencies = [
  "approx",
  "diagnostics",
  "domain_ai",
+ "domain_analytics",
  "domain_applied",
  "domain_biology",
  "domain_climate",

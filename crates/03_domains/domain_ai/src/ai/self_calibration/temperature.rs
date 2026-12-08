@@ -90,6 +90,7 @@ mod tests {
     use verified_engine::engine::VerifiedEngine;
 
     #[test]
+    #[verified_engine::verified]
     fn test_calculate_answer_entropy_probability_weighted_and_zero_alloc() {
         let mut responses = vec![
             Response {

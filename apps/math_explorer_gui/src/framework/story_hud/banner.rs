@@ -254,3 +254,33 @@ fn draw_observable_strip(
         }
     });
 }
+
+/// Dispatches polite ARIA live announcements for newly entered story steps or solved AST challenges.
+pub(in crate::framework) fn flush_hud_announcements(
+    fw: &mut super::SimulationFramework,
+    ctx: &eframe::egui::Context,
+) {
+    let hud = &mut fw.challenge.challenge_hud;
+    if let super::ChallengeHudMode::Story {
+        story, step_index, ..
+    } = hud.mode
+    {
+        let key = Some((story.id, step_index));
+        if let Some(step) = (hud.last_announced_story != key)
+            .then(|| story.steps.get(step_index))
+            .flatten()
+        {
+            let msg = format!(
+                "Guided story {}, step {} of {}: {}. {}",
+                story.title,
+                step_index + 1,
+                story.steps.len(),
+                step.title,
+                step.narrative
+            );
+            crate::accessibility::announce_live_status(ctx, msg);
+            hud.last_announced_story = key;
+        }
+    }
+    let _ = super::evaluate_challenge_predicates(fw, Some(ctx));
+}

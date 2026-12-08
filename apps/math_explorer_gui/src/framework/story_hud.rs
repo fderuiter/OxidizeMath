@@ -12,10 +12,6 @@ use std::hash::{Hash, Hasher};
 
 #[path = "story_hud/banner.rs"]
 pub(super) mod banner;
-#[path = "story_hud/eval.rs"]
-mod eval;
-
-pub(in crate::framework) use eval::{eval_sandbox_with_observables, flush_hud_announcements};
 
 /// Returns `true` when the enclosing [`SimulationFramework`] currently has an active inverse or AST goal challenge.
 #[must_use]
@@ -31,29 +27,25 @@ pub const MAX_GOAL_CLAUSES: usize = 16;
 /// Relational comparison operator evaluated between two `math_commons::ast::CompiledExpr` programs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ComparisonOp {
-    /// Strict greater-than (`>`).
     Gt,
-    /// Greater-than or equal (`>=`).
     Ge,
-    /// Strict less-than (`<`).
     Lt,
-    /// Less-than or equal (`<=`).
     Le,
-    /// Approximate equality (`==` / `=`).
     ApproxEq,
 }
 
 impl ComparisonOp {
     fn evaluate(self, lhs: f64, rhs: f64) -> bool {
-        lhs.is_finite()
-            && rhs.is_finite()
-            && match self {
-                Self::Gt => lhs > rhs,
-                Self::Ge => lhs >= rhs - 1e-9,
-                Self::Lt => lhs < rhs,
-                Self::Le => lhs <= rhs + 1e-9,
-                Self::ApproxEq => (lhs - rhs).abs() <= 1e-3,
-            }
+        if !lhs.is_finite() || !rhs.is_finite() {
+            return false;
+        }
+        match self {
+            Self::Gt => lhs > rhs,
+            Self::Ge => lhs >= rhs - 1e-9,
+            Self::Lt => lhs < rhs,
+            Self::Le => lhs <= rhs + 1e-9,
+            Self::ApproxEq => (lhs - rhs).abs() <= 1e-3,
+        }
     }
 }
 #[derive(Clone, Debug)]
@@ -389,13 +381,11 @@ pub(in crate::framework) fn launch_challenge(
         tool.sync_callouts(challenge.callouts);
     }
     let initial_state = fw.active_tool.as_ref().and_then(|t| t.export_url_state());
-    fw.challenge
-        .challenge_hud
-        .sandbox
-        .set_formula(challenge.predicate_expr);
-    fw.challenge.challenge_hud.last_announced_story = None;
-    fw.challenge.challenge_hud.announced_challenge_win = None;
-    fw.challenge.challenge_hud.mode = ChallengeHudMode::Challenge {
+    let hud = &mut fw.challenge.challenge_hud;
+    hud.sandbox.set_formula(challenge.predicate_expr);
+    hud.last_announced_story = None;
+    hud.announced_challenge_win = None;
+    hud.mode = ChallengeHudMode::Challenge {
         challenge,
         compiled,
         initial_state,
@@ -434,33 +424,56 @@ pub(in crate::framework) fn evaluate_challenge_predicates(
     if fw.challenge.challenge_hud.sandbox.is_open {
         eval_sandbox_with_observables(fw, &observables, ctx);
     }
+    let hud = &mut fw.challenge.challenge_hud;
     let ChallengeHudMode::Challenge {
         challenge,
         ref compiled,
         ref mut currently_satisfied,
         ref mut solved,
         ..
-    } = fw.challenge.challenge_hud.mode
+    } = hud.mode
     else {
         return None;
     };
     let satisfied = compiled
         .as_ref()
         .ok()
-        .and_then(|p| {
-            p.eval_observables(&observables, &mut fw.challenge.challenge_hud.vars_scratch)
-                .ok()
-        })
+        .and_then(|p| p.eval_observables(&observables, &mut hud.vars_scratch).ok())
         .unwrap_or(false);
     *currently_satisfied = satisfied;
     if satisfied {
         *solved = true;
         if let Some(egui_ctx) = ctx {
-            if fw.challenge.challenge_hud.announced_challenge_win != Some(challenge.id) {
+            if hud.announced_challenge_win != Some(challenge.id) {
                 crate::accessibility::announce_live_status(egui_ctx, challenge.win_message);
-                fw.challenge.challenge_hud.announced_challenge_win = Some(challenge.id);
+                hud.announced_challenge_win = Some(challenge.id);
             }
         }
     }
     Some(satisfied)
 }
+
+pub(in crate::framework) fn eval_sandbox_with_observables(
+    fw: &mut SimulationFramework,
+    observables: &[(&'static str, f64)],
+    ctx: Option<&egui::Context>,
+) {
+    let hud = &mut fw.challenge.challenge_hud;
+    let eval_res = match &hud.sandbox.compiled {
+        Ok(pred) => pred.eval_observables(observables, &mut hud.vars_scratch),
+        Err(err) => Err(err.clone()),
+    };
+    let now_true = matches!(eval_res, Ok(true));
+    if now_true && !hud.sandbox.announced_satisfied {
+        if let Some(egui_ctx) = ctx {
+            let msg = format!("Sandbox AST goal satisfied: {}", hud.sandbox.formula);
+            crate::accessibility::announce_live_status(egui_ctx, msg);
+            hud.sandbox.announced_satisfied = true;
+        }
+    } else if !now_true {
+        hud.sandbox.announced_satisfied = false;
+    }
+    hud.sandbox.last_eval = eval_res;
+}
+
+pub(in crate::framework) use banner::flush_hud_announcements;

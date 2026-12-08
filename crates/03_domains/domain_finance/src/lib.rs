@@ -37,7 +37,7 @@ pub mod __doctest_facade {
         };
         /// Historical `pure_math::statistics` shim including finance modules.
         pub mod statistics {
-            pub use crate::finance::{black_scholes, copula, elo, glicko2, kelly, market_pricing};
+            pub use crate::finance::{black_scholes, copula, kelly};
             pub use ::pure_math::pure_math::statistics::*;
         }
     }

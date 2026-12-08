@@ -1,0 +1,207 @@
+//! Hidden `<input>` IME and mobile virtual keyboard agent for the custom WASM runner.
+
+use eframe::egui;
+use std::cell::Cell;
+use wasm_bindgen::{JsCast, JsValue};
+use web_sys::{CompositionEvent, HtmlInputElement, InputEvent, Node};
+
+use super::events::{add_listener, ListenerHandle};
+use super::RunnerCore;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+/// Manages an off-screen `<input type="text">` element for IME composition and virtual keyboards.
+pub(crate) struct TextAgent {
+    input: HtmlInputElement,
+    prev_ime: Cell<Option<egui::output::IMEOutput>>,
+    listeners: Vec<ListenerHandle>,
+}
+
+impl TextAgent {
+    /// Creates and attaches the hidden IME `<input>` element under `root_node`.
+    pub(crate) fn attach(
+        core: &Rc<RefCell<Option<RunnerCore>>>,
+        root_node: Node,
+    ) -> Result<Self, JsValue> {
+        let doc = web_sys::window()
+            .and_then(|w| w.document())
+            .ok_or_else(|| JsValue::from_str("Missing document for TextAgent"))?;
+        let input = doc
+            .create_element("input")?
+            .dyn_into::<HtmlInputElement>()?;
+        input.set_type("text");
+        input.set_attribute("autocapitalize", "off")?;
+        input.set_attribute("aria-hidden", "true")?;
+        input.set_tab_index(-1);
+        style_hidden_input(&input)?;
+        mount_input(&doc, &root_node, &input)?;
+
+        let listeners = bind_ime_listeners(&input, core)?;
+        Ok(Self {
+            input,
+            prev_ime: Cell::new(None),
+            listeners,
+        })
+    }
+
+    /// Returns `true` when the hidden IME `<input>` currently holds DOM focus.
+    pub(crate) fn has_focus(&self) -> bool {
+        web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.active_element())
+            .is_some_and(|active| active == *self.input.as_ref())
+    }
+
+    /// Synchronizes IME focus and caret positioning with `platform_output.ime`.
+    pub(crate) fn update_ime(
+        &self,
+        ime: Option<egui::output::IMEOutput>,
+        canvas: &web_sys::HtmlCanvasElement,
+    ) {
+        if self.prev_ime.get() == ime {
+            return;
+        }
+        self.prev_ime.set(ime);
+        if let Some(ime_out) = ime {
+            let rect = canvas.get_bounding_client_rect();
+            let x = rect.left() + f64::from(ime_out.cursor_rect.min.x);
+            let y = rect.top() + f64::from(ime_out.cursor_rect.max.y);
+            let style = self.input.style();
+            let _ = style.set_property("left", &format!("{x}px"));
+            let _ = style.set_property("top", &format!("{y}px"));
+            let _ = self.input.focus();
+        } else if self.has_focus() {
+            let _ = self.input.blur();
+            let _ = canvas.focus();
+        }
+    }
+
+    /// Unsubscribes all listeners and removes the hidden `<input>` from the DOM.
+    pub(crate) fn destroy(&mut self) {
+        for handle in self.listeners.drain(..) {
+            handle.unsubscribe();
+        }
+        self.input.remove();
+    }
+}
+
+fn style_hidden_input(input: &HtmlInputElement) -> Result<(), JsValue> {
+    let style = input.style();
+    style.set_property("background-color", "transparent")?;
+    style.set_property("border", "none")?;
+    style.set_property("outline", "none")?;
+    style.set_property("width", "1px")?;
+    style.set_property("height", "1px")?;
+    style.set_property("caret-color", "transparent")?;
+    style.set_property("position", "fixed")?;
+    style.set_property("top", "0")?;
+    style.set_property("left", "0")?;
+    style.set_property("opacity", "0")?;
+    style.set_property("pointer-events", "none")?;
+    Ok(())
+}
+
+fn mount_input(
+    doc: &web_sys::Document,
+    root: &Node,
+    input: &HtmlInputElement,
+) -> Result<(), JsValue> {
+    if root.has_type::<web_sys::Document>() {
+        if let Some(body) = doc.body() {
+            body.append_child(input)?;
+            return Ok(());
+        }
+    }
+    root.append_child(input)?;
+    Ok(())
+}
+
+fn bind_ime_key_listeners(
+    target: &web_sys::EventTarget,
+    core: &Rc<RefCell<Option<RunnerCore>>>,
+    handles: &mut Vec<ListenerHandle>,
+) -> Result<(), JsValue> {
+    let core_kd = Rc::clone(core);
+    handles.push(add_listener(
+        target,
+        "keydown",
+        move |ev: web_sys::KeyboardEvent| {
+            super::events::handle_key_event(&core_kd, &ev, true);
+        },
+    )?);
+
+    let core_ku = Rc::clone(core);
+    handles.push(add_listener(
+        target,
+        "keyup",
+        move |ev: web_sys::KeyboardEvent| {
+            super::events::handle_key_event(&core_ku, &ev, false);
+        },
+    )?);
+    Ok(())
+}
+
+fn bind_ime_listeners(
+    input: &HtmlInputElement,
+    core: &Rc<RefCell<Option<RunnerCore>>>,
+) -> Result<Vec<ListenerHandle>, JsValue> {
+    let target: web_sys::EventTarget = input.clone().into();
+    let mut handles = Vec::with_capacity(6);
+
+    let input_for_ev = input.clone();
+    let core_in = Rc::clone(core);
+    handles.push(add_listener(&target, "input", move |ev: InputEvent| {
+        if ev.is_composing() {
+            return;
+        }
+        let text = input_for_ev.value();
+        if !text.is_empty() {
+            input_for_ev.set_value("");
+            super::push_event_and_repaint(&core_in, egui::Event::Text(text));
+        }
+    })?);
+
+    let input_cs = input.clone();
+    let core_cs = Rc::clone(core);
+    handles.push(add_listener(
+        &target,
+        "compositionstart",
+        move |_: CompositionEvent| {
+            input_cs.set_value("");
+            super::push_event_and_repaint(&core_cs, egui::Event::Ime(egui::ImeEvent::Enabled));
+        },
+    )?);
+
+    let core_cu = Rc::clone(core);
+    handles.push(add_listener(
+        &target,
+        "compositionupdate",
+        move |ev: CompositionEvent| {
+            if let Some(text) = ev.data() {
+                super::push_event_and_repaint(
+                    &core_cu,
+                    egui::Event::Ime(egui::ImeEvent::Preedit(text)),
+                );
+            }
+        },
+    )?);
+
+    let input_ce = input.clone();
+    let core_ce = Rc::clone(core);
+    handles.push(add_listener(
+        &target,
+        "compositionend",
+        move |ev: CompositionEvent| {
+            input_ce.set_value("");
+            if let Some(text) = ev.data() {
+                super::push_event_and_repaint(
+                    &core_ce,
+                    egui::Event::Ime(egui::ImeEvent::Commit(text)),
+                );
+            }
+        },
+    )?);
+
+    bind_ime_key_listeners(&target, core, &mut handles)?;
+    Ok(handles)
+}

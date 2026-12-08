@@ -1,0 +1,1996 @@
+{
+  "domain_analytics:src/analytics/demography/euler_lotka.rs": [
+    {
+      "signature": "pub fn euler_lotka_intrinsic_rate (_ : & [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < f64 , DemographyError >"
+    },
+    {
+      "signature": "pub fn euler_lotka_summary (_ : & [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < EulerLotkaSummary , DemographyError >"
+    },
+    {
+      "signature": "pub fn mean_generation_time (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 ,) -> Result < f64 , DemographyError >"
+    },
+    {
+      "signature": "pub fn net_reproductive_rate (_ : & [f64] , _ : & [f64]) -> Result < f64 , DemographyError >"
+    },
+    {
+      "signature": "pub struct EulerLotkaSummary"
+    }
+  ],
+  "domain_analytics:src/analytics/demography/lee_carter.rs": [
+    {
+      "signature": "impl LeeCarterModel { pub fn a_x (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl LeeCarterModel { pub fn b_x (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl LeeCarterModel { pub fn drift (& self) -> f64 }"
+    },
+    {
+      "signature": "impl LeeCarterModel { pub fn explained_variance_ratio (& self) -> f64 }"
+    },
+    {
+      "signature": "impl LeeCarterModel { pub fn fit (_ : & [f64] , _ : usize , _ : usize , _ : & mut OwnedByteArena ,) -> Result < Self , DemographyError > }"
+    },
+    {
+      "signature": "impl LeeCarterModel { pub fn forecast_rates_into (& self , _ : f64 , _ : & mut [f64] ,) -> Result < () , DemographyError > }"
+    },
+    {
+      "signature": "impl LeeCarterModel { pub fn k_t (& self) -> & [f64] }"
+    },
+    {
+      "signature": "pub fn cohort_survival_from_rates (_ : & [f64] , _ : f64 ,) -> Result < f64 , DemographyError >"
+    },
+    {
+      "signature": "pub fn lee_carter_fit_into (_ : & [f64] , _ : usize , _ : usize , _ : & mut OwnedByteArena , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < (f64 , f64) , DemographyError >"
+    },
+    {
+      "signature": "pub fn lee_carter_workspace_bytes (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub struct LeeCarterModel"
+    }
+  ],
+  "domain_analytics:src/analytics/demography/leslie.rs": [
+    {
+      "signature": "impl LefkovitchMatrix { pub fn dim (& self) -> usize }"
+    },
+    {
+      "signature": "impl LefkovitchMatrix { pub fn new (_ : & [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < Self , DemographyError > }"
+    },
+    {
+      "signature": "impl LefkovitchMatrix { pub fn project_steps_into (& self , _ : & [f64] , _ : usize , _ : & mut OwnedByteArena , _ : & mut [f64] ,) -> Result < () , DemographyError > }"
+    },
+    {
+      "signature": "impl LefkovitchMatrix { pub fn step_into (& self , _ : & [f64] , _ : & mut [f64]) -> Result < () , DemographyError > }"
+    },
+    {
+      "signature": "impl LeslieMatrix { pub fn dim (& self) -> usize }"
+    },
+    {
+      "signature": "impl LeslieMatrix { pub fn dominant_eigen_into (& self , _ : & mut OwnedByteArena , _ : & mut [f64] , _ : usize , _ : f64 ,) -> Result < PopulationGrowthSummary , DemographyError > }"
+    },
+    {
+      "signature": "impl LeslieMatrix { pub fn new (_ : & [f64] , _ : & [f64]) -> Result < Self , DemographyError > }"
+    },
+    {
+      "signature": "impl LeslieMatrix { pub fn project_steps_into (& self , _ : & [f64] , _ : usize , _ : & mut OwnedByteArena , _ : & mut [f64] ,) -> Result < () , DemographyError > }"
+    },
+    {
+      "signature": "impl LeslieMatrix { pub fn step_into (& self , _ : & [f64] , _ : & mut [f64]) -> Result < () , DemographyError > }"
+    },
+    {
+      "signature": "pub fn leslie_workspace_bytes (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub struct LefkovitchMatrix"
+    },
+    {
+      "signature": "pub struct LeslieMatrix"
+    },
+    {
+      "signature": "pub struct PopulationGrowthSummary"
+    }
+  ],
+  "domain_analytics:src/analytics/demography/mod.rs": [
+    {
+      "signature": "pub use euler_lotka :: EulerLotkaSummary"
+    },
+    {
+      "signature": "pub use euler_lotka :: euler_lotka_intrinsic_rate"
+    },
+    {
+      "signature": "pub use euler_lotka :: euler_lotka_summary"
+    },
+    {
+      "signature": "pub use euler_lotka :: mean_generation_time"
+    },
+    {
+      "signature": "pub use euler_lotka :: net_reproductive_rate"
+    },
+    {
+      "signature": "pub use lee_carter :: LeeCarterModel"
+    },
+    {
+      "signature": "pub use lee_carter :: cohort_survival_from_rates"
+    },
+    {
+      "signature": "pub use lee_carter :: lee_carter_fit_into"
+    },
+    {
+      "signature": "pub use lee_carter :: lee_carter_workspace_bytes"
+    },
+    {
+      "signature": "pub use leslie :: LefkovitchMatrix"
+    },
+    {
+      "signature": "pub use leslie :: LeslieMatrix"
+    },
+    {
+      "signature": "pub use leslie :: PopulationGrowthSummary"
+    },
+    {
+      "signature": "pub use leslie :: leslie_workspace_bytes"
+    }
+  ],
+  "domain_analytics:src/analytics/elo/batch.rs": [
+    {
+      "signature": "impl EloBatchMatch { pub fn from_goals (_ : usize , _ : usize , _ : u32 , _ : u32 , _ : Venue ,) -> Result < Self , EloError > }"
+    },
+    {
+      "signature": "impl EloBatchMatch { pub fn new (_ : usize , _ : usize , _ : f64 , _ : u32 , _ : Venue ,) -> Result < Self , EloError > }"
+    },
+    {
+      "signature": "impl EloBatchMatch { pub fn score_away (& self) -> f64 }"
+    },
+    {
+      "signature": "pub fn evaluate_elo_batch (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig ,) -> Result < Vec < EloRating > , EloError >"
+    },
+    {
+      "signature": "pub fn evaluate_elo_batch_into (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig , _ : & mut [f64] , _ : & mut [EloRating] ,) -> Result < () , EloError >"
+    },
+    {
+      "signature": "pub fn evaluate_elo_sequential (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig ,) -> Result < Vec < EloRating > , EloError >"
+    },
+    {
+      "signature": "pub fn evaluate_elo_sequential_into (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig , _ : & mut [EloRating] ,) -> Result < () , EloError >"
+    },
+    {
+      "signature": "pub struct EloBatchMatch"
+    }
+  ],
+  "domain_analytics:src/analytics/elo/core.rs": [
+    {
+      "signature": "impl EloConfig { pub fn home_advantage (& self) -> f64 }"
+    },
+    {
+      "signature": "impl EloConfig { pub fn k_factor (& self) -> f64 }"
+    },
+    {
+      "signature": "impl EloConfig { pub fn margin_scaling (& self) -> MarginScaling }"
+    },
+    {
+      "signature": "impl EloConfig { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : MarginScaling ,) -> Result < Self , EloError > }"
+    },
+    {
+      "signature": "impl EloConfig { pub fn scale (& self) -> f64 }"
+    },
+    {
+      "signature": "impl EloConfig { pub fn with_margin_scaling (self , _ : MarginScaling) -> Self }"
+    },
+    {
+      "signature": "impl EloRating { pub fn new (_ : f64) -> Result < Self , EloError > }"
+    },
+    {
+      "signature": "impl EloRating { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "pub const DEFAULT_ELO_K_FACTOR : f64"
+    },
+    {
+      "signature": "pub const DEFAULT_ELO_RATING : f64"
+    },
+    {
+      "signature": "pub const DEFAULT_ELO_SCALE : f64"
+    },
+    {
+      "signature": "pub const DEFAULT_HOME_ADVANTAGE : f64"
+    },
+    {
+      "signature": "pub enum MarginScaling"
+    },
+    {
+      "signature": "pub enum Venue"
+    },
+    {
+      "signature": "pub struct EloConfig"
+    },
+    {
+      "signature": "pub struct EloRating"
+    }
+  ],
+  "domain_analytics:src/analytics/elo/markets.rs": [
+    {
+      "signature": "pub fn elo_expected_margin (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig , _ : f64 ,) -> Result < f64 , EloError >"
+    },
+    {
+      "signature": "pub fn elo_moneyline_odds (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig ,) -> Result < (Odds , Odds) , EloError >"
+    },
+    {
+      "signature": "pub fn elo_point_spread (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig , _ : f64 ,) -> Result < f64 , EloError >"
+    },
+    {
+      "signature": "pub fn elo_win_probability (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig ,) -> Result < UnitInterval , EloError >"
+    },
+    {
+      "signature": "pub fn probability_to_fair_odds (_ : UnitInterval) -> Result < Odds , EloError >"
+    },
+    {
+      "signature": "pub fn spread_to_elo_diff (_ : f64 , _ : f64) -> Result < f64 , EloError >"
+    }
+  ],
+  "domain_analytics:src/analytics/elo/mod.rs": [
+    {
+      "signature": "pub use batch :: EloBatchMatch"
+    },
+    {
+      "signature": "pub use batch :: evaluate_elo_batch"
+    },
+    {
+      "signature": "pub use batch :: evaluate_elo_batch_into"
+    },
+    {
+      "signature": "pub use batch :: evaluate_elo_sequential"
+    },
+    {
+      "signature": "pub use batch :: evaluate_elo_sequential_into"
+    },
+    {
+      "signature": "pub use core :: DEFAULT_ELO_K_FACTOR"
+    },
+    {
+      "signature": "pub use core :: DEFAULT_ELO_RATING"
+    },
+    {
+      "signature": "pub use core :: DEFAULT_ELO_SCALE"
+    },
+    {
+      "signature": "pub use core :: DEFAULT_HOME_ADVANTAGE"
+    },
+    {
+      "signature": "pub use core :: EloConfig"
+    },
+    {
+      "signature": "pub use core :: EloRating"
+    },
+    {
+      "signature": "pub use core :: MarginScaling"
+    },
+    {
+      "signature": "pub use core :: Venue"
+    },
+    {
+      "signature": "pub use markets :: elo_expected_margin"
+    },
+    {
+      "signature": "pub use markets :: elo_moneyline_odds"
+    },
+    {
+      "signature": "pub use markets :: elo_point_spread"
+    },
+    {
+      "signature": "pub use markets :: elo_win_probability"
+    },
+    {
+      "signature": "pub use markets :: probability_to_fair_odds"
+    },
+    {
+      "signature": "pub use markets :: spread_to_elo_diff"
+    },
+    {
+      "signature": "pub use update :: adjusted_rating_diff"
+    },
+    {
+      "signature": "pub use update :: autocorrelated_margin_multiplier"
+    },
+    {
+      "signature": "pub use update :: elo_rating_delta"
+    },
+    {
+      "signature": "pub use update :: expected_score"
+    },
+    {
+      "signature": "pub use update :: expected_score_with_config"
+    },
+    {
+      "signature": "pub use update :: log_margin_multiplier"
+    },
+    {
+      "signature": "pub use update :: margin_multiplier"
+    },
+    {
+      "signature": "pub use update :: regress_roster_into"
+    },
+    {
+      "signature": "pub use update :: regress_to_mean"
+    },
+    {
+      "signature": "pub use update :: update_elo_from_goals"
+    },
+    {
+      "signature": "pub use update :: update_elo_ratings"
+    }
+  ],
+  "domain_analytics:src/analytics/elo/update.rs": [
+    {
+      "signature": "pub fn adjusted_rating_diff (_ : EloRating , _ : EloRating , _ : Venue , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn autocorrelated_margin_multiplier (_ : u32 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn elo_rating_delta (_ : EloRating , _ : EloRating , _ : f64 , _ : u32 , _ : Venue , _ : & EloConfig ,) -> Result < f64 , EloError >"
+    },
+    {
+      "signature": "pub fn expected_score (_ : EloRating , _ : EloRating , _ : f64 , _ : f64 ,) -> Result < f64 , EloError >"
+    },
+    {
+      "signature": "pub fn expected_score_with_config (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig ,) -> Result < f64 , EloError >"
+    },
+    {
+      "signature": "pub fn log_margin_multiplier (_ : u32) -> f64"
+    },
+    {
+      "signature": "pub fn margin_multiplier (_ : MarginScaling , _ : u32 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn regress_roster_into (_ : & [EloRating] , _ : EloRating , _ : f64 , _ : & mut [EloRating] ,) -> Result < () , EloError >"
+    },
+    {
+      "signature": "pub fn regress_to_mean (_ : EloRating , _ : EloRating , _ : f64 ,) -> Result < EloRating , EloError >"
+    },
+    {
+      "signature": "pub fn update_elo_from_goals (_ : EloRating , _ : EloRating , _ : u32 , _ : u32 , _ : Venue , _ : & EloConfig ,) -> Result < (EloRating , EloRating) , EloError >"
+    },
+    {
+      "signature": "pub fn update_elo_ratings (_ : EloRating , _ : EloRating , _ : f64 , _ : u32 , _ : Venue , _ : & EloConfig ,) -> Result < (EloRating , EloRating) , EloError >"
+    }
+  ],
+  "domain_analytics:src/analytics/favoritism/favorite_child.rs": [
+    {
+      "signature": "pub fn find_favorite_child (_ : & [Child]) -> Option < & Child >"
+    },
+    {
+      "signature": "pub struct Child"
+    }
+  ],
+  "domain_analytics:src/analytics/favoritism/mod.rs": [
+    {
+      "signature": "pub use scoring :: calculate_favoritism_score"
+    },
+    {
+      "signature": "pub use scoring :: calculate_favoritism_score_full"
+    },
+    {
+      "signature": "pub use scoring :: calculate_favoritism_score_with_rng"
+    },
+    {
+      "signature": "pub use types :: ComplimentParams"
+    },
+    {
+      "signature": "pub use types :: ContactParams"
+    },
+    {
+      "signature": "pub use types :: FamilyParams"
+    },
+    {
+      "signature": "pub use types :: FavoritismInputs"
+    },
+    {
+      "signature": "pub use types :: GiftParams"
+    },
+    {
+      "signature": "pub use types :: PersonalityParams"
+    },
+    {
+      "signature": "pub use types :: SocialParams"
+    },
+    {
+      "signature": "pub use types :: TimeParams"
+    }
+  ],
+  "domain_analytics:src/analytics/favoritism/scoring.rs": [
+    {
+      "signature": "pub fn calculate_favoritism_score (_ : & FavoritismInputs) -> f64"
+    },
+    {
+      "signature": "pub fn calculate_favoritism_score_full < R : Rng , I : Integrator + ? Sized > (_ : & FavoritismInputs , _ : & mut R , _ : & I ,) -> f64"
+    },
+    {
+      "signature": "pub fn calculate_favoritism_score_with_rng < R : Rng > (_ : & FavoritismInputs , _ : & mut R) -> f64"
+    }
+  ],
+  "domain_analytics:src/analytics/favoritism/strategies.rs": [
+    {
+      "signature": "impl < 'a , I : Integrator + ? Sized > ScoringContext < 'a , I > { pub fn new (_ : & FavoritismInputs , _ : & 'a mut dyn RngCore , _ : & 'a I) -> Self }"
+    },
+    {
+      "signature": "impl < I : Integrator + ? Sized > UnifiedFavoritismModel < I > { pub fn calculate (& self , _ : & FavoritismInputs , _ : & mut dyn RngCore , _ : & I ,) -> f64 }"
+    },
+    {
+      "signature": "pub struct ComplimentStrategy"
+    },
+    {
+      "signature": "pub struct ContactFrequencyStrategy"
+    },
+    {
+      "signature": "pub struct DecayStrategy"
+    },
+    {
+      "signature": "pub struct EmotionalSupportStrategy"
+    },
+    {
+      "signature": "pub struct GiftStrategy"
+    },
+    {
+      "signature": "pub struct PersonalityStrategy"
+    },
+    {
+      "signature": "pub struct ProximityStrategy"
+    },
+    {
+      "signature": "pub struct ScoringContext < 'a , I : Integrator + ? Sized >"
+    },
+    {
+      "signature": "pub struct SiblingCompetitionStrategy"
+    },
+    {
+      "signature": "pub struct SocialMultiplierStrategy"
+    },
+    {
+      "signature": "pub struct StochasticStrategy"
+    },
+    {
+      "signature": "pub struct UnifiedFavoritismModel < I : Integrator + ? Sized >"
+    },
+    {
+      "signature": "pub trait ScoringStrategy < I : Integrator + ? Sized >"
+    },
+    {
+      "signature": "pub trait ScoringStrategy < I : Integrator + ? Sized > { fn calculate (& self , _ : & FavoritismInputs , _ : & mut ScoringContext < I >) -> f64 }"
+    }
+  ],
+  "domain_analytics:src/analytics/favoritism/types.rs": [
+    {
+      "signature": "pub struct ComplimentParams"
+    },
+    {
+      "signature": "pub struct ContactParams"
+    },
+    {
+      "signature": "pub struct FamilyParams"
+    },
+    {
+      "signature": "pub struct FavoritismInputs"
+    },
+    {
+      "signature": "pub struct GiftParams"
+    },
+    {
+      "signature": "pub struct PersonalityParams"
+    },
+    {
+      "signature": "pub struct SocialParams"
+    },
+    {
+      "signature": "pub struct TimeParams"
+    }
+  ],
+  "domain_analytics:src/analytics/glicko2/core.rs": [
+    {
+      "signature": "impl GlickoPlayer { pub fn new (_ : Rating , _ : RatingDeviation , _ : Volatility) -> Self }"
+    },
+    {
+      "signature": "impl GlickoPlayer { pub fn to_glicko2_scale (& self) -> (f64 , f64 , f64) }"
+    },
+    {
+      "signature": "impl MatchResult { pub fn new (_ : GlickoPlayer , _ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl Rating { pub fn from_glicko2_scale (_ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl Rating { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl Rating { pub fn to_glicko2_scale (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Rating { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "impl RatingDeviation { pub fn from_glicko2_scale (_ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl RatingDeviation { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl RatingDeviation { pub fn to_glicko2_scale (& self) -> f64 }"
+    },
+    {
+      "signature": "impl RatingDeviation { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "impl SystemConstant { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl SystemConstant { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "impl Volatility { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl Volatility { pub fn value (& self) -> f64 }"
+    },
+    {
+      "signature": "pub fn expected_outcome (_ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn g_function (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct GlickoPlayer"
+    },
+    {
+      "signature": "pub struct MatchResult"
+    },
+    {
+      "signature": "pub struct Rating"
+    },
+    {
+      "signature": "pub struct RatingDeviation"
+    },
+    {
+      "signature": "pub struct SystemConstant"
+    },
+    {
+      "signature": "pub struct Volatility"
+    }
+  ],
+  "domain_analytics:src/analytics/glicko2/mod.rs": [
+    {
+      "signature": "pub use core :: GlickoPlayer"
+    },
+    {
+      "signature": "pub use core :: MatchResult"
+    },
+    {
+      "signature": "pub use core :: Rating"
+    },
+    {
+      "signature": "pub use core :: RatingDeviation"
+    },
+    {
+      "signature": "pub use core :: SystemConstant"
+    },
+    {
+      "signature": "pub use core :: Volatility"
+    },
+    {
+      "signature": "pub use core :: expected_outcome"
+    },
+    {
+      "signature": "pub use core :: g_function"
+    },
+    {
+      "signature": "pub use rating :: increase_rd_for_inactivity"
+    },
+    {
+      "signature": "pub use rating :: update_rating"
+    },
+    {
+      "signature": "pub use tournament :: Pairing"
+    },
+    {
+      "signature": "pub use tournament :: PeriodMatch"
+    },
+    {
+      "signature": "pub use tournament :: SwissRoundPlan"
+    },
+    {
+      "signature": "pub use tournament :: evaluate_rating_period"
+    },
+    {
+      "signature": "pub use tournament :: evaluate_rating_period_into"
+    },
+    {
+      "signature": "pub use tournament :: evaluate_sequential_period"
+    },
+    {
+      "signature": "pub use tournament :: head_to_head_win_probability"
+    },
+    {
+      "signature": "pub use tournament :: pairwise_win_matrix"
+    },
+    {
+      "signature": "pub use tournament :: round_robin_schedule"
+    },
+    {
+      "signature": "pub use tournament :: simulate_period_matches"
+    },
+    {
+      "signature": "pub use tournament :: swiss_pairings"
+    }
+  ],
+  "domain_analytics:src/analytics/glicko2/rating.rs": [
+    {
+      "signature": "pub fn increase_rd_for_inactivity (_ : & GlickoPlayer) -> GlickoPlayer"
+    },
+    {
+      "signature": "pub fn update_rating (_ : & GlickoPlayer , _ : & [MatchResult] , _ : & SystemConstant ,) -> Result < GlickoPlayer , Glicko2Error >"
+    }
+  ],
+  "domain_analytics:src/analytics/glicko2/tournament.rs": [
+    {
+      "signature": "impl Pairing { pub fn new (_ : usize , _ : usize) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl PeriodMatch { pub fn new (_ : usize , _ : usize , _ : f64) -> Result < Self , Glicko2Error > }"
+    },
+    {
+      "signature": "impl PeriodMatch { pub fn score_b (& self) -> f64 }"
+    },
+    {
+      "signature": "pub fn evaluate_rating_period (_ : & [GlickoPlayer] , _ : & [PeriodMatch] , _ : & SystemConstant ,) -> Result < Vec < GlickoPlayer > , Glicko2Error >"
+    },
+    {
+      "signature": "pub fn evaluate_rating_period_into (_ : & [GlickoPlayer] , _ : & [PeriodMatch] , _ : & SystemConstant , _ : & mut [MatchResult] , _ : & mut [GlickoPlayer] ,) -> Result < () , Glicko2Error >"
+    },
+    {
+      "signature": "pub fn evaluate_sequential_period (_ : & [GlickoPlayer] , _ : & [PeriodMatch] , _ : & SystemConstant ,) -> Result < Vec < GlickoPlayer > , Glicko2Error >"
+    },
+    {
+      "signature": "pub fn head_to_head_win_probability (_ : & GlickoPlayer , _ : & GlickoPlayer) -> f64"
+    },
+    {
+      "signature": "pub fn pairwise_win_matrix (_ : & [GlickoPlayer]) -> DMatrix < f64 >"
+    },
+    {
+      "signature": "pub fn round_robin_schedule (_ : usize) -> Result < Vec < Vec < Pairing > > , Glicko2Error >"
+    },
+    {
+      "signature": "pub fn simulate_period_matches (_ : & [GlickoPlayer] , _ : & [Pairing] , _ : f64 , _ : & mut OxidizeRng ,) -> Result < Vec < PeriodMatch > , Glicko2Error >"
+    },
+    {
+      "signature": "pub fn swiss_pairings (_ : & [GlickoPlayer] , _ : & [f64] , _ : & [PeriodMatch] ,) -> Result < SwissRoundPlan , Glicko2Error >"
+    },
+    {
+      "signature": "pub struct Pairing"
+    },
+    {
+      "signature": "pub struct PeriodMatch"
+    },
+    {
+      "signature": "pub struct SwissRoundPlan"
+    }
+  ],
+  "domain_analytics:src/analytics/market_pricing/devig.rs": [
+    {
+      "signature": "pub enum DevigMethod"
+    },
+    {
+      "signature": "pub fn devig_additive_detailed_into (_ : & [Odds] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn devig_additive_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn devig_into (_ : & [Odds] , _ : DevigMethod , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn devig_multiplicative_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn devig_power_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn devig_shin_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn fair_decimal_odds_into (_ : & [f64] , _ : & mut [f64] ,) -> Result < () , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn fair_odds_from_probabilities_into (_ : & [f64] , _ : & mut [Odds] ,) -> Result < () , MarketPricingError >"
+    },
+    {
+      "signature": "pub struct DevigMetadata"
+    },
+    {
+      "signature": "pub struct SimplexViolationDiagnostic"
+    }
+  ],
+  "domain_analytics:src/analytics/market_pricing/dutching.rs": [
+    {
+      "signature": "pub enum DutchingMode"
+    },
+    {
+      "signature": "pub fn dutch_outcomes_into (_ : & [Odds] , _ : DutchingMode , _ : & mut [f64] ,) -> Result < DutchingReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn dutch_subset_into (_ : & [Odds] , _ : & [usize] , _ : DutchingMode , _ : & mut [f64] ,) -> Result < DutchingReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn evaluate_arbitrage_into (_ : & [Odds] , _ : f64 , _ : & mut [f64] ,) -> Result < ArbitrageReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn evaluate_two_way_arbitrage (_ : Odds , _ : Odds , _ : f64 ,) -> Result < (ArbitrageReport , [f64 ; 2]) , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn is_arbitrage (_ : & [Odds]) -> Result < bool , MarketPricingError >"
+    },
+    {
+      "signature": "pub struct ArbitrageReport"
+    },
+    {
+      "signature": "pub struct DutchingReport"
+    }
+  ],
+  "domain_analytics:src/analytics/market_pricing/ev.rs": [
+    {
+      "signature": "impl AllMethodsEvReport { pub fn for_method (& self , _ : DevigMethod) -> & EvEvaluation }"
+    },
+    {
+      "signature": "impl EvEvaluation { pub fn recommended_stakes (& self , _ : f64) -> Result < (f64 , f64 , f64) , KellyError > }"
+    },
+    {
+      "signature": "pub fn compare_outcome_ev_all_methods (_ : & [Odds] , _ : usize , _ : Odds ,) -> Result < AllMethodsEvReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn evaluate_ev_from_probability (_ : UnitInterval , _ : Odds ,) -> Result < EvEvaluation , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn evaluate_outcome_ev (_ : & [Odds] , _ : usize , _ : Odds , _ : DevigMethod ,) -> Result < EvEvaluation , MarketPricingError >"
+    },
+    {
+      "signature": "pub struct AllMethodsEvReport"
+    },
+    {
+      "signature": "pub struct EvEvaluation"
+    }
+  ],
+  "domain_analytics:src/analytics/market_pricing/execution.rs": [
+    {
+      "signature": "pub enum HedgeMode"
+    },
+    {
+      "signature": "pub fn evaluate_hedge (_ : f64 , _ : Odds , _ : Odds , _ : HedgeMode ,) -> Result < HedgeReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn evaluate_middle (_ : Odds , _ : Odds , _ : f64 , _ : Option < UnitInterval > ,) -> Result < MiddleReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn evaluate_middle_custom_stakes (_ : Odds , _ : f64 , _ : Odds , _ : f64 , _ : Option < UnitInterval > ,) -> Result < MiddleReport , MarketPricingError >"
+    },
+    {
+      "signature": "pub struct HedgeReport"
+    },
+    {
+      "signature": "pub struct MiddleReport"
+    }
+  ],
+  "domain_analytics:src/analytics/market_pricing/mod.rs": [
+    {
+      "signature": "pub const MAX_MARKET_OUTCOMES : usize"
+    },
+    {
+      "signature": "pub use crate :: error :: MarketPricingError"
+    },
+    {
+      "signature": "pub use devig :: DevigMetadata"
+    },
+    {
+      "signature": "pub use devig :: DevigMethod"
+    },
+    {
+      "signature": "pub use devig :: SimplexViolationDiagnostic"
+    },
+    {
+      "signature": "pub use devig :: devig_additive_detailed_into"
+    },
+    {
+      "signature": "pub use devig :: devig_additive_into"
+    },
+    {
+      "signature": "pub use devig :: devig_into"
+    },
+    {
+      "signature": "pub use devig :: devig_multiplicative_into"
+    },
+    {
+      "signature": "pub use devig :: devig_power_into"
+    },
+    {
+      "signature": "pub use devig :: devig_shin_into"
+    },
+    {
+      "signature": "pub use devig :: fair_decimal_odds_into"
+    },
+    {
+      "signature": "pub use devig :: fair_odds_from_probabilities_into"
+    },
+    {
+      "signature": "pub use dutching :: ArbitrageReport"
+    },
+    {
+      "signature": "pub use dutching :: DutchingMode"
+    },
+    {
+      "signature": "pub use dutching :: DutchingReport"
+    },
+    {
+      "signature": "pub use dutching :: dutch_outcomes_into"
+    },
+    {
+      "signature": "pub use dutching :: dutch_subset_into"
+    },
+    {
+      "signature": "pub use dutching :: evaluate_arbitrage_into"
+    },
+    {
+      "signature": "pub use dutching :: evaluate_two_way_arbitrage"
+    },
+    {
+      "signature": "pub use dutching :: is_arbitrage"
+    },
+    {
+      "signature": "pub use ev :: AllMethodsEvReport"
+    },
+    {
+      "signature": "pub use ev :: EvEvaluation"
+    },
+    {
+      "signature": "pub use ev :: compare_outcome_ev_all_methods"
+    },
+    {
+      "signature": "pub use ev :: evaluate_ev_from_probability"
+    },
+    {
+      "signature": "pub use ev :: evaluate_outcome_ev"
+    },
+    {
+      "signature": "pub use execution :: HedgeMode"
+    },
+    {
+      "signature": "pub use execution :: HedgeReport"
+    },
+    {
+      "signature": "pub use execution :: MiddleReport"
+    },
+    {
+      "signature": "pub use execution :: evaluate_hedge"
+    },
+    {
+      "signature": "pub use execution :: evaluate_middle"
+    },
+    {
+      "signature": "pub use execution :: evaluate_middle_custom_stakes"
+    },
+    {
+      "signature": "pub use overround :: MarketOverround"
+    },
+    {
+      "signature": "pub use overround :: booksum"
+    },
+    {
+      "signature": "pub use overround :: implied_probabilities_into"
+    },
+    {
+      "signature": "pub use overround :: market_overround"
+    },
+    {
+      "signature": "pub use overround :: overround"
+    },
+    {
+      "signature": "pub use overround :: turnover_margin"
+    }
+  ],
+  "domain_analytics:src/analytics/market_pricing/overround.rs": [
+    {
+      "signature": "pub fn booksum (_ : & [Odds]) -> Result < f64 , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn implied_probabilities_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < MarketOverround , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn market_overround (_ : & [Odds]) -> Result < MarketOverround , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn overround (_ : & [Odds]) -> Result < f64 , MarketPricingError >"
+    },
+    {
+      "signature": "pub fn turnover_margin (_ : & [Odds]) -> Result < f64 , MarketPricingError >"
+    },
+    {
+      "signature": "pub struct MarketOverround"
+    }
+  ],
+  "domain_analytics:src/analytics/match_models/bivariate_poisson.rs": [
+    {
+      "signature": "impl BivariatePoissonParams { pub fn default_grid (& self) -> Result < ScoreGrid , MatchModelError > }"
+    },
+    {
+      "signature": "impl BivariatePoissonParams { pub fn from_components (_ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , MatchModelError > }"
+    },
+    {
+      "signature": "impl BivariatePoissonParams { pub fn from_marginals (_ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , MatchModelError > }"
+    },
+    {
+      "signature": "impl BivariatePoissonParams { pub fn lambda_1 (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BivariatePoissonParams { pub fn lambda_2 (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BivariatePoissonParams { pub fn lambda_3 (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BivariatePoissonParams { pub fn marginal_away (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BivariatePoissonParams { pub fn marginal_home (& self) -> f64 }"
+    },
+    {
+      "signature": "impl BivariatePoissonParams { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , MatchModelError > }"
+    },
+    {
+      "signature": "pub fn bivariate_poisson_grid (_ : & BivariatePoissonParams , _ : usize , _ : bool ,) -> Result < ScoreGrid , MatchModelError >"
+    },
+    {
+      "signature": "pub fn bivariate_poisson_pmf (_ : & BivariatePoissonParams , _ : usize , _ : usize) -> f64"
+    },
+    {
+      "signature": "pub struct BivariatePoissonParams"
+    }
+  ],
+  "domain_analytics:src/analytics/match_models/calibration.rs": [
+    {
+      "signature": "impl DixonColesMleConfig { pub fn decay_xi (& self) -> f64 }"
+    },
+    {
+      "signature": "impl DixonColesMleConfig { pub fn grad_clip (& self) -> f64 }"
+    },
+    {
+      "signature": "impl DixonColesMleConfig { pub fn learning_rate (& self) -> f64 }"
+    },
+    {
+      "signature": "impl DixonColesMleConfig { pub fn max_iterations (& self) -> usize }"
+    },
+    {
+      "signature": "impl DixonColesMleConfig { pub fn new (_ : f64 , _ : f64 , _ : usize , _ : f64 , _ : f64 ,) -> Result < Self , MatchModelError > }"
+    },
+    {
+      "signature": "impl DixonColesMleConfig { pub fn tolerance (& self) -> f64 }"
+    },
+    {
+      "signature": "impl FittedDixonColes { pub fn match_params (& self , _ : usize , _ : usize ,) -> Result < DixonColesParams , MatchModelError > }"
+    },
+    {
+      "signature": "impl FittedDixonColes { pub fn predict_grid (& self , _ : usize , _ : usize , _ : usize , _ : bool ,) -> Result < ScoreGrid , MatchModelError > }"
+    },
+    {
+      "signature": "impl HistoricalMatch { pub fn new (_ : usize , _ : usize , _ : u32 , _ : u32 , _ : f64 ,) -> Result < Self , MatchModelError > }"
+    },
+    {
+      "signature": "pub fn fit_dixon_coles_mle (_ : & [HistoricalMatch] , _ : usize , _ : & DixonColesMleConfig ,) -> Result < FittedDixonColes , MatchModelError >"
+    },
+    {
+      "signature": "pub fn fit_dixon_coles_with_optimizer (_ : & [HistoricalMatch] , _ : usize , _ : & DixonColesMleConfig , _ : & mut dyn Optimizer < f64 , usize > ,) -> Result < FittedDixonColes , MatchModelError >"
+    },
+    {
+      "signature": "pub struct DixonColesMleConfig"
+    },
+    {
+      "signature": "pub struct FittedDixonColes"
+    },
+    {
+      "signature": "pub struct HistoricalMatch"
+    }
+  ],
+  "domain_analytics:src/analytics/match_models/dixon_coles.rs": [
+    {
+      "signature": "impl DixonColesParams { pub fn default_grid (& self) -> Result < ScoreGrid , MatchModelError > }"
+    },
+    {
+      "signature": "impl DixonColesParams { pub fn lambda (& self) -> f64 }"
+    },
+    {
+      "signature": "impl DixonColesParams { pub fn mu (& self) -> f64 }"
+    },
+    {
+      "signature": "impl DixonColesParams { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , MatchModelError > }"
+    },
+    {
+      "signature": "impl DixonColesParams { pub fn rho (& self) -> f64 }"
+    },
+    {
+      "signature": "pub fn dixon_coles_grid (_ : & DixonColesParams , _ : usize , _ : bool ,) -> Result < ScoreGrid , MatchModelError >"
+    },
+    {
+      "signature": "pub fn dixon_coles_rho_bounds (_ : f64 , _ : f64) -> Result < (f64 , f64) , MatchModelError >"
+    },
+    {
+      "signature": "pub fn dixon_coles_tau (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct DixonColesParams"
+    }
+  ],
+  "domain_analytics:src/analytics/match_models/grid.rs": [
+    {
+      "signature": "impl ScoreGrid { pub fn active_mass (& self) -> f64 }"
+    },
+    {
+      "signature": "impl ScoreGrid { pub fn expected_away_goals (& self) -> f64 }"
+    },
+    {
+      "signature": "impl ScoreGrid { pub fn expected_home_goals (& self) -> f64 }"
+    },
+    {
+      "signature": "impl ScoreGrid { pub fn from_fn < F > (_ : usize , _ : bool , _ : F) -> Result < Self , MatchModelError > where F : FnMut (usize , usize) -> f64 , }"
+    },
+    {
+      "signature": "impl ScoreGrid { pub fn from_row_major_slice (_ : usize , _ : & [f64] , _ : bool ,) -> Result < Self , MatchModelError > }"
+    },
+    {
+      "signature": "impl ScoreGrid { pub fn is_normalized (& self) -> bool }"
+    },
+    {
+      "signature": "impl ScoreGrid { pub fn max_goals (& self) -> usize }"
+    },
+    {
+      "signature": "impl ScoreGrid { pub fn normalized (& self) -> Result < Self , MatchModelError > }"
+    },
+    {
+      "signature": "impl ScoreGrid { pub fn prob (& self , _ : usize , _ : usize) -> f64 }"
+    },
+    {
+      "signature": "impl ScoreGrid { pub fn tail_mass (& self) -> f64 }"
+    },
+    {
+      "signature": "impl ScoreGrid { pub fn try_prob (& self , _ : usize , _ : usize) -> Result < f64 , MatchModelError > }"
+    },
+    {
+      "signature": "impl ScoreGrid { pub fn unnormalized_mass (& self) -> f64 }"
+    },
+    {
+      "signature": "pub const DEFAULT_MAX_GOALS : usize"
+    },
+    {
+      "signature": "pub const GRID_CAPACITY : usize"
+    },
+    {
+      "signature": "pub const GRID_STRIDE : usize"
+    },
+    {
+      "signature": "pub const MAX_GOALS_LIMIT : usize"
+    },
+    {
+      "signature": "pub struct ScoreGrid"
+    }
+  ],
+  "domain_analytics:src/analytics/match_models/markets.rs": [
+    {
+      "signature": "impl AsianHandicapQuote { pub fn fair_odds (& self) -> Result < (Odds , Odds) , MatchModelError > }"
+    },
+    {
+      "signature": "impl BttsQuote { pub fn fair_odds (& self) -> Result < (Odds , Odds) , MatchModelError > }"
+    },
+    {
+      "signature": "impl DrawNoBetQuote { pub fn fair_odds (& self) -> Result < (Odds , Odds) , MatchModelError > }"
+    },
+    {
+      "signature": "impl OneXTwoQuote { pub fn fair_odds (& self) -> Result < (Odds , Odds , Odds) , MatchModelError > }"
+    },
+    {
+      "signature": "impl OverUnderQuote { pub fn fair_odds (& self) -> Result < (Odds , Odds) , MatchModelError > }"
+    },
+    {
+      "signature": "pub fn asian_handicap (_ : & ScoreGrid , _ : f64) -> Result < AsianHandicapQuote , MatchModelError >"
+    },
+    {
+      "signature": "pub fn btts (_ : & ScoreGrid) -> BttsQuote"
+    },
+    {
+      "signature": "pub fn draw_no_bet (_ : & ScoreGrid) -> Result < DrawNoBetQuote , MatchModelError >"
+    },
+    {
+      "signature": "pub fn one_x_two (_ : & ScoreGrid) -> OneXTwoQuote"
+    },
+    {
+      "signature": "pub fn over_under (_ : & ScoreGrid , _ : f64) -> Result < OverUnderQuote , MatchModelError >"
+    },
+    {
+      "signature": "pub struct AsianHandicapQuote"
+    },
+    {
+      "signature": "pub struct BttsQuote"
+    },
+    {
+      "signature": "pub struct DrawNoBetQuote"
+    },
+    {
+      "signature": "pub struct OneXTwoQuote"
+    },
+    {
+      "signature": "pub struct OverUnderQuote"
+    }
+  ],
+  "domain_analytics:src/analytics/match_models/mod.rs": [
+    {
+      "signature": "pub use bivariate_poisson :: BivariatePoissonParams"
+    },
+    {
+      "signature": "pub use bivariate_poisson :: bivariate_poisson_grid"
+    },
+    {
+      "signature": "pub use bivariate_poisson :: bivariate_poisson_pmf"
+    },
+    {
+      "signature": "pub use calibration :: DixonColesMleConfig"
+    },
+    {
+      "signature": "pub use calibration :: FittedDixonColes"
+    },
+    {
+      "signature": "pub use calibration :: HistoricalMatch"
+    },
+    {
+      "signature": "pub use calibration :: fit_dixon_coles_mle"
+    },
+    {
+      "signature": "pub use calibration :: fit_dixon_coles_with_optimizer"
+    },
+    {
+      "signature": "pub use dixon_coles :: DixonColesParams"
+    },
+    {
+      "signature": "pub use dixon_coles :: dixon_coles_grid"
+    },
+    {
+      "signature": "pub use dixon_coles :: dixon_coles_rho_bounds"
+    },
+    {
+      "signature": "pub use dixon_coles :: dixon_coles_tau"
+    },
+    {
+      "signature": "pub use grid :: DEFAULT_MAX_GOALS"
+    },
+    {
+      "signature": "pub use grid :: GRID_CAPACITY"
+    },
+    {
+      "signature": "pub use grid :: GRID_STRIDE"
+    },
+    {
+      "signature": "pub use grid :: MAX_GOALS_LIMIT"
+    },
+    {
+      "signature": "pub use grid :: ScoreGrid"
+    },
+    {
+      "signature": "pub use markets :: AsianHandicapQuote"
+    },
+    {
+      "signature": "pub use markets :: BttsQuote"
+    },
+    {
+      "signature": "pub use markets :: DrawNoBetQuote"
+    },
+    {
+      "signature": "pub use markets :: OneXTwoQuote"
+    },
+    {
+      "signature": "pub use markets :: OverUnderQuote"
+    },
+    {
+      "signature": "pub use markets :: asian_handicap"
+    },
+    {
+      "signature": "pub use markets :: btts"
+    },
+    {
+      "signature": "pub use markets :: draw_no_bet"
+    },
+    {
+      "signature": "pub use markets :: one_x_two"
+    },
+    {
+      "signature": "pub use markets :: over_under"
+    },
+    {
+      "signature": "pub use poisson :: IndependentPoissonParams"
+    },
+    {
+      "signature": "pub use poisson :: independent_poisson_grid"
+    },
+    {
+      "signature": "pub use poisson :: log_factorial"
+    },
+    {
+      "signature": "pub use poisson :: poisson_log_pmf"
+    },
+    {
+      "signature": "pub use poisson :: poisson_pmf"
+    }
+  ],
+  "domain_analytics:src/analytics/match_models/poisson.rs": [
+    {
+      "signature": "impl IndependentPoissonParams { pub fn default_grid (& self) -> Result < ScoreGrid , MatchModelError > }"
+    },
+    {
+      "signature": "impl IndependentPoissonParams { pub fn lambda (& self) -> f64 }"
+    },
+    {
+      "signature": "impl IndependentPoissonParams { pub fn mu (& self) -> f64 }"
+    },
+    {
+      "signature": "impl IndependentPoissonParams { pub fn new (_ : f64 , _ : f64) -> Result < Self , MatchModelError > }"
+    },
+    {
+      "signature": "pub fn independent_poisson_grid (_ : & IndependentPoissonParams , _ : usize , _ : bool ,) -> Result < ScoreGrid , MatchModelError >"
+    },
+    {
+      "signature": "pub fn log_factorial (_ : usize) -> f64"
+    },
+    {
+      "signature": "pub fn poisson_log_pmf (_ : f64 , _ : usize) -> f64"
+    },
+    {
+      "signature": "pub fn poisson_pmf (_ : f64 , _ : usize) -> f64"
+    },
+    {
+      "signature": "pub struct IndependentPoissonParams"
+    }
+  ],
+  "domain_analytics:src/analytics/mod.rs": [
+    {
+      "signature": "pub use crate :: error"
+    }
+  ],
+  "domain_analytics:src/analytics/music_theory/mod.rs": [
+    {
+      "signature": "pub use rhythm :: bjorklund_rhythm_into"
+    },
+    {
+      "signature": "pub use roughness :: Partial"
+    },
+    {
+      "signature": "pub use roughness :: plomp_levelt_pair_roughness"
+    },
+    {
+      "signature": "pub use roughness :: plomp_levelt_spectrum_roughness"
+    },
+    {
+      "signature": "pub use tonnetz :: TonnetzOp"
+    },
+    {
+      "signature": "pub use tonnetz :: Triad"
+    },
+    {
+      "signature": "pub use tonnetz :: TriadMode"
+    },
+    {
+      "signature": "pub use tonnetz :: apply_sequence"
+    },
+    {
+      "signature": "pub use tuning :: PrimeLimitRatio"
+    },
+    {
+      "signature": "pub use tuning :: harmonic_cycle_comma_drift_cents"
+    },
+    {
+      "signature": "pub use tuning :: pythagorean_comma"
+    },
+    {
+      "signature": "pub use tuning :: syntonic_comma"
+    }
+  ],
+  "domain_analytics:src/analytics/music_theory/rhythm.rs": [
+    {
+      "signature": "pub fn bjorklund_rhythm_into (_ : usize , _ : usize , _ : & mut OwnedByteArena , _ : & mut [bool] ,) -> Result < () , MusicTheoryError >"
+    }
+  ],
+  "domain_analytics:src/analytics/music_theory/roughness.rs": [
+    {
+      "signature": "impl Partial { pub fn new (_ : f64 , _ : f64) -> Result < Self , MusicTheoryError > }"
+    },
+    {
+      "signature": "pub fn plomp_levelt_pair_roughness (_ : Partial , _ : Partial) -> Result < f64 , MusicTheoryError >"
+    },
+    {
+      "signature": "pub fn plomp_levelt_spectrum_roughness (_ : & [Partial]) -> Result < f64 , MusicTheoryError >"
+    },
+    {
+      "signature": "pub struct Partial"
+    }
+  ],
+  "domain_analytics:src/analytics/music_theory/tonnetz.rs": [
+    {
+      "signature": "impl Triad { pub const fn apply (self , _ : TonnetzOp) -> Self }"
+    },
+    {
+      "signature": "impl Triad { pub const fn leading_tone (self) -> Self }"
+    },
+    {
+      "signature": "impl Triad { pub const fn new (_ : u8 , _ : TriadMode) -> Self }"
+    },
+    {
+      "signature": "impl Triad { pub const fn parallel (self) -> Self }"
+    },
+    {
+      "signature": "impl Triad { pub const fn pitch_classes (self) -> [u8 ; 3] }"
+    },
+    {
+      "signature": "impl Triad { pub const fn relative (self) -> Self }"
+    },
+    {
+      "signature": "pub enum TonnetzOp"
+    },
+    {
+      "signature": "pub enum TriadMode"
+    },
+    {
+      "signature": "pub fn apply_sequence (_ : Triad , _ : & [TonnetzOp]) -> Triad"
+    },
+    {
+      "signature": "pub struct Triad"
+    }
+  ],
+  "domain_analytics:src/analytics/music_theory/tuning.rs": [
+    {
+      "signature": "impl PrimeLimitRatio { pub const fn inverse (self) -> Self }"
+    },
+    {
+      "signature": "impl PrimeLimitRatio { pub fn as_f64 (self) -> f64 }"
+    },
+    {
+      "signature": "impl PrimeLimitRatio { pub fn cents (self) -> f64 }"
+    },
+    {
+      "signature": "impl PrimeLimitRatio { pub fn checked_div (self , _ : Self) -> Result < Self , MusicTheoryError > }"
+    },
+    {
+      "signature": "impl PrimeLimitRatio { pub fn checked_mul (self , _ : Self) -> Result < Self , MusicTheoryError > }"
+    },
+    {
+      "signature": "impl PrimeLimitRatio { pub fn checked_pow (self , _ : i32) -> Result < Self , MusicTheoryError > }"
+    },
+    {
+      "signature": "impl PrimeLimitRatio { pub fn new (_ : u128 , _ : u128) -> Result < Self , MusicTheoryError > }"
+    },
+    {
+      "signature": "impl PrimeLimitRatio { pub fn octave_reduced (self) -> Result < Self , MusicTheoryError > }"
+    },
+    {
+      "signature": "impl PrimeLimitRatio { pub fn prime_limit (self) -> u128 }"
+    },
+    {
+      "signature": "pub const fn pythagorean_comma () -> PrimeLimitRatio"
+    },
+    {
+      "signature": "pub const fn syntonic_comma () -> PrimeLimitRatio"
+    },
+    {
+      "signature": "pub fn harmonic_cycle_comma_drift_cents (_ : & [PrimeLimitRatio] ,) -> Result < f64 , MusicTheoryError >"
+    },
+    {
+      "signature": "pub struct PrimeLimitRatio"
+    }
+  ],
+  "domain_analytics:src/analytics/psychometrics/cat.rs": [
+    {
+      "signature": "pub fn cat_workspace_bytes (_ : usize , _ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn run_cat_session_into < F > (_ : & [IrtItem] , _ : & CatConfig , _ : & mut OwnedByteArena , _ : & mut [usize] , _ : & mut [bool] , _ : F ,) -> Result < CatReport , PsychometricsError > where F : FnMut (usize) -> bool ,"
+    },
+    {
+      "signature": "pub fn select_next_item_max_fisher (_ : & [IrtItem] , _ : & [bool] , _ : f64 ,) -> Result < Option < usize > , PsychometricsError >"
+    },
+    {
+      "signature": "pub struct CatConfig"
+    },
+    {
+      "signature": "pub struct CatReport"
+    }
+  ],
+  "domain_analytics:src/analytics/psychometrics/irt.rs": [
+    {
+      "signature": "impl GradedResponseItem { pub fn category_probabilities_into (& self , _ : f64 , _ : & mut [f64] ,) -> Result < () , PsychometricsError > }"
+    },
+    {
+      "signature": "impl GradedResponseItem { pub fn category_probability (& self , _ : f64 , _ : usize ,) -> Result < f64 , PsychometricsError > }"
+    },
+    {
+      "signature": "impl GradedResponseItem { pub fn fisher_information (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl GradedResponseItem { pub fn new (_ : f64 , _ : & [f64]) -> Result < Self , PsychometricsError > }"
+    },
+    {
+      "signature": "impl GradedResponseItem { pub fn num_categories (& self) -> usize }"
+    },
+    {
+      "signature": "impl IrtItem { pub fn derivative (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl IrtItem { pub fn fisher_information (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl IrtItem { pub fn one_pl (_ : f64) -> Result < Self , PsychometricsError > }"
+    },
+    {
+      "signature": "impl IrtItem { pub fn probability (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl IrtItem { pub fn three_pl (_ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , PsychometricsError > }"
+    },
+    {
+      "signature": "impl IrtItem { pub fn two_pl (_ : f64 , _ : f64) -> Result < Self , PsychometricsError > }"
+    },
+    {
+      "signature": "pub struct GradedResponseItem"
+    },
+    {
+      "signature": "pub struct IrtItem"
+    }
+  ],
+  "domain_analytics:src/analytics/psychometrics/mod.rs": [
+    {
+      "signature": "pub use cat :: CatConfig"
+    },
+    {
+      "signature": "pub use cat :: CatReport"
+    },
+    {
+      "signature": "pub use cat :: cat_workspace_bytes"
+    },
+    {
+      "signature": "pub use cat :: run_cat_session_into"
+    },
+    {
+      "signature": "pub use cat :: select_next_item_max_fisher"
+    },
+    {
+      "signature": "pub use irt :: GradedResponseItem"
+    },
+    {
+      "signature": "pub use irt :: IrtItem"
+    },
+    {
+      "signature": "pub use reliability :: cronbach_alpha"
+    },
+    {
+      "signature": "pub use reliability :: mcdonald_omega"
+    },
+    {
+      "signature": "pub use scoring :: AbilityEstimate"
+    },
+    {
+      "signature": "pub use scoring :: EapConfig"
+    },
+    {
+      "signature": "pub use scoring :: MapConfig"
+    },
+    {
+      "signature": "pub use scoring :: eap_workspace_bytes"
+    },
+    {
+      "signature": "pub use scoring :: score_eap_into"
+    },
+    {
+      "signature": "pub use scoring :: score_map"
+    }
+  ],
+  "domain_analytics:src/analytics/psychometrics/reliability.rs": [
+    {
+      "signature": "pub fn cronbach_alpha (_ : & [f64] , _ : usize , _ : usize ,) -> Result < f64 , PsychometricsError >"
+    },
+    {
+      "signature": "pub fn mcdonald_omega (_ : & [f64] , _ : & [f64] ,) -> Result < f64 , PsychometricsError >"
+    }
+  ],
+  "domain_analytics:src/analytics/psychometrics/scoring.rs": [
+    {
+      "signature": "pub fn eap_workspace_bytes (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn score_eap_into (_ : & [IrtItem] , _ : & [bool] , _ : & EapConfig , _ : & mut OwnedByteArena ,) -> Result < AbilityEstimate , PsychometricsError >"
+    },
+    {
+      "signature": "pub fn score_map (_ : & [IrtItem] , _ : & [bool] , _ : & MapConfig ,) -> Result < AbilityEstimate , PsychometricsError >"
+    },
+    {
+      "signature": "pub struct AbilityEstimate"
+    },
+    {
+      "signature": "pub struct EapConfig"
+    },
+    {
+      "signature": "pub struct MapConfig"
+    }
+  ],
+  "domain_analytics:src/analytics/rankings/bradley_terry.rs": [
+    {
+      "signature": "impl BradleyTerryModel { pub fn new (_ : & [f64]) -> Result < Self , RankingError > }"
+    },
+    {
+      "signature": "impl BradleyTerryModel { pub fn win_probability (& self , _ : usize , _ : usize) -> Result < f64 , RankingError > }"
+    },
+    {
+      "signature": "impl BradleyTerryModel { pub fn worths (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl PairwiseComparison { pub fn new (_ : usize , _ : usize , _ : f64) -> Result < Self , RankingError > }"
+    },
+    {
+      "signature": "pub fn bradley_terry_fisher_into (_ : & [f64] , _ : & [PairwiseComparison] , _ : & mut [f64] ,) -> Result < () , RankingError >"
+    },
+    {
+      "signature": "pub fn bradley_terry_log_likelihood (_ : & [f64] , _ : & [PairwiseComparison] ,) -> Result < f64 , RankingError >"
+    },
+    {
+      "signature": "pub fn bradley_terry_probability (_ : f64 , _ : f64) -> Result < f64 , RankingError >"
+    },
+    {
+      "signature": "pub fn fit_bradley_terry_mm_into (_ : usize , _ : & [PairwiseComparison] , _ : & RankingFitConfig , _ : & mut OwnedByteArena , _ : & mut [f64] ,) -> Result < RankingFitReport , RankingError >"
+    },
+    {
+      "signature": "pub fn fit_bradley_terry_newton_into (_ : usize , _ : & [PairwiseComparison] , _ : & RankingFitConfig , _ : & mut OwnedByteArena , _ : & mut [f64] ,) -> Result < RankingFitReport , RankingError >"
+    },
+    {
+      "signature": "pub struct BradleyTerryModel"
+    },
+    {
+      "signature": "pub struct PairwiseComparison"
+    }
+  ],
+  "domain_analytics:src/analytics/rankings/mod.rs": [
+    {
+      "signature": "pub use bradley_terry :: BradleyTerryModel"
+    },
+    {
+      "signature": "pub use bradley_terry :: PairwiseComparison"
+    },
+    {
+      "signature": "pub use bradley_terry :: bradley_terry_fisher_into"
+    },
+    {
+      "signature": "pub use bradley_terry :: bradley_terry_log_likelihood"
+    },
+    {
+      "signature": "pub use bradley_terry :: bradley_terry_probability"
+    },
+    {
+      "signature": "pub use bradley_terry :: fit_bradley_terry_mm_into"
+    },
+    {
+      "signature": "pub use bradley_terry :: fit_bradley_terry_newton_into"
+    },
+    {
+      "signature": "pub use plackett_luce :: PlackettLuceModel"
+    },
+    {
+      "signature": "pub use plackett_luce :: RankingFitConfig"
+    },
+    {
+      "signature": "pub use plackett_luce :: RankingFitReport"
+    },
+    {
+      "signature": "pub use plackett_luce :: equal_skill_plackett_luce_fisher_diag"
+    },
+    {
+      "signature": "pub use plackett_luce :: fit_plackett_luce_mm_into"
+    },
+    {
+      "signature": "pub use plackett_luce :: fit_plackett_luce_newton_into"
+    },
+    {
+      "signature": "pub use plackett_luce :: plackett_luce_fisher_into"
+    },
+    {
+      "signature": "pub use plackett_luce :: plackett_luce_log_likelihood"
+    },
+    {
+      "signature": "pub use plackett_luce :: plackett_luce_order_probability"
+    },
+    {
+      "signature": "pub use plackett_luce :: plackett_luce_workspace_bytes"
+    }
+  ],
+  "domain_analytics:src/analytics/rankings/plackett_luce.rs": [
+    {
+      "signature": "impl PlackettLuceModel { pub fn new (_ : & [f64]) -> Result < Self , RankingError > }"
+    },
+    {
+      "signature": "impl PlackettLuceModel { pub fn order_probability (& self , _ : & [usize]) -> Result < f64 , RankingError > }"
+    },
+    {
+      "signature": "impl PlackettLuceModel { pub fn worths (& self) -> & [f64] }"
+    },
+    {
+      "signature": "pub fn equal_skill_plackett_luce_fisher_diag (_ : usize) -> Result < f64 , RankingError >"
+    },
+    {
+      "signature": "pub fn plackett_luce_fisher_into (_ : & [f64] , _ : & [& [usize]] , _ : & mut [f64] ,) -> Result < () , RankingError >"
+    },
+    {
+      "signature": "pub fn plackett_luce_log_likelihood (_ : & [f64] , _ : & [& [usize]] ,) -> Result < f64 , RankingError >"
+    },
+    {
+      "signature": "pub fn plackett_luce_order_probability (_ : & [f64] , _ : & [usize] ,) -> Result < f64 , RankingError >"
+    },
+    {
+      "signature": "pub fn plackett_luce_workspace_bytes (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub struct PlackettLuceModel"
+    },
+    {
+      "signature": "pub struct RankingFitConfig"
+    },
+    {
+      "signature": "pub struct RankingFitReport"
+    },
+    {
+      "signature": "pub use super :: plackett_luce_fit :: fit_plackett_luce_mm_into"
+    },
+    {
+      "signature": "pub use super :: plackett_luce_fit :: fit_plackett_luce_newton_into"
+    }
+  ],
+  "domain_analytics:src/analytics/stylometry/burrows_delta.rs": [
+    {
+      "signature": "impl BurrowsDeltaModel { pub fn delta_raw (& self , _ : & [f64] , _ : & [f64]) -> Result < f64 , StylometryError > }"
+    },
+    {
+      "signature": "impl BurrowsDeltaModel { pub fn fit (_ : & [f64] , _ : usize , _ : usize ,) -> Result < Self , StylometryError > }"
+    },
+    {
+      "signature": "pub fn attribute_burrows_delta_into (_ : & [f64] , _ : usize , _ : usize , _ : & [f64] , _ : & mut OwnedByteArena ,) -> Result < AttributionResult , StylometryError >"
+    },
+    {
+      "signature": "pub fn burrows_delta_distance (_ : & [f64] , _ : & [f64]) -> Result < f64 , StylometryError >"
+    },
+    {
+      "signature": "pub fn burrows_delta_workspace_bytes (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub struct AttributionResult"
+    },
+    {
+      "signature": "pub struct BurrowsDeltaModel"
+    }
+  ],
+  "domain_analytics:src/analytics/stylometry/lexical.rs": [
+    {
+      "signature": "pub fn herdans_c (_ : usize , _ : usize) -> Result < f64 , StylometryError >"
+    },
+    {
+      "signature": "pub fn type_token_ratio (_ : usize , _ : usize) -> Result < f64 , StylometryError >"
+    },
+    {
+      "signature": "pub fn yules_k (_ : & [u64]) -> Result < f64 , StylometryError >"
+    },
+    {
+      "signature": "pub fn yules_k_from_spectrum (_ : & [(u64 , u64)]) -> Result < f64 , StylometryError >"
+    }
+  ],
+  "domain_analytics:src/analytics/stylometry/mod.rs": [
+    {
+      "signature": "pub use burrows_delta :: AttributionResult"
+    },
+    {
+      "signature": "pub use burrows_delta :: BurrowsDeltaModel"
+    },
+    {
+      "signature": "pub use burrows_delta :: attribute_burrows_delta_into"
+    },
+    {
+      "signature": "pub use burrows_delta :: burrows_delta_distance"
+    },
+    {
+      "signature": "pub use burrows_delta :: burrows_delta_workspace_bytes"
+    },
+    {
+      "signature": "pub use lexical :: herdans_c"
+    },
+    {
+      "signature": "pub use lexical :: type_token_ratio"
+    },
+    {
+      "signature": "pub use lexical :: yules_k"
+    },
+    {
+      "signature": "pub use lexical :: yules_k_from_spectrum"
+    },
+    {
+      "signature": "pub use ngrams :: attribute_text_ngrams_into"
+    },
+    {
+      "signature": "pub use ngrams :: count_char_ngrams_into"
+    },
+    {
+      "signature": "pub use ngrams :: count_word_ngrams_into"
+    },
+    {
+      "signature": "pub use ngrams :: ngram_cosine_similarity"
+    },
+    {
+      "signature": "pub use zipf :: ZipfMandelbrotFit"
+    },
+    {
+      "signature": "pub use zipf :: fit_pure_zipf"
+    },
+    {
+      "signature": "pub use zipf :: fit_zipf_mandelbrot"
+    }
+  ],
+  "domain_analytics:src/analytics/stylometry/ngrams.rs": [
+    {
+      "signature": "pub fn attribute_text_ngrams_into (_ : & [& str] , _ : & str , _ : usize , _ : usize , _ : & mut OwnedByteArena ,) -> Result < (usize , f64) , StylometryError >"
+    },
+    {
+      "signature": "pub fn count_char_ngrams_into (_ : & str , _ : usize , _ : & mut [f64] ,) -> Result < usize , StylometryError >"
+    },
+    {
+      "signature": "pub fn count_word_ngrams_into (_ : & str , _ : usize , _ : & mut [f64] ,) -> Result < usize , StylometryError >"
+    },
+    {
+      "signature": "pub fn ngram_cosine_similarity (_ : & [f64] , _ : & [f64]) -> Result < f64 , StylometryError >"
+    }
+  ],
+  "domain_analytics:src/analytics/stylometry/zipf.rs": [
+    {
+      "signature": "impl ZipfMandelbrotFit { pub fn predict (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub fn fit_pure_zipf (_ : & [f64] , _ : & [f64]) -> Result < ZipfMandelbrotFit , StylometryError >"
+    },
+    {
+      "signature": "pub fn fit_zipf_mandelbrot (_ : & [f64] , _ : & [f64] ,) -> Result < ZipfMandelbrotFit , StylometryError >"
+    },
+    {
+      "signature": "pub struct ZipfMandelbrotFit"
+    }
+  ],
+  "domain_analytics:src/error.rs": [
+    {
+      "signature": "pub use domains :: DemographyError"
+    },
+    {
+      "signature": "pub use domains :: MusicTheoryError"
+    },
+    {
+      "signature": "pub use domains :: PsychometricsError"
+    },
+    {
+      "signature": "pub use domains :: RankingError"
+    },
+    {
+      "signature": "pub use domains :: StylometryError"
+    },
+    {
+      "signature": "pub use pure_math :: error :: KellyError"
+    },
+    {
+      "signature": "pub use sports :: EloError"
+    },
+    {
+      "signature": "pub use sports :: Glicko2Error"
+    },
+    {
+      "signature": "pub use sports :: MarketPricingError"
+    },
+    {
+      "signature": "pub use sports :: MatchModelError"
+    },
+    {
+      "signature": "pub use umbrella :: AnalyticsError"
+    }
+  ],
+  "domain_analytics:src/error/domains.rs": [
+    {
+      "signature": "pub enum DemographyError"
+    },
+    {
+      "signature": "pub enum MusicTheoryError"
+    },
+    {
+      "signature": "pub enum PsychometricsError"
+    },
+    {
+      "signature": "pub enum RankingError"
+    },
+    {
+      "signature": "pub enum StylometryError"
+    }
+  ],
+  "domain_analytics:src/error/sports.rs": [
+    {
+      "signature": "pub enum EloError"
+    },
+    {
+      "signature": "pub enum Glicko2Error"
+    },
+    {
+      "signature": "pub enum MarketPricingError"
+    },
+    {
+      "signature": "pub enum MatchModelError"
+    }
+  ],
+  "domain_analytics:src/error/umbrella.rs": [
+    {
+      "signature": "pub enum AnalyticsError"
+    }
+  ],
+  "domain_analytics:src/lib.rs": [
+    {
+      "signature": "pub mod __doctest_facade"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod applied { pub use crate :: analytics :: favoritism } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod applied }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: analytics :: elo } } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: analytics :: glicko2 } } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: analytics :: market_pricing } } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: analytics :: match_models } } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use pure_math :: pure_math :: statistics :: * } } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: algebra } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: algorithmic_information } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: analysis } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: differential_geometry } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: elliptic_curves } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: graph_theory } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: hyperbolic } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: knot_theory } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: number_theory } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: special_functions } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: tensor } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod pure_math }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use crate :: analytics }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: ast }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: bootstrap }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: constants }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: diagnostics }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_kernel }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_memory }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_scalars }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_types }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: petgraph }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: poi }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: primitives }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: qmc }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rand }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: registry }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rng }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: series }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: wigner }"
+    },
+    {
+      "signature": "pub mod prelude"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: analytics :: * }"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: error :: * }"
+    }
+  ]
+}

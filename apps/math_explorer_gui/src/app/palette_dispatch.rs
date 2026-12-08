@@ -2,7 +2,6 @@
 
 //! Unified command palette action execution and global starter gallery routing for [`MathExplorerApp`].
 
-use super::palette::dispatched_command_pair;
 use super::{MathExplorerApp, ThemeMode, ViewportLayout};
 use crate::command_palette::{PaletteAction, PaletteSelection};
 use crate::framework::ExportFormat;
@@ -418,47 +417,77 @@ impl MathExplorerApp {
             A::DispatchedCommand { name, context } => {
                 CommandRegistryData::dispatch(ctx, name, context);
             }
-            A::PlotFitLinear => {
-                dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::SetFit(Some(FitType::Linear)))
+            A::PlotFitLinear
+            | A::PlotFitQuadratic
+            | A::PlotFitCubic
+            | A::PlotFitExponential
+            | A::PlotFitPowerLaw
+            | A::PlotFitLogarithmic
+            | A::PlotFitLogistic
+            | A::PlotFitSinusoidal => {
+                let fit = match action {
+                    A::PlotFitLinear => FitType::Linear,
+                    A::PlotFitQuadratic => FitType::Quadratic,
+                    A::PlotFitCubic => FitType::Cubic,
+                    A::PlotFitExponential => FitType::Exponential,
+                    A::PlotFitPowerLaw => FitType::PowerLaw,
+                    A::PlotFitLogarithmic => FitType::Logarithmic,
+                    A::PlotFitLogistic => FitType::Logistic,
+                    _ => FitType::Sinusoidal,
+                };
+                dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::SetFit(Some(fit)));
             }
-            A::PlotFitQuadratic => dispatch_plot_ui_action(
-                ctx,
-                DispatchedPlotUiAction::SetFit(Some(FitType::Quadratic)),
-            ),
-            A::PlotFitCubic => {
-                dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::SetFit(Some(FitType::Cubic)))
-            }
-            A::PlotFitExponential => dispatch_plot_ui_action(
-                ctx,
-                DispatchedPlotUiAction::SetFit(Some(FitType::Exponential)),
-            ),
-            A::PlotFitPowerLaw => dispatch_plot_ui_action(
-                ctx,
-                DispatchedPlotUiAction::SetFit(Some(FitType::PowerLaw)),
-            ),
-            A::PlotFitLogarithmic => dispatch_plot_ui_action(
-                ctx,
-                DispatchedPlotUiAction::SetFit(Some(FitType::Logarithmic)),
-            ),
-            A::PlotFitLogistic => dispatch_plot_ui_action(
-                ctx,
-                DispatchedPlotUiAction::SetFit(Some(FitType::Logistic)),
-            ),
-            A::PlotFitSinusoidal => dispatch_plot_ui_action(
-                ctx,
-                DispatchedPlotUiAction::SetFit(Some(FitType::Sinusoidal)),
-            ),
-            A::PlotClearFit => dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::SetFit(None)),
-            A::PlotToggleFitResiduals => {
-                dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::ToggleFitResiduals)
-            }
-            A::PlotToggleDataTable => {
-                dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::ToggleDataTable)
-            }
-            A::PlotOpenSettings => {
-                dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::OpenPlotSettings)
+            A::PlotClearFit
+            | A::PlotToggleFitResiduals
+            | A::PlotToggleDataTable
+            | A::PlotOpenSettings => {
+                let ui_action = match action {
+                    A::PlotClearFit => DispatchedPlotUiAction::SetFit(None),
+                    A::PlotToggleFitResiduals => DispatchedPlotUiAction::ToggleFitResiduals,
+                    A::PlotToggleDataTable => DispatchedPlotUiAction::ToggleDataTable,
+                    _ => DispatchedPlotUiAction::OpenPlotSettings,
+                };
+                dispatch_plot_ui_action(ctx, ui_action);
             }
             _ => {}
         }
     }
+}
+
+fn dispatched_command_pair(action: &PaletteAction) -> Option<(&'static str, &'static str)> {
+    use PaletteAction as A;
+    Some(match action {
+        A::PlayPauseSimulation => ("Simulation Playback", "Play / Pause"),
+        A::StepSimulationForward => ("Simulation Playback", "Step Forward"),
+        A::StepSimulationBack => ("Simulation Playback", "Step Back"),
+        A::JumpPreviousKeyframe => ("Simulation Playback", "Previous Keyframe"),
+        A::ResetSimulationPlayback => ("Simulation Playback", "Reset Simulation"),
+        A::CameraResetView => ("Camera 3D", "Reset View"),
+        A::CameraToggleProjection => ("Camera 3D", "Toggle Projection"),
+        A::CameraZoomIn => ("Camera 3D", "Zoom In"),
+        A::CameraZoomOut => ("Camera 3D", "Zoom Out"),
+        A::CameraPitchUp => ("Camera 3D", "Pitch Up"),
+        A::CameraPitchDown => ("Camera 3D", "Pitch Down"),
+        A::CameraYawLeft => ("Camera 3D", "Yaw Left"),
+        A::CameraYawRight => ("Camera 3D", "Yaw Right"),
+        A::CameraPanUp => ("Camera 3D", "Pan Up"),
+        A::CameraPanDown => ("Camera 3D", "Pan Down"),
+        A::CameraPanLeft => ("Camera 3D", "Pan Left"),
+        A::CameraPanRight => ("Camera 3D", "Pan Right"),
+        A::PlotZoomIn => ("Plot Viewport", "Zoom In"),
+        A::PlotZoomOut => ("Plot Viewport", "Zoom Out"),
+        A::PlotResetBounds => ("Plot Viewport", "Reset Bounds"),
+        A::PlotPanLeft => ("Plot Viewport", "Pan Left"),
+        A::PlotPanRight => ("Plot Viewport", "Pan Right"),
+        A::PlotPanUp => ("Plot Viewport", "Pan Up"),
+        A::PlotPanDown => ("Plot Viewport", "Pan Down"),
+        A::PlotNextDataset => ("Plot Accessibility", "Next Dataset"),
+        A::PlotPreviousDataset => ("Plot Accessibility", "Previous Dataset"),
+        A::PlotNextPoint => ("Plot Accessibility", "Next Point"),
+        A::PlotPreviousPoint => ("Plot Accessibility", "Previous Point"),
+        A::PlotNextCriticalPoint => ("Plot Accessibility", "Next Critical Point"),
+        A::PlotPreviousCriticalPoint => ("Plot Accessibility", "Previous Critical Point"),
+        A::PlotIsolateSeries => ("Plot Legend", "Isolate Plot"),
+        _ => return None,
+    })
 }

@@ -1,7 +1,7 @@
 //! Exact fraction-free Bareiss determinant elimination over integral domains.
 //!
 //! Provides a shared `#![no_std]`, zero-allocation Bareiss Gaussian elimination kernel
-//! generic over any exact ring implementing [`crate::bareiss::BareissRing`], eliminating duplicate
+//! generic over any exact ring implementing [`BareissRing`](crate::bareiss::BareissRing), eliminating duplicate
 //! implementations across integer Kirchhoff Laplacians and arbitrary-precision Laurent
 //! polynomial Burau matrices.
 // [cite:math_commons]

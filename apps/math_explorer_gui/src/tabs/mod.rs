@@ -26,7 +26,7 @@ pub mod clinical_trials;
 pub mod elliptic_curves;
 #[cfg(feature = "epidemiology")]
 pub mod epidemiology;
-#[cfg(feature = "applied")]
+#[cfg(all(feature = "applied", feature = "analytics"))]
 pub mod favoritism;
 #[cfg(feature = "finance")]
 pub mod financial_math;
