@@ -2,7 +2,7 @@
 
 use crate::framework::{CoupledExpressionBank, MAX_SYNTHESIZED_PARAMS};
 use math_commons::ast::CompiledExpr;
-use math_explorer::pure_math::analysis::ode::{OdeSystem, RungeKutta4, Solver};
+use math_explorer::pure_math::analysis::ode::{rk4_step_copy, OdeSystem};
 use nalgebra::Vector3;
 
 pub const DEFAULT_FLOW_EXPRS: [&str; 3] = ["-y - z", "x + a * y", "b + z * (x - c)"];
@@ -62,13 +62,12 @@ impl CompiledFlowJob {
         )
     }
 
-    /// Advances `pos` by one classical 4th-order Runge-Kutta step of size `dt` via [`RungeKutta4`].
+    /// Advances `pos` by one classical 4th-order Runge-Kutta step of size `dt` via [`rk4_step_copy`].
     #[inline]
     #[must_use]
     pub fn rk4_step(&self, pos: Vector3<f64>, dt: f64) -> Vector3<f64> {
         let mut next = pos;
-        let mut solver = RungeKutta4::new(&pos);
-        solver.step(self, 0.0, &mut next, dt);
+        rk4_step_copy(self, 0.0, &mut next, dt);
         next
     }
 
@@ -112,13 +111,12 @@ impl BoundFlowView<'_> {
         )
     }
 
-    /// Advances `pos` by one 4th-order Runge-Kutta step of size `dt` via [`RungeKutta4`].
+    /// Advances `pos` by one 4th-order Runge-Kutta step of size `dt` via [`rk4_step_copy`].
     #[inline]
     #[must_use]
     pub fn rk4_step(&self, pos: Vector3<f64>, dt: f64) -> Vector3<f64> {
         let mut next = pos;
-        let mut solver = RungeKutta4::new(&pos);
-        solver.step(self, 0.0, &mut next, dt);
+        rk4_step_copy(self, 0.0, &mut next, dt);
         next
     }
 }

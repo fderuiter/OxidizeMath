@@ -1652,7 +1652,13 @@
       "signature": "pub use state :: VecState"
     },
     {
+      "signature": "pub use stepper :: SplitTimeStepper"
+    },
+    {
       "signature": "pub use stepper :: TimeStepper"
+    },
+    {
+      "signature": "pub use stepper :: rk4_step_copy"
     },
     {
       "signature": "pub use symplectic :: GaussLegendre4"
@@ -1665,6 +1671,12 @@
     },
     {
       "signature": "pub use symplectic :: Yoshida4"
+    },
+    {
+      "signature": "pub use tiled :: SliceOdeSystem"
+    },
+    {
+      "signature": "pub use tiled :: TiledRungeKutta4"
     },
     {
       "signature": "pub use traits :: HamiltonianSystem"
@@ -1710,6 +1722,9 @@
       "signature": "impl < State : Clone > RungeKutta4 < State > { pub fn new (_ : & State) -> Self }"
     },
     {
+      "signature": "impl < State : VectorOperations > RungeKutta4 < State > { pub fn step_from < S > (& mut self , _ : & S , _ : f64 , _ : & State , _ : & mut State , _ : f64 ,) where S : OdeSystem < State > + ? Sized , }"
+    },
+    {
       "signature": "pub struct Euler < State >"
     },
     {
@@ -1746,6 +1761,21 @@
     }
   ],
   "pure_math:src/pure_math/analysis/ode/stepper.rs": [
+    {
+      "signature": "pub fn rk4_step_copy < State , S > (_ : & S , _ : f64 , _ : & mut State , _ : f64) where State : VectorOperations + Copy , S : OdeSystem < State > + ? Sized ,"
+    },
+    {
+      "signature": "pub trait SplitTimeStepper < State : VectorOperations > : TimeStepper < State >"
+    },
+    {
+      "signature": "pub trait SplitTimeStepper < State : VectorOperations > { fn split_dynamics_and_state (& mut self) -> (& Self :: Dynamics , & mut State) }"
+    },
+    {
+      "signature": "pub trait SplitTimeStepper < State : VectorOperations > { fn step_split_with < S : Solver < State > > (& mut self , _ : & mut S , _ : f64) }"
+    },
+    {
+      "signature": "pub trait SplitTimeStepper < State : VectorOperations > { type Dynamics : OdeSystem < State > }"
+    },
     {
       "signature": "pub trait TimeStepper < State : VectorOperations > : OdeSystem < State >"
     },
@@ -1839,6 +1869,26 @@
       "signature": "pub use super :: implicit_midpoint :: MAX_FIXED_POINT_ITERS"
     }
   ],
+  "pure_math:src/pure_math/analysis/ode/tiled.rs": [
+    {
+      "signature": "impl TiledRungeKutta4 { pub const TILE : usize }"
+    },
+    {
+      "signature": "impl TiledRungeKutta4 { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl TiledRungeKutta4 { pub fn step_slice < S > (& self , _ : & S , _ : f64 , _ : & mut [f64] , _ : f64) where S : SliceOdeSystem + ? Sized , }"
+    },
+    {
+      "signature": "pub struct TiledRungeKutta4"
+    },
+    {
+      "signature": "pub trait SliceOdeSystem"
+    },
+    {
+      "signature": "pub trait SliceOdeSystem { fn derivative_slice (& self , _ : f64 , _ : usize , _ : & [f64] , _ : & mut [f64]) }"
+    }
+  ],
   "pure_math:src/pure_math/analysis/ode/traits.rs": [
     {
       "signature": "pub trait HamiltonianSystem < State : VectorOperations > : OdeSystem < State >"
@@ -1889,6 +1939,9 @@
       "signature": "pub trait Solver < State : VectorOperations > { fn step < S > (& mut self , _ : & S , _ : f64 , _ : & mut State , _ : f64) where S : OdeSystem < State > + ? Sized }"
     },
     {
+      "signature": "pub trait Solver < State : VectorOperations > { fn step_from < S > (& mut self , _ : & S , _ : f64 , _ : & State , _ : & mut State , _ : f64) where S : OdeSystem < State > + ? Sized , }"
+    },
+    {
       "signature": "pub trait SolverExt < State : VectorOperations > : Solver < State >"
     },
     {
@@ -1908,6 +1961,12 @@
     },
     {
       "signature": "pub trait VectorOperations { fn copy_from_scaled (& mut self , _ : & Self , _ : & Self , _ : f64) }"
+    },
+    {
+      "signature": "pub trait VectorOperations { fn rk4_stage1_init (& mut self , _ : & Self , _ : & Self , _ : f64 , _ : & mut Self , _ : f64 ,) }"
+    },
+    {
+      "signature": "pub trait VectorOperations { fn rk4_stage_accum_prepare (& mut self , _ : & Self , _ : & Self , _ : f64 , _ : & mut Self , _ : f64 ,) }"
     },
     {
       "signature": "pub trait VectorOperations { fn scale_add (& mut self , _ : & Self , _ : f64) }"

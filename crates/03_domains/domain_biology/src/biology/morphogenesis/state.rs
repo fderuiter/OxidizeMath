@@ -160,4 +160,86 @@ impl<const N: usize> VectorOperations for TuringState<N> {
             s.copy_from_slice(r_vec);
         }
     }
+
+    #[verified_engine::verified]
+    fn copy_from_scaled(&mut self, source: &Self, other: &Self, scale: f64) {
+        for ((dst, src), oth) in self
+            .concentrations
+            .iter_mut()
+            .zip(source.concentrations.iter())
+            .zip(other.concentrations.iter())
+        {
+            if dst.len() != src.len() {
+                dst.resize(src.len(), 0.0);
+            }
+            for ((d, &s), &o) in dst.iter_mut().zip(src.iter()).zip(oth.iter()) {
+                *d = s + o * scale;
+            }
+        }
+    }
+
+    #[verified_engine::verified]
+    fn rk4_stage1_init(
+        &mut self,
+        y_n: &Self,
+        k: &Self,
+        acc_scale: f64,
+        stage_out: &mut Self,
+        stage_scale: f64,
+    ) {
+        for (((acc_v, stg_v), y_v), k_v) in self
+            .concentrations
+            .iter_mut()
+            .zip(stage_out.concentrations.iter_mut())
+            .zip(y_n.concentrations.iter())
+            .zip(k.concentrations.iter())
+        {
+            if acc_v.len() != y_v.len() {
+                acc_v.resize(y_v.len(), 0.0);
+            }
+            if stg_v.len() != y_v.len() {
+                stg_v.resize(y_v.len(), 0.0);
+            }
+            for (((acc, stg), &y), &kv) in acc_v
+                .iter_mut()
+                .zip(stg_v.iter_mut())
+                .zip(y_v.iter())
+                .zip(k_v.iter())
+            {
+                *acc = y + kv * acc_scale;
+                *stg = y + kv * stage_scale;
+            }
+        }
+    }
+
+    #[verified_engine::verified]
+    fn rk4_stage_accum_prepare(
+        &mut self,
+        y_n: &Self,
+        k: &Self,
+        acc_scale: f64,
+        stage_out: &mut Self,
+        stage_scale: f64,
+    ) {
+        for (((acc_v, stg_v), y_v), k_v) in self
+            .concentrations
+            .iter_mut()
+            .zip(stage_out.concentrations.iter_mut())
+            .zip(y_n.concentrations.iter())
+            .zip(k.concentrations.iter())
+        {
+            if stg_v.len() != y_v.len() {
+                stg_v.resize(y_v.len(), 0.0);
+            }
+            for (((acc, stg), &y), &kv) in acc_v
+                .iter_mut()
+                .zip(stg_v.iter_mut())
+                .zip(y_v.iter())
+                .zip(k_v.iter())
+            {
+                *acc += kv * acc_scale;
+                *stg = y + kv * stage_scale;
+            }
+        }
+    }
 }
