@@ -146,6 +146,43 @@ fn count_six_connected_neighbors(
     }
 }
 
+#[derive(Clone, Copy)]
+struct ClassLogParams {
+    means: [f64; MAX_TISSUE_CLASSES],
+    inv_two_var: [f64; MAX_TISSUE_CLASSES],
+    log_norm_prior: [f64; MAX_TISSUE_CLASSES],
+    k_len: usize,
+}
+
+impl ClassLogParams {
+    #[verified_engine::verified]
+    fn from_classes(classes: &[TissueClass], k_len: usize) -> Self {
+        let mut means = [0.0_f64; MAX_TISSUE_CLASSES];
+        let mut inv_two_var = [0.0_f64; MAX_TISSUE_CLASSES];
+        let mut log_norm_prior = [f64::NEG_INFINITY; MAX_TISSUE_CLASSES];
+        let sqrt_tau = TAU.sqrt();
+        for k in 0..k_len {
+            let cls = classes[k];
+            if cls.mean.is_finite()
+                && cls.std_dev.is_finite()
+                && cls.prior.is_finite()
+                && cls.prior > 0.0
+            {
+                let sigma = cls.std_dev.max(1e-6);
+                means[k] = cls.mean;
+                inv_two_var[k] = 0.5 / (sigma * sigma);
+                log_norm_prior[k] = (cls.prior / (sqrt_tau * sigma)).ln();
+            }
+        }
+        Self {
+            means,
+            inv_two_var,
+            log_norm_prior,
+            k_len,
+        }
+    }
+}
+
 /// Evaluates normalized Potts MRF voxel posteriors
 /// $P(L_v = k \mid I_v, L_{\mathcal{N}_6}) \propto P(I_v \mid L_k)\,P(L_k)\,\exp(\beta n_k(v))$
 /// into `posteriors_out` without dynamic heap allocation.
@@ -170,44 +207,74 @@ pub fn mrf_voxel_posteriors(
     } else {
         0.0
     };
-    let mut likelihoods = [0.0_f64; MAX_TISSUE_CLASSES];
-    let mut mrf_priors = [0.0_f64; MAX_TISSUE_CLASSES];
+    let params = ClassLogParams::from_classes(classes, k_len);
+    let mut log_weights = [f64::NEG_INFINITY; MAX_TISSUE_CLASSES];
+    let mut max_log = f64::NEG_INFINITY;
+    if intensity.is_finite() {
+        for k in 0..k_len {
+            let base = params.log_norm_prior[k];
+            if base.is_finite() {
+                let d = intensity - params.means[k];
+                let lw =
+                    base - d * d * params.inv_two_var[k] + beta * f64::from(neighbor_counts[k]);
+                log_weights[k] = lw;
+                if lw > max_log {
+                    max_log = lw;
+                }
+            }
+        }
+    }
+    if !max_log.is_finite() {
+        let uniform = 1.0 / (k_len as f64);
+        for out in posteriors_out.iter_mut().take(k_len) {
+            *out = uniform;
+        }
+        return k_len;
+    }
+    let mut sum = 0.0_f64;
     for k in 0..k_len {
-        likelihoods[k] = classes[k].gaussian_likelihood(intensity);
-        let spatial_prior = if classes[k].prior.is_finite() {
-            classes[k].prior.max(0.0)
+        let w = if log_weights[k].is_finite() {
+            (log_weights[k] - max_log).exp()
         } else {
             0.0
         };
-        mrf_priors[k] = spatial_prior * (beta * f64::from(neighbor_counts[k])).exp();
+        posteriors_out[k] = w;
+        sum += w;
     }
-    normalized_posteriors_into(&likelihoods[..k_len], &mrf_priors[..k_len], posteriors_out)
+    if !sum.is_finite() || sum <= 0.0 {
+        let uniform = 1.0 / (k_len as f64);
+        for out in posteriors_out.iter_mut().take(k_len) {
+            *out = uniform;
+        }
+    } else {
+        let inv_sum = 1.0 / sum;
+        for out in posteriors_out.iter_mut().take(k_len) {
+            *out *= inv_sum;
+        }
+    }
+    k_len
 }
 
 #[verified_engine::verified]
-fn initialize_ml_labels(
-    volume: &MriVolume,
-    classes: &[TissueClass],
-    k_len: usize,
-    labels: &mut [u8],
-) {
-    let mut likelihoods = [0.0_f64; MAX_TISSUE_CLASSES];
-    let mut priors = [0.0_f64; MAX_TISSUE_CLASSES];
-    let mut post = [0.0_f64; MAX_TISSUE_CLASSES];
-    for k in 0..k_len {
-        priors[k] = classes[k].prior.max(0.0);
-    }
+fn initialize_ml_labels(volume: &MriVolume, params: &ClassLogParams, labels: &mut [u8]) {
+    let k_len = params.k_len;
     let total = volume.intensities.len().min(labels.len());
     for (lbl_out, &val) in labels.iter_mut().zip(&volume.intensities).take(total) {
-        for (lk, cls) in likelihoods.iter_mut().zip(&classes[..k_len]) {
-            *lk = cls.gaussian_likelihood(val);
+        if !val.is_finite() {
+            *lbl_out = 0;
+            continue;
         }
-        let _ =
-            normalized_posteriors_into(&likelihoods[..k_len], &priors[..k_len], &mut post[..k_len]);
         let mut best_k = 0_usize;
-        for k in 1..k_len {
-            if post[k] > post[best_k] {
-                best_k = k;
+        let mut best_log = f64::NEG_INFINITY;
+        for k in 0..k_len {
+            let base = params.log_norm_prior[k];
+            if base.is_finite() {
+                let d = val - params.means[k];
+                let log_p = base - d * d * params.inv_two_var[k];
+                if log_p > best_log {
+                    best_log = log_p;
+                    best_k = k;
+                }
             }
         }
         *lbl_out = best_k as u8;
@@ -217,24 +284,27 @@ fn initialize_ml_labels(
 #[verified_engine::verified]
 fn sweep_checkerboard_parity(
     volume: &MriVolume,
-    classes: &[TissueClass],
-    k_len: usize,
-    potts_beta: f64,
+    params: &ClassLogParams,
+    beta_lut: &[f64; 7],
     parity: usize,
     labels: &mut [u8],
 ) -> usize {
     let [nx, ny, nz] = volume.dims;
+    let k_len = params.k_len;
     let mut counts = [0_u8; MAX_TISSUE_CLASSES];
-    let mut post = [0.0_f64; MAX_TISSUE_CLASSES];
     let mut changed = 0_usize;
 
     for iz in 0..nz {
+        let z_off = iz * ny;
         for iy in 0..ny {
-            for ix in 0..nx {
-                if ((ix + iy + iz) & 1) != parity {
+            let row_off = (z_off + iy) * nx;
+            let start_x = (iy + iz + parity) & 1;
+            for ix in (start_x..nx).step_by(2) {
+                let idx = row_off + ix;
+                let val = volume.intensities[idx];
+                if !val.is_finite() {
                     continue;
                 }
-                let idx = (iz * ny + iy) * nx + ix;
                 count_six_connected_neighbors(
                     volume.dims,
                     labels,
@@ -242,17 +312,26 @@ fn sweep_checkerboard_parity(
                     k_len,
                     &mut counts,
                 );
-                let _ = mrf_voxel_posteriors(
-                    volume.intensities[idx],
-                    &classes[..k_len],
-                    &counts[..k_len],
-                    potts_beta,
-                    &mut post[..k_len],
-                );
-                let mut best_k = usize::from(labels[idx]).min(k_len - 1);
+                let cur_k = usize::from(labels[idx]).min(k_len - 1);
+                let cur_base = params.log_norm_prior[cur_k];
+                let mut best_k = cur_k;
+                let mut best_log = if cur_base.is_finite() {
+                    let d = val - params.means[cur_k];
+                    cur_base - d * d * params.inv_two_var[cur_k]
+                        + beta_lut[usize::from(counts[cur_k]).min(6)]
+                } else {
+                    f64::NEG_INFINITY
+                };
                 for k in 0..k_len {
-                    if post[k] > post[best_k] + 1e-15 {
-                        best_k = k;
+                    let base = params.log_norm_prior[k];
+                    if base.is_finite() {
+                        let d = val - params.means[k];
+                        let log_p = base - d * d * params.inv_two_var[k]
+                            + beta_lut[usize::from(counts[k]).min(6)];
+                        if log_p > best_log + 1e-15 {
+                            best_log = log_p;
+                            best_k = k;
+                        }
                     }
                 }
                 if labels[idx] != best_k as u8 {
@@ -285,12 +364,27 @@ pub fn mrf_segment_volume(
         return 0;
     }
 
-    initialize_ml_labels(volume, classes, k_len, labels);
+    let params = ClassLogParams::from_classes(classes, k_len);
+    let beta = if potts_beta.is_finite() {
+        potts_beta.clamp(0.0, 20.0)
+    } else {
+        0.0
+    };
+    let beta_lut = [
+        0.0,
+        beta,
+        2.0 * beta,
+        3.0 * beta,
+        4.0 * beta,
+        5.0 * beta,
+        6.0 * beta,
+    ];
+    initialize_ml_labels(volume, &params, labels);
     let bounded_iters = max_iters.min(256);
     let mut executed = 0_usize;
     while executed < bounded_iters {
-        let even_changes = sweep_checkerboard_parity(volume, classes, k_len, potts_beta, 0, labels);
-        let odd_changes = sweep_checkerboard_parity(volume, classes, k_len, potts_beta, 1, labels);
+        let even_changes = sweep_checkerboard_parity(volume, &params, &beta_lut, 0, labels);
+        let odd_changes = sweep_checkerboard_parity(volume, &params, &beta_lut, 1, labels);
         executed += 1;
         if even_changes + odd_changes == 0 {
             break;

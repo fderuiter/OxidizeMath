@@ -11,33 +11,12 @@
 //! - **$T < T_c$**: Ferromagnetic phase (Spontaneous Magnetization).
 //! - **$T > T_c$**: Paramagnetic phase (Disordered spins).
 
+mod evolution;
+
 use super::KB;
 pub use super::graph_ising::GraphSpinSystem;
-use math_commons::math_kernel::types::flatten_2d_index;
 use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
 use rand::Rng;
-
-#[inline]
-#[verified_engine::verified]
-fn build_fermi_lut(r: f64, s: f64, t: f64, p: f64, inv_temp: f64) -> [[[f64; 5]; 5]; 2] {
-    let mut lut = [[[0.0_f64; 5]; 5]; 2];
-    let mut c_pay = [0.0_f64; 5];
-    let mut d_pay = [0.0_f64; 5];
-    for nc in 0..5 {
-        let (nc_f, nd_f) = (nc as f64, (4 - nc) as f64);
-        c_pay[nc] = (nc_f + 1.0) * r + nd_f * s;
-        d_pay[nc] = nc_f * t + (nd_f + 1.0) * p;
-    }
-    for nc_i in 0..5 {
-        for mc_j in 0..5 {
-            let d_to_c = ((d_pay[nc_i] - c_pay[mc_j]) * inv_temp).clamp(-500.0, 500.0);
-            let c_to_d = ((c_pay[nc_i] - d_pay[mc_j]) * inv_temp).clamp(-500.0, 500.0);
-            lut[0][nc_i][mc_j] = 1.0 / (1.0 + d_to_c.exp());
-            lut[1][nc_i][mc_j] = 1.0 / (1.0 + c_to_d.exp());
-        }
-    }
-    lut
-}
 
 /// A 2D Spin Lattice for the Ising Model.
 ///
@@ -56,13 +35,17 @@ fn build_fermi_lut(r: f64, s: f64, t: f64, p: f64, inv_temp: f64) -> [[[f64; 5];
 /// assert!(magnetization_ratio > 0.8, "System did not magnetize! Ratio: {}", magnetization_ratio);
 /// ```
 pub struct SpinLattice {
-    width: usize,
-    height: usize,
-    degree: usize,
-    spins: Vec<i8>,             // Flattened 2D grid
-    pinned: Vec<bool>,          // Preallocated pin mask (true = held fixed during sweeps)
-    neighbors: Vec<[usize; 4]>, // Precomputed neighbor indices in 0..degree
-    rng: oxidize_core::rng::OxidizeRng,
+    pub(super) width: usize,
+    pub(super) height: usize,
+    pub(super) degree: usize,
+    pub(super) spins: Vec<i8>,    // Flattened 2D grid
+    pub(super) pinned: Vec<bool>, // Preallocated pin mask (true = held fixed during sweeps)
+    pub(super) pinned_count: usize,
+    pub(super) rng: oxidize_core::rng::OxidizeRng,
+    pub(super) metropolis_cache_key: Option<(u64, u64, u64)>,
+    pub(super) metropolis_lut: [[u64; 5]; 2],
+    pub(super) fermi_cache_key: Option<(u64, u64, u64, u64, u64)>,
+    pub(super) fermi_lut: [[[u64; 5]; 5]; 2],
 }
 
 impl SpinLattice {
@@ -108,44 +91,18 @@ impl SpinLattice {
             .map(|_| if rng.gen_bool(0.5) { 1 } else { -1 })
             .collect();
         let pinned = vec![false; count];
-
-        // Precompute degree-aware neighbor indices without self-loops
-        let mut neighbors = vec![[0; 4]; count];
-        for y in 0..height {
-            for x in 0..width {
-                let idx = flatten_2d_index(x, y, width);
-                let mut slot = 0;
-                if width > 1 {
-                    neighbors[idx][slot] = if x == 0 { idx + width - 1 } else { idx - 1 };
-                    neighbors[idx][slot + 1] = if x == width - 1 {
-                        idx + 1 - width
-                    } else {
-                        idx + 1
-                    };
-                    slot += 2;
-                }
-                if height > 1 {
-                    neighbors[idx][slot] = if y == 0 {
-                        idx + (height - 1) * width
-                    } else {
-                        idx - width
-                    };
-                    neighbors[idx][slot + 1] = if y == height - 1 {
-                        idx - (height - 1) * width
-                    } else {
-                        idx + width
-                    };
-                }
-            }
-        }
         SpinLattice {
             width,
             height,
             degree,
             spins,
             pinned,
-            neighbors,
+            pinned_count: 0,
             rng,
+            metropolis_cache_key: None,
+            metropolis_lut: [[0; 5]; 2],
+            fermi_cache_key: None,
+            fermi_lut: [[[0; 5]; 5]; 2],
         }
     }
 
@@ -177,7 +134,16 @@ impl SpinLattice {
     #[inline]
     #[verified_engine::verified]
     pub fn set_pinned(&mut self, x: usize, y: usize, is_pinned: bool) {
-        self.pinned[y * self.width + x] = is_pinned;
+        let idx = y * self.width + x;
+        let was_pinned = self.pinned[idx];
+        if was_pinned != is_pinned {
+            self.pinned[idx] = is_pinned;
+            if is_pinned {
+                self.pinned_count += 1;
+            } else {
+                self.pinned_count = self.pinned_count.saturating_sub(1);
+            }
+        }
     }
 
     /// Returns a slice of the flattened spin-pinning mask (`true` = pinned).
@@ -191,6 +157,7 @@ impl SpinLattice {
     #[verified_engine::verified]
     pub fn clear_pinned(&mut self) {
         self.pinned.fill(false);
+        self.pinned_count = 0;
     }
 
     /// Returns a reference to the flattened spins array.
@@ -207,6 +174,7 @@ impl SpinLattice {
         let val = if spin >= 0 { 1 } else { -1 };
         self.spins.fill(val);
         self.pinned.fill(false);
+        self.pinned_count = 0;
         self.rng = oxidize_core::rng::OxidizeRng::new(seed);
     }
 
@@ -275,100 +243,39 @@ impl SpinLattice {
     /// 1. Select a random site.
     /// 2. Calculate energy cost to flip Delta E.
     /// 3. Accept flip if Delta E < 0 OR with probability e^(-beta * Delta E).
+    #[inline]
     #[verified_engine::verified]
     pub fn metropolis_step(&mut self, temperature: f64, j_coupling: f64, h_field: f64) {
-        if self.spins.is_empty()
-            || !temperature.is_finite()
-            || !j_coupling.is_finite()
-            || !h_field.is_finite()
+        use rand::RngCore;
+        let count = self.spins.len();
+        if count == 0 || !temperature.is_finite() || !j_coupling.is_finite() || !h_field.is_finite()
         {
             return;
         }
-        let idx = self.rng.gen_range(0..self.spins.len());
-        if self.pinned[idx] {
+        self.ensure_metropolis_lut(temperature, j_coupling, h_field);
+        let idx = self.rng.bounded_usize(count);
+        if self.pinned_count > 0 && self.pinned[idx] {
             return;
         }
-        let s = self.spins[idx];
-        let sum_neighbors = f64::from(self.neighbor_sum_i32(idx));
-        let delta_e = 2.0 * f64::from(s) * (j_coupling * sum_neighbors + h_field);
-        let kbt = KB * temperature;
-        let should_flip = if delta_e <= 0.0 {
-            true
-        } else if kbt > 0.0 && kbt.is_finite() {
-            let exponent = (-delta_e / kbt).clamp(-500.0, 0.0);
-            self.rng.r#gen::<f64>() < exponent.exp()
+        let (x, y) = if count <= u32::MAX as usize {
+            let w32 = self.width as u32;
+            let i32_idx = idx as u32;
+            ((i32_idx % w32) as usize, (i32_idx / w32) as usize)
         } else {
-            false
+            (idx % self.width, idx / self.width)
         };
-        if should_flip {
-            self.spins[idx] = -s;
+        let s = self.spins[idx];
+        let sum_idx = self.neighbor_cooperators_xy(x, y, idx);
+        let thresh = self.metropolis_lut[usize::from(s > 0)][sum_idx];
+        if thresh == u64::MAX || (thresh > 0 && self.rng.next_u64() < thresh) {
+            self.spins[idx] = s.wrapping_neg();
         }
     }
 
     /// Performs multiple Metropolis steps efficiently using a lookup table and batching.
     #[verified_engine::verified]
     pub fn evolve(&mut self, steps: usize, temperature: f64, j_coupling: f64, h_field: f64) {
-        if steps == 0
-            || self.spins.is_empty()
-            || !temperature.is_finite()
-            || !j_coupling.is_finite()
-            || !h_field.is_finite()
-        {
-            return;
-        }
-        let kbt = KB * temperature;
-        let inv_kbt = if kbt > 0.0 && kbt.is_finite() {
-            1.0 / kbt
-        } else {
-            0.0
-        };
-        let deg = self.degree;
-        let mut lut = [[0.0; 5]; 2];
-        for (s_idx, lut_row) in lut.iter_mut().enumerate() {
-            let s_val = if s_idx == 0 { -1.0 } else { 1.0 };
-            for (sum_idx, entry) in lut_row.iter_mut().enumerate().take(deg + 1) {
-                let sum_val = (sum_idx as f64 * 2.0) - (deg as f64);
-                let delta_e = 2.0 * s_val * (j_coupling * sum_val + h_field);
-                *entry = if delta_e <= 0.0 {
-                    1.1
-                } else if inv_kbt > 0.0 {
-                    (-inv_kbt * delta_e).clamp(-500.0, 0.0).exp()
-                } else {
-                    0.0
-                };
-            }
-        }
-        let count = self.spins.len();
-        for _ in 0..steps {
-            let idx = self.rng.gen_range(0..count);
-            if self.pinned[idx] {
-                continue;
-            }
-            let s = self.spins[idx];
-            let s_idx = usize::from(s > 0);
-            let sum_idx = self.neighbor_cooperators(idx);
-            let prob = lut[s_idx][sum_idx];
-            if prob > 1.0 || (prob > 0.0 && self.rng.r#gen::<f64>() < prob) {
-                self.spins[idx] = -s;
-            }
-        }
-    }
-
-    #[inline]
-    #[verified_engine::verified]
-    fn neighbor_sum_i32(&self, idx: usize) -> i32 {
-        let n = self.neighbors[idx];
-        let mut sum = 0_i32;
-        for &nbr in &n[..self.degree] {
-            sum += i32::from(self.spins[nbr]);
-        }
-        sum
-    }
-
-    #[inline]
-    #[verified_engine::verified]
-    fn neighbor_cooperators(&self, idx: usize) -> usize {
-        ((self.neighbor_sum_i32(idx) + self.degree as i32) / 2) as usize
+        self.evolve_inner(steps, temperature, j_coupling, h_field);
     }
 
     /// Evolves a spatial 2x2 evolutionary game on the lattice via pairwise Fermi imitation.
@@ -430,50 +337,7 @@ impl SpinLattice {
         payoff: &MatrixPayoff,
         mutation_prob: f64,
     ) {
-        let mat = payoff.payoff_matrix();
-        if steps == 0
-            || self.spins.is_empty()
-            || mat.nrows() != 2
-            || mat.ncols() != 2
-            || !temperature.is_finite()
-        {
-            return;
-        }
-        let (r, s, t, p) = (mat[(0, 0)], mat[(0, 1)], mat[(1, 0)], mat[(1, 1)]);
-        if !r.is_finite() || !s.is_finite() || !t.is_finite() || !p.is_finite() {
-            return;
-        }
-        let mu = if mutation_prob.is_finite() {
-            mutation_prob.clamp(0.0, 0.05)
-        } else {
-            0.0
-        };
-        let lut = build_fermi_lut(r, s, t, p, 1.0 / temperature.max(1e-3));
-        let count = self.width * self.height;
-
-        for _ in 0..steps {
-            let idx = self.rng.gen_range(0..count);
-            if self.pinned[idx] {
-                continue;
-            }
-            if mu > 0.0 && self.rng.r#gen::<f64>() < mu {
-                self.spins[idx] = -self.spins[idx];
-                continue;
-            }
-            if self.degree == 0 {
-                continue;
-            }
-            let s_i = self.spins[idx];
-            let j_idx = self.neighbors[idx][self.rng.gen_range(0..self.degree)];
-            let s_j = self.spins[j_idx];
-            if s_i != s_j {
-                let nc_i = self.neighbor_cooperators(idx);
-                let mc_j = self.neighbor_cooperators(j_idx);
-                if self.rng.r#gen::<f64>() < lut[usize::from(s_i > 0)][nc_i][mc_j] {
-                    self.spins[idx] = s_j;
-                }
-            }
-        }
+        self.evolve_fermi_inner(steps, temperature, payoff, mutation_prob);
     }
 }
 

@@ -5,6 +5,113 @@ use pure_math::pure_math::analysis::evolutionary::MatrixPayoff;
 use rand::Rng;
 
 impl GraphSpinSystem {
+    #[verified_engine::verified(alloc_ok = "constructor")]
+    pub(super) fn build_cached_fields(
+        n_nodes: usize,
+        spins: &[i8],
+        row_ptr: &[usize],
+        col_idx: &[usize],
+        weights: &[f64],
+    ) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+        let mut local_fields = vec![0.0_f64; n_nodes];
+        let mut coop_weight_sum = vec![0.0_f64; n_nodes];
+        let mut pos_weight_sum = vec![0.0_f64; n_nodes];
+        for i in 0..n_nodes {
+            let start = row_ptr[i];
+            let end = row_ptr[i + 1];
+            let mut field = 0.0_f64;
+            let mut coop_w = 0.0_f64;
+            let mut pos_w = 0.0_f64;
+            for k in start..end {
+                let w = weights[k];
+                let s_nbr = spins[col_idx[k]];
+                field += w * f64::from(s_nbr);
+                if w > 0.0 {
+                    pos_w += w;
+                    if s_nbr > 0 {
+                        coop_w += w;
+                    }
+                }
+            }
+            local_fields[i] = field;
+            coop_weight_sum[i] = coop_w;
+            pos_weight_sum[i] = pos_w;
+        }
+        (local_fields, coop_weight_sum, pos_weight_sum)
+    }
+
+    #[verified_engine::verified]
+    pub(super) fn check_csr_symmetric(
+        n_nodes: usize,
+        row_ptr: &[usize],
+        col_idx: &[usize],
+        weights: &[f64],
+    ) -> bool {
+        for i in 0..n_nodes {
+            let start = row_ptr[i];
+            let end = row_ptr[i + 1];
+            for k in start..end {
+                let j = col_idx[k];
+                let w_ij = weights[k];
+                let j_start = row_ptr[j];
+                let j_end = row_ptr[j + 1];
+                let mut found = false;
+                for m in j_start..j_end {
+                    if col_idx[m] == i && weights[m].to_bits() == w_ij.to_bits() {
+                        found = true;
+                        break;
+                    }
+                }
+                if !found {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    #[verified_engine::verified]
+    pub(super) fn recompute_cached_fields(&mut self) {
+        for i in 0..self.n_nodes {
+            let start = self.row_ptr[i];
+            let end = self.row_ptr[i + 1];
+            let mut field = 0.0_f64;
+            let mut coop_w = 0.0_f64;
+            let mut pos_w = 0.0_f64;
+            for k in start..end {
+                let w = self.weights[k];
+                let s_nbr = self.spins[self.col_idx[k]];
+                field += w * f64::from(s_nbr);
+                if w > 0.0 {
+                    pos_w += w;
+                    if s_nbr > 0 {
+                        coop_w += w;
+                    }
+                }
+            }
+            self.local_fields[i] = field;
+            self.coop_weight_sum[i] = coop_w;
+            self.pos_weight_sum[i] = pos_w;
+        }
+    }
+
+    #[inline]
+    #[verified_engine::verified]
+    pub(super) fn scatter_spin_flip(&mut self, node: usize, old_spin: i8) {
+        let delta_s = if old_spin > 0 { -2.0_f64 } else { 2.0_f64 };
+        let delta_coop = if old_spin > 0 { -1.0_f64 } else { 1.0_f64 };
+        let start = self.row_ptr[node];
+        let end = self.row_ptr[node + 1];
+        for k in start..end {
+            let nbr = self.col_idx[k];
+            let w = self.weights[k];
+            self.local_fields[nbr] += delta_s * w;
+            if w > 0.0 {
+                self.coop_weight_sum[nbr] += delta_coop * w;
+            }
+        }
+    }
+
     #[inline]
     #[verified_engine::verified]
     pub(super) fn weighted_neighbor_sum(&self, node: usize) -> f64 {
@@ -36,6 +143,15 @@ impl GraphSpinSystem {
     #[verified_engine::verified]
     fn node_game_payoff(&self, node: usize, r: f64, s: f64, t: f64, p: f64) -> f64 {
         let s_i = self.spins[node];
+        if self.is_symmetric {
+            let coop_w = self.coop_weight_sum[node];
+            let def_w = (self.pos_weight_sum[node] - coop_w).max(0.0);
+            return if s_i > 0 {
+                r + coop_w * r + def_w * s
+            } else {
+                p + coop_w * t + def_w * p
+            };
+        }
         let start = self.row_ptr[node];
         let end = self.row_ptr[node + 1];
         let mut acc = if s_i > 0 { r } else { p };
@@ -75,10 +191,15 @@ impl GraphSpinSystem {
         } else {
             0.0
         };
+        let symmetric = self.is_symmetric;
         for _ in 0..steps {
             let idx = self.rng.gen_range(0..self.n_nodes);
             let s_i = self.spins[idx];
-            let nbr_sum = self.weighted_neighbor_sum(idx);
+            let nbr_sum = if symmetric {
+                self.local_fields[idx]
+            } else {
+                self.weighted_neighbor_sum(idx)
+            };
             let delta_e = 2.0 * f64::from(s_i) * (j_coupling * nbr_sum + h_field);
             let accept = if delta_e <= 0.0 {
                 true
@@ -89,7 +210,10 @@ impl GraphSpinSystem {
                 false
             };
             if accept {
-                self.spins[idx] = -s_i;
+                self.spins[idx] = s_i.wrapping_neg();
+                if symmetric {
+                    self.scatter_spin_flip(idx, s_i);
+                }
             }
         }
     }
@@ -115,6 +239,7 @@ impl GraphSpinSystem {
             return;
         }
         let inv_temp = 1.0 / temperature.max(1e-3);
+        let symmetric = self.is_symmetric;
         for _ in 0..steps {
             let i = self.rng.gen_range(0..self.n_nodes);
             let start = self.row_ptr[i];
@@ -132,6 +257,9 @@ impl GraphSpinSystem {
                 let adopt_prob = 1.0 / (1.0 + arg.exp());
                 if self.rng.r#gen::<f64>() < adopt_prob {
                     self.spins[i] = s_j;
+                    if symmetric {
+                        self.scatter_spin_flip(i, s_i);
+                    }
                 }
             }
         }
