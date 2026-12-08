@@ -27,7 +27,8 @@ fn main() {
     let initial_state = DVector::from_element(size, 1.0 / size as f64);
 
     // Warmup
-    let _ = system.derivative(&initial_state);
+    let mut deriv_buf = DVector::zeros(size);
+    system.derivative_in_place(&initial_state, &mut deriv_buf);
 
     let smoke = std::env::var("MATH_EXPLORER_SMOKE")
         .is_ok_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
@@ -41,8 +42,8 @@ fn main() {
     let start = Instant::now();
     let mut dummy_acc = 0.0;
     for _ in 0..iterations {
-        let deriv = system.derivative(&initial_state);
-        dummy_acc += deriv[0];
+        system.derivative_in_place(&initial_state, &mut deriv_buf);
+        dummy_acc += deriv_buf[0];
     }
     let duration = start.elapsed();
 
@@ -60,7 +61,8 @@ fn main() {
     let time_horizon = steps as f64 * dt;
 
     let start_sim = Instant::now();
-    let _traj = system.simulate_with_strategy(initial_state.clone(), time_horizon, dt, &mut solver);
+    let (_times, _states) =
+        system.simulate_flat_with_strategy(initial_state.clone(), time_horizon, dt, &mut solver);
     let duration_sim = start_sim.elapsed();
     println!("Simulation Time: {:.2?}", duration_sim);
 }
