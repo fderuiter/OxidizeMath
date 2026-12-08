@@ -297,11 +297,11 @@ fn accumulate_order_fisher(worths: &[f64], order: &[usize], m: usize, fisher_out
         let inv_denom = 1.0 / denom;
         for &a in active {
             let pa = worths[a] * inv_denom;
-            fisher_out[a * m + a] += pa * (1.0 - pa);
+            fisher_out[math_scalars::flatten_2d_index(a, a, m)] += pa * (1.0 - pa);
             for &b in active {
                 if a != b {
                     let pb = worths[b] * inv_denom;
-                    fisher_out[a * m + b] -= pa * pb;
+                    fisher_out[math_scalars::flatten_2d_index(b, a, m)] -= pa * pb;
                 }
             }
         }
@@ -333,10 +333,11 @@ pub(super) fn accumulate_grad_and_fisher(
             for &a in active {
                 let pa = worths[a] * inv_denom;
                 grad[a] -= pa;
-                fisher[a * m + a] += pa * (1.0 - pa);
+                fisher[math_scalars::flatten_2d_index(a, a, m)] += pa * (1.0 - pa);
                 for &b in active {
                     if a != b {
-                        fisher[a * m + b] -= pa * (worths[b] * inv_denom);
+                        fisher[math_scalars::flatten_2d_index(b, a, m)] -=
+                            pa * (worths[b] * inv_denom);
                     }
                 }
             }

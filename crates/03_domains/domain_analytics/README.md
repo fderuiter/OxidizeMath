@@ -31,3 +31,14 @@ cargo test -p oxidizemath --no-default-features --features analytics
 ```
 
 All hot-loop solvers take caller-owned `math_memory::OwnedByteArena` workspaces and are verified for zero heap allocations under `verified_engine::allocator::VerifiedAllocator`.
+
+Quick example evaluating a Plackett-Luce stagewise ordering probability:
+
+```rust
+# use domain_analytics::__doctest_facade as oxidizemath;
+use oxidizemath::analytics::rankings::plackett_luce_order_probability;
+
+let worths = [4.0, 2.0, 1.2, 0.8];
+let prob = plackett_luce_order_probability(&worths, &[0, 1, 2, 3]).unwrap();
+assert!((prob - 0.15).abs() < 1e-12);
+```

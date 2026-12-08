@@ -125,6 +125,7 @@ impl Triad {
 /// assert_eq!(apply_sequence(c_maj, &cycle), c_maj);
 /// ```
 #[must_use]
+#[verified_engine::verified]
 pub fn apply_sequence(mut triad: Triad, ops: &[TonnetzOp]) -> Triad {
     for &op in ops {
         triad = triad.apply(op);

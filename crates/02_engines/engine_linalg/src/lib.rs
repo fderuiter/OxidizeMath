@@ -62,6 +62,9 @@ pub mod nalgebra_ops;
 /// ```
 pub mod norms;
 pub mod qr;
+pub mod qz;
+mod qz_reorder;
+mod qz_steps;
 pub mod scalar;
 pub mod schur;
 mod schur_francis;
@@ -90,6 +93,10 @@ pub use qr::{
     StreamingQr, qr_apply_qt, qr_factor_pivoted, qr_factor_workspace_len,
     qr_least_squares_workspace_len, qr_solve_least_squares, qr_solve_r_pivoted,
     qr_solve_rt_permuted,
+};
+pub use qz::{
+    GeneralizedEigenvalue, extract_qz_eigenvalues, qz_reorder_by, qz_reorder_stable,
+    qz_reorder_workspace_len, qz_schur, qz_schur_workspace_len,
 };
 pub use scalar::{
     Complex, Complex32, Complex64, ComplexField, RealField, Scalar, hypot_f32, hypot_f64, sqrt_f32,
@@ -129,3 +136,5 @@ mod tests;
 mod tests_conditioning;
 #[cfg(test)]
 mod tests_eigen_schur;
+#[cfg(test)]
+mod tests_qz;

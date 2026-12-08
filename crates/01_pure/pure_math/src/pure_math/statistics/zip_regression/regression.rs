@@ -187,6 +187,18 @@ impl ZipRegression {
     pub fn counts(&self) -> &[Count] {
         &self.counts
     }
+
+    /// Returns the count-model design matrix $X$.
+    #[must_use]
+    pub fn x_matrix(&self) -> &DMatrix<f64> {
+        &self.x_matrix
+    }
+
+    /// Returns the zero-inflation design matrix $Z$.
+    #[must_use]
+    pub fn z_matrix(&self) -> &DMatrix<f64> {
+        &self.z_matrix
+    }
 }
 
 /// Simple ZIP regression with method of moments initialization.
@@ -224,13 +236,10 @@ pub fn simple_zip_fit(counts: &[Count]) -> Result<ZipParams, ZipError> {
         });
     }
 
-    // Count zeros
+    // Compute sample mean and unbiased sample variance
     let n = counts.len() as f64;
-    let n_zeros = counts.iter().filter(|&&c| c.value() == 0).count() as f64;
-    let prop_zeros = n_zeros / n;
-
-    // Compute sample mean and variance
     let mean: f64 = counts.iter().map(|c| c.as_f64()).sum::<f64>() / n;
+    let denom = if counts.len() > 1 { n - 1.0 } else { n };
     let variance: f64 = counts
         .iter()
         .map(|c| {
@@ -238,42 +247,25 @@ pub fn simple_zip_fit(counts: &[Count]) -> Result<ZipParams, ZipError> {
             diff * diff
         })
         .sum::<f64>()
-        / n;
+        / denom;
 
-    // Method of moments estimates
-    // For ZIP: E[Y] = (1-ρ)λ, Var[Y] = (1-ρ)λ(1 + ρλ)
-    // If we assume mean > 0, we can solve:
-
-    if mean <= 0.0 || variance <= 0.0 {
-        // Degenerate case: all zeros
+    // Method of moments estimates for ZIP:
+    // E[Y] = (1 - rho) * lambda, Var[Y] = mu * (1 + rho * lambda)
+    // => lambda = mu + s^2 / mu - 1, rho = 1 - mu / lambda
+    if mean <= 0.0 {
         return ZipParams::from_values(0.99, 0.01);
     }
 
-    // Simple method: estimate λ from mean and ρ from excess zeros
-    // P(Y=0) in Poisson is e^(-λ), excess is ρ
-    // prop_zeros = ρ + (1-ρ)e^(-λ)
-
-    // Start with Poisson estimate
-    let lambda_init = mean;
-    let poisson_zero_prob = (-lambda_init).exp();
-
-    // Estimate ρ from excess zeros
-    let rho_est = if prop_zeros > poisson_zero_prob {
-        (prop_zeros - poisson_zero_prob) / (1.0 - poisson_zero_prob)
+    let (rho_est, lambda_est) = if variance > mean {
+        let lambda_mom = (mean + variance / mean - 1.0).max(mean);
+        let rho_mom = 1.0 - mean / lambda_mom;
+        (rho_mom, lambda_mom)
     } else {
-        0.0 // No zero-inflation needed
+        (0.0, mean)
     };
 
-    // Adjust λ based on estimated ρ
-    let lambda_adj = if rho_est < 1.0 {
-        mean / (1.0 - rho_est)
-    } else {
-        mean
-    };
-
-    // Ensure valid parameter ranges
-    let rho_final = rho_est.clamp(0.0, 0.95);
-    let lambda_final = lambda_adj.max(0.01);
+    let rho_final = rho_est.clamp(0.0, 0.99);
+    let lambda_final = lambda_est.max(0.01);
 
     ZipParams::from_values(rho_final, lambda_final)
 }

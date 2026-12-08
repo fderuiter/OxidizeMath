@@ -65,12 +65,12 @@ pub fn cronbach_alpha(
     for j in 0..num_items {
         let mut mean = 0.0;
         for i in 0..num_examinees {
-            mean += scores[i * num_items + j];
+            mean += scores[math_scalars::flatten_2d_index(j, i, num_items)];
         }
         mean /= n;
         let mut ss = 0.0;
         for i in 0..num_examinees {
-            let d = scores[i * num_items + j] - mean;
+            let d = scores[math_scalars::flatten_2d_index(j, i, num_items)] - mean;
             ss += d * d;
         }
         sum_item_vars += ss / denom;

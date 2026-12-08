@@ -153,7 +153,7 @@ fn compute_corpus_stats(
     for j in 0..num_features {
         let mut mean = 0.0;
         for d in 0..num_docs {
-            let v = corpus_freqs[d * num_features + j];
+            let v = corpus_freqs[math_scalars::flatten_2d_index(j, d, num_features)];
             if !v.is_finite() {
                 return Err(StylometryError::InvalidValue {
                     name: "frequency",
@@ -166,7 +166,7 @@ fn compute_corpus_stats(
         means[j] = mean;
         let mut ss = 0.0;
         for d in 0..num_docs {
-            let diff = corpus_freqs[d * num_features + j] - mean;
+            let diff = corpus_freqs[math_scalars::flatten_2d_index(j, d, num_features)] - mean;
             ss += diff * diff;
         }
         let sd = (ss / denom).sqrt();

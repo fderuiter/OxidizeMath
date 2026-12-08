@@ -359,7 +359,7 @@ pub fn fit_bradley_terry_newton_into(
         }
         for i in 0..m {
             grad[i] -= ridge * theta[i];
-            fisher[i * m + i] += ridge;
+            fisher[math_scalars::flatten_2d_index(i, i, m)] += ridge;
         }
         cholesky_factor(fisher, chol, m)?;
         cholesky_solve_factored(chol, grad, step, m)?;

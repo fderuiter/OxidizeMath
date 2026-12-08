@@ -169,6 +169,7 @@ pub(in crate::app) struct AppDiagnosticsState {
 
 pub(in crate::app) struct AppChromeState {
     pub(in crate::app) show_help_menu: bool,
+    pub(in crate::app) show_accessibility_popover: bool,
     pub(in crate::app) last_synced_theme: Option<ThemeMode>,
     pub(in crate::app) command_palette: CommandPalette,
     pub(in crate::app) url_sync: crate::url_state::UrlSyncController,
@@ -236,6 +237,7 @@ impl Default for MathExplorerApp {
             },
             chrome: AppChromeState {
                 show_help_menu: false,
+                show_accessibility_popover: false,
                 last_synced_theme: Some(ThemeMode::Dark),
                 command_palette: CommandPalette::default(),
                 url_sync: crate::url_state::UrlSyncController::default(),
@@ -460,10 +462,13 @@ impl eframe::App for MathExplorerApp {
         self.render_top_chrome_and_viewports(ctx, frame);
 
         ui_panels::render_help_window(ctx, &mut self.chrome.show_help_menu);
+        let pop = &mut self.chrome.show_accessibility_popover;
+        crate::accessibility::popover::render_accessibility_popover(ctx, pop);
         self.render_global_starter_gallery(ctx);
         self.apply_command_palette_selection(ctx);
         self.sync_viewport_visibility();
         crate::accessibility::sync_context_live_messages(ctx, false);
+        crate::accessibility::emit_live_region_accesskit_nodes(ctx);
 
         self.last_frame_had_input =
             state::has_frame_input(ctx) || crate::reflective_ui::slider::has_sweep_mutation(ctx);

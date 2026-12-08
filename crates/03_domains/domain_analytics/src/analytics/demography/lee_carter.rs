@@ -120,17 +120,19 @@ pub fn lee_carter_fit_into(
         return Err(DemographyError::InsufficientTable { ages, years });
     }
     let z = &mut z_buf[..ages * years];
-    for x in 0..ages {
+    for (x, a_val) in a_out.iter_mut().enumerate().take(ages) {
         let mut mean_ln = 0.0;
         for t in 0..years {
-            let ln_m = mortality_rates[x * years + t].ln();
-            z[x * years + t] = ln_m;
+            let idx = math_scalars::flatten_2d_index(t, x, years);
+            let ln_m = mortality_rates[idx].ln();
+            z[idx] = ln_m;
             mean_ln += ln_m;
         }
         mean_ln /= years as f64;
-        a_out[x] = mean_ln;
+        *a_val = mean_ln;
         for t in 0..years {
-            z[x * years + t] -= mean_ln;
+            let idx = math_scalars::flatten_2d_index(t, x, years);
+            z[idx] -= mean_ln;
         }
     }
 

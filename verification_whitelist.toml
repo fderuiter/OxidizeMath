@@ -23,10 +23,11 @@ doctest_floor_exempt_crates = [
 "diagnostics" = 2
 "domain_ai" = 8
 "domain_analytics" = 48
-"domain_applied" = 22
+"domain_applied" = 13
 "domain_biology" = 12
 "domain_climate" = 5
 "domain_cs" = 1
+"domain_economics" = 9
 "domain_engineering" = 3
 "domain_epidemiology" = 6
 "domain_finance" = 27
@@ -196,6 +197,10 @@ reason = "metadata"
 [[verify_suite.opt_outs]]
 path = "egui_plot:src/sidecar_3d_tests.rs"
 reason = "tests"
+
+[[verify_suite.opt_outs]]
+path = "math_explorer_gui:build_contract.rs"
+reason = "gui_tool"
 
 [[verify_suite.opt_outs]]
 path = "math_explorer_gui:build_snapshot.rs"

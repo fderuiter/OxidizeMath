@@ -48,7 +48,8 @@ fn test_lee_carter_svd_and_multi_decade_65_plus_survival_gains() {
     for x in 0..ages {
         for t in 0..years {
             let k = -0.15 * (t as f64);
-            table[x * years + t] = (base_rates[x].ln() + sensitivities[x] * k).exp();
+            let idx = math_scalars::flatten_2d_index(t, x, years);
+            table[idx] = (base_rates[x].ln() + sensitivities[x] * k).exp();
         }
     }
 
