@@ -294,51 +294,35 @@ fn coalesce_csr_entries(
     clamp_non_negative: bool,
 ) -> (Vec<usize>, Vec<usize>, Vec<f64>, f64) {
     half_edges.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-    let mut row_ptr = vec![0_usize; num_vertices + 1];
-    let mut col_idx = Vec::with_capacity(half_edges.len() / 2);
-    let mut weights = Vec::with_capacity(half_edges.len() / 2);
     let mut edge_len_sum = 0.0;
     let mut edge_count = 0_usize;
-
+    let mut prev_pair = (usize::MAX, usize::MAX);
+    let mut weighted = Vec::with_capacity(half_edges.len());
     for (r, c, w, len) in half_edges {
         if r == c || r >= num_vertices || c >= num_vertices {
             continue;
         }
-        if let Some(&last_c) = col_idx.last()
-            && weights.len() > row_ptr[r]
-            && last_c == c
-        {
-            if let Some(last_w) = weights.last_mut() {
-                *last_w += w;
-            }
-        } else {
-            col_idx.push(c);
-            weights.push(w);
-            row_ptr[r + 1] += 1;
+        if (r, c) != prev_pair {
+            prev_pair = (r, c);
             if r < c {
                 edge_len_sum += len;
                 edge_count += 1;
             }
         }
+        weighted.push((r, c, w));
     }
-    for w in &mut weights {
-        *w = if !w.is_finite() {
-            0.0
-        } else if clamp_non_negative {
-            (*w).max(0.0)
-        } else {
-            *w
-        };
-    }
-    for r in 0..num_vertices {
-        row_ptr[r + 1] += row_ptr[r];
-    }
+    let csr = math_scalars::coalesce_directed_csr_sum(
+        num_vertices,
+        num_vertices,
+        weighted,
+        clamp_non_negative,
+    );
     let mean_len = if edge_count > 0 {
         (edge_len_sum / edge_count as f64).max(1e-6)
     } else {
         1.0
     };
-    (row_ptr, col_idx, weights, mean_len)
+    (csr.row_ptr, csr.col_ind, csr.values, mean_len)
 }
 
 struct FaceCsrStencil {

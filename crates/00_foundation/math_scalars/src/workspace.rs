@@ -199,6 +199,14 @@ impl<'a, T> ScalarWorkspace<'a, T> {
         &mut self.buf[skip..]
     }
 
+    /// Consumes the workspace and returns the remaining mutable scalar slice without copying.
+    #[inline]
+    #[must_use]
+    pub fn into_mut_slice(self) -> &'a mut [T] {
+        let skip = self.consumed_elems().min(self.buf.len());
+        &mut self.buf[skip..]
+    }
+
     /// Reborrows the remaining scratch slice for a nested solver call without consuming `self`.
     #[inline]
     pub fn reborrow_scalars(&mut self) -> ScalarWorkspace<'_, T> {

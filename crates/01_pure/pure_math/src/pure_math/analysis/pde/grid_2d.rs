@@ -1,7 +1,10 @@
 //! Local 2D uniform-grid finite-difference spacing and stencil helpers for `pure_math` PDEs.
 
 use math_commons::error::MathError;
-use math_commons::math_kernel::types::{StepSize, flatten_2d_index};
+use math_commons::math_kernel::types::StepSize;
+use math_scalars::{
+    ScalarError, flatten_2d_index, symmetric_neumann_axis_neighbors, validate_grid_spacing_2d,
+};
 
 /// Precomputed 2D spatial grid spacings and reciprocal finite-difference weights.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -24,15 +27,20 @@ impl GridSpacing2D {
     /// Creates 2D grid spacing weights after validating that `dx` and `dy` are finite and strictly positive.
     #[verified_engine::verified]
     pub(crate) fn try_new_2d(dx: StepSize, dy: StepSize) -> Result<Self, MathError> {
-        for step in [*dx, *dy] {
-            if !(step > 0.0 && step.is_finite()) {
-                return Err(MathError::StrictlyOutOfBounds {
-                    value: step,
-                    min: 0.0,
-                    max: f64::INFINITY,
-                });
-            }
-        }
+        validate_grid_spacing_2d(dx.into(), dy.into()).map_err(|err| match err {
+            ScalarError::InvalidStepSize { value } => MathError::StrictlyOutOfBounds {
+                value,
+                min: 0.0,
+                max: f64::INFINITY,
+            },
+            ScalarError::WorkspaceTooSmall {
+                required,
+                available,
+            } => MathError::WorkspaceTooSmall {
+                required,
+                available,
+            },
+        })?;
         debug_assert!(*dx > 0.0 && *dy > 0.0);
         Ok(Self {
             dx,
@@ -87,22 +95,8 @@ impl GridSpacing2D {
             let down = laplacian[flatten_2d_index(x, y + 1, width)];
             return self.central_diff_2nd_2d(curr_lap, left, right, up, down);
         }
-        let xm = if x > 0 { x - 1 } else { usize::from(width > 1) };
-        let xp = if x + 1 < width {
-            x + 1
-        } else {
-            width.saturating_sub(2)
-        };
-        let ym = if y > 0 {
-            y - 1
-        } else {
-            usize::from(height > 1)
-        };
-        let yp = if y + 1 < height {
-            y + 1
-        } else {
-            height.saturating_sub(2)
-        };
+        let (xm, xp) = symmetric_neumann_axis_neighbors(x, width);
+        let (ym, yp) = symmetric_neumann_axis_neighbors(y, height);
         let left = laplacian[flatten_2d_index(xm, y, width)];
         let right = laplacian[flatten_2d_index(xp, y, width)];
         let up = laplacian[flatten_2d_index(x, ym, width)];

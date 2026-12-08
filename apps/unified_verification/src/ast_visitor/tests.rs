@@ -141,7 +141,7 @@ fn test_clone_detector_reports_spans_fn_names_hints_and_line_zero_fallback() {
         "expected both index and color clones: {findings:?}"
     );
     assert!(findings[0].contains("crates/demo/src/grid.rs:4 (fn `sample_cell`)"));
-    assert!(findings[0].contains("flatten_2d_index"));
+    assert!(findings[0].contains("math_scalars::flatten_2d_index"));
     assert!(findings[1].contains("crates/demo/src/grid.rs:7 (fn `to_rgb`)"));
     assert!(findings[1].contains("colormap"));
 
@@ -157,4 +157,79 @@ fn test_clone_detector_reports_spans_fn_names_hints_and_line_zero_fallback() {
     );
     assert!(line_zero_findings[1].contains("at crates/demo/src/macro_gen.rs (fn `macro_rgb`)"));
     assert!(!line_zero_findings[0].contains(":0") && !line_zero_findings[1].contains(":0"));
+}
+
+const DUPLICATED_BUILD_CSR_A: &str = r#"
+    fn build_csr(num_nodes: usize, edges: &[(usize, usize, f64)]) -> (Vec<usize>, Vec<usize>, Vec<f64>) {
+        let mut adj: Vec<Vec<(usize, f64)>> = vec![Vec::new(); num_nodes];
+        for &(u, v, w) in edges {
+            if u >= num_nodes || v >= num_nodes || u == v {
+                continue;
+            }
+            adj[u].push((v, w));
+            adj[v].push((u, w));
+        }
+        let mut row_ptr = Vec::with_capacity(num_nodes + 1);
+        let mut col_idx = Vec::new();
+        let mut weights = Vec::new();
+        row_ptr.push(0);
+        for nbrs in &mut adj {
+            nbrs.sort_by_key(|&(col, _)| col);
+            for &(col, w) in nbrs.iter() {
+                col_idx.push(col);
+                weights.push(w);
+            }
+            row_ptr.push(col_idx.len());
+        }
+        (row_ptr, col_idx, weights)
+    }
+"#;
+
+const DUPLICATED_BUILD_CSR_B: &str = r#"
+    fn build_csr(n: usize, edge_list: &[(usize, usize, f64)]) -> (Vec<usize>, Vec<usize>, Vec<f64>) {
+        let mut buckets: Vec<Vec<(usize, f64)>> = vec![Vec::new(); n];
+        for &(a, b, weight) in edge_list {
+            if a >= n || b >= n || a == b {
+                continue;
+            }
+            buckets[a].push((b, weight));
+            buckets[b].push((a, weight));
+        }
+        let mut offsets = Vec::with_capacity(n + 1);
+        let mut cols = Vec::new();
+        let mut vals = Vec::new();
+        offsets.push(0);
+        for row in &mut buckets {
+            row.sort_by_key(|&(target, _)| target);
+            for &(target, val) in row.iter() {
+                cols.push(target);
+                vals.push(val);
+            }
+            offsets.push(cols.len());
+        }
+        (offsets, cols, vals)
+    }
+"#;
+
+#[test]
+fn test_cross_file_clone_detector_rejects_duplicated_build_csr_bodies() {
+    let ast_a = syn::parse_file(DUPLICATED_BUILD_CSR_A).expect("parse src_a");
+    let ast_b = syn::parse_file(DUPLICATED_BUILD_CSR_B).expect("parse src_b");
+    let findings = cross_file_clones::detect_cross_file_function_clones(&[
+        (
+            Path::new("crates/03_domains/domain_physics/src/graph_ising.rs"),
+            &ast_a,
+        ),
+        (
+            Path::new("crates/03_domains/domain_applied/src/graph_replicator_system.rs"),
+            &ast_b,
+        ),
+    ]);
+    assert_eq!(
+        findings.len(),
+        1,
+        "expected cross-file clone finding for duplicated build_csr: {findings:?}"
+    );
+    assert!(findings[0].contains("Cross-file normalized function clone"));
+    assert!(findings[0].contains("build_csr"));
 }

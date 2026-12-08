@@ -1,6 +1,8 @@
 //! Preallocated zero-allocation Edmonds-Karp `s-t` maximum-flow and minimum-cut solver.
 
 use super::error::GraphTheoryError;
+use math_memory::{ArenaRegion, OwnedByteArena};
+use math_scalars::csr_prefix_sum_and_cursors;
 
 /// Summary of a single shortest augmenting path step discovered by Edmonds-Karp BFS.
 #[derive(Clone, Debug, PartialEq)]
@@ -49,15 +51,16 @@ pub struct EdmondsKarpScratch {
     num_nodes: usize,
     num_edges: usize,
     directed: bool,
-    edge_u: Vec<usize>,
-    edge_v: Vec<usize>,
-    edge_cap: Vec<f64>,
-    head_offsets: Vec<usize>,
-    csr_arcs: Vec<usize>,
-    write_cursor: Vec<usize>,
-    residual: Vec<f64>,
-    bfs_queue: Vec<usize>,
-    parent_arc: Vec<usize>,
+    arena: OwnedByteArena,
+    edge_u: ArenaRegion<usize>,
+    edge_v: ArenaRegion<usize>,
+    edge_cap: ArenaRegion<f64>,
+    head_offsets: ArenaRegion<usize>,
+    csr_arcs: ArenaRegion<usize>,
+    write_cursor: ArenaRegion<usize>,
+    residual: ArenaRegion<f64>,
+    bfs_queue: ArenaRegion<usize>,
+    parent_arc: ArenaRegion<usize>,
 }
 
 impl EdmondsKarpScratch {
@@ -65,19 +68,13 @@ impl EdmondsKarpScratch {
     #[must_use]
     #[verified_engine::verified(alloc_ok = "workspace_constructor")]
     pub fn with_capacity(max_nodes: usize, max_edges: usize) -> Self {
+        let arena = EdmondsKarpRegions::plan(max_nodes, max_edges)
+            .map_or_else(OwnedByteArena::new, |r| {
+                OwnedByteArena::with_capacity(r.layout.total_bytes())
+            });
         Self {
-            num_nodes: 0,
-            num_edges: 0,
-            directed: true,
-            edge_u: Vec::with_capacity(max_edges),
-            edge_v: Vec::with_capacity(max_edges),
-            edge_cap: Vec::with_capacity(max_edges),
-            head_offsets: Vec::with_capacity(max_nodes.saturating_add(1)),
-            csr_arcs: Vec::with_capacity(max_edges.saturating_mul(2)),
-            write_cursor: Vec::with_capacity(max_nodes),
-            residual: Vec::with_capacity(max_edges.saturating_mul(2)),
-            bfs_queue: Vec::with_capacity(max_nodes),
-            parent_arc: Vec::with_capacity(max_nodes),
+            arena,
+            ..Self::default()
         }
     }
 
@@ -93,124 +90,153 @@ impl EdmondsKarpScratch {
         directed: bool,
     ) -> Result<(), GraphTheoryError> {
         validate_flow_edges(vertex_count, edges)?;
-        let offsets_len =
-            vertex_count
-                .checked_add(1)
-                .ok_or(GraphTheoryError::VertexLimitExceeded {
-                    count: vertex_count,
-                    max: usize::MAX - 1,
-                })?;
-        let arc_len = edges
-            .len()
-            .checked_mul(2)
-            .ok_or(GraphTheoryError::EdgeLimitExceeded {
+        let regions = EdmondsKarpRegions::plan(vertex_count, edges.len()).ok_or(
+            GraphTheoryError::EdgeLimitExceeded {
                 count: edges.len(),
                 max: usize::MAX / 2,
-            })?;
+            },
+        )?;
         self.num_nodes = vertex_count;
         self.num_edges = edges.len();
         self.directed = directed;
-        self.resize_topology_buffers(vertex_count, offsets_len, arc_len);
+        self.arena.ensure_layout(&regions.layout);
+        self.edge_u = regions.edge_u;
+        self.edge_v = regions.edge_v;
+        self.edge_cap = regions.edge_cap;
+        self.head_offsets = regions.head_offsets;
+        self.csr_arcs = regions.csr_arcs;
+        self.write_cursor = regions.write_cursor;
+        self.residual = regions.residual;
+        self.bfs_queue = regions.bfs_queue;
+        self.parent_arc = regions.parent_arc;
         self.populate_csr(edges);
         Ok(())
     }
 
-    #[verified_engine::verified(alloc_ok = "workspace_prepare")]
-    fn resize_topology_buffers(&mut self, n: usize, offsets_len: usize, arc_len: usize) {
-        self.edge_u.clear();
-        self.edge_v.clear();
-        self.edge_cap.clear();
-        self.head_offsets.clear();
-        self.head_offsets.resize(offsets_len, 0);
-        self.write_cursor.resize(n, 0);
-        self.csr_arcs.resize(arc_len, 0);
-        self.residual.resize(arc_len, 0.0);
-        self.bfs_queue.resize(n, 0);
-        self.parent_arc.resize(n, usize::MAX);
-    }
-
     #[verified_engine::verified]
     fn populate_csr(&mut self, edges: &[(usize, usize, f64)]) {
-        for &(u, v, cap) in edges {
-            self.edge_u.push(u);
-            self.edge_v.push(v);
-            self.edge_cap.push(cap);
+        let mut cur = self.arena.raw_cursor();
+        let edge_u = cur.region_mut(self.edge_u);
+        let edge_v = cur.region_mut(self.edge_v);
+        let edge_cap = cur.region_mut(self.edge_cap);
+        let head_offsets = cur.region_mut(self.head_offsets);
+        let csr_arcs = cur.region_mut(self.csr_arcs);
+        let write_cursor = cur.region_mut(self.write_cursor);
+        let residual = cur.region_mut(self.residual);
+        let bfs_queue = cur.region_mut(self.bfs_queue);
+        let parent_arc = cur.region_mut(self.parent_arc);
+
+        head_offsets.fill(0);
+        csr_arcs.fill(0);
+        residual.fill(0.0);
+        bfs_queue.fill(0);
+        parent_arc.fill(usize::MAX);
+
+        for (e, &(u, v, cap)) in edges.iter().enumerate() {
+            edge_u[e] = u;
+            edge_v[e] = v;
+            edge_cap[e] = cap;
             if u != v {
-                self.head_offsets[u + 1] += 1;
-                self.head_offsets[v + 1] += 1;
+                head_offsets[u + 1] += 1;
+                head_offsets[v + 1] += 1;
             }
         }
-        let mut idx = 0usize;
-        while idx < self.num_nodes {
-            self.head_offsets[idx + 1] += self.head_offsets[idx];
-            self.write_cursor[idx] = self.head_offsets[idx];
-            idx += 1;
-        }
-        let mut e = 0usize;
-        while e < self.num_edges {
-            let u = self.edge_u[e];
-            let v = self.edge_v[e];
+        csr_prefix_sum_and_cursors(head_offsets, write_cursor);
+        for e in 0..self.num_edges {
+            let (u, v) = (edge_u[e], edge_v[e]);
             if u != v {
-                let pos_u = self.write_cursor[u];
-                self.csr_arcs[pos_u] = 2 * e;
-                self.write_cursor[u] = pos_u + 1;
-                let pos_v = self.write_cursor[v];
-                self.csr_arcs[pos_v] = 2 * e + 1;
-                self.write_cursor[v] = pos_v + 1;
+                let pos_u = write_cursor[u];
+                csr_arcs[pos_u] = 2 * e;
+                write_cursor[u] = pos_u + 1;
+                let pos_v = write_cursor[v];
+                csr_arcs[pos_v] = 2 * e + 1;
+                write_cursor[v] = pos_v + 1;
             }
-            e += 1;
         }
     }
 
     #[verified_engine::verified]
     fn reset_residuals(&mut self) {
-        let mut e = 0usize;
-        while e < self.num_edges {
-            let cap = if self.edge_u[e] == self.edge_v[e] {
+        let mut cur = self.arena.raw_cursor();
+        let edge_u = cur.region_mut(self.edge_u);
+        let edge_v = cur.region_mut(self.edge_v);
+        let edge_cap = cur.region_mut(self.edge_cap);
+        let _ = cur.region_mut(self.head_offsets);
+        let _ = cur.region_mut(self.csr_arcs);
+        let _ = cur.region_mut(self.write_cursor);
+        let residual = cur.region_mut(self.residual);
+        for e in 0..self.num_edges {
+            let cap = if edge_u[e] == edge_v[e] {
                 0.0
             } else {
-                self.edge_cap[e]
+                edge_cap[e]
             };
-            self.residual[2 * e] = cap;
-            self.residual[2 * e + 1] = if self.directed { 0.0 } else { cap };
-            e += 1;
+            residual[2 * e] = cap;
+            residual[2 * e + 1] = if self.directed { 0.0 } else { cap };
         }
     }
 
+    #[inline]
+    pub(super) fn edge_u_slice(&self) -> &[usize] {
+        self.arena.region_slice(self.edge_u)
+    }
+
+    #[inline]
+    pub(super) fn edge_v_slice(&self) -> &[usize] {
+        self.arena.region_slice(self.edge_v)
+    }
+
+    #[inline]
+    pub(super) fn parent_arc_slice(&self) -> &[usize] {
+        self.arena.region_slice(self.parent_arc)
+    }
+
     #[verified_engine::verified]
-    fn arc_endpoints(&self, arc: usize) -> (usize, usize) {
+    pub(super) fn arc_endpoints(&self, arc: usize) -> (usize, usize) {
         let edge_idx = arc / 2;
+        let eu = self.edge_u_slice();
+        let ev = self.edge_v_slice();
         if arc.is_multiple_of(2) {
-            (self.edge_u[edge_idx], self.edge_v[edge_idx])
+            (eu[edge_idx], ev[edge_idx])
         } else {
-            (self.edge_v[edge_idx], self.edge_u[edge_idx])
+            (ev[edge_idx], eu[edge_idx])
         }
     }
 
     #[verified_engine::verified]
     fn bfs_shortest_augmenting(&mut self, source: usize, sink: usize) -> bool {
-        self.parent_arc.fill(usize::MAX);
-        self.parent_arc[source] = usize::MAX - 1;
-        self.bfs_queue[0] = source;
-        let mut head = 0usize;
-        let mut tail = 1usize;
+        let mut cur = self.arena.raw_cursor();
+        let edge_u = cur.region_mut(self.edge_u);
+        let edge_v = cur.region_mut(self.edge_v);
+        let _ = cur.region_mut(self.edge_cap);
+        let head_offsets = cur.region_mut(self.head_offsets);
+        let csr_arcs = cur.region_mut(self.csr_arcs);
+        let _ = cur.region_mut(self.write_cursor);
+        let residual = cur.region_mut(self.residual);
+        let bfs_queue = cur.region_mut(self.bfs_queue);
+        let parent_arc = cur.region_mut(self.parent_arc);
+
+        parent_arc.fill(usize::MAX);
+        parent_arc[source] = usize::MAX - 1;
+        bfs_queue[0] = source;
+        let (mut head, mut tail) = (0usize, 1usize);
         while head < tail {
-            let u = self.bfs_queue[head];
+            let u = bfs_queue[head];
             head += 1;
             if u == sink {
                 return true;
             }
-            let mut cur = self.head_offsets[u];
-            let end = self.head_offsets[u + 1];
-            while cur < end {
-                let arc = self.csr_arcs[cur];
-                let (_, v) = self.arc_endpoints(arc);
-                if self.parent_arc[v] == usize::MAX && self.residual[arc] > 0.0 {
-                    self.parent_arc[v] = arc;
-                    self.bfs_queue[tail] = v;
+            for &arc in &csr_arcs[head_offsets[u]..head_offsets[u + 1]] {
+                let v = if arc.is_multiple_of(2) {
+                    edge_v[arc / 2]
+                } else {
+                    edge_u[arc / 2]
+                };
+                if parent_arc[v] == usize::MAX && residual[arc] > 0.0 {
+                    parent_arc[v] = arc;
+                    bfs_queue[tail] = v;
                     tail += 1;
                 }
-                cur += 1;
             }
         }
         false
@@ -218,25 +244,41 @@ impl EdmondsKarpScratch {
 
     #[verified_engine::verified]
     fn augment_along_parent(&mut self, source: usize, sink: usize) -> f64 {
+        let mut cur_raw = self.arena.raw_cursor();
+        let edge_u = cur_raw.region_mut(self.edge_u);
+        let edge_v = cur_raw.region_mut(self.edge_v);
+        let _ = cur_raw.region_mut(self.edge_cap);
+        let _ = cur_raw.region_mut(self.head_offsets);
+        let _ = cur_raw.region_mut(self.csr_arcs);
+        let _ = cur_raw.region_mut(self.write_cursor);
+        let residual = cur_raw.region_mut(self.residual);
+        let _ = cur_raw.region_mut(self.bfs_queue);
+        let parent_arc = cur_raw.region_mut(self.parent_arc);
+
         let mut bottleneck = f64::INFINITY;
-        let mut cur = sink;
-        let mut guard = 0usize;
+        let (mut cur, mut guard) = (sink, 0usize);
         while cur != source && guard < self.num_nodes {
-            let arc = self.parent_arc[cur];
-            bottleneck = bottleneck.min(self.residual[arc]);
-            let (u, _) = self.arc_endpoints(arc);
-            cur = u;
+            let arc = parent_arc[cur];
+            bottleneck = bottleneck.min(residual[arc]);
+            cur = if arc.is_multiple_of(2) {
+                edge_u[arc / 2]
+            } else {
+                edge_v[arc / 2]
+            };
             guard += 1;
         }
         cur = sink;
         guard = 0;
         while cur != source && guard < self.num_nodes {
-            let arc = self.parent_arc[cur];
-            let rem = self.residual[arc] - bottleneck;
-            self.residual[arc] = if rem > 0.0 { rem } else { 0.0 };
-            self.residual[arc ^ 1] += bottleneck;
-            let (u, _) = self.arc_endpoints(arc);
-            cur = u;
+            let arc = parent_arc[cur];
+            let rem = residual[arc] - bottleneck;
+            residual[arc] = if rem > 0.0 { rem } else { 0.0 };
+            residual[arc ^ 1] += bottleneck;
+            cur = if arc.is_multiple_of(2) {
+                edge_u[arc / 2]
+            } else {
+                edge_v[arc / 2]
+            };
             guard += 1;
         }
         bottleneck
@@ -244,25 +286,34 @@ impl EdmondsKarpScratch {
 
     #[verified_engine::verified]
     fn mark_reachable_cut(&mut self, source: usize, out_source_side: &mut [bool]) {
+        let mut cur_raw = self.arena.raw_cursor();
+        let edge_u = cur_raw.region_mut(self.edge_u);
+        let edge_v = cur_raw.region_mut(self.edge_v);
+        let _ = cur_raw.region_mut(self.edge_cap);
+        let head_offsets = cur_raw.region_mut(self.head_offsets);
+        let csr_arcs = cur_raw.region_mut(self.csr_arcs);
+        let _ = cur_raw.region_mut(self.write_cursor);
+        let residual = cur_raw.region_mut(self.residual);
+        let bfs_queue = cur_raw.region_mut(self.bfs_queue);
+
         out_source_side.fill(false);
         out_source_side[source] = true;
-        self.bfs_queue[0] = source;
-        let mut head = 0usize;
-        let mut tail = 1usize;
+        bfs_queue[0] = source;
+        let (mut head, mut tail) = (0usize, 1usize);
         while head < tail {
-            let u = self.bfs_queue[head];
+            let u = bfs_queue[head];
             head += 1;
-            let mut cur = self.head_offsets[u];
-            let end = self.head_offsets[u + 1];
-            while cur < end {
-                let arc = self.csr_arcs[cur];
-                let (_, v) = self.arc_endpoints(arc);
-                if !out_source_side[v] && self.residual[arc] > 0.0 {
+            for &arc in &csr_arcs[head_offsets[u]..head_offsets[u + 1]] {
+                let v = if arc.is_multiple_of(2) {
+                    edge_v[arc / 2]
+                } else {
+                    edge_u[arc / 2]
+                };
+                if !out_source_side[v] && residual[arc] > 0.0 {
                     out_source_side[v] = true;
-                    self.bfs_queue[tail] = v;
+                    bfs_queue[tail] = v;
                     tail += 1;
                 }
-                cur += 1;
             }
         }
     }
@@ -295,44 +346,6 @@ fn validate_flow_edges(
             });
         }
         i += 1;
-    }
-    Ok(())
-}
-
-#[verified_engine::verified]
-fn validate_in_place_buffers(
-    scratch: &EdmondsKarpScratch,
-    source: usize,
-    sink: usize,
-    out_edge_flows: &[f64],
-    out_source_side: &[bool],
-) -> Result<(), GraphTheoryError> {
-    if source >= scratch.num_nodes {
-        return Err(GraphTheoryError::InvalidTerminal {
-            node: source,
-            vertex_count: scratch.num_nodes,
-        });
-    }
-    if sink >= scratch.num_nodes {
-        return Err(GraphTheoryError::InvalidTerminal {
-            node: sink,
-            vertex_count: scratch.num_nodes,
-        });
-    }
-    if source == sink {
-        return Err(GraphTheoryError::SourceEqualsSink { node: source });
-    }
-    if out_edge_flows.len() != scratch.num_edges {
-        return Err(GraphTheoryError::ScratchBufferMismatch {
-            expected: scratch.num_edges,
-            actual: out_edge_flows.len(),
-        });
-    }
-    if out_source_side.len() != scratch.num_nodes {
-        return Err(GraphTheoryError::ScratchBufferMismatch {
-            expected: scratch.num_nodes,
-            actual: out_source_side.len(),
-        });
     }
     Ok(())
 }
@@ -388,38 +401,6 @@ pub fn solve_max_flow_min_cut_in_place(
         min_cut_capacity,
         augmenting_steps: steps,
     })
-}
-
-#[verified_engine::verified]
-fn extract_flows_and_cut_capacity(
-    scratch: &EdmondsKarpScratch,
-    source_side: &[bool],
-    out_edge_flows: &mut [f64],
-) -> f64 {
-    let mut cut_cap = 0.0;
-    let mut e = 0usize;
-    while e < scratch.num_edges {
-        let u = scratch.edge_u[e];
-        let v = scratch.edge_v[e];
-        let cap = scratch.edge_cap[e];
-        out_edge_flows[e] = if u == v {
-            0.0
-        } else if scratch.directed {
-            (cap - scratch.residual[2 * e]).clamp(0.0, cap)
-        } else {
-            (cap - scratch.residual[2 * e]).clamp(-cap, cap)
-        };
-        let crosses = if scratch.directed {
-            source_side[u] && !source_side[v]
-        } else {
-            source_side[u] != source_side[v]
-        };
-        if crosses {
-            cut_cap += cap;
-        }
-        e += 1;
-    }
-    cut_cap
 }
 
 /// Computes `s-t` maximum flow, minimum-cut partition `(S, T)`, and augmenting-path steps.
@@ -479,6 +460,12 @@ pub fn max_flow_min_cut(
         steps,
     })
 }
+
+#[path = "max_flow_regions.rs"]
+mod max_flow_regions;
+use max_flow_regions::{
+    EdmondsKarpRegions, extract_flows_and_cut_capacity, validate_in_place_buffers,
+};
 
 #[path = "max_flow_trace.rs"]
 mod max_flow_trace;

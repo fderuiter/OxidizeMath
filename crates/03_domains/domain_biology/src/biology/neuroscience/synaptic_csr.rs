@@ -62,16 +62,24 @@ pub fn step_csr_hodgkin_huxley_network(
         *slot = if ext.is_finite() { ext } else { 0.0 };
     }
 
-    for u in 0..n {
-        if neurons[u].v() > spike_threshold_mv {
-            let start = row_ptr[u].min(col_idx.len());
-            let end = row_ptr[u + 1].min(col_idx.len());
-            for idx in start..end {
-                let v = col_idx[idx];
-                if v < n {
-                    let w = weights[idx];
-                    if w.is_finite() {
-                        next_inputs[v] += synaptic_gain * w;
+    if let Ok(csr) = engine_linalg::CsrMatrixView::new(n, n, &row_ptr[..=n], col_idx, weights) {
+        for (u, neuron) in neurons.iter().enumerate().take(n) {
+            if neuron.v() > spike_threshold_mv {
+                let (cols, ws) = csr.row_entries(u);
+                for (&v, &w) in cols.iter().zip(ws.iter()) {
+                    next_inputs[v] += synaptic_gain * w;
+                }
+            }
+        }
+    } else {
+        for (u, neuron) in neurons.iter().enumerate().take(n) {
+            if neuron.v() > spike_threshold_mv {
+                let start = row_ptr[u].min(col_idx.len());
+                let end = row_ptr[u + 1].min(col_idx.len());
+                for idx in start..end {
+                    let v = col_idx[idx];
+                    if v < n && weights[idx].is_finite() {
+                        next_inputs[v] += synaptic_gain * weights[idx];
                     }
                 }
             }

@@ -69,48 +69,18 @@ fn build_csr(
     num_nodes: usize,
     edges: &[(usize, usize, f64)],
 ) -> (Vec<usize>, Vec<f64>, Vec<usize>) {
-    let mut clean: Vec<(usize, usize, f64)> = Vec::with_capacity(edges.len());
-    for &(u, v, w) in edges {
-        if u >= num_nodes || v >= num_nodes || u == v || !w.is_finite() {
-            continue;
-        }
-        let (a, b) = if u < v { (u, v) } else { (v, u) };
-        if let Some(existing) = clean.iter_mut().find(|(ea, eb, _)| *ea == a && *eb == b) {
-            existing.2 = w;
-        } else {
-            clean.push((a, b, w));
-        }
-    }
-
-    let mut degrees = vec![0usize; num_nodes];
-    for &(u, v, _) in &clean {
-        degrees[u] += 1;
-        degrees[v] += 1;
-    }
-
-    let mut offsets = vec![0usize; num_nodes + 1];
-    for i in 0..num_nodes {
-        offsets[i + 1] = offsets[i] + degrees[i];
-    }
-
-    let total = offsets[num_nodes];
-    let mut neighbors_flat = vec![0usize; total];
-    let mut weights_flat = vec![0.0_f64; total];
-    let mut cursors = offsets[..num_nodes].to_vec();
-
-    for &(u, v, w) in &clean {
-        let cu = cursors[u];
-        neighbors_flat[cu] = v;
-        weights_flat[cu] = w;
-        cursors[u] += 1;
-
-        let cv = cursors[v];
-        neighbors_flat[cv] = u;
-        weights_flat[cv] = w;
-        cursors[v] += 1;
-    }
-
-    (neighbors_flat, weights_flat, offsets)
+    let csr = math_scalars::build_undirected_csr_last_wins(num_nodes, edges);
+    debug_assert!(
+        engine_linalg::CsrMatrixView::new(
+            num_nodes,
+            num_nodes,
+            &csr.row_ptr,
+            &csr.col_ind,
+            &csr.values
+        )
+        .is_ok()
+    );
+    (csr.col_ind, csr.values, csr.row_ptr)
 }
 
 #[verified_engine::verified]

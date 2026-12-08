@@ -77,11 +77,11 @@ pub use fft::{
 };
 pub use fourier_stepper::SemiImplicitFourierStepper;
 pub use fused_stepper::FusedStencilStepper;
-pub use math_commons::math_kernel::types::ScalarWorkspace;
 #[cfg(feature = "alloc")]
 pub use math_memory::OwnedByteArena;
 pub use math_memory::{ArenaCheckpoint, ArenaError, ByteArena, ByteCursor, SolverWorkspace};
 pub use math_rng::{BASE_SEED, OxidizeRng};
+pub use math_scalars::{GridBoundary, RealField, ScalarWorkspace};
 pub use poisson::{PoissonMethod, PoissonReport, PoissonSolver};
 pub use spde_noise::{
     SpdeNoiseKind, inject_additive_noise_1d, inject_additive_noise_2d,

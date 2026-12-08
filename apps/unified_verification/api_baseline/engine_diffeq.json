@@ -227,9 +227,6 @@
       "signature": "pub use kalman :: KalmanSystem"
     },
     {
-      "signature": "pub use math_commons :: math_kernel :: types :: ScalarWorkspace"
-    },
-    {
       "signature": "pub use math_memory :: ArenaCheckpoint"
     },
     {
@@ -252,6 +249,12 @@
     },
     {
       "signature": "pub use math_rng :: OxidizeRng"
+    },
+    {
+      "signature": "pub use math_scalars :: RealField"
+    },
+    {
+      "signature": "pub use math_scalars :: ScalarWorkspace"
     },
     {
       "signature": "pub use milstein :: MilsteinSolver"

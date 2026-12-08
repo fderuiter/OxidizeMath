@@ -1,6 +1,6 @@
 use super::geometry::GeometryStrategy;
 use math_commons::math_kernel::types::GridIndex;
-use oxidize_core::boundary::{BoundaryCondition, NeumannBoundary as CoreNeumann};
+use math_scalars::{GridBoundary, flatten_2d_index};
 
 /// Strategy resolving cardinal 2D neighbor grid indices at domain boundaries.
 pub trait BoundaryStrategy {
@@ -29,27 +29,14 @@ impl BoundaryStrategy for NeumannBoundary {
     ) -> (GridIndex, GridIndex, GridIndex, GridIndex) {
         let width = *geom.width();
         let height = *geom.height();
-
-        let bc = CoreNeumann;
-        // Neighbors: left, right, up, down
-        let idx_l = bc
-            .resolve(x as isize - 1, y as isize, width, height)
-            .unwrap();
-        let idx_r = bc
-            .resolve(x as isize + 1, y as isize, width, height)
-            .unwrap();
-        let idx_u = bc
-            .resolve(x as isize, y as isize - 1, width, height)
-            .unwrap();
-        let idx_d = bc
-            .resolve(x as isize, y as isize + 1, width, height)
-            .unwrap();
-
+        let bc = GridBoundary::<f64>::Neumann;
+        let (xm, xp) = bc.axis_neighbors(x, width);
+        let (ym, yp) = bc.axis_neighbors(y, height);
         (
-            GridIndex(idx_l),
-            GridIndex(idx_r),
-            GridIndex(idx_u),
-            GridIndex(idx_d),
+            GridIndex(flatten_2d_index(xm, y, width)),
+            GridIndex(flatten_2d_index(xp, y, width)),
+            GridIndex(flatten_2d_index(x, ym, width)),
+            GridIndex(flatten_2d_index(x, yp, width)),
         )
     }
 }

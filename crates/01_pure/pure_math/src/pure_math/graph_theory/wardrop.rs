@@ -4,6 +4,7 @@
 //! and computes Wardrop Nash equilibrium flows by minimizing Beckmann's convex potential
 //! $\Phi(f) = \sum_e (\frac{1}{2} a_e f_e^2 + b_e f_e)$ via Frank-Wolfe over preallocated buffers.
 
+use math_memory::{ArenaRegion, FlagRegion, OwnedByteArena};
 use thiserror::Error;
 
 const INITIAL_NODE_CAP: usize = 64;
@@ -82,16 +83,19 @@ pub struct WardropSummary {
 /// Preallocated scratch workspace for zero-allocation Frank-Wolfe routing.
 #[derive(Clone, Debug)]
 pub struct FrankWolfeScratch {
-    dense_nodes: Vec<usize>,
-    edge_u: Vec<usize>,
-    edge_v: Vec<usize>,
-    edge_active: Vec<bool>,
-    clamped_a: Vec<f64>,
-    clamped_b: Vec<f64>,
-    dist: Vec<f64>,
-    visited: Vec<bool>,
-    prev_edge: Vec<Option<usize>>,
-    aux_flow: Vec<f64>,
+    num_nodes: usize,
+    num_edges: usize,
+    arena: OwnedByteArena,
+    dense_nodes: ArenaRegion<usize>,
+    edge_u: ArenaRegion<usize>,
+    edge_v: ArenaRegion<usize>,
+    edge_active: FlagRegion,
+    clamped_a: ArenaRegion<f64>,
+    clamped_b: ArenaRegion<f64>,
+    dist: ArenaRegion<f64>,
+    visited: FlagRegion,
+    prev_edge: ArenaRegion<usize>,
+    aux_flow: ArenaRegion<f64>,
     /// Reusable counterfactual edge-flow buffer sized to the prepared topology.
     pub baseline_flows: Vec<f64>,
     /// Reusable counterfactual edge-latency buffer sized to the prepared topology.
@@ -109,21 +113,25 @@ impl Default for FrankWolfeScratch {
 }
 
 impl FrankWolfeScratch {
-    /// Allocates reusable scratch vectors with default node and edge capacities.
+    /// Allocates reusable scratch workspace with default node and edge capacities.
     #[must_use]
     #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new() -> Self {
+        let initial = FrankWolfeRegions::plan(INITIAL_NODE_CAP, INITIAL_EDGE_CAP);
         Self {
-            dense_nodes: Vec::with_capacity(INITIAL_NODE_CAP),
-            edge_u: Vec::with_capacity(INITIAL_EDGE_CAP),
-            edge_v: Vec::with_capacity(INITIAL_EDGE_CAP),
-            edge_active: Vec::with_capacity(INITIAL_EDGE_CAP),
-            clamped_a: Vec::with_capacity(INITIAL_EDGE_CAP),
-            clamped_b: Vec::with_capacity(INITIAL_EDGE_CAP),
-            dist: Vec::with_capacity(INITIAL_NODE_CAP),
-            visited: Vec::with_capacity(INITIAL_NODE_CAP),
-            prev_edge: Vec::with_capacity(INITIAL_NODE_CAP),
-            aux_flow: Vec::with_capacity(INITIAL_EDGE_CAP),
+            num_nodes: 0,
+            num_edges: 0,
+            arena: OwnedByteArena::with_capacity(initial.layout.total_bytes()),
+            dense_nodes: ArenaRegion::empty(),
+            edge_u: ArenaRegion::empty(),
+            edge_v: ArenaRegion::empty(),
+            edge_active: FlagRegion::empty(),
+            clamped_a: ArenaRegion::empty(),
+            clamped_b: ArenaRegion::empty(),
+            dist: ArenaRegion::empty(),
+            visited: FlagRegion::empty(),
+            prev_edge: ArenaRegion::empty(),
+            aux_flow: ArenaRegion::empty(),
             baseline_flows: Vec::with_capacity(INITIAL_EDGE_CAP),
             baseline_latencies: Vec::with_capacity(INITIAL_EDGE_CAP),
             sweep_flows: Vec::with_capacity(INITIAL_EDGE_CAP),
@@ -132,34 +140,50 @@ impl FrankWolfeScratch {
     }
 
     /// Indexes `node_ids` and directed `edges` (`(u, v, default_b)`) with clamped `latencies`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "workspace_prepare")]
     pub fn prepare_topology<I: IntoIterator<Item = usize>>(
         &mut self,
         node_ids: I,
         edges: &[(usize, usize, f64)],
         latencies: &[AffineLatency],
     ) {
-        self.dense_nodes.clear();
-        self.dense_nodes.extend(node_ids);
-        self.dense_nodes.sort_unstable();
-        self.dense_nodes.dedup();
-        let n = self.dense_nodes.len();
+        let mut nodes: Vec<usize> = node_ids.into_iter().collect();
+        nodes.sort_unstable();
+        nodes.dedup();
+        let n = nodes.len();
         let m = edges.len();
+        let regions = FrankWolfeRegions::plan(n, m);
+        self.num_nodes = n;
+        self.num_edges = m;
+        self.arena.ensure_layout(&regions.layout);
+        self.dense_nodes = regions.dense_nodes;
+        self.edge_u = regions.edge_u;
+        self.edge_v = regions.edge_v;
+        self.edge_active = regions.edge_active;
+        self.clamped_a = regions.clamped_a;
+        self.clamped_b = regions.clamped_b;
+        self.dist = regions.dist;
+        self.visited = regions.visited;
+        self.prev_edge = regions.prev_edge;
+        self.aux_flow = regions.aux_flow;
 
-        self.dist.resize(n, f64::INFINITY);
-        self.visited.resize(n, false);
-        self.prev_edge.resize(n, None);
-        self.aux_flow.resize(m, 0.0);
         self.baseline_flows.resize(m, 0.0);
         self.baseline_latencies.resize(m, 0.0);
         self.sweep_flows.resize(m, 0.0);
         self.sweep_latencies.resize(m, 0.0);
 
-        self.edge_u.clear();
-        self.edge_v.clear();
-        self.edge_active.clear();
-        self.clamped_a.clear();
-        self.clamped_b.clear();
+        let mut cur = self.arena.raw_cursor();
+        let dense_nodes = cur.region_mut(self.dense_nodes);
+        dense_nodes.copy_from_slice(&nodes);
+        let edge_u = cur.region_mut(self.edge_u);
+        let edge_v = cur.region_mut(self.edge_v);
+        let mut edge_active = cur.flags_mut(self.edge_active);
+        let clamped_a = cur.region_mut(self.clamped_a);
+        let clamped_b = cur.region_mut(self.clamped_b);
+        cur.region_mut(self.dist).fill(f64::INFINITY);
+        cur.flags_mut(self.visited).clear();
+        cur.region_mut(self.prev_edge).fill(usize::MAX);
+        cur.region_mut(self.aux_flow).fill(0.0);
 
         for (i, &(u, v, w)) in edges.iter().enumerate() {
             let lat = latencies
@@ -167,15 +191,15 @@ impl FrankWolfeScratch {
                 .copied()
                 .unwrap_or_else(|| AffineLatency::clamped(0.0, w));
             let c = AffineLatency::clamped(lat.a, lat.b);
-            let u_d = self.dense_nodes.binary_search(&u).ok();
-            let v_d = self.dense_nodes.binary_search(&v).ok();
-            self.edge_u.push(u_d.unwrap_or(0));
-            self.edge_v.push(v_d.unwrap_or(0));
-            self.edge_active.push(u_d.is_some() && v_d.is_some());
-            self.clamped_a.push(c.a);
-            self.clamped_b.push(c.b);
+            let u_d = dense_nodes.binary_search(&u).ok();
+            let v_d = dense_nodes.binary_search(&v).ok();
+            edge_u[i] = u_d.unwrap_or(0);
+            edge_v[i] = v_d.unwrap_or(0);
+            edge_active.set(i, u_d.is_some() && v_d.is_some());
+            clamped_a[i] = c.a;
+            clamped_b[i] = c.b;
         }
-        debug_assert_eq!(self.edge_u.len(), m);
+        debug_assert_eq!(self.num_edges, m);
     }
 
     #[verified_engine::verified]
@@ -186,18 +210,30 @@ impl FrankWolfeScratch {
         flows: &[f64],
         skip_edge: Option<usize>,
     ) -> bool {
-        let n = self.dense_nodes.len();
-        self.dist.fill(f64::INFINITY);
-        self.visited.fill(false);
-        self.prev_edge.fill(None);
-        self.dist[s_idx] = 0.0;
+        let n = self.num_nodes;
+        let m = self.num_edges;
+        let mut cur = self.arena.raw_cursor();
+        let _ = cur.region_mut(self.dense_nodes);
+        let edge_u = cur.region_mut(self.edge_u);
+        let edge_v = cur.region_mut(self.edge_v);
+        let edge_active = cur.flags_mut(self.edge_active);
+        let clamped_a = cur.region_mut(self.clamped_a);
+        let clamped_b = cur.region_mut(self.clamped_b);
+        let dist = cur.region_mut(self.dist);
+        let mut visited = cur.flags_mut(self.visited);
+        let prev_edge = cur.region_mut(self.prev_edge);
+
+        dist.fill(f64::INFINITY);
+        visited.clear();
+        prev_edge.fill(usize::MAX);
+        dist[s_idx] = 0.0;
 
         for _ in 0..n {
             let mut best_u = None;
             let mut best_d = f64::INFINITY;
-            for u in 0..n {
-                if !self.visited[u] && self.dist[u] < best_d {
-                    best_d = self.dist[u];
+            for (u, d) in dist.iter().copied().enumerate().take(n) {
+                if !visited.get(u) && d < best_d {
+                    best_d = d;
                     best_u = Some(u);
                 }
             }
@@ -207,41 +243,53 @@ impl FrankWolfeScratch {
             if u == t_idx {
                 break;
             }
-            self.visited[u] = true;
+            visited.set(u, true);
 
-            for (e, flow) in flows.iter().copied().enumerate().take(self.edge_u.len()) {
-                if !self.edge_active[e] || skip_edge == Some(e) || self.edge_u[e] != u {
+            for (e, flow) in flows.iter().copied().enumerate().take(m) {
+                if !edge_active.get(e) || skip_edge == Some(e) || edge_u[e] != u {
                     continue;
                 }
-                let v = self.edge_v[e];
-                let w = self.clamped_a[e] * flow + self.clamped_b[e];
-                let cand = best_d + w;
-                if cand < self.dist[v] {
-                    self.dist[v] = cand;
-                    self.prev_edge[v] = Some(e);
+                let v = edge_v[e];
+                let cand = best_d + clamped_a[e] * flow + clamped_b[e];
+                if cand < dist[v] {
+                    dist[v] = cand;
+                    prev_edge[v] = e;
                 }
             }
         }
-        self.dist[t_idx].is_finite()
+        dist[t_idx].is_finite()
     }
 
     #[verified_engine::verified]
     fn route_demand_along_tree(&mut self, s_idx: usize, t_idx: usize, demand: f64) -> bool {
-        self.aux_flow.fill(0.0);
+        let n = self.num_nodes;
+        let mut cur_raw = self.arena.raw_cursor();
+        let _ = cur_raw.region_mut(self.dense_nodes);
+        let edge_u = cur_raw.region_mut(self.edge_u);
+        let _ = cur_raw.region_mut(self.edge_v);
+        let _ = cur_raw.flags_mut(self.edge_active);
+        let _ = cur_raw.region_mut(self.clamped_a);
+        let _ = cur_raw.region_mut(self.clamped_b);
+        let _ = cur_raw.region_mut(self.dist);
+        let _ = cur_raw.flags_mut(self.visited);
+        let prev_edge = cur_raw.region_mut(self.prev_edge);
+        let aux_flow = cur_raw.region_mut(self.aux_flow);
+
+        aux_flow.fill(0.0);
         if s_idx == t_idx {
             return true;
         }
-        let n = self.dense_nodes.len();
         let mut cur = t_idx;
         for _ in 0..n {
             if cur == s_idx {
                 return true;
             }
-            let Some(e) = self.prev_edge[cur] else {
+            let e = prev_edge[cur];
+            if e == usize::MAX {
                 return false;
-            };
-            self.aux_flow[e] += demand;
-            cur = self.edge_u[e];
+            }
+            aux_flow[e] += demand;
+            cur = edge_u[e];
         }
         cur == s_idx
     }
@@ -303,17 +351,18 @@ pub fn solve_wardrop_in_place(
     out_flows: &mut [f64],
     out_latencies: &mut [f64],
 ) -> Result<WardropSummary, WardropError> {
-    let m = scratch.edge_u.len();
+    let m = scratch.num_edges;
     if out_flows.len() < m || out_latencies.len() < m {
         return Err(WardropError::OutputSliceTooSmall);
     }
     if !demand.is_finite() || demand < 0.0 {
         return Err(WardropError::InvalidDemand);
     }
-    let Ok(s_idx) = scratch.dense_nodes.binary_search(&source_id) else {
+    let dense_nodes = scratch.arena.region_slice(scratch.dense_nodes);
+    let Ok(s_idx) = dense_nodes.binary_search(&source_id) else {
         return Err(WardropError::MissingTerminal);
     };
-    let Ok(t_idx) = scratch.dense_nodes.binary_search(&sink_id) else {
+    let Ok(t_idx) = dense_nodes.binary_search(&sink_id) else {
         return Err(WardropError::MissingTerminal);
     };
     out_flows[..m].fill(0.0);
@@ -323,7 +372,7 @@ pub fn solve_wardrop_in_place(
     {
         return Err(WardropError::Unreachable);
     }
-    out_flows[..m].copy_from_slice(&scratch.aux_flow[..m]);
+    out_flows[..m].copy_from_slice(&scratch.arena.region_slice(scratch.aux_flow)[..m]);
 
     let mut gap = 0.0;
     let mut iters = 0;
@@ -340,7 +389,8 @@ pub fn solve_wardrop_in_place(
             break;
         }
         let gamma = exact_line_search_step(scratch, &out_flows[..m], gap, skip_edge);
-        for (f, &y) in out_flows[..m].iter_mut().zip(scratch.aux_flow.iter()) {
+        let aux_flow = scratch.arena.region_slice(scratch.aux_flow);
+        for (f, &y) in out_flows[..m].iter_mut().zip(aux_flow.iter()) {
             *f = (*f + gamma * (y - *f)).max(0.0);
         }
     }
@@ -355,91 +405,11 @@ pub fn solve_wardrop_in_place(
     ))
 }
 
-#[verified_engine::verified]
-fn compute_fw_gap_and_cost(
-    scratch: &FrankWolfeScratch,
-    flows: &[f64],
-    skip_edge: Option<usize>,
-) -> (f64, f64) {
-    let mut gap = 0.0;
-    let mut total_cost = 0.0;
-    for (e, flow) in flows.iter().copied().enumerate() {
-        if !scratch.edge_active[e] || skip_edge == Some(e) {
-            continue;
-        }
-        let lat = scratch.clamped_a[e] * flow + scratch.clamped_b[e];
-        total_cost += flow * lat;
-        gap += (flow - scratch.aux_flow[e]) * lat;
-    }
-    (gap.max(0.0), total_cost.max(0.0))
-}
-
-#[verified_engine::verified]
-fn exact_line_search_step(
-    scratch: &FrankWolfeScratch,
-    flows: &[f64],
-    gap: f64,
-    skip_edge: Option<usize>,
-) -> f64 {
-    let mut curvature = 0.0;
-    for (e, flow) in flows.iter().copied().enumerate() {
-        if !scratch.edge_active[e] || skip_edge == Some(e) {
-            continue;
-        }
-        let diff = scratch.aux_flow[e] - flow;
-        curvature += scratch.clamped_a[e] * diff * diff;
-    }
-    let ratio = if curvature > 0.0 {
-        gap / curvature
-    } else {
-        f64::NAN
-    };
-    if ratio.is_finite() {
-        ratio.clamp(0.0, 1.0)
-    } else if gap > 0.0 {
-        1.0
-    } else {
-        0.0
-    }
-}
-
-#[verified_engine::verified]
-fn summarize_equilibrium(
-    scratch: &FrankWolfeScratch,
-    t_idx: usize,
-    (demand, gap, iterations): (f64, f64, usize),
-    skip_edge: Option<usize>,
-    flows: &[f64],
-    out_latencies: &mut [f64],
-) -> WardropSummary {
-    let mut total_cost = 0.0;
-    let mut potential = 0.0;
-    for e in 0..flows.len() {
-        if !scratch.edge_active[e] || skip_edge == Some(e) {
-            out_latencies[e] = 0.0;
-            continue;
-        }
-        let f = flows[e];
-        let a = scratch.clamped_a[e];
-        let b = scratch.clamped_b[e];
-        let lat = a * f + b;
-        out_latencies[e] = lat;
-        total_cost += f * lat;
-        potential += 0.5 * a * f * f + b * f;
-    }
-    let commuter_latency = if demand > 1e-30 {
-        total_cost / demand
-    } else {
-        scratch.dist.get(t_idx).copied().unwrap_or(0.0)
-    };
-    debug_assert!(commuter_latency.is_finite());
-    WardropSummary {
-        commuter_latency,
-        beckmann_potential: potential,
-        duality_gap: gap,
-        iterations,
-    }
-}
+#[path = "wardrop_helpers.rs"]
+mod wardrop_helpers;
+use wardrop_helpers::{
+    FrankWolfeRegions, compute_fw_gap_and_cost, exact_line_search_step, summarize_equilibrium,
+};
 
 #[cfg(test)]
 #[path = "wardrop_tests.rs"]

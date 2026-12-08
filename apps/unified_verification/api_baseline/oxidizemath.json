@@ -198,6 +198,9 @@
       "signature": "pub use math_rng :: RngError"
     },
     {
+      "signature": "pub use math_scalars :: CsrError"
+    },
+    {
       "signature": "pub use math_scalars :: ScalarError"
     },
     {

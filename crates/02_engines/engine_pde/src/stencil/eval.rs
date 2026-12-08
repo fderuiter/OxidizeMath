@@ -1,452 +1,274 @@
 // [cite:engine_pde]
-use crate::boundary::BoundaryCondition;
 use crate::error::PdeError;
 use crate::stencil::StencilOperators;
 use crate::stencil::eval_helpers::{
     check_1d, check_2d, check_3d, dirichlet_axis_grad, dirichlet_ghost_1d, dirichlet_ghost_2d,
     dirichlet_ghost_3d, dirichlet_val_1d, dirichlet_val_2d, dirichlet_val_3d,
 };
+use math_scalars::{GridBoundary, RealField};
 
 impl StencilOperators {
-    /// Fallibly evaluates the boundary-aware 1D Laplacian $\partial_{xx} u$ at index `x`.
+    /// Generic `<T: RealField>` boundary-aware 1D Laplacian $\partial_{xx} u$ at index `x`.
     #[inline]
     #[verified_engine::verified]
-    pub fn try_laplacian_1d_at(
+    pub fn try_laplacian_1d_generic<T: RealField>(
         &self,
-        u: &[f64],
+        u: &[T],
         n: usize,
         x: usize,
-        bc: BoundaryCondition,
-    ) -> Result<f64, PdeError> {
+        bc: GridBoundary<T>,
+    ) -> Result<T, PdeError> {
         check_1d(u, n, x)?;
         if bc.is_dirichlet() && (x == 0 || x + 1 == n) {
-            return Ok(0.0);
+            return Ok(T::ZERO);
         }
         let (prev, curr, next) = bc.sample_1d(u, n, x);
-        debug_assert!(x < n && u.len() >= n);
-        Ok(self.central_diff_2nd(prev, curr, next))
+        let inv_dx_sq = T::from_f64(self.inv_dx_sq);
+        Ok((next - T::TWO * curr + prev) * inv_dx_sq)
     }
 
-    /// Evaluates the boundary-aware 1D Laplacian $\partial_{xx} u$ at index `x`; prefer [`Self::try_laplacian_1d_at`].
+    /// Generic `<T: RealField>` boundary-aware 2D Laplacian $\nabla^2 u$ at `(x, y)`.
     #[inline]
     #[verified_engine::verified]
-    pub fn laplacian_1d_at(&self, u: &[f64], n: usize, x: usize, bc: BoundaryCondition) -> f64 {
-        self.try_laplacian_1d_at(u, n, x, bc)
-            .expect("StencilOperators::laplacian_1d_at preconditions violated")
-    }
-
-    /// Fallibly evaluates the boundary-aware 2D Laplacian $\nabla^2 u$ at `(x, y)`.
-    #[inline]
-    #[verified_engine::verified]
-    pub fn try_laplacian_2d_at(
+    pub fn try_laplacian_2d_generic<T: RealField>(
         &self,
-        u: &[f64],
+        u: &[T],
         width: usize,
         height: usize,
         x: usize,
         y: usize,
-        bc: BoundaryCondition,
-    ) -> Result<f64, PdeError> {
+        bc: GridBoundary<T>,
+    ) -> Result<T, PdeError> {
         check_2d(u, width, height, x, y)?;
         if bc.is_dirichlet() && (x == 0 || x + 1 == width || y == 0 || y + 1 == height) {
-            return Ok(0.0);
+            return Ok(T::ZERO);
         }
         let (curr, left, right, up, down) = bc.sample_2d(u, width, height, x, y);
-        debug_assert!(x < width && y < height);
-        Ok(self.central_diff_2nd_2d(curr, left, right, up, down))
+        let d2x = (right - T::TWO * curr + left) * T::from_f64(self.inv_dx_sq);
+        let d2y = (down - T::TWO * curr + up) * T::from_f64(self.inv_dy_sq);
+        Ok(d2x + d2y)
     }
 
-    /// Evaluates the boundary-aware 2D Laplacian $\nabla^2 u$ at `(x, y)`; prefer [`Self::try_laplacian_2d_at`].
-    #[inline]
-    #[verified_engine::verified]
-    pub fn laplacian_2d_at(
-        &self,
-        u: &[f64],
-        width: usize,
-        height: usize,
-        x: usize,
-        y: usize,
-        bc: BoundaryCondition,
-    ) -> f64 {
-        self.try_laplacian_2d_at(u, width, height, x, y, bc)
-            .expect("StencilOperators::laplacian_2d_at preconditions violated")
-    }
-
-    /// Fallibly evaluates the boundary-aware 3D Laplacian $\nabla^2 u$ at `(x, y, z)`.
+    /// Generic `<T: RealField>` boundary-aware 3D Laplacian $\nabla^2 u$ at `(x, y, z)`.
     #[allow(clippy::too_many_arguments)]
     #[inline]
     #[verified_engine::verified]
-    pub fn try_laplacian_3d_at(
+    pub fn try_laplacian_3d_generic<T: RealField>(
         &self,
-        u: &[f64],
+        u: &[T],
         width: usize,
         height: usize,
         depth: usize,
         x: usize,
         y: usize,
         z: usize,
-        bc: BoundaryCondition,
-    ) -> Result<f64, PdeError> {
+        bc: GridBoundary<T>,
+    ) -> Result<T, PdeError> {
         check_3d(u, width, height, depth, x, y, z)?;
         if bc.is_dirichlet()
             && (x == 0 || x + 1 == width || y == 0 || y + 1 == height || z == 0 || z + 1 == depth)
         {
-            return Ok(0.0);
+            return Ok(T::ZERO);
         }
         let (curr, nb) = bc.sample_3d(u, width, height, depth, x, y, z);
-        debug_assert!(x < width && y < height && z < depth);
-        Ok(self.central_diff_2nd_3d(curr, nb))
+        let d2x = (nb[1] - T::TWO * curr + nb[0]) * T::from_f64(self.inv_dx_sq);
+        let d2y = (nb[3] - T::TWO * curr + nb[2]) * T::from_f64(self.inv_dy_sq);
+        let d2z = (nb[5] - T::TWO * curr + nb[4]) * T::from_f64(self.inv_dz_sq);
+        Ok(d2x + d2y + d2z)
     }
 
-    /// Evaluates the boundary-aware 3D Laplacian $\nabla^2 u$ at `(x, y, z)`; prefer [`Self::try_laplacian_3d_at`].
-    #[allow(clippy::too_many_arguments)]
+    /// Generic `<T: RealField>` boundary-aware 1D central gradient $\partial_x u$ at `x`.
     #[inline]
     #[verified_engine::verified]
-    pub fn laplacian_3d_at(
+    pub fn try_gradient_1d_generic<T: RealField>(
         &self,
-        u: &[f64],
-        width: usize,
-        height: usize,
-        depth: usize,
-        x: usize,
-        y: usize,
-        z: usize,
-        bc: BoundaryCondition,
-    ) -> f64 {
-        self.try_laplacian_3d_at(u, width, height, depth, x, y, z, bc)
-            .expect("StencilOperators::laplacian_3d_at preconditions violated")
-    }
-
-    /// Fallibly evaluates the boundary-aware 1D central gradient $\partial_x u$ at `x`.
-    #[inline]
-    #[verified_engine::verified]
-    pub fn try_gradient_1d_at(
-        &self,
-        u: &[f64],
+        u: &[T],
         n: usize,
         x: usize,
-        bc: BoundaryCondition,
-    ) -> Result<f64, PdeError> {
+        bc: GridBoundary<T>,
+    ) -> Result<T, PdeError> {
         check_1d(u, n, x)?;
-        if let BoundaryCondition::Dirichlet(val) = bc {
-            return Ok(dirichlet_axis_grad(
-                x,
-                n,
-                self.inv_dx,
-                self.inv_two_dx,
-                |xi| dirichlet_val_1d(u, n, xi, val),
-            ));
+        let inv_dx = T::from_f64(self.inv_dx);
+        let inv_two_dx = T::from_f64(self.inv_two_dx);
+        if let GridBoundary::Dirichlet(val) = bc {
+            return Ok(dirichlet_axis_grad(x, n, inv_dx, inv_two_dx, |xi| {
+                dirichlet_val_1d(u, n, xi, val)
+            }));
         }
         let (prev, _curr, next) = bc.sample_1d(u, n, x);
-        debug_assert!(x < n && u.len() >= n);
-        Ok(self.central_diff_1st(prev, next))
+        Ok((next - prev) * inv_two_dx)
     }
 
-    /// Evaluates the boundary-aware 1D central gradient $\partial_x u$ at `x`; prefer [`Self::try_gradient_1d_at`].
+    /// Generic `<T: RealField>` boundary-aware 2D central gradient $(\partial_x u, \partial_y u)$ at `(x, y)`.
     #[inline]
     #[verified_engine::verified]
-    pub fn gradient_1d_at(&self, u: &[f64], n: usize, x: usize, bc: BoundaryCondition) -> f64 {
-        self.try_gradient_1d_at(u, n, x, bc)
-            .expect("StencilOperators::gradient_1d_at preconditions violated")
-    }
-
-    /// Fallibly evaluates the boundary-aware 2D central gradient $(\partial_x u, \partial_y u)$ at `(x, y)`.
-    #[inline]
-    #[verified_engine::verified]
-    pub fn try_gradient_2d_at(
+    pub fn try_gradient_2d_generic<T: RealField>(
         &self,
-        u: &[f64],
+        u: &[T],
         width: usize,
         height: usize,
         x: usize,
         y: usize,
-        bc: BoundaryCondition,
-    ) -> Result<(f64, f64), PdeError> {
+        bc: GridBoundary<T>,
+    ) -> Result<(T, T), PdeError> {
         check_2d(u, width, height, x, y)?;
-        if let BoundaryCondition::Dirichlet(val) = bc {
-            let gx = dirichlet_axis_grad(x, width, self.inv_dx, self.inv_two_dx, |xi| {
+        let inv_dx = T::from_f64(self.inv_dx);
+        let inv_two_dx = T::from_f64(self.inv_two_dx);
+        let inv_dy = T::from_f64(self.inv_dy);
+        let inv_two_dy = T::HALF * inv_dy;
+        if let GridBoundary::Dirichlet(val) = bc {
+            let gx = dirichlet_axis_grad(x, width, inv_dx, inv_two_dx, |xi| {
                 dirichlet_val_2d(u, width, height, xi, y, val)
             });
-            let gy = dirichlet_axis_grad(y, height, self.inv_dy, 0.5 * self.inv_dy, |yi| {
+            let gy = dirichlet_axis_grad(y, height, inv_dy, inv_two_dy, |yi| {
                 dirichlet_val_2d(u, width, height, x, yi, val)
             });
             return Ok((gx, gy));
         }
         let (_curr, left, right, up, down) = bc.sample_2d(u, width, height, x, y);
-        let gx = (right - left) * self.inv_two_dx;
-        let gy = (down - up) * 0.5 * self.inv_dy;
-        debug_assert!(x < width && y < height && *self.dy > 0.0);
-        Ok((gx, gy))
+        Ok(((right - left) * inv_two_dx, (down - up) * inv_two_dy))
     }
 
-    /// Evaluates the boundary-aware 2D central gradient $(\partial_x u, \partial_y u)$ at `(x, y)`; prefer [`Self::try_gradient_2d_at`].
-    #[inline]
-    #[verified_engine::verified]
-    pub fn gradient_2d_at(
-        &self,
-        u: &[f64],
-        width: usize,
-        height: usize,
-        x: usize,
-        y: usize,
-        bc: BoundaryCondition,
-    ) -> (f64, f64) {
-        self.try_gradient_2d_at(u, width, height, x, y, bc)
-            .expect("StencilOperators::gradient_2d_at preconditions violated")
-    }
-
-    /// Fallibly evaluates the boundary-aware 3D central gradient $(\partial_x u, \partial_y u, \partial_z u)$ at `(x, y, z)`.
+    /// Generic `<T: RealField>` boundary-aware 3D central gradient $(\partial_x u, \partial_y u, \partial_z u)$ at `(x, y, z)`.
     #[allow(clippy::too_many_arguments)]
     #[inline]
     #[verified_engine::verified]
-    pub fn try_gradient_3d_at(
+    pub fn try_gradient_3d_generic<T: RealField>(
         &self,
-        u: &[f64],
+        u: &[T],
         width: usize,
         height: usize,
         depth: usize,
         x: usize,
         y: usize,
         z: usize,
-        bc: BoundaryCondition,
-    ) -> Result<(f64, f64, f64), PdeError> {
+        bc: GridBoundary<T>,
+    ) -> Result<(T, T, T), PdeError> {
         check_3d(u, width, height, depth, x, y, z)?;
-        if let BoundaryCondition::Dirichlet(val) = bc {
-            let inv_dz = 1.0 / *self.dz;
-            let gx = dirichlet_axis_grad(x, width, self.inv_dx, self.inv_two_dx, |xi| {
+        let inv_dx = T::from_f64(self.inv_dx);
+        let inv_two_dx = T::from_f64(self.inv_two_dx);
+        let inv_dy = T::from_f64(self.inv_dy);
+        let inv_two_dy = T::HALF * inv_dy;
+        let inv_dz = T::from_f64(1.0 / *self.dz);
+        let inv_two_dz = T::HALF * inv_dz;
+        if let GridBoundary::Dirichlet(val) = bc {
+            let gx = dirichlet_axis_grad(x, width, inv_dx, inv_two_dx, |xi| {
                 dirichlet_val_3d(u, width, height, depth, xi, y, z, val)
             });
-            let gy = dirichlet_axis_grad(y, height, self.inv_dy, 0.5 * self.inv_dy, |yi| {
+            let gy = dirichlet_axis_grad(y, height, inv_dy, inv_two_dy, |yi| {
                 dirichlet_val_3d(u, width, height, depth, x, yi, z, val)
             });
-            let gz = dirichlet_axis_grad(z, depth, inv_dz, 0.5 * inv_dz, |zi| {
+            let gz = dirichlet_axis_grad(z, depth, inv_dz, inv_two_dz, |zi| {
                 dirichlet_val_3d(u, width, height, depth, x, y, zi, val)
             });
             return Ok((gx, gy, gz));
         }
         let (_curr, nb) = bc.sample_3d(u, width, height, depth, x, y, z);
-        let gx = (nb[1] - nb[0]) * self.inv_two_dx;
-        let gy = (nb[3] - nb[2]) * 0.5 * self.inv_dy;
-        let gz = (nb[5] - nb[4]) / (2.0 * *self.dz);
-        debug_assert!(*self.dy > 0.0 && *self.dz > 0.0);
+        let gx = (nb[1] - nb[0]) * inv_two_dx;
+        let gy = (nb[3] - nb[2]) * inv_two_dy;
+        let gz = (nb[5] - nb[4]) / T::from_f64(2.0 * *self.dz);
         Ok((gx, gy, gz))
     }
 
-    /// Evaluates the boundary-aware 3D central gradient $(\partial_x u, \partial_y u, \partial_z u)$ at `(x, y, z)`; prefer [`Self::try_gradient_3d_at`].
-    #[allow(clippy::too_many_arguments)]
+    /// Generic `<T: RealField>` 1D upwind advection $v_x \partial_x u$ at `x`.
     #[inline]
     #[verified_engine::verified]
-    pub fn gradient_3d_at(
+    pub fn try_upwind_1d_generic<T: RealField>(
         &self,
-        u: &[f64],
-        width: usize,
-        height: usize,
-        depth: usize,
-        x: usize,
-        y: usize,
-        z: usize,
-        bc: BoundaryCondition,
-    ) -> (f64, f64, f64) {
-        self.try_gradient_3d_at(u, width, height, depth, x, y, z, bc)
-            .expect("StencilOperators::gradient_3d_at preconditions violated")
-    }
-
-    /// Fallibly evaluates $|\nabla u|^2$ in 1D at cell `x`.
-    #[inline]
-    #[verified_engine::verified]
-    pub fn try_grad_sq_1d_at(
-        &self,
-        u: &[f64],
+        u: &[T],
         n: usize,
         x: usize,
-        bc: BoundaryCondition,
-    ) -> Result<f64, PdeError> {
-        let g = self.try_gradient_1d_at(u, n, x, bc)?;
-        let sq = g * g;
-        debug_assert!(!sq.is_finite() || sq >= 0.0);
-        Ok(sq)
-    }
-
-    /// Evaluates $|\nabla u|^2$ in 1D at cell `x`; prefer [`Self::try_grad_sq_1d_at`].
-    #[inline]
-    #[verified_engine::verified]
-    pub fn grad_sq_1d_at(&self, u: &[f64], n: usize, x: usize, bc: BoundaryCondition) -> f64 {
-        self.try_grad_sq_1d_at(u, n, x, bc)
-            .expect("StencilOperators::grad_sq_1d_at preconditions violated")
-    }
-
-    /// Fallibly evaluates $|\nabla u|^2 = (\partial_x u)^2 + (\partial_y u)^2$ in 2D at `(x, y)`.
-    #[inline]
-    #[verified_engine::verified]
-    pub fn try_grad_sq_2d_at(
-        &self,
-        u: &[f64],
-        width: usize,
-        height: usize,
-        x: usize,
-        y: usize,
-        bc: BoundaryCondition,
-    ) -> Result<f64, PdeError> {
-        let (gx, gy) = self.try_gradient_2d_at(u, width, height, x, y, bc)?;
-        let sq = gx * gx + gy * gy;
-        debug_assert!(!sq.is_finite() || sq >= 0.0);
-        Ok(sq)
-    }
-
-    /// Evaluates $|\nabla u|^2 = (\partial_x u)^2 + (\partial_y u)^2$ in 2D at `(x, y)`; prefer [`Self::try_grad_sq_2d_at`].
-    #[inline]
-    #[verified_engine::verified]
-    pub fn grad_sq_2d_at(
-        &self,
-        u: &[f64],
-        width: usize,
-        height: usize,
-        x: usize,
-        y: usize,
-        bc: BoundaryCondition,
-    ) -> f64 {
-        self.try_grad_sq_2d_at(u, width, height, x, y, bc)
-            .expect("StencilOperators::grad_sq_2d_at preconditions violated")
-    }
-
-    /// Fallibly evaluates 1D upwind advection $\vec{v} \cdot \nabla u$ at `x`.
-    #[inline]
-    #[verified_engine::verified]
-    pub fn try_upwind_1d_at(
-        &self,
-        u: &[f64],
-        n: usize,
-        x: usize,
-        vx: f64,
-        bc: BoundaryCondition,
-    ) -> Result<f64, PdeError> {
+        vx: T,
+        bc: GridBoundary<T>,
+    ) -> Result<T, PdeError> {
         check_1d(u, n, x)?;
         let (prev, curr, next) = match bc {
-            BoundaryCondition::Dirichlet(val) => dirichlet_ghost_1d(u, n, x, val),
+            GridBoundary::Dirichlet(val) => dirichlet_ghost_1d(u, n, x, val),
             _ => bc.sample_1d(u, n, x),
         };
-        debug_assert!(x < n && u.len() >= n);
-        Ok(self.upwind_flux(vx, prev, curr, next))
+        let inv_dx = T::from_f64(self.inv_dx);
+        Ok(if vx > T::ZERO {
+            (curr * vx - prev * vx) * inv_dx
+        } else {
+            (next * vx - curr * vx) * inv_dx
+        })
     }
 
-    /// Evaluates 1D upwind advection $\vec{v} \cdot \nabla u$ at `x`; prefer [`Self::try_upwind_1d_at`].
-    #[inline]
-    #[verified_engine::verified]
-    pub fn upwind_1d_at(
-        &self,
-        u: &[f64],
-        n: usize,
-        x: usize,
-        vx: f64,
-        bc: BoundaryCondition,
-    ) -> f64 {
-        self.try_upwind_1d_at(u, n, x, vx, bc)
-            .expect("StencilOperators::upwind_1d_at preconditions violated")
-    }
-
-    /// Fallibly evaluates 2D directional upwind advection $v_x \partial_x u + v_y \partial_y u$ at `(x, y)`.
+    /// Generic `<T: RealField>` 2D directional upwind advection $v_x \partial_x u + v_y \partial_y u$ at `(x, y)`.
     #[allow(clippy::too_many_arguments)]
     #[inline]
     #[verified_engine::verified]
-    pub fn try_upwind_2d_at(
+    pub fn try_upwind_2d_generic<T: RealField>(
         &self,
-        u: &[f64],
+        u: &[T],
         width: usize,
         height: usize,
         x: usize,
         y: usize,
-        vel: (f64, f64),
-        bc: BoundaryCondition,
-    ) -> Result<f64, PdeError> {
+        vel: (T, T),
+        bc: GridBoundary<T>,
+    ) -> Result<T, PdeError> {
         check_2d(u, width, height, x, y)?;
         let (curr, left, right, up, down) = match bc {
-            BoundaryCondition::Dirichlet(val) => dirichlet_ghost_2d(u, width, height, x, y, val),
+            GridBoundary::Dirichlet(val) => dirichlet_ghost_2d(u, width, height, x, y, val),
             _ => bc.sample_2d(u, width, height, x, y),
         };
-        let fx = self.upwind_flux(vel.0, left, curr, right);
-        let fy = if vel.1 > 0.0 {
-            (curr - up) * vel.1 * self.inv_dy
+        let inv_dx = T::from_f64(self.inv_dx);
+        let inv_dy = T::from_f64(self.inv_dy);
+        let fx = if vel.0 > T::ZERO {
+            (curr * vel.0 - left * vel.0) * inv_dx
         } else {
-            (down - curr) * vel.1 * self.inv_dy
+            (right * vel.0 - curr * vel.0) * inv_dx
         };
-        debug_assert!(x < width && y < height && *self.dy > 0.0);
+        let fy = if vel.1 > T::ZERO {
+            (curr - up) * vel.1 * inv_dy
+        } else {
+            (down - curr) * vel.1 * inv_dy
+        };
         Ok(fx + fy)
     }
 
-    /// Evaluates 2D directional upwind advection $v_x \partial_x u + v_y \partial_y u$ at `(x, y)`; prefer [`Self::try_upwind_2d_at`].
+    /// Generic `<T: RealField>` 3D directional upwind advection $\vec{v} \cdot \nabla u$ at `(x, y, z)`.
     #[allow(clippy::too_many_arguments)]
     #[inline]
     #[verified_engine::verified]
-    pub fn upwind_2d_at(
+    pub fn try_upwind_3d_generic<T: RealField>(
         &self,
-        u: &[f64],
-        width: usize,
-        height: usize,
-        x: usize,
-        y: usize,
-        vel: (f64, f64),
-        bc: BoundaryCondition,
-    ) -> f64 {
-        self.try_upwind_2d_at(u, width, height, x, y, vel, bc)
-            .expect("StencilOperators::upwind_2d_at preconditions violated")
-    }
-
-    /// Fallibly evaluates 3D directional upwind advection $\vec{v} \cdot \nabla u$ at `(x, y, z)`.
-    #[allow(clippy::too_many_arguments)]
-    #[inline]
-    #[verified_engine::verified]
-    pub fn try_upwind_3d_at(
-        &self,
-        u: &[f64],
+        u: &[T],
         width: usize,
         height: usize,
         depth: usize,
         x: usize,
         y: usize,
         z: usize,
-        vel: (f64, f64, f64),
-        bc: BoundaryCondition,
-    ) -> Result<f64, PdeError> {
+        vel: (T, T, T),
+        bc: GridBoundary<T>,
+    ) -> Result<T, PdeError> {
         check_3d(u, width, height, depth, x, y, z)?;
         let (curr, nb) = match bc {
-            BoundaryCondition::Dirichlet(val) => {
+            GridBoundary::Dirichlet(val) => {
                 dirichlet_ghost_3d(u, width, height, depth, x, y, z, val)
             }
             _ => bc.sample_3d(u, width, height, depth, x, y, z),
         };
-        let fx = self.upwind_flux(vel.0, nb[0], curr, nb[1]);
-        let inv_dz = 1.0 / *self.dz;
-        let fy = if vel.1 > 0.0 {
-            (curr - nb[2]) * vel.1 * self.inv_dy
+        let inv_dx = T::from_f64(self.inv_dx);
+        let inv_dy = T::from_f64(self.inv_dy);
+        let inv_dz = T::from_f64(1.0 / *self.dz);
+        let fx = if vel.0 > T::ZERO {
+            (curr * vel.0 - nb[0] * vel.0) * inv_dx
         } else {
-            (nb[3] - curr) * vel.1 * self.inv_dy
+            (nb[1] * vel.0 - curr * vel.0) * inv_dx
         };
-        let fz = if vel.2 > 0.0 {
+        let fy = if vel.1 > T::ZERO {
+            (curr - nb[2]) * vel.1 * inv_dy
+        } else {
+            (nb[3] - curr) * vel.1 * inv_dy
+        };
+        let fz = if vel.2 > T::ZERO {
             (curr - nb[4]) * vel.2 * inv_dz
         } else {
             (nb[5] - curr) * vel.2 * inv_dz
         };
-        debug_assert!(x < width && y < height && z < depth);
         Ok(fx + fy + fz)
-    }
-
-    /// Evaluates 3D directional upwind advection $\vec{v} \cdot \nabla u$ at `(x, y, z)`; prefer [`Self::try_upwind_3d_at`].
-    #[allow(clippy::too_many_arguments)]
-    #[inline]
-    #[verified_engine::verified]
-    pub fn upwind_3d_at(
-        &self,
-        u: &[f64],
-        width: usize,
-        height: usize,
-        depth: usize,
-        x: usize,
-        y: usize,
-        z: usize,
-        vel: (f64, f64, f64),
-        bc: BoundaryCondition,
-    ) -> f64 {
-        self.try_upwind_3d_at(u, width, height, depth, x, y, z, vel, bc)
-            .expect("StencilOperators::upwind_3d_at preconditions violated")
     }
 }

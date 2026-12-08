@@ -22,8 +22,12 @@ extern crate std;
 /// assert!((acc.total() - 1.0).abs() < 1e-12);
 /// ```
 pub mod accumulators;
+/// `#![no_std]` Cartesian grid boundary descriptor [`GridBoundary`] and spacing helpers.
+pub mod boundary;
 /// `Complex<T>` implementations of [`RefOps`], [`Scalar`], [`Ring`], [`Field`], and [`ComplexField`].
 pub mod complex;
+/// `#![no_std]` CSR slice validation, degree reduction, and optional `alloc` edge-coalescing builders.
+pub mod csr;
 /// Forward-mode dual number [`Dual`] for exact first-order automatic differentiation.
 ///
 /// # Example
@@ -76,7 +80,14 @@ pub mod traits;
 pub mod workspace;
 
 pub use accumulators::{CompensatedDot, CompensatedSum};
+pub use boundary::{GridBoundary, symmetric_neumann_axis_neighbors, validate_grid_spacing_2d};
 pub use complex::{Complex, Complex32, Complex64};
+pub use csr::{
+    CsrError, csr_count_undirected_edges, csr_mean_active_degree, csr_prefix_sum_and_cursors,
+    validate_csr_slices, validate_csr_structure,
+};
+#[cfg(feature = "alloc")]
+pub use csr::{CsrGraph, build_undirected_csr_last_wins, coalesce_directed_csr_sum};
 pub use dual::Dual;
 pub use error::ScalarError;
 pub use ieee::{hypot_f32, hypot_f64, sqrt_f32, sqrt_f64};
@@ -93,3 +104,5 @@ pub use workspace::{
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_grid_csr;

@@ -13,8 +13,9 @@ pub(super) fn reconstruct_augmenting_path(
     let mut cur = sink;
     rev_nodes.push(sink);
     let mut guard = 0usize;
+    let parent_arc = scratch.parent_arc_slice();
     while cur != source && guard < scratch.num_nodes {
-        let arc = scratch.parent_arc[cur];
+        let arc = parent_arc[cur];
         rev_edges.push(arc / 2);
         let (u, _) = scratch.arc_endpoints(arc);
         rev_nodes.push(u);
@@ -28,11 +29,13 @@ pub(super) fn reconstruct_augmenting_path(
 
 #[verified_engine::verified]
 pub(super) fn collect_cut_edges(scratch: &EdmondsKarpScratch, source_side: &[bool]) -> Vec<usize> {
+    let edge_u = scratch.edge_u_slice();
+    let edge_v = scratch.edge_v_slice();
     let mut cut_edges = Vec::new();
     let mut e = 0usize;
     while e < scratch.num_edges {
-        let u = scratch.edge_u[e];
-        let v = scratch.edge_v[e];
+        let u = edge_u[e];
+        let v = edge_v[e];
         let crosses = if scratch.directed {
             source_side[u] && !source_side[v]
         } else {

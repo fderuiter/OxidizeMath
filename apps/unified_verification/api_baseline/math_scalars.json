@@ -58,6 +58,38 @@
       "signature": "pub struct CompensatedSum < T >"
     }
   ],
+  "math_scalars:src/boundary.rs": [
+    {
+      "signature": "impl < T : Copy > GridBoundary < T > { pub fn sample_1d (& self , _ : & [T] , _ : usize , _ : usize) -> (T , T , T) }"
+    },
+    {
+      "signature": "impl < T : Copy > GridBoundary < T > { pub fn sample_2d (& self , _ : & [T] , _ : usize , _ : usize , _ : usize , _ : usize ,) -> (T , T , T , T , T) }"
+    },
+    {
+      "signature": "impl < T : Copy > GridBoundary < T > { pub fn sample_3d (& self , _ : & [T] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize ,) -> (T , [T ; 6]) }"
+    },
+    {
+      "signature": "impl < T > GridBoundary < T > { pub const fn axis_neighbors (& self , _ : usize , _ : usize) -> (usize , usize) }"
+    },
+    {
+      "signature": "impl < T > GridBoundary < T > { pub const fn is_dirichlet (& self) -> bool }"
+    },
+    {
+      "signature": "impl < T > GridBoundary < T > { pub const fn resolve_2d_index (& self , _ : isize , _ : isize , _ : usize , _ : usize ,) -> Option < usize > }"
+    },
+    {
+      "signature": "impl < T > GridBoundary < T > { pub const fn resolve_axis_index (& self , _ : isize , _ : usize) -> Option < usize > }"
+    },
+    {
+      "signature": "pub const fn symmetric_neumann_axis_neighbors (_ : usize , _ : usize) -> (usize , usize)"
+    },
+    {
+      "signature": "pub enum GridBoundary < T = f64 >"
+    },
+    {
+      "signature": "pub fn validate_grid_spacing_2d < T : RealField > (_ : StepSize < T > , _ : StepSize < T > ,) -> Result < (StepSize < T > , StepSize < T >) , ScalarError >"
+    }
+  ],
   "math_scalars:src/complex.rs": [
     {
       "signature": "pub use num_complex :: Complex"
@@ -67,6 +99,41 @@
     },
     {
       "signature": "pub use num_complex :: Complex64"
+    }
+  ],
+  "math_scalars:src/csr.rs": [
+    {
+      "signature": "impl CsrError { pub const fn code (& self) -> & 'static str }"
+    },
+    {
+      "signature": "impl CsrError { pub const fn error_type (& self) -> & 'static str }"
+    },
+    {
+      "signature": "pub enum CsrError"
+    },
+    {
+      "signature": "pub fn build_undirected_csr_last_wins < T : RealField > (_ : usize , _ : & [(usize , usize , T)] ,) -> CsrGraph < T >"
+    },
+    {
+      "signature": "pub fn coalesce_directed_csr_sum < T : RealField > (_ : usize , _ : usize , _ : Vec < (usize , usize , T) > , _ : bool ,) -> CsrGraph < T >"
+    },
+    {
+      "signature": "pub fn csr_count_undirected_edges (_ : usize , _ : & [usize] , _ : & [usize]) -> usize"
+    },
+    {
+      "signature": "pub fn csr_mean_active_degree (_ : usize , _ : & [usize]) -> f64"
+    },
+    {
+      "signature": "pub fn csr_prefix_sum_and_cursors (_ : & mut [usize] , _ : & mut [usize])"
+    },
+    {
+      "signature": "pub fn validate_csr_slices < T : RealField > (_ : usize , _ : usize , _ : & [usize] , _ : & [usize] , _ : & [T] ,) -> Result < () , CsrError >"
+    },
+    {
+      "signature": "pub fn validate_csr_structure (_ : usize , _ : usize , _ : & [usize] , _ : & [usize] ,) -> Result < () , CsrError >"
+    },
+    {
+      "signature": "pub struct CsrGraph < T = f64 >"
     }
   ],
   "math_scalars:src/dual.rs": [
@@ -116,6 +183,15 @@
       "signature": "pub use accumulators :: CompensatedSum"
     },
     {
+      "signature": "pub use boundary :: GridBoundary"
+    },
+    {
+      "signature": "pub use boundary :: symmetric_neumann_axis_neighbors"
+    },
+    {
+      "signature": "pub use boundary :: validate_grid_spacing_2d"
+    },
+    {
       "signature": "pub use complex :: Complex"
     },
     {
@@ -123,6 +199,33 @@
     },
     {
       "signature": "pub use complex :: Complex64"
+    },
+    {
+      "signature": "pub use csr :: CsrError"
+    },
+    {
+      "signature": "pub use csr :: CsrGraph"
+    },
+    {
+      "signature": "pub use csr :: build_undirected_csr_last_wins"
+    },
+    {
+      "signature": "pub use csr :: coalesce_directed_csr_sum"
+    },
+    {
+      "signature": "pub use csr :: csr_count_undirected_edges"
+    },
+    {
+      "signature": "pub use csr :: csr_mean_active_degree"
+    },
+    {
+      "signature": "pub use csr :: csr_prefix_sum_and_cursors"
+    },
+    {
+      "signature": "pub use csr :: validate_csr_slices"
+    },
+    {
+      "signature": "pub use csr :: validate_csr_structure"
     },
     {
       "signature": "pub use dual :: Dual"
@@ -661,6 +764,9 @@
     },
     {
       "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn empty () -> Self }"
+    },
+    {
+      "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn into_mut_slice (self) -> & 'a mut [T] }"
     },
     {
       "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn new (_ : & 'a mut [T]) -> Self }"

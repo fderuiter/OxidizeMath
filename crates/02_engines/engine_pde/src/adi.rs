@@ -128,7 +128,7 @@ impl AdiParabolicStepper {
                     _ => c + ay * (up - 2.0 * c + dn),
                 };
             }
-            let mut tri_ws = math_commons::math_kernel::types::ScalarWorkspace::new(tri_buf);
+            let mut tri_ws = math_scalars::ScalarWorkspace::new(tri_buf);
             let mut tri_cur = tri_ws.cursor();
             solve_1d_implicit_diffusion(
                 &line_rhs[..width],
@@ -155,7 +155,7 @@ impl AdiParabolicStepper {
                     _ => c + ax * (l - 2.0 * c + r),
                 };
             }
-            let mut tri_ws = math_commons::math_kernel::types::ScalarWorkspace::new(tri_buf);
+            let mut tri_ws = math_scalars::ScalarWorkspace::new(tri_buf);
             let mut tri_cur = tri_ws.cursor();
             solve_1d_implicit_diffusion(
                 &line_rhs[..height],
