@@ -58,6 +58,24 @@ fn validate_job_shop_inputs(
     Ok(())
 }
 
+#[verified_engine::verified]
+fn validate_machine_counts(
+    num_jobs: usize,
+    ops: &[JobShopOperation],
+    mach_counts: &mut [usize],
+) -> Result<(), SchedulingError> {
+    mach_counts.fill(0);
+    for op in ops {
+        mach_counts[op.machine] += 1;
+    }
+    if mach_counts.iter().any(|&count| count != num_jobs) {
+        return Err(SchedulingError::Infeasible {
+            reason: "each machine must appear exactly num_jobs times",
+        });
+    }
+    Ok(())
+}
+
 struct DisjunctiveEvalBuf<'a> {
     in_deg: &'a mut [usize],
     mach_next: &'a mut [usize],
@@ -235,6 +253,7 @@ pub fn solve_job_shop_in_place(
     };
     let trial_starts = cursor.alloc_slice::<f64>(total)?;
 
+    validate_machine_counts(num_jobs, ops, mwkr.mach_len)?;
     build_mwkr_initial_sequences(num_jobs, num_machines, ops, &mut mwkr, mach_seq);
     let mut best_cmax =
         evaluate_disjunctive_graph(num_jobs, num_machines, ops, mach_seq, &mut eval, starts_out)
