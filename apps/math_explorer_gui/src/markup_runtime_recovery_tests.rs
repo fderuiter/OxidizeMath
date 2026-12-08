@@ -191,3 +191,40 @@ fn test_boot_sentinel_quarantine_and_safe_mode_banner_contracts() {
         "main.rs and webgl_recovery.rs must wire first-frame sentinel clear and WebRunner crash inspection"
     );
 }
+
+#[test]
+fn test_safe_mode_banner_uses_dedicated_quarantine_reader_while_reload_preserves_resolve_order() {
+    assert!(
+        SHELL_STORAGE_JS.contains("function readQuarantinedWorkspace()"),
+        "shell_storage.js must define a dedicated readQuarantinedWorkspace helper"
+    );
+
+    let bind_start = SHELL_STORAGE_JS
+        .find("function bindSafeModeBannerControls(")
+        .expect("bindSafeModeBannerControls must exist in shell_storage.js");
+    let sync_start = SHELL_STORAGE_JS
+        .find("function syncSafeModeBanner(")
+        .expect("syncSafeModeBanner must exist in shell_storage.js");
+    let sw_start = SHELL_STORAGE_JS
+        .find("function registerAppShellServiceWorker(")
+        .expect("registerAppShellServiceWorker must exist in shell_storage.js");
+
+    let bind_body = &SHELL_STORAGE_JS[bind_start..sync_start];
+    let sync_body = &SHELL_STORAGE_JS[sync_start..sw_start];
+
+    assert!(
+        bind_body.contains("readQuarantinedWorkspace()")
+            && !bind_body.contains("resolveStoredWorkspace("),
+        "bindSafeModeBannerControls must export directly from readQuarantinedWorkspace()"
+    );
+    assert!(
+        sync_body.contains("readQuarantinedWorkspace()")
+            && !sync_body.contains("resolveStoredWorkspace("),
+        "syncSafeModeBanner must gate button visibility via readQuarantinedWorkspace()"
+    );
+    assert!(
+        SHELL_STORAGE_JS.contains("function resolveStoredWorkspace(inMemoryEnvelope)")
+            && RELOAD_JS.contains("shell.resolveStoredWorkspace(savedWorkspaceEnvelope)"),
+        "reload.js crash error boundary must continue using resolveStoredWorkspace(savedWorkspaceEnvelope)"
+    );
+}

@@ -292,6 +292,15 @@
         return /\.(mws|json)$/i.test(leaf) ? leaf : leaf + '.mws';
     }
 
+    function readQuarantinedWorkspace() {
+        try {
+            const raw = window.localStorage && window.localStorage.getItem(QUARANTINE_APP_KEY);
+            return typeof raw === 'string' && raw.trim().length > 0 ? raw : '';
+        } catch (_err) {
+            return '';
+        }
+    }
+
     function resolveStoredWorkspace(inMemoryEnvelope) {
         if (typeof inMemoryEnvelope === 'string' && inMemoryEnvelope.length > 0) {
             return { payload: inMemoryEnvelope, isQuarantined: false };
@@ -384,9 +393,8 @@
         if (dlBtn && !dlBtn.dataset.safeBound) {
             dlBtn.dataset.safeBound = 'true';
             dlBtn.addEventListener('click', function () {
-                const stored = resolveStoredWorkspace('');
                 triggerBlobDownload(
-                    stored.payload,
+                    readQuarantinedWorkspace(),
                     DEFAULT_QUARANTINE_FILENAME,
                     announceFn,
                 );
@@ -418,14 +426,14 @@
             return;
         }
         bindSafeModeBannerControls(announceFn);
-        const stored = resolveStoredWorkspace('');
+        const hasQuarantine = readQuarantinedWorkspace().length > 0;
         const dlBtn = document.getElementById('safe_mode_download_button');
         const resetBtn = document.getElementById('safe_mode_reset_button');
         if (dlBtn) {
-            dlBtn.hidden = !stored.payload;
+            dlBtn.hidden = !hasQuarantine;
         }
         if (resetBtn) {
-            resetBtn.hidden = !stored.payload;
+            resetBtn.hidden = !hasQuarantine;
         }
         const msgEl = document.getElementById('safe_mode_message');
         const copy =
@@ -479,6 +487,7 @@
         checkAndQuarantineAbortedBoot,
         isSafeModeActive: () => Boolean(activeSafeModeState),
         sanitizeRecoveryFilename,
+        readQuarantinedWorkspace,
         resolveStoredWorkspace,
         triggerBlobDownload,
         resetWorkspaceAndReload,

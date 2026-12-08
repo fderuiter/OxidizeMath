@@ -5,9 +5,9 @@
 
 use super::MathExplorerApp;
 use crate::url_state::{
-    install_browser_history_listeners, parse_workspace_or_share_location,
-    read_browser_location_parts, read_self_synced_history_metadata, SelfSyncHistoryMetadata,
-    UrlStateSignature, URL_SYNC_DEBOUNCE_MS,
+    parse_workspace_or_share_location, read_browser_location_parts,
+    read_self_synced_history_metadata, SelfSyncHistoryMetadata, UrlStateSignature,
+    URL_SYNC_DEBOUNCE_MS,
 };
 use eframe::egui;
 use federated_registry::Severity;
@@ -83,7 +83,6 @@ impl MathExplorerApp {
         ctx: &egui::Context,
         restored_from_storage: bool,
     ) -> bool {
-        install_browser_history_listeners(ctx);
         if let Some((hash, search)) = read_browser_location_parts() {
             return self.hydrate_startup_location_strings(
                 &hash,
