@@ -20,6 +20,8 @@ domain_biology = { path = "../../03_domains/domain_biology" }
 domain_climate = { path = "../../03_domains/domain_climate" }
 domain_engineering = { path = "../../03_domains/domain_engineering" }
 domain_epidemiology = { path = "../../03_domains/domain_epidemiology" }
+domain_finance = { path = "../../03_domains/domain_finance" }
+domain_medicine = { path = "../../03_domains/domain_medicine" }
 domain_physics = { path = "../../03_domains/domain_physics" }
 engine_opt = { path = "../../02_engines/engine_opt" }
 engine_pde = { path = "../../02_engines/engine_pde" }

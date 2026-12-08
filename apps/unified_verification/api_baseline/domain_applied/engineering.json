@@ -32,22 +32,22 @@
         "signature": "pub fn observe_and_score_upo_step (_ : & mut FastEkf < 3 > , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : Vector3 < f64 > , _ : Vector3 < f64 > , _ : f64 , _ : f64 , _ : f64 , _ : UpoControlConfig , _ : & mut OxidizeRng ,) -> PlantStepOutput"
       },
       {
-        "signature": "pub fn positive_control_fraction (_ : f64) -> f64"
-      },
-      {
         "signature": "pub fn precompute_viswanath_upo (_ : f64 ,) -> ([[f64 ; 3] ; LORENZ_UPO_STEPS] , [[f64 ; 3] ; LORENZ_UPO_STEPS])"
-      },
-      {
-        "signature": "pub fn quantize_bin (_ : f64 , _ : f64 , _ : f64 , _ : usize) -> usize"
       },
       {
         "signature": "pub fn upo_features_and_bin (_ : & [f64 ; 3] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] ,) -> ([f64 ; 4] , usize)"
       },
       {
-        "signature": "pub struct PlantStepOutput"
+        "signature": "pub struct UpoControlConfig"
       },
       {
-        "signature": "pub struct UpoControlConfig"
+        "signature": "pub use engine_diffeq :: control :: PlantStepOutput"
+      },
+      {
+        "signature": "pub use engine_diffeq :: control :: positive_control_fraction"
+      },
+      {
+        "signature": "pub use engine_diffeq :: control :: quantize_bin"
       }
     ]
   }

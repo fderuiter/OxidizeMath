@@ -408,6 +408,9 @@ inventory::submit! {
         display_name: "Gaussian Splatting",
         domain: "ai",
         tags: &["ai", "graphics", "3d"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(GaussianSplattingTool::default()),
     }
 }

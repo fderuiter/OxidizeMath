@@ -12,6 +12,18 @@
         "signature": "pub use dopri5 :: Dopri5Stepper"
       },
       {
+        "signature": "pub use ekf :: FastEkf"
+      },
+      {
+        "signature": "pub use ekf :: MIN_COV_DIAG"
+      },
+      {
+        "signature": "pub use ekf :: MIN_MEASUREMENT_VARIANCE"
+      },
+      {
+        "signature": "pub use ekf :: rk4_step_with_jacobian"
+      },
+      {
         "signature": "pub use error :: DiffeqError"
       },
       {

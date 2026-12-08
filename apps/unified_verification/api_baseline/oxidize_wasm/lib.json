@@ -30,6 +30,9 @@
         "signature": "pub use error :: WasmSdkResult"
       },
       {
+        "signature": "pub use kalman :: WasmKalmanWorkspace"
+      },
+      {
         "signature": "pub use linalg :: MAX_LINALG_DIM"
       },
       {

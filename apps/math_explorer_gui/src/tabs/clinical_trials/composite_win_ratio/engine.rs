@@ -3,24 +3,24 @@
 use super::cohort::{ComparatorKind, PairingMode, DEFAULT_PRC_SAMPLES, MAX_PRC_SAMPLES};
 use super::WinRatioTool;
 use math_commons::registry::TOLERANCE_FAST;
-use math_explorer::applied::clinical_trials::hypothesis_testing::{
+use math_explorer::medicine::clinical_trials::hypothesis_testing::{
     HypothesisTest, TTestIndependent, TestResult,
 };
-use math_explorer::applied::clinical_trials::types::GroupData;
-use math_explorer::applied::win_ratio::bmi::calculate_bmi;
-use math_explorer::applied::win_ratio::pair_comparison::{
+use math_explorer::medicine::clinical_trials::types::GroupData;
+use math_explorer::medicine::win_ratio::bmi::calculate_bmi;
+use math_explorer::medicine::win_ratio::pair_comparison::{
     calculate_statistics, ComparisonResult, HigherIsBetter, LowerIsBetter, MatchedPairing,
     OutcomeComparator, ThresholdComparator, UnmatchedScratch, UnmatchedWinRatioSummary,
     WinRatioAnalysis, WinRatioStats,
 };
-use math_explorer::applied::win_ratio::probability_win_ratio::{
+use math_explorer::medicine::win_ratio::probability_win_ratio::{
     calculate_probability_win_ratio, ProbabilityWinRatioContext,
 };
-use math_explorer::applied::win_ratio::sample_win_ratio::{
+use math_explorer::medicine::win_ratio::sample_win_ratio::{
     calculate_confidence_interval, calculate_sample_win_ratio,
     calculate_significance_test_statistic, calculate_win_proportion, WinLossCounts,
 };
-use math_explorer::applied::win_ratio::simulation::{
+use math_explorer::medicine::win_ratio::simulation::{
     conditional_survival_x_given_t_control, conditional_survival_x_given_t_treatment,
     marginal_survival_t_control, marginal_survival_t_treatment, pdf_t_control, pdf_t_treatment,
     pdf_x_given_t_control, pdf_x_given_t_treatment, win_ratio_parameter, SimulationParams,

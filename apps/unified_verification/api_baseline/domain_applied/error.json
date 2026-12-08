@@ -3,28 +3,13 @@
   "entries": {
     "domain_applied:src/error.rs": [
       {
-        "signature": "pub enum EngineeringError"
-      },
-      {
         "signature": "pub enum IsosurfaceError"
-      },
-      {
-        "signature": "pub enum LoraError"
-      },
-      {
-        "signature": "pub enum PharmacokineticsError"
       },
       {
         "signature": "pub use crate :: applied :: algorithms :: kalman :: KalmanError"
       },
       {
-        "signature": "pub use crate :: applied :: clinical_trials :: types :: ClinicalTrialError"
-      },
-      {
         "signature": "pub use crate :: applied :: isosurface :: types :: VoxelGridError"
-      },
-      {
-        "signature": "pub use crate :: applied :: portfolio :: PortfolioError"
       },
       {
         "signature": "pub use pure_math :: error :: GameTheoryError"

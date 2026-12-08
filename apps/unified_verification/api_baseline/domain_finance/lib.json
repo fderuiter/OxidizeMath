@@ -1,0 +1,211 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_finance:src/lib.rs": [
+      {
+        "signature": "pub mod __doctest_facade"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod applied { pub use crate :: finance :: portfolio } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod applied }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: CopulaError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EloError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: FinanceError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: Glicko2Error } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: KellyError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MarketPricingError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: OptionPricingError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PortfolioError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: CopulaError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: EloError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: FinanceError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: Glicko2Error } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: KellyError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: MarketPricingError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: OptionPricingError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: PortfolioError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: finance :: black_scholes } } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: finance :: copula } } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: finance :: elo } } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: finance :: glicko2 } } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: finance :: kelly } } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use crate :: finance :: market_pricing } } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics { pub use pure_math :: pure_math :: statistics :: * } } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub mod statistics } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: algebra } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: algorithmic_information } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: analysis } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: differential_geometry } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: elliptic_curves } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: graph_theory } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: hyperbolic } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: knot_theory } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: number_theory } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: special_functions } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math { pub use pure_math :: pure_math :: tensor } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod pure_math }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use crate :: finance }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: ast }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: bootstrap }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: constants }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: diagnostics }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_kernel }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_memory }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_scalars }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_types }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: petgraph }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: poi }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: primitives }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: qmc }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rand }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: registry }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rng }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: series }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: wigner }"
+      },
+      {
+        "signature": "pub mod prelude"
+      },
+      {
+        "signature": "pub mod prelude { pub use crate :: error :: * }"
+      },
+      {
+        "signature": "pub mod prelude { pub use crate :: finance :: * }"
+      }
+    ]
+  }
+}

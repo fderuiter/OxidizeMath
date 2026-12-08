@@ -5,7 +5,7 @@
 use super::super::surface_brush::{BrushPolarity, ViewportBrushMode};
 use super::audio::synthesize_manifold_frame;
 use super::handoff::RiemannianPresetTarget;
-#[cfg(feature = "applied")]
+#[cfg(feature = "medicine")]
 use super::state::FreeSurferOverlayKind;
 use super::state::{ManifoldKind, PdeRegime, MAX_MANIFOLD_VERTICES};
 use super::RiemannianPdeStudio;
@@ -191,13 +191,13 @@ impl RiemannianPdeStudio {
                 );
             }
             PdeRegime::FreeSurferMorphometryGlm => {
-                #[cfg(feature = "applied")]
+                #[cfg(feature = "medicine")]
                 self.draw_freesurfer_controls(ui);
             }
         }
     }
 
-    #[cfg(feature = "applied")]
+    #[cfg(feature = "medicine")]
     fn draw_freesurfer_controls(&mut self, ui: &mut egui::Ui) {
         let prev_ov = self.config.overlay;
         egui::ComboBox::from_label("Overlay")
@@ -296,7 +296,7 @@ impl RiemannianPdeStudio {
                     "Chart HeatEquationSolver peak: {:.4}",
                     eng.chart_heat_solver_peak
                 ));
-                #[cfg(feature = "applied")]
+                #[cfg(feature = "medicine")]
                 {
                     let fs = &eng.freesurfer;
                     let max_t = fs

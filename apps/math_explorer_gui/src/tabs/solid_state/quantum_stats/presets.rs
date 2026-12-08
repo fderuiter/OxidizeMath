@@ -8,6 +8,9 @@ inventory::submit! {
         display_name: "Quantum Statistics & Phonons",
         domain: "solid_state",
         tags: &["fermi-dirac", "bose-einstein", "phonons", "debye", "screening", "yukawa"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(QuantumStatsPhononTool::default()),
     }
 }

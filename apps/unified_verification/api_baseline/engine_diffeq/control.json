@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_diffeq:src/control.rs": [
+      {
+        "signature": "pub fn positive_control_fraction (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn quantize_bin (_ : f64 , _ : f64 , _ : f64 , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct PlantStepOutput"
+      }
+    ]
+  }
+}

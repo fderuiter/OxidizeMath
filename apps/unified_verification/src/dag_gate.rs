@@ -15,6 +15,28 @@ use std::path::Path;
 
 const FEATURE_ISOLATED_PACKAGES: &[&str] = &["oxidizemath", "math_explorer", "math_explorer_gui"];
 
+const FORBIDDEN_DOMAIN_AND_APP_DEPS: &[(&str, &str)] = &[
+    (
+        "rustfft",
+        "Route FFT operations through `engine_spectral` instead of depending directly on `rustfft`.",
+    ),
+    (
+        "statrs",
+        "Use `pure_math` (`special_functions::gamma_beta`, `statistics::distributions`) instead of depending directly on `statrs`.",
+    ),
+];
+
+const LEGACY_DIRECT_NALGEBRA_ALLOWLIST: &[&str] = &[
+    "domain_ai",
+    "domain_applied",
+    "domain_biology",
+    "domain_climate",
+    "domain_engineering",
+    "domain_epidemiology",
+    "domain_physics",
+    "math_explorer_gui",
+];
+
 /// Logical runtime tier in the strict downward five-tier hierarchy (`04_bindings -> ... -> 00_foundation`), plus `apps`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DagTier {
@@ -175,6 +197,38 @@ fn audit_package_edges(
                     continue;
                 };
                 check_single_edge(pkg, src_role, dep_pkg, dst_role, section, violations);
+            }
+        }
+    }
+}
+
+fn audit_external_dependency_policy(model: &WorkspaceManifestModel, violations: &mut Vec<String>) {
+    for pkg in model.packages_by_name.values() {
+        let tier_label = match pkg.metadata.tier {
+            Some(TierKind::Domains03) => "03_domains",
+            Some(TierKind::Apps) => "apps",
+            _ => continue,
+        };
+        for (section, deps) in [
+            ("dependencies", &pkg.normal_deps),
+            ("build-dependencies", &pkg.build_deps),
+            ("dev-dependencies", &pkg.dev_deps),
+        ] {
+            for &(banned, remediation) in FORBIDDEN_DOMAIN_AND_APP_DEPS {
+                if deps.iter().any(|d| d == banned) {
+                    violations.push(format!(
+                        "[DAG] {}/Cargo.toml ([{section}]): `{}` (tier `{tier_label}`) must not depend directly on `{banned}`.\n  Remediation: {remediation}",
+                        pkg.member_dir, pkg.name
+                    ));
+                }
+            }
+            if deps.iter().any(|d| d == "nalgebra")
+                && !LEGACY_DIRECT_NALGEBRA_ALLOWLIST.contains(&pkg.name.as_str())
+            {
+                violations.push(format!(
+                    "[DAG] {}/Cargo.toml ([{section}]): `{}` (tier `{tier_label}`) must not add a new direct `nalgebra` dependency.\n  Remediation: Depend on `engine_linalg` (or `engine_linalg::nalgebra`) instead of adding direct `nalgebra` in `03_domains` or `apps`.",
+                    pkg.member_dir, pkg.name
+                ));
             }
         }
     }
@@ -370,6 +424,7 @@ pub fn collect_dag_violations(workspace_root: &Path) -> Vec<String> {
     }
 
     audit_package_edges(&model, &roles, &mut violations);
+    audit_external_dependency_policy(&model, &mut violations);
 
     let mut cycle_state = BTreeMap::new();
     for name in model.packages_by_name.keys() {

@@ -3,13 +3,7 @@
   "entries": {
     "pure_math:src/error.rs": [
       {
-        "signature": "pub enum Glicko2Error"
-      },
-      {
         "signature": "pub enum KellyError"
-      },
-      {
-        "signature": "pub enum MarketPricingError"
       },
       {
         "signature": "pub enum NumberTheoryError"
@@ -66,9 +60,6 @@
         "signature": "pub use crate :: pure_math :: number_theory :: ambs :: AmbsError"
       },
       {
-        "signature": "pub use crate :: pure_math :: statistics :: black_scholes :: OptionPricingError"
-      },
-      {
         "signature": "pub use crate :: pure_math :: statistics :: monte_carlo :: MonteCarloError"
       },
       {
@@ -93,13 +84,7 @@
         "signature": "pub use math_scalars :: ScalarError"
       },
       {
-        "signature": "pub use sports :: EloError"
-      },
-      {
         "signature": "pub use sports :: MatchModelError"
-      },
-      {
-        "signature": "pub use stochastic :: CopulaError"
       },
       {
         "signature": "pub use stochastic :: MarkovError"
@@ -119,16 +104,10 @@
     ],
     "pure_math:src/error/sports.rs": [
       {
-        "signature": "pub enum EloError"
-      },
-      {
         "signature": "pub enum MatchModelError"
       }
     ],
     "pure_math:src/error/stochastic.rs": [
-      {
-        "signature": "pub enum CopulaError"
-      },
       {
         "signature": "pub enum MarkovError"
       },

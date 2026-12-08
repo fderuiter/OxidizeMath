@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use math_explorer::applied::cannibalism::{CannibalismKernel, JuvenileAdultParams};
+use math_explorer::biology::cannibalism::{CannibalismKernel, JuvenileAdultParams};
 use serde::{Deserialize, Serialize};
 use std::hash::{Hash, Hasher};
 
@@ -294,6 +294,9 @@ inventory::submit! {
             "hopf",
             "applied math",
         ],
+        legacy_aliases: &[],
+        module_tokens: &["cannibalism"],
+        default_priority: 1,
         build: || Box::new(super::PopulationStructureTool::default()),
     }
 }

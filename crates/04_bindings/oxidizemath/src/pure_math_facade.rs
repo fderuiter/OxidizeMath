@@ -61,16 +61,20 @@ pub mod analysis {
 
 /// Statistical modeling, competitive ranking, decision theory, and Almgren-Chriss market execution.
 pub mod statistics {
+    #[cfg(feature = "finance")]
+    pub use ::domain_finance::finance::{black_scholes, copula, elo, glicko2, kelly};
     pub use ::pure_math::pure_math::statistics::*;
 
     /// Zero-allocation bookmaker overround removal, `+EV` valuation, Dutching, hedging, and Almgren-Chriss execution.
     pub mod market_pricing {
-        pub use ::pure_math::pure_math::statistics::market_pricing::*;
+        #[cfg(feature = "finance")]
+        pub use ::domain_finance::finance::market_pricing::*;
         pub use engine_opt::almgren_chriss::*;
 
         /// Spread/total middles, live/futures hedging, and multi-period Almgren-Chriss optimal execution.
         pub mod execution {
-            pub use ::pure_math::pure_math::statistics::market_pricing::execution::*;
+            #[cfg(feature = "finance")]
+            pub use ::domain_finance::finance::market_pricing::execution::*;
             pub use engine_opt::almgren_chriss::*;
         }
     }

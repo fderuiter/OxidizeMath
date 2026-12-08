@@ -1,0 +1,24 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_medicine:src/error.rs": [
+      {
+        "signature": "pub enum EngineeringError"
+      },
+      {
+        "signature": "pub enum PharmacokineticsError"
+      },
+      {
+        "signature": "pub use crate :: medicine :: clinical_trials :: types :: ClinicalTrialError"
+      },
+      {
+        "signature": "pub use umbrella :: MedicineError"
+      }
+    ],
+    "domain_medicine:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum MedicineError"
+      }
+    ]
+  }
+}

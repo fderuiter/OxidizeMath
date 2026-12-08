@@ -56,19 +56,29 @@ pub use domain_ai::ai;
 
 #[cfg(feature = "applied")]
 pub mod applied {
-    //! Applied mathematics, scientific computing, finance, and clinical statistics.
+    //! Applied mathematics, scientific computing, control plants, and compatibility re-exports.
     //!
     //! # Example
     //!
     //! ```rust
-    //! use oxidizemath::applied::win_ratio::pair_comparison::CensoredOutcome;
+    //! use oxidizemath::applied::algorithms::sorting::radix_sort;
     //!
-    //! assert!(CensoredOutcome::new(5.0, false).is_ok());
-    //! assert!(CensoredOutcome::new(-1.0, false).is_err());
+    //! let res = radix_sort(&[42_u64, 7, 19, 3]);
+    //! assert_eq!(res.sorted_data, vec![3, 7, 19, 42]);
     //! ```
+    #[cfg(feature = "ai")]
+    pub use ::domain_ai::ai::{grpo, lorahub};
     pub use ::domain_applied::applied::*;
+    #[cfg(feature = "biology")]
+    pub use ::domain_biology::biology::cannibalism;
     #[cfg(feature = "engineering")]
     pub use ::domain_engineering::engineering::battery_degradation;
+    #[cfg(feature = "finance")]
+    pub use ::domain_finance::finance::portfolio;
+    #[cfg(feature = "medicine")]
+    pub use ::domain_medicine::medicine::{
+        clinical_trials, freesurfer, pharmacokinetics, win_ratio,
+    };
     /// Closed-loop control plants and (with `engineering`) manufacturing and embedded calculators.
     pub mod engineering {
         pub use ::domain_applied::applied::engineering::*;
@@ -92,6 +102,12 @@ pub use domain_engineering::engineering;
 
 #[cfg(feature = "epidemiology")]
 pub use domain_epidemiology::epidemiology;
+
+#[cfg(feature = "finance")]
+pub use domain_finance::finance;
+
+#[cfg(feature = "medicine")]
+pub use domain_medicine::medicine;
 
 #[cfg(feature = "or")]
 pub use domain_or::or;

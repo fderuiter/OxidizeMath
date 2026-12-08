@@ -66,6 +66,9 @@
         "signature": "pub use lu :: lu_workspace_len"
       },
       {
+        "signature": "pub use nalgebra"
+      },
+      {
         "signature": "pub use norms :: cond_l1"
       },
       {

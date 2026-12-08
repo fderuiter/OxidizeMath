@@ -9,7 +9,7 @@ mod volume_glm;
 use super::CorticalMorphometryTool;
 use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard};
 use crate::framework::InteractiveTool;
-use math_explorer::applied::freesurfer::{
+use math_explorer::medicine::freesurfer::{
     cortical_thickness_map_into, evolve_surface_deformable, external_energy_volume,
     internal_energy, mrf_segment_volume, MriVolume, Surface, ThicknessWorkspace,
 };

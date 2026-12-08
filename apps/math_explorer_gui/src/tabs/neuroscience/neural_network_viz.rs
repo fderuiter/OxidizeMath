@@ -326,6 +326,9 @@ inventory::submit! {
             "synchronization",
             "hodgkin-huxley",
         ],
+        legacy_aliases: &[],
+        module_tokens: &["computational_biology", "biology"],
+        default_priority: 1,
         build: || Box::new(NeuralNetworkVizTool::default()),
     }
 }

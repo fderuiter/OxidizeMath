@@ -421,6 +421,9 @@ inventory::submit! {
         display_name: "Pharmacokinetics (ADME)",
         domain: "clinical_trials",
         tags: &["adme", "pharmacokinetics", "bateman", "dosing", "enantiomer"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 0,
         build: || Box::new(PharmacokineticsTool::default()),
     }
 }

@@ -1,0 +1,247 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_finance:src/finance/copula/bivariate.rs": [
+      {
+        "signature": "pub const RHO_SPLIT : f64"
+      },
+      {
+        "signature": "pub fn bivariate_copula_cdf (_ : Probability , _ : Probability , _ : Correlation ,) -> Result < Probability , CopulaError >"
+      },
+      {
+        "signature": "pub fn bivariate_normal_cdf (_ : f64 , _ : f64 , _ : f64) -> Result < f64 , CopulaError >"
+      }
+    ],
+    "domain_finance:src/finance/copula/core.rs": [
+      {
+        "signature": "impl Correlation { pub fn new (_ : f64) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl Correlation { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn bivariate (_ : Correlation) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn cholesky_factor (& self) -> & DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn equicorrelated (_ : usize , _ : Correlation) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn get_correlation (& self , _ : usize , _ : usize) -> Option < f64 > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn matrix (& self) -> & DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn new (_ : DMatrix < f64 >) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn new_with_workspace (_ : DMatrix < f64 > , _ : DMatrix < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn workspace_bytes (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl Probability { pub fn new (_ : f64) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl Probability { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "pub struct Correlation"
+      },
+      {
+        "signature": "pub struct CorrelationMatrix"
+      },
+      {
+        "signature": "pub struct Probability"
+      }
+    ],
+    "domain_finance:src/finance/copula/gaussian.rs": [
+      {
+        "signature": "impl GaussianCopula { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn bivariate (_ : Correlation) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn cdf (& self , _ : & [Probability]) -> Result < Probability , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn cdf_with_scratch (& self , _ : & [Probability] , _ : & mut [f64] ,) -> Result < Probability , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn cdf_with_seed (& self , _ : & [Probability] , _ : u64 , _ : usize ,) -> Result < Probability , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn cdf_with_workspace (& self , _ : & [Probability] , _ : u64 , _ : usize , _ : & mut CopulaQmcWorkspace ,) -> Result < Probability , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn correlation (& self) -> & CorrelationMatrix }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn multivariate_cdf (& self , _ : & [Probability]) -> Result < Probability , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn multivariate_cdf_with_error (& self , _ : & [Probability] , _ : usize , _ : u64 ,) -> Result < (Probability , f64) , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn new (_ : CorrelationMatrix) -> Self }"
+      },
+      {
+        "signature": "pub const MAX_STACK_LEGS : usize"
+      },
+      {
+        "signature": "pub fn sgp_joint_probability (_ : & [Probability] , _ : & CorrelationMatrix ,) -> Result < Probability , CopulaError >"
+      },
+      {
+        "signature": "pub fn sgp_joint_probability_with_scratch (_ : & [Probability] , _ : & CorrelationMatrix , _ : & mut [f64] ,) -> Result < Probability , CopulaError >"
+      },
+      {
+        "signature": "pub struct GaussianCopula"
+      }
+    ],
+    "domain_finance:src/finance/copula/mod.rs": [
+      {
+        "signature": "pub use bivariate :: RHO_SPLIT"
+      },
+      {
+        "signature": "pub use bivariate :: bivariate_copula_cdf"
+      },
+      {
+        "signature": "pub use bivariate :: bivariate_normal_cdf"
+      },
+      {
+        "signature": "pub use core :: Correlation"
+      },
+      {
+        "signature": "pub use core :: CorrelationMatrix"
+      },
+      {
+        "signature": "pub use core :: Probability"
+      },
+      {
+        "signature": "pub use gaussian :: GaussianCopula"
+      },
+      {
+        "signature": "pub use gaussian :: MAX_STACK_LEGS"
+      },
+      {
+        "signature": "pub use gaussian :: sgp_joint_probability"
+      },
+      {
+        "signature": "pub use gaussian :: sgp_joint_probability_with_scratch"
+      },
+      {
+        "signature": "pub use parlay :: ParlayPricingReport"
+      },
+      {
+        "signature": "pub use parlay :: parlay_simulation_scratch_len"
+      },
+      {
+        "signature": "pub use parlay :: price_correlated_parlay"
+      },
+      {
+        "signature": "pub use parlay :: price_correlated_parlay_with_scratch"
+      },
+      {
+        "signature": "pub use parlay :: simulate_correlated_parlay"
+      },
+      {
+        "signature": "pub use parlay :: simulate_correlated_parlay_into"
+      },
+      {
+        "signature": "pub use qmc :: CopulaQmcWorkspace"
+      },
+      {
+        "signature": "pub use qmc :: DEFAULT_COPULA_QMC_PAIRS"
+      },
+      {
+        "signature": "pub use qmc :: MAX_INLINE_COPULA_LEGS"
+      },
+      {
+        "signature": "pub use transforms :: NormalTransform"
+      },
+      {
+        "signature": "pub use transforms :: ProbabilityTransform"
+      },
+      {
+        "signature": "pub use transforms :: inverse_standard_normal"
+      },
+      {
+        "signature": "pub use transforms :: standard_normal_cdf"
+      }
+    ],
+    "domain_finance:src/finance/copula/parlay.rs": [
+      {
+        "signature": "pub const fn parlay_simulation_scratch_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn price_correlated_parlay (_ : & [Probability] , _ : & CorrelationMatrix ,) -> Result < ParlayPricingReport , CopulaError >"
+      },
+      {
+        "signature": "pub fn price_correlated_parlay_with_scratch (_ : & [Probability] , _ : & CorrelationMatrix , _ : & mut [f64] ,) -> Result < ParlayPricingReport , CopulaError >"
+      },
+      {
+        "signature": "pub fn simulate_correlated_parlay (_ : & [Probability] , _ : & CorrelationMatrix , _ : usize , _ : & mut OxidizeRng ,) -> Result < ParlayPricingReport , CopulaError >"
+      },
+      {
+        "signature": "pub fn simulate_correlated_parlay_into (_ : & [Probability] , _ : & CorrelationMatrix , _ : usize , _ : & mut OxidizeRng , _ : & mut [f64] ,) -> Result < ParlayPricingReport , CopulaError >"
+      },
+      {
+        "signature": "pub struct ParlayPricingReport"
+      }
+    ],
+    "domain_finance:src/finance/copula/qmc.rs": [
+      {
+        "signature": "impl CopulaQmcWorkspace { pub fn ensure_capacity (& mut self , _ : usize) }"
+      },
+      {
+        "signature": "impl CopulaQmcWorkspace { pub fn try_with_capacity (_ : usize) -> Result < Self , math_memory :: ArenaError > }"
+      },
+      {
+        "signature": "impl CopulaQmcWorkspace { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub const DEFAULT_COPULA_QMC_PAIRS : usize"
+      },
+      {
+        "signature": "pub const MAX_INLINE_COPULA_LEGS : usize"
+      },
+      {
+        "signature": "pub struct CopulaQmcWorkspace"
+      }
+    ],
+    "domain_finance:src/finance/copula/transforms.rs": [
+      {
+        "signature": "impl NormalTransform { pub fn new (_ : f64 , _ : f64) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl NormalTransform { pub fn standard () -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "pub fn inverse_standard_normal (_ : Probability) -> Result < f64 , CopulaError >"
+      },
+      {
+        "signature": "pub fn standard_normal_cdf (_ : f64) -> Result < Probability , CopulaError >"
+      },
+      {
+        "signature": "pub struct NormalTransform"
+      },
+      {
+        "signature": "pub trait ProbabilityTransform"
+      },
+      {
+        "signature": "pub trait ProbabilityTransform { fn inverse_transform (& self , _ : Probability) -> f64 }"
+      },
+      {
+        "signature": "pub trait ProbabilityTransform { fn to_uniform (& self , _ : f64) -> Result < Probability , CopulaError > }"
+      }
+    ]
+  }
+}

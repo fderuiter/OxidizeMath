@@ -1,0 +1,36 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_finance:src/error.rs": [
+      {
+        "signature": "pub enum CopulaError"
+      },
+      {
+        "signature": "pub enum EloError"
+      },
+      {
+        "signature": "pub enum Glicko2Error"
+      },
+      {
+        "signature": "pub enum MarketPricingError"
+      },
+      {
+        "signature": "pub use crate :: finance :: black_scholes :: OptionPricingError"
+      },
+      {
+        "signature": "pub use crate :: finance :: portfolio :: PortfolioError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: KellyError"
+      },
+      {
+        "signature": "pub use umbrella :: FinanceError"
+      }
+    ],
+    "domain_finance:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum FinanceError"
+      }
+    ]
+  }
+}

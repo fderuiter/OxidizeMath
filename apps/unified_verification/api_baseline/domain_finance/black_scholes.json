@@ -1,0 +1,52 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_finance:src/finance/black_scholes.rs": [
+      {
+        "signature": "impl BlackScholesParams { pub fn dividend_yield (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , OptionPricingError > }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn spot (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn strike (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn time_to_expiry (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn volatility (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn with_dividend_yield (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , OptionPricingError > }"
+      },
+      {
+        "signature": "pub enum OptionPricingError"
+      },
+      {
+        "signature": "pub enum OptionType"
+      },
+      {
+        "signature": "pub fn black_scholes_merton (_ : & BlackScholesParams) -> BlackScholesPair"
+      },
+      {
+        "signature": "pub fn price_and_greeks (_ : & BlackScholesParams , _ : OptionType) -> OptionGreeks"
+      },
+      {
+        "signature": "pub struct BlackScholesPair"
+      },
+      {
+        "signature": "pub struct BlackScholesParams"
+      },
+      {
+        "signature": "pub struct OptionGreeks"
+      }
+    ]
+  }
+}

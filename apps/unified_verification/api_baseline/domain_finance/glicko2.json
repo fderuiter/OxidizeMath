@@ -1,0 +1,193 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_finance:src/finance/glicko2/core.rs": [
+      {
+        "signature": "impl GlickoPlayer { pub fn new (_ : Rating , _ : RatingDeviation , _ : Volatility) -> Self }"
+      },
+      {
+        "signature": "impl GlickoPlayer { pub fn to_glicko2_scale (& self) -> (f64 , f64 , f64) }"
+      },
+      {
+        "signature": "impl MatchResult { pub fn new (_ : GlickoPlayer , _ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl Rating { pub fn from_glicko2_scale (_ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl Rating { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl Rating { pub fn to_glicko2_scale (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Rating { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl RatingDeviation { pub fn from_glicko2_scale (_ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl RatingDeviation { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl RatingDeviation { pub fn to_glicko2_scale (& self) -> f64 }"
+      },
+      {
+        "signature": "impl RatingDeviation { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SystemConstant { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl SystemConstant { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Volatility { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl Volatility { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn expected_outcome (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn g_function (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct GlickoPlayer"
+      },
+      {
+        "signature": "pub struct MatchResult"
+      },
+      {
+        "signature": "pub struct Rating"
+      },
+      {
+        "signature": "pub struct RatingDeviation"
+      },
+      {
+        "signature": "pub struct SystemConstant"
+      },
+      {
+        "signature": "pub struct Volatility"
+      }
+    ],
+    "domain_finance:src/finance/glicko2/mod.rs": [
+      {
+        "signature": "pub use core :: GlickoPlayer"
+      },
+      {
+        "signature": "pub use core :: MatchResult"
+      },
+      {
+        "signature": "pub use core :: Rating"
+      },
+      {
+        "signature": "pub use core :: RatingDeviation"
+      },
+      {
+        "signature": "pub use core :: SystemConstant"
+      },
+      {
+        "signature": "pub use core :: Volatility"
+      },
+      {
+        "signature": "pub use core :: expected_outcome"
+      },
+      {
+        "signature": "pub use core :: g_function"
+      },
+      {
+        "signature": "pub use rating :: increase_rd_for_inactivity"
+      },
+      {
+        "signature": "pub use rating :: update_rating"
+      },
+      {
+        "signature": "pub use tournament :: Pairing"
+      },
+      {
+        "signature": "pub use tournament :: PeriodMatch"
+      },
+      {
+        "signature": "pub use tournament :: SwissRoundPlan"
+      },
+      {
+        "signature": "pub use tournament :: evaluate_rating_period"
+      },
+      {
+        "signature": "pub use tournament :: evaluate_rating_period_into"
+      },
+      {
+        "signature": "pub use tournament :: evaluate_sequential_period"
+      },
+      {
+        "signature": "pub use tournament :: head_to_head_win_probability"
+      },
+      {
+        "signature": "pub use tournament :: pairwise_win_matrix"
+      },
+      {
+        "signature": "pub use tournament :: round_robin_schedule"
+      },
+      {
+        "signature": "pub use tournament :: simulate_period_matches"
+      },
+      {
+        "signature": "pub use tournament :: swiss_pairings"
+      }
+    ],
+    "domain_finance:src/finance/glicko2/rating.rs": [
+      {
+        "signature": "pub fn increase_rd_for_inactivity (_ : & GlickoPlayer) -> GlickoPlayer"
+      },
+      {
+        "signature": "pub fn update_rating (_ : & GlickoPlayer , _ : & [MatchResult] , _ : & SystemConstant ,) -> Result < GlickoPlayer , Glicko2Error >"
+      }
+    ],
+    "domain_finance:src/finance/glicko2/tournament.rs": [
+      {
+        "signature": "impl Pairing { pub fn new (_ : usize , _ : usize) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl PeriodMatch { pub fn new (_ : usize , _ : usize , _ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl PeriodMatch { pub fn score_b (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn evaluate_rating_period (_ : & [GlickoPlayer] , _ : & [PeriodMatch] , _ : & SystemConstant ,) -> Result < Vec < GlickoPlayer > , Glicko2Error >"
+      },
+      {
+        "signature": "pub fn evaluate_rating_period_into (_ : & [GlickoPlayer] , _ : & [PeriodMatch] , _ : & SystemConstant , _ : & mut [MatchResult] , _ : & mut [GlickoPlayer] ,) -> Result < () , Glicko2Error >"
+      },
+      {
+        "signature": "pub fn evaluate_sequential_period (_ : & [GlickoPlayer] , _ : & [PeriodMatch] , _ : & SystemConstant ,) -> Result < Vec < GlickoPlayer > , Glicko2Error >"
+      },
+      {
+        "signature": "pub fn head_to_head_win_probability (_ : & GlickoPlayer , _ : & GlickoPlayer) -> f64"
+      },
+      {
+        "signature": "pub fn pairwise_win_matrix (_ : & [GlickoPlayer]) -> DMatrix < f64 >"
+      },
+      {
+        "signature": "pub fn round_robin_schedule (_ : usize) -> Result < Vec < Vec < Pairing > > , Glicko2Error >"
+      },
+      {
+        "signature": "pub fn simulate_period_matches (_ : & [GlickoPlayer] , _ : & [Pairing] , _ : f64 , _ : & mut OxidizeRng ,) -> Result < Vec < PeriodMatch > , Glicko2Error >"
+      },
+      {
+        "signature": "pub fn swiss_pairings (_ : & [GlickoPlayer] , _ : & [f64] , _ : & [PeriodMatch] ,) -> Result < SwissRoundPlan , Glicko2Error >"
+      },
+      {
+        "signature": "pub struct Pairing"
+      },
+      {
+        "signature": "pub struct PeriodMatch"
+      },
+      {
+        "signature": "pub struct SwissRoundPlan"
+      }
+    ]
+  }
+}

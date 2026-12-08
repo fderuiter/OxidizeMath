@@ -110,6 +110,10 @@ impl ExplorerTab for HyperbolicGeometryTab {
 inventory::submit! {
     TabDescriptor {
         id: "hyperbolic_geometry",
+        display_name: "Hyperbolic Geometry",
+        academic_domain: crate::app::AcademicDomain::PureMath,
+        legacy_aliases: &[],
+        module_tokens: &["engine_diffeq"],
         order: 28,
         build: || Box::new(HyperbolicGeometryTab::default()),
     }

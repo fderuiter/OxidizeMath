@@ -57,6 +57,10 @@ impl ExplorerTab for AnalysisTab {
 inventory::submit! {
     TabDescriptor {
         id: "analysis",
+        display_name: "Analysis & Calculus",
+        academic_domain: crate::app::AcademicDomain::PureMath,
+        legacy_aliases: &[],
+        module_tokens: &["pure_math", "math_commons"],
         order: 20,
         build: || Box::new(AnalysisTab::default()),
     }

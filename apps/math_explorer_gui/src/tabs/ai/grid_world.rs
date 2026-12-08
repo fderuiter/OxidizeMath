@@ -426,6 +426,9 @@ inventory::submit! {
             "epsilon-greedy",
             "sonification",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(GridWorldTool::default()),
     }
 }

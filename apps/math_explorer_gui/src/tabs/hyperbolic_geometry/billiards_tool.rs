@@ -313,6 +313,9 @@ inventory::submit! {
         display_name: "Hyperbolic Geodesic Billiards",
         domain: "hyperbolic_geometry",
         tags: &["hyperbolic", "billiards", "geodesic", "lyapunov", "chaos"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(HyperbolicBilliardsTool::default()),
     }
 }

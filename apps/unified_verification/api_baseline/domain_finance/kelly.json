@@ -1,0 +1,555 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_finance:src/finance/kelly/core.rs": [
+      {
+        "signature": "impl DrawdownConstraint { pub fn alpha (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DrawdownConstraint { pub fn beta (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DrawdownConstraint { pub fn gamma (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DrawdownConstraint { pub fn lambda (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DrawdownConstraint { pub fn new (_ : f64 , _ : f64) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "pub const EXACT_CONVOLUTION_MAX_WAGERS : usize"
+      },
+      {
+        "signature": "pub const LAPLACE_QUADRATURE_NODES : usize"
+      },
+      {
+        "signature": "pub const MAX_MARKET_OUTCOMES : usize"
+      },
+      {
+        "signature": "pub const MAX_SLATE_WAGERS : usize"
+      },
+      {
+        "signature": "pub const PROBABILITY_SUM_TOLERANCE : f64"
+      },
+      {
+        "signature": "pub struct DrawdownConstraint"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: wager_types :: BankrollFraction"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: wager_types :: Odds"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: wager_types :: UnitInterval"
+      }
+    ],
+    "domain_finance:src/finance/kelly/criterion.rs": [
+      {
+        "signature": "pub fn expected_growth_rate (_ : & UnitInterval , _ : & Odds , _ : & BankrollFraction ,) -> f64"
+      },
+      {
+        "signature": "pub fn expected_value (_ : & UnitInterval , _ : & Odds) -> f64"
+      },
+      {
+        "signature": "pub fn fractional_kelly (_ : & UnitInterval , _ : & Odds , _ : f64 ,) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub fn kelly_fraction (_ : & UnitInterval , _ : & Odds ,) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub mod variants"
+      },
+      {
+        "signature": "pub mod variants { pub fn half_kelly (_ : & UnitInterval , _ : & Odds ,) -> Result < BankrollFraction , KellyError > }"
+      },
+      {
+        "signature": "pub mod variants { pub fn quarter_kelly (_ : & UnitInterval , _ : & Odds ,) -> Result < BankrollFraction , KellyError > }"
+      }
+    ],
+    "domain_finance:src/finance/kelly/drawdown.rs": [
+      {
+        "signature": "pub fn drawdown_constrained_kelly (_ : & UnitInterval , _ : & Odds , _ : & DrawdownConstraint ,) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub fn drawdown_constrained_push_kelly (_ : & PushWager , _ : & DrawdownConstraint ,) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub fn drawdown_constrained_quarter_line_kelly (_ : & QuarterLineWager , _ : & DrawdownConstraint ,) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub fn solve_drawdown_constrained_slate (_ : & [SlateWager] , _ : & DrawdownConstraint , _ : & mut SlateScratch ,) -> Result < SlateSolution , KellyError >"
+      },
+      {
+        "signature": "pub fn solve_drawdown_constrained_slate_with_mode (_ : & [SlateWager] , _ : & DrawdownConstraint , _ : SlateEvalMode , _ : & mut SlateScratch ,) -> Result < SlateSolution , KellyError >"
+      }
+    ],
+    "domain_finance:src/finance/kelly/market.rs": [
+      {
+        "signature": "impl MarketAllocation { pub fn expected_growth_rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MarketAllocation { pub fn expected_value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MarketAllocation { pub fn kkt_residual (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MarketAllocation { pub fn reserve_rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MarketAllocation { pub fn stakes (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl MarketAllocation { pub fn total_fraction (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MarketOutcome { pub fn gross_return (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MarketOutcome { pub fn new (_ : UnitInterval , _ : Odds) -> Self }"
+      },
+      {
+        "signature": "impl MarketOutcome { pub fn odds (& self) -> Odds }"
+      },
+      {
+        "signature": "impl MarketOutcome { pub fn probability (& self) -> UnitInterval }"
+      },
+      {
+        "signature": "impl MarketScratch { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "pub fn solve_mutually_exclusive_market (_ : & [MarketOutcome] , _ : & mut MarketScratch ,) -> Result < MarketAllocation , KellyError >"
+      },
+      {
+        "signature": "pub struct MarketAllocation"
+      },
+      {
+        "signature": "pub struct MarketOutcome"
+      },
+      {
+        "signature": "pub struct MarketScratch"
+      }
+    ],
+    "domain_finance:src/finance/kelly/mod.rs": [
+      {
+        "signature": "pub use core :: BankrollFraction"
+      },
+      {
+        "signature": "pub use core :: DrawdownConstraint"
+      },
+      {
+        "signature": "pub use core :: EXACT_CONVOLUTION_MAX_WAGERS"
+      },
+      {
+        "signature": "pub use core :: LAPLACE_QUADRATURE_NODES"
+      },
+      {
+        "signature": "pub use core :: MAX_MARKET_OUTCOMES"
+      },
+      {
+        "signature": "pub use core :: MAX_SLATE_WAGERS"
+      },
+      {
+        "signature": "pub use core :: Odds"
+      },
+      {
+        "signature": "pub use core :: PROBABILITY_SUM_TOLERANCE"
+      },
+      {
+        "signature": "pub use core :: UnitInterval"
+      },
+      {
+        "signature": "pub use criterion :: expected_growth_rate"
+      },
+      {
+        "signature": "pub use criterion :: expected_value"
+      },
+      {
+        "signature": "pub use criterion :: fractional_kelly"
+      },
+      {
+        "signature": "pub use criterion :: kelly_fraction"
+      },
+      {
+        "signature": "pub use criterion :: variants"
+      },
+      {
+        "signature": "pub use drawdown :: drawdown_constrained_kelly"
+      },
+      {
+        "signature": "pub use drawdown :: drawdown_constrained_push_kelly"
+      },
+      {
+        "signature": "pub use drawdown :: drawdown_constrained_quarter_line_kelly"
+      },
+      {
+        "signature": "pub use drawdown :: solve_drawdown_constrained_slate"
+      },
+      {
+        "signature": "pub use drawdown :: solve_drawdown_constrained_slate_with_mode"
+      },
+      {
+        "signature": "pub use market :: MarketAllocation"
+      },
+      {
+        "signature": "pub use market :: MarketOutcome"
+      },
+      {
+        "signature": "pub use market :: MarketScratch"
+      },
+      {
+        "signature": "pub use market :: solve_mutually_exclusive_market"
+      },
+      {
+        "signature": "pub use portfolio :: PortfolioKellyMetrics"
+      },
+      {
+        "signature": "pub use portfolio :: PortfolioKellySolution"
+      },
+      {
+        "signature": "pub use portfolio :: PortfolioKellyWorkspace"
+      },
+      {
+        "signature": "pub use portfolio :: evaluate_portfolio_kelly_metrics"
+      },
+      {
+        "signature": "pub use portfolio :: independent_kelly_into"
+      },
+      {
+        "signature": "pub use portfolio :: independent_kelly_weights"
+      },
+      {
+        "signature": "pub use portfolio :: long_only_kelly_projected_gradient"
+      },
+      {
+        "signature": "pub use portfolio :: solve_long_only_kelly_into"
+      },
+      {
+        "signature": "pub use portfolio :: solve_unconstrained_kelly_into"
+      },
+      {
+        "signature": "pub use portfolio :: unconstrained_covariance_kelly"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: ruin"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: validation"
+      },
+      {
+        "signature": "pub use push :: PushOutcome"
+      },
+      {
+        "signature": "pub use push :: PushWager"
+      },
+      {
+        "signature": "pub use push :: push_expected_growth_rate"
+      },
+      {
+        "signature": "pub use push :: push_expected_value"
+      },
+      {
+        "signature": "pub use push :: push_kelly_fraction"
+      },
+      {
+        "signature": "pub use quarter_line :: QuarterLineOutcome"
+      },
+      {
+        "signature": "pub use quarter_line :: QuarterLineWager"
+      },
+      {
+        "signature": "pub use quarter_line :: quarter_line_expected_growth_rate"
+      },
+      {
+        "signature": "pub use quarter_line :: quarter_line_expected_value"
+      },
+      {
+        "signature": "pub use quarter_line :: quarter_line_growth_derivative"
+      },
+      {
+        "signature": "pub use quarter_line :: quarter_line_kelly_fraction"
+      },
+      {
+        "signature": "pub use slate :: SlateSolution"
+      },
+      {
+        "signature": "pub use slate :: solve_simultaneous_slate"
+      },
+      {
+        "signature": "pub use slate :: solve_simultaneous_slate_with_mode"
+      },
+      {
+        "signature": "pub use slate_eval :: MAX_CONVOLUTION_STATES"
+      },
+      {
+        "signature": "pub use slate_eval :: SlateEvalMode"
+      },
+      {
+        "signature": "pub use slate_eval :: SlateScratch"
+      },
+      {
+        "signature": "pub use slate_eval :: SlateWager"
+      },
+      {
+        "signature": "pub use tail_risk :: PortfolioHorizonSpec"
+      },
+      {
+        "signature": "pub use tail_risk :: TailRiskEstimate"
+      },
+      {
+        "signature": "pub use tail_risk :: TailRiskMetrics"
+      },
+      {
+        "signature": "pub use tail_risk :: empirical_tail_risk"
+      },
+      {
+        "signature": "pub use tail_risk :: empirical_tail_risk_in_place"
+      },
+      {
+        "signature": "pub use tail_risk :: empirical_var_cvar_in_place"
+      },
+      {
+        "signature": "pub use tail_risk :: parametric_lognormal_tail_risk"
+      },
+      {
+        "signature": "pub use tail_risk :: simulate_portfolio_tail_risk_into"
+      },
+      {
+        "signature": "pub use tail_risk :: simulated_portfolio_tail_risk"
+      },
+      {
+        "signature": "pub use tail_risk :: simulated_portfolio_tail_risk_with_rng"
+      }
+    ],
+    "domain_finance:src/finance/kelly/portfolio.rs": [
+      {
+        "signature": "impl PortfolioKellyWorkspace { pub fn try_with_capacity (_ : usize) -> Result < Self , math_memory :: ArenaError > }"
+      },
+      {
+        "signature": "impl PortfolioKellyWorkspace { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub fn evaluate_portfolio_kelly_metrics (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : f64 ,) -> Result < PortfolioKellyMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn independent_kelly_into (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 , _ : & mut [f64] , _ : & mut PortfolioKellyWorkspace ,) -> Result < PortfolioKellyMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn independent_kelly_weights (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 ,) -> Result < PortfolioKellySolution , KellyError >"
+      },
+      {
+        "signature": "pub fn long_only_kelly_projected_gradient (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 , _ : Option < f64 > ,) -> Result < PortfolioKellySolution , KellyError >"
+      },
+      {
+        "signature": "pub fn solve_long_only_kelly_into (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 , _ : Option < f64 > , _ : & mut [f64] , _ : & mut PortfolioKellyWorkspace ,) -> Result < PortfolioKellyMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn solve_unconstrained_kelly_into (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 , _ : & mut [f64] , _ : & mut PortfolioKellyWorkspace ,) -> Result < PortfolioKellyMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn unconstrained_covariance_kelly (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 ,) -> Result < PortfolioKellySolution , KellyError >"
+      },
+      {
+        "signature": "pub struct PortfolioKellyMetrics"
+      },
+      {
+        "signature": "pub struct PortfolioKellySolution"
+      },
+      {
+        "signature": "pub struct PortfolioKellyWorkspace"
+      }
+    ],
+    "domain_finance:src/finance/kelly/push.rs": [
+      {
+        "signature": "impl PushWager { pub fn from_win_and_push (_ : f64 , _ : f64 , _ : Odds) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl PushWager { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : Odds) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl PushWager { pub fn odds (& self) -> Odds }"
+      },
+      {
+        "signature": "impl PushWager { pub fn p_loss (& self) -> f64 }"
+      },
+      {
+        "signature": "impl PushWager { pub fn p_push (& self) -> f64 }"
+      },
+      {
+        "signature": "impl PushWager { pub fn p_win (& self) -> f64 }"
+      },
+      {
+        "signature": "impl PushWager { pub fn sample_outcome (& self , _ : f64) -> PushOutcome }"
+      },
+      {
+        "signature": "impl PushWager { pub fn settle (& self , _ : f64 , _ : & BankrollFraction , _ : PushOutcome) -> f64 }"
+      },
+      {
+        "signature": "pub enum PushOutcome"
+      },
+      {
+        "signature": "pub fn push_expected_growth_rate (_ : & PushWager , _ : & BankrollFraction) -> f64"
+      },
+      {
+        "signature": "pub fn push_expected_value (_ : & PushWager) -> f64"
+      },
+      {
+        "signature": "pub fn push_kelly_fraction (_ : & PushWager) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub struct PushWager"
+      }
+    ],
+    "domain_finance:src/finance/kelly/quarter_line.rs": [
+      {
+        "signature": "impl QuarterLineWager { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : Odds ,) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn odds (& self) -> Odds }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn p_full_loss (& self) -> f64 }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn p_full_win (& self) -> f64 }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn p_half_loss (& self) -> f64 }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn p_half_win (& self) -> f64 }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn p_push (& self) -> f64 }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn sample_outcome (& self , _ : f64) -> QuarterLineOutcome }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn settle (& self , _ : f64 , _ : & BankrollFraction , _ : QuarterLineOutcome ,) -> f64 }"
+      },
+      {
+        "signature": "pub enum QuarterLineOutcome"
+      },
+      {
+        "signature": "pub fn quarter_line_expected_growth_rate (_ : & QuarterLineWager , _ : & BankrollFraction ,) -> f64"
+      },
+      {
+        "signature": "pub fn quarter_line_expected_value (_ : & QuarterLineWager) -> f64"
+      },
+      {
+        "signature": "pub fn quarter_line_growth_derivative (_ : & QuarterLineWager , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn quarter_line_kelly_fraction (_ : & QuarterLineWager ,) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub struct QuarterLineWager"
+      }
+    ],
+    "domain_finance:src/finance/kelly/slate.rs": [
+      {
+        "signature": "impl SlateSolution { pub fn drawdown_expectation (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SlateSolution { pub fn eval_mode_used (& self) -> SlateEvalMode }"
+      },
+      {
+        "signature": "impl SlateSolution { pub fn expected_growth_rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SlateSolution { pub fn expected_value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SlateSolution { pub fn kkt_residual (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SlateSolution { pub fn stakes (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl SlateSolution { pub fn total_fraction (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn solve_simultaneous_slate (_ : & [SlateWager] , _ : & mut SlateScratch ,) -> Result < SlateSolution , KellyError >"
+      },
+      {
+        "signature": "pub fn solve_simultaneous_slate_with_mode (_ : & [SlateWager] , _ : SlateEvalMode , _ : & mut SlateScratch ,) -> Result < SlateSolution , KellyError >"
+      },
+      {
+        "signature": "pub struct SlateSolution"
+      }
+    ],
+    "domain_finance:src/finance/kelly/slate_eval.rs": [
+      {
+        "signature": "impl SlateScratch { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl SlateWager { pub fn binary (_ : UnitInterval , _ : Odds) -> Self }"
+      },
+      {
+        "signature": "impl SlateWager { pub fn expected_value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SlateWager { pub fn from_push (_ : PushWager) -> Self }"
+      },
+      {
+        "signature": "impl SlateWager { pub fn from_quarter_line (_ : QuarterLineWager) -> Self }"
+      },
+      {
+        "signature": "impl SlateWager { pub fn sample_net_return (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl SlateWager { pub fn state_count (& self) -> usize }"
+      },
+      {
+        "signature": "pub const MAX_CONVOLUTION_STATES : usize"
+      },
+      {
+        "signature": "pub enum SlateEvalMode"
+      },
+      {
+        "signature": "pub struct SlateScratch"
+      },
+      {
+        "signature": "pub struct SlateWager"
+      }
+    ],
+    "domain_finance:src/finance/kelly/tail_risk.rs": [
+      {
+        "signature": "impl PortfolioHorizonSpec { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "pub fn empirical_tail_risk (_ : & [f64]) -> Result < TailRiskMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn empirical_tail_risk_in_place (_ : & mut [f64] ,) -> Result < TailRiskMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn empirical_var_cvar_in_place (_ : & mut [f64] , _ : f64 ,) -> Result < TailRiskEstimate , KellyError >"
+      },
+      {
+        "signature": "pub fn parametric_lognormal_tail_risk (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : PortfolioHorizonSpec ,) -> Result < TailRiskMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn simulate_portfolio_tail_risk_into (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : PortfolioHorizonSpec , _ : & mut OxidizeRng , _ : & mut [f64] , _ : & mut PortfolioKellyWorkspace ,) -> Result < TailRiskMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn simulated_portfolio_tail_risk (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : PortfolioHorizonSpec , _ : usize , _ : u64 ,) -> Result < TailRiskMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn simulated_portfolio_tail_risk_with_rng (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : PortfolioHorizonSpec , _ : usize , _ : & mut OxidizeRng ,) -> Result < TailRiskMetrics , KellyError >"
+      },
+      {
+        "signature": "pub struct PortfolioHorizonSpec"
+      },
+      {
+        "signature": "pub struct TailRiskEstimate"
+      },
+      {
+        "signature": "pub struct TailRiskMetrics"
+      }
+    ]
+  }
+}

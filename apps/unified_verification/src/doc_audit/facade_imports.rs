@@ -12,6 +12,8 @@ pub(super) const FALLBACK_DOMAIN_NAMES: &[&str] = &[
     "domain_climate",
     "domain_engineering",
     "domain_epidemiology",
+    "domain_finance",
+    "domain_medicine",
     "domain_or",
     "domain_physics",
 ];
@@ -154,19 +156,16 @@ pub(super) fn check_markdown_facade_imports_with_regex(
     for (idx, line) in content.lines().enumerate() {
         let trimmed = line.trim();
         if let Some(after_ticks) = trimmed.strip_prefix("```") {
-            if !in_fence {
-                in_fence = true;
-                is_rust = is_rust_code_fence(after_ticks);
-            } else {
-                in_fence = false;
-                is_rust = false;
-            }
+            is_rust = !in_fence && is_rust_code_fence(after_ticks);
+            in_fence = !in_fence;
             continue;
         }
-        if !in_fence || !is_rust {
-            continue;
-        }
-        if trimmed.starts_with("# ") || trimmed == "#" || trimmed.starts_with("//") {
+        if !in_fence
+            || !is_rust
+            || trimmed.starts_with("# ")
+            || trimmed == "#"
+            || trimmed.starts_with("//")
+        {
             continue;
         }
         let code_part = trimmed.split("//").next().unwrap_or(trimmed);
@@ -226,13 +225,8 @@ pub(super) fn check_rustdoc_facade_imports_with_regexes(
         };
         let doc_line = caps.get(1).map_or("", |m| m.as_str()).trim();
         if let Some(after_ticks) = doc_line.strip_prefix("```") {
-            if !in_fence {
-                in_fence = true;
-                is_rust = is_rust_code_fence(after_ticks);
-            } else {
-                in_fence = false;
-                is_rust = false;
-            }
+            is_rust = !in_fence && is_rust_code_fence(after_ticks);
+            in_fence = !in_fence;
             continue;
         }
         if !in_fence || !is_rust {

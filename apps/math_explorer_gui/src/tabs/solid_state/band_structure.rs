@@ -416,6 +416,9 @@ inventory::submit! {
         display_name: "Band Structure",
         domain: "solid_state",
         tags: &["tight-binding", "brillouin zone", "dispersion", "bloch", "effective mass"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(BandStructureTool::default()),
     }
 }

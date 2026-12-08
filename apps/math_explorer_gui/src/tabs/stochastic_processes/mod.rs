@@ -77,6 +77,10 @@ impl ExplorerTab for StochasticProcessesTab {
 inventory::submit! {
     TabDescriptor {
         id: "stochastic_processes",
+        display_name: "Stochastic Processes",
+        academic_domain: crate::app::AcademicDomain::PureMath,
+        legacy_aliases: &[],
+        module_tokens: &["engine_diffeq"],
         order: 27,
         build: || Box::new(StochasticProcessesTab::default()),
     }

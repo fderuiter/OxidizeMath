@@ -9,7 +9,7 @@ use egui_plot::{
     Bar, BarChart, ExportPrimitive, HLine, Legend, Line, LineStyle, MarkerShape, Plot, PlotPoint,
     Points,
 };
-use math_explorer::applied::portfolio::MAX_PORTFOLIO_ASSETS;
+use math_explorer::finance::portfolio::MAX_PORTFOLIO_ASSETS;
 
 fn to_pairs(pts: &[PlotPoint]) -> Vec<[f64; 2]> {
     pts.iter().map(|p| [p.x, p.y]).collect()

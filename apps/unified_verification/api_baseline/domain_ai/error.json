@@ -7,6 +7,9 @@
       },
       {
         "signature": "pub type Result < T > = math_commons :: error :: MathResult < T >"
+      },
+      {
+        "signature": "pub use crate :: ai :: lorahub :: LoraError"
       }
     ]
   }

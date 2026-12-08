@@ -6,9 +6,9 @@ use domain_applied::applied::game_theory::evolutionary::ReplicatorDynamics;
 use domain_applied::applied::game_theory::mean_field::{
     Density, FixedPointSolver, MFGConfigBuilder, MFGSolver, Position,
 };
+use domain_applied::applied::game_theory::mechanism_design::distribution::Uniform;
 use domain_applied::applied::game_theory::mechanism_design::optimal_reserve_price;
 use nalgebra::{DMatrix, DVector};
-use statrs::distribution::Uniform;
 use std::num::NonZeroUsize;
 
 #[test]

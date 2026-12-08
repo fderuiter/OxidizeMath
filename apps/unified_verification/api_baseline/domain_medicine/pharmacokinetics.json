@@ -1,0 +1,393 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_medicine:src/medicine/pharmacokinetics/analytics.rs": [
+      {
+        "signature": "impl TherapeuticWindow { pub fn new (_ : f64 , _ : f64) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "pub fn accumulation_ratio (_ : f64 , _ : f64) -> Result < f64 , PharmacokineticsError >"
+      },
+      {
+        "signature": "pub fn auc_interval (_ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 ,) -> Result < f64 , PharmacokineticsError >"
+      },
+      {
+        "signature": "pub fn peak_concentration (_ : & [f64] , _ : & [f64] ,) -> Result < (f64 , f64) , PharmacokineticsError >"
+      },
+      {
+        "signature": "pub fn summarize_exposure (_ : & [f64] , _ : & [f64] , _ : TherapeuticWindow , _ : f64 , _ : f64 ,) -> Result < ExposureSummary , PharmacokineticsError >"
+      },
+      {
+        "signature": "pub fn trapezoidal_auc (_ : & [f64] , _ : & [f64] ,) -> Result < f64 , PharmacokineticsError >"
+      },
+      {
+        "signature": "pub fn trough_concentration (_ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 ,) -> Result < f64 , PharmacokineticsError >"
+      },
+      {
+        "signature": "pub struct ExposureSummary"
+      },
+      {
+        "signature": "pub struct TherapeuticWindow"
+      }
+    ],
+    "domain_medicine:src/medicine/pharmacokinetics/bateman.rs": [
+      {
+        "signature": "impl BatemanModel { pub fn new (_ : PKParameters) -> Self }"
+      },
+      {
+        "signature": "impl BatemanModel { pub fn with_dose (& self , _ : f64) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "pub fn calibrate_ka_from_half_life (_ : f64 , _ : f64 , _ : usize , _ : f64 ,) -> Result < (f64 , f64) , PharmacokineticsError >"
+      },
+      {
+        "signature": "pub fn half_life (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn solve_ka (_ : f64 , _ : f64 , _ : f64 , _ : usize , _ : f64 ,) -> Result < f64 , PharmacokineticsError >"
+      },
+      {
+        "signature": "pub fn t_max (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct BatemanModel"
+      }
+    ],
+    "domain_medicine:src/medicine/pharmacokinetics/closed_loop.rs": [
+      {
+        "signature": "impl PkClosedLoopTwin { pub fn features_and_bin (& self , _ : f64 , _ : f64) -> ([f64 ; 4] , usize) }"
+      },
+      {
+        "signature": "impl PkClosedLoopTwin { pub fn reset_in_place (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl PkClosedLoopTwin { pub fn step (& mut self , _ : f64 , _ : PkClosedLoopConfig , _ : & mut OxidizeRng ,) -> PlantStepOutput }"
+      },
+      {
+        "signature": "impl PkClosedLoopTwin { pub fn try_new (_ : PkClosedLoopConfig) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "pub struct PkClosedLoopConfig"
+      },
+      {
+        "signature": "pub struct PkClosedLoopTwin"
+      }
+    ],
+    "domain_medicine:src/medicine/pharmacokinetics/enantiomer.rs": [
+      {
+        "signature": "impl EnantiomerModel { pub fn concentration_ir_multiple_doses (& self , _ : & [f64] , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl EnantiomerModel { pub fn concentration_ir_single_dose (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl EnantiomerModel { pub fn concentration_xr_multiple_doses (& self , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64 }"
+      },
+      {
+        "signature": "impl EnantiomerModel { pub fn concentration_xr_single_dose (& self , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl EnantiomerModel { pub fn d_concentration (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl EnantiomerModel { pub fn f_d (& self) -> f64 }"
+      },
+      {
+        "signature": "impl EnantiomerModel { pub fn f_l (& self) -> f64 }"
+      },
+      {
+        "signature": "impl EnantiomerModel { pub fn l_concentration (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl EnantiomerModel { pub fn new (_ : PKParameters , _ : PKParameters , _ : f64 , _ : f64 ,) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "impl EnantiomerModel { pub fn with_dose (& self , _ : f64) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "pub struct EnantiomerModel"
+      }
+    ],
+    "domain_medicine:src/medicine/pharmacokinetics/mod.rs": [
+      {
+        "signature": "pub fn concentration_bateman (_ : & PKParameters , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn concentration_superposition (_ : & PKParameters , _ : & [f64] , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub use analytics :: ExposureSummary"
+      },
+      {
+        "signature": "pub use analytics :: TherapeuticWindow"
+      },
+      {
+        "signature": "pub use analytics :: accumulation_ratio"
+      },
+      {
+        "signature": "pub use analytics :: auc_interval"
+      },
+      {
+        "signature": "pub use analytics :: peak_concentration"
+      },
+      {
+        "signature": "pub use analytics :: summarize_exposure"
+      },
+      {
+        "signature": "pub use analytics :: trapezoidal_auc"
+      },
+      {
+        "signature": "pub use analytics :: trough_concentration"
+      },
+      {
+        "signature": "pub use bateman :: BatemanModel"
+      },
+      {
+        "signature": "pub use bateman :: calibrate_ka_from_half_life"
+      },
+      {
+        "signature": "pub use bateman :: half_life"
+      },
+      {
+        "signature": "pub use bateman :: solve_ka"
+      },
+      {
+        "signature": "pub use bateman :: t_max"
+      },
+      {
+        "signature": "pub use closed_loop :: PkClosedLoopConfig"
+      },
+      {
+        "signature": "pub use closed_loop :: PkClosedLoopTwin"
+      },
+      {
+        "signature": "pub use enantiomer :: EnantiomerModel"
+      },
+      {
+        "signature": "pub use parameters :: PKParameters"
+      },
+      {
+        "signature": "pub use parameters :: PKParametersBuilder"
+      },
+      {
+        "signature": "pub use regimen :: DoseEvent"
+      },
+      {
+        "signature": "pub use regimen :: MAX_OPTIMIZED_DOSES"
+      },
+      {
+        "signature": "pub use regimen :: MAX_REGIMEN_EVENTS"
+      },
+      {
+        "signature": "pub use regimen :: RegimenModel"
+      },
+      {
+        "signature": "pub use regimen :: RegimenMpcConfig"
+      },
+      {
+        "signature": "pub use regimen :: RegimenSuperposition"
+      },
+      {
+        "signature": "pub use regimen :: ReleaseFormulation"
+      },
+      {
+        "signature": "pub use regimen :: populate_ir_dose_events_into"
+      },
+      {
+        "signature": "pub use regimen :: regimen_mpc_workspace_len"
+      },
+      {
+        "signature": "pub use regimen :: solve_regimen_mpc_into"
+      },
+      {
+        "signature": "pub use superposition :: SuperpositionModel"
+      },
+      {
+        "signature": "pub use traits :: PharmacokineticModel"
+      },
+      {
+        "signature": "pub use two_pulse :: TwoPulseModel"
+      }
+    ],
+    "domain_medicine:src/medicine/pharmacokinetics/parameters.rs": [
+      {
+        "signature": "impl PKParameters { pub fn d (& self) -> f64 }"
+      },
+      {
+        "signature": "impl PKParameters { pub fn f (& self) -> f64 }"
+      },
+      {
+        "signature": "impl PKParameters { pub fn ka (& self) -> f64 }"
+      },
+      {
+        "signature": "impl PKParameters { pub fn ke (& self) -> f64 }"
+      },
+      {
+        "signature": "impl PKParameters { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "impl PKParameters { pub fn v (& self) -> f64 }"
+      },
+      {
+        "signature": "impl PKParameters { pub fn with_dose (& self , _ : f64) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "impl PKParametersBuilder { pub fn absorption_rate (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl PKParametersBuilder { pub fn bioavailability (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl PKParametersBuilder { pub fn build (self) -> Result < PKParameters , PharmacokineticsError > }"
+      },
+      {
+        "signature": "impl PKParametersBuilder { pub fn dose (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl PKParametersBuilder { pub fn elimination_rate (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl PKParametersBuilder { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl PKParametersBuilder { pub fn volume (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub struct PKParameters"
+      },
+      {
+        "signature": "pub struct PKParametersBuilder"
+      }
+    ],
+    "domain_medicine:src/medicine/pharmacokinetics/regimen.rs": [
+      {
+        "signature": "impl < M : RegimenModel > RegimenSuperposition < M > { pub fn base_model (& self) -> & M }"
+      },
+      {
+        "signature": "impl < M : RegimenModel > RegimenSuperposition < M > { pub fn events (& self) -> & [DoseEvent] }"
+      },
+      {
+        "signature": "impl < M : RegimenModel > RegimenSuperposition < M > { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl < M : RegimenModel > RegimenSuperposition < M > { pub fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl < M : RegimenModel > RegimenSuperposition < M > { pub fn new (_ : M , _ : & [DoseEvent]) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "impl < M : RegimenModel > RegimenSuperposition < M > { pub fn sample_into (& self , _ : & [f64] , _ : & mut [f64]) -> Result < () , PharmacokineticsError > }"
+      },
+      {
+        "signature": "impl DoseEvent { pub fn ir (_ : f64 , _ : f64) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "impl DoseEvent { pub fn new (_ : f64 , _ : f64 , _ : ReleaseFormulation ,) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "impl DoseEvent { pub fn validate (& self) -> Result < () , PharmacokineticsError > }"
+      },
+      {
+        "signature": "impl DoseEvent { pub fn xr (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "impl RegimenSuperposition < EnantiomerModel > { pub fn d_concentration (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl RegimenSuperposition < EnantiomerModel > { pub fn l_concentration (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl RegimenSuperposition < EnantiomerModel > { pub fn sample_isomers_into (& self , _ : & [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , PharmacokineticsError > }"
+      },
+      {
+        "signature": "impl ReleaseFormulation { pub fn validate (& self) -> Result < () , PharmacokineticsError > }"
+      },
+      {
+        "signature": "pub const MAX_REGIMEN_EVENTS : usize"
+      },
+      {
+        "signature": "pub enum ReleaseFormulation"
+      },
+      {
+        "signature": "pub struct DoseEvent"
+      },
+      {
+        "signature": "pub struct RegimenSuperposition < M : Copy >"
+      },
+      {
+        "signature": "pub trait RegimenModel : PharmacokineticModel + Copy"
+      },
+      {
+        "signature": "pub trait RegimenModel { fn with_event_dose (& self , _ : f64) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "pub use optimize :: MAX_OPTIMIZED_DOSES"
+      },
+      {
+        "signature": "pub use optimize :: RegimenMpcConfig"
+      },
+      {
+        "signature": "pub use optimize :: populate_ir_dose_events_into"
+      },
+      {
+        "signature": "pub use optimize :: regimen_mpc_workspace_len"
+      },
+      {
+        "signature": "pub use optimize :: solve_regimen_mpc_into"
+      }
+    ],
+    "domain_medicine:src/medicine/pharmacokinetics/regimen/optimize.rs": [
+      {
+        "signature": "impl RegimenMpcConfig { pub const fn cold_start (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub const MAX_OPTIMIZED_DOSES : usize"
+      },
+      {
+        "signature": "pub const fn regimen_mpc_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn populate_ir_dose_events_into (_ : & [f64] , _ : & [f64] , _ : & mut [DoseEvent] ,) -> Result < usize , OptError >"
+      },
+      {
+        "signature": "pub fn solve_regimen_mpc_into (_ : & PKParameters , _ : & [f64] , _ : & RegimenMpcConfig , _ : & mut [f64] , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < MpcStats , OptError >"
+      },
+      {
+        "signature": "pub struct RegimenMpcConfig"
+      }
+    ],
+    "domain_medicine:src/medicine/pharmacokinetics/superposition.rs": [
+      {
+        "signature": "impl < M > SuperpositionModel < M > { pub fn new (_ : M , _ : Vec < f64 >) -> Self }"
+      },
+      {
+        "signature": "pub struct SuperpositionModel < M >"
+      }
+    ],
+    "domain_medicine:src/medicine/pharmacokinetics/traits.rs": [
+      {
+        "signature": "pub trait PharmacokineticModel"
+      },
+      {
+        "signature": "pub trait PharmacokineticModel { fn concentration (& self , _ : f64) -> f64 }"
+      }
+    ],
+    "domain_medicine:src/medicine/pharmacokinetics/two_pulse.rs": [
+      {
+        "signature": "impl < M : RegimenModel > TwoPulseModel < M > { pub fn with_dose (& self , _ : f64) -> Result < Self , PharmacokineticsError > }"
+      },
+      {
+        "signature": "impl < M > TwoPulseModel < M > { pub fn new (_ : M , _ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl TwoPulseModel < EnantiomerModel > { pub fn d_concentration (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl TwoPulseModel < EnantiomerModel > { pub fn l_concentration (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub struct TwoPulseModel < M >"
+      }
+    ]
+  }
+}

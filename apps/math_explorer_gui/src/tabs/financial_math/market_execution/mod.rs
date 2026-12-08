@@ -235,6 +235,9 @@ inventory::submit! {
         display_name: "Arbitrage, Dutching & Hedge",
         domain: "financial_math",
         tags: &["arbitrage", "dutching", "middle", "hedge", "sports"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(MarketExecutionTool::default()),
     }
 }

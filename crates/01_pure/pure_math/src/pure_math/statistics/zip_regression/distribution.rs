@@ -5,7 +5,7 @@
 
 use super::core::{Count, ZipParams};
 use crate::error::ZipError;
-use statrs::function::gamma::ln_gamma;
+use crate::pure_math::special_functions::gamma_beta::ln_gamma;
 
 /// Zero-Inflated Poisson distribution.
 ///

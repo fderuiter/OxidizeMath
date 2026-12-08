@@ -57,6 +57,18 @@
         "signature": "pub trait KalmanSystem < T : RealField + Copy > { fn process_noise (& self , _ : T) -> DMatrix < T > }"
       },
       {
+        "signature": "pub use crate :: ekf :: FastEkf"
+      },
+      {
+        "signature": "pub use crate :: ekf :: MIN_COV_DIAG"
+      },
+      {
+        "signature": "pub use crate :: ekf :: MIN_MEASUREMENT_VARIANCE"
+      },
+      {
+        "signature": "pub use crate :: ekf :: rk4_step_with_jacobian"
+      },
+      {
         "signature": "pub use crate :: fast_cv :: FastCvKalman"
       }
     ]

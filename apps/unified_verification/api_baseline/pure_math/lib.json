@@ -18,13 +18,7 @@
         "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: BraidError } }"
       },
       {
-        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: CopulaError } }"
-      },
-      {
         "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EllipticCurveError } }"
-      },
-      {
-        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EloError } }"
       },
       {
         "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EvolutionError } }"
@@ -34,9 +28,6 @@
       },
       {
         "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: GameTheoryError } }"
-      },
-      {
-        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: Glicko2Error } }"
       },
       {
         "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: GraphTheoryError } }"
@@ -60,9 +51,6 @@
         "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: LinearAlgebraError } }"
       },
       {
-        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MarketPricingError } }"
-      },
-      {
         "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MarkovError } }"
       },
       {
@@ -76,9 +64,6 @@
       },
       {
         "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: OptimizationError } }"
-      },
-      {
-        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: OptionPricingError } }"
       },
       {
         "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: OuError } }"

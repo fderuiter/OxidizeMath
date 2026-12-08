@@ -15,15 +15,53 @@
         "signature": "pub fn spherical_bessel_j (_ : u64 , _ : f64) -> f64"
       }
     ],
+    "pure_math:src/pure_math/special_functions/distributions.rs": [
+      {
+        "signature": "pub fn chi_squared_cdf (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn normal_cdf (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn normal_inverse_cdf (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn normal_pdf (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn students_t_cdf (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn students_t_inverse_cdf (_ : f64 , _ : f64) -> f64"
+      }
+    ],
     "pure_math:src/pure_math/special_functions/gamma_beta.rs": [
       {
         "signature": "pub fn beta_function (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn erfc (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn erfc_inv (_ : f64) -> f64"
       },
       {
         "signature": "pub fn factorial (_ : u64) -> f64"
       },
       {
         "signature": "pub fn gamma_function (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn ln_beta (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn ln_gamma (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn reg_incomplete_beta (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn reg_lower_incomplete_gamma (_ : f64 , _ : f64) -> f64"
       }
     ],
     "pure_math:src/pure_math/special_functions/legendre.rs": [

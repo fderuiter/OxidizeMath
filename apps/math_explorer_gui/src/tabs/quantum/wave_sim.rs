@@ -484,6 +484,9 @@ inventory::submit! {
         display_name: "Wave Simulator",
         domain: "quantum",
         tags: &["tunneling", "schrodinger", "wavepacket", "sculpt"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 0,
         build: || Box::new(WaveSimulatorTool::new()),
     }
 }

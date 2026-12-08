@@ -369,6 +369,9 @@ inventory::submit! {
         display_name: "Hyperbolic Disk Explorer",
         domain: "hyperbolic_geometry",
         tags: &["hyperbolic", "poincare", "klein", "fuchsian", "gauss-bonnet"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(HyperbolicDiskTool::default()),
     }
 }

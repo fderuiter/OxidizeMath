@@ -1,0 +1,184 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_medicine:src/medicine/clinical_trials/analysis.rs": [
+      {
+        "signature": "pub fn calculate_risk_metrics (_ : & ContingencyTable , _ : f64 ,) -> Result < RiskMetrics , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn evaluate_prognostic_calibration (_ : & [f64] , _ : & [bool] , _ : usize ,) -> Result < PrognosticCalibrationMetrics , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub struct PrognosticCalibrationMetrics"
+      },
+      {
+        "signature": "pub struct RiskMetrics"
+      }
+    ],
+    "domain_medicine:src/medicine/clinical_trials/design.rs": [
+      {
+        "signature": "impl < S : AllocationStrategy > StratifiedRandomizer < S > { pub fn assign_stratified < R : Rng + ? Sized > (& self , _ : & mut R , _ : & [Patient] ,) -> Result < HashMap < String , Group > , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl < S : AllocationStrategy > StratifiedRandomizer < S > { pub fn new (_ : S) -> Self }"
+      },
+      {
+        "signature": "impl BlockRandomizer { pub fn new (_ : usize) -> Result < Self , ClinicalTrialError > }"
+      },
+      {
+        "signature": "pub enum Group"
+      },
+      {
+        "signature": "pub struct BlockRandomizer"
+      },
+      {
+        "signature": "pub struct Patient"
+      },
+      {
+        "signature": "pub struct SimpleRandomizer"
+      },
+      {
+        "signature": "pub struct StratifiedRandomizer < S : AllocationStrategy >"
+      },
+      {
+        "signature": "pub trait AllocationStrategy"
+      },
+      {
+        "signature": "pub trait AllocationStrategy { fn assign < R : Rng + ? Sized > (& self , _ : & mut R , _ : usize ,) -> Result < Vec < Group > , ClinicalTrialError > }"
+      }
+    ],
+    "domain_medicine:src/medicine/clinical_trials/hypothesis_testing.rs": [
+      {
+        "signature": "impl ChiSquare2x2 { pub fn new (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl TTestIndependent { pub fn new (_ : f64) -> Self }"
+      },
+      {
+        "signature": "pub fn chi_square_2x2 (_ : & ContingencyTable , _ : f64 ,) -> Result < TestResult , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn t_test_independent (_ : & GroupData , _ : & GroupData , _ : f64 ,) -> Result < TestResult , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub struct ChiSquare2x2"
+      },
+      {
+        "signature": "pub struct TTestIndependent"
+      },
+      {
+        "signature": "pub struct TestResult"
+      },
+      {
+        "signature": "pub trait HypothesisTest < Input >"
+      },
+      {
+        "signature": "pub trait HypothesisTest < Input > { fn test (& self , _ : Input) -> Result < TestResult , ClinicalTrialError > }"
+      }
+    ],
+    "domain_medicine:src/medicine/clinical_trials/mod.rs": [
+      {
+        "signature": "pub use types :: ClinicalTrialError"
+      }
+    ],
+    "domain_medicine:src/medicine/clinical_trials/sample_size.rs": [
+      {
+        "signature": "pub fn calculate_power_means (_ : f64 , _ : usize , _ : f64 , _ : f64 ,) -> Result < f64 , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn calculate_power_proportions (_ : f64 , _ : usize , _ : f64 , _ : f64 ,) -> Result < f64 , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn calculate_sample_size_means (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < usize , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn calculate_sample_size_proportions (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < usize , ClinicalTrialError >"
+      }
+    ],
+    "domain_medicine:src/medicine/clinical_trials/survival_analysis.rs": [
+      {
+        "signature": "pub fn kaplan_meier (_ : & [Observation]) -> Vec < TimePoint >"
+      },
+      {
+        "signature": "pub fn log_rank_test (_ : & [Observation] , _ : & [Observation] ,) -> Result < LogRankResult , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn log_rank_test_into (_ : & [Observation] , _ : & [Observation] , _ : & mut Vec < Observation > , _ : & mut Vec < Observation > ,) -> Result < LogRankResult , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn try_estimate_hazard_ratio (_ : & [Observation] , _ : & [Observation] ,) -> Result < f64 , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub struct LogRankResult"
+      },
+      {
+        "signature": "pub struct Observation"
+      },
+      {
+        "signature": "pub struct TimePoint"
+      },
+      {
+        "signature": "pub use bootstrap :: BootstrapSurvivalPoint"
+      },
+      {
+        "signature": "pub use bootstrap :: kaplan_meier_bootstrap"
+      }
+    ],
+    "domain_medicine:src/medicine/clinical_trials/types.rs": [
+      {
+        "signature": "impl ContingencyTable { pub fn new (_ : u32 , _ : u32 , _ : u32 , _ : u32 ,) -> Result < Self , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl ContingencyTable { pub fn total (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GroupData { pub fn as_slice (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl GroupData { pub fn mean (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GroupData { pub fn n (& self) -> usize }"
+      },
+      {
+        "signature": "impl GroupData { pub fn new (_ : Vec < f64 >) -> Result < Self , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl GroupData { pub fn variance (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SurvivalTime { pub fn abs (& self) -> Result < Self , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl SurvivalTime { pub fn as_f64 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SurvivalTime { pub fn exp (& self) -> Result < Self , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl SurvivalTime { pub fn ln (& self) -> Result < Self , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl SurvivalTime { pub fn new (_ : f64) -> Result < Self , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl SurvivalTime { pub fn powf (& self , _ : f64) -> Result < Self , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl SurvivalTime { pub fn sqrt (& self) -> Result < Self , ClinicalTrialError > }"
+      },
+      {
+        "signature": "pub enum ClinicalTrialError"
+      },
+      {
+        "signature": "pub struct ContingencyTable"
+      },
+      {
+        "signature": "pub struct GroupData"
+      },
+      {
+        "signature": "pub struct SurvivalTime"
+      }
+    ]
+  }
+}

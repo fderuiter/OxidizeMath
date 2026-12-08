@@ -1,6 +1,7 @@
 // [cite:math_commons]
 use super::{
-    ArenaError, Diagnostic, DiagnosticVisitor, MathError, ScalarError, Severity, TransformError,
+    ArenaError, Diagnostic, DiagnosticVisitor, IntBareissError, MathError, ScalarError, Severity,
+    TransformError,
 };
 #[cfg(feature = "alloc")]
 use super::{EvalError, GlslError, LexError, ParseError, ShaderEmitError};
@@ -23,6 +24,9 @@ pub enum MathCommonsError {
     /// Discrete spectral transform validation failure.
     #[error("{0}")]
     Transform(#[from] TransformError),
+    /// Exact integer Bareiss determinant overflow or division failure.
+    #[error("{0}")]
+    IntBareiss(#[from] IntBareissError),
     /// AST lexical analysis failure.
     #[cfg(feature = "alloc")]
     #[error("{0}")]
@@ -52,6 +56,7 @@ impl MathCommonsError {
             Self::Arena(err) => err,
             Self::Scalar(err) => err,
             Self::Transform(err) => err,
+            Self::IntBareiss(err) => err,
             #[cfg(feature = "alloc")]
             Self::Lex(err) => err,
             #[cfg(feature = "alloc")]

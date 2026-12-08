@@ -9,7 +9,7 @@ use eframe::egui;
 use egui::{Color32, ColorImage};
 use math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
 use math_commons::math_kernel::types::flatten_2d_index;
-use math_explorer::applied::cannibalism::{
+use math_explorer::biology::cannibalism::{
     CannibalismModel, JuvenileAdultSolver, McKendrickSolver,
 };
 use nalgebra::Vector2;

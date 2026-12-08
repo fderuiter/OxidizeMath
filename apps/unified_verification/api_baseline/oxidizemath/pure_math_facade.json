@@ -105,22 +105,37 @@
         "signature": "pub mod statistics"
       },
       {
-        "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use engine_opt :: almgren_chriss :: * } } }"
+        "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use domain_finance :: finance :: market_pricing :: execution :: * } } }"
       },
       {
-        "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use pure_math :: pure_math :: statistics :: market_pricing :: execution :: * } } }"
+        "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use engine_opt :: almgren_chriss :: * } } }"
       },
       {
         "signature": "pub mod statistics { pub mod market_pricing { pub mod execution } }"
       },
       {
+        "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: * } }"
+      },
+      {
         "signature": "pub mod statistics { pub mod market_pricing { pub use engine_opt :: almgren_chriss :: * } }"
       },
       {
-        "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: * } }"
+        "signature": "pub mod statistics { pub mod market_pricing }"
       },
       {
-        "signature": "pub mod statistics { pub mod market_pricing }"
+        "signature": "pub mod statistics { pub use domain_finance :: finance :: black_scholes }"
+      },
+      {
+        "signature": "pub mod statistics { pub use domain_finance :: finance :: copula }"
+      },
+      {
+        "signature": "pub mod statistics { pub use domain_finance :: finance :: elo }"
+      },
+      {
+        "signature": "pub mod statistics { pub use domain_finance :: finance :: glicko2 }"
+      },
+      {
+        "signature": "pub mod statistics { pub use domain_finance :: finance :: kelly }"
       },
       {
         "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: * }"

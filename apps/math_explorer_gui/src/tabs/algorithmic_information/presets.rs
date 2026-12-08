@@ -80,6 +80,9 @@ inventory::submit! {
         display_name: "FRACTRAN Virtual Machine",
         domain: "algorithmic_information",
         tags: &["fractran", "kolmogorov", "minsky", "primes", "bdm", "lz76"],
+        legacy_aliases: &[],
+        module_tokens: &["algorithmic_information_rust"],
+        default_priority: 1,
         build: || Box::new(FractranMachineTool::default()),
     }
 }

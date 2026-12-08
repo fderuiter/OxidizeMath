@@ -388,6 +388,9 @@ inventory::submit! {
         display_name: "Capacity Fade",
         domain: "battery_degradation",
         tags: &["lithium-ion", "battery", "sei", "arrhenius", "power-law", "degradation", "soh"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(CapacityFadeTool::default()),
     }
 }

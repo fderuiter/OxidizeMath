@@ -6,7 +6,7 @@
 
 pub mod audio;
 pub mod export;
-#[cfg(feature = "applied")]
+#[cfg(feature = "medicine")]
 pub mod freesurfer_overlay;
 pub mod handoff;
 pub mod mesh_gen;
@@ -289,6 +289,9 @@ inventory::submit! {
         display_name: "Riemannian PDE Studio",
         domain: "geometry_topology",
         tags: &["cotangent", "laplace-beltrami", "cortical", "turing", "freesurfer", "manifold"],
+        legacy_aliases: &[],
+        module_tokens: &["freesurfer"],
+        default_priority: 1,
         build: || Box::new(RiemannianPdeStudio::default()),
     }
 }

@@ -24,10 +24,34 @@
         "signature": "pub mod applied { pub mod engineering }"
       },
       {
+        "signature": "pub mod applied { pub use domain_ai :: ai :: grpo }"
+      },
+      {
+        "signature": "pub mod applied { pub use domain_ai :: ai :: lorahub }"
+      },
+      {
         "signature": "pub mod applied { pub use domain_applied :: applied :: * }"
       },
       {
+        "signature": "pub mod applied { pub use domain_biology :: biology :: cannibalism }"
+      },
+      {
         "signature": "pub mod applied { pub use domain_engineering :: engineering :: battery_degradation }"
+      },
+      {
+        "signature": "pub mod applied { pub use domain_finance :: finance :: portfolio }"
+      },
+      {
+        "signature": "pub mod applied { pub use domain_medicine :: medicine :: clinical_trials }"
+      },
+      {
+        "signature": "pub mod applied { pub use domain_medicine :: medicine :: freesurfer }"
+      },
+      {
+        "signature": "pub mod applied { pub use domain_medicine :: medicine :: pharmacokinetics }"
+      },
+      {
+        "signature": "pub mod applied { pub use domain_medicine :: medicine :: win_ratio }"
       },
       {
         "signature": "pub mod physics"
@@ -67,6 +91,12 @@
       },
       {
         "signature": "pub use domain_epidemiology :: epidemiology"
+      },
+      {
+        "signature": "pub use domain_finance :: finance"
+      },
+      {
+        "signature": "pub use domain_medicine :: medicine"
       },
       {
         "signature": "pub use domain_or :: or"

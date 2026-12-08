@@ -366,22 +366,19 @@
         "signature": "pub trait ValuationDistribution { fn virtual_valuation (& self , _ : f64) -> f64 }"
       },
       {
+        "signature": "pub use distribution :: Continuous"
+      },
+      {
+        "signature": "pub use distribution :: ContinuousCDF"
+      },
+      {
+        "signature": "pub use distribution :: Distribution"
+      },
+      {
         "signature": "pub use quadrature :: *"
       },
       {
         "signature": "pub use rand :: distributions :: Distribution as RandDistribution"
-      },
-      {
-        "signature": "pub use statrs :: distribution :: Continuous"
-      },
-      {
-        "signature": "pub use statrs :: distribution :: ContinuousCDF"
-      },
-      {
-        "signature": "pub use statrs :: distribution :: self"
-      },
-      {
-        "signature": "pub use statrs :: statistics :: Distribution"
       }
     ]
   }

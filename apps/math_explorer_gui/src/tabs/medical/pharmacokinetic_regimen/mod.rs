@@ -15,7 +15,7 @@ use std::sync::mpsc::Receiver;
 
 use eframe::egui;
 use egui_plot::ExportPrimitive;
-use math_explorer::applied::pharmacokinetics::{
+use math_explorer::medicine::pharmacokinetics::{
     summarize_exposure, BatemanModel, EnantiomerModel, ExposureSummary, PKParameters,
     PharmacokineticModel, RegimenSuperposition, SuperpositionModel, TherapeuticWindow,
 };
@@ -133,7 +133,7 @@ impl PharmacokineticRegimenTool {
 
     fn evaluate_active_model(
         &mut self,
-        events: &[math_explorer::applied::pharmacokinetics::DoseEvent],
+        events: &[math_explorer::medicine::pharmacokinetics::DoseEvent],
     ) -> Result<(), String> {
         let base_params = PKParameters::new(
             self.state.f,

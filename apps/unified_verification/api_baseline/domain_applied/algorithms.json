@@ -53,34 +53,16 @@
     ],
     "domain_applied:src/applied/algorithms/kalman/ekf.rs": [
       {
-        "signature": "impl < const N : usize > FastEkf < N > { pub fn from_validated_builder < M : KalmanSystem < f64 > > (_ : M , _ : f64 , _ : [f64 ; N] , _ : [f64 ; N] ,) -> Self }"
+        "signature": "pub use engine_diffeq :: ekf :: FastEkf"
       },
       {
-        "signature": "impl < const N : usize > FastEkf < N > { pub fn new (_ : [f64 ; N] , _ : [f64 ; N]) -> Self }"
+        "signature": "pub use engine_diffeq :: ekf :: MIN_COV_DIAG"
       },
       {
-        "signature": "impl < const N : usize > FastEkf < N > { pub fn predict_rk4 < F > (& mut self , _ : f64 , _ : & [f64 ; N] , _ : F) where F : Fn (& [f64 ; N]) -> ([f64 ; N] , [[f64 ; N] ; N]) , }"
+        "signature": "pub use engine_diffeq :: ekf :: MIN_MEASUREMENT_VARIANCE"
       },
       {
-        "signature": "impl < const N : usize > FastEkf < N > { pub fn reset_in_place (& mut self , _ : [f64 ; N] , _ : [f64 ; N]) }"
-      },
-      {
-        "signature": "impl < const N : usize > FastEkf < N > { pub fn std_dev (& self , _ : usize) -> f64 }"
-      },
-      {
-        "signature": "impl < const N : usize > FastEkf < N > { pub fn try_from_validated_builder < M : KalmanSystem < f64 > > (_ : M , _ : f64 , _ : [f64 ; N] , _ : [f64 ; N] ,) -> Result < Self , KalmanError > }"
-      },
-      {
-        "signature": "impl < const N : usize > FastEkf < N > { pub fn update_unit_obs (& mut self , _ : usize , _ : f64 , _ : f64) }"
-      },
-      {
-        "signature": "pub const MIN_MEASUREMENT_VARIANCE : f64"
-      },
-      {
-        "signature": "pub fn rk4_step_with_jacobian < const N : usize , F > (_ : & [f64 ; N] , _ : f64 , _ : F ,) -> ([f64 ; N] , [[f64 ; N] ; N]) where F : Fn (& [f64 ; N]) -> ([f64 ; N] , [[f64 ; N] ; N]) ,"
-      },
-      {
-        "signature": "pub struct FastEkf < const N : usize >"
+        "signature": "pub use engine_diffeq :: ekf :: rk4_step_with_jacobian"
       }
     ],
     "domain_applied:src/applied/algorithms/kalman/models.rs": [

@@ -15,25 +15,13 @@
         "signature": "pub use domain_ai :: error :: AIError"
       },
       {
+        "signature": "pub use domain_ai :: error :: LoraError"
+      },
+      {
         "signature": "pub use domain_applied :: error :: AppliedError"
       },
       {
-        "signature": "pub use domain_applied :: error :: ClinicalTrialError"
-      },
-      {
-        "signature": "pub use domain_applied :: error :: EngineeringError"
-      },
-      {
         "signature": "pub use domain_applied :: error :: IsosurfaceError"
-      },
-      {
-        "signature": "pub use domain_applied :: error :: LoraError"
-      },
-      {
-        "signature": "pub use domain_applied :: error :: PharmacokineticsError"
-      },
-      {
-        "signature": "pub use domain_applied :: error :: PortfolioError"
       },
       {
         "signature": "pub use domain_applied :: error :: VoxelGridError"
@@ -76,6 +64,39 @@
       },
       {
         "signature": "pub use domain_epidemiology :: error :: NetworkModelError"
+      },
+      {
+        "signature": "pub use domain_finance :: error :: CopulaError"
+      },
+      {
+        "signature": "pub use domain_finance :: error :: EloError"
+      },
+      {
+        "signature": "pub use domain_finance :: error :: FinanceError"
+      },
+      {
+        "signature": "pub use domain_finance :: error :: Glicko2Error"
+      },
+      {
+        "signature": "pub use domain_finance :: error :: MarketPricingError"
+      },
+      {
+        "signature": "pub use domain_finance :: error :: OptionPricingError"
+      },
+      {
+        "signature": "pub use domain_finance :: error :: PortfolioError"
+      },
+      {
+        "signature": "pub use domain_medicine :: error :: ClinicalTrialError"
+      },
+      {
+        "signature": "pub use domain_medicine :: error :: EngineeringError"
+      },
+      {
+        "signature": "pub use domain_medicine :: error :: MedicineError"
+      },
+      {
+        "signature": "pub use domain_medicine :: error :: PharmacokineticsError"
       },
       {
         "signature": "pub use domain_or :: error :: InventoryError"
@@ -159,6 +180,9 @@
         "signature": "pub use math_commons :: error :: GlslError"
       },
       {
+        "signature": "pub use math_commons :: error :: IntBareissError"
+      },
+      {
         "signature": "pub use math_commons :: error :: LexError"
       },
       {
@@ -198,13 +222,7 @@
         "signature": "pub use pure_math :: error :: BraidError"
       },
       {
-        "signature": "pub use pure_math :: error :: CopulaError"
-      },
-      {
         "signature": "pub use pure_math :: error :: EllipticCurveError"
-      },
-      {
-        "signature": "pub use pure_math :: error :: EloError"
       },
       {
         "signature": "pub use pure_math :: error :: EvolutionError"
@@ -214,9 +232,6 @@
       },
       {
         "signature": "pub use pure_math :: error :: GameTheoryError"
-      },
-      {
-        "signature": "pub use pure_math :: error :: Glicko2Error"
       },
       {
         "signature": "pub use pure_math :: error :: GraphTheoryError"
@@ -237,9 +252,6 @@
         "signature": "pub use pure_math :: error :: LinearAlgebraError"
       },
       {
-        "signature": "pub use pure_math :: error :: MarketPricingError"
-      },
-      {
         "signature": "pub use pure_math :: error :: MarkovError"
       },
       {
@@ -253,9 +265,6 @@
       },
       {
         "signature": "pub use pure_math :: error :: OptimizationError"
-      },
-      {
-        "signature": "pub use pure_math :: error :: OptionPricingError"
       },
       {
         "signature": "pub use pure_math :: error :: OuError"

@@ -373,6 +373,9 @@ inventory::submit! {
         display_name: "Constrained Nonlinear Workbench",
         domain: "optimization",
         tags: &["lbfgsb", "augmented_lagrangian", "projected_gradient", "nelder_mead"],
+        legacy_aliases: &[],
+        module_tokens: &["pure_math"],
+        default_priority: 1,
         build: || Box::new(ConstrainedContourTool::default()),
     }
 }

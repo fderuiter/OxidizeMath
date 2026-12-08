@@ -1,0 +1,228 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_finance:src/finance/elo/batch.rs": [
+      {
+        "signature": "impl EloBatchMatch { pub fn from_goals (_ : usize , _ : usize , _ : u32 , _ : u32 , _ : Venue ,) -> Result < Self , EloError > }"
+      },
+      {
+        "signature": "impl EloBatchMatch { pub fn new (_ : usize , _ : usize , _ : f64 , _ : u32 , _ : Venue ,) -> Result < Self , EloError > }"
+      },
+      {
+        "signature": "impl EloBatchMatch { pub fn score_away (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn evaluate_elo_batch (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig ,) -> Result < Vec < EloRating > , EloError >"
+      },
+      {
+        "signature": "pub fn evaluate_elo_batch_into (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig , _ : & mut [f64] , _ : & mut [EloRating] ,) -> Result < () , EloError >"
+      },
+      {
+        "signature": "pub fn evaluate_elo_sequential (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig ,) -> Result < Vec < EloRating > , EloError >"
+      },
+      {
+        "signature": "pub fn evaluate_elo_sequential_into (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig , _ : & mut [EloRating] ,) -> Result < () , EloError >"
+      },
+      {
+        "signature": "pub struct EloBatchMatch"
+      }
+    ],
+    "domain_finance:src/finance/elo/core.rs": [
+      {
+        "signature": "impl EloConfig { pub fn home_advantage (& self) -> f64 }"
+      },
+      {
+        "signature": "impl EloConfig { pub fn k_factor (& self) -> f64 }"
+      },
+      {
+        "signature": "impl EloConfig { pub fn margin_scaling (& self) -> MarginScaling }"
+      },
+      {
+        "signature": "impl EloConfig { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : MarginScaling ,) -> Result < Self , EloError > }"
+      },
+      {
+        "signature": "impl EloConfig { pub fn scale (& self) -> f64 }"
+      },
+      {
+        "signature": "impl EloConfig { pub fn with_margin_scaling (self , _ : MarginScaling) -> Self }"
+      },
+      {
+        "signature": "impl EloRating { pub fn new (_ : f64) -> Result < Self , EloError > }"
+      },
+      {
+        "signature": "impl EloRating { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "pub const DEFAULT_ELO_K_FACTOR : f64"
+      },
+      {
+        "signature": "pub const DEFAULT_ELO_RATING : f64"
+      },
+      {
+        "signature": "pub const DEFAULT_ELO_SCALE : f64"
+      },
+      {
+        "signature": "pub const DEFAULT_HOME_ADVANTAGE : f64"
+      },
+      {
+        "signature": "pub enum MarginScaling"
+      },
+      {
+        "signature": "pub enum Venue"
+      },
+      {
+        "signature": "pub struct EloConfig"
+      },
+      {
+        "signature": "pub struct EloRating"
+      }
+    ],
+    "domain_finance:src/finance/elo/markets.rs": [
+      {
+        "signature": "pub fn elo_expected_margin (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig , _ : f64 ,) -> Result < f64 , EloError >"
+      },
+      {
+        "signature": "pub fn elo_moneyline_odds (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig ,) -> Result < (Odds , Odds) , EloError >"
+      },
+      {
+        "signature": "pub fn elo_point_spread (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig , _ : f64 ,) -> Result < f64 , EloError >"
+      },
+      {
+        "signature": "pub fn elo_win_probability (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig ,) -> Result < UnitInterval , EloError >"
+      },
+      {
+        "signature": "pub fn probability_to_fair_odds (_ : UnitInterval) -> Result < Odds , EloError >"
+      },
+      {
+        "signature": "pub fn spread_to_elo_diff (_ : f64 , _ : f64) -> Result < f64 , EloError >"
+      }
+    ],
+    "domain_finance:src/finance/elo/mod.rs": [
+      {
+        "signature": "pub use batch :: EloBatchMatch"
+      },
+      {
+        "signature": "pub use batch :: evaluate_elo_batch"
+      },
+      {
+        "signature": "pub use batch :: evaluate_elo_batch_into"
+      },
+      {
+        "signature": "pub use batch :: evaluate_elo_sequential"
+      },
+      {
+        "signature": "pub use batch :: evaluate_elo_sequential_into"
+      },
+      {
+        "signature": "pub use core :: DEFAULT_ELO_K_FACTOR"
+      },
+      {
+        "signature": "pub use core :: DEFAULT_ELO_RATING"
+      },
+      {
+        "signature": "pub use core :: DEFAULT_ELO_SCALE"
+      },
+      {
+        "signature": "pub use core :: DEFAULT_HOME_ADVANTAGE"
+      },
+      {
+        "signature": "pub use core :: EloConfig"
+      },
+      {
+        "signature": "pub use core :: EloRating"
+      },
+      {
+        "signature": "pub use core :: MarginScaling"
+      },
+      {
+        "signature": "pub use core :: Venue"
+      },
+      {
+        "signature": "pub use markets :: elo_expected_margin"
+      },
+      {
+        "signature": "pub use markets :: elo_moneyline_odds"
+      },
+      {
+        "signature": "pub use markets :: elo_point_spread"
+      },
+      {
+        "signature": "pub use markets :: elo_win_probability"
+      },
+      {
+        "signature": "pub use markets :: probability_to_fair_odds"
+      },
+      {
+        "signature": "pub use markets :: spread_to_elo_diff"
+      },
+      {
+        "signature": "pub use update :: adjusted_rating_diff"
+      },
+      {
+        "signature": "pub use update :: autocorrelated_margin_multiplier"
+      },
+      {
+        "signature": "pub use update :: elo_rating_delta"
+      },
+      {
+        "signature": "pub use update :: expected_score"
+      },
+      {
+        "signature": "pub use update :: expected_score_with_config"
+      },
+      {
+        "signature": "pub use update :: log_margin_multiplier"
+      },
+      {
+        "signature": "pub use update :: margin_multiplier"
+      },
+      {
+        "signature": "pub use update :: regress_roster_into"
+      },
+      {
+        "signature": "pub use update :: regress_to_mean"
+      },
+      {
+        "signature": "pub use update :: update_elo_from_goals"
+      },
+      {
+        "signature": "pub use update :: update_elo_ratings"
+      }
+    ],
+    "domain_finance:src/finance/elo/update.rs": [
+      {
+        "signature": "pub fn adjusted_rating_diff (_ : EloRating , _ : EloRating , _ : Venue , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn autocorrelated_margin_multiplier (_ : u32 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn elo_rating_delta (_ : EloRating , _ : EloRating , _ : f64 , _ : u32 , _ : Venue , _ : & EloConfig ,) -> Result < f64 , EloError >"
+      },
+      {
+        "signature": "pub fn expected_score (_ : EloRating , _ : EloRating , _ : f64 , _ : f64 ,) -> Result < f64 , EloError >"
+      },
+      {
+        "signature": "pub fn expected_score_with_config (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig ,) -> Result < f64 , EloError >"
+      },
+      {
+        "signature": "pub fn log_margin_multiplier (_ : u32) -> f64"
+      },
+      {
+        "signature": "pub fn margin_multiplier (_ : MarginScaling , _ : u32 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn regress_roster_into (_ : & [EloRating] , _ : EloRating , _ : f64 , _ : & mut [EloRating] ,) -> Result < () , EloError >"
+      },
+      {
+        "signature": "pub fn regress_to_mean (_ : EloRating , _ : EloRating , _ : f64 ,) -> Result < EloRating , EloError >"
+      },
+      {
+        "signature": "pub fn update_elo_from_goals (_ : EloRating , _ : EloRating , _ : u32 , _ : u32 , _ : Venue , _ : & EloConfig ,) -> Result < (EloRating , EloRating) , EloError >"
+      },
+      {
+        "signature": "pub fn update_elo_ratings (_ : EloRating , _ : EloRating , _ : f64 , _ : u32 , _ : Venue , _ : & EloConfig ,) -> Result < (EloRating , EloRating) , EloError >"
+      }
+    ]
+  }
+}

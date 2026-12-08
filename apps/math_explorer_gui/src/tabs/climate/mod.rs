@@ -56,6 +56,10 @@ impl ExplorerTab for ClimateTab {
 inventory::submit! {
     TabDescriptor {
         id: "climate",
+        display_name: "Climate",
+        academic_domain: crate::app::AcademicDomain::Climate,
+        legacy_aliases: &[],
+        module_tokens: &["climate"],
         order: 50,
         build: || Box::new(ClimateTab::default()),
     }

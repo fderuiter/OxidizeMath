@@ -438,6 +438,9 @@ inventory::submit! {
         display_name: "Myerson Optimal Auction",
         domain: "game_theory",
         tags: &["auction", "mechanism design", "myerson", "bayes nash", "reserve price", "vickrey"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(MyersonAuctionTool::default()),
     }
 }

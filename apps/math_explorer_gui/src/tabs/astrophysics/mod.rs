@@ -138,6 +138,10 @@ impl ExplorerTab for AstrophysicsTab {
 inventory::submit! {
     TabDescriptor {
         id: "astrophysics",
+        display_name: "Astrophysics",
+        academic_domain: crate::app::AcademicDomain::Physics,
+        legacy_aliases: &[],
+        module_tokens: &["astrophysics"],
         order: 16,
         build: || Box::new(AstrophysicsTab::default()),
     }
