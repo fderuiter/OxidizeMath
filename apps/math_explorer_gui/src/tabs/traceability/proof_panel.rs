@@ -4,7 +4,7 @@ use super::web_snapshot::{lean_proof_url, VerificationCertificate};
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::maturity_badge::badge_colors_for_tier;
 use eframe::egui;
-use oxidize_core::traceability::LeanProofBinding;
+use oxidize_traceability::traceability::LeanProofBinding;
 use scientific_metadata::theory::MaturityTier;
 use std::collections::BTreeMap;
 

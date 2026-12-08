@@ -1,6 +1,6 @@
 use super::math_contracts::audit_math_contracts_with_cache;
 use crate::utils::test_utils::TempTestDir;
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::fs;
 
 fn setup_math_crate(dir: &TempTestDir, crate_rel: &str, lib_src: &str) -> Vec<String> {

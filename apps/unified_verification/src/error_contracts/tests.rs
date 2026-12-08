@@ -1,5 +1,5 @@
 use super::{TRAIT_CONTRACT_ALLOWLIST, collect_error_contract_violations_in_dir};
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};

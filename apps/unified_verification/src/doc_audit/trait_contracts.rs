@@ -107,7 +107,7 @@ impl TraitContractRegistry {
     /// Parses canonical trait contracts (`TheoryDescribable`, `InteractiveTool`, `ExplorerTab`) from workspace sources.
     pub fn load(workspace_root: &Path) -> Self {
         let mut reg = Self::default();
-        let sci_dir = oxidize_core::workspace::find_package_member_path_std(
+        let sci_dir = oxidize_traceability::workspace::find_package_member_path_std(
             workspace_root,
             "scientific_metadata",
         )
@@ -121,7 +121,7 @@ impl TraitContractRegistry {
                 "crates/scientific_metadata".to_string()
             }
         });
-        let gui_dir = oxidize_core::workspace::find_package_member_path_std(
+        let gui_dir = oxidize_traceability::workspace::find_package_member_path_std(
             workspace_root,
             "math_explorer_gui",
         )

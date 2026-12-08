@@ -41,7 +41,7 @@ graph TD
 
 ## Crate Dependency Topology
 
-The following Mermaid diagram shows the primary dependency graph across all 39 workspace crates:
+The following Mermaid diagram shows the primary dependency graph across all 40 workspace crates:
 
 ```mermaid
 graph TD
@@ -89,6 +89,7 @@ graph TD
         Diag[diagnostics]
         Registry[federated_registry]
         CoreCrate[oxidize_core]
+        TraceCrate[oxidize_traceability]
     end
 
     subgraph Tier_00_Foundation["00_foundation (#![no_std] Primitives & Verification)"]
@@ -103,12 +104,12 @@ graph TD
     end
 
     Xtask -.-> Verify & WsManifest
-    Verify -.-> SciVerify & CoreCrate & WsManifest
-    SciVerify -.-> AI & Phys & Bio & App & Clim & Eng & Epi & Fin & Med & Pure & Pde & Opt & Commons & CoreCrate & Engine
-    MdTests -.-> Facade & WasmSdk & Explorer & Meta & CoreCrate & Registry & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Rng & Scalars
+    Verify -.-> SciVerify & TraceCrate & WsManifest
+    SciVerify -.-> AI & Phys & Bio & App & Clim & Eng & Epi & Fin & Med & Pure & Pde & Opt & Commons & CoreCrate & TraceCrate & Engine
+    MdTests -.-> Facade & WasmSdk & Explorer & Meta & CoreCrate & TraceCrate & Registry & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Rng & Scalars
 
     Cli --> Facade
-    GUI --> Explorer & Plot & Meta & Registry & Diag & Linalg & Opt & Sym & Commons & CoreCrate & Engine & Mem
+    GUI --> Explorer & Plot & Meta & Registry & Diag & Linalg & Opt & Sym & Commons & CoreCrate & TraceCrate & Engine & Mem
     Plot --> Opt & Commons
     Explorer --> Facade
     WasmSdk --> Commons & Linalg & DiffEq & Pde & Spec & Sym & Scalars & Rng & MathDiag & Engine
@@ -137,7 +138,8 @@ graph TD
     Commons --> Mem & Scalars & Rng & MathDiag & Engine
     Registry --> Diag
     Diag --> MathDiag
-    CoreCrate --> Mem & Scalars & Rng & Meta & Engine & WsManifest
+    CoreCrate --> Mem & Scalars & Rng & Engine & WsManifest
+    TraceCrate --> Meta & WsManifest
     Rng --> Scalars & MathDiag
     Scalars --> Mem & MathDiag
     Mem --> MathDiag
@@ -154,7 +156,7 @@ graph TD
 
 ## Workspace Crate Catalog
 
-The workspace contains all 39 member crates declared in `Cargo.toml`:
+The workspace contains all 40 member crates declared in `Cargo.toml`:
 
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
@@ -168,7 +170,8 @@ The workspace contains all 39 member crates declared in `Cargo.toml`:
 | `crates/00_foundation/workspace_manifest` | Zero-dependency pure-`std` workspace manifest, metadata, dependency graph, and WASM discovery crate | [workspace_manifest](../../crates/00_foundation/workspace_manifest/README.md) |
 | `crates/01_pure/diagnostics` | Static analysis diagnostics and reporting | [diagnostics](../../crates/01_pure/diagnostics/README.md) |
 | `crates/01_pure/federated_registry` | Distributed model discovery and registration | [federated_registry](../../crates/01_pure/federated_registry/README.md) |
-| `crates/01_pure/oxidize_core` | Core utilities, file systems, and traceability | [oxidize_core](../../crates/01_pure/oxidize_core/README.md) |
+| `crates/01_pure/oxidize_core` | Deterministic RNG, 3D mesh export, and grid boundary/iteration primitives | [oxidize_core](../../crates/01_pure/oxidize_core/README.md) |
+| `crates/01_pure/oxidize_traceability` | AST analysis, workspace traceability, maturity registry, VFS, and manifest discovery | [oxidize_traceability](../../crates/01_pure/oxidize_traceability/README.md) |
 | `crates/01_pure/math_commons` | Tolerances, constant registries, numeric traits | [math_commons](../../crates/01_pure/math_commons/README.md) |
 | `crates/01_pure/pure_math` | Pure mathematics and numerical algorithms | [pure_math](../../crates/01_pure/pure_math/README.md) |
 | `crates/02_engines/engine_linalg` | `#![no_std]` numerical linear algebra engine | [engine_linalg](../../crates/02_engines/engine_linalg/README.md) |

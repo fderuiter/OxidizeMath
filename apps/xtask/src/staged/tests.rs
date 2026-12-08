@@ -320,6 +320,7 @@ const EXPECTED_WEB_CRATES: &[&str] = &[
     "math_rng",
     "math_scalars",
     "oxidize_core",
+    "oxidize_traceability",
     "oxidize_wasm",
     "oxidizemath",
     "pure_math",

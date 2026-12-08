@@ -21,7 +21,7 @@ macro_rules! theory_verification {
             #[$crate::__macro_deps::verified_engine::verified]
             fn test_theory_verification() {
                 // Check that the module is registered in the shared engine registry
-                if !$crate::__macro_deps::oxidize_core::traceability::TraceabilityEngine::<$crate::__macro_deps::oxidize_core::vfs::DefaultVfs>::verify_module_registered($module_name) {
+                if !$crate::__macro_deps::oxidize_core::verify_module_registered($module_name) {
                     panic!("Traceability mismatch: module '{}' is not registered to any paper", $module_name);
                 }
 
@@ -44,9 +44,7 @@ macro_rules! mms_convergence_verification {
             #[$crate::__macro_deps::verified_engine::verified]
             fn test_mms_convergence_verification() {
                 assert!(
-                    $crate::__macro_deps::oxidize_core::traceability::TraceabilityEngine::<
-                        $crate::__macro_deps::oxidize_core::vfs::DefaultVfs,
-                    >::verify_module_registered($module_name),
+                    $crate::__macro_deps::oxidize_core::verify_module_registered($module_name),
                     "Traceability mismatch: module '{}' is not registered",
                     $module_name
                 );
@@ -69,9 +67,7 @@ macro_rules! property_invariant_verification {
             #[$crate::__macro_deps::verified_engine::verified]
             fn test_property_invariant_verification() {
                 assert!(
-                    $crate::__macro_deps::oxidize_core::traceability::TraceabilityEngine::<
-                        $crate::__macro_deps::oxidize_core::vfs::DefaultVfs,
-                    >::verify_module_registered($module_name),
+                    $crate::__macro_deps::oxidize_core::verify_module_registered($module_name),
                     "Traceability mismatch: module '{}' is not registered",
                     $module_name
                 );
@@ -94,9 +90,7 @@ macro_rules! golden_fixture_verification {
             #[$crate::__macro_deps::verified_engine::verified]
             fn test_golden_fixture_verification() {
                 assert!(
-                    $crate::__macro_deps::oxidize_core::traceability::TraceabilityEngine::<
-                        $crate::__macro_deps::oxidize_core::vfs::DefaultVfs,
-                    >::verify_module_registered($module_name),
+                    $crate::__macro_deps::oxidize_core::verify_module_registered($module_name),
                     "Traceability mismatch: module '{}' is not registered",
                     $module_name
                 );
@@ -119,9 +113,7 @@ macro_rules! interval_enclosure_verification {
             #[$crate::__macro_deps::verified_engine::verified]
             fn test_interval_enclosure_verification() {
                 assert!(
-                    $crate::__macro_deps::oxidize_core::traceability::TraceabilityEngine::<
-                        $crate::__macro_deps::oxidize_core::vfs::DefaultVfs,
-                    >::verify_module_registered($module_name),
+                    $crate::__macro_deps::oxidize_core::verify_module_registered($module_name),
                     "Traceability mismatch: module '{}' is not registered",
                     $module_name
                 );
@@ -155,9 +147,7 @@ macro_rules! formal_proof_verification {
                     assert!(!thm.trim().is_empty());
                 }
                 assert!(
-                    $crate::__macro_deps::oxidize_core::traceability::TraceabilityEngine::<
-                        $crate::__macro_deps::oxidize_core::vfs::DefaultVfs,
-                    >::verify_module_registered($module_name),
+                    $crate::__macro_deps::oxidize_core::verify_module_registered($module_name),
                     "Traceability mismatch: module '{}' is not registered",
                     $module_name
                 );
@@ -190,7 +180,7 @@ macro_rules! stochastic_signature_verification {
             #[$crate::__macro_deps::verified_engine::verified]
             fn test_stochastic_verification() {
                 // 1. Check that the module is registered in the shared engine registry
-                if !$crate::__macro_deps::oxidize_core::traceability::TraceabilityEngine::<$crate::__macro_deps::oxidize_core::vfs::DefaultVfs>::verify_module_registered($module_name) {
+                if !$crate::__macro_deps::oxidize_core::verify_module_registered($module_name) {
                     panic!("Traceability mismatch: module '{}' is not registered to any paper", $module_name);
                 }
 

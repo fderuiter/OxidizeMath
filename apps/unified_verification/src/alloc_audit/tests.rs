@@ -1,5 +1,5 @@
 use super::collect_alloc_audit_violations_in_dir;
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::fs;
 use std::sync::atomic::{AtomicUsize, Ordering};
 

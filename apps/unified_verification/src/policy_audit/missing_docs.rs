@@ -408,7 +408,7 @@ pub(crate) fn check_stale_member_missing_docs_caps(
     let Some(cfg) = &whitelist.missing_docs else {
         return true;
     };
-    let ws_root = oxidize_core::workspace::find_workspace_root_from(member_dir)
+    let ws_root = oxidize_traceability::workspace::find_workspace_root_from(member_dir)
         .unwrap_or_else(crate::manifest_cache::workspace_root_dir);
     let mut ok = true;
     for (key, &cap) in &cfg.files {

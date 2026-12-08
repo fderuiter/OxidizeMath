@@ -1,6 +1,6 @@
 use super::ApiItem;
 use super::visitor::ApiVisitor;
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -337,7 +337,7 @@ fn resolve_crate_root_and_pkg(crate_lib: &Path) -> Option<(PathBuf, String)> {
     let manifest_path = crate_root.join("Cargo.toml");
     let pkg_name = std::fs::read_to_string(&manifest_path)
         .ok()
-        .and_then(|raw| oxidize_core::workspace::parse_package_name_std(&raw))
+        .and_then(|raw| oxidize_traceability::workspace::parse_package_name_std(&raw))
         .or_else(|| {
             crate_root
                 .file_name()

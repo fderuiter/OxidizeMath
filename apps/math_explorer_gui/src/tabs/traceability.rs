@@ -26,11 +26,13 @@ pub struct TraceabilityTab {
     module_maturity_tiers:
         std::collections::BTreeMap<String, scientific_metadata::theory::MaturityTier>,
     live_proof_bindings:
-        std::collections::BTreeMap<String, oxidize_core::traceability::LeanProofBinding>,
+        std::collections::BTreeMap<String, oxidize_traceability::traceability::LeanProofBinding>,
     repo_path: Option<String>,
     user_picked_repo: bool,
     report_rx: Option<
-        std::sync::mpsc::Receiver<Result<oxidize_core::traceability::TraceabilityReport, String>>,
+        std::sync::mpsc::Receiver<
+            Result<oxidize_traceability::traceability::TraceabilityReport, String>,
+        >,
     >,
     cert_rx: Option<std::sync::mpsc::Receiver<Option<web_snapshot::VerificationCertificate>>>,
     certificate: Option<web_snapshot::VerificationCertificate>,
@@ -188,7 +190,10 @@ impl TraceabilityTab {
         });
     }
 
-    fn apply_scan_report(&mut self, report: oxidize_core::traceability::TraceabilityReport) {
+    fn apply_scan_report(
+        &mut self,
+        report: oxidize_traceability::traceability::TraceabilityReport,
+    ) {
         self.clear_results();
         self.orphaned_papers = report
             .orphaned_papers

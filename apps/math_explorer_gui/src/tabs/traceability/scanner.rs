@@ -1,5 +1,5 @@
 #[cfg(not(target_arch = "wasm32"))]
-use oxidize_core::vfs::VirtualFileSystem;
+use oxidize_traceability::vfs::VirtualFileSystem;
 #[cfg(not(target_arch = "wasm32"))]
 use std::future::Future;
 #[cfg(not(target_arch = "wasm32"))]
@@ -72,7 +72,7 @@ pub(super) fn validate_session_repo_path(raw: &str) -> Option<String> {
     if !canonical_candidate.is_dir() || !canonical_candidate.starts_with(&canonical_root) {
         return None;
     }
-    let normalized = oxidize_core::path_utils::normalize_path(&canonical_candidate);
+    let normalized = oxidize_traceability::path_utils::normalize_path(&canonical_candidate);
     (!normalized.is_empty()).then_some(normalized)
 }
 
@@ -129,7 +129,7 @@ pub(super) fn validate_picked_repo_path(path: &Path) -> Result<String, String> {
     let has_papers = has_confined_child(&canonical, "papers", true);
     match (has_registry, has_papers) {
         (true, true) => {
-            let normalized = oxidize_core::path_utils::normalize_path(&canonical);
+            let normalized = oxidize_traceability::path_utils::normalize_path(&canonical);
             if normalized.is_empty() {
                 Err("Selected directory resolved to an empty path.".to_string())
             } else {
@@ -283,12 +283,13 @@ fn compiled_gui_enabled_features() -> std::collections::BTreeSet<String> {
 fn compute_allowed_gui_scan_dirs(base_dir: &str) -> Option<std::collections::BTreeSet<String>> {
     let ws_root = if !base_dir.is_empty() {
         let p = PathBuf::from(base_dir);
-        oxidize_core::workspace::find_workspace_root_from(&p).or_else(canonical_workspace_root)
+        oxidize_traceability::workspace::find_workspace_root_from(&p)
+            .or_else(canonical_workspace_root)
     } else {
         canonical_workspace_root()
     }?;
     let enabled = compiled_gui_enabled_features();
-    let dirs = oxidize_core::workspace::compute_gui_snapshot_code_dirs(
+    let dirs = oxidize_traceability::workspace::compute_gui_snapshot_code_dirs(
         &ws_root,
         "math_explorer_gui",
         &enabled,
@@ -301,8 +302,8 @@ fn compute_allowed_gui_scan_dirs(base_dir: &str) -> Option<std::collections::BTr
 pub(super) async fn execute_workspace_scan<V: VirtualFileSystem>(
     vfs: V,
     base_dir: String,
-) -> Result<oxidize_core::traceability::TraceabilityReport, String> {
-    let engine = oxidize_core::traceability::TraceabilityEngine::new(vfs);
+) -> Result<oxidize_traceability::traceability::TraceabilityReport, String> {
+    let engine = oxidize_traceability::traceability::TraceabilityEngine::new(vfs);
     let (discovered_dirs, papers_dir) = engine.discover_workspace_dirs(&base_dir).await;
     let allowed_gui_dirs = compute_allowed_gui_scan_dirs(&base_dir);
     let filtered_dirs: Vec<&str> = discovered_dirs
@@ -327,7 +328,7 @@ pub(super) async fn execute_workspace_scan<V: VirtualFileSystem>(
 #[cfg(not(target_arch = "wasm32"))]
 fn execute_rooted_scan_blocking(
     repo_dir: &Path,
-) -> Result<oxidize_core::traceability::TraceabilityReport, String> {
+) -> Result<oxidize_traceability::traceability::TraceabilityReport, String> {
     let vfs = RootedVfs::new(repo_dir).map_err(|e| e.to_string())?;
     futures::executor::block_on(execute_workspace_scan(vfs, String::new()))
 }
@@ -335,7 +336,9 @@ fn execute_rooted_scan_blocking(
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn dispatch_native_refresh(
     repo_path: Option<String>,
-    tx: std::sync::mpsc::Sender<Result<oxidize_core::traceability::TraceabilityReport, String>>,
+    tx: std::sync::mpsc::Sender<
+        Result<oxidize_traceability::traceability::TraceabilityReport, String>,
+    >,
     cert_tx: std::sync::mpsc::Sender<Option<super::web_snapshot::VerificationCertificate>>,
 ) {
     if let Some(repo_dir) = repo_path {
@@ -349,11 +352,11 @@ pub(super) fn dispatch_native_refresh(
     }
 
     if let Some(ws_root) = canonical_workspace_root() {
-        let ws_norm = oxidize_core::path_utils::normalize_path(&ws_root);
+        let ws_norm = oxidize_traceability::path_utils::normalize_path(&ws_root);
         #[cfg(test)]
         {
             static DEFAULT_SCAN_CACHE: std::sync::OnceLock<
-                Result<oxidize_core::traceability::TraceabilityReport, String>,
+                Result<oxidize_traceability::traceability::TraceabilityReport, String>,
             > = std::sync::OnceLock::new();
             let cached = DEFAULT_SCAN_CACHE
                 .get_or_init(|| execute_rooted_scan_blocking(&ws_root))

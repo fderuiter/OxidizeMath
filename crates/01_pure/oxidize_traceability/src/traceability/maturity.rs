@@ -4,8 +4,10 @@ use scientific_metadata::theory::MaturityTier;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+#[cfg(target_arch = "wasm32")]
 const EMBEDDED_TRACEABILITY_TOML: &str =
     include_str!(concat!(env!("OUT_DIR"), "/traceability.toml"));
+#[cfg(target_arch = "wasm32")]
 const EMBEDDED_CRATE_MATURITIES_TOML: &str =
     include_str!(concat!(env!("OUT_DIR"), "/crate_maturities.toml"));
 const SKIP_PATH_SEGMENTS: &[&str] = &[
@@ -42,6 +44,7 @@ fn clean_key(raw: &str) -> &str {
     workspace_manifest::unquote_str_slice(raw).unwrap_or_else(|| raw.trim())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn maturity_level_to_tier(level: workspace_manifest::MaturityLevel) -> MaturityTier {
     match level {
         workspace_manifest::MaturityLevel::Experimental => MaturityTier::Experimental,
@@ -128,44 +131,64 @@ impl MaturityRegistry {
         }
     }
 
-    /// Returns the compile-time embedded workspace [`MaturityRegistry`].
-    pub fn embedded() -> Self {
-        let mut reg = Self::parse_toml_str(EMBEDDED_TRACEABILITY_TOML);
-        let staged_crates = Self::parse_toml_str(EMBEDDED_CRATE_MATURITIES_TOML);
-        for (crate_name, tier) in staged_crates.crates {
-            reg.crates.entry(crate_name).or_insert(tier);
+    #[cfg(not(target_arch = "wasm32"))]
+    fn load_from_disk(workspace_root: Option<&Path>) -> Self {
+        if let Some(root) = workspace_root {
+            let candidate = root.join("traceability.toml");
+            if let Ok(text) = std::fs::read_to_string(candidate) {
+                let mut reg = Self::parse_toml_str(&text);
+                reg.populate_crates_from_workspace(root);
+                return reg;
+            }
         }
-        reg
+        if let Ok(text) = std::fs::read_to_string("traceability.toml") {
+            let mut reg = Self::parse_toml_str(&text);
+            reg.populate_crates_from_workspace(Path::new("."));
+            return reg;
+        }
+        if let Some(root) = crate::workspace::find_workspace_root()
+            && let Ok(text) = std::fs::read_to_string(root.join("traceability.toml"))
+        {
+            let mut reg = Self::parse_toml_str(&text);
+            reg.populate_crates_from_workspace(&root);
+            return reg;
+        }
+        Self::default()
     }
 
-    /// Loads `traceability.toml` and crate metadata from `workspace_root` on native targets, or falls back to embedded TOML.
+    /// Returns the workspace [`MaturityRegistry`], embedded at compile time on `wasm32`
+    /// and cached from disk on native targets (falling back to an empty registry outside the workspace).
+    pub fn embedded() -> Self {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let mut reg = Self::parse_toml_str(EMBEDDED_TRACEABILITY_TOML);
+            let staged_crates = Self::parse_toml_str(EMBEDDED_CRATE_MATURITIES_TOML);
+            for (crate_name, tier) in staged_crates.crates {
+                reg.crates.entry(crate_name).or_insert(tier);
+            }
+            reg
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            static CACHED_HOST_REGISTRY: std::sync::OnceLock<MaturityRegistry> =
+                std::sync::OnceLock::new();
+            CACHED_HOST_REGISTRY
+                .get_or_init(|| Self::load_from_disk(None))
+                .clone()
+        }
+    }
+
+    /// Loads `traceability.toml` and crate metadata from `workspace_root` on native targets, or falls back to embedded TOML on `wasm32`.
     pub fn load_or_embedded(workspace_root: Option<&Path>) -> Self {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            if let Some(root) = workspace_root {
-                let candidate = root.join("traceability.toml");
-                if let Ok(text) = std::fs::read_to_string(candidate) {
-                    let mut reg = Self::parse_toml_str(&text);
-                    reg.populate_crates_from_workspace(root);
-                    return reg;
-                }
-            }
-            if let Ok(text) = std::fs::read_to_string("traceability.toml") {
-                let mut reg = Self::parse_toml_str(&text);
-                reg.populate_crates_from_workspace(Path::new("."));
-                return reg;
-            }
-            if let Some(root) = crate::workspace::find_workspace_root()
-                && let Ok(text) = std::fs::read_to_string(root.join("traceability.toml"))
-            {
-                let mut reg = Self::parse_toml_str(&text);
-                reg.populate_crates_from_workspace(&root);
-                return reg;
-            }
+            Self::load_from_disk(workspace_root)
         }
         #[cfg(target_arch = "wasm32")]
-        let _ = workspace_root;
-        Self::embedded()
+        {
+            let _ = workspace_root;
+            Self::embedded()
+        }
     }
 
     /// Looks up the explicit [`MaturityTier`] for `crate_name`.

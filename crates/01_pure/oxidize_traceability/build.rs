@@ -1,4 +1,4 @@
-//! Stages workspace `traceability.toml` and crate maturity metadata into `OUT_DIR`.
+//! Stages workspace `traceability.toml` and crate maturity metadata into `OUT_DIR` on `wasm32`.
 
 use std::env;
 use std::fs;
@@ -40,6 +40,10 @@ fn generate_crate_maturities_toml(ws_root: &Path) -> String {
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    if env::var("CARGO_CFG_TARGET_ARCH").as_deref() != Ok("wasm32") {
+        return;
+    }
+
     let manifest_dir = PathBuf::from(
         env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set by Cargo"),
     );

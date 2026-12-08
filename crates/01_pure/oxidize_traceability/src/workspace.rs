@@ -26,7 +26,7 @@ const MAX_ANCESTOR_DEPTH: usize = 32;
 ///
 /// # Example
 /// ```
-/// use oxidize_core::workspace::find_workspace_root_from;
+/// use oxidize_traceability::workspace::find_workspace_root_from;
 /// use std::path::Path;
 ///
 /// let _ = find_workspace_root_from(Path::new("."));
@@ -57,7 +57,7 @@ pub fn find_workspace_root_from(start: &Path) -> Option<PathBuf> {
 ///
 /// # Example
 /// ```
-/// use oxidize_core::workspace::find_workspace_root;
+/// use oxidize_traceability::workspace::find_workspace_root;
 ///
 /// let _ = find_workspace_root();
 /// ```

@@ -1,7 +1,7 @@
 use super::coverage::collect_llvm_cov_json_with;
 use super::*;
 use crate::whitelist::{OptOutAllowEntry, VerifySuiteConfig};
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::path::Path;
 use std::process::Command;
 
@@ -212,10 +212,13 @@ fn test_collect_rs_files_and_unverified_modules() {
     }
 
     let pure_dir =
-        oxidize_core::workspace::find_package_member_path_std(Path::new("."), "pure_math").unwrap();
-    let core_dir =
-        oxidize_core::workspace::find_package_member_path_std(Path::new("."), "oxidize_core")
+        oxidize_traceability::workspace::find_package_member_path_std(Path::new("."), "pure_math")
             .unwrap();
+    let core_dir = oxidize_traceability::workspace::find_package_member_path_std(
+        Path::new("."),
+        "oxidize_core",
+    )
+    .unwrap();
     let unverified = check_unverified_modules(&[
         "crates/04_bindings/egui_plot".to_string(),
         pure_dir.clone(),
@@ -317,11 +320,16 @@ fn test_collect_llvm_cov_json_cleans_only_after_parsing() {
 fn test_comment_markers_in_vfs_and_accessibility_never_mark_files_or_crates_verified() {
     let _lock = crate::DIR_LOCK.lock().unwrap();
     let ws_root = crate::manifest_cache::workspace_root_dir();
-    let core_rel = oxidize_core::workspace::find_package_member_path_std(&ws_root, "oxidize_core")
-        .expect("oxidize_core member path");
-    let gui_rel =
-        oxidize_core::workspace::find_package_member_path_std(&ws_root, "math_explorer_gui")
-            .expect("math_explorer_gui member path");
+    let core_rel = oxidize_traceability::workspace::find_package_member_path_std(
+        &ws_root,
+        "oxidize_traceability",
+    )
+    .expect("oxidize_traceability member path");
+    let gui_rel = oxidize_traceability::workspace::find_package_member_path_std(
+        &ws_root,
+        "math_explorer_gui",
+    )
+    .expect("math_explorer_gui member path");
     let vfs_path = ws_root.join(&core_rel).join("src/vfs.rs");
     let acc_path = ws_root.join(&gui_rel).join("src/accessibility.rs");
 

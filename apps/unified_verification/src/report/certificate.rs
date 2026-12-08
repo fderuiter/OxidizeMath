@@ -9,7 +9,7 @@ use super::{
     evaluate_integrity_gates_with_pyramid, find_unverified_crates_with_cache,
     load_suite_and_debt_configs_strict,
 };
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -189,7 +189,7 @@ fn evaluate_fast_static_floors(
 ) -> GateEvaluation {
     let ratio = |n: f64, d: f64| if d > 0.0 { n / d } else { 0.0 };
     let mut tier_counts = BTreeMap::new();
-    for key in oxidize_core::traceability::CANONICAL_PYRAMID_TIERS {
+    for key in oxidize_traceability::traceability::CANONICAL_PYRAMID_TIERS {
         tier_counts.insert(key.to_string(), 1);
     }
     tier_counts.insert("Tier5_Interval".to_string(), trust.interval_bounds.len());
@@ -213,7 +213,7 @@ fn evaluate_fast_static_floors(
         ),
         test_assertion_density: ratio(metrics.test_asserts, metrics.test_funcs),
         passed: false,
-        certified_solvers: oxidize_core::traceability::CERTIFIED_SOLVER_COUNT,
+        certified_solvers: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
         max_interval_width: max_width,
         tier_counts,
         interval_bounds: trust.interval_bounds.clone(),

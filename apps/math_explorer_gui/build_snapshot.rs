@@ -2,13 +2,15 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use crate::build_stage::resolve_gui_workspace_paths;
-use oxidize_core::path_utils;
-use oxidize_core::traceability::{
+use oxidize_traceability::path_utils;
+use oxidize_traceability::traceability::{
     LeanProofBinding, TraceabilityEngine, TraceabilityManifestPayload, TraceabilityReport,
     VerificationCertificate, CERTIFIED_SOLVER_COUNT,
 };
-use oxidize_core::vfs::VirtualFileSystem;
-use oxidize_core::workspace::{compute_gui_snapshot_code_dirs, discover_workspace_packages};
+use oxidize_traceability::vfs::VirtualFileSystem;
+use oxidize_traceability::workspace::{
+    compute_gui_snapshot_code_dirs, discover_workspace_packages,
+};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;

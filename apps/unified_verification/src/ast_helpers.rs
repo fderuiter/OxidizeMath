@@ -5,15 +5,15 @@ pub(crate) const MAX_TYPE_UNWRAP_STEPS: usize = 32;
 /// Executes `f` against a shared read-only workspace `AstCache` owned by a dedicated worker
 /// thread so `!Send` `syn::File` spans never cross threads while avoiding repeated re-parses.
 pub(crate) fn with_workspace_ast_cache<R: Send + 'static>(
-    f: impl FnOnce(&mut oxidize_core::traceability::AstCache) -> R + Send + 'static,
+    f: impl FnOnce(&mut oxidize_traceability::traceability::AstCache) -> R + Send + 'static,
 ) -> R {
-    type Job = Box<dyn FnOnce(&mut oxidize_core::traceability::AstCache) + Send>;
+    type Job = Box<dyn FnOnce(&mut oxidize_traceability::traceability::AstCache) + Send>;
     static WORKER: std::sync::OnceLock<std::sync::Mutex<std::sync::mpsc::SyncSender<Job>>> =
         std::sync::OnceLock::new();
     let tx = WORKER.get_or_init(|| {
         let (tx, rx) = std::sync::mpsc::sync_channel::<Job>(0);
         std::thread::spawn(move || {
-            let mut cache = oxidize_core::traceability::AstCache::new();
+            let mut cache = oxidize_traceability::traceability::AstCache::new();
             while let Ok(job) = rx.recv() {
                 job(&mut cache);
             }

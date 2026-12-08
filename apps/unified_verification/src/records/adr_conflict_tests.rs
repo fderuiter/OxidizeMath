@@ -3,7 +3,7 @@ use super::tests::{commit_file, git_in_test, init_temp_repo, stage_file};
 use super::{verify_records_in_dir, verify_records_in_dir_opts};
 use crate::report::{self, DebtSources};
 use crate::whitelist::VerifySuiteConfig;
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::fs;
 use std::path::Path;
 use std::process::Command;

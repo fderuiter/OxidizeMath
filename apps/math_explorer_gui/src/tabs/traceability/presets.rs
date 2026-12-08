@@ -86,7 +86,7 @@ impl TraceabilityTab {
         };
         let canonical = resolved.canonicalize().ok()?;
         let rel = canonical.strip_prefix(&ws_root).ok()?;
-        let norm = oxidize_core::path_utils::normalize_path(rel);
+        let norm = oxidize_traceability::path_utils::normalize_path(rel);
         let clean = norm.trim_matches('/');
         (!clean.is_empty()).then(|| clean.to_string())
     }

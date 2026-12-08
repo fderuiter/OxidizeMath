@@ -211,7 +211,7 @@ pub(crate) fn detect_clones_in_ast(path: &Path, ast: &syn::File) -> Vec<String> 
 }
 
 pub fn run_clone_detector() -> bool {
-    let mut cache = oxidize_core::traceability::AstCache::new();
+    let mut cache = oxidize_traceability::traceability::AstCache::new();
     run_clone_detector_with_cache(&mut cache)
 }
 
@@ -235,7 +235,7 @@ fn is_clone_detector_candidate(path_str: &str) -> bool {
 
 pub(crate) fn run_clone_detector_for_files_with_cache(
     files: &[String],
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
     let candidates: Vec<&Path> = files
         .iter()
@@ -263,7 +263,9 @@ pub(crate) fn run_clone_detector_for_files_with_cache(
     flags_found == 0
 }
 
-pub fn run_clone_detector_with_cache(cache: &mut oxidize_core::traceability::AstCache) -> bool {
+pub fn run_clone_detector_with_cache(
+    cache: &mut oxidize_traceability::traceability::AstCache,
+) -> bool {
     println!("Running Clone Detector on first-party repository...");
     let mut flags_found = 0;
     let first_party_dirs = ["crates", "apps", "math_explorer", "math_explorer_gui"];

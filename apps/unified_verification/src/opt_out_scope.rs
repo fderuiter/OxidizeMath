@@ -1,8 +1,8 @@
 use crate::whitelist::{
     VerifySuiteConfig, WORKSPACE_WHITELIST_CANDIDATES, load_whitelist_or_default,
 };
-use oxidize_core::ast_visitor::{file_level_opt_out_reason, is_dedicated_test_path};
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::ast_visitor::{file_level_opt_out_reason, is_dedicated_test_path};
+use oxidize_traceability::traceability::AstCache;
 use std::path::{Path, PathBuf};
 
 fn normalize_rel(path: &Path) -> String {
@@ -57,14 +57,18 @@ pub(crate) fn resolve_inherited_opt_out(
         return None;
     }
     let entry = cache.get_or_load_fs(file_path)?;
-    if !oxidize_core::traceability::TraceabilityEngine::<oxidize_core::vfs::DefaultVfs>::extract_citations(&entry.content).is_empty() {
+    if !oxidize_traceability::traceability::TraceabilityEngine::<
+        oxidize_traceability::vfs::DefaultVfs,
+    >::extract_citations(&entry.content)
+    .is_empty()
+    {
         return None;
     }
     if let Some(ast) = entry.ast.as_ref() {
         if file_level_opt_out_reason(ast).is_some() {
             return None;
         }
-        let mut probe = oxidize_core::ast_visitor::AstVisitor::new();
+        let mut probe = oxidize_traceability::ast_visitor::AstVisitor::new();
         syn::visit::Visit::visit_file(&mut probe, ast);
         if probe.prod_funcs == 0 || probe.verified_funcs > 0 || !probe.verified_modules.is_empty() {
             return None;

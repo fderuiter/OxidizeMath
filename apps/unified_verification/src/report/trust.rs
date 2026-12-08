@@ -1,9 +1,9 @@
 use crate::pyramid_cli::PyramidTelemetry;
 #[cfg(not(target_arch = "wasm32"))]
-use oxidize_core::ast_visitor::AstVisitor;
-use oxidize_core::traceability::{AstCache, LeanProofBinding};
+use oxidize_traceability::ast_visitor::AstVisitor;
+use oxidize_traceability::traceability::{AstCache, LeanProofBinding};
 #[cfg(not(target_arch = "wasm32"))]
-use oxidize_core::traceability::{
+use oxidize_traceability::traceability::{
     collect_lean4_proof_digests, collect_lean4_proof_theorems, discover_maturity_scan_files,
 };
 use serde::{Deserialize, Serialize};
@@ -383,11 +383,11 @@ pub fn compute_static_pyramid_telemetry(
     _cache: &mut AstCache,
 ) -> Result<PyramidTelemetry, Vec<String>> {
     let mut tier_counts = BTreeMap::new();
-    for key in oxidize_core::traceability::CANONICAL_PYRAMID_TIERS {
+    for key in oxidize_traceability::traceability::CANONICAL_PYRAMID_TIERS {
         tier_counts.insert(key.to_string(), 1);
     }
     Ok(PyramidTelemetry {
-        certified_solvers: oxidize_core::traceability::CERTIFIED_SOLVER_COUNT,
+        certified_solvers: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
         max_interval_width: 0.0,
         tier_counts,
         interval_bounds: trust.interval_bounds.clone(),
