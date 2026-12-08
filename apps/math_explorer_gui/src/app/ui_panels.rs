@@ -382,6 +382,12 @@ fn render_appearance_and_help_menus(
         }
     });
 
+    crate::accessibility::popover::render_menu_bar_accessibility_button(
+        ui,
+        &mut app.chrome.show_accessibility_popover,
+        ctx,
+    );
+
     ui.menu_button("Help", |ui| {
         if ui
             .checkbox(&mut app.chrome.show_help_menu, "Keyboard Shortcuts")

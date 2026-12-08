@@ -2831,10 +2831,12 @@ dependencies = [
 name = "math_explorer_gui"
 version = "0.5.0"
 dependencies = [
+ "accesskit_consumer",
  "chrono",
  "console_error_panic_hook",
  "diagnostics",
  "eframe",
+ "egui_glow",
  "egui_plot",
  "engine_linalg",
  "engine_opt",

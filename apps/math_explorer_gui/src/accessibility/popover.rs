@@ -1,0 +1,300 @@
+//! `Accessibility & Speech` popover UI and top-bar trigger controls.
+
+use crate::accessibility::{announce_live_status, speech, with_live_region, AccessibleHoverText};
+use eframe::egui;
+
+/// Renders the `Accessibility` button in the persistent domain switcher bar.
+pub fn render_domain_bar_accessibility_button(
+    ui: &mut egui::Ui,
+    show_popover: &mut bool,
+    ctx: &egui::Context,
+) {
+    let is_open = *show_popover;
+    let button = if is_open {
+        let label = egui::RichText::new("Accessibility")
+            .strong()
+            .color(ui.visuals().selection.stroke.color);
+        egui::Button::new(label).fill(ui.visuals().selection.bg_fill)
+    } else {
+        egui::Button::new("Accessibility")
+    };
+    let resp = ui
+        .add(button)
+        .accessible_hover_text("Open Accessibility & Speech controls");
+    if resp.clicked() {
+        *show_popover = !*show_popover;
+        let msg = if *show_popover {
+            "Accessibility and speech controls opened"
+        } else {
+            "Accessibility and speech controls closed"
+        };
+        announce_live_status(ctx, msg);
+    }
+}
+
+/// Renders the `Accessibility` menu popover trigger in the top menu bar.
+#[cfg(any(not(target_os = "macos"), test))]
+pub fn render_menu_bar_accessibility_button(
+    ui: &mut egui::Ui,
+    show_popover: &mut bool,
+    ctx: &egui::Context,
+) {
+    ui.menu_button("Accessibility", |ui| {
+        ui.set_min_width(290.0);
+        render_accessibility_popover_contents(ui, ctx);
+        ui.separator();
+        if ui
+            .checkbox(show_popover, "Pin Floating Accessibility & Speech Popover")
+            .clicked()
+        {
+            ui.close();
+        }
+    });
+}
+
+/// Renders the floating `Accessibility & Speech` popover anchored at top-right when open.
+pub fn render_accessibility_popover(ctx: &egui::Context, show_popover: &mut bool) {
+    if !*show_popover {
+        return;
+    }
+    if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        *show_popover = false;
+        announce_live_status(ctx, "Accessibility and speech controls closed");
+        return;
+    }
+
+    let screen = ctx.content_rect();
+    let anchor = egui::pos2((screen.max.x - 324.0).max(12.0), screen.min.y + 72.0);
+    egui::Area::new(egui::Id::new("accessibility_speech_popover"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(anchor)
+        .show(ctx, |ui| {
+            let frame = egui::Frame::popup(ui.style())
+                .inner_margin(egui::Margin::same(12))
+                .corner_radius(egui::CornerRadius::same(8));
+            frame.show(ui, |ui| {
+                ui.set_width(296.0);
+                render_accessibility_popover_contents(ui, ctx);
+            });
+        });
+}
+
+/// Renders the core `Accessibility & Speech` controls inside a menu or floating popover.
+pub fn render_accessibility_popover_contents(ui: &mut egui::Ui, ctx: &egui::Context) {
+    let audio_state = crate::audio::snapshot_ui_state();
+    ui.horizontal(|ui| {
+        ui.label(egui::RichText::new("Accessibility & Speech").strong());
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.label(egui::RichText::new("ARIA Live").monospace().small().weak());
+        });
+    });
+    ui.separator();
+
+    speech::with_speech_controller_mut(|ctrl| {
+        render_voice_toggle_row(ui, ctx, ctrl, audio_state.muted);
+        ui.add_space(4.0);
+        render_speech_volume_row(ui, ctrl, audio_state.master_volume, audio_state.muted);
+        ui.add_space(4.0);
+        render_speech_rate_row(ui, ctrl);
+        ui.add_space(4.0);
+        render_ducking_toggle_row(ui, ctx, ctrl);
+    });
+
+    ui.add_space(6.0);
+    render_last_announcement_box(ui);
+}
+
+fn render_voice_toggle_row(
+    ui: &mut egui::Ui,
+    ctx: &egui::Context,
+    ctrl: &mut speech::SpeechController,
+    audio_muted: bool,
+) {
+    let status = if !ctrl.voice_readout_enabled {
+        "Off (Muted on startup)"
+    } else if audio_muted {
+        "Paused (Master Audio Muted)"
+    } else {
+        "Active (Linked to Gain)"
+    };
+    ui.horizontal(|ui| {
+        ui.vertical(|ui| {
+            ui.label("Voice Readout");
+            ui.label(egui::RichText::new(status).small().weak());
+        });
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let resp = ui
+                .checkbox(&mut ctrl.voice_readout_enabled, "")
+                .accessible_hover_text("Enable or disable spoken widget voice readout");
+            if resp.changed() {
+                if !ctrl.voice_readout_enabled {
+                    ctrl.on_audio_muted();
+                    announce_live_status(ctx, "Voice readout disabled");
+                } else {
+                    announce_live_status(ctx, "Voice readout enabled");
+                }
+            }
+        });
+    });
+}
+
+fn render_speech_volume_row(
+    ui: &mut egui::Ui,
+    ctrl: &mut speech::SpeechController,
+    master_gain: f32,
+    audio_muted: bool,
+) {
+    let effective_pct = if ctrl.voice_readout_enabled {
+        (ctrl.effective_volume(master_gain, audio_muted) * 100.0).round() as u32
+    } else {
+        (master_gain.clamp(0.0, 1.0) * 100.0).round() as u32
+    };
+    ui.add_enabled_ui(ctrl.voice_readout_enabled && !audio_muted, |ui| {
+        ui.horizontal(|ui| {
+            ui.label("Speech Volume (Linked to Gain)");
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(
+                    egui::RichText::new(format!("{effective_pct}%"))
+                        .monospace()
+                        .small(),
+                );
+            });
+        });
+        ui.spacing_mut().slider_width = (ui.available_width() - 8.0).max(160.0);
+        ui.add(
+            egui::Slider::new(&mut ctrl.speech_volume, 0.0..=1.0)
+                .show_value(false)
+                .step_by(0.05),
+        );
+    });
+}
+
+fn render_speech_rate_row(ui: &mut egui::Ui, ctrl: &mut speech::SpeechController) {
+    ui.horizontal(|ui| {
+        ui.label("Speech Rate");
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.label(
+                egui::RichText::new(format!("{:.1}x", ctrl.clamped_rate()))
+                    .monospace()
+                    .small(),
+            );
+        });
+    });
+    ui.spacing_mut().slider_width = (ui.available_width() - 8.0).max(160.0);
+    ui.add(
+        egui::Slider::new(
+            &mut ctrl.speech_rate,
+            speech::MIN_SPEECH_RATE..=speech::MAX_SPEECH_RATE,
+        )
+        .show_value(false)
+        .step_by(0.1),
+    );
+}
+
+fn render_ducking_toggle_row(
+    ui: &mut egui::Ui,
+    ctx: &egui::Context,
+    ctrl: &mut speech::SpeechController,
+) {
+    ui.horizontal(|ui| {
+        ui.label("Duck Speech During Live Alerts");
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let resp = ui
+                .checkbox(&mut ctrl.duck_during_live_alerts, "")
+                .accessible_hover_text("Pause widget speech while polite or assertive alerts play");
+            if resp.changed() {
+                let msg = if ctrl.duck_during_live_alerts {
+                    "Speech ducking during live alerts enabled"
+                } else {
+                    "Speech ducking during live alerts disabled"
+                };
+                announce_live_status(ctx, msg);
+            }
+        });
+    });
+}
+
+fn render_last_announcement_box(ui: &mut egui::Ui) {
+    let (polite, assertive) = with_live_region(|r| {
+        (
+            r.active_polite_message().to_owned(),
+            r.active_assertive_message().to_owned(),
+        )
+    });
+    let readout = if !assertive.is_empty() {
+        format!("Last Assertive Alert: {assertive}")
+    } else if !polite.is_empty() {
+        format!("Last Polite Announcement: {polite}")
+    } else {
+        "Last Polite Announcement: Ready".to_owned()
+    };
+    egui::Frame::group(ui.style())
+        .inner_margin(egui::Margin::same(8))
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.label(egui::RichText::new(readout).monospace().small().weak());
+        });
+}
+
+/// Projects polite and assertive [`super::TwinSlotLiveRegion`] slots into the `AccessKit` tree
+/// as atomic `Role::Status` (`Live::Polite`) and `Role::Alert` (`Live::Assertive`) nodes.
+pub fn emit_live_region_accesskit_nodes(ctx: &egui::Context) {
+    let (polite_slot, polite_msg, assertive_slot, assertive_msg) = with_live_region(|r| {
+        (
+            r.polite_active_slot,
+            r.active_polite_message().to_owned(),
+            r.assertive_active_slot,
+            r.active_assertive_message().to_owned(),
+        )
+    });
+    egui::Area::new(egui::Id::new("a11y_live_regions"))
+        .order(egui::Order::Background)
+        .interactable(false)
+        .fixed_pos(egui::Pos2::ZERO)
+        .show(ctx, |ui| {
+            emit_single_live_slot(
+                ui,
+                "a11y_live_polite",
+                polite_slot,
+                &polite_msg,
+                egui::accesskit::Role::Status,
+                egui::accesskit::Live::Polite,
+            );
+            emit_single_live_slot(
+                ui,
+                "a11y_live_assertive",
+                assertive_slot,
+                &assertive_msg,
+                egui::accesskit::Role::Alert,
+                egui::accesskit::Live::Assertive,
+            );
+        });
+}
+
+fn emit_single_live_slot(
+    ui: &mut egui::Ui,
+    prefix: &str,
+    active_slot: usize,
+    message: &str,
+    role: egui::accesskit::Role,
+    live: egui::accesskit::Live,
+) {
+    for slot_idx in 0..2usize {
+        let slot_id = ui.make_persistent_id((prefix, slot_idx));
+        let _ = ui.interact(
+            egui::Rect::from_min_size(egui::Pos2::ZERO, egui::Vec2::ZERO),
+            slot_id,
+            egui::Sense::hover(),
+        );
+        let slot_text = if slot_idx == active_slot { message } else { "" };
+        ui.ctx().accesskit_node_builder(slot_id, |builder| {
+            builder.set_role(role);
+            builder.set_live(live);
+            builder.set_live_atomic();
+            if !slot_text.is_empty() {
+                builder.set_label(slot_text);
+                builder.set_value(slot_text);
+            }
+        });
+    }
+}

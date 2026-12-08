@@ -1,4 +1,4 @@
-//! Post-boot WebGL context loss and in-place `eframe::WebRunner` restoration coordinator.
+//! Post-boot WebGL context loss and in-place custom `web_runner::WebRunner` restoration coordinator.
 //!
 //! Intercepts `webglcontextlost` and `webglcontextrestored` on `#the_canvas_id`, extracts and
 //! persists [`WorkspaceRecoverySnapshot`], calls `WebRunner::destroy()` to immediately silence
@@ -35,7 +35,7 @@ enum RecoveryPhase {
 
 struct RecoveryRuntime {
     canvas: web_sys::HtmlCanvasElement,
-    active_runner: Option<eframe::WebRunner>,
+    active_runner: Option<crate::web_runner::WebRunner>,
     saved_snapshot: Option<WorkspaceRecoverySnapshot>,
     storage_blocked: bool,
     epoch: u64,
@@ -44,7 +44,7 @@ struct RecoveryRuntime {
 }
 
 impl RecoveryRuntime {
-    fn new(canvas: web_sys::HtmlCanvasElement, runner: eframe::WebRunner) -> Self {
+    fn new(canvas: web_sys::HtmlCanvasElement, runner: crate::web_runner::WebRunner) -> Self {
         Self {
             canvas,
             active_runner: Some(runner),
@@ -166,8 +166,7 @@ fn on_context_lost(event: &web_sys::Event, runtime_rc: &Rc<RefCell<RecoveryRunti
         let epoch = rt.epoch;
         let runner = rt.active_runner.take();
         if let Some(ref active) = runner {
-            if let Some(mut app) = active.app_mut::<MathExplorerApp>() {
-                let snap = app.capture_recovery_snapshot();
+            if let Some(snap) = active.with_app_mut(|app| app.capture_recovery_snapshot()) {
                 let blocked =
                     !persist_envelope_to_local_storage(window.as_ref(), &snap.envelope_json);
                 rt.saved_snapshot = Some(snap);
@@ -199,25 +198,20 @@ fn spawn_runner_restart(
     epoch: u64,
 ) {
     wasm_bindgen_futures::spawn_local(async move {
-        let new_runner = eframe::WebRunner::new();
+        let new_runner = crate::web_runner::WebRunner::new();
         let ctx_slot: Rc<RefCell<Option<eframe::egui::Context>>> = Rc::new(RefCell::new(None));
         let ctx_slot_init = Rc::clone(&ctx_slot);
 
         let start_res = new_runner
-            .start(
-                canvas,
-                eframe::WebOptions::default(),
-                Box::new(move |cc| {
-                    cc.egui_ctx.options_mut(|o| o.screen_reader = false);
-                    accessibility::dom_overlay::install_accesskit_dom_overlay(&cc.egui_ctx);
-                    let mut app = MathExplorerApp::new(cc);
-                    if let Some(ref snap) = snapshot {
-                        app.restore_recovery_snapshot(snap, &cc.egui_ctx);
-                    }
-                    *ctx_slot_init.borrow_mut() = Some(cc.egui_ctx.clone());
-                    Ok(Box::new(app))
-                }),
-            )
+            .start(canvas, move |cc| {
+                cc.egui_ctx.options_mut(|o| o.screen_reader = false);
+                let mut app = MathExplorerApp::new(cc);
+                if let Some(ref snap) = snapshot {
+                    app.restore_recovery_snapshot(snap, &cc.egui_ctx);
+                }
+                *ctx_slot_init.borrow_mut() = Some(cc.egui_ctx.clone());
+                app
+            })
             .await;
 
         finish_runner_restart(new_runner, start_res, &runtime_rc, &ctx_slot, epoch);
@@ -225,7 +219,7 @@ fn spawn_runner_restart(
 }
 
 fn finish_runner_restart(
-    new_runner: eframe::WebRunner,
+    new_runner: crate::web_runner::WebRunner,
     start_res: Result<(), JsValue>,
     runtime_rc: &Rc<RefCell<RecoveryRuntime>>,
     ctx_slot: &Rc<RefCell<Option<eframe::egui::Context>>>,
@@ -346,7 +340,7 @@ pub(crate) fn install_webgl_recovery(
     canvas: &web_sys::HtmlCanvasElement,
     doc: &web_sys::Document,
     window: Option<&web_sys::Window>,
-    runner: eframe::WebRunner,
+    runner: crate::web_runner::WebRunner,
 ) {
     let runtime_rc = Rc::new(RefCell::new(RecoveryRuntime::new(canvas.clone(), runner)));
     bind_download_button(doc, &runtime_rc);

@@ -53,8 +53,9 @@ html[data-theme="dark"] {
     --shell-secondary-hover-border: #64748b;
     --shell-secondary-hover-outline: none;
     --shell-focus-outline: 2px solid #60a5fa;
-    --shell-canvas-focus-outline: 2px solid #f59e0b;
     --shell-focus-border-color: currentColor;
+    --shell-canvas-focus-outline: #facc38;
+    --shell-canvas-focus-inner: #e2e2e8;
     --shell-details-bg: #0c0c0e;
     --shell-details-border: 1px solid #262630;
     --shell-details-fg: #fca5a5;
@@ -110,7 +111,8 @@ html[data-theme="dark"] {
         --shell-secondary-border: 1px solid #94a3b8;
         --shell-secondary-hover-bg: #e2e8f0;
         --shell-secondary-hover-border: #64748b;
-        --shell-canvas-focus-outline: 2px solid #0048ba;
+        --shell-canvas-focus-outline: #985200;
+        --shell-canvas-focus-inner: #18181b;
         --shell-details-bg: #fef2f2;
         --shell-details-border: 1px solid #fecaca;
         --shell-details-fg: #991b1b;
@@ -178,8 +180,9 @@ html[data-theme="dark"] {
         --shell-secondary-hover-border: #ffff00;
         --shell-secondary-hover-outline: 2px solid #ffff00;
         --shell-focus-outline: 2px solid #ffff00;
-        --shell-canvas-focus-outline: 2px solid #ffff00;
         --shell-focus-border-color: #ffff00;
+        --shell-canvas-focus-outline: #ffe600;
+        --shell-canvas-focus-inner: #ffffff;
         --shell-details-bg: #000000;
         --shell-details-border: 2px solid #ffffff;
         --shell-details-fg: #ffff00;
@@ -235,7 +238,8 @@ html[data-theme="light"] {
     --shell-secondary-border: 1px solid #94a3b8;
     --shell-secondary-hover-bg: #e2e8f0;
     --shell-secondary-hover-border: #64748b;
-    --shell-canvas-focus-outline: 2px solid #0048ba;
+    --shell-canvas-focus-outline: #985200;
+    --shell-canvas-focus-inner: #18181b;
     --shell-details-bg: #fef2f2;
     --shell-details-border: 1px solid #fecaca;
     --shell-details-fg: #991b1b;
@@ -301,8 +305,9 @@ html[data-theme="high-contrast"] {
     --shell-secondary-hover-border: #ffff00;
     --shell-secondary-hover-outline: 2px solid #ffff00;
     --shell-focus-outline: 2px solid #ffff00;
-    --shell-canvas-focus-outline: 2px solid #ffff00;
     --shell-focus-border-color: #ffff00;
+    --shell-canvas-focus-outline: #ffe600;
+    --shell-canvas-focus-inner: #ffffff;
     --shell-details-bg: #000000;
     --shell-details-border: 2px solid #ffffff;
     --shell-details-fg: #ffff00;

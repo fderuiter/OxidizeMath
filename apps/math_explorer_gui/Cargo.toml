@@ -75,6 +75,7 @@ or = ["math_explorer/or", "pure_math"]
 physics = ["math_explorer/physics", "pure_math"]
 
 [dependencies]
+accesskit_consumer = { workspace = true }
 federated_registry = { path = "../../crates/01_pure/federated_registry" }
 eframe = { workspace = true }
 egui_plot = { version = "0.34.1", features = ["serde"] }
@@ -109,6 +110,7 @@ muda = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 console_error_panic_hook = { workspace = true }
+egui_glow = { workspace = true }
 wasm-bindgen = { workspace = true }
 js-sys = { workspace = true }
 web-sys = { workspace = true, features = [
@@ -123,33 +125,59 @@ web-sys = { workspace = true, features = [
     "BiquadFilterType",
     "Blob",
     "BlobPropertyBag",
+    "Clipboard",
+    "ClipboardEvent",
+    "CompositionEvent",
     "CssStyleDeclaration",
+    "DataTransfer",
     "Document",
+    "DomRect",
     "DynamicsCompressorNode",
     "Element",
     "ErrorEvent",
     "Event",
     "EventInit",
+    "EventTarget",
+    "FocusEvent",
     "GainNode",
     "History",
     "HtmlCanvasElement",
+    "HtmlCollection",
     "HtmlElement",
     "HtmlInputElement",
+    "InputEvent",
+    "KeyboardEvent",
     "Location",
     "MediaQueryList",
     "MessageEvent",
+    "MouseEvent",
     "Navigator",
     "Node",
     "NodeList",
     "OscillatorNode",
     "OscillatorType",
+    "Performance",
     "PeriodicWave",
     "PeriodicWaveOptions",
+    "PointerEvent",
+    "ResizeObserver",
+    "ResizeObserverEntry",
     "Response",
+    "ShadowRoot",
+    "ShadowRootInit",
+    "ShadowRootMode",
     "SpeechSynthesis",
+    "SpeechSynthesisUtterance",
     "StereoPannerNode",
     "Storage",
+    "Touch",
+    "TouchEvent",
+    "TouchList",
+    "UiEvent",
     "Url",
+    "WebGl2RenderingContext",
+    "WebGlRenderingContext",
+    "WheelEvent",
     "Window",
     "Worker",
     "WorkerOptions",

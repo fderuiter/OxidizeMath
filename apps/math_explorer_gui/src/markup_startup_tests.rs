@@ -415,7 +415,7 @@ fn test_recovery_download_and_webgl_in_place_recovery_contracts() {
         "\"webglcontextrestored\"",
         "capture_recovery_snapshot()",
         "restore_recovery_snapshot(",
-        "eframe::WebRunner::new()",
+        "crate::web_runner::WebRunner::new()",
     ] {
         assert!(
             WEBGL_RECOVERY_RS.contains(rust_contract)
@@ -426,5 +426,11 @@ fn test_recovery_download_and_webgl_in_place_recovery_contracts() {
     assert!(
         APP_MOD_RS.contains("fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any>"),
         "MathExplorerApp must implement eframe::App::as_any_mut on wasm32"
+    );
+    assert!(
+        SHELL_BASE_CSS.contains("#the_canvas_id:focus-visible")
+            && !SHELL_BASE_CSS.contains("outline: none")
+            && SHELL_A11Y_CSS.contains("#the_canvas_id:focus-visible"),
+        "Web shell CSS must preserve a visible #the_canvas_id:focus-visible outline across themes and forced-colors"
     );
 }
