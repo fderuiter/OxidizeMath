@@ -318,12 +318,12 @@ fn install_keyboard_and_clipboard_listeners(
         &target,
         "keydown",
         move |ev: KeyboardEvent| {
-            handle_key_event(&core_kd, &ev, true);
+            handle_key_event(&core_kd, &ev, true, false);
         },
     )?);
     let core_ku = Rc::clone(core);
     handles.push(add_listener(&target, "keyup", move |ev: KeyboardEvent| {
-        handle_key_event(&core_ku, &ev, false);
+        handle_key_event(&core_ku, &ev, false, false);
     })?);
 
     let win_target: EventTarget = window.clone().into();
@@ -336,6 +336,7 @@ fn install_keyboard_and_clipboard_listeners(
                 .clipboard_data()
                 .and_then(|d| d.get_data("text/plain").ok())
             {
+                ev.prevent_default();
                 super::push_event_and_repaint(&core_paste, egui::Event::Paste(text));
             }
         },
@@ -359,11 +360,13 @@ fn install_keyboard_and_clipboard_listeners(
     Ok(())
 }
 
-/// Translates a `KeyboardEvent` into `egui::Event::Key` (and `Event::Text` when printable).
+/// Translates a `KeyboardEvent` into `egui::Event::Key` (and `Event::Text` when printable
+/// and not already handled by [`super::text_agent::TextAgent`]'s `input` listener).
 pub(crate) fn handle_key_event(
     core: &Rc<RefCell<Option<RunnerCore>>>,
     ev: &KeyboardEvent,
     pressed: bool,
+    from_text_agent: bool,
 ) {
     if ev.is_composing() {
         return;
@@ -378,10 +381,10 @@ pub(crate) fn handle_key_event(
     };
     runner.input.raw.modifiers = modifiers;
     if let Some(key) = translate_key(&key_str) {
-        if matches!(
-            key,
-            egui::Key::Tab | egui::Key::Backspace | egui::Key::Space
-        ) || (modifiers.command && matches!(key, egui::Key::K | egui::Key::S | egui::Key::O))
+        let prevent_space = !from_text_agent && key == egui::Key::Space;
+        if matches!(key, egui::Key::Tab | egui::Key::Backspace)
+            || prevent_space
+            || (modifiers.command && matches!(key, egui::Key::K | egui::Key::S | egui::Key::O))
         {
             ev.prevent_default();
         }
@@ -393,7 +396,7 @@ pub(crate) fn handle_key_event(
             modifiers,
         });
     }
-    if pressed && is_printable_key(&key_str, &modifiers) {
+    if !from_text_agent && pressed && is_printable_key(&key_str, &modifiers) {
         runner.input.raw.events.push(egui::Event::Text(key_str));
     }
     runner.request_repaint();

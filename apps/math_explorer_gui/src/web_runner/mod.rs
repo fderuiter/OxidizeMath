@@ -11,12 +11,15 @@ mod events;
 mod input;
 mod painter;
 mod storage;
+#[cfg(test)]
+mod tests;
 mod text_agent;
 
 use crate::app::MathExplorerApp;
 use eframe::{egui, App, Storage};
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
+use std::time::Duration;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::HtmlCanvasElement;
@@ -38,10 +41,12 @@ impl PanicSummary {
     }
 }
 
+type RepaintHook = Rc<dyn Fn(Duration)>;
+
 thread_local! {
     static LAST_PANIC: RefCell<Option<PanicSummary>> = const { RefCell::new(None) };
     static PANIC_HOOK_INSTALLED: Cell<bool> = const { Cell::new(false) };
-    static REPAINT_HOOK: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+    static REPAINT_HOOK: RefCell<Option<RepaintHook>> = const { RefCell::new(None) };
 }
 
 fn install_panic_capture() {
@@ -76,14 +81,50 @@ pub(crate) struct RunnerCore {
     last_save_sec: f64,
     raf_id: Option<i32>,
     raf_pending: bool,
-    repaint_trigger: Rc<dyn Fn()>,
+    timeout_id: Option<i32>,
+    timeout_deadline_sec: Option<f64>,
+    core_weak: Weak<RefCell<Option<RunnerCore>>>,
 }
 
 impl RunnerCore {
+    pub(crate) fn cancel_timeout(&mut self) {
+        self.timeout_deadline_sec = None;
+        if let (Some(win), Some(id)) = (web_sys::window(), self.timeout_id.take()) {
+            win.clear_timeout_with_handle(id);
+        }
+    }
+
     pub(crate) fn request_repaint(&mut self) {
+        self.cancel_timeout();
         if !self.raf_pending {
             self.raf_pending = true;
-            (self.repaint_trigger)();
+            self.raf_id = schedule_raf(self.core_weak.clone());
+        }
+    }
+
+    pub(crate) fn request_repaint_after(&mut self, delay: Duration) {
+        if delay == Duration::MAX {
+            return;
+        }
+        if delay.is_zero() {
+            self.request_repaint();
+            return;
+        }
+        if self.raf_pending {
+            return;
+        }
+        let delay_ms = delay.as_millis().clamp(1, i32::MAX as u128) as i32;
+        let deadline = now_sec() + f64::from(delay_ms) * 1e-3;
+        if self
+            .timeout_deadline_sec
+            .is_some_and(|existing| existing <= deadline)
+        {
+            return;
+        }
+        self.cancel_timeout();
+        if let Some(id) = schedule_timeout(self.core_weak.clone(), delay_ms) {
+            self.timeout_id = Some(id);
+            self.timeout_deadline_sec = Some(deadline);
         }
     }
 
@@ -96,6 +137,7 @@ impl RunnerCore {
     fn run_frame(&mut self) {
         self.raf_pending = false;
         self.raf_id = None;
+        self.cancel_timeout();
         let (canvas_pts, dpr) = self.painter.sync_canvas_size();
         let now = now_sec();
         let raw_input =
@@ -123,12 +165,13 @@ impl RunnerCore {
         if now - self.last_save_sec >= self.app.auto_save_interval().as_secs_f64() {
             self.save_now();
         }
-        let needs_immediate = full_output
+        if let Some(min_delay) = full_output
             .viewport_output
             .values()
-            .any(|v| v.repaint_delay.is_zero());
-        if needs_immediate {
-            self.request_repaint();
+            .map(|v| v.repaint_delay)
+            .min()
+        {
+            self.request_repaint_after(min_delay);
         }
     }
 
@@ -194,18 +237,7 @@ impl WebRunner {
         let text_agent = text_agent::TextAgent::attach(&self.core, canvas.get_root_node())?;
         let a11y_dom = a11y_dom::ShadowDomA11yAdapter::attach(&canvas, &self.core)?;
 
-        let core_for_raf = Rc::clone(&self.core);
-        let repaint_trigger: Rc<dyn Fn()> = Rc::new(move || schedule_raf(&core_for_raf));
-        REPAINT_HOOK.with(|slot| {
-            *slot.borrow_mut() = Some(Rc::clone(&repaint_trigger));
-        });
-        egui_ctx.set_request_repaint_callback(|_| {
-            REPAINT_HOOK.with(|slot| {
-                if let Some(cb) = slot.borrow().as_ref() {
-                    cb();
-                }
-            });
-        });
+        install_repaint_hook(&self.core, &egui_ctx);
 
         let core_instance = RunnerCore {
             egui_ctx,
@@ -220,7 +252,9 @@ impl WebRunner {
             last_save_sec: now_sec(),
             raf_id: None,
             raf_pending: false,
-            repaint_trigger,
+            timeout_id: None,
+            timeout_deadline_sec: None,
+            core_weak: Rc::downgrade(&self.core),
         };
         *self.core.borrow_mut() = Some(core_instance);
 
@@ -267,6 +301,7 @@ impl WebRunner {
             handle.unsubscribe();
         }
         if let Some(mut core) = self.core.borrow_mut().take() {
+            core.cancel_timeout();
             if let (Some(win), Some(id)) = (web_sys::window(), core.raf_id.take()) {
                 let _ = win.cancel_animation_frame(id);
             }
@@ -275,6 +310,29 @@ impl WebRunner {
             core.painter.destroy();
         }
     }
+}
+
+fn install_repaint_hook(core: &Rc<RefCell<Option<RunnerCore>>>, egui_ctx: &egui::Context) {
+    let core_weak = Rc::downgrade(core);
+    let repaint_hook: RepaintHook = Rc::new(move |delay: Duration| {
+        if let Some(core_rc) = core_weak.upgrade() {
+            if let Ok(mut guard) = core_rc.try_borrow_mut() {
+                if let Some(runner) = guard.as_mut() {
+                    runner.request_repaint_after(delay);
+                }
+            }
+        }
+    });
+    REPAINT_HOOK.with(|slot| {
+        *slot.borrow_mut() = Some(repaint_hook);
+    });
+    egui_ctx.set_request_repaint_callback(|info| {
+        REPAINT_HOOK.with(|slot| {
+            if let Some(cb) = slot.borrow().as_ref() {
+                cb(info.delay);
+            }
+        });
+    });
 }
 
 pub(crate) fn push_event_and_repaint(core: &Rc<RefCell<Option<RunnerCore>>>, event: egui::Event) {
@@ -286,26 +344,45 @@ pub(crate) fn push_event_and_repaint(core: &Rc<RefCell<Option<RunnerCore>>>, eve
     }
 }
 
-fn schedule_raf(core: &Rc<RefCell<Option<RunnerCore>>>) {
-    let Some(win) = web_sys::window() else {
-        return;
-    };
-    let core_rc = Rc::clone(core);
+fn schedule_raf(core: Weak<RefCell<Option<RunnerCore>>>) -> Option<i32> {
+    let win = web_sys::window()?;
     let cb = Closure::once(move || {
-        if let Ok(mut guard) = core_rc.try_borrow_mut() {
-            if let Some(runner) = guard.as_mut() {
-                runner.run_frame();
+        if let Some(core_rc) = core.upgrade() {
+            if let Ok(mut guard) = core_rc.try_borrow_mut() {
+                if let Some(runner) = guard.as_mut() {
+                    runner.run_frame();
+                }
             }
         }
     });
-    if let Ok(id) = win.request_animation_frame(cb.as_ref().unchecked_ref()) {
-        if let Ok(mut guard) = core.try_borrow_mut() {
-            if let Some(runner) = guard.as_mut() {
-                runner.raf_id = Some(id);
+    let id = win
+        .request_animation_frame(cb.as_ref().unchecked_ref())
+        .ok()?;
+    cb.forget();
+    Some(id)
+}
+
+fn schedule_timeout(core: Weak<RefCell<Option<RunnerCore>>>, delay_ms: i32) -> Option<i32> {
+    let win = web_sys::window()?;
+    let cb = Closure::once(move || {
+        if let Some(core_rc) = core.upgrade() {
+            if let Ok(mut guard) = core_rc.try_borrow_mut() {
+                if let Some(runner) = guard.as_mut() {
+                    runner.timeout_id = None;
+                    runner.timeout_deadline_sec = None;
+                    runner.request_repaint();
+                }
             }
         }
-    }
+    });
+    let id = win
+        .set_timeout_with_callback_and_timeout_and_arguments_0(
+            cb.as_ref().unchecked_ref(),
+            delay_ms,
+        )
+        .ok()?;
     cb.forget();
+    Some(id)
 }
 
 fn now_sec() -> f64 {

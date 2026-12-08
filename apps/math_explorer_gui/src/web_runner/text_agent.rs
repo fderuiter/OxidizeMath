@@ -77,6 +77,12 @@ impl TextAgent {
         }
     }
 
+    /// Returns a reference to the hidden `<input>` element for WASM unit tests.
+    #[cfg(test)]
+    pub(crate) fn input_element(&self) -> &HtmlInputElement {
+        &self.input
+    }
+
     /// Unsubscribes all listeners and removes the hidden `<input>` from the DOM.
     pub(crate) fn destroy(&mut self) {
         for handle in self.listeners.drain(..) {
@@ -127,7 +133,7 @@ fn bind_ime_key_listeners(
         target,
         "keydown",
         move |ev: web_sys::KeyboardEvent| {
-            super::events::handle_key_event(&core_kd, &ev, true);
+            super::events::handle_key_event(&core_kd, &ev, true, true);
         },
     )?);
 
@@ -136,7 +142,7 @@ fn bind_ime_key_listeners(
         target,
         "keyup",
         move |ev: web_sys::KeyboardEvent| {
-            super::events::handle_key_event(&core_ku, &ev, false);
+            super::events::handle_key_event(&core_ku, &ev, false, true);
         },
     )?);
     Ok(())
@@ -153,6 +159,10 @@ fn bind_ime_listeners(
     let core_in = Rc::clone(core);
     handles.push(add_listener(&target, "input", move |ev: InputEvent| {
         if ev.is_composing() {
+            return;
+        }
+        if ev.input_type() == "insertFromPaste" {
+            input_for_ev.set_value("");
             return;
         }
         let text = input_for_ev.value();
