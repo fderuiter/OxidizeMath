@@ -141,6 +141,12 @@ impl<T: RealField + Copy, O> ModelOptimizer<T> for O where O: Optimizer<T, (usiz
 
 /// Defines a Trainable Model that can perform forward passes and handle backpropagation.
 pub trait Trainable<T: nalgebra::RealField + Copy = f64> {
+    /// Returns the expected input feature dimension when known statically or from layer weights.
+    #[inline]
+    fn input_dim(&self) -> Option<usize> {
+        None
+    }
+
     /// Performs a forward pass through the network and returns pre-softmax logits.
     #[verified_engine::verified]
     fn forward(&self, x: &nalgebra::DVector<T>) -> nalgebra::DVector<T>;

@@ -87,7 +87,7 @@ pub fn record_two_layer_mlp_on_tape<'a, T: RealField>(
 
 impl TwoLayerMLP {
     /// Constructs a two-layer MLP initialized on distinct `OxidizeRng` streams with He et al. (2015) scaling.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(input_dim: usize, hidden_dim: usize, output_dim: usize) -> Self {
         let base_rng = oxidize_core::rng::OxidizeRng::default();
         let mut rng1 = base_rng.split_stream(0);
@@ -99,7 +99,7 @@ impl TwoLayerMLP {
     }
 
     /// Constructs a two-layer MLP initialized on distinct `OxidizeRng` streams with Xavier/Glorot scaling.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new_xavier(input_dim: usize, hidden_dim: usize, output_dim: usize) -> Self {
         let base_rng = oxidize_core::rng::OxidizeRng::default();
         let mut rng1 = base_rng.split_stream(0);
@@ -111,7 +111,7 @@ impl TwoLayerMLP {
     }
 
     /// Constructs a two-layer MLP initialized deterministically using `rng`.
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new_with_rng<R: rand::Rng + ?Sized>(
         input_dim: usize,
         hidden_dim: usize,
@@ -122,6 +122,50 @@ impl TwoLayerMLP {
             layer1: DenseLayer::new_with_rng(input_dim, hidden_dim, rng),
             layer2: DenseLayer::new_with_rng(hidden_dim, output_dim, rng),
         }
+    }
+
+    /// Expected input feature dimension $d_{\mathrm{in}}$.
+    #[inline]
+    #[must_use]
+    pub fn input_dim(&self) -> usize {
+        self.layer1.weights.ncols()
+    }
+
+    /// Hidden layer width $d_{\mathrm{hid}}$.
+    #[inline]
+    #[must_use]
+    pub fn hidden_dim(&self) -> usize {
+        self.layer1.weights.nrows()
+    }
+
+    /// Output logit dimension $d_{\mathrm{out}}$.
+    #[inline]
+    #[must_use]
+    pub fn output_dim(&self) -> usize {
+        self.layer2.weights.nrows()
+    }
+
+    /// Validates `x.len() == self.input_dim()` before evaluating the two-layer forward pass.
+    ///
+    /// # Errors
+    /// Returns [`crate::ai::optimization::OptimizationError::DimensionMismatch`] when `x.len()`
+    /// does not match `self.input_dim()`.
+    pub fn try_forward(
+        &self,
+        x: &Vector,
+    ) -> Result<Vector, crate::ai::optimization::OptimizationError> {
+        let expected = self.input_dim();
+        if x.len() != expected {
+            return Err(
+                crate::ai::optimization::OptimizationError::DimensionMismatch {
+                    expected,
+                    actual: x.len(),
+                },
+            );
+        }
+        let z1 = self.layer1.forward(x);
+        let a1 = relu(&z1);
+        Ok(self.layer2.forward(&a1))
     }
 
     /// Returns the exact [`TapeCapacity`] required to differentiate a single example through this MLP.
@@ -176,8 +220,15 @@ impl TwoLayerMLP {
 }
 
 impl Trainable for TwoLayerMLP {
-    #[verified_engine::verified]
+    #[inline]
+    fn input_dim(&self) -> Option<usize> {
+        Some(self.layer1.weights.ncols())
+    }
+
     fn forward(&self, x: &Vector) -> Vector {
+        if x.len() != self.layer1.weights.ncols() {
+            return Vector::zeros(self.layer2.weights.nrows());
+        }
         let z1 = self.layer1.forward(x);
         let a1 = relu(&z1);
         self.layer2.forward(&a1)

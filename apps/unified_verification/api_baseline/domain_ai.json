@@ -9,7 +9,31 @@
   ],
   "domain_ai:src/ai/calibration.rs": [
     {
+      "signature": "impl CalibrationWorkspace { pub const fn max_bins (& self) -> usize }"
+    },
+    {
+      "signature": "impl CalibrationWorkspace { pub const fn max_matrix_elems (& self) -> usize }"
+    },
+    {
+      "signature": "impl CalibrationWorkspace { pub const fn max_samples (& self) -> usize }"
+    },
+    {
+      "signature": "impl CalibrationWorkspace { pub fn new (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl CalibrationWorkspace { pub fn try_with_matrix_capacity (_ : usize , _ : usize , _ : usize ,) -> Result < Self , AIError > }"
+    },
+    {
+      "signature": "impl CalibrationWorkspace { pub fn with_matrix_capacity (_ : usize , _ : usize , _ : usize ,) -> Self }"
+    },
+    {
+      "signature": "pub fn apply_platt_into (_ : & PlattScaler , _ : & [f64] , _ : & mut [f64] ,) -> Result < () , AIError >"
+    },
+    {
       "signature": "pub fn evaluate_binary_classifier (_ : & DVector < f64 > , _ : & [bool] , _ : usize , _ : BinningStrategy ,) -> Result < BinaryClassifierCalibration , AIError >"
+    },
+    {
+      "signature": "pub fn evaluate_binary_classifier_into (_ : & [f64] , _ : & [bool] , _ : usize , _ : BinningStrategy , _ : & mut CalibrationWorkspace ,) -> Result < BinaryClassifierCalibration , AIError >"
     },
     {
       "signature": "pub fn fit_and_apply_platt (_ : & DVector < f64 > , _ : & [bool] , _ : & DVector < f64 > ,) -> Result < (PlattScaler , DVector < f64 >) , AIError >"
@@ -18,7 +42,13 @@
       "signature": "pub fn fit_temperature_matrix (_ : & DMatrix < f64 > , _ : & [usize] ,) -> Result < TemperatureScaler , AIError >"
     },
     {
+      "signature": "pub fn fit_temperature_matrix_into (_ : & DMatrix < f64 > , _ : & [usize] , _ : & mut CalibrationWorkspace ,) -> Result < TemperatureScaler , AIError >"
+    },
+    {
       "signature": "pub struct BinaryClassifierCalibration"
+    },
+    {
+      "signature": "pub struct CalibrationWorkspace"
     },
     {
       "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: BinningStrategy"
@@ -160,10 +190,28 @@
       "signature": "impl < M : Trainable < f64 > > TrainingLoop < M > { pub fn predict (& self , _ : & Vector) -> Vector }"
     },
     {
-      "signature": "impl < M : Trainable < f64 > > TrainingLoop < M > { pub fn train_step (& mut self , _ : & Vector , _ : & Vector ,) -> Result < f64 , crate :: ai :: optimization :: OptimizationError > }"
+      "signature": "impl < M : Trainable < f64 > > TrainingLoop < M > { pub fn train_step (& mut self , _ : & Vector , _ : & Vector) -> Result < f64 , OptimizationError > }"
+    },
+    {
+      "signature": "impl MlpWorkspace { pub fn for_model (_ : & TwoLayerMLP) -> Self }"
+    },
+    {
+      "signature": "impl MlpWorkspace { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl MlpWorkspace { pub fn predict_into (& mut self , _ : & TwoLayerMLP , _ : & [f64] , _ : & mut [f64] ,) -> Result < () , OptimizationError > }"
+    },
+    {
+      "signature": "impl MlpWorkspace { pub fn train_step_into (& mut self , _ : & mut TwoLayerMLP , _ : & [f64] , _ : & [f64] , _ : f64 ,) -> Result < f64 , OptimizationError > }"
+    },
+    {
+      "signature": "impl MlpWorkspace { pub fn try_new (_ : usize , _ : usize , _ : usize ,) -> Result < Self , OptimizationError > }"
     },
     {
       "signature": "impl TrainingLoop < TwoLayerMLP > { pub fn new (_ : usize , _ : usize , _ : usize , _ : Box < dyn Optimizer < f64 > > ,) -> Self }"
+    },
+    {
+      "signature": "pub struct MlpWorkspace"
     },
     {
       "signature": "pub struct TrainingLoop < M : Trainable < f64 > = TwoLayerMLP >"
@@ -209,6 +257,12 @@
       "signature": "impl TwoLayerMLP { pub fn compute_tape_gradients_into < W : SolverWorkspace + ? Sized > (& self , _ : & [f64] , _ : & [f64] , _ : & mut W , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , SymbolicError > }"
     },
     {
+      "signature": "impl TwoLayerMLP { pub fn hidden_dim (& self) -> usize }"
+    },
+    {
+      "signature": "impl TwoLayerMLP { pub fn input_dim (& self) -> usize }"
+    },
+    {
       "signature": "impl TwoLayerMLP { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
     },
     {
@@ -218,7 +272,13 @@
       "signature": "impl TwoLayerMLP { pub fn new_xavier (_ : usize , _ : usize , _ : usize) -> Self }"
     },
     {
+      "signature": "impl TwoLayerMLP { pub fn output_dim (& self) -> usize }"
+    },
+    {
       "signature": "impl TwoLayerMLP { pub fn tape_capacity (& self) -> TapeCapacity }"
+    },
+    {
+      "signature": "impl TwoLayerMLP { pub fn try_forward (& self , _ : & Vector ,) -> Result < Vector , crate :: ai :: optimization :: OptimizationError > }"
     },
     {
       "signature": "pub fn record_two_layer_mlp_on_tape < 'a , T : RealField > (_ : & mut ReverseTape < 'a , T > , _ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : usize , _ : usize , _ : usize ,) -> Result < TwoLayerMlpTapeHandles , SymbolicError >"
@@ -554,6 +614,9 @@
   ],
   "domain_ai:src/ai/optimization.rs": [
     {
+      "signature": "pub fn binary_cross_entropy_logit_prime < T : RealField + Copy > (_ : T , _ : T) -> T"
+    },
+    {
       "signature": "pub fn cross_entropy_loss < T : RealField + Copy > (_ : & DVector < T > , _ : & DVector < T > ,) -> Result < T , AIError >"
     },
     {
@@ -667,6 +730,9 @@
       "signature": "pub fn policy_gradient_step (_ : f64 , _ : & [f64] , _ : UnitInterval ,) -> Vec < f64 >"
     },
     {
+      "signature": "pub fn policy_gradient_step_into (_ : f64 , _ : & [f64] , _ : UnitInterval , _ : & mut [f64] ,)"
+    },
+    {
       "signature": "pub fn q_learning_update (_ : f64 , _ : f64 , _ : f64 , _ : UnitInterval , _ : UnitInterval ,) -> f64"
     },
     {
@@ -692,6 +758,12 @@
     },
     {
       "signature": "pub use super :: rollouts :: step_tabular_q_into"
+    },
+    {
+      "signature": "pub use super :: rollouts :: try_step_softmax_pg_into"
+    },
+    {
+      "signature": "pub use super :: rollouts :: try_step_tabular_q_into"
     }
   ],
   "domain_ai:src/ai/reinforcement_learning/bellman.rs": [
@@ -901,6 +973,9 @@
       "signature": "pub use algorithms :: flush_reinforce_episode_in_place"
     },
     {
+      "signature": "pub use algorithms :: policy_gradient_step_into"
+    },
+    {
       "signature": "pub use algorithms :: softmax_action_probs"
     },
     {
@@ -908,6 +983,12 @@
     },
     {
       "signature": "pub use algorithms :: step_tabular_q_into"
+    },
+    {
+      "signature": "pub use algorithms :: try_step_softmax_pg_into"
+    },
+    {
+      "signature": "pub use algorithms :: try_step_tabular_q_into"
     },
     {
       "signature": "pub use bellman_solver :: BellmanSolution"
@@ -1026,6 +1107,12 @@
     },
     {
       "signature": "pub fn step_tabular_q_into (_ : & SculptedGridMdp , _ : & mut DenseRlWorkspace , _ : UnitInterval , _ : UnitInterval ,) -> RlStepOutcome"
+    },
+    {
+      "signature": "pub fn try_step_softmax_pg_into (_ : & SculptedGridMdp , _ : & mut DenseRlWorkspace , _ : UnitInterval ,) -> Result < RlStepOutcome , AIError >"
+    },
+    {
+      "signature": "pub fn try_step_tabular_q_into (_ : & SculptedGridMdp , _ : & mut DenseRlWorkspace , _ : UnitInterval , _ : UnitInterval ,) -> Result < RlStepOutcome , AIError >"
     },
     {
       "signature": "pub struct RlStepOutcome"
@@ -1340,9 +1427,35 @@
       "signature": "pub use nerf_tape :: VolumetricRadianceNeRF"
     }
   ],
+  "domain_ai:src/ai/self_calibration/mod.rs": [
+    {
+      "signature": "pub use scoring :: SelfCalibrationWorkspace"
+    }
+  ],
   "domain_ai:src/ai/self_calibration/scoring.rs": [
     {
+      "signature": "impl SelfCalibrationWorkspace { pub const fn capacity (& self) -> usize }"
+    },
+    {
+      "signature": "impl SelfCalibrationWorkspace { pub fn new (_ : usize) -> Self }"
+    },
+    {
+      "signature": "impl SelfCalibrationWorkspace { pub fn scores (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl SelfCalibrationWorkspace { pub fn target_dist (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl SelfCalibrationWorkspace { pub fn try_new (_ : usize) -> Result < Self , AIError > }"
+    },
+    {
       "signature": "pub fn calculate_soft_self_consistency_scores (_ : & [Response]) -> Vec < f64 >"
+    },
+    {
+      "signature": "pub fn calculate_soft_self_consistency_scores_into (_ : & [Response] , _ : & mut [f64] ,) -> Result < () , AIError >"
+    },
+    {
+      "signature": "pub struct SelfCalibrationWorkspace"
     }
   ],
   "domain_ai:src/ai/self_calibration/temperature.rs": [
@@ -1365,6 +1478,12 @@
   "domain_ai:src/ai/self_calibration/training.rs": [
     {
       "signature": "pub fn calculate_kl_divergence_loss (_ : & [Response] , _ : & [f64] ,) -> Result < f64 , AIError >"
+    },
+    {
+      "signature": "pub fn calculate_kl_divergence_loss_into (_ : & [Response] , _ : & [f64] , _ : & mut SelfCalibrationWorkspace ,) -> Result < f64 , AIError >"
+    },
+    {
+      "signature": "pub fn calculate_target_distribution_into (_ : & [Response] , _ : & mut SelfCalibrationWorkspace ,) -> Result < usize , AIError >"
     }
   ],
   "domain_ai:src/ai/self_calibration/types.rs": [

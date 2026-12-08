@@ -2109,6 +2109,9 @@
     },
     {
       "signature": "pub trait Trainable < T : nalgebra :: RealField + Copy = f64 > { fn forward (& self , _ : & nalgebra :: DVector < T >) -> nalgebra :: DVector < T > }"
+    },
+    {
+      "signature": "pub trait Trainable < T : nalgebra :: RealField + Copy = f64 > { fn input_dim (& self) -> Option < usize > }"
     }
   ],
   "pure_math:src/pure_math/analysis/optimization/lp.rs": [
