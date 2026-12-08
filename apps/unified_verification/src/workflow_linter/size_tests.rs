@@ -110,3 +110,85 @@ fn test_setup_rust_env_action_reads_rust_toolchain_toml() {
         "setup-rust-env must read rust-toolchain.toml instead of hardcoding toolchain"
     );
 }
+
+fn sparse_checkout_covers_local_action(sparse_paths: &[&str], uses_str: &str) -> bool {
+    let rel = uses_str.trim_start_matches("./").trim_end_matches('/');
+    sparse_paths.iter().any(|entry| {
+        let dir = entry.trim().trim_start_matches("./").trim_end_matches('/');
+        !dir.is_empty() && (rel == dir || rel.starts_with(&format!("{dir}/")))
+    })
+}
+
+fn validate_local_action_checkout_order(yaml: &Value) -> Result<(), String> {
+    let Some(jobs) = yaml.get("jobs").and_then(Value::as_object) else {
+        return Ok(());
+    };
+    for (job_name, job_val) in jobs {
+        let Some(steps) = job_val.get("steps").and_then(Value::as_array) else {
+            continue;
+        };
+        let mut checked_out = false;
+        let mut sparse_paths: Option<Vec<&str>> = None;
+        for step in steps {
+            let Some(uses) = step.get("uses").and_then(Value::as_str) else {
+                continue;
+            };
+            if uses.starts_with("actions/checkout@") {
+                checked_out = true;
+                sparse_paths = step
+                    .get("with")
+                    .and_then(|w| w.get("sparse-checkout"))
+                    .and_then(Value::as_str)
+                    .map(|raw| {
+                        raw.lines()
+                            .map(str::trim)
+                            .filter(|l| !l.is_empty())
+                            .collect()
+                    });
+            } else if uses.starts_with("./") {
+                if !checked_out {
+                    return Err(format!(
+                        "Job '{job_name}' invokes local action '{uses}' before 'actions/checkout'."
+                    ));
+                }
+                if let Some(ref paths) = sparse_paths
+                    && !sparse_checkout_covers_local_action(paths, uses)
+                {
+                    return Err(format!(
+                        "Job '{job_name}' invokes local action '{uses}' outside its sparse-checkout paths."
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn test_validate_local_action_checkout_order_rejects_missing_checkout_and_sparse_omission() {
+    let missing_checkout: Value = serde_saphyr::from_str(
+        "jobs:\n  build:\n    steps:\n      - uses: ./.github/actions/setup-rust-env\n",
+    )
+    .expect("valid yaml");
+    let err = validate_local_action_checkout_order(&missing_checkout)
+        .expect_err("local action before checkout must fail");
+    assert!(err.contains("before 'actions/checkout'"), "err: {err}");
+
+    let missing_sparse: Value = serde_saphyr::from_str(
+        "jobs:\n  deploy:\n    steps:\n      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803\n        with:\n          sparse-checkout: |\n            papers\n            scripts/ci\n      - uses: ./.github/actions/verify-sha256sums\n",
+    )
+    .expect("valid yaml");
+    let err = validate_local_action_checkout_order(&missing_sparse)
+        .expect_err("local action omitted from sparse-checkout must fail");
+    assert!(err.contains("sparse-checkout"), "err: {err}");
+}
+
+#[test]
+fn test_ci_workflow_checks_out_before_local_actions() {
+    let root = crate::manifest_cache::workspace_root_dir();
+    let raw =
+        fs::read_to_string(root.join(".github/workflows/ci.yml")).expect("ci.yml must be readable");
+    let yaml: Value = serde_saphyr::from_str(&raw).expect("ci.yml must be valid YAML");
+    validate_local_action_checkout_order(&yaml)
+        .expect("all ci.yml jobs must run actions/checkout before invoking local actions");
+}

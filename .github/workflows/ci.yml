@@ -36,10 +36,10 @@ jobs:
       wix_version: ${{ steps.detect-changes.outputs.wix_version }}
       feature_matrix: ${{ steps.detect-changes.outputs.feature_matrix }}
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
-        with:
-          fetch-depth: "0"
       - name: Detect Scoped Change Paths and Feature Matrix
         id: detect-changes
         shell: bash
@@ -55,10 +55,11 @@ jobs:
     timeout-minutes: 25
     permissions: { contents: read }
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with:
-          fetch-depth: "0"
           targets: thumbv7em-none-eabihf
           cache-scope: preflight
           cache-profile: dev
@@ -126,10 +127,11 @@ jobs:
         include: >-
           ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'merge_group') && '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","name":"Linux Native","artifact_name":"linux_artifact","desktop":false}]' || '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","name":"Linux Native","artifact_name":"linux_artifact","desktop":false},{"os":"windows-latest","target":"x86_64-pc-windows-msvc","name":"Windows Native","artifact_name":"windows_installer","desktop":true},{"os":"macos-latest","target":"aarch64-apple-darwin","name":"macOS Native","artifact_name":"macos_app","desktop":true}]') }}
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with:
-          fetch-depth: "0"
           targets: ${{ matrix.target }}
           cache-scope: build-and-test
           cache-profile: mixed
@@ -196,10 +198,11 @@ jobs:
     timeout-minutes: 45
     permissions: { contents: read }
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { fetch-depth: 0, persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with:
-          fetch-depth: "0"
           targets: wasm32-unknown-unknown
           cache-scope: build-and-test
           cache-profile: mixed
@@ -266,6 +269,8 @@ jobs:
     timeout-minutes: 25
     permissions: { contents: read }
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with:
@@ -303,6 +308,8 @@ jobs:
     timeout-minutes: 30
     permissions: { contents: read }
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
       - name: Set up Rust environment
         id: rust-env
         uses: ./.github/actions/setup-rust-env
@@ -331,6 +338,8 @@ jobs:
       matrix:
         feature: ${{ fromJson(needs.detect-changes.outputs.feature_matrix) }}
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with:
@@ -354,6 +363,8 @@ jobs:
         include: >-
           ${{ fromJSON((github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true') && '[{"os":"ubuntu-latest","target":"deb"},{"os":"macos-latest","target":"dmg"},{"os":"windows-latest","target":"wix"}]' || '[{"os":"ubuntu-latest","target":"deb"}]') }}
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with:
@@ -412,6 +423,7 @@ jobs:
             papers
             docs/adr
             scripts/ci
+            .github/actions/verify-sha256sums
           sparse-checkout-cone-mode: true
           persist-credentials: false
       - name: Download Web Dist Artifact
@@ -445,6 +457,8 @@ jobs:
     concurrency: { group: "release-${{ github.ref_name }}", cancel-in-progress: false }
     permissions: { contents: write }
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with: { persist-credentials: false }
       - name: Set up Rust environment
         uses: ./.github/actions/setup-rust-env
         with:

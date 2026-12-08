@@ -1,11 +1,7 @@
 name: Setup Rust Environment
-description: Checkout repository, install Rust toolchain from rust-toolchain.toml, and optionally configure Cargo cache.
+description: Install Rust toolchain from rust-toolchain.toml and optionally configure Cargo cache.
 
 inputs:
-  fetch-depth:
-    description: Number of commits to fetch during actions/checkout ('0' for full history).
-    required: false
-    default: "1"
   targets:
     description: Optional comma-separated Rust target triples to install in addition to rust-toolchain.toml.
     required: false
@@ -45,12 +41,6 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Checkout code
-      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      with:
-        fetch-depth: ${{ inputs.fetch-depth }}
-        persist-credentials: false
-
     - name: Set up Rust
       uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       with:
