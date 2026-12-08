@@ -9,10 +9,33 @@ extern crate alloc;
 extern crate std;
 
 /// Stack-allocated [`CompensatedSum`] (Neumaier) and exponent-rescaled [`CompensatedDot`] (`Dot2`).
+///
+/// # Example
+///
+/// ```rust
+/// use math_scalars::CompensatedSum;
+///
+/// let mut acc = CompensatedSum::<f64>::new();
+/// acc.push(1.0e16);
+/// acc.push(1.0);
+/// acc.push(-1.0e16);
+/// assert!((acc.total() - 1.0).abs() < 1e-12);
+/// ```
 pub mod accumulators;
 /// `Complex<T>` implementations of [`RefOps`], [`Scalar`], [`Ring`], [`Field`], and [`ComplexField`].
 pub mod complex;
 /// Forward-mode dual number [`Dual`] for exact first-order automatic differentiation.
+///
+/// # Example
+///
+/// ```rust
+/// use math_scalars::Dual;
+///
+/// let x = Dual::variable(3.0_f64);
+/// let y = x * x + Dual::constant(2.0) * x;
+/// assert!((y.re - 15.0).abs() < 1e-12);
+/// assert!((y.eps - 8.0).abs() < 1e-12);
+/// ```
 pub mod dual;
 /// Stack-allocated `#![no_std]` [`ScalarError`] diagnostics.
 pub mod error;
@@ -21,12 +44,35 @@ pub mod ieee;
 /// Stack-allocated `#![no_std]` [`LinalgError`], [`LinearAlgebraError`], and [`mat_idx`].
 pub mod linalg_error;
 /// Stack-allocated online [`WeightedMoments`] (West & Chan weighted mean, variance, covariance).
+///
+/// # Example
+///
+/// ```rust
+/// use math_scalars::WeightedMoments;
+///
+/// let mut m = WeightedMoments::<f64>::new();
+/// m.push(1.0, 2.0, 1.0);
+/// m.push(3.0, 6.0, 1.0);
+/// assert_eq!(m.count(), 2);
+/// assert!((m.weight_sum() - 2.0).abs() < 1e-12);
+/// ```
 pub mod moments;
 /// Zero-copy 2D `(x, y)` coordinate series traits [`Sample2D`] and [`PointSeries`].
 pub mod series;
 /// Unified [`RefOps`], [`Scalar`], [`Ring`], [`Field`], [`ComplexField`], and [`RealField`] traits.
 pub mod traits;
 /// Caller-owned [`ScalarWorkspace`], [`SolverWorkspace`], [`StepSize`], [`GridIndex`], [`Dimension`], and indexers.
+///
+/// # Example
+///
+/// ```rust
+/// use math_scalars::{AlignedBytes, ByteArena};
+///
+/// let mut buf = AlignedBytes::<64>::zeroed();
+/// let mut arena = ByteArena::new(buf.as_mut_slice());
+/// let xs = arena.alloc_slice::<f64>(4).expect("f64 slice");
+/// assert_eq!(xs.len(), 4);
+/// ```
 pub mod workspace;
 
 pub use accumulators::{CompensatedDot, CompensatedSum};

@@ -28,10 +28,111 @@ pub trait Group: Monoid {
 pub trait AbelianGroup: Group {}
 
 /// A Ring that supports Euclidean division (division with remainder).
-pub trait EuclideanDomain: Ring + Div<Output = Self> + Rem<Output = Self> {}
+pub trait EuclideanDomain: Ring + Div<Output = Self> + Rem<Output = Self> {
+    /// Optionally lifts this Euclidean domain element into arbitrary-precision [`dashu::integer::IBig`].
+    #[verified_engine::verified]
+    fn to_ibig(&self) -> Option<dashu::integer::IBig> {
+        None
+    }
 
-impl EuclideanDomain for i32 {}
-impl EuclideanDomain for i64 {}
-impl EuclideanDomain for i128 {}
-impl EuclideanDomain for isize {}
-impl EuclideanDomain for dashu::integer::IBig {}
+    /// Optionally narrows an arbitrary-precision [`dashu::integer::IBig`] back into `Self`.
+    #[verified_engine::verified]
+    fn from_ibig(_value: &dashu::integer::IBig) -> Option<Self> {
+        None
+    }
+
+    /// Returns a canonical non-negative associate of `self` when the domain is ordered.
+    #[verified_engine::verified]
+    fn abs_canonical(&self) -> Self {
+        self.clone()
+    }
+}
+
+impl EuclideanDomain for i32 {
+    #[verified_engine::verified]
+    fn to_ibig(&self) -> Option<dashu::integer::IBig> {
+        Some(dashu::integer::IBig::from(*self))
+    }
+
+    #[verified_engine::verified]
+    fn from_ibig(value: &dashu::integer::IBig) -> Option<Self> {
+        Self::try_from(value).ok()
+    }
+
+    #[verified_engine::verified]
+    fn abs_canonical(&self) -> Self {
+        self.wrapping_abs()
+    }
+}
+
+impl EuclideanDomain for i64 {
+    #[verified_engine::verified]
+    fn to_ibig(&self) -> Option<dashu::integer::IBig> {
+        Some(dashu::integer::IBig::from(*self))
+    }
+
+    #[verified_engine::verified]
+    fn from_ibig(value: &dashu::integer::IBig) -> Option<Self> {
+        Self::try_from(value).ok()
+    }
+
+    #[verified_engine::verified]
+    fn abs_canonical(&self) -> Self {
+        self.wrapping_abs()
+    }
+}
+
+impl EuclideanDomain for i128 {
+    #[verified_engine::verified]
+    fn to_ibig(&self) -> Option<dashu::integer::IBig> {
+        Some(dashu::integer::IBig::from(*self))
+    }
+
+    #[verified_engine::verified]
+    fn from_ibig(value: &dashu::integer::IBig) -> Option<Self> {
+        Self::try_from(value).ok()
+    }
+
+    #[verified_engine::verified]
+    fn abs_canonical(&self) -> Self {
+        self.wrapping_abs()
+    }
+}
+
+impl EuclideanDomain for isize {
+    #[verified_engine::verified]
+    fn to_ibig(&self) -> Option<dashu::integer::IBig> {
+        Some(dashu::integer::IBig::from(*self))
+    }
+
+    #[verified_engine::verified]
+    fn from_ibig(value: &dashu::integer::IBig) -> Option<Self> {
+        Self::try_from(value).ok()
+    }
+
+    #[verified_engine::verified]
+    fn abs_canonical(&self) -> Self {
+        self.wrapping_abs()
+    }
+}
+
+impl EuclideanDomain for dashu::integer::IBig {
+    #[verified_engine::verified]
+    fn to_ibig(&self) -> Option<dashu::integer::IBig> {
+        Some(self.clone())
+    }
+
+    #[verified_engine::verified]
+    fn from_ibig(value: &dashu::integer::IBig) -> Option<Self> {
+        Some(value.clone())
+    }
+
+    #[verified_engine::verified]
+    fn abs_canonical(&self) -> Self {
+        if *self < dashu::integer::IBig::ZERO {
+            -self.clone()
+        } else {
+            self.clone()
+        }
+    }
+}

@@ -281,11 +281,7 @@ pub fn check_rs_binary_gui_imports(
                 let code = doc_line.split("//").next().unwrap_or(doc_line);
                 if let Some(m) = re.captures(code) {
                     let pkg = m.get(1).unwrap().as_str();
-                    violations.push(format!(
-                        "{}:{}: Rustdoc snippet imports binary-only package `{pkg}::` (use `crate::` paths)",
-                        rs_path.display(),
-                        idx + 1
-                    ));
+                    violations.push(format!("{}:{}: Rustdoc snippet imports binary-only package `{pkg}::` (use `crate::` paths)", rs_path.display(), idx + 1));
                 }
             }
             continue;
@@ -492,7 +488,11 @@ pub fn audit_static_doc_gates(
             violations.extend(check_rs_binary_gui_imports(&rs_path, &src, &binary_pkgs));
         }
     }
-
+    violations.extend(super::rs_fences::audit_workspace_rs_skip_fences(
+        workspace_root,
+        model,
+        &approved_caps,
+    ));
     violations.extend(audit_system_overview_crate_catalog(workspace_root, model));
     violations
 }

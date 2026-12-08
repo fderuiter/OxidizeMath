@@ -1,7 +1,7 @@
 // [cite:engine_symbolic]
 //! Memoized iterative partial differentiation over [`ArenaDag`] with zero call-stack recursion.
 
-use super::arena_dag::ArenaDag;
+use super::arena_dag::{ArenaDag, MAX_TRAVERSAL_STACK};
 use super::node::{DagFunc1, DagFunc2, DagOp, MAX_DAG_DEPTH, NodeId};
 use crate::error::SymbolicError;
 
@@ -33,20 +33,29 @@ impl<'a> ArenaDag<'a> {
         if let Some(cached) = self.memo_lookup(root, wrt_var) {
             return Ok(cached);
         }
+        if self.memo_len * 2 >= self.memo_keys.len() {
+            self.memo_keys.fill(0);
+            self.memo_len = 0;
+        }
 
-        let mut stack = [(0u32, false); MAX_DAG_DEPTH];
-        stack[0] = (root.0, false);
+        let mut stack = [(0u32, false, 0usize); MAX_TRAVERSAL_STACK];
+        stack[0] = (root.0, false, 0);
         let mut sp = 1usize;
 
         while sp > 0 {
             sp -= 1;
-            let (id_u32, ready) = stack[sp];
+            let (id_u32, ready, depth) = stack[sp];
             let id = NodeId(id_u32);
             if self.memo_lookup(id, wrt_var).is_some() {
                 continue;
             }
             if !ready {
-                sp = self.push_diff_children(id, wrt_var, &mut stack, sp)?;
+                if depth >= MAX_DAG_DEPTH {
+                    return Err(SymbolicError::DepthLimitExceeded {
+                        limit: MAX_DAG_DEPTH,
+                    });
+                }
+                sp = self.push_diff_children(id, wrt_var, depth, &mut stack, sp)?;
             } else {
                 let deriv = self.diff_ready_node(id, wrt_var)?;
                 self.memo_insert(id, wrt_var, deriv);
@@ -64,15 +73,16 @@ impl<'a> ArenaDag<'a> {
         &self,
         id: NodeId,
         wrt_var: u16,
-        stack: &mut [(u32, bool); MAX_DAG_DEPTH],
+        depth: usize,
+        stack: &mut [(u32, bool, usize); MAX_TRAVERSAL_STACK],
         mut sp: usize,
     ) -> Result<usize, SymbolicError> {
-        if sp >= MAX_DAG_DEPTH {
+        if sp >= MAX_TRAVERSAL_STACK {
             return Err(SymbolicError::DepthLimitExceeded {
                 limit: MAX_DAG_DEPTH,
             });
         }
-        stack[sp] = (id.0, true);
+        stack[sp] = (id.0, true, depth);
         sp += 1;
         let children: [Option<NodeId>; 3] = match self.decode_unchecked(id.index()) {
             DagOp::Const(_) | DagOp::Var(_) | DagOp::ImagUnit => [None, None, None],
@@ -87,12 +97,12 @@ impl<'a> ArenaDag<'a> {
         };
         for child in children.into_iter().flatten() {
             if self.memo_lookup(child, wrt_var).is_none() {
-                if sp >= MAX_DAG_DEPTH {
+                if sp >= MAX_TRAVERSAL_STACK {
                     return Err(SymbolicError::DepthLimitExceeded {
                         limit: MAX_DAG_DEPTH,
                     });
                 }
-                stack[sp] = (child.0, false);
+                stack[sp] = (child.0, false, depth + 1);
                 sp += 1;
             }
         }
@@ -334,6 +344,9 @@ impl<'a> ArenaDag<'a> {
         for _ in 0..self.memo_keys.len() {
             let k = self.memo_keys[slot];
             if k == 0 || k == key {
+                if k == 0 {
+                    self.memo_len += 1;
+                }
                 self.memo_keys[slot] = key;
                 self.memo_vals[slot] = deriv.0;
                 return;

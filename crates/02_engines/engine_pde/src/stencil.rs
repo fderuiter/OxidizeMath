@@ -6,6 +6,7 @@ use math_commons::math_kernel::types::StepSize;
 pub mod biharmonic;
 /// Boundary-aware 1D, 2D, and 3D Laplacian, gradient, and upwind grid evaluators.
 pub mod eval;
+mod eval_helpers;
 
 #[cfg(feature = "serde")]
 mod const_f64_array {

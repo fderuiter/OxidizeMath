@@ -84,6 +84,10 @@ pub(crate) struct DocVerificationConfig {
     pub allowlist: Option<Vec<String>>,
     #[serde(default, alias = "approved_rust_ignore_fences")]
     pub approved_ignore_fences: Option<BTreeMap<String, usize>>,
+    #[serde(default)]
+    pub doctest_floor_exempt_crates: Option<Vec<String>>,
+    #[serde(default)]
+    pub min_src_doctests: Option<BTreeMap<String, usize>>,
 }
 
 /// Configuration for `entropy_guard` loaded from `[entropy_guard]`.
@@ -175,6 +179,41 @@ fn validate_missing_docs_config(cfg: &MissingDocsConfig, path: &Path) -> Result<
     Ok(())
 }
 
+fn validate_doc_verification_config(
+    cfg: &DocVerificationConfig,
+    path: &Path,
+) -> Result<(), String> {
+    if let Some(fences) = &cfg.approved_ignore_fences {
+        for (file, &cap) in fences {
+            if file.trim().is_empty() || cap == 0 {
+                return Err(format!(
+                    "Invalid [doc_verification.approved_ignore_fences] entry `{file}` in {}: path must be non-empty and cap must be >= 1",
+                    path.display()
+                ));
+            }
+        }
+    }
+    if let Some(exempt) = &cfg.doctest_floor_exempt_crates
+        && exempt.iter().any(|c| c.trim().is_empty())
+    {
+        return Err(format!(
+            "Invalid [doc_verification] doctest_floor_exempt_crates in {}: entries must be non-empty",
+            path.display()
+        ));
+    }
+    if let Some(floors) = &cfg.min_src_doctests {
+        for (krate, &floor) in floors {
+            if krate.trim().is_empty() || floor == 0 {
+                return Err(format!(
+                    "Invalid [doc_verification.min_src_doctests] entry `{krate}` in {}: crate must be non-empty and floor must be >= 1",
+                    path.display()
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn read_and_parse_whitelist(path: &Path) -> Result<VerificationWhitelist, String> {
     let content = fs::read_to_string(path)
         .map_err(|err| format!("Failed to read {}: {}", path.display(), err))?;
@@ -200,19 +239,8 @@ fn read_and_parse_whitelist(path: &Path) -> Result<VerificationWhitelist, String
     if let Some(cfg) = &parsed.security {
         security::validate_security_config(cfg, path)?;
     }
-    if let Some(fences) = parsed
-        .doc_verification
-        .as_ref()
-        .and_then(|d| d.approved_ignore_fences.as_ref())
-    {
-        for (file, &cap) in fences {
-            if file.trim().is_empty() || cap == 0 {
-                return Err(format!(
-                    "Invalid [doc_verification.approved_ignore_fences] entry `{file}` in {}: path must be non-empty and cap must be >= 1",
-                    path.display()
-                ));
-            }
-        }
+    if let Some(cfg) = &parsed.doc_verification {
+        validate_doc_verification_config(cfg, path)?;
     }
     Ok(parsed)
 }

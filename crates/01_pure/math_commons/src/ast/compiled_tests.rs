@@ -238,3 +238,50 @@ fn test_unary_function_exponent_desmos_notation_and_depth_bounds() {
         Err(ParseError::RecursionLimitExceeded(MAX_PARSE_DEPTH))
     );
 }
+
+#[test]
+fn test_explicit_axis_and_param_e_override_universal_constant() {
+    let expr = parse("E * 2 + 1").expect("parse E expression");
+    let compiled_axis =
+        CompiledExpr::compile_with_vars(&expr, &["E"]).expect("compile with axis E");
+    assert!((compiled_axis.eval_1d(10.0, &[]) - 21.0).abs() < 1e-12);
+
+    let compiled_param = CompiledExpr::compile_with_vars_and_params(&expr, &["x"], &["E"])
+        .expect("compile with shared param E");
+    assert!((compiled_param.eval_1d(0.0, &[5.0]) - 11.0).abs() < 1e-12);
+}
+
+#[test]
+fn test_tee_local_load_local_and_from_instructions_validation() {
+    // Compute (x + 1)^2 + (x + 1) using TeeLocal(0) / LoadLocal(0)
+    let code = vec![
+        Instruction::LoadVar(0),
+        Instruction::PushConst(1.0),
+        Instruction::Binary(BinaryOp::Add),
+        Instruction::TeeLocal(0),
+        Instruction::LoadLocal(0),
+        Instruction::Binary(BinaryOp::Mul),
+        Instruction::LoadLocal(0),
+        Instruction::Binary(BinaryOp::Add),
+    ];
+    let compiled = CompiledExpr::from_instructions(code, vec!["x".to_string()], 1)
+        .expect("valid CSE bytecode");
+    assert!((compiled.eval_1d(3.0, &[]) - 20.0).abs() < 1e-12);
+    let z = Complex64::new(2.0, 1.0);
+    let expected = (z + Complex64::new(1.0, 0.0)) * (z + Complex64::new(1.0, 0.0))
+        + (z + Complex64::new(1.0, 0.0));
+    assert!((compiled.eval_complex_z(z) - expected).norm() < 1e-12);
+
+    // Uninitialized LoadLocal must be rejected by verifier
+    let bad_local =
+        CompiledExpr::from_instructions(vec![Instruction::LoadLocal(0)], vec!["x".to_string()], 1);
+    assert!(matches!(bad_local, Err(EvalError::DomainError(_))));
+
+    // Stack underflow must be rejected by verifier
+    let bad_underflow = CompiledExpr::from_instructions(
+        vec![Instruction::Binary(BinaryOp::Add)],
+        vec!["x".to_string()],
+        1,
+    );
+    assert!(matches!(bad_underflow, Err(EvalError::DomainError(_))));
+}

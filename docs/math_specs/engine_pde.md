@@ -42,21 +42,21 @@ assert_eq!(
 
 ### Governing Equations
 
-`SemiImplicitFourierStepper` treats stiff linear surface-tension/biharmonic dispersion implicitly in Fourier space while evaluating nonlinear Cahn-Hilliard ($\phi^3 - \phi$) and Kardar-Parisi-Zhang ($\frac{\lambda}{2}|\nabla h|^2$) terms pseudospectrally with Orszag $2/3$-rule spectral truncation:
+`SemiImplicitFourierStepper` treats stiff linear surface-tension/biharmonic dispersion implicitly in Fourier space while evaluating only the nonlinear Cahn-Hilliard ($\phi^3$) and Kardar-Parisi-Zhang ($\frac{\lambda}{2}|\nabla h|^2$) terms pseudospectrally with Orszag $2/3$-rule spectral truncation (retaining the linear $-\phi$ spinodal term across all modes) and Fluctuation-Dissipation variance compensation up to Nyquist:
 
 $$
-\hat{\phi}_{\mathbf{k}}^{n+1} = \frac{\hat{\phi}_{\mathbf{k}}^n - \Delta t\,M |\mathbf{k}|^2 \widehat{(\phi^3 - \phi)}_{\mathbf{k}}^{(2/3)} + \widehat{(\nabla \cdot \vec{\eta})}_{\mathbf{k}}}{1 + \Delta t\,M \kappa |\mathbf{k}|^4}, \qquad \hat{h}_{\mathbf{k}}^{n+1} = \frac{\hat{h}_{\mathbf{k}}^n + \frac{\lambda \Delta t}{2}\widehat{|\nabla h|^2}_{\mathbf{k}}^{(2/3)} + \hat{\eta}_{\mathbf{k}}}{1 + \Delta t\,\nu |\mathbf{k}|^2}
+\hat{\phi}_{\mathbf{k}}^{n+1} = \frac{\hat{\phi}_{\mathbf{k}}^n - \Delta t\,M |\mathbf{k}|^2 \bigl(\widehat{(\phi^3)}_{\mathbf{k}}^{(2/3)} - \hat{\phi}_{\mathbf{k}}^n\bigr) + |\mathbf{k}|\sqrt{1 + \tfrac{1}{2}\Delta t\,M\kappa|\mathbf{k}|^4}\,\hat{\xi}_{\mathbf{k}}}{1 + \Delta t\,M \kappa |\mathbf{k}|^4}, \qquad \hat{h}_{\mathbf{k}}^{n+1} = \frac{\hat{h}_{\mathbf{k}}^n + \frac{\lambda \Delta t}{2}\widehat{|\nabla h|^2}_{\mathbf{k}}^{(2/3)} + \sqrt{1 + \tfrac{1}{2}\Delta t\,\nu|\mathbf{k}|^2}\,\hat{\eta}_{\mathbf{k}}}{1 + \Delta t\,\nu |\mathbf{k}|^2}
 $$
 
 ### Citations
 
 - BibTeX keys: [`orszag1972numerical`](../../papers/references.bib#orszag1972numerical) (DOI: `10.1103/PhysRevLett.28.76`), [`orszag1979spectral`](../../papers/references.bib#orszag1979spectral), [`li2020fourier`](../../papers/references.bib#li2020fourier).
-- Literature: Kardar, Parisi, & Zhang (1986), *Phys. Rev. Lett.* 56(9), DOI: `10.1103/PhysRevLett.56.889`; Orszag (1971), *J. Atmos. Sci.* 28(6), DOI: `10.1175/1520-0469(1971)028<1074:OTEOAI>2.0.CO;2`.
+- Literature: Kardar, Parisi, & Zhang (1986), *Phys. Rev. Lett.* 56(9), DOI: `10.1103/PhysRevLett.56.889`; Hohenberg & Halperin (1977), *Rev. Mod. Phys.* 49(3), DOI: `10.1103/RevModPhys.49.435`; Orszag (1971), *J. Atmos. Sci.* 28(6), DOI: `10.1175/1520-0469(1971)028<1074:OTEOAI>2.0.CO;2`.
 - Manuscript: [`papers/generative_turbulence.tex`](../../papers/generative_turbulence.tex).
 
 ### Stability
 
-Implicit treatment of $+M\kappa |\mathbf{k}|^4$ and $+\nu |\mathbf{k}|^2$ removes the severe $O(\Delta x^4)$ and $O(\Delta x^2)$ linear parabolic stiffness barriers; Orszag $2/3$-rule dealiasing zeroes modes $|k_i| \ge \frac{2}{3} k_{\text{Nyq}}$ to prevent quadratic/cubic aliasing blow-up, and $\mathbf{k} = \mathbf{0}$ flux projection preserves spatial mean mass to machine precision.
+Implicit treatment of $+M\kappa |\mathbf{k}|^4$ and $+\nu |\mathbf{k}|^2$ removes the severe $O(\Delta x^4)$ and $O(\Delta x^2)$ linear parabolic stiffness barriers; Orszag $2/3$-rule dealiasing zeroes modes $|k_i| \ge \frac{2}{3} k_{\text{Nyq}}$ on nonlinear products ($\phi^3$ and $|\nabla h|^2$) to prevent aliasing blow-up, $\mathbf{k} = \mathbf{0}$ noise projection preserves spatial mean mass to machine precision, and the $\sqrt{1 + \frac{1}{2}\Delta t\,\gamma_{\mathbf{k}}}$ spectral factors match discrete Boltzmann equipartition variances up to Nyquist.
 
 ### Domain of Validity
 

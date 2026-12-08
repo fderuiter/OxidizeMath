@@ -145,6 +145,23 @@ fn test_pre_commit_scopes_to_direct_crates_while_pre_push_expands_reverse_depend
     assert!(wasm.contains(&"--bins".to_string()));
     assert!(wasm.contains(&"--tests".to_string()));
     assert!(pre_push_plan.run_full_traceability);
+    assert_eq!(pre_push_plan.doctest_packages, vec!["scientific_metadata"]);
+    assert_eq!(
+        pre_push_plan.doctest_args,
+        Some(vec![
+            "test".to_string(),
+            "--doc".to_string(),
+            "-p".to_string(),
+            "scientific_metadata".to_string(),
+            "--all-features".to_string(),
+        ])
+    );
+
+    // Binary-only apps/ edits must skip scoped library doctests
+    let app_only = vec!["apps/xtask/src/main.rs".to_string()];
+    let app_push = push::build_push_plan(&app_only, &crates);
+    assert!(app_push.doctest_packages.is_empty());
+    assert!(app_push.doctest_args.is_none());
 }
 
 #[test]
@@ -277,7 +294,7 @@ fn test_root_config_edits_escalate_to_full_workspace_checks() {
 fn test_load_real_workspace_discovers_all_web_and_host_crates() {
     let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let crates = load_workspace_crates(&ws_root);
-    assert_eq!(crates.len(), 35);
+    assert_eq!(crates.len(), 36);
 
     let mut web_names: Vec<&str> = crates
         .iter()
@@ -293,6 +310,7 @@ fn test_load_real_workspace_discovers_all_web_and_host_crates() {
         "domain_climate",
         "domain_engineering",
         "domain_epidemiology",
+        "domain_or",
         "domain_physics",
         "egui_plot",
         "engine_diffeq",

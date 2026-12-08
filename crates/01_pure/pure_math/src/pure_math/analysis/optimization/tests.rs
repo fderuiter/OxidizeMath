@@ -227,4 +227,89 @@ fn test_simplex_lp_optimal_shadow_prices_infeasible_unbounded_and_bland_degenera
     assert_relative_eq!(beal_sol.objective, -1.25, epsilon = 1e-8);
 }
 
+#[test]
+fn test_proximal_backtracking_overflow_rollback_and_anisotropic_lasso() {
+    // Anisotropic LASSO: small max_iterations must not falsely report convergence on step 1
+    let a_aniso = DMatrix::from_row_slice(2, 2, &[1e3, 0.0, 0.0, 1.0]);
+    let y_aniso = DVector::from_vec(vec![1e3, 2.0]);
+    let lasso = L1RegularizedLeastSquares::new(0.1);
+    let x0 = DVector::zeros(2);
+    let short_cfg = ProximalConfig {
+        max_iterations: 2,
+        tolerance: 1e-8,
+        step_size: None,
+    };
+    let ista_short = lasso
+        .solve_ista(&a_aniso, &y_aniso, &x0, &short_cfg)
+        .expect("aniso ista");
+    let fista_short = lasso
+        .solve_fista(&a_aniso, &y_aniso, &x0, &short_cfg)
+        .expect("aniso fista");
+    assert!(!ista_short.converged);
+    assert!(!fista_short.converged);
+
+    // Oversized explicit step causing index-0 overflow must roll back and report converged = false
+    let overflow_cfg = ProximalConfig {
+        max_iterations: 5,
+        tolerance: 1e-6,
+        step_size: Some(1e308),
+    };
+    let a_ovf = DMatrix::from_row_slice(1, 1, &[10.0]);
+    let y_ovf = DVector::from_vec(vec![10.0]);
+    let x0_ovf = DVector::from_vec(vec![0.0]);
+    let ista_ovf = lasso
+        .solve_ista(&a_ovf, &y_ovf, &x0_ovf, &overflow_cfg)
+        .expect("overflow ista");
+    let fista_ovf = lasso
+        .solve_fista(&a_ovf, &y_ovf, &x0_ovf, &overflow_cfg)
+        .expect("overflow fista");
+    assert!(!ista_ovf.converged);
+    assert!(!fista_ovf.converged);
+    assert_eq!(ista_ovf.x[0], 0.0);
+    assert_eq!(fista_ovf.x[0], 0.0);
+}
+
+#[test]
+fn test_simplex_bland_ratio_ties_and_phase1_scaled_infeasibility() {
+    // Closely spaced ratios where wide tie windows previously broke feasibility
+    let lp_tight = LinearProgram::new(
+        DVector::from_vec(vec![-1.0, -2.0]),
+        DMatrix::from_row_slice(2, 2, &[1.0, 1.0, 1.0, 1.0 + 1e-7]),
+        DVector::from_vec(vec![1.0, 1.0]),
+        vec![LpConstraintSense::LessEqual, LpConstraintSense::LessEqual],
+    )
+    .expect("tight ratio LP");
+    let solver = SimplexSolver::new(SimplexConfig {
+        max_iterations: 500,
+        tolerance: 1e-6,
+    });
+    let sol = solver.solve(&lp_tight).expect("tight ratio solve");
+    assert_eq!(sol.status, LpStatus::Optimal);
+    assert!(sol.x[0] >= -1e-9 && sol.x[1] >= -1e-9);
+    assert!(sol.x[0] + (1.0 + 1e-7) * sol.x[1] <= 1.0 + 1e-6);
+
+    // Slightly infeasible equality/inequality LP at small scale
+    let lp_infeas_small = LinearProgram::new(
+        DVector::from_vec(vec![1.0]),
+        DMatrix::from_row_slice(2, 1, &[1.0, 1.0]),
+        DVector::from_vec(vec![1.0, 1.0 + 1e-5]),
+        vec![
+            LpConstraintSense::LessEqual,
+            LpConstraintSense::GreaterEqual,
+        ],
+    )
+    .expect("small infeas LP");
+    let strict_solver = SimplexSolver::new(SimplexConfig {
+        max_iterations: 500,
+        tolerance: 1e-8,
+    });
+    assert_eq!(
+        strict_solver
+            .solve(&lp_infeas_small)
+            .expect("small infeas")
+            .status,
+        LpStatus::Infeasible
+    );
+}
+
 // [cite:pure_math]

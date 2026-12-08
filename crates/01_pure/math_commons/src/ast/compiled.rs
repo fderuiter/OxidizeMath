@@ -1,10 +1,7 @@
 //! Flat postfix stack bytecode compiler and zero-allocation iterative evaluator.
 // [cite:math_commons]
 
-use super::eval::{
-    EvalError, EvalScalar, MAX_EVAL_DEPTH, eval_binop, eval_func, eval_unary,
-    lookup_universal_real_const,
-};
+use super::eval::{EvalError, EvalScalar, MAX_EVAL_DEPTH, lookup_universal_real_const};
 use super::expr::{BinaryOp, Expr, Func, UnaryOp};
 use super::limits::MAX_COMPILED_INSTRUCTIONS;
 use alloc::string::{String, ToString};
@@ -15,6 +12,10 @@ use num_complex::Complex64;
 #[cfg(feature = "serde")]
 #[path = "compiled_serde.rs"]
 mod compiled_serde;
+#[path = "compiled_vm.rs"]
+mod compiled_vm;
+
+use compiled_vm::{exec_bytecode, verify_bytecode, verify_stack_depth};
 
 /// Single postfix bytecode instruction executed by [`CompiledExpr`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -26,6 +27,10 @@ pub enum Instruction {
     PushImagUnit,
     /// Load the variable value stored at the indexed variable slot.
     LoadVar(u16),
+    /// Store the top stack value into local CSE register `slot` without popping it.
+    TeeLocal(u16),
+    /// Push the previously stored value from local CSE register `slot` onto the stack.
+    LoadLocal(u16),
     /// Apply a unary operator to the top stack operand.
     Unary(UnaryOp),
     /// Apply a binary operator to the top two stack operands.
@@ -85,6 +90,24 @@ impl CompiledExpr {
     /// mapping `i` / `I` to [`Instruction::PushImagUnit`] unless bound as an explicit axis.
     pub fn compile_complex(expr: &Expr, axes: &[&str]) -> Result<Self, EvalError> {
         Self::compile_internal(expr, axes, &[], true)
+    }
+
+    /// Constructs a validated [`CompiledExpr`] directly from pre-lowered postfix bytecode.
+    ///
+    /// # Errors
+    /// Returns [`EvalError`] if the instruction budget, stack discipline, variable slot bounds,
+    /// or local CSE register invariants are violated.
+    pub fn from_instructions(
+        instructions: Vec<Instruction>,
+        var_names: Vec<String>,
+        axis_count: usize,
+    ) -> Result<Self, EvalError> {
+        verify_bytecode(&instructions, var_names.len(), axis_count)?;
+        Ok(Self {
+            instructions,
+            var_names,
+            axis_count,
+        })
     }
 
     fn compile_internal(
@@ -252,14 +275,7 @@ impl CompiledExpr {
 
     #[inline]
     fn exec_bytecode<T: EvalScalar, F: Fn(usize) -> T>(&self, load_var: F) -> T {
-        let mut stack = [T::NAN; MAX_EVAL_DEPTH];
-        let mut sp = 0usize;
-        for &inst in &self.instructions {
-            if !exec_instruction(inst, &mut stack, &mut sp, &load_var) {
-                return T::NAN;
-            }
-        }
-        if sp == 1 { stack[0] } else { T::NAN }
+        exec_bytecode(&self.instructions, load_var)
     }
 }
 
@@ -326,114 +342,25 @@ fn resolve_variable_instruction(
     complex_mode: bool,
     var_names: &mut Vec<String>,
 ) -> Result<Instruction, EvalError> {
-    if let Some(c) = lookup_universal_real_const(name) {
-        return Ok(Instruction::PushConst(c));
-    }
     if let Some(axis_idx) = var_names[..axis_count].iter().position(|ax| ax == name) {
         let slot = u16::try_from(axis_idx)
+            .map_err(|_| EvalError::DomainError("Too many variable slots".into()))?;
+        return Ok(Instruction::LoadVar(slot));
+    }
+    if let Some(rel) = var_names[axis_count..].iter().position(|v| v == name) {
+        let slot = u16::try_from(axis_count + rel)
             .map_err(|_| EvalError::DomainError("Too many variable slots".into()))?;
         return Ok(Instruction::LoadVar(slot));
     }
     if complex_mode && name.eq_ignore_ascii_case("i") {
         return Ok(Instruction::PushImagUnit);
     }
-    let slot_idx = if let Some(rel) = var_names[axis_count..].iter().position(|v| v == name) {
-        axis_count + rel
-    } else {
-        let idx = var_names.len();
-        var_names.push(name.to_string());
-        idx
-    };
-    let slot = u16::try_from(slot_idx)
-        .map_err(|_| EvalError::DomainError("Too many variable slots".into()))?;
+    if let Some(c) = lookup_universal_real_const(name) {
+        return Ok(Instruction::PushConst(c));
+    }
+    let idx = var_names.len();
+    var_names.push(name.to_string());
+    let slot =
+        u16::try_from(idx).map_err(|_| EvalError::DomainError("Too many variable slots".into()))?;
     Ok(Instruction::LoadVar(slot))
-}
-
-pub(super) fn verify_stack_depth(instructions: &[Instruction]) -> Result<(), EvalError> {
-    if instructions.len() > MAX_COMPILED_INSTRUCTIONS {
-        return Err(EvalError::InstructionLimitExceeded(
-            MAX_COMPILED_INSTRUCTIONS,
-        ));
-    }
-    let mut sp = 0usize;
-    for &inst in instructions {
-        match inst {
-            Instruction::PushConst(_) | Instruction::PushImagUnit | Instruction::LoadVar(_) => {
-                sp += 1;
-                if sp > MAX_EVAL_DEPTH {
-                    return Err(EvalError::RecursionLimitExceeded(MAX_EVAL_DEPTH));
-                }
-            }
-            Instruction::Unary(_) => {
-                if sp < 1 {
-                    return Err(EvalError::DomainError("Stack underflow".into()));
-                }
-            }
-            Instruction::Binary(_) => {
-                if sp < 2 {
-                    return Err(EvalError::DomainError("Stack underflow".into()));
-                }
-                sp -= 1;
-            }
-            Instruction::Call(func) => {
-                let arity = func.arity();
-                if sp < arity {
-                    return Err(EvalError::DomainError("Stack underflow".into()));
-                }
-                sp = sp + 1 - arity;
-            }
-        }
-    }
-    Ok(())
-}
-
-#[inline]
-fn exec_instruction<T: EvalScalar, F: Fn(usize) -> T>(
-    inst: Instruction,
-    stack: &mut [T; MAX_EVAL_DEPTH],
-    sp: &mut usize,
-    load_var: &F,
-) -> bool {
-    match inst {
-        Instruction::PushConst(c) => push_val(stack, sp, T::from_real(c)),
-        Instruction::PushImagUnit => push_val(stack, sp, T::imag_unit()),
-        Instruction::LoadVar(slot) => push_val(stack, sp, load_var(usize::from(slot))),
-        Instruction::Unary(op) => {
-            if *sp < 1 {
-                return false;
-            }
-            stack[*sp - 1] = eval_unary(op, stack[*sp - 1]);
-            true
-        }
-        Instruction::Binary(op) => {
-            if *sp < 2 {
-                return false;
-            }
-            let r = stack[*sp - 1];
-            let l = stack[*sp - 2];
-            stack[*sp - 2] = eval_binop(op, l, r);
-            *sp -= 1;
-            true
-        }
-        Instruction::Call(func) => {
-            let arity = func.arity();
-            if *sp < arity {
-                return false;
-            }
-            let base = *sp - arity;
-            stack[base] = eval_func(func, &stack[base..*sp]);
-            *sp = base + 1;
-            true
-        }
-    }
-}
-
-#[inline]
-fn push_val<T: Copy>(stack: &mut [T; MAX_EVAL_DEPTH], sp: &mut usize, val: T) -> bool {
-    if *sp >= MAX_EVAL_DEPTH {
-        return false;
-    }
-    stack[*sp] = val;
-    *sp += 1;
-    true
 }

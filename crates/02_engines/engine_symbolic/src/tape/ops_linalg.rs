@@ -301,17 +301,8 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
         }
         let mean = sum / T::from_usize(d);
         let var_denom = if bessel_correction && d > 1 { d - 1 } else { d };
-        let mut sq_sum = T::ZERO;
-        for i in 0..d {
-            let diff = self.values[sx + i] - mean;
-            sq_sum += diff * diff;
-        }
-        let var = if bessel_correction && d == 1 {
-            T::ZERO
-        } else {
-            sq_sum / T::from_usize(var_denom)
-        };
-        let inv_std = T::ONE / (var + eps).sqrt();
+        let inv_std =
+            self.compute_layer_norm_inv_std(sx, d, mean, eps, var_denom, bessel_correction);
 
         let t_off = self.reserve_meta_t(1 + d)?;
         self.meta_t[t_off] = inv_std;
@@ -331,5 +322,37 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
         ])?;
         self.push_op(OP_LAYER_NORM, out.start, x.start, 0, aux)?;
         Ok(out)
+    }
+
+    fn compute_layer_norm_inv_std(
+        &self,
+        sx: usize,
+        d: usize,
+        mean: T,
+        eps: T,
+        var_denom: usize,
+        bessel_correction: bool,
+    ) -> T {
+        if bessel_correction && d == 1 {
+            return T::ONE / eps.sqrt();
+        }
+        let mut max_abs = T::ZERO;
+        for i in 0..d {
+            max_abs = max_abs.max((self.values[sx + i] - mean).abs());
+        }
+        let eps_root = eps.sqrt();
+        let scale = max_abs.max(eps_root);
+        if scale == T::ZERO {
+            return T::ONE / eps_root;
+        }
+        let mut scaled_sq_sum = T::ZERO;
+        for i in 0..d {
+            let scaled = (self.values[sx + i] - mean) / scale;
+            scaled_sq_sum += scaled * scaled;
+        }
+        let scaled_var = scaled_sq_sum / T::from_usize(var_denom);
+        let eps_ratio = eps_root / scale;
+        let std_scaled = (scaled_var + eps_ratio * eps_ratio).sqrt();
+        (T::ONE / scale) / std_scaled
     }
 }

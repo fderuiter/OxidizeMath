@@ -4,7 +4,7 @@
 use super::gcd::{poly_gcd_into, poly_gcd_workspace_bytes};
 use super::univariate::{
     poly_derivative_into, poly_div_rem_into, poly_effective_len, poly_eval_horner, poly_make_monic,
-    poly_max_norm,
+    poly_max_norm, poly_root_scale_exp, poly_scale_coords_in_place,
 };
 use crate::error::SymbolicError;
 use math_memory::{SolverWorkspace, padded_slice_bytes};
@@ -27,7 +27,7 @@ pub struct RootInterval<T> {
 #[must_use]
 pub const fn sturm_workspace_bytes<T: RealField>(max_len: usize) -> usize {
     let n = if max_len < 4 { 4 } else { max_len + 1 };
-    let chain_scalars = n * n + 8 * n;
+    let chain_scalars = n * n + 9 * n;
     let Some(s_bytes) = padded_slice_bytes::<T>(chain_scalars) else {
         return usize::MAX;
     };
@@ -49,8 +49,8 @@ pub const fn sturm_workspace_bytes<T: RealField>(max_len: usize) -> usize {
 /// Reference: `docs/math_specs/engine_symbolic.md`.
 ///
 /// # Stability
-/// Square-free pre-reduction ensures simple roots of $p_{\text{sf}}$, while max-norm scaling
-/// prevents exponent overflow along the signed remainder chain.
+/// Square-free pre-reduction ensures simple roots of $p_{\text{sf}}$, while exact
+/// [`RealField::ldexp`] coordinate scaling and max-norm normalization prevent overflow.
 ///
 /// # Domain of Validity
 /// Requires $a \le b$ and non-zero polynomial `coeffs` (`poly_effective_len(coeffs, tol) > 0`).
@@ -68,14 +68,18 @@ pub fn sturm_root_count<T: RealField, W: SolverWorkspace + ?Sized>(
     if eff == 1 || b <= a {
         return Ok(0);
     }
+    let shift = poly_root_scale_exp(&coeffs[..eff]);
     let mut cursor = workspace.cursor();
+    let scaled = cursor.alloc_slice::<T>(eff)?;
     let table = cursor.alloc_slice::<T>(eff * eff)?;
     let offsets = cursor.alloc_slice::<usize>(eff + 1)?;
     let lengths = cursor.alloc_slice::<usize>(eff + 1)?;
     let mut sub_ws = cursor.into_arena();
-    let chain_len = build_sturm_chain(&coeffs[..eff], table, offsets, lengths, tol, &mut sub_ws)?;
-    let va = sign_variations_at(table, offsets, lengths, chain_len, a, tol);
-    let vb = sign_variations_at(table, offsets, lengths, chain_len, b, tol);
+    scaled.copy_from_slice(&coeffs[..eff]);
+    poly_scale_coords_in_place(scaled, shift);
+    let chain_len = build_sturm_chain(scaled, table, offsets, lengths, tol, &mut sub_ws)?;
+    let va = sign_variations_at(table, offsets, lengths, chain_len, a.ldexp(-shift));
+    let vb = sign_variations_at(table, offsets, lengths, chain_len, b.ldexp(-shift));
     Ok(va.saturating_sub(vb))
 }
 
@@ -95,19 +99,23 @@ pub fn isolate_real_roots_into<T: RealField, W: SolverWorkspace + ?Sized>(
     if eff == 1 {
         return Ok(0);
     }
+    let shift = poly_root_scale_exp(&coeffs[..eff]);
     let mut cursor = workspace.cursor();
+    let scaled = cursor.alloc_slice::<T>(eff)?;
     let table = cursor.alloc_slice::<T>(eff * eff)?;
     let offsets = cursor.alloc_slice::<usize>(eff + 1)?;
     let lengths = cursor.alloc_slice::<usize>(eff + 1)?;
     let mut sub_ws = cursor.into_arena();
-    let chain_len = build_sturm_chain(&coeffs[..eff], table, offsets, lengths, tol, &mut sub_ws)?;
+    scaled.copy_from_slice(&coeffs[..eff]);
+    poly_scale_coords_in_place(scaled, shift);
+    let chain_len = build_sturm_chain(scaled, table, offsets, lengths, tol, &mut sub_ws)?;
 
     let p_sf = &table[offsets[0]..offsets[0] + lengths[0]];
     let bound = cauchy_root_bound(p_sf);
     let low0 = -bound;
     let high0 = bound;
-    let v_low0 = sign_variations_at(table, offsets, lengths, chain_len, low0, tol);
-    let v_high0 = sign_variations_at(table, offsets, lengths, chain_len, high0, tol);
+    let v_low0 = sign_variations_at(table, offsets, lengths, chain_len, low0);
+    let v_high0 = sign_variations_at(table, offsets, lengths, chain_len, high0);
     let total_roots = v_low0.saturating_sub(v_high0);
     if total_roots == 0 {
         return Ok(0);
@@ -119,16 +127,22 @@ pub fn isolate_real_roots_into<T: RealField, W: SolverWorkspace + ?Sized>(
         });
     }
 
-    bisect_sturm_intervals(
+    let scaled_width = target_width.max(T::ZERO).ldexp(-shift);
+    let found = bisect_sturm_intervals(
         table,
         offsets,
         lengths,
         chain_len,
         (low0, high0, v_low0, v_high0),
         out_intervals,
-        target_width.max(tol),
-        tol,
-    )
+        scaled_width,
+    )?;
+    for iv in &mut out_intervals[..found] {
+        iv.low = iv.low.ldexp(shift);
+        iv.high = iv.high.ldexp(shift);
+    }
+    sort_intervals(&mut out_intervals[..found]);
+    Ok(found)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -140,7 +154,6 @@ fn bisect_sturm_intervals<T: RealField>(
     initial: (T, T, usize, usize),
     out: &mut [RootInterval<T>],
     min_width: T,
-    tol: T,
 ) -> Result<usize, SymbolicError> {
     let mut stack = [(T::ZERO, T::ZERO, 0usize, 0usize); MAX_STURM_STACK];
     stack[0] = initial;
@@ -161,17 +174,24 @@ fn bisect_sturm_intervals<T: RealField>(
             found += 1;
             continue;
         }
-        if width <= T::EPSILON * (lo.abs().max(hi.abs()).max(T::ONE)) * T::from_usize(16) {
-            out[found] = RootInterval { low: lo, high: hi };
-            found += 1;
+        let ulp_floor = T::EPSILON * lo.abs().max(hi.abs()) * T::from_usize(16);
+        let mut mid = lo + width * T::HALF;
+        if width <= ulp_floor || mid <= lo || mid >= hi {
+            let emit = count.min(out.len().saturating_sub(found));
+            for _ in 0..emit {
+                out[found] = RootInterval { low: lo, high: hi };
+                found += 1;
+            }
             continue;
         }
-        let mut mid = lo + width * T::HALF;
         let p0 = &table[offsets[0]..offsets[0] + lengths[0]];
-        if poly_eval_horner(p0, mid).abs() <= tol {
-            mid = lo + width * asym;
+        if poly_eval_horner(p0, mid) == T::ZERO {
+            let shifted = lo + width * asym;
+            if shifted > lo && shifted < hi {
+                mid = shifted;
+            }
         }
-        let vmid = sign_variations_at(table, offsets, lengths, chain_len, mid, tol);
+        let vmid = sign_variations_at(table, offsets, lengths, chain_len, mid);
         if sp + 2 > MAX_STURM_STACK {
             return Err(SymbolicError::DepthLimitExceeded {
                 limit: MAX_STURM_STACK,
@@ -186,7 +206,6 @@ fn bisect_sturm_intervals<T: RealField>(
             sp += 1;
         }
     }
-    sort_intervals(&mut out[..found]);
     Ok(found)
 }
 
@@ -208,8 +227,8 @@ fn build_sturm_chain<T: RealField, W: SolverWorkspace + ?Sized>(
     let mut gcd_ws = cursor.into_arena();
 
     monic.copy_from_slice(coeffs);
-    let nm = poly_make_monic(monic, n, tol)?;
-    let nd = poly_derivative_into(&monic[..nm], deriv, tol)?;
+    let nm = poly_make_monic(monic, n, T::ZERO)?;
+    let nd = poly_derivative_into(&monic[..nm], deriv, T::ZERO)?;
     let ng = poly_gcd_into(&monic[..nm], &deriv[..nd], g_buf, tol, &mut gcd_ws)?;
     let mut len0 = if ng > 1 {
         let (nq, _) = poly_div_rem_into(&monic[..nm], &g_buf[..ng], q_buf, r_buf, tol)?;
@@ -219,7 +238,7 @@ fn build_sturm_chain<T: RealField, W: SolverWorkspace + ?Sized>(
         table[..nm].copy_from_slice(&monic[..nm]);
         nm
     };
-    len0 = poly_make_monic(table, len0, tol)?;
+    len0 = poly_make_monic(table, len0, T::ZERO)?;
     offsets[0] = 0;
     lengths[0] = len0;
     if len0 <= 1 {
@@ -228,7 +247,7 @@ fn build_sturm_chain<T: RealField, W: SolverWorkspace + ?Sized>(
 
     let off1 = len0;
     let (p0_slice, rest_table) = table.split_at_mut(off1);
-    let len1 = poly_derivative_into(&p0_slice[..len0], &mut rest_table[..len0], tol)?;
+    let len1 = poly_derivative_into(&p0_slice[..len0], &mut rest_table[..len0], T::ZERO)?;
     offsets[1] = off1;
     lengths[1] = len1;
     let mut k = 2usize;
@@ -242,10 +261,12 @@ fn build_sturm_chain<T: RealField, W: SolverWorkspace + ?Sized>(
         if norm <= tol {
             break;
         }
+        let inv = T::ONE / norm;
         for i in 0..nr {
-            table[write_pos + i] = -r_buf[i] / norm;
+            table[write_pos + i] = -r_buf[i] * inv;
         }
-        let clean = poly_effective_len(&table[write_pos..write_pos + nr], tol);
+        let scaled_tol = tol * inv;
+        let clean = poly_effective_len(&table[write_pos..write_pos + nr], scaled_tol);
         if clean == 0 {
             break;
         }
@@ -263,17 +284,15 @@ fn sign_variations_at<T: RealField>(
     lengths: &[usize],
     chain_len: usize,
     x: T,
-    tol: T,
 ) -> usize {
     let mut prev_sign = 0i8;
     let mut changes = 0usize;
-    let eval_tol = tol * T::HALF;
     for i in 0..chain_len {
         let p = &table[offsets[i]..offsets[i] + lengths[i]];
         let v = poly_eval_horner(p, x);
-        let s = if v > eval_tol {
+        let s = if v > T::ZERO {
             1i8
-        } else if v < -eval_tol {
+        } else if v < T::ZERO {
             -1i8
         } else {
             0i8

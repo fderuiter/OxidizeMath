@@ -4,6 +4,7 @@
 use super::gcd::{poly_gcd_into, poly_gcd_workspace_bytes};
 use super::univariate::{
     poly_derivative_into, poly_div_rem_into, poly_effective_len, poly_make_monic,
+    poly_root_scale_exp, poly_scale_coords_in_place,
 };
 use crate::error::SymbolicError;
 use math_memory::{SolverWorkspace, padded_slice_bytes};
@@ -76,31 +77,76 @@ pub fn yun_square_free_into<T: RealField, W: SolverWorkspace + ?Sized>(
     let tmp_r = cursor.alloc_slice::<T>(eff)?;
     let mut sub_ws = cursor.into_arena();
 
+    let shift = poly_root_scale_exp(&coeffs[..eff]);
     f_monic[..eff].copy_from_slice(&coeffs[..eff]);
-    let nf = poly_make_monic(f_monic, eff, tol)?;
-    let ndf = poly_derivative_into(&f_monic[..nf], df, tol)?;
+    poly_scale_coords_in_place(&mut f_monic[..eff], shift);
+    let nf = poly_make_monic(f_monic, eff, T::ZERO)?;
+    let ndf = poly_derivative_into(&f_monic[..nf], df, T::ZERO)?;
     let nc0 = poly_gcd_into(&f_monic[..nf], &df[..ndf], c0, tol, &mut sub_ws)?;
 
     if nc0 <= 1 {
-        let count = push_factor(&f_monic[..nf], 1, coeff_pool, 0, factors_out, 0)?;
+        let count =
+            push_unscaled_factor(&mut f_monic[..nf], shift, 1, coeff_pool, 0, factors_out, 0)?;
         return Ok((lead, count.1));
     }
 
     let (mut nw, _) = poly_div_rem_into(&f_monic[..nf], &c0[..nc0], w, tmp_r, tol)?;
-    nw = poly_make_monic(w, nw, tol)?;
+    nw = poly_make_monic(w, nw, T::ZERO)?;
     let (ny, _) = poly_div_rem_into(&df[..ndf], &c0[..nc0], y, tmp_r, tol)?;
-    let mut nz = subtract_deriv(&y[..ny], &w[..nw], z, tmp_q, tol)?;
+    let nz = subtract_deriv(&y[..ny], &w[..nw], z, tmp_q, tol)?;
+    let fac_count = yun_extract_factors(
+        w,
+        nw,
+        y,
+        z,
+        nz,
+        g,
+        tmp_q,
+        tmp_r,
+        shift,
+        tol,
+        &mut sub_ws,
+        coeff_pool,
+        factors_out,
+    )?;
+    Ok((lead, fac_count))
+}
 
+#[allow(clippy::too_many_arguments)]
+fn yun_extract_factors<T: RealField>(
+    w: &mut [T],
+    mut nw: usize,
+    y: &mut [T],
+    z: &mut [T],
+    mut nz: usize,
+    g: &mut [T],
+    tmp_q: &mut [T],
+    tmp_r: &mut [T],
+    shift: i32,
+    tol: T,
+    sub_ws: &mut math_memory::ByteArena<'_>,
+    coeff_pool: &mut [T],
+    factors_out: &mut [SquareFreeFactor],
+) -> Result<usize, SymbolicError> {
     let (mut pool_pos, mut fac_count, mut mult) = (0usize, 0usize, 1usize);
     while nz > 0 && nw > 1 {
-        let ng = poly_gcd_into(&w[..nw], &z[..nz], g, tol, &mut sub_ws)?;
+        let ng = poly_gcd_into(&w[..nw], &z[..nz], g, tol, sub_ws)?;
         if ng > 1 {
-            (pool_pos, fac_count) =
-                push_factor(&g[..ng], mult, coeff_pool, pool_pos, factors_out, fac_count)?;
+            (pool_pos, fac_count) = push_unscaled_factor(
+                &mut g[..ng],
+                shift,
+                mult,
+                coeff_pool,
+                pool_pos,
+                factors_out,
+                fac_count,
+            )?;
+            poly_scale_coords_in_place(&mut g[..ng], shift);
+            let _ = poly_make_monic(g, ng, T::ZERO)?;
         }
         let (next_nw, _) = poly_div_rem_into(&w[..nw], &g[..ng.max(1)], tmp_q, tmp_r, tol)?;
         w[..next_nw].copy_from_slice(&tmp_q[..next_nw]);
-        nw = poly_make_monic(w, next_nw, tol)?;
+        nw = poly_make_monic(w, next_nw, T::ZERO)?;
         if nw <= 1 {
             break;
         }
@@ -110,9 +156,40 @@ pub fn yun_square_free_into<T: RealField, W: SolverWorkspace + ?Sized>(
     }
 
     if nw > 1 {
-        (_, fac_count) = push_factor(&w[..nw], mult, coeff_pool, pool_pos, factors_out, fac_count)?;
+        (_, fac_count) = push_unscaled_factor(
+            &mut w[..nw],
+            shift,
+            mult,
+            coeff_pool,
+            pool_pos,
+            factors_out,
+            fac_count,
+        )?;
     }
-    Ok((lead, fac_count))
+    Ok(fac_count)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_unscaled_factor<T: RealField>(
+    poly: &mut [T],
+    shift: i32,
+    multiplicity: usize,
+    pool: &mut [T],
+    pool_pos: usize,
+    factors: &mut [SquareFreeFactor],
+    fac_count: usize,
+) -> Result<(usize, usize), SymbolicError> {
+    poly_scale_coords_in_place(poly, -shift);
+    let len = poly.len();
+    let eff = poly_make_monic(poly, len, T::ZERO)?;
+    push_factor(
+        &poly[..eff],
+        multiplicity,
+        pool,
+        pool_pos,
+        factors,
+        fac_count,
+    )
 }
 
 fn subtract_deriv<T: RealField>(
