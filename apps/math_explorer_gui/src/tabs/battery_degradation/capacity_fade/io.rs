@@ -16,7 +16,8 @@ pub const MAX_CALIBRATION_CSV_ROWS: usize = 2_000;
 pub const MAX_CALIBRATION_CSV_BYTES: usize = 8 * 1_048_576;
 
 /// Summary of the most recent Levenberg-Marquardt CSV calibration run.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CalibratedLabSummary {
     /// Source file label.
     pub source_name: String,

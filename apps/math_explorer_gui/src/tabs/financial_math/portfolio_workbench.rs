@@ -8,6 +8,8 @@ use std::sync::mpsc::Receiver;
 pub(crate) mod engine;
 #[path = "portfolio_workbench/io.rs"]
 pub(crate) mod io;
+#[path = "portfolio_workbench/ou_bsm.rs"]
+pub(crate) mod ou_bsm;
 #[path = "portfolio_workbench/state.rs"]
 pub(crate) mod state;
 #[path = "portfolio_workbench/tearsheet.rs"]
@@ -64,7 +66,7 @@ impl PortfolioCopulaWorkbenchTool {
     pub(crate) fn recalculate_all(&mut self) {
         self.kelly_cache = recompute_kelly(&self.state, self.imported.as_ref());
         self.copula_cache = recompute_copula(&self.state);
-        self.ou_cache = recompute_ou(&self.state, self.imported.as_ref());
+        self.ou_cache = recompute_ou(&self.state);
         self.bsm_cache = recompute_bsm(&self.state);
     }
 
@@ -151,14 +153,37 @@ impl InteractiveTool for PortfolioCopulaWorkbenchTool {
     }
 
     fn save_state(&self) -> Option<String> {
+        #[derive(serde::Serialize)]
+        struct PersistedState<'a> {
+            #[serde(flatten)]
+            state: &'a PortfolioWorkbenchState,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            imported: Option<&'a ImportedDatasetSummary>,
+        }
+        serde_json::to_string(&PersistedState {
+            state: &self.state,
+            imported: self.imported.as_ref(),
+        })
+        .ok()
+    }
+
+    fn save_url_state(&self) -> Option<String> {
         serde_json::to_string(&self.state).ok()
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        let parsed: PortfolioWorkbenchState = serde_json::from_str(state)
+        #[derive(serde::Deserialize)]
+        struct PersistedState {
+            #[serde(flatten)]
+            state: PortfolioWorkbenchState,
+            #[serde(default)]
+            imported: Option<ImportedDatasetSummary>,
+        }
+        let parsed: PersistedState = serde_json::from_str(state)
             .map_err(|e| format!("Invalid PortfolioCopulaWorkbenchTool state: {e}"))?;
-        parsed.validate()?;
-        self.state = parsed;
+        parsed.state.validate()?;
+        self.state = parsed.state;
+        self.imported = parsed.imported;
         self.recalculate_all();
         Ok(())
     }

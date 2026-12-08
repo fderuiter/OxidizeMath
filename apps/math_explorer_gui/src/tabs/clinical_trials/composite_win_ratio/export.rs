@@ -232,7 +232,9 @@ pub fn collect_export_datasets(tool: &WinRatioTool) -> Vec<(String, Vec<[f64; 2]
             let mut pts = Vec::with_capacity(tool.eval.active_tier_count);
             for k in 0..tool.eval.active_tier_count {
                 let wr = tool.eval.tiers[k].cumulative_wr;
-                pts.push([(k + 1) as f64, if wr.is_finite() { wr } else { 10.0 }]);
+                if wr.is_finite() {
+                    pts.push([(k + 1) as f64, wr]);
+                }
             }
             if !pts.is_empty() {
                 ds.push(("Cumulative Composite Win Ratio".into(), pts));

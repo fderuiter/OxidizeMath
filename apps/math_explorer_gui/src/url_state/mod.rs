@@ -25,6 +25,8 @@ mod workspace_codec;
 mod contract_tests;
 #[cfg(all(test, any(feature = "epidemiology", feature = "pure_math")))]
 mod param_only_tests;
+#[cfg(all(test, feature = "applied", feature = "engineering"))]
+mod privacy_session_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(all(

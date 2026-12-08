@@ -23,7 +23,10 @@ use math_explorer::applied::win_ratio::power_sweep::{
 use math_explorer::applied::win_ratio::simulation::{win_ratio_parameter, SimulationParams};
 use math_explorer::applied::win_ratio::u_statistic::UnmatchedWinRatioSummary;
 
-use self::cohort_io::{evaluate_loaded_cohort, LoadedCohortAnalysis};
+use self::cohort_io::{
+    evaluate_loaded_cohort, restore_persisted_cohort, snapshot_uploaded_cohort,
+    LoadedCohortAnalysis, PersistedUploadedCohort,
+};
 use self::protocol_export::{format_protocol_csv, format_protocol_json, ProtocolExportContext};
 use crate::framework::{ExportCapabilities, InteractiveTool};
 
@@ -39,7 +42,7 @@ pub enum ChartMode {
     CohortSurvival,
 }
 
-/// Compact bookmarkable URL and preset configuration (intentionally omits uploaded patient rows).
+/// Compact bookmarkable URL and preset configuration (session state may additionally embed `uploaded_cohort`).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WinRatioStressTesterState {
@@ -56,6 +59,8 @@ pub struct WinRatioStressTesterState {
     pub replicates: usize,
     pub seed: u64,
     pub chart_mode: ChartMode,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uploaded_cohort: Option<PersistedUploadedCohort>,
 }
 
 /// Interactive browser & desktop stress tester for hierarchical composite win ratios.
@@ -119,6 +124,39 @@ impl WinRatioStressTesterTool {
             };
             self.cached_report = OnceLock::from(next_report);
         }
+    }
+
+    fn serialize_state(&self, include_cohort: bool) -> Option<String> {
+        let uploaded_cohort = include_cohort
+            .then(|| {
+                self.uploaded_cohort
+                    .as_ref()
+                    .map(|c| snapshot_uploaded_cohort(c, self.apply_horizon_to_cohort))
+            })
+            .flatten();
+        let persisted_mode =
+            if self.chart_mode == ChartMode::CohortSurvival && uploaded_cohort.is_none() {
+                ChartMode::PowerCurve
+            } else {
+                self.chart_mode
+            };
+        serde_json::to_string(&WinRatioStressTesterState {
+            lambda1: self.params.lambda1,
+            lambda2: self.params.lambda2,
+            alpha: self.params.alpha,
+            theta: self.params.theta,
+            censor_horizon: self.sweep_cfg.censor_horizon,
+            dropout_rate: self.sweep_cfg.dropout_rate,
+            sig_alpha: self.sweep_cfg.sig_alpha,
+            n_min: self.sweep_cfg.n_min,
+            n_max: self.sweep_cfg.n_max,
+            n_steps: self.sweep_cfg.n_steps,
+            replicates: self.sweep_cfg.replicates,
+            seed: self.seed,
+            chart_mode: persisted_mode,
+            uploaded_cohort,
+        })
+        .ok()
     }
 
     pub(crate) fn refresh_uploaded_cohort_if_needed(&mut self) {
@@ -244,28 +282,19 @@ impl InteractiveTool for WinRatioStressTesterTool {
         true
     }
 
+    fn url_state_revision(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.save_url_state().hash(&mut h);
+        h.finish().max(1)
+    }
+
     fn save_state(&self) -> Option<String> {
-        let persisted_mode = if self.chart_mode == ChartMode::CohortSurvival {
-            ChartMode::PowerCurve
-        } else {
-            self.chart_mode
-        };
-        serde_json::to_string(&WinRatioStressTesterState {
-            lambda1: self.params.lambda1,
-            lambda2: self.params.lambda2,
-            alpha: self.params.alpha,
-            theta: self.params.theta,
-            censor_horizon: self.sweep_cfg.censor_horizon,
-            dropout_rate: self.sweep_cfg.dropout_rate,
-            sig_alpha: self.sweep_cfg.sig_alpha,
-            n_min: self.sweep_cfg.n_min,
-            n_max: self.sweep_cfg.n_max,
-            n_steps: self.sweep_cfg.n_steps,
-            replicates: self.sweep_cfg.replicates,
-            seed: self.seed,
-            chart_mode: persisted_mode,
-        })
-        .ok()
+        self.serialize_state(true)
+    }
+
+    fn save_url_state(&self) -> Option<String> {
+        self.serialize_state(false)
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
@@ -293,17 +322,24 @@ impl InteractiveTool for WinRatioStressTesterTool {
             sig_alpha: s.sig_alpha,
         };
         candidate_cfg.validate().map_err(|e| e.to_string())?;
+        let (restored_cohort, apply_horizon) = restore_persisted_cohort(
+            s.uploaded_cohort,
+            candidate_cfg.sig_alpha,
+            candidate_cfg.censor_horizon,
+        )?;
 
         self.params = candidate_params;
         self.sweep_cfg = candidate_cfg;
         self.seed = s.seed;
-        self.chart_mode = if s.chart_mode == ChartMode::CohortSurvival {
-            ChartMode::PowerCurve
-        } else {
-            s.chart_mode
-        };
+        self.apply_horizon_to_cohort = apply_horizon;
+        self.uploaded_cohort = restored_cohort;
+        self.chart_mode =
+            if s.chart_mode == ChartMode::CohortSurvival && self.uploaded_cohort.is_none() {
+                ChartMode::PowerCurve
+            } else {
+                s.chart_mode
+            };
         self.invalidate_sweep_cache();
-        self.refresh_uploaded_cohort_if_needed();
         Ok(())
     }
 

@@ -51,6 +51,82 @@ pub struct LoadedCohortAnalysis {
     pub risk_difference: f64,
 }
 
+/// Serialized patient record used for local `.mws` session persistence (omitted from URLs).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PersistedCohortPatient {
+    pub fatal_time: f64,
+    pub fatal_event: bool,
+    pub nonfatal_time: f64,
+    pub nonfatal_event: bool,
+}
+
+/// Serialized two-arm uploaded cohort used for `.mws` session persistence (omitted from URLs).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PersistedUploadedCohort {
+    pub source_name: String,
+    pub treatment: Vec<PersistedCohortPatient>,
+    pub control: Vec<PersistedCohortPatient>,
+    #[serde(default)]
+    pub apply_horizon_to_cohort: bool,
+}
+
+pub(crate) fn snapshot_uploaded_cohort(
+    cohort: &LoadedCohortAnalysis,
+    apply_horizon_to_cohort: bool,
+) -> PersistedUploadedCohort {
+    let map_arm = |arm: &[CohortPatient]| -> Vec<PersistedCohortPatient> {
+        arm.iter()
+            .map(|p| PersistedCohortPatient {
+                fatal_time: p.fatal.time.as_f64(),
+                fatal_event: p.fatal.event_occurred,
+                nonfatal_time: p.nonfatal.time.as_f64(),
+                nonfatal_event: p.nonfatal.event_occurred,
+            })
+            .collect()
+    };
+    PersistedUploadedCohort {
+        source_name: cohort.source_name.clone(),
+        treatment: map_arm(&cohort.treatment),
+        control: map_arm(&cohort.control),
+        apply_horizon_to_cohort,
+    }
+}
+
+pub(crate) fn restore_persisted_cohort(
+    persisted: Option<PersistedUploadedCohort>,
+    sig_alpha: f64,
+    censor_horizon: f64,
+) -> Result<(Option<LoadedCohortAnalysis>, bool), String> {
+    let Some(p) = persisted else {
+        return Ok((None, false));
+    };
+    let mut treatment = Vec::with_capacity(p.treatment.len());
+    for (idx, row) in p.treatment.iter().enumerate() {
+        treatment.push(build_patient(
+            row.fatal_time,
+            row.fatal_event,
+            row.nonfatal_time,
+            row.nonfatal_event,
+            &format!("Persisted treatment[{idx}]"),
+        )?);
+    }
+    let mut control = Vec::with_capacity(p.control.len());
+    for (idx, row) in p.control.iter().enumerate() {
+        control.push(build_patient(
+            row.fatal_time,
+            row.fatal_event,
+            row.nonfatal_time,
+            row.nonfatal_event,
+            &format!("Persisted control[{idx}]"),
+        )?);
+    }
+    let horizon = p.apply_horizon_to_cohort.then_some(censor_horizon);
+    let analysis = evaluate_loaded_cohort(p.source_name, treatment, control, sig_alpha, horizon)?;
+    Ok((Some(analysis), p.apply_horizon_to_cohort))
+}
+
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct JsonPatientRow {

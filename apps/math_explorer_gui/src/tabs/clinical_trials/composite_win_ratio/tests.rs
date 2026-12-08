@@ -16,7 +16,21 @@ fn test_composite_hierarchy_unmatched_matched_and_equal_length_guard() {
     assert!(tool.eval.wins > tool.eval.losses);
     let stats = tool.eval.stats.expect("WinRatioStats computed");
     assert!(stats.win_ratio > 1.0);
-    assert!(stats.p_value < 0.05);
+    assert!(stats.p_value.is_finite() && (0.0..=1.0).contains(&stats.p_value));
+    let (ref_stats, _) = tool
+        .compiled_analysis
+        .as_ref()
+        .expect("compiled analysis")
+        .evaluate_unmatched(
+            &tool.parsed_cohort.treatment,
+            &tool.parsed_cohort.control,
+            0.05,
+        )
+        .expect("reference unmatched stats");
+    assert!((stats.win_ratio - ref_stats.win_ratio).abs() < 1e-12);
+    assert!((stats.p_value - ref_stats.p_value).abs() < 1e-12);
+    assert!((stats.ci_low - ref_stats.ci_low).abs() < 1e-12);
+    assert!((stats.ci_high - ref_stats.ci_high).abs() < 1e-12);
     assert!(tool.eval.ttest_result.is_some());
 
     tool.pairing_mode = PairingMode::Matched;
@@ -277,6 +291,96 @@ mod wasm_browser_tests {
             .unwrap_or("")
             .contains("win_ratio_report.csv"));
     }
+}
+
+#[test]
+fn test_win_ratio_tier3_pocock_and_no_ten_fallback() {
+    let cohort = "\
+Arm,Survival,Hosp,QoL
+Treatment,100,1,90
+Treatment,100,1,85
+Treatment,100,1,80
+Control,100,1,50
+Control,100,1,45
+Control,100,1,40";
+    let mut tool = WinRatioTool::default();
+    tool.import_cohort_str(cohort)
+        .expect("3-tier tie-broken cohort");
+    assert_eq!(
+        [
+            tool.eval.tiers[0].tier_wins,
+            tool.eval.tiers[1].tier_wins,
+            tool.eval.tiers[2].tier_wins
+        ],
+        [0, 0, 9]
+    );
+    assert_eq!(
+        [
+            tool.eval.tiers[0].tier_losses,
+            tool.eval.tiers[1].tier_losses,
+            tool.eval.tiers[2].tier_losses
+        ],
+        [0, 0, 0]
+    );
+    let counts = tool.eval.pocock.counts.expect("Pocock counts present");
+    assert_eq!(
+        counts.n_d, 9,
+        "Tier 3 wins must roll into nonfatal wins (n_d)"
+    );
+    assert_eq!(counts.n_c, 0);
+
+    tool.plot_mode = WinRatioPlotMode::EmpiricalHierarchy;
+    let datasets = export::collect_export_datasets(&tool);
+    if let Some((_, pts)) = datasets
+        .iter()
+        .find(|(name, _)| name == "Cumulative Composite Win Ratio")
+    {
+        assert!(
+            pts.iter()
+                .all(|&[_, y]| y.is_finite() && (y - 10.0).abs() > 1e-9),
+            "Infinite cumulative WR must not emit synthetic 10.0 fallback points"
+        );
+    }
+    assert!(export::format_markdown_report(&tool).contains("Inf"));
+}
+
+#[test]
+fn test_win_ratio_workbench_unmatched_u_stat_parity() {
+    use crate::tabs::clinical_trials::win_ratio_io::parse_win_ratio_cohort;
+    use crate::tabs::clinical_trials::win_ratio_workbench::WinRatioWorkbenchTool;
+    use math_explorer::applied::win_ratio::pair_comparison::{
+        HigherIsBetter, LowerIsBetter, ThresholdComparator, WinRatioAnalysis,
+    };
+
+    let mut wb = WinRatioWorkbenchTool::default();
+    let wb_csv = "\
+Arm,Survival,Hosp,QoL
+Treatment,900,0,82
+Treatment,840,1,78
+Treatment,710,1,70
+Treatment,600,2,65
+Control,750,1,74
+Control,500,2,60
+Control,420,3,52";
+    wb.cohort_text = wb_csv.to_string();
+    wb.recalculate();
+    let wb_stats = wb
+        .cohort_eval
+        .as_ref()
+        .unwrap()
+        .stats
+        .expect("workbench unmatched stats");
+    let parsed_wb = parse_win_ratio_cohort(wb_csv).expect("parsed workbench cohort");
+    let (ref_stats, _) = WinRatioAnalysis::new()
+        .add_strategy(Box::new(HigherIsBetter))
+        .add_strategy(Box::new(LowerIsBetter))
+        .add_strategy(Box::new(ThresholdComparator::new(5.0)))
+        .evaluate_unmatched(&parsed_wb.treatment, &parsed_wb.control, 0.05)
+        .expect("reference unmatched stats");
+    assert!((wb_stats.win_ratio - ref_stats.win_ratio).abs() < 1e-12);
+    assert!((wb_stats.p_value - ref_stats.p_value).abs() < 1e-12);
+    assert!((wb_stats.ci_low - ref_stats.ci_low).abs() < 1e-12);
+    assert!((wb_stats.ci_high - ref_stats.ci_high).abs() < 1e-12);
 }
 
 // [cite:win_ratio]

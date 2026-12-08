@@ -15,8 +15,15 @@ use super::clinical_io::ClinicalIoState;
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
 use eframe::egui;
 use math_explorer::applied::clinical_trials::survival_analysis::{
-    kaplan_meier, log_rank_test, try_estimate_hazard_ratio, LogRankResult, Observation, TimePoint,
+    kaplan_meier, kaplan_meier_bootstrap, log_rank_test, try_estimate_hazard_ratio,
+    BootstrapSurvivalPoint, LogRankResult, Observation, TimePoint,
 };
+use math_explorer::pure_math::statistics::bootstrap::BootstrapMethod;
+use math_explorer::rng::OxidizeRng;
+
+const SURVIVAL_BOOTSTRAP_REPLICATES: usize = 200;
+const SURVIVAL_BOOTSTRAP_CONFIDENCE: f64 = 0.95;
+const SURVIVAL_BOOTSTRAP_SEED: u64 = 0x5355_5256_0000_0001;
 
 /// Sample two-arm oncology cohort (`time, event, arm`) for quick workbench exploration.
 pub const TWO_ARM_SAMPLE_TEXT: &str = "time,event,arm\n\
@@ -66,6 +73,8 @@ pub struct ArmSurvival {
     pub observations: Vec<Observation>,
     /// Evaluated Kaplan-Meier `TimePoint` risk-set steps for this arm.
     pub curve: Vec<TimePoint>,
+    /// Nonparametric 95% Efron bootstrap confidence band aligned with `curve`.
+    pub bootstrap_band: Vec<BootstrapSurvivalPoint>,
 }
 
 impl ArmSurvival {
@@ -82,6 +91,18 @@ impl ArmSurvival {
     #[must_use]
     pub fn build_step_points(&self) -> Vec<[f64; 2]> {
         build_curve_step_points(&self.curve)
+    }
+
+    /// Builds step-function `[time, ci_lower]` 95% bootstrap lower band coordinates.
+    #[must_use]
+    pub fn build_ci_lower_step_points(&self) -> Vec<[f64; 2]> {
+        build_band_step_points(&self.bootstrap_band, |pt| pt.ci_lower)
+    }
+
+    /// Builds step-function `[time, ci_upper]` 95% bootstrap upper band coordinates.
+    #[must_use]
+    pub fn build_ci_upper_step_points(&self) -> Vec<[f64; 2]> {
+        build_band_step_points(&self.bootstrap_band, |pt| pt.ci_upper)
     }
 
     /// Extracts censored observation coordinates `(t, S(t))` for censor tick markers.
@@ -107,6 +128,26 @@ pub(crate) fn build_curve_step_points(curve: &[TimePoint]) -> Vec<[f64; 2]> {
         plot_points.push([last[0] * 1.1, last[1]]);
     }
     plot_points
+}
+
+fn build_band_step_points(
+    band: &[BootstrapSurvivalPoint],
+    extract: impl Fn(&BootstrapSurvivalPoint) -> f64,
+) -> Vec<[f64; 2]> {
+    if band.is_empty() {
+        return Vec::new();
+    }
+    let mut pts: Vec<[f64; 2]> = vec![[0.0, 1.0]];
+    for pt in band {
+        if let Some(last) = pts.last() {
+            pts.push([pt.time, last[1]]);
+        }
+        pts.push([pt.time, extract(pt)]);
+    }
+    if let Some(last) = pts.last() {
+        pts.push([last[0] * 1.1, last[1]]);
+    }
+    pts
 }
 
 /// Interactive single-arm and multi-arm Kaplan-Meier survival and hazard ratio workbench.
@@ -198,12 +239,22 @@ impl SurvivalAnalysisTool {
             arm_buckets.swap(0, 1);
         }
 
-        for (name, obs) in arm_buckets {
+        for (arm_idx, (name, obs)) in arm_buckets.into_iter().enumerate() {
             let curve = kaplan_meier(&obs);
+            let mut rng = OxidizeRng::new(SURVIVAL_BOOTSTRAP_SEED.wrapping_add(arm_idx as u64));
+            let bootstrap_band = kaplan_meier_bootstrap(
+                &obs,
+                SURVIVAL_BOOTSTRAP_REPLICATES,
+                SURVIVAL_BOOTSTRAP_CONFIDENCE,
+                BootstrapMethod::Percentile,
+                &mut rng,
+            )
+            .unwrap_or_default();
             self.arms.push(ArmSurvival {
                 name,
                 observations: obs,
                 curve,
+                bootstrap_band,
             });
         }
 
@@ -317,12 +368,20 @@ impl InteractiveTool for SurvivalAnalysisTool {
         ToolStateBounds::DEFAULT
     }
 
+    fn url_state_revision(&self) -> u64 {
+        1
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&SurvivalState {
             input_text: self.input_text.clone(),
             control_text: self.control_text.clone(),
         })
         .ok()
+    }
+
+    fn save_url_state(&self) -> Option<String> {
+        None
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {

@@ -7,7 +7,7 @@ use super::Glicko2TournamentTool;
 use crate::framework::InteractiveTool;
 use crate::presets::{
     Glicko2MatchPreset, Glicko2PeriodPreset, Glicko2PlayerPreset, Glicko2TournamentPresetConfig,
-    MAX_TOURNAMENT_PERIODS,
+    MAX_TOURNAMENT_PERIODS, MAX_TOURNAMENT_PLAYERS,
 };
 use crate::web_io::strip_utf8_bom;
 use math_explorer::pure_math::statistics::glicko2::head_to_head_win_probability;
@@ -29,6 +29,44 @@ struct JsonMatchRecord {
     player_a: PlayerSelector,
     player_b: PlayerSelector,
     score_a: f64,
+}
+
+fn resolve_or_add_csv_player(
+    token: &str,
+    players: &mut Vec<Glicko2PlayerPreset>,
+) -> Result<usize, String> {
+    let trimmed = token.trim().trim_matches('"');
+    if trimmed.is_empty() {
+        return Err("Empty competitor identifier in match log".to_string());
+    }
+    if let Some(idx) = players
+        .iter()
+        .position(|p| p.name.eq_ignore_ascii_case(trimmed))
+    {
+        return Ok(idx);
+    }
+    if let Ok(idx) = trimmed.parse::<usize>() {
+        return (idx < players.len()).then_some(idx).ok_or_else(|| {
+            format!(
+                "Player index {idx} out of bounds for {} players",
+                players.len()
+            )
+        });
+    }
+    if players.len() >= MAX_TOURNAMENT_PLAYERS {
+        return Err(format!(
+            "Import exceeds player cap ({MAX_TOURNAMENT_PLAYERS})"
+        ));
+    }
+    let new_idx = players.len();
+    players.push(Glicko2PlayerPreset {
+        name: trimmed.to_string(),
+        rating: 1500.0,
+        rd: 350.0,
+        volatility: 0.06,
+        inactive: false,
+    });
+    Ok(new_idx)
 }
 
 fn resolve_player_token(token: &str, names: &[String]) -> Result<usize, String> {
@@ -121,7 +159,7 @@ fn parse_csv_row<'a>(
 
 fn parse_csv_periods(
     cleaned: &str,
-    names: &[String],
+    players: &mut Vec<Glicko2PlayerPreset>,
     base_period: usize,
 ) -> Result<(Vec<Glicko2PeriodPreset>, usize), String> {
     let mut grouped: BTreeMap<usize, Vec<Glicko2MatchPreset>> = BTreeMap::new();
@@ -137,10 +175,10 @@ fn parse_csv_periods(
         }
         let line_num = line_idx + 1;
         let (period_key, pa_raw, pb_raw, score_raw) = parse_csv_row(&cols, line_num, base_period)?;
-        let pa =
-            resolve_player_token(pa_raw, names).map_err(|e| format!("Line {line_num}: {e}"))?;
-        let pb =
-            resolve_player_token(pb_raw, names).map_err(|e| format!("Line {line_num}: {e}"))?;
+        let pa = resolve_or_add_csv_player(pa_raw, players)
+            .map_err(|e| format!("Line {line_num}: {e}"))?;
+        let pb = resolve_or_add_csv_player(pb_raw, players)
+            .map_err(|e| format!("Line {line_num}: {e}"))?;
         let score_a = score_raw
             .trim()
             .parse::<f64>()
@@ -272,15 +310,15 @@ impl Glicko2TournamentTool {
             return Ok(self.completed_periods.iter().map(|p| p.matches.len()).sum());
         }
 
-        let names: Vec<String> = self.competitors.iter().map(|c| c.name.clone()).collect();
-        let base_period = self.completed_periods.len();
+        let mut candidate = self.export_config();
+        let base_period = candidate.periods.len();
         let (new_periods, count) = if cleaned.starts_with('[') {
+            let names: Vec<String> = candidate.players.iter().map(|p| p.name.clone()).collect();
             parse_json_match_array(cleaned, &names, base_period)?
         } else {
-            parse_csv_periods(cleaned, &names, base_period)?
+            parse_csv_periods(cleaned, &mut candidate.players, base_period)?
         };
 
-        let mut candidate = self.export_config();
         if candidate.periods.len() + new_periods.len() > MAX_TOURNAMENT_PERIODS {
             return Err(format!(
                 "Import exceeds period cap ({MAX_TOURNAMENT_PERIODS})"

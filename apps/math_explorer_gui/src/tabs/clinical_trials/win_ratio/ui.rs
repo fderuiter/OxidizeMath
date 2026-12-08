@@ -64,7 +64,7 @@ impl WinRatioStressTesterTool {
         }
     }
 
-    pub(super) fn apply_cohort_content(&mut self, name: &str, content: &str) -> Result<(), String> {
+    pub(crate) fn apply_cohort_content(&mut self, name: &str, content: &str) -> Result<(), String> {
         let horizon = self
             .apply_horizon_to_cohort
             .then_some(self.sweep_cfg.censor_horizon);
