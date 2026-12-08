@@ -32,119 +32,29 @@ jobs:
     outputs:
       papers_changed: ${{ steps.detect-changes.outputs.papers_changed }}
       installer_changed: ${{ steps.detect-changes.outputs.installer_changed }}
-      is_prerelease: ${{ steps.release-meta.outputs.is_prerelease }}
-      wix_version: ${{ steps.release-meta.outputs.wix_version }}
+      is_prerelease: ${{ steps.detect-changes.outputs.is_prerelease }}
+      wix_version: ${{ steps.detect-changes.outputs.wix_version }}
+      feature_matrix: ${{ steps.detect-changes.outputs.feature_matrix }}
+      cache_seed_feature: ${{ steps.detect-changes.outputs.cache_seed_feature }}
     steps:
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
 
-      - name: Resolve WiX Pre-Release Metadata
-        id: release-meta
-        shell: bash
-        run: |
-          set -euo pipefail
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: "1.99.1"
 
-          ws_version="$(awk '
-            { sub(/\r$/, "") }
-            /^\[/ { in_ws_pkg = ($0 == "[workspace.package]"); next }
-            in_ws_pkg && $0 ~ /^[[:space:]]*version[[:space:]]*=/ {
-              sub(/^[[:space:]]*version[[:space:]]*=[[:space:]]*"/, "")
-              sub(/".*$/, "")
-              print
-              exit
-            }
-          ' Cargo.toml)"
-
-          if [ -z "$ws_version" ]; then
-            echo "Error: Missing [workspace.package].version in Cargo.toml" >&2
-            exit 1
-          fi
-
-          is_prerelease="false"
-          wix_version="$ws_version"
-          if [[ "$ws_version" == *"+"* ]]; then
-            wix_version=""
-          elif [[ "$ws_version" == *-* ]]; then
-            is_prerelease="true"
-            ws_core="${ws_version%%-*}"
-            ws_pre="${ws_version#*-}"
-            NUM_RE='^(0|[1-9][0-9]*)$'
-            wix_rev=""
-            if [[ "$ws_pre" == alpha.* ]] && [[ "${ws_pre#alpha.}" =~ $NUM_RE ]]; then
-              wix_rev="$((1000 + ${ws_pre#alpha.}))"
-            elif [[ "$ws_pre" == beta.* ]] && [[ "${ws_pre#beta.}" =~ $NUM_RE ]]; then
-              wix_rev="$((10000 + ${ws_pre#beta.}))"
-            elif [[ "$ws_pre" == rc.* ]] && [[ "${ws_pre#rc.}" =~ $NUM_RE ]]; then
-              wix_rev="$((20000 + ${ws_pre#rc.}))"
-            elif [[ "$ws_pre" =~ $NUM_RE ]]; then
-              wix_rev="$ws_pre"
-            fi
-            if [ -n "$wix_rev" ] && [ "$wix_rev" -le 65535 ]; then
-              wix_version="${ws_core}-${wix_rev}"
-            else
-              wix_version=""
-            fi
-          fi
-
-          echo "is_prerelease=${is_prerelease}"
-          echo "wix_version=${wix_version}"
-          {
-            printf 'is_prerelease=%s\n' "$is_prerelease"
-            printf 'wix_version=%s\n' "$wix_version"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Detect Scoped Change Paths
+      - name: Detect Scoped Change Paths and Feature Matrix
         id: detect-changes
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
-        run: |
-          set -euo pipefail
-
-          papers_changed="true"
-          installer_changed="true"
-
-          SHA_RE='^[0-9a-fA-F]{7,64}$'
-          ZERO_RE='^0+$'
-
-          if [ "${EVENT_NAME:-}" = "pull_request" ]; then
-            if [[ "${BASE_SHA:-}" =~ $SHA_RE ]] && [[ "${HEAD_SHA:-}" =~ $SHA_RE ]] \
-              && ! [[ "$BASE_SHA" =~ $ZERO_RE ]] && ! [[ "$HEAD_SHA" =~ $ZERO_RE ]] \
-              && git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null \
-              && git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null \
-              && changed_files="$(git -c core.quotepath=false diff --no-renames --name-only "${BASE_SHA}...${HEAD_SHA}" --)"; then
-              papers_changed="false"
-              installer_changed="false"
-              while IFS= read -r file_path; do
-                [ -z "$file_path" ] && continue
-                case "$file_path" in
-                  papers/*|apps/xtask/*|traceability.toml|verification_trust.json|verification_whitelist.toml|proofs/*|Cargo.toml|Cargo.lock|rust-toolchain.toml|.cargo/*|.github/actions/cargo-cache/*|.github/workflows/ci.yml)
-                    papers_changed="true"
-                    ;;
-                esac
-                case "$file_path" in
-                  crates/04_bindings/markdown_tests/*|apps/unified_verification/*|apps/xtask/*)
-                    ;;
-                  crates/*|apps/*|proofs/*|LICENSE|papers/*|Cargo.toml|Cargo.lock|rust-toolchain.toml|.cargo/*|.github/actions/cargo-cache/*|.github/actions/ci-tool-cache/*|.github/workflows/ci.yml)
-                    installer_changed="true"
-                    ;;
-                esac
-              done <<< "$changed_files"
-            else
-              echo "Warning: Unable to compute pull_request git diff for ${BASE_SHA:-<unset>}...${HEAD_SHA:-<unset>}; forcing scoped gates to true."
-            fi
-          fi
-
-          echo "papers_changed=${papers_changed}"
-          echo "installer_changed=${installer_changed}"
-          {
-            printf 'papers_changed=%s\n' "$papers_changed"
-            printf 'installer_changed=%s\n' "$installer_changed"
-          } >> "$GITHUB_OUTPUT"
+        run: cargo run -p xtask -- ci-detect-changes --github-output "$GITHUB_OUTPUT"
 
   pre-flight:
     name: Pre-flight Checks
@@ -169,40 +79,8 @@ jobs:
           scope: preflight
           profile: dev
 
-      - name: Cache Lean 4 elan toolchain
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.elan
-          key: ${{ runner.os }}-${{ runner.arch }}-elan-${{ hashFiles('proofs/lean-toolchain') }}
-
       - name: Set up Lean 4 toolchain and build proofs
-        shell: bash
-        env:
-          RUNNER_OS_NAME: ${{ runner.os }}
-        run: |
-          set -euo pipefail
-          TOOLCHAIN="$(tr -d '\r\n' < proofs/lean-toolchain)"
-          RAW_HOME="${USERPROFILE:-${HOME:-}}"
-          # Git Bash on Windows splits PATH on ':', so a "C:/..." entry is unusable there.
-          # cygpath turns USERPROFILE into a POSIX path (/c/Users/...) that PATH can hold.
-          if command -v cygpath >/dev/null 2>&1; then
-            ELAN_BIN="$(cygpath -u "$RAW_HOME")/.elan/bin"
-          else
-            ELAN_BIN="${RAW_HOME}/.elan/bin"
-          fi
-          export PATH="${ELAN_BIN}:${PATH}"
-          if ! command -v elan >/dev/null 2>&1; then
-            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
-            sh /tmp/elan-init.sh -y --no-modify-path --default-toolchain "$TOOLCHAIN"
-            rm -f /tmp/elan-init.sh
-          fi
-          elan toolchain install "$TOOLCHAIN"
-          if [ "${RUNNER_OS_NAME:-}" = "Windows" ]; then
-            printf '%s\\.elan\\bin\n' "${RAW_HOME//\//\\}" >> "$GITHUB_PATH"
-          else
-            printf '%s\n' "$ELAN_BIN" >> "$GITHUB_PATH"
-          fi
-          (cd proofs && lake build)
+        uses: ./.github/actions/setup-lean
 
       - name: Build Unified Verification Tool
         run: cargo build -p unified_verification
@@ -305,42 +183,9 @@ jobs:
           profile: mixed
           target: ${{ matrix.target }}
 
-      - name: Cache Lean 4 elan toolchain
-        if: matrix.target != 'wasm32-unknown-unknown'
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
-        with:
-          path: ~/.elan
-          key: ${{ runner.os }}-${{ runner.arch }}-elan-${{ hashFiles('proofs/lean-toolchain') }}
-
       - name: Set up Lean 4 toolchain and build proofs
         if: matrix.target != 'wasm32-unknown-unknown'
-        shell: bash
-        env:
-          RUNNER_OS_NAME: ${{ runner.os }}
-        run: |
-          set -euo pipefail
-          TOOLCHAIN="$(tr -d '\r\n' < proofs/lean-toolchain)"
-          RAW_HOME="${USERPROFILE:-${HOME:-}}"
-          # Git Bash on Windows splits PATH on ':', so a "C:/..." entry is unusable there.
-          # cygpath turns USERPROFILE into a POSIX path (/c/Users/...) that PATH can hold.
-          if command -v cygpath >/dev/null 2>&1; then
-            ELAN_BIN="$(cygpath -u "$RAW_HOME")/.elan/bin"
-          else
-            ELAN_BIN="${RAW_HOME}/.elan/bin"
-          fi
-          export PATH="${ELAN_BIN}:${PATH}"
-          if ! command -v elan >/dev/null 2>&1; then
-            curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
-            sh /tmp/elan-init.sh -y --no-modify-path --default-toolchain "$TOOLCHAIN"
-            rm -f /tmp/elan-init.sh
-          fi
-          elan toolchain install "$TOOLCHAIN"
-          if [ "${RUNNER_OS_NAME:-}" = "Windows" ]; then
-            printf '%s\\.elan\\bin\n' "${RAW_HOME//\//\\}" >> "$GITHUB_PATH"
-          else
-            printf '%s\n' "$ELAN_BIN" >> "$GITHUB_PATH"
-          fi
-          (cd proofs && lake build)
+        uses: ./.github/actions/setup-lean
 
       - name: Build Unified Verification Tool
         if: runner.os == 'Linux' && matrix.target != 'wasm32-unknown-unknown'
@@ -466,11 +311,14 @@ jobs:
           cp LICENSE target/wasm-sdk-pkg/LICENSE
           bash scripts/verify_wasm_budget.sh --sdk target/wasm-sdk-pkg 256000
           tar -C target/wasm-sdk-pkg -czf target/wasm-sdk-release/oxidize-wasm-npm-sdk.tar.gz .
-          (
-            cd target/wasm-sdk-release
-            sha256sum oxidize-wasm-npm-sdk.tar.gz > SHA256SUMS
-            sha256sum -c SHA256SUMS
-          )
+
+      - name: Generate and Verify oxidize_wasm SDK SHA-256 Manifest
+        if: matrix.target == 'wasm32-unknown-unknown'
+        uses: ./.github/actions/verify-sha256sums
+        with:
+          directory: target/wasm-sdk-release
+          patterns: oxidize-wasm-npm-sdk.tar.gz
+          label: WASM SDK bundle
 
       - name: Upload oxidize_wasm JS/TS SDK Artifact
         if: matrix.target == 'wasm32-unknown-unknown'
@@ -579,21 +427,13 @@ jobs:
 
   feature-matrix:
     name: Domain Tests (${{ matrix.feature || 'core-only' }})
+    needs: detect-changes
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        feature:
-          - pure_math
-          - applied
-          - ai
-          - biology
-          - climate
-          - engineering
-          - epidemiology
-          - physics
-          - '' # This tests --no-default-features
+        feature: ${{ fromJson(needs.detect-changes.outputs.feature_matrix) }}
 
     steps:
       - name: Free Disk Space
@@ -616,10 +456,10 @@ jobs:
         with:
           scope: features-shared
           profile: dev
-          restore-only: ${{ matrix.feature != 'climate' }}
+          restore-only: ${{ matrix.feature != needs.detect-changes.outputs.cache_seed_feature }}
 
       - name: Seed Shared Feature Cache
-        if: matrix.feature == 'climate'
+        if: matrix.feature == needs.detect-changes.outputs.cache_seed_feature
         run: cargo test -p math_explorer --no-run --all-features
 
       - name: Run Tests
@@ -721,60 +561,12 @@ jobs:
 
       - name: Generate SHA-256 Manifest
         if: matrix.os == 'ubuntu-latest' || github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true'
-        shell: bash
-        run: |
-          if [ ! -d "apps/math_explorer_gui/dist" ]; then
-            echo "Error: apps/math_explorer_gui/dist directory does not exist" >&2
-            exit 1
-          fi
-
-          cd apps/math_explorer_gui/dist
-
-          if command -v sha256sum >/dev/null 2>&1; then
-            SHACMD="sha256sum"
-            SHACHECK="sha256sum -c"
-          elif command -v shasum >/dev/null 2>&1; then
-            SHACMD="shasum -a 256"
-            SHACHECK="shasum -a 256 -c"
-          else
-            echo "Error: Neither sha256sum nor shasum is available" >&2
-            exit 1
-          fi
-
-          shopt -s nullglob
-          shopt -u dotglob
-          for dmg in *.dmg; do
-            if [ -f "$dmg" ] && [[ "$dmg" == *" "* ]]; then
-              normalized="${dmg// /_}"
-              if [ -e "$normalized" ]; then
-                echo "Error: Normalized DMG target $normalized already exists" >&2
-                exit 1
-              fi
-              mv -- "$dmg" "$normalized"
-            fi
-          done
-
-          files=()
-          for f in *.deb *.dmg *.msi *.exe *.wix; do
-            if [ -f "$f" ] && [ "$f" != "SHA256SUMS" ]; then
-              files+=("$f")
-            fi
-          done
-
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "Error: No build artifacts found in apps/math_explorer_gui/dist" >&2
-            exit 1
-          fi
-
-          for f in "${files[@]}"; do
-            if [ ! -s "$f" ]; then
-              echo "Error: Build artifact $f is empty" >&2
-              exit 1
-            fi
-          done
-
-          $SHACMD "${files[@]}" > SHA256SUMS
-          $SHACHECK SHA256SUMS
+        uses: ./.github/actions/verify-sha256sums
+        with:
+          directory: apps/math_explorer_gui/dist
+          patterns: "*.deb *.dmg *.msi *.exe *.wix"
+          normalize-dmg-spaces: "true"
+          label: build artifacts
 
       - name: Upload Artifacts
         if: matrix.os == 'ubuntu-latest' || github.event_name != 'pull_request' || needs.detect-changes.outputs.installer_changed == 'true'
@@ -1050,37 +842,12 @@ jobs:
             exit 1
           fi
 
-          cd pages_dist
-          if command -v sha256sum >/dev/null 2>&1; then
-            SHACMD="sha256sum"
-            SHACHECK="sha256sum -c"
-          elif command -v shasum >/dev/null 2>&1; then
-            SHACMD="shasum -a 256"
-            SHACHECK="shasum -a 256 -c"
-          else
-            echo "Error: Neither sha256sum nor shasum is available" >&2
-            exit 1
-          fi
-
-          files=()
-          while IFS= read -r f; do
-            [ -n "$f" ] && files+=("$f")
-          done < <(find . -mindepth 1 -not -path '*/.*' -type f ! -name 'SHA256SUMS' | sed 's|^\./||' | LC_ALL=C sort)
-
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "Error: No Pages artifacts found in pages_dist" >&2
-            exit 1
-          fi
-
-          for f in "${files[@]}"; do
-            if [ ! -s "$f" ]; then
-              echo "Error: Pages artifact $f is empty" >&2
-              exit 1
-            fi
-          done
-
-          $SHACMD -- "${files[@]}" > SHA256SUMS
-          $SHACHECK SHA256SUMS
+      - name: Generate and Verify Pages SHA-256 Manifest
+        uses: ./.github/actions/verify-sha256sums
+        with:
+          directory: pages_dist
+          mode: recursive
+          label: Pages artifacts
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -1168,42 +935,12 @@ jobs:
           [ -f artifacts/papers-release-bundle/SHA256SUMS ] && cp artifacts/papers-release-bundle/SHA256SUMS release-assets/SHA256SUMS-papers
           [ -f artifacts/oxidize-wasm-sdk/SHA256SUMS ] && cp artifacts/oxidize-wasm-sdk/SHA256SUMS release-assets/SHA256SUMS-wasm-sdk
 
-          # Generate consolidated SHA-256 checksum manifest
-          cd release-assets
-
-          if command -v sha256sum >/dev/null 2>&1; then
-            SHACMD="sha256sum"
-            SHACHECK="sha256sum -c"
-          elif command -v shasum >/dev/null 2>&1; then
-            SHACMD="shasum -a 256"
-            SHACHECK="shasum -a 256 -c"
-          else
-            echo "Error: Neither sha256sum nor shasum is available" >&2
-            exit 1
-          fi
-
-          shopt -s nullglob
-          files=()
-          for f in *; do
-            if [ -f "$f" ] && [ "$f" != "SHA256SUMS" ]; then
-              files+=("$f")
-            fi
-          done
-
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "Error: No release assets found to publish" >&2
-            exit 1
-          fi
-
-          for f in "${files[@]}"; do
-            if [ ! -s "$f" ]; then
-              echo "Error: Asset file $f is empty" >&2
-              exit 1
-            fi
-          done
-
-          $SHACMD "${files[@]}" > SHA256SUMS
-          $SHACHECK SHA256SUMS
+      - name: Generate and Verify Release Assets SHA-256 Manifest
+        uses: ./.github/actions/verify-sha256sums
+        with:
+          directory: release-assets
+          patterns: "*"
+          label: release assets
 
       - name: Publish GitHub Release
         shell: bash

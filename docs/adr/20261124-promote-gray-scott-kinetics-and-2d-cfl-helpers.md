@@ -15,7 +15,7 @@ Accepted (extends [ADR 0013](0013-scientific-metadata-documentation-standard.md)
    - Add `TuringSystem::step_with_kinetics<KAlt: ReactionKinetics<N>>(&mut self, kinetics: &KAlt, dt: f64)` sharing `step_bufs` and pre-allocated `state`/`next_state` buffers with `TuringSystem::step`, preserving monomorphized stencil fusion and zero heap allocations under `VerifiedAllocator`.
 3. **2D CFL Helpers on `FusedEulerSolver`**:
    - Add `FusedEulerSolver::cfl_dt_2d(dx, d_u, d_v)` (`0.8 * dx^2 / (4.0 * max(|d_u|, |d_v|))`) and `FusedEulerSolver::cfl_substeps_2d(target_dt, dx, d_u, d_v, max_substeps)` to [`crates/domain_biology/src/biology/morphogenesis/solvers.rs`](../../crates/03_domains/domain_biology/src/biology/morphogenesis/solvers.rs), and drive optional automatic CFL substepping in [`MorphogenesisTool`](../../apps/math_explorer_gui/src/tabs/morphogenesis/mod.rs).
-   - Regenerate [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) to record the expanded public API surface.
+   - Regenerate [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) to record the expanded public API surface.
 
 ## Consequences
 - **Positive**: Callers can step any pre-allocated `TuringSystem` with alternate `ReactionKinetics` strategies in zero allocations, while `MorphogenesisTool` pairs a fast analytical sidebar 2D stability minimap with progressive parameter atlases, coupled LBM wind-tunnel advection, and Gray-Scott Mitosis, Coral, and Soliton presets.

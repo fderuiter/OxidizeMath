@@ -8,11 +8,13 @@ use std::collections::HashMap;
 #[test]
 fn test_all_21_modules_categorized_into_academic_domains() {
     let app = MathExplorerApp::default();
+    let expected_tabs = crate::tabs::sorted_tab_descriptors().len();
     assert_eq!(
         app.tabs.len(),
-        33,
-        "Expected all 33 modules to be instantiated with default features"
+        expected_tabs,
+        "Instantiated modules must match registered inventory tab descriptors"
     );
+    assert!(!app.tabs.is_empty(), "Traceability tab must always exist");
 
     let mut domain_counts: HashMap<AcademicDomain, Vec<&'static str>> = HashMap::new();
     for tab in &app.tabs {
@@ -30,37 +32,37 @@ fn test_all_21_modules_categorized_into_academic_domains() {
             .push(tab.name());
     }
 
-    // Verify all 6 domains exist and have the expected modules
+    let categorized_total: usize = domain_counts.values().map(Vec::len).sum();
     assert_eq!(
-        domain_counts.get(&AcademicDomain::PureMath).map(|v| v.len()),
-        Some(9),
-        "Pure Math should have 9 modules: Algorithmic Information, Analysis & Calculus, Elliptic Curves, Financial Math, Geometry & Topology, Graph Theory, Hyperbolic Geometry, Number Theory, Stochastic Processes"
+        categorized_total,
+        app.tabs.len(),
+        "Every instantiated module must belong to an academic domain"
     );
-    assert_eq!(
-        domain_counts.get(&AcademicDomain::Physics).map(|v| v.len()),
-        Some(10),
-        "Physics should have 10 modules: Astrophysics, Chaos Theory, Fluid Dynamics, General Relativity, Medical Physics, MRI Physics, Optics & Caustics, Optics & Waves, Quantum Mechanics, Solid State Physics"
-    );
-    assert_eq!(
-        domain_counts.get(&AcademicDomain::AppliedMath).map(|v| v.len()),
-        Some(8),
-        "Applied Math should have 8 modules: Battery Degradation, Clinical Trials, Favoritism, Game Theory, Optimization, Paradox Lab, Population Structure, Traceability Portal"
-    );
-    assert_eq!(
-        domain_counts.get(&AcademicDomain::Biology).map(|v| v.len()),
-        Some(4),
-        "Biology should have 4 modules: Biochemical Dynamics, Morphogenesis, Neuroscience, Epidemiology"
-    );
-    assert_eq!(
-        domain_counts.get(&AcademicDomain::Climate).map(|v| v.len()),
-        Some(1),
-        "Climate should have 1 module: Climate"
-    );
-    assert_eq!(
-        domain_counts.get(&AcademicDomain::Ai).map(|v| v.len()),
-        Some(1),
-        "AI should have 1 module: Artificial Intelligence"
-    );
+    for (domain, names) in &domain_counts {
+        let unique: std::collections::HashSet<&str> = names.iter().copied().collect();
+        assert_eq!(
+            unique.len(),
+            names.len(),
+            "Duplicate module names in academic domain {:?}",
+            domain
+        );
+    }
+
+    #[cfg(all(
+        feature = "pure_math",
+        feature = "physics",
+        feature = "applied",
+        feature = "biology",
+        feature = "climate",
+        feature = "ai"
+    ))]
+    for domain in AcademicDomain::ALL {
+        assert!(
+            domain_counts.get(domain).is_some_and(|v| !v.is_empty()),
+            "Academic domain {:?} must have at least one module when all domains are enabled",
+            domain
+        );
+    }
 }
 
 #[test]

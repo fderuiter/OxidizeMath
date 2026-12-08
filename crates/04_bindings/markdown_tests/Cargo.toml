@@ -9,6 +9,9 @@ tier = "04_bindings"
 release_role = "internal"
 facade_role = "none"
 traceability = false
+wasm_target = false
+theory_verified = false
+security_required = false
 
 [dependencies]
 
@@ -18,6 +21,7 @@ scientific_metadata = { path = "../../00_foundation/scientific_metadata" }
 oxidize_core = { path = "../../01_pure/oxidize_core" }
 verified_engine = { path = "../../00_foundation/verified_engine", features = ["runtime-metrics"] }
 verified_engine_macros = { path = "../../00_foundation/verified_engine_macros" }
+workspace_manifest = { path = "../../00_foundation/workspace_manifest" }
 diagnostics = { path = "../../01_pure/diagnostics" }
 math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
 math_memory = { path = "../../00_foundation/math_memory", features = ["std", "serde"] }

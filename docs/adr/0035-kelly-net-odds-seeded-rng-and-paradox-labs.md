@@ -17,7 +17,7 @@ Three mathematical and deterministic-simulation defects affected interactive sto
    - Update [`expected_growth_rate`](../../crates/01_pure/pure_math/src/pure_math/statistics/kelly/criterion.rs) to return `f64::NEG_INFINITY` only when `f >= 1.0 || f < 0.0 || 1.0 + b * f <= 0.0`, enabling continuous volatility-drag evaluation across $f \in [0, 0.95]$ in [`bankroll_ensemble.rs`](../../apps/math_explorer_gui/src/tabs/financial_math/bankroll_ensemble.rs).
 3. **Deterministic `BASE_SEED` and `OxidizeRng::from_seed` Streams**:
    - Export `BASE_SEED` and `OxidizeRng::from_seed(seed: u64)` in [`crates/oxidize_core/src/rng.rs`](../../crates/01_pure/oxidize_core/src/rng.rs) so interactive tools advance a deterministic `seed_counter: u64` (`OxidizeRng::from_seed(BASE_SEED ^ seed_counter)`) without invoking prohibited OS entropy sources.
-   - Regenerate [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) to record the expanded `Odds` and `OxidizeRng` public signatures.
+   - Regenerate [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) to record the expanded `Odds` and `OxidizeRng` public signatures.
 
 ## Consequences
 - **Positive**: Net-odds inputs ($b \in [0.1, 10.0]$), winning bankroll settlements, and logarithmic growth rates $g(f)$ match Kelly (1956) analytically across sub-Kelly, full-Kelly, and overbetting ($f > 2f^*$) regimes.

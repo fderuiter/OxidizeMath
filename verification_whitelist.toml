@@ -19,7 +19,7 @@ doctest_floor_exempt_crates = [
 "math_explorer_gui:src/tabs/mod.rs" = 1
 
 [doc_verification.min_src_doctests]
-# Ratcheted per-crate executable src/ doctest floors across all 28 non-exempt library crates
+# Ratcheted per-crate executable src/ doctest floors across all 29 non-exempt library crates
 "diagnostics" = 2
 "domain_ai" = 8
 "domain_applied" = 40
@@ -48,6 +48,7 @@ doctest_floor_exempt_crates = [
 "scientific_verification" = 2
 "verified_engine" = 5
 "verified_engine_macros" = 6
+"workspace_manifest" = 1
 
 [entropy_guard]
 scan_paths = [
@@ -66,7 +67,6 @@ scan_paths = [
 target_extensions = ["rs", "toml", "yml", "yaml", "json", "sh", "js", "html"]
 allowlist = [
     "unified_verification:src/entropy_guard/tests.rs",
-    "unified_verification:api_baseline.json",
     "unified_verification:api_baseline/",
 ]
 
@@ -90,34 +90,6 @@ min_verified_assertion_density = 0.40
 min_total_production_density = 0.0160
 min_verified_production_density = 0.0490
 min_test_assertion_density = 3.00
-unverified_modules = [
-    "diagnostics",
-    "engine_diffeq",
-    "engine_linalg",
-    "engine_opt",
-    "engine_pde",
-    "engine_spectral",
-    "engine_symbolic",
-    "federated_registry",
-    "markdown_tests",
-    "math_commons",
-    "math_diagnostics",
-    "math_explorer",
-    "math_explorer_gui",
-    "math_memory",
-    "math_rng",
-    "math_scalars",
-    "oxidize-cli",
-    "oxidize_core",
-    "oxidize_wasm",
-    "oxidizemath",
-    "scientific_metadata",
-    "scientific_verification",
-    "unified_verification",
-    "verified_engine",
-    "verified_engine_macros",
-    "xtask",
-]
 
 [[verify_suite.opt_outs]]
 path = "math_memory:src/"
@@ -360,36 +332,6 @@ dependency = "getrandom"
 reason = "Activates the getrandom js backend feature on wasm32-unknown-unknown for rand without direct Rust imports"
 
 [verification_debt]
-# Non-domain infrastructure, tooling, facade, GUI, and vendored crates exempt from theory_verification!
-exempt_crates = [
-    "diagnostics",
-    "egui_plot",
-    "engine_diffeq",
-    "engine_linalg",
-    "engine_opt",
-    "engine_pde",
-    "engine_spectral",
-    "engine_symbolic",
-    "federated_registry",
-    "markdown_tests",
-    "math_commons",
-    "math_diagnostics",
-    "math_explorer",
-    "math_explorer_gui",
-    "math_memory",
-    "math_rng",
-    "math_scalars",
-    "oxidize-cli",
-    "oxidize_core",
-    "oxidize_wasm",
-    "oxidizemath",
-    "scientific_metadata",
-    "scientific_verification",
-    "unified_verification",
-    "verified_engine",
-    "verified_engine_macros",
-    "xtask",
-]
 max_opt_outs_per_file = 1
 min_verified_density = 0.300
 min_total_density = 0.120
@@ -471,16 +413,6 @@ allowed_licenses = [
     "Zlib",
 ]
 max_duplicate_crate_families = 39
-required_security_crates = [
-    "domain_ai",
-    "domain_applied",
-    "domain_biology",
-    "domain_climate",
-    "domain_engineering",
-    "domain_epidemiology",
-    "domain_physics",
-    "pure_math",
-]
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2024-0436"

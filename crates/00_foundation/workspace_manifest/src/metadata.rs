@@ -1,9 +1,9 @@
-//! Pure-`std` `[package.metadata.oxidize]` schema and workspace package discovery helpers.
-//!
-//! Shared between `oxidize_core::workspace` and `apps/xtask` (via `build.rs` staging) so
-//! workspace tools remain free of hardcoded directory paths without adding external crates
-//! to `xtask`.
+//! Declarative `[package.metadata.oxidize]` schema and pure-`std` workspace discovery.
 
+use crate::toml_lite::{
+    extract_section_body, parse_bool_str, parse_package_name_std, parse_patched_crates_std,
+    parse_workspace_members_std, unquote_str,
+};
 use std::fs;
 use std::path::Path;
 
@@ -60,13 +60,12 @@ impl TierKind {
     #[must_use]
     pub const fn rank(self) -> u8 {
         match self {
-            Self::Foundation00 => 0,
+            Self::Foundation00 | Self::Vendored => 0,
             Self::Pure01 => 1,
             Self::Engines02 => 2,
             Self::Domains03 => 3,
             Self::Bindings04 => 4,
             Self::Apps => 5,
-            Self::Vendored => 0,
         }
     }
 
@@ -180,6 +179,40 @@ impl FacadeRole {
     }
 }
 
+/// Crate-level qualification maturity declared in `[package.metadata.oxidize].maturity`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum MaturityLevel {
+    /// Research prototype or fluid surface without SemVer baseline locking.
+    Experimental,
+    /// Verified non-stub implementation with assertion density and golden fixtures.
+    Validated,
+    /// Formally proven, zero-allocation, SemVer-locked mathematical substrate.
+    Certified,
+}
+
+impl MaturityLevel {
+    /// Parses a `maturity` label (`Experimental`, `Validated`, or `Certified`).
+    #[must_use]
+    pub fn parse_str(raw: &str) -> Option<Self> {
+        match raw.trim() {
+            "Experimental" => Some(Self::Experimental),
+            "Validated" => Some(Self::Validated),
+            "Certified" => Some(Self::Certified),
+            _ => None,
+        }
+    }
+
+    /// Returns the canonical TOML string representation.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Experimental => "Experimental",
+            Self::Validated => "Validated",
+            Self::Certified => "Certified",
+        }
+    }
+}
+
 /// Parsed `[package.metadata.oxidize]` block from a workspace member `Cargo.toml`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct OxidizeMetadata {
@@ -197,6 +230,14 @@ pub struct OxidizeMetadata {
     pub traceability_subdir: Option<String>,
     /// Whether public computational functions must carry 4-part mathematical rustdoc contracts.
     pub math_contract: Option<bool>,
+    /// Explicit crate maturity tier (`Experimental`, `Validated`, or `Certified`).
+    pub maturity: Option<MaturityLevel>,
+    /// Whether this crate compiles and runs tests on `wasm32-unknown-unknown`.
+    pub wasm_target: Option<bool>,
+    /// Whether this crate requires `theory_verification!` / `stochastic_signature_verification!` contracts.
+    pub theory_verified: Option<bool>,
+    /// Whether this crate requires Tier 5 `tests/security_*.rs` numerical boundary suites.
+    pub security_required: Option<bool>,
 }
 
 /// Discovered workspace member package paired with its `[package.metadata.oxidize]` declaration.
@@ -254,106 +295,32 @@ impl WorkspacePackageMeta {
             FacadeRole::Engine | FacadeRole::Domain
         ))
     }
-}
 
-fn strip_line_comment(line: &str) -> &str {
-    let mut in_double = false;
-    let mut in_single = false;
-    let mut escaped = false;
-    for (idx, ch) in line.char_indices() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if ch == '\\' && in_double {
-            escaped = true;
-        } else if ch == '"' && !in_single {
-            in_double = !in_double;
-        } else if ch == '\'' && !in_double {
-            in_single = !in_single;
-        } else if ch == '#' && !in_double && !in_single {
-            return &line[..idx];
-        }
+    /// Returns `true` when this crate is eligible for `wasm32-unknown-unknown` builds/tests.
+    #[must_use]
+    pub fn is_wasm_target(&self) -> bool {
+        self.metadata.wasm_target.unwrap_or(true)
     }
-    line
-}
 
-fn unquote_str(raw: &str) -> Option<String> {
-    let trimmed = raw.trim();
-    if trimmed.len() >= 2
-        && ((trimmed.starts_with('"') && trimmed.ends_with('"'))
-            || (trimmed.starts_with('\'') && trimmed.ends_with('\'')))
-    {
-        Some(trimmed[1..trimmed.len() - 1].to_string())
-    } else {
-        None
+    /// Returns `true` when this crate requires `theory_verification!` contracts.
+    #[must_use]
+    pub fn is_theory_verified(&self) -> bool {
+        self.metadata
+            .theory_verified
+            .unwrap_or(self.metadata.facade_role == FacadeRole::Domain)
     }
-}
 
-fn parse_bool_str(raw: &str) -> Option<bool> {
-    match raw.trim() {
-        "true" => Some(true),
-        "false" => Some(false),
-        _ => None,
+    /// Returns `true` when this crate requires `tests/security_*.rs` suites.
+    #[must_use]
+    pub fn is_security_required(&self) -> bool {
+        self.metadata.security_required.unwrap_or(false)
     }
-}
-
-fn section_body_std(content: &str, section_name: &str) -> Option<String> {
-    let header = format!("[{section_name}]");
-    let mut in_sec = false;
-    let mut out = String::new();
-    for raw in content.lines() {
-        let line = strip_line_comment(raw).trim();
-        if line.starts_with('[') && line.ends_with(']') {
-            if in_sec {
-                break;
-            }
-            if line == header {
-                in_sec = true;
-            }
-            continue;
-        }
-        if in_sec {
-            out.push_str(line);
-            out.push('\n');
-        }
-    }
-    in_sec.then_some(out)
-}
-
-/// Extracts `[package].name` from a `Cargo.toml` string using only `std`.
-#[must_use]
-pub fn parse_package_name_std(manifest_content: &str) -> Option<String> {
-    let body = section_body_std(manifest_content, "package")?;
-    for line in body.lines() {
-        if let Some((k, v)) = line.split_once('=')
-            && k.trim() == "name"
-        {
-            return unquote_str(v);
-        }
-    }
-    None
-}
-
-/// Extracts package names patched under `[patch.crates-io]` in a root `Cargo.toml`.
-#[must_use]
-pub fn parse_patched_crates_std(root_manifest_content: &str) -> Vec<String> {
-    let Some(body) = section_body_std(root_manifest_content, "patch.crates-io") else {
-        return Vec::new();
-    };
-    body.lines()
-        .filter_map(|line| {
-            let (k, _) = line.split_once('=')?;
-            let key = k.trim().trim_matches('"').trim_matches('\'');
-            (!key.is_empty()).then(|| key.to_string())
-        })
-        .collect()
 }
 
 /// Parses `[package.metadata.oxidize]` from a `Cargo.toml` string using only `std`.
 #[must_use]
 pub fn parse_oxidize_metadata_std(manifest_content: &str) -> OxidizeMetadata {
-    let Some(body) = section_body_std(manifest_content, "package.metadata.oxidize") else {
+    let Some(body) = extract_section_body(manifest_content, "package.metadata.oxidize") else {
         return OxidizeMetadata::default();
     };
     let mut meta = OxidizeMetadata::default();
@@ -375,48 +342,16 @@ pub fn parse_oxidize_metadata_std(manifest_content: &str) -> OxidizeMetadata {
             "traceability" => meta.traceability = parse_bool_str(raw_v),
             "traceability_subdir" => meta.traceability_subdir = unquote_str(raw_v),
             "math_contract" => meta.math_contract = parse_bool_str(raw_v),
+            "maturity" => {
+                meta.maturity = unquote_str(raw_v).and_then(|s| MaturityLevel::parse_str(&s));
+            }
+            "wasm_target" => meta.wasm_target = parse_bool_str(raw_v),
+            "theory_verified" => meta.theory_verified = parse_bool_str(raw_v),
+            "security_required" => meta.security_required = parse_bool_str(raw_v),
             _ => {}
         }
     }
     meta
-}
-
-fn parse_members_list_std(root_toml: &str) -> Result<Vec<String>, String> {
-    let ws_body = section_body_std(root_toml, "workspace")
-        .ok_or_else(|| "Could not find [workspace] section in Cargo.toml".to_string())?;
-    for (idx, line) in ws_body.lines().enumerate() {
-        if let Some((k, rest)) = line.split_once('=')
-            && k.trim() == "members"
-        {
-            let tail: String = std::iter::once(rest)
-                .chain(ws_body.lines().skip(idx + 1))
-                .collect::<Vec<_>>()
-                .join("\n");
-            let open = tail
-                .find('[')
-                .ok_or_else(|| "Malformed workspace.members array".to_string())?;
-            let close = tail[open + 1..]
-                .find(']')
-                .ok_or_else(|| "Unterminated workspace.members array".to_string())?;
-            let mut out = Vec::new();
-            let mut chars = tail[open + 1..open + 1 + close].chars();
-            while let Some(ch) = chars.next() {
-                if ch == '"' || ch == '\'' {
-                    let quote = ch;
-                    let mut item = String::new();
-                    for next in chars.by_ref() {
-                        if next == quote {
-                            out.push(item);
-                            break;
-                        }
-                        item.push(next);
-                    }
-                }
-            }
-            return Ok(out);
-        }
-    }
-    Err("Could not find workspace.members array in Cargo.toml".to_string())
 }
 
 /// Discovers all workspace member packages and their `[package.metadata.oxidize]` declarations using only `std`.
@@ -426,7 +361,7 @@ pub fn discover_workspace_packages_std(
     let root_manifest = workspace_root.join("Cargo.toml");
     let root_toml = fs::read_to_string(&root_manifest)
         .map_err(|e| format!("Failed to read {}: {e}", root_manifest.display()))?;
-    let members = parse_members_list_std(&root_toml)?;
+    let members = parse_workspace_members_std(&root_toml).map_err(|e| e.to_string())?;
     let patched = parse_patched_crates_std(&root_toml);
     let mut pkgs = Vec::with_capacity(members.len());
     for member in members {

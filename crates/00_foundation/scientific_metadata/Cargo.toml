@@ -8,6 +8,10 @@ tier = "00_foundation"
 release_role = "release"
 facade_role = "none"
 traceability = false
+maturity = "Validated"
+wasm_target = true
+theory_verified = false
+security_required = false
 
 [features]
 default = ["std"]

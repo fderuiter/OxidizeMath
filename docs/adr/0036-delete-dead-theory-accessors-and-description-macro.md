@@ -15,9 +15,9 @@ Accepted (extends [ADR 0019](0019-purge-dead-code-bypasses.md), [ADR 0022](0022-
    - When bounded fields are present, emit a local `TheoryNumeric` trait implemented for primitive signed integers (`i8`..`i128`, `isize`), unsigned integers (`u8`..`u128`, `usize`), and floats (`f32`, `f64`), checked via `assert_theory_numeric::<#field_ty>(&self.#field_ident)` spanned to `field.ty.span()`.
 3. **Align Tests, Documentation, and API Baseline**:
    - Update [`crates/verified_engine_macros/tests/compile_diagnostics.rs`](../../crates/00_foundation/verified_engine_macros/tests/compile_diagnostics.rs), [`crates/verified_engine/tests/macro_integration.rs`](../../crates/00_foundation/verified_engine/tests/macro_integration.rs), [`math_explorer/tests/facade_macros.rs`](../../crates/04_bindings/oxidizemath/tests/facade_macros.rs), [`crates/scientific_metadata/README.md`](../../crates/00_foundation/scientific_metadata/README.md), and [`crates/verified_engine_macros/README.md`](../../crates/00_foundation/verified_engine_macros/README.md) to assert `theory_parameters` and the `TheoryNumeric` diagnostic at exact field-type spans.
-   - Regenerate [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) to remove the deleted signatures.
+   - Regenerate [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) to remove the deleted signatures.
 
 ## Consequences
 - **Positive**: Shrinks `TheoryDescribable` and `#[derive(Theory)]` expansions across all 13 production models while eliminating generated `as` casts and `#[allow(clippy::unnecessary_cast)]` suppressions.
 - **Positive**: Preserves exact `field.ty.span()` `rustc` diagnostics when `#[theory(min, max, step)]` is applied to non-numeric fields without panics or lossy float-to-integer casts.
-- **Neutral**: Regenerates [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) for `crates/scientific_metadata/src/theory.rs` while keeping all domain models and `serde_json` state-clamping pipelines unchanged.
+- **Neutral**: Regenerates [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) for `crates/scientific_metadata/src/theory.rs` while keeping all domain models and `serde_json` state-clamping pipelines unchanged.

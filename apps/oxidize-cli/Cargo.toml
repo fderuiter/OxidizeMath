@@ -9,6 +9,9 @@ tier = "apps"
 release_role = "release"
 facade_role = "none"
 traceability = false
+wasm_target = false
+theory_verified = false
+security_required = false
 
 [[bin]]
 name = "oxidize-cli"

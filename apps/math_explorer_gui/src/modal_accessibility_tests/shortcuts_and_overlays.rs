@@ -356,19 +356,15 @@ fn test_theory_context_portal_close_button_escape_and_focus_return_across_all_27
         .enumerate()
         .filter_map(|(i, t)| t.framework().map(|_| i))
         .collect();
-    #[cfg(all(
-        feature = "ai",
-        feature = "applied",
-        feature = "biology",
-        feature = "climate",
-        feature = "epidemiology",
-        feature = "physics",
-        feature = "pure_math"
-    ))]
+    let expected_fw_tabs = probe_app
+        .tabs
+        .iter()
+        .filter(|t| t.url_slug() != "traceability")
+        .count();
     assert_eq!(
         fw_tab_indices.len(),
-        32,
-        "Expected all 32 SimulationFramework tabs to be registered"
+        expected_fw_tabs,
+        "Every non-traceability tab must expose SimulationFramework"
     );
     for tab_idx in fw_tab_indices {
         verify_theory_portal_in_tab(tab_idx);

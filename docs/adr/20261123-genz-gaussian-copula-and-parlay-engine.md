@@ -28,4 +28,4 @@ Accepted (extends [ADR 0034](0034-curate-math-explorer-facade-exports-and-doctes
 ## Consequences
 - **Positive**: Indefinite correlation matrices are rejected at construction time with `CopulaError::NotPositiveDefinite`, copula boundary axioms hold exactly, bivariate evaluations achieve `< 1e-12` accuracy, and 3-to-10-leg SGPs achieve `< 1e-4` accuracy.
 - **Positive**: `GaussianCopula::cdf_with_scratch`, `sgp_joint_probability`, `price_correlated_parlay`, and `simulate_correlated_parlay_into` execute with zero dynamic heap allocations under `VerifiedAllocator` and `VerifiedEngine::run_verified`, and compile cleanly on `wasm32-unknown-unknown` with zero OS entropy calls.
-- **Neutral**: Public additions in `pure_math::statistics::copula` are recorded in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json).
+- **Neutral**: Public additions in `pure_math::statistics::copula` are recorded in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline).

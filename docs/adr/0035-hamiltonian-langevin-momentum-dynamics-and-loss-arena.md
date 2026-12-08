@@ -19,4 +19,4 @@ Accepted (extends [ADR 0004](0004-unified-verification-dependency-audit.md), [AD
 
 ## Consequences
 - **Positive**: All 2D optimizer and physical/thermal momentum steppers execute with zero heap allocations under `VerifiedAllocator`, deterministic `OxidizeRng` seeding across native and `wasm32`, and full compatibility with existing `Optimizer`, `DragValue`, export, and URL-sharing contracts.
-- **Neutral**: Public API additions in `pure_math::analysis::{momentum_dynamics, optimization}` are recorded in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) via `xtask regenerate-baseline`.
+- **Neutral**: Public API additions in `pure_math::analysis::{momentum_dynamics, optimization}` are recorded in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) via `xtask regenerate-baseline`.

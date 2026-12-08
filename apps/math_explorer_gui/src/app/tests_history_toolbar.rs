@@ -124,16 +124,7 @@ fn test_all_tabs_render_undo_and_redo_buttons_matching_can_undo_and_can_redo() {
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
 
-    #[cfg(all(
-        feature = "ai",
-        feature = "applied",
-        feature = "biology",
-        feature = "climate",
-        feature = "epidemiology",
-        feature = "physics",
-        feature = "pure_math"
-    ))]
-    assert_eq!(app.tabs.len(), 33);
+    assert_eq!(app.tabs.len(), crate::tabs::sorted_tab_descriptors().len());
     let _ = run_frame(&ctx, &mut app, Vec::new());
     for tab_idx in 0..app.tabs.len() {
         app.selected_tab = tab_idx;

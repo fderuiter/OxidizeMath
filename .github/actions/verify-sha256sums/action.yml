@@ -1,0 +1,102 @@
+name: Generate and Verify SHA256SUMS
+description: Generate and verify a SHA256SUMS manifest for build, Pages, or release artifacts.
+
+inputs:
+  directory:
+    description: Directory containing artifact files to hash and verify.
+    required: true
+  mode:
+    description: Discovery mode ('flat' for glob patterns in directory, 'recursive' for full directory tree).
+    required: false
+    default: flat
+  patterns:
+    description: Space-separated shell glob patterns used when mode is 'flat'.
+    required: false
+    default: "*"
+  normalize-dmg-spaces:
+    description: Replace spaces with underscores in *.dmg filenames before hashing when set to 'true'.
+    required: false
+    default: "false"
+  label:
+    description: Human-readable artifact label for diagnostic messages.
+    required: false
+    default: artifacts
+
+runs:
+  using: composite
+  steps:
+    - name: Generate and Verify SHA-256 Manifest
+      shell: bash
+      env:
+        TARGET_DIR: ${{ inputs.directory }}
+        SCAN_MODE: ${{ inputs.mode }}
+        FILE_PATTERNS: ${{ inputs.patterns }}
+        NORMALIZE_DMG_SPACES: ${{ inputs.normalize-dmg-spaces }}
+        ARTIFACT_LABEL: ${{ inputs.label }}
+      run: |
+        set -euo pipefail
+
+        if [ ! -d "$TARGET_DIR" ]; then
+          echo "Error: $TARGET_DIR directory does not exist" >&2
+          exit 1
+        fi
+
+        cd "$TARGET_DIR"
+
+        if command -v sha256sum >/dev/null 2>&1; then
+          SHACMD=(sha256sum)
+          SHACHECK=(sha256sum -c)
+        elif command -v shasum >/dev/null 2>&1; then
+          SHACMD=(shasum -a 256)
+          SHACHECK=(shasum -a 256 -c)
+        else
+          echo "Error: Neither sha256sum nor shasum is available" >&2
+          exit 1
+        fi
+
+        shopt -s nullglob
+        shopt -u dotglob
+
+        if [ "${NORMALIZE_DMG_SPACES:-false}" = "true" ]; then
+          for dmg in *.dmg; do
+            if [ -f "$dmg" ] && [[ "$dmg" == *" "* ]]; then
+              normalized="${dmg// /_}"
+              if [ -e "$normalized" ]; then
+                echo "Error: Normalized DMG target $normalized already exists" >&2
+                exit 1
+              fi
+              mv -- "$dmg" "$normalized"
+            fi
+          done
+        fi
+
+        files=()
+        if [ "${SCAN_MODE:-flat}" = "recursive" ]; then
+          while IFS= read -r f; do
+            [ -n "$f" ] && files+=("$f")
+          done < <(find . -mindepth 1 -not -path '*/.*' -type f ! -name 'SHA256SUMS' | sed 's|^\./||' | LC_ALL=C sort)
+        else
+          read -r -a raw_patterns <<< "${FILE_PATTERNS:-*}"
+          for pat in "${raw_patterns[@]}"; do
+            for f in $pat; do
+              if [ -f "$f" ] && [ "$f" != "SHA256SUMS" ]; then
+                files+=("$f")
+              fi
+            done
+          done
+        fi
+
+        if [ ${#files[@]} -eq 0 ]; then
+          echo "Error: No ${ARTIFACT_LABEL:-artifacts} found in $TARGET_DIR" >&2
+          exit 1
+        fi
+
+        for f in "${files[@]}"; do
+          if [ ! -s "$f" ]; then
+            echo "Error: ${ARTIFACT_LABEL:-artifact} file $f is empty" >&2
+            exit 1
+          fi
+        done
+
+        "${SHACMD[@]}" -- "${files[@]}" > SHA256SUMS
+        "${SHACHECK[@]}" SHA256SUMS

@@ -15,24 +15,6 @@ use oxidize_core::traceability::AstCache;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-const FALLBACK_MATH_CRATE_NAMES: &[&str] = &[
-    "math_commons",
-    "engine_linalg",
-    "engine_diffeq",
-    "engine_pde",
-    "engine_spectral",
-    "engine_symbolic",
-    "pure_math",
-    "domain_ai",
-    "domain_applied",
-    "domain_biology",
-    "domain_climate",
-    "domain_engineering",
-    "domain_epidemiology",
-    "domain_or",
-    "domain_physics",
-];
-
 const MAX_MODULES_PER_CRATE: usize = 10_000;
 const MAX_INLINE_MODULES: usize = 2_048;
 
@@ -99,15 +81,29 @@ fn resolve_math_contract_member_dirs(workspace_root: &Path) -> Option<BTreeSet<S
     (!dirs.is_empty()).then_some(dirs)
 }
 
-fn is_math_contract_member(trimmed: &str, model_dirs: Option<&BTreeSet<String>>) -> bool {
+fn is_math_contract_member(
+    workspace_root: &Path,
+    trimmed: &str,
+    model_dirs: Option<&BTreeSet<String>>,
+) -> bool {
     if let Some(dirs) = model_dirs {
         return dirs.contains(trimmed);
     }
-    let leaf = trimmed.rsplit('/').next().unwrap_or(trimmed);
-    FALLBACK_MATH_CRATE_NAMES.contains(&leaf)
+    let manifest_path = resolve_workspace_path_from(workspace_root, trimmed).join("Cargo.toml");
+    if !manifest_path.is_file() {
+        return true;
+    }
+    let Ok(raw) = std::fs::read_to_string(&manifest_path) else {
+        return false;
+    };
+    let meta = oxidize_core::workspace::parse_oxidize_metadata_std(&raw);
+    meta.math_contract.unwrap_or(matches!(
+        meta.facade_role,
+        oxidize_core::workspace::FacadeRole::Engine | oxidize_core::workspace::FacadeRole::Domain
+    ))
 }
 
-/// Audits all `12` mathematical and solver crates present in `members` using the shared single-pass `AstCache`.
+/// Audits all mathematical and solver crates declaring `math_contract` in `members` using the shared single-pass `AstCache`.
 pub fn audit_math_contracts_with_cache(
     workspace_root: &Path,
     members: &[String],
@@ -118,7 +114,7 @@ pub fn audit_math_contracts_with_cache(
     let mut violations = Vec::new();
     for member in members {
         let trimmed = member.trim_end_matches('/');
-        if !is_math_contract_member(trimmed, model_dirs.as_ref()) {
+        if !is_math_contract_member(workspace_root, trimmed, model_dirs.as_ref()) {
             continue;
         }
         let crate_dir = resolve_workspace_path_from(workspace_root, trimmed);

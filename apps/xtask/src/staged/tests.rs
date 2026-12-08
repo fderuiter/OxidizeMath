@@ -28,8 +28,10 @@ fn make_crate(
         has_lib,
         has_bins,
         is_web,
+        is_proc_macro: false,
         normal_deps: normal_deps.iter().map(|s| (*s).to_string()).collect(),
         dev_deps: dev_deps.iter().map(|s| (*s).to_string()).collect(),
+        metadata: workspace_manifest::OxidizeMetadata::default(),
     }
 }
 
@@ -290,11 +292,48 @@ fn test_root_config_edits_escalate_to_full_workspace_checks() {
     }
 }
 
+const EXPECTED_WEB_CRATES: &[&str] = &[
+    "diagnostics",
+    "domain_ai",
+    "domain_applied",
+    "domain_biology",
+    "domain_climate",
+    "domain_engineering",
+    "domain_epidemiology",
+    "domain_or",
+    "domain_physics",
+    "egui_plot",
+    "engine_diffeq",
+    "engine_linalg",
+    "engine_opt",
+    "engine_pde",
+    "engine_spectral",
+    "engine_symbolic",
+    "federated_registry",
+    "math_commons",
+    "math_diagnostics",
+    "math_explorer",
+    "math_explorer_gui",
+    "math_memory",
+    "math_rng",
+    "math_scalars",
+    "oxidize_core",
+    "oxidize_wasm",
+    "oxidizemath",
+    "pure_math",
+    "scientific_metadata",
+    "verified_engine",
+    "verified_engine_macros",
+    "workspace_manifest",
+];
+
 #[test]
 fn test_load_real_workspace_discovers_all_web_and_host_crates() {
     let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root_toml = std::fs::read_to_string(ws_root.join("Cargo.toml")).unwrap();
+    let expected_count = crate::staged::parse_workspace_members(&root_toml).len();
     let crates = load_workspace_crates(&ws_root);
-    assert_eq!(crates.len(), 36);
+    assert_eq!(crates.len(), expected_count);
 
     let mut web_names: Vec<&str> = crates
         .iter()
@@ -302,40 +341,7 @@ fn test_load_real_workspace_discovers_all_web_and_host_crates() {
         .map(|c| c.package_name.as_str())
         .collect();
     web_names.sort_unstable();
-    let expected_web = [
-        "diagnostics",
-        "domain_ai",
-        "domain_applied",
-        "domain_biology",
-        "domain_climate",
-        "domain_engineering",
-        "domain_epidemiology",
-        "domain_or",
-        "domain_physics",
-        "egui_plot",
-        "engine_diffeq",
-        "engine_linalg",
-        "engine_opt",
-        "engine_pde",
-        "engine_spectral",
-        "engine_symbolic",
-        "federated_registry",
-        "math_commons",
-        "math_diagnostics",
-        "math_explorer",
-        "math_explorer_gui",
-        "math_memory",
-        "math_rng",
-        "math_scalars",
-        "oxidize_core",
-        "oxidize_wasm",
-        "oxidizemath",
-        "pure_math",
-        "scientific_metadata",
-        "verified_engine",
-        "verified_engine_macros",
-    ];
-    assert_eq!(web_names, expected_web);
+    assert_eq!(web_names, EXPECTED_WEB_CRATES);
 
     for host in [
         "markdown_tests",

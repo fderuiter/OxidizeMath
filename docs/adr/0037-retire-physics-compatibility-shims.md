@@ -26,7 +26,7 @@ Following the strong-typing, strategy-pattern, and state-machine migrations in [
    - Migrate `test_iron_peak` to `LiquidDropModel::new` and `test_spin_orbit` to `models::shell::spin_orbit_coupling`, preserving all assertions and numerical tolerances.
 3. **Clean Stale Documentation & Regenerate Public API Baseline**:
    - Remove the stale legacy deprecation sentence from [`crates/domain_physics/src/physics/astrophysics/galaxies.rs`](../../crates/03_domains/domain_physics/src/physics/astrophysics/galaxies.rs).
-   - Regenerate [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) via `regenerate-baseline` to drop all 11 retired public signatures while keeping active exports (`LatticeBoltzmannD2Q9`, `BlochSimulator`, and `GatingLogic::is_beam_active`) intact.
+   - Regenerate [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) via `regenerate-baseline` to drop all 11 retired public signatures while keeping active exports (`LatticeBoltzmannD2Q9`, `BlochSimulator`, and `GatingLogic::is_beam_active`) intact.
 
 ## Consequences
 - **Positive**: Eliminates eight obsolete wrapper functions, one legacy enum (`ParticleType`), two redundant wrapper submodules, four `#[allow(missing_docs)]` attributes, and an unverified `GatingLogic` method from `domain_physics` and `math_explorer::physics`, pruning 11 legacy signatures from `crates/unified_verification/api_baseline.json`.
