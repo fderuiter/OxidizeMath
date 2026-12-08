@@ -277,3 +277,67 @@ fn test_initialized_adam_and_sgd_updates_zero_heap_allocations() {
     assert_relative_eq!(brent_x, 1.25, epsilon = 1e-7);
     assert_eq!(pareto_n, 3);
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_hardened_qp_backtracking_proximal_and_pareto_dedup_zero_alloc() {
+    let qp_unb = QuadraticProgram::inequality_constrained(
+        DMatrix::zeros(1, 1),
+        DVector::from_vec(vec![-1.0]),
+        DMatrix::from_row_slice(1, 1, &[-1.0]),
+        DVector::from_vec(vec![0.0]),
+    )
+    .expect("zero-curvature QP");
+    let mut qp_ws = QpWorkspace::new(1, 0, 1);
+    let qp_x0 = DVector::zeros(1);
+    let mut qp_x = DVector::zeros(1);
+    let mut qp_eq = DVector::zeros(0);
+    let mut qp_in = DVector::zeros(1);
+
+    let lasso = L1RegularizedLeastSquares::new(0.1);
+    let a = DMatrix::from_row_slice(2, 2, &[10.0, -10.0, 0.0, 1.0]);
+    let y = DVector::from_vec(vec![5.0, 1.0]);
+    let x0 = DVector::zeros(2);
+    let mut prox_ws = ProximalWorkspace::new(2, 2);
+    let mut x_out = DVector::zeros(2);
+
+    let pareto_flat = [0.0, 1.0, 1e-6, 1.0 - 1e-6, 0.5, 0.5, 1.0, 0.0];
+    let mut pareto_ws = ParetoWorkspace::new(4);
+    let mut pareto_idx = [0usize; 4];
+
+    let ((qp_st, fista_ok, p_count), _metrics) = VerifiedEngine::run_verified(|| {
+        let qp_st = qp_unb
+            .solve_with_workspace(
+                &qp_x0,
+                &QpConfig::default(),
+                &mut qp_ws,
+                &mut qp_x,
+                &mut qp_eq,
+                &mut qp_in,
+            )
+            .map_or(QpStatus::Infeasible, |s| s.status);
+        let fista_ok = lasso
+            .solve_fista_with_workspace(
+                &a,
+                &y,
+                &x0,
+                &ProximalConfig::default(),
+                &mut prox_ws,
+                &mut x_out,
+            )
+            .is_ok_and(|s| s.converged);
+        let p_count = extract_pareto_frontier_indices_into(
+            &pareto_flat,
+            4,
+            2,
+            1e-4,
+            &mut pareto_ws,
+            &mut pareto_idx,
+        )
+        .unwrap_or(0);
+        (qp_st, fista_ok, p_count)
+    });
+    assert_eq!(qp_st, QpStatus::Unbounded);
+    assert!(fista_ok);
+    assert_eq!(p_count, 3);
+}

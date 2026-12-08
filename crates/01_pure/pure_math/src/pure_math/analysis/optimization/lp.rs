@@ -7,8 +7,9 @@ use nalgebra::{DMatrix, DVector};
 #[path = "lp_tableau.rs"]
 mod lp_tableau;
 use lp_tableau::{
-    assemble_tableau, drive_artificials_from_basis, extract_lp_outputs, init_phase_one_costs,
-    init_phase_two_costs, run_simplex_pivots,
+    assemble_tableau, drive_artificials_from_basis, extract_lp_outputs,
+    has_positive_basic_artificial, init_phase_one_costs, init_phase_two_costs, run_simplex_pivots,
+    verify_lp_primal_feasibility,
 };
 
 /// Relational sense of an individual linear constraint row $a_i^\top x \;\bowtie\; b_i$.
@@ -321,7 +322,9 @@ impl SimplexSolver {
             )?;
             total_iters += p1.iterations;
             let phase1_obj = -ws.tableau[(m, dims.rhs_col)];
-            if phase1_obj > 100.0 * self.config.tolerance {
+            let b_inf = lp.b.iter().fold(0.0_f64, |acc, v| acc.max(v.abs()));
+            let phase1_tol = self.config.tolerance * (1.0 + b_inf);
+            if phase1_obj > phase1_tol || has_positive_basic_artificial(&dims, ws, phase1_tol) {
                 return Ok(LpStats {
                     status: LpStatus::Infeasible,
                     objective: f64::NAN,
@@ -354,6 +357,14 @@ impl SimplexSolver {
         }
 
         let objective = extract_lp_outputs(&dims, &lp.c, ws, x_out, shadow_out);
+        if !verify_lp_primal_feasibility(lp, &dims, ws, x_out, self.config.tolerance) {
+            return Ok(LpStats {
+                status: LpStatus::Infeasible,
+                objective: f64::NAN,
+                iterations: total_iters,
+                recorded_pivots: ws.pivot_history.len(),
+            });
+        }
         Ok(LpStats {
             status: LpStatus::Optimal,
             objective,

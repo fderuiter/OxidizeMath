@@ -4,6 +4,14 @@
 use super::OptimizationError;
 use nalgebra::{DMatrix, DVector};
 
+#[path = "proximal_kernels.rs"]
+mod proximal_kernels;
+use proximal_kernels::{
+    ProximalStepInput, compute_ax_minus_y_and_grad, estimate_lipschitz_bound,
+    evaluate_lasso_cost_in_place, proximal_grad_inf_norm, proximal_step_with_backtracking,
+    validate_proximal_inputs,
+};
+
 /// Configuration for [`L1RegularizedLeastSquares`] proximal gradient solvers (`ISTA` / `FISTA`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ProximalConfig {
@@ -53,11 +61,12 @@ pub struct ProximalSolution {
 /// Reusable preallocated scratch buffers for zero-allocation `ISTA` and `FISTA` solves.
 #[derive(Debug, Clone)]
 pub struct ProximalWorkspace {
-    residual: DVector<f64>,
-    grad: DVector<f64>,
-    x_prev: DVector<f64>,
-    y_extrap: DVector<f64>,
-    power_v: DVector<f64>,
+    pub(super) residual: DVector<f64>,
+    pub(super) grad: DVector<f64>,
+    pub(super) x_prev: DVector<f64>,
+    pub(super) x_cand: DVector<f64>,
+    pub(super) y_extrap: DVector<f64>,
+    pub(super) power_v: DVector<f64>,
 }
 
 impl ProximalWorkspace {
@@ -68,6 +77,7 @@ impl ProximalWorkspace {
             residual: DVector::zeros(nrows),
             grad: DVector::zeros(ncols),
             x_prev: DVector::zeros(ncols),
+            x_cand: DVector::zeros(ncols),
             y_extrap: DVector::zeros(ncols),
             power_v: DVector::zeros(ncols),
         }
@@ -92,165 +102,6 @@ pub fn soft_threshold(value: f64, threshold: f64) -> f64 {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct L1RegularizedLeastSquares {
     lambda: f64,
-}
-
-#[verified_engine::verified]
-fn compute_ax_minus_y_and_grad(
-    a: &DMatrix<f64>,
-    x: &[f64],
-    y: &[f64],
-    residual: &mut [f64],
-    grad: &mut [f64],
-) {
-    for (r, res) in residual.iter_mut().enumerate() {
-        *res = -y[r];
-    }
-    for (c, &xc) in x.iter().enumerate() {
-        if xc != 0.0 {
-            let col = a.column(c);
-            for (r, res) in residual.iter_mut().enumerate() {
-                *res += col[r] * xc;
-            }
-        }
-    }
-    for (c, g) in grad.iter_mut().enumerate() {
-        let col = a.column(c);
-        let mut acc = 0.0;
-        for (r, &res) in residual.iter().enumerate() {
-            acc += col[r] * res;
-        }
-        *g = acc;
-    }
-}
-
-#[verified_engine::verified]
-fn estimate_lipschitz_bound(a: &DMatrix<f64>, ws: &mut ProximalWorkspace) -> f64 {
-    let ncols = a.ncols();
-    if ncols == 0 || a.nrows() == 0 {
-        return 1.0;
-    }
-    let mut v_norm_sq = 0.0;
-    for c in 0..ncols {
-        let val = 0.5 + (((c + 1) as f64) * 0.618_033_988_749_894_9).fract();
-        ws.power_v[c] = val;
-        v_norm_sq += val * val;
-    }
-    let inv_norm = 1.0 / v_norm_sq.sqrt().max(1e-15);
-    for c in 0..ncols {
-        ws.power_v[c] *= inv_norm;
-    }
-    let mut rayleigh = 0.0;
-    for _ in 0..32 {
-        ws.residual.fill(0.0);
-        for c in 0..ncols {
-            let vc = ws.power_v[c];
-            let col = a.column(c);
-            for r in 0..a.nrows() {
-                ws.residual[r] += col[r] * vc;
-            }
-        }
-        for c in 0..ncols {
-            let col = a.column(c);
-            let mut acc = 0.0;
-            for r in 0..a.nrows() {
-                acc += col[r] * ws.residual[r];
-            }
-            ws.grad[c] = acc;
-        }
-        let norm = ws.grad.norm();
-        if norm <= 1e-15 || !norm.is_finite() {
-            break;
-        }
-        rayleigh = norm;
-        for c in 0..ncols {
-            ws.power_v[c] = ws.grad[c] / norm;
-        }
-    }
-    let frob_sq: f64 = a.iter().map(|v| v * v).sum();
-    let base = if rayleigh > 1e-15 {
-        (1.02 * rayleigh).min(frob_sq.max(rayleigh))
-    } else {
-        frob_sq
-    };
-    base.max(1e-12)
-}
-
-#[verified_engine::verified]
-fn validate_proximal_inputs(
-    lambda: f64,
-    a: &DMatrix<f64>,
-    y: &DVector<f64>,
-    x0: &DVector<f64>,
-    config: &ProximalConfig,
-    ws: &ProximalWorkspace,
-    x_out: &DVector<f64>,
-) -> Result<(), OptimizationError> {
-    if a.nrows() != y.len() {
-        return Err(OptimizationError::DimensionMismatch {
-            expected: a.nrows(),
-            actual: y.len(),
-        });
-    }
-    if a.ncols() != x0.len() || x_out.len() != a.ncols() {
-        return Err(OptimizationError::DimensionMismatch {
-            expected: a.ncols(),
-            actual: if a.ncols() != x0.len() {
-                x0.len()
-            } else {
-                x_out.len()
-            },
-        });
-    }
-    if ws.residual.len() != a.nrows() || ws.grad.len() != a.ncols() {
-        return Err(OptimizationError::DimensionMismatch {
-            expected: a.ncols(),
-            actual: ws.grad.len(),
-        });
-    }
-    if !lambda.is_finite()
-        || lambda < 0.0
-        || !config.tolerance.is_finite()
-        || config.tolerance <= 0.0
-        || !a.iter().all(|v| v.is_finite())
-        || !y.iter().all(|v| v.is_finite())
-        || !x0.iter().all(|v| v.is_finite())
-    {
-        return Err(OptimizationError::InvalidInput {
-            reason: "proximal inputs must be finite with lambda >= 0 and tolerance > 0".to_owned(),
-        });
-    }
-    if let Some(eta) = config.step_size
-        && (!eta.is_finite() || eta <= 0.0)
-    {
-        return Err(OptimizationError::InvalidInput {
-            reason: "explicit proximal step_size must be finite and strictly positive".to_owned(),
-        });
-    }
-    Ok(())
-}
-
-#[verified_engine::verified]
-fn evaluate_lasso_cost_in_place(
-    lambda: f64,
-    a: &DMatrix<f64>,
-    x: &[f64],
-    y: &[f64],
-    residual: &mut [f64],
-) -> f64 {
-    for (r, res) in residual.iter_mut().enumerate() {
-        *res = -y[r];
-    }
-    for (c, &xc) in x.iter().enumerate() {
-        if xc != 0.0 {
-            let col = a.column(c);
-            for (r, res) in residual.iter_mut().enumerate() {
-                *res += col[r] * xc;
-            }
-        }
-    }
-    let l2_sq: f64 = residual.iter().map(|v| v * v).sum();
-    let l1: f64 = x.iter().map(|v| v.abs()).sum();
-    0.5 * l2_sq + lambda * l1
 }
 
 impl L1RegularizedLeastSquares {
@@ -297,35 +148,52 @@ impl L1RegularizedLeastSquares {
         x_out: &mut DVector<f64>,
     ) -> Result<ProximalStats, OptimizationError> {
         validate_proximal_inputs(self.lambda, a, y, x0, config, ws, x_out)?;
-        let eta = config
-            .step_size
-            .unwrap_or_else(|| 1.0 / estimate_lipschitz_bound(a, ws));
-        let thresh = eta * self.lambda;
+        let backtrack = config.step_size.is_none();
+        let mut l_curr = match config.step_size {
+            Some(eta) => 1.0 / eta,
+            None => estimate_lipschitz_bound(a, ws),
+        };
         x_out.copy_from(x0);
         let mut converged = false;
         let mut iter_done = 0;
 
         for iter in 0..config.max_iterations {
             ws.x_prev.copy_from(x_out);
-            compute_ax_minus_y_and_grad(
+            let f_z = compute_ax_minus_y_and_grad(
                 a,
-                x_out.as_slice(),
+                ws.x_prev.as_slice(),
                 y.as_slice(),
                 ws.residual.as_mut_slice(),
                 ws.grad.as_mut_slice(),
             );
-            let mut max_diff = 0.0_f64;
-            for (i, xi) in x_out.as_mut_slice().iter_mut().enumerate() {
-                let candidate = soft_threshold(*xi - eta * ws.grad[i], thresh);
-                if !candidate.is_finite() {
-                    x_out.copy_from(&ws.x_prev);
-                    break;
-                }
-                max_diff = max_diff.max((candidate - *xi).abs());
-                *xi = candidate;
+            let step_in = ProximalStepInput {
+                lambda: self.lambda,
+                a,
+                y: y.as_slice(),
+                z: ws.x_prev.as_slice(),
+                f_z,
+                grad_z: ws.grad.as_slice(),
+                backtrack,
+            };
+            let Some(eta) = proximal_step_with_backtracking(
+                &step_in,
+                &mut l_curr,
+                ws.residual.as_mut_slice(),
+                ws.x_cand.as_mut_slice(),
+            ) else {
+                x_out.copy_from(&ws.x_prev);
+                converged = false;
+                iter_done = iter + 1;
+                break;
+            };
+            x_out.copy_from(&ws.x_cand);
+            let inv_eta = 1.0 / eta;
+            let mut prox_grad_inf = 0.0_f64;
+            for i in 0..x_out.len() {
+                prox_grad_inf = prox_grad_inf.max((ws.x_prev[i] - x_out[i]).abs() * inv_eta);
             }
             iter_done = iter + 1;
-            if max_diff <= config.tolerance {
+            if prox_grad_inf <= config.tolerance {
                 converged = true;
                 break;
             }
@@ -357,10 +225,11 @@ impl L1RegularizedLeastSquares {
         x_out: &mut DVector<f64>,
     ) -> Result<ProximalStats, OptimizationError> {
         validate_proximal_inputs(self.lambda, a, y, x0, config, ws, x_out)?;
-        let eta = config
-            .step_size
-            .unwrap_or_else(|| 1.0 / estimate_lipschitz_bound(a, ws));
-        let thresh = eta * self.lambda;
+        let backtrack = config.step_size.is_none();
+        let mut l_curr = match config.step_size {
+            Some(eta) => 1.0 / eta,
+            None => estimate_lipschitz_bound(a, ws),
+        };
         x_out.copy_from(x0);
         ws.y_extrap.copy_from(x0);
         let mut t_curr = 1.0_f64;
@@ -369,40 +238,58 @@ impl L1RegularizedLeastSquares {
 
         for iter in 0..config.max_iterations {
             ws.x_prev.copy_from(x_out);
-            compute_ax_minus_y_and_grad(
+            let f_y = compute_ax_minus_y_and_grad(
                 a,
                 ws.y_extrap.as_slice(),
                 y.as_slice(),
                 ws.residual.as_mut_slice(),
                 ws.grad.as_mut_slice(),
             );
-            let mut max_diff = 0.0_f64;
+            let step_in = ProximalStepInput {
+                lambda: self.lambda,
+                a,
+                y: y.as_slice(),
+                z: ws.y_extrap.as_slice(),
+                f_z: f_y,
+                grad_z: ws.grad.as_slice(),
+                backtrack,
+            };
+            let Some(eta) = proximal_step_with_backtracking(
+                &step_in,
+                &mut l_curr,
+                ws.residual.as_mut_slice(),
+                ws.x_cand.as_mut_slice(),
+            ) else {
+                x_out.copy_from(&ws.x_prev);
+                converged = false;
+                iter_done = iter + 1;
+                break;
+            };
             let mut restart_dot = 0.0_f64;
             for i in 0..x_out.len() {
-                let x_new = soft_threshold(ws.y_extrap[i] - eta * ws.grad[i], thresh);
-                if !x_new.is_finite() {
-                    x_out.copy_from(&ws.x_prev);
-                    break;
-                }
-                let dx = x_new - ws.x_prev[i];
-                max_diff = max_diff.max(dx.abs());
-                restart_dot += (ws.y_extrap[i] - x_new) * dx;
+                let x_new = ws.x_cand[i];
+                restart_dot += (ws.y_extrap[i] - x_new) * (x_new - ws.x_prev[i]);
                 x_out[i] = x_new;
             }
             iter_done = iter + 1;
-            if max_diff <= config.tolerance {
+            let prox_grad_inf = proximal_grad_inf_norm(
+                self.lambda,
+                a,
+                y.as_slice(),
+                x_out.as_slice(),
+                eta,
+                ws.residual.as_mut_slice(),
+                ws.grad.as_mut_slice(),
+            );
+            if prox_grad_inf <= config.tolerance {
                 converged = true;
                 break;
             }
-            let t_next = if restart_dot > 0.0 {
-                1.0
+            let (t_next, beta) = if restart_dot > 0.0 {
+                (1.0, 0.0)
             } else {
-                0.5 * (1.0 + (1.0 + 4.0 * t_curr * t_curr).sqrt())
-            };
-            let beta = if restart_dot > 0.0 {
-                0.0
-            } else {
-                (t_curr - 1.0) / t_next
+                let tn = 0.5 * (1.0 + (1.0 + 4.0 * t_curr * t_curr).sqrt());
+                (tn, (t_curr - 1.0) / tn)
             };
             for i in 0..x_out.len() {
                 ws.y_extrap[i] = x_out[i] + beta * (x_out[i] - ws.x_prev[i]);

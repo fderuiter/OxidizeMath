@@ -3,6 +3,7 @@
 
 use super::{
     BoxBounds, LbfgsBConfig, LbfgsBSolver, LbfgsBWorkspace, OptimizationError, project_box_slice,
+    projected_gradient_inf_norm,
 };
 use nalgebra::{DMatrix, DVector};
 
@@ -191,6 +192,49 @@ fn update_dual_multipliers(ws: &mut AugmentedLagrangianWorkspace, rho: f64) {
     }
 }
 
+#[verified_engine::verified]
+fn is_kkt_converged(
+    x: &[f64],
+    fx: f64,
+    viol: f64,
+    bounds: &BoxBounds,
+    ws: &mut AugmentedLagrangianWorkspace,
+    config: &AugmentedLagrangianConfig,
+) -> bool {
+    if !fx.is_finite()
+        || !viol.is_finite()
+        || viol > config.feasibility_tolerance
+        || !ws.grad_f.iter().all(|v| v.is_finite())
+        || !ws.g_val.iter().all(|v| v.is_finite())
+        || !ws.h_val.iter().all(|v| v.is_finite())
+    {
+        return false;
+    }
+    for (&mu, &g) in ws.inequality_multipliers.iter().zip(ws.g_val.iter()) {
+        let comp_tol = 10.0 * config.feasibility_tolerance * (1.0 + mu.abs());
+        if (mu * g).abs() > comp_tol {
+            return false;
+        }
+    }
+    let n = x.len();
+    for (i, &mu) in ws.inequality_multipliers.iter().enumerate() {
+        if mu != 0.0 {
+            for c in 0..n {
+                ws.grad_f[c] += mu * ws.jac_g[(i, c)];
+            }
+        }
+    }
+    for (j, &lam) in ws.equality_multipliers.iter().enumerate() {
+        if lam != 0.0 {
+            for c in 0..n {
+                ws.grad_f[c] += lam * ws.jac_h[(j, c)];
+            }
+        }
+    }
+    let proj_grad = projected_gradient_inf_norm(x, ws.grad_f.as_slice(), bounds);
+    proj_grad.is_finite() && proj_grad <= 10.0 * config.optimality_tolerance
+}
+
 /// Smooth Powell-Hestenes-Rockafellar (`PHR`) Augmented Lagrangian solver for general nonlinear programs:
 ///
 /// $$
@@ -258,13 +302,22 @@ impl AugmentedLagrangianSolver {
                 actual: x0.len(),
             });
         }
-        if self.config.feasibility_tolerance <= 0.0
+        if !self.config.feasibility_tolerance.is_finite()
+            || self.config.feasibility_tolerance <= 0.0
+            || !self.config.optimality_tolerance.is_finite()
             || self.config.optimality_tolerance <= 0.0
+            || !self.config.initial_penalty.is_finite()
             || self.config.initial_penalty <= 0.0
+            || !self.config.penalty_growth.is_finite()
+            || self.config.penalty_growth <= 1.0
+            || !self.config.max_penalty.is_finite()
+            || self.config.max_penalty < self.config.initial_penalty
+            || !x0.iter().all(|v| v.is_finite())
         {
             return Err(OptimizationError::InvalidInput {
-                reason: "AugmentedLagrangian tolerances and initial_penalty must be positive"
-                    .to_owned(),
+                reason:
+                    "AugmentedLagrangian config and x0 must be finite with valid positive bounds"
+                        .to_owned(),
             });
         }
 
@@ -324,9 +377,7 @@ impl AugmentedLagrangianSolver {
             let viol = max_constraint_violation(ws.g_val.as_slice(), ws.h_val.as_slice());
             update_dual_multipliers(ws, rho);
 
-            if viol <= self.config.feasibility_tolerance
-                && inner_stats.projected_grad_norm <= 10.0 * self.config.optimality_tolerance
-            {
+            if is_kkt_converged(x_out.as_slice(), fx, viol, bounds, ws, &self.config) {
                 return Ok(AugmentedLagrangianStats {
                     objective: fx,
                     max_violation: viol,
@@ -350,12 +401,13 @@ impl AugmentedLagrangianSolver {
             &mut ws.jac_h,
         );
         let viol = max_constraint_violation(ws.g_val.as_slice(), ws.h_val.as_slice());
+        let converged = is_kkt_converged(x_out.as_slice(), fx, viol, bounds, ws, &self.config);
         Ok(AugmentedLagrangianStats {
             objective: fx,
             max_violation: viol,
             outer_iterations: self.config.max_outer_iterations,
             inner_iterations: total_inner,
-            converged: viol <= self.config.feasibility_tolerance,
+            converged,
         })
     }
 
