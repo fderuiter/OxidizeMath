@@ -96,6 +96,10 @@ impl ExplorerTab for FavoritismTab {
 inventory::submit! {
     TabDescriptor {
         id: "favoritism",
+        display_name: "Favoritism",
+        academic_domain: crate::app::AcademicDomain::AppliedMath,
+        legacy_aliases: &[],
+        module_tokens: &["favoritism"],
         order: 32,
         build: || Box::new(FavoritismTab::default()),
     }

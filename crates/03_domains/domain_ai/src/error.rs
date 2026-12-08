@@ -1,3 +1,4 @@
+pub use crate::ai::lorahub::LoraError;
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use thiserror::Error;
 
@@ -132,6 +133,10 @@ pub enum AIError {
     #[error("{0}")]
     Optimization(#[from] pure_math::error::OptimizationError),
 
+    /// LoRA adapter ensemble error.
+    #[error("{0}")]
+    Lora(#[from] LoraError),
+
     /// Upstream numerical linear algebra error.
     #[error("{0}")]
     LinearAlgebra(#[from] pure_math::error::LinearAlgebraError),
@@ -157,6 +162,7 @@ impl Diagnostic for AIError {
             Self::Opt(err) => err.severity(),
             Self::Symbolic(err) => err.severity(),
             Self::Optimization(err) => err.severity(),
+            Self::Lora(err) => err.severity(),
             Self::LinearAlgebra(err) => err.severity(),
             _ => Severity::Error,
         }
@@ -171,6 +177,7 @@ impl Diagnostic for AIError {
             Self::Opt(err) => err.visit_fields(visitor),
             Self::Symbolic(err) => err.visit_fields(visitor),
             Self::Optimization(err) => err.visit_fields(visitor),
+            Self::Lora(err) => err.visit_fields(visitor),
             Self::LinearAlgebra(err) => err.visit_fields(visitor),
             Self::CellMaskLengthMismatch { expected, actual } => {
                 visitor.record_str("error_type", "AIError");

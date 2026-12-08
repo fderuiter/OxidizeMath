@@ -265,6 +265,9 @@ inventory::submit! {
         display_name: "Activation Functions",
         domain: "ai",
         tags: &["relu", "sigmoid", "tanh", "gelu", "softmax", "swish", "neural network"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(ActivationFunctionsTool::default()),
     }
 }

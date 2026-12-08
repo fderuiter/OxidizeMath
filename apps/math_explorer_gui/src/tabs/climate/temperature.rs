@@ -158,6 +158,9 @@ inventory::submit! {
         display_name: "Temperature Anomalies",
         domain: "climate",
         tags: &["gistemp", "global warming", "radiative forcing", "climatology", "anomaly", "climate"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(TemperatureAnomaliesTool::default()),
     }
 }

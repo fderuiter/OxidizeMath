@@ -179,6 +179,9 @@ inventory::submit! {
             "strategy",
             "applied math",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(super::FavoritismTool::default()),
     }
 }

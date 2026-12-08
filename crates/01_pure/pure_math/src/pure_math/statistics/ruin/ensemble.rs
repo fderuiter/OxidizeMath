@@ -6,11 +6,11 @@ use super::barrier::{
     validate_wealth_and_barrier,
 };
 use crate::error::KellyError;
+use crate::pure_math::special_functions::distributions::normal_inverse_cdf;
 use crate::pure_math::statistics::validation::Z_95_TWO_SIDED;
 use math_memory::{ArenaLayout, ArenaRegion, FlagRegion, FlagSlice, OwnedByteArena};
 use math_rng::sample_closed_open;
 use oxidize_core::rng::OxidizeRng;
-use statrs::distribution::{ContinuousCDF, Normal};
 
 /// Wilson score binomial proportion confidence interval.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -111,10 +111,7 @@ pub fn wilson_score_interval(
     if !confidence.is_finite() || confidence <= 0.0 || confidence >= 1.0 {
         return Err(KellyError::InvalidProbability { value: confidence });
     }
-    let normal = Normal::new(0.0, 1.0).map_err(|_| KellyError::ConvergenceFailed {
-        reason: "standard normal initialization failed",
-    })?;
-    let z = normal.inverse_cdf(0.5 * (1.0 + confidence));
+    let z = normal_inverse_cdf(0.5 * (1.0 + confidence), 0.0, 1.0);
     wilson_from_z(successes, trials, z)
 }
 

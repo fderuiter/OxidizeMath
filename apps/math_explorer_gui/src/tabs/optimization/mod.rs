@@ -157,6 +157,10 @@ impl ExplorerTab for OptimizationTab {
 inventory::submit! {
     TabDescriptor {
         id: "optimization",
+        display_name: "Optimization",
+        academic_domain: crate::app::AcademicDomain::AppliedMath,
+        legacy_aliases: &[],
+        module_tokens: &["pure_math"],
         order: 32,
         build: || Box::new(OptimizationTab::default()),
     }

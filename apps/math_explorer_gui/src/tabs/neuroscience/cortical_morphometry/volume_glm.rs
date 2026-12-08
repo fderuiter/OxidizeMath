@@ -2,7 +2,7 @@
 //! and multi-subject general linear model (GLM) cohort contrast evaluator.
 
 use super::{gyral_and_atrophy_pattern, MRI_DIMS, MRI_ORIGIN_MM, MRI_VOXEL_MM, SEMI_AXES_MM};
-use math_explorer::applied::freesurfer::{
+use math_explorer::medicine::freesurfer::{
     mrf_voxel_posteriors, GlmDesignQr, MriVolume, Surface, TissueClass,
 };
 use nalgebra::{DMatrix, DVector, Vector3};

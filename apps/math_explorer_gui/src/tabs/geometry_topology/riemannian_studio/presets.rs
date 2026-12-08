@@ -155,7 +155,7 @@ inventory::submit! {
     }
 }
 
-#[cfg(feature = "applied")]
+#[cfg(feature = "medicine")]
 inventory::submit! {
     crate::starter_gallery::StarterPresetMetadata {
         id: "riemannian_freesurfer_glm_contrast",

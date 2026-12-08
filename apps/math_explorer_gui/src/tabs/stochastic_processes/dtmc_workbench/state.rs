@@ -123,6 +123,9 @@ inventory::submit! {
         display_name: "DTMC & Transition Tensor",
         domain: "stochastic_processes",
         tags: &["markov", "dtmc", "tarjan", "stationary", "absorbing", "tensor"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(DtmcTensorWorkbenchTool::default()),
     }
 }

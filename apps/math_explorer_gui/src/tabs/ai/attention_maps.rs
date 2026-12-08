@@ -229,6 +229,9 @@ inventory::submit! {
         display_name: "Attention Maps",
         domain: "ai",
         tags: &["transformer", "self-attention", "softmax", "query", "key", "heatmap"],
+        legacy_aliases: &[],
+        module_tokens: &["attention_is_all_you_need_rust"],
+        default_priority: 1,
         build: || Box::new(AttentionMapsTool::default()),
     }
 }

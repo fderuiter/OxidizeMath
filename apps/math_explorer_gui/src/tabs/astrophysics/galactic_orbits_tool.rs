@@ -459,6 +459,9 @@ inventory::submit! {
         display_name: "Galactic Orbit Simulator",
         domain: "astrophysics",
         tags: &["astrophysics", "orbits", "symplectic", "leapfrog", "dark-matter", "slingshot"],
+        legacy_aliases: &[],
+        module_tokens: &["dwarf_galaxy_empirical_dependencies", "engine_diffeq"],
+        default_priority: 1,
         build: || Box::new(GalacticOrbitSimulator::default()),
     }
 }

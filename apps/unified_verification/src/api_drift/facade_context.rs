@@ -25,6 +25,8 @@ const DEFAULT_REACHABLE_PKGS: &[&str] = &[
     "domain_climate",
     "domain_engineering",
     "domain_epidemiology",
+    "domain_finance",
+    "domain_medicine",
     "domain_or",
     "domain_physics",
 ];

@@ -79,7 +79,7 @@ pub struct MorphogenesisTab {
 impl Default for MorphogenesisTab {
     fn default() -> Self {
         Self {
-            framework: crate::framework::SimulationFramework::new("biology"),
+            framework: crate::framework::SimulationFramework::new("morphogenesis"),
         }
     }
 }
@@ -132,7 +132,7 @@ impl ExplorerTab for MorphogenesisTab {
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        self.framework.show_inside(ui, "biology");
+        self.framework.show_inside(ui, "morphogenesis");
     }
 
     fn state_revision(&self) -> u64 {
@@ -165,6 +165,10 @@ impl ExplorerTab for MorphogenesisTab {
 inventory::submit! {
     TabDescriptor {
         id: "morphogenesis",
+        display_name: "Morphogenesis",
+        academic_domain: crate::app::AcademicDomain::Biology,
+        legacy_aliases: &["biology"],
+        module_tokens: &["biology", "computational_biology"],
         order: 40,
         build: || Box::new(MorphogenesisTab::default()),
     }

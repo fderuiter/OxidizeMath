@@ -278,6 +278,9 @@ inventory::submit! {
         display_name: "Crystal Lattice Viewer",
         domain: "solid_state",
         tags: &["bravais lattice", "bcc", "fcc", "unit cell", "crystallography", "3d"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(CrystalViewer::default()),
     }
 }

@@ -338,6 +338,206 @@
       "signature": "pub struct Scene"
     }
   ],
+  "domain_ai:src/ai/grpo/controller.rs": [
+    {
+      "signature": "impl GrpoController { pub const fn new_untrained () -> Self }"
+    },
+    {
+      "signature": "impl GrpoController { pub fn act_deterministic (& self , _ : & [f64 ; POLICY_DIM]) -> f64 }"
+    },
+    {
+      "signature": "impl GrpoController { pub fn finish_group_update (& mut self , _ : GrpoUpdateParams) }"
+    },
+    {
+      "signature": "impl GrpoController { pub fn reset_untrained (& mut self) }"
+    },
+    {
+      "signature": "impl GrpoController { pub fn sample_and_record (& mut self , _ : usize , _ : usize , _ : & [f64 ; POLICY_DIM] , _ : & mut OxidizeRng ,) -> f64 }"
+    },
+    {
+      "signature": "pub const GRPO_GROUP_SIZE : usize"
+    },
+    {
+      "signature": "pub const POLICY_DIM : usize"
+    },
+    {
+      "signature": "pub const ROLLOUT_HORIZON : usize"
+    },
+    {
+      "signature": "pub struct GrpoController"
+    },
+    {
+      "signature": "pub struct GrpoUpdateParams"
+    }
+  ],
+  "domain_ai:src/ai/grpo/formulas.rs": [
+    {
+      "signature": "pub fn batch_group_advantages (_ : & [f64]) -> Vec < f64 >"
+    },
+    {
+      "signature": "pub fn batch_response_level_advantages (_ : & [f64]) -> Vec < f64 >"
+    },
+    {
+      "signature": "pub fn clipped_surrogate_objective (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn kl_divergence_lower_bound (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn normalize_group_advantages (_ : & [f64] , _ : & mut [f64])"
+    },
+    {
+      "signature": "pub fn response_level_advantage (_ : & [f64] , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn solver_empirical_accuracy (_ : & [String] , _ : & str) -> f64"
+    },
+    {
+      "signature": "pub use super :: metrics :: pairwise_distance_bleu"
+    },
+    {
+      "signature": "pub use super :: rewards :: binary_reward"
+    },
+    {
+      "signature": "pub use super :: rewards :: composite_reward"
+    },
+    {
+      "signature": "pub use super :: rewards :: repetition_penalty"
+    },
+    {
+      "signature": "pub use super :: rewards :: uncertainty_reward"
+    }
+  ],
+  "domain_ai:src/ai/grpo/metrics.rs": [
+    {
+      "signature": "pub fn pairwise_distance_bleu (_ : & str , _ : & str) -> f64"
+    }
+  ],
+  "domain_ai:src/ai/grpo/mod.rs": [
+    {
+      "signature": "pub use controller :: GRPO_GROUP_SIZE"
+    },
+    {
+      "signature": "pub use controller :: GrpoController"
+    },
+    {
+      "signature": "pub use controller :: GrpoUpdateParams"
+    },
+    {
+      "signature": "pub use controller :: POLICY_DIM"
+    },
+    {
+      "signature": "pub use controller :: ROLLOUT_HORIZON"
+    }
+  ],
+  "domain_ai:src/ai/grpo/rewards.rs": [
+    {
+      "signature": "pub fn binary_reward (_ : bool) -> i32"
+    },
+    {
+      "signature": "pub fn composite_reward (_ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn repetition_penalty (_ : usize , _ : usize , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn uncertainty_reward (_ : f64) -> f64"
+    }
+  ],
+  "domain_ai:src/ai/lorahub/ensemble.rs": [
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn combine (& self , _ : & [f64]) -> Result < LoraStateDict , LoraError > }"
+    },
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn evaluate (& self , _ : & [f64] , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn evaluate_objective (& self , _ : & [f64] , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn with_strategies (_ : Vec < LoraStateDict > , _ : C , _ : O ,) -> Self }"
+    },
+    {
+      "signature": "impl LoraEnsemble < LinearCombinationStrategy , L1RegularizationStrategy > { pub fn new (_ : Vec < LoraStateDict >) -> Self }"
+    },
+    {
+      "signature": "pub struct LoraEnsemble < C = LinearCombinationStrategy , O = L1RegularizationStrategy >"
+    }
+  ],
+  "domain_ai:src/ai/lorahub/mod.rs": [
+    {
+      "signature": "pub enum LoraError"
+    },
+    {
+      "signature": "pub use ensemble :: LoraEnsemble"
+    },
+    {
+      "signature": "pub use optimization :: LoraWeightOptConfig"
+    },
+    {
+      "signature": "pub use optimization :: LoraWeightOptResult"
+    },
+    {
+      "signature": "pub use types :: LoraStateDict"
+    }
+  ],
+  "domain_ai:src/ai/lorahub/optimization.rs": [
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn optimize_weights_fista (& self , _ : & LoraStateDict , _ : f64 , _ : & LoraWeightOptConfig ,) -> Result < LoraWeightOptResult , LoraError > }"
+    },
+    {
+      "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn optimize_weights_nelder_mead < F > (& self , _ : F , _ : f64 , _ : & LoraWeightOptConfig ,) -> Result < LoraWeightOptResult , LoraError > where F : FnMut (& LoraStateDict) -> f64 , }"
+    },
+    {
+      "signature": "pub struct LoraWeightOptConfig"
+    },
+    {
+      "signature": "pub struct LoraWeightOptResult"
+    }
+  ],
+  "domain_ai:src/ai/lorahub/strategies.rs": [
+    {
+      "signature": "impl L1RegularizationStrategy { pub fn new (_ : f64) -> Self }"
+    },
+    {
+      "signature": "pub struct L1RegularizationStrategy"
+    },
+    {
+      "signature": "pub struct LinearCombinationStrategy"
+    },
+    {
+      "signature": "pub trait CombinationStrategy"
+    },
+    {
+      "signature": "pub trait CombinationStrategy { fn combine (& self , _ : & [LoraStateDict] , _ : & [f64] ,) -> Result < LoraStateDict , LoraError > }"
+    },
+    {
+      "signature": "pub trait ObjectiveStrategy"
+    },
+    {
+      "signature": "pub trait ObjectiveStrategy { fn evaluate (& self , _ : & [f64] , _ : f64) -> f64 }"
+    }
+  ],
+  "domain_ai:src/ai/lorahub/types.rs": [
+    {
+      "signature": "impl LoraStateDict { pub fn get (& self , _ : & str) -> Option < & DMatrix < f64 > > }"
+    },
+    {
+      "signature": "impl LoraStateDict { pub fn insert (& mut self , _ : String , _ : DMatrix < f64 >) }"
+    },
+    {
+      "signature": "impl LoraStateDict { pub fn iter (& self) -> std :: collections :: hash_map :: Iter < '_ , String , DMatrix < f64 > > }"
+    },
+    {
+      "signature": "impl LoraStateDict { pub fn iter_mut (& mut self) -> std :: collections :: hash_map :: IterMut < '_ , String , DMatrix < f64 > > }"
+    },
+    {
+      "signature": "impl LoraStateDict { pub fn new () -> Self }"
+    },
+    {
+      "signature": "pub struct LoraStateDict"
+    }
+  ],
   "domain_ai:src/ai/mod.rs": [
     {
       "signature": "pub use crate :: error"
@@ -1460,11 +1660,23 @@
     },
     {
       "signature": "pub type Result < T > = math_commons :: error :: MathResult < T >"
+    },
+    {
+      "signature": "pub use crate :: ai :: lorahub :: LoraError"
     }
   ],
   "domain_ai:src/lib.rs": [
     {
       "signature": "pub mod __doctest_facade"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod applied { pub use crate :: ai :: grpo } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod applied { pub use crate :: ai :: lorahub } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod applied }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"

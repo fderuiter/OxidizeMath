@@ -1,8 +1,7 @@
-use super::DiffSource;
-use super::git_range::{read_target_file, unified_zero_context_diff};
 use super::is_core_path;
 use std::collections::HashMap;
-use std::path::Path;
+use syn::spanned::Spanned;
+use syn::visit::{self, Visit};
 
 /// Lexical state carried across Rust lines when scanning for non-comment code tokens.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -186,22 +185,169 @@ fn state_before_line(file_content: Option<&str>, one_based_line: usize) -> RustS
     state
 }
 
-fn parse_diff_core_target(line: &str) -> Option<(String, bool)> {
-    let path = line.strip_prefix("+++ b/")?.replace('\\', "/");
-    is_core_path(&path).then(|| {
-        let is_rs = path.ends_with(".rs");
-        (path, is_rs)
+fn cfg_meta_is_test_only(meta: &syn::Meta) -> bool {
+    match meta {
+        syn::Meta::Path(path) => path.is_ident("test"),
+        syn::Meta::List(list) if list.path.is_ident("all") => list
+            .parse_args_with(
+                syn::punctuated::Punctuated::<syn::Meta, syn::Token![,]>::parse_terminated,
+            )
+            .is_ok_and(|nested| nested.iter().any(cfg_meta_is_test_only)),
+        _ => false,
+    }
+}
+
+fn has_cfg_test_attr(attrs: &[syn::Attribute]) -> bool {
+    attrs.iter().any(|attr| {
+        attr.path().is_ident("cfg")
+            && attr
+                .parse_args::<syn::Meta>()
+                .is_ok_and(|meta| cfg_meta_is_test_only(&meta))
     })
+}
+
+fn item_attrs(item: &syn::Item) -> &[syn::Attribute] {
+    match item {
+        syn::Item::Const(i) => &i.attrs,
+        syn::Item::Enum(i) => &i.attrs,
+        syn::Item::ExternCrate(i) => &i.attrs,
+        syn::Item::Fn(i) => &i.attrs,
+        syn::Item::ForeignMod(i) => &i.attrs,
+        syn::Item::Impl(i) => &i.attrs,
+        syn::Item::Macro(i) => &i.attrs,
+        syn::Item::Mod(i) => &i.attrs,
+        syn::Item::Static(i) => &i.attrs,
+        syn::Item::Struct(i) => &i.attrs,
+        syn::Item::Trait(i) => &i.attrs,
+        syn::Item::TraitAlias(i) => &i.attrs,
+        syn::Item::Type(i) => &i.attrs,
+        syn::Item::Union(i) => &i.attrs,
+        syn::Item::Use(i) => &i.attrs,
+        _ => &[],
+    }
+}
+
+fn impl_item_attrs(item: &syn::ImplItem) -> &[syn::Attribute] {
+    match item {
+        syn::ImplItem::Const(i) => &i.attrs,
+        syn::ImplItem::Fn(i) => &i.attrs,
+        syn::ImplItem::Type(i) => &i.attrs,
+        syn::ImplItem::Macro(i) => &i.attrs,
+        _ => &[],
+    }
+}
+
+fn trait_item_attrs(item: &syn::TraitItem) -> &[syn::Attribute] {
+    match item {
+        syn::TraitItem::Const(i) => &i.attrs,
+        syn::TraitItem::Fn(i) => &i.attrs,
+        syn::TraitItem::Type(i) => &i.attrs,
+        syn::TraitItem::Macro(i) => &i.attrs,
+        _ => &[],
+    }
+}
+
+struct CfgTestRangeCollector {
+    ranges: Vec<(usize, usize)>,
+}
+
+impl CfgTestRangeCollector {
+    fn record_span(&mut self, attrs: &[syn::Attribute], span: proc_macro2::Span) {
+        let mut start = span.start().line;
+        let mut end = span.end().line;
+        for attr in attrs {
+            let a = attr.span();
+            start = start.min(a.start().line);
+            end = end.max(a.end().line);
+        }
+        self.ranges.push((start, end));
+    }
+}
+
+impl<'ast> Visit<'ast> for CfgTestRangeCollector {
+    fn visit_item(&mut self, item: &'ast syn::Item) {
+        let attrs = item_attrs(item);
+        if has_cfg_test_attr(attrs) {
+            self.record_span(attrs, item.span());
+            return;
+        }
+        visit::visit_item(self, item);
+    }
+
+    fn visit_impl_item(&mut self, item: &'ast syn::ImplItem) {
+        let attrs = impl_item_attrs(item);
+        if has_cfg_test_attr(attrs) {
+            self.record_span(attrs, item.span());
+            return;
+        }
+        visit::visit_impl_item(self, item);
+    }
+
+    fn visit_trait_item(&mut self, item: &'ast syn::TraitItem) {
+        let attrs = trait_item_attrs(item);
+        if has_cfg_test_attr(attrs) {
+            self.record_span(attrs, item.span());
+            return;
+        }
+        visit::visit_trait_item(self, item);
+    }
+}
+
+pub(crate) fn collect_cfg_test_line_ranges(source: &str) -> Vec<(usize, usize)> {
+    let Ok(ast) = syn::parse_file(source) else {
+        return Vec::new();
+    };
+    let mut collector = CfgTestRangeCollector { ranges: Vec::new() };
+    collector.visit_file(&ast);
+    collector.ranges
+}
+
+fn is_line_excluded(one_based_line: usize, excluded: &[(usize, usize)]) -> bool {
+    excluded
+        .iter()
+        .any(|&(start, end)| one_based_line >= start && one_based_line <= end)
+}
+
+struct CachedRustFile {
+    content: Option<String>,
+    cfg_test_ranges: Vec<(usize, usize)>,
+}
+
+fn load_cached_rust_file<'a, F>(
+    cache: &'a mut HashMap<String, CachedRustFile>,
+    path: &str,
+    load_file: &mut F,
+) -> &'a CachedRustFile
+where
+    F: FnMut(&str) -> Option<String>,
+{
+    cache.entry(path.to_string()).or_insert_with(|| {
+        let content = load_file(path);
+        let cfg_test_ranges = content
+            .as_deref()
+            .map(collect_cfg_test_line_ranges)
+            .unwrap_or_default();
+        CachedRustFile {
+            content,
+            cfg_test_ranges,
+        }
+    })
+}
+
+fn parse_diff_core_target(line: &str) -> Option<String> {
+    let path = line.strip_prefix("+++ b/")?.replace('\\', "/");
+    is_core_path(&path).then_some(path)
 }
 
 pub(crate) fn count_added_core_code_lines<F>(diff: &str, mut load_file: F) -> usize
 where
     F: FnMut(&str) -> Option<String>,
 {
-    let mut file_cache: HashMap<String, Option<String>> = HashMap::new();
-    let mut current_core: Option<(String, bool)> = None;
+    let mut file_cache: HashMap<String, CachedRustFile> = HashMap::new();
+    let mut current_core: Option<String> = None;
     let mut scan_state = RustScanState::default();
     let mut in_hunk = false;
+    let mut current_new_line = 1usize;
     let mut added_code_lines = 0;
 
     for line in diff.lines() {
@@ -214,33 +360,29 @@ where
             in_hunk = false;
         } else if line.starts_with("@@ ") {
             in_hunk = current_core.is_some();
-            if let Some((ref path, true)) = current_core {
-                let new_start = parse_hunk_new_start(line).unwrap_or(1);
-                let cached = file_cache
-                    .entry(path.clone())
-                    .or_insert_with(|| load_file(path));
-                scan_state = state_before_line(cached.as_deref(), new_start);
+            current_new_line = parse_hunk_new_start(line).unwrap_or(1);
+            if let Some(ref path) = current_core {
+                let cached = load_cached_rust_file(&mut file_cache, path, &mut load_file);
+                scan_state = state_before_line(cached.content.as_deref(), current_new_line);
             } else {
                 scan_state = RustScanState::default();
             }
-        } else if in_hunk
-            && let Some(added) = line.strip_prefix('+')
-            && let Some((_, is_rs)) = current_core
-        {
-            let has_code = if is_rs {
-                scan_rust_line(&mut scan_state, added)
-            } else {
-                !added.trim().is_empty()
-            };
-            if has_code {
-                added_code_lines += 1;
+        } else if in_hunk && let Some(ref path) = current_core {
+            if let Some(added) = line.strip_prefix('+') {
+                let has_code = scan_rust_line(&mut scan_state, added);
+                let excluded = file_cache
+                    .get(path)
+                    .map(|c| c.cfg_test_ranges.as_slice())
+                    .unwrap_or(&[]);
+                if has_code && !is_line_excluded(current_new_line, excluded) {
+                    added_code_lines += 1;
+                }
+                current_new_line += 1;
+            } else if let Some(ctx) = line.strip_prefix(' ') {
+                let _ = scan_rust_line(&mut scan_state, ctx);
+                current_new_line += 1;
             }
         }
     }
     added_code_lines
-}
-
-pub(crate) fn is_pure_deletion_for_source(repo_dir: &Path, source: &DiffSource) -> bool {
-    let diff = unified_zero_context_diff(repo_dir, source);
-    count_added_core_code_lines(&diff, |path| read_target_file(repo_dir, source, path)) == 0
 }

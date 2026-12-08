@@ -347,22 +347,62 @@ impl PkKalmanModel {
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn array_to_dvec<const N: usize>(arr: &[f64; N]) -> DVector<f64> {
-    DVector::from_column_slice(arr)
+    let out = DVector::from_column_slice(arr);
+    debug_assert_eq!(out.len(), N);
+    out
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn array_to_dmat<const N: usize>(mat: &[[f64; N]; N]) -> DMatrix<f64> {
-    DMatrix::from_fn(N, N, |r, c| mat[r][c])
+    let out = DMatrix::from_fn(N, N, |r, c| mat[r][c]);
+    debug_assert_eq!(out.nrows(), N);
+    out
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn diag_dmat<const N: usize>(diag: &[f64; N]) -> DMatrix<f64> {
-    DMatrix::from_diagonal(&DVector::from_column_slice(diag))
+    let out = DMatrix::from_diagonal(&DVector::from_column_slice(diag));
+    debug_assert_eq!(out.nrows(), N);
+    out
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn scalar_obs_dvec_dmat<const N: usize>(val: f64, obs_idx: usize) -> (DVector<f64>, DMatrix<f64>) {
+    debug_assert!(obs_idx < N);
     let mut h = DMatrix::zeros(1, N);
     h[(0, obs_idx)] = 1.0;
     (DVector::from_element(1, val), h)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{LorenzKalmanModel, lorenz_rhs_and_jac};
+    use crate::applied::algorithms::kalman::FastEkf;
+    use verified_engine::engine::VerifiedEngine;
+
+    #[test]
+    fn fast_ekf_lorenz_runs_with_zero_allocations() {
+        let _guard = crate::VERIFIED_ENGINE_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let model = LorenzKalmanModel {
+            sigma: 10.0,
+            rho_eff: 28.0,
+            beta: 8.0 / 3.0,
+            q_var: 0.02,
+            r_var: 0.25,
+        };
+        let mut ekf = FastEkf::from_validated_builder(model, 0.01, [1.0, 1.0, 20.0], [2.0; 3]);
+        let q_diag = model.q_diag(0.01);
+        let (out, _) = VerifiedEngine::run_verified(|| {
+            for step in 0..8 {
+                ekf.predict_rk4(0.01, &q_diag, |x| {
+                    lorenz_rhs_and_jac(x, 10.0, 28.0, 8.0 / 3.0)
+                });
+                ekf.update_unit_obs(0, 1.0 + 0.05 * f64::from(step), 0.25);
+            }
+            ekf.std_dev(0)
+        });
+        assert!(out > 0.0 && out.is_finite());
+    }
 }

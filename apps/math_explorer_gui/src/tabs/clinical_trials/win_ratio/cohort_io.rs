@@ -2,17 +2,17 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use math_explorer::applied::clinical_trials::analysis::{calculate_risk_metrics, RiskMetrics};
-use math_explorer::applied::clinical_trials::survival_analysis::{
+use math_explorer::medicine::clinical_trials::analysis::{calculate_risk_metrics, RiskMetrics};
+use math_explorer::medicine::clinical_trials::survival_analysis::{
     kaplan_meier, try_estimate_hazard_ratio, Observation, TimePoint,
 };
-use math_explorer::applied::clinical_trials::types::ContingencyTable;
-use math_explorer::applied::win_ratio::censoring::{
+use math_explorer::medicine::clinical_trials::types::ContingencyTable;
+use math_explorer::medicine::win_ratio::censoring::{
     CensoredOutcome, RightCensoredComparator, TierCount,
 };
-use math_explorer::applied::win_ratio::pair_comparison::WinRatioAnalysis;
-use math_explorer::applied::win_ratio::power_sweep::MAX_ARM_SIZE;
-use math_explorer::applied::win_ratio::u_statistic::UnmatchedWinRatioSummary;
+use math_explorer::medicine::win_ratio::pair_comparison::WinRatioAnalysis;
+use math_explorer::medicine::win_ratio::power_sweep::MAX_ARM_SIZE;
+use math_explorer::medicine::win_ratio::u_statistic::UnmatchedWinRatioSummary;
 
 /// Maximum permitted raw file byte length for local cohort uploads (1 MiB).
 pub const MAX_COHORT_FILE_BYTES: usize = 1_048_576;

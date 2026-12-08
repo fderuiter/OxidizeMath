@@ -210,7 +210,11 @@ fn test_adr_validation_blocks_invalid_frontmatter_empty_status_and_readme_only_b
     git_in_test(&repo, &["checkout", "-b", "feature/invalid-adr"]);
 
     // Touching docs/adr/README.md alone must NEVER satisfy core Rust ADR requirement
-    stage_file(&repo, "crates/pure_math/src/lib.rs", "pub fn core() {}\n");
+    stage_file(
+        &repo,
+        "crates/pure_math/src/lib.rs",
+        "pub fn core(x: i32) -> i32 {\n    let a = x + 1;\n    let b = a + 2;\n    let c = b + 3;\n    c * 2\n}\n",
+    );
     stage_file(&repo, "docs/adr/README.md", "# ADR Guide\nUpdated\n");
     assert!(
         !verify_records_in_dir_opts(&repo, None, None, true),

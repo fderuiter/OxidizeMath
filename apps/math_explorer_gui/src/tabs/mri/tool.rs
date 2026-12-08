@@ -459,6 +459,9 @@ inventory::submit! {
             "magnetization",
             "nuclear induction",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(MriTool::default()),
     }
 }

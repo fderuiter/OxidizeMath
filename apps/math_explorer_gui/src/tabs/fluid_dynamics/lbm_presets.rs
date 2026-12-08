@@ -89,6 +89,9 @@ inventory::submit! {
         display_name: "Lattice Boltzmann (Demo)",
         domain: "fluid_dynamics",
         tags: &["lbm", "d2q9", "bgk", "vortex street", "navier-stokes", "fluid"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(UnifiedSimTool::<LbmUnified>::new()),
     }
 }

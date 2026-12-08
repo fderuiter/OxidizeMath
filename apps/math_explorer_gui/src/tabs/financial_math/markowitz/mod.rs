@@ -15,7 +15,7 @@ use crate::framework::{CalloutManager, ExportCapabilities, InteractiveTool};
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use egui_plot::PlotPoint;
-use math_explorer::applied::portfolio::{
+use math_explorer::finance::portfolio::{
     constrained_frontier_in_place, constrained_min_variance, constrained_tangency,
     unconstrained_frontier_in_place, unconstrained_min_variance, unconstrained_tangency,
     PortfolioAllocation, PortfolioError, PortfolioSpec, MAX_PORTFOLIO_ASSETS,
@@ -265,6 +265,9 @@ inventory::submit! {
         display_name: "Markowitz Efficient Frontier",
         domain: "financial_math",
         tags: &["markowitz", "portfolio", "frontier", "sharpe", "qp"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(MarkowitzFrontierTool::default()),
     }
 }

@@ -26,12 +26,12 @@ pub enum EllipticHandoffTarget {
 }
 
 impl EllipticHandoffTarget {
-    /// Target `ExplorerTab::name()` hosting this tool.
+    /// Canonical `TabDescriptor::id` / `ExplorerTab::url_slug()` hosting this tool.
     #[must_use]
-    pub const fn tab_name(self) -> &'static str {
+    pub const fn tab_slug(self) -> &'static str {
         match self {
-            Self::WeierstrassPlayground | Self::ModularInvariants => "Elliptic Curves",
-            Self::NumberTheoryTorus => "Number Theory",
+            Self::WeierstrassPlayground | Self::ModularInvariants => "elliptic_curves",
+            Self::NumberTheoryTorus => "number_theory",
         }
     }
 

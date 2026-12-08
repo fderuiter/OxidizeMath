@@ -476,6 +476,9 @@ inventory::submit! {
         display_name: "Modular Invariants & Traces",
         domain: "elliptic_curves",
         tags: &["hasse-weil", "frobenius", "hurwitz-kronecker", "modular-forms", "q-series"],
+        legacy_aliases: &[],
+        module_tokens: &["modular_polynomials_review", "hurwitz_kronecker"],
+        default_priority: 1,
         build: || Box::new(ModularInvariantsTool::default()),
     }
 }

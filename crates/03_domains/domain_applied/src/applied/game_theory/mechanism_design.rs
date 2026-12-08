@@ -4,8 +4,11 @@ use pure_math::pure_math::statistics::monte_carlo::{
 };
 use rand::Rng;
 pub use rand::distributions::Distribution as RandDistribution;
-pub use statrs::distribution::{self, Continuous, ContinuousCDF};
-pub use statrs::statistics::Distribution;
+
+/// Pure-Rust continuous valuation distributions (`Uniform`, `Exp`, `Beta`).
+#[path = "mechanism_design_dist.rs"]
+pub mod distribution;
+pub use distribution::{Continuous, ContinuousCDF, Distribution};
 
 /// Zero-allocation Gauss-Legendre Myerson revenue quadrature and Bayes-Nash bid-shading evaluators.
 #[path = "mechanism_design_quadrature.rs"]
@@ -256,8 +259,8 @@ pub fn simulate_optimal_revenue_stats_with_rng<D: ValuationDistribution, R: Rng 
 
 #[cfg(test)]
 mod tests {
+    use super::distribution::Uniform;
     use super::*;
-    use statrs::distribution::Uniform;
 
     #[test]
     #[verified_engine::verified]

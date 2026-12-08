@@ -1,11 +1,16 @@
 mod adr_validation;
 mod comment_scanner;
 mod git_range;
+mod trigger_policy;
 
 #[cfg(test)]
 mod adr_conflict_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod trigger_policy_tests;
+
+pub(crate) use trigger_policy::is_core_path;
 
 use std::env;
 use std::path::Path;
@@ -21,15 +26,6 @@ pub(crate) enum DiffSource {
     Range { base: String, head: String },
     /// Single `HEAD` commit (`git diff-tree` / `git show HEAD`).
     Head,
-}
-
-/// Returns `true` if `path` belongs to a core mathematical or runtime crate requiring an ADR.
-pub(crate) fn is_core_path(path: &str) -> bool {
-    path.starts_with("math_explorer/")
-        || (path.starts_with("crates/")
-            && !path.starts_with("crates/unified_verification/")
-            && !path.starts_with("crates/markdown_tests/")
-            && !path.starts_with("crates/04_bindings/markdown_tests/"))
 }
 
 /// CLI entrypoint for `unified_verification verify-records`.
@@ -88,26 +84,28 @@ pub fn verify_records_in_dir_opts(
         .map(str::trim)
         .filter(|l| !l.is_empty())
         .collect();
-    let core_modified = changed_lines.iter().any(|l| is_core_path(l));
-
-    if !core_modified {
-        println!("No core logic areas modified. Skipping ADR verification.");
+    let assessment = trigger_policy::evaluate_adr_triggers(repo_dir, &source, &changed_lines);
+    if !assessment.requires_adr() {
+        println!(
+            "No ADR-triggering changes detected (added production Rust lines: {} <= {}). Skipping ADR requirement.",
+            assessment.added_production_lines,
+            trigger_policy::MAX_PRODUCTION_LINES_WITHOUT_ADR
+        );
         return true;
     }
 
-    if comment_scanner::is_pure_deletion_for_source(repo_dir, &source) {
-        println!("Pure deletion detected in core logic. Skipping ADR verification.");
-        return true;
-    }
-
-    println!("Core logic areas (math_explorer/ or crates/) were modified.");
+    println!(
+        "ADR-triggering changes detected (added production Rust lines: {}, structural triggers: {:?}).",
+        assessment.added_production_lines, assessment.structural_triggers
+    );
     let active_files = git_range::active_changed_files(repo_dir, &source);
     let adr_modified = active_files
         .iter()
         .any(|p| adr_validation::is_valid_adr_rel_path(p));
     if !adr_modified {
         println!(
-            "Verification failed! An active Markdown ADR in docs/adr/ (docs/adr/YYYYMMDD-slug.md) must be created or updated when modifying core logic."
+            "Verification failed! An active Markdown ADR in docs/adr/ (docs/adr/YYYYMMDD-slug.md) must be created or updated when adding > {} production Rust lines or modifying api_baseline*, traceability.toml, or runtime Cargo.toml tables.",
+            trigger_policy::MAX_PRODUCTION_LINES_WITHOUT_ADR
         );
         return false;
     }

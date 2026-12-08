@@ -5,7 +5,7 @@
 use super::model::project_plot_y;
 use super::{AbsorptionMode, EntityMode, PharmacokineticsTool, ReleaseMode, MAX_DOSES};
 use crate::framework::{CalloutManager, ChallengeEvaluation, ChallengeMetadata, InteractiveTool};
-use math_explorer::applied::pharmacokinetics::{
+use math_explorer::medicine::pharmacokinetics::{
     half_life, solve_ka, t_max, BatemanModel, PKParameters, PharmacokineticModel,
     SuperpositionModel,
 };

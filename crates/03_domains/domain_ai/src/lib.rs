@@ -24,6 +24,10 @@ pub mod __doctest_facade {
         pub use ::pure_math::__doctest_facade::prelude::Result;
         pub use ::pure_math::__doctest_facade::prelude::*;
     }
+    /// Historical `applied` shim for doctests.
+    pub mod applied {
+        pub use crate::ai::{grpo, lorahub};
+    }
     pub use crate::ai;
     pub use ::engine_opt;
     pub use ::pure_math::__doctest_facade::{
@@ -39,3 +43,6 @@ static TEST_ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
 
 #[cfg(test)]
 pub(crate) static VERIFIED_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[cfg(test)]
+pub(crate) static VERIFIED_ENGINE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());

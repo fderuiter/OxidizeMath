@@ -13,7 +13,7 @@ use super::randomization_schedule::{
 };
 use crate::async_sim::atlas::ParameterAtlasController;
 use crate::framework::{CalloutManager, CalloutSpec};
-use math_explorer::applied::clinical_trials::{
+use math_explorer::medicine::clinical_trials::{
     analysis::{calculate_risk_metrics, RiskMetrics},
     design::{BlockRandomizer, Group, Patient, StratifiedRandomizer},
     hypothesis_testing::{ChiSquare2x2, HypothesisTest, TestResult},
@@ -468,7 +468,7 @@ fn clamp_drawn_counts(n_t: u32, ev_t: u32, n_c: u32, ev_c: u32) -> TableCounts {
 
 fn evaluate_single_table(
     counts: TableCounts,
-) -> Result<TableEvaluation, math_explorer::applied::clinical_trials::types::ClinicalTrialError> {
+) -> Result<TableEvaluation, math_explorer::medicine::clinical_trials::types::ClinicalTrialError> {
     let table = ContingencyTable::new(
         counts.treat_event,
         counts.treat_no_event,

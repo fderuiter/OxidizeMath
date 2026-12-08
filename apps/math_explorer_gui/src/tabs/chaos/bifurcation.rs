@@ -460,6 +460,9 @@ inventory::submit! {
             "bifurcation",
             "chaos",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(BifurcationDiagram::default()),
     }
 }

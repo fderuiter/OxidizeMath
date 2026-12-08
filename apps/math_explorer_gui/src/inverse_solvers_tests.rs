@@ -27,7 +27,7 @@ use crate::tabs::mri::pulse::{
     CHALLENGE_MRI_TE,
 };
 use crate::tabs::mri::MriTool;
-use math_explorer::applied::pharmacokinetics::{solve_ka, t_max};
+use math_explorer::medicine::pharmacokinetics::{solve_ka, t_max};
 use math_explorer::physics::mri::proton;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};

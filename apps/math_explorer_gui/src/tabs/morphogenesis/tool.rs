@@ -159,7 +159,7 @@ impl InteractiveTool for MorphogenesisTool {
     }
 
     fn domain(&self) -> &'static str {
-        "biology"
+        "morphogenesis"
     }
     fn set_suspended(&mut self, suspended: bool) {
         self.sync_suspended(suspended);
@@ -441,7 +441,7 @@ inventory::submit! {
     crate::framework::ToolMetadata {
         id: "MorphogenesisTool",
         display_name: "Turing Morphogenesis",
-        domain: "biology",
+        domain: "morphogenesis",
         tags: &[
             "turing",
             "morphogenesis",
@@ -454,6 +454,9 @@ inventory::submit! {
             "spots",
             "stripes",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 0,
         build: || Box::new(MorphogenesisTool::default()),
     }
 }

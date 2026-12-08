@@ -321,6 +321,9 @@ inventory::submit! {
         display_name: "Turbulence / Reynolds Analysis",
         domain: "fluid_dynamics",
         tags: &["reynolds", "laminar", "boundary layer", "pipe flow", "viscosity"],
+        legacy_aliases: &[],
+        module_tokens: &["generative_turbulence"],
+        default_priority: 1,
         build: || Box::new(TurbulenceTool::default()),
     }
 }

@@ -72,6 +72,10 @@ impl ExplorerTab for RelativityTab {
 inventory::submit! {
     TabDescriptor {
         id: "relativity",
+        display_name: "General Relativity",
+        academic_domain: crate::app::AcademicDomain::Physics,
+        legacy_aliases: &[],
+        module_tokens: &["general_relativity_geodesics", "general_relativity"],
         order: 17,
         build: || Box::new(RelativityTab::default()),
     }

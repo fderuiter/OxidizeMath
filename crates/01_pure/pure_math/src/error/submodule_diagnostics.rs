@@ -1,6 +1,5 @@
 use super::{
-    CopulaError, EloError, Glicko2Error, KellyError, MarketPricingError, MarkovError,
-    MatchModelError, NumberTheoryError, OuError, TdaError, ZipError,
+    KellyError, MarkovError, MatchModelError, NumberTheoryError, OuError, TdaError, ZipError,
 };
 use crate::pure_math::{
     algebra::{BraidError, LaurentError},
@@ -13,10 +12,7 @@ use crate::pure_math::{
     hyperbolic::HyperbolicError,
     knot_theory::KnotError,
     number_theory::ambs::AmbsError,
-    statistics::{
-        black_scholes::OptionPricingError, monte_carlo::MonteCarloError, poisson::PoissonError,
-        queueing::QueueingError,
-    },
+    statistics::{monte_carlo::MonteCarloError, poisson::PoissonError, queueing::QueueingError},
     tensor::types::TensorError,
 };
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
@@ -52,18 +48,6 @@ impl Diagnostic for KellyError {
     #[verified_engine::verified]
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
         visit_named_error(visitor, "KellyError", self);
-    }
-}
-
-impl Diagnostic for MarketPricingError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "MarketPricingError", self);
     }
 }
 
@@ -115,45 +99,6 @@ impl Diagnostic for TdaError {
     #[verified_engine::verified]
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
         visit_named_error(visitor, "TdaError", self);
-    }
-}
-
-impl Diagnostic for CopulaError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        if let Self::Math(math_err) = self {
-            math_err.visit_fields(visitor);
-        }
-        visit_named_error(visitor, "CopulaError", self);
-    }
-}
-
-impl Diagnostic for Glicko2Error {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "Glicko2Error", self);
-    }
-}
-
-impl Diagnostic for EloError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "EloError", self);
     }
 }
 
@@ -337,18 +282,6 @@ impl Diagnostic for MonteCarloError {
     #[verified_engine::verified]
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
         visit_named_error(visitor, "MonteCarloError", self);
-    }
-}
-
-impl Diagnostic for OptionPricingError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "OptionPricingError", self);
     }
 }
 
