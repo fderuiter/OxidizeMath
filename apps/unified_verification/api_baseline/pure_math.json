@@ -132,103 +132,10 @@
       "signature": "pub mod __doctest_facade { pub mod error { pub type Result < T , E = Error > = std :: result :: Result < T , E > } }"
     },
     {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: AmbsError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: AnalysisError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: BraidError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EllipticCurveError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EvolutionError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: FractranError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: GameTheoryError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: GraphTheoryError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: HyperbolicError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: KellyError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: KnotError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: LaurentError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: LinalgError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: LinearAlgebraError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MarkovError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MatchModelError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MonteCarloError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: NumberTheoryError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: OptimizationError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: OuError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PoissonError } }"
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PureMathError as Error } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PureMathError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: QueueingError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: RiskError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: ScalarError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: StochasticError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: Su11HyperbolicError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: TdaError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: TensorError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: TransformError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: WardropError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: ZipError } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod error { pub use math_commons :: error :: ArenaError } }"

@@ -17,18 +17,12 @@ pub mod prelude {
 pub mod __doctest_facade {
     /// Doctest error re-exports.
     pub mod error {
-        pub use crate::error::{
-            CopulaError, EloError, FinanceError, Glicko2Error, KellyError, MarketPricingError,
-            OptionPricingError, PortfolioError,
-        };
+        pub use crate::error::*;
         pub use ::pure_math::__doctest_facade::error::*;
     }
     /// Doctest prelude re-exports.
     pub mod prelude {
-        pub use crate::error::{
-            CopulaError, EloError, FinanceError, Glicko2Error, KellyError, MarketPricingError,
-            OptionPricingError, PortfolioError,
-        };
+        pub use crate::error::*;
         pub use ::pure_math::__doctest_facade::prelude::*;
     }
     /// Historical `applied` shim for doctests.

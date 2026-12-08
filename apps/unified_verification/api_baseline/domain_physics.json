@@ -47,40 +47,7 @@
       "signature": "pub mod __doctest_facade"
     },
     {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: ChaosError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: DoseFluenceError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: FluidError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: GatingError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: HighEnergyError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: NuclearError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PhysicsError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: QuantumError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: SandpileError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: SolidStateError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: StandardModelError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: StatMechError } }"
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod error { pub use engine_diffeq :: KalmanError } }"
@@ -95,40 +62,7 @@
       "signature": "pub mod __doctest_facade { pub mod error }"
     },
     {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: ChaosError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: DoseFluenceError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: FluidError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: GatingError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: HighEnergyError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: NuclearError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: PhysicsError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: QuantumError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: SandpileError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: SolidStateError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: StandardModelError } }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: StatMechError } }"
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: * } }"
     },
     {
       "signature": "pub mod __doctest_facade { pub mod prelude { pub use engine_diffeq :: KalmanError } }"

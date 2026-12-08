@@ -196,21 +196,37 @@ mod tests {
     }
 
     #[test]
-    fn test_critical_inline_styles_precede_external_scripts() {
-        let style_start = INDEX_HTML
-            .find("<style>")
-            .expect("<style> block must exist in index.html");
-        let style_end = INDEX_HTML
-            .find("</style>")
-            .expect("</style> closing tag must exist in index.html");
+    fn test_external_shell_stylesheets_precede_deferred_scripts() {
+        assert!(
+            !INDEX_HTML.contains("<style>") && !INDEX_HTML.contains("</style>"),
+            "index.html must not embed inline <style> blocks after splitting shell CSS"
+        );
         let first_script = INDEX_HTML
             .find("<script")
             .expect("startup <script> tags must exist in index.html");
 
-        assert!(
-            style_start < style_end && style_end < first_script,
-            "Critical inline <style> block must appear before any <script> tag"
-        );
+        let mut prev_pos = 0;
+        for css_file in [
+            "shell_themes.css",
+            "shell_base.css",
+            "shell_recovery.css",
+            "shell_a11y.css",
+        ] {
+            let link_tag = format!("<link rel=\"stylesheet\" href=\"{css_file}\">");
+            let pos = INDEX_HTML
+                .find(&link_tag)
+                .unwrap_or_else(|| panic!("index.html must link {link_tag}"));
+            assert!(
+                pos > prev_pos && pos < first_script,
+                "{link_tag} must appear in cascade order before any <script> tag"
+            );
+            let copy_tag = format!("<link data-trunk rel=\"copy-file\" href=\"{css_file}\"/>");
+            assert!(
+                INDEX_HTML.contains(&copy_tag),
+                "index.html must stage {css_file} via {copy_tag}"
+            );
+            prev_pos = pos;
+        }
     }
 
     #[test]

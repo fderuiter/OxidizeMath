@@ -432,6 +432,11 @@ def attach_unrouted_script_abort_observer(page: Page, aborted_unrouted: list[str
         and any(
             req.url.split("?")[0].endswith(s)
             for s in (
+                "/shell_themes.css",
+                "/shell_base.css",
+                "/shell_recovery.css",
+                "/shell_a11y.css",
+                "/shell_contract_data.js",
                 "/shell_storage.js",
                 "/error_catalog.js",
                 "/webgl_recovery_ui.js",
@@ -1127,6 +1132,11 @@ def run_happy_path_check(
         expect(canvas).to_be_focused()
 
         required_assets = [
+            "/shell_themes.css",
+            "/shell_base.css",
+            "/shell_recovery.css",
+            "/shell_a11y.css",
+            "/shell_contract_data.js",
             "/shell_storage.js",
             "/error_catalog.js",
             "/webgl_recovery_ui.js",
@@ -1471,6 +1481,11 @@ def run_parallel_preload_and_sw_http_cache_check(
 
         expected_preboot = {
             "/",
+            "/shell_themes.css",
+            "/shell_base.css",
+            "/shell_recovery.css",
+            "/shell_a11y.css",
+            "/shell_contract_data.js",
             "/shell_storage.js",
             "/error_catalog.js",
             "/webgl_recovery_ui.js",
@@ -1493,10 +1508,18 @@ def run_parallel_preload_and_sw_http_cache_check(
                 if (!navigator.serviceWorker) return false;
                 await navigator.serviceWorker.ready;
                 if (!navigator.serviceWorker.controller) return false;
-                const cache = await caches.open('math-explorer-shell-v1');
+                const names = await caches.keys();
+                const shellCacheName = names.find((name) => name.startsWith('math-explorer-shell-'));
+                if (!shellCacheName) return false;
+                const cache = await caches.open(shellCacheName);
                 const keys = (await cache.keys()).map((r) => new URL(r.url).pathname);
                 return (
                     keys.includes('/index.html') &&
+                    keys.includes('/shell_themes.css') &&
+                    keys.includes('/shell_base.css') &&
+                    keys.includes('/shell_recovery.css') &&
+                    keys.includes('/shell_a11y.css') &&
+                    keys.includes('/shell_contract_data.js') &&
                     keys.includes('/shell_storage.js') &&
                     keys.includes('/bootstrap.js')
                 );
@@ -1607,10 +1630,18 @@ def run_offline_sw_shell_recovery_check(
                 if (!navigator.serviceWorker) return false;
                 await navigator.serviceWorker.ready;
                 if (!navigator.serviceWorker.controller) return false;
-                const cache = await caches.open('math-explorer-shell-v1');
+                const names = await caches.keys();
+                const shellCacheName = names.find((name) => name.startsWith('math-explorer-shell-'));
+                if (!shellCacheName) return false;
+                const cache = await caches.open(shellCacheName);
                 const keys = (await cache.keys()).map((r) => new URL(r.url).pathname);
                 return (
                     keys.includes('/index.html') &&
+                    keys.includes('/shell_themes.css') &&
+                    keys.includes('/shell_base.css') &&
+                    keys.includes('/shell_recovery.css') &&
+                    keys.includes('/shell_a11y.css') &&
+                    keys.includes('/shell_contract_data.js') &&
                     keys.includes('/shell_storage.js') &&
                     keys.includes('/error_catalog.js') &&
                     keys.includes('/webgl_recovery_ui.js') &&

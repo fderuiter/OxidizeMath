@@ -35,12 +35,6 @@ pub enum MedicineError {
     /// Foundational `#![no_std]` optimization engine error.
     #[error(transparent)]
     Opt(#[from] engine_opt::error::OptError),
-    /// Foundational `#![no_std]` PDE solver error.
-    #[error(transparent)]
-    Pde(#[from] engine_opt::PdeError),
-    /// Foundational `#![no_std]` spectral transform error.
-    #[error(transparent)]
-    Spectral(#[from] engine_opt::error::SpectralError),
 }
 
 impl Diagnostic for MedicineError {
@@ -56,8 +50,6 @@ impl Diagnostic for MedicineError {
             Self::Kalman(err) => err.severity(),
             Self::Fit(err) => err.severity(),
             Self::Opt(err) => err.severity(),
-            Self::Pde(err) => err.severity(),
-            Self::Spectral(err) => err.severity(),
         }
     }
 
@@ -73,8 +65,6 @@ impl Diagnostic for MedicineError {
             Self::Kalman(err) => err.visit_fields(visitor),
             Self::Fit(err) => err.visit_fields(visitor),
             Self::Opt(err) => err.visit_fields(visitor),
-            Self::Pde(err) => err.visit_fields(visitor),
-            Self::Spectral(err) => err.visit_fields(visitor),
         }
         visitor.record_str("domain", "domain_medicine");
     }

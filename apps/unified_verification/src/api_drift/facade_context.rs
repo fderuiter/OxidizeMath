@@ -1,6 +1,6 @@
 use crate::doc_audit::manifest_model::WorkspaceManifestModel;
 use oxidize_traceability::traceability::MaturityRegistry;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 
 const DEFAULT_REACHABLE_PKGS: &[&str] = &[
@@ -49,7 +49,6 @@ pub(crate) struct FacadeContext {
     pub engine_and_domain_dirs: Vec<(String, String)>,
     pub domain_mods: Vec<(String, String)>,
     pub umbrella_crates: Vec<(String, String)>,
-    pub engine_deps_by_pkg: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl FacadeContext {
@@ -96,7 +95,7 @@ impl FacadeContext {
             .map(|p| (p.name.clone(), p.member_dir.clone()))
             .collect();
         let domain_mods = collect_domain_mods_from_model(model);
-        let (umbrella_crates, engine_deps_by_pkg) = collect_umbrellas_from_model(model);
+        let umbrella_crates = collect_umbrellas_from_model(model);
         Some(Self {
             has_manifest: true,
             facade_dir: facade.member_dir.clone(),
@@ -106,7 +105,6 @@ impl FacadeContext {
             engine_and_domain_dirs,
             domain_mods,
             umbrella_crates,
-            engine_deps_by_pkg,
         })
     }
 
@@ -129,10 +127,6 @@ impl FacadeContext {
             .collect();
         let (engine_and_domain_dirs, domain_mods, umbrella_crates) =
             scan_fallback_dirs(workspace_root, &tier2_engine_pkgs);
-        let mut engine_deps_by_pkg = BTreeMap::new();
-        for (pkg, _) in &umbrella_crates {
-            engine_deps_by_pkg.insert(pkg.clone(), tier2_engine_pkgs.clone());
-        }
         Some(Self {
             has_manifest: false,
             facade_dir,
@@ -142,7 +136,6 @@ impl FacadeContext {
             engine_and_domain_dirs,
             domain_mods,
             umbrella_crates,
-            engine_deps_by_pkg,
         })
     }
 
@@ -165,7 +158,6 @@ impl FacadeContext {
             engine_and_domain_dirs: Vec::new(),
             domain_mods: Vec::new(),
             umbrella_crates: Vec::new(),
-            engine_deps_by_pkg: BTreeMap::new(),
         }
     }
 }
@@ -185,9 +177,7 @@ fn collect_domain_mods_from_model(model: &WorkspaceManifestModel) -> Vec<(String
         .collect()
 }
 
-type UmbrellaEngineDeps = (Vec<(String, String)>, BTreeMap<String, BTreeSet<String>>);
-
-fn collect_umbrellas_from_model(model: &WorkspaceManifestModel) -> UmbrellaEngineDeps {
+fn collect_umbrellas_from_model(model: &WorkspaceManifestModel) -> Vec<(String, String)> {
     let mut umbrella_crates = Vec::new();
     if let Some(mc) = model.packages_by_name.get("math_commons") {
         umbrella_crates.push((mc.name.clone(), mc.member_dir.clone()));
@@ -195,11 +185,7 @@ fn collect_umbrellas_from_model(model: &WorkspaceManifestModel) -> UmbrellaEngin
     for p in model.domain_pkgs() {
         umbrella_crates.push((p.name.clone(), p.member_dir.clone()));
     }
-    let mut engine_deps_by_pkg = BTreeMap::new();
-    for (pkg_name, _) in &umbrella_crates {
-        engine_deps_by_pkg.insert(pkg_name.clone(), model.transitive_engine_deps(pkg_name));
-    }
-    (umbrella_crates, engine_deps_by_pkg)
+    umbrella_crates
 }
 
 type FallbackScanResult = (

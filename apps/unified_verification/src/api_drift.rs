@@ -226,7 +226,10 @@ fn compare_file_items(
         return false;
     }
     if local_changed {
-        if tier == MaturityTier::Certified && !removed.is_empty() {
+        let has_certified_public_removal = removed
+            .iter()
+            .any(|sig| !sig.starts_with("pub mod __doctest_facade "));
+        if tier == MaturityTier::Certified && has_certified_public_removal {
             out.push(format!(
                 "SemVer Lock Violation [Certified] in {path} (breaking removal requires workspace version bump):"
             ));

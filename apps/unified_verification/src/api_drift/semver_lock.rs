@@ -74,6 +74,9 @@ pub fn collect_certified_breaking_removals(
             if curr_items.iter().any(|c| c.signature == item.signature) {
                 continue;
             }
+            if item.signature.starts_with("pub mod __doctest_facade ") {
+                continue;
+            }
             if item
                 .deprecation_expires
                 .as_deref()

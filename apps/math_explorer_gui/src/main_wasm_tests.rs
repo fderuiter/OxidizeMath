@@ -47,6 +47,8 @@ fn reset_startup_dom() -> (web_sys::Window, web_sys::Document) {
     let _ = err_box.set_attribute("style", "display: none;");
     err_box.set_inner_html(
         "<h1 id=\"error_title\"></h1><p id=\"error_message\"></p>\
+         <div id=\"error_recovery_steps\"><h2 id=\"error_recovery_heading\"></h2>\
+         <ol id=\"error_recovery_list\"><li>Placeholder</li></ol></div>\
          <button id=\"webgl_reload_button\" type=\"button\">Reload</button>\
          <pre id=\"error_details\" style=\"display: none;\"></pre>",
     );
@@ -441,6 +443,14 @@ fn wasm_finish_startup_routes_runtime_trap_to_runtime_category() {
             .as_deref(),
         Some("Application Runtime Error")
     );
+    assert_eq!(
+        doc.get_element_by_id("error_recovery_heading")
+            .and_then(|el| el.text_content())
+            .as_deref(),
+        Some("Recovery Steps")
+    );
+    let recovery_list = doc.get_element_by_id("error_recovery_list").unwrap();
+    assert_eq!(recovery_list.children().length(), 3);
     assert!(doc
         .get_element_by_id("error_details")
         .and_then(|el| el.text_content())

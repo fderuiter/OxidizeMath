@@ -5,6 +5,7 @@ use oxidize_traceability::traceability::AstCache;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+mod math_serde_literals;
 mod visitor;
 
 #[cfg(test)]
@@ -238,6 +239,7 @@ pub(crate) fn collect_error_contract_violations_in_dir(
     for crate_lib in collect_crate_roots(workspace_root) {
         check_crate_contracts(&crate_lib, workspace_root, cache, &mut violations);
     }
+    math_serde_literals::check_math_serde_literals(workspace_root, cache, &mut violations);
     violations.sort();
     violations.dedup();
     violations

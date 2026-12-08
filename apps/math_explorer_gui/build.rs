@@ -1,4 +1,5 @@
 //! Build script generating the scoped traceability snapshot and staged `OUT_DIR` assets for `math_explorer_gui`.
+mod build_contract;
 mod build_snapshot;
 mod build_stage;
 

@@ -406,5 +406,6 @@ pub fn stage_gui_inputs_to_out_dir(out_dir: &Path) {
 
     stage_single_file("sw.js", &out_dir.join("sw.js"));
     stage_single_file(&bib_rel, &out_dir.join("references.bib"));
+    crate::build_contract::stage_web_shell_contract(out_dir, &rel_ws_root);
     stage_wasm_fonts(&ws_root_abs, out_dir);
 }

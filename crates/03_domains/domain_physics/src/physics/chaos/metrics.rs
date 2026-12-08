@@ -66,11 +66,7 @@ where
         || !current_state.y.is_finite()
         || !current_state.z.is_finite()
     {
-        return Err(ChaosError::Math(
-            math_commons::error::MathError::NumericalError {
-                reason: "Non-finite state during Lyapunov integration",
-            },
-        ));
+        return Err(ChaosError::NonFiniteState);
     }
 
     let unit_dir = if d_t > 1e-30 {

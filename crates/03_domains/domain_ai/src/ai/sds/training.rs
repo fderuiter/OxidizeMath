@@ -147,10 +147,8 @@ impl Optimizer for AdamOptimizer {
         validate_param_grad_shapes(params, m_ref)?;
         validate_param_grad_shapes(params, v_ref)?;
 
-        let t_i32 =
-            i32::try_from(self.t).map_err(|_| math_commons::error::MathError::ConversionError {
-                reason: "Adam step counter exceeded i32::MAX",
-            })?;
+        let t_i32 = i32::try_from(self.t)
+            .map_err(|_| AIError::NumericalInvalid("Adam step counter exceeded i32::MAX"))?;
         let m = self.m.take().ok_or(AIError::UninitializedState {
             name: "m".to_string(),
         })?;

@@ -1,0 +1,212 @@
+/* Base document layout, loading surface, brand mark, spinner, and progress styles. */
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    color-scheme: var(--shell-color-scheme);
+    background-color: var(--shell-bg);
+    color: var(--shell-fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+#loading_indicator {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color-scheme: var(--shell-color-scheme);
+    background-color: var(--shell-bg);
+    color: var(--shell-fg);
+    z-index: 1000;
+    padding: 24px;
+    box-sizing: border-box;
+    text-align: center;
+    user-select: none;
+}
+
+.brand-mark {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 20px;
+    flex-shrink: 0;
+}
+
+.brand-badge {
+    fill: var(--shell-brand-badge-fill);
+    stroke: var(--shell-brand-badge-stroke);
+}
+
+.brand-axes {
+    stroke: var(--shell-brand-axes-stroke);
+    stroke-opacity: var(--shell-brand-axes-opacity);
+}
+
+.brand-wave {
+    stroke: var(--shell-brand-wave-stroke);
+}
+
+.brand-node {
+    fill: var(--shell-brand-node-fill);
+}
+
+.spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid var(--shell-spinner-border);
+    border-top: 4px solid var(--shell-spinner-top);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 24px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.loading-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0 0 8px 0;
+    letter-spacing: -0.01em;
+}
+
+.loading-subtitle {
+    font-size: 0.95rem;
+    color: var(--shell-subtitle-fg);
+    margin: 0 0 16px 0;
+}
+
+@keyframes loading-progress-sweep {
+    0% { background-position: 200% 0; }
+    100% { background-position: 0% 0; }
+}
+
+.loading-progress {
+    appearance: none;
+    -webkit-appearance: none;
+    width: min(320px, 80vw);
+    height: 10px;
+    border: var(--shell-progress-border);
+    border-radius: 999px;
+    background-color: var(--shell-progress-bg);
+    overflow: hidden;
+    accent-color: var(--shell-progress-accent);
+}
+
+.loading-progress::-webkit-progress-bar {
+    background-color: var(--shell-progress-bg);
+    border-radius: 999px;
+}
+
+.loading-progress::-webkit-progress-value {
+    background-color: var(--shell-progress-accent);
+    border-radius: 999px;
+    transition: width 0.12s linear;
+}
+
+.loading-progress::-moz-progress-bar {
+    background-color: var(--shell-progress-accent);
+    border-radius: 999px;
+    transition: width 0.12s linear;
+}
+
+.loading-progress:indeterminate {
+    background-color: var(--shell-progress-bg);
+    background-image: var(--shell-progress-indet-image);
+    background-size: 200% 100%;
+    background-repeat: repeat-x;
+    animation: loading-progress-sweep 1.6s linear infinite;
+}
+
+.loading-progress:indeterminate::-webkit-progress-bar {
+    background-color: var(--shell-progress-bg);
+    background-image: var(--shell-progress-indet-image);
+    background-size: 200% 100%;
+    background-repeat: repeat-x;
+    border-radius: 999px;
+    animation: loading-progress-sweep 1.6s linear infinite;
+}
+
+.loading-progress:indeterminate::-moz-progress-bar {
+    width: 100%;
+    background-color: var(--shell-progress-bg);
+    background-image: var(--shell-progress-indet-image);
+    background-size: 200% 100%;
+    background-repeat: repeat-x;
+    border-radius: 999px;
+    transition: none;
+    animation: loading-progress-sweep 1.6s linear infinite;
+}
+
+.loading-progress[data-phase="compile"] {
+    border-color: var(--shell-progress-compile-border);
+    background-color: var(--shell-progress-compile-bg);
+    background-image: var(--shell-progress-compile-image);
+    background-size: 200% 100%;
+    background-repeat: repeat-x;
+    animation: loading-progress-sweep 1.6s linear infinite;
+}
+
+.loading-progress[data-phase="compile"]::-webkit-progress-bar {
+    background-color: var(--shell-progress-compile-bg);
+    background-image: var(--shell-progress-compile-image);
+    background-size: 200% 100%;
+    background-repeat: repeat-x;
+    border-radius: 999px;
+    animation: loading-progress-sweep 1.6s linear infinite;
+}
+
+.loading-progress[data-phase="compile"]::-moz-progress-bar {
+    width: 100%;
+    background-color: var(--shell-progress-compile-bg);
+    background-image: var(--shell-progress-compile-image);
+    background-size: 200% 100%;
+    background-repeat: repeat-x;
+    border-radius: 999px;
+    transition: none;
+    animation: loading-progress-sweep 1.6s linear infinite;
+}
+
+.loading-bytes {
+    font-size: 0.875rem;
+    color: var(--shell-bytes-fg);
+    font-variant-numeric: tabular-nums;
+    margin: 10px 0 0 0;
+}
+
+noscript .noscript-banner {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--shell-noscript-bg);
+    color: var(--shell-noscript-fg);
+    padding: 24px;
+    text-align: center;
+    z-index: 3000;
+}
