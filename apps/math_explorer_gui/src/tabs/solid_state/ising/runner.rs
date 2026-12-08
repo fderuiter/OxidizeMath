@@ -152,7 +152,16 @@ pub struct IsingRunner {
     pub params: Arc<std::sync::RwLock<IsingSharedParams>>,
 }
 
-const ISING_SLICE_TRIAL_CHUNK: usize = 512;
+const ISING_SLICE_TRIAL_CHUNK: usize = 4_096;
+
+#[inline]
+pub(super) const fn theme_mode_code(theme: crate::app::ThemeMode) -> f64 {
+    match theme {
+        crate::app::ThemeMode::Dark => 0.0,
+        crate::app::ThemeMode::Light => 1.0,
+        crate::app::ThemeMode::HighContrast => 2.0,
+    }
+}
 
 impl IsingRunner {
     fn evolve_trials_sliced(&mut self, num_trials: usize, max_slice: Option<std::time::Duration>) {
@@ -369,31 +378,53 @@ impl SimulationRunner for IsingRunner {
             (p.mode, p.j_coupling, p.h_field, p.theme)
         };
         let palette = theme.palette();
-        let mut spins_vec = Vec::with_capacity(width * height);
-        let mut pixels = Vec::with_capacity(width * height);
-        for (&s, &pin) in self
-            .lattice
-            .spins()
-            .iter()
-            .zip(self.lattice.pinned().iter())
-        {
-            let encoded = if pin { s.saturating_mul(2) } else { s };
-            spins_vec.push(encoded);
-            pixels.push(ising_spin_color(encoded, &palette));
+        let total = width * height;
+        let mut spins_vec = Vec::with_capacity(total);
+        let mut pixels = Vec::with_capacity(total);
+        let spins = self.lattice.spins();
+        let pinned = self.lattice.pinned();
+        let mut mag_sum: i64 = 0;
+        let mut stag_sum: i64 = 0;
+        let mut interaction_sum: i64 = 0;
+        for y in 0..height {
+            let row = y * width;
+            let down_row = if y + 1 == height { 0 } else { row + width };
+            for x in 0..width {
+                let idx = row + x;
+                let s = spins[idx];
+                let encoded = if pinned[idx] { s.saturating_mul(2) } else { s };
+                spins_vec.push(encoded);
+                pixels.push(ising_spin_color(encoded, &palette));
+                let s64 = i64::from(s);
+                mag_sum += s64;
+                let sign = if (x + y) & 1 == 0 { 1_i64 } else { -1_i64 };
+                stag_sum += sign * s64;
+                let right_s = spins[row + if x + 1 == width { 0 } else { x + 1 }];
+                let down_s = spins[down_row + x];
+                interaction_sum += s64 * (i64::from(right_s) + i64::from(down_s));
+            }
         }
-        let max_m = (width * height).max(1) as f64;
+        let inv_n = 1.0 / total.max(1) as f64;
+        let uniform_m = mag_sum as f64 * inv_n;
+        let staggered_m = stag_sum as f64 * inv_n;
         let m_order = if mode == IsingInteractionMode::Ferromagnetic && j < 0.0 {
-            self.lattice.staggered_magnetization() as f64 / max_m
+            staggered_m
         } else {
-            self.lattice.magnetization() as f64 / max_m
+            uniform_m
         };
-        let energy = self.lattice.hamiltonian(j, h);
+        let energy = -j * (interaction_sum as f64) - h * (mag_sum as f64);
 
         StateSnapshot {
             width,
             height,
             pixels: Arc::new(std::sync::RwLock::new(pixels)),
-            custom_data: vec![m_order, energy],
+            custom_data: vec![
+                m_order,
+                energy,
+                uniform_m,
+                staggered_m,
+                theme_mode_code(theme),
+            ],
             structured_data: Some(Box::new(spins_vec)),
             sonification: crate::audio::SonificationFrame::silent(),
         }
