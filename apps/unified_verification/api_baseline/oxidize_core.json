@@ -26,6 +26,56 @@
       "signature": "pub fn verify_module_registered (_ : & str) -> bool"
     }
   ],
+  "oxidize_core:src/mesh/bvh.rs": [
+    {
+      "signature": "impl FlatBvh { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl FlatBvh { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl FlatBvh { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl FlatBvh { pub const fn node_count (& self) -> usize }"
+    },
+    {
+      "signature": "impl FlatBvh { pub fn build_in_place (& mut self , _ : & [[f64 ; 3]]) -> bool }"
+    },
+    {
+      "signature": "impl FlatBvh { pub fn ensure_capacity (& mut self , _ : usize) }"
+    },
+    {
+      "signature": "impl FlatBvh { pub fn from_points (_ : & [[f64 ; 3]]) -> Self }"
+    },
+    {
+      "signature": "impl FlatBvh { pub fn from_surface (_ : & Surface) -> Self }"
+    },
+    {
+      "signature": "impl FlatBvh { pub fn nearest_point (& self , _ : & [f64 ; 3]) -> Option < (usize , [f64 ; 3] , f64) > }"
+    },
+    {
+      "signature": "impl FlatBvh { pub fn query_aabb_into (& self , _ : & [f64 ; 3] , _ : & [f64 ; 3] , _ : & mut [usize] ,) -> usize }"
+    },
+    {
+      "signature": "impl FlatBvh { pub fn shortest_distance (& self , _ : & [f64 ; 3]) -> f64 }"
+    },
+    {
+      "signature": "impl FlatBvh { pub fn shortest_distance_with_stats (& self , _ : & [f64 ; 3]) -> (f64 , BvhQueryStats) }"
+    },
+    {
+      "signature": "impl FlatBvh { pub fn try_ensure_capacity (& mut self , _ : usize ,) -> Result < () , math_memory :: ArenaError > }"
+    },
+    {
+      "signature": "impl FlatBvh { pub fn with_capacity (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub struct BvhQueryStats"
+    },
+    {
+      "signature": "pub struct FlatBvh"
+    }
+  ],
   "oxidize_core:src/mesh/export.rs": [
     {
       "signature": "pub fn export_mesh_to_obj_string (_ : & Mesh) -> Result < String , Error >"
@@ -83,6 +133,9 @@
     }
   ],
   "oxidize_core:src/mesh/mod.rs": [
+    {
+      "signature": "pub use bvh :: *"
+    },
     {
       "signature": "pub use export :: *"
     },

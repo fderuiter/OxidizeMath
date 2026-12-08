@@ -1,5 +1,5 @@
 //! Integration tests for security voxelgrid get.
-use domain_applied::applied::isosurface::{Point3D, VoxelGrid};
+use domain_cs::cs::geometry::isosurface::{Point3D, VoxelGrid};
 
 #[test]
 #[verified_engine::verified]

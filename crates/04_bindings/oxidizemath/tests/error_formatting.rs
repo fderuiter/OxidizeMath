@@ -4,11 +4,15 @@
 #![cfg(all(
     feature = "pure_math",
     feature = "ai",
+    feature = "analytics",
     feature = "applied",
     feature = "biology",
     feature = "climate",
+    feature = "cs",
     feature = "engineering",
     feature = "epidemiology",
+    feature = "finance",
+    feature = "medicine",
     feature = "physics"
 ))]
 

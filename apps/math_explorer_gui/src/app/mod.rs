@@ -29,6 +29,16 @@ mod wasm_fonts;
 mod workspace_url;
 mod workspace_url_pipeline;
 
+#[cfg(all(
+    test,
+    any(
+        feature = "ai",
+        feature = "applied",
+        feature = "biology",
+        feature = "physics"
+    )
+))]
+mod test_accessors;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -344,44 +354,8 @@ impl MathExplorerApp {
         self.session_manager = sm;
     }
     #[cfg(test)]
-    pub(crate) fn command_palette_mut(&mut self) -> &mut CommandPalette {
-        &mut self.chrome.command_palette
-    }
-    #[cfg(test)]
     pub(crate) fn show_help_menu(&self) -> bool {
         self.chrome.show_help_menu
-    }
-    #[cfg(test)]
-    pub(crate) fn set_show_help_menu(&mut self, open: bool) {
-        self.chrome.show_help_menu = open;
-    }
-    #[cfg(test)]
-    pub(crate) fn show_diagnostics_panel(&self) -> bool {
-        self.diagnostics.show_diagnostics_panel
-    }
-    #[cfg(test)]
-    pub(crate) fn pane_tabs(&self) -> &[usize] {
-        &self.layout.pane_tabs
-    }
-    #[cfg(test)]
-    pub(crate) fn quad_split_ratios(&self) -> (f32, f32) {
-        self.layout.quad_split_ratios
-    }
-    #[cfg(test)]
-    pub(crate) fn set_quad_split_ratios(&mut self, ratios: (f32, f32)) {
-        self.layout.quad_split_ratios = ratios;
-    }
-    #[cfg(test)]
-    pub(crate) fn compare_sync(&self) -> ComparisonSyncConfig {
-        self.layout.compare_sync
-    }
-    #[cfg(test)]
-    pub(crate) fn set_compare_sync(&mut self, cfg: ComparisonSyncConfig) {
-        self.layout.compare_sync = cfg;
-    }
-    #[cfg(test)]
-    pub(crate) fn pipeline_dag(&self) -> &PanePipelineDag {
-        &self.buses.pipeline_dag
     }
 
     fn begin_update_frame(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {

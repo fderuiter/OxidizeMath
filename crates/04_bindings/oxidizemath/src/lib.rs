@@ -71,9 +71,11 @@ pub mod applied {
     pub use ::domain_ai::ai::{grpo, lorahub};
     #[cfg(feature = "analytics")]
     pub use ::domain_analytics::analytics::favoritism;
-    pub use ::domain_applied::applied::{algorithms, error, isosurface};
+    pub use ::domain_applied::applied::{algorithms, error};
     #[cfg(feature = "biology")]
     pub use ::domain_biology::biology::cannibalism;
+    #[cfg(feature = "cs")]
+    pub use ::domain_cs::cs::geometry::isosurface;
     #[cfg(feature = "economics")]
     pub use ::domain_economics::economics::game_theory;
     #[cfg(feature = "engineering")]

@@ -1,7 +1,7 @@
 //! Integration tests for bench isosurface.
 #[cfg(not(target_arch = "wasm32"))]
-use domain_applied::applied::isosurface::{IsosurfaceWorkspace, Mesh, extract_isosurface_into};
-use domain_applied::applied::isosurface::{Point3D, VoxelGrid, extract_isosurface};
+use domain_cs::cs::geometry::isosurface::{IsosurfaceWorkspace, Mesh, extract_isosurface_into};
+use domain_cs::cs::geometry::isosurface::{Point3D, VoxelGrid, extract_isosurface};
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 #[cfg(not(target_arch = "wasm32"))]

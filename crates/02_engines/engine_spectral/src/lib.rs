@@ -83,8 +83,10 @@ pub use wavelet::{
     WaveletKind, dwt_1d_workspace_bytes, try_dwt_1d, try_dwt_1d_step, try_idwt_1d, try_idwt_1d_step,
 };
 pub use windows::{
-    WindowKind, blackman_periodic_weight, blackman_weight, hann_periodic_weight, hann_weight,
-    try_apply_window_inplace, try_fill_window, window_weight,
+    WindowKind, blackman_harris_periodic_weight, blackman_harris_weight, blackman_periodic_weight,
+    blackman_weight, hamming_periodic_weight, hamming_weight, hann_periodic_weight, hann_weight,
+    kaiser_weight, try_apply_kaiser_window_inplace, try_apply_window_inplace,
+    try_fill_kaiser_window, try_fill_window, window_weight,
 };
 
 #[cfg(test)]

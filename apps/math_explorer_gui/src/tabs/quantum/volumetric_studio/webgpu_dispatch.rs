@@ -10,7 +10,7 @@ use crate::async_sim::webgpu::{
     WebGpuFormulaStepSpec, WebGpuQuantumStepSpec, WebGpuTuringStepSpec,
 };
 use math_commons::math_kernel::types::flatten_3d_index;
-use math_explorer::applied::isosurface::{Point3D, VoxelGrid};
+use math_explorer::cs::geometry::isosurface::{Point3D, VoxelGrid};
 
 /// Packs the 32-byte `TuringParams` uniform block matching `emit_turing_3d_compute_wgsl`.
 #[must_use]

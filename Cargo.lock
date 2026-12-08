@@ -1176,7 +1176,6 @@ dependencies = [
  "engine_pde",
  "math_commons",
  "math_diagnostics",
- "math_memory",
  "nalgebra",
  "oxidize_core",
  "pure_math",
@@ -1228,11 +1227,15 @@ dependencies = [
 name = "domain_cs"
 version = "0.5.0"
 dependencies = [
+ "approx",
+ "engine_linalg",
+ "engine_spectral",
  "math_commons",
  "math_diagnostics",
  "math_memory",
  "math_rng",
  "math_scalars",
+ "oxidize_core",
  "pure_math",
  "thiserror 2.0.21",
  "verified_engine",
