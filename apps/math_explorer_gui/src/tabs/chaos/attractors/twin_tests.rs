@@ -121,9 +121,6 @@ fn test_custom_ast_flow_and_lorenz_twin_zero_heap_allocations() {
         .set_expressions(&["-y - z", "x + a * y", "b + z * (x - c)"]);
     let job = CompiledFlowJob::from_bank(&plotter.flow_bank);
 
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ((primary, shadow), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         let mut p = Vector3::new(1.0, 0.5, 0.25);
         let mut s = Vector3::new(1.0 + 1e-9, 0.5, 0.25);

@@ -82,9 +82,6 @@ fn test_ground_truth_mri_hahn_spin_echo_and_zero_alloc() {
     let mut ws = MriPulseWorkspace::default();
     let cfg = mri.pulse_config;
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             let inv_m = ws.evaluate_inversion(
                 CHALLENGE_MRI_B0,
@@ -143,9 +140,6 @@ fn test_ground_truth_pharmacokinetics_solve_ka_superposition_and_zero_alloc() {
     let mut ws = PkWorkspace::default();
     let valid_state = PkRegimenState::default();
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             let summary = ws.evaluate(&valid_state);
             assert!(summary.passed);
@@ -217,9 +211,6 @@ fn test_ground_truth_lbm_teardrop_drag_and_zero_alloc() {
     FairingStamp::TeardropFairing.write_mask(&mut teardrop_mask);
     let mut teardrop_metrics = Default::default();
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             teardrop_metrics =
                 evaluator.evaluate_mask_in_place(&teardrop_mask, CHALLENGE_LBM_VISCOSITY);
@@ -285,9 +276,6 @@ fn test_ground_truth_imrt_beams_cost_gradient_hint_and_zero_alloc() {
     let angles = dose.beam_angles_deg;
     let weights = dose.beam_weights;
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             let s = ws.evaluate_in_place(
                 &angles,
@@ -324,9 +312,6 @@ fn test_ground_truth_auction_cartographer_and_workspace_zero_alloc() {
     );
     let mut auction_ws = AuctionEvalWorkspace::default();
 
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (ok, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         let ac = auction_cart.evaluate_cell(50.0, 2.0);
         let am = auction_ws.evaluate_analytical(
@@ -371,9 +356,6 @@ fn test_ground_truth_ising_cartographer_and_workspace_zero_alloc() {
         spin: 1,
     }];
 
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (passed_pair, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         let ic = ising_cart.evaluate_cell(1.25, -0.1);
         let inuc = ising_ws.evaluate_ising_nucleation(&seed);
@@ -392,7 +374,7 @@ fn test_auction_and_ising_federated_challenge_registry_and_stateless_urls() {
         parse_share_location, MAX_DECODED_URL_STATE_BYTES, MAX_URL_FRAGMENT_BYTES,
     };
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     assert_eq!(get_challenge_cards_for_domain("game_theory").len(), 2);
     assert_eq!(get_challenge_cards_for_domain("solid_state").len(), 2);
 
@@ -429,7 +411,7 @@ fn test_tampered_auction_challenge_url_clamps_locked_parameters() {
     use crate::app::MathExplorerApp;
     use crate::url_state::{encode_base64url, parse_share_location};
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = MathExplorerApp::default();
     app.apply_share_location_strings(
         "#tab=game_theory&challenge=myerson_welfare_constrained_reserve",

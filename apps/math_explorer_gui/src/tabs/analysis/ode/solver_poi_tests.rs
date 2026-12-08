@@ -52,9 +52,6 @@ fn test_harmonic_equilibrium_root_dt_025_and_nonlinear_preset_fits() {
 
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             let r = annotations::harmonic_equilibrium_root(&osc);
             assert!(r.is_some());
@@ -111,5 +108,8 @@ fn test_export_promoted_curve_solver_fits_png() {
     )
     .expect("export sinusoidal fit png");
     assert!(!png.is_empty());
-    let _ = std::fs::write("/tmp/math_commons_ode_sinusoidal_fit_poi.png", png);
+    let _ = std::fs::write(
+        crate::test_isolation::unique_temp_artifact_path("math_commons_ode_sinusoidal_fit_poi.png"),
+        png,
+    );
 }

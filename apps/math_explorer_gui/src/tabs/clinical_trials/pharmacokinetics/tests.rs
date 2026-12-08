@@ -185,10 +185,6 @@ fn test_trapezoidal_auc_accumulation_and_therapeutic_window() {
 
 #[test]
 fn test_zero_alloc_hot_path_across_all_four_formulations() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-
     for (entity, release, log10) in [
         (
             EntityMode::SingleEntity,

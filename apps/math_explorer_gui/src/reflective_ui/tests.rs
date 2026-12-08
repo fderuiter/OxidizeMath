@@ -1,11 +1,4 @@
 use super::*;
-use std::sync::Mutex;
-
-pub(crate) static TEST_MUTEX: Mutex<()> = Mutex::new(());
-
-pub(crate) fn lock_test_mutex() -> std::sync::MutexGuard<'static, ()> {
-    TEST_MUTEX.lock().unwrap_or_else(|e| e.into_inner())
-}
 
 #[cfg(any(
     feature = "applied",
@@ -46,8 +39,14 @@ fn test_render_formula_with_export() {
         &datasets,
         &egui_plot::export::ExportOptions::default(),
     ) {
-        let _ = std::fs::write("/tmp/reflective_ui_latex_pipeline.png", &bytes);
-        let _ = std::fs::write("/tmp/mathbox_formula_rendering.png", bytes);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("reflective_ui_latex_pipeline.png"),
+            &bytes,
+        );
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("mathbox_formula_rendering.png"),
+            bytes,
+        );
     }
 }
 
@@ -217,7 +216,7 @@ fn verify_reflective_hover_and_escape<F: FnMut(&mut egui::Ui)>(
 
 #[test]
 fn test_reflective_copy_controls_announce_and_dismiss_on_escape() {
-    let _guard = lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
 

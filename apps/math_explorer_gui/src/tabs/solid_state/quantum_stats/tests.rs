@@ -41,7 +41,7 @@ fn test_fermi_dirac_physical_si_units_eliminates_049_clamping() {
 
 #[test]
 fn test_bose_einstein_mu_ge_e_triggers_stat_mech_error_and_framework_rollback() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut fw = SimulationFramework::new("solid_state");
     assert!(fw.select_tool_by_name("Quantum Statistics & Phonons"));
 
@@ -149,7 +149,7 @@ fn test_quantum_stats_exports_and_datasheets_deterministic() {
 
 #[test]
 fn test_quantum_stats_ui_accessibility_and_multipane() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut left = QuantumStatsPhononTool::default();
     let mut right = QuantumStatsPhononTool {
         plot_view: QuantumPhononView::PhononAndDebye,

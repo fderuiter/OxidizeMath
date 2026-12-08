@@ -104,9 +104,6 @@ fn test_mri_t2_intervention_zero_alloc_and_twin_exports() {
     assert!(runner.has_counterfactual_twin());
     runner.step();
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         runner.step_branch_a();
         runner.step_branch_b();
@@ -141,9 +138,6 @@ fn test_morphogenesis_1000_step_zero_perturbation_parity_and_zero_alloc() {
     assert_eq!(twin.linf_norm, 0.0);
     assert_eq!(twin.tracker.peak_separation(), 0.0);
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         runner.step_branch_a();
         runner.step_branch_b();
@@ -258,9 +252,6 @@ fn test_morphogenesis_sculpted_maze_twin_parity_and_zero_alloc() {
     let twin = runner.twin.as_ref().expect("masked twin active");
     assert_eq!(twin.l2_norm, 0.0);
     assert_eq!(twin.linf_norm, 0.0);
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         runner.step_branch_a();
         runner.step_branch_b();

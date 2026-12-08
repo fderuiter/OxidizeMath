@@ -74,7 +74,7 @@ fn test_invalid_manifest_payload_errors_and_bare_report_deserializes() {
 fn test_app_startup_does_not_scan_when_traceability_tab_unopened() {
     use eframe::App;
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = super::lock_traceability_cwd_test();
     let mut app = crate::app::MathExplorerApp::default();
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -98,7 +98,7 @@ fn test_app_startup_does_not_scan_when_traceability_tab_unopened() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_generated_manifest_matches_live_workspace_scan_for_all_28_papers() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = super::lock_traceability_cwd_test();
     let _cwd_guard = super::workspace_root_tests::CwdRestoreGuard::capture();
     let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
     let ws_norm = oxidize_traceability::path_utils::normalize_path(&ws_root);

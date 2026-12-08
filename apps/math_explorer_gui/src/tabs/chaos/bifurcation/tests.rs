@@ -160,7 +160,10 @@ fn test_bifurcation_animated_slider_sweep_under_16_67ms() {
         &datasets,
         &egui_plot::export::ExportOptions::default(),
     ) {
-        let _ = std::fs::write("/tmp/bifurcation_diagram_animated.png", bytes);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("bifurcation_diagram_animated.png"),
+            bytes,
+        );
     }
 }
 
@@ -442,9 +445,6 @@ fn test_bifurcation_custom_1d_map_zero_alloc_and_state_roundtrip() {
     tool.recompute();
     assert!(!tool.points.is_empty());
 
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let _ = verified_engine::engine::VerifiedEngine::run_verified(|| {
         tool.recompute();
     });

@@ -105,7 +105,7 @@ fn reset_app_tabs(app: &mut MathExplorerApp, dirty_indices: &[usize]) {
 
 #[test]
 fn test_contract_all_21_tabs_unique_slugs_and_session_preserving_roundtrip() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut source_app = MathExplorerApp::default();
     let expected_tabs = crate::tabs::sorted_tab_descriptors().len();
     assert_eq!(
@@ -160,7 +160,7 @@ fn test_contract_all_21_tabs_unique_slugs_and_session_preserving_roundtrip() {
 
 #[test]
 fn test_contract_all_55_tools_lossless_url_roundtrip() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let tools: Vec<&'static ToolMetadata> = inventory::iter::<ToolMetadata>.into_iter().collect();
     let unique_tools: HashSet<(&str, &str)> = tools.iter().map(|m| (m.domain, m.id)).collect();
     assert_eq!(
@@ -224,7 +224,7 @@ fn test_contract_all_55_tools_lossless_url_roundtrip() {
 
 #[test]
 fn test_contract_all_59_starter_presets_lossless_url_roundtrip() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let presets: Vec<&'static StarterPresetMetadata> = inventory::iter::<StarterPresetMetadata>
         .into_iter()
         .collect();
@@ -328,7 +328,7 @@ fn build_invalid_share_url_cases() -> Vec<String> {
 
 #[test]
 fn test_invalid_share_urls_fail_atomically_and_emit_toast_telemetry_and_assertive_aria() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = crate::test_isolation::lock_telemetry_registry_test();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let chaos_idx = app
@@ -382,7 +382,7 @@ fn test_invalid_share_urls_fail_atomically_and_emit_toast_telemetry_and_assertiv
 
 #[test]
 fn test_copy_share_link_populates_clipboard_and_confirmation_toast() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let _ = take_last_copied_share_url();
 
@@ -438,7 +438,7 @@ fn test_copy_share_link_populates_clipboard_and_confirmation_toast() {
 
 #[test]
 fn test_sample_size_overflow_share_link_emits_warning_toast_and_updates_without_panic() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let cc = eframe::CreationContext::_new_kittest(ctx.clone());
     let mut app = MathExplorerApp::new(&cc);

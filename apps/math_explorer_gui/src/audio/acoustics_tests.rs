@@ -41,9 +41,6 @@ fn chladni_test_rig() -> (
 fn test_chladni_plate_1000_steps_zero_alloc_rustfft_modes_and_wav() {
     use math_explorer::pure_math::analysis::pde::wave_2d::{SpectralAnalyzer2D, SpectralPeak2D};
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (mut solver, params, driver) = chladni_test_rig();
     let mut fft = SpectralAnalyzer2D::new(16, 16);
     let mut peaks = [SpectralPeak2D::default(); 8];

@@ -385,9 +385,6 @@ fn test_mri_runner_zero_allocation_preserved_with_sibling_tool() {
         time_scale: 2.0,
     }));
     let mut runner = MriRunner::new(params, Vector3::new(1.0, 0.0, 0.0), 1.0);
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         runner.step();
     });

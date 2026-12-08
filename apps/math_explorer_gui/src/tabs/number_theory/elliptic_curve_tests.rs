@@ -195,9 +195,6 @@ fn test_hot_loop_recompute_and_orbit_stepping_zero_heap_allocations() {
     let mut tool = EllipticCurvePlayground::default();
     tool.recompute_curve_hot_loop();
 
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ((), metrics) = VerifiedEngine::run_verified(|| {
         tool.recompute_curve_hot_loop();
         for _ in 0..8 {

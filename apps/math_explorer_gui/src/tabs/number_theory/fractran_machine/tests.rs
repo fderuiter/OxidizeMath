@@ -190,9 +190,6 @@ fn test_fractran_sonification_chords_pow2_chime_halt_mute_and_meter() {
     assert!(fib_frame.is_audible());
     assert!(fib_frame.active_voices >= 2);
 
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (frame_check, _metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         let mut last = crate::audio::SonificationFrame::silent();
         for _ in 0..200 {
@@ -201,7 +198,6 @@ fn test_fractran_sonification_chords_pow2_chime_halt_mute_and_meter() {
         last
     });
     assert_eq!(frame_check, fib_frame);
-    drop(_alloc_guard);
 
     let ctx = egui::Context::default();
     ctx.enable_accesskit();

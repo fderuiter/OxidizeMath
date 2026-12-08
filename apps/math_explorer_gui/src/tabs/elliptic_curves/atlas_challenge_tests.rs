@@ -40,9 +40,6 @@ fn assert_nine_finite_observables(obs: &[(&'static str, f64)]) {
 
 #[test]
 fn test_atlas_cartographer_zero_alloc_real_and_fp_regimes() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let real_carto = WeierstrassRegimeCartographer::new(("real_a", "real_b"), 23, 0.05);
     let fp_p5 = WeierstrassRegimeCartographer::new(("mod_a", "mod_b"), 5, 1.0);
     let fp_p23 = WeierstrassRegimeCartographer::new(("mod_a", "mod_b"), 23, 1.0);
@@ -271,9 +268,7 @@ fn sample_handoff_cases() -> [(EllipticTorusHandoff, &'static str, &'static str)
 
 #[test]
 fn test_cross_tab_torus_handoffs_and_url_bookmark_preservation() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = crate::app::MathExplorerApp::default();
 
@@ -383,7 +378,12 @@ fn test_locked_prime_hasse_weil_boundary_challenge() {
 fn export_singular_and_challenge_pngs(fp_tool: &WeierstrassPlaygroundTool) {
     let opts = egui_plot::export::ExportOptions::default();
     if let Ok(png) = egui_plot::export::export_custom_png(&fp_tool.export_datasets(), &opts) {
-        let _ = std::fs::write("/tmp/elliptic_fp23_hasse_boundary_preview.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(
+                "elliptic_fp23_hasse_boundary_preview.png",
+            ),
+            png,
+        );
     }
     let mut real_tool = WeierstrassPlaygroundTool::default();
     real_tool.state.field_mode = CurveFieldMode::Real;
@@ -408,7 +408,7 @@ fn export_singular_and_challenge_pngs(fp_tool: &WeierstrassPlaygroundTool) {
         real_tool.state.real_px = px;
         real_tool.state.real_qx = qx;
         if let Ok(png) = egui_plot::export::export_custom_png(&real_tool.export_datasets(), &opts) {
-            let _ = std::fs::write(path, png);
+            let _ = std::fs::write(crate::test_isolation::unique_temp_artifact_path(path), png);
         }
     }
 }

@@ -149,9 +149,6 @@ fn test_rle_rejects_malformed_oversized_and_mismatched_before_grid_alloc() {
     // Pre-decode bytes outside run_verified so we strictly verify verify_rle_stream_without_grid_alloc allocates 0 bytes!
     let raw_bytes = decode_base64url(&forged_b64, MAX_RLE_ENCODED_LEN).unwrap();
     let res = {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let (res, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
             // Any Vec allocation inside verification would trigger VerifiedAllocator panic!
             super::rle::verify_rle_stream_without_grid_alloc(&raw_bytes, 10, 10, 100, 1)

@@ -196,9 +196,6 @@ fn test_zero_alloc_hot_loop_under_verified_allocator_in_gui_tool() {
     tool.state.mode = LabMode::ChaoticBilliards;
     tool.state.billiards_running = true;
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     VerifiedEngine::run_verified(|| {
         for i in 0..100usize {
             let t = (i as f64) * 0.03;

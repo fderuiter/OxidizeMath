@@ -116,7 +116,7 @@ fn pane_tool_state(app: &MathExplorerApp, pane_idx: usize) -> Option<String> {
 
 #[test]
 fn test_all_8_multi_pane_focus_cases_roundtrip_url_storage_and_webgl_recovery() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     for (layout, focused) in ALL_EIGHT_MULTI_PANE_FOCUS_CASES {
         let mut source_app = MathExplorerApp::default();
         let baseline_single = source_app.get_app_state();
@@ -198,7 +198,7 @@ fn challenge_pane(tab: &str, tool: &str, challenge: &str) -> ShareUrlParams {
 
 #[test]
 fn test_atomic_multi_pane_ws_failure_preserves_layout_focus_and_panes() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = crate::test_isolation::lock_telemetry_registry_test();
     let mut app = MathExplorerApp::default();
     configure_multi_pane_case(&mut app, ViewportLayout::QuadGrid, 2);
     let before_pane0 = pane_tool_state(&app, 0);
@@ -245,7 +245,7 @@ fn test_atomic_multi_pane_ws_failure_preserves_layout_focus_and_panes() {
 
 #[test]
 fn test_non_share_anchors_preserve_multi_pane_layout_without_warnings() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = crate::test_isolation::lock_telemetry_registry_test();
     let mut app = MathExplorerApp::default();
     configure_multi_pane_case(&mut app, ViewportLayout::SplitVertical, 1);
 
@@ -270,7 +270,7 @@ fn test_non_share_anchors_preserve_multi_pane_layout_without_warnings() {
 
 #[test]
 fn test_external_url_navigation_records_undo_on_startup_and_hashchange_popstate() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     reset_history_bridge_for_test();
 
     // 1. Startup external `#tab=...` URL overriding a saved multi-pane `localStorage` workspace
@@ -333,7 +333,7 @@ fn tamper_pk_pane_locks(pane: &mut ShareUrlParams) {
 
 #[test]
 fn test_multi_pane_workspace_url_preserves_inverse_challenge_and_clamps_locks() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = MathExplorerApp::default();
     let (mri_idx, pk_idx) = (
         find_tab_idx(&app, "mri"),
@@ -398,7 +398,7 @@ fn test_multi_pane_workspace_url_preserves_inverse_challenge_and_clamps_locks() 
 
 #[test]
 fn test_multi_pane_workspace_url_preserves_guided_story_step_and_ast_challenge() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = MathExplorerApp::default();
     let fluid_idx = find_tab_idx(&app, "fluid_dynamics");
     let fin_idx = find_tab_idx(&app, "financial_math");
@@ -459,7 +459,7 @@ fn test_multi_pane_workspace_url_preserves_guided_story_step_and_ast_challenge()
 #[cfg(all(feature = "pure_math", feature = "epidemiology"))]
 #[test]
 fn test_linked_pipeline_custom_ratio_ws_fallback_and_popstate_undo() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     reset_history_bridge_for_test();
     let ctx = egui::Context::default();
     let mut source = MathExplorerApp::default();

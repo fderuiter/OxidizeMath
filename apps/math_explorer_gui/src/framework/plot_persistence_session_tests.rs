@@ -44,9 +44,6 @@ fn setup_split_app_with_overlay(
 
 #[test]
 fn test_app_mws_and_json_autosave_roundtrip() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let Some((app, mgr, fw_tab_idx, snap_primary)) = setup_split_app_with_overlay(&ctx) else {
         return;
@@ -88,9 +85,6 @@ fn test_app_mws_and_json_autosave_roundtrip() {
 
 #[test]
 fn test_app_undo_redo_and_webgl_recovery_roundtrip() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let Some((mut app, mut mgr, fw_tab_idx, snap_primary)) = setup_split_app_with_overlay(&ctx)
     else {
@@ -183,9 +177,6 @@ fn test_attractor_plotter_persists_and_validates_fixed_callout_offsets() {
 
 #[test]
 fn test_export_restored_session_overlay_figure() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ctx = egui::Context::default();
     let Some((app, mgr, fw_tab_idx, expected)) = setup_split_app_with_overlay(&ctx) else {
         return;
@@ -219,10 +210,13 @@ fn test_export_restored_session_overlay_figure() {
     ];
     let opts = egui_plot::export::ExportOptions::default();
     if let Ok(svg) = egui_plot::export::export_custom_svg(&datasets, &opts) {
-        let _ = std::fs::write("/tmp/restored_plot_overlay.svg", svg);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("restored_plot_overlay.svg"),
+            svg,
+        );
     }
     let _ = std::fs::write(
-        "/tmp/restored_plot_overlay_snapshot.json",
+        crate::test_isolation::unique_temp_artifact_path("restored_plot_overlay_snapshot.json"),
         serde_json::to_string_pretty(restored).unwrap_or_default(),
     );
 }

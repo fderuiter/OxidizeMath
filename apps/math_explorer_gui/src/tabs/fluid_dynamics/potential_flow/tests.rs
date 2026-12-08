@@ -152,9 +152,6 @@ fn potential_flow_skips_source_singularity_and_rebuilds_in_place_without_allocat
 
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             tool.reconcile_arrows();
             tool.grid_size = 8;

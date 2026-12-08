@@ -32,9 +32,6 @@ fn test_custom_implicit_ast_zero_alloc_48_cubed_and_20_cubed_drag_preview() {
     assert_eq!(tool.engine.voxel_grid.width(), 48);
 
     {
-        let _alloc_lock = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             tool.set_custom_param_zero_alloc(0, 2.75, true);
             tool.set_custom_param_zero_alloc(0, 2.75, false);
@@ -100,7 +97,8 @@ fn save_gyroid_preview_png(engine: &super::super::engine::VolumetricEngine, path
             }
         }
     }
-    if let Ok(file) = std::fs::File::create(path) {
+    if let Ok(file) = std::fs::File::create(crate::test_isolation::unique_temp_artifact_path(path))
+    {
         let mut enc = png::Encoder::new(std::io::BufWriter::new(file), side as u32, side as u32);
         enc.set_color(png::ColorType::Rgba);
         enc.set_depth(png::BitDepth::Eight);

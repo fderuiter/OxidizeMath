@@ -82,9 +82,6 @@ fn test_quantum_cartographer_zero_allocation_custom_ast_and_wcag_contrast() {
     let mut atlas_runner = crate::async_sim::atlas::AtlasRunner::new(shared_req, latest_gen);
 
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             while !atlas_runner.is_complete() {
                 atlas_runner.step();

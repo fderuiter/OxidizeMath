@@ -119,7 +119,7 @@ fn click_ak_button(
 
 #[test]
 fn test_all_tabs_render_undo_and_redo_buttons_matching_can_undo_and_can_redo() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -161,7 +161,7 @@ fn test_all_tabs_render_undo_and_redo_buttons_matching_can_undo_and_can_redo() {
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_graph_editor_deduplicates_sidebar_undo_redo_when_workspace_bridge_active() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -250,7 +250,7 @@ fn click_at(ctx: &egui::Context, app: &mut MathExplorerApp, pos: egui::Pos2) {
 #[cfg(all(feature = "physics", feature = "ai"))]
 #[test]
 fn test_focused_camera3d_and_pane_allow_ctrl_z_ctrl_y_and_questionmark() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -291,7 +291,7 @@ fn test_focused_camera3d_and_pane_allow_ctrl_z_ctrl_y_and_questionmark() {
 #[cfg(all(feature = "physics", feature = "ai"))]
 #[test]
 fn test_focused_slider_and_sash_allow_period_and_history_shortcuts() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -347,7 +347,7 @@ fn test_focused_slider_and_sash_allow_period_and_history_shortcuts() {
 #[cfg(all(feature = "physics", feature = "ai"))]
 #[test]
 fn test_playback_transport_allows_space_on_canvas_and_slider_but_reserves_focused_button() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -387,7 +387,7 @@ fn test_playback_transport_allows_space_on_canvas_and_slider_but_reserves_focuse
 
 #[test]
 fn test_chrome_toggles_and_focused_pane_leave_undo_depth_and_redo_stack_intact() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -441,7 +441,7 @@ fn test_chrome_toggles_and_focused_pane_leave_undo_depth_and_redo_stack_intact()
 
 #[test]
 fn test_touch_mode_and_macos_edit_menu_execute_undo_and_redo_via_toolbar_and_shortcuts() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();

@@ -64,7 +64,12 @@ fn test_generic_recovery_banner_rendering_and_actions() {
     )];
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/finite_state_guard_recovery_banner.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(
+                "finite_state_guard_recovery_banner.png",
+            ),
+            png_data,
+        );
     }
 }
 

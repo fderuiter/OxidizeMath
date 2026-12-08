@@ -47,7 +47,7 @@ fn test_theme_mode_state_transitions_and_persistence() {
 
 #[test]
 fn test_theme_mode_visuals_update() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -159,7 +159,7 @@ fn send_key(
 
 #[test]
 fn test_cheatsheet_shortcut_question() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -184,7 +184,7 @@ fn test_cheatsheet_shortcut_question() {
 
 #[test]
 fn test_cheatsheet_shortcut_ctrl_slash() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -200,7 +200,7 @@ fn test_cheatsheet_shortcut_ctrl_slash() {
 
 #[test]
 fn test_cheatsheet_shortcut_wants_keyboard_input_ignored() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -228,7 +228,7 @@ fn test_cheatsheet_shortcut_wants_keyboard_input_ignored() {
 
 #[test]
 fn test_cheatsheet_shortcut_aria_announcements() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -329,7 +329,7 @@ fn test_workspace_session_manager_active_file_path() {
 
 #[test]
 fn test_undo_redo_tab_and_theme_navigation() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();

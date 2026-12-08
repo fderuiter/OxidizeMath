@@ -224,7 +224,7 @@ fn verify_multi_pane_plot_announcements(layout: ViewportLayout, target_pane: usi
 
 #[test]
 fn test_split_horizontal_vertical_and_quad_grid_plot_live_region_parity() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = crate::test_isolation::lock_plot_live_announcer_test();
     verify_multi_pane_plot_announcements(ViewportLayout::SplitHorizontal, 1);
     verify_multi_pane_plot_announcements(ViewportLayout::SplitVertical, 1);
     verify_multi_pane_plot_announcements(ViewportLayout::QuadGrid, 3);

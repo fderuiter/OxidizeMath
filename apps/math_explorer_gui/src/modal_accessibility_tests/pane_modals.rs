@@ -354,7 +354,7 @@ fn verify_framework_export_modal(
 
 #[test]
 fn test_all_six_pane_modals_across_all_four_viewport_layouts() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     for layout in [
         ViewportLayout::Single,
         ViewportLayout::SplitHorizontal,
@@ -390,7 +390,7 @@ fn test_all_six_pane_modals_across_all_four_viewport_layouts() {
 
 #[test]
 fn test_covered_data_table_ignores_arrows_and_copy_in_full_app() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();

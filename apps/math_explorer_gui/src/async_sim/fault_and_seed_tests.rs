@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
-use crate::framework::recovery::DiagnosticReport;
+use crate::{framework::recovery::DiagnosticReport, test_isolation::write_temp_artifact};
 use eframe::egui;
 use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(not(target_arch = "wasm32"))]
@@ -209,7 +209,7 @@ fn test_unified_tools_render_non_empty_panels_on_frame_zero() {
                 ];
                 let opts = egui_plot::export::ExportOptions::default();
                 if let Ok(png) = egui_plot::export::export_custom_png(&datasets, &opts) {
-                    let _ = std::fs::write("/tmp/seeded_wavepacket_frame_zero.png", png);
+                    write_temp_artifact("seeded_wavepacket_frame_zero.png", png);
                 }
             }
         }
@@ -279,7 +279,7 @@ fn test_lbm_paused_apply_brush_emits_fresh_snapshot() {
     );
     let rgb_flat: Vec<[u8; 3]> = pixels.iter().map(|c| [c.r(), c.g(), c.b()]).collect();
     if let Ok(json) = serde_json::to_string(&(snap.width, snap.height, rgb_flat)) {
-        let _ = std::fs::write("/tmp/seeded_lbm_pixels.json", json);
+        write_temp_artifact("seeded_lbm_pixels.json", json);
     }
 }
 

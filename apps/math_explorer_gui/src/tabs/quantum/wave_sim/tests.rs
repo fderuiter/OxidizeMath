@@ -146,7 +146,7 @@ fn test_rectangular_barrier_tunneling_benchmarks_and_pre_wall_latch() {
 
 #[test]
 fn test_ast_syntax_aria_announcement_and_singular_potential_clamping() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     crate::accessibility::clear_test_announcements();
 
     let mut tool = WaveSimulatorTool::new();
@@ -248,9 +248,6 @@ fn test_zero_allocation_hot_path_propagator_cache_and_state_guard_rollback() {
 
     // Verify constant-dt steps AND dynamic dt-sweep edits run with zero heap allocations
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             for _ in 0..3 {
                 runner.step();
@@ -419,9 +416,6 @@ fn test_wave_runner_scales_to_max_grid_size_1000_zero_alloc_latency_and_sculpt()
     let relaunch_cmd = SimCommand::Custom("relaunch_wavepacket".to_string());
 
     let elapsed_ms = {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let t0 = PlatformInstant::now();
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             runner.step_with_dt(0.01);
@@ -487,5 +481,8 @@ fn test_crank_nicolson_sculpted_tunneling_png_export_artifact() {
     let png_bytes = egui_plot::export::export_custom_png(&datasets, &options)
         .expect("renders Crank-Nicolson tunneling PNG");
     assert!(png_bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
-    let _ = std::fs::write("/tmp/crank_nicolson_wave_tunneling.png", &png_bytes);
+    let _ = std::fs::write(
+        crate::test_isolation::unique_temp_artifact_path("crank_nicolson_wave_tunneling.png"),
+        &png_bytes,
+    );
 }

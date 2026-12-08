@@ -67,7 +67,7 @@ fn test_all_21_modules_categorized_into_academic_domains() {
 
 #[test]
 fn test_domain_switcher_bar_renders_within_height_constraint() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -99,7 +99,7 @@ fn test_domain_switcher_bar_renders_within_height_constraint() {
 
 #[test]
 fn test_domain_switcher_bar_renders_at_720p_without_overflow() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -232,7 +232,10 @@ fn test_generate_domain_switcher_bar_screenshot() {
 
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/domain_switcher_bar.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("domain_switcher_bar.png"),
+            png_data,
+        );
     }
 }
 
@@ -246,7 +249,7 @@ fn contains_rect_fill(shapes: &[egui::epaint::Shape], expected: egui::Color32) -
 
 #[test]
 fn test_active_domain_button_renders_selection_fill_and_high_contrast() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp {
         theme: ThemeMode::HighContrast,

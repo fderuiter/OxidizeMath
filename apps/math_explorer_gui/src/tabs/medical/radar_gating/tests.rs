@@ -150,9 +150,6 @@ fn test_kalman_parity_and_zero_heap_allocations_under_verified_allocator() {
     let mut tool = RadarGatingTool::default();
     let _ = tool.step_gating();
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             for idx in 0..48 {
                 if idx == 12 {
@@ -323,9 +320,6 @@ fn test_radar_cough_zero_miss_challenge_z_true_delay_ring_and_clamping() {
     );
 
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             for _ in 0..32 {
                 let _ = tool.step_gating();

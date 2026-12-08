@@ -138,9 +138,6 @@ fn test_vietoris_rips_zero_allocation_hot_path_under_verified_allocator() {
     };
     tool.rebuild_chaos_landmarks().unwrap();
 
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ((b0, _b1), _metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         tool.recompute_filtration_zero_alloc(8.0)
             .expect("zero-alloc 3d filtration")

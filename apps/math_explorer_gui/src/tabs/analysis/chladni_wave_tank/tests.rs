@@ -62,7 +62,7 @@ fn test_chladni_state_bounds_validation_and_finite_guard_clamping() {
 
 #[test]
 fn test_chladni_url_hash_hydration_roundtrip() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut source_app = MathExplorerApp::default();
     let analysis_idx = source_app
         .tabs
@@ -280,7 +280,7 @@ fn test_all_four_starter_presets_load_and_export_svg_png_csv_json() {
 
 #[test]
 fn test_custom_clamps_url_roundtrip_and_bounds_validation() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let default_tool = ChladniWaveTankTool::default();
     let default_json = default_tool.save_state().unwrap();
     assert!(

@@ -89,7 +89,7 @@ fn test_biology_studios_portal_paper_links_resolve_computational_biology() {
 fn test_biochemical_multi_pane_workspace_url_roundtrip() {
     use crate::app::{MathExplorerApp, ViewportLayout};
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let _ = crate::url_state::take_last_copied_share_url();
     let ctx = eframe::egui::Context::default();
     let mut app = MathExplorerApp::default();

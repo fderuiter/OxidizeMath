@@ -231,7 +231,7 @@ mod tests {
         };
         let svg = egui_plot::export::export_custom_svg(&datasets, &options)
             .expect("Integration SVG rendering failed");
-        let _ = std::fs::write("/tmp/sample_plot_export.svg", &svg);
+        crate::test_isolation::write_temp_artifact("sample_plot_export.svg", &svg);
 
         assert!(svg.contains("width=\"2880\""));
         assert!(svg.contains("height=\"1620\""));
@@ -321,7 +321,7 @@ mod tests {
         let ode_png = egui_plot::export::export_custom_png(&ode_datasets, &options);
         assert!(ode_png.is_ok());
         if let Ok(png) = ode_png {
-            let _ = std::fs::write("/tmp/ode_trace_overlay.png", png);
+            crate::test_isolation::write_temp_artifact("ode_trace_overlay.png", png);
         }
 
         // SIR trace overlay datasets
@@ -358,7 +358,7 @@ mod tests {
         let sir_png = egui_plot::export::export_custom_png(&sir_datasets, &options);
         assert!(sir_png.is_ok());
         if let Ok(png) = sir_png {
-            let _ = std::fs::write("/tmp/sir_trace_overlay.png", png);
+            crate::test_isolation::write_temp_artifact("sir_trace_overlay.png", png);
         }
     }
 
@@ -386,7 +386,10 @@ mod tests {
         ];
         let options = egui_plot::export::ExportOptions::default();
         if let Ok(png_data) = egui_plot::export::export_custom_png(&sample_datasets, &options) {
-            let _ = std::fs::write("/tmp/sensitivity_panel_screenshot.png", png_data);
+            crate::test_isolation::write_temp_artifact(
+                "sensitivity_panel_screenshot.png",
+                png_data,
+            );
         }
     }
 
@@ -475,7 +478,7 @@ mod tests {
         let preview_png = egui_plot::export::export_custom_png(&gallery_preview_datasets, &options);
         assert!(preview_png.is_ok());
         if let Ok(png_data) = preview_png {
-            let _ = std::fs::write("/tmp/starter_gallery_preview.png", png_data);
+            crate::test_isolation::write_temp_artifact("starter_gallery_preview.png", png_data);
         }
     }
 }

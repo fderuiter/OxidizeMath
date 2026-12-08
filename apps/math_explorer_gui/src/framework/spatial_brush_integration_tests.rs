@@ -428,7 +428,7 @@ fn export_tool_png(tool: Box<dyn InteractiveTool>, path: &str) {
         crate::framework::deferred_export_tests::decode_rgba_pixels(&png).expect("valid RGBA PNG");
     let distinct: std::collections::HashSet<[u8; 4]> = pixels.into_iter().collect();
     assert!(distinct.len() >= 2, "expected sculpted PNG for {path}");
-    let _ = std::fs::write(path, &png);
+    let _ = std::fs::write(crate::test_isolation::unique_temp_artifact_path(path), &png);
 }
 
 #[test]

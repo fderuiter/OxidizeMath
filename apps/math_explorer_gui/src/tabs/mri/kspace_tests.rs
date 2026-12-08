@@ -233,10 +233,6 @@ fn test_delta_b0_pocket_dropout_and_180_spin_echo_refocusing_rescue() {
 
 #[test]
 fn test_runner_step_is_zero_allocation_on_64_and_128_grids() {
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-
     for size in [64_usize, 128] {
         let mut runner = build_runner(MriKSpaceToolState {
             grid_size: size,
@@ -284,9 +280,6 @@ fn test_ui_bloch_3d_viewport_brushes_and_compact_url_state() {
 
 #[test]
 fn test_runner_pass_latency_budget_64_and_128() {
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     for size in [64_usize, 128] {
         let mut runner = build_runner(MriKSpaceToolState {
             grid_size: size,
@@ -334,9 +327,6 @@ fn test_mri_kspace_radial_cs_challenge_zero_alloc_metrics_and_clamping() {
     assert!(!score_kspace_cs(base_snap.acceleration_r, base_snap.nrmse_pct).passed);
 
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             base_runner.step();
             let (nrmse, accel) = base_runner.compute_kspace_metrics();
@@ -427,9 +417,6 @@ fn test_mri_hahn_echo_scrub_sonification_and_zero_alloc_pulse() {
     mri.latest_sonification = mid_frame;
     assert_eq!(eval_before.score, mri.evaluate_challenge().unwrap().score);
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let mut ws = MriPulseWorkspace::default();
     let cfg = mri.pulse_config;
     let b = mri.simulator.b_field;

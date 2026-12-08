@@ -392,7 +392,7 @@ fn test_focused_secondary_pane_share_link_and_command_registry_registration() {
     use crate::app::MathExplorerApp;
     use eframe::egui;
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let _ = super::take_last_copied_share_url();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();

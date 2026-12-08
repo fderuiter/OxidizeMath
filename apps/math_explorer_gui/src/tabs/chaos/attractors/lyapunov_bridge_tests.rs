@@ -30,9 +30,6 @@ fn test_evaluate_attractor_metrics_in_place_zero_allocations_and_signs() {
     }
     let mut solver = RungeKutta4::new(&Vector3::zeros());
 
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ((lam_chaos, corr_chaos, lam_stable), _) = VerifiedEngine::run_verified(|| {
         let lc = lorenz_lyapunov(
             &chaotic,

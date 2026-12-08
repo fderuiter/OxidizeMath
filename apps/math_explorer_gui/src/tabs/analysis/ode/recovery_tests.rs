@@ -79,7 +79,10 @@ fn test_ode_autoscale_step_size_recovery() {
     let datasets = tool.export_datasets();
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/ode_recovered_trajectory.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("ode_recovered_trajectory.png"),
+            png_data,
+        );
     }
 }
 
@@ -250,7 +253,7 @@ fn test_ode_clamp_nan_and_inf_parameters_and_initial_conditions() {
 
 #[test]
 fn test_ode_divergence_and_recovery_telemetry() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = crate::test_isolation::lock_telemetry_registry_test();
     let mut found_div_event = None;
     for _ in 0..5 {
         let _ = federated_registry::global_registry().try_recv_all();

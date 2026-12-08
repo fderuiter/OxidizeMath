@@ -128,10 +128,6 @@ mod tests {
 
     #[test]
     fn test_capture_and_restore_recovery_snapshot_preserves_multi_pane_and_undo_history() {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-
         let mut source_app = MathExplorerApp::default();
         let initial_state = source_app.get_app_state();
         source_app.session_manager.push_undo(initial_state.clone());
@@ -195,10 +191,6 @@ mod tests {
         #[cfg(feature = "physics")]
         use crate::framework::InteractiveTool;
 
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-
         let old_ctx = egui::Context::default();
         let mut old_app = MathExplorerApp::default();
         let solid_state_idx = old_app
@@ -252,10 +244,6 @@ mod tests {
             load_slider_settings, load_slider_state, save_slider_settings, save_slider_state,
             AnimatedSliderSettings, AnimatedSliderState, SweepMode,
         };
-
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
 
         let source_ctx = egui::Context::default();
         let slider_id = egui::Id::new("recovery_test_slider_alpha");

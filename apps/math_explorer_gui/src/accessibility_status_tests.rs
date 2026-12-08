@@ -383,7 +383,7 @@ fn run_app_shortcut_frame(
 
 #[test]
 fn test_global_shortcuts_ctrl_z_f6_and_ctrl_shift_d_preserve_status_under_active_tooltips() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     clear_test_announcements();

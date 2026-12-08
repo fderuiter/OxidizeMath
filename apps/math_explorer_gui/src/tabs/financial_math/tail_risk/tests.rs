@@ -20,9 +20,6 @@ fn test_tail_risk_default_and_cvar_dominance() {
 fn test_tail_risk_evaluate_in_place_zero_allocations() {
     let mut tool = TailRiskDrawdownTool::default();
     tool.evaluate_in_place();
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         tool.evaluate_in_place();
     });

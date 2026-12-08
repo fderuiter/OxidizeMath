@@ -213,7 +213,7 @@ fn assert_post_idle_divergence_detection(
 
 #[test]
 fn test_inspect_runtime_state_under_1ms_with_15_runs_without_save_state() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ode = populate_ode_with_runs(10, 5, 1_000);
     assert_eq!(ode.snapshot_manager.len(), 10);
     assert_eq!(ode.snapshot_manager.history_len(), 5);
@@ -262,7 +262,7 @@ fn test_inspect_runtime_state_under_1ms_with_15_runs_without_save_state() {
 
 #[test]
 fn test_snapshot_under_2mb_and_pinned_baselines_survive_rollbacks() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ode = populate_ode_with_runs(10, 5, 2_500);
     let expected_callouts = ode.callout_manager.len();
     let ode_json = ode.save_state().expect("full ode save_state");
@@ -328,7 +328,7 @@ fn test_snapshot_under_2mb_and_pinned_baselines_survive_rollbacks() {
 
 #[test]
 fn test_temperature_omits_static_series_and_heavy_tools_roundtrip() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut temp = TemperatureAnomaliesTool::default();
     let default_json = temp.save_state().expect("temperature save_state");
@@ -372,7 +372,7 @@ fn test_temperature_omits_static_series_and_heavy_tools_roundtrip() {
 
 #[test]
 fn test_all_registered_tools_snapshot_memory_within_2mb_and_export_pngs() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut checked = 0_usize;
     for meta in inventory::iter::<ToolMetadata> {
         let mut fw = SimulationFramework::new(meta.domain);
@@ -399,7 +399,12 @@ fn test_all_registered_tools_snapshot_memory_within_2mb_and_export_pngs() {
     let ode = populate_ode_with_runs(3, 0, 250);
     let opts = egui_plot::export::ExportOptions::default();
     if let Ok(png) = egui_plot::export::export_custom_png(&ode.export_datasets(), &opts) {
-        let _ = std::fs::write("/tmp/ode_pinned_baseline_preserved_rollback.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(
+                "ode_pinned_baseline_preserved_rollback.png",
+            ),
+            png,
+        );
     }
 
     let ctx = egui::Context::default();
@@ -409,6 +414,11 @@ fn test_all_registered_tools_snapshot_memory_within_2mb_and_export_pngs() {
     if let Ok(png) =
         egui_plot::export::export_custom_png(&egui_plot::get_last_plot_datasets(), &opts)
     {
-        let _ = std::fs::write("/tmp/temperature_anomalies_static_series_plot.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(
+                "temperature_anomalies_static_series_plot.png",
+            ),
+            png,
+        );
     }
 }

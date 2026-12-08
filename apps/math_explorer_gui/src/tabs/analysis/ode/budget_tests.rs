@@ -38,7 +38,7 @@ fn collect_text_shapes(shapes: &[egui::epaint::Shape], out: &mut Vec<String>) {
 
 #[test]
 fn test_ode_caps_sync_work_across_primary_comparison_and_sensitivity_at_max_steps() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     clear_test_announcements();
 
     let formula = multi_node_scalar_ode_expr();
@@ -143,7 +143,10 @@ fn assert_ode_budget_ui_and_export(tool: &mut OdeSolverTool) {
     )
     .expect("export budgeted ODE comparison PNG");
     assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
-    let _ = std::fs::write("/tmp/ode_solver_budget_comparison.png", png);
+    let _ = std::fs::write(
+        crate::test_isolation::unique_temp_artifact_path("ode_solver_budget_comparison.png"),
+        png,
+    );
 }
 
 #[test]
@@ -180,7 +183,7 @@ fn test_ode_coupled_and_seeded_orbits_respect_sync_instruction_budget() {
 
 #[test]
 fn test_url_4096b_and_2mib_state_payloads_reject_abusive_formulas_and_bound_hydration() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     clear_test_announcements();
 
     // 1. Balanced ternary tree (height 4 <= 64, 362 tokens <= 512, 283 AST nodes > 256) in < 4,096B URL is rejected atomically.
@@ -311,7 +314,10 @@ fn assert_255_node_ode_budget_atlas_and_png(
     )
     .expect("export 255-node budgeted ODE PNG");
     assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
-    let _ = std::fs::write("/tmp/ode_bounded_ast_budget.png", png);
+    let _ = std::fs::write(
+        crate::test_isolation::unique_temp_artifact_path("ode_bounded_ast_budget.png"),
+        png,
+    );
 }
 
 #[test]

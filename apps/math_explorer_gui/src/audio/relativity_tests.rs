@@ -50,9 +50,6 @@ fn test_relativity_doppler_beaming_and_1000_step_zero_alloc() {
     let mut synth = OfflinePcmSynthesizer::new(44_100, 2048);
     let _ = synth.set_muted_from_user_gesture(false);
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (peak, _) = VerifiedEngine::run_verified(|| {
         let mut max_abs = 0.0_f32;
         for step in 0..1_000usize {

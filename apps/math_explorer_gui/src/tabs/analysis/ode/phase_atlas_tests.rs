@@ -279,9 +279,6 @@ fn test_ode_regime_cartographer_regimes_contour_and_zero_alloc() {
     }
 
     let axes = cart.axes();
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         for sy in 0..24 {
             for sx in 0..24 {
@@ -425,7 +422,7 @@ fn test_export_url_state_omits_snapshots_under_1200b_and_roundtrips_starter() {
 fn test_ode_app_accesskit_exposes_phase_and_atlas_controls() {
     use eframe::App;
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = crate::app::MathExplorerApp::default();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
@@ -475,9 +472,6 @@ fn test_set_view_mode_exits_planar_phase_plane_mode_cleanly() {
 
 #[test]
 fn test_ode_regime_cartographer_symplectic_methods_zero_alloc() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     for method in IntegrationMethod::ALL {
         let tool = {
             let mut __ode = OdeSolverTool::default();

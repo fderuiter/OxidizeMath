@@ -30,9 +30,6 @@ fn test_markowitz_evaluate_in_place_zero_allocations_up_to_16_assets() {
     tool.evaluate_in_place();
     assert!(tool.last_error.is_none());
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         tool.evaluate_in_place();
     });

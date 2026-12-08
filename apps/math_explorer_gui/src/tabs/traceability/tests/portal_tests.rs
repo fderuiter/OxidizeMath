@@ -33,7 +33,7 @@ fn render_tab_text_hit(tab: &mut TraceabilityTab, needle: &str) -> bool {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_packaged_desktop_outside_workspace_renders_embedded_28_papers() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = super::lock_traceability_cwd_test();
     let _cwd_guard = super::workspace_root_tests::CwdRestoreGuard::capture();
 
     std::env::set_current_dir("/").expect("set_current_dir to /");
@@ -103,7 +103,7 @@ fn test_zero_paper_live_scan_transitions_to_failed_instead_of_vacuous_parity() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_external_clone_picker_scans_live_while_load_state_stays_sandboxed() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = super::lock_traceability_cwd_test();
     let _cwd_guard = super::workspace_root_tests::CwdRestoreGuard::capture();
 
     let pid = std::process::id();
@@ -161,7 +161,7 @@ fn test_external_clone_picker_scans_live_while_load_state_stays_sandboxed() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_invalid_external_folders_show_inline_error_feedback() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = super::lock_traceability_cwd_test();
     let pid = std::process::id();
     let invalid_base = std::env::temp_dir().join(format!("oxidize_invalid_pick_{pid}"));
     let _ = std::fs::remove_dir_all(&invalid_base);
@@ -202,7 +202,7 @@ fn test_invalid_external_folders_show_inline_error_feedback() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_ci_pages_workflow_verifies_all_28_paper_pdfs_and_sw_shell_scope() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = super::lock_traceability_cwd_test();
     let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
     let ci_yaml = std::fs::read_to_string(ws_root.join(".github").join("workflows").join("ci.yml"))
         .expect("read ci.yml");

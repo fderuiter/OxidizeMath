@@ -96,10 +96,6 @@ Control,450,3,96.0,1.72";
 
 #[test]
 fn test_zero_alloc_hot_path_and_headless_ui_and_reports() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-
     let mut tool = WinRatioTool::default();
     tool.recalculate();
 
@@ -158,16 +154,14 @@ fn test_clinical_trials_suite_offscreen_png_and_svg_exports() {
         ..Default::default()
     };
 
+    use crate::test_isolation::write_temp_artifact;
     let wr = WinRatioTool::default();
     let wr_ds = wr.export_datasets();
     let wr_png = egui_plot::export::export_custom_png(&wr_ds, &opts).expect("WR PNG");
     let wr_svg = egui_plot::export::export_custom_svg(&wr_ds, &opts).expect("WR SVG");
-    let _ = std::fs::write("/tmp/win_ratio_weibull_prc.png", &wr_png);
-    let _ = std::fs::write("/tmp/win_ratio_weibull_prc.svg", &wr_svg);
-    let _ = std::fs::write(
-        "/tmp/win_ratio_report.md",
-        export::format_markdown_report(&wr),
-    );
+    write_temp_artifact("win_ratio_weibull_prc.png", &wr_png);
+    write_temp_artifact("win_ratio_weibull_prc.svg", &wr_svg);
+    write_temp_artifact("win_ratio_report.md", export::format_markdown_report(&wr));
 
     let mut surv = SurvivalAnalysisTool::default();
     surv.import_cohort_str(TWO_ARM_EXAMPLE_CSV)
@@ -175,15 +169,15 @@ fn test_clinical_trials_suite_offscreen_png_and_svg_exports() {
     let surv_ds = surv.export_datasets();
     let surv_png = egui_plot::export::export_custom_png(&surv_ds, &opts).expect("KM PNG");
     let surv_svg = egui_plot::export::export_custom_svg(&surv_ds, &opts).expect("KM SVG");
-    let _ = std::fs::write("/tmp/survival_multi_arm_km.png", &surv_png);
-    let _ = std::fs::write("/tmp/survival_multi_arm_km.svg", &surv_svg);
+    write_temp_artifact("survival_multi_arm_km.png", &surv_png);
+    write_temp_artifact("survival_multi_arm_km.svg", &surv_svg);
 
     let ss = SampleSizeCalculatorTool::default();
     let ss_ds = ss.export_datasets();
     let ss_png = egui_plot::export::export_custom_png(&ss_ds, &opts).expect("Power PNG");
     let ss_svg = egui_plot::export::export_custom_svg(&ss_ds, &opts).expect("Power SVG");
-    let _ = std::fs::write("/tmp/sample_size_power_curve.png", &ss_png);
-    let _ = std::fs::write("/tmp/sample_size_power_curve.svg", &ss_svg);
+    write_temp_artifact("sample_size_power_curve.png", &ss_png);
+    write_temp_artifact("sample_size_power_curve.svg", &ss_svg);
 
     let mut rand_tool = RandomizationTool {
         randomization_type: RandomizationType::Block,
@@ -195,8 +189,8 @@ fn test_clinical_trials_suite_offscreen_png_and_svg_exports() {
     let rand_ds = rand_tool.export_datasets();
     let rand_png = egui_plot::export::export_custom_png(&rand_ds, &opts).expect("Rand PNG");
     let rand_svg = egui_plot::export::export_custom_svg(&rand_ds, &opts).expect("Rand SVG");
-    let _ = std::fs::write("/tmp/randomization_block_balance.png", &rand_png);
-    let _ = std::fs::write("/tmp/randomization_block_balance.svg", &rand_svg);
+    write_temp_artifact("randomization_block_balance.png", &rand_png);
+    write_temp_artifact("randomization_block_balance.svg", &rand_svg);
     assert!(
         wr_png.len() > 1024
             && surv_png.len() > 1024

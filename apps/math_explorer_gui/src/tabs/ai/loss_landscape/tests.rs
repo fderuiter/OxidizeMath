@@ -281,9 +281,6 @@ fn test_max_32_sculpt_bumps_preset_fits_under_max_decoded_url_state_bytes() {
 
 #[test]
 fn test_zero_allocation_arena_stepping_under_verified_allocator() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let mut tool = LossLandscapeTool::default();
     tool.apply_surface_preset(LandscapeSurface::Rastrigin);
     super::surfaces::push_sculpt_bump(&mut tool.sculpt_bumps, SculptBump::new(-1.0, 1.0, 2.5, 0.5));
@@ -360,9 +357,6 @@ fn test_racer_semantic_palette_colors_distinct_and_wcag_aa_across_themes() {
 
 #[test]
 fn test_custom_loss_landscape_mse_and_preset_roundtrip() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let mut tool = LossLandscapeTool {
         predictor_mode: PredictorMode::Custom,
         ..Default::default()
@@ -413,9 +407,6 @@ fn test_loss_landscape_table_targets_mse_mae_and_huber() {
 
 #[test]
 fn test_loss_landscape_formula_targets_zero_alloc_and_roundtrip() {
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let mut tool = LossLandscapeTool {
         loss_metric: LossMetric::Huber,
         huber_delta: 2.0,

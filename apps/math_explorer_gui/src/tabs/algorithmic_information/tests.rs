@@ -81,9 +81,6 @@ fn test_algorithmic_fractran_sonification_complexity_timbre_and_cycle_mute() {
     let fib_frame = tool.current_sonification_frame();
     assert!(fib_frame.is_audible());
 
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (checked, _metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         let mut last = crate::audio::SonificationFrame::silent();
         for _ in 0..200 {
@@ -92,7 +89,6 @@ fn test_algorithmic_fractran_sonification_complexity_timbre_and_cycle_mute() {
         last
     });
     assert_eq!(checked, fib_frame);
-    drop(_alloc_guard);
 
     let ctx = egui::Context::default();
     ctx.enable_accesskit();

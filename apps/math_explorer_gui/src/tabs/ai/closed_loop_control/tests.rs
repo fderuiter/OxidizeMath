@@ -289,9 +289,6 @@ fn test_verified_allocator_zero_heap_allocations_in_hot_steps_kicks_and_rollouts
     pk_q.rebuild_simulation();
 
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             for step in 0..32 {
                 if step == 10 {

@@ -303,7 +303,7 @@ fn click_at(pos: egui::Pos2) -> Vec<egui::Event> {
 #[cfg(feature = "physics")]
 #[test]
 fn test_cold_boot_opens_starter_gallery_and_bypasses_on_session_or_url() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let cc_cold = eframe::CreationContext::_new_kittest(ctx.clone());
     let mut cold_app = MathExplorerApp::new(&cc_cold);
@@ -346,7 +346,7 @@ fn key_event(key: egui::Key, modifiers: egui::Modifiers) -> Vec<egui::Event> {
 
 #[test]
 fn test_explore_catalog_button_and_shortcut_on_standalone_traceability_tab() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -407,7 +407,7 @@ fn test_explore_catalog_button_and_shortcut_on_standalone_traceability_tab() {
 #[cfg(all(feature = "physics", feature = "biology"))]
 #[test]
 fn test_per_tab_starter_gallery_prefilters_domain_and_expands_all_domains_with_announcements() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();

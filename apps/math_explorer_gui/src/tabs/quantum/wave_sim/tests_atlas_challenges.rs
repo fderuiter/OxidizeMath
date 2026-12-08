@@ -64,9 +64,6 @@ fn test_zero_alloc_lattice_recurrence_and_double_barrier_resonances() {
 
     let (mut t_r1, mut t_r2, mut t_off, mut cell_sample) = (0.0, 0.0, 1.0, 0.0);
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             t_r1 = compute_lattice_steady_transmission_from_slice(&pot, dx, 2.898);
             t_r2 = compute_lattice_steady_transmission_from_slice(&pot, dx, 5.671);
@@ -149,7 +146,8 @@ fn save_atlas_preview_png(carto: &dyn RegimeCartographer, path: &str) {
             rgba[idx..idx + 4].copy_from_slice(&[c.r(), c.g(), c.b(), 255]);
         }
     }
-    if let Ok(file) = std::fs::File::create(path) {
+    if let Ok(file) = std::fs::File::create(crate::test_isolation::unique_temp_artifact_path(path))
+    {
         let mut enc = png::Encoder::new(std::io::BufWriter::new(file), side as u32, side as u32);
         enc.set_color(png::ColorType::Rgba);
         enc.set_depth(png::BitDepth::Eight);

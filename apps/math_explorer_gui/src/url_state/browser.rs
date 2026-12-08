@@ -7,6 +7,7 @@ use super::history_bridge::{
     has_share_query_params, normalize_hash_fragment, record_self_synced_fragment,
 };
 use eframe::egui;
+#[cfg(not(test))]
 use std::sync::atomic::{AtomicU64, Ordering};
 
 #[cfg(target_arch = "wasm32")]
@@ -18,17 +19,37 @@ const SELF_SYNC_TIMESTAMP_MS_KEY: &str = "synced_at_ms";
 #[cfg(target_arch = "wasm32")]
 const SELF_SYNC_REVISION_KEY: &str = "revision";
 
+#[cfg(not(test))]
 static SELF_SYNC_REVISION: AtomicU64 = AtomicU64::new(0);
+
+#[cfg(test)]
+std::thread_local! {
+    static TEST_SELF_SYNC_REVISION: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
 
 /// Returns the latest monotonic self-sync revision recorded by this session.
 #[must_use]
 pub fn current_self_sync_revision() -> u64 {
-    SELF_SYNC_REVISION.load(Ordering::Relaxed)
+    #[cfg(not(test))]
+    {
+        SELF_SYNC_REVISION.load(Ordering::Relaxed)
+    }
+    #[cfg(test)]
+    {
+        TEST_SELF_SYNC_REVISION.with(std::cell::Cell::get)
+    }
 }
 
 /// Ensures the session self-sync revision counter is at least `floor` (e.g. after loading storage).
 pub fn bump_self_sync_revision_floor(floor: u64) {
-    let _ = SELF_SYNC_REVISION.fetch_max(floor, Ordering::Relaxed);
+    #[cfg(not(test))]
+    {
+        let _ = SELF_SYNC_REVISION.fetch_max(floor, Ordering::Relaxed);
+    }
+    #[cfg(test)]
+    {
+        TEST_SELF_SYNC_REVISION.with(|c| c.set(c.get().max(floor)));
+    }
 }
 
 /// Metadata recovered from `History.state` when the current URL was self-synced by this tab.
@@ -47,6 +68,18 @@ std::thread_local! {
     static LAST_REPLACED_BROWSER_FRAGMENT: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
     static MOCK_SELF_SYNCED_STATE: std::cell::RefCell<Option<(String, SelfSyncHistoryMetadata)>> = const { std::cell::RefCell::new(None) };
     static MOCK_BROWSER_LOCATION: std::cell::RefCell<Option<(String, String)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Resets all thread-local browser URL/clipboard mocks, self-sync revision, and history bridge state for tests.
+#[cfg(test)]
+pub(crate) fn reset_browser_mocks_for_test() {
+    TEST_SELF_SYNC_REVISION.with(|c| c.set(0));
+    LAST_COPIED_SHARE_URL.with(|slot| *slot.borrow_mut() = None);
+    MOCK_WEB_BASE_URL.with(|slot| *slot.borrow_mut() = None);
+    LAST_REPLACED_BROWSER_FRAGMENT.with(|slot| *slot.borrow_mut() = None);
+    MOCK_SELF_SYNCED_STATE.with(|slot| *slot.borrow_mut() = None);
+    MOCK_BROWSER_LOCATION.with(|slot| *slot.borrow_mut() = None);
+    super::history_bridge::reset_history_bridge_for_test();
 }
 
 /// Returns and clears the most recently copied share URL in unit tests.
@@ -189,7 +222,14 @@ fn build_self_sync_history_state(
 pub fn replace_browser_url_fragment(fragment: &str) -> Result<(), String> {
     let hash_part = normalize_hash_fragment(fragment);
     record_self_synced_fragment(&hash_part);
+    #[cfg(not(test))]
     let revision = SELF_SYNC_REVISION.fetch_add(1, Ordering::Relaxed) + 1;
+    #[cfg(test)]
+    let revision = TEST_SELF_SYNC_REVISION.with(|c| {
+        let next = c.get().wrapping_add(1);
+        c.set(next);
+        next
+    });
 
     #[cfg(test)]
     LAST_REPLACED_BROWSER_FRAGMENT.with(|slot| *slot.borrow_mut() = Some(hash_part.clone()));

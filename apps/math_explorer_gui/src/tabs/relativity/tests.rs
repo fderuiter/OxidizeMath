@@ -192,7 +192,7 @@ fn geodesic_playground_accesskit_meter_image_and_canvas_focus() {
 
 #[test]
 fn relativity_presets_url_bounds_hydration_and_finite_state_guard_rollback() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = MathExplorerApp::default();
     assert!(app
         .apply_share_location_strings("#tab=relativity&tool=GeodesicPlaygroundTool", "", None)
@@ -331,9 +331,6 @@ fn custom_ast_lapse_matches_schwarzschild_christoffel_and_steps_720_zero_alloc()
     playground.clamp_parameters();
 
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             playground.rebuild_trajectory(720);
         });

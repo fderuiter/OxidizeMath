@@ -24,7 +24,7 @@ fn key_shortcut_event(key: egui::Key, modifiers: egui::Modifiers) -> Vec<egui::E
 
 #[test]
 fn test_single_pane_input_guard_preserves_workspace_undo() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -103,7 +103,7 @@ fn focus_secondary_pane_custom_input(
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_split_pane_input_guard_and_focus_surrender_on_single_layout() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -191,7 +191,7 @@ fn add_graph_node_in_pane_zero(app: &mut MathExplorerApp) {
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_graph_editor_shortcuts_split_no_replay_and_session_fallback() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();

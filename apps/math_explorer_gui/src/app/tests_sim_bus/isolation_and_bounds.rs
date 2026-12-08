@@ -94,9 +94,7 @@ fn test_mws_envelope_preserves_link_topology_and_pane_source() {
     use crate::tabs::graph_theory::algorithm_visualizer::AlgorithmVisualizerTool;
     use crate::tabs::graph_theory::graph_editor::GraphEditorTool;
 
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_link_topology(Some(&ctx), true);

@@ -124,7 +124,7 @@ fn verify_bar_or_arrow_tool(
         "PNG must contain non-background figure pixels"
     );
     if let Some(path) = screenshot_path {
-        let _ = std::fs::write(path, &png);
+        let _ = std::fs::write(crate::test_isolation::unique_temp_artifact_path(path), &png);
     }
 
     run_deferred_frame(&mut framework, ExportFormat::Svg);
@@ -196,7 +196,7 @@ fn verify_single_raster_case(tool_name: &str, screenshot_path: Option<&str>) {
         .unwrap_or_else(|| panic!("{tool_name} PNG missing"));
     assert!(count_distinct_colors(&png) >= 2);
     if let Some(path) = screenshot_path {
-        let _ = std::fs::write(path, &png);
+        let _ = std::fs::write(crate::test_isolation::unique_temp_artifact_path(path), &png);
     }
 
     run_deferred_frame(&mut framework, ExportFormat::Svg);

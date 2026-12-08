@@ -28,9 +28,7 @@ fn collect_rendered_texts(shapes: &[egui::epaint::Shape], out: &mut Vec<String>)
 
 #[test]
 fn test_complex_mapping_caps_contour_work_and_announces_budget_once() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     clear_test_announcements();
 
     let mut tool = ComplexMappingTool {
@@ -117,14 +115,15 @@ fn assert_starter_presets_and_export_png(ctx: &egui::Context, tool: ComplexMappi
         .as_deref()
         .expect("export budgeted complex mapping contours PNG");
     assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
-    let _ = std::fs::write("/tmp/complex_mapping_budget_contours.png", png);
+    let _ = std::fs::write(
+        crate::test_isolation::unique_temp_artifact_path("complex_mapping_budget_contours.png"),
+        png,
+    );
 }
 
 #[test]
 fn test_complex_mapping_rejects_oversized_url_and_state_custom_formulas() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     clear_test_announcements();
 
     let mut abusive = String::from("z");
@@ -217,5 +216,8 @@ fn assert_255_node_complex_url_shader_and_png() {
     });
     let png = fw.export_queue.last_exported_bytes.as_deref().unwrap();
     assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
-    let _ = std::fs::write("/tmp/complex_mapping_bounded_ast_budget.png", png);
+    let _ = std::fs::write(
+        crate::test_isolation::unique_temp_artifact_path("complex_mapping_bounded_ast_budget.png"),
+        png,
+    );
 }

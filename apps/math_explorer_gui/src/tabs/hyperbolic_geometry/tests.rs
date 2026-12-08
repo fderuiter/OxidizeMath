@@ -282,7 +282,7 @@ fn downcast_pane_tool_mut<T: 'static>(
 
 #[test]
 fn test_multi_pane_ws_compressed_url_roundtrip_for_hyperbolic_tools() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = crate::app::MathExplorerApp::default();
     let hyp_idx = app
         .tabs

@@ -135,7 +135,7 @@ fn test_favoritism_single_tool_hides_framework_sidebar_and_exports_data_and_png(
         );
     }
     let _ = std::fs::write(
-        "/tmp/favoritism_leaderboard.png",
+        crate::test_isolation::unique_temp_artifact_path("favoritism_leaderboard.png"),
         tab.framework
             .export_queue
             .last_exported_bytes

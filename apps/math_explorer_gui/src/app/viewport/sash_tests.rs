@@ -67,7 +67,7 @@ fn shape_uses_stroke(shape: &egui::Shape, target: egui::Color32) -> bool {
 
 #[test]
 fn test_tab_navigation_reaches_and_leaves_split_sash_in_dual_layouts() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     for layout in [
         ViewportLayout::SplitHorizontal,
         ViewportLayout::SplitVertical,
@@ -116,7 +116,7 @@ fn test_tab_navigation_reaches_and_leaves_split_sash_in_dual_layouts() {
 
 #[test]
 fn test_quad_grid_and_single_layouts_do_not_expose_split_sash() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     for layout in [ViewportLayout::Single, ViewportLayout::QuadGrid] {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
@@ -149,7 +149,7 @@ fn test_quad_grid_and_single_layouts_do_not_expose_split_sash() {
 
 #[test]
 fn test_arrow_keys_step_five_percent_and_clamp_strictly() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_layout(ViewportLayout::SplitHorizontal);
@@ -223,7 +223,7 @@ fn test_arrow_keys_step_five_percent_and_clamp_strictly() {
 
 #[test]
 fn test_shift_arrow_precision_steps_and_home_enter_reset() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_layout(ViewportLayout::SplitVertical);
@@ -288,7 +288,7 @@ fn test_shift_arrow_precision_steps_and_home_enter_reset() {
 
 #[test]
 fn test_accesskit_splitter_role_value_and_widget_info() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -333,7 +333,7 @@ fn test_accesskit_splitter_role_value_and_widget_info() {
 
 #[test]
 fn test_accesskit_splitter_actions_update_ratio_and_announce() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -387,7 +387,7 @@ fn test_accesskit_splitter_actions_update_ratio_and_announce() {
 
 #[test]
 fn test_focus_outline_rendering_and_theme_contrast() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     for theme in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast] {
         let visuals = theme.visuals();
         let outline = focus_outline_color(&visuals);
@@ -416,7 +416,7 @@ fn test_focus_outline_rendering_and_theme_contrast() {
 
 #[test]
 fn test_pointer_drag_and_cursor_icons_preserved() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_layout(ViewportLayout::SplitHorizontal);

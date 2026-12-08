@@ -273,7 +273,7 @@ mod tests {
 
     #[test]
     fn test_handle_duplicate_and_comparison_sync_menu_events() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        crate::test_isolation::reset_thread_local_gui_mocks();
         let ctx = egui::Context::default();
         let mut app = MathExplorerApp::default();
         assert!(handle_view_layout_event(
@@ -331,7 +331,7 @@ mod tests {
 
     #[test]
     fn test_handle_quad_pair_swap_rotation_and_focus_pane_events() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        crate::test_isolation::reset_thread_local_gui_mocks();
         let ctx = egui::Context::default();
         let mut app = MathExplorerApp::default();
         app.set_layout(ViewportLayout::QuadGrid);
@@ -372,7 +372,7 @@ mod tests {
 
     #[test]
     fn test_setup_macos_menu_and_share_link_event_safe_on_worker_threads() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        crate::test_isolation::reset_thread_local_gui_mocks();
         let _ = crate::url_state::take_last_copied_share_url();
         let ctx = egui::Context::default();
         let mut app = MathExplorerApp::default();

@@ -103,7 +103,12 @@ fn export_r0_intervention_plot(r0_bridged: f64, r0_spokes: f64, r0_severed: f64)
     )];
     let opts = egui_plot::export::ExportOptions::default();
     if let Ok(png) = egui_plot::export::export_custom_png(&datasets, &opts) {
-        let _ = std::fs::write("/tmp/shared_topology_intervention_comparison.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(
+                "shared_topology_intervention_comparison.png",
+            ),
+            png,
+        );
     }
 }
 
@@ -142,9 +147,7 @@ fn test_live_graph_edit_propagates_across_layouts_and_interventions() {
     use crate::tabs::graph_theory::graph_editor::GraphEditorTool;
     use crate::tabs::graph_theory::network_metrics::NetworkMetricsTool;
 
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_link_topology(Some(&ctx), true);
@@ -228,9 +231,7 @@ fn test_ising_and_replicator_sync_with_live_bridge_removal() {
     use crate::tabs::graph_theory::graph_editor::GraphEditorTool;
     use crate::tabs::solid_state::ising::IsingModelTool;
 
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_link_topology(Some(&ctx), true);
@@ -280,9 +281,7 @@ fn test_neural_clamping_badge_directed_synapses_and_local_preset_opt_out() {
     use crate::tabs::graph_theory::graph_editor::GraphEditorTool;
     use crate::tabs::neuroscience::neural_network_viz::NeuralNetworkVizTool;
 
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_link_topology(Some(&ctx), true);

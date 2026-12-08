@@ -298,9 +298,6 @@ fn test_ising_spin_painting_boundary_pinning_rle_and_url_roundtrip() {
     let mut runner = IsingModelTool::build_runner(&restored.params);
     runner.step();
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             runner.step();
         });

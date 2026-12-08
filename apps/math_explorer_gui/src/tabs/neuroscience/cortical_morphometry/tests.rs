@@ -218,9 +218,6 @@ fn test_cached_thickness_workspace_reuses_buffers_with_zero_allocations() {
     let pial = tool.cache.pial_surface.clone().expect("pial mesh cached");
     let baseline = tool.cache.thickness_mm.clone();
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ((), metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         tool.cache.evaluate_thickness(&white, &pial);
     });

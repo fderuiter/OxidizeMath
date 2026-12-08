@@ -356,9 +356,6 @@ fn test_initial_bloch_angles_preset_url_round_trip_and_zero_alloc_step() {
         )
         .is_err());
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     VerifiedEngine::run_verified(|| {
         for idx in 0..1_000usize {
             restored.b_field[0] = ((idx % 8) as f64) * 0.25;

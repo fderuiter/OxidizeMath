@@ -98,7 +98,7 @@ fn select_pane_tool(app: &mut MathExplorerApp, pane: usize, tool_id: &str) {
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
 #[test]
 fn test_pipeline_dag_rejects_self_loops_and_cycles_with_twin_slot_aria() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut dag = PanePipelineDag::default();
     assert_eq!(
         dag.connect(0, 0, DataflowStreamKind::GraphTopology),
@@ -208,7 +208,7 @@ fn test_pipeline_dag_remaps_swap_rotate_clone_and_prune_inactive() {
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
 #[test]
 fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_layout(ViewportLayout::SplitHorizontal);
@@ -279,7 +279,7 @@ fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
 #[test]
 fn test_tampered_cyclic_pipeline_url_rejected_atomically() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let baseline_tab = app.selected_tab;
@@ -323,7 +323,7 @@ fn test_tampered_cyclic_pipeline_url_rejected_atomically() {
 #[cfg(all(feature = "pure_math", feature = "epidemiology", feature = "biology"))]
 #[test]
 fn test_over_200_node_pipeline_url_rejected_atomically() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
 

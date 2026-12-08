@@ -89,7 +89,7 @@ fn test_motion_preference_resolution() {
 
 #[test]
 fn test_disabling_character_shortcuts_gates_questionmark_but_keeps_ctrl_slash() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();

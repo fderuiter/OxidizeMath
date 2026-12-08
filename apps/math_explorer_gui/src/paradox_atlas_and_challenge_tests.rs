@@ -40,9 +40,6 @@ fn contrast_on_black(c: egui::Color32) -> f64 {
 
 fn assert_cartographer_zero_alloc_and_contrast<C: RegimeCartographer>(cart: &C) {
     let axes = cart.axes();
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         for sy in 0..32 {
             for sx in 0..32 {
@@ -58,7 +55,7 @@ fn assert_cartographer_zero_alloc_and_contrast<C: RegimeCartographer>(cart: &C) 
 
 #[test]
 fn test_parrondo_metadata_command_palette_and_citation_disambiguation() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut ids = HashSet::new();
     let mut names = HashSet::new();
     for meta in inventory::iter::<ToolMetadata> {
@@ -116,7 +113,7 @@ fn test_parrondo_metadata_command_palette_and_citation_disambiguation() {
 
 #[test]
 fn test_legacy_parrondo_url_alias_routing() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let fin_preset = r#"{"metadata":{"schema_version":"1.0","title":"Legacy Kelly","domain":"financial_math","timestamp":"2026-11-23T00:00:00Z"},"config":{"p_a_base":0.49,"p_b0_base":0.11,"p_b1_base":0.74,"epsilon":0.006,"modulus":3,"schedule":"AABB","num_walkers":128,"num_steps":120,"seed":7,"view_mode":"SplitOverview"}}"#;
     let px_preset = r#"{"metadata":{"schema_version":"1.0","title":"Legacy Jump","domain":"paradox_lab","timestamp":"2026-11-23T00:00:00Z"},"config":{"bias_epsilon":0.007,"mix_gamma":0.42,"jump_switch_rate":1.8,"variant":"HistoryDependent","focus_schedule":"RandomMix","steps":90,"walkers":128,"seed":9}}"#;
     let fin_hash = format!(
@@ -160,7 +157,7 @@ fn test_legacy_parrondo_url_alias_routing() {
 
 #[test]
 fn test_legacy_parrondo_session_alias_routing() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let legacy_px_session = r#"{"selected_tool_index":1,"selected_tool_name":"Parrondo's Paradox","show_theory_portal":false,"tool_states":{"Parrondo's Paradox":{"bias_epsilon":0.009,"mix_gamma":0.33,"jump_switch_rate":1.5,"variant":"CapitalDependent","focus_schedule":"PeriodicABB","steps":80,"walkers":64,"seed":11}}}"#;
     let mut px_fw = SimulationFramework::new("paradox_lab");
     px_fw.load_state(legacy_px_session);
@@ -332,7 +329,7 @@ fn collect_button_labels(fw: &mut SimulationFramework, domain: &'static str) -> 
 
 #[test]
 fn test_paradox_stories_and_ast_challenges_unsolved_to_solved() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     for story_id in [
         "parrondo_kelly_ratchet_tour",
         "parrondo_jump_ratchet_tour",
@@ -383,7 +380,7 @@ fn test_paradox_stories_and_ast_challenges_unsolved_to_solved() {
 
 #[test]
 fn test_braess_and_simpson_spoiler_buttons_gated_during_challenges() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut braess_fw = SimulationFramework::new("paradox_lab");
     braess_fw.select_tool_by_name("BraessNetworkParadoxTool");
     assert!(collect_button_labels(&mut braess_fw, "paradox_lab")
@@ -420,7 +417,7 @@ fn test_braess_and_simpson_spoiler_buttons_gated_during_challenges() {
 
 #[test]
 fn test_live_ast_sandbox_custom_bounds_and_controller_teleport_clamping() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut braess_fw = SimulationFramework::new("paradox_lab");
     braess_fw
         .launch_challenge(find_goal_challenge("braess_pigou_pricing_challenge"))

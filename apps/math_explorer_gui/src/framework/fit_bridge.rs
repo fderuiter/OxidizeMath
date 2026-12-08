@@ -152,9 +152,6 @@ mod tests {
         assert!(fit.to_python_fn().is_ok());
 
         // Evaluating the fitted curve at 100 points performs zero heap allocations
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let (acc, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
             let mut sum = 0.0;
             for i in 0..100 {

@@ -80,10 +80,12 @@ pub(crate) fn poll_app_telemetry() -> Vec<TelemetryEvent> {
 /// events emitted by unrelated parallel test threads in the shared registry queue.
 #[cfg(test)]
 pub(crate) fn poll_app_telemetry() -> Vec<TelemetryEvent> {
+    let _read_guard = crate::test_isolation::read_telemetry_registry_for_poll();
+    let allow_untagged = crate::test_isolation::holds_telemetry_registry_lock();
     let current = current_thread_label();
     let mut local = Vec::new();
     for ev in global_registry().try_recv_all() {
-        if ev.thread_name.is_none() || ev.thread_name == current {
+        if (allow_untagged && ev.thread_name.is_none()) || ev.thread_name == current {
             local.push(ev);
         } else {
             global_registry().emit(ev);
@@ -98,7 +100,7 @@ mod tests {
 
     #[test]
     fn test_poll_app_telemetry_isolates_foreign_thread_events() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        let _guard = crate::test_isolation::lock_telemetry_registry_test();
         let _ = global_registry().try_recv_all();
 
         std::thread::Builder::new()
@@ -144,7 +146,7 @@ mod tests {
 
     #[test]
     fn test_emit_diagnostic_bridges_domain_errors_with_thread_isolation() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        let _guard = crate::test_isolation::lock_telemetry_registry_test();
         let _ = global_registry().try_recv_all();
 
         std::thread::Builder::new()

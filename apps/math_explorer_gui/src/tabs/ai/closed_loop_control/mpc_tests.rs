@@ -75,9 +75,6 @@ fn test_mpc_controller_holds_pk_twin_in_therapeutic_window_without_cold_start_ov
 
     let total_steps = 100usize;
     let (in_window_count, max_cp, max_open_cp) = {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let ((in_win, peak_cp, peak_open), _) =
             verified_engine::engine::VerifiedEngine::run_verified(|| {
                 let (mut inside, mut c_max, mut open_max) = (0usize, 0.0_f64, 0.0_f64);

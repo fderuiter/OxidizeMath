@@ -111,9 +111,6 @@ fn test_tool_state_bounds_object_member_limits_and_zero_alloc() {
         .is_err()
     );
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let sample = "{\"alpha\":[1,2,3],\"beta\":{\"x\":10,\"y\":20}}";
     let (res, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         ToolStateBounds::DEFAULT.validate_json(sample)

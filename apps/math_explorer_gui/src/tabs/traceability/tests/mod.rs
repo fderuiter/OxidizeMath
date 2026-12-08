@@ -8,9 +8,17 @@ mod snapshot_tests;
 #[cfg(not(target_arch = "wasm32"))]
 mod workspace_root_tests;
 
+static TRACEABILITY_CWD_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+pub(super) fn lock_traceability_cwd_test() -> std::sync::MutexGuard<'static, ()> {
+    TRACEABILITY_CWD_MUTEX
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+}
+
 #[test]
 fn test_traceability_initial_state_transitions_to_scanning() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = lock_traceability_cwd_test();
     let mut tab = TraceabilityTab::default();
     assert_eq!(tab.state, TraceabilityScanState::Idle);
     assert!(!tab.has_initial_scan);
@@ -131,7 +139,7 @@ fn test_traceability_channel_disconnect_transitions_to_failed() {
 
 #[test]
 fn test_traceability_retry_clears_error_and_rescans() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = lock_traceability_cwd_test();
     let mut tab = TraceabilityTab {
         has_initial_scan: true,
         state: TraceabilityScanState::Failed("IO error".to_string()),
@@ -225,7 +233,10 @@ fn test_traceability_failure_screenshot_generation() {
     )];
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&sample_datasets, &options) {
-        let _ = std::fs::write("/tmp/traceability_failure_state.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("traceability_failure_state.png"),
+            png_data,
+        );
     }
 }
 
@@ -302,7 +313,7 @@ fn wait_for_scan_completion(tab: &mut TraceabilityTab) {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_traceability_load_state_rejects_outside_workspace_and_traversal() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = lock_traceability_cwd_test();
     let pid = std::process::id();
     let canary_dir = std::env::temp_dir().join(format!("oxidize_canary_outside_{}", pid));
     let canary_papers = canary_dir.join("papers");
@@ -354,7 +365,7 @@ fn test_traceability_load_state_rejects_outside_workspace_and_traversal() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_traceability_non_workspace_cwd_rejects_mws_session() {
-    let _mutex = crate::reflective_ui::tests::lock_test_mutex();
+    let _mutex = lock_traceability_cwd_test();
     let cwd_guard = workspace_root_tests::CwdRestoreGuard::capture();
     let expected_cwd = cwd_guard.original().to_path_buf();
     let (external_canary_dir, fake_home, home_project_dir) =
@@ -392,7 +403,7 @@ fn test_traceability_non_workspace_cwd_rejects_mws_session() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_traceability_edge_cases_empty_nonexistent_and_valid_subdir() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = lock_traceability_cwd_test();
     let pid = std::process::id();
     let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
     let scratch_base = ws_root
@@ -435,7 +446,7 @@ fn test_traceability_edge_cases_empty_nonexistent_and_valid_subdir() {
 #[cfg(unix)]
 #[test]
 fn test_traceability_rejects_symlink_resolving_outside_workspace() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = lock_traceability_cwd_test();
     let pid = std::process::id();
     let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
     let scratch_base = ws_root
@@ -473,7 +484,12 @@ fn test_traceability_rejects_symlink_resolving_outside_workspace() {
     ];
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/traceability_repo_path_validation.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(
+                "traceability_repo_path_validation.png",
+            ),
+            png_data,
+        );
     }
 
     let _ = std::fs::remove_dir_all(&external_dir);

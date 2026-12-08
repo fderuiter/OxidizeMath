@@ -408,9 +408,6 @@ fn test_coupled_expression_bank_shared_params_transient_edits_and_zero_alloc() {
     // Zero heap allocations under VerifiedAllocator during inner-loop evaluation
     bank.set_expressions(&["a * y - b * y * v", "d * y * v - g * v"]);
     assert!(bank.is_valid());
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let compiled = bank.active_compiled();
     let params = bank.param_slice();
     let (acc, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {

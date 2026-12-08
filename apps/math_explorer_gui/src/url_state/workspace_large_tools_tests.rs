@@ -253,7 +253,7 @@ fn assert_large_tool_ws_roundtrip(ctx: &egui::Context, slug: &str, tool_id: &str
 
 #[test]
 fn test_five_large_state_tools_exceeding_4kib_roundtrip_via_ws_within_8kib_fragment() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let cases = [
         (
             "graph_theory",
@@ -289,7 +289,7 @@ fn test_five_large_state_tools_exceeding_4kib_roundtrip_via_ws_within_8kib_fragm
 
 #[test]
 fn test_oversized_32kib_workspace_clears_url_hash_and_recommends_mws_export() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = MathExplorerApp::default();
     let ctx = egui::Context::default();
     let mut sync = UrlSyncController::default();
