@@ -1,0 +1,732 @@
+{
+  "domain_cs:src/cs/coding/ans.rs": [
+    {
+      "signature": "pub fn rans_decode_in_place (_ : & [u8] , _ : RansEncodedMeta , _ : & [u16] , _ : u32 , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CodingError >"
+    },
+    {
+      "signature": "pub fn rans_encode_in_place (_ : & [u8] , _ : & [u16] , _ : u32 , _ : & mut [u8] ,) -> Result < RansEncodedMeta , CodingError >"
+    },
+    {
+      "signature": "pub fn tans_decode_in_place (_ : & [u8] , _ : TansEncodedMeta , _ : & [u16] , _ : u32 , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CodingError >"
+    },
+    {
+      "signature": "pub fn tans_encode_in_place (_ : & [u8] , _ : & [u16] , _ : u32 , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < TansEncodedMeta , CodingError >"
+    },
+    {
+      "signature": "pub struct RansEncodedMeta"
+    },
+    {
+      "signature": "pub struct TansEncodedMeta"
+    }
+  ],
+  "domain_cs:src/cs/coding/crc_hamming.rs": [
+    {
+      "signature": "pub fn crc32_ieee (_ : & [u8]) -> u32"
+    },
+    {
+      "signature": "pub fn crc32_verify (_ : & [u8] , _ : u32) -> bool"
+    },
+    {
+      "signature": "pub fn hamming_secded_decode (_ : u8) -> Result < SecdedDecoded , CodingError >"
+    },
+    {
+      "signature": "pub fn hamming_secded_decode_slice_in_place (_ : & [u8] , _ : & mut [u8] ,) -> Result < usize , CodingError >"
+    },
+    {
+      "signature": "pub fn hamming_secded_encode (_ : u8) -> Result < u8 , CodingError >"
+    },
+    {
+      "signature": "pub fn hamming_secded_encode_slice_in_place (_ : & [u8] , _ : & mut [u8] ,) -> Result < () , CodingError >"
+    },
+    {
+      "signature": "pub struct SecdedDecoded"
+    }
+  ],
+  "domain_cs:src/cs/coding/ldpc_polar.rs": [
+    {
+      "signature": "pub fn ldpc_decode_min_sum_in_place (_ : & [f64] , _ : usize , _ : & [usize] , _ : & [usize] , _ : usize , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < LdpcDecodeReport , CodingError >"
+    },
+    {
+      "signature": "pub fn ldpc_syndrome_weight (_ : & [u8] , _ : usize , _ : & [usize] , _ : & [usize] ,) -> Result < usize , CodingError >"
+    },
+    {
+      "signature": "pub fn polar_decode_sc_in_place (_ : & [f64] , _ : & [u8] , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CodingError >"
+    },
+    {
+      "signature": "pub fn polar_encode_in_place (_ : & [u8] , _ : & [u8] , _ : & mut [u8] ,) -> Result < () , CodingError >"
+    },
+    {
+      "signature": "pub struct LdpcDecodeReport"
+    }
+  ],
+  "domain_cs:src/cs/coding/mod.rs": [
+    {
+      "signature": "pub use ans :: RansEncodedMeta"
+    },
+    {
+      "signature": "pub use ans :: TansEncodedMeta"
+    },
+    {
+      "signature": "pub use ans :: rans_decode_in_place"
+    },
+    {
+      "signature": "pub use ans :: rans_encode_in_place"
+    },
+    {
+      "signature": "pub use ans :: tans_decode_in_place"
+    },
+    {
+      "signature": "pub use ans :: tans_encode_in_place"
+    },
+    {
+      "signature": "pub use crc_hamming :: SecdedDecoded"
+    },
+    {
+      "signature": "pub use crc_hamming :: crc32_ieee"
+    },
+    {
+      "signature": "pub use crc_hamming :: crc32_verify"
+    },
+    {
+      "signature": "pub use crc_hamming :: hamming_secded_decode"
+    },
+    {
+      "signature": "pub use crc_hamming :: hamming_secded_decode_slice_in_place"
+    },
+    {
+      "signature": "pub use crc_hamming :: hamming_secded_encode"
+    },
+    {
+      "signature": "pub use crc_hamming :: hamming_secded_encode_slice_in_place"
+    },
+    {
+      "signature": "pub use ldpc_polar :: LdpcDecodeReport"
+    },
+    {
+      "signature": "pub use ldpc_polar :: ldpc_decode_min_sum_in_place"
+    },
+    {
+      "signature": "pub use ldpc_polar :: ldpc_syndrome_weight"
+    },
+    {
+      "signature": "pub use ldpc_polar :: polar_decode_sc_in_place"
+    },
+    {
+      "signature": "pub use ldpc_polar :: polar_encode_in_place"
+    },
+    {
+      "signature": "pub use reed_solomon :: RsDecodeReport"
+    },
+    {
+      "signature": "pub use reed_solomon :: gf256_inv"
+    },
+    {
+      "signature": "pub use reed_solomon :: gf256_mul"
+    },
+    {
+      "signature": "pub use reed_solomon :: reed_solomon_decode_in_place"
+    },
+    {
+      "signature": "pub use reed_solomon :: reed_solomon_encode_in_place"
+    }
+  ],
+  "domain_cs:src/cs/coding/reed_solomon.rs": [
+    {
+      "signature": "pub fn gf256_inv (_ : u8) -> Option < u8 >"
+    },
+    {
+      "signature": "pub fn gf256_mul (_ : u8 , _ : u8) -> u8"
+    },
+    {
+      "signature": "pub fn reed_solomon_decode_in_place (_ : & mut [u8] , _ : usize , _ : & mut CsScratch ,) -> Result < RsDecodeReport , CodingError >"
+    },
+    {
+      "signature": "pub fn reed_solomon_encode_in_place (_ : & [u8] , _ : usize , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CodingError >"
+    },
+    {
+      "signature": "pub struct RsDecodeReport"
+    }
+  ],
+  "domain_cs:src/cs/cryptography/keccak.rs": [
+    {
+      "signature": "impl KeccakSponge { pub const fn new_sha3_256 () -> Self }"
+    },
+    {
+      "signature": "impl KeccakSponge { pub const fn new_sha3_512 () -> Self }"
+    },
+    {
+      "signature": "impl KeccakSponge { pub const fn new_shake128 () -> Self }"
+    },
+    {
+      "signature": "impl KeccakSponge { pub const fn new_shake256 () -> Self }"
+    },
+    {
+      "signature": "impl KeccakSponge { pub fn absorb (& mut self , _ : & [u8]) }"
+    },
+    {
+      "signature": "impl KeccakSponge { pub fn finalize (& mut self) }"
+    },
+    {
+      "signature": "impl KeccakSponge { pub fn squeeze (& mut self , _ : & mut [u8]) }"
+    },
+    {
+      "signature": "pub fn keccak_f1600 (_ : & mut [u64 ; 25])"
+    },
+    {
+      "signature": "pub fn sha3_256 (_ : & [u8]) -> [u8 ; 32]"
+    },
+    {
+      "signature": "pub fn sha3_512 (_ : & [u8]) -> [u8 ; 64]"
+    },
+    {
+      "signature": "pub fn shake128 (_ : & [u8] , _ : & mut [u8])"
+    },
+    {
+      "signature": "pub fn shake256 (_ : & [u8] , _ : & mut [u8])"
+    },
+    {
+      "signature": "pub struct KeccakSponge"
+    }
+  ],
+  "domain_cs:src/cs/cryptography/ml_dsa.rs": [
+    {
+      "signature": "impl MlDsaSecurityLevel { pub const fn sizes (self) -> MlDsaKeySizes }"
+    },
+    {
+      "signature": "pub const ML_DSA_N : usize"
+    },
+    {
+      "signature": "pub const ML_DSA_Q : u64"
+    },
+    {
+      "signature": "pub enum MlDsaSecurityLevel"
+    },
+    {
+      "signature": "pub fn ml_dsa_keygen_in_place (_ : MlDsaSecurityLevel , _ : & [u8 ; 32] , _ : & mut [u8] , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+    },
+    {
+      "signature": "pub fn ml_dsa_sign_in_place (_ : MlDsaSecurityLevel , _ : & [u8] , _ : & [u8] , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+    },
+    {
+      "signature": "pub fn ml_dsa_verify_in_place (_ : MlDsaSecurityLevel , _ : & [u8] , _ : & [u8] , _ : & [u8] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+    },
+    {
+      "signature": "pub struct MlDsaKeySizes"
+    }
+  ],
+  "domain_cs:src/cs/cryptography/ml_kem.rs": [
+    {
+      "signature": "impl MlKemVariant { pub const fn sizes (self) -> MlKemSizes }"
+    },
+    {
+      "signature": "pub enum MlKemVariant"
+    },
+    {
+      "signature": "pub fn ml_kem_decaps_in_place (_ : MlKemVariant , _ : & [u8] , _ : & [u8] , _ : & mut [u8 ; 32] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+    },
+    {
+      "signature": "pub fn ml_kem_encaps_derand_in_place (_ : MlKemVariant , _ : & [u8] , _ : & [u8 ; 32] , _ : & mut [u8] , _ : & mut [u8 ; 32] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+    },
+    {
+      "signature": "pub fn ml_kem_encaps_in_place (_ : MlKemVariant , _ : & [u8] , _ : & mut OxidizeRng , _ : & mut [u8] , _ : & mut [u8 ; 32] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+    },
+    {
+      "signature": "pub fn ml_kem_keygen_derand_in_place (_ : MlKemVariant , _ : & [u8 ; 32] , _ : & [u8 ; 32] , _ : & mut [u8] , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+    },
+    {
+      "signature": "pub fn ml_kem_keygen_in_place (_ : MlKemVariant , _ : & mut OxidizeRng , _ : & mut [u8] , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < () , CryptoError >"
+    },
+    {
+      "signature": "pub struct MlKemSizes"
+    }
+  ],
+  "domain_cs:src/cs/cryptography/mod.rs": [
+    {
+      "signature": "pub use keccak :: KeccakSponge"
+    },
+    {
+      "signature": "pub use keccak :: sha3_256"
+    },
+    {
+      "signature": "pub use keccak :: sha3_512"
+    },
+    {
+      "signature": "pub use keccak :: shake128"
+    },
+    {
+      "signature": "pub use keccak :: shake256"
+    },
+    {
+      "signature": "pub use ml_dsa :: MlDsaKeySizes"
+    },
+    {
+      "signature": "pub use ml_dsa :: MlDsaSecurityLevel"
+    },
+    {
+      "signature": "pub use ml_dsa :: ml_dsa_keygen_in_place"
+    },
+    {
+      "signature": "pub use ml_dsa :: ml_dsa_sign_in_place"
+    },
+    {
+      "signature": "pub use ml_dsa :: ml_dsa_verify_in_place"
+    },
+    {
+      "signature": "pub use ml_kem :: MlKemSizes"
+    },
+    {
+      "signature": "pub use ml_kem :: MlKemVariant"
+    },
+    {
+      "signature": "pub use ml_kem :: ml_kem_decaps_in_place"
+    },
+    {
+      "signature": "pub use ml_kem :: ml_kem_encaps_derand_in_place"
+    },
+    {
+      "signature": "pub use ml_kem :: ml_kem_encaps_in_place"
+    },
+    {
+      "signature": "pub use ml_kem :: ml_kem_keygen_derand_in_place"
+    },
+    {
+      "signature": "pub use ml_kem :: ml_kem_keygen_in_place"
+    },
+    {
+      "signature": "pub use pairings :: BilinearPairingCurve"
+    },
+    {
+      "signature": "pub use pairings :: Fp2Element"
+    },
+    {
+      "signature": "pub use pairings :: PairingPoint"
+    },
+    {
+      "signature": "pub use pairings :: tate_pairing"
+    },
+    {
+      "signature": "pub use pairings :: tate_pairing_with_distortion"
+    },
+    {
+      "signature": "pub use signatures :: EcdsaP256PublicKey"
+    },
+    {
+      "signature": "pub use signatures :: EcdsaP256Signature"
+    },
+    {
+      "signature": "pub use signatures :: Ed25519PublicKey"
+    },
+    {
+      "signature": "pub use signatures :: Ed25519Signature"
+    },
+    {
+      "signature": "pub use signatures :: ecdsa_p256_public_key"
+    },
+    {
+      "signature": "pub use signatures :: ecdsa_p256_sign"
+    },
+    {
+      "signature": "pub use signatures :: ecdsa_p256_verify"
+    },
+    {
+      "signature": "pub use signatures :: ed25519_public_key"
+    },
+    {
+      "signature": "pub use signatures :: ed25519_sign"
+    },
+    {
+      "signature": "pub use signatures :: ed25519_verify"
+    }
+  ],
+  "domain_cs:src/cs/cryptography/pairings.rs": [
+    {
+      "signature": "impl BilinearPairingCurve { pub fn add (& self , _ : PairingPoint , _ : PairingPoint) -> PairingPoint }"
+    },
+    {
+      "signature": "impl BilinearPairingCurve { pub fn is_on_curve (& self , _ : PairingPoint) -> bool }"
+    },
+    {
+      "signature": "impl BilinearPairingCurve { pub fn new (_ : u64 , _ : u64) -> Result < Self , CryptoError > }"
+    },
+    {
+      "signature": "impl BilinearPairingCurve { pub fn scalar_mul (& self , _ : PairingPoint , _ : u64) -> PairingPoint }"
+    },
+    {
+      "signature": "impl Fp2Element { pub const fn from_fp (_ : u64 , _ : u64) -> Self }"
+    },
+    {
+      "signature": "impl Fp2Element { pub const fn one () -> Self }"
+    },
+    {
+      "signature": "impl Fp2Element { pub const fn zero () -> Self }"
+    },
+    {
+      "signature": "impl Fp2Element { pub fn add (self , _ : Self , _ : u64) -> Self }"
+    },
+    {
+      "signature": "impl Fp2Element { pub fn inv (self , _ : u64) -> Option < Self > }"
+    },
+    {
+      "signature": "impl Fp2Element { pub fn mul (self , _ : Self , _ : u64) -> Self }"
+    },
+    {
+      "signature": "impl Fp2Element { pub fn pow_u128 (self , _ : u128 , _ : u64) -> Self }"
+    },
+    {
+      "signature": "impl Fp2Element { pub fn sub (self , _ : Self , _ : u64) -> Self }"
+    },
+    {
+      "signature": "impl PairingPoint { pub const fn from_fp (_ : u64 , _ : u64 , _ : u64) -> Self }"
+    },
+    {
+      "signature": "impl PairingPoint { pub fn distortion_map (self , _ : u64) -> Self }"
+    },
+    {
+      "signature": "pub enum PairingPoint"
+    },
+    {
+      "signature": "pub fn tate_pairing (_ : & BilinearPairingCurve , _ : PairingPoint , _ : PairingPoint ,) -> Result < Fp2Element , CryptoError >"
+    },
+    {
+      "signature": "pub fn tate_pairing_with_distortion (_ : & BilinearPairingCurve , _ : PairingPoint , _ : PairingPoint ,) -> Result < Fp2Element , CryptoError >"
+    },
+    {
+      "signature": "pub struct BilinearPairingCurve"
+    },
+    {
+      "signature": "pub struct Fp2Element"
+    }
+  ],
+  "domain_cs:src/cs/cryptography/signatures.rs": [
+    {
+      "signature": "pub fn ecdsa_p256_public_key (_ : & [u64 ; 4]) -> Result < EcdsaP256PublicKey , CryptoError >"
+    },
+    {
+      "signature": "pub fn ecdsa_p256_sign (_ : & [u64 ; 4] , _ : & [u8] ,) -> Result < EcdsaP256Signature , CryptoError >"
+    },
+    {
+      "signature": "pub fn ecdsa_p256_verify (_ : & EcdsaP256PublicKey , _ : & [u8] , _ : & EcdsaP256Signature ,) -> Result < () , CryptoError >"
+    },
+    {
+      "signature": "pub struct EcdsaP256PublicKey"
+    },
+    {
+      "signature": "pub struct EcdsaP256Signature"
+    },
+    {
+      "signature": "pub use super :: ed25519 :: Ed25519PublicKey"
+    },
+    {
+      "signature": "pub use super :: ed25519 :: Ed25519Signature"
+    },
+    {
+      "signature": "pub use super :: ed25519 :: ed25519_public_key"
+    },
+    {
+      "signature": "pub use super :: ed25519 :: ed25519_sign"
+    },
+    {
+      "signature": "pub use super :: ed25519 :: ed25519_verify"
+    }
+  ],
+  "domain_cs:src/cs/formal_verification/automata.rs": [
+    {
+      "signature": "pub const NFA_EPSILON : u16"
+    },
+    {
+      "signature": "pub fn dfa_accepts (_ : & DfaView < '_ > , _ : & [usize]) -> Result < bool , FormalVerificationError >"
+    },
+    {
+      "signature": "pub fn dfa_is_empty_in_place (_ : & DfaView < '_ > , _ : & mut CsScratch ,) -> Result < bool , FormalVerificationError >"
+    },
+    {
+      "signature": "pub fn dfa_product_empty_in_place (_ : & DfaView < '_ > , _ : & DfaView < '_ > , _ : & mut CsScratch ,) -> Result < bool , FormalVerificationError >"
+    },
+    {
+      "signature": "pub fn nfa_accepts_in_place (_ : & NfaView < '_ > , _ : & [u16] , _ : & mut CsScratch ,) -> Result < bool , FormalVerificationError >"
+    },
+    {
+      "signature": "pub struct DfaView < 'a >"
+    },
+    {
+      "signature": "pub struct NfaTransition"
+    },
+    {
+      "signature": "pub struct NfaView < 'a >"
+    }
+  ],
+  "domain_cs:src/cs/formal_verification/mod.rs": [
+    {
+      "signature": "pub use automata :: DfaView"
+    },
+    {
+      "signature": "pub use automata :: NFA_EPSILON"
+    },
+    {
+      "signature": "pub use automata :: NfaTransition"
+    },
+    {
+      "signature": "pub use automata :: NfaView"
+    },
+    {
+      "signature": "pub use automata :: dfa_accepts"
+    },
+    {
+      "signature": "pub use automata :: dfa_is_empty_in_place"
+    },
+    {
+      "signature": "pub use automata :: dfa_product_empty_in_place"
+    },
+    {
+      "signature": "pub use automata :: nfa_accepts_in_place"
+    },
+    {
+      "signature": "pub use sat :: Gate"
+    },
+    {
+      "signature": "pub use sat :: SatStatus"
+    },
+    {
+      "signature": "pub use sat :: TseitinSummary"
+    },
+    {
+      "signature": "pub use sat :: solve_sat_in_place"
+    },
+    {
+      "signature": "pub use sat :: tseitin_encode_in_place"
+    },
+    {
+      "signature": "pub use smt_diff :: DiffConstraint"
+    },
+    {
+      "signature": "pub use smt_diff :: SmtStatus"
+    },
+    {
+      "signature": "pub use smt_diff :: solve_diff_logic_in_place"
+    },
+    {
+      "signature": "pub use smt_diff :: solve_smt_diff_cnf_in_place"
+    },
+    {
+      "signature": "pub use temporal :: CtlNode"
+    },
+    {
+      "signature": "pub use temporal :: KripkeView"
+    },
+    {
+      "signature": "pub use temporal :: LtlCheckResult"
+    },
+    {
+      "signature": "pub use temporal :: LtlProperty"
+    },
+    {
+      "signature": "pub use temporal :: check_ctl_in_place"
+    },
+    {
+      "signature": "pub use temporal :: check_ltl_in_place"
+    }
+  ],
+  "domain_cs:src/cs/formal_verification/sat.rs": [
+    {
+      "signature": "pub enum SatStatus"
+    },
+    {
+      "signature": "pub fn solve_sat_in_place (_ : usize , _ : & [i32] , _ : & [usize] , _ : usize , _ : & mut [i8] , _ : & mut CsScratch ,) -> Result < SatStatus , FormalVerificationError >"
+    },
+    {
+      "signature": "pub use super :: tseitin :: Gate"
+    },
+    {
+      "signature": "pub use super :: tseitin :: TseitinSummary"
+    },
+    {
+      "signature": "pub use super :: tseitin :: tseitin_encode_in_place"
+    }
+  ],
+  "domain_cs:src/cs/formal_verification/smt_diff.rs": [
+    {
+      "signature": "pub enum SmtStatus"
+    },
+    {
+      "signature": "pub fn solve_diff_logic_in_place (_ : usize , _ : & [DiffConstraint] , _ : & mut [i64] , _ : & mut CsScratch ,) -> Result < SmtStatus , FormalVerificationError >"
+    },
+    {
+      "signature": "pub fn solve_smt_diff_cnf_in_place (_ : usize , _ : usize , _ : & [i32] , _ : & [usize] , _ : & [(usize , DiffConstraint)] , _ : usize , _ : & mut [i8] , _ : & mut [i64] , _ : & mut CsScratch ,) -> Result < SmtStatus , FormalVerificationError >"
+    },
+    {
+      "signature": "pub struct DiffConstraint"
+    }
+  ],
+  "domain_cs:src/cs/formal_verification/temporal.rs": [
+    {
+      "signature": "pub enum CtlNode"
+    },
+    {
+      "signature": "pub enum LtlProperty"
+    },
+    {
+      "signature": "pub fn check_ctl_in_place (_ : & KripkeView < '_ > , _ : & [CtlNode] , _ : usize , _ : & mut [u8] , _ : & mut CsScratch ,) -> Result < bool , FormalVerificationError >"
+    },
+    {
+      "signature": "pub fn check_ltl_in_place (_ : & KripkeView < '_ > , _ : LtlProperty , _ : & mut [usize] , _ : & mut CsScratch ,) -> Result < LtlCheckResult , FormalVerificationError >"
+    },
+    {
+      "signature": "pub struct KripkeView < 'a >"
+    },
+    {
+      "signature": "pub struct LtlCheckResult"
+    }
+  ],
+  "domain_cs:src/cs/mod.rs": [
+    {
+      "signature": "impl CsScratch { pub const fn byte_capacity (& self) -> usize }"
+    },
+    {
+      "signature": "impl CsScratch { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl CsScratch { pub fn as_arena (& mut self) -> ByteArena < '_ > }"
+    },
+    {
+      "signature": "impl CsScratch { pub fn cursor (& mut self) -> ByteCursor < '_ > }"
+    },
+    {
+      "signature": "impl CsScratch { pub fn ensure_capacity (& mut self , _ : usize) -> Result < () , ArenaError > }"
+    },
+    {
+      "signature": "impl CsScratch { pub fn reset (& mut self) }"
+    },
+    {
+      "signature": "impl CsScratch { pub fn try_with_capacity (_ : usize) -> Result < Self , ArenaError > }"
+    },
+    {
+      "signature": "impl CsScratch { pub fn with_capacity (_ : usize) -> Self }"
+    },
+    {
+      "signature": "pub struct CsScratch"
+    },
+    {
+      "signature": "pub use crate :: error"
+    }
+  ],
+  "domain_cs:src/error.rs": [
+    {
+      "signature": "pub enum CodingError"
+    },
+    {
+      "signature": "pub enum CryptoError"
+    },
+    {
+      "signature": "pub enum FormalVerificationError"
+    },
+    {
+      "signature": "pub use umbrella :: CsDomainError"
+    }
+  ],
+  "domain_cs:src/error/umbrella.rs": [
+    {
+      "signature": "pub enum CsDomainError"
+    }
+  ],
+  "domain_cs:src/lib.rs": [
+    {
+      "signature": "pub mod __doctest_facade"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use crate :: cs }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: ast }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: bootstrap }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: constants }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: diagnostics }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_kernel }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_memory }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_scalars }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_types }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: petgraph }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: poi }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: primitives }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: pure_math }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: qmc }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rand }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: registry }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rng }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: series }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: wigner }"
+    },
+    {
+      "signature": "pub mod prelude"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: cs :: * }"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: error :: * }"
+    }
+  ]
+}
