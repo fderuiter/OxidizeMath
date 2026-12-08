@@ -23,9 +23,9 @@ impl ThemeMode {
     #[must_use]
     pub const fn data_theme(self) -> &'static str {
         match self {
-            ThemeMode::Dark => "dark",
-            ThemeMode::Light => "light",
-            ThemeMode::HighContrast => "high-contrast",
+            ThemeMode::Dark => crate::web_shell_contract::THEME_DARK_DATA_THEME,
+            ThemeMode::Light => crate::web_shell_contract::THEME_LIGHT_DATA_THEME,
+            ThemeMode::HighContrast => crate::web_shell_contract::THEME_HIGH_CONTRAST_DATA_THEME,
         }
     }
 
@@ -34,8 +34,9 @@ impl ThemeMode {
     #[must_use]
     pub const fn color_scheme(self) -> &'static str {
         match self {
-            ThemeMode::Dark | ThemeMode::HighContrast => "dark",
-            ThemeMode::Light => "light",
+            ThemeMode::Dark => crate::web_shell_contract::THEME_DARK_COLOR_SCHEME,
+            ThemeMode::Light => crate::web_shell_contract::THEME_LIGHT_COLOR_SCHEME,
+            ThemeMode::HighContrast => crate::web_shell_contract::THEME_HIGH_CONTRAST_COLOR_SCHEME,
         }
     }
 
@@ -44,9 +45,9 @@ impl ThemeMode {
     #[must_use]
     pub const fn theme_color_hex(self) -> &'static str {
         match self {
-            ThemeMode::Dark => "#121214",
-            ThemeMode::Light => "#f8f8f8",
-            ThemeMode::HighContrast => "#000000",
+            ThemeMode::Dark => crate::web_shell_contract::THEME_DARK_COLOR_HEX,
+            ThemeMode::Light => crate::web_shell_contract::THEME_LIGHT_COLOR_HEX,
+            ThemeMode::HighContrast => crate::web_shell_contract::THEME_HIGH_CONTRAST_COLOR_HEX,
         }
     }
 
@@ -72,12 +73,13 @@ impl ThemeMode {
     #[must_use]
     pub fn from_token(raw: &str) -> Option<Self> {
         let trimmed = raw.trim();
-        if trimmed.eq_ignore_ascii_case("dark") {
+        if trimmed.eq_ignore_ascii_case(crate::web_shell_contract::THEME_DARK_DATA_THEME) {
             Some(ThemeMode::Dark)
-        } else if trimmed.eq_ignore_ascii_case("light") {
+        } else if trimmed.eq_ignore_ascii_case(crate::web_shell_contract::THEME_LIGHT_DATA_THEME) {
             Some(ThemeMode::Light)
         } else if trimmed.eq_ignore_ascii_case("highcontrast")
-            || trimmed.eq_ignore_ascii_case("high-contrast")
+            || trimmed
+                .eq_ignore_ascii_case(crate::web_shell_contract::THEME_HIGH_CONTRAST_DATA_THEME)
             || trimmed.eq_ignore_ascii_case("high_contrast")
         {
             Some(ThemeMode::HighContrast)

@@ -1,18 +1,21 @@
 //! DOM, `localStorage`, and `window.__mathExplorerBoot` bridge helpers for [`super`].
 
 use crate::accessibility;
+use crate::web_shell_contract;
 use std::rc::Rc;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 
-pub(super) const LOSS_STATUS_MSG: &str =
-    "WebGL graphics context lost. Attempting automatic restoration; your workspace is preserved.";
-pub(super) const RESTORED_STATUS_MSG: &str =
-    "WebGL graphics context restored. Simulation workspace resumed.";
+pub(super) const LOSS_STATUS_MSG: &str = web_shell_contract::WEBGL_LOSS_STATUS_MSG;
+pub(super) const RESTORED_STATUS_MSG: &str = web_shell_contract::WEBGL_RESTORED_STATUS_MSG;
 
 fn boot_api(window: Option<&web_sys::Window>) -> Option<JsValue> {
     let win = window?;
-    let boot = js_sys::Reflect::get(win.as_ref(), &JsValue::from_str("__mathExplorerBoot")).ok()?;
+    let boot = js_sys::Reflect::get(
+        win.as_ref(),
+        &JsValue::from_str(web_shell_contract::GLOBAL_BOOT_API),
+    )
+    .ok()?;
     if boot.is_undefined() || boot.is_null() {
         None
     } else {
@@ -34,7 +37,7 @@ pub(super) fn persist_envelope_to_local_storage(
 }
 
 pub(super) fn set_canvas_inert(doc: &web_sys::Document, inert: bool) {
-    let Some(canvas) = doc.get_element_by_id("the_canvas_id") else {
+    let Some(canvas) = doc.get_element_by_id(web_shell_contract::DOM_ID_CANVAS) else {
         return;
     };
     if inert {
@@ -50,8 +53,9 @@ pub(super) fn set_canvas_inert(doc: &web_sys::Document, inert: bool) {
 }
 
 fn focus_active_overlay_control(doc: &web_sys::Document) {
-    let download_btn = doc.get_element_by_id("webgl_recovery_download_button");
-    let reload_btn = doc.get_element_by_id("webgl_recovery_reload_button");
+    let download_btn =
+        doc.get_element_by_id(web_shell_contract::DOM_ID_WEBGL_RECOVERY_DOWNLOAD_BUTTON);
+    let reload_btn = doc.get_element_by_id(web_shell_contract::DOM_ID_WEBGL_RECOVERY_RELOAD_BUTTON);
     let storage_blocked = download_btn
         .as_ref()
         .and_then(|b| b.get_attribute("data-storage-blocked"))
@@ -86,7 +90,8 @@ pub(crate) fn set_overlay_visible(doc: &web_sys::Document, visible: bool) {
         set_canvas_inert(doc, true);
         crate::bind_fallback_reload_listener(doc);
     }
-    if let Some(overlay) = doc.get_element_by_id("webgl_recovery_overlay") {
+    if let Some(overlay) = doc.get_element_by_id(web_shell_contract::DOM_ID_WEBGL_RECOVERY_OVERLAY)
+    {
         if visible {
             let _ = overlay.remove_attribute("hidden");
             let _ = overlay.set_attribute("aria-busy", "true");
@@ -129,8 +134,16 @@ where
     F: Fn() -> (String, String) + 'static,
 {
     let shared = Rc::new(read_snapshot);
-    bind_download_button_by_id(doc, "download_workspace_button", Rc::clone(&shared));
-    bind_download_button_by_id(doc, "webgl_recovery_download_button", shared);
+    bind_download_button_by_id(
+        doc,
+        web_shell_contract::DOM_ID_DOWNLOAD_WORKSPACE_BUTTON,
+        Rc::clone(&shared),
+    );
+    bind_download_button_by_id(
+        doc,
+        web_shell_contract::DOM_ID_WEBGL_RECOVERY_DOWNLOAD_BUTTON,
+        shared,
+    );
 }
 
 pub(crate) fn sync_fallback_download_buttons(
@@ -140,8 +153,8 @@ pub(crate) fn sync_fallback_download_buttons(
 ) {
     let blocked_str = if storage_blocked { "true" } else { "false" };
     for id in [
-        "download_workspace_button",
-        "webgl_recovery_download_button",
+        web_shell_contract::DOM_ID_DOWNLOAD_WORKSPACE_BUTTON,
+        web_shell_contract::DOM_ID_WEBGL_RECOVERY_DOWNLOAD_BUTTON,
     ] {
         if let Some(btn) = doc.get_element_by_id(id) {
             let _ = btn.set_attribute("data-storage-blocked", blocked_str);
@@ -213,7 +226,7 @@ pub(crate) fn notify_recovery_completed(window: Option<&web_sys::Window>, doc: &
     set_overlay_visible(doc, false);
     set_canvas_inert(doc, false);
     if let Some(canvas) = doc
-        .get_element_by_id("the_canvas_id")
+        .get_element_by_id(web_shell_contract::DOM_ID_CANVAS)
         .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
     {
         let _ = canvas.style().remove_property("display");

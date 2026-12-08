@@ -1,6 +1,17 @@
 //! WebAssembly pre-boot/post-boot DOM synchronization, boot sentinel clearing,
 //! Safe Mode detection, and `eframe::WebRunner` startup completion helpers.
 
+use crate::web_shell_contract;
+
+/// Returns `true` when `error_msg` matches any of the 14 declarative WebAssembly runtime trap tokens.
+#[must_use]
+pub(crate) fn is_runtime_trap_message(error_msg: &str) -> bool {
+    let lower = error_msg.to_ascii_lowercase();
+    web_shell_contract::RUNTIME_TRAP_TOKENS
+        .iter()
+        .any(|token| lower.contains(token))
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const fn is_safe_mode_quarantine_active() -> bool {
     false
@@ -26,7 +37,8 @@ pub(crate) fn is_error_boundary_active(doc: &web_sys::Document) -> bool {
     {
         return true;
     }
-    let Some(error_container) = doc.get_element_by_id("error_container") else {
+    let Some(error_container) = doc.get_element_by_id(web_shell_contract::DOM_ID_ERROR_CONTAINER)
+    else {
         return false;
     };
     if error_container
@@ -46,7 +58,7 @@ pub(crate) fn clear_global_wasm_bindings(window: Option<&web_sys::Window>) {
     if let Some(win) = window {
         let _ = js_sys::Reflect::delete_property(
             win.as_ref(),
-            &wasm_bindgen::JsValue::from_str("wasmBindings"),
+            &wasm_bindgen::JsValue::from_str(web_shell_contract::GLOBAL_WASM_BINDINGS),
         );
     }
 }
@@ -58,7 +70,7 @@ pub(crate) fn notify_js_boot_complete(window: Option<&web_sys::Window>) {
     };
     let Ok(boot) = js_sys::Reflect::get(
         win.as_ref(),
-        &wasm_bindgen::JsValue::from_str("__mathExplorerBoot"),
+        &wasm_bindgen::JsValue::from_str(web_shell_contract::GLOBAL_BOOT_API),
     ) else {
         return;
     };
@@ -97,8 +109,8 @@ fn bind_reload_button_by_id(doc: &web_sys::Document, id: &str) {
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn bind_fallback_reload_listener(doc: &web_sys::Document) {
-    bind_reload_button_by_id(doc, "webgl_reload_button");
-    bind_reload_button_by_id(doc, "webgl_recovery_reload_button");
+    bind_reload_button_by_id(doc, web_shell_contract::DOM_ID_RELOAD_BUTTON);
+    bind_reload_button_by_id(doc, web_shell_contract::DOM_ID_WEBGL_RECOVERY_RELOAD_BUTTON);
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -122,11 +134,11 @@ pub(crate) fn notify_first_interactive_frame_rendered() {
         let _ = root.set_attribute("data-first-frame-rendered", "true");
     }
     if let Ok(Some(storage)) = win.local_storage() {
-        let _ = storage.remove_item("math_explorer_boot_sentinel");
+        let _ = storage.remove_item(web_shell_contract::STORAGE_KEY_BOOT_SENTINEL);
     }
     if let Ok(boot) = js_sys::Reflect::get(
         win.as_ref(),
-        &wasm_bindgen::JsValue::from_str("__mathExplorerBoot"),
+        &wasm_bindgen::JsValue::from_str(web_shell_contract::GLOBAL_BOOT_API),
     ) {
         if !boot.is_undefined() && !boot.is_null() {
             if let Ok(mark_fn) = js_sys::Reflect::get(
@@ -147,7 +159,46 @@ fn clear_boot_sentinel_on_non_runtime_error(window: Option<&web_sys::Window>) {
         return;
     };
     if let Ok(Some(storage)) = win.local_storage() {
-        let _ = storage.remove_item("math_explorer_boot_sentinel");
+        let _ = storage.remove_item(web_shell_contract::STORAGE_KEY_BOOT_SENTINEL);
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn recovery_steps_for_category(category: &str) -> (&'static str, &'static [&'static str]) {
+    if category == web_shell_contract::ERROR_RUNTIME_CATEGORY {
+        (
+            web_shell_contract::ERROR_RUNTIME_HEADING,
+            web_shell_contract::ERROR_RUNTIME_STEPS,
+        )
+    } else {
+        (
+            web_shell_contract::ERROR_WEBGL_HEADING,
+            web_shell_contract::ERROR_WEBGL_STEPS,
+        )
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn populate_error_recovery_dom(doc: &web_sys::Document, category: &str) {
+    if category == web_shell_contract::ERROR_WEBGL_CATEGORY {
+        return;
+    }
+    let (heading, steps) = recovery_steps_for_category(category);
+    if let Some(heading_el) =
+        doc.get_element_by_id(web_shell_contract::DOM_ID_ERROR_RECOVERY_HEADING)
+    {
+        heading_el.set_text_content(Some(heading));
+    }
+    if let Some(list_el) = doc.get_element_by_id(web_shell_contract::DOM_ID_ERROR_RECOVERY_LIST) {
+        while let Some(child) = list_el.first_child() {
+            let _ = list_el.remove_child(&child);
+        }
+        for step in steps {
+            if let Ok(li) = doc.create_element("li") {
+                li.set_text_content(Some(step));
+                let _ = list_el.append_child(&li);
+            }
+        }
     }
 }
 
@@ -158,23 +209,26 @@ pub(crate) fn select_error_category_dom(
     title: &str,
     message: &str,
 ) {
-    if let Some(overlay) = doc.get_element_by_id("webgl_recovery_overlay") {
+    if let Some(overlay) = doc.get_element_by_id(web_shell_contract::DOM_ID_WEBGL_RECOVERY_OVERLAY)
+    {
         let _ = overlay.set_attribute("aria-busy", "false");
         let _ = overlay.set_attribute("hidden", "");
         let _ = overlay.set_attribute("style", "display: none;");
     }
-    if let Some(error_container) = doc.get_element_by_id("error_container") {
+    if let Some(error_container) = doc.get_element_by_id(web_shell_contract::DOM_ID_ERROR_CONTAINER)
+    {
         let _ = error_container.set_attribute("role", "region");
         let _ = error_container.remove_attribute("aria-live");
         let _ = error_container.set_attribute("data-error-category", category);
         let _ = error_container.set_attribute("data-error-active", "true");
     }
-    if let Some(title_el) = doc.get_element_by_id("error_title") {
+    if let Some(title_el) = doc.get_element_by_id(web_shell_contract::DOM_ID_ERROR_TITLE) {
         title_el.set_text_content(Some(title));
     }
-    if let Some(msg_el) = doc.get_element_by_id("error_message") {
+    if let Some(msg_el) = doc.get_element_by_id(web_shell_contract::DOM_ID_ERROR_MESSAGE) {
         msg_el.set_text_content(Some(message));
     }
+    populate_error_recovery_dom(doc, category);
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -197,27 +251,28 @@ fn show_fallback_error_screen(
     if let Some(root) = doc.document_element() {
         let _ = root.set_attribute("data-boot-failed", "true");
     }
-    if let Some(loading) = doc.get_element_by_id("loading_indicator") {
+    if let Some(loading) = doc.get_element_by_id(web_shell_contract::DOM_ID_LOADING_INDICATOR) {
         let _ = loading.set_attribute("aria-busy", "false");
         loading.remove();
     }
-    if let Some(canvas) = doc.get_element_by_id("the_canvas_id") {
+    if let Some(canvas) = doc.get_element_by_id(web_shell_contract::DOM_ID_CANVAS) {
         let _ = canvas.set_attribute("inert", "");
         let _ = canvas.set_attribute("aria-hidden", "true");
         let _ = canvas.set_attribute("style", "display: none;");
     }
     select_error_category_dom(doc, category, title, message);
-    if let Some(error_container) = doc.get_element_by_id("error_container") {
+    if let Some(error_container) = doc.get_element_by_id(web_shell_contract::DOM_ID_ERROR_CONTAINER)
+    {
         let _ = error_container.set_attribute("style", "display: flex;");
     }
-    if let Some(details_el) = doc.get_element_by_id("error_details") {
+    if let Some(details_el) = doc.get_element_by_id(web_shell_contract::DOM_ID_ERROR_DETAILS) {
         details_el.set_text_content(Some(error_info));
         let _ = details_el.set_attribute("style", "display: block;");
     }
     bind_fallback_reload_listener(doc);
     use wasm_bindgen::JsCast;
     if let Some(reload_btn) = doc
-        .get_element_by_id("webgl_reload_button")
+        .get_element_by_id(web_shell_contract::DOM_ID_RELOAD_BUTTON)
         .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
     {
         let _ = reload_btn.focus();
@@ -229,10 +284,10 @@ pub(crate) fn handle_webgl_failure(document: Option<&web_sys::Document>, error_i
     clear_boot_sentinel_on_non_runtime_error(web_sys::window().as_ref());
     show_fallback_error_screen(
         document,
-        "webgl",
-        "WebGL Initialization Failed",
-        "Math Explorer requires WebGL and hardware acceleration to render mathematics and interactive simulations. Your browser was unable to initialize a WebGL rendering context.",
-        "WebGL initialization failed. Please enable hardware acceleration in your browser settings.",
+        web_shell_contract::ERROR_WEBGL_CATEGORY,
+        web_shell_contract::ERROR_WEBGL_TITLE,
+        web_shell_contract::ERROR_WEBGL_MESSAGE,
+        web_shell_contract::ERROR_WEBGL_ALERT,
         error_info,
     );
 }
@@ -247,7 +302,7 @@ pub(crate) fn handle_runtime_failure(
     if let Some(win) = window {
         if let Ok(boot) = js_sys::Reflect::get(
             win.as_ref(),
-            &wasm_bindgen::JsValue::from_str("__mathExplorerBoot"),
+            &wasm_bindgen::JsValue::from_str(web_shell_contract::GLOBAL_BOOT_API),
         ) {
             if !boot.is_undefined() && !boot.is_null() {
                 if let Ok(show_fn_val) =
@@ -257,7 +312,9 @@ pub(crate) fn handle_runtime_failure(
                         if show_fn
                             .call2(
                                 &boot,
-                                &wasm_bindgen::JsValue::from_str("runtime"),
+                                &wasm_bindgen::JsValue::from_str(
+                                    web_shell_contract::ERROR_RUNTIME_CATEGORY,
+                                ),
                                 &wasm_bindgen::JsValue::from_str(error_info),
                             )
                             .is_ok()
@@ -271,10 +328,10 @@ pub(crate) fn handle_runtime_failure(
     }
     show_fallback_error_screen(
         document,
-        "runtime",
-        "Application Runtime Error",
-        "Math Explorer encountered an unexpected runtime error or WebAssembly panic and halted safely to protect your session. Reload the page or reset your saved workspace below to recover.",
-        "Application runtime error. Math Explorer halted safely after an unexpected WebAssembly error. Select Reload Page or Reset Workspace and Reload to recover.",
+        web_shell_contract::ERROR_RUNTIME_CATEGORY,
+        web_shell_contract::ERROR_RUNTIME_TITLE,
+        web_shell_contract::ERROR_RUNTIME_MESSAGE,
+        web_shell_contract::ERROR_RUNTIME_ALERT,
         error_info,
     );
 }
@@ -300,7 +357,9 @@ pub(crate) fn finish_wasm_startup(
             mark_boot_initialized(doc);
             notify_js_boot_complete(window);
 
-            if let Some(loading) = doc.get_element_by_id("loading_indicator") {
+            if let Some(loading) =
+                doc.get_element_by_id(web_shell_contract::DOM_ID_LOADING_INDICATOR)
+            {
                 let _ = loading.set_attribute("aria-busy", "false");
                 loading.remove();
             }
@@ -308,7 +367,7 @@ pub(crate) fn finish_wasm_startup(
             crate::webgl_recovery::install_webgl_recovery(canvas, doc, window, runner);
 
             if let Some(canvas_el) = doc
-                .get_element_by_id("the_canvas_id")
+                .get_element_by_id(web_shell_contract::DOM_ID_CANVAS)
                 .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
             {
                 let _ = canvas_el.focus();
@@ -323,11 +382,7 @@ pub(crate) fn finish_wasm_startup(
             });
             runner.destroy();
             let err_msg = format!("{err:?}");
-            let lower = err_msg.to_ascii_lowercase();
-            let is_runtime_trap = panic_summary.is_some()
-                || lower.contains("unreachable")
-                || lower.contains("runtimeerror")
-                || lower.contains("panicked");
+            let is_runtime_trap = panic_summary.is_some() || is_runtime_trap_message(&err_msg);
             eprintln!("Failed to start eframe WebRunner: {err_msg}");
             if is_runtime_trap {
                 let detail = panic_summary

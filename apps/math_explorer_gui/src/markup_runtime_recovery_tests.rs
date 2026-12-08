@@ -1,4 +1,10 @@
+#![cfg_attr(any(), verified(opt_out = "tests"))]
+
 const INDEX_HTML: &str = include_str!("../index.html");
+const SHELL_THEMES_CSS: &str = include_str!("../shell_themes.css");
+const SHELL_BASE_CSS: &str = include_str!("../shell_base.css");
+const SHELL_RECOVERY_CSS: &str = include_str!("../shell_recovery.css");
+const SHELL_A11Y_CSS: &str = include_str!("../shell_a11y.css");
 const SHELL_STORAGE_JS: &str = include_str!("../shell_storage.js");
 const ERROR_CATALOG_JS: &str = include_str!("../error_catalog.js");
 const WEBGL_RECOVERY_UI_JS: &str = include_str!("../webgl_recovery_ui.js");
@@ -20,8 +26,13 @@ const WEBGL_RECOVERY_RS: &str = concat!(
 );
 
 #[test]
-fn test_all_web_shell_js_files_stay_within_500_lines() {
+fn test_all_web_shell_html_css_and_js_files_stay_within_500_lines() {
     for (name, content) in [
+        ("index.html", INDEX_HTML),
+        ("shell_themes.css", SHELL_THEMES_CSS),
+        ("shell_base.css", SHELL_BASE_CSS),
+        ("shell_recovery.css", SHELL_RECOVERY_CSS),
+        ("shell_a11y.css", SHELL_A11Y_CSS),
         ("shell_storage.js", SHELL_STORAGE_JS),
         ("error_catalog.js", ERROR_CATALOG_JS),
         ("webgl_recovery_ui.js", WEBGL_RECOVERY_UI_JS),
@@ -43,6 +54,7 @@ fn test_all_web_shell_js_files_stay_within_500_lines() {
 #[test]
 fn test_index_html_declares_all_modular_deferred_scripts_in_dependency_order() {
     let ordered_scripts = [
+        "<script src=\"shell_contract_data.js\" defer></script>",
         "<script src=\"shell_storage.js\" defer></script>",
         "<script src=\"error_catalog.js\" defer></script>",
         "<script src=\"webgl_recovery_ui.js\" defer></script>",
@@ -63,8 +75,15 @@ fn test_index_html_declares_all_modular_deferred_scripts_in_dependency_order() {
         );
         prev_pos = pos;
     }
+}
 
+#[test]
+fn test_sw_js_and_trunk_copy_stage_all_shell_assets() {
     for copy_asset in [
+        "shell_themes.css",
+        "shell_base.css",
+        "shell_recovery.css",
+        "shell_a11y.css",
         "shell_storage.js",
         "error_catalog.js",
         "webgl_recovery_ui.js",
@@ -83,6 +102,11 @@ fn test_index_html_declares_all_modular_deferred_scripts_in_dependency_order() {
     }
 
     for sw_entry in [
+        "'./shell_themes.css'",
+        "'./shell_base.css'",
+        "'./shell_recovery.css'",
+        "'./shell_a11y.css'",
+        "'./shell_contract_data.js'",
         "'./shell_storage.js'",
         "'./error_catalog.js'",
         "'./webgl_recovery_ui.js'",
@@ -101,27 +125,14 @@ fn test_index_html_declares_all_modular_deferred_scripts_in_dependency_order() {
 #[test]
 fn test_runtime_error_category_and_persistent_postboot_listeners() {
     assert!(
-        INDEX_HTML
+        SHELL_RECOVERY_CSS
             .contains("#error_container[data-error-category=\"runtime\"] #error_recovery_steps"),
-        "index.html must display #error_recovery_steps for data-error-category=\"runtime\""
+        "shell_recovery.css must display #error_recovery_steps for data-error-category=\"runtime\""
     );
     assert!(
         INDEX_HTML.contains("id=\"reset_workspace_button\""),
         "index.html must provide #reset_workspace_button on #error_container"
     );
-
-    for contract in [
-        "runtime:",
-        "Application Runtime Error",
-        "WebAssembly.RuntimeError",
-        "RUNTIME_TRAP_PATTERN",
-        "ctx.bootCompleted || ctx.sentinelArmed",
-    ] {
-        assert!(
-            ERROR_CATALOG_JS.contains(contract),
-            "error_catalog.js must classify runtime traps via {contract}"
-        );
-    }
 
     for contract in [
         "recordFatalPanic",
@@ -144,34 +155,28 @@ fn test_runtime_error_category_and_persistent_postboot_listeners() {
 
 #[test]
 fn test_boot_sentinel_quarantine_and_safe_mode_banner_contracts() {
-    for id in [
-        "id=\"safe_mode_banner\"",
-        "id=\"safe_mode_heading\"",
-        "id=\"safe_mode_message\"",
-        "id=\"safe_mode_download_button\"",
-        "id=\"safe_mode_reset_button\"",
-        "id=\"safe_mode_dismiss_button\"",
-    ] {
-        assert!(
-            INDEX_HTML.contains(id),
-            "index.html must include non-blocking Safe Mode banner element {id}"
-        );
-    }
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../web_shell_contract.json"))
+            .expect("web_shell_contract.json must be valid JSON");
+    let dom_ids = contract["dom_ids"]
+        .as_object()
+        .expect("dom_ids must be a JSON object");
 
-    for contract in [
-        "BOOT_SENTINEL_KEY = 'math_explorer_boot_sentinel'",
-        "QUARANTINE_APP_KEY = 'math_explorer_quarantined_app'",
-        "SAFE_MODE_KEY = 'math_explorer_safe_mode'",
-        "checkAndQuarantineAbortedBoot",
-        "quarantineWorkspace",
-        "resetWorkspaceAndReload",
-        "data-safe-mode",
-        "data-preserved-theme",
-        "syncSafeModeBanner",
+    for key in [
+        "safe_mode_banner",
+        "safe_mode_heading",
+        "safe_mode_message",
+        "safe_mode_download_button",
+        "safe_mode_reset_button",
+        "safe_mode_dismiss_button",
     ] {
+        let id = dom_ids[key]
+            .as_str()
+            .unwrap_or_else(|| panic!("dom_ids.{key} must be a string"));
+        let attr = format!("id=\"{id}\"");
         assert!(
-            SHELL_STORAGE_JS.contains(contract),
-            "shell_storage.js must implement boot sentinel & quarantine contract: {contract}"
+            INDEX_HTML.contains(&attr),
+            "index.html must include non-blocking Safe Mode banner element {attr}"
         );
     }
 

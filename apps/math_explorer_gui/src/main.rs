@@ -68,6 +68,7 @@ pub mod volumetric_scene;
 mod walkthrough_tool_tests;
 mod wasm_startup;
 pub mod web_io;
+pub(crate) mod web_shell_contract;
 #[cfg(target_arch = "wasm32")]
 mod webgl_recovery;
 
@@ -149,7 +150,7 @@ fn main() {
             return;
         }
 
-        let canvas_el = doc.get_element_by_id("the_canvas_id");
+        let canvas_el = doc.get_element_by_id(web_shell_contract::DOM_ID_CANVAS);
         let canvas = match canvas_el.and_then(|el| el.dyn_into::<web_sys::HtmlCanvasElement>().ok())
         {
             Some(canvas) => canvas,
