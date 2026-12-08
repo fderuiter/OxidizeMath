@@ -103,6 +103,36 @@ fn validate_initial_population(initial_population: &DVector<f64>) -> Result<(), 
     Ok(())
 }
 
+#[verified_engine::verified]
+fn clamped_step_count(time_horizon: f64, dt: f64) -> usize {
+    match checked_step_count(time_horizon, dt) {
+        Ok(valid) => valid,
+        Err(_) => {
+            if time_horizon.is_finite()
+                && time_horizon > 0.0
+                && dt.is_finite()
+                && dt > 0.0
+                && (time_horizon / dt).ceil() > MAX_REPLICATOR_STEPS as f64
+            {
+                MAX_REPLICATOR_STEPS
+            } else {
+                0
+            }
+        }
+    }
+}
+
+#[verified_engine::verified]
+fn renormalize_simplex(state: &mut DVector<f64>) {
+    let sum = state.sum();
+    if sum.is_finite()
+        && sum > 0.0
+        && (sum - 1.0).abs() > math_commons::registry::TOLERANCE_STANDARD
+    {
+        *state /= sum;
+    }
+}
+
 impl<S: FitnessStrategy> ReplicatorDynamics<S> {
     /// Creates a [`ReplicatorDynamics`] system with a custom [`FitnessStrategy`].
     #[must_use]
@@ -116,6 +146,29 @@ impl<S: FitnessStrategy> ReplicatorDynamics<S> {
     #[verified_engine::verified]
     pub fn derivative(&self, x: &DVector<f64>) -> DVector<f64> {
         <Self as OdeSystem<DVector<f64>>>::derivative(self, 0.0, x)
+    }
+
+    /// Writes the instantaneous replicator time derivative $\dot{\mathbf{x}}$ into caller-owned `out`.
+    ///
+    /// Evaluates the excess-fitness replicator flow without heap allocation:
+    ///
+    /// $$\dot{x}_i = x_i \left( f_i(\mathbf{x}) - \sum_{j=1}^{n} x_j f_j(\mathbf{x}) \right)$$
+    ///
+    /// Reference: Taylor & Jonker (1978), *Math. Biosci.* 40(1–2), 145–156, DOI: 10.1016/0025-5564(78)90077-9; see
+    /// [`docs/math_specs/pure_math.md`](../../../../../../../docs/math_specs/pure_math.md).
+    ///
+    /// # Stability
+    /// Performs zero dynamic heap allocation when `S::fitness` is zero-allocation, writing directly
+    /// into `out` via contiguous slice loops.
+    ///
+    /// # Domain of Validity
+    /// Population vector `x` and output buffer `out` must have equal dimension $n$ with finite entries.
+    ///
+    /// # Panics
+    /// Panics if `x.len() != out.len()` or if the underlying [`FitnessStrategy`] rejects mismatched dimensions.
+    #[verified_engine::verified]
+    pub fn derivative_in_place(&self, x: &DVector<f64>, out: &mut DVector<f64>) {
+        <Self as OdeSystem<DVector<f64>>>::derivative_in_place(self, 0.0, x, out);
     }
 
     /// Fallibly simulates replicator trajectories over `time_horizon` with step `dt` using 4th-order Runge-Kutta,
@@ -189,23 +242,122 @@ impl<S: FitnessStrategy> ReplicatorDynamics<S> {
     where
         Solve: Solver<DVector<f64>>,
     {
-        let steps = match checked_step_count(time_horizon, dt) {
-            Ok(valid) => valid,
-            Err(_) => {
-                if time_horizon.is_finite()
-                    && time_horizon > 0.0
-                    && dt.is_finite()
-                    && dt > 0.0
-                    && (time_horizon / dt).ceil() > MAX_REPLICATOR_STEPS as f64
-                {
-                    MAX_REPLICATOR_STEPS
-                } else {
-                    0
-                }
-            }
-        };
+        let steps = clamped_step_count(time_horizon, dt);
         let capacity = steps.saturating_add(1);
         self.integrate_checked_steps(initial_population, steps, capacity, dt, solver)
+    }
+
+    /// Fallibly simulates replicator trajectories into preallocated timestamp and flat state buffers using `solver`,
+    /// validating parameters and `(steps + 1) * n` capacity bounds prior to allocation.
+    ///
+    /// # Errors
+    /// Returns [`GameTheoryError::InvalidParameter`] if `initial_population`, `time_horizon`, or `dt` is invalid,
+    /// or if `(steps + 1) * initial_population.len()` overflows `usize`.
+    #[verified_engine::verified]
+    pub fn try_simulate_flat_with_strategy<Solve>(
+        &self,
+        initial_population: DVector<f64>,
+        time_horizon: f64,
+        dt: f64,
+        solver: &mut Solve,
+    ) -> Result<(Vec<f64>, Vec<f64>), GameTheoryError>
+    where
+        Solve: Solver<DVector<f64>>,
+    {
+        validate_initial_population(&initial_population)?;
+        let steps = checked_step_count(time_horizon, dt)?;
+        let capacity = steps
+            .checked_add(1)
+            .ok_or_else(|| GameTheoryError::InvalidParameter {
+                name: "steps".to_string(),
+                value: steps as f64,
+            })?;
+        let flat_len = capacity
+            .checked_mul(initial_population.len())
+            .ok_or_else(|| GameTheoryError::InvalidParameter {
+                name: "flat_len".to_string(),
+                value: (capacity as f64) * (initial_population.len() as f64),
+            })?;
+        Ok(self.integrate_flat_checked_steps(
+            initial_population,
+            steps,
+            capacity,
+            flat_len,
+            dt,
+            solver,
+        ))
+    }
+
+    /// Simulates replicator trajectories into preallocated timestamp and flat state buffers using `solver`.
+    ///
+    /// Integrates the replicator ODE $\dot{x}_i = x_i (f_i(\mathbf{x}) - \bar{f}(\mathbf{x}))$ over
+    /// `steps + 1` time points, returning `(times, states)` where `times.len() == steps + 1` and
+    /// `states.len() == (steps + 1) * n` stores step `k` at `&states[k * n..(k + 1) * n]`.
+    ///
+    /// Reference: Taylor & Jonker (1978), *Math. Biosci.* 40(1–2), 145–156, DOI: 10.1016/0025-5564(78)90077-9; see
+    /// [`docs/math_specs/pure_math.md`](../../../../../../../docs/math_specs/pure_math.md).
+    ///
+    /// # Stability
+    /// Eliminates per-step `DVector` heap clones by preallocating two contiguous buffers once before stepping,
+    /// preserving identical simplex re-normalization (`TOLERANCE_STANDARD`) and `200_000`-step capping as
+    /// [`Self::simulate_with_strategy`].
+    ///
+    /// # Domain of Validity
+    /// Non-negative initial population vector `initial_population` of length $n$ with finite `time_horizon` and `dt`;
+    /// non-positive or non-finite `dt` or `time_horizon` clamps to `0` integration steps.
+    ///
+    /// # Panics
+    /// Panics if `(steps + 1) * initial_population.len()` overflows `usize`.
+    #[must_use]
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    pub fn simulate_flat_with_strategy<Solve>(
+        &self,
+        initial_population: DVector<f64>,
+        time_horizon: f64,
+        dt: f64,
+        solver: &mut Solve,
+    ) -> (Vec<f64>, Vec<f64>)
+    where
+        Solve: Solver<DVector<f64>>,
+    {
+        let steps = clamped_step_count(time_horizon, dt);
+        let capacity = steps.saturating_add(1);
+        let flat_len = capacity
+            .checked_mul(initial_population.len())
+            .expect("flat replicator trajectory capacity overflow");
+        self.integrate_flat_checked_steps(initial_population, steps, capacity, flat_len, dt, solver)
+    }
+
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    fn integrate_flat_checked_steps<Solve>(
+        &self,
+        initial_population: DVector<f64>,
+        steps: usize,
+        capacity: usize,
+        flat_len: usize,
+        dt: f64,
+        solver: &mut Solve,
+    ) -> (Vec<f64>, Vec<f64>)
+    where
+        Solve: Solver<DVector<f64>>,
+    {
+        let mut times = Vec::with_capacity(capacity);
+        let mut states = Vec::with_capacity(flat_len);
+        let mut current_x = initial_population;
+        let mut current_t = 0.0;
+
+        times.push(current_t);
+        states.extend_from_slice(current_x.as_slice());
+
+        for _ in 0..steps {
+            solver.step(self, current_t, &mut current_x, dt);
+            current_t += dt;
+            renormalize_simplex(&mut current_x);
+            times.push(current_t);
+            states.extend_from_slice(current_x.as_slice());
+        }
+
+        (times, states)
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
@@ -229,15 +381,7 @@ impl<S: FitnessStrategy> ReplicatorDynamics<S> {
         for _ in 0..steps {
             solver.step(self, current_t, &mut current_x, dt);
             current_t += dt;
-
-            let sum = current_x.sum();
-            if sum.is_finite()
-                && sum > 0.0
-                && (sum - 1.0).abs() > math_commons::registry::TOLERANCE_STANDARD
-            {
-                current_x /= sum;
-            }
-
+            renormalize_simplex(&mut current_x);
             trajectory.push((current_t, current_x.clone()));
         }
 
@@ -249,108 +393,32 @@ impl<S: FitnessStrategy> OdeSystem<DVector<f64>> for ReplicatorDynamics<S> {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn derivative(&self, t: f64, x: &DVector<f64>) -> DVector<f64> {
         let mut out = DVector::zeros(x.len());
-        self.derivative_in_place(t, x, &mut out);
+        <Self as OdeSystem<DVector<f64>>>::derivative_in_place(self, t, x, &mut out);
         out
     }
 
     #[verified_engine::verified]
     fn derivative_in_place(&self, _t: f64, x: &DVector<f64>, out: &mut DVector<f64>) {
+        assert_eq!(
+            x.len(),
+            out.len(),
+            "ReplicatorDynamics::derivative_in_place expected matching lengths, got {} and {}",
+            x.len(),
+            out.len()
+        );
         self.strategy.fitness(x, out);
-        let average_fitness = x.dot(out);
-        for (o, xi) in out.iter_mut().zip(x.iter()) {
-            *o = *xi * (*o - average_fitness);
+        let xs = x.as_slice();
+        let os = out.as_mut_slice();
+        let mut average_fitness = 0.0;
+        for (&xi, &fi) in xs.iter().zip(os.iter()) {
+            average_fitness += xi * fi;
+        }
+        for (&xi, oi) in xs.iter().zip(os.iter_mut()) {
+            *oi = xi * (*oi - average_fitness);
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_rock_paper_scissors() {
-        let payoff =
-            DMatrix::from_row_slice(3, 3, &[0.0, -1.0, 1.0, 1.0, 0.0, -1.0, -1.0, 1.0, 0.0]);
-        let system = ReplicatorDynamics::new(payoff).unwrap();
-
-        let equilibrium = DVector::from_vec(vec![1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0]);
-        let deriv = system.derivative(&equilibrium);
-        assert!(deriv.norm() < math_commons::registry::TOLERANCE_STANDARD);
-
-        let init = DVector::from_vec(vec![0.4, 0.3, 0.3]);
-        let trajectory = system.simulate(init, 10.0, 0.01);
-        let last_state = &trajectory.last().unwrap().1;
-        assert!((last_state.sum() - 1.0).abs() < math_commons::registry::TOLERANCE_FAST);
-    }
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_non_linear_fitness() {
-        struct QuadraticFitness;
-        impl FitnessStrategy for QuadraticFitness {
-            #[verified_engine::verified]
-            fn fitness(&self, x: &DVector<f64>, out: &mut DVector<f64>) {
-                out.copy_from(x);
-            }
-        }
-
-        let system = ReplicatorDynamics::new_with_fitness(QuadraticFitness);
-        let init = DVector::from_vec(vec![0.8, 0.2]);
-        let deriv = system.derivative(&init);
-        assert!((deriv[0] - 0.096).abs() < math_commons::registry::TOLERANCE_FAST);
-        assert!((deriv[1] - -0.096).abs() < math_commons::registry::TOLERANCE_FAST);
-    }
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_simulate_guards_zero_dt_and_extreme_step_counts() {
-        let payoff = DMatrix::from_row_slice(2, 2, &[-1.0, 2.0, 0.0, 1.0]);
-        let system = ReplicatorDynamics::new(payoff).unwrap();
-        let init = DVector::from_vec(vec![0.25, 0.75]);
-
-        for (horizon, dt) in [
-            (20.0, 0.0),
-            (20.0, -0.05),
-            (20.0, f64::NAN),
-            (20.0, f64::INFINITY),
-            (0.0, 0.05),
-            (-10.0, 0.05),
-            (f64::NAN, 0.05),
-            (f64::INFINITY, 0.05),
-        ] {
-            let traj = system.simulate(init.clone(), horizon, dt);
-            assert_eq!(traj.len(), 1);
-            assert_eq!(traj[0].0, 0.0);
-            assert_eq!(traj[0].1, init);
-        }
-
-        let capped = system.simulate(init.clone(), 20.0, 1e-12);
-        assert_eq!(capped.len(), MAX_REPLICATOR_STEPS + 1);
-        let last = &capped.last().unwrap().1;
-        assert!(last.iter().all(|v| v.is_finite()));
-
-        assert!(matches!(
-            system.try_simulate(init.clone(), 20.0, 0.0),
-            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "dt"
-        ));
-        assert!(matches!(
-            system.try_simulate(init.clone(), 20.0, -0.01),
-            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "dt"
-        ));
-        assert!(matches!(
-            system.try_simulate(init.clone(), 20.0, f64::NAN),
-            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "dt"
-        ));
-        assert!(matches!(
-            system.try_simulate(init.clone(), 0.0, 0.05),
-            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "time_horizon"
-        ));
-        assert!(matches!(
-            system.try_simulate(init.clone(), 20.0, 1e-9),
-            Err(GameTheoryError::InvalidParameter { ref name, .. }) if name == "steps"
-        ));
-        let valid = system.try_simulate(init, 2.0, 0.05).unwrap();
-        assert_eq!(valid.len(), 41);
-    }
-}
+#[path = "replicator_tests.rs"]
+mod tests;

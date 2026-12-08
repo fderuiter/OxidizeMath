@@ -1410,16 +1410,25 @@
       "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn derivative (& self , _ : & DVector < f64 >) -> DVector < f64 > }"
     },
     {
+      "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn derivative_in_place (& self , _ : & DVector < f64 > , _ : & mut DVector < f64 >) }"
+    },
+    {
       "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn new_with_fitness (_ : S) -> Self }"
     },
     {
       "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn simulate (& self , _ : DVector < f64 > , _ : f64 , _ : f64 ,) -> Vec < (f64 , DVector < f64 >) > }"
     },
     {
+      "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn simulate_flat_with_strategy < Solve > (& self , _ : DVector < f64 > , _ : f64 , _ : f64 , _ : & mut Solve ,) -> (Vec < f64 > , Vec < f64 >) where Solve : Solver < DVector < f64 > > , }"
+    },
+    {
       "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn simulate_with_strategy < Solve > (& self , _ : DVector < f64 > , _ : f64 , _ : f64 , _ : & mut Solve ,) -> Vec < (f64 , DVector < f64 >) > where Solve : Solver < DVector < f64 > > , }"
     },
     {
       "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn try_simulate (& self , _ : DVector < f64 > , _ : f64 , _ : f64 ,) -> Result < Vec < (f64 , DVector < f64 >) > , GameTheoryError > }"
+    },
+    {
+      "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn try_simulate_flat_with_strategy < Solve > (& self , _ : DVector < f64 > , _ : f64 , _ : f64 , _ : & mut Solve ,) -> Result < (Vec < f64 > , Vec < f64 >) , GameTheoryError > where Solve : Solver < DVector < f64 > > , }"
     },
     {
       "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn try_simulate_with_strategy < Solve > (& self , _ : DVector < f64 > , _ : f64 , _ : f64 , _ : & mut Solve ,) -> Result < Vec < (f64 , DVector < f64 >) > , GameTheoryError > where Solve : Solver < DVector < f64 > > , }"
@@ -1443,6 +1452,9 @@
     },
     {
       "signature": "impl MatrixPayoff { pub fn payoff_matrix (& self) -> & DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl MatrixPayoff { pub fn try_fitness (& self , _ : & DVector < f64 > , _ : & mut DVector < f64 > ,) -> Result < () , GameTheoryError > }"
     },
     {
       "signature": "pub struct MatrixPayoff"
