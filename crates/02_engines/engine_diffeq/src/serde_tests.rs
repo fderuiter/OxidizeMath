@@ -131,6 +131,8 @@ fn diffeq_error_roundtrips_no_std() {
             actual: 2,
         },
         DiffeqError::WorkspaceAllocationFailed { capacity: 128 },
+        DiffeqError::ConvergenceFailed { iterations: 12 },
+        DiffeqError::StepRejected,
         DiffeqError::Math(MathError::WorkspaceTooSmall {
             required: 8,
             available: 4,

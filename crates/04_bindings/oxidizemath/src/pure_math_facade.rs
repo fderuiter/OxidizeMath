@@ -51,8 +51,11 @@ pub mod analysis {
         evolutionary, integration, momentum_dynamics, ode, optimization, roots, stochastic,
     };
     pub use engine_diffeq::{
-        KalmanError, kalman,
+        Dopri5Stepper, EulerStepper, GaussLegendre4Stepper, HeunStepper, ImplicitMidpointStepper,
+        KalmanError, OdeJacobian, OdeSystem as EngineOdeSystem, Rk4Stepper, Sdirk2Stepper,
+        StepOutcome, fd_jacobian_scratch_len, kalman,
         kalman::{KalmanFilter, KalmanFilterBuilder, KalmanModel, KalmanSystem},
+        try_finite_difference_jacobian, try_hermite_interpolate,
     };
 
     /// Partial differential equation classification, analytical/grid solvers, and stencil engines.
@@ -66,11 +69,18 @@ pub mod analysis {
             pub use ::engine_spectral::{SpectralAnalyzer2D, SpectralMode2D, SpectralPeak2D};
             pub use ::pure_math::pure_math::analysis::pde::wave_2d::*;
         }
+        pub use crate::boundary_shims::{
+            core_neumann_to_engine_pde, pure_dirichlet_to_engine_pde, pure_neumann_to_engine_pde,
+            wave_boundary_to_engine_pde,
+        };
         pub use ::pure_math::pure_math::analysis::pde::{
             BoundaryCondition, DirichletBoundary, NeumannBoundary, PdeClassification,
             SecondOrderLinearPde2D, greens, heat, laplace, tridiagonal, wave, wave_fdtd,
         };
-        pub use engine_pde::advection_2d;
+        pub use engine_pde::{
+            AdiParabolicStepper, CrankNicolsonStepper, PoissonMethod, PoissonReport, PoissonSolver,
+            VerletWave2DStepper, advection_2d,
+        };
 
         /// Re-export of `#![no_std]` stencil operators and fused grid steppers from `engine_pde`.
         pub mod fused_stepper {

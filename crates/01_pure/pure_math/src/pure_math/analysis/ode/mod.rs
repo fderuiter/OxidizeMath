@@ -8,6 +8,8 @@
 //! avoiding heap allocations when fixed-size arrays are sufficient.
 
 pub mod implicit_midpoint;
+mod implicit_newton;
+mod implicit_newton_gl4;
 /// Submodule providing `macros` types, traits, and algorithms.
 pub mod macros;
 /// Submodule providing `model` types, traits, and algorithms.

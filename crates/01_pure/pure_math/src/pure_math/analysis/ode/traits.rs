@@ -29,6 +29,18 @@ pub trait VectorOperations:
         self.copy_from(source);
         self.scale_add(other, scale);
     }
+
+    /// Returns a contiguous `f64` view of this state vector when supported.
+    #[verified_engine::verified]
+    fn as_f64_slice(&self) -> Option<&[f64]> {
+        None
+    }
+
+    /// Returns a mutable contiguous `f64` view of this state vector when supported.
+    #[verified_engine::verified]
+    fn as_f64_slice_mut(&mut self) -> Option<&mut [f64]> {
+        None
+    }
 }
 
 /// A trait defining a system of Ordinary Differential Equations.

@@ -193,3 +193,63 @@ fn test_symplectic_dt_refinement_convergence_orders() {
     assert!((e_yo_1 / e_yo_2).ln() / ln2 > 3.90);
     assert!((e_gl_1 / e_gl_2).ln() / ln2 > 3.95);
 }
+
+struct StiffDecay(f64);
+
+impl OdeSystem<ArrayState<1>> for StiffDecay {
+    #[verified_engine::verified]
+    fn derivative(&self, _t: f64, s: &ArrayState<1>) -> ArrayState<1> {
+        ArrayState([-self.0 * s.0[0]])
+    }
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_implicit_midpoint_and_gl4_stiff_decay_stability() {
+    let sys = StiffDecay(1000.0);
+    let dt = 0.05;
+    let mut y_mid = ArrayState([1.0]);
+    let mut y_gl4 = ArrayState([1.0]);
+    let mut mid = ImplicitMidpoint::new(&y_mid);
+    let mut gl4 = GaussLegendre4::new(&y_gl4);
+
+    for step in 0..20 {
+        let t = step as f64 * dt;
+        assert!(mid.try_step_array(&sys, t, &mut y_mid, dt));
+        assert!(gl4.try_step_array(&sys, t, &mut y_gl4, dt));
+        assert!(y_mid.0[0].is_finite() && y_mid.0[0].abs() <= 1.0);
+        assert!(y_gl4.0[0].is_finite() && y_gl4.0[0].abs() <= 1.0);
+    }
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_implicit_symplectic_jacobian_determinant_preservation() {
+    let sys = QuarticOscillator;
+    let base = ArrayState([1.1, -0.35]);
+    let eps = 1e-6;
+    let dt = 0.1;
+
+    let check_det = |mut step_fn: Box<dyn FnMut(&mut ArrayState<2>)>| {
+        let mut s_qp = ArrayState([base.0[0] + eps, base.0[1]]);
+        let mut s_qm = ArrayState([base.0[0] - eps, base.0[1]]);
+        let mut s_pp = ArrayState([base.0[0], base.0[1] + eps]);
+        let mut s_pm = ArrayState([base.0[0], base.0[1] - eps]);
+        step_fn(&mut s_qp);
+        step_fn(&mut s_qm);
+        step_fn(&mut s_pp);
+        step_fn(&mut s_pm);
+        let dq_dq = (s_qp.0[0] - s_qm.0[0]) / (2.0 * eps);
+        let dp_dq = (s_qp.0[1] - s_qm.0[1]) / (2.0 * eps);
+        let dq_dp = (s_pp.0[0] - s_pm.0[0]) / (2.0 * eps);
+        let dp_dp = (s_pp.0[1] - s_pm.0[1]) / (2.0 * eps);
+        let det = dq_dq * dp_dp - dq_dp * dp_dq;
+        assert!((det - 1.0).abs() < 1e-10, "Symplectic det drift: {det}");
+    };
+
+    let mut mid = ImplicitMidpoint::new(&base);
+    check_det(Box::new(|s| mid.step(&sys, 0.0, s, dt)));
+
+    let mut gl4 = GaussLegendre4::new(&base);
+    check_det(Box::new(|s| gl4.step(&sys, 0.0, s, dt)));
+}

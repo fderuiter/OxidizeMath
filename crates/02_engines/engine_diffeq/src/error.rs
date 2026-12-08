@@ -143,6 +143,15 @@ pub enum DiffeqError {
         capacity: usize,
     },
 
+    /// Implicit stage Newton or linear solver failed to converge within the iteration budget.
+    ConvergenceFailed {
+        /// Number of nonlinear iterations attempted before aborting.
+        iterations: usize,
+    },
+
+    /// Adaptive ODE step rejected because step size reached `min_dt` or exceeded max rejections.
+    StepRejected,
+
     /// Underlying workspace or primitive math error.
     Math(MathError),
 }
@@ -154,7 +163,7 @@ impl DiffeqError {
         "DiffeqError"
     }
 
-    /// Returns the stable diagnostic error code (`DIFFEQ-001`..`DIFFEQ-005`).
+    /// Returns the stable diagnostic error code (`DIFFEQ-001`..`DIFFEQ-007`).
     #[inline]
     pub const fn code(&self) -> &'static str {
         match self {
@@ -163,6 +172,8 @@ impl DiffeqError {
             Self::BufferTooSmall { .. } => "DIFFEQ-003",
             Self::WorkspaceAllocationFailed { .. } => "DIFFEQ-004",
             Self::Math(_) => "DIFFEQ-005",
+            Self::ConvergenceFailed { .. } => "DIFFEQ-006",
+            Self::StepRejected => "DIFFEQ-007",
         }
     }
 }
@@ -192,6 +203,15 @@ impl fmt::Display for DiffeqError {
                     f,
                     "Failed to allocate solver workspace of capacity {capacity}"
                 )
+            }
+            Self::ConvergenceFailed { iterations } => {
+                write!(
+                    f,
+                    "Implicit ODE stage solver failed to converge after {iterations} iterations"
+                )
+            }
+            Self::StepRejected => {
+                f.write_str("Adaptive ODE step rejected: step size fell below minimum threshold")
             }
             Self::Math(inner) => fmt::Display::fmt(inner, f),
         }
@@ -243,6 +263,28 @@ pub(crate) fn carve_scalars<'a, T: Scalar>(
     })
 }
 
+/// Carves `count` zeroed [`math_scalars::RealField`] elements from `cur`.
+#[inline]
+#[verified_engine::verified]
+pub(crate) fn carve_real<'a, T: math_scalars::RealField>(
+    cur: &mut ByteCursor<'a>,
+    count: usize,
+) -> Result<&'a mut [T], DiffeqError> {
+    let elem_size = core::mem::size_of::<T>();
+    cur.alloc_slice::<T>(count).map_err(|err| match err {
+        ArenaError::InsufficientBytes { available, .. } => {
+            DiffeqError::Math(MathError::WorkspaceTooSmall {
+                required: count,
+                available: available
+                    .checked_div(elem_size)
+                    .unwrap_or(0)
+                    .min(count.saturating_sub(1)),
+            })
+        }
+        other => DiffeqError::from(other),
+    })
+}
+
 impl Diagnostic for DiffeqError {
     fn severity(&self) -> Severity {
         Severity::Error
@@ -259,7 +301,10 @@ impl Diagnostic for DiffeqError {
             Self::InvalidParameter { parameter } => {
                 visitor.record_str("parameter", parameter);
             }
-            Self::InvalidStepSize | Self::Math(_) => {}
+            Self::InvalidStepSize | Self::StepRejected | Self::Math(_) => {}
+            Self::ConvergenceFailed { iterations } => {
+                visitor.record_usize("iterations", *iterations);
+            }
             Self::BufferTooSmall {
                 buffer,
                 required,
@@ -281,8 +326,36 @@ mod diffeq_serde {
     use super::DiffeqError;
     use math_commons::error::MathError;
 
-    const KNOWN_PARAMETERS: &[&str] = &["mass", "friction", "temperature", "dt", "parameter"];
-    const KNOWN_BUFFERS: &[&str] = &["q", "p", "state", "dw", "dz", "x", "out_drift", "buffer"];
+    const KNOWN_PARAMETERS: &[&str] = &[
+        "mass",
+        "friction",
+        "temperature",
+        "dt",
+        "rtol",
+        "atol",
+        "min_dt",
+        "max_dt",
+        "safety",
+        "tol",
+        "parameter",
+    ];
+    const KNOWN_BUFFERS: &[&str] = &[
+        "q",
+        "p",
+        "state",
+        "y",
+        "y0",
+        "f0",
+        "y1",
+        "f1",
+        "out",
+        "out_jac",
+        "dw",
+        "dz",
+        "x",
+        "out_drift",
+        "buffer",
+    ];
 
     struct StaticParam(&'static str);
     struct StaticBuffer(&'static str);
@@ -340,6 +413,10 @@ mod diffeq_serde {
         WorkspaceAllocationFailed {
             capacity: usize,
         },
+        ConvergenceFailed {
+            iterations: usize,
+        },
+        StepRejected,
         Math(MathError),
     }
 
@@ -362,6 +439,10 @@ mod diffeq_serde {
                 DiffeqErrorRepr::WorkspaceAllocationFailed { capacity } => {
                     Self::WorkspaceAllocationFailed { capacity }
                 }
+                DiffeqErrorRepr::ConvergenceFailed { iterations } => {
+                    Self::ConvergenceFailed { iterations }
+                }
+                DiffeqErrorRepr::StepRejected => Self::StepRejected,
                 DiffeqErrorRepr::Math(err) => Self::Math(err),
             })
         }

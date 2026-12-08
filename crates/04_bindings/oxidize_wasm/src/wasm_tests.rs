@@ -79,4 +79,26 @@ fn wasm_sdk_sde_pde_and_compute_wgsl_roundtrip() {
     let ast = WasmAstKernel::try_compile_3d("sin(x) * cos(y) + sin(z)").expect("ast");
     let wgsl = ast.to_compute_wgsl(64, 2.5).expect("wgsl");
     assert!(wgsl.contains("@compute @workgroup_size(4, 4, 4)"));
+
+    let mut ode = WasmOdeWorkspace::try_new(2).expect("ode");
+    assert_eq!(ode.dim(), 2);
+    assert!(ode.state_ptr() != 0);
+    let mut y = [1.0, 0.0];
+    let dt_next = ode
+        .step_dopri5_harmonic(1.0, 0.0, 0.05, 1e-8, 1e-10, &mut y)
+        .expect("dopri5");
+    assert!(dt_next > 0.0 && y[0].is_finite() && y[1].is_finite());
+    let mut y_stiff = [1.0];
+    ode.step_sdirk2_decay(1000.0, 0.0, 0.05, &mut y_stiff)
+        .expect("sdirk2");
+    assert!(y_stiff[0].is_finite() && y_stiff[0].abs() < 0.2);
+
+    let mut rhs = vec![0.0_f64; 64];
+    rhs[3 * 8 + 3] = -1.0;
+    let iters = pde
+        .solve_poisson_2d(&rhs, false, 1e-8, 200)
+        .expect("poisson");
+    assert!(iters > 0);
+    pde.step_wave_2d_in_place(1.0, 0.0, 0.05, 0.05, 2)
+        .expect("wave");
 }

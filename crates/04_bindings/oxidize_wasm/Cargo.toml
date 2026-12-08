@@ -15,7 +15,7 @@ facade_role = "none"
 traceability = true
 
 [dependencies]
-engine_diffeq = { path = "../../02_engines/engine_diffeq", default-features = false, features = ["std"] }
+engine_diffeq = { path = "../../02_engines/engine_diffeq", default-features = false, features = ["std", "linalg"] }
 engine_linalg = { path = "../../02_engines/engine_linalg", default-features = false, features = ["alloc"] }
 engine_pde = { path = "../../02_engines/engine_pde", default-features = false, features = ["std"] }
 engine_spectral = { path = "../../02_engines/engine_spectral", default-features = false, features = ["alloc"] }

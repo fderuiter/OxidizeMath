@@ -146,6 +146,7 @@ fn pde_error_roundtrips_no_std() {
         },
         PdeError::InvalidParameter { parameter: "dx" },
         PdeError::WorkspaceAllocationFailed { capacity: 256 },
+        PdeError::ConvergenceFailed { iterations: 500 },
         PdeError::Math(MathError::WorkspaceTooSmall {
             required: 32,
             available: 12,

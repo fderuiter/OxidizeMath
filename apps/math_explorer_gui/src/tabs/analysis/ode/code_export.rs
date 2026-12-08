@@ -2,6 +2,7 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use super::dopri5_export::{COUPLED_2D_DOPRI5_RUST, SCALAR_DOPRI5_RUST};
 use super::OdeSolverTool;
 use crate::framework::{CodeArtifact, InteractiveTool};
 use crate::presets::OdePreset;
@@ -253,6 +254,7 @@ fn build_scalar_ode_rust(spec: &ScalarOdeSpec<'_>) -> Option<String> {
          \x20   let k4 = rhs(t + dt, y + dt * k3);\n\
          \x20   y + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)\n\
          }}\n\n\
+         {SCALAR_DOPRI5_RUST}\n\n\
          fn main() {{\n\
          \x20   let dt: f64 = {dt_rs};\n\
          \x20   let steps: usize = {steps};\n\
@@ -415,6 +417,7 @@ fn build_coupled_2d_rust(spec: &CoupledOdeExportSpec<'_>) -> Option<String> {
          \x20       state[1] + (dt / 6.0) * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1]),\n\
          \x20   ]\n\
          }}\n\n\
+         {COUPLED_2D_DOPRI5_RUST}\n\n\
          fn main() {{\n\
          \x20   let dt: f64 = {dt_rs};\n\
          \x20   let steps: usize = {steps};\n\

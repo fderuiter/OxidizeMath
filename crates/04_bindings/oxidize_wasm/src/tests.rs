@@ -254,3 +254,39 @@ fn test_sde_pde_fft_and_ast_kernels_deterministic_parity() {
     let wgsl = ast.to_compute_wgsl(64, 2.5).expect("compute wgsl");
     assert!(wgsl.contains("@compute @workgroup_size(4, 4, 4)"));
 }
+
+#[test]
+fn test_wasm_ode_workspace_and_pde_poisson_wave_extensions() {
+    let mut ode = WasmOdeWorkspace::try_new(2).expect("ode ws");
+    assert_eq!(ode.dim(), 2);
+    assert!(ode.state_ptr() != 0);
+
+    let mut y = [1.0, 0.0];
+    let dt_next = ode
+        .step_dopri5_harmonic(1.0, 0.0, 0.02, 1e-9, 1e-12, &mut y)
+        .expect("dopri5 harmonic");
+    assert!(dt_next > 0.0);
+    assert_abs_diff_eq!(y[0], 0.02_f64.cos(), epsilon = 1e-9);
+    assert_abs_diff_eq!(y[1], -0.02_f64.sin(), epsilon = 1e-9);
+    assert_eq!(ode.state_slice(), &y);
+
+    let mut y_stiff = [1.0];
+    ode.step_sdirk2_decay(1000.0, 0.0, 0.05, &mut y_stiff)
+        .expect("sdirk2 stiff");
+    assert!(y_stiff[0].is_finite() && y_stiff[0].abs() < 0.2);
+
+    let mut pde = WasmPdeWorkspace::try_new_2d(9, 9, 0.125, 0.125).expect("pde 9x9");
+    let mut rhs = vec![0.0_f64; 81];
+    rhs[4 * 9 + 4] = -1.0;
+    let iters = pde
+        .solve_poisson_2d(&rhs, false, 1e-10, 400)
+        .expect("poisson 2d");
+    assert!(iters > 0);
+    assert!(pde.u_slice()[4 * 9 + 4] > 0.0);
+
+    let u0 = pde.u_slice().to_vec();
+    pde.load_species(&u0, &u0).expect("load wave");
+    pde.step_wave_2d_in_place(1.0, 0.01, 0.02, 0.02, 3)
+        .expect("wave 2d");
+    assert!(pde.u_slice().iter().all(|v| v.is_finite()));
+}

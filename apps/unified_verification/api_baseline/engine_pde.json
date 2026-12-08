@@ -1,4 +1,18 @@
 {
+  "engine_pde:src/adi.rs": [
+    {
+      "signature": "impl AdiParabolicStepper { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl AdiParabolicStepper { pub const fn scratch_len (_ : usize , _ : usize) -> usize }"
+    },
+    {
+      "signature": "impl AdiParabolicStepper { pub fn step_2d (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , PdeError > }"
+    },
+    {
+      "signature": "pub struct AdiParabolicStepper"
+    }
+  ],
   "engine_pde:src/advection_2d.rs": [
     {
       "signature": "pub fn advection_courant_number (_ : f64 , _ : StepSize , _ : StepSize , _ : f64 , _ : f64 ,) -> f64"
@@ -37,6 +51,26 @@
     },
     {
       "signature": "pub enum BoundaryCondition"
+    }
+  ],
+  "engine_pde:src/crank_nicolson.rs": [
+    {
+      "signature": "impl CrankNicolsonStepper { pub const fn scratch_len_1d (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl CrankNicolsonStepper { pub const fn scratch_len_2d (_ : usize , _ : usize) -> usize }"
+    },
+    {
+      "signature": "impl CrankNicolsonStepper { pub fn step_1d (& self , _ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , PdeError > }"
+    },
+    {
+      "signature": "impl CrankNicolsonStepper { pub fn step_2d (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , PdeError > }"
+    },
+    {
+      "signature": "impl CrankNicolsonStepper { pub fn try_new (_ : f64 , _ : usize) -> Result < Self , PdeError > }"
+    },
+    {
+      "signature": "pub struct CrankNicolsonStepper"
     }
   ],
   "engine_pde:src/error.rs": [
@@ -183,7 +217,13 @@
   ],
   "engine_pde:src/lib.rs": [
     {
+      "signature": "pub use adi :: AdiParabolicStepper"
+    },
+    {
       "signature": "pub use boundary :: BoundaryCondition"
+    },
+    {
+      "signature": "pub use crank_nicolson :: CrankNicolsonStepper"
     },
     {
       "signature": "pub use error :: PdeError"
@@ -249,6 +289,15 @@
       "signature": "pub use math_rng :: OxidizeRng"
     },
     {
+      "signature": "pub use poisson :: PoissonMethod"
+    },
+    {
+      "signature": "pub use poisson :: PoissonReport"
+    },
+    {
+      "signature": "pub use poisson :: PoissonSolver"
+    },
+    {
       "signature": "pub use spde_noise :: SpdeNoiseKind"
     },
     {
@@ -286,6 +335,35 @@
     },
     {
       "signature": "pub use stencil :: StencilOperators"
+    },
+    {
+      "signature": "pub use wave_verlet :: VerletWave2DStepper"
+    }
+  ],
+  "engine_pde:src/poisson.rs": [
+    {
+      "signature": "impl PoissonSolver { pub const fn scratch_len_2d (& self , _ : usize , _ : usize) -> usize }"
+    },
+    {
+      "signature": "impl PoissonSolver { pub const fn scratch_len_3d (& self , _ : usize , _ : usize , _ : usize) -> usize }"
+    },
+    {
+      "signature": "impl PoissonSolver { pub fn solve_2d (& self , _ : & [f64] , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < PoissonReport , PdeError > }"
+    },
+    {
+      "signature": "impl PoissonSolver { pub fn solve_3d (& self , _ : & [f64] , _ : & mut [f64] , _ : usize , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < PoissonReport , PdeError > }"
+    },
+    {
+      "signature": "impl PoissonSolver { pub fn try_new (_ : PoissonMethod) -> Result < Self , PdeError > }"
+    },
+    {
+      "signature": "pub enum PoissonMethod"
+    },
+    {
+      "signature": "pub struct PoissonReport"
+    },
+    {
+      "signature": "pub struct PoissonSolver"
     }
   ],
   "engine_pde:src/spde_noise.rs": [
@@ -503,6 +581,23 @@
     },
     {
       "signature": "impl StencilOperators { pub fn upwind_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : (f64 , f64 , f64) , _ : BoundaryCondition ,) -> f64 }"
+    }
+  ],
+  "engine_pde:src/wave_verlet.rs": [
+    {
+      "signature": "impl VerletWave2DStepper { pub const fn scratch_len (_ : usize , _ : usize) -> usize }"
+    },
+    {
+      "signature": "impl VerletWave2DStepper { pub fn step_stationary (& self , _ : & [f64] , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , PdeError > }"
+    },
+    {
+      "signature": "impl VerletWave2DStepper { pub fn step_variable_dt (& self , _ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , PdeError > }"
+    },
+    {
+      "signature": "impl VerletWave2DStepper { pub fn try_new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , PdeError > }"
+    },
+    {
+      "signature": "pub struct VerletWave2DStepper"
     }
   ]
 }

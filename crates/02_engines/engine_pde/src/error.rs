@@ -57,6 +57,12 @@ pub enum PdeError {
         capacity: usize,
     },
 
+    /// Iterative elliptic or implicit PDE linear solver failed to converge within `iterations`.
+    ConvergenceFailed {
+        /// Number of iterations attempted before aborting.
+        iterations: usize,
+    },
+
     /// Underlying workspace or primitive math error.
     Math(MathError),
 }
@@ -68,7 +74,7 @@ impl PdeError {
         "PdeError"
     }
 
-    /// Returns the stable diagnostic error code (`PDE-001`..`PDE-007`).
+    /// Returns the stable diagnostic error code (`PDE-001`..`PDE-008`).
     #[inline]
     pub const fn code(&self) -> &'static str {
         match self {
@@ -79,6 +85,7 @@ impl PdeError {
             Self::InvalidParameter { .. } => "PDE-005",
             Self::WorkspaceAllocationFailed { .. } => "PDE-006",
             Self::Math(_) => "PDE-007",
+            Self::ConvergenceFailed { .. } => "PDE-008",
         }
     }
 }
@@ -114,6 +121,12 @@ impl fmt::Display for PdeError {
             }
             Self::WorkspaceAllocationFailed { capacity } => {
                 write!(f, "Failed to allocate PDE workspace of capacity {capacity}")
+            }
+            Self::ConvergenceFailed { iterations } => {
+                write!(
+                    f,
+                    "Iterative PDE solver failed to converge after {iterations} iterations"
+                )
             }
             Self::Math(inner) => fmt::Display::fmt(inner, f),
         }
@@ -209,6 +222,9 @@ impl Diagnostic for PdeError {
             Self::WorkspaceAllocationFailed { capacity } => {
                 visitor.record_usize("capacity", *capacity);
             }
+            Self::ConvergenceFailed { iterations } => {
+                visitor.record_usize("iterations", *iterations);
+            }
             Self::Math(_) => {}
         }
     }
@@ -230,6 +246,10 @@ mod pde_serde {
         "h",
         "field",
         "u",
+        "u_prev",
+        "u_curr",
+        "u_next",
+        "rhs",
         "out_lap",
         "laplacian",
         "buffer",
@@ -239,6 +259,10 @@ mod pde_serde {
         "dy",
         "dz",
         "dt",
+        "prev_dt",
+        "tol",
+        "wave_speed",
+        "damping",
         "mobility",
         "kappa",
         "mobility_temp",
@@ -335,6 +359,9 @@ mod pde_serde {
         WorkspaceAllocationFailed {
             capacity: usize,
         },
+        ConvergenceFailed {
+            iterations: usize,
+        },
         Math(MathError),
     }
 
@@ -368,6 +395,9 @@ mod pde_serde {
                 } => Self::InvalidParameter { parameter },
                 PdeErrorRepr::WorkspaceAllocationFailed { capacity } => {
                     Self::WorkspaceAllocationFailed { capacity }
+                }
+                PdeErrorRepr::ConvergenceFailed { iterations } => {
+                    Self::ConvergenceFailed { iterations }
                 }
                 PdeErrorRepr::Math(err) => Self::Math(err),
             })

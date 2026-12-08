@@ -25,6 +25,29 @@
       "signature": "pub struct BaoabParams < T : Scalar >"
     }
   ],
+  "engine_diffeq:src/dopri5.rs": [
+    {
+      "signature": "impl < T : Scalar > Dopri5Stepper < T > { pub const fn scratch_len (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl < T : Scalar > Dopri5Stepper < T > { pub fn reset_controller (& mut self) }"
+    },
+    {
+      "signature": "impl < T : Scalar > Dopri5Stepper < T > { pub fn try_new (_ : T , _ : T) -> Result < Self , DiffeqError > }"
+    },
+    {
+      "signature": "impl < T : Scalar > Dopri5Stepper < T > { pub fn try_step < S : OdeSystem < T > + ? Sized > (& mut self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+    },
+    {
+      "signature": "impl < T : Scalar > Dopri5Stepper < T > { pub fn try_step_fixed < S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+    },
+    {
+      "signature": "impl < T : Scalar > Dopri5Stepper < T > { pub fn with_dt_bounds (self , _ : T , _ : T) -> Result < Self , DiffeqError > }"
+    },
+    {
+      "signature": "pub struct Dopri5Stepper < T >"
+    }
+  ],
   "engine_diffeq:src/error.rs": [
     {
       "signature": "impl DiffeqError { pub const fn code (& self) -> & 'static str }"
@@ -83,6 +106,20 @@
     },
     {
       "signature": "pub struct FastCvKalman"
+    }
+  ],
+  "engine_diffeq:src/gl4.rs": [
+    {
+      "signature": "impl < T : Scalar > GaussLegendre4Stepper < T > { pub const fn scratch_len (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl < T : Scalar > GaussLegendre4Stepper < T > { pub fn try_new (_ : T , _ : usize) -> Result < Self , DiffeqError > }"
+    },
+    {
+      "signature": "impl < T : Scalar > GaussLegendre4Stepper < T > { pub fn try_step < S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+    },
+    {
+      "signature": "pub struct GaussLegendre4Stepper < T >"
     }
   ],
   "engine_diffeq:src/jump.rs": [
@@ -157,6 +194,9 @@
       "signature": "pub use baoab :: BaoabParams"
     },
     {
+      "signature": "pub use dopri5 :: Dopri5Stepper"
+    },
+    {
       "signature": "pub use error :: DiffeqError"
     },
     {
@@ -167,6 +207,9 @@
     },
     {
       "signature": "pub use fast_cv :: FastCvKalman"
+    },
+    {
+      "signature": "pub use gl4 :: GaussLegendre4Stepper"
     },
     {
       "signature": "pub use jump :: ssa_sample_event"
@@ -214,6 +257,24 @@
       "signature": "pub use milstein :: MilsteinSolver"
     },
     {
+      "signature": "pub use ode_explicit :: EulerStepper"
+    },
+    {
+      "signature": "pub use ode_explicit :: HeunStepper"
+    },
+    {
+      "signature": "pub use ode_explicit :: Rk4Stepper"
+    },
+    {
+      "signature": "pub use ode_explicit :: try_hermite_interpolate"
+    },
+    {
+      "signature": "pub use ode_implicit :: ImplicitMidpointStepper"
+    },
+    {
+      "signature": "pub use ode_implicit :: Sdirk2Stepper"
+    },
+    {
       "signature": "pub use sriw1 :: CorrelatedWienerIncrement"
     },
     {
@@ -223,7 +284,16 @@
       "signature": "pub use system :: LangevinSystem"
     },
     {
+      "signature": "pub use system :: OdeJacobian"
+    },
+    {
+      "signature": "pub use system :: OdeSystem"
+    },
+    {
       "signature": "pub use system :: SdeSystem"
+    },
+    {
+      "signature": "pub use system :: StepOutcome"
     },
     {
       "signature": "pub use system :: StochasticCalculus"
@@ -232,7 +302,13 @@
       "signature": "pub use system :: eval_ito_effective_drift"
     },
     {
+      "signature": "pub use system :: fd_jacobian_scratch_len"
+    },
+    {
       "signature": "pub use system :: try_eval_ito_effective_drift"
+    },
+    {
+      "signature": "pub use system :: try_finite_difference_jacobian"
     }
   ],
   "engine_diffeq:src/milstein.rs": [
@@ -262,6 +338,79 @@
     },
     {
       "signature": "pub struct MilsteinSolver"
+    }
+  ],
+  "engine_diffeq:src/ode_explicit.rs": [
+    {
+      "signature": "impl EulerStepper { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl EulerStepper { pub const fn scratch_len (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl EulerStepper { pub fn try_step < T : Scalar , S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+    },
+    {
+      "signature": "impl HeunStepper { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl HeunStepper { pub const fn scratch_len (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl HeunStepper { pub fn try_step < T : Scalar , S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+    },
+    {
+      "signature": "impl Rk4Stepper { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl Rk4Stepper { pub const fn scratch_len (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl Rk4Stepper { pub fn try_step < T : Scalar , S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+    },
+    {
+      "signature": "pub fn try_hermite_interpolate < T : Scalar > (_ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : T , _ : T , _ : & mut [T] ,) -> Result < () , DiffeqError >"
+    },
+    {
+      "signature": "pub struct EulerStepper"
+    },
+    {
+      "signature": "pub struct HeunStepper"
+    },
+    {
+      "signature": "pub struct Rk4Stepper"
+    }
+  ],
+  "engine_diffeq:src/ode_implicit.rs": [
+    {
+      "signature": "impl < T : Scalar > ImplicitMidpointStepper < T > { pub const fn scratch_len (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl < T : Scalar > ImplicitMidpointStepper < T > { pub fn try_new (_ : T , _ : usize) -> Result < Self , DiffeqError > }"
+    },
+    {
+      "signature": "impl < T : Scalar > ImplicitMidpointStepper < T > { pub fn try_step < S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+    },
+    {
+      "signature": "impl < T : Scalar > ImplicitMidpointStepper < T > { pub fn try_step_with_jacobian < S : OdeJacobian < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+    },
+    {
+      "signature": "impl < T : Scalar > Sdirk2Stepper < T > { pub const fn scratch_len (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl < T : Scalar > Sdirk2Stepper < T > { pub fn try_new (_ : T , _ : usize) -> Result < Self , DiffeqError > }"
+    },
+    {
+      "signature": "impl < T : Scalar > Sdirk2Stepper < T > { pub fn try_step < S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+    },
+    {
+      "signature": "impl < T : Scalar > Sdirk2Stepper < T > { pub fn try_step_with_jacobian < S : OdeJacobian < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+    },
+    {
+      "signature": "pub struct ImplicitMidpointStepper < T >"
+    },
+    {
+      "signature": "pub struct Sdirk2Stepper < T >"
     }
   ],
   "engine_diffeq:src/sriw1.rs": [
@@ -298,6 +447,9 @@
   ],
   "engine_diffeq:src/system.rs": [
     {
+      "signature": "pub const fn fd_jacobian_scratch_len (_ : usize) -> usize"
+    },
+    {
       "signature": "pub const fn ito_drift_scratch_len (_ : usize , _ : usize) -> usize"
     },
     {
@@ -310,6 +462,12 @@
       "signature": "pub fn try_eval_ito_effective_drift < T : Scalar , S : SdeSystem < T > + ? Sized > (_ : & S , _ : StochasticCalculus , _ : T , _ : & [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , DiffeqError >"
     },
     {
+      "signature": "pub fn try_finite_difference_jacobian < T : RealField , S : OdeSystem < T > + ? Sized > (_ : & S , _ : T , _ : & [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , DiffeqError >"
+    },
+    {
+      "signature": "pub struct StepOutcome < T >"
+    },
+    {
       "signature": "pub trait LangevinSystem < T : Scalar >"
     },
     {
@@ -317,6 +475,21 @@
     },
     {
       "signature": "pub trait LangevinSystem < T : Scalar > { fn grad_potential (& self , _ : & [T] , _ : & mut [T]) }"
+    },
+    {
+      "signature": "pub trait OdeJacobian < T : RealField > : OdeSystem < T >"
+    },
+    {
+      "signature": "pub trait OdeJacobian < T : RealField > { fn jacobian (& self , _ : T , _ : & [T] , _ : & mut [T]) }"
+    },
+    {
+      "signature": "pub trait OdeSystem < T : RealField >"
+    },
+    {
+      "signature": "pub trait OdeSystem < T : RealField > { fn rhs (& self , _ : T , _ : & [T] , _ : & mut [T]) }"
+    },
+    {
+      "signature": "pub trait OdeSystem < T : RealField > { fn state_dim (& self) -> usize }"
     },
     {
       "signature": "pub trait SdeSystem < T : Scalar >"

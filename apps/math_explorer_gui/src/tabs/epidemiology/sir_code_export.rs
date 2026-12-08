@@ -69,6 +69,32 @@ fn build_sir_latex(spec: &SirSpec) -> Option<(String, String)> {
     Some((symbolic, calibrated))
 }
 
+const SIR_DOPRI5_RUST: &str = "\
+/// Embedded Dormand-Prince 5(4) adaptive step returning `(y_5th_order, error_norm, dt_next)`.
+pub fn dopri5_step(t: f64, y: [f64; 3], dt: f64, rtol: f64, atol: f64) -> ([f64; 3], f64, f64) {
+    let add = |a: [f64; 3], b: [f64; 3], s: f64| [a[0] + s * b[0], a[1] + s * b[1], a[2] + s * b[2]];
+    let k1 = sir_rhs(t, y);
+    let k2 = sir_rhs(t + 0.2 * dt, add(y, k1, 0.2 * dt));
+    let k3 = sir_rhs(t + 0.3 * dt, add(add(y, k1, (3.0 / 40.0) * dt), k2, (9.0 / 40.0) * dt));
+    let k4 = sir_rhs(t + 0.8 * dt, add(add(add(y, k1, (44.0 / 45.0) * dt), k2, (-56.0 / 15.0) * dt), k3, (32.0 / 9.0) * dt));
+    let k5 = sir_rhs(t + (8.0 / 9.0) * dt, add(add(add(add(y, k1, (19372.0 / 6561.0) * dt), k2, (-25360.0 / 2187.0) * dt), k3, (64448.0 / 6561.0) * dt), k4, (-212.0 / 729.0) * dt));
+    let k6 = sir_rhs(t + dt, add(add(add(add(add(y, k1, (9017.0 / 3168.0) * dt), k2, (-355.0 / 33.0) * dt), k3, (46732.0 / 5247.0) * dt), k4, (49.0 / 176.0) * dt), k5, (-5103.0 / 18656.0) * dt));
+    let mut y5 = [0.0; 3];
+    let mut err_sq = 0.0_f64;
+    for i in 0..3 {
+        y5[i] = y[i] + dt * ((35.0 / 384.0) * k1[i] + (500.0 / 1113.0) * k3[i] + (125.0 / 192.0) * k4[i] - (2187.0 / 6784.0) * k5[i] + (11.0 / 84.0) * k6[i]);
+    }
+    let k7 = sir_rhs(t + dt, y5);
+    for i in 0..3 {
+        let e = dt * ((71.0 / 57600.0) * k1[i] - (71.0 / 16695.0) * k3[i] + (71.0 / 1920.0) * k4[i] - (17253.0 / 339200.0) * k5[i] + (22.0 / 525.0) * k6[i] - (1.0 / 40.0) * k7[i]);
+        let sc = atol + rtol * y[i].abs().max(y5[i].abs());
+        err_sq += (e / sc) * (e / sc);
+    }
+    let err = (err_sq / 3.0).sqrt();
+    let fac = if err > 0.0 { (0.9 * err.powf(-0.2)).clamp(0.2, 5.0) } else { 5.0 };
+    (y5, err, dt * fac)
+}";
+
 fn build_sir_rust(spec: &SirSpec) -> Option<String> {
     let n_rs = format_rust_f64(spec.n).ok()?;
     let s0_rs = format_rust_f64(spec.s0).ok()?;
@@ -99,6 +125,7 @@ fn build_sir_rust(spec: &SirSpec) -> Option<String> {
          \x20       state[2] + (dt / 6.0) * (k1[2] + 2.0 * k2[2] + 2.0 * k3[2] + k4[2]),\n\
          \x20   ]\n\
          }}\n\n\
+         {SIR_DOPRI5_RUST}\n\n\
          fn main() {{\n\
          \x20   let dt: f64 = {dt_rs};\n\
          \x20   let steps: usize = {steps};\n\

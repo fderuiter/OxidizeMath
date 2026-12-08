@@ -1240,6 +1240,9 @@
       "signature": "impl < 'a , M : MomentumEquation > FluidParticleSystem < 'a , M > { pub fn new (_ : & 'a FluidProperties , _ : M , _ : SpatialGradients , _ : Vector3 < f64 > , _ : FlowState ,) -> Self }"
     },
     {
+      "signature": "impl < 'a , M : MomentumEquation > FluidParticleSystem < 'a , M > { pub fn project_pressure_2d < W : SolverWorkspace + ? Sized > (& mut self , _ : (usize , usize) , _ : (f64 , f64) , _ : BoundaryCondition , _ : & [f64] , _ : & mut [f64] , _ : (usize , usize) , _ : & mut W ,) -> Result < PoissonReport , PdeError > }"
+    },
+    {
       "signature": "impl < 'a > PotentialTracerSystem < 'a > { pub fn clamped_velocity (& self , _ : Vector2 < f64 >) -> Vector2 < f64 > }"
     },
     {

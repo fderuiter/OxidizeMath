@@ -1,4 +1,18 @@
 {
+  "oxidizemath:src/boundary_shims.rs": [
+    {
+      "signature": "pub const fn core_neumann_to_engine_pde (_ : & oxidize_core :: boundary :: NeumannBoundary ,) -> BoundaryCondition"
+    },
+    {
+      "signature": "pub const fn pure_neumann_to_engine_pde (_ : & :: pure_math :: pure_math :: analysis :: pde :: NeumannBoundary ,) -> BoundaryCondition"
+    },
+    {
+      "signature": "pub const fn wave_boundary_to_engine_pde (_ : BoundaryMode2D) -> BoundaryCondition"
+    },
+    {
+      "signature": "pub fn pure_dirichlet_to_engine_pde (_ : & DirichletBoundary , _ : f64 , _ : f64 ,) -> BoundaryCondition"
+    }
+  ],
   "oxidizemath:src/error.rs": [
     {
       "signature": "pub enum Error"
@@ -501,6 +515,9 @@
       "signature": "pub use num_complex"
     },
     {
+      "signature": "pub use oxidize_core :: boundary"
+    },
+    {
       "signature": "pub use oxidize_core :: mesh"
     },
     {
@@ -898,6 +915,36 @@
       "signature": "pub mod analysis { pub mod pde { pub mod wave_2d } }"
     },
     {
+      "signature": "pub mod analysis { pub mod pde { pub use crate :: boundary_shims :: core_neumann_to_engine_pde } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use crate :: boundary_shims :: pure_dirichlet_to_engine_pde } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use crate :: boundary_shims :: pure_neumann_to_engine_pde } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use crate :: boundary_shims :: wave_boundary_to_engine_pde } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use engine_pde :: AdiParabolicStepper } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use engine_pde :: CrankNicolsonStepper } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use engine_pde :: PoissonMethod } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use engine_pde :: PoissonReport } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use engine_pde :: PoissonSolver } }"
+    },
+    {
+      "signature": "pub mod analysis { pub mod pde { pub use engine_pde :: VerletWave2DStepper } }"
+    },
+    {
       "signature": "pub mod analysis { pub mod pde { pub use engine_pde :: advection_2d } }"
     },
     {
@@ -961,7 +1008,40 @@
       "signature": "pub mod analysis { pub mod transforms }"
     },
     {
+      "signature": "pub mod analysis { pub use engine_diffeq :: Dopri5Stepper }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: EulerStepper }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: GaussLegendre4Stepper }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: HeunStepper }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: ImplicitMidpointStepper }"
+    },
+    {
       "signature": "pub mod analysis { pub use engine_diffeq :: KalmanError }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: OdeJacobian }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: OdeSystem as EngineOdeSystem }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: Rk4Stepper }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: Sdirk2Stepper }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: StepOutcome }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: fd_jacobian_scratch_len }"
     },
     {
       "signature": "pub mod analysis { pub use engine_diffeq :: kalman :: KalmanFilter }"
@@ -977,6 +1057,12 @@
     },
     {
       "signature": "pub mod analysis { pub use engine_diffeq :: kalman }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: try_finite_difference_jacobian }"
+    },
+    {
+      "signature": "pub mod analysis { pub use engine_diffeq :: try_hermite_interpolate }"
     },
     {
       "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: AnalysisError }"

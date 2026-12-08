@@ -1878,6 +1878,12 @@
       "signature": "pub trait VectorOperations : Sized + Clone + Add < Output = Self > + Mul < f64 , Output = Self > + AddAssign + MulAssign < f64 >"
     },
     {
+      "signature": "pub trait VectorOperations { fn as_f64_slice (& self) -> Option < & [f64] > }"
+    },
+    {
+      "signature": "pub trait VectorOperations { fn as_f64_slice_mut (& mut self) -> Option < & mut [f64] > }"
+    },
+    {
       "signature": "pub trait VectorOperations { fn copy_from (& mut self , _ : & Self) }"
     },
     {
