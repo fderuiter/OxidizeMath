@@ -150,7 +150,7 @@ impl<'a> AxisHints<'a> {
     }
 
     fn default_formatter(mark: GridMark, _range: &RangeInclusive<f64>) -> String {
-        crate::format::format_axis_tick(mark.value, mark.step_size)
+        crate::default_format_axis_tick(mark.value, mark.step_size)
     }
 
     /// Specify axis label.
@@ -239,7 +239,7 @@ impl<'a> AxisWidget<'a> {
         }
 
         let label_text = self.hints.label.text();
-        let job = crate::latex::parse_plot_label_to_layout_job(
+        let job = crate::layout_plot_label_via_hooks(
             label_text,
             TextStyle::Body,
             ui,

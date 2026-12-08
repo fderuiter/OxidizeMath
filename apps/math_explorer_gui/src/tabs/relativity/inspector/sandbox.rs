@@ -163,8 +163,8 @@ mod tests {
         let profiles = tool.custom_lapse_profiles(2.0, 64);
         assert_eq!(profiles.len(), 2);
         assert_eq!(profiles[0].1.len(), 64);
-        let opts = egui_plot::export::ExportOptions::default();
-        if let Ok(png) = egui_plot::export::export_custom_png(&profiles, &opts) {
+        let opts = plot_workbench::export::ExportOptions::default();
+        if let Ok(png) = plot_workbench::export::export_custom_png(&profiles, &opts) {
             let _ = std::fs::write("/tmp/reissner_nordstrom_christoffel_profiles.png", png);
         }
     }

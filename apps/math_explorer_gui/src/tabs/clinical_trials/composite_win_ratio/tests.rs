@@ -138,7 +138,7 @@ fn test_clinical_trials_suite_offscreen_png_and_svg_exports() {
         sample_size::SampleSizeCalculatorTool,
         survival::{SurvivalAnalysisTool, TWO_ARM_EXAMPLE_CSV},
     };
-    let opts = egui_plot::export::ExportOptions {
+    let opts = plot_workbench::export::ExportOptions {
         width: 960,
         height: 540,
         ..Default::default()
@@ -146,8 +146,8 @@ fn test_clinical_trials_suite_offscreen_png_and_svg_exports() {
 
     let wr = WinRatioTool::default();
     let wr_ds = wr.export_datasets();
-    let wr_png = egui_plot::export::export_custom_png(&wr_ds, &opts).expect("WR PNG");
-    let wr_svg = egui_plot::export::export_custom_svg(&wr_ds, &opts).expect("WR SVG");
+    let wr_png = plot_workbench::export::export_custom_png(&wr_ds, &opts).expect("WR PNG");
+    let wr_svg = plot_workbench::export::export_custom_svg(&wr_ds, &opts).expect("WR SVG");
     let _ = std::fs::write("/tmp/win_ratio_weibull_prc.png", &wr_png);
     let _ = std::fs::write("/tmp/win_ratio_weibull_prc.svg", &wr_svg);
     let _ = std::fs::write(
@@ -159,15 +159,15 @@ fn test_clinical_trials_suite_offscreen_png_and_svg_exports() {
     surv.import_cohort_str(TWO_ARM_EXAMPLE_CSV)
         .expect("2-arm KM");
     let surv_ds = surv.export_datasets();
-    let surv_png = egui_plot::export::export_custom_png(&surv_ds, &opts).expect("KM PNG");
-    let surv_svg = egui_plot::export::export_custom_svg(&surv_ds, &opts).expect("KM SVG");
+    let surv_png = plot_workbench::export::export_custom_png(&surv_ds, &opts).expect("KM PNG");
+    let surv_svg = plot_workbench::export::export_custom_svg(&surv_ds, &opts).expect("KM SVG");
     let _ = std::fs::write("/tmp/survival_multi_arm_km.png", &surv_png);
     let _ = std::fs::write("/tmp/survival_multi_arm_km.svg", &surv_svg);
 
     let ss = SampleSizeCalculatorTool::default();
     let ss_ds = ss.export_datasets();
-    let ss_png = egui_plot::export::export_custom_png(&ss_ds, &opts).expect("Power PNG");
-    let ss_svg = egui_plot::export::export_custom_svg(&ss_ds, &opts).expect("Power SVG");
+    let ss_png = plot_workbench::export::export_custom_png(&ss_ds, &opts).expect("Power PNG");
+    let ss_svg = plot_workbench::export::export_custom_svg(&ss_ds, &opts).expect("Power SVG");
     let _ = std::fs::write("/tmp/sample_size_power_curve.png", &ss_png);
     let _ = std::fs::write("/tmp/sample_size_power_curve.svg", &ss_svg);
 
@@ -179,8 +179,8 @@ fn test_clinical_trials_suite_offscreen_png_and_svg_exports() {
     };
     rand_tool.allocate_subjects();
     let rand_ds = rand_tool.export_datasets();
-    let rand_png = egui_plot::export::export_custom_png(&rand_ds, &opts).expect("Rand PNG");
-    let rand_svg = egui_plot::export::export_custom_svg(&rand_ds, &opts).expect("Rand SVG");
+    let rand_png = plot_workbench::export::export_custom_png(&rand_ds, &opts).expect("Rand PNG");
+    let rand_svg = plot_workbench::export::export_custom_svg(&rand_ds, &opts).expect("Rand SVG");
     let _ = std::fs::write("/tmp/randomization_block_balance.png", &rand_png);
     let _ = std::fs::write("/tmp/randomization_block_balance.svg", &rand_svg);
     assert!(

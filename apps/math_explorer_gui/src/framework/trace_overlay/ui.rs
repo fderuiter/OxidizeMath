@@ -3,7 +3,8 @@
 use super::{resolve_trace_color, TraceSeries, TraceSnapshot, TraceSnapshotManager};
 use crate::accessibility::AccessibleHoverText;
 use eframe::egui;
-use egui_plot::{render_math_label, Line, LineStyle, PlotPoints, PlotUi};
+use egui_plot::{Line, LineStyle, PlotPoints, PlotUi};
+use plot_workbench::render_math_label;
 
 impl TraceSnapshotManager {
     pub fn render_on_plot(&self, plot_ui: &mut PlotUi) {

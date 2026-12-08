@@ -223,8 +223,8 @@ fn test_traceability_failure_screenshot_generation() {
         "Scan Failure Rate".to_string(),
         vec![[0.0, 1.0], [1.0, 0.0]],
     )];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&sample_datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&sample_datasets, &options) {
         let _ = std::fs::write("/tmp/traceability_failure_state.png", png_data);
     }
 }
@@ -471,8 +471,8 @@ fn test_traceability_rejects_symlink_resolving_outside_workspace() {
             vec![[0.0, 0.0], [1.0, 0.0], [2.0, 0.0], [3.0, 0.0]],
         ),
     ];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write("/tmp/traceability_repo_path_validation.png", png_data);
     }
 

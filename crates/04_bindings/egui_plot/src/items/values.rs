@@ -29,32 +29,6 @@ impl From<[f64; 2]> for PlotPoint {
     }
 }
 
-impl math_commons::series::Sample2D for PlotPoint {
-    #[inline(always)]
-    fn sample_x(&self) -> f64 {
-        self.x
-    }
-
-    #[inline(always)]
-    fn sample_y(&self) -> f64 {
-        self.y
-    }
-
-    #[inline(always)]
-    fn advance_slice_plateau(
-        slice: &[Self],
-        start: usize,
-        end: usize,
-        flat_y: f64,
-        x_min: f64,
-        x_max: f64,
-    ) -> usize {
-        math_commons::advance_sample2d_plateau!(slice, start, end, flat_y, x_min, x_max, |p| (
-            p.x, p.y
-        ))
-    }
-}
-
 impl PlotPoint {
     #[inline(always)]
     pub fn new(x: impl Into<f64>, y: impl Into<f64>) -> Self {
@@ -811,4 +785,185 @@ pub struct ClosestElem {
 
     /// Squared distance from the mouse cursor (needed to compare against other `PlotItems`, which might be nearer)
     pub dist_sq: f32,
+}
+
+// ----------------------------------------------------------------------------
+
+/// Immutable, reference-counted 2D coordinate buffer (`Arc<[[f64; 2]]>`).
+#[derive(Clone, Debug, Default)]
+pub struct SharedPoints(std::sync::Arc<[[f64; 2]]>);
+
+impl SharedPoints {
+    /// Wrap any convertible coordinate collection into [`SharedPoints`].
+    #[inline]
+    pub fn new(points: impl Into<Self>) -> Self {
+        points.into()
+    }
+
+    /// Copy a borrowed `[[f64; 2]]` slice into a new reference-counted buffer.
+    #[inline]
+    pub fn from_slice(points: &[[f64; 2]]) -> Self {
+        Self(std::sync::Arc::from(points))
+    }
+
+    /// Copy a borrowed [`PlotPoint`] slice into a new reference-counted buffer.
+    #[inline]
+    pub fn from_plot_points(points: &[PlotPoint]) -> Self {
+        let coords: Vec<[f64; 2]> = points.iter().map(|p| [p.x, p.y]).collect();
+        Self(std::sync::Arc::from(coords))
+    }
+
+    /// Borrow the underlying coordinate slice.
+    #[inline]
+    pub fn as_slice(&self) -> &[[f64; 2]] {
+        &self.0
+    }
+
+    /// Returns `true` when `self` and `other` reference the same allocation.
+    #[inline]
+    pub fn ptr_eq(&self, other: &Self) -> bool {
+        std::sync::Arc::ptr_eq(&self.0, &other.0)
+    }
+
+    /// Returns a buffer containing at most the trailing `keep` points.
+    #[inline]
+    pub fn tail(&self, keep: usize) -> Self {
+        if keep >= self.0.len() {
+            self.clone()
+        } else if keep == 0 {
+            Self::default()
+        } else {
+            Self::from_slice(&self.0[self.0.len() - keep..])
+        }
+    }
+
+    /// Returns `true` if `pts` has the exact same length and bitwise coordinates.
+    #[inline]
+    pub fn matches_plot_points(&self, pts: &[PlotPoint]) -> bool {
+        self.0.len() == pts.len()
+            && self
+                .0
+                .iter()
+                .zip(pts.iter())
+                .all(|(c, p)| c[0].to_bits() == p.x.to_bits() && c[1].to_bits() == p.y.to_bits())
+    }
+}
+
+impl std::ops::Deref for SharedPoints {
+    type Target = [[f64; 2]];
+
+    #[inline]
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl AsRef<[[f64; 2]]> for SharedPoints {
+    #[inline]
+    fn as_ref(&self) -> &[[f64; 2]] {
+        &self.0
+    }
+}
+
+impl From<Vec<[f64; 2]>> for SharedPoints {
+    #[inline]
+    fn from(points: Vec<[f64; 2]>) -> Self {
+        Self(std::sync::Arc::from(points))
+    }
+}
+
+impl From<&[[f64; 2]]> for SharedPoints {
+    #[inline]
+    fn from(points: &[[f64; 2]]) -> Self {
+        Self(std::sync::Arc::from(points))
+    }
+}
+
+impl From<std::sync::Arc<[[f64; 2]]>> for SharedPoints {
+    #[inline]
+    fn from(points: std::sync::Arc<[[f64; 2]]>) -> Self {
+        Self(points)
+    }
+}
+
+impl From<&[PlotPoint]> for SharedPoints {
+    #[inline]
+    fn from(points: &[PlotPoint]) -> Self {
+        Self::from_plot_points(points)
+    }
+}
+
+impl From<Vec<PlotPoint>> for SharedPoints {
+    #[inline]
+    fn from(points: Vec<PlotPoint>) -> Self {
+        Self::from_plot_points(&points)
+    }
+}
+
+impl FromIterator<[f64; 2]> for SharedPoints {
+    #[inline]
+    fn from_iter<T: IntoIterator<Item = [f64; 2]>>(iter: T) -> Self {
+        let vec: Vec<[f64; 2]> = iter.into_iter().collect();
+        Self(std::sync::Arc::from(vec))
+    }
+}
+
+impl<'a> IntoIterator for &'a SharedPoints {
+    type Item = &'a [f64; 2];
+    type IntoIter = std::slice::Iter<'a, [f64; 2]>;
+
+    #[inline]
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+
+impl PartialEq for SharedPoints {
+    #[inline]
+    fn eq(&self, other: &Self) -> bool {
+        self.ptr_eq(other) || self.0.as_ref() == other.0.as_ref()
+    }
+}
+
+impl PartialEq<Vec<[f64; 2]>> for SharedPoints {
+    #[inline]
+    fn eq(&self, other: &Vec<[f64; 2]>) -> bool {
+        self.0.as_ref() == other.as_slice()
+    }
+}
+
+impl PartialEq<SharedPoints> for Vec<[f64; 2]> {
+    #[inline]
+    fn eq(&self, other: &SharedPoints) -> bool {
+        self.as_slice() == other.0.as_ref()
+    }
+}
+
+impl PartialEq<[[f64; 2]]> for SharedPoints {
+    #[inline]
+    fn eq(&self, other: &[[f64; 2]]) -> bool {
+        self.0.as_ref() == other
+    }
+}
+
+impl PartialEq<&[[f64; 2]]> for SharedPoints {
+    #[inline]
+    fn eq(&self, other: &&[[f64; 2]]) -> bool {
+        self.0.as_ref() == *other
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for SharedPoints {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.as_ref().serialize(serializer)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for SharedPoints {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let vec = Vec::<[f64; 2]>::deserialize(deserializer)?;
+        Ok(Self::from(vec))
+    }
 }

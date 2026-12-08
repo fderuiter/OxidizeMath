@@ -249,7 +249,7 @@ fn test_widget_info_and_polite_announcements() {
 
 #[test]
 fn test_playback_transport_registers_frame_commands() {
-    use egui_plot::commands::{CommandRegistryData, CommandTrigger};
+    use plot_workbench::commands::{CommandRegistryData, CommandTrigger};
 
     let ready_ctx = egui::Context::default();
     let _ = ready_ctx.run(egui::RawInput::default(), |ctx| {

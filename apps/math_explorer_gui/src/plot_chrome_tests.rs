@@ -159,9 +159,9 @@ fn test_all_app_tabs_zero_legend_button_overlap() {
 fn test_real_gistemp_anomalies_degree4_fit_accuracy() {
     let series = math_explorer::climate::dataset::get_temperature_anomalies();
     assert_eq!(series.len(), 144);
-    let fit = egui_plot::fit_model_with_axes(
+    let fit = plot_workbench::fit_model_with_axes(
         &series,
-        egui_plot::FitType::Quartic,
+        plot_workbench::FitType::Quartic,
         "GISTEMP Temperature Anomaly",
         false,
         false,

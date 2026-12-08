@@ -1,8 +1,8 @@
 //! GIF frame sampling helpers for raster, dataset, progressive-primitive, and stepped-primitive tools.
 
 use eframe::egui;
-use egui_plot::export::{compute_dataset_frames_bounds, DatasetFrame, ExportOptions};
-use egui_plot::export_primitives::{
+use plot_workbench::export::{compute_dataset_frames_bounds, DatasetFrame, ExportOptions};
+use plot_workbench::export_primitives::{
     compute_primitive_bounds_for_options, has_drawable_primitives, has_finite_dataset_points,
     scale_color_image, ExportPrimitive,
 };
@@ -77,6 +77,7 @@ pub(in crate::framework) fn sample_tool_gif_payload(
     fallback_datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
     frame_count: usize,
+    ctx: Option<&egui::Context>,
 ) -> Result<GifJobPayload, String> {
     let (target_w, target_h) = resolve_gif_canvas_dimensions(options)?;
     let count = frame_count.max(1);
@@ -90,7 +91,7 @@ pub(in crate::framework) fn sample_tool_gif_payload(
             target_h,
         ))
     } else {
-        sample_plot_or_primitive_payload(tool, fallback_datasets, options, count)
+        sample_plot_or_primitive_payload(tool, fallback_datasets, options, count, ctx)
     };
     if let Some(state_json) = saved_state {
         tool.load_state(&state_json);
@@ -154,8 +155,9 @@ fn sample_plot_or_primitive_payload(
     fallback_datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
     count: usize,
+    ctx: Option<&egui::Context>,
 ) -> Result<GifJobPayload, String> {
-    let initial_prims = resolve_tool_primitives_with_fallback(tool, fallback_datasets, None);
+    let initial_prims = resolve_tool_primitives_with_fallback(tool, fallback_datasets, None, ctx);
     if has_non_polyline_primitives(&initial_prims) && has_drawable_primitives(&initial_prims) {
         if let Some(stepped) =
             sample_stepped_primitive_frames(tool, initial_prims.clone(), options, count)
@@ -206,7 +208,7 @@ pub(in crate::framework) fn render_progressive_primitive_slice(
     if !has_drawable_primitives(slice) {
         return Ok(egui::ColorImage::new([0, 0], Vec::new()));
     }
-    egui_plot::export_primitives::render_primitives_image_with_bounds(slice, options, bounds)
+    plot_workbench::export_primitives::render_primitives_image_with_bounds(slice, options, bounds)
 }
 
 #[cfg(test)]
@@ -218,7 +220,7 @@ pub(in crate::framework) fn encode_progressive_primitive_gif(
 ) -> Result<Vec<u8>, String> {
     let total_steps = count.max(1);
     let bounds = compute_primitive_bounds_for_options(primitives, options);
-    let mut encoder = egui_plot::export::StreamingGifEncoder::new(fps)?;
+    let mut encoder = plot_workbench::export::StreamingGifEncoder::new(fps)?;
     for step in 1..=total_steps {
         let img =
             render_progressive_primitive_slice(primitives, bounds, step, total_steps, options)?;
@@ -230,7 +232,7 @@ pub(in crate::framework) fn encode_progressive_primitive_gif(
 pub(in crate::framework) fn sample_tool_animation_frames<T: InteractiveTool + ?Sized>(
     tool: &mut T,
     num_frames: usize,
-) -> Vec<egui_plot::export::DatasetFrame> {
+) -> Vec<plot_workbench::export::DatasetFrame> {
     let count = num_frames.max(1);
     let mut frames = Vec::with_capacity(count);
     for _ in 0..count {
@@ -243,7 +245,7 @@ pub(in crate::framework) fn sample_tool_animation_frames<T: InteractiveTool + ?S
     if frames.is_empty() {
         let ds = tool.export_datasets();
         if !ds.is_empty() {
-            frames = egui_plot::export::sample_progressive_frames(&ds, count);
+            frames = plot_workbench::export::sample_progressive_frames(&ds, count);
         }
     }
     frames

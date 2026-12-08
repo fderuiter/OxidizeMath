@@ -112,7 +112,7 @@ fn test_non_opted_in_tools_hide_scrubber_and_disable_step_back() {
 
 #[test]
 fn test_opted_in_scrubber_touch_targets_commands_and_aria_announcements() {
-    use egui_plot::commands::{CommandRegistryData, CommandTrigger};
+    use plot_workbench::commands::{CommandRegistryData, CommandTrigger};
 
     clear_test_announcements();
     let ctx = egui::Context::default();
@@ -180,7 +180,11 @@ fn test_playback_transport_consumes_dispatched_step_back_and_previous_keyframe()
         stride: 8,
     };
 
-    egui_plot::commands::CommandRegistryData::dispatch(&ctx, "Step Back", "Simulation Playback");
+    plot_workbench::commands::CommandRegistryData::dispatch(
+        &ctx,
+        "Step Back",
+        "Simulation Playback",
+    );
     let mut step_back_action = None;
     let _ = ctx.run(egui::RawInput::default(), |ctx| {
         egui::CentralPanel::default().show(ctx, |ui| {
@@ -195,7 +199,7 @@ fn test_playback_transport_consumes_dispatched_step_back_and_previous_keyframe()
     });
     assert_eq!(step_back_action, Some(PlaybackAction::StepBack));
 
-    egui_plot::commands::CommandRegistryData::dispatch(
+    plot_workbench::commands::CommandRegistryData::dispatch(
         &ctx,
         "Previous Keyframe",
         "Simulation Playback",

@@ -184,25 +184,25 @@ mod tests {
             vec![[0.0, 1.0], [1.0, 2.0], [2.0, 4.0]],
         )];
 
-        let csv = egui_plot::export::format_csv(&datasets);
+        let csv = plot_workbench::export::format_csv(&datasets);
         assert!(csv.starts_with("Dataset,X,Y\n"));
         assert!(csv.contains("Test Series,0,1\n"));
         assert!(csv.contains("Test Series,1,2\n"));
 
-        let json = egui_plot::export::format_json(&datasets);
+        let json = plot_workbench::export::format_json(&datasets);
         assert!(json.starts_with("[\n"));
         assert!(json.contains("\"dataset\": \"Test Series\""));
         assert!(json.contains("\"x\": 0, \"y\": 1"));
 
-        let options = egui_plot::export::ExportOptions::default();
-        let png_bytes = egui_plot::export::export_custom_png(&datasets, &options);
+        let options = plot_workbench::export::ExportOptions::default();
+        let png_bytes = plot_workbench::export::export_custom_png(&datasets, &options);
         assert!(png_bytes.is_ok());
         let bytes = png_bytes.unwrap();
         assert!(!bytes.is_empty());
         // PNG header magic bytes
         assert_eq!(&bytes[0..4], &[0x89, 0x50, 0x4E, 0x47]);
 
-        let svg_res = egui_plot::export::export_custom_svg(&datasets, &options);
+        let svg_res = plot_workbench::export::export_custom_svg(&datasets, &options);
         assert!(svg_res.is_ok());
         let svg_str = svg_res.unwrap();
         assert!(svg_str.contains("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"));
@@ -223,12 +223,12 @@ mod tests {
                 vec![[0.0, 2.0], [1.0, 0.5], [2.0, 4.0]],
             ),
         ];
-        let options = egui_plot::export::ExportOptions {
+        let options = plot_workbench::export::ExportOptions {
             line_thickness: 3.0,
             scale: 1.5,
             ..Default::default()
         };
-        let svg = egui_plot::export::export_custom_svg(&datasets, &options)
+        let svg = plot_workbench::export::export_custom_svg(&datasets, &options)
             .expect("Integration SVG rendering failed");
         let _ = std::fs::write("/tmp/sample_plot_export.svg", &svg);
 
@@ -284,7 +284,7 @@ mod tests {
     #[test]
     #[allow(clippy::too_many_lines)]
     fn test_generate_trace_overlay_screenshots() {
-        let options = egui_plot::export::ExportOptions::default();
+        let options = plot_workbench::export::ExportOptions::default();
 
         // ODE trace overlay datasets with auto history ghost trace and pinned baseline
         let ode_datasets = vec![
@@ -317,7 +317,7 @@ mod tests {
             ),
         ];
 
-        let ode_png = egui_plot::export::export_custom_png(&ode_datasets, &options);
+        let ode_png = plot_workbench::export::export_custom_png(&ode_datasets, &options);
         assert!(ode_png.is_ok());
         if let Ok(png) = ode_png {
             let _ = std::fs::write("/tmp/ode_trace_overlay.png", png);
@@ -354,7 +354,7 @@ mod tests {
             ),
         ];
 
-        let sir_png = egui_plot::export::export_custom_png(&sir_datasets, &options);
+        let sir_png = plot_workbench::export::export_custom_png(&sir_datasets, &options);
         assert!(sir_png.is_ok());
         if let Ok(png) = sir_png {
             let _ = std::fs::write("/tmp/sir_trace_overlay.png", png);
@@ -383,8 +383,9 @@ mod tests {
                 vec![[0.0, 0.5], [1.0, 3.2], [2.0, 1.1]],
             ),
         ];
-        let options = egui_plot::export::ExportOptions::default();
-        if let Ok(png_data) = egui_plot::export::export_custom_png(&sample_datasets, &options) {
+        let options = plot_workbench::export::ExportOptions::default();
+        if let Ok(png_data) = plot_workbench::export::export_custom_png(&sample_datasets, &options)
+        {
             let _ = std::fs::write("/tmp/sensitivity_panel_screenshot.png", png_data);
         }
     }
@@ -470,8 +471,9 @@ mod tests {
                     .collect(),
             ),
         ];
-        let options = egui_plot::export::ExportOptions::default();
-        let preview_png = egui_plot::export::export_custom_png(&gallery_preview_datasets, &options);
+        let options = plot_workbench::export::ExportOptions::default();
+        let preview_png =
+            plot_workbench::export::export_custom_png(&gallery_preview_datasets, &options);
         assert!(preview_png.is_ok());
         if let Ok(png_data) = preview_png {
             let _ = std::fs::write("/tmp/starter_gallery_preview.png", png_data);

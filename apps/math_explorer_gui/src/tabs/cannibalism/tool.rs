@@ -421,7 +421,7 @@ impl InteractiveTool for PopulationStructureTool {
         if self.config.view_mode == PopulationViewMode::LexisHeatmap {
             Vec::new()
         } else {
-            egui_plot::export_primitives::datasets_to_primitives(&self.export_datasets())
+            plot_workbench::export_primitives::datasets_to_primitives(&self.export_datasets())
         }
     }
 

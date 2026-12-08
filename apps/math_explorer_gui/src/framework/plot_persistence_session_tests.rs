@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use eframe::egui;
-use egui_plot::PlotOverlaySnapshot;
+use plot_workbench::PlotOverlaySnapshot;
 
 use super::plot_persistence_tests::rich_test_snapshot;
 use crate::app::{AppState, MathExplorerApp, ViewportLayout, WorkspaceSessionManager};
@@ -211,8 +211,8 @@ fn test_export_restored_session_overlay_figure() {
             vec![restored.callouts[0].point],
         ),
     ];
-    let opts = egui_plot::export::ExportOptions::default();
-    if let Ok(svg) = egui_plot::export::export_custom_svg(&datasets, &opts) {
+    let opts = plot_workbench::export::ExportOptions::default();
+    if let Ok(svg) = plot_workbench::export::export_custom_svg(&datasets, &opts) {
         let _ = std::fs::write("/tmp/restored_plot_overlay.svg", svg);
     }
     let _ = std::fs::write(

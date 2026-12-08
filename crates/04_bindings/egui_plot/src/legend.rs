@@ -176,7 +176,7 @@ impl LegendEntry {
     }
 
     fn ui(&self, ui: &mut Ui, text_style: &TextStyle, min_row_height: f32) -> Response {
-        let job = crate::latex::parse_plot_label_to_layout_job(
+        let job = crate::layout_plot_label_via_hooks(
             &self.name,
             text_style.clone(),
             ui,
@@ -221,7 +221,11 @@ impl LegendEntry {
         ui.painter().galley(text_pos, galley, visuals.text_color());
 
         if response.has_focus() {
-            let ring = crate::a11y::focus_ring_stroke(ui.visuals(), ui.visuals().extreme_bg_color);
+            let ring = crate::focus_ring_stroke_via_hooks(
+                ui.ctx(),
+                ui.visuals(),
+                ui.visuals().extreme_bg_color,
+            );
             ui.painter()
                 .rect_stroke(rect.expand(1.5), 2.0, ring, egui::StrokeKind::Outside);
         }
@@ -456,11 +460,7 @@ fn render_legend_frame_contents(
     }
     if focus_on_item.is_none()
         && !entries.is_empty()
-        && crate::commands::CommandRegistryData::take_dispatched(
-            ui.ctx(),
-            "Isolate Plot",
-            "Plot Legend",
-        )
+        && crate::legend_take_dispatched_isolate_via_hooks(ui.ctx())
     {
         focus_on_item = entries
             .iter()
@@ -478,7 +478,7 @@ fn render_legend_frame_contents(
     if allow_csv {
         response_union.context_menu(|ui| {
             if ui.button("Import CSV").clicked() {
-                crate::export::trigger_import_csv_for_plot(ui.ctx(), target_plot_id);
+                crate::legend_trigger_import_csv_via_hooks(ui.ctx(), target_plot_id);
                 ui.close();
             }
         });
@@ -487,38 +487,7 @@ fn render_legend_frame_contents(
 }
 
 fn check_legend_isolate_trigger(ui: &Ui, response: &Response) -> bool {
-    let alt_enter_trigger =
-        crate::commands::CommandTrigger::Shortcut(egui::Modifiers::ALT, egui::Key::Enter);
-    crate::commands::CommandRegistryData::register(
-        ui.ctx(),
-        "Isolate Plot",
-        "Alt-click or Alt+Enter to isolate or restore plot series",
-        alt_enter_trigger.clone(),
-        false,
-        "Plot Legend",
-    );
-    let alt_enter = response.has_focus()
-        && crate::commands::CommandRegistryData::register_and_check(
-            ui.ctx(),
-            "Isolate Plot",
-            "Alt-click or Alt+Enter to isolate or restore plot series",
-            alt_enter_trigger,
-            false,
-            "Plot Legend",
-            Some(ui),
-            Some(response),
-        );
-    let alt_click = crate::commands::CommandRegistryData::register_and_check(
-        ui.ctx(),
-        "Isolate Plot",
-        "Alt-click or Alt+Enter to isolate or restore plot series",
-        crate::commands::CommandTrigger::AltClick,
-        true,
-        "Plot Legend",
-        Some(ui),
-        Some(response),
-    );
-    alt_enter || alt_click
+    crate::legend_check_isolate_trigger_via_hooks(ui, response)
 }
 
 /// Handle per-entry interactions (keyboard Space/Enter, primary click, and focus highlight).

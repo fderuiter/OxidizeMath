@@ -1,7 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use eframe::egui::{self, Align2, Color32, CornerRadius, Stroke, Vec2};
-use egui_plot::{Callout, PlotPoint, PlotUi};
+use egui_plot::{PlotPoint, PlotUi};
+use plot_workbench::{Callout, PlotUiCalloutExt as _};
 use serde::{Deserialize, Serialize};
 
 /// Maximum custom callout annotations stored per tool.
@@ -226,7 +227,9 @@ impl CalloutManager {
     #[allow(clippy::too_many_lines)]
     pub fn render_on_plot(&mut self, plot_ui: &mut PlotUi) {
         // Drain context menu canvas creations for this plot
-        for pending in egui_plot::drain_pending_callouts(plot_ui.plot_id()) {
+        for pending in
+            egui_plot::PlotHostServices::drain_pending_callouts(plot_ui.ctx(), plot_ui.plot_id())
+        {
             self.add_callout(pending.target_point, pending.text, pending.label_offset);
         }
 

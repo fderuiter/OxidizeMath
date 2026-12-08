@@ -83,7 +83,7 @@ pub(super) fn render_status_row(
         let calibrated = build_calibrated_preview(expr, lhs_prefix, latex, raw, params);
         ui.horizontal_wrapped(|ui| {
             ui.label(egui::RichText::new("Preview:").weak());
-            egui_plot::render_math_label(
+            plot_workbench::render_math_label(
                 ui,
                 &calibrated,
                 egui::TextStyle::Body,
@@ -173,7 +173,7 @@ fn render_expr_export_actions(
         .clicked()
     {
         #[cfg(not(test))]
-        egui_plot::save_file_dialog(
+        plot_workbench::save_file_dialog(
             "expression.tex",
             calibrated_latex.as_bytes(),
             "LaTeX Document",
@@ -186,6 +186,6 @@ fn render_expr_export_actions(
 fn copy_expr_snippet(ui: &egui::Ui, text: &str, announcement: &str) {
     ui.ctx().copy_text(text.to_string());
     #[cfg(not(test))]
-    let _ = egui_plot::export::copy_text_to_clipboard(text);
+    let _ = plot_workbench::export::copy_text_to_clipboard(text);
     crate::accessibility::announce_live_status(ui.ctx(), announcement);
 }

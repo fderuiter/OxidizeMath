@@ -17,6 +17,7 @@ use crate::presets::MorphogenesisKineticsMode;
 use eframe::egui;
 use egui_plot::{Plot, PlotImage, PlotPoint};
 use math_explorer::biology::morphogenesis::GrayScottKinetics;
+use plot_workbench::PlotUiCalloutExt as _;
 use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 
 impl MorphogenesisTool {

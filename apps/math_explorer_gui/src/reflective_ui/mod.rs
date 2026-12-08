@@ -68,7 +68,7 @@ pub fn render_copyable_metric(ui: &mut egui::Ui, label: &str, value: &str) -> eg
 fn copy_formula_text(ui: &egui::Ui, text: &str, status: &str) {
     ui.ctx().copy_text(text.to_string());
     #[cfg(not(test))]
-    let _ = egui_plot::export::copy_text_to_clipboard(text);
+    let _ = plot_workbench::export::copy_text_to_clipboard(text);
     crate::accessibility::announce_live_status(ui.ctx(), status);
 }
 
@@ -77,7 +77,7 @@ fn save_formula_tex(ctx: &egui::Context, latex_str: &str) {
     #[cfg(test)]
     let _ = latex_str;
     #[cfg(not(test))]
-    egui_plot::save_file_dialog(
+    plot_workbench::save_file_dialog(
         "formula.tex",
         latex_str.as_bytes(),
         "LaTeX Document",
@@ -99,7 +99,7 @@ pub fn render_formula_with_export(
 
     let response = ui
         .horizontal_wrapped(|ui| {
-            egui_plot::render_math_label(
+            plot_workbench::render_math_label(
                 ui,
                 latex_str,
                 egui::TextStyle::Body,
@@ -190,7 +190,7 @@ pub fn render_theory_summary_with_export(
         .horizontal_wrapped(|ui| {
             if let Some(latex) = latex_str {
                 if !plain_text.is_empty() && plain_text != latex {
-                    let prose_job = egui_plot::parse_prose_with_inline_math(
+                    let prose_job = plot_workbench::parse_prose_with_inline_math(
                         plain_text,
                         egui::TextStyle::Body,
                         ui,
@@ -198,14 +198,14 @@ pub fn render_theory_summary_with_export(
                     );
                     ui.add(egui::Label::new(prose_job).wrap());
                 }
-                egui_plot::render_math_label(
+                plot_workbench::render_math_label(
                     ui,
                     latex,
                     egui::TextStyle::Body,
                     ui.visuals().text_color(),
                 );
             } else {
-                let summary_job = egui_plot::parse_prose_with_inline_math(
+                let summary_job = plot_workbench::parse_prose_with_inline_math(
                     latex_text,
                     egui::TextStyle::Body,
                     ui,

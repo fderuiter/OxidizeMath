@@ -116,7 +116,7 @@ impl SimulationFramework {
         let Some(state_str) = tool.export_url_state() else {
             return Ok(None);
         };
-        let cleaned = egui_plot::export::strip_utf8_bom(&state_str).trim();
+        let cleaned = plot_workbench::export::strip_utf8_bom(&state_str).trim();
         let cap = if allow_workspace_bounds {
             crate::url_state::MAX_DECODED_WORKSPACE_URL_BYTES
         } else {
@@ -380,7 +380,7 @@ fn compute_untracked_tool_url_digest(tool: &dyn super::InteractiveTool) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     match tool.export_url_state() {
         Some(state_str) => {
-            let cleaned = egui_plot::export::strip_utf8_bom(&state_str).trim();
+            let cleaned = plot_workbench::export::strip_utf8_bom(&state_str).trim();
             if cleaned.len() <= crate::url_state::MAX_DECODED_WORKSPACE_URL_BYTES {
                 1_u8.hash(&mut hasher);
                 cleaned.hash(&mut hasher);

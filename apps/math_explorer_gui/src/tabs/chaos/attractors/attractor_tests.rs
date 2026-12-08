@@ -116,8 +116,8 @@ fn test_attractor_step_counting_and_divergence_metadata() {
     assert_eq!(plotter.step_count, plotter.simulation_speed);
 
     let datasets = plotter.export_datasets();
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write("/tmp/attractor_plotter_trajectory.png", png_data);
     }
 
@@ -364,8 +364,8 @@ fn test_attractor_poisoned_lock_recovery() {
     }
     plotter.history = runner.history.clone();
     let datasets = plotter.export_datasets();
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write("/tmp/poisoned_lock_recovery_attractor.png", png_data);
     }
 

@@ -26,6 +26,7 @@
     "oxidize_core",
     "oxidize_wasm",
     "oxidizemath",
+    "plot_workbench",
     "pure_math",
     "scientific_metadata",
     "scientific_verification",

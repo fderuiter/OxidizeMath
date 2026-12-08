@@ -313,8 +313,9 @@ fn test_viewport_space_reclamation_when_diagnostics_hidden() {
             ],
         ),
     ];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&comparison_datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&comparison_datasets, &options)
+    {
         let _ = std::fs::write("/tmp/diagnostics_viewport_reclamation.png", png_data);
     }
 }

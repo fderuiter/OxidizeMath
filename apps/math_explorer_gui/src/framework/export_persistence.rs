@@ -91,7 +91,7 @@ impl SimulationFramework {
             writer(filename, bytes);
         } else {
             #[cfg(not(test))]
-            egui_plot::export::save_file_dialog(
+            plot_workbench::export::save_file_dialog(
                 filename,
                 bytes,
                 format.filter_name(),

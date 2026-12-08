@@ -10,7 +10,7 @@ use std::sync::mpsc;
 use std::sync::Arc;
 
 use eframe::egui;
-use egui_plot::export::{export_custom_image_with_bounds, ExportOptions, StreamingGifEncoder};
+use plot_workbench::export::{export_custom_image_with_bounds, ExportOptions, StreamingGifEncoder};
 
 use super::export_figure::{
     render_progressive_primitive_slice, sample_tool_gif_payload, GifJobPayload,
@@ -76,7 +76,7 @@ impl GifFrameCursor {
             ),
             GifJobPayload::PrimitiveFrames { frames, bounds } => {
                 let frame = std::mem::take(&mut frames[idx]);
-                egui_plot::export_primitives::render_primitives_image_with_bounds(
+                plot_workbench::export_primitives::render_primitives_image_with_bounds(
                     &frame,
                     &self.options,
                     *bounds,
@@ -249,12 +249,13 @@ impl SimulationFramework {
             self.export_gif_fps,
             self.export_options.clone(),
         );
+        let effective_ctx = ctx.or(self.last_ctx.as_ref());
         let tool = self
             .active_tool
             .as_mut()
             .expect("verified active tool")
             .as_mut();
-        let payload = match sample_tool_gif_payload(tool, &fallback, &opts, frames) {
+        let payload = match sample_tool_gif_payload(tool, &fallback, &opts, frames, effective_ctx) {
             Ok(payload) => payload,
             Err(err) => {
                 self.set_export_status(

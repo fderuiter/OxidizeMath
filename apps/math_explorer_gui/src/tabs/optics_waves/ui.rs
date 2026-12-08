@@ -248,11 +248,11 @@ impl OpticsWaveTool {
         let ctx = ui.ctx().clone();
         egui::CentralPanel::default().show_inside(ui, |ui| {
             self.sync_texture(&ctx);
-            egui_plot::commands::CommandRegistryData::register(
+            plot_workbench::commands::CommandRegistryData::register(
                 &ctx,
                 "Nudge Virtual Detector",
                 "Nudge virtual optical detector plane along x-axis (when canvas focused)",
-                egui_plot::commands::CommandTrigger::Key(egui::Key::ArrowRight),
+                plot_workbench::commands::CommandTrigger::Key(egui::Key::ArrowRight),
                 false,
                 "Optics & Waves",
             );

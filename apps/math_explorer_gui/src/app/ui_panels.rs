@@ -104,9 +104,9 @@ pub fn render_issues_panel(
 }
 
 fn group_commands_by_context(
-    commands: Vec<egui_plot::commands::CommandMetadata>,
-) -> Vec<(String, Vec<egui_plot::commands::CommandMetadata>)> {
-    let mut groups: Vec<(String, Vec<egui_plot::commands::CommandMetadata>)> = Vec::new();
+    commands: Vec<plot_workbench::commands::CommandMetadata>,
+) -> Vec<(String, Vec<plot_workbench::commands::CommandMetadata>)> {
+    let mut groups: Vec<(String, Vec<plot_workbench::commands::CommandMetadata>)> = Vec::new();
     for cmd in commands {
         if let Some((_, list)) = groups
             .iter_mut()
@@ -120,7 +120,7 @@ fn group_commands_by_context(
     groups
 }
 
-fn render_command_entry(ui: &mut egui::Ui, cmd: &egui_plot::commands::CommandMetadata) {
+fn render_command_entry(ui: &mut egui::Ui, cmd: &plot_workbench::commands::CommandMetadata) {
     ui.group(|ui| {
         ui.horizontal_wrapped(|ui| {
             ui.label(egui::RichText::new(&cmd.name).strong());
@@ -152,7 +152,7 @@ pub fn render_help_window(ctx: &egui::Context, show_help_menu: &mut bool) {
             ui.separator();
 
             let registry_data = ctx.data(|d| {
-                d.get_temp::<egui_plot::commands::CommandRegistryData>(egui::Id::new(
+                d.get_temp::<plot_workbench::commands::CommandRegistryData>(egui::Id::new(
                     "CMD_REGISTRY",
                 ))
                 .unwrap_or_default()
@@ -192,7 +192,7 @@ pub fn render_main_menu(app: &mut MathExplorerApp, ctx: &egui::Context, ui: &mut
         super::global_shortcuts::DesktopShortcutSpec {
             name: "Quit",
             description: "Quit the application",
-            trigger: egui_plot::commands::CommandTrigger::Shortcut(modifiers, egui::Key::Q),
+            trigger: plot_workbench::commands::CommandTrigger::Shortcut(modifiers, egui::Key::Q),
             context_name: "Global",
         },
         Some(ui),

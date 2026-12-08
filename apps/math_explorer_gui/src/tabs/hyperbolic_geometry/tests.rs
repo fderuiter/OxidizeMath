@@ -197,7 +197,7 @@ fn test_billiards_lyapunov_stepping_and_modal_exports() {
 
     for format in [ExportFormat::Csv, ExportFormat::Png, ExportFormat::Svg] {
         let _ = ctx.run(viewport_input(Vec::new()), |ctx| {
-            egui_plot::clear_last_plot_datasets();
+            egui_plot::PlotFrameCapture::clear(&ctx);
             fw.show_export_modal = true;
             fw.queue_export(format);
             fw.show(ctx, "hyperbolic_geometry");

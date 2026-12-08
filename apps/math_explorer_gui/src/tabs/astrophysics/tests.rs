@@ -6,11 +6,11 @@ use super::relativistic_jet_tool::RelativisticJetBeamingLab;
 use super::rotation_curve_tool::RotationCurveExplorer;
 use super::*;
 use crate::framework::{FiniteStateGuard, InteractiveTool};
-use egui_plot::export::{color32_image_to_png, format_csv, ExportOptions};
-use egui_plot::export_primitives::{
+use math_explorer::physics::astrophysics::DwarfMorphology;
+use plot_workbench::export::{color32_image_to_png, format_csv, ExportOptions};
+use plot_workbench::export_primitives::{
     datasets_to_primitives, export_primitives_svg, render_primitives_image,
 };
-use math_explorer::physics::astrophysics::DwarfMorphology;
 
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test;
@@ -217,7 +217,6 @@ fn test_interactive_orbit_caustic_drag_and_nfw_vs_burkert_exports() {
     assert!(r_nfw.is_some() && r_burk.is_some());
     assert!((r_nfw.unwrap_or(0.0) - r_burk.unwrap_or(0.0)).abs() > 1.0e-3);
 
-    egui_plot::clear_last_plot_datasets();
     let orbit_ds = sim.export_datasets();
     assert!(orbit_ds
         .iter()
@@ -251,7 +250,6 @@ fn test_interactive_orbit_caustic_drag_and_nfw_vs_burkert_exports() {
         .expect("reload rotation relativity state");
     assert!(rc_reloaded.cfg.relativity.enabled);
 
-    egui_plot::clear_last_plot_datasets();
     let rc_ds = rc.export_datasets();
     assert!(rc_ds
         .iter()
@@ -378,7 +376,7 @@ fn wasm_astrophysics_tab_url_roundtrip_and_symplectic_stepping() {
         .export_glsl_shader(crate::framework::ShaderDialect::WebGl2Es300)
         .unwrap()
         .starts_with("#version 300 es"));
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::PlotFrameCapture::clear(&ctx);
     let ds = orbits.export_datasets();
     assert_valid_dataset_and_figure_exports(&ds);
 

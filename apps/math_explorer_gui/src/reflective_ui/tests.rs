@@ -42,9 +42,9 @@ fn test_render_formula_with_export() {
         });
     });
     let datasets = vec![(r"\frac{dy}{dt} = -k y".into(), vec![[0.0, 1.0], [1.0, 0.5]])];
-    if let Ok(bytes) = egui_plot::export::export_custom_png(
+    if let Ok(bytes) = plot_workbench::export::export_custom_png(
         &datasets,
-        &egui_plot::export::ExportOptions::default(),
+        &plot_workbench::export::ExportOptions::default(),
     ) {
         let _ = std::fs::write("/tmp/reflective_ui_latex_pipeline.png", &bytes);
         let _ = std::fs::write("/tmp/mathbox_formula_rendering.png", bytes);

@@ -2,19 +2,19 @@
 //!
 //! Provides [`PlatformInstant`] for safe elapsed-time measurement across desktop and
 //! `wasm32-unknown-unknown`, re-exports the canonical browser download and hidden
-//! file-picker helpers from [`egui_plot::export`], and centralizes `mpsc`-backed
+//! file-picker helpers from [`plot_workbench::export`], and centralizes `mpsc`-backed
 //! open, save-as, and direct-save file operations for native (`rfd`) and WebAssembly targets.
 
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
-pub use egui_plot::export::{
+pub use plot_workbench::export::{
     infer_mime_type, sanitize_download_filename, save_file_dialog, strip_utf8_bom,
 };
 
 #[cfg(target_arch = "wasm32")]
-pub use egui_plot::export::{
+pub use plot_workbench::export::{
     download_browser_file, open_browser_file_picker, request_browser_repaint, PickerOutcome,
 };
 

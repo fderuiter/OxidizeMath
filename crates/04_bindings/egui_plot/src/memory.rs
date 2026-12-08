@@ -34,11 +34,11 @@ pub struct PlotMemory {
     pub(crate) y_axis_thickness: BTreeMap<usize, f32>,
 
     /// Persisted imported datasets overlaid on the plot.
-    pub imported_datasets: Vec<crate::export::ImportedDataset>,
+    pub imported_datasets: Vec<ImportedDataset>,
 
     /// Persisted callout annotations overlaid on the plot.
     #[cfg_attr(feature = "serde", serde(default))]
-    pub callouts: Vec<crate::SavedCallout>,
+    pub callouts: Vec<SavedCallout>,
 
     /// Toggle logarithmic scale transformation on X-axis.
     #[cfg_attr(feature = "serde", serde(default))]
@@ -82,10 +82,69 @@ pub struct PlotMemory {
 
     /// Last right-click position captured in plot coordinates.
     pub last_right_click_coord: Option<[f64; 2]>,
+}
 
-    /// Transient per-plot memoization cache for series, curve fits, and critical points.
-    #[cfg_attr(feature = "serde", serde(skip))]
-    pub(crate) runtime_cache: crate::runtime_cache::PlotRuntimeCache,
+/// Persisted imported CSV dataset overlaid on a plot.
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[derive(Clone, Debug, PartialEq)]
+pub struct ImportedDataset {
+    /// Name/label of the dataset (e.g. column header or file name).
+    pub name: String,
+    /// Numerical `[x, y]` coordinates.
+    pub points: Vec<[f64; 2]>,
+    /// Whether the dataset is currently visible in the plot overlay.
+    pub visible: bool,
+    /// Whether scatter marker points are rendered for this overlay series.
+    #[cfg_attr(feature = "serde", serde(default = "default_true"))]
+    pub show_points: bool,
+    /// Whether connected polyline segments are rendered for this overlay series.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub show_lines: bool,
+}
+
+impl ImportedDataset {
+    /// Create a new imported dataset with default visibility (`true`), points (`true`), and lines (`false`).
+    pub fn new(name: impl Into<String>, points: Vec<[f64; 2]>) -> Self {
+        Self {
+            name: name.into(),
+            points,
+            visible: true,
+            show_points: true,
+            show_lines: false,
+        }
+    }
+}
+
+/// Persisted callout annotation stored in [`PlotMemory`].
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[derive(Clone, Debug, PartialEq)]
+pub struct SavedCallout {
+    /// Target plot coordinate `[x, y]`.
+    pub point: [f64; 2],
+    /// Callout text label (limited to 128 characters).
+    pub label: String,
+    /// Screen pixel offset `[dx, dy]` for label placement and leader line.
+    pub offset: [f32; 2],
+}
+
+impl SavedCallout {
+    /// Create a new saved callout annotation, truncating the label to 128 characters.
+    pub fn new(point: [f64; 2], label: impl Into<String>, offset: [f32; 2]) -> Self {
+        let mut label = label.into();
+        if label.trim().is_empty() {
+            let x_str = crate::default_format_readout_value(point[0], 2, 4);
+            let y_str = crate::default_format_readout_value(point[1], 2, 4);
+            label = format!("({x_str}, {y_str})");
+        }
+        if label.chars().count() > 128 {
+            label = label.chars().take(128).collect();
+        }
+        Self {
+            point,
+            label,
+            offset,
+        }
+    }
 }
 
 /// Persisted canvas callout annotation data.
@@ -97,7 +156,7 @@ pub struct CanvasCallout {
     pub text: String,
 }
 
-impl From<CanvasCallout> for crate::SavedCallout {
+impl From<CanvasCallout> for SavedCallout {
     fn from(c: CanvasCallout) -> Self {
         Self::new(c.target_point, c.text, c.label_offset)
     }
@@ -130,6 +189,17 @@ impl PlotMemory {
     #[inline]
     pub fn set_transform(&mut self, t: PlotTransform) {
         self.transform = t;
+    }
+
+    #[inline]
+    pub fn transform_mut(&mut self) -> &mut PlotTransform {
+        &mut self.transform
+    }
+
+    #[inline]
+    pub fn clear_axis_thickness(&mut self) {
+        self.x_axis_thickness.clear();
+        self.y_axis_thickness.clear();
     }
 
     /// Plot-space bounds.

@@ -186,8 +186,8 @@ fn test_hodgkin_huxley_worker_faults_on_divergence_and_recovers() {
     let datasets = tool.export_datasets();
     assert!(!datasets.is_empty());
     assert!(datasets[0].1.iter().any(|p| p[1] > 20.0));
-    let opts = egui_plot::export::ExportOptions::default();
-    if let Ok(png) = egui_plot::export::export_custom_png(&datasets, &opts) {
+    let opts = plot_workbench::export::ExportOptions::default();
+    if let Ok(png) = plot_workbench::export::export_custom_png(&datasets, &opts) {
         let _ = std::fs::write("/tmp/hodgkin_huxley_recovered_action_potential.png", png);
     }
 }

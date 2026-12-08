@@ -225,10 +225,11 @@ fn test_reset_parameters_rebuilds_from_factory_when_baseline_missing() {
 
     // Simulate missing baseline state and active plot buffers
     framework.baseline_tool_state = None;
-    egui_plot::append_last_plot_datasets(&[(
-        "Stale Series".to_string(),
-        vec![[0.0, 1.0], [1.0, 2.0]],
-    )]);
+    let test_ctx = framework.test_ctx();
+    egui_plot::PlotFrameCapture::append_datasets(
+        &test_ctx,
+        &[("Stale Series".to_string(), vec![[0.0, 1.0], [1.0, 2.0]])],
+    );
     framework.current_valid_plot_datasets = vec![(
         "Stale Series".to_string(),
         egui_plot::SharedPoints::from(vec![[0.0, 1.0], [1.0, 2.0]]),
@@ -242,6 +243,6 @@ fn test_reset_parameters_rebuilds_from_factory_when_baseline_missing() {
         "Missing baseline must rebuild active tool from ToolMetadata factory"
     );
     assert_eq!(framework.baseline_tool_state, Some(factory_baseline));
-    assert!(egui_plot::get_last_plot_datasets().is_empty());
+    assert!(egui_plot::PlotFrameCapture::datasets(&test_ctx).is_empty());
     assert!(framework.current_valid_plot_datasets.is_empty());
 }

@@ -8,11 +8,11 @@ use std::fmt::Write as _;
 use std::sync::Arc;
 
 use eframe::egui;
-use egui_plot::export::{color32_image_to_png, ExportOptions};
-use egui_plot::export_primitives::{
+use oxidize_core::mesh::{export_splats_to_ply_binary, GaussianSplatPly};
+use plot_workbench::export::{color32_image_to_png, ExportOptions};
+use plot_workbench::export_primitives::{
     export_primitives_svg, render_primitives_image, ExportPrimitive,
 };
-use oxidize_core::mesh::{export_splats_to_ply_binary, GaussianSplatPly};
 
 use super::scene::{
     build_circle_ring, rasterize_splats_into, SplatLensConfig, SplatLensMode,

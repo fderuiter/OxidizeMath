@@ -303,12 +303,12 @@ pub(super) fn score_builtin_command(spec: &BuiltinCommandSpec, query: &str) -> O
 
 pub(super) fn extra_registry_commands(
     ctx: &egui::Context,
-) -> Vec<egui_plot::commands::CommandMetadata> {
+) -> Vec<plot_workbench::commands::CommandMetadata> {
     let reg = ctx.data(|d| {
-        d.get_temp::<egui_plot::commands::CommandRegistryData>(egui::Id::new("CMD_REGISTRY"))
+        d.get_temp::<plot_workbench::commands::CommandRegistryData>(egui::Id::new("CMD_REGISTRY"))
             .unwrap_or_default()
     });
-    let mut out: Vec<egui_plot::commands::CommandMetadata> = Vec::new();
+    let mut out: Vec<plot_workbench::commands::CommandMetadata> = Vec::new();
     for cmd in reg.commands {
         if cmd.name == "Command Palette" {
             continue;

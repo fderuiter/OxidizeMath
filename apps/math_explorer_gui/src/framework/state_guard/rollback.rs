@@ -152,8 +152,10 @@ impl SimulationFramework {
         &mut self,
         plot_datasets: Vec<(String, egui_plot::SharedPoints)>,
     ) {
-        egui_plot::clear_last_plot_datasets();
-        egui_plot::append_last_plot_shared_datasets(&plot_datasets);
+        if let Some(ctx) = self.last_ctx.as_ref() {
+            egui_plot::PlotFrameCapture::clear(ctx);
+            egui_plot::PlotFrameCapture::append_shared_datasets(ctx, &plot_datasets);
+        }
         self.sync_state.datasets_owner_tool = self
             .active_tool
             .as_ref()
@@ -259,7 +261,9 @@ impl SimulationFramework {
             self.baseline_tool_state = new_tool.save_state();
             self.active_tool = Some(new_tool);
         }
-        egui_plot::clear_last_plot_datasets();
+        if let Some(ctx) = self.last_ctx.as_ref() {
+            egui_plot::PlotFrameCapture::clear(ctx);
+        }
         self.current_valid_plot_datasets.clear();
         self.current_valid_plot_datasets_3d.clear();
         self.rev_cache.last_plot_capture_hash = None;

@@ -156,7 +156,8 @@ pub(crate) fn render_ui_to_png(
             }
         }
     }
-    let png = egui_plot::export::color32_image_to_png(&fb).expect("encode UI verification PNG");
+    let png =
+        plot_workbench::export::color32_image_to_png(&fb).expect("encode UI verification PNG");
     assert!(png.len() > 4096);
     std::fs::write(out_path, png).expect("write UI verification PNG");
 }

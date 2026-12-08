@@ -68,8 +68,8 @@ impl SimulationFramework {
             .collect();
         if !datasets_3d.is_empty() {
             return match format {
-                ExportFormat::Csv => Ok(egui_plot::export::format_csv_3d(&datasets_3d)),
-                ExportFormat::Json => Ok(egui_plot::export::format_json_3d(&datasets_3d)),
+                ExportFormat::Csv => Ok(plot_workbench::export::format_csv_3d(&datasets_3d)),
+                ExportFormat::Json => Ok(plot_workbench::export::format_json_3d(&datasets_3d)),
                 _ => Err("Unsupported dataset format".to_string()),
             };
         }
@@ -78,10 +78,10 @@ impl SimulationFramework {
             .into_iter()
             .filter(|(_, pts)| pts.iter().any(|p| p[0].is_finite() && p[1].is_finite()))
             .collect();
-        if egui_plot::export_primitives::has_finite_dataset_points(&datasets) {
+        if plot_workbench::export_primitives::has_finite_dataset_points(&datasets) {
             return match format {
-                ExportFormat::Csv => Ok(egui_plot::export::format_csv(&datasets)),
-                ExportFormat::Json => Ok(egui_plot::export::format_json(&datasets)),
+                ExportFormat::Csv => Ok(plot_workbench::export::format_csv(&datasets)),
+                ExportFormat::Json => Ok(plot_workbench::export::format_json(&datasets)),
                 _ => Err("Unsupported dataset format".to_string()),
             };
         }

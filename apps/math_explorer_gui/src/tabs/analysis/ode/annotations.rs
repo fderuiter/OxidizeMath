@@ -3,7 +3,8 @@
 use super::OdeSolverTool;
 use crate::presets::OdePreset;
 use eframe::egui::{Color32, CornerRadius, Stroke, Vec2};
-use egui_plot::{Callout, PlotUi};
+use egui_plot::PlotUi;
+use plot_workbench::{Callout, PlotUiCalloutExt as _};
 
 fn callout_frame_styling(
     plot_ui: &PlotUi<'_>,

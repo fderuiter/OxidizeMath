@@ -182,7 +182,10 @@ impl MathExplorerApp {
             super::global_shortcuts::DesktopShortcutSpec {
                 name: "Copy Share Link",
                 description: "Copy a shareable simulation URL for the active workspace",
-                trigger: egui_plot::commands::CommandTrigger::Shortcut(modifiers, egui::Key::L),
+                trigger: plot_workbench::commands::CommandTrigger::Shortcut(
+                    modifiers,
+                    egui::Key::L,
+                ),
                 context_name: "Global",
             },
             None,

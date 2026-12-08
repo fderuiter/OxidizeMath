@@ -81,13 +81,13 @@ fn test_bcs_exports_and_datasheets_are_deterministic_and_finite() {
     assert!(csv.starts_with("section,key,value,unit\n"));
     assert!(csv.contains("metric,universal_ratio_2delta_kbtc,"));
 
-    let opts = egui_plot::export::ExportOptions::default();
-    let series_csv = egui_plot::export::format_csv(&ds_a);
-    let series_json = egui_plot::export::format_json(&ds_a);
+    let opts = plot_workbench::export::ExportOptions::default();
+    let series_csv = plot_workbench::export::format_csv(&ds_a);
+    let series_json = plot_workbench::export::format_json(&ds_a);
     assert!(series_csv.contains("BCS Gap Delta(T) (meV)"));
     assert!(series_json.contains("NIS Conductance dI/dV"));
-    let prims = egui_plot::export_primitives::datasets_to_primitives(&ds_a);
-    let svg = egui_plot::export_primitives::export_primitives_svg(&prims, &opts)
+    let prims = plot_workbench::export_primitives::datasets_to_primitives(&ds_a);
+    let svg = plot_workbench::export_primitives::export_primitives_svg(&prims, &opts)
         .expect("SVG plot export must succeed");
     assert!(svg.contains("<svg"));
 
@@ -96,10 +96,10 @@ fn test_bcs_exports_and_datasheets_are_deterministic_and_finite() {
     assert!(band.clamp_parameters() && band.has_finite_parameters());
     let band_ds = band.export_datasets();
     assert_eq!(band_ds, band.export_datasets());
-    assert!(egui_plot::export::format_csv(&band_ds).contains("Tight Binding E(k) (eV)"));
-    assert!(egui_plot::export::format_json(&band_ds).contains("Tight Binding E(k) (eV)"));
-    let band_svg = egui_plot::export_primitives::export_primitives_svg(
-        &egui_plot::export_primitives::datasets_to_primitives(&band_ds),
+    assert!(plot_workbench::export::format_csv(&band_ds).contains("Tight Binding E(k) (eV)"));
+    assert!(plot_workbench::export::format_json(&band_ds).contains("Tight Binding E(k) (eV)"));
+    let band_svg = plot_workbench::export_primitives::export_primitives_svg(
+        &plot_workbench::export_primitives::datasets_to_primitives(&band_ds),
         &opts,
     )
     .expect("BandStructure SVG export must succeed");

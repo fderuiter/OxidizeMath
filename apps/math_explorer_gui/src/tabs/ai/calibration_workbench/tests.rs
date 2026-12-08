@@ -17,7 +17,7 @@ fn test_all_views_render_and_populate_plot_exports() {
     for view in WorkbenchView::ALL {
         tool.config.view = view;
         tool.recompute();
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::PlotFrameCapture::clear(&ctx);
         let out = ctx.run(
             egui::RawInput {
                 screen_rect: Some(screen),

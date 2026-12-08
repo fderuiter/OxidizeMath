@@ -95,7 +95,7 @@ fn export_planar_sweep_png(x_low: &[f64], y_low: &[f64], x_high: &[f64], y_high:
             zip_pairs(x_high, y_high),
         ),
     ];
-    let png = egui_plot::export::export_custom_png(&datasets, &Default::default())
+    let png = plot_workbench::export::export_custom_png(&datasets, &Default::default())
         .expect("export planar custom sweep PNG");
     let _ = std::fs::write("/tmp/planar_custom_fhn_phase_sweep.png", png);
 }

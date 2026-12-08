@@ -199,8 +199,6 @@ pub struct MathExplorerApp {
 impl Default for MathExplorerApp {
     #[allow(clippy::vec_init_then_push)]
     fn default() -> Self {
-        crate::accessibility::ensure_plot_live_bridge();
-        crate::framework::ensure_custom_fit_bridge();
         let tabs: Vec<Box<dyn ExplorerTab>> = crate::tabs::instantiate_tabs();
 
         let mut app = Self {
@@ -323,12 +321,14 @@ impl MathExplorerApp {
         ctx.data_mut(|d| {
             d.insert_temp(
                 egui::Id::new("CMD_REGISTRY"),
-                egui_plot::commands::CommandRegistryData::default(),
+                plot_workbench::commands::CommandRegistryData::default(),
             );
         });
 
         theme::sync_frame_theme(self, ctx, frame);
-        crate::accessibility::ensure_plot_live_bridge();
+        plot_workbench::install_plot_workbench(ctx);
+        crate::accessibility::ensure_plot_live_bridge(ctx);
+        crate::framework::ensure_custom_fit_bridge(ctx);
         crate::accessibility::sync_context_live_messages(ctx, true);
         if ctx.input(|i| {
             i.events

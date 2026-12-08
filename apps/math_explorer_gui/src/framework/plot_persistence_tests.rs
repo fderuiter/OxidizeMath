@@ -3,10 +3,8 @@
 use std::collections::{BTreeMap, HashMap};
 
 use eframe::egui;
-use egui_plot::{
-    snapshot::OrderedId, FitType, ImportedDataset, Legend, Line, Plot, PlotBounds, PlotMemory,
-    PlotOverlaySnapshot, SavedCallout,
-};
+use egui_plot::{ImportedDataset, Legend, Line, Plot, PlotBounds, PlotMemory, SavedCallout};
+use plot_workbench::{snapshot::OrderedId, FitType, PlotOverlaySnapshot};
 use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 
 use crate::framework::{
@@ -442,13 +440,13 @@ fn test_plot_3d_viewport_locks_bounds_against_injected_snapshots() {
     let mut cam = Camera3D::default();
     let mut plot_id = egui::Id::NULL;
     let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui_plot::begin_plot_persistence_scope(ctx, 77, 1, &seed);
+        plot_workbench::begin_plot_persistence_scope(ctx, 77, 1, &seed);
         egui::CentralPanel::default().show(ctx, |ui| {
             Plot3DViewport::new("viewport_3d", 32.0).show(ui, &mut cam, |plot_ui| {
                 plot_id = plot_ui.plot_id();
             });
         });
-        let out = egui_plot::end_plot_persistence_scope(ctx, 77);
+        let out = plot_workbench::end_plot_persistence_scope(ctx, 77);
         let snap = out.get("viewport_3d").expect("show_table retained");
         assert_eq!(snap.bounds, None);
         assert!(snap.show_table);

@@ -71,6 +71,7 @@ physics = ["math_explorer/physics", "pure_math"]
 federated_registry = { path = "../../crates/01_pure/federated_registry" }
 eframe = { workspace = true }
 egui_plot = { version = "0.34.1", features = ["serde"] }
+plot_workbench = { path = "../../crates/04_bindings/plot_workbench", features = ["serde"] }
 nalgebra = { workspace = true }
 oxidize_core = { path = "../../crates/01_pure/oxidize_core" }
 math_explorer = { path = "../../crates/04_bindings/math_explorer", optional = true }
@@ -150,6 +151,7 @@ web-sys = { workspace = true, features = [
 wasm-bindgen-futures = { workspace = true }
 
 [dev-dependencies]
+plot_workbench = { path = "../../crates/04_bindings/plot_workbench", features = ["serde", "test-instrumentation"] }
 engine_spectral = { path = "../../crates/02_engines/engine_spectral", features = ["std"] }
 math_memory = { path = "../../crates/00_foundation/math_memory", features = ["std"] }
 png = { workspace = true }

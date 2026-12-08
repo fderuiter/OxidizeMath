@@ -9,36 +9,15 @@
     clippy::too_many_arguments
 )]
 
-pub mod a11y;
 mod axis;
-pub mod commands;
-pub mod csv_import;
-mod data_table;
-pub mod export;
-pub mod export_modal;
-pub mod export_primitives;
-mod file_io;
-mod fit;
-mod fit_export;
-mod fit_overlay;
-mod format;
 mod items;
-mod latex;
 mod legend;
 mod memory;
-mod modal_lifecycle;
-mod plot_overlays;
 mod plot_ui;
-pub mod poi;
-mod poi_interaction;
-mod runtime_cache;
-pub mod sidecar_3d;
-pub mod snapshot;
 mod transform;
 
-use std::{cmp::Ordering, ops::RangeInclusive, sync::Arc};
+use std::{any::Any, cmp::Ordering, ops::RangeInclusive, sync::Arc};
 
-use crate::a11y::AccessibleTooltipExt as _;
 use ahash::HashMap;
 use egui::{
     Align2, Color32, CursorIcon, Id, Layout, NumExt as _, PointerButton, Pos2, Rangef, Rect,
@@ -48,75 +27,17 @@ use egui::{
 use emath::Float as _;
 
 pub use crate::{
-    a11y::{contrast_ratio, focus_ring_stroke},
     axis::{Axis, AxisHints, HPlacement, Placement, VPlacement},
-    data_table::{
-        MAX_INLINE_SERIES_TABS,
-        format::{TableSeriesRef, format_tsv, series_share_x},
-    },
-    export::{
-        AspectRatioOption, DEFAULT_GIF_SPEED, ExportOptions, ImportedDataset, MAX_EXPORT_DIMENSION,
-        StreamingGifEncoder, color32_image_to_png, color32_images_to_gif,
-        color32_images_to_gif_with_speed, copy_image_to_clipboard,
-        copy_image_to_clipboard_with_callback, copy_text_to_clipboard,
-        copy_text_to_clipboard_with_callback, export_csv, export_csv_3d, export_custom_gif,
-        export_custom_image, export_custom_png, export_custom_svg, export_json, export_json_3d,
-        parse_csv, save_file_dialog, trigger_import_csv_for_plot,
-    },
-    export_modal::{
-        CallbackExportSource, ExportDataSource, ExportModalAction, ExportModalBindings,
-        ExportModalConfig, ExportModalState, ModalGifJobHandle, clipboard_status_id,
-        show_export_modal,
-    },
-    export_primitives::{
-        DeferredPlotPrimitive, ExportPrimitive, LazyPlotPrimitives, append_last_plot_primitives,
-        clear_last_plot_primitives, export_primitives_svg, export_raster_gif, export_raster_svg,
-        get_last_plot_primitives, has_finite_shared_dataset_points, render_primitives_image,
-        shared_datasets_to_primitives,
-    },
-    fit::{
-        CustomEvaluatorHandle, CustomFitCallback, CustomFitEvaluator, FitError, FitResult, FitType,
-        MAX_FIT_PARAMS, fit_custom_evaluator, fit_model_with_axes,
-    },
-    fit_overlay::{
-        DispatchedPlotUiAction, dispatch_plot_ui_action, fit_custom_with_registered_callback,
-        has_custom_fit_callback, register_custom_fit_callback,
-    },
     items::{
-        Arrows, Bar, BarChart, BoxElem, BoxPlot, BoxSpread, Callout, ClosestElem, HLine, Line,
-        LineStyle, MarkerShape, Orientation, PlotConfig, PlotGeometry, PlotImage, PlotItem,
-        PlotItemBase, PlotPoint, PlotPoints, Points, Polygon, SavedCallout, SharedPoints,
-        TabularSeries, Text, VLine, render_snapped_hover_point_named,
-    },
-    latex::{
-        parse_latex_to_layout_job, parse_plot_label_to_layout_job, parse_prose_with_inline_math,
-        render_math_label,
+        Arrows, Bar, BarChart, BoxElem, BoxPlot, BoxSpread, ClosestElem, HLine, Line, LineStyle,
+        MarkerShape, Orientation, PlotConfig, PlotGeometry, PlotImage, PlotItem, PlotItemBase,
+        PlotPoint, PlotPoints, Points, Polygon, SharedPoints, TabularSeries, Text, VLine,
+        render_snapped_hover_point_named,
     },
     legend::{ColorConflictHandling, Corner, Legend, LegendGrouping},
-    memory::{CanvasCallout, PlotMemory},
-    modal_lifecycle::{
-        ModalFrameContext, ModalLifecycle, active_top_modal_layer, with_masked_pane_input,
-    },
+    memory::{CanvasCallout, ImportedDataset, PlotMemory, SavedCallout},
     plot_ui::PlotUi,
-    poi::{CriticalPoint, CriticalPointKind, MAX_CRITICAL_POINTS, detect_critical_points},
-    sidecar_3d::{
-        Plot3DSeries, Plot3DSeriesSidecar, append_last_plot_datasets_3d,
-        append_last_plot_sidecar_3d, clear_last_plot_datasets_3d, format_world_coord,
-        get_last_plot_datasets_3d,
-    },
-    snapshot::{
-        OrderedId, PlotOverlaySnapshot, begin_plot_persistence_scope, end_plot_persistence_scope,
-    },
     transform::{LinearProjector, PlotBounds, PlotTransform},
-};
-
-#[doc(hidden)]
-pub use self::{
-    export_primitives::{
-        materialized_export_primitives_call_count, reset_materialized_export_primitives_call_count,
-    },
-    fit::{fit_model_with_axes_call_count, reset_fit_model_with_axes_call_count},
-    poi::{detect_critical_points_call_count, reset_detect_critical_points_call_count},
 };
 
 use axis::AxisWidget;
@@ -126,21 +47,382 @@ use legend::LegendWidget;
 /// Callback signature invoked whenever `egui_plot` dispatches a polite or assertive live announcement.
 pub type PlotLiveRegionAnnouncer = fn(&egui::Context, &str, bool);
 
-static PLOT_LIVE_ANNOUNCER: std::sync::RwLock<Option<PlotLiveRegionAnnouncer>> =
-    std::sync::RwLock::new(None);
+pub use crate::items::format_value_tooltip_content;
 
-/// Registers an application-level live-region announcer callback for `egui_plot` announcements.
-pub fn set_live_region_announcer(announcer: PlotLiveRegionAnnouncer) {
-    if let Ok(mut slot) = PLOT_LIVE_ANNOUNCER.write() {
-        *slot = Some(announcer);
+/// Lightweight snapped tooltip request forwarded to [`PlotChromeHooks`].
+pub struct SnappedTooltipRequest<'a> {
+    pub anchor_pos: Pos2,
+    pub point: [f64; 2],
+    pub world_point: Option<[f64; 3]>,
+    pub suppress_rulers: bool,
+    pub title: &'a str,
+    pub body_lines: &'a [(String, bool)],
+    pub announce_on_open: bool,
+}
+
+/// Persisted point tooltip state returned by [`PlotChromeHooks::preprocess_point_tooltip_frame`].
+#[derive(Clone, Debug)]
+pub struct PersistedPointTooltip {
+    pub anchor_pos: Pos2,
+    pub point: [f64; 2],
+    pub world_point: Option<[f64; 3]>,
+    pub suppress_rulers: bool,
+    pub title: String,
+    pub body_lines: Vec<(String, bool)>,
+}
+
+/// Parameters passed to [`PlotChromeHooks::before_plot_build`].
+pub struct BeforePlotBuildArgs<'a> {
+    pub plot_id: Id,
+    pub plot_key: &'a str,
+    pub had_existing_mem: bool,
+    pub default_auto_bounds: Vec2b,
+    pub min_auto_bounds: PlotBounds,
+    pub allow_bounds_persist: bool,
+    pub allow_2d_analysis: bool,
+    pub allow_csv_import: bool,
+}
+
+/// Parameters passed to [`PlotChromeHooks::inject_fit_overlays`].
+pub struct InjectFitOverlaysArgs<'a, 'b> {
+    pub plot_id: Id,
+    pub mem: &'a mut PlotMemory,
+    pub items: &'a mut Vec<Box<dyn PlotItem + 'b>>,
+    pub allow_2d_analysis: bool,
+    pub scene_3d_mode: bool,
+}
+
+/// Output returned by [`PlotChromeHooks::inject_fit_overlays`].
+#[derive(Default)]
+pub struct InjectedFitOverlays {
+    pub item_shared_points: Vec<SharedPoints>,
+    pub state: Option<Box<dyn Any>>,
+}
+
+/// Parameters passed to [`PlotChromeHooks::prepare_plot_overlays`].
+pub struct PreparePlotOverlaysArgs<'a, 'b> {
+    pub plot_id: Id,
+    pub response: &'a Response,
+    pub mem: &'a mut PlotMemory,
+    pub items: &'a [Box<dyn PlotItem + 'b>],
+    pub item_shared_points: &'a [SharedPoints],
+    pub sidecar_3d: Option<&'a Plot3DSeriesSidecar>,
+    pub allow_2d_analysis: bool,
+    pub scene_3d_mode: bool,
+    pub state: Option<Box<dyn Any>>,
+}
+
+/// Prepared per-frame overlay state returned by [`PlotChromeHooks::prepare_plot_overlays`].
+#[derive(Default)]
+pub struct PreparedWorkbenchFrame {
+    pub focused_point: Option<FocusedPlotPoint>,
+    pub has_focused_poi: bool,
+    pub has_a11y_dispatch: bool,
+    pub state: Option<Box<dyn Any>>,
+}
+
+/// Parameters passed to [`PlotChromeHooks::render_plot_chrome`].
+pub struct RenderPlotChromeArgs<'a, 'b> {
+    pub plot_id: Id,
+    pub plot_key: &'a str,
+    pub title: Option<&'a str>,
+    pub response: &'a Response,
+    pub plot_rect: Rect,
+    pub header_rect: Rect,
+    pub header_h: f32,
+    pub show_toolbar: bool,
+    pub right_controls_rect: Option<Rect>,
+    pub legend_placement: Option<(Corner, Rect)>,
+    pub mem: &'a mut PlotMemory,
+    pub items: &'a [Box<dyn PlotItem + 'b>],
+    pub item_shared_points: &'a [SharedPoints],
+    pub sidecar_3d: Option<&'a Plot3DSeriesSidecar>,
+    pub allow_csv_import: bool,
+    pub allow_2d_analysis: bool,
+    pub scene_3d_mode: bool,
+    pub active_show_x: bool,
+    pub active_show_y: bool,
+    pub cursor_snap_distance: Option<f32>,
+    pub default_auto_bounds: Vec2b,
+    pub min_auto_bounds: PlotBounds,
+    pub data_aspect: Option<f32>,
+    pub linked_axes: Option<(Id, Vec2b)>,
+    pub allow_bounds_persist: bool,
+    pub hovered_poi_idx: Option<usize>,
+    pub workbench_state: Option<Box<dyn Any>>,
+}
+
+/// Narrow extension trait allowing `plot_workbench` to inject toolbar, context-menu, modal,
+/// accessibility, command-registry, and label-layout chrome into `egui_plot` without upward DAG edges.
+pub trait PlotChromeHooks: Send + Sync {
+    /// Layouts a plot axis, legend, or text label (e.g. with LaTeX math formatting).
+    fn layout_plot_label(
+        &self,
+        text: &str,
+        style: TextStyle,
+        ui: &Ui,
+        color: Color32,
+    ) -> egui::text::LayoutJob {
+        let mut job = egui::text::LayoutJob::default();
+        job.append(
+            text,
+            0.0,
+            egui::TextFormat::simple(style.resolve(ui.style()), color),
+        );
+        job
     }
+
+    /// Computes a high-contrast focus ring stroke.
+    fn focus_ring_stroke(&self, visuals: &egui::Visuals, _bg: Color32) -> Stroke {
+        Stroke::new(2.0_f32, visuals.selection.stroke.color)
+    }
+
+    /// Renders a focusable action button with accessibility metadata.
+    fn focusable_action_button(
+        &self,
+        ui: &mut Ui,
+        enabled: bool,
+        button: egui::Button<'_>,
+        _a11y_label: Option<&str>,
+    ) -> Response {
+        ui.add_enabled(enabled, button)
+    }
+
+    /// Preprocesses any persisted snapped point tooltip for this frame.
+    fn preprocess_point_tooltip_frame(
+        &self,
+        _response: &Response,
+        _is_active: bool,
+    ) -> Option<PersistedPointTooltip> {
+        None
+    }
+
+    /// Displays a snapped point tooltip at the requested anchor position.
+    fn show_snapped_point_tooltip(&self, _response: &Response, _args: SnappedTooltipRequest<'_>) {}
+
+    /// Marks whether an explicit action announcement is active on `ctx`.
+    fn set_action_announcement_active(&self, _ctx: &egui::Context, _active: bool) {}
+
+    /// Returns whether an explicit action announcement is active on `ctx`.
+    fn is_action_announcement_active(&self, _ctx: &egui::Context) -> bool {
+        false
+    }
+
+    /// Checks whether legend isolation was triggered via keyboard or Alt-click.
+    fn legend_check_isolate_trigger(&self, ui: &Ui, response: &Response) -> bool {
+        response.clicked() && ui.input(|i| i.modifiers.alt)
+    }
+
+    /// Consumes a dispatched `"Isolate Plot"` command from the command registry.
+    fn legend_take_dispatched_isolate(&self, _ctx: &egui::Context) -> bool {
+        false
+    }
+
+    /// Triggers CSV import for `plot_id` from the legend context menu.
+    fn legend_trigger_import_csv(&self, _ctx: &egui::Context, _plot_id: Id) {}
+
+    /// Registers viewport navigation commands in the command registry.
+    fn register_viewport_commands(
+        &self,
+        _ctx: &egui::Context,
+        _zoom_enabled: bool,
+        _pan_axes: Vec2b,
+        _reset_enabled: bool,
+    ) {
+    }
+
+    /// Returns true if a viewport command was dispatched externally for this frame.
+    fn has_pending_viewport_dispatch(&self, _ctx: &egui::Context) -> bool {
+        false
+    }
+
+    /// Registers and checks a single plot viewport key shortcut.
+    fn check_viewport_key(&self, ui: &Ui, _name: &str, _desc: &str, key: egui::Key) -> bool {
+        ui.input(|i| i.key_pressed(key))
+    }
+
+    /// Checks whether a pan arrow key or command was triggered.
+    fn check_pan_key(&self, ui: &Ui, _name: &str, _desc: &str, key: egui::Key) -> bool {
+        ui.input(|i| i.key_pressed(key))
+    }
+
+    /// Runs before the user's plot builder closure (snapshot load, CSV import drain).
+    fn before_plot_build(
+        &self,
+        _ctx: &egui::Context,
+        _args: &BeforePlotBuildArgs<'_>,
+        _mem: &mut PlotMemory,
+    ) {
+    }
+
+    /// Runs immediately after the user's plot builder closure (imported overlays, persisted callouts).
+    fn after_plot_build(
+        &self,
+        _plot_ui: &mut PlotUi<'_>,
+        _mem: &mut PlotMemory,
+        _allow_csv_import: bool,
+        _allow_2d_analysis: bool,
+    ) {
+    }
+
+    /// Attaches an accessible tooltip to a button or interactive response.
+    fn accessible_tooltip(&self, response: Response, text: &str) -> Response {
+        response.on_hover_text(text)
+    }
+
+    /// Runs before legend construction to resolve cached base series and inject fit overlay items.
+    fn inject_fit_overlays(
+        &self,
+        _ui: &mut Ui,
+        _args: &mut InjectFitOverlaysArgs<'_, '_>,
+    ) -> InjectedFitOverlays {
+        InjectedFitOverlays::default()
+    }
+
+    /// Prepares critical points, dataset keyboard navigation, and focused point state.
+    fn prepare_plot_overlays(
+        &self,
+        _ui: &mut Ui,
+        _args: &mut PreparePlotOverlaysArgs<'_, '_>,
+    ) -> PreparedWorkbenchFrame {
+        PreparedWorkbenchFrame::default()
+    }
+
+    /// Paints critical point (POI) markers into `shapes`.
+    fn paint_poi_markers(
+        &self,
+        _ui: &Ui,
+        _transform: &PlotTransform,
+        _state: &dyn Any,
+        _shapes: &mut Vec<Shape>,
+    ) {
+    }
+
+    /// Renders the currently focused POI marker and tooltip if active.
+    fn render_focused_poi(
+        &self,
+        _ui: &Ui,
+        _response: &Response,
+        _transform: &PlotTransform,
+        _show_x: bool,
+        _show_y: bool,
+        _state: &dyn Any,
+        _shapes: &mut Vec<Shape>,
+    ) -> Option<(Vec<Cursor>, Id, PlotPoint)> {
+        None
+    }
+
+    /// Checks if the pointer is hovering a critical point (POI) and renders its active marker/tooltip.
+    #[allow(clippy::too_many_arguments)]
+    fn hover_poi(
+        &self,
+        _ui: &Ui,
+        _response: &Response,
+        _transform: &PlotTransform,
+        _pointer: Pos2,
+        _show_x: bool,
+        _show_y: bool,
+        _state: &dyn Any,
+        _shapes: &mut Vec<Shape>,
+    ) -> Option<(Vec<Cursor>, Id, PlotPoint, usize)> {
+        None
+    }
+
+    /// Renders post-plot chrome: top toolbar, fit overlay, modals, context menu, snapshot sync, screenshot save.
+    fn render_plot_chrome(&self, _ui: &mut Ui, _args: RenderPlotChromeArgs<'_, '_>) {}
+
+    /// Handles an `egui::Event::Screenshot` image by encoding and saving it.
+    fn handle_screenshot_event(&self, _image: &egui::ColorImage) {}
+}
+
+/// Typed host services stored in `egui::Context` temp data instead of global `static` channels.
+#[derive(Clone, Default)]
+pub struct PlotHostServices {
+    chrome_hooks: Option<Arc<dyn PlotChromeHooks>>,
+    live_announcer: Option<PlotLiveRegionAnnouncer>,
+    pending_callouts: HashMap<Id, Vec<CanvasCallout>>,
+    custom_services: HashMap<std::any::TypeId, Arc<dyn Any + Send + Sync>>,
+}
+
+const HOST_SERVICES_ID_KEY: &str = "EGUI_PLOT_HOST_SERVICES";
+
+impl PlotHostServices {
+    fn with_mut<R>(ctx: &egui::Context, f: impl FnOnce(&mut Self) -> R) -> R {
+        ctx.data_mut(|d| {
+            let services = d.get_temp_mut_or_default::<Self>(Id::new(HOST_SERVICES_ID_KEY));
+            f(services)
+        })
+    }
+
+    fn with_ref<R>(ctx: &egui::Context, f: impl FnOnce(Option<&Self>) -> R) -> R {
+        ctx.data(|d| f(d.get_temp::<Self>(Id::new(HOST_SERVICES_ID_KEY)).as_ref()))
+    }
+
+    /// Registers the [`PlotChromeHooks`] implementation on `ctx`.
+    pub fn set_chrome_hooks(ctx: &egui::Context, hooks: Arc<dyn PlotChromeHooks>) {
+        Self::with_mut(ctx, |s| s.chrome_hooks = Some(hooks));
+    }
+
+    /// Returns the registered [`PlotChromeHooks`] on `ctx`, if any.
+    #[must_use]
+    pub fn chrome_hooks(ctx: &egui::Context) -> Option<Arc<dyn PlotChromeHooks>> {
+        Self::with_ref(ctx, |s| s.and_then(|s| s.chrome_hooks.clone()))
+    }
+
+    /// Registers a live-region announcer callback on `ctx`.
+    pub fn set_live_region_announcer(ctx: &egui::Context, announcer: PlotLiveRegionAnnouncer) {
+        Self::with_mut(ctx, |s| s.live_announcer = Some(announcer));
+    }
+
+    /// Returns the live-region announcer callback registered on `ctx`, if any.
+    #[must_use]
+    pub fn live_region_announcer(ctx: &egui::Context) -> Option<PlotLiveRegionAnnouncer> {
+        Self::with_ref(ctx, |s| s.and_then(|s| s.live_announcer))
+    }
+
+    /// Queues a canvas callout created for `plot_id` on `ctx`.
+    pub fn push_pending_callout(ctx: &egui::Context, plot_id: Id, callout: CanvasCallout) {
+        Self::with_mut(ctx, |s| {
+            s.pending_callouts.entry(plot_id).or_default().push(callout);
+        });
+    }
+
+    /// Drains all queued canvas callouts for `plot_id` on `ctx`.
+    pub fn drain_pending_callouts(ctx: &egui::Context, plot_id: Id) -> Vec<CanvasCallout> {
+        Self::with_mut(ctx, |s| {
+            s.pending_callouts.remove(&plot_id).unwrap_or_default()
+        })
+    }
+
+    /// Stores a typed host service value on `ctx` (e.g., custom fit callback or import queue).
+    pub fn set_service<T: Send + Sync + 'static>(ctx: &egui::Context, value: T) {
+        Self::with_mut(ctx, |s| {
+            s.custom_services
+                .insert(std::any::TypeId::of::<T>(), Arc::new(value));
+        });
+    }
+
+    /// Retrieves a typed host service handle from `ctx`, if registered.
+    #[must_use]
+    pub fn get_service<T: Send + Sync + 'static>(ctx: &egui::Context) -> Option<Arc<T>> {
+        Self::with_ref(ctx, |s| {
+            s.and_then(|s| s.custom_services.get(&std::any::TypeId::of::<T>()))
+                .and_then(|arc| Arc::clone(arc).downcast::<T>().ok())
+        })
+    }
+}
+
+/// Registers an application-level live-region announcer callback on `ctx`.
+pub fn set_live_region_announcer(ctx: &egui::Context, announcer: PlotLiveRegionAnnouncer) {
+    PlotHostServices::set_live_region_announcer(ctx, announcer);
 }
 
 /// Dispatches a polite (`assertive = false`) or assertive (`assertive = true`) plot live message.
 pub fn emit_plot_live_message(ctx: &egui::Context, message: String, assertive: bool) {
-    crate::a11y::set_action_announcement_active(ctx, true);
-    let announcer = PLOT_LIVE_ANNOUNCER.read().ok().and_then(|slot| *slot);
-    if let Some(callback) = announcer {
+    if let Some(hooks) = PlotHostServices::chrome_hooks(ctx) {
+        hooks.set_action_announcement_active(ctx, true);
+    }
+    if let Some(callback) = PlotHostServices::live_region_announcer(ctx) {
         callback(ctx, &message, assertive);
     } else {
         let key = if assertive {
@@ -152,15 +434,859 @@ pub fn emit_plot_live_message(ctx: &egui::Context, message: String, assertive: b
     }
 }
 
-pub(crate) fn emit_plot_tooltip_message(ctx: &egui::Context, message: String) {
-    let prev = crate::a11y::is_action_announcement_active(ctx);
-    let announcer = PLOT_LIVE_ANNOUNCER.read().ok().and_then(|slot| *slot);
-    if let Some(callback) = announcer {
+pub fn emit_plot_tooltip_message(ctx: &egui::Context, message: String) {
+    let hooks = PlotHostServices::chrome_hooks(ctx);
+    let prev = hooks
+        .as_ref()
+        .is_some_and(|h| h.is_action_announcement_active(ctx));
+    if let Some(callback) = PlotHostServices::live_region_announcer(ctx) {
         callback(ctx, &message, false);
     } else {
         ctx.data_mut(|d| d.insert_temp(Id::new("aria_live_message"), message));
     }
-    crate::a11y::set_action_announcement_active(ctx, prev);
+    if let Some(h) = hooks {
+        h.set_action_announcement_active(ctx, prev);
+    }
+}
+
+pub(crate) fn layout_plot_label_via_hooks(
+    text: &str,
+    style: TextStyle,
+    ui: &Ui,
+    color: Color32,
+) -> egui::text::LayoutJob {
+    if let Some(hooks) = PlotHostServices::chrome_hooks(ui.ctx()) {
+        return hooks.layout_plot_label(text, style, ui, color);
+    }
+    let mut job = egui::text::LayoutJob::default();
+    job.append(
+        text,
+        0.0,
+        egui::TextFormat::simple(style.resolve(ui.style()), color),
+    );
+    job
+}
+
+pub(crate) fn focus_ring_stroke_via_hooks(
+    ctx: &egui::Context,
+    visuals: &egui::Visuals,
+    bg: Color32,
+) -> Stroke {
+    if let Some(hooks) = PlotHostServices::chrome_hooks(ctx) {
+        return hooks.focus_ring_stroke(visuals, bg);
+    }
+    Stroke::new(2.0_f32, visuals.selection.stroke.color)
+}
+
+pub(crate) fn focusable_action_button_via_hooks(
+    ui: &mut Ui,
+    enabled: bool,
+    button: egui::Button<'_>,
+    a11y_label: Option<&str>,
+) -> Response {
+    if let Some(hooks) = PlotHostServices::chrome_hooks(ui.ctx()) {
+        return hooks.focusable_action_button(ui, enabled, button, a11y_label);
+    }
+    ui.add_enabled(enabled, button)
+}
+
+pub(crate) fn accessible_tooltip_via_hooks(response: Response, text: &str) -> Response {
+    if let Some(hooks) = PlotHostServices::chrome_hooks(&response.ctx) {
+        return hooks.accessible_tooltip(response, text);
+    }
+    response.on_hover_text(text)
+}
+
+pub(crate) fn show_snapped_point_tooltip_via_hooks(
+    response: &Response,
+    args: SnappedTooltipRequest<'_>,
+) {
+    if let Some(hooks) = PlotHostServices::chrome_hooks(&response.ctx) {
+        hooks.show_snapped_point_tooltip(response, args);
+    }
+}
+
+pub(crate) fn legend_check_isolate_trigger_via_hooks(ui: &Ui, response: &Response) -> bool {
+    if let Some(hooks) = PlotHostServices::chrome_hooks(ui.ctx()) {
+        return hooks.legend_check_isolate_trigger(ui, response);
+    }
+    response.clicked() && ui.input(|i| i.modifiers.alt)
+}
+
+pub(crate) fn legend_take_dispatched_isolate_via_hooks(ctx: &egui::Context) -> bool {
+    PlotHostServices::chrome_hooks(ctx).is_some_and(|h| h.legend_take_dispatched_isolate(ctx))
+}
+
+pub(crate) fn legend_trigger_import_csv_via_hooks(ctx: &egui::Context, plot_id: Id) {
+    if let Some(hooks) = PlotHostServices::chrome_hooks(ctx) {
+        hooks.legend_trigger_import_csv(ctx, plot_id);
+    }
+}
+
+/// Default pure-std axis tick formatter used when no custom axis formatter is set.
+#[must_use]
+pub fn default_format_axis_tick(value: f64, step_size: f64) -> String {
+    if !value.is_finite() {
+        return format!("{value}");
+    }
+    let abs = value.abs();
+    if abs < 1e-12 * step_size.abs().max(1.0) {
+        return "0".to_owned();
+    }
+    if !(1e-3..1e5).contains(&abs) {
+        let s = format!("{value:.2e}");
+        return s;
+    }
+    let decimals = if step_size > 0.0 && step_size.is_finite() {
+        (-step_size.log10()).ceil().clamp(0.0, 6.0) as usize
+    } else {
+        2
+    };
+    let s = format!("{value:.decimals$}");
+    if s.contains('.') {
+        s.trim_end_matches('0').trim_end_matches('.').to_owned()
+    } else {
+        s
+    }
+}
+
+/// Default pure-std coordinate readout formatter.
+#[must_use]
+pub fn default_format_readout_value(
+    value: f64,
+    fixed_decimals: usize,
+    sci_decimals: usize,
+) -> String {
+    const READOUT_SCI_LOWER: f64 = 1e-4;
+    const READOUT_SCI_UPPER: f64 = 1e6;
+    if !value.is_finite() {
+        return value.to_string();
+    }
+    let rounded = if value == 0.0 {
+        0.0
+    } else {
+        format!("{value:.11e}").parse::<f64>().unwrap_or(value)
+    };
+    let abs_v = rounded.abs();
+    if abs_v == 0.0 {
+        return format!("{:.*}", fixed_decimals, 0.0_f64);
+    }
+    if !(READOUT_SCI_LOWER..READOUT_SCI_UPPER).contains(&abs_v) {
+        return format!("{rounded:.sci_decimals$e}");
+    }
+    let min_sig_decimals = if abs_v < 1.0 {
+        ((-abs_v.log10()).ceil().max(0.0) as usize + 1).min(6)
+    } else {
+        0
+    };
+    let decimals = fixed_decimals.max(min_sig_decimals);
+    format!("{rounded:.decimals$}")
+}
+
+/// Formats a single world-space coordinate with deterministic camera-invariant precision.
+#[must_use]
+pub fn format_world_coord(value: f64) -> String {
+    if value.is_nan() {
+        return "NaN".to_owned();
+    }
+    if value.is_infinite() {
+        return if value.is_sign_positive() {
+            "inf".to_owned()
+        } else {
+            "-inf".to_owned()
+        };
+    }
+    if value == 0.0 {
+        return "0.0000".to_owned();
+    }
+    if !(1e-3..1e6).contains(&value.abs()) {
+        format!("{value:.4e}")
+    } else {
+        format!("{value:.4}")
+    }
+}
+
+/// A logical 3D series pairing projected 2D canvas points with immutable world `(x, y, z)` coordinates.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Plot3DSeries {
+    pub name: String,
+    pub projected: Vec<[f64; 2]>,
+    pub world: Vec<[f64; 3]>,
+    pub color: Color32,
+}
+
+impl Plot3DSeries {
+    #[must_use]
+    pub fn new(
+        name: impl Into<String>,
+        projected: Vec<[f64; 2]>,
+        world: Vec<[f64; 3]>,
+        color: Color32,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            projected,
+            world,
+            color,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+struct Plot3DSeriesSidecarInner {
+    item_vertices: HashMap<Id, Vec<[f64; 3]>>,
+    fallback_vertices: Vec<([f64; 2], [f64; 3])>,
+    series: Vec<Plot3DSeries>,
+    series_projected_shared: Vec<SharedPoints>,
+}
+
+/// Sidecar attached to [`PlotUi`] storing per-item 3D vertex coordinates and logical 3D series.
+#[derive(Clone, Debug, Default)]
+pub struct Plot3DSeriesSidecar {
+    inner: Arc<Plot3DSeriesSidecarInner>,
+}
+
+impl Plot3DSeriesSidecar {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    #[must_use]
+    pub fn shared_ptr(&self) -> usize {
+        Arc::as_ptr(&self.inner) as usize
+    }
+
+    #[must_use]
+    pub fn shares_allocation_with(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.inner, &other.inner)
+    }
+
+    pub fn clear(&mut self) {
+        if let Some(inner) = Arc::get_mut(&mut self.inner) {
+            inner.item_vertices.clear();
+            inner.fallback_vertices.clear();
+            inner.series.clear();
+            inner.series_projected_shared.clear();
+        } else {
+            self.inner = Arc::default();
+        }
+    }
+
+    pub fn register_item_vertices(&mut self, item_id: Id, world_vertices: Vec<[f64; 3]>) {
+        Arc::make_mut(&mut self.inner)
+            .item_vertices
+            .insert(item_id, world_vertices);
+    }
+
+    pub fn register_projected_pair(&mut self, projected: [f64; 2], world: [f64; 3]) {
+        Arc::make_mut(&mut self.inner)
+            .fallback_vertices
+            .push((projected, world));
+    }
+
+    pub fn push_series(&mut self, series: Plot3DSeries) {
+        if !series.world.is_empty() {
+            let shared = SharedPoints::from_slice(&series.projected);
+            let inner = Arc::make_mut(&mut self.inner);
+            inner.series_projected_shared.push(shared);
+            inner.series.push(series);
+        }
+    }
+
+    #[must_use]
+    pub fn series(&self) -> &[Plot3DSeries] {
+        &self.inner.series
+    }
+
+    #[must_use]
+    pub fn has_export_points(&self) -> bool {
+        self.inner.series.iter().any(|s| !s.world.is_empty())
+    }
+
+    #[must_use]
+    pub fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
+        self.inner
+            .series
+            .iter()
+            .filter(|s| !s.world.is_empty())
+            .map(|s| (s.name.clone(), s.world.clone()))
+            .collect()
+    }
+
+    #[must_use]
+    pub fn accessible_datasets_2d(&self) -> Vec<(String, Vec<[f64; 2]>, Color32)> {
+        self.inner
+            .series
+            .iter()
+            .filter(|s| !s.projected.is_empty())
+            .map(|s| (s.name.clone(), s.projected.clone(), s.color))
+            .collect()
+    }
+
+    #[must_use]
+    pub fn accessible_shared_datasets_2d(&self) -> Vec<(String, SharedPoints, Color32)> {
+        self.inner
+            .series
+            .iter()
+            .zip(&self.inner.series_projected_shared)
+            .filter(|(s, _)| !s.projected.is_empty())
+            .map(|(s, shared)| (s.name.clone(), shared.clone(), s.color))
+            .collect()
+    }
+
+    pub fn push_deferred_2d_datasets(&self, out: &mut Vec<DeferredDatasetEntry>) {
+        for (s, shared) in self
+            .inner
+            .series
+            .iter()
+            .zip(&self.inner.series_projected_shared)
+        {
+            if !shared.is_empty() {
+                out.push(DeferredDatasetEntry::SharedCoords {
+                    name: s.name.clone(),
+                    points: shared.clone(),
+                });
+            }
+        }
+    }
+
+    #[must_use]
+    pub fn world_point(&self, item_id: Id, index: usize, projected: [f64; 2]) -> Option<[f64; 3]> {
+        if let Some(world) = self
+            .inner
+            .item_vertices
+            .get(&item_id)
+            .and_then(|verts| verts.get(index))
+            .copied()
+        {
+            return Some(world);
+        }
+        const MAX_DIST_SQ: f64 = 1e-12;
+        for (proj, world) in &self.inner.fallback_vertices {
+            let dx = proj[0] - projected[0];
+            let dy = proj[1] - projected[1];
+            if dx * dx + dy * dy <= MAX_DIST_SQ {
+                return Some(*world);
+            }
+        }
+        for s in &self.inner.series {
+            for (proj, world) in s.projected.iter().zip(&s.world) {
+                let dx = proj[0] - projected[0];
+                let dy = proj[1] - projected[1];
+                if dx * dx + dy * dy <= MAX_DIST_SQ {
+                    return Some(*world);
+                }
+            }
+        }
+        None
+    }
+}
+
+/// Offscreen-drawable plot primitive extracted from [`PlotItem`] instances.
+#[derive(Clone, Debug)]
+pub enum ExportPrimitive {
+    Polyline {
+        name: String,
+        points: SharedPoints,
+        color: Color32,
+        stroke_width: f32,
+        closed: bool,
+        fill: Option<Color32>,
+    },
+    Points {
+        name: String,
+        points: SharedPoints,
+        color: Color32,
+        radius: f32,
+    },
+    Bar {
+        name: String,
+        min: [f64; 2],
+        max: [f64; 2],
+        fill: Color32,
+        stroke_color: Color32,
+        stroke_width: f32,
+    },
+    Arrow {
+        name: String,
+        origin: [f64; 2],
+        tip: [f64; 2],
+        tip_length: Option<f32>,
+        color: Color32,
+    },
+    BoxElem {
+        name: String,
+        vertical: bool,
+        argument: f64,
+        lower_whisker: f64,
+        quartile1: f64,
+        median: f64,
+        quartile3: f64,
+        upper_whisker: f64,
+        box_width: f64,
+        whisker_width: f64,
+        fill: Color32,
+        stroke_color: Color32,
+        stroke_width: f32,
+    },
+    RasterImage {
+        name: String,
+        image: Arc<egui::ColorImage>,
+        bounds: Option<[f64; 4]>,
+    },
+}
+
+type LazyPlotPrimitivesFn = dyn Fn(&mut Vec<ExportPrimitive>) + Send + Sync;
+
+/// Reference-counted callback producing [`ExportPrimitive`] items on cold offscreen export paths.
+#[derive(Clone)]
+pub struct LazyPlotPrimitives(Arc<LazyPlotPrimitivesFn>);
+
+impl LazyPlotPrimitives {
+    #[must_use]
+    pub fn new(emitter: impl Fn(&mut Vec<ExportPrimitive>) + Send + Sync + 'static) -> Self {
+        Self(Arc::new(emitter))
+    }
+
+    pub fn materialize_into(&self, out: &mut Vec<ExportPrimitive>) {
+        (self.0)(out);
+    }
+}
+
+impl std::fmt::Debug for LazyPlotPrimitives {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("LazyPlotPrimitives")
+            .field(&(Arc::as_ptr(&self.0) as *const () as usize))
+            .finish()
+    }
+}
+
+/// Deferred offscreen primitive handle stored during interactive frame rendering and materialized on export.
+#[derive(Clone, Debug)]
+pub enum DeferredPlotPrimitive {
+    SharedPolyline {
+        name: String,
+        points: SharedPoints,
+        color: Color32,
+        stroke_width: f32,
+        closed: bool,
+        fill: Option<Color32>,
+    },
+    SharedPoints {
+        name: String,
+        points: SharedPoints,
+        color: Color32,
+        radius: f32,
+    },
+    Polyline {
+        name: String,
+        points: Arc<Vec<PlotPoint>>,
+        color: Color32,
+        stroke_width: f32,
+        closed: bool,
+        fill: Option<Color32>,
+    },
+    PolylineBatch {
+        name: String,
+        segments: Arc<Vec<Vec<PlotPoint>>>,
+        color: Color32,
+        stroke_width: f32,
+    },
+    Points {
+        name: String,
+        points: Arc<Vec<PlotPoint>>,
+        color: Color32,
+        radius: f32,
+    },
+    Arrows {
+        name: String,
+        origins: Arc<Vec<PlotPoint>>,
+        tips: Arc<Vec<PlotPoint>>,
+        tip_length: Option<f32>,
+        color: Color32,
+    },
+    Eager(Vec<ExportPrimitive>),
+    Lazy(LazyPlotPrimitives),
+}
+
+impl DeferredPlotPrimitive {
+    /// Materializes this deferred primitive into concrete [`ExportPrimitive`] items.
+    pub fn materialize_into(&self, out: &mut Vec<ExportPrimitive>) {
+        match self {
+            Self::SharedPolyline {
+                name,
+                points,
+                color,
+                stroke_width,
+                closed,
+                fill,
+            } => {
+                if !points.is_empty() {
+                    out.push(ExportPrimitive::Polyline {
+                        name: name.clone(),
+                        points: points.clone(),
+                        color: *color,
+                        stroke_width: *stroke_width,
+                        closed: *closed,
+                        fill: *fill,
+                    });
+                }
+            }
+            Self::SharedPoints {
+                name,
+                points,
+                color,
+                radius,
+            } => {
+                if !points.is_empty() {
+                    out.push(ExportPrimitive::Points {
+                        name: name.clone(),
+                        points: points.clone(),
+                        color: *color,
+                        radius: *radius,
+                    });
+                }
+            }
+            Self::Polyline {
+                name,
+                points,
+                color,
+                stroke_width,
+                closed,
+                fill,
+            } => {
+                let coords = SharedPoints::from_plot_points(points);
+                if !coords.is_empty() {
+                    out.push(ExportPrimitive::Polyline {
+                        name: name.clone(),
+                        points: coords,
+                        color: *color,
+                        stroke_width: *stroke_width,
+                        closed: *closed,
+                        fill: *fill,
+                    });
+                }
+            }
+            Self::PolylineBatch {
+                name,
+                segments,
+                color,
+                stroke_width,
+            } => {
+                for seg in segments.iter() {
+                    let coords = SharedPoints::from_plot_points(seg);
+                    if coords.len() >= 2 {
+                        out.push(ExportPrimitive::Polyline {
+                            name: name.clone(),
+                            points: coords,
+                            color: *color,
+                            stroke_width: *stroke_width,
+                            closed: false,
+                            fill: None,
+                        });
+                    }
+                }
+            }
+            Self::Points {
+                name,
+                points,
+                color,
+                radius,
+            } => {
+                let coords = SharedPoints::from_plot_points(points);
+                if !coords.is_empty() {
+                    out.push(ExportPrimitive::Points {
+                        name: name.clone(),
+                        points: coords,
+                        color: *color,
+                        radius: *radius,
+                    });
+                }
+            }
+            Self::Arrows {
+                name,
+                origins,
+                tips,
+                tip_length,
+                color,
+            } => {
+                for (origin, tip) in origins.iter().zip(tips.iter()) {
+                    out.push(ExportPrimitive::Arrow {
+                        name: name.clone(),
+                        origin: [origin.x, origin.y],
+                        tip: [tip.x, tip.y],
+                        tip_length: *tip_length,
+                        color: *color,
+                    });
+                }
+            }
+            Self::Eager(items) => out.extend(items.iter().cloned()),
+            Self::Lazy(lazy) => lazy.materialize_into(out),
+        }
+    }
+}
+
+#[derive(Clone)]
+enum DeferredDatasets3DEntry {
+    Sidecar(Plot3DSeriesSidecar),
+    Owned(Vec<(String, Vec<[f64; 3]>)>),
+}
+
+/// Typed per-context plot frame capture replacing global `thread_local!` dataset/primitive queues.
+#[derive(Clone, Default)]
+pub struct PlotFrameCapture {
+    datasets_2d: Vec<DeferredDatasetEntry>,
+    capture_hash: u64,
+    datasets_3d: Vec<DeferredDatasets3DEntry>,
+    primitives: Vec<DeferredPlotPrimitive>,
+    materialized_primitives_count: usize,
+}
+
+const FRAME_CAPTURE_ID_KEY: &str = "EGUI_PLOT_FRAME_CAPTURE";
+
+impl PlotFrameCapture {
+    fn with_mut<R>(ctx: &egui::Context, f: impl FnOnce(&mut Self) -> R) -> R {
+        ctx.data_mut(|d| {
+            let cap = d.get_temp_mut_or_default::<Self>(Id::new(FRAME_CAPTURE_ID_KEY));
+            f(cap)
+        })
+    }
+
+    fn with_ref<R>(ctx: &egui::Context, f: impl FnOnce(Option<&Self>) -> R) -> R {
+        ctx.data(|d| f(d.get_temp::<Self>(Id::new(FRAME_CAPTURE_ID_KEY)).as_ref()))
+    }
+
+    /// Clears all 2D datasets, 3D datasets, and offscreen primitives captured on `ctx`.
+    pub fn clear(ctx: &egui::Context) {
+        Self::with_mut(ctx, |c| {
+            c.datasets_2d.clear();
+            c.capture_hash = 0;
+            c.datasets_3d.clear();
+            c.primitives.clear();
+        });
+    }
+
+    /// Clears only 3D datasets captured on `ctx`.
+    pub fn clear_3d(ctx: &egui::Context) {
+        Self::with_mut(ctx, |c| c.datasets_3d.clear());
+    }
+
+    /// Clears only offscreen primitives captured on `ctx`.
+    pub fn clear_primitives(ctx: &egui::Context) {
+        Self::with_mut(ctx, |c| c.primitives.clear());
+    }
+
+    /// Appends shared 2D datasets captured on `ctx` without cloning coordinate slices.
+    pub fn append_shared_datasets(ctx: &egui::Context, datasets: &[(String, SharedPoints)]) {
+        if datasets.is_empty() {
+            return;
+        }
+        Self::with_mut(ctx, |c| {
+            use std::hash::{Hash as _, Hasher as _};
+            let mut hasher = ahash::AHasher::default();
+            c.capture_hash.hash(&mut hasher);
+            for (name, pts) in datasets {
+                name.hash(&mut hasher);
+                pts.len().hash(&mut hasher);
+                (pts.as_slice().as_ptr() as usize).hash(&mut hasher);
+                if let Some(first) = pts.first() {
+                    first[0].to_bits().hash(&mut hasher);
+                    first[1].to_bits().hash(&mut hasher);
+                }
+                if let Some(last) = pts.last() {
+                    last[0].to_bits().hash(&mut hasher);
+                    last[1].to_bits().hash(&mut hasher);
+                }
+                c.datasets_2d.push(DeferredDatasetEntry::SharedCoords {
+                    name: name.clone(),
+                    points: pts.clone(),
+                });
+            }
+            c.capture_hash = hasher.finish().max(1);
+        });
+    }
+
+    /// Appends owned 2D datasets captured on `ctx`.
+    pub fn append_datasets(ctx: &egui::Context, datasets: &[(String, Vec<[f64; 2]>)]) {
+        if datasets.is_empty() {
+            return;
+        }
+        let shared: Vec<(String, SharedPoints)> = datasets
+            .iter()
+            .map(|(n, pts)| (n.clone(), SharedPoints::from_slice(pts)))
+            .collect();
+        Self::append_shared_datasets(ctx, &shared);
+    }
+
+    /// Appends deferred 2D dataset entries captured during `Plot::show`.
+    pub fn append_deferred_datasets(
+        ctx: &egui::Context,
+        entries: Vec<DeferredDatasetEntry>,
+        hash_mix: u64,
+    ) {
+        if entries.is_empty() {
+            return;
+        }
+        Self::with_mut(ctx, |c| {
+            use std::hash::{Hash as _, Hasher as _};
+            let mut hasher = ahash::AHasher::default();
+            c.capture_hash.hash(&mut hasher);
+            hash_mix.hash(&mut hasher);
+            entries.len().hash(&mut hasher);
+            c.datasets_2d.extend(entries);
+            c.capture_hash = hasher.finish().max(1);
+        });
+    }
+
+    /// Returns a non-zero fingerprint when 2D datasets were captured on `ctx` (`0` if empty).
+    #[must_use]
+    pub fn capture_hash(ctx: &egui::Context) -> u64 {
+        Self::with_ref(ctx, |c| c.map_or(0, |c| c.capture_hash))
+    }
+
+    /// Checks captured 2D datasets on `ctx` for non-finite coordinates without cloning buffers.
+    pub fn check_datasets_finite_skipping(
+        ctx: &egui::Context,
+        already_verified: &[(String, SharedPoints)],
+    ) -> Result<bool, (String, char, usize, f64)> {
+        Self::with_ref(ctx, |c| {
+            let Some(c) = c else {
+                return Ok(false);
+            };
+            if c.datasets_2d.is_empty() {
+                return Ok(false);
+            }
+            for entry in &c.datasets_2d {
+                if let DeferredDatasetEntry::SharedCoords { points, .. } = entry
+                    && already_verified
+                        .iter()
+                        .any(|(_, valid)| points.ptr_eq(valid))
+                {
+                    continue;
+                }
+                if let Err((name, axis, idx, bad)) = entry.check_finite() {
+                    return Err((name.to_owned(), axis, idx, bad));
+                }
+            }
+            Ok(true)
+        })
+    }
+
+    /// Retrieves all shared 2D datasets captured on `ctx`.
+    #[must_use]
+    pub fn shared_datasets(ctx: &egui::Context) -> Vec<(String, SharedPoints)> {
+        Self::with_ref(ctx, |c| {
+            c.map_or_else(Vec::new, |c| {
+                c.datasets_2d
+                    .iter()
+                    .map(DeferredDatasetEntry::materialize_shared)
+                    .collect()
+            })
+        })
+    }
+
+    /// Retrieves all materialized 2D datasets captured on `ctx`.
+    #[must_use]
+    pub fn datasets(ctx: &egui::Context) -> Vec<(String, Vec<[f64; 2]>)> {
+        Self::with_ref(ctx, |c| {
+            c.map_or_else(Vec::new, |c| {
+                c.datasets_2d
+                    .iter()
+                    .map(DeferredDatasetEntry::materialize)
+                    .collect()
+            })
+        })
+    }
+
+    /// Appends a 3D sidecar handle captured on `ctx`.
+    pub fn append_sidecar_3d(ctx: &egui::Context, sidecar: &Plot3DSeriesSidecar) {
+        if !sidecar.has_export_points() {
+            return;
+        }
+        Self::with_mut(ctx, |c| {
+            c.datasets_3d
+                .push(DeferredDatasets3DEntry::Sidecar(sidecar.clone()));
+        });
+    }
+
+    /// Appends owned 3D datasets captured on `ctx`.
+    pub fn append_datasets_3d(ctx: &egui::Context, datasets: &[(String, Vec<[f64; 3]>)]) {
+        if datasets.is_empty() {
+            return;
+        }
+        Self::with_mut(ctx, |c| {
+            c.datasets_3d
+                .push(DeferredDatasets3DEntry::Owned(datasets.to_vec()));
+        });
+    }
+
+    /// Retrieves all 3D datasets captured on `ctx`.
+    #[must_use]
+    pub fn datasets_3d(ctx: &egui::Context) -> Vec<(String, Vec<[f64; 3]>)> {
+        Self::with_ref(ctx, |c| {
+            let mut out = Vec::new();
+            if let Some(c) = c {
+                for entry in &c.datasets_3d {
+                    match entry {
+                        DeferredDatasets3DEntry::Sidecar(sidecar) => {
+                            out.extend(sidecar.export_datasets_3d());
+                        }
+                        DeferredDatasets3DEntry::Owned(items) => {
+                            out.extend_from_slice(items);
+                        }
+                    }
+                }
+            }
+            out
+        })
+    }
+
+    /// Appends eager offscreen primitives captured on `ctx`.
+    pub fn append_primitives(ctx: &egui::Context, primitives: &[ExportPrimitive]) {
+        if primitives.is_empty() {
+            return;
+        }
+        Self::with_mut(ctx, |c| {
+            c.primitives
+                .push(DeferredPlotPrimitive::Eager(primitives.to_vec()));
+        });
+    }
+
+    /// Appends deferred offscreen primitives captured on `ctx`.
+    pub fn append_deferred_primitives(ctx: &egui::Context, primitives: Vec<DeferredPlotPrimitive>) {
+        if primitives.is_empty() {
+            return;
+        }
+        Self::with_mut(ctx, |c| c.primitives.extend(primitives));
+    }
+
+    /// Materializes and returns all offscreen primitives captured on `ctx`.
+    #[must_use]
+    pub fn primitives(ctx: &egui::Context) -> Vec<ExportPrimitive> {
+        Self::with_mut(ctx, |c| {
+            if c.primitives.is_empty() {
+                return Vec::new();
+            }
+            c.materialized_primitives_count = c.materialized_primitives_count.saturating_add(1);
+            let mut out = Vec::with_capacity(c.primitives.len());
+            for deferred in &c.primitives {
+                deferred.materialize_into(&mut out);
+            }
+            out
+        })
+    }
+
+    /// Returns how many times offscreen primitives were materialized on `ctx`.
+    #[must_use]
+    pub fn materialized_primitives_call_count(ctx: &egui::Context) -> usize {
+        Self::with_ref(ctx, |c| c.map_or(0, |c| c.materialized_primitives_count))
+    }
+
+    /// Resets the offscreen primitive materialization counter on `ctx`.
+    pub fn reset_materialized_primitives_call_count(ctx: &egui::Context) {
+        Self::with_mut(ctx, |c| c.materialized_primitives_count = 0);
+    }
 }
 
 type LabelFormatterFn<'a> = dyn Fn(&str, &PlotPoint) -> String + 'a;
@@ -369,13 +1495,6 @@ fn humanize_plot_word(token: &str) -> String {
     let mut out = first.to_uppercase().to_string();
     out.push_str(chars.as_str());
     out
-}
-
-fn format_modal_title(base: &str, plot_title: Option<&str>) -> String {
-    match plot_title.map(str::trim).filter(|t| !t.is_empty()) {
-        Some(t) => format!("{base} - {t}"),
-        None => base.to_owned(),
-    }
 }
 
 impl PlotIdSource for &str {
@@ -1412,26 +2531,29 @@ impl<'a> Plot<'a> {
             show_grid: Vec2b::new(true, true),
             show_settings_modal: false,
             last_right_click_coord: None,
-            runtime_cache: Default::default(),
         });
         let allow_bounds_persist = allow_drag.any()
             || allow_zoom.any()
             || allow_axis_zoom_drag.any()
             || allow_scroll.any()
             || allow_boxed_zoom;
-        snapshot::sync_plot_before_show(
-            ui.ctx(),
-            &snapshot::BeforeShowSyncParams {
-                plot_id,
-                plot_key: &plot_key,
-                had_existing_mem,
-                default_auto_bounds,
-                min_auto_bounds,
-                allow_bounds_persist,
-                allow_2d_analysis,
-            },
-            &mut mem,
-        );
+        let chrome_hooks = PlotHostServices::chrome_hooks(ui.ctx());
+        if let Some(ref hooks) = chrome_hooks {
+            hooks.before_plot_build(
+                ui.ctx(),
+                &BeforePlotBuildArgs {
+                    plot_id,
+                    plot_key: &plot_key,
+                    had_existing_mem,
+                    default_auto_bounds,
+                    min_auto_bounds,
+                    allow_bounds_persist,
+                    allow_2d_analysis,
+                    allow_csv_import,
+                },
+                &mut mem,
+            );
+        }
         if scene_3d_mode {
             mem.log_x = false;
             mem.log_y = false;
@@ -1439,14 +2561,7 @@ impl<'a> Plot<'a> {
             mem.show_settings_modal = false;
             mem.transform.clear_log_axis();
         }
-
-        // Drain any newly imported CSV datasets for this plot
-        let newly_imported = export::drain_imported_datasets(plot_id);
-        if allow_csv_import {
-            if !newly_imported.is_empty() {
-                plot_overlays::merge_imported_datasets(&mut mem.imported_datasets, newly_imported);
-            }
-        } else {
+        if !allow_csv_import {
             mem.imported_datasets.clear();
         }
 
@@ -1468,26 +2583,26 @@ impl<'a> Plot<'a> {
         let inner = build_fn(&mut plot_ui);
 
         let effective_allow_csv_import = allow_csv_import && plot_ui.sidecar_3d.is_none();
-        if effective_allow_csv_import {
-            plot_overlays::render_imported_overlays(&mut plot_ui, &mem.imported_datasets);
-        } else {
+        let allow_2d_analysis = allow_2d_analysis && plot_ui.sidecar_3d.is_none();
+        if !effective_allow_csv_import {
             mem.imported_datasets.clear();
         }
-
-        // Drain any remaining canvas callouts not consumed by a custom CalloutManager
-        let newly_added_callouts = drain_pending_callouts(plot_id);
-        let allow_2d_analysis = allow_2d_analysis && plot_ui.sidecar_3d.is_none();
+        let newly_added_callouts = PlotHostServices::drain_pending_callouts(ui.ctx(), plot_id);
         if allow_2d_analysis {
             if !newly_added_callouts.is_empty() {
                 mem.callouts
                     .extend(newly_added_callouts.into_iter().map(SavedCallout::from));
             }
-            // Render persisted user callouts automatically
-            for saved in &mem.callouts {
-                plot_ui.callout(saved.to_callout());
-            }
         } else {
             mem.callouts.clear();
+        }
+        if let Some(ref hooks) = chrome_hooks {
+            hooks.after_plot_build(
+                &mut plot_ui,
+                &mut mem,
+                effective_allow_csv_import,
+                allow_2d_analysis,
+            );
         }
         let PlotUi {
             mut items,
@@ -1499,17 +2614,19 @@ impl<'a> Plot<'a> {
         } = plot_ui;
 
         let persisted_point_tooltip = if allow_2d_analysis || sidecar_3d.is_some() {
-            a11y::preprocess_point_tooltip_frame(
-                &response,
-                response.hovered() || response.has_focus(),
-            )
+            chrome_hooks.as_ref().and_then(|hooks| {
+                hooks.preprocess_point_tooltip_frame(
+                    &response,
+                    response.hovered() || response.has_focus(),
+                )
+            })
         } else {
             None
         };
 
         // Background
         let plot_border_stroke = if response.has_focus() {
-            a11y::focus_ring_stroke(ui.visuals(), ui.visuals().extreme_bg_color)
+            focus_ring_stroke_via_hooks(ui.ctx(), ui.visuals(), ui.visuals().extreme_bg_color)
         } else {
             ui.visuals().widgets.noninteractive.bg_stroke
         };
@@ -1638,7 +2755,6 @@ impl<'a> Plot<'a> {
             mem.auto_bounds,
             any_dynamic_modifications,
             &items,
-            mem.runtime_cache.peek_matching_series(&items),
             &mem.hidden_items,
             margin_fraction,
             log_axes,
@@ -1649,7 +2765,6 @@ impl<'a> Plot<'a> {
                 &min_auto_bounds,
                 default_auto_bounds,
                 &items,
-                mem.runtime_cache.peek_matching_series(&items),
                 &mem.hidden_items,
                 margin_fraction,
                 log_axes,
@@ -1935,7 +3050,6 @@ impl<'a> Plot<'a> {
             &min_auto_bounds,
             default_auto_bounds,
             &items,
-            mem.runtime_cache.peek_matching_series(&items),
             &mem.hidden_items,
             margin_fraction,
             log_axes,
@@ -1949,84 +3063,27 @@ impl<'a> Plot<'a> {
             }
         }
 
-        let mut access_state = Self::load_frame_access_state(ui, plot_id, &mem);
-        if let Some(ui_action) = fit_overlay::take_dispatched_plot_ui_action(ui.ctx()) {
-            match ui_action {
-                DispatchedPlotUiAction::SetFit(Some(ft)) if allow_2d_analysis => {
-                    access_state.fit_model = Some(ft);
-                    access_state.show_fit_overlay = true;
-                }
-                DispatchedPlotUiAction::SetFit(None) => {
-                    access_state.fit_model = None;
-                    access_state.show_fit_overlay = false;
-                }
-                DispatchedPlotUiAction::ToggleFitResiduals if allow_2d_analysis => {
-                    access_state.show_fit_residuals = !access_state.show_fit_residuals;
-                }
-                DispatchedPlotUiAction::ToggleDataTable => {
-                    access_state.show_table = !access_state.show_table;
-                }
-                DispatchedPlotUiAction::OpenPlotSettings if !scene_3d_mode => {
-                    access_state.show_settings_modal = true;
-                    mem.show_settings_modal = true;
-                }
-                _ => {}
-            }
-            ui.ctx().request_repaint();
-        }
-        if scene_3d_mode {
-            access_state.log_x = false;
-            access_state.log_y = false;
-            access_state.show_settings_modal = false;
-        }
-        if !allow_2d_analysis {
-            access_state.show_add_callout_modal = false;
-            access_state.show_edit_callout_modal = false;
-            access_state.focused_poi = None;
-            mem.runtime_cache.clear_fit();
-        }
         if let Some(ref sidecar) = sidecar_3d {
-            append_last_plot_sidecar_3d(sidecar);
+            PlotFrameCapture::append_sidecar_3d(ui.ctx(), sidecar);
         }
 
-        let base_count = items.len();
-        let mut item_shared_points: Vec<SharedPoints> = Vec::new();
-        let mut base_series_for_menu: Vec<runtime_cache::CachedItemSeries> = Vec::new();
-        let fit_status = if allow_2d_analysis {
-            item_shared_points.reserve(base_count + 2);
-            let resolved = mem.runtime_cache.resolve_base_series(&items);
-            for entry in resolved {
-                item_shared_points.push(entry.points.clone());
-                if !entry.companion_visual_only && !mem.hidden_items.contains(&entry.id) {
-                    base_series_for_menu.push(entry.clone());
-                }
-            }
-            if access_state.fit_model.is_some() {
-                fit_overlay::compute_and_inject_fit_items(
-                    ui,
-                    &mut items,
-                    &base_series_for_menu,
-                    &mut mem.runtime_cache,
-                    &mut access_state,
-                    &mem.transform,
-                    mem.log_x,
-                    mem.log_y,
-                )
-            } else {
-                access_state.custom_fit_error = None;
-                access_state.last_fit_error_announced = None;
-                mem.runtime_cache.clear_fit();
-                fit_overlay::FitOverlayStatus::Inactive
-            }
+        let InjectedFitOverlays {
+            mut item_shared_points,
+            state: fit_workbench_state,
+        } = if let Some(ref hooks) = chrome_hooks {
+            hooks.inject_fit_overlays(
+                ui,
+                &mut InjectFitOverlaysArgs {
+                    plot_id,
+                    mem: &mut mem,
+                    items: &mut items,
+                    allow_2d_analysis,
+                    scene_3d_mode,
+                },
+            )
         } else {
-            access_state.last_fit_error_announced = None;
-            fit_overlay::FitOverlayStatus::Inactive
+            InjectedFitOverlays::default()
         };
-        if allow_2d_analysis {
-            for item in &items[base_count..] {
-                item_shared_points.push(item.extract_shared_points());
-            }
-        }
 
         let right_ctrl_rect =
             right_controls_rect(plot_rect, show_settings_button, show_navigation_controls);
@@ -2042,12 +3099,6 @@ impl<'a> Plot<'a> {
         );
 
         let items_hash = hash_plot_items(&items);
-        let critical_points: Arc<[poi::CriticalPoint]> = if !allow_2d_analysis {
-            Arc::from(&[][..])
-        } else {
-            mem.runtime_cache
-                .resolve_critical_points(&items, &item_shared_points, &mem.transform)
-        };
         if response.has_focus() {
             let arrow_pressed = ui.input(|i| {
                 !i.key_pressed(egui::Key::Tab)
@@ -2085,55 +3136,33 @@ impl<'a> Plot<'a> {
             default_auto_bounds,
         };
         Self::register_and_handle_viewport_keys(ui, &response, &mut mem, &viewport_key_cfg);
-        register_plot_dataset_commands_from_items(
-            ui.ctx(),
-            &items,
-            sidecar_3d.as_ref(),
-            access_state.focused_item,
-        );
-        if !critical_points.is_empty() {
-            commands::CommandRegistryData::register_poi_navigation(ui.ctx());
-        }
-        let has_a11y_dispatch =
-            commands::CommandRegistryData::has_pending_dispatch(ui.ctx(), "Plot Accessibility");
+
+        let PreparedWorkbenchFrame {
+            focused_point,
+            has_focused_poi,
+            has_a11y_dispatch,
+            state: workbench_state,
+        } = if let Some(ref hooks) = chrome_hooks {
+            hooks.prepare_plot_overlays(
+                ui,
+                &mut PreparePlotOverlaysArgs {
+                    plot_id,
+                    response: &response,
+                    mem: &mut mem,
+                    items: &items,
+                    item_shared_points: &item_shared_points,
+                    sidecar_3d: sidecar_3d.as_ref(),
+                    allow_2d_analysis,
+                    scene_3d_mode,
+                    state: fit_workbench_state,
+                },
+            )
+        } else {
+            PreparedWorkbenchFrame::default()
+        };
         if has_a11y_dispatch {
             response.request_focus();
         }
-        let plot_focused_or_dispatched = response.has_focus() || has_a11y_dispatch;
-        let lazy_accessible_datasets: Option<Vec<(String, SharedPoints, Color32)>> =
-            (plot_focused_or_dispatched || access_state.show_table).then(|| {
-                if let Some(ref sidecar) = sidecar_3d {
-                    let ds = sidecar.accessible_shared_datasets_2d();
-                    if !ds.is_empty() {
-                        return ds;
-                    }
-                }
-                collect_shared_accessible_datasets(&items, &item_shared_points)
-            });
-        if plot_focused_or_dispatched {
-            if allow_2d_analysis {
-                poi_interaction::handle_focused_plot_poi_keys(
-                    ui,
-                    &critical_points,
-                    &mut access_state,
-                );
-            }
-            if let Some(ref ds) = lazy_accessible_datasets {
-                handle_focused_plot_dataset_keys(ui, ds, sidecar_3d.as_ref(), &mut access_state);
-            }
-        } else if access_state
-            .focused_poi
-            .is_some_and(|idx| idx >= critical_points.len())
-        {
-            access_state.focused_poi = None;
-        }
-        let focused_point = if response.has_focus() && access_state.focused_poi.is_none() {
-            lazy_accessible_datasets.as_ref().and_then(|ds| {
-                resolve_focused_plot_point(&items, ds, sidecar_3d.as_ref(), &mut access_state)
-            })
-        } else {
-            None
-        };
 
         let prepared = PreparedPlot {
             plot_area_response: &response,
@@ -2156,12 +3185,11 @@ impl<'a> Plot<'a> {
             clamp_grid: active_clamp_grid,
             plot_id,
             focused_point,
-            focused_poi: (allow_2d_analysis && response.has_focus())
-                .then_some(access_state.focused_poi)
-                .flatten(),
+            has_focused_poi: allow_2d_analysis && response.has_focus() && has_focused_poi,
             persisted_tooltip: persisted_point_tooltip,
             sidecar_3d: sidecar_3d.as_ref(),
-            critical_points: Arc::clone(&critical_points),
+            chrome_hooks: chrome_hooks.as_deref(),
+            workbench_state: workbench_state.as_deref(),
             show_settings_button,
             right_controls_rect: right_ctrl_rect,
         };
@@ -2173,7 +3201,8 @@ impl<'a> Plot<'a> {
             hovered_poi_idx,
         } = prepared.ui(ui, &response);
         if response.has_focus() {
-            let focus_stroke = a11y::focus_ring_stroke(ui.visuals(), ui.visuals().extreme_bg_color);
+            let focus_stroke =
+                focus_ring_stroke_via_hooks(ui.ctx(), ui.visuals(), ui.visuals().extreme_bg_color);
             ui.painter()
                 .with_clip_rect(plot_rect)
                 .add(epaint::RectShape::stroke(
@@ -2243,48 +3272,6 @@ impl<'a> Plot<'a> {
 
         let transform = mem.transform;
 
-        // --- ACCESSIBILITY LOGIC INJECTED ---
-        data_table::set_data_table_allow_csv_import(ui.ctx(), plot_id, effective_allow_csv_import);
-        if let Some(status) = export::drain_import_status(plot_id)
-            && effective_allow_csv_import
-        {
-            access_state.import_toast = Some(status);
-        }
-        plot_overlays::handle_plot_csv_inputs(
-            ui,
-            &response,
-            plot_rect,
-            plot_id,
-            effective_allow_csv_import,
-            &mut mem,
-            &mut access_state,
-        );
-
-        if ui.ctx().data_mut(|d| {
-            d.get_temp::<bool>(plot_id.with("toggle_settings"))
-                .unwrap_or(false)
-        }) {
-            if !scene_3d_mode {
-                access_state.show_settings_modal = !access_state.show_settings_modal;
-            }
-            ui.ctx()
-                .data_mut(|d| d.insert_temp(plot_id.with("toggle_settings"), false));
-        }
-
-        let has_fit_candidates = allow_2d_analysis
-            && base_series_for_menu
-                .iter()
-                .any(|entry| entry.points.len() >= 2);
-        if allow_2d_analysis {
-            let fit_layout = fit_overlay::FitOverlayLayout {
-                plot_rect,
-                legend_placement,
-                right_controls_rect: right_ctrl_rect,
-                dataset_idx: access_state.fit_dataset_idx,
-            };
-            fit_overlay::paint_fit_status_overlay(ui, &fit_layout, &fit_status, &mut access_state);
-        }
-
         let focus_response = &response;
         let logical_item_count = items
             .iter()
@@ -2294,14 +3281,6 @@ impl<'a> Plot<'a> {
             .as_ref()
             .filter(|s| !s.series().is_empty())
             .map_or(logical_item_count, |s| s.series().len());
-        let has_3d_export_points = sidecar_3d
-            .as_ref()
-            .is_some_and(Plot3DSeriesSidecar::has_export_points);
-        let has_any_export_points =
-            has_3d_export_points || items.iter().any(|it| it.has_any_points());
-        let has_table_content = has_any_export_points
-            || !critical_points.is_empty()
-            || (effective_allow_csv_import && items.is_empty());
         let plot_a11y_label = match title.as_deref() {
             Some(t) => format!("Interactive Plot ({t}), {series_count} series"),
             None => format!("Interactive Plot, {series_count} series"),
@@ -2317,29 +3296,6 @@ impl<'a> Plot<'a> {
                 builder.set_label(plot_a11y_label);
             });
 
-        if header_h > 0.0 {
-            let toolbar_cfg = plot_overlays::PlotToolbarConfig {
-                plot_id,
-                header_rect,
-                allow_csv_import: effective_allow_csv_import,
-                allow_2d_analysis,
-                scene_3d_mode,
-                has_table_content,
-                has_fit_candidates,
-                items: &items,
-                item_shared_points: &item_shared_points,
-                base_series_for_menu: &base_series_for_menu,
-                sidecar_3d: sidecar_3d.as_ref(),
-                fit_status: &fit_status,
-                viewport_sync: plot_overlays::OverlayViewportSync {
-                    data_aspect,
-                    linked_axes: &linked_axes,
-                    default_auto_bounds,
-                },
-            };
-            plot_overlays::render_plot_top_toolbar(ui, &toolbar_cfg, &mut mem, &mut access_state);
-        }
-
         if show_navigation_controls {
             let zoom_config = FloatingZoomConfig {
                 plot_id,
@@ -2353,617 +3309,55 @@ impl<'a> Plot<'a> {
             Self::render_floating_zoom_toolbar(ui, &mut mem, &zoom_config);
         }
 
-        {
-            let table_window_title = format_modal_title("Data Table", title.as_deref());
-            if let Some(ref sidecar) = sidecar_3d {
-                data_table::show_data_table_modal_3d(
-                    ui.ctx(),
-                    plot_id,
-                    &table_window_title,
-                    &mut access_state.show_table,
-                    &mut access_state.data_table,
-                    sidecar.series(),
-                );
-            } else {
-                let table_datasets_storage;
-                let table_datasets: &[(String, SharedPoints, Color32)] =
-                    if let Some(ref ds) = lazy_accessible_datasets {
-                        ds.as_slice()
-                    } else if access_state.show_table {
-                        table_datasets_storage =
-                            collect_shared_accessible_datasets(&items, &item_shared_points);
-                        table_datasets_storage.as_slice()
-                    } else {
-                        &[]
-                    };
-                data_table::show_data_table_modal_with_shared_pois(
-                    ui.ctx(),
-                    plot_id,
-                    &table_window_title,
-                    &mut access_state.show_table,
-                    &mut access_state.data_table,
-                    table_datasets,
-                    &critical_points,
-                );
-            }
-        }
-
-        {
-            access_state.export_modal.options.log_x = mem.log_x;
-            access_state.export_modal.options.log_y = mem.log_y;
-            let export_window_title = format_modal_title("Export High-Res Plot", title.as_deref());
-            let export_config = export_modal::ExportModalConfig {
-                window_title: &export_window_title,
-                id: plot_id,
-                png_filename: "plot.png",
-                svg_filename: "plot.svg",
-                gif_filename: "plot.gif",
-            };
-            let mut export_source = export_modal::CallbackExportSource {
-                datasets_fn: || collect_export_datasets(&items, &item_shared_points),
-                sample_frames_fn: |num_frames| {
-                    let ds = collect_export_datasets(&items, &item_shared_points);
-                    export::sample_progressive_frames(&ds, num_frames)
-                },
-            };
-            export_modal::show_export_modal(
-                ui.ctx(),
-                access_state.export_modal.bindings(),
-                &export_config,
-                &mut export_source,
-            );
-        }
-
-        if !scene_3d_mode {
-            ModalLifecycle::new(plot_id.with("plot_settings_modal"))
-                .title(format_modal_title("Plot Settings 🔧", title.as_deref()))
-                .default_width(320.0)
-                .show(
-                    ui.ctx(),
-                    &mut access_state.show_settings_modal,
-                    |ui, frame_ctx| {
-                        ui.label(egui::RichText::new("Grid & Axis Settings").strong());
-                        ui.separator();
-
-                        ui.label(
-                            egui::RichText::new("Axis Scale Transformations")
-                                .small()
-                                .weak(),
-                        );
-                        ui.checkbox(&mut access_state.log_x, "Logarithmic X-Axis");
-                        ui.checkbox(&mut access_state.log_y, "Logarithmic Y-Axis");
-
-                        ui.separator();
-                        ui.label(egui::RichText::new("Grid Line Density").small().weak());
-                        ui.horizontal(|ui| {
-                            ui.label("Min Line Spacing (px):");
-                            ui.add(egui::Slider::new(
-                                &mut access_state.grid_density,
-                                4.0..=100.0,
-                            ));
-                        });
-
-                        ui.separator();
-                        ui.label(
-                            egui::RichText::new("Axis Labels & Visibility")
-                                .small()
-                                .weak(),
-                        );
-                        ui.checkbox(&mut access_state.show_x_labels, "Show X-Axis Labels");
-                        ui.checkbox(&mut access_state.show_y_labels, "Show Y-Axis Labels");
-                        ui.checkbox(&mut access_state.show_hover, "Show Hover Readouts");
-                        ui.checkbox(&mut mem.show_grid.x, "Show X Grid Lines");
-                        ui.checkbox(&mut mem.show_grid.y, "Show Y Grid Lines");
-                        if show_toolbar {
-                            let mut show_bar = !mem.toolbar_collapsed;
-                            if ui.checkbox(&mut show_bar, "Show Plot Toolbar").changed() {
-                                mem.toolbar_collapsed = !show_bar;
-                                ui.ctx().request_repaint();
-                            }
-                        }
-
-                        ui.separator();
-                        ui.label(egui::RichText::new("Grid Bounds").small().weak());
-                        ui.checkbox(&mut access_state.clamp_grid, "Clamp Grid to Data Range");
-
-                        ui.separator();
-                        ui.horizontal(|ui| {
-                            if ui.button("Reset Defaults").clicked() {
-                                access_state.log_x = false;
-                                access_state.log_y = false;
-                                access_state.grid_density = 8.0;
-                                access_state.show_x_labels = true;
-                                access_state.show_y_labels = true;
-                                access_state.show_hover = true;
-                                access_state.clamp_grid = false;
-                                mem.show_grid = Vec2b::new(true, true);
-                                mem.toolbar_collapsed = false;
-                            }
-                            if ui.button("Close").clicked() {
-                                frame_ctx.close();
-                            }
-                        });
-                    },
-                );
-        }
-
-        {
-            let mut add_confirmed = false;
-            ModalLifecycle::new(plot_id.with("add_callout_modal"))
-                .title(format_modal_title("Add Callout", title.as_deref()))
-                .default_width(320.0)
-                .show(
-                    ui.ctx(),
-                    &mut access_state.show_add_callout_modal,
-                    |ui, frame_ctx| {
-                        ui.label(egui::RichText::new("New Callout Annotation").strong());
-                        ui.separator();
-
-                        ui.horizontal(|ui| {
-                            ui.label("Target Coordinates:");
-                            let x_str = format::format_readout_value(
-                                access_state.new_callout_point[0],
-                                4,
-                                4,
-                            );
-                            let y_str = format::format_readout_value(
-                                access_state.new_callout_point[1],
-                                4,
-                                4,
-                            );
-                            ui.monospace(format!("X: {x_str}, Y: {y_str}"));
-                        });
-
-                        ui.add_space(4.0);
-                        ui.label("Label Text (max 128 chars):");
-                        let text_edit_res = ui.add(
-                            egui::TextEdit::singleline(&mut access_state.new_callout_text)
-                                .char_limit(128)
-                                .hint_text("e.g. Equilibrium / Critical Point"),
-                        );
-                        if frame_ctx.just_opened {
-                            text_edit_res.request_focus();
-                        } else if text_edit_res.lost_focus()
-                            && ui.ctx().input(|i| i.key_pressed(egui::Key::Enter))
-                        {
-                            add_confirmed = true;
-                        }
-
-                        if access_state.new_callout_text.chars().count() > 128 {
-                            access_state.new_callout_text =
-                                access_state.new_callout_text.chars().take(128).collect();
-                        }
-
-                        ui.add_space(4.0);
-                        ui.label(egui::RichText::new("Screen Pixel Offset").small().weak());
-                        ui.horizontal(|ui| {
-                            ui.label("X Offset (dx):");
-                            ui.add(
-                                egui::DragValue::new(&mut access_state.new_callout_offset[0])
-                                    .speed(1.0),
-                            );
-                            ui.label("px");
-                        });
-                        ui.horizontal(|ui| {
-                            ui.label("Y Offset (dy):");
-                            ui.add(
-                                egui::DragValue::new(&mut access_state.new_callout_offset[1])
-                                    .speed(1.0),
-                            );
-                            ui.label("px");
-                        });
-
-                        ui.separator();
-                        ui.horizontal(|ui| {
-                            if ui.button("Add Callout").clicked() {
-                                add_confirmed = true;
-                            }
-                            if ui.button("Cancel").clicked() {
-                                frame_ctx.close();
-                            }
-                        });
-                        if add_confirmed {
-                            frame_ctx.close();
-                        }
-                    },
-                );
-
-            if add_confirmed {
-                let label = if access_state.new_callout_text.trim().is_empty() {
-                    let x_str =
-                        format::format_readout_value(access_state.new_callout_point[0], 2, 4);
-                    let y_str =
-                        format::format_readout_value(access_state.new_callout_point[1], 2, 4);
-                    format!("({x_str}, {y_str})")
-                } else {
-                    access_state.new_callout_text.clone()
-                };
-                push_pending_callout(
-                    plot_id,
-                    CanvasCallout {
-                        target_point: access_state.new_callout_point,
-                        label_offset: access_state.new_callout_offset,
-                        text: label,
-                    },
-                );
-                ui.ctx().request_repaint();
-            }
-        }
-
-        {
-            let valid_callout_idx = access_state
-                .editing_callout_idx
-                .filter(|&idx| idx < mem.callouts.len());
-            if access_state.show_edit_callout_modal && valid_callout_idx.is_none() {
-                access_state.show_edit_callout_modal = false;
-            }
-            let mut delete_requested = false;
-            let mut update_confirmed = false;
-            ModalLifecycle::new(plot_id.with("edit_callout_modal"))
-                .title(format_modal_title("Edit Callout", title.as_deref()))
-                .default_width(320.0)
-                .show(
-                    ui.ctx(),
-                    &mut access_state.show_edit_callout_modal,
-                    |ui, frame_ctx| {
-                        let Some(idx) = valid_callout_idx else {
-                            frame_ctx.close();
-                            return;
-                        };
-                        ui.label(egui::RichText::new("Edit Callout Annotation").strong());
-                        ui.separator();
-
-                        ui.horizontal(|ui| {
-                            ui.label("Target Coordinates:");
-                            let x_str =
-                                format::format_readout_value(mem.callouts[idx].point[0], 4, 4);
-                            let y_str =
-                                format::format_readout_value(mem.callouts[idx].point[1], 4, 4);
-                            ui.monospace(format!("X: {x_str}, Y: {y_str}"));
-                        });
-
-                        ui.add_space(4.0);
-                        ui.label("Label Text (max 128 chars):");
-                        let text_edit_res = ui.add(
-                            egui::TextEdit::singleline(&mut access_state.edit_callout_text)
-                                .char_limit(128),
-                        );
-                        if frame_ctx.just_opened {
-                            text_edit_res.request_focus();
-                        }
-
-                        if access_state.edit_callout_text.chars().count() > 128 {
-                            access_state.edit_callout_text =
-                                access_state.edit_callout_text.chars().take(128).collect();
-                        }
-
-                        ui.add_space(4.0);
-                        ui.label(egui::RichText::new("Screen Pixel Offset").small().weak());
-                        ui.horizontal(|ui| {
-                            ui.label("X Offset (dx):");
-                            ui.add(
-                                egui::DragValue::new(&mut access_state.edit_callout_offset[0])
-                                    .speed(1.0),
-                            );
-                            ui.label("px");
-                        });
-                        ui.horizontal(|ui| {
-                            ui.label("Y Offset (dy):");
-                            ui.add(
-                                egui::DragValue::new(&mut access_state.edit_callout_offset[1])
-                                    .speed(1.0),
-                            );
-                            ui.label("px");
-                        });
-
-                        ui.separator();
-                        ui.horizontal(|ui| {
-                            if ui.button("Update").clicked() {
-                                update_confirmed = true;
-                            }
-                            if ui.button("Remove").clicked() {
-                                delete_requested = true;
-                            }
-                            if ui.button("Cancel").clicked() {
-                                frame_ctx.close();
-                            }
-                        });
-                        if update_confirmed || delete_requested {
-                            frame_ctx.close();
-                        }
-                    },
-                );
-
-            if let Some(idx) = valid_callout_idx {
-                if update_confirmed {
-                    let new_label = if access_state.edit_callout_text.trim().is_empty() {
-                        let x_str = format::format_readout_value(mem.callouts[idx].point[0], 2, 4);
-                        let y_str = format::format_readout_value(mem.callouts[idx].point[1], 2, 4);
-                        format!("({x_str}, {y_str})")
-                    } else {
-                        access_state.edit_callout_text.clone()
-                    };
-                    mem.callouts[idx].label = new_label;
-                    mem.callouts[idx].offset = access_state.edit_callout_offset;
-                }
-                if delete_requested {
-                    mem.callouts.remove(idx);
-                }
-            }
-        }
-
-        mem.show_settings_modal = access_state.show_settings_modal;
-        if mem.log_x != access_state.log_x {
-            mem.log_x = access_state.log_x;
-            mem.auto_bounds.x = true;
-            ui.ctx().request_repaint();
-        }
-        if mem.log_y != access_state.log_y {
-            mem.log_y = access_state.log_y;
-            mem.auto_bounds.y = true;
-            ui.ctx().request_repaint();
-        }
-        mem.grid_density = access_state.grid_density;
-        if mem.show_x_labels != access_state.show_x_labels {
-            mem.show_x_labels = access_state.show_x_labels;
-            mem.x_axis_thickness.clear();
-            ui.ctx().request_repaint();
-        }
-        if mem.show_y_labels != access_state.show_y_labels {
-            mem.show_y_labels = access_state.show_y_labels;
-            mem.y_axis_thickness.clear();
-            ui.ctx().request_repaint();
-        }
-        mem.show_hover = access_state.show_hover;
-        mem.clamp_grid = access_state.clamp_grid;
-
-        // Track pointer position on secondary click (right-click) for callout placement
-        if response.secondary_clicked()
-            || (response.hovered()
-                && ui
-                    .ctx()
-                    .input(|i| i.pointer.button_clicked(egui::PointerButton::Secondary)))
-        {
-            let click_pos = response
-                .interact_pointer_pos()
-                .or_else(|| ui.ctx().input(|i| i.pointer.interact_pos()))
-                .or_else(|| ui.ctx().input(|i| i.pointer.latest_pos()))
-                .unwrap_or_else(|| transform.position_from_point(&transform.bounds().center()));
-            let plot_pt = transform.value_from_position(click_pos);
-            access_state.last_context_plot_pos = Some([plot_pt.x, plot_pt.y]);
-        }
-
-        // Callout badge interaction (clicking callout badge to edit / remove)
-        if allow_2d_analysis
-            && response.clicked()
-            && let Some(click_pos) = response
-                .interact_pointer_pos()
-                .or_else(|| ui.ctx().input(|i| i.pointer.interact_pos()))
-        {
-            let mut clicked_idx = None;
-            for (idx, callout) in mem.callouts.iter().enumerate().rev() {
-                let galley = ui.painter().layout_no_wrap(
-                    if callout.label.is_empty() {
-                        let x_str = format::format_readout_value(callout.point[0], 2, 4);
-                        let y_str = format::format_readout_value(callout.point[1], 2, 4);
-                        format!("({x_str}, {y_str})")
-                    } else {
-                        callout.label.clone()
-                    },
-                    egui::TextStyle::Small.resolve(ui.style()),
-                    egui::Color32::WHITE,
-                );
-                let padding = egui::Vec2::new(6.0, 4.0);
-                let frame_size = galley.size() + 2.0 * padding;
-                let target_pos = transform
-                    .position_from_point(&PlotPoint::new(callout.point[0], callout.point[1]));
-                let anchor_pos = target_pos + egui::Vec2::new(callout.offset[0], callout.offset[1]);
-                let frame_rect = egui::Align2::CENTER_CENTER.anchor_size(anchor_pos, frame_size);
-                if frame_rect.expand(4.0).contains(click_pos) {
-                    clicked_idx = Some(idx);
-                    break;
-                }
-            }
-            if let Some(idx) = clicked_idx {
-                access_state.editing_callout_idx = Some(idx);
-                access_state.edit_callout_text = mem.callouts[idx].label.clone();
-                access_state.edit_callout_offset = mem.callouts[idx].offset;
-                access_state.show_edit_callout_modal = true;
-                response.request_focus();
-            } else {
-                let snap_px =
-                    cursor_snap_distance.unwrap_or_else(|| ui.style().interaction.interact_radius);
-                let _ = poi_interaction::try_pin_clicked_poi(
-                    ui,
-                    click_pos,
-                    hovered_poi_idx,
-                    &critical_points,
-                    &transform,
-                    snap_px,
-                    &mut mem,
-                );
-            }
-        }
-
-        // Hover cursor over callout badges or critical point markers
-        if allow_2d_analysis {
-            if hovered_poi_idx.is_some() {
-                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-            } else if let Some(hover_pos) = response.hover_pos() {
-                for callout in &mem.callouts {
-                    let galley = ui.painter().layout_no_wrap(
-                        if callout.label.is_empty() {
-                            let x_str = format::format_readout_value(callout.point[0], 2, 4);
-                            let y_str = format::format_readout_value(callout.point[1], 2, 4);
-                            format!("({x_str}, {y_str})")
-                        } else {
-                            callout.label.clone()
-                        },
-                        egui::TextStyle::Small.resolve(ui.style()),
-                        egui::Color32::WHITE,
-                    );
-                    let padding = egui::Vec2::new(6.0, 4.0);
-                    let frame_size = galley.size() + 2.0 * padding;
-                    let target_pos = transform
-                        .position_from_point(&PlotPoint::new(callout.point[0], callout.point[1]));
-                    let anchor_pos =
-                        target_pos + egui::Vec2::new(callout.offset[0], callout.offset[1]);
-                    let frame_rect =
-                        egui::Align2::CENTER_CENTER.anchor_size(anchor_pos, frame_size);
-                    if frame_rect.expand(4.0).contains(hover_pos) {
-                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                        break;
-                    }
-                }
-            }
-        }
-
         let response = if allow_2d_analysis && (active_show_x || active_show_y) {
             response.on_hover_cursor(CursorIcon::Crosshair)
         } else {
             response
         };
 
-        let focus_widget_id = response.id;
-        response.context_menu(|ui| {
-            if allow_2d_analysis {
-                if ui.button("Add Callout").clicked() {
-                    let default_pt = access_state
-                        .last_context_plot_pos
-                        .or(mem.last_right_click_coord)
-                        .unwrap_or_else(|| {
-                            [transform.bounds().center().x, transform.bounds().center().y]
-                        });
-                    access_state.new_callout_point = default_pt;
-                    access_state.new_callout_text = String::new();
-                    access_state.new_callout_offset = [30.0, -30.0];
-                    access_state.show_add_callout_modal = true;
-                    ui.ctx().memory_mut(|m| m.request_focus(focus_widget_id));
-                    ui.close();
-                }
-
-                if !mem.callouts.is_empty() {
-                    if ui.button("Clear All Callouts").clicked() {
-                        mem.callouts.clear();
-                        ui.close();
-                    }
-                    ui.menu_button("Delete Callout", |ui| {
-                        let mut to_remove = None;
-                        for (i, c) in mem.callouts.iter().enumerate() {
-                            let label = if c.label.is_empty() {
-                                format!("Callout #{} ({:.2}, {:.2})", i + 1, c.point[0], c.point[1])
-                            } else {
-                                format!("{}: ({:.2}, {:.2})", c.label, c.point[0], c.point[1])
-                            };
-                            if ui.button(label).clicked() {
-                                to_remove = Some(i);
-                                ui.close();
-                            }
-                        }
-                        if let Some(i) = to_remove {
-                            mem.callouts.remove(i);
-                        }
-                    });
-                }
-
-                ui.separator();
-            }
-
-            if effective_allow_csv_import {
-                if ui.button("Import CSV").clicked() {
-                    export::trigger_import_csv_for_plot(ui.ctx(), plot_id);
-                    ui.close();
-                }
-                if !mem.imported_datasets.is_empty() {
-                    let sync = plot_overlays::OverlayViewportSync {
-                        data_aspect,
-                        linked_axes: &linked_axes,
-                        default_auto_bounds,
-                    };
-                    ui.menu_button("Overlays", |ui| {
-                        plot_overlays::render_overlays_menu_contents(
-                            ui,
-                            &mut mem,
-                            &mut access_state,
-                            &sync,
-                            true,
-                        );
-                    });
-                }
-            }
-            if ui.button("Save PNG").clicked() {
-                access_state.export_modal.open = true;
-                ui.ctx().memory_mut(|m| m.request_focus(focus_widget_id));
-                ui.close();
-            }
-            if ui.button("Export CSV").clicked() {
-                if let Some(sidecar) = sidecar_3d.as_ref().filter(|s| s.has_export_points()) {
-                    export::export_csv_3d(&sidecar.export_datasets_3d());
-                } else {
-                    let export_datasets = collect_export_datasets(&items, &item_shared_points);
-                    export::export_csv(&export_datasets);
-                }
-                ui.close();
-            }
-            if ui.button("Export JSON").clicked() {
-                if let Some(sidecar) = sidecar_3d.as_ref().filter(|s| s.has_export_points()) {
-                    export::export_json_3d(&sidecar.export_datasets_3d());
-                } else {
-                    let export_datasets = collect_export_datasets(&items, &item_shared_points);
-                    export::export_json(&export_datasets);
-                }
-                ui.close();
-            }
-            let mut table_btn = a11y::focusable_action_button(
+        if let Some(ref hooks) = chrome_hooks {
+            hooks.render_plot_chrome(
                 ui,
-                has_table_content,
-                egui::Button::new("Table View"),
-                Some("Table View"),
+                RenderPlotChromeArgs {
+                    plot_id,
+                    plot_key: &plot_key,
+                    title: title.as_deref(),
+                    response: &response,
+                    plot_rect,
+                    header_rect,
+                    header_h,
+                    show_toolbar,
+                    right_controls_rect: right_ctrl_rect,
+                    legend_placement,
+                    mem: &mut mem,
+                    items: &items,
+                    item_shared_points: &item_shared_points,
+                    sidecar_3d: sidecar_3d.as_ref(),
+                    allow_csv_import: effective_allow_csv_import,
+                    allow_2d_analysis,
+                    scene_3d_mode,
+                    active_show_x,
+                    active_show_y,
+                    cursor_snap_distance,
+                    default_auto_bounds,
+                    min_auto_bounds,
+                    data_aspect,
+                    linked_axes,
+                    allow_bounds_persist: allow_bounds_persist && sidecar_3d.is_none(),
+                    hovered_poi_idx,
+                    workbench_state,
+                },
             );
-            if !has_table_content {
-                table_btn =
-                    table_btn.accessible_tooltip("No tabular data points available for this plot");
+        } else if ui.ctx().data_mut(|d| {
+            d.get_temp::<bool>(plot_id.with("toggle_settings"))
+                .unwrap_or(false)
+        }) {
+            if !scene_3d_mode {
+                mem.show_settings_modal = !mem.show_settings_modal;
             }
-            if has_table_content && table_btn.clicked() {
-                access_state.show_table = !access_state.show_table;
-                if access_state.show_table {
-                    ui.ctx().memory_mut(|m| m.request_focus(focus_widget_id));
-                }
-                ui.close();
-            }
-            if show_toolbar {
-                let bar_toggle_label = if mem.toolbar_collapsed {
-                    "Show Toolbar"
-                } else {
-                    "Hide Toolbar"
-                };
-                if ui.button(bar_toggle_label).clicked() {
-                    mem.toolbar_collapsed = !mem.toolbar_collapsed;
-                    ui.ctx().request_repaint();
-                    ui.close();
-                }
-            }
-            if !scene_3d_mode && ui.button("🔧 Plot Settings").clicked() {
-                access_state.show_settings_modal = true;
-                mem.show_settings_modal = true;
-                ui.ctx().memory_mut(|m| m.request_focus(focus_widget_id));
-                ui.close();
-            }
-
-            if allow_2d_analysis {
-                ui.separator();
-
-                ui.menu_button("Fit Curve", |ui| {
-                    fit_overlay::render_fit_curve_menu(
-                        ui,
-                        &base_series_for_menu,
-                        &mut access_state,
-                        true,
-                        &fit_status,
-                    );
-                });
-            }
-        });
+            ui.ctx()
+                .data_mut(|d| d.insert_temp(plot_id.with("toggle_settings"), false));
+        }
 
         let mut deferred_datasets = Vec::with_capacity(items.len());
         let mut deferred_primitives = Vec::with_capacity(items.len());
@@ -2999,32 +3393,16 @@ impl<'a> Plot<'a> {
                 }
             }
         }
-        append_deferred_plot_datasets(deferred_datasets, items_hash);
-        export_primitives::append_deferred_plot_primitives(deferred_primitives);
+        PlotFrameCapture::append_deferred_datasets(ui.ctx(), deferred_datasets, items_hash);
+        PlotFrameCapture::append_deferred_primitives(ui.ctx(), deferred_primitives);
 
-        snapshot::sync_plot_after_show(
-            ui.ctx(),
-            &snapshot::AfterShowSyncParams {
-                plot_key: &plot_key,
-                default_auto_bounds,
-                min_auto_bounds,
-                has_data_aspect: data_aspect.is_some(),
-                allow_bounds_persist: allow_bounds_persist && sidecar_3d.is_none(),
-                allow_2d_analysis,
-                scene_3d_mode,
-            },
-            &mem,
-            &access_state,
-        );
-        ui.data_mut(|d| d.insert_temp(plot_id, access_state));
-        // --- END ACCESSIBILITY LOGIC ---
         mem.store(ui.ctx(), plot_id);
 
-        for event in ui.input(|i| i.raw.events.clone()) {
-            if let egui::Event::Screenshot { image, .. } = event
-                && let Ok(png_bytes) = export::color32_image_to_png(&image)
-            {
-                export::save_file_dialog("plot.png", &png_bytes, "PNG Image", &["png"]);
+        if let Some(ref hooks) = chrome_hooks {
+            for event in ui.input(|i| i.raw.events.clone()) {
+                if let egui::Event::Screenshot { image, .. } = event {
+                    hooks.handle_screenshot_event(&image);
+                }
             }
         }
 
@@ -3038,28 +3416,6 @@ impl<'a> Plot<'a> {
         }
     }
 
-    fn load_frame_access_state(ui: &mut Ui, plot_id: Id, mem: &PlotMemory) -> AccessState {
-        let mut access_state = ui
-            .data_mut(|d| d.get_temp::<AccessState>(plot_id))
-            .unwrap_or_else(|| AccessState {
-                show_settings_modal: mem.show_settings_modal,
-                log_x: mem.log_x,
-                log_y: mem.log_y,
-                grid_density: mem.grid_density,
-                show_x_labels: mem.show_x_labels,
-                show_y_labels: mem.show_y_labels,
-                show_hover: mem.show_hover,
-                clamp_grid: mem.clamp_grid,
-                ..Default::default()
-            });
-        access_state.log_x = mem.log_x;
-        access_state.log_y = mem.log_y;
-        access_state.show_x_labels = mem.show_x_labels;
-        access_state.show_y_labels = mem.show_y_labels;
-        access_state.show_hover = mem.show_hover;
-        access_state
-    }
-
     fn register_and_handle_viewport_keys(
         ui: &mut Ui,
         response: &Response,
@@ -3069,10 +3425,14 @@ impl<'a> Plot<'a> {
         let zoom_axes = cfg.allow_zoom.and(ui.is_enabled());
         let pan_axes = cfg.allow_pan.and(ui.is_enabled());
         let reset_enabled = ui.is_enabled();
-        register_plot_viewport_commands(ui.ctx(), zoom_axes.any(), pan_axes, reset_enabled);
+        let hooks = PlotHostServices::chrome_hooks(ui.ctx());
+        if let Some(ref h) = hooks {
+            h.register_viewport_commands(ui.ctx(), zoom_axes.any(), pan_axes, reset_enabled);
+        }
 
-        let has_viewport_dispatch =
-            commands::CommandRegistryData::has_pending_dispatch(ui.ctx(), "Plot Viewport");
+        let has_viewport_dispatch = hooks
+            .as_ref()
+            .is_some_and(|h| h.has_pending_viewport_dispatch(ui.ctx()));
         if has_viewport_dispatch {
             response.request_focus();
         }
@@ -3083,7 +3443,7 @@ impl<'a> Plot<'a> {
             return;
         }
 
-        if pan_axes.any() && try_pan_focused_plot(ui, mem, cfg, pan_axes) {
+        if pan_axes.any() && try_pan_focused_plot(ui, mem, cfg, pan_axes, hooks.as_deref()) {
             return;
         }
 
@@ -3097,9 +3457,16 @@ impl<'a> Plot<'a> {
             show_settings_button: true,
         };
         if zoom_axes.any() {
-            let plus = check_plot_key(ui, "Zoom In", "Zoom into the plot canvas", egui::Key::Plus);
+            let plus = check_plot_key(
+                ui,
+                hooks.as_deref(),
+                "Zoom In",
+                "Zoom into the plot canvas",
+                egui::Key::Plus,
+            );
             let eq = check_plot_key(
                 ui,
+                hooks.as_deref(),
                 "Zoom In",
                 "Zoom into the plot canvas",
                 egui::Key::Equals,
@@ -3110,6 +3477,7 @@ impl<'a> Plot<'a> {
             }
             if check_plot_key(
                 ui,
+                hooks.as_deref(),
                 "Zoom Out",
                 "Zoom out from the plot canvas",
                 egui::Key::Minus,
@@ -3121,6 +3489,7 @@ impl<'a> Plot<'a> {
         if reset_enabled
             && check_plot_key(
                 ui,
+                hooks.as_deref(),
                 "Reset Bounds",
                 "Restore default plot bounds to fit all data",
                 egui::Key::Home,
@@ -3182,13 +3551,14 @@ impl<'a> Plot<'a> {
     }
 }
 
+/// Keyboard-focused data point inside a plot.
 #[derive(Clone)]
-struct FocusedPlotPoint {
-    item_id: Id,
-    series_name: String,
-    point: PlotPoint,
-    world_point: Option<[f64; 3]>,
-    color: Color32,
+pub struct FocusedPlotPoint {
+    pub item_id: Id,
+    pub series_name: String,
+    pub point: PlotPoint,
+    pub world_point: Option<[f64; 3]>,
+    pub color: Color32,
 }
 
 struct ViewportKeyboardConfig<'a> {
@@ -3266,29 +3636,41 @@ fn render_zoom_toolbar_buttons(
     let in_btn = egui::Button::new(egui::RichText::new("+").size(14.0).strong())
         .min_size(btn_size)
         .corner_radius(4.0);
-    let zoom_in = a11y::focusable_action_button(zoom_ui, zoom_enabled, in_btn, Some("Zoom in"))
-        .accessible_tooltip("Zoom in (Scroll up / +)\nZooms into the plot canvas")
-        .clicked()
+    let in_resp = focusable_action_button_via_hooks(zoom_ui, zoom_enabled, in_btn, Some("Zoom in"));
+    let zoom_in = accessible_tooltip_via_hooks(
+        in_resp,
+        "Zoom in (Scroll up / +)\nZooms into the plot canvas",
+    )
+    .clicked()
         && zoom_enabled;
 
     let out_btn = egui::Button::new(egui::RichText::new("-").size(14.0).strong())
         .min_size(btn_size)
         .corner_radius(4.0);
-    let zoom_out = a11y::focusable_action_button(zoom_ui, zoom_enabled, out_btn, Some("Zoom out"))
-        .accessible_tooltip("Zoom out (Scroll down / -)\nZooms out from the plot canvas")
-        .clicked()
+    let out_resp =
+        focusable_action_button_via_hooks(zoom_ui, zoom_enabled, out_btn, Some("Zoom out"));
+    let zoom_out = accessible_tooltip_via_hooks(
+        out_resp,
+        "Zoom out (Scroll down / -)\nZooms out from the plot canvas",
+    )
+    .clicked()
         && zoom_enabled;
 
     let reset_btn = egui::Button::new(egui::RichText::new("🏠").size(12.0))
         .min_size(btn_size)
         .corner_radius(4.0);
-    let reset =
-        a11y::focusable_action_button(zoom_ui, reset_enabled, reset_btn, Some("Reset plot bounds"))
-            .accessible_tooltip(
-                "Reset bounds (Home / Double-click)\nRestores default plot bounds to fit all data",
-            )
-            .clicked()
-            && reset_enabled;
+    let reset_resp = focusable_action_button_via_hooks(
+        zoom_ui,
+        reset_enabled,
+        reset_btn,
+        Some("Reset plot bounds"),
+    );
+    let reset = accessible_tooltip_via_hooks(
+        reset_resp,
+        "Reset bounds (Home / Double-click)\nRestores default plot bounds to fit all data",
+    )
+    .clicked()
+        && reset_enabled;
     (zoom_in, zoom_out, reset)
 }
 
@@ -3310,7 +3692,7 @@ fn drain_headless_zoom_signals(ctx: &egui::Context, plot_id: Id) -> (bool, bool,
     })
 }
 
-pub(crate) fn apply_aspect_and_sync_linked(
+pub fn apply_aspect_and_sync_linked(
     ui: &mut Ui,
     mem: &mut PlotMemory,
     data_aspect: Option<f32>,
@@ -3380,95 +3762,18 @@ fn apply_bounds_reset(ui: &mut Ui, mem: &mut PlotMemory, config: &FloatingZoomCo
     );
 }
 
-fn register_plot_viewport_commands(
-    ctx: &egui::Context,
-    zoom_enabled: bool,
-    pan_axes: Vec2b,
-    reset_enabled: bool,
-) {
-    use crate::commands::{CommandRegistryData, CommandTrigger};
-    if zoom_enabled {
-        for key in [egui::Key::Plus, egui::Key::Equals] {
-            CommandRegistryData::register(
-                ctx,
-                "Zoom In",
-                "Zoom into the plot canvas",
-                CommandTrigger::Key(key),
-                false,
-                "Plot Viewport",
-            );
-        }
-        CommandRegistryData::register(
-            ctx,
-            "Zoom Out",
-            "Zoom out from the plot canvas",
-            CommandTrigger::Key(egui::Key::Minus),
-            false,
-            "Plot Viewport",
-        );
+fn check_plot_key(
+    ui: &Ui,
+    hooks: Option<&dyn PlotChromeHooks>,
+    name: &str,
+    desc: &str,
+    key: egui::Key,
+) -> bool {
+    if let Some(h) = hooks {
+        h.check_viewport_key(ui, name, desc, key)
+    } else {
+        ui.input(|i| i.key_pressed(key))
     }
-    if reset_enabled {
-        CommandRegistryData::register(
-            ctx,
-            "Reset Bounds",
-            "Restore default plot bounds to fit all data",
-            CommandTrigger::Key(egui::Key::Home),
-            false,
-            "Plot Viewport",
-        );
-    }
-    register_plot_pan_commands(ctx, pan_axes);
-}
-
-fn register_plot_pan_commands(ctx: &egui::Context, pan_axes: Vec2b) {
-    use crate::commands::{CommandRegistryData, CommandTrigger};
-    if pan_axes.x {
-        for (name, desc, key) in [
-            ("Pan Left", "Pan plot viewport left", egui::Key::ArrowLeft),
-            (
-                "Pan Right",
-                "Pan plot viewport right",
-                egui::Key::ArrowRight,
-            ),
-        ] {
-            CommandRegistryData::register(
-                ctx,
-                name,
-                desc,
-                CommandTrigger::Shortcut(egui::Modifiers::SHIFT, key),
-                false,
-                "Plot Viewport",
-            );
-        }
-    }
-    if pan_axes.y {
-        for (name, desc, key) in [
-            ("Pan Up", "Pan plot viewport up", egui::Key::ArrowUp),
-            ("Pan Down", "Pan plot viewport down", egui::Key::ArrowDown),
-        ] {
-            CommandRegistryData::register(
-                ctx,
-                name,
-                desc,
-                CommandTrigger::Shortcut(egui::Modifiers::SHIFT, key),
-                false,
-                "Plot Viewport",
-            );
-        }
-    }
-}
-
-fn check_plot_key(ui: &Ui, name: &str, desc: &str, key: egui::Key) -> bool {
-    crate::commands::CommandRegistryData::register_and_check(
-        ui.ctx(),
-        name,
-        desc,
-        crate::commands::CommandTrigger::Key(key),
-        false,
-        "Plot Viewport",
-        Some(ui),
-        None,
-    )
 }
 
 fn try_pan_focused_plot(
@@ -3476,8 +3781,8 @@ fn try_pan_focused_plot(
     mem: &mut PlotMemory,
     cfg: &ViewportKeyboardConfig<'_>,
     pan_axes: Vec2b,
+    hooks: Option<&dyn PlotChromeHooks>,
 ) -> bool {
-    use crate::commands::{CommandRegistryData, CommandTrigger};
     let frame = *mem.transform.frame();
     let step_x = f64::from(frame.width().max(10.0) * 0.1);
     let step_y = f64::from(frame.height().max(10.0) * 0.1);
@@ -3519,18 +3824,12 @@ fn try_pan_focused_plot(
         ),
     ];
     for (allowed, name, desc, key, step, dir) in candidates {
-        if allowed
-            && CommandRegistryData::register_and_check(
-                ui.ctx(),
-                name,
-                desc,
-                CommandTrigger::Shortcut(egui::Modifiers::SHIFT, key),
-                false,
-                "Plot Viewport",
-                Some(ui),
-                None,
-            )
-        {
+        let triggered = if let Some(h) = hooks {
+            h.check_pan_key(ui, name, desc, key)
+        } else {
+            ui.input(|i| i.modifiers.shift && i.key_pressed(key))
+        };
+        if allowed && triggered {
             delta.0 += step.0;
             delta.1 += step.1;
             direction_label = dir;
@@ -3599,7 +3898,7 @@ fn retain_and_highlight_legend_items<'a>(
     }
 }
 
-fn collect_shared_accessible_datasets(
+pub fn collect_shared_accessible_datasets(
     items: &[Box<dyn PlotItem + '_>],
     cached_points: &[SharedPoints],
 ) -> Vec<(String, SharedPoints, Color32)> {
@@ -3618,7 +3917,7 @@ fn collect_shared_accessible_datasets(
         .collect()
 }
 
-pub(crate) fn collect_export_datasets(
+pub fn collect_export_datasets(
     items: &[Box<dyn PlotItem + '_>],
     cached_points: &[SharedPoints],
 ) -> Vec<(String, Vec<[f64; 2]>)> {
@@ -3634,237 +3933,6 @@ pub(crate) fn collect_export_datasets(
             (!pts.is_empty()).then(|| (item.name().to_owned(), pts))
         })
         .collect()
-}
-
-fn register_plot_dataset_commands_from_items(
-    ctx: &egui::Context,
-    items: &[Box<dyn PlotItem + '_>],
-    sidecar_3d: Option<&Plot3DSeriesSidecar>,
-    focused_item: usize,
-) {
-    use crate::commands::{CommandRegistryData, CommandTrigger};
-    let has_series = sidecar_3d.filter(|s| !s.series().is_empty()).is_some() || !items.is_empty();
-    if !has_series {
-        return;
-    }
-    CommandRegistryData::register(
-        ctx,
-        "Next Dataset",
-        "Navigate to the next dataset",
-        CommandTrigger::Key(egui::Key::ArrowDown),
-        false,
-        "Plot Accessibility",
-    );
-    CommandRegistryData::register(
-        ctx,
-        "Previous Dataset",
-        "Navigate to the previous dataset",
-        CommandTrigger::Key(egui::Key::ArrowUp),
-        false,
-        "Plot Accessibility",
-    );
-    let focused_has_points = if let Some(sidecar) = sidecar_3d.filter(|s| !s.series().is_empty()) {
-        sidecar
-            .series()
-            .get(focused_item)
-            .or_else(|| sidecar.series().first())
-            .is_some_and(|s| !s.projected.is_empty())
-    } else {
-        items
-            .get(focused_item)
-            .or_else(|| items.first())
-            .is_some_and(|it| it.has_any_points())
-    };
-    if focused_has_points {
-        CommandRegistryData::register(
-            ctx,
-            "Next Point",
-            "Navigate to the next point in the dataset",
-            CommandTrigger::Key(egui::Key::ArrowRight),
-            false,
-            "Plot Accessibility",
-        );
-        CommandRegistryData::register(
-            ctx,
-            "Previous Point",
-            "Navigate to the previous point in the dataset",
-            CommandTrigger::Key(egui::Key::ArrowLeft),
-            false,
-            "Plot Accessibility",
-        );
-    }
-}
-
-fn handle_focused_plot_dataset_keys(
-    ui: &Ui,
-    accessible_datasets: &[(String, SharedPoints, Color32)],
-    sidecar_3d: Option<&Plot3DSeriesSidecar>,
-    access_state: &mut AccessState,
-) {
-    use crate::commands::{CommandRegistryData, CommandTrigger};
-    let num_items = accessible_datasets.len();
-    let has_dispatch = CommandRegistryData::has_pending_dispatch(ui.ctx(), "Plot Accessibility");
-    if num_items == 0
-        || (!has_dispatch
-            && ui.input(|i| {
-                i.modifiers.shift || i.modifiers.alt || i.modifiers.ctrl || i.modifiers.command
-            }))
-    {
-        return;
-    }
-
-    let mut changed = false;
-    if CommandRegistryData::register_and_check(
-        ui.ctx(),
-        "Next Dataset",
-        "Navigate to the next dataset",
-        CommandTrigger::Key(egui::Key::ArrowDown),
-        false,
-        "Plot Accessibility",
-        Some(ui),
-        None,
-    ) && access_state.focused_item + 1 < num_items
-    {
-        access_state.focused_item += 1;
-        access_state.focused_point = 0;
-        changed = true;
-    }
-    if CommandRegistryData::register_and_check(
-        ui.ctx(),
-        "Previous Dataset",
-        "Navigate to the previous dataset",
-        CommandTrigger::Key(egui::Key::ArrowUp),
-        false,
-        "Plot Accessibility",
-        Some(ui),
-        None,
-    ) && access_state.focused_item > 0
-    {
-        access_state.focused_item -= 1;
-        access_state.focused_point = 0;
-        changed = true;
-    }
-    if let Some((_, pts, _)) = accessible_datasets.get(access_state.focused_item)
-        && !pts.is_empty()
-    {
-        changed |= step_focused_point_index(ui, pts.len(), &mut access_state.focused_point);
-    }
-    if changed {
-        access_state.focused_poi = None;
-        announce_focused_dataset_point(
-            ui.ctx(),
-            accessible_datasets,
-            sidecar_3d,
-            access_state.focused_item,
-            access_state.focused_point,
-        );
-    }
-}
-
-fn announce_focused_dataset_point(
-    ctx: &egui::Context,
-    accessible_datasets: &[(String, SharedPoints, Color32)],
-    sidecar_3d: Option<&Plot3DSeriesSidecar>,
-    focused_item: usize,
-    focused_point: usize,
-) {
-    if let Some((name, w)) = sidecar_3d
-        .and_then(|s| s.series().get(focused_item))
-        .and_then(|s| s.world.get(focused_point).map(|w| (&s.name, *w)))
-    {
-        let x_str = format_world_coord(w[0]);
-        let y_str = format_world_coord(w[1]);
-        let z_str = format_world_coord(w[2]);
-        emit_plot_live_message(
-            ctx,
-            format!("Dataset {name}, Point X: {x_str}, Y: {y_str}, Z: {z_str}"),
-            false,
-        );
-    } else if let Some((name, pts, _)) = accessible_datasets.get(focused_item)
-        && let Some(p) = pts.get(focused_point)
-    {
-        let x_str = format::format_readout_value(p[0], 4, 4);
-        let y_str = format::format_readout_value(p[1], 4, 4);
-        emit_plot_live_message(
-            ctx,
-            format!("Dataset {name}, Point X: {x_str}, Y: {y_str}"),
-            false,
-        );
-    }
-}
-
-fn step_focused_point_index(ui: &Ui, num_pts: usize, focused_point: &mut usize) -> bool {
-    use crate::commands::{CommandRegistryData, CommandTrigger};
-    let mut changed = false;
-    if CommandRegistryData::register_and_check(
-        ui.ctx(),
-        "Next Point",
-        "Navigate to the next point in the dataset",
-        CommandTrigger::Key(egui::Key::ArrowRight),
-        false,
-        "Plot Accessibility",
-        Some(ui),
-        None,
-    ) && *focused_point + 1 < num_pts
-    {
-        *focused_point += 1;
-        changed = true;
-    }
-    if CommandRegistryData::register_and_check(
-        ui.ctx(),
-        "Previous Point",
-        "Navigate to the previous point in the dataset",
-        CommandTrigger::Key(egui::Key::ArrowLeft),
-        false,
-        "Plot Accessibility",
-        Some(ui),
-        None,
-    ) && *focused_point > 0
-    {
-        *focused_point -= 1;
-        changed = true;
-    }
-    changed
-}
-
-fn resolve_focused_plot_point<'a>(
-    items: &[Box<dyn PlotItem + 'a>],
-    accessible_datasets: &[(String, SharedPoints, Color32)],
-    sidecar_3d: Option<&Plot3DSeriesSidecar>,
-    access_state: &mut AccessState,
-) -> Option<FocusedPlotPoint> {
-    if accessible_datasets.is_empty() {
-        return None;
-    }
-    if access_state.focused_item >= accessible_datasets.len() {
-        access_state.focused_item = 0;
-    }
-    let (_, pts, _) = accessible_datasets.get(access_state.focused_item)?;
-    if pts.is_empty() {
-        let fallback_idx = accessible_datasets
-            .iter()
-            .position(|(_, p, _)| !p.is_empty())?;
-        access_state.focused_item = fallback_idx;
-        access_state.focused_point = 0;
-    }
-    let (name, pts, color) = accessible_datasets.get(access_state.focused_item)?;
-    if access_state.focused_point >= pts.len() {
-        access_state.focused_point = pts.len().saturating_sub(1);
-    }
-    let pt = *pts.get(access_state.focused_point)?;
-    let world_point = sidecar_3d
-        .and_then(|s| s.series().get(access_state.focused_item))
-        .and_then(|s| s.world.get(access_state.focused_point).copied());
-    let item_id = items
-        .get(access_state.focused_item)
-        .map_or_else(|| Id::new(name.as_str()), |it| it.id());
-    Some(FocusedPlotPoint {
-        item_id,
-        series_name: name.clone(),
-        point: PlotPoint::new(pt[0], pt[1]),
-        world_point,
-        color: *color,
-    })
 }
 
 /// Returns the rect left after adding axes.
@@ -4213,7 +4281,6 @@ fn apply_plot_bounds_with_scale(
     auto_bounds: Vec2b,
     any_dynamic_modifications: bool,
     items: &[Box<dyn PlotItem + '_>],
-    cached_series: Option<&[runtime_cache::CachedItemSeries]>,
     hidden_items: &ahash::HashSet<Id>,
     margin_fraction: Vec2,
     log_axes: Vec2b,
@@ -4227,14 +4294,11 @@ fn apply_plot_bounds_with_scale(
     let auto_x = auto_bounds.x && (!min_auto_bounds.is_valid_x() || default_auto_bounds.x);
     let auto_y = auto_bounds.y && (!min_auto_bounds.is_valid_y() || default_auto_bounds.y);
     if (!log_axes.x && auto_x) || (!log_axes.y && auto_y) {
-        for (idx, item) in items.iter().enumerate() {
+        for item in items {
             if hidden_items.contains(&item.id()) {
                 continue;
             }
-            let item_bounds = cached_series
-                .and_then(|cs| cs.get(idx))
-                .filter(|_| item.is_line_item())
-                .map_or_else(|| item.bounds(), |entry| entry.bounds);
+            let item_bounds = item.bounds();
             if !log_axes.x && auto_x {
                 bounds.merge_x(&item_bounds);
             }
@@ -4328,13 +4392,11 @@ fn sync_linked_auto_bounds_envelope(
     union_auto
 }
 
-#[expect(clippy::too_many_arguments)]
 fn compute_auto_content_bounds(
     current_bounds: PlotBounds,
     min_auto_bounds: &PlotBounds,
     default_auto_bounds: Vec2b,
     items: &[Box<dyn PlotItem + '_>],
-    cached_series: Option<&[runtime_cache::CachedItemSeries]>,
     hidden_items: &ahash::HashSet<Id>,
     margin_fraction: Vec2,
     log_axes: Vec2b,
@@ -4344,14 +4406,11 @@ fn compute_auto_content_bounds(
         if default_auto_bounds.x || min_auto_bounds.is_valid_x() {
             out.set_x(min_auto_bounds);
         }
-        for (idx, item) in items.iter().enumerate() {
+        for item in items {
             if hidden_items.contains(&item.id()) {
                 continue;
             }
-            let ib = cached_series
-                .and_then(|cs| cs.get(idx))
-                .filter(|_| item.is_line_item())
-                .map_or_else(|| item.bounds(), |entry| entry.bounds);
+            let ib = item.bounds();
             out.merge_x(&ib);
         }
         if !out.is_valid_x() {
@@ -4366,14 +4425,11 @@ fn compute_auto_content_bounds(
         if default_auto_bounds.y || min_auto_bounds.is_valid_y() {
             out.set_y(min_auto_bounds);
         }
-        for (idx, item) in items.iter().enumerate() {
+        for item in items {
             if hidden_items.contains(&item.id()) {
                 continue;
             }
-            let ib = cached_series
-                .and_then(|cs| cs.get(idx))
-                .filter(|_| item.is_line_item())
-                .map_or_else(|| item.bounds(), |entry| entry.bounds);
+            let ib = item.bounds();
             out.merge_y(&ib);
         }
         if !out.is_valid_y() {
@@ -4430,10 +4486,11 @@ struct PreparedPlot<'a, 'b> {
     clamp_grid: bool,
     plot_id: Id,
     focused_point: Option<FocusedPlotPoint>,
-    focused_poi: Option<usize>,
-    persisted_tooltip: Option<a11y::PointTooltipState>,
+    has_focused_poi: bool,
+    persisted_tooltip: Option<PersistedPointTooltip>,
     sidecar_3d: Option<&'a Plot3DSeriesSidecar>,
-    critical_points: Arc<[poi::CriticalPoint]>,
+    chrome_hooks: Option<&'a dyn PlotChromeHooks>,
+    workbench_state: Option<&'a dyn Any>,
     show_settings_button: bool,
     right_controls_rect: Option<Rect>,
 }
@@ -4467,13 +4524,10 @@ impl<'b> PreparedPlot<'_, 'b> {
         for item in &self.items {
             item.shapes(&plot_ui, transform, &mut shapes);
         }
-        if self.allow_2d_analysis {
-            poi_interaction::paint_critical_point_markers(
-                ui,
-                transform,
-                &self.critical_points,
-                &mut shapes,
-            );
+        if self.allow_2d_analysis
+            && let (Some(hooks), Some(state)) = (self.chrome_hooks, self.workbench_state)
+        {
+            hooks.paint_poi_markers(ui, transform, state, &mut shapes);
         }
 
         let hover_pos = response.hover_pos();
@@ -4490,20 +4544,19 @@ impl<'b> PreparedPlot<'_, 'b> {
                 (c, id, pt, None)
             } else if let Some(pointer) = hover_pos {
                 self.hover(ui, pointer, &mut shapes)
-            } else if let Some(poi_idx) = self.focused_poi
-                && let Some(poi) = self.critical_points.get(poi_idx)
-            {
-                let (c, pt) = poi_interaction::render_active_poi(
+            } else if self.has_focused_poi
+                && let (Some(hooks), Some(state)) = (self.chrome_hooks, self.workbench_state)
+                && let Some((c, item_id, pt)) = hooks.render_focused_poi(
                     ui,
                     self.plot_area_response,
                     transform,
                     self.show_x,
                     self.show_y,
-                    poi,
-                    true,
+                    state,
                     &mut shapes,
-                );
-                (c, Some(poi.item_id), Some(pt), None)
+                )
+            {
+                (c, Some(item_id), Some(pt), None)
             } else if let Some(target) = self.focused_point.as_ref() {
                 let (c, id, pt) = self.render_focused_point(ui, target, &mut shapes);
                 (c, id, pt, None)
@@ -4539,7 +4592,7 @@ impl<'b> PreparedPlot<'_, 'b> {
 
     fn render_persisted_tooltip(
         &self,
-        state: &a11y::PointTooltipState,
+        state: &PersistedPointTooltip,
     ) -> (Vec<Cursor>, Option<Id>, Option<PlotPoint>) {
         let mut cursors = Vec::new();
         if !state.suppress_rulers && self.sidecar_3d.is_none() {
@@ -4550,9 +4603,9 @@ impl<'b> PreparedPlot<'_, 'b> {
                 cursors.push(Cursor::Horizontal { y: state.point[1] });
             }
         }
-        a11y::show_snapped_point_tooltip(
+        show_snapped_point_tooltip_via_hooks(
             self.plot_area_response,
-            a11y::SnappedTooltipArgs {
+            SnappedTooltipRequest {
                 anchor_pos: state.anchor_pos,
                 point: state.point,
                 world_point: state.world_point,
@@ -4584,7 +4637,8 @@ impl<'b> PreparedPlot<'_, 'b> {
         } else {
             target.color
         };
-        let outline = a11y::focus_ring_stroke(ui.visuals(), ui.visuals().extreme_bg_color);
+        let outline =
+            focus_ring_stroke_via_hooks(ui.ctx(), ui.visuals(), ui.visuals().extreme_bg_color);
         shapes.push(Shape::circle_filled(screen_pos, 5.0, marker_fill));
         shapes.push(Shape::circle_stroke(screen_pos, 7.0, outline));
 
@@ -4678,15 +4732,13 @@ impl<'b> PreparedPlot<'_, 'b> {
                 .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
         );
         wrench_ui.set_clip_rect(self.transform.frame().intersect(ui.clip_rect()));
-        if a11y::focusable_action_button(
+        let wrench_resp = focusable_action_button_via_hooks(
             &mut wrench_ui,
             ui.is_enabled(),
             egui::Button::new("🔧").corner_radius(4.0),
             Some("Plot grid and axis settings"),
-        )
-        .accessible_tooltip("Plot Grid & Axis Settings")
-        .clicked()
-        {
+        );
+        if accessible_tooltip_via_hooks(wrench_resp, "Plot Grid & Axis Settings").clicked() {
             ui.ctx().data_mut(|d| {
                 d.insert_temp(self.plot_id.with("toggle_settings"), true);
             });
@@ -4805,24 +4857,19 @@ impl<'b> PreparedPlot<'_, 'b> {
             .unwrap_or_else(|| ui.style().interaction.interact_radius);
         let snap_dist_sq = snap_distance.powi(2);
 
-        if let Some((poi_idx, _)) = poi_interaction::find_closest_poi(
-            &self.critical_points,
-            pointer,
-            &self.transform,
-            snap_dist_sq,
-        ) {
-            let poi = &self.critical_points[poi_idx];
-            let (cursors, pt) = poi_interaction::render_active_poi(
+        if let (Some(hooks), Some(state)) = (self.chrome_hooks, self.workbench_state)
+            && let Some((cursors, item_id, pt, poi_idx)) = hooks.hover_poi(
                 ui,
                 self.plot_area_response,
                 &self.transform,
+                pointer,
                 self.show_x,
                 self.show_y,
-                poi,
-                false,
+                state,
                 shapes,
-            );
-            return (cursors, Some(poi.item_id), Some(pt), Some(poi_idx));
+            )
+        {
+            return (cursors, Some(item_id), Some(pt), Some(poi_idx));
         }
 
         let plot = items::PlotConfig {
@@ -5207,185 +5254,6 @@ fn check_xy_finite(name: &str, idx: usize, x: f64, y: f64) -> Result<(), (&str, 
     }
 }
 
-thread_local! {
-    static LAST_PLOT_DATASETS: std::cell::RefCell<(Vec<DeferredDatasetEntry>, u64)> =
-        const { std::cell::RefCell::new((Vec::new(), 0)) };
-}
-
-/// Clears thread-local record of plot datasets from the current frame.
-pub fn clear_last_plot_datasets() {
-    LAST_PLOT_DATASETS.with(|d| {
-        let mut guard = d.borrow_mut();
-        guard.0.clear();
-        guard.1 = 0;
-    });
-    clear_last_plot_datasets_3d();
-    clear_last_plot_primitives();
-}
-
-/// Appends shared datasets captured from an `egui_plot::Plot` widget without cloning coordinate slices.
-pub fn append_last_plot_shared_datasets(datasets: &[(String, SharedPoints)]) {
-    if datasets.is_empty() {
-        return;
-    }
-    LAST_PLOT_DATASETS.with(|d| {
-        use std::hash::{Hash as _, Hasher as _};
-        let mut guard = d.borrow_mut();
-        let mut hasher = ahash::AHasher::default();
-        guard.1.hash(&mut hasher);
-        for (name, pts) in datasets {
-            name.hash(&mut hasher);
-            pts.len().hash(&mut hasher);
-            (pts.as_slice().as_ptr() as usize).hash(&mut hasher);
-            if let Some(first) = pts.first() {
-                first[0].to_bits().hash(&mut hasher);
-                first[1].to_bits().hash(&mut hasher);
-            }
-            if let Some(last) = pts.last() {
-                last[0].to_bits().hash(&mut hasher);
-                last[1].to_bits().hash(&mut hasher);
-            }
-            guard.0.push(DeferredDatasetEntry::SharedCoords {
-                name: name.clone(),
-                points: pts.clone(),
-            });
-        }
-        guard.1 = hasher.finish().max(1);
-    });
-}
-
-/// Appends datasets captured from an `egui_plot::Plot` widget.
-pub fn append_last_plot_datasets(datasets: &[(String, Vec<[f64; 2]>)]) {
-    if datasets.is_empty() {
-        return;
-    }
-    LAST_PLOT_DATASETS.with(|d| {
-        use std::hash::{Hash as _, Hasher as _};
-        let mut guard = d.borrow_mut();
-        let mut hasher = ahash::AHasher::default();
-        guard.1.hash(&mut hasher);
-        for (name, pts) in datasets {
-            let shared = SharedPoints::from_slice(pts);
-            name.hash(&mut hasher);
-            pts.len().hash(&mut hasher);
-            (shared.as_slice().as_ptr() as usize).hash(&mut hasher);
-            if let Some(first) = pts.first() {
-                first[0].to_bits().hash(&mut hasher);
-                first[1].to_bits().hash(&mut hasher);
-            }
-            if let Some(last) = pts.last() {
-                last[0].to_bits().hash(&mut hasher);
-                last[1].to_bits().hash(&mut hasher);
-            }
-            guard.0.push(DeferredDatasetEntry::SharedCoords {
-                name: name.clone(),
-                points: shared,
-            });
-        }
-        guard.1 = hasher.finish().max(1);
-    });
-}
-
-pub(crate) fn append_deferred_plot_datasets(entries: Vec<DeferredDatasetEntry>, hash_mix: u64) {
-    if entries.is_empty() {
-        return;
-    }
-    LAST_PLOT_DATASETS.with(|d| {
-        use std::hash::{Hash as _, Hasher as _};
-        let mut guard = d.borrow_mut();
-        let mut hasher = ahash::AHasher::default();
-        guard.1.hash(&mut hasher);
-        hash_mix.hash(&mut hasher);
-        entries.len().hash(&mut hasher);
-        guard.0.extend(entries);
-        guard.1 = hasher.finish().max(1);
-    });
-}
-
-/// Returns a non-zero fingerprint when datasets were captured in the active frame (`0` if empty).
-pub fn last_plot_capture_hash() -> u64 {
-    LAST_PLOT_DATASETS.with(|d| d.borrow().1)
-}
-
-/// Checks captured plot datasets for non-finite coordinates without cloning point buffers.
-///
-/// Returns `Ok(true)` if at least one dataset was captured and all points are finite,
-/// `Ok(false)` if no datasets were captured, or `Err((series_name, axis, index, bad_value))` on `NaN`/`Inf`.
-pub fn check_last_plot_datasets_finite() -> Result<bool, (String, char, usize, f64)> {
-    check_last_plot_datasets_finite_skipping(&[])
-}
-
-/// Checks captured plot datasets for non-finite coordinates without cloning point buffers,
-/// skipping any [`SharedPoints`] entry whose underlying `Arc` pointer matches `already_verified`.
-pub fn check_last_plot_datasets_finite_skipping(
-    already_verified: &[(String, SharedPoints)],
-) -> Result<bool, (String, char, usize, f64)> {
-    LAST_PLOT_DATASETS.with(|d| {
-        let guard = d.borrow();
-        if guard.0.is_empty() {
-            return Ok(false);
-        }
-        for entry in &guard.0 {
-            if let DeferredDatasetEntry::SharedCoords { points, .. } = entry
-                && already_verified
-                    .iter()
-                    .any(|(_, valid)| points.ptr_eq(valid))
-            {
-                continue;
-            }
-            if let Err((name, axis, idx, bad)) = entry.check_finite() {
-                return Err((name.to_owned(), axis, idx, bad));
-            }
-        }
-        Ok(true)
-    })
-}
-
-/// Retrieves all shared plot datasets captured across `egui_plot::Plot` widgets rendered in the active session.
-pub fn get_last_plot_shared_datasets() -> Vec<(String, SharedPoints)> {
-    LAST_PLOT_DATASETS.with(|d| {
-        let guard = d.borrow();
-        guard
-            .0
-            .iter()
-            .map(DeferredDatasetEntry::materialize_shared)
-            .collect()
-    })
-}
-
-/// Retrieves all plot datasets captured across `egui_plot::Plot` widgets rendered in the active session.
-pub fn get_last_plot_datasets() -> Vec<(String, Vec<[f64; 2]>)> {
-    LAST_PLOT_DATASETS.with(|d| {
-        let guard = d.borrow();
-        guard
-            .0
-            .iter()
-            .map(DeferredDatasetEntry::materialize)
-            .collect()
-    })
-}
-
-static PENDING_CANVAS_CALLOUTS: std::sync::Mutex<
-    Option<std::collections::HashMap<Id, Vec<CanvasCallout>>>,
-> = std::sync::Mutex::new(None);
-
-/// Queue a callout created from canvas interactions for a specific plot.
-pub fn push_pending_callout(plot_id: Id, callout: CanvasCallout) {
-    let mut guard = PENDING_CANVAS_CALLOUTS.lock().unwrap();
-    let map = guard.get_or_insert_with(std::collections::HashMap::new);
-    map.entry(plot_id).or_default().push(callout);
-}
-
-/// Drains any pending canvas callouts created for a specific plot.
-pub fn drain_pending_callouts(plot_id: Id) -> Vec<CanvasCallout> {
-    let mut guard = PENDING_CANVAS_CALLOUTS.lock().unwrap();
-    if let Some(map) = guard.as_mut() {
-        map.remove(&plot_id).unwrap_or_default()
-    } else {
-        Vec::new()
-    }
-}
-
 #[test]
 fn test_logarithmic_grid_spacer_positive_and_non_positive_bounds() {
     let spacer = logarithmic_grid_spacer();
@@ -5450,7 +5318,6 @@ fn test_plot_memory_grid_settings_persistence() {
         show_grid: Vec2b::new(true, false),
         show_settings_modal: true,
         last_right_click_coord: None,
-        runtime_cache: Default::default(),
     };
 
     mem.clone().store(&ctx, id);
@@ -5471,60 +5338,22 @@ fn test_plot_memory_grid_settings_persistence() {
 
 #[test]
 fn test_canvas_callout_queue_and_drain() {
+    let ctx = egui::Context::default();
     let id = Id::new("test_callout_plot_id");
     let callout = CanvasCallout {
         target_point: [2.5, 4.0],
         label_offset: [15.0, -20.0],
         text: "Test Point".to_string(),
     };
-    push_pending_callout(id, callout.clone());
-    let drained = drain_pending_callouts(id);
+    PlotHostServices::push_pending_callout(&ctx, id, callout);
+    let drained = PlotHostServices::drain_pending_callouts(&ctx, id);
     assert_eq!(drained.len(), 1);
     assert_eq!(drained[0].target_point, [2.5, 4.0]);
     assert_eq!(drained[0].label_offset, [15.0, -20.0]);
     assert_eq!(drained[0].text, "Test Point");
 
     // Second drain should be empty
-    assert!(drain_pending_callouts(id).is_empty());
-}
-
-#[test]
-fn generate_plot_settings_modal_screenshot() {
-    let datasets = vec![(
-        "Log-Scale Signal".to_string(),
-        vec![[1.0, 10.0], [10.0, 100.0], [100.0, 1000.0]],
-    )];
-    let options = crate::export::ExportOptions::default();
-    if let Ok(png_bytes) = crate::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/plot_grid_settings_modal.png", png_bytes);
-    }
-}
-
-#[test]
-fn test_plot_settings_modal_toggle_and_rendering() {
-    let ctx = egui::Context::default();
-    let id = Id::new("test_plot_modal_rendering");
-
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            Plot::new(id).id(id).show(ui, |_plot_ui| {});
-        });
-    });
-
-    // Toggle settings modal via context storage signal
-    ctx.data_mut(|d| d.insert_temp(id.with("toggle_settings"), true));
-
-    let _ = ctx.run(egui::RawInput::default(), |ctx| {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            Plot::new(id).id(id).show(ui, |_plot_ui| {});
-        });
-    });
-
-    let mem = PlotMemory::load(&ctx, id).expect("PlotMemory should exist");
-    assert!(
-        mem.show_settings_modal,
-        "Settings modal should be active after toggle"
-    );
+    assert!(PlotHostServices::drain_pending_callouts(&ctx, id).is_empty());
 }
 
 #[cfg(test)]
@@ -5594,31 +5423,6 @@ mod cursor_snap_tests {
                 response.response.rect.width()
             );
         });
-    }
-
-    #[test]
-    fn test_generate_snap_tooltip_verification_screenshot() {
-        let sample_pts: Vec<[f64; 2]> = (0..50)
-            .map(|i| {
-                let x = i as f64 * 0.2;
-                let y = (x * 0.8).sin() * 2.0;
-                [x, y]
-            })
-            .collect();
-
-        let datasets = vec![("Sine Wave Curve".to_string(), sample_pts)];
-        let options = ExportOptions {
-            width: 800,
-            height: 450,
-            line_thickness: 2.0,
-            ..Default::default()
-        };
-
-        let png_res = export_custom_png(&datasets, &options);
-        assert!(png_res.is_ok());
-        if let Ok(png_bytes) = png_res {
-            let _ = std::fs::write("/tmp/snap_tooltip_verification.png", png_bytes);
-        }
     }
 
     #[test]
@@ -5734,180 +5538,6 @@ mod cursor_snap_tests {
         assert_ne!(unsnapped_coord.y, target_curve_point.y);
         assert!((unsnapped_coord.x - far_raw_point.x).abs() < 1e-6);
         assert!((unsnapped_coord.y - far_raw_point.y).abs() < 1e-6);
-    }
-}
-
-#[cfg(test)]
-mod callout_context_menu_tests {
-    use super::*;
-
-    #[test]
-    fn test_callout_auto_dispatch_and_rendering() {
-        let ctx = egui::Context::default();
-        let id = Id::new("test_callout_auto_dispatch");
-
-        // Seed PlotMemory with a saved callout
-        let mem = PlotMemory {
-            auto_bounds: Vec2b::new(true, true),
-            hovered_legend_item: None,
-            hidden_items: Default::default(),
-            transform: PlotTransform::new_with_invert_axis(
-                Rect::from_min_size(Pos2::ZERO, vec2(200.0, 200.0)),
-                PlotBounds::from_min_max([-10.0, -10.0], [10.0, 10.0]),
-                Vec2b::new(false, false),
-                Vec2b::new(false, false),
-            ),
-            last_click_pos_for_zoom: None,
-            x_axis_thickness: Default::default(),
-            y_axis_thickness: Default::default(),
-            imported_datasets: Default::default(),
-            callouts: vec![SavedCallout::new(
-                [2.0, 3.0],
-                "Equilibrium Point",
-                [25.0, -25.0],
-            )],
-            log_x: false,
-            log_y: false,
-            grid_density: 8.0,
-            show_x_labels: true,
-            show_y_labels: true,
-            show_hover: true,
-            toolbar_collapsed: false,
-            clamp_grid: false,
-            show_grid: Vec2b::new(true, true),
-            show_settings_modal: false,
-            last_right_click_coord: None,
-            runtime_cache: Default::default(),
-        };
-        mem.store(&ctx, id);
-
-        // Run the plot - the saved callout should be automatically rendered via plot_ui.callout
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let _res = Plot::new(id).id(id).show(ui, |plot_ui| {
-                    plot_ui.line(Line::new(
-                        "Curve",
-                        PlotPoints::new(vec![[0.0, 0.0], [5.0, 5.0]]),
-                    ));
-                });
-            });
-        });
-
-        let loaded = PlotMemory::load(&ctx, id).expect("PlotMemory should exist");
-        assert_eq!(loaded.callouts.len(), 1);
-        assert_eq!(loaded.callouts[0].label, "Equilibrium Point");
-        assert_eq!(loaded.callouts[0].point, [2.0, 3.0]);
-        assert_eq!(loaded.callouts[0].offset, [25.0, -25.0]);
-    }
-
-    #[test]
-    fn test_callout_deletion_and_clear_all() {
-        let ctx = egui::Context::default();
-        let id = Id::new("test_callout_clear");
-
-        let mem = PlotMemory {
-            auto_bounds: Vec2b::new(true, true),
-            hovered_legend_item: None,
-            hidden_items: Default::default(),
-            transform: PlotTransform::new_with_invert_axis(
-                Rect::from_min_size(Pos2::ZERO, vec2(200.0, 200.0)),
-                PlotBounds::from_min_max([-10.0, -10.0], [10.0, 10.0]),
-                Vec2b::new(false, false),
-                Vec2b::new(false, false),
-            ),
-            last_click_pos_for_zoom: None,
-            x_axis_thickness: Default::default(),
-            y_axis_thickness: Default::default(),
-            imported_datasets: Default::default(),
-            callouts: vec![
-                SavedCallout::new([1.0, 1.0], "Callout 1", [20.0, -20.0]),
-                SavedCallout::new([2.0, 4.0], "Callout 2", [20.0, -20.0]),
-            ],
-            log_x: false,
-            log_y: false,
-            grid_density: 8.0,
-            show_x_labels: true,
-            show_y_labels: true,
-            show_hover: true,
-            toolbar_collapsed: false,
-            clamp_grid: false,
-            show_grid: Vec2b::new(true, true),
-            show_settings_modal: false,
-            last_right_click_coord: None,
-            runtime_cache: Default::default(),
-        };
-        mem.store(&ctx, id);
-
-        // Remove one callout
-        let mut loaded = PlotMemory::load(&ctx, id).unwrap();
-        assert_eq!(loaded.callouts.len(), 2);
-        loaded.callouts.remove(0);
-        assert_eq!(loaded.callouts.len(), 1);
-        assert_eq!(loaded.callouts[0].label, "Callout 2");
-        loaded.store(&ctx, id);
-
-        // Clear all callouts
-        let mut loaded2 = PlotMemory::load(&ctx, id).unwrap();
-        loaded2.callouts.clear();
-        assert!(loaded2.callouts.is_empty());
-        loaded2.store(&ctx, id);
-
-        let final_loaded = PlotMemory::load(&ctx, id).unwrap();
-        assert!(final_loaded.callouts.is_empty());
-    }
-
-    #[test]
-    fn test_callout_coordinate_conversion_and_pan_zoom() {
-        let rect = Rect::from_min_size(Pos2::new(100.0, 100.0), vec2(400.0, 300.0));
-        let bounds = PlotBounds::from_min_max([0.0, 0.0], [10.0, 10.0]);
-        let transform = PlotTransform::new(rect, bounds, false);
-
-        // Canvas point at center
-        let center_canvas = rect.center();
-        let plot_pt = transform.value_from_position(center_canvas);
-        assert!((plot_pt.x - 5.0).abs() < 1e-4);
-        assert!((plot_pt.y - 5.0).abs() < 1e-4);
-
-        // Saved callout at (5.0, 5.0) with offset (30.0, -30.0)
-        let saved = SavedCallout::new([plot_pt.x, plot_pt.y], "Center Annotation", [30.0, -30.0]);
-        let callout = saved.to_callout();
-        assert_eq!(callout.target_point, PlotPoint::new(5.0, 5.0));
-        assert_eq!(callout.label_offset, vec2(30.0, -30.0));
-
-        // Pan/zoom transform: zoomed in by 2x
-        let zoomed_bounds = PlotBounds::from_min_max([2.5, 2.5], [7.5, 7.5]);
-        let zoomed_transform = PlotTransform::new(rect, zoomed_bounds, false);
-
-        // The target position on screen should remain at rect center
-        let zoomed_pos = zoomed_transform.position_from_point(&callout.target_point);
-        assert!((zoomed_pos.x - center_canvas.x).abs() < 1e-4);
-        assert!((zoomed_pos.y - center_canvas.y).abs() < 1e-4);
-    }
-
-    #[test]
-    fn test_generate_callout_plot_verification_screenshot() {
-        // Render ODE trajectory curve and generate verification artifact
-        let ode_pts: Vec<[f64; 2]> = (0..100)
-            .map(|i| {
-                let t = i as f64 * 0.1;
-                let y = (-0.2 * t).exp() * (2.0 * t).cos();
-                [t, y]
-            })
-            .collect();
-
-        let datasets = vec![("ODE Trajectory y(t)".to_string(), ode_pts)];
-        let options = ExportOptions {
-            width: 800,
-            height: 450,
-            line_thickness: 2.5,
-            ..Default::default()
-        };
-
-        let png_res = export_custom_png(&datasets, &options);
-        assert!(png_res.is_ok());
-        if let Ok(png_bytes) = png_res {
-            let _ = std::fs::write("/tmp/callout_context_menu_verification.png", png_bytes);
-        }
     }
 }
 
@@ -6292,93 +5922,6 @@ mod floating_zoom_toolbar_tests {
         // The center point remains invariant under zoom around center
         assert!((pt_plot_zoomed.x).abs() < 1e-4);
         assert!((pt_plot_zoomed.y).abs() < 1e-4);
-    }
-
-    #[test]
-    fn test_generate_floating_canvas_zoom_toolbar_screenshot() {
-        let pts: Vec<[f64; 2]> = (0..100)
-            .map(|i| {
-                let x = i as f64 * 0.1;
-                let y = (x * 1.5).sin() * (-0.1 * x).exp();
-                [x, y]
-            })
-            .collect();
-        let datasets = vec![("Damped Waveform".to_string(), pts)];
-        let options = ExportOptions {
-            width: 800,
-            height: 480,
-            line_thickness: 2.0,
-            ..Default::default()
-        };
-
-        if let Ok(mut image) = export::export_custom_image(&datasets, &options) {
-            let w = image.size[0];
-            let h = image.size[1];
-            // Overlay 4 toolbar buttons in top-right corner: Wrench, +, -, Home
-            let btn_w = 24;
-            let btn_h = 24;
-            let x_start = w.saturating_sub(30);
-            let y_offsets = [6, 34, 62, 90];
-            let btn_bg = Color32::from_rgb(45, 50, 60);
-            let btn_border = Color32::from_rgb(90, 100, 120);
-            let icon_color = Color32::from_rgb(220, 225, 235);
-
-            for (btn_idx, &y_start) in y_offsets.iter().enumerate() {
-                for dy in 0..btn_h {
-                    for dx in 0..btn_w {
-                        let px = x_start + dx;
-                        let py = y_start + dy;
-                        if px < w && py < h {
-                            let is_border =
-                                dx == 0 || dx == btn_w - 1 || dy == 0 || dy == btn_h - 1;
-                            let mut col = if is_border { btn_border } else { btn_bg };
-                            // Simple crisp icon rendering
-                            match btn_idx {
-                                0 => {
-                                    // Wrench icon shape
-                                    if ((8..=15).contains(&dx) && (8..=15).contains(&dy))
-                                        || (dx == dy && (10..=18).contains(&dx))
-                                    {
-                                        col = icon_color;
-                                    }
-                                }
-                                1 => {
-                                    // Plus icon: +
-                                    if ((6..=17).contains(&dx) && (dy == 11 || dy == 12))
-                                        || ((6..=17).contains(&dy) && (dx == 11 || dx == 12))
-                                    {
-                                        col = icon_color;
-                                    }
-                                }
-                                2 => {
-                                    // Minus icon: -
-                                    if (6..=17).contains(&dx) && (dy == 11 || dy == 12) {
-                                        col = icon_color;
-                                    }
-                                }
-                                3 => {
-                                    // Home icon: 🏠 (roof + house body)
-                                    let mid_x = 11;
-                                    let dist_x = (dx as isize - mid_x).abs();
-                                    let roof_y = 6 + dist_x as usize;
-                                    if (dy == roof_y && dy <= 12)
-                                        || ((12..=18).contains(&dy) && (6..=16).contains(&dx))
-                                    {
-                                        col = icon_color;
-                                    }
-                                }
-                                _ => {}
-                            }
-                            image.pixels[py * w + px] = col;
-                        }
-                    }
-                }
-            }
-
-            if let Ok(png_bytes) = export::color32_image_to_png(&image) {
-                let _ = std::fs::write("/tmp/floating_canvas_zoom_toolbar.png", png_bytes);
-            }
-        }
     }
 
     #[test]
@@ -6885,91 +6428,3 @@ mod log_space_projection_tests {
         assert!(tf.bounds().min()[1] >= 1e-300 && tf.bounds().max()[1] <= 1e300);
     }
 }
-
-#[derive(Clone)]
-pub(crate) struct AccessState {
-    pub(crate) show_table: bool,
-    pub(crate) data_table: data_table::DataTableState,
-    pub(crate) export_modal: export_modal::ExportModalState,
-    pub(crate) focused_item: usize,
-    pub(crate) focused_point: usize,
-    pub(crate) focused_poi: Option<usize>,
-    pub(crate) fit_model: Option<FitType>,
-    pub(crate) fit_log_mode: bool,
-    pub(crate) show_fit_residuals: bool,
-    pub(crate) fit_dataset_idx: usize,
-    pub(crate) show_fit_overlay: bool,
-    pub(crate) custom_fit_formula: String,
-    pub(crate) custom_fit_seeds_text: String,
-    pub(crate) custom_fit_error: Option<String>,
-    pub(crate) show_settings_modal: bool,
-    pub(crate) log_x: bool,
-    pub(crate) log_y: bool,
-    pub(crate) grid_density: f32,
-    pub(crate) show_x_labels: bool,
-    pub(crate) show_y_labels: bool,
-    pub(crate) show_hover: bool,
-    pub(crate) clamp_grid: bool,
-    pub(crate) show_add_callout_modal: bool,
-    pub(crate) new_callout_point: [f64; 2],
-    pub(crate) new_callout_text: String,
-    pub(crate) new_callout_offset: [f32; 2],
-    pub(crate) last_context_plot_pos: Option<[f64; 2]>,
-    pub(crate) show_edit_callout_modal: bool,
-    pub(crate) editing_callout_idx: Option<usize>,
-    pub(crate) edit_callout_text: String,
-    pub(crate) edit_callout_offset: [f32; 2],
-    pub(crate) import_toast: Option<(String, bool)>,
-    pub(crate) last_fit_error_announced: Option<(FitType, usize, String)>,
-}
-
-impl Default for AccessState {
-    fn default() -> Self {
-        Self {
-            show_table: false,
-            data_table: data_table::DataTableState::default(),
-            export_modal: export_modal::ExportModalState::default(),
-            focused_item: 0,
-            focused_point: 0,
-            focused_poi: None,
-            fit_model: None,
-            fit_log_mode: false,
-            show_fit_residuals: false,
-            fit_dataset_idx: 0,
-            show_fit_overlay: true,
-            custom_fit_formula: "a * exp(-b * x) + c".to_owned(),
-            custom_fit_seeds_text: String::new(),
-            custom_fit_error: None,
-            show_settings_modal: false,
-            log_x: false,
-            log_y: false,
-            grid_density: 8.0,
-            show_x_labels: true,
-            show_y_labels: true,
-            show_hover: true,
-            clamp_grid: false,
-            show_add_callout_modal: false,
-            new_callout_point: [0.0, 0.0],
-            new_callout_text: String::new(),
-            new_callout_offset: [30.0, -30.0],
-            last_context_plot_pos: None,
-            show_edit_callout_modal: false,
-            editing_callout_idx: None,
-            edit_callout_text: String::new(),
-            edit_callout_offset: [30.0, -30.0],
-            import_toast: None,
-            last_fit_error_announced: None,
-        }
-    }
-}
-
-#[cfg(test)]
-mod ambient_link_tests;
-#[cfg(test)]
-mod docked_header_and_fit_tests;
-#[cfg(test)]
-mod memo_tests;
-#[cfg(test)]
-mod modal_lifecycle_tests;
-#[cfg(test)]
-mod snapshot_tests;

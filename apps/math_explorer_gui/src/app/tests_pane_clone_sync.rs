@@ -100,7 +100,7 @@ fn test_duplicate_focused_pane_shortcut_clones_tool_and_registers_command() {
         "Expected polite ARIA clone announcement, got {aria:?}"
     );
     let registry = ctx.data(|d| {
-        d.get_temp::<egui_plot::commands::CommandRegistryData>(egui::Id::new("CMD_REGISTRY"))
+        d.get_temp::<plot_workbench::commands::CommandRegistryData>(egui::Id::new("CMD_REGISTRY"))
             .unwrap_or_default()
     });
     assert!(registry

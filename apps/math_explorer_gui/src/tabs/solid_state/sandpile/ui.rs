@@ -4,12 +4,12 @@
 //! scientific readouts for `AbelianSandpileStudio`.
 
 use eframe::egui;
-use egui_plot::commands::{CommandRegistryData, CommandTrigger};
 use math_explorer::physics::stat_mech::sandpile::{
     kirchhoff_determinant_bareiss, AvalancheObservable, SandpileElement, SandpileGrid,
     MAX_SANDPILE_DIM,
 };
 use math_explorer::pure_math::algebra::{generate_left_coset, is_subgroup, Semigroup, Zn};
+use plot_workbench::commands::{CommandRegistryData, CommandTrigger};
 
 use super::{
     AbelianSandpileStudio, SandpileBrush, SandpileColormap, SandpilePreset, SandpileViewMode,

@@ -134,7 +134,6 @@ pub use code_export::*;
 pub use code_export_modal::CodeExportTab;
 pub use counterfactual::*;
 pub use decimate::*;
-pub use egui_plot::{ModalFrameContext, ModalLifecycle};
 pub(crate) use export_queue::*;
 pub use export_tables::*;
 pub use export_types::*;
@@ -150,6 +149,7 @@ pub use pane_scope::{
 };
 pub(crate) use persistence::framework_json_semantically_eq;
 pub use playback::*;
+pub use plot_workbench::{ModalFrameContext, ModalLifecycle};
 pub use raster_brush::*;
 pub use recovery::*;
 pub use side_panel::{
@@ -348,22 +348,22 @@ pub trait InteractiveTool {
     }
     /// Optional hook to export tool datasets.
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        egui_plot::get_last_plot_datasets()
+        Vec::new()
     }
     /// Optional hook to export 3D world-coordinate `(X, Y, Z)` datasets.
     fn export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
-        egui_plot::get_last_plot_datasets_3d()
+        Vec::new()
     }
     /// Optional hook to extract offscreen drawable plot primitives (`Bar`, `Arrow`, `BoxElem`, `Polyline`, `Points`).
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
-        egui_plot::get_last_plot_primitives()
+        Vec::new()
     }
     /// Optional hook for texture-backed tools to expose their rendered 2D raster field for PNG, SVG, and GIF exports.
     fn export_raster_image(&self) -> Option<egui::ColorImage> {
         None
     }
     /// Optional hook to provide custom figure export options.
-    fn export_figure_options(&self) -> Option<egui_plot::export::ExportOptions> {
+    fn export_figure_options(&self) -> Option<plot_workbench::export::ExportOptions> {
         None
     }
     /// Optional cold-path hook to build a watertight 3D triangle [`oxidize_core::mesh::Mesh`] for `.stl`, `.ply`, and `.obj` exports.
@@ -402,7 +402,7 @@ pub trait InteractiveTool {
     fn sample_animation_frames(
         &mut self,
         num_frames: usize,
-    ) -> Vec<egui_plot::export::DatasetFrame> {
+    ) -> Vec<plot_workbench::export::DatasetFrame> {
         export_figure::sample_tool_animation_frames(self, num_frames)
     }
     /// Optional hook emitting a zero-allocation [`crate::audio::SonificationFrame`] for live Web Audio and `.wav` export.
@@ -451,7 +451,7 @@ pub struct SimulationFramework {
     pub show_export_modal: bool,
     pub show_code_export_modal: bool,
     pub code_export_tab: CodeExportTab,
-    pub export_options: egui_plot::export::ExportOptions,
+    pub export_options: plot_workbench::export::ExportOptions,
     pub export_bg_dark: bool,
     pub export_gif_fps: u32,
     pub export_gif_frames: u32,
@@ -479,6 +479,16 @@ pub struct SimulationFramework {
     pub(super) rev_cache: FrameworkRevisionCache,
     pub atlas_host: atlas_host::FrameworkAtlasHost,
     pub(super) suspended: bool,
+    pub(super) last_ctx: Option<egui::Context>,
+}
+
+#[cfg(test)]
+impl SimulationFramework {
+    pub(crate) fn test_ctx(&mut self) -> egui::Context {
+        self.last_ctx
+            .get_or_insert_with(egui::Context::default)
+            .clone()
+    }
 }
 
 pub use crate::camera::{

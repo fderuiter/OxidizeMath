@@ -1,6 +1,6 @@
 //! Typed multi-column table and stride-bounded 2D matrix export types and serializers.
 
-use egui_plot::export::{escape_csv_field, escape_json_string};
+use plot_workbench::export::{escape_csv_field, escape_json_string};
 
 /// Maximum number of rows serialized for any bounded 2D raster/matrix table export.
 pub const MAX_RASTER_TABLE_ROWS: usize = 65_536;

@@ -310,8 +310,8 @@ pub fn fork_marker_callout(
     point: [f64; 2],
     fork_time: f64,
     palette: &SemanticPalette,
-) -> egui_plot::Callout {
-    egui_plot::Callout::new(point, format!("Fork @ t_k = {fork_time:.2}"))
+) -> plot_workbench::Callout {
+    plot_workbench::Callout::new(point, format!("Fork @ t_k = {fork_time:.2}"))
         .text_color(palette.accent)
         .offset(egui::vec2(14.0_f32, -22.0_f32))
 }

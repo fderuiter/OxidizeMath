@@ -54,8 +54,12 @@ fn test_clamp_parameters_multistep_lorenz_restores_plots_and_stabilizes() {
     fw.current_valid_plot_datasets = shared_ds(&saved_plot);
     fw.cache_valid_snapshot();
 
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&[("Trajectory".to_string(), vec![[0.0, f64::NAN]])]);
+    let fw_ctx = fw.test_ctx();
+    egui_plot::PlotFrameCapture::clear(&fw_ctx);
+    egui_plot::PlotFrameCapture::append_datasets(
+        &fw_ctx,
+        &[("Trajectory".to_string(), vec![[0.0, f64::NAN]])],
+    );
     assert!(fw.inspect_runtime_state().is_err());
 
     {
@@ -72,7 +76,7 @@ fn test_clamp_parameters_multistep_lorenz_restores_plots_and_stabilizes() {
             &mut fw,
             "Clamped snapshot JSON",
         );
-        assert_eq!(egui_plot::get_last_plot_datasets(), saved_plot);
+        assert_eq!(egui_plot::PlotFrameCapture::datasets(&fw_ctx), saved_plot);
     }
     assert!(!fw.is_diverged() && fw.diagnostic_report().is_none());
 
@@ -86,7 +90,7 @@ fn test_clamp_parameters_multistep_lorenz_restores_plots_and_stabilizes() {
     }
     let post_ds = fw.active_tool.as_ref().unwrap().export_datasets();
     assert!(inspect_datasets_for_divergence(&post_ds).is_ok());
-    if let Ok(png) = egui_plot::export::export_custom_png(&post_ds, &Default::default()) {
+    if let Ok(png) = plot_workbench::export::export_custom_png(&post_ds, &Default::default()) {
         let _ = std::fs::write("/tmp/clamp_parameters_lorenz_recovery.png", png);
     }
 }
@@ -124,7 +128,10 @@ fn test_clamp_parameters_dispatches_domain_hooks_and_restores_datasets() {
             &mut cera_fw,
             "domain hook",
         );
-        assert_eq!(egui_plot::get_last_plot_datasets(), plots);
+        assert_eq!(
+            egui_plot::PlotFrameCapture::datasets(&cera_fw.test_ctx()),
+            plots
+        );
     }
     let cera_val = active_json(&cera_fw);
     assert_eq!(cera_val["in_channels"].as_u64(), Some(10));

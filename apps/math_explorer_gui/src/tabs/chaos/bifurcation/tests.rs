@@ -156,9 +156,9 @@ fn test_bifurcation_animated_slider_sweep_under_16_67ms() {
 
     let datasets = tool.export_datasets();
     assert_eq!(datasets[0].1.len(), tool.points.len());
-    if let Ok(bytes) = egui_plot::export::export_custom_png(
+    if let Ok(bytes) = plot_workbench::export::export_custom_png(
         &datasets,
-        &egui_plot::export::ExportOptions::default(),
+        &plot_workbench::export::ExportOptions::default(),
     ) {
         let _ = std::fs::write("/tmp/bifurcation_diagram_animated.png", bytes);
     }

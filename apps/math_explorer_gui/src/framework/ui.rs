@@ -260,8 +260,11 @@ impl SimulationFramework {
     #[allow(missing_docs, clippy::too_many_lines)]
     pub fn show_inside(&mut self, ui: &mut egui::Ui, id_source: &str) {
         let ctx = ui.ctx().clone();
-        egui_plot::clear_last_plot_datasets();
-        egui_plot::clear_last_plot_primitives();
+        plot_workbench::install_plot_workbench(&ctx);
+        crate::accessibility::ensure_plot_live_bridge(&ctx);
+        crate::framework::ensure_custom_fit_bridge(&ctx);
+        self.last_ctx = Some(ctx.clone());
+        egui_plot::PlotFrameCapture::clear(&ctx);
         let interactive_input = has_interactive_ui_input(&ctx);
         if interactive_input {
             self.rev_cache.untracked_tool_revision =
@@ -335,9 +338,8 @@ impl SimulationFramework {
         } else if let Some(tool) = &mut self.active_tool {
             // Solver execution halted: keep last valid plot data active in egui_plot
             if let Some(ref snapshot) = self.last_valid_snapshot {
-                egui_plot::clear_last_plot_datasets();
-                egui_plot::clear_last_plot_primitives();
-                egui_plot::append_last_plot_shared_datasets(&snapshot.plot_datasets);
+                egui_plot::PlotFrameCapture::clear(&ctx);
+                egui_plot::PlotFrameCapture::append_shared_datasets(&ctx, &snapshot.plot_datasets);
             }
             tool.show_inside(ui);
         }

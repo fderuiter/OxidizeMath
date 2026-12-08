@@ -5,8 +5,8 @@ use super::*;
 use eframe::egui;
 use eframe::App;
 #[cfg(feature = "pure_math")]
-use egui_plot::commands::CommandTrigger;
-use egui_plot::commands::{CommandMetadata, CommandRegistryData};
+use plot_workbench::commands::CommandTrigger;
+use plot_workbench::commands::{CommandMetadata, CommandRegistryData};
 
 fn run_frame_with_rect(
     ctx: &egui::Context,

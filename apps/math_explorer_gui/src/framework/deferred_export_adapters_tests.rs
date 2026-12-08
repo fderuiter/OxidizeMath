@@ -21,7 +21,7 @@ fn run_export_frame(fw: &mut SimulationFramework, format: ExportFormat) {
         ..Default::default()
     };
     let _ = ctx.run(raw_input.clone(), |ctx| {
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::PlotFrameCapture::clear(ctx);
         fw.show_export_modal = true;
         fw.queue_export(format);
         fw.show(ctx, "adapter_export_test");

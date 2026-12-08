@@ -95,7 +95,8 @@ fn audit_staged_file_full(
         ok = false;
     }
 
-    if ctx.check_clippy_bypasses {
+    let file_clippy_exempt = !ctx.check_clippy_bypasses && ctx.whitelist.is_vendored_file(path);
+    if !file_clippy_exempt {
         let mut clippy_visitor =
             lint_policy::ClippyBypassVisitor::new(file_path.to_string(), ctx.max_fn_lines);
         clippy_visitor.visit_file(ast);

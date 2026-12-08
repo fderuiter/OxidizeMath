@@ -110,8 +110,8 @@ fn save_upscaled_color_image(img: &egui::ColorImage, scale: usize, file_name: &s
 #[test]
 fn deferred_exports_and_visual_artifacts_succeed() {
     let mut studio = AbelianSandpileStudio::default();
-    let opts = egui_plot::export::ExportOptions::default();
-    let plot_png = egui_plot::export::export_custom_png(&studio.export_datasets(), &opts)
+    let opts = plot_workbench::export::ExportOptions::default();
+    let plot_png = plot_workbench::export::export_custom_png(&studio.export_datasets(), &opts)
         .expect("power-law plot PNG export");
     std::fs::write(
         std::env::temp_dir().join("sandpile_avalanche_power_law.png"),

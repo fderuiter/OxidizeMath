@@ -225,12 +225,12 @@ fn test_state_bounds_share_url_and_csv_svg_exports() {
     assert!(datasets.iter().any(|(n, _)| n.contains("Kalman")));
     assert!(datasets.iter().any(|(n, _)| n.contains("Duty Cycle")));
 
-    let csv = egui_plot::export::format_csv(&datasets);
+    let csv = plot_workbench::export::format_csv(&datasets);
     assert!(csv.contains("MUSIC Super-Resolution Pseudospectrum"));
     assert!(csv.contains("Kalman Lookahead Chest Trace (mm)"));
     assert!(csv.contains("LINAC Duty Cycle (%)"));
 
-    let svg = egui_plot::export::export_custom_svg(&datasets, &opts).expect("svg export ok");
+    let svg = plot_workbench::export::export_custom_svg(&datasets, &opts).expect("svg export ok");
     assert!(svg.contains("<svg") && svg.contains("</svg>"));
 }
 

@@ -328,7 +328,7 @@ impl InteractiveTool for ComplexMappingTool {
     fn sample_animation_frames(
         &mut self,
         _num_frames: usize,
-    ) -> Vec<egui_plot::export::DatasetFrame> {
+    ) -> Vec<plot_workbench::export::DatasetFrame> {
         Vec::new()
     }
     fn export_glsl_shader(

@@ -70,11 +70,6 @@ impl SirTool {
             }
         }
         datasets.extend(self.snapshot_manager.export_datasets());
-        for (name, pts) in egui_plot::get_last_plot_datasets() {
-            if !datasets.iter().any(|(existing, _)| existing == &name) {
-                datasets.push((name, pts));
-            }
-        }
         datasets
     }
 
@@ -186,7 +181,8 @@ impl SirTool {
 
 /// Computes interpolated `(peak_day, peak_infected)` from simulated `Infected` points.
 pub(crate) fn compute_epidemic_peak(i_points: &[PlotPoint]) -> Option<(f64, f64)> {
-    math_explorer::poi::peak_extremum(i_points).map(|[day, peak]| (day, peak))
+    let pairs: Vec<[f64; 2]> = i_points.iter().map(|p| [p.x, p.y]).collect();
+    math_explorer::poi::peak_extremum(&pairs).map(|[day, peak]| (day, peak))
 }
 
 /// Renders copyable epidemic summary metrics (`R₀`, `Peak Infected`, and `Peak Day`).
@@ -359,6 +355,7 @@ fn render_sir_plot_curves<'a>(
         ));
         let fork_t = desc.fork_step as f64 * SIR_STEP_DT;
         plot_ui.vline(fork_marker_vline(palette, fork_t));
+        use plot_workbench::PlotUiCalloutExt as _;
         plot_ui.callout(fork_marker_callout(
             [fork_t, tool.cf.fork_infected_y],
             fork_t,

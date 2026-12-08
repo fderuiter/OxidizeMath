@@ -12,7 +12,7 @@ fn write_restored_plot_png(path: &str, datasets: &[(String, Vec<[f64; 2]>)]) {
             (name.clone(), pts.iter().step_by(step).copied().collect())
         })
         .collect();
-    if let Ok(png) = egui_plot::export::export_custom_png(&decimated, &Default::default()) {
+    if let Ok(png) = plot_workbench::export::export_custom_png(&decimated, &Default::default()) {
         let _ = std::fs::write(path, png);
     }
 }

@@ -59,8 +59,6 @@ default = []
 serde = [
     "dep:serde",
     "egui/serde",
-    "engine_opt/serde",
-    "math_commons/serde",
 ]
 
 [lib]
@@ -88,60 +86,14 @@ features = ["accesskit"]
 version = "0.33.0"
 default-features = false
 
-[dependencies.engine_opt]
-path = "../../02_engines/engine_opt"
-
-[dependencies.math_commons]
-path = "../../01_pure/math_commons"
-
 [dependencies.serde]
 version = "1"
 features = ["derive"]
 optional = true
 
-[dependencies.png]
-workspace = true
-
-[dependencies.image]
-version = "0.25"
-default-features = false
-features = ["gif", "png"]
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-rfd = { workspace = true }
-arboard = { workspace = true }
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-wasm-bindgen = { workspace = true }
-wasm-bindgen-futures = { workspace = true }
-js-sys = { workspace = true }
-web-sys = { workspace = true, features = [
-    "Window",
-    "Document",
-    "Element",
-    "HtmlElement",
-    "HtmlAnchorElement",
-    "HtmlInputElement",
-    "Blob",
-    "BlobPropertyBag",
-    "Url",
-    "Navigator",
-    "Clipboard",
-    "ClipboardItem",
-    "File",
-    "FileList",
-    "FileReader",
-    "Event",
-    "EventTarget",
-    "Node",
-] }
-
 [dev-dependencies]
 egui = { version = "0.33.0", default-features = false, features = ["default_fonts"] }
 serde_json = { workspace = true, features = ["float_roundtrip"] }
-
-[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
-wasm-bindgen-test = { workspace = true }
 
 [lints.rust]
 missing_docs = "warn"

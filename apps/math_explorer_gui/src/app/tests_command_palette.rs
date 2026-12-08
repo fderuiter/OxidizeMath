@@ -265,8 +265,8 @@ fn test_command_palette_generate_tool_navigation_screenshot() {
             vec![[0.0, 16.0], [1.0, 9.0], [2.0, 4.0], [3.0, 1.0]],
         ),
     ];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write("/tmp/command_palette_tool_navigation.png", png_data);
     }
 }

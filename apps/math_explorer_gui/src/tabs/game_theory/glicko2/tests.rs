@@ -149,12 +149,12 @@ fn test_glicko2_render_all_four_plot_modes_and_manual_round_commit() {
         Glicko2PlotMode::SequentialDrift,
     ] {
         tool.plot_mode = mode;
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::PlotFrameCapture::clear(&ctx);
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
             tool.show(ctx);
         });
         assert!(
-            !egui_plot::get_last_plot_datasets().is_empty(),
+            !egui_plot::PlotFrameCapture::datasets(&ctx).is_empty(),
             "Plot mode {mode:?} must emit datasets for figure/CSV export"
         );
     }

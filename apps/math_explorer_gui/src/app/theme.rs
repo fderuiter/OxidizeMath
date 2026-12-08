@@ -283,7 +283,7 @@ pub fn sync_document_theme(theme: ThemeMode) {
 
 /// Extracts an explicit [`ThemeMode`] from valid raw `AppState` or versioned `WorkspaceEnvelope` JSON.
 pub(crate) fn extract_explicit_theme_from_json(json_str: &str) -> Option<ThemeMode> {
-    let cleaned = egui_plot::export::strip_utf8_bom(json_str);
+    let cleaned = plot_workbench::export::strip_utf8_bom(json_str);
     let val: serde_json::Value = serde_json::from_str(cleaned).ok()?;
     let theme_str = if val.get("schema_version").is_some() {
         val.get("app_state")?.get("theme")?.as_str()?

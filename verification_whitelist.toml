@@ -4,6 +4,23 @@ allowlist = [
     "egui_plot",
 ]
 
+[vendored_files]
+# Exact upstream vendored egui_plot source files exempt from 500-line, clone, and Clippy-bypass gates.
+# Any new file added inside crates/04_bindings/egui_plot/src/ is subject to full first-party governance.
+paths = [
+    "crates/04_bindings/egui_plot/src/axis.rs",
+    "crates/04_bindings/egui_plot/src/items/bar.rs",
+    "crates/04_bindings/egui_plot/src/items/box_elem.rs",
+    "crates/04_bindings/egui_plot/src/items/mod.rs",
+    "crates/04_bindings/egui_plot/src/items/rect_elem.rs",
+    "crates/04_bindings/egui_plot/src/items/values.rs",
+    "crates/04_bindings/egui_plot/src/legend.rs",
+    "crates/04_bindings/egui_plot/src/lib.rs",
+    "crates/04_bindings/egui_plot/src/memory.rs",
+    "crates/04_bindings/egui_plot/src/plot_ui.rs",
+    "crates/04_bindings/egui_plot/src/transform.rs",
+]
+
 [doc_verification.approved_ignore_fences]
 # Binary-only math_explorer_gui crate::, out-of-line tab mod, and egui widget snippets that cannot link into library doctests
 "docs/architecture/interactive_tool_walkthrough.md" = 6
@@ -71,6 +88,7 @@ unverified_modules = [
     "oxidize_core",
     "oxidize_wasm",
     "oxidizemath",
+    "plot_workbench",
     "scientific_metadata",
     "scientific_verification",
     "unified_verification",
@@ -176,7 +194,7 @@ path = "scientific_metadata:src/theory.rs"
 reason = "metadata"
 
 [[verify_suite.opt_outs]]
-path = "egui_plot:src/sidecar_3d_tests.rs"
+path = "plot_workbench:src/sidecar_3d_tests.rs"
 reason = "tests"
 
 [[verify_suite.opt_outs]]
@@ -343,6 +361,7 @@ exempt_crates = [
     "oxidize_core",
     "oxidize_wasm",
     "oxidizemath",
+    "plot_workbench",
     "scientific_metadata",
     "scientific_verification",
     "unified_verification",
@@ -372,7 +391,7 @@ min_total_density = 0.120
 "math_commons" = 2
 "pure_math" = 12
 "scientific_metadata" = 2
-"egui_plot" = 1
+"plot_workbench" = 1
 "math_explorer_gui" = 919
 
 [verification_debt.file_opt_out_caps]

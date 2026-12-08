@@ -136,9 +136,9 @@ fn assert_ode_budget_ui_and_export(tool: &mut OdeSolverTool) {
     );
 
     let datasets = tool.export_datasets();
-    let png = egui_plot::export::export_custom_png(
+    let png = plot_workbench::export::export_custom_png(
         &datasets,
-        &egui_plot::export::ExportOptions::default(),
+        &plot_workbench::export::ExportOptions::default(),
     )
     .expect("export budgeted ODE comparison PNG");
     assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
@@ -303,9 +303,9 @@ fn assert_255_node_ode_budget_atlas_and_png(
             <= MAX_ODE_SYNC_INSTRUCTIONS
     );
     assert!(eval_atlas(tool, ("k", "dt")));
-    let png = egui_plot::export::export_custom_png(
+    let png = plot_workbench::export::export_custom_png(
         &tool.export_datasets(),
-        &egui_plot::export::ExportOptions::default(),
+        &plot_workbench::export::ExportOptions::default(),
     )
     .expect("export 255-node budgeted ODE PNG");
     assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));

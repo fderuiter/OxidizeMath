@@ -184,7 +184,7 @@ fn test_capacity_fade_deferred_png_export_and_residuals_view() {
         ..Default::default()
     };
     let _ = ctx.run(raw, |ctx| {
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::PlotFrameCapture::clear(&ctx);
         fw.show_export_modal = true;
         fw.queue_export(crate::framework::ExportFormat::Png);
         fw.show(ctx, "capacity_fade_export_test");

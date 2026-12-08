@@ -219,7 +219,7 @@ impl HyperbolicBilliardsTool {
             }
         }
 
-        let modal_clear = egui_plot::active_top_modal_layer(ui.ctx()).is_none()
+        let modal_clear = plot_workbench::active_top_modal_layer(ui.ctx()).is_none()
             && !egui::Popup::is_any_open(ui.ctx());
         if response.has_focus() && modal_clear {
             let mut d_angle = 0.0;

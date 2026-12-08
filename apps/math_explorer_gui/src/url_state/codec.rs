@@ -359,7 +359,7 @@ pub(super) fn clamp_decoded_url_grid_state(
     tool: Option<&str>,
     json_str: &str,
 ) -> Result<String, String> {
-    let cleaned = egui_plot::export::strip_utf8_bom(json_str);
+    let cleaned = plot_workbench::export::strip_utf8_bom(json_str);
     let is_fluid = matches_tab_slug(tab, "fluid_dynamics", "Fluid Dynamics")
         || tool.is_some_and(|t| matches_tab_slug(t, "PotentialFlowTool", "Potential Flow"));
     let has_grid_key = cleaned.contains("\"u_resolution\"")

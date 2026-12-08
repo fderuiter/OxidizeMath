@@ -284,7 +284,9 @@ fn audit_member_sources(
                 success = false;
             }
 
-            if ctx.check_clippy_bypasses {
+            let file_clippy_exempt =
+                !ctx.check_clippy_bypasses && ctx.whitelist.is_vendored_file(&path);
+            if !file_clippy_exempt {
                 let mut clippy_visitor =
                     lint_policy::ClippyBypassVisitor::new(file_path, ctx.max_fn_lines);
                 clippy_visitor.visit_file(ast);

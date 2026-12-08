@@ -79,13 +79,25 @@ pub(crate) fn collect_rs_files_filtered<P: AsRef<Path>>(
 }
 
 pub fn check_file_lengths(members: &[String]) -> Vec<String> {
+    let whitelist = crate::whitelist::load_whitelist_or_default(
+        None,
+        crate::whitelist::WORKSPACE_WHITELIST_CANDIDATES,
+    );
+    check_file_lengths_with_whitelist(members, &whitelist)
+}
+
+pub(crate) fn check_file_lengths_with_whitelist(
+    members: &[String],
+    whitelist: &crate::whitelist::VerificationWhitelist,
+) -> Vec<String> {
     let mut exceeding = Vec::new();
 
-    for path in collect_files_by_extensions(
-        members,
-        &["rs", "js"],
-        &["target", "egui_plot", "dist", "node_modules"],
-    ) {
+    for path in
+        collect_files_by_extensions(members, &["rs", "js"], &["target", "dist", "node_modules"])
+    {
+        if whitelist.is_vendored_file(&path) {
+            continue;
+        }
         if let Ok(content) = fs::read_to_string(&path) {
             let lines = content.lines().count();
             if lines > 500 {
@@ -257,5 +269,27 @@ mod tests {
         let violations = check_file_lengths(&members);
         assert_eq!(violations.len(), 1);
         assert!(violations[0].contains("too_long.js"));
+    }
+
+    #[test]
+    fn test_check_file_lengths_rejects_unmanifested_egui_plot_file() {
+        let dir = test_utils::TempTestDir::new("test_vendored_file_lengths");
+        let long_rs = "// line\n".repeat(505);
+        let manifested = dir.join("crates/04_bindings/egui_plot/src/lib.rs");
+        let unmanifested = dir.join("crates/04_bindings/egui_plot/src/first_party_extra.rs");
+        fs::create_dir_all(manifested.parent().unwrap()).unwrap();
+        fs::write(&manifested, &long_rs).unwrap();
+        fs::write(&unmanifested, &long_rs).unwrap();
+
+        let whitelist = crate::whitelist::VerificationWhitelist {
+            vendored_files: Some(crate::whitelist::VendoredFilesConfig {
+                paths: vec!["crates/04_bindings/egui_plot/src/lib.rs".to_string()],
+            }),
+            ..Default::default()
+        };
+        let members = vec![dir.to_string_lossy().to_string()];
+        let violations = check_file_lengths_with_whitelist(&members, &whitelist);
+        assert_eq!(violations.len(), 1);
+        assert!(violations[0].contains("first_party_extra.rs"));
     }
 }

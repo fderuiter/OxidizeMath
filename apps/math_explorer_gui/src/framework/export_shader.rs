@@ -373,7 +373,7 @@ impl SimulationFramework {
             if let Some(egui_ctx) = ctx.cloned() {
                 let status_id =
                     egui::Id::new(("framework_action_bar_clipboard_status", self.instance_id));
-                egui_plot::export::copy_text_to_clipboard_with_callback(content, move |cb| {
+                plot_workbench::export::copy_text_to_clipboard_with_callback(content, move |cb| {
                     egui_ctx.data_mut(|d| {
                         let status = match cb {
                             Ok(()) => ActionBarExportStatus {
@@ -396,7 +396,7 @@ impl SimulationFramework {
                     egui_ctx.request_repaint();
                 })
             } else {
-                egui_plot::export::copy_text_to_clipboard(content)
+                plot_workbench::export::copy_text_to_clipboard(content)
             }
         }
     }

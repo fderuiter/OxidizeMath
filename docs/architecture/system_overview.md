@@ -41,7 +41,7 @@ graph TD
 
 ## Crate Dependency Topology
 
-The following Mermaid diagram shows the primary dependency graph across all 35 workspace crates:
+The following Mermaid diagram shows the primary dependency graph across all 36 workspace crates:
 
 ```mermaid
 graph TD
@@ -54,6 +54,7 @@ graph TD
 
     subgraph Tier_04_Bindings["crates/04_bindings"]
         Plot[egui_plot]
+        PlotWb[plot_workbench]
         Facade[oxidizemath]
         WasmSdk[oxidize_wasm]
         Explorer[math_explorer]
@@ -101,11 +102,11 @@ graph TD
     Xtask -.-> Verify
     Verify -.-> SciVerify & CoreCrate
     SciVerify -.-> AI & Phys & Bio & App & Clim & Eng & Epi & Pure & Pde & Opt & Commons & CoreCrate & Engine
-    MdTests -.-> Facade & WasmSdk & Explorer & Meta & CoreCrate & Registry & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Rng & Scalars
+    MdTests -.-> Facade & WasmSdk & Explorer & PlotWb & Meta & CoreCrate & Registry & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Rng & Scalars
 
     Cli --> Facade
-    GUI --> Explorer & Plot & Meta & Registry & Diag & Linalg & Opt & Sym & Commons & CoreCrate & Engine & Mem
-    Plot --> Opt & Commons
+    GUI --> Explorer & Plot & PlotWb & Meta & Registry & Diag & Linalg & Opt & Sym & Commons & CoreCrate & Engine & Mem
+    PlotWb --> Plot & Opt & Commons
     Explorer --> Facade
     WasmSdk --> Commons & Linalg & DiffEq & Pde & Spec & Sym & Scalars & Rng & MathDiag & Engine
     Facade --> AI & Phys & Bio & App & Clim & Eng & Epi & Pure
@@ -147,7 +148,7 @@ graph TD
 
 ## Workspace Crate Catalog
 
-The workspace contains all 35 member crates declared in `Cargo.toml`:
+The workspace contains all 36 member crates declared in `Cargo.toml`:
 
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
@@ -176,7 +177,8 @@ The workspace contains all 35 member crates declared in `Cargo.toml`:
 | `crates/03_domains/domain_engineering` | FMCW/MUSIC radar, battery degradation, and CNC/UART calculators | [domain_engineering](../../crates/03_domains/domain_engineering/README.md) |
 | `crates/03_domains/domain_epidemiology` | Compartmental disease transmission models | [domain_epidemiology](../../crates/03_domains/domain_epidemiology/README.md) |
 | `crates/03_domains/domain_physics` | Fluid dynamics, quantum, and MRI models | [domain_physics](../../crates/03_domains/domain_physics/README.md) |
-| `crates/04_bindings/egui_plot` | Interactive plotting library | [egui_plot](../../crates/04_bindings/egui_plot/Cargo.toml) |
+| `crates/04_bindings/egui_plot` | Vendored interactive plotting library | [egui_plot](../../crates/04_bindings/egui_plot/Cargo.toml) |
+| `crates/04_bindings/plot_workbench` | First-party plotting workbench (export, curve fitting, POI, LaTeX, data tables, persistence) | [plot_workbench](../../crates/04_bindings/plot_workbench/README.md) |
 | `crates/04_bindings/oxidizemath` | Primary `default = []` library facade unifying engines and domain modules | [oxidizemath](../../crates/04_bindings/oxidizemath/README.md) |
 | `crates/04_bindings/oxidize_wasm` | Standalone `wasm-bindgen` JS/TS WebAssembly numerical SDK wrapping Tier 2 engines | [oxidize_wasm](../../crates/04_bindings/oxidize_wasm/README.md) |
 | `crates/04_bindings/math_explorer` | Transitional compatibility facade re-exporting `oxidizemath` | [math_explorer](../../crates/04_bindings/math_explorer/README.md) |

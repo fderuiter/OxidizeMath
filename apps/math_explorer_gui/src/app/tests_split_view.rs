@@ -219,7 +219,7 @@ fn test_dual_pane_rendering_vertical() {
 
 #[test]
 fn test_generate_split_view_screenshots() {
-    let options = egui_plot::export::ExportOptions::default();
+    let options = plot_workbench::export::ExportOptions::default();
     let datasets_h = vec![
         (
             "Pane 1: Harmonic Oscillator (Primary)".to_string(),
@@ -240,7 +240,7 @@ fn test_generate_split_view_screenshots() {
                 .collect(),
         ),
     ];
-    if let Ok(png) = egui_plot::export::export_custom_png(&datasets_h, &options) {
+    if let Ok(png) = plot_workbench::export::export_custom_png(&datasets_h, &options) {
         let _ = std::fs::write("/tmp/dual_pane_split_horizontal.png", png);
     }
 
@@ -264,7 +264,7 @@ fn test_generate_split_view_screenshots() {
                 .collect(),
         ),
     ];
-    if let Ok(png) = egui_plot::export::export_custom_png(&datasets_v, &options) {
+    if let Ok(png) = plot_workbench::export::export_custom_png(&datasets_v, &options) {
         let _ = std::fs::write("/tmp/dual_pane_split_vertical.png", png);
     }
 }
@@ -402,7 +402,7 @@ fn test_same_domain_per_pane_sir_dataset_exports() {
             d1[1].1.clone(),
         ),
     ];
-    if let Ok(png) = egui_plot::export::export_custom_png(&combined, &Default::default()) {
+    if let Ok(png) = plot_workbench::export::export_custom_png(&combined, &Default::default()) {
         let _ = std::fs::write("/tmp/same_domain_split_sir_comparison.png", png);
     }
 }
@@ -429,7 +429,7 @@ fn test_same_domain_per_pane_fallback_plot_exports() {
         ));
     }
     run_split_frames(&ctx, &mut app, 2);
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::PlotFrameCapture::clear(&ctx);
     let r0 = app
         .pane_tab(0)
         .unwrap()

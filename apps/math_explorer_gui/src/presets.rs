@@ -91,7 +91,7 @@ pub fn deserialize_preset_envelope_bounded<T: for<'de> Deserialize<'de>>(
     target_name: &str,
     bounds: crate::framework::ToolStateBounds,
 ) -> Result<T, String> {
-    let cleaned = egui_plot::export::strip_utf8_bom(json_str);
+    let cleaned = plot_workbench::export::strip_utf8_bom(json_str);
     bounds.for_preset_envelope().validate_json(cleaned)?;
     let envelope: PresetWrapper<T> =
         serde_json::from_str(cleaned).map_err(|e| format!("Invalid JSON preset schema: {e}"))?;

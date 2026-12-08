@@ -7,9 +7,9 @@ use crate::accessibility::{announce_live_status, paint_canvas_focus_ring};
 use crate::app::palette::SemanticPalette;
 use crate::camera::Camera3D;
 use eframe::egui;
-use egui_plot::commands::{CommandRegistryData, CommandTrigger};
 use egui_plot::{Points, Polygon};
 use math_explorer::pure_math::differential_geometry::CotangentLaplacian;
+use plot_workbench::commands::{CommandRegistryData, CommandTrigger};
 use serde::{Deserialize, Serialize};
 
 /// Helper caption displayed beneath [`crate::plot3d_viewport::Plot3DViewport`] in Sculpt mode.

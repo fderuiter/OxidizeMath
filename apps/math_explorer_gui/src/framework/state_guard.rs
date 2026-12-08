@@ -187,20 +187,25 @@ impl SimulationFramework {
     fn check_captured_or_tool_divergence(
         &self,
     ) -> Result<(bool, Vec<(String, egui_plot::SharedPoints)>), DiagnosticReport> {
-        let has_plot_datasets = match egui_plot::check_last_plot_datasets_finite_skipping(
-            &self.current_valid_plot_datasets,
-        ) {
-            Ok(present) => present,
-            Err((series_name, axis, idx, bad_val)) => {
-                return Err(DiagnosticReport::new(
-                    0.0,
-                    idx,
-                    format!("{series_name}.{axis}"),
-                    format!(
-                        "Non-finite floating-point value ({bad_val}) encountered in plot dataset '{series_name}' at point index {idx}."
-                    ),
-                ));
+        let has_plot_datasets = if let Some(ctx) = self.last_ctx.as_ref() {
+            match egui_plot::PlotFrameCapture::check_datasets_finite_skipping(
+                ctx,
+                &self.current_valid_plot_datasets,
+            ) {
+                Ok(present) => present,
+                Err((series_name, axis, idx, bad_val)) => {
+                    return Err(DiagnosticReport::new(
+                        0.0,
+                        idx,
+                        format!("{series_name}.{axis}"),
+                        format!(
+                            "Non-finite floating-point value ({bad_val}) encountered in plot dataset '{series_name}' at point index {idx}."
+                        ),
+                    ));
+                }
             }
+        } else {
+            false
         };
         let mut tool_datasets = Vec::new();
         if let Some(tool) = &self.active_tool {
@@ -238,23 +243,29 @@ impl SimulationFramework {
             return;
         }
         let active_name = self.active_tool.as_ref().map(|t| t.name());
-        let plot_datasets_3d = egui_plot::get_last_plot_datasets_3d();
+        let plot_datasets_3d = self
+            .last_ctx
+            .as_ref()
+            .map(plot_workbench::get_last_plot_datasets_3d)
+            .unwrap_or_default();
         if !plot_datasets_3d.is_empty() {
             self.current_valid_plot_datasets_3d = plot_datasets_3d;
         }
         if has_plot_datasets {
-            let capture_hash = egui_plot::last_plot_capture_hash();
-            let same_capture = active_name.is_some_and(|name| {
-                self.rev_cache.last_plot_capture_hash == Some((name, capture_hash))
-            }) && !self.current_valid_plot_datasets.is_empty()
-                && self.sync_state.datasets_owner_tool == active_name;
-            if !same_capture {
-                let plot_datasets = egui_plot::get_last_plot_shared_datasets();
-                if !shared_datasets_ptr_eq(&plot_datasets, &self.current_valid_plot_datasets) {
-                    self.current_valid_plot_datasets = plot_datasets;
-                }
-                if let Some(name) = active_name {
-                    self.rev_cache.last_plot_capture_hash = Some((name, capture_hash));
+            if let Some(ctx) = self.last_ctx.as_ref() {
+                let capture_hash = egui_plot::PlotFrameCapture::capture_hash(ctx);
+                let same_capture = active_name.is_some_and(|name| {
+                    self.rev_cache.last_plot_capture_hash == Some((name, capture_hash))
+                }) && !self.current_valid_plot_datasets.is_empty()
+                    && self.sync_state.datasets_owner_tool == active_name;
+                if !same_capture {
+                    let plot_datasets = egui_plot::PlotFrameCapture::shared_datasets(ctx);
+                    if !shared_datasets_ptr_eq(&plot_datasets, &self.current_valid_plot_datasets) {
+                        self.current_valid_plot_datasets = plot_datasets;
+                    }
+                    if let Some(name) = active_name {
+                        self.rev_cache.last_plot_capture_hash = Some((name, capture_hash));
+                    }
                 }
             }
             self.sync_state.datasets_owner_tool = active_name;

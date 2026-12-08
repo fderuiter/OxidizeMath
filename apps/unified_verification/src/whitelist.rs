@@ -46,9 +46,36 @@ pub(crate) struct VerificationWhitelist {
     #[serde(default)]
     pub verify_suite: Option<VerifySuiteConfig>,
     #[serde(default)]
+    pub vendored_files: Option<VendoredFilesConfig>,
+    #[serde(default)]
     pub dead_code: Vec<DeadCodeEntry>,
     #[serde(default)]
     pub unused_dependencies: Vec<UnusedDependencyEntry>,
+}
+
+/// Explicit manifest of upstream vendored source files exempt from first-party
+/// file-length, clone-detection, and Clippy-bypass gates.
+#[derive(Deserialize, Debug, Clone, Default, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct VendoredFilesConfig {
+    /// Repository-relative paths to upstream vendored files.
+    #[serde(default)]
+    pub paths: Vec<String>,
+}
+
+impl VerificationWhitelist {
+    /// Returns `true` when `path` matches an explicit `[vendored_files].paths` entry.
+    pub(crate) fn is_vendored_file(&self, path: &Path) -> bool {
+        let Some(cfg) = &self.vendored_files else {
+            return false;
+        };
+        let norm = lossy_slash_path(path);
+        let clean = norm.trim_start_matches("./");
+        cfg.paths.iter().any(|entry| {
+            let e = entry.trim().trim_start_matches("./");
+            !e.is_empty() && (clean == e || clean.ends_with(&format!("/{e}")))
+        })
+    }
 }
 
 /// Configuration for `missing_docs` ratcheted caps loaded from `[missing_docs]`.
@@ -199,6 +226,14 @@ fn read_and_parse_whitelist(path: &Path) -> Result<VerificationWhitelist, String
     }
     if let Some(cfg) = &parsed.security {
         security::validate_security_config(cfg, path)?;
+    }
+    if let Some(cfg) = &parsed.vendored_files {
+        if cfg.paths.iter().any(|p| p.trim().is_empty()) {
+            return Err(format!(
+                "Invalid [vendored_files] paths in {}: entries must be non-empty",
+                path.display()
+            ));
+        }
     }
     if let Some(fences) = parsed
         .doc_verification

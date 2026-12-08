@@ -102,9 +102,9 @@ fn test_export_promoted_curve_solver_fits_png() {
             vec![[root_t, -0.08], [root_t, 0.08]],
         ),
     ];
-    let png = egui_plot::export::export_custom_png(
+    let png = plot_workbench::export::export_custom_png(
         &datasets,
-        &egui_plot::export::ExportOptions::default(),
+        &plot_workbench::export::ExportOptions::default(),
     )
     .expect("export sinusoidal fit png");
     assert!(!png.is_empty());

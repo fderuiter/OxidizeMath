@@ -163,11 +163,11 @@ fn test_playground_canvas_accesskit_keyboard_and_step_simulation() {
 }
 
 fn export_verification_pngs(mod_tool: &mut ModularInvariantsTool) {
-    let opts = egui_plot::export::ExportOptions::default();
+    let opts = plot_workbench::export::ExportOptions::default();
     mod_tool.state.view_mode = ModularPlotMode::HasseWeilTraces;
     mod_tool.state.max_prime = 251;
     mod_tool.recompute();
-    if let Ok(png) = egui_plot::export::export_custom_png(&mod_tool.export_datasets(), &opts) {
+    if let Ok(png) = plot_workbench::export::export_custom_png(&mod_tool.export_datasets(), &opts) {
         let _ = std::fs::write("/tmp/elliptic_hasse_weil_preview.png", png);
     }
 
@@ -175,7 +175,7 @@ fn export_verification_pngs(mod_tool: &mut ModularInvariantsTool) {
     mod_tool.state.q_series_kind = ModularQSeriesKind::RamanujanDelta;
     mod_tool.state.q_precision = 14;
     mod_tool.recompute();
-    if let Ok(png) = egui_plot::export::export_custom_png(&mod_tool.export_datasets(), &opts) {
+    if let Ok(png) = plot_workbench::export::export_custom_png(&mod_tool.export_datasets(), &opts) {
         let _ = std::fs::write("/tmp/elliptic_modular_qseries_preview.png", png);
     }
 
@@ -185,11 +185,13 @@ fn export_verification_pngs(mod_tool: &mut ModularInvariantsTool) {
     play_tool.state.mod_b = 1;
     play_tool.state.scalar_k = 8;
     play_tool.rebuild_lattice();
-    if let Ok(png) = egui_plot::export::export_custom_png(&play_tool.export_datasets(), &opts) {
+    if let Ok(png) = plot_workbench::export::export_custom_png(&play_tool.export_datasets(), &opts)
+    {
         let _ = std::fs::write("/tmp/elliptic_torus_orbit_preview.png", png);
     }
     play_tool.state.field_mode = CurveFieldMode::Real;
-    if let Ok(png) = egui_plot::export::export_custom_png(&play_tool.export_datasets(), &opts) {
+    if let Ok(png) = plot_workbench::export::export_custom_png(&play_tool.export_datasets(), &opts)
+    {
         let _ = std::fs::write("/tmp/elliptic_real_chord_preview.png", png);
     }
 }

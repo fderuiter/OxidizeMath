@@ -374,7 +374,9 @@ fn assert_copy_share_link_registered_in_cmd_registry(
 
     let registry = ctx
         .data(|d| {
-            d.get_temp::<egui_plot::commands::CommandRegistryData>(egui::Id::new("CMD_REGISTRY"))
+            d.get_temp::<plot_workbench::commands::CommandRegistryData>(egui::Id::new(
+                "CMD_REGISTRY",
+            ))
         })
         .expect("CMD_REGISTRY must be populated during update");
     assert!(

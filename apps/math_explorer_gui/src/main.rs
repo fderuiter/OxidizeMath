@@ -71,7 +71,7 @@ pub mod web_io;
 #[cfg(target_arch = "wasm32")]
 mod webgl_recovery;
 
-pub use egui_plot::{ModalFrameContext, ModalLifecycle};
+pub use plot_workbench::{ModalFrameContext, ModalLifecycle};
 
 use app::MathExplorerApp;
 pub(crate) use wasm_startup::*;

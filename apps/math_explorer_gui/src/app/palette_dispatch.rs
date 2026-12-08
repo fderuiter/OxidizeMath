@@ -403,7 +403,7 @@ impl MathExplorerApp {
     }
 
     fn execute_dispatched_widget_action(ctx: &egui::Context, action: PaletteAction) {
-        use egui_plot::{
+        use plot_workbench::{
             commands::CommandRegistryData, dispatch_plot_ui_action, DispatchedPlotUiAction, FitType,
         };
         use PaletteAction as A;

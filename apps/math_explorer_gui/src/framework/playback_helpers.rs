@@ -12,7 +12,7 @@ pub(super) fn register_shortcut_metadata(
     can_step: bool,
     can_step_back: bool,
 ) {
-    use egui_plot::commands::{CommandRegistryData, CommandTrigger};
+    use plot_workbench::commands::{CommandRegistryData, CommandTrigger};
     if can_toggle {
         CommandRegistryData::register(
             ctx,
@@ -62,7 +62,7 @@ pub(super) fn take_dispatched_playback_action(
     can_reset: bool,
     timeline: Option<TimelineMetadata>,
 ) -> Option<PlaybackAction> {
-    use egui_plot::commands::CommandRegistryData;
+    use plot_workbench::commands::CommandRegistryData;
     if !CommandRegistryData::has_pending_dispatch(ctx, "Simulation Playback") {
         return None;
     }

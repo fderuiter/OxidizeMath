@@ -167,8 +167,8 @@ fn test_starter_cards_for_all_registered_domains() {
             .map(|(i, &d)| [i as f64, get_starter_cards_for_domain(d, &[]).len() as f64])
             .collect(),
     )];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write("/tmp/federated_preset_inventory_preview.png", png_data);
     }
 }

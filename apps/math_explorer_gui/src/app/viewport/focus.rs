@@ -115,19 +115,19 @@ pub(crate) fn register_and_handle_pane_focus_shortcuts(
     app: &mut MathExplorerApp,
     ctx: &egui::Context,
 ) {
-    egui_plot::commands::CommandRegistryData::register(
+    plot_workbench::commands::CommandRegistryData::register(
         ctx,
         "Focus Next Pane",
         "Move keyboard focus to the next viewport pane",
-        egui_plot::commands::CommandTrigger::Key(egui::Key::F6),
+        plot_workbench::commands::CommandTrigger::Key(egui::Key::F6),
         false,
         "Viewport",
     );
-    egui_plot::commands::CommandRegistryData::register(
+    plot_workbench::commands::CommandRegistryData::register(
         ctx,
         "Focus Previous Pane",
         "Move keyboard focus to the previous viewport pane",
-        egui_plot::commands::CommandTrigger::Shortcut(egui::Modifiers::SHIFT, egui::Key::F6),
+        plot_workbench::commands::CommandTrigger::Shortcut(egui::Modifiers::SHIFT, egui::Key::F6),
         false,
         "Viewport",
     );
@@ -136,7 +136,7 @@ pub(crate) fn register_and_handle_pane_focus_shortcuts(
         || app.show_starter_gallery
         || app.show_help_menu
         || egui::Popup::is_any_open(ctx)
-        || egui_plot::active_top_modal_layer(ctx).is_some();
+        || plot_workbench::active_top_modal_layer(ctx).is_some();
     if modal_blocked {
         return;
     }
@@ -165,7 +165,7 @@ pub(super) fn sync_focused_pane_from_widget_focus(
         || app.show_starter_gallery
         || app.show_help_menu
         || egui::Popup::is_any_open(ctx)
-        || egui_plot::active_top_modal_layer(ctx).is_some();
+        || plot_workbench::active_top_modal_layer(ctx).is_some();
     let sash_active =
         app.is_dragging_divider || app.dragging_quad_axes != (false, false) || sash_focused;
 
@@ -197,7 +197,7 @@ pub(super) fn begin_pending_pane_focus(ctx: &egui::Context, should_focus_this_pa
     if !should_focus_this_pane {
         return;
     }
-    egui_plot::a11y::tooltip::set_programmatic_focus_tooltip_suppressed(ctx, true);
+    plot_workbench::a11y::tooltip::set_programmatic_focus_tooltip_suppressed(ctx, true);
     ctx.memory_mut(|m| {
         if let Some(prev) = m.focused() {
             m.surrender_focus(prev);
@@ -215,7 +215,7 @@ pub(super) fn finish_pending_pane_focus(
     if !should_focus_this_pane {
         return;
     }
-    egui_plot::a11y::tooltip::set_programmatic_focus_tooltip_suppressed(ctx, false);
+    plot_workbench::a11y::tooltip::set_programmatic_focus_tooltip_suppressed(ctx, false);
     ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
     let blocked_by_closing_modal =
         ctx.memory(|m| m.focused().is_none() && m.top_modal_layer().is_some());
@@ -322,5 +322,5 @@ pub(super) fn with_pane_scoped_input<R>(
             .unwrap_or(0);
         !shell_focused && pane_idx == active_pane
     });
-    egui_plot::with_masked_pane_input(ctx, allow_input, f)
+    plot_workbench::with_masked_pane_input(ctx, allow_input, f)
 }

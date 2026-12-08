@@ -5,8 +5,8 @@
 // [cite:graph_parameters_rust]
 
 use eframe::egui::{self, EventFilter, Key, Modifiers, Pos2, Rect, Shape};
-use egui_plot::focus_ring_stroke;
 use math_explorer::math_kernel::types::flatten_2d_index;
+use plot_workbench::focus_ring_stroke;
 
 pub(crate) use super::sculpt_codec::*;
 use super::{ChladniWaveTankTool, GRID_SIZE};

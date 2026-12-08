@@ -299,6 +299,11 @@ fn test_missing_or_custom_lints_table_rejected_for_first_party_crates() {
 fn test_vendored_egui_plot_lints_exemption_conditions() {
     let dir = TempTestDir::new("policy_audit_egui_plot");
     let whitelist_file = dir.join("verification_whitelist.toml");
+    fs::write(
+        &whitelist_file,
+        "[vendored_files]\npaths = [\"egui_plot/src/lib.rs\"]\n",
+    )
+    .unwrap();
 
     let vendored = write_member_crate(
         &dir,
@@ -314,6 +319,19 @@ fn test_vendored_egui_plot_lints_exemption_conditions() {
         &[vendored.as_str()],
         &whitelist_file
     ));
+
+    // Unmanifested file inside egui_plot with a Clippy bypass must be rejected
+    let unmanifested = dir.join("egui_plot/src/first_party_extra.rs");
+    fs::write(
+        &unmanifested,
+        "#[allow(clippy::too_many_lines)]\npub fn helper() {}\n",
+    )
+    .unwrap();
+    assert!(!run_policy_audit_with_whitelist(
+        &[vendored.as_str()],
+        &whitelist_file
+    ));
+    fs::remove_file(&unmanifested).unwrap();
 
     // Missing [lints.clippy] revokes the vendored egui_plot exemption
     fs::write(

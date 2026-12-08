@@ -157,12 +157,10 @@ fn test_sir_epidemic_peak_and_logistic_fit_r2() {
     assert!(peak_day > 10.0 && peak_day < 40.0);
     assert!(peak_infected >= max_sample - 1e-6);
 
-    let fit = math_explorer::fit::fit_model(
-        &tool.r_points[..],
-        math_explorer::fit::FitModel::Logistic,
-        false,
-    )
-    .expect("SIR Recovered logistic fit");
+    let r_pairs: Vec<[f64; 2]> = tool.r_points.iter().map(|p| [p.x, p.y]).collect();
+    let fit =
+        math_explorer::fit::fit_model(&r_pairs, math_explorer::fit::FitModel::Logistic, false)
+            .expect("SIR Recovered logistic fit");
     assert!(
         fit.r_squared >= 0.99,
         "SIR Recovered Logistic R^2 = {}",
@@ -232,7 +230,7 @@ fn test_sir_100k_steps_decimates_display_polylines_and_preserves_peak_and_export
 
     let ctx = egui::Context::default();
     let _ = ctx.run(egui::RawInput::default(), |c| tool.show(c));
-    let plot_datasets = egui_plot::get_last_plot_datasets();
+    let plot_datasets = egui_plot::PlotFrameCapture::datasets(&ctx);
     assert!(plot_datasets
         .iter()
         .all(|(_, pts)| pts.len() <= crate::framework::MAX_DISPLAY_POLYLINE_POINTS));
@@ -260,7 +258,7 @@ fn test_sir_forked_100k_steps_decimates_both_branches_and_exports_full_series() 
 
     let ctx = egui::Context::default();
     let _ = ctx.run(egui::RawInput::default(), |c| tool.show(c));
-    let plot_datasets = egui_plot::get_last_plot_datasets();
+    let plot_datasets = egui_plot::PlotFrameCapture::datasets(&ctx);
     assert_eq!(plot_datasets.len(), 6);
     assert!(plot_datasets.iter().all(|(_, pts)| pts.len() <= cap));
 

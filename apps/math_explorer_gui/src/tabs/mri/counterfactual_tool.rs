@@ -19,6 +19,7 @@ use egui_plot::{Line, PlotPoint};
 use math_explorer::physics::mri::bloch::BlochSimulator;
 use math_explorer::pure_math::analysis::ode::RungeKutta4;
 use nalgebra::Vector3;
+use plot_workbench::PlotUiCalloutExt as _;
 
 impl MriTool {
     pub(super) fn current_step_index(&self) -> usize {

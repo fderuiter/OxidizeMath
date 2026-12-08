@@ -11,8 +11,9 @@ use crate::framework::{
     PlaybackTransport, Plot3DViewport,
 };
 use eframe::egui::{self, Color32, CornerRadius, Stroke, Vec2};
-use egui_plot::{Callout, PlotPoint};
+use egui_plot::PlotPoint;
 use nalgebra::Vector3;
+use plot_workbench::{Callout, PlotUiCalloutExt as _};
 
 impl AttractorPlotter {
     pub(super) fn draw_side_panel(&mut self, parent_ui: &mut egui::Ui, ctx: &egui::Context) {

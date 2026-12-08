@@ -336,12 +336,7 @@ impl InteractiveTool for BlackHoleGeodesicWorkbench {
         Ok(())
     }
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let datasets = egui_plot::get_last_plot_datasets();
-        if datasets.is_empty() {
-            self.collect_geodesic_datasets()
-        } else {
-            datasets
-        }
+        self.collect_geodesic_datasets()
     }
     #[cfg(test)]
     fn as_any(&self) -> Option<&dyn std::any::Any> {

@@ -1,12 +1,12 @@
 //! Shared WCAG 2.2 SC 1.4.13 & SC 4.1.3 widget tooltip traits for `math_explorer_gui`.
 //!
 //! Delegates hover/focus persistence, modal-safe `Key::Escape` dismissal, single-shot
-//! entry speech, and action-announcement suppression to [`egui_plot::a11y`].
+//! entry speech, and action-announcement suppression to [`plot_workbench::a11y`].
 
 use eframe::egui::{Response, WidgetText};
 use scientific_metadata::theory::TheoryDescribable;
 
-pub use egui_plot::a11y::{
+pub use plot_workbench::a11y::{
     dismiss_widget_tooltip, is_action_announcement_active, is_tooltip_dismissed,
     layer_may_handle_escape, mark_tooltip_announced, set_action_announcement_active,
     show_accessible_widget_tooltip, ACTION_ANNOUNCED_KEY, TOOLTIP_ANNOUNCED_KEY,

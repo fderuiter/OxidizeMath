@@ -320,7 +320,7 @@ impl SimulationFramework {
             show_export_modal: false,
             show_code_export_modal: false,
             code_export_tab: super::CodeExportTab::default(),
-            export_options: egui_plot::export::ExportOptions::default(),
+            export_options: plot_workbench::export::ExportOptions::default(),
             export_bg_dark: true,
             export_gif_fps: 15,
             export_gif_frames: 20,
@@ -348,6 +348,7 @@ impl SimulationFramework {
             sync_state: FrameworkSyncState::default(),
             rev_cache: FrameworkRevisionCache::default(),
             atlas_host: super::atlas_host::FrameworkAtlasHost::default(),
+            last_ctx: None,
         };
         if !framework.available_tools.is_empty() {
             framework.select_tool(0);

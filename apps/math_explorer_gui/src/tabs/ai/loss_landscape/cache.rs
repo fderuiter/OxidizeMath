@@ -359,23 +359,13 @@ impl LossLandscapeTool {
     }
 
     pub(super) fn resolve_export_datasets_2d(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let live = egui_plot::get_last_plot_datasets();
-        if !live.is_empty() {
-            live
-        } else {
-            self.cold_datasets_2d()
-        }
+        self.cold_datasets_2d()
     }
 
     pub(super) fn resolve_export_datasets_3d(&self) -> Vec<(String, Vec<[f64; 3]>)> {
         if self.view_mode == super::LandscapeViewMode::Contour2D {
             return Vec::new();
         }
-        let live = egui_plot::get_last_plot_datasets_3d();
-        if !live.is_empty() {
-            live
-        } else {
-            self.cold_datasets_3d()
-        }
+        self.cold_datasets_3d()
     }
 }

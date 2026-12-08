@@ -26,6 +26,7 @@ members = [
     "crates/03_domains/domain_epidemiology",
     "crates/03_domains/domain_physics",
     "crates/04_bindings/egui_plot",
+    "crates/04_bindings/plot_workbench",
     "crates/04_bindings/oxidizemath",
     "crates/04_bindings/oxidize_wasm",
     "crates/04_bindings/math_explorer",

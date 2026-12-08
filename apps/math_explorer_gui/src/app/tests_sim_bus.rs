@@ -101,8 +101,8 @@ fn export_r0_intervention_plot(r0_bridged: f64, r0_spokes: f64, r0_severed: f64)
         "R0 Trajectory (Bridged vs Severed Hub)".to_string(),
         vec![[0.0, r0_bridged], [1.0, r0_spokes], [2.0, r0_severed]],
     )];
-    let opts = egui_plot::export::ExportOptions::default();
-    if let Ok(png) = egui_plot::export::export_custom_png(&datasets, &opts) {
+    let opts = plot_workbench::export::ExportOptions::default();
+    if let Ok(png) = plot_workbench::export::export_custom_png(&datasets, &opts) {
         let _ = std::fs::write("/tmp/shared_topology_intervention_comparison.png", png);
     }
 }

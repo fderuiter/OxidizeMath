@@ -178,8 +178,8 @@ fn test_generate_callout_screenshot() {
             vec![[3.15, 15.0]],
         ),
     ];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write("/tmp/ode_callout_pipeline.png", png);
     }
 }

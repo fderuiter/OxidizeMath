@@ -404,8 +404,9 @@ fn generate_verification_screenshot(path: &str, _title: &str, labels: &[&str]) {
             vec![[0.0, val], [1.0, val + 5.0], [2.0, val]],
         ));
     }
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&comparison_datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&comparison_datasets, &options)
+    {
         let _ = std::fs::write(path, png_data);
     }
 }

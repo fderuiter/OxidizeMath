@@ -8,7 +8,7 @@ use super::{Camera3D, CAMERA_3D_MAX_ANGLE_RAD, CAMERA_3D_ZOOM_MAX, CAMERA_3D_ZOO
 
 impl Camera3D {
     pub(super) fn apply_dispatched_camera_commands(&mut self, ctx: &egui::Context) {
-        use egui_plot::commands::CommandRegistryData;
+        use plot_workbench::commands::CommandRegistryData;
         if !CommandRegistryData::has_pending_dispatch(ctx, "Camera 3D") {
             return;
         }
@@ -45,7 +45,7 @@ impl Camera3D {
     }
 
     pub(super) fn register_camera_commands(&self, ui: &egui::Ui) {
-        use egui_plot::commands::{CommandRegistryData, CommandTrigger};
+        use plot_workbench::commands::{CommandRegistryData, CommandTrigger};
         let key_commands = [
             (egui::Key::W, "Pitch Up", "Rotate camera pitch upwards"),
             (egui::Key::S, "Pitch Down", "Rotate camera pitch downwards"),
@@ -99,7 +99,7 @@ impl Camera3D {
     }
 
     fn register_pan_commands(ctx: &egui::Context) {
-        use egui_plot::commands::{CommandRegistryData, CommandTrigger};
+        use plot_workbench::commands::{CommandRegistryData, CommandTrigger};
         let pan_commands = [
             (egui::Key::W, "Pan Up", "Pan 3D viewport upwards"),
             (egui::Key::S, "Pan Down", "Pan 3D viewport downwards"),

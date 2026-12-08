@@ -77,8 +77,8 @@ fn test_ode_autoscale_step_size_recovery() {
     assert!(tool.y_series.iter().all(|y| y.is_finite()));
 
     let datasets = tool.export_datasets();
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write("/tmp/ode_recovered_trajectory.png", png_data);
     }
 }

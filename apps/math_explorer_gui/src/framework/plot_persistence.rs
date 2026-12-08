@@ -17,8 +17,8 @@ use super::{
 /// Maximum number of distinct `Plot` keys persisted for a single tool.
 pub const MAX_PLOTS_PER_TOOL: usize = 16;
 
-/// Deterministically ordered map from `plot_key` to [`egui_plot::PlotOverlaySnapshot`].
-pub type ToolPlotSnapshotMap = BTreeMap<String, egui_plot::PlotOverlaySnapshot>;
+/// Deterministically ordered map from `plot_key` to [`plot_workbench::PlotOverlaySnapshot`].
+pub type ToolPlotSnapshotMap = BTreeMap<String, plot_workbench::PlotOverlaySnapshot>;
 
 /// Deterministically ordered map from tool identifier/name to [`ToolPlotSnapshotMap`].
 pub type SavedPlotStatesMap = BTreeMap<String, ToolPlotSnapshotMap>;
@@ -36,9 +36,9 @@ fn cap_tool_plot_map(plot_map: &mut ToolPlotSnapshotMap) -> Result<(), String> {
         snap.sanitize_and_validate()?;
         let pts: usize = snap.imported_datasets.iter().map(|d| d.points.len()).sum();
         let next_total = total_points.saturating_add(pts);
-        if next_total > egui_plot::snapshot::MAX_SNAPSHOT_TOTAL_POINTS {
+        if next_total > plot_workbench::snapshot::MAX_SNAPSHOT_TOTAL_POINTS {
             let allowed =
-                egui_plot::snapshot::MAX_SNAPSHOT_TOTAL_POINTS.saturating_sub(total_points);
+                plot_workbench::snapshot::MAX_SNAPSHOT_TOTAL_POINTS.saturating_sub(total_points);
             trim_snapshot_points(snap, allowed);
         }
         total_points = total_points
@@ -51,7 +51,7 @@ fn cap_tool_plot_map(plot_map: &mut ToolPlotSnapshotMap) -> Result<(), String> {
     Ok(())
 }
 
-fn trim_snapshot_points(snap: &mut egui_plot::PlotOverlaySnapshot, mut budget: usize) {
+fn trim_snapshot_points(snap: &mut plot_workbench::PlotOverlaySnapshot, mut budget: usize) {
     for ds in &mut snap.imported_datasets {
         if budget == 0 {
             ds.points.clear();
@@ -259,7 +259,7 @@ impl SimulationFramework {
             .as_ref()
             .and_then(|tool| self.saved_plot_states.get(tool.name()))
             .unwrap_or(&empty);
-        egui_plot::begin_plot_persistence_scope(
+        plot_workbench::begin_plot_persistence_scope(
             ctx,
             self.instance_id,
             self.plot_sync_generation,
@@ -268,7 +268,7 @@ impl SimulationFramework {
     }
 
     pub(super) fn end_plot_scope(&mut self, ctx: &egui::Context) {
-        let mut updated = egui_plot::end_plot_persistence_scope(ctx, self.instance_id);
+        let mut updated = plot_workbench::end_plot_persistence_scope(ctx, self.instance_id);
         let Some(tool_name) = self.active_tool.as_ref().map(|t| t.name()) else {
             return;
         };

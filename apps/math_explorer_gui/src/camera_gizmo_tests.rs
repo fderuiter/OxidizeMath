@@ -3,7 +3,8 @@
 use super::gizmo::GizmoAxis;
 use super::*;
 use eframe::egui;
-use egui_plot::{Line, ModalLifecycle, PlotMemory, PlotPoints};
+use egui_plot::{Line, PlotMemory, PlotPoints};
+use plot_workbench::ModalLifecycle;
 
 fn viewport_input(events: Vec<egui::Event>, dt: f32) -> egui::RawInput {
     egui::RawInput {
@@ -395,9 +396,9 @@ fn test_all_six_3d_tools_hide_2d_settings_and_preserve_exports() {
 
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::PlotFrameCapture::clear(&ctx);
         let out = ctx.run(viewport_input(Vec::new(), 1.0 / 60.0), |c| tool.show(c));
-        assert!(!egui_plot::get_last_plot_datasets().is_empty());
+        assert!(!egui_plot::PlotFrameCapture::datasets(&ctx).is_empty());
         let ak = out.platform_output.accesskit_update.expect("AccessKit");
         for (_, node) in &ak.nodes {
             let lbl = node.label().unwrap_or("");

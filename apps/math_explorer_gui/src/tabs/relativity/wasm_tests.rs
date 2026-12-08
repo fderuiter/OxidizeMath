@@ -74,7 +74,7 @@ fn wasm_relativity_tab_lensing_slingshot_audio_and_shader_exports() {
         ExportFormat::GlslShadertoy,
     ] {
         let _ = ctx.run(wasm_input(Vec::new()), |ctx| {
-            egui_plot::clear_last_plot_datasets();
+            egui_plot::PlotFrameCapture::clear(&ctx);
             fw.show_export_modal = true;
             fw.queue_export(fmt);
             fw.show(ctx, "wasm_relativity_export");

@@ -88,16 +88,16 @@ fn test_workbench_state_roundtrip_and_max_iterations_bounds() {
 #[test]
 fn test_workbench_exports_and_accesskit_canvas_labels() {
     let mut tool = MonteCarloWorkbenchTool::default();
-    let opts = egui_plot::export::ExportOptions::default();
+    let opts = plot_workbench::export::ExportOptions::default();
 
     for mode in WorkbenchViewMode::ALL {
         tool.view_mode = mode;
         assert!(!tool.export_datasets().is_empty());
         let prims = tool.export_plot_primitives();
         assert!(!prims.is_empty());
-        let img = egui_plot::export_primitives::render_primitives_image(&prims, &opts)
+        let img = plot_workbench::export_primitives::render_primitives_image(&prims, &opts)
             .expect("render primitives");
-        let png = egui_plot::export::color32_image_to_png(&img).expect("encode png");
+        let png = plot_workbench::export::color32_image_to_png(&img).expect("encode png");
         assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
         match mode {
             WorkbenchViewMode::ErrorDecayLogPlot => {

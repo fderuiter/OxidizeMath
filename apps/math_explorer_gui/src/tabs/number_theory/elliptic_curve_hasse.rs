@@ -8,9 +8,9 @@ use crate::app::SemanticPalette;
 use crate::framework::{InteractiveTool, PlaybackAction, PlaybackTransport};
 use crate::web_io::PlatformInstant;
 use eframe::egui;
-use egui_plot::export_primitives::ExportPrimitive;
 use egui_plot::{Legend, Line, MarkerShape, Plot, PlotPoint, PlotPoints, Points};
 use math_explorer::pure_math::elliptic_curves::{AffinePointFp, HasseSweepEntry};
+use plot_workbench::export_primitives::ExportPrimitive;
 
 use super::elliptic_curve_canvas::TorusCanvasOutcome;
 use super::elliptic_curve_playground::{

@@ -19,7 +19,8 @@ pub struct PlotUi<'a> {
 }
 
 impl<'a> PlotUi<'a> {
-    pub(crate) fn auto_color(&mut self) -> Color32 {
+    /// Returns the next automatic color from the plot's color cycle.
+    pub fn auto_color(&mut self) -> Color32 {
         let i = self.next_auto_color_idx;
         self.next_auto_color_idx += 1;
         let golden_ratio = (5.0_f32.sqrt() - 1.0) / 2.0; // 0.61803398875
@@ -223,17 +224,9 @@ impl<'a> PlotUi<'a> {
         self.items.push(Box::new(text));
     }
 
-    /// Add a callout annotation.
-    pub fn callout(&mut self, mut callout: crate::Callout) {
-        if callout.text.is_empty() {
-            return;
-        }
-
-        if callout.leader_stroke.color == Color32::TRANSPARENT {
-            callout.leader_stroke.color = self.auto_color();
-        }
-
-        self.items.push(Box::new(callout));
+    /// Allocates the next automatic plot series color.
+    pub fn next_auto_color(&mut self) -> Color32 {
+        self.auto_color()
     }
 
     /// Add data points.

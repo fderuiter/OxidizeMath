@@ -11,10 +11,10 @@ use crate::accessibility::{
 };
 use crate::app::SemanticPalette;
 use eframe::egui;
-use egui_plot::commands::{CommandRegistryData, CommandTrigger};
 use math_explorer::pure_math::elliptic_curves::{
     CurvePoint, PrimeWeierstrassCurve, WeierstrassCurve,
 };
+use plot_workbench::commands::{CommandRegistryData, CommandTrigger};
 
 pub(crate) const REAL_VIEW_LIMIT: f64 = 4.5;
 

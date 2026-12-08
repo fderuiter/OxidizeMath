@@ -193,8 +193,8 @@ fn test_bet_size_default_populates_growth_curve_and_kelly_markers() {
             .all(|(_, pts)| !pts.is_empty()
                 && pts.iter().all(|[x, y]| x.is_finite() && y.is_finite()))
     );
-    assert!(egui_plot::export::format_csv(&datasets).contains("Expected Growth Rate g(f)"));
-    assert!(egui_plot::export::format_json(&datasets).contains("\"Full Kelly (1.00 f*)\""));
+    assert!(plot_workbench::export::format_csv(&datasets).contains("Expected Growth Rate g(f)"));
+    assert!(plot_workbench::export::format_json(&datasets).contains("\"Full Kelly (1.00 f*)\""));
 }
 
 #[test]

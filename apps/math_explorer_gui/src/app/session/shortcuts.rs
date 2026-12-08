@@ -1,7 +1,7 @@
 use super::{SessionLifecycleState, WorkspaceSessionManager};
 use crate::app::MathExplorerApp;
 use eframe::egui;
-use egui_plot::commands::{CommandRegistryData, CommandTrigger};
+use plot_workbench::commands::{CommandRegistryData, CommandTrigger};
 
 const WORKSPACE_HISTORY_BRIDGE_ID: &str = "WORKSPACE_HISTORY_BRIDGE";
 
@@ -136,7 +136,7 @@ impl MathExplorerApp {
             || self.show_starter_gallery
             || self.show_help_menu
             || egui::Popup::is_any_open(ctx)
-            || egui_plot::active_top_modal_layer(ctx).is_some()
+            || plot_workbench::active_top_modal_layer(ctx).is_some()
         {
             return true;
         }

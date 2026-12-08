@@ -267,7 +267,7 @@ pub fn copy_share_url_to_clipboard(
         let cb_cell = std::rc::Rc::new(std::cell::RefCell::new(Some(on_result)));
         let cb_inner = std::rc::Rc::clone(&cb_cell);
         let sync_res =
-            egui_plot::export::copy_text_to_clipboard_with_callback(&share_url, move |res| {
+            plot_workbench::export::copy_text_to_clipboard_with_callback(&share_url, move |res| {
                 if let Some(cb) = cb_inner.borrow_mut().take() {
                     cb(res);
                 }

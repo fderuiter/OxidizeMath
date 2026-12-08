@@ -138,14 +138,17 @@ fn test_presets_csv_svg_and_url_roundtrip() {
             .expect("starter preset must load cleanly");
         let datasets = lab.export_datasets();
         assert!(!datasets.is_empty(), "Preset must yield non-empty datasets");
-        let csv_text = egui_plot::export::format_csv(&datasets);
+        let csv_text = plot_workbench::export::format_csv(&datasets);
         assert!(csv_text.contains("Poincare Orbit 1"));
-        let parsed_csv = egui_plot::parse_csv(&csv_text);
+        let parsed_csv = plot_workbench::parse_csv(&csv_text);
         assert!(!parsed_csv.is_empty());
 
         let prims = lab.export_plot_primitives();
-        let svg = egui_plot::export_primitives_svg(&prims, &egui_plot::ExportOptions::default())
-            .expect("SVG export");
+        let svg = plot_workbench::export_primitives_svg(
+            &prims,
+            &plot_workbench::ExportOptions::default(),
+        )
+        .expect("SVG export");
         assert!(svg.contains("<svg") && svg.contains("</svg>"));
     }
 
@@ -231,7 +234,7 @@ fn test_simulation_framework_exports_csv_json_png_svg_gif() {
         ExportFormat::Gif,
     ] {
         let _ = ctx.run(raw_viewport(), |ctx| {
-            egui_plot::clear_last_plot_datasets();
+            egui_plot::PlotFrameCapture::clear(&ctx);
             fw.queue_export(fmt);
             fw.show(ctx, "hamiltonian_export_fw");
         });

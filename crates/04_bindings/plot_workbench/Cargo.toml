@@ -1,0 +1,74 @@
+[package]
+name = "plot_workbench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "First-party interactive plotting workbench extensions (LaTeX layout, exports, curve fitting, overlays, 3D sidecars, and accessibility) built on egui_plot"
+license = "AGPL-3.0-or-later"
+
+[package.metadata.oxidize]
+tier = "04_bindings"
+release_role = "internal"
+facade_role = "none"
+traceability = false
+
+[features]
+default = []
+serde = [
+    "dep:serde",
+    "egui/serde",
+    "egui_plot/serde",
+    "engine_opt/serde",
+    "math_commons/serde",
+]
+test-instrumentation = []
+
+[dependencies]
+ahash = { version = "0.8.11", default-features = false, features = ["no-rng", "std"] }
+egui = { version = "0.33.0", default-features = false, features = ["accesskit"] }
+egui_plot = { path = "../egui_plot" }
+emath = { version = "0.33.0", default-features = false }
+engine_opt = { path = "../../02_engines/engine_opt" }
+math_commons = { path = "../../01_pure/math_commons" }
+serde = { workspace = true, optional = true }
+png = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["gif", "png"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rfd = { workspace = true }
+arboard = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+js-sys = { workspace = true }
+web-sys = { workspace = true, features = [
+    "Window",
+    "Document",
+    "Element",
+    "HtmlElement",
+    "HtmlAnchorElement",
+    "HtmlInputElement",
+    "Blob",
+    "BlobPropertyBag",
+    "Url",
+    "Navigator",
+    "Clipboard",
+    "ClipboardItem",
+    "File",
+    "FileList",
+    "FileReader",
+    "Event",
+    "EventTarget",
+    "Node",
+] }
+
+[dev-dependencies]
+egui = { version = "0.33.0", default-features = false, features = ["default_fonts"] }
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = { workspace = true }
+
+[lints]
+workspace = true

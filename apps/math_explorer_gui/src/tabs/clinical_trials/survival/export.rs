@@ -203,8 +203,8 @@ pub fn render_survival_svg(tool: &SurvivalAnalysisTool) -> Result<String, String
             .map(|arm| (format!("{} S(t)", arm.name), arm.build_step_points()))
             .collect()
     };
-    let opts = egui_plot::export::ExportOptions::default();
-    egui_plot::export::export_custom_svg(&step_datasets, &opts)
+    let opts = plot_workbench::export::ExportOptions::default();
+    plot_workbench::export::export_custom_svg(&step_datasets, &opts)
 }
 
 // [cite:clinical_trials_statistics]

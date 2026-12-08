@@ -207,8 +207,8 @@ fn test_unified_tools_render_non_empty_panels_on_frame_zero() {
                     ("Seeded |psi(x, 0)|^2".to_string(), psi_pts),
                     ("Scaled V(x)".to_string(), pot_pts),
                 ];
-                let opts = egui_plot::export::ExportOptions::default();
-                if let Ok(png) = egui_plot::export::export_custom_png(&datasets, &opts) {
+                let opts = plot_workbench::export::ExportOptions::default();
+                if let Ok(png) = plot_workbench::export::export_custom_png(&datasets, &opts) {
                     let _ = std::fs::write("/tmp/seeded_wavepacket_frame_zero.png", png);
                 }
             }

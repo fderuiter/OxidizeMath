@@ -1411,22 +1411,11 @@ name = "egui_plot"
 version = "0.34.1"
 dependencies = [
  "ahash",
- "arboard",
  "document-features",
  "egui",
  "emath",
- "engine_opt",
- "image",
- "js-sys",
- "math_commons",
- "png",
- "rfd",
  "serde",
  "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "wasm-bindgen-test",
- "web-sys",
 ]
 
 [[package]]
@@ -2693,6 +2682,7 @@ dependencies = [
  "oxidize_core",
  "oxidize_wasm",
  "oxidizemath",
+ "plot_workbench",
  "pure_math",
  "scientific_metadata",
  "serde",
@@ -2766,6 +2756,7 @@ dependencies = [
  "num-complex",
  "oxidize_core",
  "petgraph",
+ "plot_workbench",
  "png",
  "rand 0.8.8",
  "rfd",
@@ -3666,6 +3657,29 @@ name = "plain"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
+
+[[package]]
+name = "plot_workbench"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "arboard",
+ "egui",
+ "egui_plot",
+ "emath",
+ "engine_opt",
+ "image",
+ "js-sys",
+ "math_commons",
+ "png",
+ "rfd",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm-bindgen-test",
+ "web-sys",
+]
 
 [[package]]
 name = "png"

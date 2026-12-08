@@ -34,16 +34,16 @@ fn resolve_perf_screenshot_path(output_path: &str) -> std::path::PathBuf {
     }
 }
 
-fn maybe_write_perf_screenshot(output_path: &str) {
+fn maybe_write_perf_screenshot(ctx: &egui::Context, output_path: &str) {
     if std::env::var_os("OXIDIZE_GENERATE_PERF_SCREENSHOTS").is_some() {
-        let opts = egui_plot::export::ExportOptions {
+        let opts = plot_workbench::export::ExportOptions {
             width: 1000,
             height: 600,
             ..Default::default()
         };
-        let prms = egui_plot::get_last_plot_primitives();
-        let img = egui_plot::render_primitives_image(&prms, &opts).expect("render image");
-        let png = egui_plot::color32_image_to_png(&img).expect("encode PNG");
+        let prms = plot_workbench::get_last_plot_primitives(ctx);
+        let img = plot_workbench::render_primitives_image(&prms, &opts).expect("render image");
+        let png = plot_workbench::color32_image_to_png(&img).expect("encode PNG");
         let target = resolve_perf_screenshot_path(output_path);
         std::fs::write(&target, png).expect("write verification PNG");
     }
@@ -75,8 +75,6 @@ fn measure_warmed_sir_frames(
     len: usize,
     bench_id: &str,
 ) -> (SimulationFramework, f64, usize, usize) {
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::clear_last_plot_primitives();
     let mut framework = SimulationFramework::new("epidemiology");
     assert!(framework.select_tool_by_name("SirTool"));
     framework.active_tool = Some(Box::new(build_borrowed_sir_tool(len)));
@@ -108,7 +106,7 @@ fn test_idle_frames_zero_series_clones_400k_borrowed_points() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let (_, _, _, baseline_bytes) = measure_warmed_sir_frames(8_192, "sir_8k_bench");
-    let (framework, avg_ms, alloc_count, alloc_bytes) =
+    let (mut framework, avg_ms, alloc_count, alloc_bytes) =
         measure_warmed_sir_frames(400_002, "sir_400k_bench");
 
     let snap = framework
@@ -143,7 +141,10 @@ fn test_idle_frames_zero_series_clones_400k_borrowed_points() {
             "Idle 400,002-point frame took {avg_ms:.3} ms"
         );
     }
-    maybe_write_perf_screenshot("/tmp/sir_shared_series_verification.png");
+    maybe_write_perf_screenshot(
+        &framework.test_ctx(),
+        "/tmp/sir_shared_series_verification.png",
+    );
 }
 
 #[cfg(feature = "pure_math")]
@@ -179,8 +180,6 @@ fn measure_warmed_ode_frames(
     exact_len: usize,
     bench_id: &str,
 ) -> (SimulationFramework, f64, usize, usize) {
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::clear_last_plot_primitives();
     let mut framework = SimulationFramework::new("analysis");
     assert!(framework.select_tool_by_name("OdeSolverTool"));
     framework.active_tool = Some(Box::new(build_three_ode_comparison_tool(exact_len)));
@@ -237,7 +236,7 @@ fn test_idle_frames_zero_series_clones_three_200k_ode_comparison_series() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let (_, _, _, baseline_bytes) = measure_warmed_ode_frames(8_192, "ode_3x8k_bench");
-    let (framework, avg_ms, alloc_count, alloc_bytes) =
+    let (mut framework, avg_ms, alloc_count, alloc_bytes) =
         measure_warmed_ode_frames(200_002, "ode_3x200k_bench");
 
     assert_ode_3x200k_snapshot(&framework);
@@ -255,7 +254,10 @@ fn test_idle_frames_zero_series_clones_three_200k_ode_comparison_series() {
             "Idle 3x200,002 ODE frame took {avg_ms:.3} ms"
         );
     }
-    maybe_write_perf_screenshot("/tmp/ode_shared_comparison_verification.png");
+    maybe_write_perf_screenshot(
+        &framework.test_ctx(),
+        "/tmp/ode_shared_comparison_verification.png",
+    );
 }
 
 #[cfg(feature = "pure_math")]
@@ -264,8 +266,6 @@ fn test_shared_datasets_preserve_csv_json_and_divergence_rollback() {
     let _guard = crate::reflective_ui::tests::TEST_MUTEX
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::clear_last_plot_primitives();
 
     let mut framework = SimulationFramework::new("analysis");
     assert!(framework.select_tool_by_name("OdeSolverTool"));
@@ -273,48 +273,55 @@ fn test_shared_datasets_preserve_csv_json_and_divergence_rollback() {
     let input = frame_input();
     let _ = ctx.run(input.clone(), |c| framework.show(c, "ode_parity"));
 
-    let ds_frame1 = egui_plot::get_last_plot_datasets();
-    let prms_frame1 = egui_plot::get_last_plot_primitives();
-    let csv_before = egui_plot::export::format_csv(&ds_frame1);
-    let json_before = egui_plot::export::format_json(&ds_frame1);
-    let opts = egui_plot::export::ExportOptions::default();
-    let svg_before = egui_plot::export::export_custom_svg(&ds_frame1, &opts).expect("svg export");
-    let png_before = egui_plot::export::export_custom_png(&ds_frame1, &opts).expect("png export");
+    let ds_frame1 = egui_plot::PlotFrameCapture::datasets(&ctx);
+    let prms_frame1 = plot_workbench::get_last_plot_primitives(&ctx);
+    let csv_before = plot_workbench::export::format_csv(&ds_frame1);
+    let json_before = plot_workbench::export::format_json(&ds_frame1);
+    let opts = plot_workbench::export::ExportOptions::default();
+    let svg_before =
+        plot_workbench::export::export_custom_svg(&ds_frame1, &opts).expect("svg export");
+    let png_before =
+        plot_workbench::export::export_custom_png(&ds_frame1, &opts).expect("png export");
     let gif_before =
-        egui_plot::export::export_custom_gif(std::slice::from_ref(&ds_frame1), &opts, 10)
+        plot_workbench::export::export_custom_gif(std::slice::from_ref(&ds_frame1), &opts, 10)
             .expect("gif export");
     let prm_svg_before =
-        egui_plot::export_primitives::export_primitives_svg(&prms_frame1, &opts).expect("prm svg");
+        plot_workbench::export_primitives::export_primitives_svg(&prms_frame1, &opts)
+            .expect("prm svg");
 
     let _ = ctx.run(input, |c| framework.show(c, "ode_parity"));
-    let ds_frame2 = egui_plot::get_last_plot_datasets();
-    let prms_frame2 = egui_plot::get_last_plot_primitives();
-    assert_eq!(csv_before, egui_plot::export::format_csv(&ds_frame2));
-    assert_eq!(json_before, egui_plot::export::format_json(&ds_frame2));
+    let ds_frame2 = egui_plot::PlotFrameCapture::datasets(&ctx);
+    let prms_frame2 = plot_workbench::get_last_plot_primitives(&ctx);
+    assert_eq!(csv_before, plot_workbench::export::format_csv(&ds_frame2));
+    assert_eq!(json_before, plot_workbench::export::format_json(&ds_frame2));
     assert_eq!(
         svg_before,
-        egui_plot::export::export_custom_svg(&ds_frame2, &opts).expect("svg export")
+        plot_workbench::export::export_custom_svg(&ds_frame2, &opts).expect("svg export")
     );
     assert_eq!(
         png_before,
-        egui_plot::export::export_custom_png(&ds_frame2, &opts).expect("png export")
+        plot_workbench::export::export_custom_png(&ds_frame2, &opts).expect("png export")
     );
     assert_eq!(
         gif_before,
-        egui_plot::export::export_custom_gif(std::slice::from_ref(&ds_frame2), &opts, 10)
+        plot_workbench::export::export_custom_gif(std::slice::from_ref(&ds_frame2), &opts, 10)
             .expect("gif export")
     );
     assert_eq!(
         prm_svg_before,
-        egui_plot::export_primitives::export_primitives_svg(&prms_frame2, &opts).expect("prm svg")
+        plot_workbench::export_primitives::export_primitives_svg(&prms_frame2, &opts)
+            .expect("prm svg")
     );
 
     // Inject NaN dataset and verify immediate detection + Step Back restoration
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&[("y(t)".to_string(), vec![[0.0, f64::NAN]])]);
+    egui_plot::PlotFrameCapture::clear(&ctx);
+    egui_plot::PlotFrameCapture::append_datasets(
+        &ctx,
+        &[("y(t)".to_string(), vec![[0.0, f64::NAN]])],
+    );
     assert!(framework.inspect_runtime_state().is_err());
     assert!(framework.is_diverged());
     assert!(framework.rollback_step_back());
     assert!(!framework.is_diverged());
-    assert_eq!(egui_plot::get_last_plot_datasets(), ds_frame2);
+    assert_eq!(egui_plot::PlotFrameCapture::datasets(&ctx), ds_frame2);
 }

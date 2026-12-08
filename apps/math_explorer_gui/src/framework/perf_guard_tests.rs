@@ -185,11 +185,12 @@ fn assert_post_idle_divergence_detection(
     framework: &mut SimulationFramework,
     save_calls: &Arc<AtomicUsize>,
 ) {
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&[(
-        "y(t)".to_string(),
-        vec![[0.0, 1.0], [0.05, f64::INFINITY]],
-    )]);
+    let test_ctx = framework.test_ctx();
+    egui_plot::PlotFrameCapture::clear(&test_ctx);
+    egui_plot::PlotFrameCapture::append_datasets(
+        &test_ctx,
+        &[("y(t)".to_string(), vec![[0.0, 1.0], [0.05, f64::INFINITY]])],
+    );
     assert!(framework.inspect_runtime_state().is_err());
     assert!(framework.is_diverged());
     assert!(framework.rollback_step_back());
@@ -226,13 +227,17 @@ fn test_inspect_runtime_state_under_1ms_with_15_runs_without_save_state() {
         finite_override: None,
     }));
 
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&[(
-        "y(t)".to_string(),
-        (0..400_002)
-            .map(|i| [i as f64 * 0.000025, (i as f64 * 0.001).cos()])
-            .collect(),
-    )]);
+    let test_ctx = framework.test_ctx();
+    egui_plot::PlotFrameCapture::clear(&test_ctx);
+    egui_plot::PlotFrameCapture::append_datasets(
+        &test_ctx,
+        &[(
+            "y(t)".to_string(),
+            (0..400_002)
+                .map(|i| [i as f64 * 0.000025, (i as f64 * 0.001).cos()])
+                .collect(),
+        )],
+    );
 
     assert!(framework.inspect_runtime_state().is_ok());
     framework.cache_valid_snapshot();
@@ -279,7 +284,8 @@ fn test_snapshot_under_2mb_and_pinned_baselines_survive_rollbacks() {
         .as_mut()
         .unwrap()
         .load_state(&ode_json);
-    egui_plot::clear_last_plot_datasets();
+    let test_ctx = framework.test_ctx();
+    egui_plot::PlotFrameCapture::clear(&test_ctx);
     framework.cache_valid_snapshot();
 
     let snap = framework.last_valid_snapshot().expect("cached snapshot");
@@ -291,11 +297,11 @@ fn test_snapshot_under_2mb_and_pinned_baselines_survive_rollbacks() {
 
     // Diverge, then verify Step Back, Auto-scale dt, and Clamp preserve all 10 pinned runs
     for mode in 0..3 {
-        egui_plot::clear_last_plot_datasets();
-        egui_plot::append_last_plot_datasets(&[(
-            "y(t)".to_string(),
-            vec![[0.0, 1.0], [0.05, f64::INFINITY]],
-        )]);
+        egui_plot::PlotFrameCapture::clear(&test_ctx);
+        egui_plot::PlotFrameCapture::append_datasets(
+            &test_ctx,
+            &[("y(t)".to_string(), vec![[0.0, 1.0], [0.05, f64::INFINITY]])],
+        );
         assert!(framework.inspect_runtime_state().is_err());
         match mode {
             0 => assert!(framework.rollback_step_back()),
@@ -336,16 +342,16 @@ fn test_temperature_omits_static_series_and_heavy_tools_roundtrip() {
         default_json, "{}",
         "Default TemperatureAnomaliesTool must omit static climate series from save_state"
     );
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::PlotFrameCapture::clear(&ctx);
     let _ = ctx.run(egui::RawInput::default(), |ctx| temp.show(ctx));
-    let rendered = egui_plot::get_last_plot_datasets();
+    let rendered = egui_plot::PlotFrameCapture::datasets(&ctx);
     assert!(!rendered.is_empty() && rendered[0].1.len() > 50);
 
     let mut custom_temp = TemperatureAnomaliesTool::default();
     custom_temp.load_state(r#"{"time_series":[[2020.0,1.25],[2021.0,1.31]]}"#);
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::PlotFrameCapture::clear(&ctx);
     let _ = ctx.run(egui::RawInput::default(), |ctx| custom_temp.show(ctx));
-    assert_eq!(egui_plot::get_last_plot_datasets()[0].1.len(), 2);
+    assert_eq!(egui_plot::PlotFrameCapture::datasets(&ctx)[0].1.len(), 2);
 
     let mut vr = VietorisRipsTool::default();
     let vr_input = r#"{"radius":1.5,"points":[[0.0,1.0],[2.0,3.5],[4.25,1.75]]}"#;
@@ -397,18 +403,19 @@ fn test_all_registered_tools_snapshot_memory_within_2mb_and_export_pngs() {
 
     // Export visual verification PNGs for ODE pinned baseline rollback and Temperature static plot
     let ode = populate_ode_with_runs(3, 0, 250);
-    let opts = egui_plot::export::ExportOptions::default();
-    if let Ok(png) = egui_plot::export::export_custom_png(&ode.export_datasets(), &opts) {
+    let opts = plot_workbench::export::ExportOptions::default();
+    if let Ok(png) = plot_workbench::export::export_custom_png(&ode.export_datasets(), &opts) {
         let _ = std::fs::write("/tmp/ode_pinned_baseline_preserved_rollback.png", png);
     }
 
     let ctx = egui::Context::default();
     let mut temp = TemperatureAnomaliesTool::default();
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::PlotFrameCapture::clear(&ctx);
     let _ = ctx.run(egui::RawInput::default(), |ctx| temp.show(ctx));
-    if let Ok(png) =
-        egui_plot::export::export_custom_png(&egui_plot::get_last_plot_datasets(), &opts)
-    {
+    if let Ok(png) = plot_workbench::export::export_custom_png(
+        &egui_plot::PlotFrameCapture::datasets(&ctx),
+        &opts,
+    ) {
         let _ = std::fs::write("/tmp/temperature_anomalies_static_series_plot.png", png);
     }
 }

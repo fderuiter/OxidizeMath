@@ -235,13 +235,13 @@ fn test_serialized_graph_state_enforces_max_nodes_and_max_edges() {
     assert_eq!(layout.len(), MAX_GRAPH_NODES);
     assert!(layout.values().all(|(x, y)| x.is_finite() && y.is_finite()));
     tool.apply_layout(&layout);
-    let opts = egui_plot::export::ExportOptions::default();
-    let img = egui_plot::export_primitives::render_primitives_image(
+    let opts = plot_workbench::export::ExportOptions::default();
+    let img = plot_workbench::export_primitives::render_primitives_image(
         &tool.export_plot_primitives(),
         &opts,
     )
     .expect("bounded graph primitives render");
-    let png = egui_plot::export::color32_image_to_png(&img).expect("encode PNG");
+    let png = plot_workbench::export::color32_image_to_png(&img).expect("encode PNG");
     assert!(!png.is_empty());
     if let Ok(out_path) = std::env::var("OXIDIZE_CAPTURE_GRAPH_PNG") {
         std::fs::write(out_path, &png).expect("write verification PNG");

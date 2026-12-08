@@ -4,7 +4,7 @@
 
 use super::{BrushMode, BrushStroke, SpatialBrushKit};
 use eframe::egui::{self, Key, Pos2, Rect, Shape};
-use egui_plot::{
+use plot_workbench::{
     commands::{CommandRegistryData, CommandTrigger},
     focus_ring_stroke,
 };

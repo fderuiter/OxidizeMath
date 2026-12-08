@@ -162,15 +162,15 @@ impl FactorizationTool {
             ui.label("Number:");
             let response =
                 ui.add(egui::TextEdit::singleline(&mut self.input_text).hint_text("e.g. 42"));
-            egui_plot::commands::CommandRegistryData::register(
+            plot_workbench::commands::CommandRegistryData::register(
                 ui.ctx(),
                 "Analyze Factorization",
                 "Analyze the number for primality and calculate its prime factors",
-                egui_plot::commands::CommandTrigger::Key(egui::Key::Enter),
+                plot_workbench::commands::CommandTrigger::Key(egui::Key::Enter),
                 false,
                 "Factorization Tool",
             );
-            let dispatched = egui_plot::commands::CommandRegistryData::take_dispatched(
+            let dispatched = plot_workbench::commands::CommandRegistryData::take_dispatched(
                 ui.ctx(),
                 "Analyze Factorization",
                 "Factorization Tool",

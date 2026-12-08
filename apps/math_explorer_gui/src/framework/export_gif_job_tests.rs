@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use eframe::egui;
-use egui_plot::export::{decode_gif_animation_summary, AspectRatioOption, ExportOptions};
+use plot_workbench::export::{decode_gif_animation_summary, AspectRatioOption, ExportOptions};
 use scientific_metadata::theory::TheoryDescribable;
 
 use crate::accessibility::{all_announcements, clear_test_announcements};
@@ -264,20 +264,20 @@ fn test_streaming_gif_single_frame_live_heap_stays_bounded() {
             .map(|i| [f64::from(i) * 0.05, (f64::from(i) * 0.1).sin()])
             .collect::<Vec<_>>(),
     )];
-    let sampled_20 = egui_plot::export::sample_progressive_frames(&datasets, 20);
+    let sampled_20 = plot_workbench::export::sample_progressive_frames(&datasets, 20);
     let opts = ExportOptions {
         width: 1280,
         height: 720,
         ..Default::default()
     };
     // Warm up one-time static font/layout caches before measuring steady-state live heap.
-    let _ = egui_plot::export::export_custom_gif(&sampled_20[..1], &opts, 15);
+    let _ = plot_workbench::export::export_custom_gif(&sampled_20[..1], &opts, 15);
 
     let single_frame_bytes = 1280 * 720 * 4;
     let buffered_twenty_frames = single_frame_bytes * 20;
 
     let (gif_res, peak_live_bytes) = crate::test_alloc::measure_peak_live_heap_bytes(|| {
-        egui_plot::export::export_custom_gif(&sampled_20, &opts, 15)
+        plot_workbench::export::export_custom_gif(&sampled_20, &opts, 15)
     });
     let gif_bytes = gif_res.expect("streamed 720p GIF");
     assert!(gif_bytes.starts_with(b"GIF89a"));

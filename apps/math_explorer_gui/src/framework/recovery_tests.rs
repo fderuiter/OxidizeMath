@@ -62,8 +62,8 @@ fn test_generic_recovery_banner_rendering_and_actions() {
         "Solver Divergence Recovery Diagnostic".to_string(),
         vec![[0.0, 1.0], [1.0, 2.0], [2.0, 1.5], [3.0, 1.8]],
     )];
-    let options = egui_plot::export::ExportOptions::default();
-    if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
+    let options = plot_workbench::export::ExportOptions::default();
+    if let Ok(png_data) = plot_workbench::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write("/tmp/finite_state_guard_recovery_banner.png", png_data);
     }
 }

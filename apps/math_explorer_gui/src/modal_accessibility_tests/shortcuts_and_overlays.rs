@@ -22,7 +22,7 @@ use crate::app::MathExplorerApp;
 #[cfg(all(feature = "pure_math", feature = "ai", feature = "epidemiology"))]
 use crate::app::ViewportLayout;
 use eframe::egui::{self, accesskit, Context, Id, Key, Modifiers};
-use egui_plot::commands::CommandRegistryData;
+use plot_workbench::commands::CommandRegistryData;
 use std::collections::HashSet;
 
 #[cfg(all(feature = "pure_math", feature = "ai", feature = "epidemiology"))]

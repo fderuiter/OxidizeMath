@@ -321,7 +321,7 @@ impl InteractiveTool for WaveSimulatorTool {
         if let Some(wave_data) = self.active_wave_data() {
             return build_wave_datasets(wave_data);
         }
-        egui_plot::get_last_plot_datasets()
+        Vec::new()
     }
 
     fn state_revision(&self) -> u64 {

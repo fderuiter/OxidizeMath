@@ -389,10 +389,10 @@ fn test_runner_slice_budget_url_and_plot_exports() {
     let active = fw.active_tool.as_ref().expect("active tool");
     let datasets = active.export_datasets();
     let opts = active.export_figure_options().expect("export options");
-    let csv = egui_plot::export::format_csv(&datasets);
+    let csv = plot_workbench::export::format_csv(&datasets);
     assert!(csv.contains("Uncontrolled Open-Loop Twin"));
     assert!(csv.contains("EKF +1 Sigma Bound"));
-    let svg = egui_plot::export::export_custom_svg(&datasets, &opts).expect("svg export");
+    let svg = plot_workbench::export::export_custom_svg(&datasets, &opts).expect("svg export");
     assert!(svg.contains("<svg") && svg.contains("</svg>"));
 }
 

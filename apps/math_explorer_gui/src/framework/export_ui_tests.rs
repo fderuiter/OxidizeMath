@@ -48,11 +48,11 @@ impl InteractiveTool for CustomExportTool {
         )]
     }
 
-    fn export_figure_options(&self) -> Option<egui_plot::export::ExportOptions> {
-        Some(egui_plot::export::ExportOptions {
+    fn export_figure_options(&self) -> Option<plot_workbench::export::ExportOptions> {
+        Some(plot_workbench::export::ExportOptions {
             width: 640,
             height: 480,
-            aspect_ratio: egui_plot::export::AspectRatioOption::Free,
+            aspect_ratio: plot_workbench::export::AspectRatioOption::Free,
             background_color: egui::Color32::WHITE,
             log_x: true,
             ..Default::default()
@@ -168,7 +168,7 @@ fn test_framework_custom_figure_options_and_slug_filenames() {
     assert_eq!(framework.export_options.height, 480);
     assert_eq!(
         framework.export_options.aspect_ratio,
-        egui_plot::export::AspectRatioOption::Free
+        plot_workbench::export::AspectRatioOption::Free
     );
     assert!(!framework.export_bg_dark);
     assert!(framework.export_options.log_x);
@@ -252,11 +252,11 @@ fn test_framework_polls_scoped_clipboard_status_when_modal_closed() {
     assert_ne!(scope_a, scope_b);
     ctx.data_mut(|d| {
         d.insert_temp(
-            egui_plot::clipboard_status_id(scope_a),
+            plot_workbench::clipboard_status_id(scope_a),
             "Copied plot image to clipboard!".to_string(),
         );
         d.insert_temp(
-            egui_plot::clipboard_status_id(scope_b),
+            plot_workbench::clipboard_status_id(scope_b),
             "Pane B status".to_string(),
         );
     });
@@ -270,10 +270,10 @@ fn test_framework_polls_scoped_clipboard_status_when_modal_closed() {
         Some("Copied plot image to clipboard!")
     );
     assert!(ctx
-        .data(|d| d.get_temp::<String>(egui_plot::clipboard_status_id(scope_a)))
+        .data(|d| d.get_temp::<String>(plot_workbench::clipboard_status_id(scope_a)))
         .is_none());
     assert_eq!(
-        ctx.data(|d| d.get_temp::<String>(egui_plot::clipboard_status_id(scope_b)))
+        ctx.data(|d| d.get_temp::<String>(plot_workbench::clipboard_status_id(scope_b)))
             .as_deref(),
         Some("Pane B status")
     );

@@ -18,10 +18,9 @@ use super::{Cursor, LabelFormatter, PlotBounds, PlotTransform};
 
 pub use bar::Bar;
 pub use box_elem::{BoxElem, BoxSpread};
-pub use callout::{Callout, SavedCallout};
-pub use shared_points::SharedPoints;
 pub use values::{
     ClosestElem, LineStyle, MarkerShape, Orientation, PlotGeometry, PlotPoint, PlotPoints,
+    SharedPoints,
 };
 
 const DEFAULT_FILL_ALPHA: f32 = 0.05;
@@ -59,6 +58,32 @@ impl PlotItemBase {
     pub fn with_allow_hover(mut self, allow_hover: bool) -> Self {
         self.allow_hover = allow_hover;
         self
+    }
+
+    #[inline]
+    pub fn set_name(&mut self, name: String) {
+        self.name = name;
+    }
+
+    #[inline]
+    pub fn set_id(&mut self, id: Id) {
+        self.id = id;
+    }
+
+    #[inline]
+    pub fn set_highlight(&mut self, highlight: bool) {
+        self.highlight = highlight;
+    }
+
+    #[inline]
+    #[must_use]
+    pub fn highlighted(&self) -> bool {
+        self.highlight
+    }
+
+    #[inline]
+    pub fn set_allow_hover(&mut self, allow_hover: bool) {
+        self.allow_hover = allow_hover;
     }
 }
 
@@ -116,9 +141,7 @@ macro_rules! builder_methods_for_base {
 
 mod bar;
 mod box_elem;
-mod callout;
 mod rect_elem;
-mod shared_points;
 mod values;
 
 /// Container to pass-through several parameters related to plot visualization
@@ -164,14 +187,14 @@ pub trait PlotItem {
         self.matches_cached_shared_points(cached)
     }
 
-    fn extract_export_primitives(&self) -> Vec<crate::export_primitives::ExportPrimitive> {
+    fn extract_export_primitives(&self) -> Vec<crate::ExportPrimitive> {
         vec![]
     }
 
     fn extract_export_primitives_shared(
         &self,
         _points: &SharedPoints,
-    ) -> Vec<crate::export_primitives::ExportPrimitive> {
+    ) -> Vec<crate::ExportPrimitive> {
         self.extract_export_primitives()
     }
 
@@ -182,7 +205,7 @@ pub trait PlotItem {
     fn append_deferred_export(
         &mut self,
         datasets: &mut Vec<crate::DeferredDatasetEntry>,
-        primitives: &mut Vec<crate::export_primitives::DeferredPlotPrimitive>,
+        primitives: &mut Vec<crate::DeferredPlotPrimitive>,
     ) {
         if !self.is_companion_visual_only() {
             let pts = self.extract_points();
@@ -195,9 +218,7 @@ pub trait PlotItem {
         }
         let prims = self.extract_export_primitives();
         if !prims.is_empty() {
-            primitives.push(crate::export_primitives::DeferredPlotPrimitive::Eager(
-                prims,
-            ));
+            primitives.push(crate::DeferredPlotPrimitive::Eager(prims));
         }
     }
 
@@ -205,7 +226,7 @@ pub trait PlotItem {
         &mut self,
         _cached_points: Option<&SharedPoints>,
         datasets: &mut Vec<crate::DeferredDatasetEntry>,
-        primitives: &mut Vec<crate::export_primitives::DeferredPlotPrimitive>,
+        primitives: &mut Vec<crate::DeferredPlotPrimitive>,
     ) {
         self.append_deferred_export(datasets, primitives);
     }
@@ -907,13 +928,13 @@ impl PlotItem for Line<'_> {
         self.series.matches_cached_shared(cached, cached_vec_ptr)
     }
 
-    fn extract_export_primitives(&self) -> Vec<crate::export_primitives::ExportPrimitive> {
+    fn extract_export_primitives(&self) -> Vec<crate::ExportPrimitive> {
         if let Some(batch) = &self.segment_batch {
             let name = self.name().to_owned();
             return batch
                 .iter()
                 .filter(|seg| !seg.is_empty())
-                .map(|seg| crate::export_primitives::ExportPrimitive::Polyline {
+                .map(|seg| crate::ExportPrimitive::Polyline {
                     name: name.clone(),
                     points: seg.iter().map(|p| [p.x, p.y]).collect(),
                     color: self.stroke.color,
@@ -930,14 +951,14 @@ impl PlotItem for Line<'_> {
     fn extract_export_primitives_shared(
         &self,
         points: &SharedPoints,
-    ) -> Vec<crate::export_primitives::ExportPrimitive> {
+    ) -> Vec<crate::ExportPrimitive> {
         if self.segment_batch.is_some() {
             return self.extract_export_primitives();
         }
         if points.is_empty() {
             return vec![];
         }
-        vec![crate::export_primitives::ExportPrimitive::Polyline {
+        vec![crate::ExportPrimitive::Polyline {
             name: self.name().to_owned(),
             points: points.clone(),
             color: self.stroke.color,
@@ -950,7 +971,7 @@ impl PlotItem for Line<'_> {
     fn append_deferred_export(
         &mut self,
         datasets: &mut Vec<crate::DeferredDatasetEntry>,
-        primitives: &mut Vec<crate::export_primitives::DeferredPlotPrimitive>,
+        primitives: &mut Vec<crate::DeferredPlotPrimitive>,
     ) {
         self.append_deferred_export_with_cached(None, datasets, primitives);
     }
@@ -959,7 +980,7 @@ impl PlotItem for Line<'_> {
         &mut self,
         cached_points: Option<&SharedPoints>,
         datasets: &mut Vec<crate::DeferredDatasetEntry>,
-        primitives: &mut Vec<crate::export_primitives::DeferredPlotPrimitive>,
+        primitives: &mut Vec<crate::DeferredPlotPrimitive>,
     ) {
         let include_dataset = !self.is_companion_visual_only();
         if let Some(batch) = &self.segment_batch {
@@ -971,14 +992,12 @@ impl PlotItem for Line<'_> {
                         segments: Arc::clone(batch),
                     });
                 }
-                primitives.push(
-                    crate::export_primitives::DeferredPlotPrimitive::PolylineBatch {
-                        name,
-                        segments: Arc::clone(batch),
-                        color: self.stroke.color,
-                        stroke_width: self.stroke.width,
-                    },
-                );
+                primitives.push(crate::DeferredPlotPrimitive::PolylineBatch {
+                    name,
+                    segments: Arc::clone(batch),
+                    color: self.stroke.color,
+                    stroke_width: self.stroke.width,
+                });
             }
             return;
         }
@@ -991,16 +1010,14 @@ impl PlotItem for Line<'_> {
                         points: shared.clone(),
                     });
                 }
-                primitives.push(
-                    crate::export_primitives::DeferredPlotPrimitive::SharedPolyline {
-                        name,
-                        points: shared.clone(),
-                        color: self.stroke.color,
-                        stroke_width: self.stroke.width,
-                        closed: false,
-                        fill: None,
-                    },
-                );
+                primitives.push(crate::DeferredPlotPrimitive::SharedPolyline {
+                    name,
+                    points: shared.clone(),
+                    color: self.stroke.color,
+                    stroke_width: self.stroke.width,
+                    closed: false,
+                    fill: None,
+                });
             }
             return;
         }
@@ -1013,7 +1030,7 @@ impl PlotItem for Line<'_> {
                     points: Arc::clone(&points),
                 });
             }
-            primitives.push(crate::export_primitives::DeferredPlotPrimitive::Polyline {
+            primitives.push(crate::DeferredPlotPrimitive::Polyline {
                 name,
                 points,
                 color: self.stroke.color,
@@ -1530,7 +1547,7 @@ impl PlotItem for Polygon<'_> {
         self.series.matches_cached_shared(cached, cached_vec_ptr)
     }
 
-    fn extract_export_primitives(&self) -> Vec<crate::export_primitives::ExportPrimitive> {
+    fn extract_export_primitives(&self) -> Vec<crate::ExportPrimitive> {
         let points = self.extract_shared_points();
         self.extract_export_primitives_shared(&points)
     }
@@ -1538,11 +1555,11 @@ impl PlotItem for Polygon<'_> {
     fn extract_export_primitives_shared(
         &self,
         points: &SharedPoints,
-    ) -> Vec<crate::export_primitives::ExportPrimitive> {
+    ) -> Vec<crate::ExportPrimitive> {
         if points.is_empty() {
             return vec![];
         }
-        vec![crate::export_primitives::ExportPrimitive::Polyline {
+        vec![crate::ExportPrimitive::Polyline {
             name: self.name().to_owned(),
             points: points.clone(),
             color: self.stroke.color,
@@ -1555,7 +1572,7 @@ impl PlotItem for Polygon<'_> {
     fn append_deferred_export(
         &mut self,
         datasets: &mut Vec<crate::DeferredDatasetEntry>,
-        primitives: &mut Vec<crate::export_primitives::DeferredPlotPrimitive>,
+        primitives: &mut Vec<crate::DeferredPlotPrimitive>,
     ) {
         self.append_deferred_export_with_cached(None, datasets, primitives);
     }
@@ -1564,7 +1581,7 @@ impl PlotItem for Polygon<'_> {
         &mut self,
         cached_points: Option<&SharedPoints>,
         datasets: &mut Vec<crate::DeferredDatasetEntry>,
-        primitives: &mut Vec<crate::export_primitives::DeferredPlotPrimitive>,
+        primitives: &mut Vec<crate::DeferredPlotPrimitive>,
     ) {
         if let Some(shared) = cached_points.or_else(|| self.series.shared()) {
             if !shared.is_empty() {
@@ -1573,16 +1590,14 @@ impl PlotItem for Polygon<'_> {
                     name: name.clone(),
                     points: shared.clone(),
                 });
-                primitives.push(
-                    crate::export_primitives::DeferredPlotPrimitive::SharedPolyline {
-                        name,
-                        points: shared.clone(),
-                        color: self.stroke.color,
-                        stroke_width: self.stroke.width,
-                        closed: true,
-                        fill: self.fill_color,
-                    },
-                );
+                primitives.push(crate::DeferredPlotPrimitive::SharedPolyline {
+                    name,
+                    points: shared.clone(),
+                    color: self.stroke.color,
+                    stroke_width: self.stroke.width,
+                    closed: true,
+                    fill: self.fill_color,
+                });
             }
             return;
         }
@@ -1593,7 +1608,7 @@ impl PlotItem for Polygon<'_> {
                 name: name.clone(),
                 points: Arc::clone(&points),
             });
-            primitives.push(crate::export_primitives::DeferredPlotPrimitive::Polyline {
+            primitives.push(crate::DeferredPlotPrimitive::Polyline {
                 name,
                 points,
                 color: self.stroke.color,
@@ -1706,12 +1721,7 @@ impl PlotItem for Text {
             self.color
         };
 
-        let job = crate::latex::parse_plot_label_to_layout_job(
-            self.text.text(),
-            TextStyle::Small,
-            ui,
-            color,
-        );
+        let job = crate::layout_plot_label_via_hooks(self.text.text(), TextStyle::Small, ui, color);
         let galley = WidgetText::LayoutJob(Arc::new(job)).into_galley(
             ui,
             Some(egui::TextWrapMode::Extend),
@@ -1855,7 +1865,7 @@ impl PlotItem for Points<'_> {
         self.series.matches_cached_shared(cached, cached_vec_ptr)
     }
 
-    fn extract_export_primitives(&self) -> Vec<crate::export_primitives::ExportPrimitive> {
+    fn extract_export_primitives(&self) -> Vec<crate::ExportPrimitive> {
         let points = self.extract_shared_points();
         self.extract_export_primitives_shared(&points)
     }
@@ -1863,11 +1873,11 @@ impl PlotItem for Points<'_> {
     fn extract_export_primitives_shared(
         &self,
         points: &SharedPoints,
-    ) -> Vec<crate::export_primitives::ExportPrimitive> {
+    ) -> Vec<crate::ExportPrimitive> {
         if points.is_empty() {
             return vec![];
         }
-        vec![crate::export_primitives::ExportPrimitive::Points {
+        vec![crate::ExportPrimitive::Points {
             name: self.name().to_owned(),
             points: points.clone(),
             color: self.color,
@@ -1878,7 +1888,7 @@ impl PlotItem for Points<'_> {
     fn append_deferred_export(
         &mut self,
         datasets: &mut Vec<crate::DeferredDatasetEntry>,
-        primitives: &mut Vec<crate::export_primitives::DeferredPlotPrimitive>,
+        primitives: &mut Vec<crate::DeferredPlotPrimitive>,
     ) {
         self.append_deferred_export_with_cached(None, datasets, primitives);
     }
@@ -1887,7 +1897,7 @@ impl PlotItem for Points<'_> {
         &mut self,
         cached_points: Option<&SharedPoints>,
         datasets: &mut Vec<crate::DeferredDatasetEntry>,
-        primitives: &mut Vec<crate::export_primitives::DeferredPlotPrimitive>,
+        primitives: &mut Vec<crate::DeferredPlotPrimitive>,
     ) {
         if let Some(shared) = cached_points.or_else(|| self.series.shared()) {
             if !shared.is_empty() {
@@ -1896,14 +1906,12 @@ impl PlotItem for Points<'_> {
                     name: name.clone(),
                     points: shared.clone(),
                 });
-                primitives.push(
-                    crate::export_primitives::DeferredPlotPrimitive::SharedPoints {
-                        name,
-                        points: shared.clone(),
-                        color: self.color,
-                        radius: self.radius,
-                    },
-                );
+                primitives.push(crate::DeferredPlotPrimitive::SharedPoints {
+                    name,
+                    points: shared.clone(),
+                    color: self.color,
+                    radius: self.radius,
+                });
             }
             return;
         }
@@ -1914,7 +1922,7 @@ impl PlotItem for Points<'_> {
                 name: name.clone(),
                 points: Arc::clone(&points),
             });
-            primitives.push(crate::export_primitives::DeferredPlotPrimitive::Points {
+            primitives.push(crate::DeferredPlotPrimitive::Points {
                 name,
                 points,
                 color: self.color,
@@ -2201,26 +2209,24 @@ impl PlotItem for Arrows<'_> {
                 })
     }
 
-    fn extract_export_primitives(&self) -> Vec<crate::export_primitives::ExportPrimitive> {
+    fn extract_export_primitives(&self) -> Vec<crate::ExportPrimitive> {
         self.origins
             .iter_plot_points()
             .zip(self.tips.iter_plot_points())
-            .map(
-                |(origin, tip)| crate::export_primitives::ExportPrimitive::Arrow {
-                    name: self.name().to_owned(),
-                    origin: [origin.x, origin.y],
-                    tip: [tip.x, tip.y],
-                    tip_length: self.tip_length,
-                    color: self.color,
-                },
-            )
+            .map(|(origin, tip)| crate::ExportPrimitive::Arrow {
+                name: self.name().to_owned(),
+                origin: [origin.x, origin.y],
+                tip: [tip.x, tip.y],
+                tip_length: self.tip_length,
+                color: self.color,
+            })
             .collect()
     }
 
     fn append_deferred_export(
         &mut self,
         datasets: &mut Vec<crate::DeferredDatasetEntry>,
-        primitives: &mut Vec<crate::export_primitives::DeferredPlotPrimitive>,
+        primitives: &mut Vec<crate::DeferredPlotPrimitive>,
     ) {
         let origins = self.origins.take_shared_points();
         let tips = self.tips.take_shared_points();
@@ -2231,7 +2237,7 @@ impl PlotItem for Arrows<'_> {
                 origins: Arc::clone(&origins),
                 tips: Arc::clone(&tips),
             });
-            primitives.push(crate::export_primitives::DeferredPlotPrimitive::Arrows {
+            primitives.push(crate::DeferredPlotPrimitive::Arrows {
                 name,
                 origins,
                 tips,
@@ -2458,7 +2464,7 @@ impl PlotItem for PlotImage {
         cached.is_empty()
     }
 
-    fn extract_export_primitives(&self) -> Vec<crate::export_primitives::ExportPrimitive> {
+    fn extract_export_primitives(&self) -> Vec<crate::ExportPrimitive> {
         let Some((ref image, bounds)) = self.export_image else {
             return vec![];
         };
@@ -2467,7 +2473,7 @@ impl PlotItem for PlotImage {
         } else {
             self.name().to_owned()
         };
-        vec![crate::export_primitives::ExportPrimitive::RasterImage {
+        vec![crate::ExportPrimitive::RasterImage {
             name: label,
             image: Arc::clone(image),
             bounds: Some(bounds),
@@ -2623,7 +2629,7 @@ impl PlotItem for BarChart {
             })
     }
 
-    fn extract_export_primitives(&self) -> Vec<crate::export_primitives::ExportPrimitive> {
+    fn extract_export_primitives(&self) -> Vec<crate::ExportPrimitive> {
         let chart_name = self.name().to_owned();
         self.bars
             .iter()
@@ -2635,7 +2641,7 @@ impl PlotItem for BarChart {
                 } else {
                     b.stroke.color
                 };
-                crate::export_primitives::ExportPrimitive::Bar {
+                crate::ExportPrimitive::Bar {
                     name: chart_name.clone(),
                     min: [bmin.x, bmin.y],
                     max: [bmax.x, bmax.y],
@@ -2811,7 +2817,7 @@ impl PlotItem for BoxPlot {
                 .all(|(pt, c)| c[0].to_bits() == pt.x.to_bits() && c[1].to_bits() == pt.y.to_bits())
     }
 
-    fn extract_export_primitives(&self) -> Vec<crate::export_primitives::ExportPrimitive> {
+    fn extract_export_primitives(&self) -> Vec<crate::ExportPrimitive> {
         let plot_name = self.name().to_owned();
         self.boxes
             .iter()
@@ -2821,7 +2827,7 @@ impl PlotItem for BoxPlot {
                 } else {
                     b.stroke.color
                 };
-                crate::export_primitives::ExportPrimitive::BoxElem {
+                crate::ExportPrimitive::BoxElem {
                     name: plot_name.clone(),
                     vertical: matches!(b.orientation, Orientation::Vertical),
                     argument: b.argument,
@@ -3023,9 +3029,9 @@ pub(super) fn rulers_and_tooltip_at_value(
     let (title, body_lines) = format_value_tooltip_content(value, name, plot, label_formatter);
     let announce =
         !name.is_empty() && (plot_area_response.hovered() || plot_area_response.gained_focus());
-    crate::a11y::show_snapped_point_tooltip(
+    crate::show_snapped_point_tooltip_via_hooks(
         plot_area_response,
-        crate::a11y::SnappedTooltipArgs {
+        crate::SnappedTooltipRequest {
             anchor_pos,
             point: [value.x, value.y],
             world_point: plot.world_point,
@@ -3037,7 +3043,7 @@ pub(super) fn rulers_and_tooltip_at_value(
     );
 }
 
-pub(crate) fn format_value_tooltip_content(
+pub fn format_value_tooltip_content(
     value: PlotPoint,
     name: &str,
     plot: &PlotConfig<'_>,
@@ -3050,18 +3056,9 @@ pub(crate) fn format_value_tooltip_content(
 
     if let Some([wx, wy, wz]) = plot.world_point {
         let lines = vec![
-            (
-                format!("x = {}", crate::sidecar_3d::format_world_coord(wx)),
-                true,
-            ),
-            (
-                format!("y = {}", crate::sidecar_3d::format_world_coord(wy)),
-                true,
-            ),
-            (
-                format!("z = {}", crate::sidecar_3d::format_world_coord(wz)),
-                true,
-            ),
+            (format!("x = {}", crate::format_world_coord(wx)), true),
+            (format!("y = {}", crate::format_world_coord(wy)), true),
+            (format!("z = {}", crate::format_world_coord(wz)), true),
         ];
         return (name.to_owned(), lines);
     }
@@ -3081,11 +3078,11 @@ pub(crate) fn format_value_tooltip_content(
 
     let mut lines = Vec::with_capacity(2);
     if plot.show_x {
-        let x_str = crate::format::format_readout_value(value.x, x_decimals, 4);
+        let x_str = crate::default_format_readout_value(value.x, x_decimals, 4);
         lines.push((format!("x = {x_str}"), true));
     }
     if plot.show_y {
-        let y_str = crate::format::format_readout_value(value.y, y_decimals, 4);
+        let y_str = crate::default_format_readout_value(value.y, y_decimals, 4);
         lines.push((format!("y = {y_str}"), true));
     }
     (name.to_owned(), lines)
@@ -3178,21 +3175,21 @@ impl PlotItem for TabularSeries {
         std::ptr::eq(self.points.as_slice(), cached.as_slice())
     }
 
-    fn extract_export_primitives(&self) -> Vec<crate::export_primitives::ExportPrimitive> {
+    fn extract_export_primitives(&self) -> Vec<crate::ExportPrimitive> {
         Vec::new()
     }
 
     fn extract_export_primitives_shared(
         &self,
         _points: &SharedPoints,
-    ) -> Vec<crate::export_primitives::ExportPrimitive> {
+    ) -> Vec<crate::ExportPrimitive> {
         Vec::new()
     }
 
     fn append_deferred_export(
         &mut self,
         datasets: &mut Vec<crate::DeferredDatasetEntry>,
-        _primitives: &mut Vec<crate::export_primitives::DeferredPlotPrimitive>,
+        _primitives: &mut Vec<crate::DeferredPlotPrimitive>,
     ) {
         if !self.points.is_empty() {
             datasets.push(crate::DeferredDatasetEntry::SharedCoords {
@@ -3206,7 +3203,7 @@ impl PlotItem for TabularSeries {
         &mut self,
         _cached_points: Option<&SharedPoints>,
         datasets: &mut Vec<crate::DeferredDatasetEntry>,
-        primitives: &mut Vec<crate::export_primitives::DeferredPlotPrimitive>,
+        primitives: &mut Vec<crate::DeferredPlotPrimitive>,
     ) {
         self.append_deferred_export(datasets, primitives);
     }

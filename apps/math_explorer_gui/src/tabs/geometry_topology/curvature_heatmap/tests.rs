@@ -30,8 +30,8 @@ fn curvature_heatmap_camera_preset_and_export_work() {
         .expect("custom saddle curvature preset should load");
     let ctx = egui::Context::default();
     let _ = ctx.run(egui::RawInput::default(), |ctx| restored.show(ctx));
-    assert!(!egui_plot::get_last_plot_datasets().is_empty());
-    assert!(!egui_plot::get_last_plot_datasets_3d().is_empty());
+    assert!(!egui_plot::PlotFrameCapture::datasets(&ctx).is_empty());
+    assert!(!plot_workbench::get_last_plot_datasets_3d(&ctx).is_empty());
 
     restored.surface_type = SurfaceType::CustomParametric;
     restored
@@ -188,11 +188,11 @@ fn curvature_heatmap_clamps_1000_grid_caches_curvature_on_orbit_and_caps_batches
     };
     let ctx = egui::Context::default();
     let _ = ctx.run(egui::RawInput::default(), |c| orbit_tool.show(c));
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::PlotFrameCapture::clear(&ctx);
     let _ = ctx.run(egui::RawInput::default(), |c| orbit_tool.show(c));
     assert_eq!(orbit_tool.cache.curvature_eval_count, 1);
     assert_eq!(orbit_tool.cache.projection_count, 1);
-    let datasets = egui_plot::get_last_plot_datasets();
+    let datasets = egui_plot::PlotFrameCapture::datasets(&ctx);
     assert!(!datasets.is_empty() && datasets.len() <= cache::CURVATURE_COLOR_BINS);
 
     orbit_tool.camera.yaw += 0.5;

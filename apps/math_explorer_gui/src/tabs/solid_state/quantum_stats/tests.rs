@@ -131,13 +131,13 @@ fn test_quantum_stats_exports_and_datasheets_deterministic() {
     assert!(csv.starts_with("section,key,value,unit\n"));
     assert!(csv.contains("metric,debye_cv_per_nk,"));
 
-    let opts = egui_plot::export::ExportOptions::default();
-    let series_csv = egui_plot::export::format_csv(&ds1);
-    let series_json = egui_plot::export::format_json(&ds1);
+    let opts = plot_workbench::export::ExportOptions::default();
+    let series_csv = plot_workbench::export::format_csv(&ds1);
+    let series_json = plot_workbench::export::format_json(&ds1);
     assert!(series_csv.contains("Fermi-Dirac Occupancy f_FD(E)"));
     assert!(series_json.contains("Yukawa Screened Potential V(r)"));
-    let prims = egui_plot::export_primitives::datasets_to_primitives(&ds1);
-    let svg = egui_plot::export_primitives::export_primitives_svg(&prims, &opts)
+    let prims = plot_workbench::export_primitives::datasets_to_primitives(&ds1);
+    let svg = plot_workbench::export_primitives::export_primitives_svg(&prims, &opts)
         .expect("SVG export must succeed");
     assert!(svg.contains("<svg"));
 

@@ -149,10 +149,10 @@ fn test_median_survival_and_half_probability_step_crossing() {
         egui_plot::PlotBounds::from_min_max([0.0, 0.0], [35.0, 1.05]),
         true,
     );
-    let pois = egui_plot::detect_critical_points(&items, &tf);
+    let pois = plot_workbench::detect_critical_points(&items, &tf);
     let crossing = pois
         .iter()
-        .find(|p| p.kind == egui_plot::CriticalPointKind::Intersection)
+        .find(|p| p.kind == plot_workbench::CriticalPointKind::Intersection)
         .expect("S(t) = 0.50 step intersection");
     assert!((crossing.point[0] - median).abs() < 1e-9);
     assert!((crossing.point[1] - 0.50).abs() < 1e-9);

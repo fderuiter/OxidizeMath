@@ -215,7 +215,10 @@ pub fn run_clone_detector() -> bool {
     run_clone_detector_with_cache(&mut cache)
 }
 
-fn is_clone_detector_candidate(path_str: &str) -> bool {
+fn is_clone_detector_candidate(
+    path_str: &str,
+    whitelist: &crate::whitelist::VerificationWhitelist,
+) -> bool {
     let norm = path_str.replace('\\', "/");
     let rel = norm.trim_start_matches("./");
     if !rel.ends_with(".rs") {
@@ -227,7 +230,7 @@ fn is_clone_detector_candidate(path_str: &str) -> bool {
         || rel.starts_with("math_explorer_gui/");
     in_first_party
         && !rel.contains("/target/")
-        && !rel.contains("/egui_plot/")
+        && !whitelist.is_vendored_file(Path::new(rel))
         && !rel.contains("unified_verification")
         && !rel.contains("colormap.rs")
         && !rel.contains("types.rs")
@@ -237,9 +240,13 @@ pub(crate) fn run_clone_detector_for_files_with_cache(
     files: &[String],
     cache: &mut oxidize_core::traceability::AstCache,
 ) -> bool {
+    let whitelist = crate::whitelist::load_whitelist_or_default(
+        None,
+        crate::whitelist::WORKSPACE_WHITELIST_CANDIDATES,
+    );
     let candidates: Vec<&Path> = files
         .iter()
-        .filter(|p| is_clone_detector_candidate(p))
+        .filter(|p| is_clone_detector_candidate(p, &whitelist))
         .map(Path::new)
         .filter(|p| p.is_file())
         .collect();
@@ -266,13 +273,18 @@ pub(crate) fn run_clone_detector_for_files_with_cache(
 pub fn run_clone_detector_with_cache(cache: &mut oxidize_core::traceability::AstCache) -> bool {
     println!("Running Clone Detector on first-party repository...");
     let mut flags_found = 0;
+    let whitelist = crate::whitelist::load_whitelist_or_default(
+        None,
+        crate::whitelist::WORKSPACE_WHITELIST_CANDIDATES,
+    );
     let first_party_dirs = ["crates", "apps", "math_explorer", "math_explorer_gui"];
     let scan_paths: Vec<PathBuf> =
-        crate::utils::collect_rs_files_filtered(&first_party_dirs, &["target", "egui_plot"])
+        crate::utils::collect_rs_files_filtered(&first_party_dirs, &["target"])
             .into_iter()
             .filter(|path| {
                 let path_str = crate::whitelist::lossy_slash_path(path);
-                !path_str.contains("unified_verification")
+                !whitelist.is_vendored_file(path)
+                    && !path_str.contains("unified_verification")
                     && !path_str.contains("colormap.rs")
                     && !path_str.contains("types.rs")
             })

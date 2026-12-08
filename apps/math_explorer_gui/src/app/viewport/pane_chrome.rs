@@ -424,7 +424,7 @@ pub(super) fn render_pane_content(
     });
     stage_pane_inputs(ctx, pane_idx, &app.pipeline_dag, &app.dataflow_bus);
     crate::reflective_ui::slider::begin_pane_sweep_scope(ctx, pane_idx);
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::PlotFrameCapture::clear(ctx);
     focus::with_pane_scoped_input(ctx, pane_idx, || {
         if let Some(tab) = app.pane_tab_mut(pane_idx) {
             tab.show_inside(&mut content_ui, frame);
@@ -434,7 +434,7 @@ pub(super) fn render_pane_content(
             });
         }
     });
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::PlotFrameCapture::clear(ctx);
     crate::reflective_ui::slider::merge_pane_sweep_flags(ctx, pane_idx);
     commit_pane_outputs(ctx, pane_idx, &app.pipeline_dag, &mut app.dataflow_bus);
     ctx.data_mut(|d| {

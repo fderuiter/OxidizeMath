@@ -1,0 +1,1370 @@
+{
+  "plot_workbench:src/a11y.rs": [
+    {
+      "signature": "pub fn contrast_ratio (_ : Color32 , _ : Color32) -> f32"
+    },
+    {
+      "signature": "pub fn focus_ring_stroke (_ : & egui :: Visuals , _ : Color32) -> Stroke"
+    },
+    {
+      "signature": "pub use self :: tooltip :: ACTION_ANNOUNCED_KEY"
+    },
+    {
+      "signature": "pub use self :: tooltip :: AccessibleTooltipExt"
+    },
+    {
+      "signature": "pub use self :: tooltip :: TOOLTIP_ANNOUNCED_KEY"
+    },
+    {
+      "signature": "pub use self :: tooltip :: TOOLTIP_DISMISSED_KEY"
+    },
+    {
+      "signature": "pub use self :: tooltip :: TOOLTIP_HOVER_MARGIN"
+    },
+    {
+      "signature": "pub use self :: tooltip :: dismiss_widget_tooltip"
+    },
+    {
+      "signature": "pub use self :: tooltip :: is_action_announcement_active"
+    },
+    {
+      "signature": "pub use self :: tooltip :: is_tooltip_dismissed"
+    },
+    {
+      "signature": "pub use self :: tooltip :: layer_may_handle_escape"
+    },
+    {
+      "signature": "pub use self :: tooltip :: mark_tooltip_announced"
+    },
+    {
+      "signature": "pub use self :: tooltip :: set_action_announcement_active"
+    },
+    {
+      "signature": "pub use self :: tooltip :: show_accessible_widget_tooltip"
+    }
+  ],
+  "plot_workbench:src/a11y/tooltip.rs": [
+    {
+      "signature": "pub const ACTION_ANNOUNCED_KEY : & str"
+    },
+    {
+      "signature": "pub const SUPPRESS_FOCUS_TOOLTIP_KEY : & str"
+    },
+    {
+      "signature": "pub const TOOLTIP_ANNOUNCED_KEY : & str"
+    },
+    {
+      "signature": "pub const TOOLTIP_DISMISSED_KEY : & str"
+    },
+    {
+      "signature": "pub const TOOLTIP_HOVER_MARGIN : f32"
+    },
+    {
+      "signature": "pub fn dismiss_widget_tooltip (_ : & Context , _ : Id)"
+    },
+    {
+      "signature": "pub fn is_action_announcement_active (_ : & Context) -> bool"
+    },
+    {
+      "signature": "pub fn is_tooltip_dismissed (_ : & Context , _ : Id) -> bool"
+    },
+    {
+      "signature": "pub fn layer_may_handle_escape (_ : & Context , _ : LayerId) -> bool"
+    },
+    {
+      "signature": "pub fn mark_tooltip_announced (_ : & Context , _ : Id)"
+    },
+    {
+      "signature": "pub fn set_action_announcement_active (_ : & Context , _ : bool)"
+    },
+    {
+      "signature": "pub fn set_programmatic_focus_tooltip_suppressed (_ : & Context , _ : bool)"
+    },
+    {
+      "signature": "pub fn show_accessible_widget_tooltip < V , S > (_ : & Response , _ : impl FnOnce () -> (V , S) , _ : impl FnOnce (& Context , & str) ,) where V : Into < WidgetText > , S : AsRef < str > ,"
+    },
+    {
+      "signature": "pub trait AccessibleTooltipExt"
+    },
+    {
+      "signature": "pub trait AccessibleTooltipExt { fn accessible_tooltip (self , _ : impl Into < WidgetText >) -> Self }"
+    }
+  ],
+  "plot_workbench:src/callout.rs": [
+    {
+      "signature": "impl Callout { pub fn allow_hover (self , _ : bool) -> Self }"
+    },
+    {
+      "signature": "impl Callout { pub fn anchor (self , _ : Align2) -> Self }"
+    },
+    {
+      "signature": "impl Callout { pub fn corner_radius (self , _ : impl Into < CornerRadius >) -> Self }"
+    },
+    {
+      "signature": "impl Callout { pub fn frame (self , _ : impl Into < Color32 > , _ : impl Into < Stroke >) -> Self }"
+    },
+    {
+      "signature": "impl Callout { pub fn frame_fill (self , _ : impl Into < Color32 >) -> Self }"
+    },
+    {
+      "signature": "impl Callout { pub fn frame_stroke (self , _ : impl Into < Stroke >) -> Self }"
+    },
+    {
+      "signature": "impl Callout { pub fn highlight (self , _ : bool) -> Self }"
+    },
+    {
+      "signature": "impl Callout { pub fn id (self , _ : impl Into < Id >) -> Self }"
+    },
+    {
+      "signature": "impl Callout { pub fn leader_stroke (self , _ : impl Into < Stroke >) -> Self }"
+    },
+    {
+      "signature": "impl Callout { pub fn name (self , _ : impl Into < String >) -> Self }"
+    },
+    {
+      "signature": "impl Callout { pub fn new (_ : impl Into < PlotPoint > , _ : impl Into < WidgetText >) -> Self }"
+    },
+    {
+      "signature": "impl Callout { pub fn offset (self , _ : impl Into < Vec2 >) -> Self }"
+    },
+    {
+      "signature": "impl Callout { pub fn text_color (self , _ : impl Into < Color32 >) -> Self }"
+    },
+    {
+      "signature": "pub fn saved_to_callout (_ : & SavedCallout) -> Callout"
+    },
+    {
+      "signature": "pub struct Callout"
+    },
+    {
+      "signature": "pub trait PlotUiCalloutExt"
+    },
+    {
+      "signature": "pub trait PlotUiCalloutExt { fn callout (& mut self , _ : Callout) }"
+    }
+  ],
+  "plot_workbench:src/chrome_hooks/mod.rs": [
+    {
+      "signature": "pub fn install_plot_workbench (_ : & egui :: Context)"
+    },
+    {
+      "signature": "pub struct WorkbenchChromeHooks"
+    }
+  ],
+  "plot_workbench:src/commands.rs": [
+    {
+      "signature": "impl CommandRegistryData { pub fn check_import_csv_shortcut (_ : & Context , _ : & Ui) -> bool }"
+    },
+    {
+      "signature": "impl CommandRegistryData { pub fn check_poi_navigation_step (_ : & Context , _ : & Ui) -> Option < isize > }"
+    },
+    {
+      "signature": "impl CommandRegistryData { pub fn dispatch (_ : & Context , _ : impl Into < String > , _ : impl Into < String >) }"
+    },
+    {
+      "signature": "impl CommandRegistryData { pub fn has_pending_dispatch (_ : & Context , _ : & str) -> bool }"
+    },
+    {
+      "signature": "impl CommandRegistryData { pub fn register (_ : & Context , _ : & str , _ : & str , _ : CommandTrigger , _ : bool , _ : & str ,) }"
+    },
+    {
+      "signature": "impl CommandRegistryData { pub fn register_and_check (_ : & Context , _ : & str , _ : & str , _ : CommandTrigger , _ : bool , _ : & str , _ : CommandTarget < '_ > ,) -> bool }"
+    },
+    {
+      "signature": "impl CommandRegistryData { pub fn register_csv_import_commands (_ : & Context) }"
+    },
+    {
+      "signature": "impl CommandRegistryData { pub fn register_poi_navigation (_ : & Context) }"
+    },
+    {
+      "signature": "impl CommandRegistryData { pub fn take_dispatched (_ : & Context , _ : & str , _ : & str) -> bool }"
+    },
+    {
+      "signature": "impl CommandTrigger { pub fn display_label (& self) -> String }"
+    },
+    {
+      "signature": "pub enum CommandTrigger"
+    },
+    {
+      "signature": "pub struct CommandMetadata"
+    },
+    {
+      "signature": "pub struct CommandRegistryData"
+    },
+    {
+      "signature": "pub struct CommandTarget < 'a >"
+    },
+    {
+      "signature": "pub struct DispatchedCommand"
+    }
+  ],
+  "plot_workbench:src/csv_import.rs": [
+    {
+      "signature": "pub const MAX_CSV_IMPORT_BYTES : usize"
+    },
+    {
+      "signature": "pub const MAX_CSV_IMPORT_ROWS : usize"
+    },
+    {
+      "signature": "pub const MAX_CSV_IMPORT_SERIES : usize"
+    },
+    {
+      "signature": "pub enum CsvImportError"
+    },
+    {
+      "signature": "pub fn split_line (_ : & str , _ : char) -> Vec < String >"
+    },
+    {
+      "signature": "pub fn unescape_formula_label (_ : & str) -> String"
+    },
+    {
+      "signature": "pub struct CsvImportOutcome"
+    },
+    {
+      "signature": "pub use table :: parse_csv"
+    },
+    {
+      "signature": "pub use table :: parse_csv_bounded"
+    }
+  ],
+  "plot_workbench:src/data_table.rs": [
+    {
+      "signature": "pub enum DataTableViewMode"
+    },
+    {
+      "signature": "pub fn data_table_clipboard_status_id (_ : Id) -> Id"
+    },
+    {
+      "signature": "pub fn poll_data_table_clipboard_status (_ : & Context , _ : Id , _ : & mut DataTableState)"
+    },
+    {
+      "signature": "pub struct DataTableState"
+    },
+    {
+      "signature": "pub use view :: MAX_INLINE_SERIES_TABS"
+    }
+  ],
+  "plot_workbench:src/export.rs": [
+    {
+      "signature": "impl AspectRatioOption { pub fn ratio (& self) -> Option < f32 > }"
+    },
+    {
+      "signature": "pub const EXPORT_PALETTE : & [egui :: Color32]"
+    },
+    {
+      "signature": "pub const MAX_EXPORT_DIMENSION : u32"
+    },
+    {
+      "signature": "pub enum AspectRatioOption"
+    },
+    {
+      "signature": "pub fn escape_csv_field (_ : & str) -> String"
+    },
+    {
+      "signature": "pub fn escape_json_string (_ : & str) -> String"
+    },
+    {
+      "signature": "pub fn export_csv (_ : & [(String , Vec < [f64 ; 2] >)])"
+    },
+    {
+      "signature": "pub fn export_csv_3d (_ : & [(String , Vec < [f64 ; 3] >)])"
+    },
+    {
+      "signature": "pub fn export_json (_ : & [(String , Vec < [f64 ; 2] >)])"
+    },
+    {
+      "signature": "pub fn export_json_3d (_ : & [(String , Vec < [f64 ; 3] >)])"
+    },
+    {
+      "signature": "pub fn format_csv (_ : & [(String , Vec < [f64 ; 2] >)]) -> String"
+    },
+    {
+      "signature": "pub fn format_csv_3d (_ : & [(String , Vec < [f64 ; 3] >)]) -> String"
+    },
+    {
+      "signature": "pub fn format_json (_ : & [(String , Vec < [f64 ; 2] >)]) -> String"
+    },
+    {
+      "signature": "pub fn format_json_3d (_ : & [(String , Vec < [f64 ; 3] >)]) -> String"
+    },
+    {
+      "signature": "pub struct ExportOptions"
+    },
+    {
+      "signature": "pub type DatasetFrame = Vec < ExportDataset >"
+    },
+    {
+      "signature": "pub type ExportDataset = (String , Vec < [f64 ; 2] >)"
+    },
+    {
+      "signature": "pub use clipboard :: copy_image_to_clipboard"
+    },
+    {
+      "signature": "pub use clipboard :: copy_image_to_clipboard_with_callback"
+    },
+    {
+      "signature": "pub use clipboard :: copy_text_to_clipboard"
+    },
+    {
+      "signature": "pub use clipboard :: copy_text_to_clipboard_with_callback"
+    },
+    {
+      "signature": "pub use clipboard :: read_text_from_clipboard_with_callback"
+    },
+    {
+      "signature": "pub use crate :: csv_import :: CsvImportError"
+    },
+    {
+      "signature": "pub use crate :: csv_import :: CsvImportOutcome"
+    },
+    {
+      "signature": "pub use crate :: csv_import :: MAX_CSV_IMPORT_BYTES"
+    },
+    {
+      "signature": "pub use crate :: csv_import :: MAX_CSV_IMPORT_ROWS"
+    },
+    {
+      "signature": "pub use crate :: csv_import :: MAX_CSV_IMPORT_SERIES"
+    },
+    {
+      "signature": "pub use crate :: csv_import :: parse_csv"
+    },
+    {
+      "signature": "pub use crate :: csv_import :: parse_csv_bounded"
+    },
+    {
+      "signature": "pub use crate :: csv_import :: split_line"
+    },
+    {
+      "signature": "pub use crate :: csv_import :: unescape_formula_label"
+    },
+    {
+      "signature": "pub use crate :: file_io :: PickerOutcome"
+    },
+    {
+      "signature": "pub use crate :: file_io :: download_browser_file"
+    },
+    {
+      "signature": "pub use crate :: file_io :: drain_import_status"
+    },
+    {
+      "signature": "pub use crate :: file_io :: drain_imported_datasets"
+    },
+    {
+      "signature": "pub use crate :: file_io :: infer_mime_type"
+    },
+    {
+      "signature": "pub use crate :: file_io :: open_browser_file_picker"
+    },
+    {
+      "signature": "pub use crate :: file_io :: request_browser_repaint"
+    },
+    {
+      "signature": "pub use crate :: file_io :: sanitize_download_filename"
+    },
+    {
+      "signature": "pub use crate :: file_io :: save_file_dialog"
+    },
+    {
+      "signature": "pub use crate :: file_io :: strip_utf8_bom"
+    },
+    {
+      "signature": "pub use crate :: file_io :: trigger_import_csv_for_plot"
+    },
+    {
+      "signature": "pub use crate :: gif_stream :: DEFAULT_GIF_SPEED"
+    },
+    {
+      "signature": "pub use crate :: gif_stream :: GifAnimationSummary"
+    },
+    {
+      "signature": "pub use crate :: gif_stream :: MAX_GIF_SPEED"
+    },
+    {
+      "signature": "pub use crate :: gif_stream :: MIN_GIF_SPEED"
+    },
+    {
+      "signature": "pub use crate :: gif_stream :: StreamingGifEncoder"
+    },
+    {
+      "signature": "pub use crate :: gif_stream :: clamp_gif_speed"
+    },
+    {
+      "signature": "pub use crate :: gif_stream :: color32_images_to_gif_with_speed"
+    },
+    {
+      "signature": "pub use crate :: gif_stream :: decode_gif_animation_summary"
+    },
+    {
+      "signature": "pub use crate :: gif_stream :: gif_frame_delay"
+    },
+    {
+      "signature": "pub use egui_plot :: ImportedDataset"
+    },
+    {
+      "signature": "pub use image :: color32_image_to_png"
+    },
+    {
+      "signature": "pub use image :: color32_images_to_gif"
+    },
+    {
+      "signature": "pub use image :: compute_dataset_frames_bounds"
+    },
+    {
+      "signature": "pub use image :: export_custom_gif"
+    },
+    {
+      "signature": "pub use image :: export_custom_image"
+    },
+    {
+      "signature": "pub use image :: export_custom_image_with_bounds"
+    },
+    {
+      "signature": "pub use image :: export_custom_png"
+    },
+    {
+      "signature": "pub use image :: export_custom_svg"
+    },
+    {
+      "signature": "pub use image :: sample_progressive_frames"
+    }
+  ],
+  "plot_workbench:src/export_modal.rs": [
+    {
+      "signature": "impl ExportModalState { pub fn bindings (& mut self) -> ExportModalBindings < '_ > }"
+    },
+    {
+      "signature": "pub enum ExportModalAction"
+    },
+    {
+      "signature": "pub fn clipboard_status_id (_ : egui :: Id) -> egui :: Id"
+    },
+    {
+      "signature": "pub fn show_export_modal (_ : & egui :: Context , _ : ExportModalBindings < '_ > , _ : & ExportModalConfig < '_ > , _ : & mut impl ExportDataSource ,)"
+    },
+    {
+      "signature": "pub struct CallbackExportSource < D , F >"
+    },
+    {
+      "signature": "pub struct ExportModalBindings < 'a >"
+    },
+    {
+      "signature": "pub struct ExportModalConfig < 'a >"
+    },
+    {
+      "signature": "pub struct ExportModalState"
+    },
+    {
+      "signature": "pub trait ExportDataSource"
+    },
+    {
+      "signature": "pub trait ExportDataSource { fn active_gif_progress (& self) -> Option < (usize , usize) > }"
+    },
+    {
+      "signature": "pub trait ExportDataSource { fn cancel_gif_export (& mut self) -> bool }"
+    },
+    {
+      "signature": "pub trait ExportDataSource { fn export_datasets (& mut self) -> Vec < ExportDataset > }"
+    },
+    {
+      "signature": "pub trait ExportDataSource { fn figure_capability (& self) -> (bool , & 'static str) }"
+    },
+    {
+      "signature": "pub trait ExportDataSource { fn intercept_action (& mut self , _ : ExportModalAction) -> bool }"
+    },
+    {
+      "signature": "pub trait ExportDataSource { fn sample_gif_frames (& mut self , _ : usize) -> Vec < DatasetFrame > }"
+    },
+    {
+      "signature": "pub trait ExportDataSource { fn status_color (& self) -> Option < egui :: Color32 > }"
+    },
+    {
+      "signature": "pub use export_modal_gif :: ModalGifJobHandle"
+    }
+  ],
+  "plot_workbench:src/export_primitives/mod.rs": [
+    {
+      "signature": "pub fn append_last_plot_primitives (_ : & egui :: Context , _ : & [ExportPrimitive])"
+    },
+    {
+      "signature": "pub fn clear_last_plot_primitives (_ : & egui :: Context)"
+    },
+    {
+      "signature": "pub fn compute_primitive_bounds (_ : & [ExportPrimitive]) -> Option < [f64 ; 4] >"
+    },
+    {
+      "signature": "pub fn compute_primitive_bounds_for_options (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Option < [f64 ; 4] >"
+    },
+    {
+      "signature": "pub fn datasets_to_primitives (_ : & [(String , Vec < [f64 ; 2] >)]) -> Vec < ExportPrimitive >"
+    },
+    {
+      "signature": "pub fn decode_png_rgba (_ : & [u8]) -> Result < (usize , usize , Vec < [u8 ; 4] >) , String >"
+    },
+    {
+      "signature": "pub fn export_primitives_png (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Result < Vec < u8 > , String >"
+    },
+    {
+      "signature": "pub fn export_raster_gif (_ : & [egui :: ColorImage] , _ : & ExportOptions , _ : u32 ,) -> Result < Vec < u8 > , String >"
+    },
+    {
+      "signature": "pub fn get_last_plot_primitives (_ : & egui :: Context) -> Vec < ExportPrimitive >"
+    },
+    {
+      "signature": "pub fn has_drawable_primitives (_ : & [ExportPrimitive]) -> bool"
+    },
+    {
+      "signature": "pub fn has_finite_dataset_points (_ : & [(String , Vec < [f64 ; 2] >)]) -> bool"
+    },
+    {
+      "signature": "pub fn has_finite_shared_dataset_points (_ : & [(String , SharedPoints)]) -> bool"
+    },
+    {
+      "signature": "pub fn materialized_export_primitives_call_count (_ : & egui :: Context) -> usize"
+    },
+    {
+      "signature": "pub fn reset_materialized_export_primitives_call_count (_ : & egui :: Context)"
+    },
+    {
+      "signature": "pub fn shared_datasets_to_primitives (_ : & [(String , SharedPoints)]) -> Vec < ExportPrimitive >"
+    },
+    {
+      "signature": "pub use egui_plot :: DeferredPlotPrimitive"
+    },
+    {
+      "signature": "pub use egui_plot :: ExportPrimitive"
+    },
+    {
+      "signature": "pub use egui_plot :: LazyPlotPrimitives"
+    },
+    {
+      "signature": "pub use raster :: render_primitives_image"
+    },
+    {
+      "signature": "pub use raster :: render_primitives_image_with_bounds"
+    },
+    {
+      "signature": "pub use raster :: scale_color_image"
+    },
+    {
+      "signature": "pub use svg :: encode_base64"
+    },
+    {
+      "signature": "pub use svg :: export_primitives_svg"
+    },
+    {
+      "signature": "pub use svg :: export_raster_svg"
+    }
+  ],
+  "plot_workbench:src/export_primitives/raster.rs": [
+    {
+      "signature": "pub fn render_primitives_image (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Result < egui :: ColorImage , String >"
+    },
+    {
+      "signature": "pub fn render_primitives_image_with_bounds (_ : & [ExportPrimitive] , _ : & ExportOptions , _ : Option < [f64 ; 4] > ,) -> Result < egui :: ColorImage , String >"
+    },
+    {
+      "signature": "pub fn scale_color_image (_ : & egui :: ColorImage , _ : usize , _ : usize , _ : & ExportOptions ,) -> egui :: ColorImage"
+    }
+  ],
+  "plot_workbench:src/export_primitives/svg.rs": [
+    {
+      "signature": "pub fn encode_base64 (_ : & [u8]) -> String"
+    },
+    {
+      "signature": "pub fn export_primitives_svg (_ : & [ExportPrimitive] , _ : & ExportOptions ,) -> Result < String , String >"
+    },
+    {
+      "signature": "pub fn export_raster_svg (_ : & egui :: ColorImage , _ : & ExportOptions ,) -> Result < String , String >"
+    }
+  ],
+  "plot_workbench:src/file_io.rs": [
+    {
+      "signature": "pub fn infer_mime_type (_ : & str) -> & 'static str"
+    },
+    {
+      "signature": "pub fn sanitize_download_filename (_ : & str , _ : & str) -> String"
+    },
+    {
+      "signature": "pub fn save_file_dialog (_ : & str , _ : & [u8] , _ : & str , _ : & [& str])"
+    },
+    {
+      "signature": "pub fn strip_utf8_bom (_ : & str) -> & str"
+    },
+    {
+      "signature": "pub fn trigger_import_csv_for_plot (_ : & egui :: Context , _ : egui :: Id)"
+    },
+    {
+      "signature": "pub use file_io_queue :: drain_import_status"
+    },
+    {
+      "signature": "pub use file_io_queue :: drain_imported_datasets"
+    },
+    {
+      "signature": "pub use wasm_file_io :: PickerOutcome"
+    },
+    {
+      "signature": "pub use wasm_file_io :: download_browser_file"
+    },
+    {
+      "signature": "pub use wasm_file_io :: open_browser_file_picker"
+    },
+    {
+      "signature": "pub use wasm_file_io :: request_browser_repaint"
+    }
+  ],
+  "plot_workbench:src/fit.rs": [
+    {
+      "signature": "impl FitResult { pub fn eval (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl FitResult { pub fn from_curve_fit < P : PointSeries + ? Sized > (_ : CurveFit , _ : & P , _ : & str ,) -> Self }"
+    },
+    {
+      "signature": "impl FitType { pub const MENU_PRESETS : [Self ; 9] }"
+    },
+    {
+      "signature": "impl FitType { pub const fn from_fit_model (_ : FitModel) -> Self }"
+    },
+    {
+      "signature": "impl FitType { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl FitType { pub const fn short_label (self) -> & 'static str }"
+    },
+    {
+      "signature": "impl FitType { pub const fn supports_log_mode (self) -> bool }"
+    },
+    {
+      "signature": "impl FitType { pub const fn to_fit_model (self) -> Option < FitModel > }"
+    },
+    {
+      "signature": "pub enum FitType"
+    },
+    {
+      "signature": "pub fn fit_model_with_axes < P : PointSeries + ? Sized > (_ : & P , _ : FitType , _ : & str , _ : bool , _ : bool , _ : bool ,) -> Result < FitResult , FitError >"
+    },
+    {
+      "signature": "pub struct FitResult"
+    },
+    {
+      "signature": "pub use custom :: CustomEvaluatorHandle"
+    },
+    {
+      "signature": "pub use custom :: CustomFitCallback"
+    },
+    {
+      "signature": "pub use custom :: CustomFitEvaluator"
+    },
+    {
+      "signature": "pub use custom :: fit_custom_evaluator"
+    },
+    {
+      "signature": "pub use engine_opt :: error :: FitError"
+    },
+    {
+      "signature": "pub use engine_opt :: fit :: MAX_FIT_PARAMS"
+    }
+  ],
+  "plot_workbench:src/fit/custom.rs": [
+    {
+      "signature": "pub fn fit_custom_evaluator (_ : & [[f64 ; 2]] , _ : Arc < dyn CustomFitEvaluator > , _ : & str , _ : & [f64] , _ : & str ,) -> Result < FitResult , String >"
+    },
+    {
+      "signature": "pub struct CustomEvaluatorHandle"
+    },
+    {
+      "signature": "pub trait CustomFitEvaluator : Send + Sync + std :: fmt :: Debug"
+    },
+    {
+      "signature": "pub trait CustomFitEvaluator { fn eval (& self , _ : f64 , _ : & [f64]) -> Option < f64 > }"
+    },
+    {
+      "signature": "pub trait CustomFitEvaluator { fn export_latex (& self , _ : & [f64]) -> Option < String > }"
+    },
+    {
+      "signature": "pub trait CustomFitEvaluator { fn export_python_body (& self , _ : & [f64]) -> Option < String > }"
+    },
+    {
+      "signature": "pub trait CustomFitEvaluator { fn export_rust_body (& self , _ : & [f64]) -> Option < String > }"
+    },
+    {
+      "signature": "pub trait CustomFitEvaluator { fn format_fitted_formula (& self , _ : & str , _ : & [f64]) -> String }"
+    },
+    {
+      "signature": "pub trait CustomFitEvaluator { fn param_names (& self) -> & [String] }"
+    },
+    {
+      "signature": "pub type CustomFitCallback = Arc < dyn Fn (& str) -> Result < Arc < dyn CustomFitEvaluator > , String > + Send + Sync >"
+    }
+  ],
+  "plot_workbench:src/fit_export.rs": [
+    {
+      "signature": "impl FitResult { pub fn has_finite_coefficients (& self) -> bool }"
+    },
+    {
+      "signature": "impl FitResult { pub fn to_latex (& self) -> Result < String , String > }"
+    },
+    {
+      "signature": "impl FitResult { pub fn to_python_fn (& self) -> Result < String , String > }"
+    },
+    {
+      "signature": "impl FitResult { pub fn to_rust_fn (& self) -> Result < String , String > }"
+    }
+  ],
+  "plot_workbench:src/fit_overlay.rs": [
+    {
+      "signature": "pub enum DispatchedPlotUiAction"
+    },
+    {
+      "signature": "pub fn dispatch_plot_ui_action (_ : & egui :: Context , _ : DispatchedPlotUiAction)"
+    },
+    {
+      "signature": "pub fn fit_custom_with_registered_callback (_ : & egui :: Context , _ : & [[f64 ; 2]] , _ : & str , _ : & [f64] , _ : & str ,) -> Result < FitResult , String >"
+    },
+    {
+      "signature": "pub fn has_custom_fit_callback (_ : & egui :: Context) -> bool"
+    },
+    {
+      "signature": "pub fn register_custom_fit_callback (_ : & egui :: Context , _ : impl Fn (& str) -> Result < Arc < dyn CustomFitEvaluator > , String > + Send + Sync + 'static ,)"
+    }
+  ],
+  "plot_workbench:src/format.rs": [
+    {
+      "signature": "pub fn format_axis_tick (_ : f64 , _ : f64) -> String"
+    },
+    {
+      "signature": "pub fn format_trimmed_sci_12 (_ : f64) -> String"
+    }
+  ],
+  "plot_workbench:src/gif_stream.rs": [
+    {
+      "signature": "impl StreamingGifEncoder { pub const fn frames_encoded (& self) -> usize }"
+    },
+    {
+      "signature": "impl StreamingGifEncoder { pub const fn speed (& self) -> i32 }"
+    },
+    {
+      "signature": "impl StreamingGifEncoder { pub fn encode_color_image (& mut self , _ : egui :: ColorImage) -> Result < bool , String > }"
+    },
+    {
+      "signature": "impl StreamingGifEncoder { pub fn encode_color_image_ref (& mut self , _ : & egui :: ColorImage) -> Result < bool , String > }"
+    },
+    {
+      "signature": "impl StreamingGifEncoder { pub fn finish (self) -> Result < Vec < u8 > , String > }"
+    },
+    {
+      "signature": "impl StreamingGifEncoder { pub fn new (_ : u32) -> Result < Self , String > }"
+    },
+    {
+      "signature": "impl StreamingGifEncoder { pub fn new_with_speed (_ : u32 , _ : i32) -> Result < Self , String > }"
+    },
+    {
+      "signature": "pub const DEFAULT_GIF_SPEED : i32"
+    },
+    {
+      "signature": "pub const MAX_GIF_SPEED : i32"
+    },
+    {
+      "signature": "pub const MIN_GIF_SPEED : i32"
+    },
+    {
+      "signature": "pub fn clamp_gif_speed (_ : i32) -> i32"
+    },
+    {
+      "signature": "pub fn color32_images_to_gif_with_speed (_ : & [egui :: ColorImage] , _ : u32 , _ : i32 ,) -> Result < Vec < u8 > , String >"
+    },
+    {
+      "signature": "pub fn decode_gif_animation_summary (_ : & [u8]) -> Result < GifAnimationSummary , String >"
+    },
+    {
+      "signature": "pub fn gif_frame_delay (_ : u32) -> image :: Delay"
+    },
+    {
+      "signature": "pub struct GifAnimationSummary"
+    },
+    {
+      "signature": "pub struct StreamingGifEncoder"
+    }
+  ],
+  "plot_workbench:src/latex.rs": [
+    {
+      "signature": "pub enum LatexParseError"
+    },
+    {
+      "signature": "pub enum MathBox"
+    },
+    {
+      "signature": "pub fn parse_latex_to_box (_ : & str , _ : & FontId , _ : Color32 ,) -> Result < MathBox , LatexParseError >"
+    },
+    {
+      "signature": "pub fn parse_latex_to_layout_job (_ : & str , _ : TextStyle , _ : & Ui , _ : Color32 ,) -> LayoutJob"
+    },
+    {
+      "signature": "pub fn parse_latex_with_font (_ : & str , _ : FontId , _ : Color32) -> LayoutJob"
+    },
+    {
+      "signature": "pub fn parse_plot_label_to_layout_job (_ : & str , _ : TextStyle , _ : & Ui , _ : Color32 ,) -> LayoutJob"
+    },
+    {
+      "signature": "pub fn parse_plot_label_with_font (_ : & str , _ : FontId , _ : Color32) -> LayoutJob"
+    },
+    {
+      "signature": "pub fn parse_prose_with_font (_ : & str , _ : FontId , _ : Color32) -> LayoutJob"
+    },
+    {
+      "signature": "pub fn parse_prose_with_inline_math (_ : & str , _ : TextStyle , _ : & Ui , _ : Color32 ,) -> LayoutJob"
+    },
+    {
+      "signature": "pub fn render_math_box_ui (_ : & mut Ui , _ : & MathBox) -> Response"
+    },
+    {
+      "signature": "pub fn render_math_label (_ : & mut Ui , _ : & str , _ : TextStyle , _ : Color32 ,) -> Response"
+    },
+    {
+      "signature": "pub use latex_delims :: MathAccent"
+    },
+    {
+      "signature": "pub use latex_delims :: MathDelimiter"
+    },
+    {
+      "signature": "pub use layout :: math_box_to_layout_job"
+    }
+  ],
+  "plot_workbench:src/lib.rs": [
+    {
+      "signature": "pub use crate :: a11y :: contrast_ratio"
+    },
+    {
+      "signature": "pub use crate :: a11y :: focus_ring_stroke"
+    },
+    {
+      "signature": "pub use crate :: callout :: Callout"
+    },
+    {
+      "signature": "pub use crate :: callout :: PlotUiCalloutExt"
+    },
+    {
+      "signature": "pub use crate :: chrome_hooks :: WorkbenchChromeHooks"
+    },
+    {
+      "signature": "pub use crate :: chrome_hooks :: install_plot_workbench"
+    },
+    {
+      "signature": "pub use crate :: data_table :: MAX_INLINE_SERIES_TABS"
+    },
+    {
+      "signature": "pub use crate :: data_table :: format :: TableSeriesRef"
+    },
+    {
+      "signature": "pub use crate :: data_table :: format :: format_tsv"
+    },
+    {
+      "signature": "pub use crate :: data_table :: format :: series_share_x"
+    },
+    {
+      "signature": "pub use crate :: export :: AspectRatioOption"
+    },
+    {
+      "signature": "pub use crate :: export :: DEFAULT_GIF_SPEED"
+    },
+    {
+      "signature": "pub use crate :: export :: ExportOptions"
+    },
+    {
+      "signature": "pub use crate :: export :: MAX_EXPORT_DIMENSION"
+    },
+    {
+      "signature": "pub use crate :: export :: StreamingGifEncoder"
+    },
+    {
+      "signature": "pub use crate :: export :: color32_image_to_png"
+    },
+    {
+      "signature": "pub use crate :: export :: color32_images_to_gif"
+    },
+    {
+      "signature": "pub use crate :: export :: color32_images_to_gif_with_speed"
+    },
+    {
+      "signature": "pub use crate :: export :: copy_image_to_clipboard"
+    },
+    {
+      "signature": "pub use crate :: export :: copy_image_to_clipboard_with_callback"
+    },
+    {
+      "signature": "pub use crate :: export :: copy_text_to_clipboard"
+    },
+    {
+      "signature": "pub use crate :: export :: copy_text_to_clipboard_with_callback"
+    },
+    {
+      "signature": "pub use crate :: export :: export_csv"
+    },
+    {
+      "signature": "pub use crate :: export :: export_csv_3d"
+    },
+    {
+      "signature": "pub use crate :: export :: export_custom_gif"
+    },
+    {
+      "signature": "pub use crate :: export :: export_custom_image"
+    },
+    {
+      "signature": "pub use crate :: export :: export_custom_png"
+    },
+    {
+      "signature": "pub use crate :: export :: export_custom_svg"
+    },
+    {
+      "signature": "pub use crate :: export :: export_json"
+    },
+    {
+      "signature": "pub use crate :: export :: export_json_3d"
+    },
+    {
+      "signature": "pub use crate :: export :: parse_csv"
+    },
+    {
+      "signature": "pub use crate :: export :: save_file_dialog"
+    },
+    {
+      "signature": "pub use crate :: export :: trigger_import_csv_for_plot"
+    },
+    {
+      "signature": "pub use crate :: export_modal :: CallbackExportSource"
+    },
+    {
+      "signature": "pub use crate :: export_modal :: ExportDataSource"
+    },
+    {
+      "signature": "pub use crate :: export_modal :: ExportModalAction"
+    },
+    {
+      "signature": "pub use crate :: export_modal :: ExportModalBindings"
+    },
+    {
+      "signature": "pub use crate :: export_modal :: ExportModalConfig"
+    },
+    {
+      "signature": "pub use crate :: export_modal :: ExportModalState"
+    },
+    {
+      "signature": "pub use crate :: export_modal :: ModalGifJobHandle"
+    },
+    {
+      "signature": "pub use crate :: export_modal :: clipboard_status_id"
+    },
+    {
+      "signature": "pub use crate :: export_modal :: show_export_modal"
+    },
+    {
+      "signature": "pub use crate :: export_primitives :: append_last_plot_primitives"
+    },
+    {
+      "signature": "pub use crate :: export_primitives :: clear_last_plot_primitives"
+    },
+    {
+      "signature": "pub use crate :: export_primitives :: export_primitives_svg"
+    },
+    {
+      "signature": "pub use crate :: export_primitives :: export_raster_gif"
+    },
+    {
+      "signature": "pub use crate :: export_primitives :: export_raster_svg"
+    },
+    {
+      "signature": "pub use crate :: export_primitives :: get_last_plot_primitives"
+    },
+    {
+      "signature": "pub use crate :: export_primitives :: has_finite_shared_dataset_points"
+    },
+    {
+      "signature": "pub use crate :: export_primitives :: render_primitives_image"
+    },
+    {
+      "signature": "pub use crate :: export_primitives :: shared_datasets_to_primitives"
+    },
+    {
+      "signature": "pub use crate :: fit :: CustomEvaluatorHandle"
+    },
+    {
+      "signature": "pub use crate :: fit :: CustomFitCallback"
+    },
+    {
+      "signature": "pub use crate :: fit :: CustomFitEvaluator"
+    },
+    {
+      "signature": "pub use crate :: fit :: FitError"
+    },
+    {
+      "signature": "pub use crate :: fit :: FitResult"
+    },
+    {
+      "signature": "pub use crate :: fit :: FitType"
+    },
+    {
+      "signature": "pub use crate :: fit :: MAX_FIT_PARAMS"
+    },
+    {
+      "signature": "pub use crate :: fit :: fit_custom_evaluator"
+    },
+    {
+      "signature": "pub use crate :: fit :: fit_model_with_axes"
+    },
+    {
+      "signature": "pub use crate :: fit_overlay :: DispatchedPlotUiAction"
+    },
+    {
+      "signature": "pub use crate :: fit_overlay :: dispatch_plot_ui_action"
+    },
+    {
+      "signature": "pub use crate :: fit_overlay :: fit_custom_with_registered_callback"
+    },
+    {
+      "signature": "pub use crate :: fit_overlay :: has_custom_fit_callback"
+    },
+    {
+      "signature": "pub use crate :: fit_overlay :: register_custom_fit_callback"
+    },
+    {
+      "signature": "pub use crate :: latex :: parse_latex_to_layout_job"
+    },
+    {
+      "signature": "pub use crate :: latex :: parse_plot_label_to_layout_job"
+    },
+    {
+      "signature": "pub use crate :: latex :: parse_prose_with_inline_math"
+    },
+    {
+      "signature": "pub use crate :: latex :: render_math_label"
+    },
+    {
+      "signature": "pub use crate :: modal_lifecycle :: ModalFrameContext"
+    },
+    {
+      "signature": "pub use crate :: modal_lifecycle :: ModalLifecycle"
+    },
+    {
+      "signature": "pub use crate :: modal_lifecycle :: active_top_modal_layer"
+    },
+    {
+      "signature": "pub use crate :: modal_lifecycle :: with_masked_pane_input"
+    },
+    {
+      "signature": "pub use crate :: poi :: CriticalPoint"
+    },
+    {
+      "signature": "pub use crate :: poi :: CriticalPointKind"
+    },
+    {
+      "signature": "pub use crate :: poi :: MAX_CRITICAL_POINTS"
+    },
+    {
+      "signature": "pub use crate :: poi :: detect_critical_points"
+    },
+    {
+      "signature": "pub use crate :: poi :: detect_critical_points_call_count"
+    },
+    {
+      "signature": "pub use crate :: poi :: reset_detect_critical_points_call_count"
+    },
+    {
+      "signature": "pub use crate :: sidecar_3d :: append_last_plot_datasets_3d"
+    },
+    {
+      "signature": "pub use crate :: sidecar_3d :: append_last_plot_sidecar_3d"
+    },
+    {
+      "signature": "pub use crate :: sidecar_3d :: clear_last_plot_datasets_3d"
+    },
+    {
+      "signature": "pub use crate :: sidecar_3d :: get_last_plot_datasets_3d"
+    },
+    {
+      "signature": "pub use crate :: snapshot :: OrderedId"
+    },
+    {
+      "signature": "pub use crate :: snapshot :: PlotOverlaySnapshot"
+    },
+    {
+      "signature": "pub use crate :: snapshot :: begin_plot_persistence_scope"
+    },
+    {
+      "signature": "pub use crate :: snapshot :: end_plot_persistence_scope"
+    },
+    {
+      "signature": "pub use egui_plot :: AmbientPlotLinkConfig"
+    },
+    {
+      "signature": "pub use egui_plot :: CanvasCallout"
+    },
+    {
+      "signature": "pub use egui_plot :: DeferredDatasetEntry"
+    },
+    {
+      "signature": "pub use egui_plot :: DeferredPlotPrimitive"
+    },
+    {
+      "signature": "pub use egui_plot :: ExportPrimitive"
+    },
+    {
+      "signature": "pub use egui_plot :: FocusedPlotPoint"
+    },
+    {
+      "signature": "pub use egui_plot :: ImportedDataset"
+    },
+    {
+      "signature": "pub use egui_plot :: LazyPlotPrimitives"
+    },
+    {
+      "signature": "pub use egui_plot :: Plot3DSeries"
+    },
+    {
+      "signature": "pub use egui_plot :: Plot3DSeriesSidecar"
+    },
+    {
+      "signature": "pub use egui_plot :: PlotChromeHooks"
+    },
+    {
+      "signature": "pub use egui_plot :: PlotFrameCapture"
+    },
+    {
+      "signature": "pub use egui_plot :: PlotHostServices"
+    },
+    {
+      "signature": "pub use egui_plot :: PlotLiveRegionAnnouncer"
+    },
+    {
+      "signature": "pub use egui_plot :: SavedCallout"
+    },
+    {
+      "signature": "pub use egui_plot :: SharedPoints"
+    },
+    {
+      "signature": "pub use egui_plot :: ambient_plot_link_config"
+    },
+    {
+      "signature": "pub use egui_plot :: emit_plot_live_message"
+    },
+    {
+      "signature": "pub use egui_plot :: emit_plot_tooltip_message"
+    },
+    {
+      "signature": "pub use egui_plot :: format_world_coord"
+    },
+    {
+      "signature": "pub use egui_plot :: set_ambient_plot_link_config"
+    },
+    {
+      "signature": "pub use egui_plot :: set_live_region_announcer"
+    }
+  ],
+  "plot_workbench:src/modal_lifecycle.rs": [
+    {
+      "signature": "impl ModalFrameContext { pub fn close (& mut self) }"
+    },
+    {
+      "signature": "impl ModalLifecycle { pub fn backdrop_color (self , _ : Color32) -> Self }"
+    },
+    {
+      "signature": "impl ModalLifecycle { pub fn default_width (self , _ : f32) -> Self }"
+    },
+    {
+      "signature": "impl ModalLifecycle { pub fn frame (self , _ : Frame) -> Self }"
+    },
+    {
+      "signature": "impl ModalLifecycle { pub fn max_height (self , _ : f32) -> Self }"
+    },
+    {
+      "signature": "impl ModalLifecycle { pub fn max_width (self , _ : f32) -> Self }"
+    },
+    {
+      "signature": "impl ModalLifecycle { pub fn new (_ : impl Into < Id >) -> Self }"
+    },
+    {
+      "signature": "impl ModalLifecycle { pub fn show < R > (self , _ : & Context , _ : & mut bool , _ : impl FnOnce (& mut Ui , & mut ModalFrameContext) -> R ,) -> Option < R > }"
+    },
+    {
+      "signature": "impl ModalLifecycle { pub fn title (self , _ : impl Into < RichText >) -> Self }"
+    },
+    {
+      "signature": "pub fn active_top_modal_layer (_ : & Context) -> Option < LayerId >"
+    },
+    {
+      "signature": "pub fn with_masked_pane_input < R > (_ : & Context , _ : bool , _ : impl FnOnce () -> R) -> R"
+    },
+    {
+      "signature": "pub struct ModalFrameContext"
+    },
+    {
+      "signature": "pub struct ModalLifecycle"
+    }
+  ],
+  "plot_workbench:src/poi.rs": [
+    {
+      "signature": "impl CriticalPoint { pub fn callout_label (& self) -> String }"
+    },
+    {
+      "signature": "impl CriticalPoint { pub fn series_summary (& self) -> String }"
+    },
+    {
+      "signature": "impl CriticalPoint { pub fn tooltip_title (& self) -> String }"
+    },
+    {
+      "signature": "impl CriticalPointKind { pub const fn label (self) -> & 'static str }"
+    },
+    {
+      "signature": "pub const MAX_CRITICAL_POINTS : usize"
+    },
+    {
+      "signature": "pub enum CriticalPointKind"
+    },
+    {
+      "signature": "pub fn detect_critical_points (_ : & [Box < dyn PlotItem + '_ >] , _ : & PlotTransform ,) -> Vec < CriticalPoint >"
+    },
+    {
+      "signature": "pub fn detect_critical_points_call_count () -> usize"
+    },
+    {
+      "signature": "pub fn reset_detect_critical_points_call_count ()"
+    },
+    {
+      "signature": "pub struct CriticalPoint"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: LinePoiScan"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: LocalExtremum"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: closest_threshold_crossing"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: detect_local_extrema"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: detect_local_extrema_into"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: eval_segment_at_x"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: interpolate_threshold_crossings"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: interpolate_y_at_x"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: intersect_polylines"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: intersect_polylines_into"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: parabolic_vertex"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: peak_extremum"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: scan_line_pois"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: segment_intersection_2d"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: threshold_crossings_into"
+    },
+    {
+      "signature": "pub use math_commons :: poi :: y_at_x_into"
+    },
+    {
+      "signature": "pub use self :: intersect :: MAX_PAIRWISE_INTERSECTION_SERIES"
+    }
+  ],
+  "plot_workbench:src/poi/intersect.rs": [
+    {
+      "signature": "pub const MAX_PAIRWISE_INTERSECTION_SERIES : usize"
+    }
+  ],
+  "plot_workbench:src/sidecar_3d.rs": [
+    {
+      "signature": "pub fn append_last_plot_datasets_3d (_ : & egui :: Context , _ : & [(String , Vec < [f64 ; 3] >)])"
+    },
+    {
+      "signature": "pub fn append_last_plot_sidecar_3d (_ : & egui :: Context , _ : & Plot3DSeriesSidecar)"
+    },
+    {
+      "signature": "pub fn clear_last_plot_datasets_3d (_ : & egui :: Context)"
+    },
+    {
+      "signature": "pub fn get_last_plot_datasets_3d (_ : & egui :: Context) -> Vec < (String , Vec < [f64 ; 3] >) >"
+    },
+    {
+      "signature": "pub use egui_plot :: Plot3DSeries"
+    },
+    {
+      "signature": "pub use egui_plot :: Plot3DSeriesSidecar"
+    },
+    {
+      "signature": "pub use egui_plot :: format_world_coord"
+    }
+  ],
+  "plot_workbench:src/snapshot.rs": [
+    {
+      "signature": "impl PlotOverlaySnapshot { pub fn clear_manual_bounds (& mut self) }"
+    },
+    {
+      "signature": "impl PlotOverlaySnapshot { pub fn hash_state (& self , _ : & mut impl Hasher) }"
+    },
+    {
+      "signature": "impl PlotOverlaySnapshot { pub fn is_default (& self) -> bool }"
+    },
+    {
+      "signature": "impl PlotOverlaySnapshot { pub fn sanitize_and_validate (& mut self) -> Result < () , String > }"
+    },
+    {
+      "signature": "pub const DEFAULT_CUSTOM_FIT_FORMULA : & str"
+    },
+    {
+      "signature": "pub const DEFAULT_GRID_DENSITY : f32"
+    },
+    {
+      "signature": "pub const MAX_SNAPSHOT_CALLOUTS : usize"
+    },
+    {
+      "signature": "pub const MAX_SNAPSHOT_DATASETS : usize"
+    },
+    {
+      "signature": "pub const MAX_SNAPSHOT_FORMULA_BYTES : usize"
+    },
+    {
+      "signature": "pub const MAX_SNAPSHOT_LABEL_CHARS : usize"
+    },
+    {
+      "signature": "pub const MAX_SNAPSHOT_TOTAL_POINTS : usize"
+    },
+    {
+      "signature": "pub struct OrderedId"
+    },
+    {
+      "signature": "pub struct PlotOverlaySnapshot"
+    },
+    {
+      "signature": "pub use scope :: begin_plot_persistence_scope"
+    },
+    {
+      "signature": "pub use scope :: end_plot_persistence_scope"
+    }
+  ],
+  "plot_workbench:src/snapshot/scope.rs": [
+    {
+      "signature": "pub fn begin_plot_persistence_scope (_ : & Context , _ : u64 , _ : u64 , _ : & BTreeMap < String , PlotOverlaySnapshot > ,)"
+    },
+    {
+      "signature": "pub fn end_plot_persistence_scope (_ : & Context , _ : u64 ,) -> BTreeMap < String , PlotOverlaySnapshot >"
+    }
+  ]
+}

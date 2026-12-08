@@ -2,11 +2,11 @@
 
 use super::{ui_panels, viewport, MathExplorerApp, ViewportLayout};
 use eframe::egui;
-use egui_plot::commands::{CommandRegistryData, CommandTrigger};
 use federated_registry::Severity;
+use plot_workbench::commands::{CommandRegistryData, CommandTrigger};
 
 pub(crate) fn is_context_modal_or_popup_open(ctx: &egui::Context) -> bool {
-    egui::Popup::is_any_open(ctx) || egui_plot::active_top_modal_layer(ctx).is_some()
+    egui::Popup::is_any_open(ctx) || plot_workbench::active_top_modal_layer(ctx).is_some()
 }
 
 pub(crate) struct DesktopShortcutSpec<'a> {
@@ -40,8 +40,7 @@ pub(crate) fn register_and_check_shortcut_if_allowed(
         spec.trigger,
         true,
         spec.context_name,
-        ui,
-        None,
+        plot_workbench::commands::CommandTarget { ui, response: None },
     )
 }
 
@@ -74,7 +73,7 @@ impl MathExplorerApp {
             egui::Order::Foreground,
             egui::Id::new("global_workspace_starter_gallery_overlay"),
         );
-        match egui_plot::active_top_modal_layer(ctx) {
+        match plot_workbench::active_top_modal_layer(ctx) {
             None => true,
             Some(layer) => {
                 (self.command_palette.is_open && layer == palette_layer)
@@ -91,7 +90,7 @@ impl MathExplorerApp {
             egui::Order::Foreground,
             egui::Id::new("global_workspace_starter_gallery_overlay"),
         );
-        match egui_plot::active_top_modal_layer(ctx) {
+        match plot_workbench::active_top_modal_layer(ctx) {
             None => true,
             Some(layer) => self.show_starter_gallery && layer == gallery_layer,
         }
@@ -108,7 +107,7 @@ impl MathExplorerApp {
             egui::Order::Foreground,
             egui::Id::new("keyboard_shortcuts_modal"),
         );
-        match egui_plot::active_top_modal_layer(ctx) {
+        match plot_workbench::active_top_modal_layer(ctx) {
             None => true,
             Some(layer) => self.show_help_menu && layer == help_layer,
         }

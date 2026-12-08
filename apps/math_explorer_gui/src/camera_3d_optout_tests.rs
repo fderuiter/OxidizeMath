@@ -22,7 +22,7 @@ fn plot_3d_viewport_suppresses_pois_hover_snapping_and_callouts() {
     let mut plot_id = egui::Id::NULL;
     let mut plot_rect = egui::Rect::NOTHING;
 
-    egui_plot::reset_detect_critical_points_call_count();
+    plot_workbench::reset_detect_critical_points_call_count();
     let _ = ctx.run(viewport_input(Vec::new()), |sub_ctx| {
         egui::CentralPanel::default().show(sub_ctx, |ui| {
             let pr = Plot3DViewport::new("optout_3d_vp", 4.0).show(ui, &mut camera, |plot_ui| {
@@ -44,7 +44,8 @@ fn plot_3d_viewport_suppresses_pois_hover_snapping_and_callouts() {
         ));
         mem.store(&ctx, plot_id);
     }
-    egui_plot::push_pending_callout(
+    egui_plot::PlotHostServices::push_pending_callout(
+        &ctx,
         plot_id,
         CanvasCallout {
             target_point: [0.0, 2.0],
@@ -68,7 +69,7 @@ fn plot_3d_viewport_suppresses_pois_hover_snapping_and_callouts() {
         });
     });
 
-    assert_eq!(egui_plot::detect_critical_points_call_count(), 0);
+    assert_eq!(plot_workbench::detect_critical_points_call_count(), 0);
     assert!(hovered_item.is_none());
     let mem = PlotMemory::load(&ctx, plot_id).expect("3D viewport memory");
     assert!(mem.callouts.is_empty());
@@ -127,7 +128,7 @@ fn all_six_plot_3d_viewport_tools_emit_zero_2d_pois_across_interactions() {
             .unwrap_or_else(|| panic!("missing 3D tool metadata for {expected_id}"));
         let mut tool = (meta.build)();
         let ctx = egui::Context::default();
-        egui_plot::reset_detect_critical_points_call_count();
+        plot_workbench::reset_detect_critical_points_call_count();
 
         let _ = ctx.run(viewport_input(Vec::new()), |sub_ctx| tool.show(sub_ctx));
         let click_events = vec![
@@ -148,7 +149,7 @@ fn all_six_plot_3d_viewport_tools_emit_zero_2d_pois_across_interactions() {
         let _ = ctx.run(viewport_input(click_events), |sub_ctx| tool.show(sub_ctx));
 
         assert_eq!(
-            egui_plot::detect_critical_points_call_count(),
+            plot_workbench::detect_critical_points_call_count(),
             0,
             "3D tool '{expected_id}' must never invoke 2D critical-point detection"
         );

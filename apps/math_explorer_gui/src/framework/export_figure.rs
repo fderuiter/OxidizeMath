@@ -5,8 +5,8 @@
 use std::sync::Arc;
 
 use eframe::egui;
-use egui_plot::export::{color32_image_to_png, ExportOptions};
-use egui_plot::export_primitives::{
+use plot_workbench::export::{color32_image_to_png, ExportOptions};
+use plot_workbench::export_primitives::{
     datasets_to_primitives, export_primitives_svg, export_raster_svg, has_drawable_primitives,
     render_primitives_image, scale_color_image, ExportPrimitive,
 };
@@ -23,13 +23,26 @@ pub(super) use gif_sampler::{
     GifJobPayload,
 };
 
+fn tool_plot_primitives(
+    tool: &dyn InteractiveTool,
+    ctx: Option<&egui::Context>,
+) -> Vec<ExportPrimitive> {
+    let prims = tool.export_plot_primitives();
+    if !prims.is_empty() {
+        return prims;
+    }
+    ctx.map(plot_workbench::get_last_plot_primitives)
+        .unwrap_or_default()
+}
+
 pub(super) fn resolve_tool_primitives_with_fallback(
     tool: &dyn InteractiveTool,
     fallback_datasets: &[(String, Vec<[f64; 2]>)],
     preloaded_plot_prims: Option<Vec<ExportPrimitive>>,
+    ctx: Option<&egui::Context>,
 ) -> Vec<ExportPrimitive> {
     let mut primitives = Vec::new();
-    let plot_prims = preloaded_plot_prims.unwrap_or_else(|| tool.export_plot_primitives());
+    let plot_prims = preloaded_plot_prims.unwrap_or_else(|| tool_plot_primitives(tool, ctx));
     let plot_has_raster = plot_prims
         .iter()
         .any(|p| matches!(p, ExportPrimitive::RasterImage { .. }));
@@ -71,7 +84,9 @@ pub(super) fn resolve_gif_canvas_dimensions(
     if let Some(ratio) = options.aspect_ratio.ratio().filter(|&r| r > 0.0) {
         target_h = (target_w as f32 / ratio).round().max(1.0) as u32;
     }
-    if target_w > egui_plot::MAX_EXPORT_DIMENSION || target_h > egui_plot::MAX_EXPORT_DIMENSION {
+    if target_w > plot_workbench::MAX_EXPORT_DIMENSION
+        || target_h > plot_workbench::MAX_EXPORT_DIMENSION
+    {
         return Err(format!(
             "Requested dimensions ({target_w}x{target_h}) exceed maximum limit"
         ));
@@ -83,10 +98,11 @@ fn render_tool_color_image_with_fallback(
     tool: &dyn InteractiveTool,
     fallback_datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
+    ctx: Option<&egui::Context>,
 ) -> Result<egui::ColorImage, String> {
     let mut preloaded_prims = None;
     if let Some(raster) = valid_raster_image(tool) {
-        let plot_prims = tool.export_plot_primitives();
+        let plot_prims = tool_plot_primitives(tool, ctx);
         if !has_drawable_primitives(&plot_prims) {
             let (target_w, target_h) = resolve_gif_canvas_dimensions(options)?;
             return Ok(scale_color_image(&raster, target_w, target_h, options));
@@ -94,7 +110,7 @@ fn render_tool_color_image_with_fallback(
         preloaded_prims = Some(plot_prims);
     }
     let primitives =
-        resolve_tool_primitives_with_fallback(tool, fallback_datasets, preloaded_prims);
+        resolve_tool_primitives_with_fallback(tool, fallback_datasets, preloaded_prims, ctx);
     if !has_drawable_primitives(&primitives) {
         return Err(format!(
             "{} produced no finite plot primitives or raster image to export",
@@ -108,8 +124,9 @@ fn render_tool_png_with_fallback(
     tool: &dyn InteractiveTool,
     fallback_datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
+    ctx: Option<&egui::Context>,
 ) -> Result<Vec<u8>, String> {
-    let image = render_tool_color_image_with_fallback(tool, fallback_datasets, options)?;
+    let image = render_tool_color_image_with_fallback(tool, fallback_datasets, options, ctx)?;
     color32_image_to_png(&image)
 }
 
@@ -117,17 +134,18 @@ fn render_tool_svg_with_fallback(
     tool: &dyn InteractiveTool,
     fallback_datasets: &[(String, Vec<[f64; 2]>)],
     options: &ExportOptions,
+    ctx: Option<&egui::Context>,
 ) -> Result<String, String> {
     let mut preloaded_prims = None;
     if let Some(raster) = valid_raster_image(tool) {
-        let plot_prims = tool.export_plot_primitives();
+        let plot_prims = tool_plot_primitives(tool, ctx);
         if !has_drawable_primitives(&plot_prims) {
             return export_raster_svg(&raster, options);
         }
         preloaded_prims = Some(plot_prims);
     }
     let primitives =
-        resolve_tool_primitives_with_fallback(tool, fallback_datasets, preloaded_prims);
+        resolve_tool_primitives_with_fallback(tool, fallback_datasets, preloaded_prims, ctx);
     if !has_drawable_primitives(&primitives) {
         return Err(format!(
             "{} produced no finite plot primitives or raster image to export",
@@ -156,7 +174,7 @@ fn copy_tool_image_to_clipboard_scoped(
     ctx: Option<&egui::Context>,
     scope_id: egui::Id,
 ) -> Result<&'static str, String> {
-    let color_img = render_tool_color_image_with_fallback(tool, fallback_datasets, options)?;
+    let color_img = render_tool_color_image_with_fallback(tool, fallback_datasets, options, ctx)?;
     #[cfg(test)]
     {
         let _ = (&color_img, ctx, scope_id);
@@ -164,19 +182,22 @@ fn copy_tool_image_to_clipboard_scoped(
     #[cfg(not(test))]
     {
         if let Some(egui_ctx) = ctx.cloned() {
-            let status_id = egui_plot::clipboard_status_id(scope_id);
-            egui_plot::export::copy_image_to_clipboard_with_callback(&color_img, move |res| {
-                egui_ctx.data_mut(|d| {
-                    let msg = match res {
-                        Ok(()) => "Copied plot image to clipboard!".to_string(),
-                        Err(e) => format!("Clipboard copy failed: {e}"),
-                    };
-                    d.insert_temp(status_id, msg);
-                });
-                egui_ctx.request_repaint();
-            })?;
+            let status_id = plot_workbench::clipboard_status_id(scope_id);
+            plot_workbench::export::copy_image_to_clipboard_with_callback(
+                &color_img,
+                move |res| {
+                    egui_ctx.data_mut(|d| {
+                        let msg = match res {
+                            Ok(()) => "Copied plot image to clipboard!".to_string(),
+                            Err(e) => format!("Clipboard copy failed: {e}"),
+                        };
+                        d.insert_temp(status_id, msg);
+                    });
+                    egui_ctx.request_repaint();
+                },
+            )?;
         } else {
-            egui_plot::export::copy_image_to_clipboard(&color_img)?;
+            plot_workbench::export::copy_image_to_clipboard(&color_img)?;
         }
     }
     #[cfg(target_arch = "wasm32")]
@@ -211,7 +232,12 @@ impl SimulationFramework {
             .as_ref()
             .expect("verified active tool")
             .as_ref();
-        match render_tool_png_with_fallback(tool, &fallback, &self.export_options) {
+        match render_tool_png_with_fallback(
+            tool,
+            &fallback,
+            &self.export_options,
+            self.last_ctx.as_ref(),
+        ) {
             Ok(bytes) => self.complete_file_export(
                 ExportFormat::Png,
                 &filename,
@@ -244,7 +270,7 @@ impl SimulationFramework {
             tool,
             &fallback,
             &self.export_options,
-            ctx,
+            ctx.or(self.last_ctx.as_ref()),
             scope_id,
         ) {
             Ok(msg) => self.set_export_status(ExportStatusSeverity::Success, msg),
@@ -266,7 +292,12 @@ impl SimulationFramework {
             .as_ref()
             .expect("verified active tool")
             .as_ref();
-        match render_tool_svg_with_fallback(tool, &fallback, &self.export_options) {
+        match render_tool_svg_with_fallback(
+            tool,
+            &fallback,
+            &self.export_options,
+            self.last_ctx.as_ref(),
+        ) {
             Ok(svg) => {
                 let bytes = svg.as_bytes().to_vec();
                 self.complete_file_export(

@@ -4,7 +4,7 @@ use super::{CorrelatedRiskScenarioTool, RiskAnalysisMode};
 use crate::accessibility::{announce_live_assertive_status, announce_live_status};
 use crate::web_io::{spawn_save_as_file_dialog, SaveAsDialogConfig};
 use eframe::egui;
-use egui_plot::export::{copy_text_to_clipboard, escape_csv_field};
+use plot_workbench::export::{copy_text_to_clipboard, escape_csv_field};
 use std::sync::mpsc::channel;
 
 const CSV_SAVE_CONFIG: SaveAsDialogConfig = SaveAsDialogConfig {

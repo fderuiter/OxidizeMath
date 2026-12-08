@@ -4,7 +4,7 @@ use super::GraphEditorTool;
 use crate::accessibility::announce_status;
 use crate::framework::InteractionContext;
 use eframe::egui::{self, Key, Pos2};
-use egui_plot::commands::{CommandRegistryData, CommandTrigger};
+use plot_workbench::commands::{CommandRegistryData, CommandTrigger};
 
 /// Default translation step (in canvas points) for unmodified arrow key presses.
 pub const TRANSLATE_STEP_NORMAL: f32 = 10.0;

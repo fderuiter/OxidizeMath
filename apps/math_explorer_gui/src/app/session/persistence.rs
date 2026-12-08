@@ -194,7 +194,7 @@ impl WorkspaceSessionManager {
 
     /// Validates and parses workspace session content from a JSON string.
     pub fn parse_envelope(&mut self, json_str: &str) -> Result<AppState, String> {
-        let cleaned = egui_plot::export::strip_utf8_bom(json_str);
+        let cleaned = plot_workbench::export::strip_utf8_bom(json_str);
         crate::framework::ToolStateBounds::SESSION.validate_json(cleaned)?;
         let probe: EnvelopeSchemaProbe = serde_json::from_str(cleaned)
             .map_err(|e| format!("Invalid workspace file format: {e}"))?;

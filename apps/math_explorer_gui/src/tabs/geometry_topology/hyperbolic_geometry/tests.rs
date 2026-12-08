@@ -90,8 +90,8 @@ fn test_svg_png_and_csv_dataset_exports_across_modes() {
     let tiling_ds = tool.export_datasets();
     assert!(tiling_ds.len() >= 3);
     let tiling_prims = tool.export_plot_primitives();
-    let opts = egui_plot::export::ExportOptions::default();
-    let svg = egui_plot::export_primitives::export_primitives_svg(&tiling_prims, &opts)
+    let opts = plot_workbench::export::ExportOptions::default();
+    let svg = plot_workbench::export_primitives::export_primitives_svg(&tiling_prims, &opts)
         .expect("tiling SVG export");
     assert!(svg.contains("<svg"));
 
@@ -103,8 +103,9 @@ fn test_svg_png_and_csv_dataset_exports_across_modes() {
         .iter()
         .any(|(name, pts)| name.contains("Log Separation") && !pts.is_empty()));
     let billiard_prims = tool.export_plot_primitives();
-    let billiard_svg = egui_plot::export_primitives::export_primitives_svg(&billiard_prims, &opts)
-        .expect("billiard SVG export");
+    let billiard_svg =
+        plot_workbench::export_primitives::export_primitives_svg(&billiard_prims, &opts)
+            .expect("billiard SVG export");
     assert!(billiard_svg.contains("<svg"));
 }
 

@@ -154,7 +154,7 @@ impl ToolStateBounds {
     /// Validates that `raw` satisfies byte-length, nesting-depth, array-length, and object-member
     /// bounds without allocating a `serde_json` value tree or target struct.
     pub fn validate_json(&self, raw: &str) -> Result<(), String> {
-        let cleaned = egui_plot::export::strip_utf8_bom(raw);
+        let cleaned = plot_workbench::export::strip_utf8_bom(raw);
         if cleaned.len() > self.max_bytes {
             return Err(format!(
                 "JSON state size ({} bytes) exceeds maximum allowed limit ({} bytes)",

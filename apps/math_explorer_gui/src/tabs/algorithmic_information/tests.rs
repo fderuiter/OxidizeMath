@@ -39,12 +39,12 @@ fn test_fractran_tool_headless_egui_render_and_prime_tape() {
     assert!(tool.trajectory.len() >= 70);
 
     let datasets = tool.export_datasets();
-    let opts = egui_plot::export::ExportOptions {
+    let opts = plot_workbench::export::ExportOptions {
         width: 1200,
         height: 720,
         ..Default::default()
     };
-    let png = egui_plot::export::export_custom_png(&datasets, &opts).unwrap();
+    let png = plot_workbench::export::export_custom_png(&datasets, &opts).unwrap();
     assert!(!png.is_empty());
 }
 

@@ -11,15 +11,19 @@ fn run_modal_escape_frame(
 ) -> (egui::Id, bool) {
     let mut btn_state = (egui::Id::NULL, false);
     let _ = ctx.run(raw_frame_input(None, events), |ctx| {
-        egui_plot::ModalLifecycle::new("test_modal_escape").show(ctx, is_open, |ui, modal_ctx| {
-            let resp = ui
-                .button("Modal Action")
-                .accessible_hover_text("Modal action tooltip");
-            btn_state = (resp.id, resp.has_focus());
-            if ui.button("Close").clicked() {
-                modal_ctx.close();
-            }
-        });
+        plot_workbench::ModalLifecycle::new("test_modal_escape").show(
+            ctx,
+            is_open,
+            |ui, modal_ctx| {
+                let resp = ui
+                    .button("Modal Action")
+                    .accessible_hover_text("Modal action tooltip");
+                btn_state = (resp.id, resp.has_focus());
+                if ui.button("Close").clicked() {
+                    modal_ctx.close();
+                }
+            },
+        );
     });
     btn_state
 }

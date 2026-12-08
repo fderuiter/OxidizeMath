@@ -3,10 +3,10 @@
 // [cite:graph_parameters_rust]
 
 use eframe::egui;
-use egui_plot::commands::{CommandRegistryData, CommandTrigger};
 use math_explorer::pure_math::analysis::pde::wave_2d::{
     young_double_slit_fringe_spacing, BoundaryMode2D, Wave2DMedium,
 };
+use plot_workbench::commands::{CommandRegistryData, CommandTrigger};
 
 use super::*;
 use crate::framework::bounded_drag_value;

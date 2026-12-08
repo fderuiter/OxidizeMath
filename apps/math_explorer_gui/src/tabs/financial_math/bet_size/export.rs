@@ -4,8 +4,8 @@ use super::{BetSizeCalculatorTool, KellyStrategyRow};
 use crate::accessibility::{announce_live_assertive_status, announce_live_status};
 use crate::web_io::{spawn_save_as_file_dialog, SaveAsDialogConfig};
 use eframe::egui;
-use egui_plot::export::{copy_text_to_clipboard, escape_csv_field};
 use egui_plot::{ExportPrimitive, PlotPoint};
+use plot_workbench::export::{copy_text_to_clipboard, escape_csv_field};
 use std::sync::mpsc::channel;
 
 fn to_pairs(pts: &[PlotPoint]) -> Vec<[f64; 2]> {

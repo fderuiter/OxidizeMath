@@ -322,7 +322,7 @@ fn extract_and_clamp_challenge_json(
     let probe = (tool_meta.build)();
     let bounds = probe.state_bounds();
     let parsed: serde_json::Value =
-        serde_json::from_str(egui_plot::export::strip_utf8_bom(json_str))
+        serde_json::from_str(plot_workbench::export::strip_utf8_bom(json_str))
             .map_err(|e| format!("Invalid URL challenge JSON: {e}"))?;
     let raw_inner = if parsed.get("metadata").is_some() || parsed.get("config").is_some() {
         let raw_cfg: Box<serde_json::value::RawValue> =

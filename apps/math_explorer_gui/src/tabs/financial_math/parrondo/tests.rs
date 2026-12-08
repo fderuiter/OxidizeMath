@@ -83,7 +83,7 @@ fn test_schedule_validation_and_state_roundtrip_bounds() {
 #[test]
 fn test_exports_across_all_view_modes_and_accesskit_render() {
     let mut tool = ParrondoParadoxTool::default();
-    let opts = egui_plot::export::ExportOptions::default();
+    let opts = plot_workbench::export::ExportOptions::default();
 
     for mode in ParrondoViewMode::ALL {
         tool.view_mode = mode;
@@ -91,12 +91,12 @@ fn test_exports_across_all_view_modes_and_accesskit_render() {
         assert!(!datasets.is_empty(), "datasets empty in {mode:?}");
         let prims = tool.export_plot_primitives();
         assert!(!prims.is_empty(), "primitives empty in {mode:?}");
-        let img = egui_plot::export_primitives::render_primitives_image(&prims, &opts)
+        let img = plot_workbench::export_primitives::render_primitives_image(&prims, &opts)
             .expect("offscreen raster render");
-        let png = egui_plot::export::color32_image_to_png(&img).expect("png encode");
+        let png = plot_workbench::export::color32_image_to_png(&img).expect("png encode");
         assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
-        let svg =
-            egui_plot::export_primitives::export_primitives_svg(&prims, &opts).expect("svg encode");
+        let svg = plot_workbench::export_primitives::export_primitives_svg(&prims, &opts)
+            .expect("svg encode");
         assert!(svg.contains("<svg"));
     }
 

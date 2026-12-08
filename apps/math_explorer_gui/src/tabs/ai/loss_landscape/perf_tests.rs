@@ -3,7 +3,8 @@ use super::surfaces::{push_sculpt_bump, LandscapeSurface, SculptBump};
 use super::{LandscapeViewMode, LossLandscapeTool};
 use crate::framework::{ExportFormat, InteractiveTool, SimulationFramework};
 use eframe::egui;
-use egui_plot::{series_share_x, ExportPrimitive, TableSeriesRef};
+use egui_plot::ExportPrimitive;
+use plot_workbench::{series_share_x, TableSeriesRef};
 
 fn raw_frame() -> egui::RawInput {
     egui::RawInput {
@@ -63,12 +64,12 @@ fn test_2d_contours_batches_raster_image_eight_contours_and_shared_x_loss_slices
     tool.resolution = 50;
     tool.view_mode = LandscapeViewMode::Contour2D;
 
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::PlotFrameCapture::clear(&ctx);
     let _ = ctx.run(raw_frame(), |c| tool.show(c));
     assert!(tool.cache.last_2d_has_plot_image);
     assert_eq!(tool.cache.last_2d_contour_item_count, 8);
 
-    let prims = egui_plot::get_last_plot_primitives();
+    let prims = plot_workbench::get_last_plot_primitives(&ctx);
     let raster_count = prims
         .iter()
         .filter(|p| matches!(p, ExportPrimitive::RasterImage { .. }))
@@ -185,7 +186,7 @@ fn test_loss_landscape_2d_and_3d_data_table_modals_render_aligned_loss_values() 
     let mut tool = LossLandscapeTool::default();
     tool.apply_surface_preset(LandscapeSurface::Rosenbrock);
     tool.view_mode = LandscapeViewMode::Contour2D;
-    egui_plot::clear_last_plot_datasets();
+    egui_plot::PlotFrameCapture::clear(&ctx);
     click_text_in_tool(&ctx, &mut tool, "Table View");
     let modal_2d = ctx.run(raw_frame(), |c| tool.show(c));
     let texts_2d: Vec<String> = collect_shape_texts(&modal_2d)
@@ -204,7 +205,7 @@ fn test_loss_landscape_2d_and_3d_data_table_modals_render_aligned_loss_values() 
             color: egui::Color32::LIGHT_BLUE,
         })
         .collect();
-    let tsv_2d = egui_plot::format_tsv(&refs_2d);
+    let tsv_2d = plot_workbench::format_tsv(&refs_2d);
     assert!(tsv_2d.starts_with("X\tb = -1.00\t"));
     assert!(tsv_2d.contains("-2\t2509\t"));
 

@@ -355,13 +355,13 @@ mod tests {
     use oxidize_core::traceability::AstCache;
 
     #[test]
-    fn test_egui_plot_wasm_paths_are_counted_and_covered() {
+    fn test_plot_workbench_wasm_paths_are_counted_and_covered() {
         let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut cache = AstCache::new();
         for rel in [
-            "crates/04_bindings/egui_plot/src/file_io.rs",
-            "crates/04_bindings/egui_plot/src/export.rs",
-            "crates/04_bindings/egui_plot/src/export_modal.rs",
+            "crates/04_bindings/plot_workbench/src/file_io.rs",
+            "crates/04_bindings/plot_workbench/src/export.rs",
+            "crates/04_bindings/plot_workbench/src/export_modal.rs",
         ] {
             let path = ws_root.join(rel);
             let (paths, covered) = count_file_wasm_coverage_with_cache(&path, &mut cache);

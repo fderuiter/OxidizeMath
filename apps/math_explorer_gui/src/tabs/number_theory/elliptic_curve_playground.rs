@@ -7,11 +7,11 @@ use std::fmt::Write as _;
 use std::hash::{Hash, Hasher};
 
 use eframe::egui;
-use egui_plot::export_primitives::ExportPrimitive;
 use math_explorer::pure_math::elliptic_curves::{
     sweep_hasse_bounds, AffinePointFp, ChordStepFp, HasseSweepEntry, WeierstrassCurveFp,
 };
 use math_explorer::pure_math::number_theory::primes::{is_prime, primes_up_to};
+use plot_workbench::export_primitives::ExportPrimitive;
 use scientific_metadata::theory::TheoryDescribable;
 
 use super::elliptic_curve_canvas::{

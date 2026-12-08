@@ -87,7 +87,7 @@ fn relativity_tools_export_valid_png_svg_csv_and_glsl_artifacts() {
         for format in [ExportFormat::Png, ExportFormat::Svg, ExportFormat::Csv] {
             let ctx = egui::Context::default();
             let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
-                egui_plot::clear_last_plot_datasets();
+                egui_plot::PlotFrameCapture::clear(&ctx);
                 fw.show_export_modal = true;
                 fw.queue_export(format);
                 fw.show(ctx, "relativity_export_test");
@@ -131,7 +131,7 @@ fn flagship_lensing_and_slingshot_png_exports_have_distinct_palettes() {
         fw.export_options.height = 600;
         let ctx = egui::Context::default();
         let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
-            egui_plot::clear_last_plot_datasets();
+            egui_plot::PlotFrameCapture::clear(&ctx);
             fw.show_export_modal = true;
             fw.queue_export(ExportFormat::Png);
             fw.show(ctx, "flagship_relativity_png");
@@ -169,7 +169,7 @@ fn flagship_galactic_slingshot_png_export_has_distinct_palette() {
     fw.export_options.height = 600;
     let ctx = egui::Context::default();
     let _ = ctx.run(test_raw_input(Vec::new()), |ctx| {
-        egui_plot::clear_last_plot_datasets();
+        egui_plot::PlotFrameCapture::clear(&ctx);
         fw.show_export_modal = true;
         fw.queue_export(ExportFormat::Png);
         fw.show(ctx, "flagship_galactic_png");

@@ -2,9 +2,9 @@
 #![cfg(feature = "applied")]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
-use egui_plot::export::ExportOptions;
-use egui_plot::export_primitives::{export_primitives_svg, render_primitives_image};
 use math_explorer::applied::pharmacokinetics::{t_max, MAX_REGIMEN_EVENTS};
+use plot_workbench::export::ExportOptions;
+use plot_workbench::export_primitives::{export_primitives_svg, render_primitives_image};
 
 use crate::framework::{InteractiveTool, StarterPresetMetadata};
 use crate::url_state::{
@@ -114,7 +114,7 @@ fn test_calibration_and_svg_png_csv_json_exports() {
     assert!(svg.contains("<svg") && svg.contains("<polygon"));
 
     let img = render_primitives_image(&prims, &options).expect("PNG raster");
-    let png = egui_plot::export::color32_image_to_png(&img).expect("PNG bytes");
+    let png = plot_workbench::export::color32_image_to_png(&img).expect("PNG bytes");
     let mut reader = png::Decoder::new(std::io::Cursor::new(&png))
         .read_info()
         .expect("decode PNG header");

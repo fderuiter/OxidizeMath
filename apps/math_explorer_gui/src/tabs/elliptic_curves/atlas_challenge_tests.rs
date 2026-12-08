@@ -381,8 +381,8 @@ fn test_locked_prime_hasse_weil_boundary_challenge() {
 }
 
 fn export_singular_and_challenge_pngs(fp_tool: &WeierstrassPlaygroundTool) {
-    let opts = egui_plot::export::ExportOptions::default();
-    if let Ok(png) = egui_plot::export::export_custom_png(&fp_tool.export_datasets(), &opts) {
+    let opts = plot_workbench::export::ExportOptions::default();
+    if let Ok(png) = plot_workbench::export::export_custom_png(&fp_tool.export_datasets(), &opts) {
         let _ = std::fs::write("/tmp/elliptic_fp23_hasse_boundary_preview.png", png);
     }
     let mut real_tool = WeierstrassPlaygroundTool::default();
@@ -407,7 +407,9 @@ fn export_singular_and_challenge_pngs(fp_tool: &WeierstrassPlaygroundTool) {
         real_tool.state.real_b = b;
         real_tool.state.real_px = px;
         real_tool.state.real_qx = qx;
-        if let Ok(png) = egui_plot::export::export_custom_png(&real_tool.export_datasets(), &opts) {
+        if let Ok(png) =
+            plot_workbench::export::export_custom_png(&real_tool.export_datasets(), &opts)
+        {
             let _ = std::fs::write(path, png);
         }
     }

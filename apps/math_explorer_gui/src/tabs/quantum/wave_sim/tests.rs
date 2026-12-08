@@ -274,11 +274,12 @@ fn test_zero_allocation_hot_path_propagator_cache_and_state_guard_rollback() {
     fw.cache_valid_snapshot();
     let baseline = fw.active_tool.as_ref().unwrap().save_state();
 
-    egui_plot::clear_last_plot_datasets();
-    egui_plot::append_last_plot_datasets(&[(
-        "Probability |ψ|²".to_string(),
-        vec![[0.0, f64::NAN]],
-    )]);
+    let ctx = fw.test_ctx();
+    egui_plot::PlotFrameCapture::clear(&ctx);
+    egui_plot::PlotFrameCapture::append_datasets(
+        &ctx,
+        &[("Probability |ψ|²".to_string(), vec![[0.0, f64::NAN]])],
+    );
     assert!(fw.inspect_runtime_state().is_err());
     assert!(fw.is_diverged());
     assert!(fw.rollback_step_back());
@@ -479,12 +480,12 @@ fn test_crank_nicolson_sculpted_tunneling_png_export_artifact() {
         "expected wavefunction and potential traces"
     );
 
-    let options = egui_plot::export::ExportOptions {
+    let options = plot_workbench::export::ExportOptions {
         width: 1100,
         height: 680,
         ..Default::default()
     };
-    let png_bytes = egui_plot::export::export_custom_png(&datasets, &options)
+    let png_bytes = plot_workbench::export::export_custom_png(&datasets, &options)
         .expect("renders Crank-Nicolson tunneling PNG");
     assert!(png_bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
     let _ = std::fs::write("/tmp/crank_nicolson_wave_tunneling.png", &png_bytes);

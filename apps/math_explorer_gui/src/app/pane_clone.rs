@@ -239,7 +239,7 @@ impl MathExplorerApp {
             egui::Modifiers::CTRL
         };
         let mods = base_mod | egui::Modifiers::SHIFT;
-        let shortcut = egui_plot::commands::CommandTrigger::Shortcut(mods, egui::Key::Num2);
+        let shortcut = plot_workbench::commands::CommandTrigger::Shortcut(mods, egui::Key::Num2);
         let allowed = !self.has_active_modal_or_popup(ctx);
         let triggered = super::global_shortcuts::register_and_check_shortcut_if_allowed(
             ctx,
