@@ -12,7 +12,7 @@ use engine_pde::{
 };
 use math_commons::math_kernel::types::flatten_2d_index;
 use nalgebra::{Matrix3, Vector2, Vector3};
-use pure_math::pure_math::analysis::ode::{OdeSystem, RungeKutta4, SolverExt, TimeStepper};
+use pure_math::pure_math::analysis::ode::{OdeSystem, Solver, TimeStepper, rk4_step_copy};
 
 /// A Lagrangian particle in a flow field.
 ///
@@ -183,9 +183,20 @@ impl<'a, M: MomentumEquation> TimeStepper<FlowState> for FluidParticleSystem<'a,
 
     #[verified_engine::verified]
     fn step(&mut self, dt: f64) {
-        let mut solver = RungeKutta4::new(self.get_state());
-        let new_state = solver.solve(self, 0.0, self.get_state(), dt);
-        *self.get_state_mut() = new_state;
+        let t = self.current_time();
+        let mut state = self.state;
+        rk4_step_copy(self, t, &mut state, dt);
+        self.state = state;
+        self.advance_time(dt);
+    }
+
+    #[verified_engine::verified]
+    fn step_with<S: Solver<FlowState>>(&mut self, solver: &mut S, dt: f64) {
+        let t = self.current_time();
+        let mut state = self.state;
+        solver.step(self, t, &mut state, dt);
+        self.state = state;
+        self.advance_time(dt);
     }
 }
 
@@ -354,7 +365,22 @@ impl TimeStepper<Vector2<f64>> for PotentialTracerSystem<'_> {
         if !dt.is_finite() || dt.abs() < math_commons::registry::TOLERANCE_HIGH {
             return;
         }
-        let mut solver = RungeKutta4::new(&self.position);
-        self.position = solver.solve(self, 0.0, &self.position, dt);
+        let t = self.current_time();
+        let mut pos = self.position;
+        rk4_step_copy(self, t, &mut pos, dt);
+        self.position = pos;
+        self.advance_time(dt);
+    }
+
+    #[verified_engine::verified]
+    fn step_with<S: Solver<Vector2<f64>>>(&mut self, solver: &mut S, dt: f64) {
+        if !dt.is_finite() || dt.abs() < math_commons::registry::TOLERANCE_HIGH {
+            return;
+        }
+        let t = self.current_time();
+        let mut pos = self.position;
+        solver.step(self, t, &mut pos, dt);
+        self.position = pos;
+        self.advance_time(dt);
     }
 }

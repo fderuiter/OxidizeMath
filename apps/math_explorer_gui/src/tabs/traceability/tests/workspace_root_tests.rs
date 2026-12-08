@@ -212,3 +212,59 @@ fn test_join_relative_segments_normalizes_separators_on_canonical_root() {
         assert!(std::fs::read_to_string(&verbatim_mixed).is_ok());
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn test_rooted_vfs_resolve_confined_allows_regular_files_and_rejects_symlink_escapes() {
+    use super::super::scanner::RootedVfs;
+    use std::os::unix::fs::symlink;
+
+    let pid = std::process::id();
+    let base = std::env::temp_dir().join(format!("oxidize_rooted_vfs_test_{pid}"));
+    let _ = std::fs::remove_dir_all(&base);
+    let repo_root = base.join("repo");
+    let outside = base.join("outside");
+    let nested_dir = repo_root.join("src").join("nested");
+    std::fs::create_dir_all(&nested_dir).unwrap();
+    std::fs::create_dir_all(&outside).unwrap();
+
+    let regular = nested_dir.join("lib.rs");
+    std::fs::write(&regular, "pub fn ok() {}").unwrap();
+    let secret = outside.join("secret.rs");
+    std::fs::write(&secret, "pub fn secret() {}").unwrap();
+
+    let in_root_link = repo_root.join("src").join("alias.rs");
+    symlink(&regular, &in_root_link).unwrap();
+    let escape_file_link = repo_root.join("src").join("escape_file.rs");
+    symlink(&secret, &escape_file_link).unwrap();
+    let escape_dir_link = repo_root.join("src").join("escape_dir");
+    symlink(&outside, &escape_dir_link).unwrap();
+
+    let vfs = RootedVfs::new(&repo_root).expect("RootedVfs::new");
+    let resolved_regular = vfs
+        .resolve_confined("src/nested/lib.rs")
+        .expect("regular file inside root should resolve");
+    assert_eq!(resolved_regular, regular.canonicalize().unwrap());
+
+    let resolved_in_root = vfs
+        .resolve_confined("src/alias.rs")
+        .expect("in-root symlink should resolve");
+    assert_eq!(resolved_in_root, regular.canonicalize().unwrap());
+
+    let err_file = vfs
+        .resolve_confined("src/escape_file.rs")
+        .expect_err("escaping file symlink must be rejected");
+    assert_eq!(err_file.kind(), std::io::ErrorKind::PermissionDenied);
+
+    let err_dir = vfs
+        .resolve_confined("src/escape_dir/secret.rs")
+        .expect_err("escaping directory symlink must be rejected");
+    assert_eq!(err_dir.kind(), std::io::ErrorKind::PermissionDenied);
+
+    let err_trav = vfs
+        .resolve_confined("../outside/secret.rs")
+        .expect_err("traversal sequence must be rejected");
+    assert_eq!(err_trav.kind(), std::io::ErrorKind::PermissionDenied);
+
+    let _ = std::fs::remove_dir_all(&base);
+}

@@ -2,6 +2,7 @@
 name = "pure_math"
 version.workspace = true
 edition = "2024"
+license.workspace = true
 
 [package.metadata.oxidize]
 tier = "01_pure"
@@ -39,7 +40,7 @@ rand_distr = { workspace = true }
 num-complex = { workspace = true }
 thiserror = { workspace = true }
 num-traits = { workspace = true }
-serde = { workspace = true, features = ["std", "derive"] }
+serde = { workspace = true, features = ["std"] }
 oxidize_core = { path = "../oxidize_core" }
 scientific_metadata = { path = "../../00_foundation/scientific_metadata" }
 verified_engine = { version = "0.1.0", path = "../../00_foundation/verified_engine" }
@@ -48,7 +49,7 @@ math_commons = { path = "../math_commons" }
 math_diagnostics = { path = "../../00_foundation/math_diagnostics" }
 math_rng = { path = "../../00_foundation/math_rng", features = ["alloc", "serde"] }
 math_scalars = { path = "../../00_foundation/math_scalars", features = ["std", "dashu"] }
-dashu = { workspace = true, features = ["num-traits_v02"] }
+dashu = { workspace = true }
 
 [dev-dependencies]
 approx = { workspace = true }

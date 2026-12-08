@@ -413,23 +413,21 @@ pub fn collect_workspace_ast_metrics_with_cache(
     for file in sorted_files {
         let norm_file = crate::path_utils::normalize_path(&file);
         let key = AstCache::normalize_key(&norm_file);
-        if cache.get(&key).is_none() {
+        if !cache.has_entry_or_summary(&key) {
             let content = std::fs::read_to_string(&norm_file)?;
-            cache.insert_source(key.clone(), content);
+            cache.summarize_sources_batch(vec![(key.clone(), content)]);
         }
-        let Some(ast) = cache.get(&key).and_then(|e| e.ast.as_ref()) else {
+        let Some(summary) = cache.get_or_compute_summary(&key) else {
             continue;
         };
-        if crate::ast_visitor::attrs_require_cfg_test(&ast.attrs) {
+        if !summary.parsed_ok || summary.requires_cfg_test {
             continue;
         }
         metrics.scanned_files += 1;
-        let mut visitor = crate::ast_visitor::AstVisitor::new();
-        syn::visit::Visit::visit_file(&mut visitor, ast);
-        metrics.total_funcs += visitor.total_funcs;
-        metrics.total_asserts += visitor.total_asserts;
-        metrics.verified_funcs += visitor.verified_funcs;
-        metrics.verified_asserts += visitor.verified_asserts;
+        metrics.total_funcs += summary.total_funcs;
+        metrics.total_asserts += summary.total_asserts;
+        metrics.verified_funcs += summary.verified_funcs;
+        metrics.verified_asserts += summary.verified_asserts;
     }
     Ok(metrics)
 }

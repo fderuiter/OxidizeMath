@@ -190,7 +190,7 @@ fn test_ising_runner_offload() {
 
     let snap_after = runner.get_snapshot();
     assert_eq!(snap_after.pixels.read().unwrap().len(), 400);
-    assert_eq!(snap_after.custom_data.len(), 2); // m_avg, energy
+    assert_eq!(snap_after.custom_data.len(), 5); // m_order, energy, uniform_m, staggered_m, theme_code
 
     let datasets = vec![(
         "Ising Magnetization".to_string(),

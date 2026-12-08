@@ -2,7 +2,7 @@
 name = "oxidize-cli"
 version.workspace = true
 edition = "2024"
-license = "AGPL-3.0-or-later"
+license.workspace = true
 
 [package.metadata.oxidize]
 tier = "apps"
@@ -26,8 +26,11 @@ default = []
 pure_math = ["oxidizemath/pure_math"]
 applied = ["pure_math", "oxidizemath/applied"]
 ai = ["pure_math", "oxidizemath/ai"]
+analytics = ["pure_math", "oxidizemath/analytics"]
 biology = ["pure_math", "oxidizemath/biology"]
 climate = ["pure_math", "oxidizemath/climate"]
+cs = ["pure_math", "oxidizemath/cs"]
+economics = ["pure_math", "oxidizemath/economics"]
 engineering = ["pure_math", "oxidizemath/engineering"]
 epidemiology = ["pure_math", "oxidizemath/epidemiology"]
 finance = ["pure_math", "oxidizemath/finance"]
@@ -50,7 +53,7 @@ required-features = ["biology"]
 
 [[example]]
 name = "bench_replicator"
-required-features = ["applied", "pure_math"]
+required-features = ["applied", "economics", "pure_math"]
 
 [[example]]
 name = "tensor_demo"
@@ -70,7 +73,7 @@ required-features = ["ai"]
 
 [[example]]
 name = "profile_isosurface"
-required-features = ["applied"]
+required-features = ["cs"]
 
 [[example]]
 name = "cera_demo"
@@ -82,7 +85,7 @@ required-features = ["applied", "ai"]
 
 [[example]]
 name = "bench_mfg"
-required-features = ["applied"]
+required-features = ["applied", "economics"]
 
 [[example]]
 name = "bench_ising_custom"
@@ -94,7 +97,7 @@ required-features = ["engineering", "physics"]
 
 [[example]]
 name = "isosurface_torus"
-required-features = ["applied"]
+required-features = ["cs"]
 
 [[example]]
 name = "bench_evolution"
@@ -102,7 +105,7 @@ required-features = ["biology"]
 
 [[example]]
 name = "glicko2_demo"
-required-features = ["pure_math", "finance"]
+required-features = ["analytics"]
 
 [[example]]
 name = "bench_lorahub"
@@ -142,7 +145,7 @@ required-features = ["physics"]
 
 [[example]]
 name = "favoritism_demo"
-required-features = ["applied"]
+required-features = ["applied", "analytics"]
 
 [[example]]
 name = "transformer_simple"
@@ -150,7 +153,7 @@ required-features = ["ai"]
 
 [[example]]
 name = "sports_analytics_demo"
-required-features = ["pure_math", "finance"]
+required-features = ["analytics", "finance"]
 
 [[example]]
 name = "demo_neuron_builder"

@@ -1,7 +1,7 @@
 use crate::whitelist::{
     VerifySuiteConfig, WORKSPACE_WHITELIST_CANDIDATES, load_whitelist_or_default,
 };
-use oxidize_traceability::ast_visitor::{file_level_opt_out_reason, is_dedicated_test_path};
+use oxidize_traceability::ast_visitor::is_dedicated_test_path;
 use oxidize_traceability::traceability::AstCache;
 use std::path::{Path, PathBuf};
 
@@ -56,23 +56,17 @@ pub(crate) fn resolve_inherited_opt_out(
     if is_dedicated_test_path(file_path) || !is_within_src_tree(file_path) {
         return None;
     }
-    let entry = cache.get_or_load_fs(file_path)?;
-    if !oxidize_traceability::traceability::TraceabilityEngine::<
-        oxidize_traceability::vfs::DefaultVfs,
-    >::extract_citations(&entry.content)
-    .is_empty()
-    {
+    let summary = cache.get_or_load_summary_fs(file_path)?;
+    if !summary.citations.is_empty() {
         return None;
     }
-    if let Some(ast) = entry.ast.as_ref() {
-        if file_level_opt_out_reason(ast).is_some() {
-            return None;
-        }
-        let mut probe = oxidize_traceability::ast_visitor::AstVisitor::new();
-        syn::visit::Visit::visit_file(&mut probe, ast);
-        if probe.prod_funcs == 0 || probe.verified_funcs > 0 || !probe.verified_modules.is_empty() {
-            return None;
-        }
+    if summary.parsed_ok
+        && (summary.file_level_opt_out.is_some()
+            || summary.prod_funcs == 0
+            || summary.verified_funcs > 0
+            || !summary.verified_modules.is_empty())
+    {
+        return None;
     }
 
     let norm_target = normalize_rel(file_path);
@@ -84,9 +78,8 @@ pub(crate) fn resolve_inherited_opt_out(
                 continue;
             }
             if let Some(reason) = cache
-                .get_or_load_fs(&cand)
-                .and_then(|e| e.ast.as_ref())
-                .and_then(file_level_opt_out_reason)
+                .get_or_load_summary_fs(&cand)
+                .and_then(|s| s.file_level_opt_out.clone())
             {
                 return verify_suite
                     .is_opt_out_allowed(&norm_target, &reason)

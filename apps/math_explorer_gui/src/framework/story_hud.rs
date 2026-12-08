@@ -13,41 +13,41 @@ use std::hash::{Hash, Hasher};
 #[path = "story_hud/banner.rs"]
 pub(super) mod banner;
 
-pub(in crate::framework) use banner::flush_hud_announcements;
-pub use banner::is_challenge_mode_active;
-
-/// Relational comparison operator evaluated between two `math_commons::ast::CompiledExpr` programs.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ComparisonOp {
-    /// Strict greater-than (`>`).
-    Gt,
-    /// Greater-than or equal (`>=`).
-    Ge,
-    /// Strict less-than (`<`).
-    Lt,
-    /// Less-than or equal (`<=`).
-    Le,
-    /// Approximate equality (`==` / `=`).
-    ApproxEq,
-}
-
-impl ComparisonOp {
-    fn evaluate(self, lhs: f64, rhs: f64) -> bool {
-        lhs.is_finite()
-            && rhs.is_finite()
-            && match self {
-                Self::Gt => lhs > rhs,
-                Self::Ge => lhs >= rhs - 1e-9,
-                Self::Lt => lhs < rhs,
-                Self::Le => lhs <= rhs + 1e-9,
-                Self::ApproxEq => (lhs - rhs).abs() <= 1e-3,
-            }
-    }
+/// Returns `true` when the enclosing [`SimulationFramework`] currently has an active inverse or AST goal challenge.
+#[must_use]
+pub fn is_challenge_mode_active(ui: &egui::Ui) -> bool {
+    ui.ctx()
+        .data(|d| d.get_temp::<bool>(egui::Id::new("FRAMEWORK_CHALLENGE_ACTIVE")))
+        .unwrap_or(false)
 }
 
 /// Maximum relational clauses permitted in a single compiled goal predicate.
 pub const MAX_GOAL_CLAUSES: usize = 16;
 
+/// Relational comparison operator evaluated between two `math_commons::ast::CompiledExpr` programs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ComparisonOp {
+    Gt,
+    Ge,
+    Lt,
+    Le,
+    ApproxEq,
+}
+
+impl ComparisonOp {
+    fn evaluate(self, lhs: f64, rhs: f64) -> bool {
+        if !lhs.is_finite() || !rhs.is_finite() {
+            return false;
+        }
+        match self {
+            Self::Gt => lhs > rhs,
+            Self::Ge => lhs >= rhs - 1e-9,
+            Self::Lt => lhs < rhs,
+            Self::Le => lhs <= rhs + 1e-9,
+            Self::ApproxEq => (lhs - rhs).abs() <= 1e-3,
+        }
+    }
+}
 #[derive(Clone, Debug)]
 struct CompiledGoalClause {
     lhs: CompiledExpr,
@@ -55,11 +55,53 @@ struct CompiledGoalClause {
     rhs: CompiledExpr,
 }
 
+fn eval_compiled_side(
+    compiled: &CompiledExpr,
+    observables: &[(&'static str, f64)],
+) -> Result<f64, String> {
+    let vars = compiled.var_names();
+    let mut vals = [0.0_f64; MAX_EVAL_DEPTH];
+    if vars.len() > vals.len() {
+        return Err("Predicate exceeds maximum variable slots".to_string());
+    }
+    for (idx, var_name) in vars.iter().enumerate() {
+        let found = observables
+            .iter()
+            .find(|&&(obs, _)| obs == var_name)
+            .or_else(|| {
+                observables
+                    .iter()
+                    .find(|&&(obs, _)| obs.eq_ignore_ascii_case(var_name))
+            });
+        let Some(&(_, val)) = found else {
+            return Err(format!("Unknown variable '{var_name}'"));
+        };
+        vals[idx] = val;
+    }
+    Ok(compiled.eval_slice(&vals[..vars.len()]))
+}
+
 /// Conjunction of compiled AST comparison clauses evaluated against finite tool observables.
 #[derive(Clone, Debug)]
 pub struct CompiledGoalPredicate {
     raw: String,
     clauses: Vec<CompiledGoalClause>,
+}
+
+fn split_comparison_operator(clause: &str) -> (ComparisonOp, &str, &str) {
+    for (token, op) in [
+        (">=", ComparisonOp::Ge),
+        ("<=", ComparisonOp::Le),
+        ("==", ComparisonOp::ApproxEq),
+        (">", ComparisonOp::Gt),
+        ("<", ComparisonOp::Lt),
+        ("=", ComparisonOp::ApproxEq),
+    ] {
+        if let Some((lhs, rhs)) = clause.split_once(token) {
+            return (op, lhs.trim(), rhs.trim());
+        }
+    }
+    (ComparisonOp::Gt, clause.trim(), "0.0")
 }
 
 impl CompiledGoalPredicate {
@@ -434,44 +476,4 @@ pub(in crate::framework) fn eval_sandbox_with_observables(
     hud.sandbox.last_eval = eval_res;
 }
 
-fn eval_compiled_side(
-    compiled: &CompiledExpr,
-    observables: &[(&'static str, f64)],
-) -> Result<f64, String> {
-    let vars = compiled.var_names();
-    let mut vals = [0.0_f64; MAX_EVAL_DEPTH];
-    if vars.len() > vals.len() {
-        return Err("Predicate exceeds maximum variable slots".to_string());
-    }
-    for (idx, var_name) in vars.iter().enumerate() {
-        let found = observables
-            .iter()
-            .find(|&&(obs, _)| obs == var_name)
-            .or_else(|| {
-                observables
-                    .iter()
-                    .find(|&&(obs, _)| obs.eq_ignore_ascii_case(var_name))
-            });
-        let Some(&(_, val)) = found else {
-            return Err(format!("Unknown variable '{var_name}'"));
-        };
-        vals[idx] = val;
-    }
-    Ok(compiled.eval_slice(&vals[..vars.len()]))
-}
-
-fn split_comparison_operator(clause: &str) -> (ComparisonOp, &str, &str) {
-    for (token, op) in [
-        (">=", ComparisonOp::Ge),
-        ("<=", ComparisonOp::Le),
-        ("==", ComparisonOp::ApproxEq),
-        (">", ComparisonOp::Gt),
-        ("<", ComparisonOp::Lt),
-        ("=", ComparisonOp::ApproxEq),
-    ] {
-        if let Some((lhs, rhs)) = clause.split_once(token) {
-            return (op, lhs.trim(), rhs.trim());
-        }
-    }
-    (ComparisonOp::Gt, clause.trim(), "0.0")
-}
+pub(in crate::framework) use banner::flush_hud_announcements;

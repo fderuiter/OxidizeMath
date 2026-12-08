@@ -274,7 +274,7 @@ fn fractal_and_ising_enforce_single_step_slice_budgets() {
         .unwrap()
         .total_trials
         .load(Ordering::Relaxed);
-    assert_eq!(trials, 512);
+    assert_eq!(trials, 4_096);
 }
 
 #[cfg(feature = "physics")]

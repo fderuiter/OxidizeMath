@@ -7,8 +7,9 @@ use math_memory::{
 
 /// Preallocated single-buffer scratch workspace over [`OwnedByteArena`] for zero-allocation CS solvers.
 ///
-/// Callers allocate one `CsScratch` up front and reuse it across post-quantum cryptography,
-/// channel/entropy coding, and formal verification hot loops with zero heap allocations.
+/// Callers allocate one `CsScratch` up front and reuse it across 3D geometry, computer vision,
+/// DSP, streaming sketches, distributed systems, post-quantum cryptography, channel/entropy
+/// coding, and formal verification hot loops with zero heap allocations.
 #[derive(Clone, Debug, Default)]
 pub struct CsScratch {
     arena: OwnedByteArena,
@@ -70,6 +71,14 @@ impl CsScratch {
         self.arena.reset();
     }
 
+    /// Borrows the underlying [`OwnedByteArena`] mutably.
+    #[inline]
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn arena_mut(&mut self) -> &mut OwnedByteArena {
+        &mut self.arena
+    }
+
     /// Resets and borrows the backing buffer as a fresh [`ByteArena`].
     #[inline]
     #[must_use]
@@ -120,10 +129,20 @@ impl SolverWorkspace for CsScratch {
 pub mod coding;
 /// Post-quantum cryptography (`ML-KEM`, `ML-DSA`), constant-time `ECDSA`/`EdDSA`, and bilinear pairings.
 pub mod cryptography;
-/// Typed Computer Science domain errors.
+/// Digital signal processing: STFT/ISTFT, MFCC, Audio EQ Cookbook biquads, Butterworth, FIR, LPC.
+pub mod dsp;
+/// Typed Computer Science domain error hierarchy (`CsDomainError` and leaf errors).
 pub use crate::error;
 /// Formal verification solvers (Tseitin `CNF`, watched-literal `CDCL` `SAT`, difference-logic `SMT`, automata, `CTL`/`LTL`).
 pub mod formal_verification;
+/// 3D computational geometry, `FlatBvh` re-exports, and Marching Cubes `isosurface` extraction.
+pub mod geometry;
+/// Sublinear streaming sketches: HyperLogLog, Count-Min, Bloom, XorFilter, t-digest, and KLL.
+pub mod streaming;
+/// Distributed systems & queueing networks: open/closed Jackson networks, VectorClock, QuorumSystem.
+pub mod systems;
+/// 3D registration & multi-view computer vision: Kabsch-Umeyama, ICP, pinhole calibration, homography, epipolar.
+pub mod vision;
 
 use pure_math::theory_verification;
 

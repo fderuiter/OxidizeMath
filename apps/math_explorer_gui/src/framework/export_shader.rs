@@ -264,6 +264,20 @@ pub(in crate::framework) fn enqueue_shader_action(
     }
 }
 
+fn resolve_shader_source(
+    tool: &dyn InteractiveTool,
+    format: ExportFormat,
+) -> Option<Result<String, String>> {
+    Some(match format {
+        ExportFormat::Wgsl => tool.export_shader_source(ShaderExportFormat::Wgsl),
+        ExportFormat::WgslCompute => tool.export_compute_shader_wgsl(),
+        ExportFormat::Glsl => tool.export_shader_source(ShaderExportFormat::Glsl),
+        ExportFormat::GlslWebGl2 => tool.export_glsl_shader(ShaderDialect::WebGl2Es300),
+        ExportFormat::GlslShadertoy => tool.export_glsl_shader(ShaderDialect::Shadertoy),
+        _ => return None,
+    })
+}
+
 /// Dispatches a queued WGSL, Compute WGSL, GLSL, WebGL2, or Shadertoy shader export request.
 pub(in crate::framework) fn dispatch_shader_export(
     fw: &mut SimulationFramework,
@@ -287,13 +301,8 @@ pub(in crate::framework) fn dispatch_shader_export(
         return;
     }
     let tool_name = tool.name().to_string();
-    let shader_res = match format {
-        ExportFormat::Wgsl => tool.export_shader_source(ShaderExportFormat::Wgsl),
-        ExportFormat::WgslCompute => tool.export_compute_shader_wgsl(),
-        ExportFormat::Glsl => tool.export_shader_source(ShaderExportFormat::Glsl),
-        ExportFormat::GlslWebGl2 => tool.export_glsl_shader(ShaderDialect::WebGl2Es300),
-        ExportFormat::GlslShadertoy => tool.export_glsl_shader(ShaderDialect::Shadertoy),
-        _ => return,
+    let Some(shader_res) = resolve_shader_source(tool.as_ref(), format) else {
+        return;
     };
     let shader_src = match shader_res {
         Ok(src) if !src.trim().is_empty() => src,

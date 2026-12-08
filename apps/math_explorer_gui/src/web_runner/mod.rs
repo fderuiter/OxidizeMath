@@ -1,0 +1,343 @@
+//! Custom WebAssembly runner replacing `eframe::WebRunner` with `egui_glow` + `accesskit_consumer`.
+//!
+//! Preserves `#the_canvas_id` `:focus-visible` styling (never sets `outline: none`), keeps
+//! `egui::Options::screen_reader = false` on cold boot, projects post-pass `AccessKit` diffs
+//! into open Shadow DOM via [`a11y_dom::ShadowDomA11yAdapter`], and maintains full parity with
+//! IME, clipboard, touch, pointer, wheel, `localStorage`, and WebGL context recovery flows.
+
+mod a11y_dom;
+mod events;
+mod input;
+mod painter;
+mod storage;
+mod text_agent;
+
+use crate::app::MathExplorerApp;
+use eframe::{egui, App, Storage};
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use wasm_bindgen::closure::Closure;
+use wasm_bindgen::{JsCast, JsValue};
+use web_sys::HtmlCanvasElement;
+
+/// Summary of a captured WebAssembly panic for `reload.js` error reporting.
+#[derive(Clone, Debug)]
+pub(crate) struct PanicSummary {
+    message: String,
+    callstack: String,
+}
+
+impl PanicSummary {
+    pub(crate) fn message(&self) -> String {
+        self.message.clone()
+    }
+
+    pub(crate) fn callstack(&self) -> String {
+        self.callstack.clone()
+    }
+}
+
+thread_local! {
+    static LAST_PANIC: RefCell<Option<PanicSummary>> = const { RefCell::new(None) };
+    static PANIC_HOOK_INSTALLED: Cell<bool> = const { Cell::new(false) };
+    static REPAINT_HOOK: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
+}
+
+fn install_panic_capture() {
+    PANIC_HOOK_INSTALLED.with(|installed| {
+        if installed.replace(true) {
+            return;
+        }
+        let prev = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            let msg = info.to_string();
+            LAST_PANIC.with(|slot| {
+                *slot.borrow_mut() = Some(PanicSummary {
+                    message: msg,
+                    callstack: String::new(),
+                });
+            });
+            prev(info);
+        }));
+    });
+}
+
+pub(crate) struct RunnerCore {
+    pub(crate) egui_ctx: egui::Context,
+    pub(crate) app: MathExplorerApp,
+    pub(crate) frame: eframe::Frame,
+    pub(crate) storage: storage::WebLocalStorage,
+    pub(crate) painter: painter::WebGlPainter,
+    pub(crate) input: input::WebInputState,
+    pub(crate) text_agent: text_agent::TextAgent,
+    pub(crate) a11y_dom: a11y_dom::ShadowDomA11yAdapter,
+    canvas: HtmlCanvasElement,
+    last_save_sec: f64,
+    raf_id: Option<i32>,
+    raf_pending: bool,
+    repaint_trigger: Rc<dyn Fn()>,
+}
+
+impl RunnerCore {
+    pub(crate) fn request_repaint(&mut self) {
+        if !self.raf_pending {
+            self.raf_pending = true;
+            (self.repaint_trigger)();
+        }
+    }
+
+    pub(crate) fn save_now(&mut self) {
+        self.app.save(&mut self.storage);
+        self.storage.flush();
+        self.last_save_sec = now_sec();
+    }
+
+    fn run_frame(&mut self) {
+        self.raf_pending = false;
+        self.raf_id = None;
+        let (canvas_pts, dpr) = self.painter.sync_canvas_size();
+        let now = now_sec();
+        let raw_input =
+            self.input
+                .take_frame_input(canvas_pts, dpr, now, self.painter.max_texture_side());
+        let full_output = self.egui_ctx.run(raw_input, |ctx| {
+            self.app.update(ctx, &mut self.frame);
+        });
+        crate::app::theme::sync_theme_with_storage(
+            &mut self.app,
+            &self.egui_ctx,
+            Some(&mut self.storage),
+        );
+        self.handle_platform_output(full_output.platform_output);
+        let primitives = self
+            .egui_ctx
+            .tessellate(full_output.shapes, full_output.pixels_per_point);
+        let clear_color = self.app.clear_color(&self.egui_ctx.style().visuals);
+        self.painter.paint_and_update_textures(
+            clear_color,
+            &primitives,
+            full_output.pixels_per_point,
+            &full_output.textures_delta,
+        );
+        if now - self.last_save_sec >= self.app.auto_save_interval().as_secs_f64() {
+            self.save_now();
+        }
+        let needs_immediate = full_output
+            .viewport_output
+            .values()
+            .any(|v| v.repaint_delay.is_zero());
+        if needs_immediate {
+            self.request_repaint();
+        }
+    }
+
+    fn handle_platform_output(&mut self, output: egui::PlatformOutput) {
+        if let Some(update) = output.accesskit_update {
+            self.a11y_dom.apply_update(update);
+        }
+        self.text_agent.update_ime(output.ime, &self.canvas);
+        apply_cursor_icon(&self.canvas, output.cursor_icon);
+        for cmd in output.commands {
+            match cmd {
+                egui::OutputCommand::CopyText(text) => copy_text_to_clipboard(&text),
+                egui::OutputCommand::OpenUrl(open) => open_browser_url(&open.url, open.new_tab),
+                egui::OutputCommand::CopyImage(_) => {}
+            }
+        }
+    }
+}
+
+/// Custom WebAssembly session runner owning `egui_glow`, DOM listeners, IME, and Shadow DOM A11y.
+#[derive(Clone)]
+pub(crate) struct WebRunner {
+    core: Rc<RefCell<Option<RunnerCore>>>,
+    listeners: Rc<RefCell<Vec<events::ListenerHandle>>>,
+    resize: Rc<RefCell<Option<events::ResizeHandle>>>,
+}
+
+impl WebRunner {
+    /// Creates an idle [`WebRunner`] and installs panic capture for `reload.js`.
+    pub(crate) fn new() -> Self {
+        install_panic_capture();
+        Self {
+            core: Rc::new(RefCell::new(None)),
+            listeners: Rc::new(RefCell::new(Vec::new())),
+            resize: Rc::new(RefCell::new(None)),
+        }
+    }
+
+    /// Initializes WebGL, `egui::Context` with `AccessKit` enabled and `screen_reader = false`,
+    /// Shadow DOM mirror, IME agent, and DOM listeners without forcing `outline: none`.
+    pub(crate) async fn start<F>(
+        &self,
+        canvas: HtmlCanvasElement,
+        app_creator: F,
+    ) -> Result<(), JsValue>
+    where
+        F: FnOnce(&eframe::CreationContext<'_>) -> MathExplorerApp,
+    {
+        self.destroy();
+        canvas.set_tab_index(0);
+
+        let window = web_sys::window().ok_or_else(|| JsValue::from_str("Missing window"))?;
+        let painter = painter::WebGlPainter::new(canvas.clone())?;
+        let egui_ctx = egui::Context::default();
+        egui_ctx.enable_accesskit();
+        egui_ctx.options_mut(|o| o.screen_reader = false);
+
+        let storage = storage::WebLocalStorage;
+        let mut cc = eframe::CreationContext::_new_kittest(egui_ctx.clone());
+        cc.storage = Some(&storage);
+        let app = app_creator(&cc);
+
+        let text_agent = text_agent::TextAgent::attach(&self.core, canvas.get_root_node())?;
+        let a11y_dom = a11y_dom::ShadowDomA11yAdapter::attach(&canvas, &self.core)?;
+
+        let core_for_raf = Rc::clone(&self.core);
+        let repaint_trigger: Rc<dyn Fn()> = Rc::new(move || schedule_raf(&core_for_raf));
+        REPAINT_HOOK.with(|slot| {
+            *slot.borrow_mut() = Some(Rc::clone(&repaint_trigger));
+        });
+        egui_ctx.set_request_repaint_callback(|_| {
+            REPAINT_HOOK.with(|slot| {
+                if let Some(cb) = slot.borrow().as_ref() {
+                    cb();
+                }
+            });
+        });
+
+        let core_instance = RunnerCore {
+            egui_ctx,
+            app,
+            frame: eframe::Frame::_new_kittest(),
+            storage,
+            painter,
+            input: input::WebInputState::default(),
+            text_agent,
+            a11y_dom,
+            canvas: canvas.clone(),
+            last_save_sec: now_sec(),
+            raf_id: None,
+            raf_pending: false,
+            repaint_trigger,
+        };
+        *self.core.borrow_mut() = Some(core_instance);
+
+        let resize_handle = events::install_resize_observer(&canvas, &self.core)?;
+        *self.resize.borrow_mut() = Some(resize_handle);
+        let dom_handles = events::install_dom_listeners(&window, &canvas, &self.core)?;
+        *self.listeners.borrow_mut() = dom_handles;
+
+        if let Some(runner) = self.core.borrow_mut().as_mut() {
+            runner.request_repaint();
+        }
+        Ok(())
+    }
+
+    /// Borrows the running [`MathExplorerApp`] mutably (used by WebGL context recovery).
+    pub(crate) fn with_app_mut<R>(&self, f: impl FnOnce(&mut MathExplorerApp) -> R) -> Option<R> {
+        let mut guard = self.core.try_borrow_mut().ok()?;
+        guard.as_mut().map(|c| f(&mut c.app))
+    }
+
+    /// Returns `true` if a panic was captured during the session.
+    pub(crate) fn has_panicked(&self) -> bool {
+        LAST_PANIC.with(|slot| slot.borrow().is_some())
+    }
+
+    /// Returns the captured panic summary, if any.
+    pub(crate) fn panic_summary(&self) -> Option<PanicSummary> {
+        LAST_PANIC.with(|slot| slot.borrow().clone())
+    }
+
+    /// Cancels animation frames, unsubscribes all DOM listeners, removes IME/Shadow DOM nodes,
+    /// and destroys the `egui_glow::Painter`.
+    pub(crate) fn destroy(&self) {
+        REPAINT_HOOK.with(|slot| {
+            *slot.borrow_mut() = None;
+        });
+        if let Some(resize) = self.resize.borrow_mut().take() {
+            resize.disconnect();
+        }
+        for handle in self.listeners.borrow_mut().drain(..) {
+            handle.unsubscribe();
+        }
+        if let Some(mut core) = self.core.borrow_mut().take() {
+            if let (Some(win), Some(id)) = (web_sys::window(), core.raf_id.take()) {
+                let _ = win.cancel_animation_frame(id);
+            }
+            core.text_agent.destroy();
+            core.a11y_dom.destroy();
+            core.painter.destroy();
+        }
+    }
+}
+
+pub(crate) fn push_event_and_repaint(core: &Rc<RefCell<Option<RunnerCore>>>, event: egui::Event) {
+    if let Ok(mut guard) = core.try_borrow_mut() {
+        if let Some(runner) = guard.as_mut() {
+            runner.input.raw.events.push(event);
+            runner.request_repaint();
+        }
+    }
+}
+
+fn schedule_raf(core: &Rc<RefCell<Option<RunnerCore>>>) {
+    let Some(win) = web_sys::window() else {
+        return;
+    };
+    let core_rc = Rc::clone(core);
+    let cb = Closure::once(move || {
+        if let Ok(mut guard) = core_rc.try_borrow_mut() {
+            if let Some(runner) = guard.as_mut() {
+                runner.run_frame();
+            }
+        }
+    });
+    if let Ok(id) = win.request_animation_frame(cb.as_ref().unchecked_ref()) {
+        if let Ok(mut guard) = core.try_borrow_mut() {
+            if let Some(runner) = guard.as_mut() {
+                runner.raf_id = Some(id);
+            }
+        }
+    }
+    cb.forget();
+}
+
+fn now_sec() -> f64 {
+    web_sys::window()
+        .and_then(|w| w.performance())
+        .map_or(0.0, |p| p.now() * 1e-3)
+}
+
+fn apply_cursor_icon(canvas: &HtmlCanvasElement, icon: egui::CursorIcon) {
+    let css = match icon {
+        egui::CursorIcon::Default => "default",
+        egui::CursorIcon::None => "none",
+        egui::CursorIcon::PointingHand => "pointer",
+        egui::CursorIcon::Text => "text",
+        egui::CursorIcon::Grab => "grab",
+        egui::CursorIcon::Grabbing => "grabbing",
+        egui::CursorIcon::ResizeHorizontal => "ew-resize",
+        egui::CursorIcon::ResizeVertical => "ns-resize",
+        egui::CursorIcon::Crosshair => "crosshair",
+        egui::CursorIcon::NotAllowed => "not-allowed",
+        egui::CursorIcon::Wait | egui::CursorIcon::Progress => "wait",
+        _ => "default",
+    };
+    let _ = canvas.style().set_property("cursor", css);
+}
+
+fn copy_text_to_clipboard(text: &str) {
+    if let Some(win) = web_sys::window() {
+        let clipboard = win.navigator().clipboard();
+        let _ = clipboard.write_text(text);
+    }
+}
+
+fn open_browser_url(url: &str, new_tab: bool) {
+    if let Some(win) = web_sys::window() {
+        let target = if new_tab { "_blank" } else { "_self" };
+        let _ = win.open_with_url_and_target(url, target);
+    }
+}

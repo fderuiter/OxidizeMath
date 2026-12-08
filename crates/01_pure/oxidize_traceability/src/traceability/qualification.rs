@@ -3,10 +3,8 @@
 #[path = "qualification_proof.rs"]
 mod proof_gate;
 
-use super::AstCache;
-use super::analysis::extract_citations_with_lines;
 use super::maturity::MaturityRegistry;
-use crate::ast_visitor::AstVisitor;
+use super::{AstCache, FileAstSummary};
 use crate::workspace::{ReleaseRole, TierKind};
 use scientific_metadata::theory::MaturityTier;
 use std::collections::{BTreeMap, BTreeSet};
@@ -198,54 +196,54 @@ fn check_registry_completeness(
     }
 }
 
-fn record_visitor_into_crate(
+fn record_summary_into_crate(
     ev: &mut MaturityEvidence,
-    visitor: &AstVisitor,
+    summary: &FileAstSummary,
     has_valid_formal_proof: bool,
 ) {
     ev.files_scanned += 1;
-    ev.total_funcs += visitor.active_funcs;
-    ev.raw_funcs += visitor.total_funcs;
-    ev.maturity_asserts += visitor.maturity_asserts;
-    ev.has_deterministic_contract |= !visitor.non_vacuous_deterministic_modules.is_empty();
-    ev.has_vacuous_contract |= !visitor.vacuous_deterministic_modules.is_empty();
-    ev.has_stochastic_contract |= !visitor.stochastic_modules.is_empty();
-    ev.has_seeded_determinism |= visitor.has_seeded_rng || !visitor.has_unseeded_rng;
-    ev.has_unseeded_rng |= visitor.has_unseeded_rng;
-    ev.has_golden_fixture |= visitor.has_golden_fixture;
+    ev.total_funcs += summary.active_funcs;
+    ev.raw_funcs += summary.total_funcs;
+    ev.maturity_asserts += summary.maturity_asserts;
+    ev.has_deterministic_contract |= !summary.non_vacuous_deterministic_modules.is_empty();
+    ev.has_vacuous_contract |= !summary.vacuous_deterministic_modules.is_empty();
+    ev.has_stochastic_contract |= !summary.stochastic_modules.is_empty();
+    ev.has_seeded_determinism |= summary.has_seeded_rng || !summary.has_unseeded_rng;
+    ev.has_unseeded_rng |= summary.has_unseeded_rng;
+    ev.has_golden_fixture |= summary.has_golden_fixture;
     ev.has_formal_proof |= has_valid_formal_proof;
 }
 
-fn record_visitor_into_module(
+fn record_summary_into_module(
     ev: &mut MaturityEvidence,
     mod_name: &str,
-    visitor: &AstVisitor,
+    summary: &FileAstSummary,
     valid_formal_modules: &BTreeSet<String>,
 ) {
     ev.files_scanned += 1;
-    ev.total_funcs += visitor.active_funcs;
-    ev.raw_funcs += visitor.total_funcs;
-    ev.maturity_asserts += visitor.maturity_asserts;
-    if visitor
+    ev.total_funcs += summary.active_funcs;
+    ev.raw_funcs += summary.total_funcs;
+    ev.maturity_asserts += summary.maturity_asserts;
+    if summary
         .non_vacuous_deterministic_modules
         .iter()
         .any(|x| x == mod_name)
     {
         ev.has_deterministic_contract = true;
     }
-    if visitor
+    if summary
         .vacuous_deterministic_modules
         .iter()
         .any(|(x, _)| x == mod_name)
     {
         ev.has_vacuous_contract = true;
     }
-    if visitor.stochastic_modules.iter().any(|x| x == mod_name) {
+    if summary.stochastic_modules.iter().any(|x| x == mod_name) {
         ev.has_stochastic_contract = true;
     }
-    ev.has_seeded_determinism |= visitor.has_seeded_rng || !visitor.has_unseeded_rng;
-    ev.has_unseeded_rng |= visitor.has_unseeded_rng;
-    ev.has_golden_fixture |= visitor.has_golden_fixture;
+    ev.has_seeded_determinism |= summary.has_seeded_rng || !summary.has_unseeded_rng;
+    ev.has_unseeded_rng |= summary.has_unseeded_rng;
+    ev.has_golden_fixture |= summary.has_golden_fixture;
     if valid_formal_modules.contains(mod_name) {
         ev.has_formal_proof = true;
     }
@@ -253,7 +251,7 @@ fn record_visitor_into_module(
 
 fn audit_file_items_and_proofs(
     rel_path: &str,
-    visitor: &AstVisitor,
+    summary: &FileAstSummary,
     registry: &MaturityRegistry,
     proof_catalog: &proof_gate::WorkspaceProofCatalog,
     violations: &mut Vec<String>,
@@ -263,14 +261,14 @@ fn audit_file_items_and_proofs(
         return valid_formal_modules;
     }
     let enclosing_tier = registry.tier_for_repo_path(rel_path);
-    for (item_name, item_tier, line) in &visitor.declared_item_maturities {
+    for (item_name, item_tier, line) in &summary.declared_item_maturities {
         if *item_tier > enclosing_tier {
             violations.push(format!(
                 "{rel_path}:{line}: `{item_name}` declares `{item_tier}` maturity inside `{enclosing_tier}` module; promote the module in `traceability.toml` with required qualification proofs first."
             ));
         }
     }
-    for binding in &visitor.formal_proof_bindings {
+    for binding in &summary.formal_proof_bindings {
         if proof_catalog.validate_binding(rel_path, binding, violations) {
             valid_formal_modules.insert(binding.module.clone());
         }
@@ -297,8 +295,7 @@ fn record_file_syntax_error(
 
 fn accumulate_file_evidence(
     rel_path: &str,
-    content: &str,
-    ast: Option<&syn::File>,
+    summary: &FileAstSummary,
     registry: &MaturityRegistry,
     proof_catalog: &proof_gate::WorkspaceProofCatalog,
     alloc_tracker: &mut crate::ast_visitor::ZeroAllocTargetTracker,
@@ -307,20 +304,18 @@ fn accumulate_file_evidence(
     let crate_name = MaturityRegistry::crate_for_repo_path(rel_path).map(str::to_string);
     let path_mods = registry.path_owned_modules(rel_path);
     let mut all_mods: BTreeSet<String> = path_mods.iter().cloned().collect();
-    for (cite, _) in extract_citations_with_lines(content) {
-        if registry.modules.contains_key(&cite) {
-            all_mods.insert(cite);
+    for (cite, _) in &summary.citations {
+        if registry.modules.contains_key(cite) {
+            all_mods.insert(cite.clone());
         }
     }
 
-    let Some(parsed) = ast else {
+    if !summary.parsed_ok {
         record_file_syntax_error(crate_name.as_deref(), all_mods, report);
         return;
-    };
+    }
 
-    let mut visitor = AstVisitor::new();
-    syn::visit::Visit::visit_file(&mut visitor, parsed);
-    for vm in &visitor.verified_modules {
+    for vm in &summary.verified_modules {
         if registry.modules.contains_key(vm) {
             all_mods.insert(vm.clone());
         }
@@ -328,7 +323,7 @@ fn accumulate_file_evidence(
 
     let valid_formal_modules = audit_file_items_and_proofs(
         rel_path,
-        &visitor,
+        summary,
         registry,
         proof_catalog,
         &mut report.violations,
@@ -344,21 +339,21 @@ fn accumulate_file_evidence(
         rel_path,
         crate_name.as_deref(),
         &path_mods,
-        visitor.has_global_allocator,
-        visitor.has_zero_alloc_call,
+        summary.has_global_allocator,
+        summary.has_zero_alloc_call,
     );
     if let Some(c) = crate_name {
-        record_visitor_into_crate(
+        record_summary_into_crate(
             report.crate_evidence.entry(c).or_default(),
-            &visitor,
+            summary,
             !valid_formal_modules.is_empty(),
         );
     }
     for m in &all_mods {
-        record_visitor_into_module(
+        record_summary_into_module(
             report.module_evidence.entry(m.clone()).or_default(),
             m,
-            &visitor,
+            summary,
             &valid_formal_modules,
         );
     }
@@ -443,7 +438,7 @@ pub fn evaluate_maturity_with_registry_and_cache(
 
     let proof_catalog = proof_gate::WorkspaceProofCatalog::load(workspace_root);
     let files = discover_maturity_scan_files(workspace_root);
-    cache.preload_sources(&files);
+    cache.summarize_files_fs(&files);
     let registry_snapshot = report.registry.clone();
     let mut alloc_tracker = crate::ast_visitor::ZeroAllocTargetTracker::default();
     for abs_path in &files {
@@ -451,13 +446,11 @@ pub fn evaluate_maturity_with_registry_and_cache(
             .strip_prefix(workspace_root)
             .unwrap_or(abs_path.as_path());
         let rel_norm = crate::path_utils::normalize_path(rel);
-        if let Some(entry) = cache.get_or_load_fs(abs_path) {
-            let content = entry.content.clone();
-            let ast_clone = entry.ast.clone();
+        let key = AstCache::normalize_key(abs_path);
+        if let Some(summary) = cache.get_summary(&key) {
             accumulate_file_evidence(
                 &rel_norm,
-                &content,
-                ast_clone.as_ref(),
+                summary,
                 &registry_snapshot,
                 &proof_catalog,
                 &mut alloc_tracker,

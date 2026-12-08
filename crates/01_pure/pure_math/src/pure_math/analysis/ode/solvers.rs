@@ -1,11 +1,13 @@
 pub use super::symplectic::{GaussLegendre4, ImplicitMidpoint, MAX_FIXED_POINT_ITERS};
 use super::traits::{OdeSystem, Solver, VectorOperations};
 
-/// Shared fallible kernel for Runge-Kutta 4th Order stage evaluation.
+/// Shared fallible kernel for fused Runge-Kutta 4th Order stages 1–4.
 ///
-/// Aborts immediately and returns `false` if any of the four stages returns `false`.
+/// Reads `y_n` without mutating it, accumulates stages 1–3 into `y_acc`, and
+/// leaves stage 4 derivative `k4` in `k`. Aborts immediately and returns `false`
+/// if any of the four stages returns `false`.
 #[verified_engine::verified]
-fn try_rk4_kernel<State, F>(
+fn try_rk4_stages<State, F>(
     mut eval_rhs: F,
     t: f64,
     dt: f64,
@@ -18,38 +20,33 @@ where
     State: VectorOperations,
     F: FnMut(f64, &State, &mut State) -> bool,
 {
-    // k1 = f(t, y_n)
+    let half_dt = 0.5 * dt;
+
+    // Stage 1: k1 = f(t, y_n); y_acc = y_n + (dt/6)*k1; tmp = y_n + (dt/2)*k1
     if !eval_rhs(t, y_n, k) {
         return false;
     }
-    y_acc.scale_add(k, dt / 6.0);
+    y_acc.rk4_stage1_init(y_n, k, dt / 6.0, tmp, half_dt);
 
-    // k2 = f(t + dt/2, y_n + k1 * dt/2)
-    tmp.copy_from_scaled(y_n, k, dt / 2.0);
-    if !eval_rhs(t + dt / 2.0, tmp, k) {
+    // Stage 2: k2 = f(t + dt/2, tmp); y_acc += (dt/3)*k2; tmp = y_n + (dt/2)*k2
+    if !eval_rhs(t + half_dt, tmp, k) {
         return false;
     }
-    y_acc.scale_add(k, dt / 3.0);
+    y_acc.rk4_stage_accum_prepare(y_n, k, dt / 3.0, tmp, half_dt);
 
-    // k3 = f(t + dt/2, y_n + k2 * dt/2)
-    tmp.copy_from_scaled(y_n, k, dt / 2.0);
-    if !eval_rhs(t + dt / 2.0, tmp, k) {
+    // Stage 3: k3 = f(t + dt/2, tmp); y_acc += (dt/3)*k3; tmp = y_n + dt*k3
+    if !eval_rhs(t + half_dt, tmp, k) {
         return false;
     }
-    y_acc.scale_add(k, dt / 3.0);
+    y_acc.rk4_stage_accum_prepare(y_n, k, dt / 3.0, tmp, dt);
 
-    // k4 = f(t + dt, y_n + k3 * dt)
-    tmp.copy_from_scaled(y_n, k, dt);
-    if !eval_rhs(t + dt, tmp, k) {
-        return false;
-    }
-    y_acc.scale_add(k, dt / 6.0);
-    true
+    // Stage 4: k4 = f(t + dt, tmp)
+    eval_rhs(t + dt, tmp, k)
 }
 
-/// Shared kernel for Runge-Kutta 4th Order logic.
+/// Shared kernel for fused Runge-Kutta 4th Order stages 1–4.
 #[verified_engine::verified]
-fn rk4_kernel<State, S>(
+fn rk4_stages<State, S>(
     system: &S,
     t: f64,
     dt: f64,
@@ -61,7 +58,7 @@ fn rk4_kernel<State, S>(
     State: VectorOperations,
     S: OdeSystem<State> + ?Sized,
 {
-    let _ = try_rk4_kernel(
+    let _ = try_rk4_stages(
         |tau, stage_state, out| {
             system.derivative_in_place(tau, stage_state, out);
             true
@@ -114,6 +111,15 @@ impl<State: VectorOperations> Solver<State> for Euler<State> {
         // y += derivative * dt
         state.scale_add(&self.buffer, dt);
     }
+
+    #[verified_engine::verified]
+    fn step_from<S>(&mut self, system: &S, t: f64, state: &State, next_state: &mut State, dt: f64)
+    where
+        S: OdeSystem<State> + ?Sized,
+    {
+        system.derivative_in_place(t, state, &mut self.buffer);
+        next_state.copy_from_scaled(state, &self.buffer, dt);
+    }
 }
 
 /// Explicit second-order Heun predictor-corrector (RK2) solver $\mathbf{y}_{n+1} = \mathbf{y}_n + \frac{\Delta t}{2}\bigl(\mathbf{k}_1 + \mathbf{f}(t_n + \Delta t, \mathbf{y}_n + \Delta t\,\mathbf{k}_1)\bigr)$.
@@ -153,23 +159,29 @@ impl<State: VectorOperations> Solver<State> for Heun<State> {
     where
         S: OdeSystem<State> + ?Sized,
     {
-        // Copy current state to initial_state buffer to retain y_n
-        self.initial_state.copy_from(state);
-
         // k1 = f(t, y_n)
-        system.derivative_in_place(t, &self.initial_state, &mut self.k);
+        system.derivative_in_place(t, state, &mut self.k);
 
-        // Predictor step: tmp = y_n + dt * k1
-        self.tmp.copy_from_scaled(&self.initial_state, &self.k, dt);
-
-        // Accumulate first stage: state = y_n + 0.5 * dt * k1
-        state.scale_add(&self.k, dt * 0.5);
+        // Fused stage 1: initial_state = y_n + 0.5*dt*k1, tmp = y_n + dt*k1
+        self.initial_state
+            .rk4_stage1_init(state, &self.k, dt * 0.5, &mut self.tmp, dt);
 
         // Corrector step: k2 = f(t + dt, tmp)
         system.derivative_in_place(t + dt, &self.tmp, &mut self.k);
 
-        // Accumulate second stage: state += 0.5 * dt * k2
-        state.scale_add(&self.k, dt * 0.5);
+        // Final fused combine: state = (y_n + 0.5*dt*k1) + 0.5*dt*k2
+        state.copy_from_scaled(&self.initial_state, &self.k, dt * 0.5);
+    }
+
+    #[verified_engine::verified]
+    fn step_from<S>(&mut self, system: &S, t: f64, state: &State, next_state: &mut State, dt: f64)
+    where
+        S: OdeSystem<State> + ?Sized,
+    {
+        system.derivative_in_place(t, state, &mut self.k);
+        next_state.rk4_stage1_init(state, &self.k, dt * 0.5, &mut self.tmp, dt);
+        system.derivative_in_place(t + dt, &self.tmp, &mut self.k);
+        next_state.scale_add(&self.k, dt * 0.5);
     }
 }
 
@@ -205,8 +217,25 @@ impl<State: Clone> RungeKutta4<State> {
 }
 
 impl<State: VectorOperations> RungeKutta4<State> {
-    /// Advances `state` by one RK4 step using a fallible stage evaluator, aborting and restoring
-    /// `state` immediately if any stage returns `false`.
+    /// Advances `state` by one fused 8-pass RK4 step, writing the result directly into
+    /// `next_state` without mutating `state` or performing an extra pre-stage copy.
+    #[verified_engine::verified]
+    pub fn step_from<S>(
+        &mut self,
+        system: &S,
+        t: f64,
+        state: &State,
+        next_state: &mut State,
+        dt: f64,
+    ) where
+        S: OdeSystem<State> + ?Sized,
+    {
+        rk4_stages(system, t, dt, state, next_state, &mut self.k, &mut self.tmp);
+        next_state.scale_add(&self.k, dt / 6.0);
+    }
+
+    /// Advances `state` by one RK4 step using a fallible stage evaluator, aborting and leaving
+    /// `state` unmodified if any stage returns `false`.
     #[verified_engine::verified]
     pub(crate) fn try_step_with<F>(
         &mut self,
@@ -218,19 +247,18 @@ impl<State: VectorOperations> RungeKutta4<State> {
     where
         F: FnMut(f64, &State, &mut State) -> bool,
     {
-        self.initial_state.copy_from(state);
-        if try_rk4_kernel(
+        if try_rk4_stages(
             eval_rhs,
             t,
             dt,
-            &self.initial_state,
             state,
+            &mut self.initial_state,
             &mut self.k,
             &mut self.tmp,
         ) {
+            state.copy_from_scaled(&self.initial_state, &self.k, dt / 6.0);
             true
         } else {
-            state.copy_from(&self.initial_state);
             false
         }
     }
@@ -242,18 +270,26 @@ impl<State: VectorOperations> Solver<State> for RungeKutta4<State> {
     where
         S: OdeSystem<State> + ?Sized,
     {
-        // Copy current state to initial_state buffer to preserve y_n
-        self.initial_state.copy_from(state);
-
-        // state acts as y_acc (accumulator)
-        rk4_kernel(
+        // Keep `state` read-only as y_n while accumulating stages 1-3 into `self.initial_state`
+        rk4_stages(
             system,
             t,
             dt,
-            &self.initial_state,
             state,
+            &mut self.initial_state,
             &mut self.k,
             &mut self.tmp,
         );
+        // Pass 8: write y_{n+1} = y_acc + (dt/6) * k4 directly into `state`
+        state.copy_from_scaled(&self.initial_state, &self.k, dt / 6.0);
+    }
+
+    #[verified_engine::verified]
+    fn step_from<S>(&mut self, system: &S, t: f64, state: &State, next_state: &mut State, dt: f64)
+    where
+        S: OdeSystem<State> + ?Sized,
+    {
+        rk4_stages(system, t, dt, state, next_state, &mut self.k, &mut self.tmp);
+        next_state.scale_add(&self.k, dt / 6.0);
     }
 }

@@ -341,15 +341,12 @@ impl SimulationFramework {
     pub(crate) fn queue_shader_clipboard_export(&mut self, format: ExportFormat) {
         super::export_shader::queue_shader_clipboard_export(self, format);
     }
-
     pub(crate) fn trigger_palette_figure_export(&mut self) {
         super::export_shader::trigger_palette_figure_export(self);
     }
-
     pub(crate) fn trigger_palette_preset_export(&mut self) {
         super::export_shader::trigger_palette_preset_export(self);
     }
-
     pub(crate) fn toggle_theory_portal_with_ctx(&mut self, ctx: &egui::Context) {
         super::export_shader::toggle_theory_portal_with_ctx(self, ctx);
     }
@@ -384,7 +381,7 @@ impl SimulationFramework {
         super::challenge::exit_active_challenge(self, ctx);
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, feature = "physics"))]
     pub(crate) fn copy_active_share_link(&mut self, ctx: &egui::Context) {
         super::url_share::copy_active_share_link(self, ctx);
     }

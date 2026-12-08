@@ -1,7 +1,12 @@
+mod manifest_policy;
 mod version_sync;
 
 use crate::doc_audit::manifest_model::WorkspaceManifestModel;
 use crate::manifest_cache::ManifestCache;
+use manifest_policy::{
+    WorkspaceManifestPolicyContext, build_manifest_policy_context,
+    check_member_external_deps_and_features, check_member_license,
+};
 use std::fs;
 use std::path::Path;
 use toml::Value;
@@ -17,7 +22,11 @@ fn check_root_profile_and_version(
     workspace_members: &[&str],
     auto_fix: bool,
     manifest_cache: &mut ManifestCache,
-) -> (bool, WorkspaceVersionContext) {
+) -> (
+    bool,
+    WorkspaceVersionContext,
+    WorkspaceManifestPolicyContext,
+) {
     let empty_ctx = WorkspaceVersionContext {
         workspace_version: None,
         has_egui_plot_patch: false,
@@ -26,7 +35,7 @@ fn check_root_profile_and_version(
         Ok(cached) => (cached.content.clone(), cached.parsed.clone()),
         Err(err) => {
             eprintln!("{err}");
-            return (false, empty_ctx);
+            return (false, empty_ctx, WorkspaceManifestPolicyContext::default());
         }
     };
 
@@ -53,7 +62,8 @@ fn check_root_profile_and_version(
     if !ver_ok {
         passed = false;
     }
-    (passed, ctx)
+    let policy = build_manifest_policy_context(&parsed);
+    (passed, ctx, policy)
 }
 
 fn ensure_root_overflow_checks(
@@ -233,6 +243,7 @@ fn check_member_manifest(
     member: &str,
     auto_fix: bool,
     ctx: &WorkspaceVersionContext,
+    policy: &WorkspaceManifestPolicyContext,
     manifest_cache: &mut ManifestCache,
 ) -> bool {
     let path = crate::policy_audit::lint_policy::resolve_member_dir(member).join("Cargo.toml");
@@ -246,6 +257,12 @@ fn check_member_manifest(
 
     let mut passed = manifest_cache.check_manifest_lints_once(member, &path, &parsed);
     if !check_member_version_and_packager(member, &path, &parsed, ctx) {
+        passed = false;
+    }
+    if !check_member_license(&path, &parsed, policy) {
+        passed = false;
+    }
+    if !check_member_external_deps_and_features(&path, &parsed, policy) {
         passed = false;
     }
     if !check_forbidden_member_profiles(&path, &content, &parsed, auto_fix, manifest_cache) {
@@ -266,7 +283,7 @@ pub(crate) fn check_profiles_with_cache(
     manifest_cache: &mut ManifestCache,
 ) -> bool {
     let root_manifest = crate::manifest_cache::resolve_workspace_path("Cargo.toml");
-    let (mut passed, ctx) =
+    let (mut passed, ctx, policy) =
         check_root_profile_and_version(&root_manifest, workspace_members, auto_fix, manifest_cache);
 
     if let Some(ws_ver) = ctx.workspace_version.as_deref()
@@ -276,7 +293,7 @@ pub(crate) fn check_profiles_with_cache(
     }
 
     for member in workspace_members {
-        if !check_member_manifest(member, auto_fix, &ctx, manifest_cache) {
+        if !check_member_manifest(member, auto_fix, &ctx, &policy, manifest_cache) {
             passed = false;
         }
     }
@@ -324,5 +341,7 @@ fn remove_profile_section(content: &str, profile_name: &str) -> String {
 
 #[cfg(test)]
 mod dag_tests;
+#[cfg(test)]
+mod manifest_policy_tests;
 #[cfg(test)]
 mod tests;

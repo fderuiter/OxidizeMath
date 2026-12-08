@@ -2,6 +2,7 @@
 name = "markdown_tests"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 publish = false
 
 [package.metadata.oxidize]
@@ -38,22 +39,56 @@ math_commons = { path = "../../01_pure/math_commons" }
 pure_math = { path = "../../01_pure/pure_math" }
 domain_actuarial = { path = "../../03_domains/domain_actuarial" }
 domain_ai = { path = "../../03_domains/domain_ai" }
+domain_analytics = { path = "../../03_domains/domain_analytics" }
 domain_physics = { path = "../../03_domains/domain_physics" }
 domain_biology = { path = "../../03_domains/domain_biology" }
 domain_applied = { path = "../../03_domains/domain_applied" }
 domain_climate = { path = "../../03_domains/domain_climate" }
 domain_cs = { path = "../../03_domains/domain_cs" }
+domain_economics = { path = "../../03_domains/domain_economics" }
 domain_engineering = { path = "../../03_domains/domain_engineering" }
 domain_epidemiology = { path = "../../03_domains/domain_epidemiology" }
 domain_finance = { path = "../../03_domains/domain_finance" }
 domain_medicine = { path = "../../03_domains/domain_medicine" }
 domain_or = { path = "../../03_domains/domain_or" }
-oxidizemath = { path = "../oxidizemath", features = ["pure_math", "actuarial", "applied", "ai", "biology", "climate", "cs", "engineering", "epidemiology", "finance", "medicine", "or", "physics"] }
+oxidizemath = { path = "../oxidizemath", features = [
+    "pure_math",
+    "actuarial",
+    "ai",
+    "analytics",
+    "applied",
+    "biology",
+    "climate",
+    "cs",
+    "economics",
+    "engineering",
+    "epidemiology",
+    "finance",
+    "medicine",
+    "or",
+    "physics",
+] }
 oxidize_wasm = { path = "../oxidize_wasm" }
-math_explorer = { path = "../math_explorer", features = ["pure_math", "actuarial", "applied", "ai", "biology", "climate", "cs", "engineering", "epidemiology", "finance", "medicine", "or", "physics"] }
+math_explorer = { path = "../math_explorer", features = [
+    "pure_math",
+    "actuarial",
+    "ai",
+    "analytics",
+    "applied",
+    "biology",
+    "climate",
+    "cs",
+    "economics",
+    "engineering",
+    "epidemiology",
+    "finance",
+    "medicine",
+    "or",
+    "physics",
+] }
 
 nalgebra = { workspace = true }
-serde = { workspace = true, features = ["std", "derive"] }
+serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 

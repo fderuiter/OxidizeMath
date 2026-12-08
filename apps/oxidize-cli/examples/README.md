@@ -33,8 +33,6 @@ cargo run -p xtask -- smoke-examples
 - `bench_replicator`: Evolutionary game theory replicator dynamics benchmark.
 - `favoritism_demo`: Satirical multi-factor model determining the favorite child.
 - `grpo_demo`: Group Relative Policy Optimization advantage normalization and objective (`--features applied,ai`).
-- `isosurface_torus`: Marching Cubes algorithm for 3D torus mesh extraction.
-- `profile_isosurface`: Isosurface extraction and normal vector micro-benchmark.
 
 ### 🧬 Biology (`--features biology`)
 - `bench_evolution`: Hawk-Dove evolutionary population frequency benchmark.
@@ -46,6 +44,10 @@ cargo run -p xtask -- smoke-examples
 ### 🌍 Climate (`--features climate`)
 - `cera_demo`: Climate-invariant Encoding through Representation Alignment (CERA).
 
+### 💻 Computer Science (`--features cs`)
+- `isosurface_torus`: Marching Cubes algorithm for 3D torus mesh extraction.
+- `profile_isosurface`: Isosurface extraction and normal vector micro-benchmark.
+
 ### ⚙️ Engineering (`--features engineering`)
 - `bench_music`: MUSIC super-resolution radar spectrum estimation benchmark (`--features engineering,physics`).
 - `mmwave_setup`: Verified FMCW mmWave radiotherapy radar displacement pipeline (`--features engineering,physics`).
@@ -53,9 +55,9 @@ cargo run -p xtask -- smoke-examples
 ### 🦠 Epidemiology (`--features epidemiology`)
 - `bench_stochastic`: Zero-allocation Gillespie stochastic SIR simulation benchmark.
 
-### 💰 Finance (`--features finance`)
-- `glicko2_demo`: Glicko-2 competitive rating system simulation.
-- `sports_analytics_demo`: Copula, Glicko-2, Kelly criterion, Markov, and Ornstein-Uhlenbeck analytics.
+### 📊 Analytics (`--features analytics`)
+- `glicko2_demo`: Glicko-2 competitive rating system simulation (`--features pure_math,analytics`).
+- `sports_analytics_demo`: Copula, Glicko-2, Kelly criterion, Markov, and Ornstein-Uhlenbeck analytics (`--features pure_math,analytics,finance`).
 
 ### 🔬 Physics (`--features physics`)
 - `bench_ising_custom`: Ising model spin lattice phase transition benchmark.

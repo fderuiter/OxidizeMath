@@ -71,25 +71,17 @@ name = "egui_plot"
 path = "src/lib.rs"
 
 [dependencies.ahash]
-version = "0.8.11"
-features = [
-    "no-rng",
-    "std",
-]
-default-features = false
+workspace = true
 
 [dependencies.document-features]
-version = "0.2.10"
+workspace = true
 optional = true
 
 [dependencies.egui]
-version = "0.33.0"
-default-features = false
-features = ["accesskit"]
+workspace = true
 
 [dependencies.emath]
-version = "0.33.0"
-default-features = false
+workspace = true
 
 [dependencies.engine_opt]
 path = "../../02_engines/engine_opt"
@@ -98,17 +90,14 @@ path = "../../02_engines/engine_opt"
 path = "../../01_pure/math_commons"
 
 [dependencies.serde]
-version = "1"
-features = ["derive"]
+workspace = true
 optional = true
 
 [dependencies.png]
 workspace = true
 
 [dependencies.image]
-version = "0.25"
-default-features = false
-features = ["gif", "png"]
+workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rfd = { workspace = true }
@@ -119,10 +108,6 @@ wasm-bindgen = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 js-sys = { workspace = true }
 web-sys = { workspace = true, features = [
-    "Window",
-    "Document",
-    "Element",
-    "HtmlElement",
     "HtmlAnchorElement",
     "HtmlInputElement",
     "Blob",
@@ -136,12 +121,11 @@ web-sys = { workspace = true, features = [
     "FileReader",
     "Event",
     "EventTarget",
-    "Node",
 ] }
 
 [dev-dependencies]
-egui = { version = "0.33.0", default-features = false, features = ["default_fonts"] }
-serde_json = { workspace = true, features = ["float_roundtrip"] }
+egui = { workspace = true, features = ["default_fonts"] }
+serde_json = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = { workspace = true }

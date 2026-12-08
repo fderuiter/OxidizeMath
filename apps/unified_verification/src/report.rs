@@ -2,22 +2,90 @@ pub mod certificate;
 mod coverage;
 mod dashboard;
 pub mod trust;
-mod types;
 
 pub use coverage::{collect_llvm_cov_json, parse_coverage};
 pub(crate) use dashboard::{print_dashboard, print_gate_failures};
-pub use types::{DebtSources, FileMetrics, GateEvaluation, IntegrityReport, ReportMode};
 
 use crate::pyramid_cli::PyramidTelemetry;
 use crate::whitelist::{
     VerificationDebtConfig, VerifySuiteConfig, WORKSPACE_WHITELIST_CANDIDATES,
     load_whitelist_strict,
 };
-use oxidize_traceability::ast_visitor::{AstVisitor, is_dedicated_test_path};
-use oxidize_traceability::traceability::AstCache;
+use oxidize_traceability::ast_visitor::is_dedicated_test_path;
+use oxidize_traceability::traceability::{AstCache, FileAstSummary};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use syn::visit::Visit;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ReportMode {
+    #[default]
+    Check,
+    Write,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IntegrityReport {
+    pub native_execution_coverage_pct: f64,
+    pub wasm_path_coverage_pct: f64,
+    pub total_assertion_density: f64,
+    pub verified_modules_density: f64,
+    pub unverified_modules_density: f64,
+    pub total_production_assertion_density: f64,
+    pub verified_production_assertion_density: f64,
+    pub test_assertion_density: f64,
+    pub passed: bool,
+    #[serde(default)]
+    pub certified_solvers: usize,
+    #[serde(default)]
+    pub max_interval_width: f64,
+    #[serde(default)]
+    pub tier_counts: BTreeMap<String, usize>,
+    #[serde(default)]
+    pub interval_bounds: BTreeMap<String, [f64; 2]>,
+    #[serde(default)]
+    pub lean4_proof_digests: BTreeMap<String, String>,
+    #[serde(default)]
+    pub lean4_proof_bindings:
+        BTreeMap<String, oxidize_traceability::traceability::LeanProofBinding>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct FileMetrics {
+    pub wasm_paths: usize,
+    pub wasm_covered: usize,
+    pub total_funcs: f64,
+    pub total_asserts: f64,
+    pub verified_funcs: f64,
+    pub verified_asserts: f64,
+    pub unverified_funcs: f64,
+    pub unverified_asserts: f64,
+    pub prod_funcs: f64,
+    pub prod_asserts: f64,
+    pub verified_prod_funcs: f64,
+    pub verified_prod_asserts: f64,
+    pub test_funcs: f64,
+    pub test_asserts: f64,
+    pub opt_outs: Vec<(String, String)>,
+    pub opted_out_prod_funcs: Vec<(String, String, usize)>,
+    pub legacy_funcs: Vec<(String, String)>,
+}
+
+pub struct DebtSources<'a> {
+    pub unverified_crates: &'a [String],
+    pub file_length_debt: &'a [String],
+    pub entropy_debt: &'a [String],
+    pub extra_debt: &'a [String],
+}
+
+pub struct GateEvaluation {
+    pub report: IntegrityReport,
+    pub unauthorized_debt: Vec<String>,
+    pub gate_errors: Vec<String>,
+    pub authorized_opt_outs: usize,
+    pub authorized_unverified_crates: usize,
+}
 
 pub(crate) fn load_suite_and_debt_configs_strict(
     explicit_whitelist: Option<&Path>,
@@ -35,45 +103,55 @@ fn normalize_report_path(filepath: &Path) -> String {
     norm.strip_prefix("./").unwrap_or(&norm).to_string()
 }
 
-pub(crate) fn analyze_file_ast_into(
+pub(crate) fn analyze_file_summary_into(
     filepath: &Path,
-    ast: &syn::File,
+    summary: &FileAstSummary,
     wasm_counts: (usize, usize),
     inherited_opt_out: Option<String>,
     m: &mut FileMetrics,
 ) {
+    if !summary.parsed_ok {
+        return;
+    }
     let is_test = is_dedicated_test_path(filepath);
-    let mut visitor =
-        AstVisitor::with_scope(is_test, if is_test { None } else { inherited_opt_out });
-    visitor.visit_file(ast);
-
     let norm = normalize_report_path(filepath);
     if !is_test {
-        for reason in visitor.opt_outs {
-            m.opt_outs.push((norm.clone(), reason));
+        for reason in &summary.opt_outs {
+            m.opt_outs.push((norm.clone(), reason.clone()));
         }
-        for (reason, count) in visitor.opted_out_prod_reasons {
+        let mut opted_out_prod = summary.opted_out_prod_reasons.clone();
+        if let Some(reason) = inherited_opt_out
+            && summary.unscoped_unverified_prod_funcs > 0
+        {
+            *opted_out_prod.entry(reason).or_insert(0) += summary.unscoped_unverified_prod_funcs;
+        }
+        for (reason, count) in opted_out_prod {
             m.opted_out_prod_funcs.push((norm.clone(), reason, count));
         }
-    }
-    for fn_name in visitor.legacy_funcs {
-        m.legacy_funcs.push((norm.clone(), fn_name));
+        for fn_name in &summary.legacy_funcs {
+            m.legacy_funcs.push((norm.clone(), fn_name.clone()));
+        }
     }
 
-    m.total_funcs += visitor.total_funcs as f64;
-    m.total_asserts += visitor.total_asserts as f64;
-    m.verified_funcs += visitor.verified_funcs as f64;
-    m.verified_asserts += visitor.verified_asserts as f64;
-    m.unverified_funcs += visitor.total_funcs.saturating_sub(visitor.verified_funcs) as f64;
-    m.unverified_asserts += visitor
+    m.total_funcs += summary.total_funcs as f64;
+    m.total_asserts += summary.total_asserts as f64;
+    m.verified_funcs += summary.verified_funcs as f64;
+    m.verified_asserts += summary.verified_asserts as f64;
+    m.unverified_funcs += summary.total_funcs.saturating_sub(summary.verified_funcs) as f64;
+    m.unverified_asserts += summary
         .total_asserts
-        .saturating_sub(visitor.verified_asserts) as f64;
-    m.prod_funcs += visitor.prod_funcs as f64;
-    m.prod_asserts += visitor.prod_asserts as f64;
-    m.verified_prod_funcs += visitor.verified_prod_funcs as f64;
-    m.verified_prod_asserts += visitor.verified_prod_asserts as f64;
-    m.test_funcs += visitor.test_funcs as f64;
-    m.test_asserts += visitor.test_asserts as f64;
+        .saturating_sub(summary.verified_asserts) as f64;
+    if is_test {
+        m.test_funcs += summary.total_funcs as f64;
+        m.test_asserts += summary.total_asserts as f64;
+    } else {
+        m.prod_funcs += summary.prod_funcs as f64;
+        m.prod_asserts += summary.prod_asserts as f64;
+        m.verified_prod_funcs += summary.verified_prod_funcs as f64;
+        m.verified_prod_asserts += summary.verified_prod_asserts as f64;
+        m.test_funcs += summary.test_funcs as f64;
+        m.test_asserts += summary.test_asserts as f64;
+    }
     m.wasm_paths += wasm_counts.0;
     m.wasm_covered += wasm_counts.1;
 }
@@ -87,8 +165,8 @@ pub fn analyze_files_with_cache(rs_files: &[PathBuf], cache: &mut AstCache) -> F
             crate::wasm_coverage::count_file_wasm_coverage_with_cache(filepath, cache);
         let inherited =
             crate::opt_out_scope::resolve_inherited_opt_out(filepath, &verify_suite, cache);
-        if let Some(ast) = cache.get_or_load_fs(filepath).and_then(|e| e.ast.as_ref()) {
-            analyze_file_ast_into(filepath, ast, wasm_counts, inherited, &mut m);
+        if let Some(summary) = cache.get_or_load_summary_fs(filepath) {
+            analyze_file_summary_into(filepath, summary, wasm_counts, inherited, &mut m);
         }
     }
     m.opt_outs.sort();
@@ -119,15 +197,9 @@ pub fn find_unverified_crates_with_cache(members: &[String], cache: &mut AstCach
                 if is_dedicated_test_path(&path) {
                     return false;
                 }
-                let Some(ast) = cache.get_or_load_fs(&path).and_then(|e| e.ast.as_ref()) else {
-                    return false;
-                };
-                if oxidize_traceability::ast_visitor::attrs_require_cfg_test(&ast.attrs) {
-                    return false;
-                }
-                let mut visitor = AstVisitor::new();
-                visitor.visit_file(ast);
-                visitor.has_verification_macro
+                cache.get_or_load_summary_fs(&path).is_some_and(|s| {
+                    s.parsed_ok && !s.requires_cfg_test && s.has_verification_macro
+                })
             });
         if !has_theory {
             unverified.push(fm.clone());
@@ -295,8 +367,6 @@ pub(crate) fn evaluate_integrity_gates_with_pyramid(
     config: &VerifySuiteConfig,
     pyramid_res: Result<PyramidTelemetry, Vec<String>>,
 ) -> GateEvaluation {
-    let (unauthorized_debt, authorized_opt_outs, authorized_unverified_crates) =
-        collect_debt_violations(m, debt, config);
     let mut report = IntegrityReport {
         native_execution_coverage_pct: native_cov_pct,
         wasm_path_coverage_pct: wasm_cov_pct,
@@ -317,23 +387,17 @@ pub(crate) fn evaluate_integrity_gates_with_pyramid(
         lean4_proof_digests: BTreeMap::new(),
         lean4_proof_bindings: BTreeMap::new(),
     };
+
+    let (unauthorized_debt, authorized_opt_outs, authorized_unverified_crates) =
+        collect_debt_violations(m, debt, config);
     let mut gate_errors = build_gate_errors(&report, config);
     let pyramid = validate_pyramid_summary(pyramid_res, &mut gate_errors);
-    (
-        report.certified_solvers,
-        report.max_interval_width,
-        report.tier_counts,
-        report.interval_bounds,
-        report.lean4_proof_digests,
-        report.lean4_proof_bindings,
-    ) = (
-        pyramid.certified_solvers,
-        pyramid.max_interval_width,
-        pyramid.tier_counts,
-        pyramid.interval_bounds,
-        pyramid.lean4_proof_digests,
-        pyramid.lean4_proof_bindings,
-    );
+    report.certified_solvers = pyramid.certified_solvers;
+    report.max_interval_width = pyramid.max_interval_width;
+    report.tier_counts = pyramid.tier_counts;
+    report.interval_bounds = pyramid.interval_bounds;
+    report.lean4_proof_digests = pyramid.lean4_proof_digests;
+    report.lean4_proof_bindings = pyramid.lean4_proof_bindings;
     report.passed = gate_errors.is_empty() && unauthorized_debt.is_empty();
 
     GateEvaluation {
@@ -363,38 +427,6 @@ pub fn evaluate_integrity_gates(
     )
 }
 
-fn verify_or_update_declarative_trust(report: &IntegrityReport, update_trust: bool) -> bool {
-    let trust_path = Path::new(trust::TRUST_FILE_NAME);
-    let live = PyramidTelemetry {
-        certified_solvers: report.certified_solvers,
-        max_interval_width: report.max_interval_width,
-        tier_counts: report.tier_counts.clone(),
-        interval_bounds: report.interval_bounds.clone(),
-        lean4_proof_digests: report.lean4_proof_digests.clone(),
-        lean4_proof_bindings: report.lean4_proof_bindings.clone(),
-    };
-    if update_trust {
-        let manifest = trust::VerificationTrustManifest::from_pyramid(&live);
-        if let Err(errs) = trust::validate_trust_manifest_bounds(&manifest, trust_path) {
-            errs.iter().for_each(|e| eprintln!("  - {e}"));
-            return false;
-        }
-        return trust::write_trust_manifest(&manifest, trust_path)
-            .map_err(|err| eprintln!("[!] {err}"))
-            .is_ok();
-    }
-    match trust::load_trust_manifest(trust_path)
-        .and_then(|manifest| trust::verify_pyramid_against_trust(&live, &manifest))
-    {
-        Ok(()) => true,
-        Err(errs) => {
-            eprintln!("\n[!] Declarative trust check failed:");
-            errs.iter().for_each(|e| eprintln!("  - {e}"));
-            false
-        }
-    }
-}
-
 pub fn run_report_with_options(
     native_cov_pct: f64,
     wasm_cov_pct: f64,
@@ -407,33 +439,35 @@ pub fn run_report_with_options(
     let (config, debt_caps) = match load_suite_and_debt_configs_strict(None) {
         Ok(pair) => pair,
         Err(err) => {
-            eprintln!("[!] {err}");
-            return false;
+            return {
+                eprintln!("[!] {err}");
+                false
+            };
         }
     };
     let mut combined_extra: Vec<String> = debt.extra_debt.to_vec();
     if let Some(cfg) = &debt_caps {
-        combined_extra.extend(crate::whitelist::debt::evaluate_opt_out_caps(
+        let caps = crate::whitelist::debt::evaluate_opt_out_caps(
             cfg,
             &m.opt_outs,
             &m.opted_out_prod_funcs,
-        ));
+        );
+        combined_extra.extend(caps);
     }
     let merged_debt = DebtSources {
-        unverified_crates: debt.unverified_crates,
-        file_length_debt: debt.file_length_debt,
-        entropy_debt: debt.entropy_debt,
         extra_debt: &combined_extra,
+        ..*debt
     };
     let eval = evaluate_integrity_gates(native_cov_pct, wasm_cov_pct, m, &merged_debt, &config);
     print_dashboard(&eval);
-    if !eval.report.passed || !verify_or_update_declarative_trust(&eval.report, update_trust) {
+    if !eval.report.passed || !trust::verify_or_update_declarative_trust(&eval.report, update_trust)
+    {
         return false;
     }
 
-    let target = output_cert
-        .or_else(|| (mode == ReportMode::Write).then(|| Path::new(trust::DEFAULT_OUTPUT_CERT_REL)));
-    if let Some(cert_path) = target
+    let default_cert =
+        (mode == ReportMode::Write).then(|| Path::new(trust::DEFAULT_OUTPUT_CERT_REL));
+    if let Some(cert_path) = output_cert.or(default_cert)
         && let Err(err) = certificate::write_certificate_only(&eval.report, cert_path)
     {
         eprintln!("[!] {err}");

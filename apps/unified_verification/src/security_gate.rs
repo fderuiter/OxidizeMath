@@ -136,25 +136,35 @@ pub(crate) fn discover_crate_security_suites(
     }
 }
 
+pub(crate) fn build_batched_security_test_args(suites: &[(String, Vec<String>)]) -> Vec<String> {
+    let mut args = vec!["test".to_string()];
+    for (krate, _) in suites {
+        args.push("-p".to_string());
+        args.push(krate.clone());
+    }
+    args.push("--test".to_string());
+    args.push("security_*".to_string());
+    args
+}
+
 fn run_security_test_suites(ws_root: &Path, suites: &[(String, Vec<String>)]) -> bool {
-    for (krate, stems) in suites {
-        let mut args = vec!["test".to_string(), "-p".to_string(), krate.clone()];
-        for stem in stems {
-            args.push("--test".to_string());
-            args.push(stem.clone());
-        }
-        println!(
-            "Running Tier 5 security suites for `{krate}`: {}",
-            stems.join(", ")
-        );
-        let status = Command::new("cargo")
-            .current_dir(ws_root)
-            .args(&args)
-            .status();
-        if !status.is_ok_and(|s| s.success()) {
-            eprintln!("[!] Security test suite execution failed for `{krate}`");
-            return false;
-        }
+    if suites.is_empty() {
+        return true;
+    }
+    let args = build_batched_security_test_args(suites);
+    let crate_names: Vec<&str> = suites.iter().map(|(k, _)| k.as_str()).collect();
+    println!(
+        "Running batched Tier 5 security suites across {} crates: {}",
+        suites.len(),
+        crate_names.join(", ")
+    );
+    let status = Command::new("cargo")
+        .current_dir(ws_root)
+        .args(&args)
+        .status();
+    if !status.is_ok_and(|s| s.success()) {
+        eprintln!("[!] Batched security test suite execution failed");
+        return false;
     }
     true
 }
@@ -173,8 +183,24 @@ fn check_lockfile_and_licenses(ws_root: &Path, lock_path: &Path, cfg: &SecurityC
             ok = false;
         }
     }
+    if let Some(max_host_dups) = cfg.max_host_duplicate_crate_families {
+        match vulnerabilities::lockfile::check_host_duplicate_crate_families(ws_root, max_host_dups)
+        {
+            Ok(dups) => println!(
+                "[OK] Compiled host dependency graph verified ({dups}/{max_host_dups} duplicate crate families)."
+            ),
+            Err(errs) => {
+                for err in errs {
+                    eprintln!("{err}");
+                }
+                ok = false;
+            }
+        }
+    }
     match vulnerabilities::lockfile::check_metadata_licenses(ws_root, &cfg.allowed_licenses) {
-        Ok(count) => println!("[OK] Verified SPDX licenses across {count} external crates."),
+        Ok(count) => {
+            println!("[OK] Verified SPDX licenses across {count} workspace and external crates.")
+        }
         Err(errs) => {
             for err in errs {
                 eprintln!("{err}");
@@ -216,8 +242,8 @@ pub(crate) fn run_check_security_in_workspace(ws_root: &Path, opts: &SecurityGat
     };
 
     if !opts.skip_network
-        && !vulnerabilities::check_osv_vulnerabilities_with_path_and_url(
-            &lock_path,
+        && !vulnerabilities::check_osv_vulnerabilities_in_workspace(
+            ws_root,
             "https://api.osv.dev/v1/querybatch",
         )
     {

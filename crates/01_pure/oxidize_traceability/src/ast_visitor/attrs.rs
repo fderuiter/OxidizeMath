@@ -251,13 +251,27 @@ pub(super) fn scan_attributes(attrs: &[Attribute]) -> AttrScanResult {
     result
 }
 
+pub(super) fn extract_path_attr(attrs: &[Attribute]) -> Option<String> {
+    for attr in attrs {
+        if attr.path().is_ident("path")
+            && let Meta::NameValue(nv) = &attr.meta
+            && let Expr::Lit(syn::ExprLit {
+                lit: Lit::Str(s), ..
+            }) = &nv.value
+        {
+            return Some(s.value());
+        }
+    }
+    None
+}
+
 /// Returns `true` when `attrs` mark a function as an executable test or benchmark item.
 pub fn attrs_mark_test_fn(attrs: &[Attribute]) -> bool {
     if attrs_require_cfg_test_filtered(attrs, true, true) {
         return true;
     }
     for attr in attrs {
-        if !matches!(attr.style, AttrStyle::Outer) {
+        if !matches!(attr.style, AttrStyle::Outer) || attr.path().is_ident("doc") {
             continue;
         }
         let mut stack = vec![attr.meta.clone()];
@@ -277,12 +291,22 @@ pub fn attrs_mark_test_fn(attrs: &[Attribute]) -> bool {
             }
             let path = meta.path();
             if let Some(last) = path.segments.last() {
-                let name = last.ident.to_string();
-                if name == "test"
-                    || name == "wasm_bindgen_test"
-                    || name == "bench"
-                    || name.ends_with("_test")
+                if last.ident == "test"
+                    || last.ident == "wasm_bindgen_test"
+                    || last.ident == "bench"
                 {
+                    return true;
+                }
+                if last.ident == "inline"
+                    || last.ident == "allow"
+                    || last.ident == "must_use"
+                    || last.ident == "cfg"
+                    || last.ident == "verified"
+                    || last.ident == "embed_theory"
+                {
+                    continue;
+                }
+                if last.ident.to_string().ends_with("_test") {
                     return true;
                 }
             }
@@ -291,22 +315,19 @@ pub fn attrs_mark_test_fn(attrs: &[Attribute]) -> bool {
     false
 }
 
-pub(super) fn is_assertion_macro_name(name: &str) -> bool {
-    matches!(
-        name,
-        "assert"
-            | "assert_eq"
-            | "assert_ne"
-            | "debug_assert"
-            | "debug_assert_eq"
-            | "debug_assert_ne"
-            | "assert_relative_eq"
-            | "assert_relative_ne"
-            | "assert_abs_diff_eq"
-            | "assert_abs_diff_ne"
-            | "assert_ulps_eq"
-            | "assert_ulps_ne"
-    )
+pub(super) fn is_assertion_macro_ident(ident: &syn::Ident) -> bool {
+    ident == "assert"
+        || ident == "assert_eq"
+        || ident == "assert_ne"
+        || ident == "debug_assert"
+        || ident == "debug_assert_eq"
+        || ident == "debug_assert_ne"
+        || ident == "assert_relative_eq"
+        || ident == "assert_relative_ne"
+        || ident == "assert_abs_diff_eq"
+        || ident == "assert_abs_diff_ne"
+        || ident == "assert_ulps_eq"
+        || ident == "assert_ulps_ne"
 }
 
 pub(super) struct AssertVisitor {
@@ -316,7 +337,7 @@ pub(super) struct AssertVisitor {
 impl<'ast> Visit<'ast> for AssertVisitor {
     fn visit_macro(&mut self, node: &'ast Macro) {
         if let Some(ident) = node.path.segments.last().map(|s| &s.ident)
-            && is_assertion_macro_name(&ident.to_string())
+            && is_assertion_macro_ident(ident)
         {
             self.count += 1;
         }
@@ -345,7 +366,7 @@ fn count_stream_assertions_fallback(stream: TokenStream) -> usize {
             if let TokenTree::Group(g) = &tokens[idx] {
                 stack.push(g.stream());
             } else if let TokenTree::Ident(ident) = &tokens[idx]
-                && is_assertion_macro_name(&ident.to_string())
+                && is_assertion_macro_ident(ident)
                 && matches!(tokens.get(idx + 1), Some(TokenTree::Punct(p)) if p.as_char() == '!')
                 && matches!(tokens.get(idx + 2), Some(TokenTree::Group(_)))
             {
@@ -394,11 +415,10 @@ pub(super) fn parse_verification_macro_tokens(tokens: &TokenStream) -> ParsedVer
         if let TokenTree::Ident(key_ident) = &items[idx]
             && matches!(&items[idx + 1], TokenTree::Punct(p) if p.as_char() == '=')
         {
-            let key = key_ident.to_string();
-            if key == "module" || key == "proof" {
+            if key_ident == "module" || key_ident == "proof" {
                 let lit_tt = items[idx + 2].clone();
                 if let Ok(lit_str) = syn::parse2::<syn::LitStr>(TokenStream::from(lit_tt)) {
-                    if key == "module" {
+                    if key_ident == "module" {
                         module_name = Some(lit_str.value());
                     } else {
                         proof_path = Some(lit_str.value());
@@ -407,7 +427,7 @@ pub(super) fn parse_verification_macro_tokens(tokens: &TokenStream) -> ParsedVer
                 idx += 3;
                 continue;
             }
-            if key == "theorems"
+            if key_ident == "theorems"
                 && let TokenTree::Group(group) = &items[idx + 2]
                 && group.delimiter() == Delimiter::Bracket
             {
@@ -418,14 +438,14 @@ pub(super) fn parse_verification_macro_tokens(tokens: &TokenStream) -> ParsedVer
             if let TokenTree::Group(group) = &items[idx + 2]
                 && group.delimiter() == Delimiter::Brace
             {
-                if key == "test" || key == "stochastic_test" {
+                if key_ident == "test" || key_ident == "stochastic_test" {
                     let group_ts = TokenStream::from(TokenTree::Group(group.clone()));
                     if let Ok(block) = syn::parse2::<Block>(group_ts) {
                         assert_count += count_block_assertions(&block);
                     } else {
                         assert_count += count_stream_assertions_fallback(group.stream());
                     }
-                } else if key == "signatures" || key == "statistical_bounds" {
+                } else if key_ident == "signatures" || key_ident == "statistical_bounds" {
                     assert_count += count_top_level_semicolons(group.stream());
                 }
                 idx += 3;
@@ -440,46 +460,5 @@ pub(super) fn parse_verification_macro_tokens(tokens: &TokenStream) -> ParsedVer
         proof_path,
         theorems,
         assert_count,
-    }
-}
-
-pub(super) fn non_fn_item_attrs(node: &syn::Item) -> Option<&[Attribute]> {
-    match node {
-        syn::Item::Fn(_) => None,
-        syn::Item::Const(i) => Some(&i.attrs),
-        syn::Item::Enum(i) => Some(&i.attrs),
-        syn::Item::ExternCrate(i) => Some(&i.attrs),
-        syn::Item::ForeignMod(i) => Some(&i.attrs),
-        syn::Item::Impl(i) => Some(&i.attrs),
-        syn::Item::Macro(i) => Some(&i.attrs),
-        syn::Item::Mod(i) => Some(&i.attrs),
-        syn::Item::Static(i) => Some(&i.attrs),
-        syn::Item::Struct(i) => Some(&i.attrs),
-        syn::Item::Trait(i) => Some(&i.attrs),
-        syn::Item::TraitAlias(i) => Some(&i.attrs),
-        syn::Item::Type(i) => Some(&i.attrs),
-        syn::Item::Union(i) => Some(&i.attrs),
-        syn::Item::Use(i) => Some(&i.attrs),
-        _ => Some(&[]),
-    }
-}
-
-pub(super) fn non_fn_impl_item_attrs(node: &syn::ImplItem) -> Option<&[Attribute]> {
-    match node {
-        syn::ImplItem::Fn(_) => None,
-        syn::ImplItem::Const(i) => Some(&i.attrs),
-        syn::ImplItem::Type(i) => Some(&i.attrs),
-        syn::ImplItem::Macro(i) => Some(&i.attrs),
-        _ => Some(&[]),
-    }
-}
-
-pub(super) fn non_fn_trait_item_attrs(node: &syn::TraitItem) -> Option<&[Attribute]> {
-    match node {
-        syn::TraitItem::Fn(_) => None,
-        syn::TraitItem::Const(i) => Some(&i.attrs),
-        syn::TraitItem::Type(i) => Some(&i.attrs),
-        syn::TraitItem::Macro(i) => Some(&i.attrs),
-        _ => Some(&[]),
     }
 }

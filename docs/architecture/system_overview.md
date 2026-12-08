@@ -41,7 +41,7 @@ graph TD
 
 ## Crate Dependency Topology
 
-The following Mermaid diagram shows the primary dependency graph across all 42 workspace crates:
+The following Mermaid diagram shows the primary dependency graph across all workspace crates:
 
 ```mermaid
 graph TD
@@ -64,11 +64,13 @@ graph TD
     subgraph Tier_03_Domains["03_domains (Isolated Scientific Domains)"]
         Act[domain_actuarial]
         AI[domain_ai]
+        Ana[domain_analytics]
         Phys[domain_physics]
         Bio[domain_biology]
         App[domain_applied]
         Clim[domain_climate]
         Cs[domain_cs]
+        Econ[domain_economics]
         Eng[domain_engineering]
         Epi[domain_epidemiology]
         Fin[domain_finance]
@@ -115,16 +117,32 @@ graph TD
     Plot --> Opt & Commons
     Explorer --> Facade
     WasmSdk --> Commons & Linalg & DiffEq & Pde & Spec & Sym & Scalars & Rng & MathDiag & Engine
-    Facade --> Act & AI & Phys & Bio & App & Clim & Cs & Eng & Epi & Fin & Med & Or & Pure
+    Facade --> Act
+    Facade --> AI
+    Facade --> Ana
+    Facade --> App
+    Facade --> Bio
+    Facade --> Clim
+    Facade --> Cs
+    Facade --> Econ
+    Facade --> Eng
+    Facade --> Epi
+    Facade --> Fin
+    Facade --> Med
+    Facade --> Or
+    Facade --> Phys
+    Facade --> Pure
     Facade --> Commons & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Scalars & Diag & Meta & Engine & CoreCrate
 
     Act --> MathDiag & Engine
     AI --> DiffEq & Linalg & Opt & Sym & Pure & Commons & CoreCrate & Mem & MathDiag & Engine
+    Ana --> Linalg & Opt & Pure & Commons & CoreCrate & Mem & Rng & Scalars & MathDiag & Engine
     Phys --> DiffEq & Pde & Opt & Linalg & Spec & Sym & Pure & Commons & CoreCrate & Meta & Mem & MathDiag & Engine
     Bio --> Pde & Spec & Pure & Commons & CoreCrate & Meta & Mem & MathDiag & Engine
     App --> DiffEq & Pde & Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
     Clim --> Sym & Pure & Commons & CoreCrate & MathDiag & Engine
-    Cs --> Pure & Meta & Mem & Rng & Scalars & MathDiag & Engine
+    Cs --> Linalg & Spec & Pure & Commons & CoreCrate & Scalars & Rng & Mem & MathDiag & Engine
+    Econ --> DiffEq & Pde & Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
     Eng --> DiffEq & Opt & Linalg & Spec & Pure & Commons & Mem & MathDiag & Engine
     Epi --> Linalg & Pure & Commons & CoreCrate & MathDiag & Engine
     Fin --> Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
@@ -160,7 +178,7 @@ graph TD
 
 ## Workspace Crate Catalog
 
-The workspace contains all 42 member crates declared in `Cargo.toml`:
+The workspace contains all member crates declared in `Cargo.toml`:
 
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
@@ -186,10 +204,12 @@ The workspace contains all 42 member crates declared in `Cargo.toml`:
 | `crates/02_engines/engine_symbolic` | `#![no_std]` hash-consed `ByteArena` DAG, univariate polynomial algebra, and flat Wengert `ReverseTape` AD | [engine_symbolic](../../crates/02_engines/engine_symbolic/README.md) |
 | `crates/03_domains/domain_actuarial` | `#![no_std]` life contingencies, Thiele ODE, Panjer/ruin, Mack Chain-Ladder, credibility, and EVT copulas | [domain_actuarial](../../crates/03_domains/domain_actuarial/README.md) |
 | `crates/03_domains/domain_ai` | Neural networks, transformers, and RL models | [domain_ai](../../crates/03_domains/domain_ai/README.md) |
-| `crates/03_domains/domain_applied` | Clinical trials, portfolio QP, mean-field games, isosurfaces | [domain_applied](../../crates/03_domains/domain_applied/README.md) |
+| `crates/03_domains/domain_analytics` | Rankings, psychometrics, demography, stylometry, music theory, and sports/market analytics | [domain_analytics](../../crates/03_domains/domain_analytics/README.md) |
+| `crates/03_domains/domain_applied` | Control plants and applied algorithms | [domain_applied](../../crates/03_domains/domain_applied/README.md) |
 | `crates/03_domains/domain_biology` | Neuroscience, morphogenesis, and kinetics | [domain_biology](../../crates/03_domains/domain_biology/README.md) |
 | `crates/03_domains/domain_climate` | Climate modeling and CERA framework | [cera_framework](cera_framework.md) |
-| `crates/03_domains/domain_cs` | Post-quantum cryptography, error-correcting & entropy coding, and SAT/SMT/automata/temporal verification | [domain_cs](../../crates/03_domains/domain_cs/README.md) |
+| `crates/03_domains/domain_cs` | 3D geometry/isosurfaces, computer vision, DSP, streaming sketches, distributed systems, post-quantum cryptography, error-correcting & entropy coding, and SAT/SMT/automata/temporal verification | [domain_cs](../../crates/03_domains/domain_cs/README.md) |
+| `crates/03_domains/domain_economics` | Econometrics, time series, DSGE/HANK macroeconomics, game theory, mechanism design, and social choice | [domain_economics](../../crates/03_domains/domain_economics/README.md) |
 | `crates/03_domains/domain_engineering` | FMCW/MUSIC radar, battery degradation, and CNC/UART calculators | [domain_engineering](../../crates/03_domains/domain_engineering/README.md) |
 | `crates/03_domains/domain_epidemiology` | Compartmental disease transmission models | [domain_epidemiology](../../crates/03_domains/domain_epidemiology/README.md) |
 | `crates/03_domains/domain_finance` | Portfolio QP, Kelly criterion, Black-Scholes, copulas, market pricing, Elo, and Glicko-2 | [domain_finance](../../crates/03_domains/domain_finance/README.md) |

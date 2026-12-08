@@ -17,9 +17,6 @@ fn sample_math_err() -> MathError {
 fn test_applied_leaf_wrappers_preserve_source_chain() {
     let kalman = KalmanError::from(sample_math_err());
     assert!(kalman.source().is_some());
-
-    let iso = IsosurfaceError::from(sample_math_err());
-    assert!(iso.source().is_some());
 }
 
 #[test]
@@ -27,9 +24,7 @@ fn test_applied_leaf_wrappers_preserve_source_chain() {
 fn test_applied_umbrella_variants_preserve_source_and_diagnostics() {
     let cases: Vec<AppliedError> = vec![
         GameTheoryError::NonSquarePayoffMatrix { rows: 2, cols: 3 }.into(),
-        IsosurfaceError::from(sample_math_err()).into(),
         KalmanError::MatrixInversionError.into(),
-        VoxelGridError::InvalidDimensions.into(),
         sample_math_err().into(),
         engine_pde::SpectralError::EmptyInput.into(),
         AnalysisError::RootNotBracketed {

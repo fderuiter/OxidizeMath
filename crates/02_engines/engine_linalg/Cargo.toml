@@ -42,7 +42,7 @@ nalgebra = { workspace = true, default-features = false, features = ["alloc", "l
 serde = { workspace = true, optional = true }
 
 [dev-dependencies]
-serde_json = { workspace = true, default-features = false, features = ["alloc", "float_roundtrip"] }
+serde_json = { workspace = true, default-features = false, features = ["alloc"] }
 verified_engine = { path = "../../00_foundation/verified_engine" }
 
 [lints]

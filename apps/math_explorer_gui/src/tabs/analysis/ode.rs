@@ -274,7 +274,7 @@ impl OdeSolverTool {
         self.params.param_k
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, feature = "physics"))]
     pub(crate) fn set_param_k(&mut self, k: f64) {
         self.params.param_k = k;
     }

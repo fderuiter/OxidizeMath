@@ -2,7 +2,7 @@
 name = "oxidizemath"
 version.workspace = true
 edition = "2024"
-license = "AGPL-3.0-or-later"
+license.workspace = true
 
 [package.metadata.oxidize]
 tier = "04_bindings"
@@ -30,10 +30,12 @@ pure_math = { path = "../../01_pure/pure_math", optional = true }
 domain_actuarial = { path = "../../03_domains/domain_actuarial", optional = true }
 domain_applied = { path = "../../03_domains/domain_applied", optional = true }
 domain_ai = { path = "../../03_domains/domain_ai", optional = true }
+domain_analytics = { path = "../../03_domains/domain_analytics", optional = true }
 domain_physics = { path = "../../03_domains/domain_physics", optional = true }
 domain_biology = { path = "../../03_domains/domain_biology", optional = true }
 domain_climate = { path = "../../03_domains/domain_climate", optional = true }
 domain_cs = { path = "../../03_domains/domain_cs", optional = true }
+domain_economics = { path = "../../03_domains/domain_economics", optional = true }
 domain_engineering = { path = "../../03_domains/domain_engineering", optional = true }
 domain_epidemiology = { path = "../../03_domains/domain_epidemiology", optional = true }
 domain_finance = { path = "../../03_domains/domain_finance", optional = true }
@@ -63,9 +65,11 @@ pure_math = [
 actuarial = ["pure_math", "dep:domain_actuarial"]
 applied = ["pure_math", "dep:domain_applied"]
 ai = ["pure_math", "dep:domain_ai"]
+analytics = ["pure_math", "dep:domain_analytics"]
 biology = ["pure_math", "dep:domain_biology"]
 climate = ["pure_math", "dep:domain_climate"]
 cs = ["pure_math", "dep:domain_cs"]
+economics = ["pure_math", "dep:domain_economics"]
 engineering = ["pure_math", "dep:domain_engineering"]
 epidemiology = ["pure_math", "dep:domain_epidemiology"]
 finance = ["pure_math", "dep:domain_finance"]
@@ -92,7 +96,7 @@ serde = [
 
 [dev-dependencies]
 approx = { workspace = true }
-serde_json = { workspace = true, features = ["float_roundtrip"] }
+serde_json = { workspace = true }
 verified_engine = { path = "../../00_foundation/verified_engine", features = ["runtime-metrics"] }
 
 [lints]

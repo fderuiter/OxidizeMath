@@ -156,6 +156,7 @@ mod tests {
     use verified_engine::engine::VerifiedEngine;
 
     #[test]
+    #[verified_engine::verified]
     fn test_kl_divergence_calculation_matches_equation_4_and_zero_alloc() -> Result<(), AIError> {
         let responses = vec![
             Response {
@@ -196,6 +197,7 @@ mod tests {
     }
 
     #[test]
+    #[verified_engine::verified]
     fn test_kl_divergence_rejects_invalid_simplex_and_preserves_raw_score_softmax() {
         let valid_responses = vec![
             Response {

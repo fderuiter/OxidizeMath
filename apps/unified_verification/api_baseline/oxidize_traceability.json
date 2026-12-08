@@ -19,6 +19,9 @@
       "signature": "pub struct AstVisitor"
     },
     {
+      "signature": "pub struct ExternalSubmodule"
+    },
+    {
       "signature": "pub use attrs :: attrs_mark_test_fn"
     },
     {
@@ -201,6 +204,9 @@
     },
     {
       "signature": "pub use scientific_metadata :: theory :: MaturityTier"
+    },
+    {
+      "signature": "pub use summary :: FileAstSummary"
     }
   ],
   "oxidize_traceability:src/traceability/cache.rs": [
@@ -208,7 +214,22 @@
       "signature": "impl AstCache { pub fn get (& self , _ : & str) -> Option < & CachedRustFile > }"
     },
     {
+      "signature": "impl AstCache { pub fn get_or_compute_summary (& mut self , _ : & str) -> Option < & FileAstSummary > }"
+    },
+    {
       "signature": "impl AstCache { pub fn get_or_load_fs (& mut self , _ : & Path) -> Option < & CachedRustFile > }"
+    },
+    {
+      "signature": "impl AstCache { pub fn get_or_load_summary_fs (& mut self , _ : & Path) -> Option < & FileAstSummary > }"
+    },
+    {
+      "signature": "impl AstCache { pub fn get_source_text (& self , _ : & str) -> Option < & str > }"
+    },
+    {
+      "signature": "impl AstCache { pub fn get_summary (& self , _ : & str) -> Option < & FileAstSummary > }"
+    },
+    {
+      "signature": "impl AstCache { pub fn has_entry_or_summary (& self , _ : & str) -> bool }"
     },
     {
       "signature": "impl AstCache { pub fn insert_source (& mut self , _ : String , _ : String) -> & CachedRustFile }"
@@ -233,6 +254,12 @@
     },
     {
       "signature": "impl AstCache { pub fn preload_sources < P : AsRef < Path > > (& mut self , _ : & [P]) }"
+    },
+    {
+      "signature": "impl AstCache { pub fn summarize_files_fs < P : AsRef < Path > > (& mut self , _ : & [P]) }"
+    },
+    {
+      "signature": "impl AstCache { pub fn summarize_sources_batch (& mut self , _ : Vec < (String , String) >) }"
     },
     {
       "signature": "pub struct AstCache"
@@ -389,6 +416,17 @@
     },
     {
       "signature": "pub struct WorkspaceAstMetrics"
+    }
+  ],
+  "oxidize_traceability:src/traceability/summary.rs": [
+    {
+      "signature": "impl FileAstSummary { pub fn from_parsed (_ : & str , _ : Option < & syn :: File >) -> Self }"
+    },
+    {
+      "signature": "impl FileAstSummary { pub fn from_source (_ : & str) -> Self }"
+    },
+    {
+      "signature": "pub struct FileAstSummary"
     }
   ],
   "oxidize_traceability:src/vfs.rs": [

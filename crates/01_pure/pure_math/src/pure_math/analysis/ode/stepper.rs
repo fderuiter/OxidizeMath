@@ -56,3 +56,64 @@ pub trait TimeStepper<State: VectorOperations>: OdeSystem<State> {
         self.advance_time(dt);
     }
 }
+
+/// Extension trait for [`TimeStepper`] systems $\dot{\mathbf{y}} = \mathbf{f}(t, \mathbf{y})$
+/// whose dynamics and state reside in disjoint fields.
+///
+/// Enables zero-allocation, in-place stepping $\mathbf{y}_{n+1} = \Phi_{\Delta t}(t_n, \mathbf{y}_n)$
+/// with external [`Solver`] instances for heap-backed state vectors (such as
+/// [`VecState`](super::state::VecState) or `DVector<f64>`) without cloning.
+/// Reference: Hairer, Nørsett, & Wanner (1993), *Solving Ordinary Differential Equations I*,
+/// DOI: 10.1007/978-3-540-78862-1; [`docs/math_specs/pure_math.md`](../../../../../../../docs/math_specs/pure_math.md).
+///
+/// # Stability
+/// Inherits the absolute stability region $\mathcal{S}$ of the caller-supplied [`Solver`]
+/// (e.g., $|1 + z + z^2/2 + z^3/6 + z^4/24| \le 1$ for classical RK4).
+///
+/// # Domain of Validity
+/// Requires locally Lipschitz dynamics $\mathbf{f}(t, \mathbf{y})$, disjoint storage for dynamics
+/// and state, and finite step size $\Delta t$ within the active solver's stability limit.
+pub trait SplitTimeStepper<State: VectorOperations>: TimeStepper<State> {
+    /// Disjoint dynamics component implementing [`OdeSystem<State>`].
+    type Dynamics: OdeSystem<State>;
+
+    /// Returns simultaneous immutable access to the dynamics and mutable access to the state.
+    #[verified_engine::verified]
+    fn split_dynamics_and_state(&mut self) -> (&Self::Dynamics, &mut State);
+
+    /// Advances the system in-place using `solver` with zero state clones or heap allocations.
+    #[verified_engine::verified]
+    fn step_split_with<S: Solver<State>>(&mut self, solver: &mut S, dt: f64) {
+        let t = self.current_time();
+        let (dynamics, state) = self.split_dynamics_and_state();
+        solver.step(dynamics, t, state, dt);
+        self.advance_time(dt);
+    }
+}
+
+/// Advances a stack-resident `Copy` state by one classical 4th-order Runge-Kutta step in place
+/// using only stack scratch variables (zero heap allocations).
+#[verified_engine::verified]
+pub fn rk4_step_copy<State, S>(system: &S, t: f64, state: &mut State, dt: f64)
+where
+    State: VectorOperations + Copy,
+    S: OdeSystem<State> + ?Sized,
+{
+    let y_n = *state;
+    let mut k = y_n;
+    let mut tmp = y_n;
+    let mut y_acc = y_n;
+    let half_dt = 0.5 * dt;
+
+    system.derivative_in_place(t, &y_n, &mut k);
+    y_acc.rk4_stage1_init(&y_n, &k, dt / 6.0, &mut tmp, half_dt);
+
+    system.derivative_in_place(t + half_dt, &tmp, &mut k);
+    y_acc.rk4_stage_accum_prepare(&y_n, &k, dt / 3.0, &mut tmp, half_dt);
+
+    system.derivative_in_place(t + half_dt, &tmp, &mut k);
+    y_acc.rk4_stage_accum_prepare(&y_n, &k, dt / 3.0, &mut tmp, dt);
+
+    system.derivative_in_place(t + dt, &tmp, &mut k);
+    state.copy_from_scaled(&y_acc, &k, dt / 6.0);
+}

@@ -94,3 +94,24 @@ fn test_discover_crate_security_suites_rejects_missing_suite_or_unknown_crate() 
     assert_eq!(unknown.len(), 1);
     assert!(unknown[0].contains("gamma"));
 }
+
+#[test]
+fn test_build_batched_security_test_args_uses_single_command() {
+    let suites = vec![
+        ("domain_ai".to_string(), vec!["security_bounds".to_string()]),
+        ("pure_math".to_string(), vec!["security_arith".to_string()]),
+    ];
+    let args = build_batched_security_test_args(&suites);
+    assert_eq!(
+        args,
+        vec![
+            "test",
+            "-p",
+            "domain_ai",
+            "-p",
+            "pure_math",
+            "--test",
+            "security_*"
+        ]
+    );
+}

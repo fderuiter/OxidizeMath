@@ -8,8 +8,8 @@ pub mod spin_viz;
 pub mod story_packs;
 #[cfg(all(
     feature = "ai",
-    feature = "applied",
     feature = "biology",
+    feature = "cs",
     feature = "physics"
 ))]
 pub mod volumetric_studio;

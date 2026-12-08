@@ -167,4 +167,66 @@ impl VectorOperations for ChemicalState {
             *dst = *src + *oth * scale;
         }
     }
+
+    #[verified_engine::verified]
+    fn rk4_stage1_init(
+        &mut self,
+        y_n: &Self,
+        k: &Self,
+        acc_scale: f64,
+        stage_out: &mut Self,
+        stage_scale: f64,
+    ) {
+        let shape_ok = self.grid.nrows() == y_n.grid.nrows()
+            && self.grid.ncols() == y_n.grid.ncols()
+            && stage_out.grid.nrows() == y_n.grid.nrows()
+            && stage_out.grid.ncols() == y_n.grid.ncols();
+        if !shape_ok {
+            self.copy_from_scaled(y_n, k, acc_scale);
+            stage_out.copy_from_scaled(y_n, k, stage_scale);
+            return;
+        }
+        for (((acc, stg), &y), &kv) in self
+            .grid
+            .as_mut_slice()
+            .iter_mut()
+            .zip(stage_out.grid.as_mut_slice().iter_mut())
+            .zip(y_n.grid.as_slice().iter())
+            .zip(k.grid.as_slice().iter())
+        {
+            *acc = y + kv * acc_scale;
+            *stg = y + kv * stage_scale;
+        }
+    }
+
+    #[verified_engine::verified]
+    fn rk4_stage_accum_prepare(
+        &mut self,
+        y_n: &Self,
+        k: &Self,
+        acc_scale: f64,
+        stage_out: &mut Self,
+        stage_scale: f64,
+    ) {
+        let shape_ok = self.grid.nrows() == y_n.grid.nrows()
+            && self.grid.ncols() == y_n.grid.ncols()
+            && stage_out.grid.nrows() == y_n.grid.nrows()
+            && stage_out.grid.ncols() == y_n.grid.ncols();
+        if !shape_ok {
+            self.scale_add(k, acc_scale);
+            stage_out.copy_from_scaled(y_n, k, stage_scale);
+            return;
+        }
+        for (((acc, stg), &y), &kv) in self
+            .grid
+            .as_mut_slice()
+            .iter_mut()
+            .zip(stage_out.grid.as_mut_slice().iter_mut())
+            .zip(y_n.grid.as_slice().iter())
+            .zip(k.grid.as_slice().iter())
+        {
+            *acc += kv * acc_scale;
+            *stg = y + kv * stage_scale;
+        }
+    }
 }

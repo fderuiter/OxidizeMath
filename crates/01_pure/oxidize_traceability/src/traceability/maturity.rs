@@ -275,8 +275,10 @@ impl MaturityRegistry {
 
     fn crate_owned_module(crate_name: &str) -> Option<&'static str> {
         match crate_name {
+            "domain_analytics" => Some("analytics"),
             "domain_biology" => Some("biology"),
             "domain_cs" => Some("cs"),
+            "domain_economics" => Some("economics"),
             "domain_engineering" => Some("engineering"),
             "domain_epidemiology" => Some("epidemiology"),
             "domain_actuarial" => Some("actuarial"),
