@@ -36,7 +36,7 @@ fn sync_history_button_min_size(ctx: &egui::Context) -> egui::Vec2 {
     if touch_mode {
         egui::vec2(44.0, 44.0)
     } else {
-        egui::Vec2::ZERO
+        egui::vec2(24.0, 24.0)
     }
 }
 

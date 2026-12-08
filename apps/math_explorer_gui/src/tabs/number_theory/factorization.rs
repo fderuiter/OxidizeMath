@@ -217,7 +217,7 @@ impl FactorizationTool {
                 ("210 (2×3×5×7)", "210"),
             ] {
                 if ui
-                    .small_button(label)
+                    .add(egui::Button::new(label).min_size(egui::vec2(24.0, 24.0)))
                     .accessible_hover_text(format!("Factorize {n_str} into a prime harmonic chord"))
                     .clicked()
                 {

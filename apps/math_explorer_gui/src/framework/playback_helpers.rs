@@ -166,7 +166,7 @@ pub(super) fn button_min_size(ctx: &egui::Context) -> egui::Vec2 {
     if is_touch {
         egui::vec2(44.0, 44.0)
     } else {
-        egui::Vec2::ZERO
+        egui::vec2(24.0, 24.0)
     }
 }
 
@@ -233,10 +233,9 @@ pub(super) fn render_timeline_scrubber(
 
     let resp = ui
         .scope(|ui| {
-            if min_size.y >= 44.0 {
-                ui.spacing_mut().interact_size.x = ui.spacing().interact_size.x.max(44.0);
-                ui.spacing_mut().interact_size.y = ui.spacing().interact_size.y.max(44.0);
-            }
+            let target_min = min_size.max(egui::vec2(24.0, 24.0));
+            ui.spacing_mut().interact_size.x = ui.spacing().interact_size.x.max(target_min.x);
+            ui.spacing_mut().interact_size.y = ui.spacing().interact_size.y.max(target_min.y);
             ui.add_enabled(
                 enabled,
                 egui::Slider::new(&mut step_val, meta.min_step..=meta.max_step)

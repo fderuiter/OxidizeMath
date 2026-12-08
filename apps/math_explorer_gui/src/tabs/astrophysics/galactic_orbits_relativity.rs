@@ -179,7 +179,13 @@ impl GalacticOrbitSimulator {
             {
                 self.revision = self.revision.wrapping_add(1).max(1);
             }
-            if ui.small_button("Rosetta & ISCO Plunge Preset").clicked() {
+            if ui
+                .add(
+                    egui::Button::new("Rosetta & ISCO Plunge Preset")
+                        .min_size(egui::vec2(24.0, 24.0)),
+                )
+                .clicked()
+            {
                 self.cfg.central_bh.mass_solar = 2.0e9;
                 self.cfg.central_bh.effective_rs_kpc = 0.22;
                 self.cfg.tidal_tangential_ratio = 0.22;

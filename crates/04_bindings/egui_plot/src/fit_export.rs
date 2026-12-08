@@ -487,7 +487,7 @@ pub(crate) fn render_fit_overlay_actions(
         if focusable_action_button(
             ui,
             enabled,
-            Button::new("📋 .tex").small(),
+            Button::new("📋 .tex").min_size(egui::vec2(24.0, 24.0)),
             Some("Copy Fit LaTeX"),
         )
         .accessible_tooltip("Copy fitted LaTeX equation to clipboard")
@@ -498,7 +498,7 @@ pub(crate) fn render_fit_overlay_actions(
         if focusable_action_button(
             ui,
             enabled,
-            Button::new("📋 .rs").small(),
+            Button::new("📋 .rs").min_size(egui::vec2(24.0, 24.0)),
             Some("Copy Fit Rust"),
         )
         .accessible_tooltip("Copy standalone Rust fit evaluator to clipboard")
@@ -509,7 +509,7 @@ pub(crate) fn render_fit_overlay_actions(
         if focusable_action_button(
             ui,
             enabled,
-            Button::new("📋 .py").small(),
+            Button::new("📋 .py").min_size(egui::vec2(24.0, 24.0)),
             Some("Copy Fit Python"),
         )
         .accessible_tooltip("Copy Python numpy fit evaluator to clipboard")
@@ -524,7 +524,7 @@ pub(crate) fn render_fit_overlay_actions(
         if focusable_action_button(
             ui,
             enabled,
-            Button::new("💾 .tex").small(),
+            Button::new("💾 .tex").min_size(egui::vec2(24.0, 24.0)),
             Some("Save Fit .tex"),
         )
         .accessible_tooltip("Save fitted LaTeX equation as .tex file")
@@ -542,7 +542,7 @@ pub(crate) fn render_fit_overlay_actions(
         if focusable_action_button(
             ui,
             enabled,
-            Button::new("💾 .rs").small(),
+            Button::new("💾 .rs").min_size(egui::vec2(24.0, 24.0)),
             Some("Save Fit .rs"),
         )
         .accessible_tooltip("Save standalone Rust fit evaluator as .rs file")
@@ -560,7 +560,7 @@ pub(crate) fn render_fit_overlay_actions(
         if focusable_action_button(
             ui,
             enabled,
-            Button::new("💾 .py").small(),
+            Button::new("💾 .py").min_size(egui::vec2(24.0, 24.0)),
             Some("Save Fit .py"),
         )
         .accessible_tooltip("Save Python numpy fit evaluator as .py file")

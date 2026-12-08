@@ -270,7 +270,7 @@ fn render_multi_pane_regions(
 ) {
     let pane_count = app.viewport_layout.pane_count();
     let pane_labels = app.viewport_layout.pane_labels();
-    const HEADER_HEIGHT: f32 = 28.0;
+    const HEADER_HEIGHT: f32 = 32.0;
     for (pane_idx, &pane_rect) in pane_rects.iter().take(pane_count).enumerate() {
         let label = pane_labels.get(pane_idx).copied().unwrap_or("Pane");
         let header_rect =

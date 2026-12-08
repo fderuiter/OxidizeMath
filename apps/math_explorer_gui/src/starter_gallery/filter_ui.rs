@@ -403,7 +403,11 @@ pub(super) fn render_gallery_filter_bar(
             ..egui::WidgetInfo::text_edit(ui.is_enabled(), &prev_query, &state.query, HINT)
         };
         resp.widget_info(move || info.clone());
-        if !state.query.is_empty() && ui.small_button("✖").clicked() {
+        if !state.query.is_empty()
+            && ui
+                .add(egui::Button::new("✖").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+        {
             state.query.clear();
             resp.request_focus();
         }

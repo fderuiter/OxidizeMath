@@ -144,7 +144,11 @@ impl ChladniWaveTankTool {
                 egui::Slider::new(&mut self.sculpt.brush_kit.radius, 1.0..=12.0).text("Brush R"),
             );
         }
-        if !self.state.sculpt_rle.is_empty() && ui.small_button("Clear Sculpt").clicked() {
+        if !self.state.sculpt_rle.is_empty()
+            && ui
+                .add(egui::Button::new("Clear Sculpt").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+        {
             self.clear_sculpt_mask();
         }
     }

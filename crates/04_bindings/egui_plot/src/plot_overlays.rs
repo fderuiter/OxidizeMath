@@ -348,6 +348,7 @@ fn render_overlay_series_row(ui: &mut Ui, ds: &mut ImportedDataset) -> (bool, bo
     let mut zoom_clicked = false;
     let mut delete_clicked = false;
     ui.horizontal(|ui| {
+        ui.spacing_mut().interact_size.y = ui.spacing().interact_size.y.max(24.0);
         ui.label(egui::RichText::new(format!("{} ({})", ds.name, ds.points.len())).strong());
         if ui.checkbox(&mut ds.show_points, "Points").changed() {
             let state_word = if ds.show_points {
@@ -369,8 +370,12 @@ fn render_overlay_series_row(ui: &mut Ui, ds: &mut ImportedDataset) -> (bool, bo
                 false,
             );
         }
-        zoom_clicked = ui.small_button("Zoom Fit").clicked();
-        delete_clicked = ui.small_button("Delete").clicked();
+        zoom_clicked = ui
+            .add(egui::Button::new("Zoom Fit").min_size(egui::vec2(24.0, 24.0)))
+            .clicked();
+        delete_clicked = ui
+            .add(egui::Button::new("Delete").min_size(egui::vec2(24.0, 24.0)))
+            .clicked();
     });
     (zoom_clicked, delete_clicked)
 }
@@ -383,6 +388,7 @@ pub(crate) fn render_overlays_menu_contents(
     sync: &OverlayViewportSync<'_>,
     close_on_action: bool,
 ) {
+    ui.spacing_mut().interact_size.y = ui.spacing().interact_size.y.max(24.0);
     render_overlays_menu_header(ui, mem, access_state, sync, close_on_action);
     ui.separator();
 

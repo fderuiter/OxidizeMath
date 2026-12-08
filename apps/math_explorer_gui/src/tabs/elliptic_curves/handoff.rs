@@ -180,7 +180,11 @@ pub fn render_handoff_buttons(
             if target == current {
                 continue;
             }
-            if ui.small_button(label).accessible_hover_text(tip).clicked() {
+            if ui
+                .add(egui::Button::new(label).min_size(egui::vec2(24.0, 24.0)))
+                .accessible_hover_text(tip)
+                .clicked()
+            {
                 let mut req = base;
                 req.target = target;
                 request_elliptic_torus_handoff(ui.ctx(), req);
