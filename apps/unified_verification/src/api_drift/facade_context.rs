@@ -1,5 +1,5 @@
 use crate::doc_audit::manifest_model::WorkspaceManifestModel;
-use oxidize_core::traceability::MaturityRegistry;
+use oxidize_traceability::traceability::MaturityRegistry;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 

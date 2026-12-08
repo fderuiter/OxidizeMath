@@ -42,7 +42,7 @@ pub static DIR_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 pub(crate) use ast_helpers::with_workspace_ast_cache;
 
 fn run_check_profiles_cli() {
-    let (_, members) = oxidize_core::workspace::get_workspace_members();
+    let (_, members) = oxidize_traceability::workspace::get_workspace_members();
     let member_refs: Vec<&str> = members.iter().map(String::as_str).collect();
     if !profile::check_profiles(&member_refs, false) {
         std::process::exit(1);
@@ -51,7 +51,7 @@ fn run_check_profiles_cli() {
 
 fn run_policy_audit_cli(args: &[String]) {
     let targets = if args.is_empty() {
-        oxidize_core::workspace::get_workspace_members().1
+        oxidize_traceability::workspace::get_workspace_members().1
     } else {
         args.to_vec()
     };
@@ -74,7 +74,7 @@ fn run_check_entropy_cli(args: &[String]) {
 
 fn run_check_file_lengths_cli(args: &[String]) {
     let targets = if args.is_empty() {
-        oxidize_core::workspace::get_workspace_members().1
+        oxidize_traceability::workspace::get_workspace_members().1
     } else {
         args.to_vec()
     };
@@ -149,7 +149,7 @@ fn run_check_certificate_cli(args: &[String]) -> bool {
     };
     let _root_guard = manifest_cache::WorkspaceRootGuard::enter();
     let (_, members) = manifest_cache::discover_workspace();
-    let mut cache = oxidize_core::traceability::AstCache::new();
+    let mut cache = oxidize_traceability::traceability::AstCache::new();
     report::certificate::sync_ast_certificate_with_cache(&members, &opts, &mut cache)
 }
 

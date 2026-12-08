@@ -83,7 +83,7 @@ fn test_build_script_emits_scoped_rerun_directives() {
     }
 
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let ws_root = oxidize_core::workspace::find_workspace_root_from(manifest_dir)
+    let ws_root = oxidize_traceability::workspace::find_workspace_root_from(manifest_dir)
         .expect("workspace root must be discoverable");
     let canon_manifest =
         fs::canonicalize(manifest_dir).unwrap_or_else(|_| manifest_dir.to_path_buf());
@@ -122,7 +122,7 @@ fn assert_scoped_package_rerun_directives(
     rel_prefix: &str,
     rerun_paths: &HashSet<&str>,
 ) {
-    let packages = oxidize_core::workspace::discover_workspace_packages(ws_root)
+    let packages = oxidize_traceability::workspace::discover_workspace_packages(ws_root)
         .expect("workspace packages must load");
     let member_of = |pkg_name: &str| -> String {
         packages
@@ -184,11 +184,11 @@ fn assert_scoped_package_rerun_directives(
 #[test]
 fn test_domain_features_transitively_emit_tier2_engine_rerun_dirs() {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let ws_root = oxidize_core::workspace::find_workspace_root_from(manifest_dir)
+    let ws_root = oxidize_traceability::workspace::find_workspace_root_from(manifest_dir)
         .expect("workspace root must be discoverable");
     for feat in ["ai", "applied", "biology", "physics"] {
         let enabled = std::collections::BTreeSet::from([feat.to_string()]);
-        let dirs = oxidize_core::workspace::compute_gui_snapshot_code_dirs(
+        let dirs = oxidize_traceability::workspace::compute_gui_snapshot_code_dirs(
             &ws_root,
             "math_explorer_gui",
             &enabled,

@@ -4,7 +4,7 @@ use crate::lean_proofs::verify_lean_proofs;
 use crate::proptest_sweeps::verify_property_sweeps;
 use crate::solvers::verify_all_solvers;
 use crate::stochastic::verify_stochastic_moments;
-use oxidize_core::traceability::{CERTIFIED_SOLVER_COUNT, LeanProofBinding};
+use oxidize_traceability::traceability::{CERTIFIED_SOLVER_COUNT, LeanProofBinding};
 use std::collections::BTreeMap;
 
 /// Outcome of executing a single tier of the 6-tier scientific verification pyramid.

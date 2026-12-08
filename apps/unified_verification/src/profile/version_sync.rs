@@ -1,7 +1,7 @@
 use crate::manifest_cache::ManifestCache;
 use crate::policy_audit::lint_policy::is_vendored_egui_plot;
 use crate::release_tag::parse_release_version;
-use oxidize_core::workspace::ReleaseRole;
+use oxidize_traceability::workspace::ReleaseRole;
 use regex::Regex;
 use std::fs;
 use std::path::Path;
@@ -65,6 +65,7 @@ fn parse_member_release_role(member: &str, parsed: &Value) -> Option<ReleaseRole
             | "federated_registry"
             | "diagnostics"
             | "oxidize_core"
+            | "oxidize_traceability"
             | "verified_engine"
             | "verified_engine_macros"
             | "markdown_tests"

@@ -27,13 +27,14 @@ math_commons = { path = "../../01_pure/math_commons" }
 nalgebra = { workspace = true }
 num-complex = { workspace = true }
 oxidize_core = { path = "../../01_pure/oxidize_core" }
+oxidize_traceability = { path = "../../01_pure/oxidize_traceability" }
 pure_math = { path = "../../01_pure/pure_math" }
 serde = { workspace = true, features = ["std", "derive"] }
 serde_json = { workspace = true }
 verified_engine = { path = "../../00_foundation/verified_engine", features = ["runtime-metrics"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-oxidize_core = { path = "../../01_pure/oxidize_core", features = ["ast-analysis"] }
+oxidize_traceability = { path = "../../01_pure/oxidize_traceability", features = ["ast-analysis"] }
 proptest = { workspace = true }
 syn = { workspace = true, features = ["full", "visit"] }
 

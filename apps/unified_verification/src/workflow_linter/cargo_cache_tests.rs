@@ -65,7 +65,7 @@ fn assert_cargo_cache_inputs_and_env(yaml: &Value, steps: &[Value]) {
         "MANIFEST_FILES_HASH must hash inputs.manifest-files, got: {manifest_expr}"
     );
 
-    let gui_dir = oxidize_core::workspace::find_package_member_path_std(
+    let gui_dir = oxidize_traceability::workspace::find_package_member_path_std(
         &crate::manifest_cache::workspace_root_dir(),
         "math_explorer_gui",
     )
@@ -416,7 +416,7 @@ fn assert_gui_build_rerun_directives(
     gui_rerun: &std::collections::HashSet<String>,
 ) {
     let member_dir = |pkg: &str| {
-        oxidize_core::workspace::find_package_member_path_std(ws_root, pkg)
+        oxidize_traceability::workspace::find_package_member_path_std(ws_root, pkg)
             .unwrap_or_else(|| pkg.to_string())
     };
     let gp = std::iter::repeat_n(
@@ -472,9 +472,11 @@ fn test_workspace_build_script_outputs_emit_rerun_directives() {
         find_latest_build_output(&build_root, "markdown_tests", "generated_tests.rs")
     {
         let md_rerun = parse_rerun_directives(&md_out);
-        let md_dir =
-            oxidize_core::workspace::find_package_member_path_std(&ws_root, "markdown_tests")
-                .unwrap_or_else(|| "markdown_tests".to_string());
+        let md_dir = oxidize_traceability::workspace::find_package_member_path_std(
+            &ws_root,
+            "markdown_tests",
+        )
+        .unwrap_or_else(|| "markdown_tests".to_string());
         let md_prefix = std::iter::repeat_n("..", Path::new(&md_dir).components().count())
             .collect::<Vec<_>>()
             .join("/");

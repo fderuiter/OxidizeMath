@@ -1,4 +1,4 @@
-use oxidize_core::workspace::{
+use oxidize_traceability::workspace::{
     FacadeRole, OxidizeMetadata, ReleaseRole, TierKind, parse_oxidize_metadata,
     parse_patched_crates_std, parse_workspace_members,
 };
@@ -122,7 +122,7 @@ fn parse_member_manifest(
 
     let metadata = parse_oxidize_metadata(&raw).unwrap_or_default();
     let is_vendored_patch = patched_crates.iter().any(|p| p == &name);
-    let ws_meta = oxidize_core::workspace::WorkspacePackageMeta {
+    let ws_meta = oxidize_traceability::workspace::WorkspacePackageMeta {
         member_path: member_dir.to_string(),
         package_name: name.clone(),
         metadata: metadata.clone(),

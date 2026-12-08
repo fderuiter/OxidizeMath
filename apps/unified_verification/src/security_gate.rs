@@ -111,7 +111,7 @@ pub(crate) fn discover_crate_security_suites(
 
     for krate in required_crates {
         let Some(member_rel) =
-            oxidize_core::workspace::find_package_member_path_std(ws_root, krate)
+            oxidize_traceability::workspace::find_package_member_path_std(ws_root, krate)
         else {
             violations.push(format!(
                 "[!] Required security crate `{krate}` was not found in workspace"

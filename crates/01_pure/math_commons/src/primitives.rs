@@ -299,9 +299,7 @@ macro_rules! interval_enclosure_verification {
             #[verified_engine::verified]
             fn test_interval_enclosure_verification() {
                 assert!(
-                    oxidize_core::traceability::TraceabilityEngine::<
-                        oxidize_core::vfs::DefaultVfs,
-                    >::verify_module_registered($module_name),
+                    oxidize_core::verify_module_registered($module_name),
                     "Traceability mismatch: module '{}' is not registered",
                     $module_name
                 );
@@ -345,9 +343,7 @@ macro_rules! formal_proof_verification {
                     assert!(!thm.trim().is_empty());
                 }
                 assert!(
-                    oxidize_core::traceability::TraceabilityEngine::<
-                        oxidize_core::vfs::DefaultVfs,
-                    >::verify_module_registered($module_name),
+                    oxidize_core::verify_module_registered($module_name),
                     "Traceability mismatch: module '{}' is not registered",
                     $module_name
                 );

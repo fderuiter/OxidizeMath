@@ -192,15 +192,16 @@ fn test_join_relative_segments_normalizes_separators_on_canonical_root() {
     let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
     let ci_path = TraceabilityTab::join_relative_segments(&ws_root, ".github/workflows/ci.yml");
     assert!(ci_path.canonicalize().is_ok());
-    let ox_rel = oxidize_core::workspace::find_package_member_path_std(&ws_root, "oxidize_core")
-        .expect("oxidize_core workspace member");
+    let ox_rel =
+        oxidize_traceability::workspace::find_package_member_path_std(&ws_root, "oxidize_core")
+            .expect("oxidize_core workspace member");
     let ox_mixed = format!("./{}\\src/lib.rs", ox_rel.replacen('/', "\\", 1));
     let mixed_path = TraceabilityTab::join_relative_segments(&ws_root, &ox_mixed);
     assert!(mixed_path.canonicalize().is_ok());
 
     #[cfg(windows)]
     {
-        let ws_norm = oxidize_core::path_utils::normalize_path(&ws_root);
+        let ws_norm = oxidize_traceability::path_utils::normalize_path(&ws_root);
         let verbatim_root = PathBuf::from(format!(r"\\?\{}", ws_norm.replace('/', r"\")));
         let verbatim_ci =
             TraceabilityTab::join_relative_segments(&verbatim_root, ".github/workflows/ci.yml");

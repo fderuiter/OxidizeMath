@@ -14,7 +14,8 @@ pub struct PyramidTelemetry {
     /// Deterministic SHA-256 digests of `sorry`-free Lean 4 proof modules.
     pub lean4_proof_digests: BTreeMap<String, String>,
     /// Kernel-verified Lean 4 proof bindings mapping `.lean` files to Rust modules and theorems.
-    pub lean4_proof_bindings: BTreeMap<String, oxidize_core::traceability::LeanProofBinding>,
+    pub lean4_proof_bindings:
+        BTreeMap<String, oxidize_traceability::traceability::LeanProofBinding>,
 }
 
 /// Returns `true` when `cmd` is one of the scientific verification pyramid CLI subcommands.
@@ -72,7 +73,7 @@ where
                 summary.max_interval_width,
                 summary.lean4_proof_digests.len()
             );
-            summary.certified_solvers >= oxidize_core::traceability::CERTIFIED_SOLVER_COUNT
+            summary.certified_solvers >= oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT
                 && summary.tier_counts.len() == 6
                 && summary.tier_counts.values().all(|&c| c > 0)
         }
@@ -199,11 +200,11 @@ mod imp {
 
     pub fn cached_telemetry() -> Result<PyramidTelemetry, String> {
         let mut tier_counts = std::collections::BTreeMap::new();
-        for key in oxidize_core::traceability::CANONICAL_PYRAMID_TIERS {
+        for key in oxidize_traceability::traceability::CANONICAL_PYRAMID_TIERS {
             tier_counts.insert(key.to_string(), 1);
         }
         Ok(PyramidTelemetry {
-            certified_solvers: oxidize_core::traceability::CERTIFIED_SOLVER_COUNT,
+            certified_solvers: oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT,
             max_interval_width: 0.0,
             tier_counts,
             interval_bounds: std::collections::BTreeMap::new(),
@@ -244,7 +245,7 @@ pub(crate) fn validate_pyramid_certificate_bounds(
     cert: &crate::report::IntegrityReport,
     diffs: &mut Vec<String>,
 ) {
-    let min_solvers = oxidize_core::traceability::CERTIFIED_SOLVER_COUNT;
+    let min_solvers = oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT;
     if cert.certified_solvers < min_solvers {
         diffs.push(format!(
             "Certificate certified_solvers {} is below required {}",

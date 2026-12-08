@@ -1,22 +1,17 @@
 # Oxidize Core
 
-Deterministic random generation, indexed 3D meshes, spatial boundary and iteration utilities, virtual filesystems, and workspace traceability infrastructure.
+Deterministic random generation, indexed 3D meshes, and spatial boundary and iteration utilities.
 
 ## 1. Overview & Architecture
 
-The `oxidize_core` crate provides shared runtime primitives and static verification utilities across the OxidizeMath ecosystem. It supplies platform-independent foundations for deterministic stochastic seeding, indexed 3D geometry export, grid traversal, virtual asset I/O, Cargo workspace inspection, and academic citation traceability across native targets and `wasm32-unknown-unknown`.
+The `oxidize_core` crate provides shared runtime mathematical primitives across the OxidizeMath ecosystem. It supplies platform-independent foundations for deterministic stochastic seeding, indexed 3D geometry export, and 2D spatial grid traversal across native targets and `wasm32-unknown-unknown` without pulling in parser, AST, or traceability build-script dependencies.
 
 ### Module Structure
 
-- **`ast_visitor`**: Syntax tree visitor (`AstVisitor`) counting functions, assertions, and `#[verified]` coverage across Rust source files.
 - **`boundary`**: Coordinate boundary condition traits and clamping resolvers (`BoundaryCondition`, `NeumannBoundary`) for spatial grids.
 - **`iteration`**: Interior and boundary 2D coordinate traversal helpers (`IterationPattern`) separating hot interior loops from edge handling.
 - **`mesh`**: Indexed 3D geometry primitives (`Point3D`, `Mesh`, `VertexColor`, `ColoredMesh`), watertight 2-manifold solid builders (`extrude_polyline_tube`, `build_uv_sphere`, `build_cylinder`, `build_cone`, `build_arrow`), and zero-dependency binary/ASCII STL (`export_mesh_to_stl_binary`, `export_mesh_to_stl_ascii`), colored PLY (`export_colored_mesh_to_ply_binary`), INRIA 3DGS PLY (`export_splats_to_ply_binary`), and hardened Wavefront OBJ (`export_mesh_to_obj_string`) serializers.
-- **`path_utils`**: Cross-platform forward-slash path normalization helpers (`normalize_path`, `strip_and_normalize`, `join_and_normalize`).
 - **`rng`**: Deterministic pseudo-random number generator (`OxidizeRng`) backed by ChaCha8, enforcing workspace reproducible simulation policies.
-- **`traceability`**: Literature citation scanner, shared `syn` AST cache (`AstCache`), `TraceabilityEngine` / `TraceabilityReport`, and precomputed manifest schemas (`TraceabilityManifestPayload`, `VerificationCertificate`) auditing `papers/` bindings.
-- **`vfs`**: Asynchronous virtual file system layer (`VirtualFileSystem`, `WasmVfs`, `DefaultVfs`) abstracting asset access across native and browser environments.
-- **`workspace`**: Cargo workspace member discovery and manifest parsing utilities (`get_workspace_members`, `parse_workspace_members`).
 
 ---
 
@@ -64,4 +59,4 @@ assert!(ply_bytes.starts_with(b"ply\nformat binary_little_endian 1.0\n"));
 
 ## 3. Ecosystem Integration
 
-Domain crates (`pure_math`, `domain_applied`, `domain_biology`, `domain_climate`, `domain_epidemiology`, `domain_physics`) and the `math_explorer` facade consume `rng`, `mesh`, `boundary`, and `iteration` primitives from `oxidize_core`, while numerical stepping contracts (`TimeStepper`, `EvolutionEngine`) live in `pure_math` and interactive orchestration (`SimulationFramework`) lives in `math_explorer_gui`. Developer gates in `unified_verification` and traceability views in `math_explorer_gui` share `ast_visitor`, `path_utils`, `traceability`, `vfs`, and `workspace`.
+Domain crates (`pure_math`, `domain_applied`, `domain_biology`, `domain_climate`, `domain_epidemiology`, `domain_physics`) and the `oxidizemath` / `math_explorer` facades consume `rng`, `mesh`, `boundary`, and `iteration` primitives from `oxidize_core`, while numerical stepping contracts (`TimeStepper`, `EvolutionEngine`) live in `pure_math`, interactive orchestration (`SimulationFramework`) lives in `math_explorer_gui`, and AST/traceability governance utilities live in `oxidize_traceability`.

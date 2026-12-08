@@ -212,8 +212,9 @@ pub fn audit_paper_and_gate_instructions(
     active_md_files: &[std::path::PathBuf],
 ) -> Vec<String> {
     let mut violations = Vec::new();
-    let xtask_dir = oxidize_core::workspace::find_package_member_path_std(workspace_root, "xtask")
-        .unwrap_or_else(|| "apps/xtask".to_string());
+    let xtask_dir =
+        oxidize_traceability::workspace::find_package_member_path_std(workspace_root, "xtask")
+            .unwrap_or_else(|| "apps/xtask".to_string());
     let papers_rs = workspace_root.join(&xtask_dir).join("src/papers.rs");
     let uses_texlive = fs::read_to_string(&papers_rs)
         .map(|src| src.contains("\"pdflatex\"") && !src.contains("\"tectonic\""))
@@ -276,8 +277,9 @@ fn scan_forbidden_pattern(
 }
 
 fn check_full_feature_rustdoc_gates(workspace_root: &Path, violations: &mut Vec<String>) {
-    let xtask_dir = oxidize_core::workspace::find_package_member_path_std(workspace_root, "xtask")
-        .unwrap_or_else(|| "apps/xtask".to_string());
+    let xtask_dir =
+        oxidize_traceability::workspace::find_package_member_path_std(workspace_root, "xtask")
+            .unwrap_or_else(|| "apps/xtask".to_string());
     let gates_rs = workspace_root.join(xtask_dir).join("src/gates.rs");
     if let Ok(src) = fs::read_to_string(&gates_rs)
         && src.contains("\"doc\"")

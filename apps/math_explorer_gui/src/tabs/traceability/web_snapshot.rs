@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use eframe::egui;
-pub use oxidize_core::traceability::{
+pub use oxidize_traceability::traceability::{
     TraceabilityManifestPayload, TraceabilityReport, VerificationCertificate,
 };
 use std::collections::HashMap;
@@ -145,11 +145,11 @@ pub(super) fn embedded_traceability(
         .clone()
 }
 
-/// Fetches `./traceability_manifest.json` via [`oxidize_core::vfs::WasmVfs`] on `wasm32`.
+/// Fetches `./traceability_manifest.json` via [`oxidize_traceability::vfs::WasmVfs`] on `wasm32`.
 #[cfg(target_arch = "wasm32")]
 pub async fn fetch_web_traceability(
 ) -> Result<(TraceabilityReport, Option<VerificationCertificate>), String> {
-    use oxidize_core::vfs::{VirtualFileSystem, WasmVfs};
+    use oxidize_traceability::vfs::{VirtualFileSystem, WasmVfs};
 
     if !is_relative_same_origin_url(MANIFEST_REL_URL) {
         return Err(format!(
@@ -169,7 +169,7 @@ pub fn render_certificate_metrics(
     cert: Option<&VerificationCertificate>,
     live_proof_bindings: &std::collections::BTreeMap<
         String,
-        oxidize_core::traceability::LeanProofBinding,
+        oxidize_traceability::traceability::LeanProofBinding,
     >,
     palette: &crate::app::SemanticPalette,
 ) {
@@ -201,7 +201,7 @@ fn render_pyramid_summary(
     cert: &VerificationCertificate,
     live_proof_bindings: &std::collections::BTreeMap<
         String,
-        oxidize_core::traceability::LeanProofBinding,
+        oxidize_traceability::traceability::LeanProofBinding,
     >,
     palette: &crate::app::SemanticPalette,
 ) {
@@ -215,7 +215,7 @@ fn render_pyramid_summary(
         cert.certified_solvers, cert.max_interval_width
     ));
     ui.horizontal_wrapped(|ui| {
-        for tier_key in oxidize_core::traceability::CANONICAL_PYRAMID_TIERS {
+        for tier_key in oxidize_traceability::traceability::CANONICAL_PYRAMID_TIERS {
             let count = cert.tier_counts.get(tier_key).copied().unwrap_or(0);
             let tier_color = if count > 0 {
                 palette.success
@@ -262,8 +262,10 @@ pub(super) struct ReadyReportData<'a> {
         &'a std::collections::BTreeMap<String, scientific_metadata::theory::MaturityTier>,
     pub module_maturity_tiers:
         &'a std::collections::BTreeMap<String, scientific_metadata::theory::MaturityTier>,
-    pub live_proof_bindings:
-        &'a std::collections::BTreeMap<String, oxidize_core::traceability::LeanProofBinding>,
+    pub live_proof_bindings: &'a std::collections::BTreeMap<
+        String,
+        oxidize_traceability::traceability::LeanProofBinding,
+    >,
     pub certificate: Option<&'a VerificationCertificate>,
 }
 

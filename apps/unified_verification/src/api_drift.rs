@@ -1,4 +1,4 @@
-use oxidize_core::traceability::{AstCache, MaturityRegistry, MaturityTier};
+use oxidize_traceability::traceability::{AstCache, MaturityRegistry, MaturityTier};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -26,7 +26,7 @@ pub struct ApiItem {
 }
 
 pub(crate) fn resolve_baseline_shards_dir(workspace_root: &Path) -> PathBuf {
-    if let Some(uv_dir) = oxidize_core::workspace::find_package_member_path_std(
+    if let Some(uv_dir) = oxidize_traceability::workspace::find_package_member_path_std(
         workspace_root,
         "unified_verification",
     ) {
@@ -96,7 +96,7 @@ pub(crate) fn collect_crate_roots(workspace_root: &Path) -> Vec<PathBuf> {
             .filter(|pkg| {
                 pkg.has_lib
                     && pkg.effective_release_role
-                        != Some(oxidize_core::workspace::ReleaseRole::Vendored)
+                        != Some(oxidize_traceability::workspace::ReleaseRole::Vendored)
                     && pkg.name != "unified_verification"
             })
             .map(|pkg| workspace_root.join(&pkg.member_dir).join("src/lib.rs"))

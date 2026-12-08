@@ -459,7 +459,7 @@ mod tests {
         let _guard = crate::reflective_ui::tests::lock_test_mutex();
         let manifest_dir_raw =
             std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set");
-        let valid_repo_dir = oxidize_core::path_utils::normalize_path(
+        let valid_repo_dir = oxidize_traceability::path_utils::normalize_path(
             std::path::Path::new(&manifest_dir_raw)
                 .canonicalize()
                 .expect("canonical manifest dir"),

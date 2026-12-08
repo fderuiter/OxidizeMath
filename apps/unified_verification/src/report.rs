@@ -11,8 +11,8 @@ use crate::whitelist::{
     VerificationDebtConfig, VerifySuiteConfig, WORKSPACE_WHITELIST_CANDIDATES,
     load_whitelist_strict,
 };
-use oxidize_core::ast_visitor::{AstVisitor, is_dedicated_test_path};
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::ast_visitor::{AstVisitor, is_dedicated_test_path};
+use oxidize_traceability::traceability::AstCache;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -48,7 +48,8 @@ pub struct IntegrityReport {
     #[serde(default)]
     pub lean4_proof_digests: BTreeMap<String, String>,
     #[serde(default)]
-    pub lean4_proof_bindings: BTreeMap<String, oxidize_core::traceability::LeanProofBinding>,
+    pub lean4_proof_bindings:
+        BTreeMap<String, oxidize_traceability::traceability::LeanProofBinding>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -190,7 +191,7 @@ pub fn find_unverified_crates_with_cache(members: &[String], cache: &mut AstCach
                 let Some(ast) = cache.get_or_load_fs(&path).and_then(|e| e.ast.as_ref()) else {
                     return false;
                 };
-                if oxidize_core::ast_visitor::attrs_require_cfg_test(&ast.attrs) {
+                if oxidize_traceability::ast_visitor::attrs_require_cfg_test(&ast.attrs) {
                     return false;
                 }
                 let mut visitor = AstVisitor::new();
@@ -334,7 +335,7 @@ fn validate_pyramid_summary(
 ) -> PyramidTelemetry {
     match pyramid_res {
         Ok(summary) => {
-            let min_solvers = oxidize_core::traceability::CERTIFIED_SOLVER_COUNT;
+            let min_solvers = oxidize_traceability::traceability::CERTIFIED_SOLVER_COUNT;
             if summary.certified_solvers < min_solvers {
                 gate_errors.push(format!(
                     "Certified solvers {} is below required {}",

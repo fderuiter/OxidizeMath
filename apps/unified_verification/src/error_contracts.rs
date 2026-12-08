@@ -1,7 +1,7 @@
 use crate::api_drift::collect_crate_roots;
 use crate::api_drift::traversal::{ExportFilter, child_module_dir_for_file};
 use crate::ast_helpers::format_file_line;
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -123,7 +123,7 @@ fn crate_name_from_lib_path(crate_lib: &Path) -> String {
         return String::new();
     };
     if let Ok(raw) = std::fs::read_to_string(crate_dir.join("Cargo.toml"))
-        && let Some(name) = oxidize_core::workspace::parse_package_name_std(&raw)
+        && let Some(name) = oxidize_traceability::workspace::parse_package_name_std(&raw)
     {
         return name;
     }

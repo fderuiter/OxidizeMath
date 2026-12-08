@@ -1,5 +1,5 @@
 use super::*;
-use oxidize_core::traceability::MaturityRegistry;
+use oxidize_traceability::traceability::MaturityRegistry;
 use std::env;
 use std::sync::atomic::{AtomicUsize, Ordering};
 

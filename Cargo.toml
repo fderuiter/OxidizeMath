@@ -11,6 +11,7 @@ members = [
     "crates/01_pure/diagnostics",
     "crates/01_pure/federated_registry",
     "crates/01_pure/oxidize_core",
+    "crates/01_pure/oxidize_traceability",
     "crates/01_pure/math_commons",
     "crates/01_pure/pure_math",
     "crates/02_engines/engine_linalg",

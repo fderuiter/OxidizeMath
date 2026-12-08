@@ -2,8 +2,8 @@
 
 #![cfg(feature = "ast-analysis")]
 
-use oxidize_core::ast_visitor::AstVisitor;
-use oxidize_core::traceability::{
+use oxidize_traceability::ast_visitor::AstVisitor;
+use oxidize_traceability::traceability::{
     AstCache, MaturityRegistry, MaturityTier, evaluate_maturity_with_registry_and_cache,
     extract_lean_theorem_names, validate_lean_proof_source,
 };
@@ -64,9 +64,10 @@ fn ast_visitor_extracts_formal_proof_paths_and_theorem_lists() {
 
 #[test]
 fn certified_qualification_rejects_unproven_demoted_targets() {
-    let root =
-        oxidize_core::workspace::find_workspace_root_from(Path::new(env!("CARGO_MANIFEST_DIR")))
-            .expect("workspace root");
+    let root = oxidize_traceability::workspace::find_workspace_root_from(Path::new(env!(
+        "CARGO_MANIFEST_DIR"
+    )))
+    .expect("workspace root");
     let mut cache = AstCache::new();
     let baseline = MaturityRegistry::load_or_embedded(Some(&root));
 

@@ -155,7 +155,7 @@ pub(crate) fn resolve_whitelist_path<P: AsRef<Path>>(candidates: &[P]) -> Option
 /// Locates `verification_whitelist.toml` relative to the current working directory or workspace root.
 pub fn find_whitelist_path() -> Option<PathBuf> {
     resolve_whitelist_path(WORKSPACE_WHITELIST_CANDIDATES).or_else(|| {
-        oxidize_core::workspace::find_workspace_root()
+        oxidize_traceability::workspace::find_workspace_root()
             .map(|root| root.join(WHITELIST_FILE_NAME))
             .filter(|candidate| candidate.exists())
     })
@@ -286,7 +286,7 @@ pub(crate) struct PathMatchOptions {
 pub(crate) fn expand_package_pattern_in_ws(ws_root: &Path, pattern: &str) -> Option<String> {
     if let Some((pkg, rel)) = pattern.split_once(':') {
         let member_dir =
-            oxidize_core::workspace::find_package_member_path_std(ws_root, pkg.trim())?;
+            oxidize_traceability::workspace::find_package_member_path_std(ws_root, pkg.trim())?;
         let clean_rel = rel.trim().trim_start_matches("./").trim_start_matches('/');
         if clean_rel.is_empty() {
             return Some(member_dir);
@@ -294,7 +294,10 @@ pub(crate) fn expand_package_pattern_in_ws(ws_root: &Path, pattern: &str) -> Opt
         return Some(format!("{member_dir}/{clean_rel}"));
     }
     if !pattern.contains('/') && !pattern.contains('.') && !pattern.trim().is_empty() {
-        return oxidize_core::workspace::find_package_member_path_std(ws_root, pattern.trim());
+        return oxidize_traceability::workspace::find_package_member_path_std(
+            ws_root,
+            pattern.trim(),
+        );
     }
     None
 }
@@ -346,7 +349,7 @@ pub(crate) fn path_matches_lossy(path: &Path, pattern: &str, opts: PathMatchOpti
         return true;
     }
 
-    let ws_root = oxidize_core::workspace::find_workspace_root_from(path)
+    let ws_root = oxidize_traceability::workspace::find_workspace_root_from(path)
         .unwrap_or_else(crate::manifest_cache::workspace_root_dir);
     if let Some(expanded) = expand_package_pattern_in_ws(&ws_root, norm_expected)
         && matches_dir_or_exact(norm_actual, &expanded, is_dir_prefix)

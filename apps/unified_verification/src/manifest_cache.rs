@@ -1,27 +1,29 @@
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Discovers the workspace root path and member list via
-/// [`oxidize_core::workspace::get_workspace_members`].
+/// [`oxidize_traceability::workspace::get_workspace_members`].
 pub(crate) fn discover_workspace() -> (PathBuf, Vec<String>) {
-    let (is_root, members) = oxidize_core::workspace::get_workspace_members();
+    let (is_root, members) = oxidize_traceability::workspace::get_workspace_members();
     let root = if is_root {
         PathBuf::from(".")
     } else {
-        oxidize_core::workspace::find_workspace_root().unwrap_or_else(|| PathBuf::from("../.."))
+        oxidize_traceability::workspace::find_workspace_root()
+            .unwrap_or_else(|| PathBuf::from("../.."))
     };
     (root, members)
 }
 
 /// Resolves the workspace root directory relative to the current directory.
 pub(crate) fn workspace_root_dir() -> PathBuf {
-    let (is_root, _) = oxidize_core::workspace::get_workspace_members();
+    let (is_root, _) = oxidize_traceability::workspace::get_workspace_members();
     if is_root {
         PathBuf::from(".")
     } else {
-        oxidize_core::workspace::find_workspace_root().unwrap_or_else(|| PathBuf::from("../.."))
+        oxidize_traceability::workspace::find_workspace_root()
+            .unwrap_or_else(|| PathBuf::from("../.."))
     }
 }
 

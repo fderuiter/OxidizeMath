@@ -1,4 +1,4 @@
-use oxidize_core::traceability::LeanProofBinding;
+use oxidize_traceability::traceability::LeanProofBinding;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -14,22 +14,24 @@ pub struct LeanVerificationSummary {
 #[cfg(not(target_arch = "wasm32"))]
 mod host {
     use super::{LeanProofBinding, LeanVerificationSummary};
-    use oxidize_core::ast_visitor::AstVisitor;
-    use oxidize_core::traceability::{collect_lean4_proof_digests, discover_maturity_scan_files};
+    use oxidize_traceability::ast_visitor::AstVisitor;
+    use oxidize_traceability::traceability::{
+        collect_lean4_proof_digests, discover_maturity_scan_files,
+    };
     use std::collections::{BTreeMap, BTreeSet};
     use std::io::Write;
     use std::path::{Path, PathBuf};
     use std::process::{Command, Stdio};
 
     pub(super) fn resolve_workspace_root() -> PathBuf {
-        if let Some(root) = oxidize_core::workspace::find_workspace_root()
+        if let Some(root) = oxidize_traceability::workspace::find_workspace_root()
             && root.join("proofs").join("lakefile.lean").is_file()
         {
             return root;
         }
-        if let Some(manifest_root) =
-            oxidize_core::workspace::find_workspace_root_from(Path::new(env!("CARGO_MANIFEST_DIR")))
-            && manifest_root.join("proofs").join("lakefile.lean").is_file()
+        if let Some(manifest_root) = oxidize_traceability::workspace::find_workspace_root_from(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+        ) && manifest_root.join("proofs").join("lakefile.lean").is_file()
         {
             return manifest_root;
         }

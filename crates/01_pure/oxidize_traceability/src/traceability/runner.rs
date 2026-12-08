@@ -107,7 +107,7 @@ fn format_unlinked_and_invalid(report: &TraceabilityReport, lines: &mut Vec<Stri
             let loc = format_path_line(file, line);
             lines.push(format!("   [!] INVALID citation: `{cite}` at {loc}"));
             lines.push(format!(
-                "       Hint: Add `{cite} = \"<paper>.tex\"` under `[links]` in `traceability.toml`, or run `cargo run -p oxidize_core --bin traceability_cli -- --auto-fix`."
+                "       Hint: Add `{cite} = \"<paper>.tex\"` under `[links]` in `traceability.toml`, or run `cargo run -p oxidize_traceability --bin traceability_cli -- --auto-fix`."
             ));
         }
         failed = true;

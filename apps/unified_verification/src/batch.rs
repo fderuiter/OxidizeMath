@@ -6,7 +6,7 @@ pub(crate) use whitelist_diff::{
     is_root_escalation_path, select_touched_members, select_touched_policy_members_scoped,
 };
 
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::path::Path;
 use std::process::Command;
 
@@ -19,7 +19,8 @@ fn print_debt_items(debt: Vec<String>) -> bool {
 }
 
 pub fn run_traceability_with_cache(auto_fix: bool, cache: &mut AstCache) -> bool {
-    match oxidize_core::traceability::run_workspace_traceability_with_cache(auto_fix, cache) {
+    match oxidize_traceability::traceability::run_workspace_traceability_with_cache(auto_fix, cache)
+    {
         Ok(passed) => passed,
         Err(err) => {
             eprintln!("Error scanning repository: {}", err);

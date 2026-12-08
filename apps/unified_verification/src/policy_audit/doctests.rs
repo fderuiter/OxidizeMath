@@ -358,10 +358,10 @@ pub(crate) fn is_markdown_tests_crate(member: &str, package_name: Option<&str>) 
 }
 
 fn resolve_markdown_workspace_root(member_dir: &Path) -> PathBuf {
-    if let Some(root) = oxidize_core::workspace::find_workspace_root_from(member_dir) {
+    if let Some(root) = oxidize_traceability::workspace::find_workspace_root_from(member_dir) {
         return root;
     }
-    oxidize_core::workspace::find_workspace_root().unwrap_or_else(|| PathBuf::from("."))
+    oxidize_traceability::workspace::find_workspace_root().unwrap_or_else(|| PathBuf::from("."))
 }
 
 fn collect_workspace_markdown_files(dir: &Path, out: &mut Vec<PathBuf>) {

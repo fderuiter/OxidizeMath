@@ -2709,6 +2709,7 @@ dependencies = [
  "math_scalars",
  "nalgebra 0.34.2",
  "oxidize_core",
+ "oxidize_traceability",
  "oxidize_wasm",
  "oxidizemath",
  "pure_math",
@@ -2784,6 +2785,7 @@ dependencies = [
  "nalgebra 0.34.2",
  "num-complex",
  "oxidize_core",
+ "oxidize_traceability",
  "petgraph",
  "png",
  "rand 0.8.8",
@@ -3507,18 +3509,25 @@ dependencies = [
 name = "oxidize_core"
 version = "0.1.0"
 dependencies = [
- "futures",
  "getrandom 0.2.17",
- "js-sys",
  "math_memory",
  "math_rng",
  "math_scalars",
+ "verified_engine",
+ "workspace_manifest",
+]
+
+[[package]]
+name = "oxidize_traceability"
+version = "0.1.0"
+dependencies = [
+ "futures",
+ "js-sys",
  "proc-macro2",
  "scientific_metadata",
  "serde",
  "syn 2.0.119",
  "toml",
- "verified_engine",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "wasm-bindgen-test",
@@ -4205,6 +4214,7 @@ dependencies = [
  "nalgebra 0.34.2",
  "num-complex",
  "oxidize_core",
+ "oxidize_traceability",
  "proptest",
  "pure_math",
  "serde",
@@ -4820,7 +4830,7 @@ name = "unified_verification"
 version = "0.1.0"
 dependencies = [
  "chrono",
- "oxidize_core",
+ "oxidize_traceability",
  "proc-macro2",
  "quote",
  "regex",

@@ -1,9 +1,9 @@
-//! Tests for oxidize_core TraceabilityEngine.
+//! Tests for oxidize_traceability TraceabilityEngine.
 
 #![cfg(not(target_arch = "wasm32"))]
 
-use oxidize_core::traceability::TraceabilityEngine;
-use oxidize_core::vfs::DefaultVfs;
+use oxidize_traceability::traceability::TraceabilityEngine;
+use oxidize_traceability::vfs::DefaultVfs;
 
 #[test]
 fn test_verify_module_registered_and_extract_citations_without_ast_feature() {
@@ -20,8 +20,8 @@ fn test_verify_module_registered_and_extract_citations_without_ast_feature() {
 
 #[cfg(feature = "ast-analysis")]
 mod ast_analysis_tests {
-    use oxidize_core::traceability::{AstCache, TraceabilityEngine, TraceabilityReport};
-    use oxidize_core::vfs::{DefaultVfs, VirtualFileSystem};
+    use oxidize_traceability::traceability::{AstCache, TraceabilityEngine, TraceabilityReport};
+    use oxidize_traceability::vfs::{DefaultVfs, VirtualFileSystem};
     use std::collections::HashMap;
     use std::future::Future;
     use std::pin::Pin;
@@ -73,11 +73,11 @@ mod ast_analysis_tests {
     }
 
     fn workspace_prefix() -> String {
-        let (is_root, _) = oxidize_core::workspace::get_workspace_members();
+        let (is_root, _) = oxidize_traceability::workspace::get_workspace_members();
         let root = (!is_root)
-            .then(oxidize_core::workspace::find_workspace_root)
+            .then(oxidize_traceability::workspace::find_workspace_root)
             .flatten();
-        root.map(|p| format!("{}/", oxidize_core::path_utils::normalize_path(p)))
+        root.map(|p| format!("{}/", oxidize_traceability::path_utils::normalize_path(p)))
             .unwrap_or_default()
     }
 
@@ -85,8 +85,9 @@ mod ast_analysis_tests {
     fn test_traceability_engine_scan() {
         let prefix = workspace_prefix();
         let root = workspace_root_from_prefix(&prefix);
-        let pm_rel = oxidize_core::workspace::find_package_member_path_std(root, "pure_math")
-            .expect("pure_math workspace member");
+        let pm_rel =
+            oxidize_traceability::workspace::find_package_member_path_std(root, "pure_math")
+                .expect("pure_math workspace member");
         let engine = TraceabilityEngine::new(DefaultVfs);
         let d = format!("{prefix}{pm_rel}/src");
         let dirs_ref = [d.as_str()];
@@ -164,8 +165,9 @@ mod ast_analysis_tests {
     fn test_scan_repository_with_cache_parses_each_file_at_most_once() {
         let prefix = workspace_prefix();
         let root = workspace_root_from_prefix(&prefix);
-        let pm_rel = oxidize_core::workspace::find_package_member_path_std(root, "pure_math")
-            .expect("pure_math workspace member");
+        let pm_rel =
+            oxidize_traceability::workspace::find_package_member_path_std(root, "pure_math")
+                .expect("pure_math workspace member");
         let engine = TraceabilityEngine::new(DefaultVfs);
         let d = format!("{prefix}{pm_rel}/src");
         let dirs_ref = [d.as_str()];
@@ -247,7 +249,8 @@ mod ast_analysis_tests {
         assert!(legacy_minimal.unverified_module_spans.is_empty());
         assert!(legacy_minimal.file_verified_counts.is_empty());
 
-        let (failed, lines) = oxidize_core::traceability::format_traceability_errors(&report);
+        let (failed, lines) =
+            oxidize_traceability::traceability::format_traceability_errors(&report);
         assert!(failed);
         let joined = lines.join("\n");
         assert!(
@@ -355,7 +358,7 @@ mod ast_analysis_tests {
 
     #[test]
     fn test_format_traceability_errors_enforces_density_floors() {
-        let report = oxidize_core::traceability::TraceabilityReport {
+        let report = oxidize_traceability::traceability::TraceabilityReport {
             total_funcs: 2,
             total_asserts: 2,
             verified_funcs: 1,
@@ -363,24 +366,25 @@ mod ast_analysis_tests {
             ..Default::default()
         };
 
-        let passing_floors = oxidize_core::traceability::DensityFloors {
+        let passing_floors = oxidize_traceability::traceability::DensityFloors {
             min_verified_density: 1.0,
             min_total_density: 1.0,
             min_unverified_density: Some(1.0),
         };
-        let (failed_ok, _) = oxidize_core::traceability::format_traceability_errors_with_floors(
-            &report,
-            passing_floors,
-        );
+        let (failed_ok, _) =
+            oxidize_traceability::traceability::format_traceability_errors_with_floors(
+                &report,
+                passing_floors,
+            );
         assert!(!failed_ok);
 
-        let stricter_floors = oxidize_core::traceability::DensityFloors {
+        let stricter_floors = oxidize_traceability::traceability::DensityFloors {
             min_verified_density: 1.0,
             min_total_density: 1.5,
             min_unverified_density: None,
         };
         let (failed_total, lines) =
-            oxidize_core::traceability::format_traceability_errors_with_floors(
+            oxidize_traceability::traceability::format_traceability_errors_with_floors(
                 &report,
                 stricter_floors,
             );
@@ -401,7 +405,7 @@ mod ast_analysis_tests {
 
     #[test]
     fn test_workspace_maturity_gates_pass_and_cache_reused() {
-        use oxidize_core::traceability::{
+        use oxidize_traceability::traceability::{
             MaturityRegistry, MaturityTier, evaluate_maturity_with_registry_and_cache,
         };
 
@@ -437,7 +441,7 @@ mod ast_analysis_tests {
 
     #[test]
     fn test_workspace_maturity_rejects_cera_and_favoritism_overclaims() {
-        use oxidize_core::traceability::{
+        use oxidize_traceability::traceability::{
             MaturityRegistry, MaturityTier, evaluate_maturity_with_registry_and_cache,
         };
 

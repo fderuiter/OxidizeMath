@@ -351,7 +351,7 @@ fn test_batch_ast_parses_each_unique_workspace_file_at_most_once() {
     let metrics = crate::report::analyze_files_with_cache(&rs_files, &mut cache);
     assert!(metrics.total_funcs > 0.0);
     let pure_dir =
-        oxidize_core::workspace::find_package_member_path_std(Path::new("."), "pure_math")
+        oxidize_traceability::workspace::find_package_member_path_std(Path::new("."), "pure_math")
             .expect("pure_math member path");
     let unverified = crate::report::find_unverified_crates_with_cache(&members, &mut cache);
     assert!(!unverified.contains(&pure_dir));

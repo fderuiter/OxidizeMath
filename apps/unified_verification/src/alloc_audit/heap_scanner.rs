@@ -1,5 +1,5 @@
 use crate::ast_helpers::format_file_line;
-use oxidize_core::ast_visitor::{attrs_mark_test_fn, attrs_require_cfg_test};
+use oxidize_traceability::ast_visitor::{attrs_mark_test_fn, attrs_require_cfg_test};
 use quote::ToTokens;
 use std::path::{Path, PathBuf};
 use syn::spanned::Spanned;

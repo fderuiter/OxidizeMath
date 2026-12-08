@@ -48,7 +48,8 @@ pub(crate) fn check_markdown_tests_library_coverage(
     cargo_toml_path: &Path,
     declared_deps: &HashSet<String>,
 ) -> bool {
-    let Some(ws_root) = oxidize_core::workspace::find_workspace_root_from(member_dir) else {
+    let Some(ws_root) = oxidize_traceability::workspace::find_workspace_root_from(member_dir)
+    else {
         return true;
     };
     let Ok(model) = crate::doc_audit::manifest_model::WorkspaceManifestModel::load(&ws_root) else {
@@ -59,7 +60,8 @@ pub(crate) fn check_markdown_tests_library_coverage(
     for pkg in model.packages_by_name.values() {
         if !pkg.has_lib
             || pkg.is_proc_macro
-            || pkg.effective_release_role == Some(oxidize_core::workspace::ReleaseRole::Vendored)
+            || pkg.effective_release_role
+                == Some(oxidize_traceability::workspace::ReleaseRole::Vendored)
             || matches!(
                 pkg.name.as_str(),
                 "markdown_tests" | "scientific_verification"

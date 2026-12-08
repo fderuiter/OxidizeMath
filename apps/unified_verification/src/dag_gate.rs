@@ -7,7 +7,7 @@
 //! `math_explorer_gui` activates at most one `domain_*` crate.
 
 use crate::doc_audit::manifest_model::{PackageManifest, WorkspaceManifestModel};
-use oxidize_core::workspace::{ReleaseRole, TierKind, resolve_transitive_workspace_deps};
+use oxidize_traceability::workspace::{ReleaseRole, TierKind, resolve_transitive_workspace_deps};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -60,7 +60,7 @@ fn from_tier_kind(kind: TierKind) -> Option<DagRole> {
 
 pub(crate) fn pure01_subrank(pkg_name: &str) -> u8 {
     match pkg_name {
-        "diagnostics" | "federated_registry" | "oxidize_core" => 0,
+        "diagnostics" | "federated_registry" | "oxidize_core" | "oxidize_traceability" => 0,
         "math_commons" => 1,
         "pure_math" => 2,
         _ => 1,
