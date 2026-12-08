@@ -112,7 +112,7 @@ pub(crate) fn render_active_poi(
         screen_pos,
         poi,
         !keyboard_focused,
-        !keyboard_focused,
+        keyboard_focused,
     );
     (cursors, plot_pt)
 }
@@ -145,6 +145,33 @@ pub(crate) fn handle_focused_plot_poi_keys(
     emit_plot_live_message(ui.ctx(), msg, false);
 }
 
+/// Pins the critical point at `poi_idx` into [`PlotMemory::callouts`] if not already pinned.
+///
+/// Returns the callout index in [`PlotMemory::callouts`] when `poi_idx` is valid.
+pub(crate) fn pin_poi_by_index(
+    ui: &Ui,
+    poi_idx: usize,
+    critical_points: &[CriticalPoint],
+    mem: &mut PlotMemory,
+) -> Option<usize> {
+    let poi = critical_points.get(poi_idx)?;
+    if let Some(existing_idx) = mem.callouts.iter().position(|c| {
+        (c.point[0] - poi.point[0]).abs() <= 1e-9 && (c.point[1] - poi.point[1]).abs() <= 1e-9
+    }) {
+        return Some(existing_idx);
+    }
+    let label = poi.callout_label();
+    mem.callouts.push(SavedCallout {
+        point: poi.point,
+        label: label.clone(),
+        offset: [30.0, -30.0],
+    });
+    let new_idx = mem.callouts.len() - 1;
+    emit_plot_live_message(ui.ctx(), format!("Pinned callout: {label}"), false);
+    ui.ctx().request_repaint();
+    Some(new_idx)
+}
+
 /// Pins a persistent [`SavedCallout`] into [`PlotMemory::callouts`] when clicking a critical point.
 pub(crate) fn try_pin_clicked_poi(
     ui: &Ui,
@@ -159,21 +186,6 @@ pub(crate) fn try_pin_clicked_poi(
         find_closest_poi(critical_points, click_pos, transform, snap_distance.powi(2))
             .map(|(i, _)| i)
     });
-    let Some(poi) = idx.and_then(|i| critical_points.get(i)) else {
-        return false;
-    };
-    let already_pinned = mem.callouts.iter().any(|c| {
-        (c.point[0] - poi.point[0]).abs() <= 1e-9 && (c.point[1] - poi.point[1]).abs() <= 1e-9
-    });
-    if !already_pinned {
-        let label = poi.callout_label();
-        mem.callouts.push(SavedCallout {
-            point: poi.point,
-            label: label.clone(),
-            offset: [30.0, -30.0],
-        });
-        emit_plot_live_message(ui.ctx(), format!("Pinned callout: {label}"), false);
-        ui.ctx().request_repaint();
-    }
-    true
+    idx.and_then(|i| pin_poi_by_index(ui, i, critical_points, mem))
+        .is_some()
 }

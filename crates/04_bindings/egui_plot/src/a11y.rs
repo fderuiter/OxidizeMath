@@ -615,17 +615,20 @@ pub(crate) fn show_critical_point_tooltip(
     anchor_pos: Pos2,
     poi: &crate::poi::CriticalPoint,
     announce_on_open: bool,
-    include_pin_hint: bool,
+    keyboard_focused: bool,
 ) {
     let x_str = crate::format::format_readout_value(poi.point[0], 6, 4);
     let y_str = crate::format::format_readout_value(poi.point[1], 6, 4);
-    let mut body_lines = vec![
+    let pin_hint = if keyboard_focused {
+        "Press Enter to pin callout"
+    } else {
+        "Click marker to pin callout"
+    };
+    let body_lines = vec![
         (format!("x = {x_str}"), true),
         (format!("y = {y_str}"), true),
+        (pin_hint.to_owned(), false),
     ];
-    if include_pin_hint {
-        body_lines.push(("Click marker to pin callout".to_owned(), false));
-    }
     show_snapped_point_tooltip(
         plot_area_response,
         SnappedTooltipArgs {
