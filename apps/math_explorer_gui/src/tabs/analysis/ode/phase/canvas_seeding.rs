@@ -158,7 +158,7 @@ pub(in crate::tabs::analysis::ode) fn attach_ode_plot_accessibility_and_seeding(
     register_canvas_accessibility(
         ui,
         &focus_resp,
-        egui::accesskit::Role::Canvas,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         mode_label,
         Some(&a11y_val),
     );

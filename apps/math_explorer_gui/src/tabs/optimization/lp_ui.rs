@@ -173,7 +173,7 @@ impl LpSimplexTool {
         register_canvas_accessibility(
             ui,
             &resp,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Linear programming feasible polytope and Simplex pivot trajectory",
             Some(&a11y_desc),
         );

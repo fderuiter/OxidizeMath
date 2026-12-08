@@ -10,7 +10,6 @@ use crate::accessibility::{
 use crate::app::SemanticPalette;
 use crate::framework::{scoped_panel_id, PaneSidePanel};
 use eframe::egui;
-use eframe::egui::accesskit::Role;
 use egui_plot::{Bar, BarChart, Legend, Line, Plot};
 
 impl DtmcTensorWorkbenchTool {
@@ -251,7 +250,7 @@ impl DtmcTensorWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "DTMC Stationary, Limiting, and Empirical Probability Bar Chart",
             Some(&summary),
         );
@@ -292,7 +291,7 @@ impl DtmcTensorWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "DTMC Mean First Hitting Time Bar Chart",
             Some(&summary),
         );
@@ -332,7 +331,7 @@ impl DtmcTensorWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Shot-Clock TransitionTensor Absorption Probability Curves",
             Some(&summary),
         );

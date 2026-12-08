@@ -63,7 +63,7 @@ impl PotentialFlowTool {
             register_canvas_accessibility(
                 ui,
                 &plot_resp.response,
-                egui::accesskit::Role::GraphicsDocument,
+                crate::accessibility::CanvasSemanticRole::GraphicsDocument,
                 "Potential flow wind-tunnel canvas",
                 Some(&a11y_val),
             );

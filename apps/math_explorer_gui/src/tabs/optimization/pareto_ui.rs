@@ -121,7 +121,7 @@ impl ParetoWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &resp,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Bi-objective Pareto frontier comparison canvas",
             Some(&summary),
         );

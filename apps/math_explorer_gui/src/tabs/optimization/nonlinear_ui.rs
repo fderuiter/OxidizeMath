@@ -224,7 +224,7 @@ impl ConstrainedContourTool {
         register_canvas_accessibility(
             ui,
             &resp,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Constrained nonlinear optimization contour and barrier canvas",
             Some(&desc),
         );

@@ -1,4 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+
+#[path = "tokenization_canvas.rs"]
+mod canvas;
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::{ExportCapabilities, ExportCell, ExportTable, InteractiveTool};
 use eframe::egui;
@@ -7,9 +10,9 @@ use math_explorer::ai::transformer::tokenization::{
 };
 
 /// A simple struct to represent a token and its pseudo-embedding
-struct TokenData {
-    text: String,
-    embedding: Vec<f64>,
+pub(super) struct TokenData {
+    pub(super) text: String,
+    pub(super) embedding: Vec<f64>,
 }
 
 pub struct TokenizationTool {
@@ -17,6 +20,8 @@ pub struct TokenizationTool {
     d_model: usize,
     tokens: Vec<TokenData>,
     use_subword: bool,
+    selected_row: usize,
+    selected_col: usize,
 }
 
 impl Default for TokenizationTool {
@@ -27,6 +32,8 @@ impl Default for TokenizationTool {
             d_model: 8,
             tokens: Vec::new(),
             use_subword: false,
+            selected_row: 0,
+            selected_col: 0,
         };
         tool.recalculate_tokens();
         tool
@@ -158,44 +165,14 @@ impl TokenizationTool {
             });
     }
 
-    fn render_embeddings_matrix(&self, ui: &mut egui::Ui) {
-        ui.heading("Embedding Matrix");
-        ui.label("Visual representation of the pseudo-embeddings mapped to each token. Red is negative, Green is positive.");
-        egui::ScrollArea::both()
-            .id_salt("embeddings_scroll")
-            .show(ui, |ui| {
-                egui::Grid::new("embeddings_grid")
-                    .striped(true)
-                    .num_columns(self.d_model + 1)
-                    .spacing([8.0, 8.0])
-                    .show(ui, |ui| {
-                        ui.label(egui::RichText::new("Token").strong());
-                        for i in 0..self.d_model {
-                            ui.label(egui::RichText::new(format!("Dim {i}")).strong().small());
-                        }
-                        ui.end_row();
-                        let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
-                        for token in &self.tokens {
-                            ui.label(egui::RichText::new(&token.text).monospace());
-                            for &val in &token.embedding {
-                                let color = embedding_cell_color(val, &palette);
-                                let text_color = crate::app::contrasting_text_color(color);
-                                egui::Frame::NONE
-                                    .fill(color)
-                                    .corner_radius(2.0)
-                                    .inner_margin(4.0)
-                                    .show(ui, |ui| {
-                                        ui.label(
-                                            egui::RichText::new(format!("{val:.2}"))
-                                                .color(text_color)
-                                                .small(),
-                                        );
-                                    });
-                            }
-                            ui.end_row();
-                        }
-                    });
-            });
+    fn render_embeddings_matrix(&mut self, ui: &mut egui::Ui) {
+        canvas::render_embedding_heatmap_canvas(
+            ui,
+            &self.tokens,
+            self.d_model,
+            &mut self.selected_row,
+            &mut self.selected_col,
+        );
     }
 }
 

@@ -54,7 +54,7 @@ impl ChladniWaveTankTool {
         crate::accessibility::register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "2D Chladni Plate & Wave Tank Visualization",
             Some(&summary),
         );

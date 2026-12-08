@@ -244,7 +244,7 @@ impl BifurcationDiagram {
         register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Bifurcation Diagram Canvas",
             Some(&status),
         );

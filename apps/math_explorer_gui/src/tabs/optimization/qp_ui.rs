@@ -131,7 +131,7 @@ impl QpActiveSetTool {
         register_canvas_accessibility(
             ui,
             &resp,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Active-set convex quadratic programming elliptical contours and KKT optimum",
             Some(&summary),
         );

@@ -311,7 +311,7 @@ impl SpinVisualizer {
             register_canvas_accessibility(
                 ui,
                 &response,
-                egui::accesskit::Role::Canvas,
+                crate::accessibility::CanvasSemanticRole::GraphicsDocument,
                 "3D Quantum Bloch Sphere",
                 Some(&val_desc),
             );

@@ -169,7 +169,7 @@ fn render_score_meter(ui: &mut egui::Ui, score: f64, passed: bool, palette: &Sem
     crate::accessibility::register_canvas_accessibility(
         ui,
         &response,
-        egui::accesskit::Role::Meter,
+        crate::accessibility::CanvasSemanticRole::Meter,
         "Challenge Score",
         Some(&format!("{score:.1} out of 100")),
     );

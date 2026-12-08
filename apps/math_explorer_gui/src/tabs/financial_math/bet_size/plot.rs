@@ -12,7 +12,6 @@ use crate::accessibility::{
 use crate::app::SemanticPalette;
 use crate::framework::bounded_drag_value;
 use eframe::egui;
-use eframe::egui::accesskit::Role;
 use egui_plot::{Legend, Line, LineStyle, MarkerShape, Plot, Points, VLine};
 use math_explorer::pure_math::statistics::kelly::Odds;
 
@@ -241,7 +240,7 @@ impl BetSizeCalculatorTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Logarithmic Capital Growth Rate g(f) vs Wager Fraction f",
             Some(&summary),
         );

@@ -251,7 +251,7 @@ impl ParameterAtlasController {
         register_canvas_accessibility(
             ui,
             &focus_resp,
-            egui::accesskit::Role::Canvas,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "2D Parameter Regime Atlas",
             Some(&a11y_value),
         );

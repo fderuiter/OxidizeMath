@@ -324,7 +324,7 @@ impl PrimeSpiralWidget {
         register_canvas_accessibility(
             ui,
             &raw_resp,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             &alt_label,
             Some(&value_desc),
         );

@@ -183,7 +183,7 @@ impl HyperbolicBilliardsTool {
         register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Hyperbolic Geodesic Billiards Canvas",
             Some(&summary),
         );
