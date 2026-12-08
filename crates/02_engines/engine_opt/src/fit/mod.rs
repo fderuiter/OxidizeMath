@@ -249,7 +249,7 @@ pub struct CurveFit {
 }
 
 impl CurveFit {
-    /// Constructs a new stack-backed [`CurveFit`].
+    /// Constructs a new stack-backed [`CurveFit`], clamping `coeff_len` to the 5-element buffer capacity.
     #[must_use]
     #[allow(clippy::too_many_arguments)]
     #[verified_engine::verified]
@@ -268,7 +268,7 @@ impl CurveFit {
         Self {
             fit_model,
             coeffs,
-            coeff_len,
+            coeff_len: coeff_len.min(coeffs.len()),
             r_squared,
             rmse,
             degree,
@@ -278,6 +278,40 @@ impl CurveFit {
             log_mode,
             poly_center_scale: None,
         }
+    }
+
+    /// Constructs a new stack-backed [`CurveFit`], rejecting `coeff_len > 5` with [`FitError::InvalidDomain`].
+    #[allow(clippy::too_many_arguments)]
+    #[verified_engine::verified]
+    pub fn try_new(
+        fit_model: FitModel,
+        coeffs: [f64; 5],
+        coeff_len: usize,
+        r_squared: f64,
+        rmse: f64,
+        degree: usize,
+        valid_points: usize,
+        log_x: bool,
+        log_y: bool,
+        log_mode: bool,
+    ) -> Result<Self, FitError> {
+        if coeff_len > coeffs.len() {
+            return Err(FitError::InvalidDomain {
+                reason: "CurveFit coeff_len exceeds stack capacity 5",
+            });
+        }
+        Ok(Self::new(
+            fit_model,
+            coeffs,
+            coeff_len,
+            r_squared,
+            rmse,
+            degree,
+            valid_points,
+            log_x,
+            log_y,
+            log_mode,
+        ))
     }
 
     pub(super) fn with_centered_poly(

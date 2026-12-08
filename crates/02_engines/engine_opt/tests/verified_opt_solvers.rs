@@ -435,3 +435,9 @@ fn verified_nash_lemke_howson_and_polymatrix_zero_alloc() {
     });
     assert!(poly_stats.exploitability < 1.0e-4);
 }
+
+#[test]
+fn verified_ilqr_and_mpc_entry_validation_fail_closed() {
+    opt_fixtures::verify_ilqr_entry_validation();
+    opt_fixtures::verify_mpc_entry_validation();
+}

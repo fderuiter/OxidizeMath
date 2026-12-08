@@ -117,6 +117,9 @@
       "signature": "impl CurveFit { pub fn residuals_into < P : PointSeries + ? Sized > (& self , _ : & P , _ : & mut [[f64 ; 2]] ,) -> usize }"
     },
     {
+      "signature": "impl CurveFit { pub fn try_new (_ : FitModel , _ : [f64 ; 5] , _ : usize , _ : f64 , _ : f64 , _ : usize , _ : usize , _ : bool , _ : bool , _ : bool ,) -> Result < Self , FitError > }"
+    },
+    {
       "signature": "impl FitModel { pub const MENU_PRESETS : [Self ; 9] }"
     },
     {
