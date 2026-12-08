@@ -423,6 +423,9 @@ inventory::submit! {
             "lorenz",
             "compressed sensing",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(MriKSpaceScannerTool::default()),
     }
 }

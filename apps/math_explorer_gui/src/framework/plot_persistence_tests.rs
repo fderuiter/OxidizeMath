@@ -115,6 +115,9 @@ static META_A: ToolMetadata = ToolMetadata {
     display_name: "Mock Tool A",
     domain: "test_plot_persistence",
     tags: &["mock_a"],
+    legacy_aliases: &[],
+    module_tokens: &[],
+    default_priority: 1,
     build: build_mock_tool_a,
 };
 
@@ -123,6 +126,9 @@ static META_B: ToolMetadata = ToolMetadata {
     display_name: "Mock Tool B",
     domain: "test_plot_persistence",
     tags: &["mock_b"],
+    legacy_aliases: &[],
+    module_tokens: &[],
+    default_priority: 1,
     build: build_mock_tool_b,
 };
 

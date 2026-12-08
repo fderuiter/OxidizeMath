@@ -436,6 +436,9 @@ inventory::submit! {
         display_name: "Braess's Paradox",
         domain: "paradox_lab",
         tags: &["game_theory", "nash", "braess", "mean_field"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(BraessNetworkParadoxTool::default()),
     }
 }

@@ -437,6 +437,9 @@ inventory::submit! {
         display_name: "Hamiltonian Chaos Lab",
         domain: "chaos",
         tags: &["hamiltonian", "symplectic", "poincare", "kam", "pendulum", "nbody"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(HamiltonianChaosLab::default()),
     }
 }

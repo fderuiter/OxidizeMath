@@ -3,7 +3,7 @@
 use crate::tabs::{ExplorerTab, TabDescriptor};
 use eframe::egui;
 
-#[cfg(feature = "applied")]
+#[cfg(feature = "medicine")]
 pub mod cortical_morphometry;
 pub mod hodgkin_huxley;
 pub mod neural_network_viz;
@@ -58,6 +58,10 @@ impl ExplorerTab for NeuroscienceTab {
 inventory::submit! {
     TabDescriptor {
         id: "neuroscience",
+        display_name: "Neuroscience",
+        academic_domain: crate::app::AcademicDomain::Biology,
+        legacy_aliases: &[],
+        module_tokens: &[],
         order: 41,
         build: || Box::new(NeuroscienceTab::default()),
     }

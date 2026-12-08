@@ -376,6 +376,9 @@ inventory::submit! {
         display_name: "Riemann Integration",
         domain: "analysis",
         tags: &["quadrature", "simpson", "trapezoidal", "midpoint", "definite integral", "calculus"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(RiemannIntegrationTool::default()),
     }
 }

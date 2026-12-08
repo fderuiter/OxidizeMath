@@ -389,6 +389,9 @@ inventory::submit! {
         display_name: "Black Hole Geodesic Workbench",
         domain: "astrophysics",
         tags: &["astrophysics", "black-hole", "general-relativity", "geodesics", "lensing"],
+        legacy_aliases: &[],
+        module_tokens: &["general_relativity_geodesics", "general_relativity"],
+        default_priority: 1,
         build: || Box::new(BlackHoleGeodesicWorkbench::default()),
     }
 }

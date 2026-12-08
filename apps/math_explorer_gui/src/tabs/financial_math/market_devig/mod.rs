@@ -181,6 +181,9 @@ inventory::submit! {
         display_name: "Fair Odds & +EV Devigger",
         domain: "financial_math",
         tags: &["kelly", "devig", "shin", "odds", "ev"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(MarketDeviggingTool::default()),
     }
 }

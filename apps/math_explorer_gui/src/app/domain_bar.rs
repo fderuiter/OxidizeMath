@@ -116,7 +116,7 @@ pub fn poll_cross_tab_tool_handoffs(app: &mut MathExplorerApp, ctx: &egui::Conte
             if let Some(tab_idx) = app
                 .tabs
                 .iter()
-                .position(|t| t.name() == "Geometry & Topology")
+                .position(|t| t.url_slug() == "geometry_topology")
             {
                 select_primary_tab(app, ctx, tab_idx);
                 let _ = app.tabs[tab_idx].select_tool_by_name("VietorisRipsTool");
@@ -131,7 +131,7 @@ pub fn poll_cross_tab_tool_handoffs(app: &mut MathExplorerApp, ctx: &egui::Conte
             if let Some(tab_idx) = app
                 .tabs
                 .iter()
-                .position(|t| t.name() == "Geometry & Topology")
+                .position(|t| t.url_slug() == "geometry_topology")
             {
                 select_primary_tab(app, ctx, tab_idx);
                 let preset_json =
@@ -176,7 +176,7 @@ fn apply_elliptic_torus_handoff(
     let Some(tab_idx) = app
         .tabs
         .iter()
-        .position(|t| t.name() == payload.target.tab_name())
+        .position(|t| t.url_slug() == payload.target.tab_slug())
     else {
         return;
     };

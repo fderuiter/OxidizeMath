@@ -4,6 +4,8 @@
 //! backed by `nalgebra::DMatrix` and `nalgebra::DVector` under `alloc`/`no_std`.
 // [cite:engine_diffeq]
 
+#[cfg(feature = "linalg")]
+pub use crate::ekf::{FastEkf, MIN_COV_DIAG, MIN_MEASUREMENT_VARIANCE, rk4_step_with_jacobian};
 use crate::error::KalmanError;
 pub use crate::fast_cv::FastCvKalman;
 use nalgebra::{DMatrix, DVector, RealField};

@@ -6,10 +6,10 @@
 use crate::framework::bounded_drag_value;
 use eframe::egui;
 use egui_plot::{Bar, BarChart, Legend, Line, Plot, PlotPoints};
-use math_explorer::applied::win_ratio::probability_win_ratio::{
+use math_explorer::medicine::win_ratio::probability_win_ratio::{
     calculate_probability_win_ratio, ProbabilityWinRatioContext,
 };
-use math_explorer::applied::win_ratio::simulation::{win_ratio_parameter, SimulationParams};
+use math_explorer::medicine::win_ratio::simulation::{win_ratio_parameter, SimulationParams};
 
 use super::win_ratio_io::{CohortEvaluation, TierSpec};
 

@@ -484,6 +484,9 @@ inventory::submit! {
         display_name: "Potential Flow",
         domain: "fluid_dynamics",
         tags: &["laplace", "irrotational", "incompressible", "streamlines", "vortex"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(PotentialFlowTool::default()),
     }
 }

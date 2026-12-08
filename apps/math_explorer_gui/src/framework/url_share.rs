@@ -271,11 +271,7 @@ pub(in crate::framework) fn encode_share_fragment_for_tab(
 /// Encodes a full shareable web URL (`https://...#tab=...&tool=...&state=...`) for the active tool.
 #[cfg(test)]
 pub(in crate::framework) fn encode_share_url(fw: &SimulationFramework) -> Result<String, String> {
-    let tab_slug = if fw.domain == "biology" {
-        "morphogenesis"
-    } else {
-        fw.domain.as_str()
-    };
+    let tab_slug = crate::tab_metadata::resolve_canonical_slug(&fw.domain);
     let fragment = encode_share_fragment_for_tab(fw, tab_slug)?;
     Ok(crate::url_state::build_share_url_from_fragment(&fragment))
 }
@@ -285,11 +281,7 @@ pub(in crate::framework) fn encode_share_url(fw: &SimulationFramework) -> Result
 pub(in crate::framework) fn encode_single_pane_share_url(
     fw: &SimulationFramework,
 ) -> Result<String, String> {
-    let tab_slug = if fw.domain == "biology" {
-        "morphogenesis"
-    } else {
-        fw.domain.as_str()
-    };
+    let tab_slug = crate::tab_metadata::resolve_canonical_slug(&fw.domain);
     let params = export_workspace_share_url_params(fw, tab_slug)?;
     let fragment = crate::url_state::encode_single_pane_smart_fragment_from_params(&params)?;
     Ok(crate::url_state::build_share_url_from_fragment(&fragment))
@@ -421,32 +413,13 @@ fn compute_untracked_tool_url_digest(tool: &dyn super::InteractiveTool) -> u64 {
     hasher.finish()
 }
 
-fn legacy_aliases_for_tool(domain: &str, tool_id: &str) -> &'static [&'static str] {
-    match (domain, tool_id) {
-        ("paradox_lab", "ParrondoJumpRatchetTool") => &[
-            "ParrondoParadoxTool",
-            "Parrondo's Paradox",
-            "parrondo_s_paradox",
-            "parrondo-s-paradox",
-            "parrondos_paradox",
-        ],
-        ("financial_math", "ParrondoParadoxTool") => &[
-            "Parrondo's Paradox",
-            "parrondo_s_paradox",
-            "parrondo-s-paradox",
-            "parrondos_paradox",
-        ],
-        _ => &[],
-    }
-}
-
 pub(super) fn tool_matches_legacy_alias(
-    domain: &str,
+    _domain: &str,
     meta: &super::ToolMetadata,
     requested: &str,
 ) -> bool {
     let trimmed = requested.trim();
-    legacy_aliases_for_tool(domain, meta.id)
+    meta.legacy_aliases
         .iter()
         .any(|alias| alias.eq_ignore_ascii_case(trimmed))
 }
@@ -465,7 +438,7 @@ pub(super) fn tool_matches_domain_query(
 
 pub(super) fn lookup_saved_tool_state<'a>(
     saved: &'a std::collections::HashMap<String, String>,
-    domain: &str,
+    _domain: &str,
     meta: &super::ToolMetadata,
     runtime_name: &str,
 ) -> Option<&'a String> {
@@ -473,7 +446,7 @@ pub(super) fn lookup_saved_tool_state<'a>(
         .get(runtime_name)
         .or_else(|| saved.get(meta.id))
         .or_else(|| {
-            legacy_aliases_for_tool(domain, meta.id)
+            meta.legacy_aliases
                 .iter()
                 .find_map(|alias| saved.get(*alias))
         })

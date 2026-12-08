@@ -293,6 +293,9 @@ inventory::submit! {
         display_name: "Lifetime Estimator",
         domain: "battery_degradation",
         tags: &["battery", "cycle life", "end-of-life", "depth of discharge", "wohler", "longevity"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(LifetimeEstimatorTool::default()),
     }
 }

@@ -29,7 +29,7 @@ pub(crate) fn check_financial_math_tools(ctx: &egui::Context) {
     smoke_check_tool::<super::monte_carlo_workbench::MonteCarloWorkbenchTool>(ctx);
     smoke_check_tool::<super::portfolio_workbench::PortfolioCopulaWorkbenchTool>(ctx);
     smoke_check_tool::<super::tail_risk::TailRiskDrawdownTool>(ctx);
-    #[cfg(feature = "applied")]
+    #[cfg(feature = "finance")]
     smoke_check_tool::<super::markowitz::MarkowitzFrontierTool>(ctx);
 }
 
@@ -57,13 +57,13 @@ fn test_financial_math_tab_selects_market_pricing_tools() {
     assert!(tab.select_tool_by_name("Arbitrage, Dutching & Hedge"));
     assert!(tab.select_tool_by_name("Tail Risk & Drawdown"));
     assert!(tab.select_tool_by_name("Portfolio & Copula Risk Workbench"));
-    #[cfg(feature = "applied")]
+    #[cfg(feature = "finance")]
     assert!(tab.select_tool_by_name("Markowitz Efficient Frontier"));
     let saved = tab.save_state().expect("tab state serializes");
     tab.load_state(&saved);
 }
 
-#[cfg(feature = "applied")]
+#[cfg(feature = "finance")]
 #[test]
 fn test_financial_math_workbenches_deferred_csv_json_png_svg_exports() {
     for id in [

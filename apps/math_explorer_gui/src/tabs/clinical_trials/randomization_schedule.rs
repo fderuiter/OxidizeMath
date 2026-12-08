@@ -10,7 +10,7 @@ use crate::app::SemanticPalette;
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui;
 use egui_plot::{HLine, Legend, Line, LineStyle, Plot, PlotPoints};
-use math_explorer::applied::clinical_trials::design::{Group, Patient};
+use math_explorer::medicine::clinical_trials::design::{Group, Patient};
 use std::collections::HashMap;
 use std::fmt::Write as _;
 

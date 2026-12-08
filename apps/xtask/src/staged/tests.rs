@@ -300,6 +300,8 @@ const EXPECTED_WEB_CRATES: &[&str] = &[
     "domain_climate",
     "domain_engineering",
     "domain_epidemiology",
+    "domain_finance",
+    "domain_medicine",
     "domain_or",
     "domain_physics",
     "egui_plot",

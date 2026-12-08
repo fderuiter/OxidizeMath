@@ -9,7 +9,7 @@ use crate::framework::ToolMetadata;
 use eframe::egui;
 
 fn domains_match(a: &str, b: &str) -> bool {
-    a == b || (a == "biology" && b == "morphogenesis") || (a == "morphogenesis" && b == "biology")
+    crate::tab_metadata::domains_equivalent(a, b)
 }
 
 fn preset_to_card(p: &StarterPresetMetadata) -> StarterCard {
@@ -165,25 +165,9 @@ pub(crate) fn clear_gallery_filter_state(ctx: &egui::Context, modal_id: egui::Id
 
 /// Maps a tool/preset domain identifier to its top-level [`AcademicDomain`].
 pub fn card_academic_domain(domain: &str) -> AcademicDomain {
-    match domain {
-        "quantum" | "mri" | "fluid_dynamics" | "chaos" | "solid_state" | "medical"
-        | "astrophysics" | "optics" | "optics_waves" | "relativity" => AcademicDomain::Physics,
-        "analysis"
-        | "elliptic_curves"
-        | "number_theory"
-        | "geometry_topology"
-        | "graph_theory"
-        | "hyperbolic_geometry"
-        | "financial_math"
-        | "algorithmic_information"
-        | "stochastic_processes" => AcademicDomain::PureMath,
-        "biology" | "biochemical" | "morphogenesis" | "neuroscience" | "epidemiology" => {
-            AcademicDomain::Biology
-        }
-        "climate" => AcademicDomain::Climate,
-        "ai" => AcademicDomain::Ai,
-        _ => AcademicDomain::AppliedMath,
-    }
+    crate::tab_metadata::academic_domain_by_slug(domain)
+        .or_else(|| AcademicDomain::from_str(domain))
+        .unwrap_or(AcademicDomain::AppliedMath)
 }
 
 fn score_tool_association(best: &mut Option<usize>, tool_name: &str, query: &str) {

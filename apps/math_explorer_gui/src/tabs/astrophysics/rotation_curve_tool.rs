@@ -387,6 +387,9 @@ inventory::submit! {
         display_name: "Rotation Curve Explorer",
         domain: "astrophysics",
         tags: &["astrophysics", "dark-matter", "rotation-curves", "galaxies"],
+        legacy_aliases: &[],
+        module_tokens: &["dwarf_galaxy_empirical_dependencies", "engine_diffeq"],
+        default_priority: 1,
         build: || Box::new(RotationCurveExplorer::default()),
     }
 }

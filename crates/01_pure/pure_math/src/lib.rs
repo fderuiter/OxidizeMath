@@ -21,13 +21,13 @@ pub extern crate math_diagnostics as diagnostics;
 pub mod __doctest_facade {
     pub mod error {
         pub use crate::error::{
-            AmbsError, AnalysisError, BraidError, CopulaError, EllipticCurveError, EloError,
-            EvolutionError, FractranError, GameTheoryError, Glicko2Error, GraphTheoryError,
-            HyperbolicError, KellyError, KnotError, LaurentError, LinalgError, LinearAlgebraError,
-            MarketPricingError, MarkovError, MatchModelError, MonteCarloError, NumberTheoryError,
-            OptimizationError, OptionPricingError, OuError, PoissonError, PureMathError,
-            PureMathError as Error, QueueingError, RiskError, ScalarError, StochasticError,
-            Su11HyperbolicError, TdaError, TensorError, TransformError, WardropError, ZipError,
+            AmbsError, AnalysisError, BraidError, EllipticCurveError, EvolutionError,
+            FractranError, GameTheoryError, GraphTheoryError, HyperbolicError, KellyError,
+            KnotError, LaurentError, LinalgError, LinearAlgebraError, MarkovError, MatchModelError,
+            MonteCarloError, NumberTheoryError, OptimizationError, OuError, PoissonError,
+            PureMathError, PureMathError as Error, QueueingError, RiskError, ScalarError,
+            StochasticError, Su11HyperbolicError, TdaError, TensorError, TransformError,
+            WardropError, ZipError,
         };
         pub use math_commons::error::{
             ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, MathResult,

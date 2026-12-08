@@ -15,7 +15,7 @@ use super::simpson_paradox::{SimpsonParadoxConfig, SimpsonParadoxLab};
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
 use eframe::egui;
-use math_explorer::applied::clinical_trials::design::{
+use math_explorer::medicine::clinical_trials::design::{
     AllocationStrategy, BlockRandomizer, Group, SimpleRandomizer, StratifiedRandomizer,
 };
 use oxidize_core::rng::OxidizeRng;
@@ -428,6 +428,9 @@ inventory::submit! {
             "simpson",
             "rct",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(RandomizationTool::default()),
     }
 }

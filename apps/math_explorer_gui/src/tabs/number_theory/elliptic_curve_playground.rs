@@ -458,6 +458,9 @@ inventory::submit! {
         display_name: "Elliptic Curve Playground",
         domain: "number_theory",
         tags: &["elliptic curve", "finite field", "torus", "hasse bound", "frobenius trace"],
+        legacy_aliases: &[],
+        module_tokens: &["modular_polynomials_review", "hurwitz_kronecker"],
+        default_priority: 1,
         build: || Box::new(EllipticCurvePlayground::default()),
     }
 }

@@ -9,10 +9,16 @@ pub struct ToolMetadata {
     pub id: &'static str,
     /// Human-readable display title shown in the sub-tool picker and command palette.
     pub display_name: &'static str,
-    /// Parent domain tab title owning this interactive tool.
+    /// Parent domain tab slug owning this interactive tool.
     pub domain: &'static str,
     /// Searchable domain and topic keywords used by the command palette and gallery.
     pub tags: &'static [&'static str],
+    /// Historical tool IDs or display names accepted when restoring legacy URLs and `.mws` files.
+    pub legacy_aliases: &'static [&'static str],
+    /// Explicit `traceability.toml` module tokens linking this tool to papers and maturity tiers.
+    pub module_tokens: &'static [&'static str],
+    /// Primary sort priority within the parent tab (`0` = default initial tool, `1` = standard).
+    pub default_priority: u8,
     /// Zero-argument constructor creating a default instance of the tool.
     pub build: fn() -> Box<dyn InteractiveTool>,
 }
@@ -387,25 +393,8 @@ fn sorted_domain_tools(domain: &str) -> Vec<&'static super::ToolMetadata> {
     let mut available_tools: Vec<&'static super::ToolMetadata> =
         inventory::iter::<super::ToolMetadata>
             .into_iter()
-            .filter(|t| t.domain == domain)
+            .filter(|t| crate::tab_metadata::domains_equivalent(t.domain, domain))
             .collect();
-    available_tools.sort_by_key(|t| (default_tool_priority(domain, t.id), t.display_name, t.id));
+    available_tools.sort_by_key(|t| (t.default_priority, t.display_name, t.id));
     available_tools
-}
-
-fn default_tool_priority(domain: &str, id: &str) -> u8 {
-    match (domain, id) {
-        ("quantum", "WaveSimulator")
-        | ("solid_state", "IsingModelTool")
-        | ("biology", "MorphogenesisTool")
-        | ("medical", "DoseCalculationTool")
-        | ("optics", "CausticsRayBenchTool")
-        | ("relativity", "GeodesicPlaygroundTool")
-        | ("elliptic_curves", "WeierstrassPlaygroundTool")
-        | ("clinical_trials", "PharmacokineticsTool")
-        | ("epidemiology", "SirTool")
-        | ("biochemical", "BiochemicalDynamicsTool")
-        | ("ai", "LossLandscapeTool") => 0,
-        _ => 1,
-    }
 }

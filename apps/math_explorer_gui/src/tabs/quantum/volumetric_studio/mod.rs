@@ -460,6 +460,9 @@ inventory::submit! {
             "schwarz-p",
             "csg",
         ],
+        legacy_aliases: &[],
+        module_tokens: &["isosurface_extraction", "gaussian_splatting"],
+        default_priority: 1,
         build: || Box::new(VolumetricFieldStudioTool::default()),
     }
 }

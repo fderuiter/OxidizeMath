@@ -1,7 +1,4 @@
-use super::{
-    ClinicalTrialError, EngineeringError, GameTheoryError, IsosurfaceError, KalmanError, LoraError,
-    PharmacokineticsError, PortfolioError, VoxelGridError,
-};
+use super::{GameTheoryError, IsosurfaceError, KalmanError, VoxelGridError};
 use engine_linalg::LinalgError;
 use engine_opt::error::{FitError, OptError};
 use math_commons::error::{
@@ -19,24 +16,9 @@ use thiserror::Error;
 #[non_exhaustive]
 #[derive(Debug, Error)]
 pub enum AppliedError {
-    /// Clinical trial design or analysis error.
-    #[error("{0}")]
-    ClinicalTrial(#[from] ClinicalTrialError),
-    /// Engineering calculation error.
-    #[error("{0}")]
-    Engineering(#[from] EngineeringError),
     /// Isosurface extraction error.
     #[error("{0}")]
     Isosurface(#[from] IsosurfaceError),
-    /// LoRA module ensemble error.
-    #[error("{0}")]
-    Lora(#[from] LoraError),
-    /// Pharmacokinetics modeling error.
-    #[error("{0}")]
-    Pharmacokinetics(#[from] PharmacokineticsError),
-    /// Markowitz mean-variance portfolio optimization error.
-    #[error("{0}")]
-    Portfolio(#[from] PortfolioError),
     /// Volumetric voxel grid construction error.
     #[error("{0}")]
     VoxelGrid(#[from] VoxelGridError),
@@ -195,12 +177,7 @@ impl AppliedError {
     #[verified_engine::verified]
     fn as_diagnostic(&self) -> &dyn Diagnostic {
         match self {
-            Self::ClinicalTrial(err) => err,
-            Self::Engineering(err) => err,
             Self::Isosurface(err) => err,
-            Self::Lora(err) => err,
-            Self::Pharmacokinetics(err) => err,
-            Self::Portfolio(err) => err,
             Self::VoxelGrid(err) => err,
             Self::Math(err) => err,
             Self::MathCommons(err) => err,

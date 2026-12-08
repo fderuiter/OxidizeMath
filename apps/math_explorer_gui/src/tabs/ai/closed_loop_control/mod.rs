@@ -299,6 +299,9 @@ inventory::submit! {
         display_name: "Closed-Loop EKF Control",
         domain: "ai",
         tags: &["ekf", "kalman", "grpo", "q-learning", "control", "lorenz", "seir", "pharmacokinetics"],
+        legacy_aliases: &[],
+        module_tokens: &["grpo"],
+        default_priority: 1,
         build: || Box::new(ClosedLoopControlTool::default()),
     }
 }

@@ -517,6 +517,38 @@
       "signature": "pub enum ShaderTarget"
     }
   ],
+  "math_commons:src/bareiss.rs": [
+    {
+      "signature": "pub enum IntBareissError"
+    },
+    {
+      "signature": "pub fn bareiss_determinant_in_place < R , Row , E > (_ : & mut [Row] , _ : usize) -> Result < R , E > where R : BareissRing < E > , Row : AsRef < [R] > + AsMut < [R] > ,"
+    },
+    {
+      "signature": "pub trait BareissRing < E > : Sized + Clone"
+    },
+    {
+      "signature": "pub trait BareissRing < E > { fn is_zero (& self) -> bool }"
+    },
+    {
+      "signature": "pub trait BareissRing < E > { fn one () -> Self }"
+    },
+    {
+      "signature": "pub trait BareissRing < E > { fn try_exact_div (& self , _ : & Self) -> Result < Self , E > }"
+    },
+    {
+      "signature": "pub trait BareissRing < E > { fn try_mul (& self , _ : & Self) -> Result < Self , E > }"
+    },
+    {
+      "signature": "pub trait BareissRing < E > { fn try_neg (& self) -> Result < Self , E > }"
+    },
+    {
+      "signature": "pub trait BareissRing < E > { fn try_sub (& self , _ : & Self) -> Result < Self , E > }"
+    },
+    {
+      "signature": "pub trait BareissRing < E > { fn zero () -> Self }"
+    }
+  ],
   "math_commons:src/constants.rs": [
     {
       "signature": "pub const C : f64"
@@ -600,6 +632,9 @@
     },
     {
       "signature": "pub use crate :: ast :: ShaderEmitError"
+    },
+    {
+      "signature": "pub use crate :: bareiss :: IntBareissError"
     },
     {
       "signature": "pub use crate :: transforms :: TransformError"

@@ -250,6 +250,9 @@ inventory::submit! {
         display_name: "Tail Risk & Drawdown",
         domain: "financial_math",
         tags: &["risk", "var", "cvar", "drawdown", "sharpe"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(TailRiskDrawdownTool::default()),
     }
 }

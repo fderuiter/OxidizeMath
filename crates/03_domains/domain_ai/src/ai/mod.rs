@@ -98,6 +98,10 @@ pub mod activations;
 pub mod calibration;
 pub mod deep_learning_theory;
 pub mod gaussian_splatting;
+/// Group Relative Policy Optimization (GRPO) reinforcement learning controller.
+pub mod grpo;
+/// LoRA adapter ensemble merging and optimization (`LoraHub`).
+pub mod lorahub;
 /// Loss functions, analytical gradients, and first-order optimizer re-exports.
 pub mod optimization;
 pub mod reinforcement_learning;

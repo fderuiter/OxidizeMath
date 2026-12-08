@@ -5,11 +5,11 @@ pub mod mpc;
 pub use mpc::MpcController;
 
 use super::state::ClosedLoopState;
+pub use math_explorer::ai::grpo::{
+    GrpoController, GrpoUpdateParams, GRPO_GROUP_SIZE, ROLLOUT_HORIZON,
+};
 use math_explorer::ai::reinforcement_learning::{
     DiscreteAction, DiscreteState, EpsilonGreedy, FixedArrayQFunction, QLearningAgent,
-};
-pub use math_explorer::applied::grpo::{
-    GrpoController, GrpoUpdateParams, GRPO_GROUP_SIZE, ROLLOUT_HORIZON,
 };
 use math_explorer::primitives::UnitInterval;
 use math_explorer::rng::OxidizeRng;

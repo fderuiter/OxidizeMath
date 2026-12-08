@@ -1,7 +1,7 @@
 //! State persistence, universe mutators, theory metadata, and starter preset for [`super::MarkowitzFrontierTool`].
 
 use super::MarkowitzFrontierTool;
-use math_explorer::applied::portfolio::{PortfolioSpec, MAX_PORTFOLIO_ASSETS};
+use math_explorer::finance::portfolio::{PortfolioSpec, MAX_PORTFOLIO_ASSETS};
 
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -6,6 +6,8 @@
 
 /// Submodule providing `bessel` types, traits, and algorithms.
 pub mod bessel;
+/// Pure-Rust continuous probability distribution evaluators (`Normal`, `ChiSquared`, `StudentsT`).
+pub mod distributions;
 /// Submodule providing `gamma_beta` types, traits, and algorithms.
 pub mod gamma_beta;
 /// Submodule providing `legendre` types, traits, and algorithms.

@@ -6,7 +6,7 @@
 //! - FreeSurfer morphometry and group GLM overlays (`applied`).
 
 use super::super::surface_brush::{apply_geodesic_kernel, GeodesicBrushStroke};
-#[cfg(feature = "applied")]
+#[cfg(feature = "medicine")]
 use super::freesurfer_overlay::FreeSurferMorphometryState;
 use super::mesh_gen::{recompute_vertex_normals, ManifoldGeometry};
 #[cfg(feature = "biology")]
@@ -46,7 +46,7 @@ pub struct RiemannianSimulationEngine {
     #[cfg(feature = "biology")]
     hh_pulse_frames_remaining: u8,
     mcf_flow: MeanCurvatureFlow,
-    #[cfg(feature = "applied")]
+    #[cfg(feature = "medicine")]
     pub freesurfer: FreeSurferMorphometryState,
     #[cfg(feature = "biology")]
     schnakenberg: TuringSystem<2, SchnakenbergKinetics, CotangentMeshDiffusion>,
@@ -72,7 +72,7 @@ impl RiemannianSimulationEngine {
         let (chart_err, cursor_lb, heat_peak) =
             evaluate_analytical_chart_verification(geom, cfg, cursor_vertex);
 
-        #[cfg(feature = "applied")]
+        #[cfg(feature = "medicine")]
         let freesurfer = FreeSurferMorphometryState::build(geom, cfg, cursor_vertex);
 
         #[cfg(feature = "biology")]
@@ -81,9 +81,9 @@ impl RiemannianSimulationEngine {
         let gray_scott = build_gray_scott_system(geom, cfg);
         #[cfg(feature = "biology")]
         let cortical_sheet = {
-            #[cfg(feature = "applied")]
+            #[cfg(feature = "medicine")]
             let thick_slice: &[f64] = &freesurfer.thickness_mm;
-            #[cfg(not(feature = "applied"))]
+            #[cfg(not(feature = "medicine"))]
             let thick_slice: &[f64] = &[];
             build_cortical_sheet(geom, cfg, thick_slice)
         };
@@ -100,7 +100,7 @@ impl RiemannianSimulationEngine {
             #[cfg(feature = "biology")]
             hh_pulse_frames_remaining: 10,
             mcf_flow,
-            #[cfg(feature = "applied")]
+            #[cfg(feature = "medicine")]
             freesurfer,
             #[cfg(feature = "biology")]
             schnakenberg,
@@ -136,7 +136,7 @@ impl RiemannianSimulationEngine {
                     .copy_from_slice(self.cortical_sheet.potentials());
             }
             PdeRegime::FreeSurferMorphometryGlm => {
-                #[cfg(feature = "applied")]
+                #[cfg(feature = "medicine")]
                 self.freesurfer
                     .write_overlay(cfg.overlay, &mut self.scalar_field);
             }
@@ -153,7 +153,7 @@ impl RiemannianSimulationEngine {
         let (_err, lb_val, _peak) =
             evaluate_analytical_chart_verification(geom, cfg, cursor_vertex);
         self.cursor_beltrami_val = lb_val;
-        #[cfg(feature = "applied")]
+        #[cfg(feature = "medicine")]
         self.freesurfer.refresh_cursor_probe(cursor_vertex);
     }
 
@@ -184,9 +184,9 @@ impl RiemannianSimulationEngine {
                 self.step_biology_regime(cfg);
             }
             PdeRegime::FreeSurferMorphometryGlm => {
-                #[cfg(feature = "applied")]
+                #[cfg(feature = "medicine")]
                 self.step_freesurfer_regime(geom, cfg, cursor_vertex);
-                #[cfg(not(feature = "applied"))]
+                #[cfg(not(feature = "medicine"))]
                 let _ = cursor_vertex;
             }
         }
@@ -217,7 +217,7 @@ impl RiemannianSimulationEngine {
         }
     }
 
-    #[cfg(feature = "applied")]
+    #[cfg(feature = "medicine")]
     fn step_freesurfer_regime(
         &mut self,
         geom: &ManifoldGeometry,
@@ -308,7 +308,7 @@ impl RiemannianSimulationEngine {
                 self.apply_biology_brush(geom, cfg, stroke);
             }
             PdeRegime::FreeSurferMorphometryGlm => {
-                #[cfg(feature = "applied")]
+                #[cfg(feature = "medicine")]
                 self.apply_freesurfer_brush(geom, cfg, stroke);
             }
         }
@@ -385,7 +385,7 @@ impl RiemannianSimulationEngine {
         }
     }
 
-    #[cfg(feature = "applied")]
+    #[cfg(feature = "medicine")]
     fn apply_freesurfer_brush(
         &mut self,
         geom: &ManifoldGeometry,

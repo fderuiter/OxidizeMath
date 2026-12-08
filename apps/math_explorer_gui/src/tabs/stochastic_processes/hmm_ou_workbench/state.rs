@@ -125,6 +125,9 @@ inventory::submit! {
         display_name: "HMM & OU Calibration",
         domain: "stochastic_processes",
         tags: &["hmm", "viterbi", "baum-welch", "ornstein-uhlenbeck", "sde", "calibration"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(HmmOuWorkbenchTool::default()),
     }
 }

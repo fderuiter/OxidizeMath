@@ -135,6 +135,10 @@ impl ExplorerTab for MriTab {
 inventory::submit! {
     TabDescriptor {
         id: "mri",
+        display_name: "MRI Physics",
+        academic_domain: crate::app::AcademicDomain::Physics,
+        legacy_aliases: &[],
+        module_tokens: &["mri"],
         order: 11,
         build: || Box::new(MriTab::default()),
     }

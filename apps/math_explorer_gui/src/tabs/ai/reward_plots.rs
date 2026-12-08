@@ -349,6 +349,9 @@ inventory::submit! {
             "policy",
             "sonification",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(RewardPlotsTool::default()),
     }
 }
