@@ -4,7 +4,7 @@
 use super::{FiniteDifference2D, SpatialDiffusion};
 use crate::biology::diffusion::fd2d::geometry::GeometryStrategy;
 use crate::biology::morphogenesis::reaction::ReactionKinetics;
-use crate::biology::reaction_diffusion::{ChemicalState, DiffusionModel};
+use crate::biology::reaction_diffusion::{ChemicalState, DiffusionModel, ReactionDiffusionError};
 use engine_pde::FusedStencilStepper;
 
 /// Discrete boundary/source role assigned to a 2D reaction-diffusion lattice cell.
@@ -59,14 +59,11 @@ impl CellMask2D {
         height: usize,
     ) -> Result<Self, crate::biology::reaction_diffusion::ReactionDiffusionError> {
         if width == 0 || height == 0 {
-            return Err(crate::biology::reaction_diffusion::ReactionDiffusionError::ZeroGridSize);
+            return Err(ReactionDiffusionError::ZeroGridSize);
         }
-        let len = width.checked_mul(height).ok_or(
-            crate::biology::reaction_diffusion::ReactionDiffusionError::GridDimensionsOverflow {
-                width,
-                height,
-            },
-        )?;
+        let len = width
+            .checked_mul(height)
+            .ok_or(ReactionDiffusionError::GridDimensionsOverflow { width, height })?;
         Ok(Self {
             width,
             height,
@@ -162,12 +159,10 @@ impl CellMask2D {
     ) -> Result<(), crate::biology::reaction_diffusion::ReactionDiffusionError> {
         let expected = self.roles.len();
         if bytes.len() != expected {
-            return Err(
-                crate::biology::reaction_diffusion::ReactionDiffusionError::CellMaskLengthMismatch {
-                    expected,
-                    actual: bytes.len(),
-                },
-            );
+            return Err(ReactionDiffusionError::CellMaskLengthMismatch {
+                expected,
+                actual: bytes.len(),
+            });
         }
         for (dst, &code) in self.roles.iter_mut().zip(bytes.iter()) {
             *dst = ReactionCellRole::from_u8(code) as u8;
@@ -263,6 +258,19 @@ pub struct MaskedFiniteDifference2D {
     pub mask: CellMask2D,
 }
 
+pub(super) use super::{bounded_cfl_substeps, is_reflective_for_species};
+
+const MAX_MASKED_SUBSTEPS: usize = 128;
+
+#[derive(Clone, Copy)]
+struct FreeCellCtx {
+    idx: usize,
+    nb: [usize; 4],
+    inv_dx_sq: f64,
+    inv_dy_sq: f64,
+    dt: f64,
+}
+
 impl MaskedFiniteDifference2D {
     /// Creates a masked 2D finite-difference operator matching `base`'s grid dimensions.
     #[verified_engine::verified]
@@ -277,11 +285,53 @@ impl MaskedFiniteDifference2D {
 
     #[inline]
     #[verified_engine::verified]
-    fn neighbor_val(&self, slice: &[f64], center_val: f64, nb_idx: usize) -> f64 {
-        if self.mask.roles[nb_idx] == ReactionCellRole::ZeroFluxWall as u8 {
-            center_val
+    fn neighbor_val(&self, slice: &[f64], u_c: f64, nb_idx: usize, s: usize, n: usize) -> f64 {
+        if is_reflective_for_species(self.mask.roles[nb_idx], s, n) {
+            u_c
         } else {
             slice[nb_idx]
+        }
+    }
+
+    #[inline]
+    #[verified_engine::verified]
+    fn cell_laplacian(
+        &self,
+        slice: &[f64],
+        u_c: f64,
+        nb: [usize; 4],
+        inv_sq: (f64, f64),
+        species_info: (usize, usize),
+    ) -> f64 {
+        let (s, n) = species_info;
+        let u_l = self.neighbor_val(slice, u_c, nb[0], s, n);
+        let u_r = self.neighbor_val(slice, u_c, nb[1], s, n);
+        let u_u = self.neighbor_val(slice, u_c, nb[2], s, n);
+        let u_d = self.neighbor_val(slice, u_c, nb[3], s, n);
+        ((u_l - u_c) + (u_r - u_c)) * inv_sq.0 + ((u_u - u_c) + (u_d - u_c)) * inv_sq.1
+    }
+
+    #[inline]
+    #[verified_engine::verified]
+    fn step_free_cell<const N: usize, K: ReactionKinetics<N>>(
+        &self,
+        state: &[&[f64]; N],
+        next_state: &mut [&mut [f64]; N],
+        ctx: FreeCellCtx,
+        coeffs: [f64; N],
+        kinetics: &K,
+    ) {
+        let mut curr = [0.0; N];
+        for s in 0..N {
+            curr[s] = state[s][ctx.idx];
+        }
+        let rates = kinetics.reaction_at(ctx.idx, curr);
+        let inv_sq = (ctx.inv_dx_sq, ctx.inv_dy_sq);
+        for s in 0..N {
+            let u_c = curr[s];
+            let lap = self.cell_laplacian(state[s], u_c, ctx.nb, inv_sq, (s, N));
+            let diff = coeffs[s].max(0.0) * lap;
+            next_state[s][ctx.idx] = u_c + ctx.dt * (diff + rates[s]);
         }
     }
 }
@@ -295,29 +345,30 @@ impl DiffusionModel for MaskedFiniteDifference2D {
         }
         let w = *self.base.geometry.width;
         let h = *self.base.geometry.height;
-        let inv_dx_sq = 1.0 / (*self.base.geometry.dx() * *self.base.geometry.dx());
-        let inv_dy_sq = 1.0 / (*self.base.geometry.dy() * *self.base.geometry.dy());
-
-        for (s, &coeff) in coeffs.iter().enumerate().take(state.num_species()) {
+        let inv_sq = (
+            1.0 / (*self.base.geometry.dx() * *self.base.geometry.dx()),
+            1.0 / (*self.base.geometry.dy() * *self.base.geometry.dy()),
+        );
+        let num_species = state.num_species();
+        for (s, &coeff) in coeffs.iter().enumerate().take(num_species) {
             let src = state.species(s);
             let dst = out.species_mut(s);
-            let cx = coeff * inv_dx_sq;
-            let cy = coeff * inv_dy_sq;
             for y in 0..h {
-                let y_u = y.saturating_sub(1);
-                let y_d = (y + 1).min(h - 1);
+                let (y_u, y_d) = (y.saturating_sub(1), (y + 1).min(h - 1));
                 for x in 0..w {
                     let idx = y * w + x;
-                    if self.mask.roles[idx] == ReactionCellRole::ZeroFluxWall as u8 {
+                    if is_reflective_for_species(self.mask.roles[idx], s, num_species) {
                         dst[idx] = 0.0;
                         continue;
                     }
-                    let u_c = src[idx];
-                    let u_l = self.neighbor_val(src, u_c, y * w + x.saturating_sub(1));
-                    let u_r = self.neighbor_val(src, u_c, y * w + (x + 1).min(w - 1));
-                    let u_u = self.neighbor_val(src, u_c, y_u * w + x);
-                    let u_d = self.neighbor_val(src, u_c, y_d * w + x);
-                    dst[idx] = (u_l + u_r - 2.0 * u_c) * cx + (u_u + u_d - 2.0 * u_c) * cy;
+                    let nb = [
+                        y * w + x.saturating_sub(1),
+                        y * w + (x + 1).min(w - 1),
+                        y_u * w + x,
+                        y_d * w + x,
+                    ];
+                    dst[idx] =
+                        coeff * self.cell_laplacian(src, src[idx], nb, inv_sq, (s, num_species));
                 }
             }
         }
@@ -327,6 +378,18 @@ impl DiffusionModel for MaskedFiniteDifference2D {
 impl<const N: usize> SpatialDiffusion<N> for MaskedFiniteDifference2D {
     fn stepper(&self) -> FusedStencilStepper {
         <FiniteDifference2D as SpatialDiffusion<N>>::stepper(&self.base)
+    }
+
+    #[verified_engine::verified]
+    fn explicit_substep_plan(&self, dt: f64, coeffs: [f64; N]) -> (usize, f64) {
+        if !self.mask.has_active {
+            return (1, dt);
+        }
+        let max_d = coeffs.iter().fold(0.0_f64, |acc, &c| acc.max(c.max(0.0)));
+        let dx = *self.base.geometry.dx();
+        let dy = *self.base.geometry.dy();
+        let max_rate = 2.0 * max_d * (1.0 / (dx * dx) + 1.0 / (dy * dy));
+        bounded_cfl_substeps(dt, max_rate, MAX_MASKED_SUBSTEPS)
     }
 
     #[verified_engine::verified]
@@ -343,21 +406,17 @@ impl<const N: usize> SpatialDiffusion<N> for MaskedFiniteDifference2D {
                 .step_fused(state, next_state, dt, coeffs, kinetics);
             return;
         }
-        let w = *self.base.geometry.width;
-        let h = *self.base.geometry.height;
+        let (w, h) = (*self.base.geometry.width, *self.base.geometry.height);
         if N == 0 || w == 0 || h == 0 {
             return;
         }
         let inv_dx_sq = 1.0 / (*self.base.geometry.dx() * *self.base.geometry.dx());
         let inv_dy_sq = 1.0 / (*self.base.geometry.dy() * *self.base.geometry.dy());
-
         for y in 0..h {
-            let y_u = y.saturating_sub(1);
-            let y_d = (y + 1).min(h - 1);
+            let (y_u, y_d) = (y.saturating_sub(1), (y + 1).min(h - 1));
             for x in 0..w {
                 let idx = y * w + x;
-                let role = ReactionCellRole::from_u8(self.mask.roles[idx]);
-                match role {
+                match ReactionCellRole::from_u8(self.mask.roles[idx]) {
                     ReactionCellRole::ZeroFluxWall | ReactionCellRole::Sink => {
                         for next_s in next_state.iter_mut().take(N) {
                             next_s[idx] = 0.0;
@@ -366,42 +425,35 @@ impl<const N: usize> SpatialDiffusion<N> for MaskedFiniteDifference2D {
                     ReactionCellRole::EmitterU => {
                         next_state[0][idx] = self.mask.emitter_u_level;
                         for s in 1..N {
-                            next_state[s][idx] = state[s][idx].clamp(0.0, 2.5);
+                            next_state[s][idx] = state[s][idx];
                         }
                     }
                     ReactionCellRole::EmitterV => {
                         if N > 1 {
-                            next_state[0][idx] = state[0][idx].clamp(0.0, 2.5);
+                            next_state[0][idx] = state[0][idx];
                             next_state[1][idx] = self.mask.emitter_v_level;
                             for s in 2..N {
-                                next_state[s][idx] = state[s][idx].clamp(0.0, 2.5);
+                                next_state[s][idx] = state[s][idx];
                             }
                         } else {
                             next_state[0][idx] = self.mask.emitter_v_level;
                         }
                     }
                     ReactionCellRole::Free => {
-                        let mut curr = [0.0; N];
-                        for s in 0..N {
-                            curr[s] = state[s][idx];
-                        }
-                        let rates = kinetics.reaction_at(idx, curr);
-                        for s in 0..N {
-                            let u_c = curr[s];
-                            let u_l = self.neighbor_val(state[s], u_c, y * w + x.saturating_sub(1));
-                            let u_r = self.neighbor_val(state[s], u_c, y * w + (x + 1).min(w - 1));
-                            let u_u = self.neighbor_val(state[s], u_c, y_u * w + x);
-                            let u_d = self.neighbor_val(state[s], u_c, y_d * w + x);
-                            let d_s = coeffs[s].max(0.0);
-                            let nb_flux = d_s * ((u_l + u_r) * inv_dx_sq + (u_u + u_d) * inv_dy_sq);
-                            let alpha = 2.0 * dt * d_s * (inv_dx_sq + inv_dy_sq);
-                            let rate = rates[s];
-                            next_state[s][idx] = if rate < 0.0 && u_c > 1e-12 {
-                                (u_c + dt * nb_flux) / (1.0 + alpha + dt * (-rate / u_c))
-                            } else {
-                                (u_c + dt * (nb_flux + rate)) / (1.0 + alpha)
-                            };
-                        }
+                        let nb = [
+                            y * w + x.saturating_sub(1),
+                            y * w + (x + 1).min(w - 1),
+                            y_u * w + x,
+                            y_d * w + x,
+                        ];
+                        let ctx = FreeCellCtx {
+                            idx,
+                            nb,
+                            inv_dx_sq,
+                            inv_dy_sq,
+                            dt,
+                        };
+                        self.step_free_cell(&state, &mut next_state, ctx, coeffs, kinetics);
                     }
                 }
             }
@@ -417,28 +469,28 @@ impl<const N: usize> SpatialDiffusion<N> for MaskedFiniteDifference2D {
             self.base.map_diffusion(state, coeffs, op);
             return;
         }
-        let w = *self.base.geometry.width;
-        let h = *self.base.geometry.height;
-        let inv_dx_sq = 1.0 / (*self.base.geometry.dx() * *self.base.geometry.dx());
-        let inv_dy_sq = 1.0 / (*self.base.geometry.dy() * *self.base.geometry.dy());
+        let (w, h) = (*self.base.geometry.width, *self.base.geometry.height);
+        let inv_sq = (
+            1.0 / (*self.base.geometry.dx() * *self.base.geometry.dx()),
+            1.0 / (*self.base.geometry.dy() * *self.base.geometry.dy()),
+        );
         for y in 0..h {
-            let y_u = y.saturating_sub(1);
-            let y_d = (y + 1).min(h - 1);
+            let (y_u, y_d) = (y.saturating_sub(1), (y + 1).min(h - 1));
             for x in 0..w {
                 let idx = y * w + x;
+                let nb = [
+                    y * w + x.saturating_sub(1),
+                    y * w + (x + 1).min(w - 1),
+                    y_u * w + x,
+                    y_d * w + x,
+                ];
                 let mut curr = [0.0; N];
                 let mut diffs = [0.0; N];
-                if self.mask.roles[idx] != ReactionCellRole::ZeroFluxWall as u8 {
-                    for s in 0..N {
-                        let u_c = state[s][idx];
-                        let u_l = self.neighbor_val(state[s], u_c, y * w + x.saturating_sub(1));
-                        let u_r = self.neighbor_val(state[s], u_c, y * w + (x + 1).min(w - 1));
-                        let u_u = self.neighbor_val(state[s], u_c, y_u * w + x);
-                        let u_d = self.neighbor_val(state[s], u_c, y_d * w + x);
-                        curr[s] = u_c;
-                        diffs[s] = coeffs[s]
-                            * ((u_l + u_r - 2.0 * u_c) * inv_dx_sq
-                                + (u_u + u_d - 2.0 * u_c) * inv_dy_sq);
+                for s in 0..N {
+                    curr[s] = state[s][idx];
+                    if !is_reflective_for_species(self.mask.roles[idx], s, N) {
+                        diffs[s] =
+                            coeffs[s] * self.cell_laplacian(state[s], curr[s], nb, inv_sq, (s, N));
                     }
                 }
                 op(idx, curr, diffs);
