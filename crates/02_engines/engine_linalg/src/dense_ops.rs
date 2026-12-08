@@ -23,7 +23,16 @@ use alloc::vec::Vec;
 use math_scalars::{DenseMatrix, DenseVector};
 
 /// Solves $A x = b$ for square $A$ using partial-pivoting LU factorization.
-/// `[cite:engine_linalg]`
+///
+/// Reference: Higham (2002), DOI: 10.1137/1.9780898718027;
+/// [`docs/math_specs/engine_linalg.md`](../../../../docs/math_specs/engine_linalg.md). `[cite:engine_linalg]`
+///
+/// # Stability
+/// Partial row pivoting bounds $|L_{ij}| \le 1$ and rejects singular pivots within componentwise
+/// elimination roundoff noise $O(n\,\varepsilon_{\text{mach}}\sum_{p < k}|L_{ip}||U_{pk}|)$.
+///
+/// # Domain of Validity
+/// Requires square finite nonsingular `a` (`n x n`) and finite `b` of length `n`.
 pub fn solve_linear_system_dense<T: Scalar>(
     a: &DenseMatrix<T>,
     b: &DenseVector<T>,
@@ -81,7 +90,16 @@ pub fn cholesky_factor_dense<T: Scalar>(a: &DenseMatrix<T>) -> Result<DenseMatri
 }
 
 /// Solves a symmetric positive-definite system $A x = b$ via Cholesky factorization.
-/// `[cite:engine_linalg]`
+///
+/// Reference: Golub & Van Loan (2013), *Matrix Computations*, DOI: 10.56021/9781421407944;
+/// [`docs/math_specs/engine_linalg.md`](../../../../docs/math_specs/engine_linalg.md). `[cite:engine_linalg]`
+///
+/// # Stability
+/// Backward-stable with normwise backward error $\|\Delta A\|_2 / \|A\|_2 = O(n\,\varepsilon_{\text{mach}})$
+/// and zero pivot growth on symmetric positive-definite matrices.
+///
+/// # Domain of Validity
+/// Requires square finite symmetric positive-definite `a` (`n x n`) and finite `b` of length `n`.
 pub fn cholesky_solve_dense<T: Scalar>(
     a: &DenseMatrix<T>,
     b: &DenseVector<T>,
@@ -206,7 +224,16 @@ pub fn least_squares_dense<T: Scalar>(
 }
 
 /// Solves Tikhonov ridge regression $\min_x \|A x - b\|_2^2 + \lambda^2 \|x\|_2^2$.
-/// `[cite:advanced_linear_algebra]`
+///
+/// Reference: Golub, Hansen, & O'Leary (1999), DOI: 10.1137/S0895479897326432;
+/// [`docs/math_specs/engine_linalg.md`](../../../../docs/math_specs/engine_linalg.md). `[cite:advanced_linear_algebra]`
+///
+/// # Stability
+/// Spectral filter weights $\sigma_i / (\sigma_i^2 + \lambda^2)$ are bounded by $1 / (2\lambda)$ for
+/// $\lambda > 0$ and truncate $\sigma_i \le \max(m,n)\varepsilon_{\text{mach}}\sigma_1$ when $\lambda = 0$.
+///
+/// # Domain of Validity
+/// Requires finite `a` (`m x n`), finite `b` of length `m`, and finite regularization `lambda >= 0`.
 pub fn tikhonov_solve_dense<T: Scalar>(
     a: &DenseMatrix<T>,
     b: &DenseVector<T>,

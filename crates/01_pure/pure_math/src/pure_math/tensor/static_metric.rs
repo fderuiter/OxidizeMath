@@ -1,7 +1,7 @@
 //! Stack-allocated metric tensors and zero-heap-allocation Christoffel symbols.
 //!
 //! Provides [`StaticMetric`] and [`static_christoffel_symbols`] backed by fixed-size
-//! `nalgebra` [`StaticVec`] and [`StaticMat`] types so geodesic solvers can run inside
+//! `math_scalars` [`math_scalars::StaticVec`] and [`math_scalars::StaticMat`] types so geodesic solvers can run inside
 //! allocation-locked WebAssembly and verification loops.
 
 use math_scalars::{StaticMat as SMatrix, StaticVec as SVector};
@@ -241,7 +241,7 @@ fn compute_metric_partials<M: StaticMetric<N> + ?Sized, const N: usize>(
 }
 
 /// Computes Christoffel symbols $\Gamma^\mu_{\alpha\beta}(x)$ via second-order central
-/// differences using exclusively stack-allocated [`StaticVec`] and [`StaticMat`] buffers.
+/// differences using exclusively stack-allocated [`math_scalars::StaticVec`] and [`math_scalars::StaticMat`] buffers.
 ///
 /// Formula:
 /// $$\Gamma^\mu_{\alpha\beta} = \frac{1}{2} g^{\mu\nu} \left(

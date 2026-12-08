@@ -3,6 +3,7 @@
 //! for [`DenseMatrix`] and [`DenseVector`].
 
 use super::{DenseMatrix, DenseVector};
+use crate::linalg_error::LinalgError;
 use crate::traits::{RealField, Ring};
 
 impl<T: Copy> DenseMatrix<T> {
@@ -10,6 +11,17 @@ impl<T: Copy> DenseMatrix<T> {
     #[inline]
     pub fn fill(&mut self, val: T) {
         self.as_mut_slice().fill(val);
+    }
+
+    /// Fallibly copies all elements from `other` into `self`, returning
+    /// [`LinalgError::DimensionMismatch`] when shapes differ.
+    #[inline]
+    pub fn try_copy_from(&mut self, other: &Self) -> Result<(), LinalgError> {
+        if self.nrows() != other.nrows() || self.ncols() != other.ncols() {
+            return Err(LinalgError::DimensionMismatch);
+        }
+        self.as_mut_slice().copy_from_slice(other.as_slice());
+        Ok(())
     }
 
     /// Copies all elements from `other` into `self` (must have identical shape).
@@ -36,6 +48,17 @@ impl<T: Copy> DenseVector<T> {
         self.as_mut_slice().fill(val);
     }
 
+    /// Fallibly copies all elements from `other` into `self`, returning
+    /// [`LinalgError::DimensionMismatch`] when lengths differ.
+    #[inline]
+    pub fn try_copy_from(&mut self, other: &Self) -> Result<(), LinalgError> {
+        if self.len() != other.len() {
+            return Err(LinalgError::DimensionMismatch);
+        }
+        self.as_mut_slice().copy_from_slice(other.as_slice());
+        Ok(())
+    }
+
     /// Copies all elements from `other` into `self` (must have identical length).
     #[inline]
     pub fn copy_from(&mut self, other: &Self) {
@@ -56,6 +79,19 @@ impl<T: Copy> DenseVector<T> {
 }
 
 impl<T: Ring + Copy> DenseMatrix<T> {
+    /// Fallibly computes the dot product of row `row` with `rhs`.
+    #[inline]
+    pub fn try_row_dot(&self, row: usize, rhs: &DenseVector<T>) -> Result<T, LinalgError> {
+        if row >= self.nrows() || self.ncols() != rhs.len() {
+            return Err(LinalgError::DimensionMismatch);
+        }
+        let mut acc = T::zero();
+        for c in 0..self.ncols() {
+            acc += self[(row, c)] * rhs[c];
+        }
+        Ok(acc)
+    }
+
     /// Computes the dot product of row `row` with `rhs`.
     #[inline]
     #[must_use]
@@ -70,6 +106,21 @@ impl<T: Ring + Copy> DenseMatrix<T> {
             acc += self[(row, c)] * rhs[c];
         }
         acc
+    }
+
+    /// Fallibly computes $A^T v$ without allocating a transposed matrix.
+    pub fn try_tr_mul(&self, rhs: &DenseVector<T>) -> Result<DenseVector<T>, LinalgError> {
+        if self.nrows() != rhs.len() {
+            return Err(LinalgError::DimensionMismatch);
+        }
+        let mut out = DenseVector::zeros(self.ncols());
+        for r in 0..self.nrows() {
+            let rv = rhs[r];
+            for c in 0..self.ncols() {
+                out[c] += self[(r, c)] * rv;
+            }
+        }
+        Ok(out)
     }
 
     /// Computes $A^T v$ without allocating a transposed matrix.

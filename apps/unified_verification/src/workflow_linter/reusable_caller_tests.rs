@@ -258,10 +258,9 @@ fn test_repo_workflows_enforce_least_privilege_node24_pins_and_env_bound_runs() 
     let root_perms = ci_yaml["permissions"]
         .as_object()
         .expect("ci.yml root permissions must be a least-privilege scope mapping, not read-all");
-    assert_eq!(root_perms.len(), 1);
-    assert_eq!(
-        root_perms.get("contents").and_then(Value::as_str),
-        Some("read")
+    assert!(
+        root_perms.is_empty(),
+        "ci.yml root permissions must be empty (`permissions: {{}}`) with per-job least-privilege grants"
     );
 
     for (job_name, job_val) in ci_yaml["jobs"].as_object().expect("jobs mapping") {

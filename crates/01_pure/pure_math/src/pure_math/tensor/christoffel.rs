@@ -110,7 +110,7 @@ pub fn christoffel_symbols(
 }
 
 /// Computes the Christoffel symbols of the second kind $\Gamma^k_{ij}$ on stack-allocated
-/// [`StaticMat`] buffers without `DenseMatrix` heap allocations.
+/// [`math_scalars::StaticMat`] buffers without `DenseMatrix` heap allocations.
 ///
 /// Uses fixed-dimension [`StaticMetric`] central-difference evaluation so interactive geodesic,
 /// Paczyński-Wiita connection validation, and WebAssembly loops run with zero heap allocations.

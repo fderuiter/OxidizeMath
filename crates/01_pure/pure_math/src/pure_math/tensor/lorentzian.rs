@@ -1,7 +1,7 @@
 //! Stack-allocated 4D Lorentzian connections and closed-form Schwarzschild geometry.
 //!
 //! Provides [`LorentzianConnection4D`] and [`SchwarzschildConnection4D`] backed by fixed-size
-//! `nalgebra` [`Vec4`] and [`Mat4`] types so relativistic geodesic integrators run with
+//! `math_scalars` [`math_scalars::Vec4`] and [`math_scalars::Mat4`] types so relativistic geodesic integrators run with
 //! zero heap allocations inside [`verified_engine`] runtime verification loops.
 
 use std::f64::consts::PI;
@@ -120,7 +120,7 @@ pub trait LorentzianConnection4D {
 /// Unlike finite-difference [`super::christoffel::christoffel_symbols`], which allocates 21 heap
 /// buffers per 4D evaluation and breaks down within stencil width $h = 10^{-5}$ of $r = R_s$,
 /// [`SchwarzschildConnection4D`] evaluates exact analytical connection coefficients directly into
-/// stack [`Mat4`] registers for every exterior radius $r > R_s$.
+/// stack [`math_scalars::Mat4`] registers for every exterior radius $r > R_s$.
 ///
 /// Reference: Schwarzschild (1916), [`schwarzschild1916`](../../../../../../papers/references.bib#schwarzschild1916);
 /// Misner, Thorne, & Wheeler (1973), [`misner1973gravitation`](../../../../../../papers/references.bib#misner1973gravitation);
