@@ -141,9 +141,11 @@ impl<T: RealField + Copy> Quat<T> {
     #[inline]
     #[must_use]
     pub fn from_axis_angle(axis: Vec3<T>, angle: T) -> Self {
+        let Some(u) = axis.try_normalize(T::zero()) else {
+            return Self::identity();
+        };
         let half = angle * <T as ComplexField>::from_f64(0.5);
         let (s, c) = half.sin_cos();
-        let u = axis.normalize();
         Self::new(c, u.x * s, u.y * s, u.z * s)
     }
 

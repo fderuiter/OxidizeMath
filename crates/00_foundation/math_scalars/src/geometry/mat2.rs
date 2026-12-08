@@ -132,21 +132,42 @@ impl<T: Ring + Copy> Mat2<T> {
 }
 
 impl<T: RealField + Copy> Mat2<T> {
-    /// Returns the matrix inverse $A^{-1}$, or `None` if singular.
+    /// Returns the matrix inverse $A^{-1}$, or `None` if singular or non-finite.
     #[inline]
     #[must_use]
     pub fn try_inverse(&self) -> Option<Self> {
-        let det = self.determinant();
-        if det == T::zero() {
+        let mut scale = T::zero();
+        for &v in self.as_slice() {
+            if !v.is_finite() {
+                return None;
+            }
+            scale = scale.max(v.abs());
+        }
+        if scale == T::zero() {
+            return None;
+        }
+        let s00 = self.data[0][0] / scale;
+        let s01 = self.data[0][1] / scale;
+        let s10 = self.data[1][0] / scale;
+        let s11 = self.data[1][1] / scale;
+        let det = s00 * s11 - s01 * s10;
+        if det == T::zero() || !det.is_finite() {
             return None;
         }
         let inv_det = T::one() / det;
-        Some(Self::new(
-            self.data[1][1] * inv_det,
-            -self.data[0][1] * inv_det,
-            -self.data[1][0] * inv_det,
-            self.data[0][0] * inv_det,
-        ))
+        if !inv_det.is_finite() {
+            return None;
+        }
+        let out = Self::new(
+            (s11 * inv_det) / scale,
+            (-s01 * inv_det) / scale,
+            (-s10 * inv_det) / scale,
+            (s00 * inv_det) / scale,
+        );
+        if out.as_slice().iter().any(|v| !v.is_finite()) {
+            return None;
+        }
+        Some(out)
     }
 }
 

@@ -363,15 +363,31 @@ impl<T: RealField + Copy> Vec3<T> {
     #[inline]
     #[must_use]
     pub fn norm(&self) -> T {
-        self.norm_squared().sqrt()
+        if self.x.is_nan() || self.y.is_nan() || self.z.is_nan() {
+            return T::NAN;
+        }
+        if !self.x.is_finite() || !self.y.is_finite() || !self.z.is_finite() {
+            return T::INFINITY;
+        }
+        let ax = self.x.abs();
+        let ay = self.y.abs();
+        let az = self.z.abs();
+        let m = ax.max(ay).max(az);
+        if m == T::zero() {
+            return T::zero();
+        }
+        let sx = ax / m;
+        let sy = ay / m;
+        let sz = az / m;
+        m * (sx * sx + sy * sy + sz * sz).sqrt()
     }
 
-    /// Returns a unit vector in the same direction, or `None` if `norm <= eps`.
+    /// Returns a unit vector in the same direction, or `None` if `norm` is non-finite or `<= eps`.
     #[inline]
     #[must_use]
     pub fn try_normalize(&self, eps: T) -> Option<Self> {
         let n = self.norm();
-        if n > eps {
+        if n.is_finite() && n > eps {
             Some(Self::new(self.x / n, self.y / n, self.z / n))
         } else {
             None
