@@ -17,7 +17,7 @@ use crate::web_io::{
     SaveAsDialogConfig,
 };
 use eframe::egui;
-use math_explorer::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use math_explorer::pure_math::statistics::markov::{
     BaumWelchConfig, BaumWelchReport, ContinuousMarkovChain, HiddenMarkovModel, MarkovChain,
     StateType,

@@ -1,6 +1,6 @@
 use super::*;
 use approx::assert_relative_eq;
-use nalgebra::DMatrix;
+use math_scalars::DenseMatrix as DMatrix;
 
 #[test]
 #[verified_engine::verified]

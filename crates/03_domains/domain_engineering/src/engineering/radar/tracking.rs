@@ -11,7 +11,7 @@ use engine_diffeq::{
     KalmanError,
     kalman::{KalmanFilter, KalmanModel},
 };
-use nalgebra::{DMatrix, DVector};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 
 /// 1D discrete-time Constant-Velocity (CV) state-space model for mmWave radar tracking:
 /// $$\mathbf{x}_{k+1} = \begin{pmatrix} 1 & \Delta t \\ 0 & 1 \end{pmatrix} \mathbf{x}_k + \mathbf{w}_k, \qquad z_k = \begin{pmatrix} 1 & 0 \end{pmatrix} \mathbf{x}_k + v_k$$

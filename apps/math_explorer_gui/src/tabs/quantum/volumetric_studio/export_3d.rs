@@ -10,11 +10,11 @@ use crate::volumetric_scene::{
     extract_voxel_splats_into, rotation_from_normal, VolumeCutFilter, VolumetricSplatWorkspace,
     MAX_DYNAMIC_SPLATS,
 };
+use engine_linalg::nalgebra::{Point3, Vector3};
 use math_explorer::ai::gaussian_splatting::Gaussian3D;
 use math_explorer::cs::geometry::isosurface::{
     extract_capped_isosurface, CentralDifferenceEstimator, CutPlaneCap, VoxelGrid,
 };
-use nalgebra::{Point3, Vector3};
 use oxidize_core::mesh::{
     export_splats_to_ply_binary, scale_mesh_to_millimeters, ColoredMesh, GaussianSplatPly, Mesh,
     Point3D as CorePoint3D, VertexColor,

@@ -4,7 +4,7 @@ use domain_physics::physics::medical::{
     optical_motion::processing::weighted_average_height as optical_weighted_average_height,
     radar_gating::gating::{BeamState, GatingError, GatingLogic},
 };
-use nalgebra::Point3;
+use engine_linalg::nalgebra::Point3;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 

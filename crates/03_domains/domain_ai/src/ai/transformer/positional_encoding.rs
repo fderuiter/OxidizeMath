@@ -1,9 +1,9 @@
 // Implementation of Positional Encoding and Rotary Positional Embeddings (RoPE).
 
 use crate::error::AIError;
+use engine_linalg::nalgebra::DMatrix;
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
-use nalgebra::DMatrix;
 
 /// Rotary Positional Embedding (`RoPE`; Su et al., 2021).
 ///

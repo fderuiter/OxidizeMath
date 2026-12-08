@@ -1,7 +1,9 @@
 use super::metric::Metric;
 use super::static_metric::{StaticMetric, static_christoffel_symbols};
 use super::types::TensorError;
-use nalgebra::{DMatrix, DVector, SMatrix, SVector};
+use math_scalars::{
+    DenseMatrix as DMatrix, DenseVector as DVector, StaticMat as SMatrix, StaticVec as SVector,
+};
 
 /// Computes the Christoffel symbols of the second kind $\Gamma^k_{ij}$ at a given point.
 ///
@@ -16,7 +18,7 @@ use nalgebra::{DMatrix, DVector, SMatrix, SVector};
 ///
 /// # Returns
 ///
-/// Returns a `Result` containing a `Vec` of `DMatrix<f64>` on success.
+/// Returns a `Result` containing a `Vec` of `DenseMatrix<f64>` on success.
 /// The outer vector represents the upper index $k$, and the inner matrix represents the lower indices $i$ and $j$.
 /// Therefore, `result[k][(i, j)]` corresponds to $\Gamma^k_{ij}$.
 ///
@@ -31,19 +33,19 @@ use nalgebra::{DMatrix, DVector, SMatrix, SVector};
 /// # use pure_math::__doctest_facade as math_explorer;
 /// use math_explorer::pure_math::tensor::christoffel::christoffel_symbols;
 /// use math_explorer::pure_math::tensor::metric::RiemannianMetric;
-/// use math_explorer::nalgebra::{DMatrix, DVector};
+/// use math_explorer::math_scalars::{DenseMatrix, DenseVector};
 ///
 /// // Define a 2D polar metric: g_{rr} = 1, g_{\theta\theta} = r^2, off-diagonals = 0
-/// let polar_metric = RiemannianMetric::new(|p: &DVector<f64>| {
+/// let polar_metric = RiemannianMetric::new(|p: &DenseVector<f64>| {
 ///     let r = p[0];
-///     DMatrix::from_vec(2, 2, vec![
+///     DenseMatrix::from_vec(2, 2, vec![
 ///         1.0, 0.0,
 ///         0.0, r * r,
 ///     ])
 /// });
 ///
 /// // Evaluate at r = 2.0, \theta = \pi/4
-/// let point = DVector::from_vec(vec![2.0, std::f64::consts::PI / 4.0]);
+/// let point = DenseVector::from_vec(vec![2.0, std::f64::consts::PI / 4.0]);
 /// let gammas = christoffel_symbols(&polar_metric, &point).unwrap();
 ///
 /// // In polar coordinates:
@@ -108,7 +110,7 @@ pub fn christoffel_symbols(
 }
 
 /// Computes the Christoffel symbols of the second kind $\Gamma^k_{ij}$ on stack-allocated
-/// [`SMatrix`] buffers without `DMatrix` heap allocations.
+/// [`StaticMat`] buffers without `DenseMatrix` heap allocations.
 ///
 /// Uses fixed-dimension [`StaticMetric`] central-difference evaluation so interactive geodesic,
 /// Paczyński-Wiita connection validation, and WebAssembly loops run with zero heap allocations.
@@ -122,15 +124,15 @@ pub fn christoffel_symbols(
 ///
 /// ```
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::nalgebra::{SMatrix, SVector};
+/// use math_explorer::math_scalars::{StaticMat, StaticVec};
 /// use math_explorer::pure_math::tensor::StaticRiemannianMetric;
 /// use math_explorer::pure_math::tensor::christoffel::christoffel_symbols_fixed;
 ///
-/// let polar = StaticRiemannianMetric::<_, 2>::new(|p: &SVector<f64, 2>| {
+/// let polar = StaticRiemannianMetric::<_, 2>::new(|p: &StaticVec<f64, 2>| {
 ///     let r = p[0];
-///     Ok(SMatrix::<f64, 2, 2>::new(1.0, 0.0, 0.0, r * r))
+///     Ok(StaticMat::<f64, 2>::new(1.0, 0.0, 0.0, r * r))
 /// });
-/// let pt = SVector::<f64, 2>::new(2.0, std::f64::consts::FRAC_PI_4);
+/// let pt = StaticVec::<f64, 2>::new(2.0, std::f64::consts::FRAC_PI_4);
 /// let gammas = christoffel_symbols_fixed(&polar, &pt).unwrap();
 /// assert!((gammas[0][(1, 1)] - (-2.0)).abs() < 1e-6);
 /// assert!((gammas[1][(0, 1)] - 0.5).abs() < 1e-6);
@@ -139,7 +141,7 @@ pub fn christoffel_symbols(
 pub fn christoffel_symbols_fixed<M: StaticMetric<N> + ?Sized, const N: usize>(
     metric: &M,
     point: &SVector<f64, N>,
-) -> Result<[SMatrix<f64, N, N>; N], TensorError> {
+) -> Result<[SMatrix<f64, N>; N], TensorError> {
     static_christoffel_symbols(metric, point)
 }
 
@@ -153,11 +155,11 @@ mod fixed_tests {
     fn test_christoffel_symbols_fixed_zero_alloc_and_matches_dynamic() {
         let dyn_polar = RiemannianMetric::new(|p: &DVector<f64>| {
             let r = p[0];
-            DMatrix::from_vec(2, 2, vec![1.0, 0.0, 0.0, r * r])
+            DMatrix::from_row_slice(2, 2, &[1.0, 0.0, 0.0, r * r])
         });
         let fixed_polar = StaticRiemannianMetric::<_, 2>::new(|p: &SVector<f64, 2>| {
             let r = p[0];
-            Ok(SMatrix::<f64, 2, 2>::new(1.0, 0.0, 0.0, r * r))
+            Ok(SMatrix::<f64, 2>::new(1.0, 0.0, 0.0, r * r))
         });
         let sphere = TwoSphereMetric::new(2.5).expect("valid radius");
 

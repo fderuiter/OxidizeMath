@@ -159,7 +159,10 @@ pub use ::pure_math::pure_math::statistics::{bootstrap, monte_carlo, qmc};
 #[cfg(feature = "pure_math")]
 #[path = "pure_math_facade.rs"]
 pub mod pure_math;
-#[cfg(feature = "pure_math")]
+pub use ::math_scalars::{
+    DenseMatrix, DenseVector, Mat2, Mat3, Mat4, Point2, Point3, Quat, Vec2, Vec3, Vec4,
+};
+#[cfg(feature = "nalgebra")]
 pub use nalgebra;
 #[cfg(feature = "pure_math")]
 pub use num_complex;

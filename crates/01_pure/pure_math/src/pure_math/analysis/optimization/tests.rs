@@ -3,7 +3,7 @@
 use super::super::evolution::{EvolutionEngine, EvolutionError};
 use super::*;
 use approx::assert_relative_eq;
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 use oxidize_core::rng::OxidizeRng;
 
 #[path = "tests_solvers.rs"]

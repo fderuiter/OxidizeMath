@@ -3,7 +3,7 @@
 use crate::ai::activations::relu;
 use crate::ai::transformer::traits::FeedForwardNetwork;
 use crate::ai::utils::AddRowVector;
-use nalgebra::{DMatrix, RowDVector};
+use engine_linalg::nalgebra::{DMatrix, RowDVector};
 use oxidize_core::rng::{OxidizeRng, sample_standard_normal_f64};
 
 /// A Position-wise Feed-Forward Network (FFN) as described in "Attention Is All You Need".

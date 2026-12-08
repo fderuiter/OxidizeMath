@@ -8,8 +8,10 @@ use crate::presets::OdePreset;
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui::{self, Align2, Color32};
 use egui_plot::{Line, LineStyle, Plot, PlotPoint, PlotPoints, Points, Text};
-use math_explorer::pure_math::algebra::linear_algebra::{canonical::CompanionMatrix, eigen};
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra_interop::IntoNalgebra;
+use engine_linalg::nalgebra_ops::eigen;
+use engine_linalg::Mat2;
+use math_explorer::pure_math::algebra::linear_algebra::canonical::CompanionMatrix;
 
 /// Tolerance around $\tau = 0$ (for $\Delta > 0$) classified as a neutral [`EquilibriumRegime::Center`].
 pub const CENTER_TRACE_TOLERANCE: f64 = 1e-2;
@@ -67,7 +69,7 @@ impl EquilibriumRegime {
 /// Computes trace $\tau = \text{tr}(A)$ and determinant $\Delta = \det(A)$ of a $2 \times 2$ matrix.
 #[must_use]
 pub fn trace_det_from_matrix(a: [[f64; 2]; 2]) -> (f64, f64) {
-    let mat = DMatrix::from_row_slice(2, 2, &[a[0][0], a[0][1], a[1][0], a[1][1]]);
+    let mat = Mat2::new(a[0][0], a[0][1], a[1][0], a[1][1]);
     (mat.trace(), mat.determinant())
 }
 
@@ -105,7 +107,7 @@ pub fn classify_equilibrium(tau: f64, delta: f64) -> EquilibriumRegime {
 #[must_use]
 pub fn format_eigenvalues(tau: f64, delta: f64) -> String {
     let mat = CompanionMatrix::new(vec![delta, -tau]).to_matrix();
-    if let Ok(eigs) = eigen::try_matrix_eigenvalues(&mat) {
+    if let Ok(eigs) = eigen::try_matrix_eigenvalues(&mat.into_nalgebra()) {
         if eigs.len() == 2 {
             if eigs[0].im.abs() <= 1.0e-12 && eigs[1].im.abs() <= 1.0e-12 {
                 let (l1, l2) = if eigs[0].re >= eigs[1].re {

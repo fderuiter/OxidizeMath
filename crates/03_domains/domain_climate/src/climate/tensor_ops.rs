@@ -3,7 +3,7 @@
 //! applied at each position.
 
 use crate::error::ClimateError;
-use nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
+use engine_linalg::nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
 
 /// Zero-allocation 1D convolution (`output = input * kernel^T + bias`) into pre-allocated `output`.
 #[verified_engine::verified]
@@ -173,7 +173,7 @@ pub fn conv_transpose1d<S: Storage<f32, Dyn, Dyn>>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nalgebra::{DMatrix, DVector};
+    use engine_linalg::nalgebra::{DMatrix, DVector};
 
     #[test]
     #[verified_engine::verified]

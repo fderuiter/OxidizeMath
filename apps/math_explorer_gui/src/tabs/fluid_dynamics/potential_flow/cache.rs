@@ -6,10 +6,10 @@ use super::{
     DYE_SPEED_MAX, DYE_SPEED_MIN, DYE_TRAIL_CAP, FLOW_ANGLE_MAX, FLOW_ANGLE_MIN, FLOW_POS_MAX,
     FLOW_POS_MIN, FLOW_STRENGTH_MAX, FLOW_STRENGTH_MIN, FLOW_VIEW_MAX, FLOW_VIEW_MIN,
 };
+use engine_linalg::nalgebra::Vector2;
 use math_explorer::physics::fluid_dynamics::potential_flow::FlowElement;
 use math_explorer::physics::fluid_dynamics::solver::PotentialTracerSystem;
 use math_explorer::pure_math::analysis::ode::TimeStepper;
-use nalgebra::Vector2;
 use std::collections::VecDeque;
 use std::f64::consts::PI;
 use std::hash::{Hash as _, Hasher as _};

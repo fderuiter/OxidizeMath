@@ -3,7 +3,7 @@
 
 use super::OptimizationError;
 use super::lp::{LpConstraintSense, SimplexWorkspace};
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 #[path = "qp_kkt.rs"]
 mod qp_kkt;
@@ -157,13 +157,13 @@ impl QpWorkspace {
 ///
 /// ```
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::nalgebra::{DMatrix, DVector};
+/// use math_explorer::math_scalars::{DenseMatrix, DenseVector};
 /// use math_explorer::pure_math::analysis::optimization::{QpConfig, QpStatus, QuadraticProgram};
 ///
-/// let q = DMatrix::from_row_slice(2, 2, &[2.0, 0.0, 0.0, 2.0]);
-/// let c = DVector::from_vec(vec![-2.0, -5.0]);
-/// let a_ineq = DMatrix::from_row_slice(1, 2, &[1.0, 1.0]);
-/// let b_ineq = DVector::from_vec(vec![2.0]);
+/// let q = DenseMatrix::from_row_slice(2, 2, &[2.0, 0.0, 0.0, 2.0]);
+/// let c = DenseVector::from_vec(vec![-2.0, -5.0]);
+/// let a_ineq = DenseMatrix::from_row_slice(1, 2, &[1.0, 1.0]);
+/// let b_ineq = DenseVector::from_vec(vec![2.0]);
 /// let qp = QuadraticProgram::inequality_constrained(q, c, a_ineq, b_ineq).unwrap();
 /// let sol = qp.solve(&QpConfig::default()).unwrap();
 /// assert_eq!(sol.status, QpStatus::Optimal);

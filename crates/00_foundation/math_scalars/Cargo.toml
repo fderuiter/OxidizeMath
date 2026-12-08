@@ -18,7 +18,7 @@ security_required = false
 
 [features]
 default = []
-alloc = ["math_memory/alloc"]
+alloc = ["math_memory/alloc", "serde?/alloc"]
 dashu = ["std", "dep:dashu"]
 serde = ["dep:serde", "math_diagnostics/serde", "math_memory/serde", "num-complex/serde"]
 std = ["alloc", "math_diagnostics/std", "math_memory/std", "num-complex/std", "serde?/std"]

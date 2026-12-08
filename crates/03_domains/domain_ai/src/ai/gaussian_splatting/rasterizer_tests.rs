@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::ai::gaussian_splatting::rendering::{blend_gaussians, blend_gaussians_rgba};
-use nalgebra::{Matrix2, Point2, Vector3};
+use engine_linalg::nalgebra::{Matrix2, Point2, Vector3};
 
 fn sample_anisotropic_splats() -> Vec<Gaussian2D> {
     vec![

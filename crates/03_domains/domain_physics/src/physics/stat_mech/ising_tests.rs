@@ -1,6 +1,6 @@
 use super::*;
 use crate::physics::stat_mech::KB;
-use nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use pure_math::pure_math::analysis::evolutionary::ReplicatorDynamics;
 use verified_engine::engine::VerifiedEngine;
 

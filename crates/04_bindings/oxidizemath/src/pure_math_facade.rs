@@ -13,8 +13,15 @@ pub mod algebra {
 
     /// Symbolic canonical forms, eigensolvers, and numerical linear algebra decompositions/solvers.
     pub mod linear_algebra {
+        pub use ::engine_linalg::dense_ops::{
+            cholesky_factor_dense, cholesky_solve_dense, least_squares_dense, lu_determinant_dense,
+            lu_inverse_dense, pseudoinverse_dense, real_eigenvalues_dense,
+            solve_linear_system_dense, svd_dense, symmetric_eigen_dense, tikhonov_solve_dense,
+        };
+        #[cfg(feature = "nalgebra")]
         pub use ::engine_linalg::nalgebra_ops::eigen;
         pub use ::pure_math::pure_math::algebra::linear_algebra::{LinearAlgebraError, canonical};
+        #[cfg(feature = "nalgebra")]
         pub use engine_linalg::nalgebra_ops::{
             decomposition, effective_rank, effective_rank_with_workspace,
             linalg_solve_workspace_bytes, low_rank_approximation, moore_penrose_pseudoinverse,
@@ -53,9 +60,13 @@ pub mod analysis {
     pub use engine_diffeq::{
         Dopri5Stepper, EulerStepper, GaussLegendre4Stepper, HeunStepper, ImplicitMidpointStepper,
         KalmanError, OdeJacobian, OdeSystem as EngineOdeSystem, Rk4Stepper, Sdirk2Stepper,
-        StepOutcome, fd_jacobian_scratch_len, kalman,
+        StepOutcome, fd_jacobian_scratch_len, try_finite_difference_jacobian,
+        try_hermite_interpolate,
+    };
+    #[cfg(feature = "nalgebra")]
+    pub use engine_diffeq::{
+        kalman,
         kalman::{KalmanFilter, KalmanFilterBuilder, KalmanModel, KalmanSystem},
-        try_finite_difference_jacobian, try_hermite_interpolate,
     };
 
     /// Partial differential equation classification, analytical/grid solvers, and stencil engines.

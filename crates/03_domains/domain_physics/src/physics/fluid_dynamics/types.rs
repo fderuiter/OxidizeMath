@@ -1,7 +1,7 @@
 //! Types for Fluid Dynamics.
 
 use crate::error::FluidError;
-use nalgebra::{Matrix3, Vector3};
+use engine_linalg::nalgebra::{Matrix3, Vector3};
 
 /// Physical properties of the fluid.
 #[derive(Debug, Clone, Copy)]

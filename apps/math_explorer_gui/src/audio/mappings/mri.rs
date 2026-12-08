@@ -2,8 +2,8 @@
 
 use std::f64::consts::TAU;
 
+use engine_linalg::nalgebra::Vector3;
 use math_explorer::physics::mri::proton;
-use nalgebra::Vector3;
 
 #[cfg(feature = "biology")]
 use math_explorer::biology::morphogenesis::{ReactionKinetics, SchnakenbergKinetics};

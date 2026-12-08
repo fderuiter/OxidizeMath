@@ -6,8 +6,8 @@ use super::flow::{AttractorMode, CompiledFlowJob};
 use crate::framework::{Camera3D, Scene3DBuilder};
 use eframe::egui;
 use egui_plot::{LineStyle, MarkerShape};
+use engine_linalg::nalgebra::{Point3, Vector3};
 use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
-use nalgebra::{Point3, Vector3};
 use std::collections::VecDeque;
 
 /// Default initial state coordinates `(x0, y0, z0)` for [`super::AttractorPlotter`].

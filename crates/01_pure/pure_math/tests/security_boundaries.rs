@@ -1,7 +1,7 @@
 //! Tier 5 numerical security suite for `pure_math`: `checked_mul` overflow, zero/unit dimensions,
 //! `NaN`/`±Inf` rejection, and IEEE-754 subnormal stability under `VerifiedEngine::run_verified`.
 
-use nalgebra::DVector;
+use math_scalars::DenseVector as DVector;
 use pure_math::pure_math::algorithmic_information::fractran::{FractranError, FractranProgram};
 use pure_math::pure_math::analysis::optimization::{Adam, Optimizer};
 use pure_math::pure_math::graph_theory::max_flow_min_cut::{

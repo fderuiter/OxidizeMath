@@ -2,7 +2,7 @@ use super::model::HiddenMarkovModel;
 use crate::error::MarkovError;
 /// Type alias `Result` used across this module.
 pub type Result<T> = std::result::Result<T, MarkovError>;
-use nalgebra::{DMatrix, DVector, RealField};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector, RealField};
 use num_traits::ToPrimitive;
 
 impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
@@ -14,9 +14,7 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
     pub fn log_likelihood(&self, observations: &[usize]) -> Result<T> {
         let (_, scaling_factors) = self.forward_probabilities(observations)?;
         let zero = T::zero();
-        let neg_inf = T::from_f64(f64::NEG_INFINITY)
-            .or_else(T::min_value)
-            .unwrap_or_else(|| zero.ln());
+        let neg_inf = T::from_f64(f64::NEG_INFINITY);
         let mut log_prob = zero;
         for &s_t in &scaling_factors {
             if s_t <= zero {
@@ -197,7 +195,7 @@ impl<T: RealField + Copy + ToPrimitive> HiddenMarkovModel<T> {
         let (alpha, _) = self.forward_probabilities(observations)?;
         let t_max = observations.len();
 
-        let mut posterior = alpha.column(t_max - 1).into_owned();
+        let mut posterior = alpha.column(t_max - 1);
         let zero = T::zero();
         let sum: T = posterior.iter().fold(zero, |acc, &x| acc + x);
         if sum > zero {

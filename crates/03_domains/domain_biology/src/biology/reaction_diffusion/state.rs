@@ -1,16 +1,15 @@
-use nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use pure_math::pure_math::analysis::ode::traits::VectorOperations;
 use std::ops::{Add, AddAssign, Mul, MulAssign};
 
 /// Represents the state of a multi-species chemical system.
 ///
-/// Stores concentrations in a flattened "Structure of Arrays" format using a DMatrix
-/// to ensure contiguous memory allocation in column-major orientation.
-/// The layout is such that each column represents a species, where nrows = grid_size and ncols = num_species.
+/// Stores concentrations in a flattened "Structure of Arrays" format using a row-major
+/// [`DenseMatrix`] where each row represents a species (`nrows = num_species`, `ncols = grid_size`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChemicalState {
-    /// Column-major matrix of concentrations (`nrows = grid_size`, `ncols = num_species`).
-    pub grid: DMatrix<f64>,
+    /// Row-major matrix of concentrations (`nrows = num_species`, `ncols = grid_size`).
+    pub grid: DenseMatrix<f64>,
 }
 
 impl ChemicalState {
@@ -30,7 +29,7 @@ impl ChemicalState {
                     },
                 ))?;
         Ok(Self {
-            grid: DMatrix::from_element(grid_size, num_species, 0.0),
+            grid: DenseMatrix::from_element(num_species, grid_size, 0.0),
         })
     }
 
@@ -38,7 +37,7 @@ impl ChemicalState {
     #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(num_species: usize, grid_size: usize) -> Self {
         Self {
-            grid: DMatrix::from_element(grid_size, num_species, 0.0),
+            grid: DenseMatrix::from_element(num_species, grid_size, 0.0),
         }
     }
 
@@ -46,30 +45,31 @@ impl ChemicalState {
     #[inline]
     #[verified_engine::verified]
     pub fn num_species(&self) -> usize {
-        self.grid.ncols()
+        self.grid.nrows()
     }
 
     /// Returns the size of the spatial grid.
     #[inline]
     #[verified_engine::verified]
     pub fn grid_size(&self) -> usize {
-        self.grid.nrows()
+        self.grid.ncols()
     }
 
     /// Returns a reference to the concentration slice for a specific species.
     #[inline]
     #[verified_engine::verified]
     pub fn species(&self, index: usize) -> &[f64] {
-        let start = index * self.grid_size();
-        &self.grid.as_slice()[start..start + self.grid_size()]
+        let size = self.grid_size();
+        let start = index * size;
+        &self.grid.as_slice()[start..start + size]
     }
 
     /// Returns a mutable reference to the concentration slice for a specific species.
     #[inline]
     #[verified_engine::verified]
     pub fn species_mut(&mut self, index: usize) -> &mut [f64] {
-        let start = index * self.grid_size();
         let size = self.grid_size();
+        let start = index * size;
         &mut self.grid.as_mut_slice()[start..start + size]
     }
 }
@@ -154,7 +154,7 @@ impl VectorOperations for ChemicalState {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn copy_from_scaled(&mut self, source: &Self, other: &Self, scale: f64) {
         if self.grid.nrows() != source.grid.nrows() || self.grid.ncols() != source.grid.ncols() {
-            self.grid = DMatrix::from_element(source.grid.nrows(), source.grid.ncols(), 0.0);
+            self.grid = DenseMatrix::from_element(source.grid.nrows(), source.grid.ncols(), 0.0);
         }
 
         for ((dst, src), oth) in self

@@ -107,9 +107,6 @@
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
     },
     {
-      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
-    },
-    {
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
     },
     {
@@ -953,7 +950,7 @@
       "signature": "pub fn material_derivative_scalar (_ : f64 , _ : Vector3 < f64 > , _ : Vector3 < f64 > ,) -> f64"
     },
     {
-      "signature": "pub fn material_derivative_vector (_ : Vector3 < f64 > , _ : Vector3 < f64 > , _ : & nalgebra :: Matrix3 < f64 > ,) -> Vector3 < f64 >"
+      "signature": "pub fn material_derivative_vector (_ : Vector3 < f64 > , _ : Vector3 < f64 > , _ : & engine_linalg :: nalgebra :: Matrix3 < f64 > ,) -> Vector3 < f64 >"
     },
     {
       "signature": "pub struct Euler"
@@ -1342,7 +1339,7 @@
       "signature": "impl SymbolicLapseConnection4D { pub const fn bind < 'a > (& 'a self , _ : f64 , _ : & 'a [f64]) -> BoundSymbolicLapseMetric4D < 'a > }"
     },
     {
-      "signature": "impl SymbolicLapseConnection4D { pub fn christoffel_at (& self , _ : f64 , _ : & [f64] , _ : & SVector < f64 , 4 > ,) -> Result < [SMatrix < f64 , 4 , 4 > ; 4] , TensorError > }"
+      "signature": "impl SymbolicLapseConnection4D { pub fn christoffel_at (& self , _ : f64 , _ : & [f64] , _ : & SVector < f64 , 4 > ,) -> Result < [SMatrix < f64 , 4 > ; 4] , TensorError > }"
     },
     {
       "signature": "impl SymbolicLapseConnection4D { pub fn compile (_ : & Expr) -> Result < Self , SymbolicError > }"
@@ -1354,7 +1351,7 @@
       "signature": "impl SymbolicWormholeConnection3D { pub const fn bind < 'a > (& 'a self , _ : f64 , _ : & 'a [f64] ,) -> BoundSymbolicWormholeMetric3D < 'a > }"
     },
     {
-      "signature": "impl SymbolicWormholeConnection3D { pub fn christoffel_at (& self , _ : f64 , _ : & [f64] , _ : & SVector < f64 , 3 > ,) -> Result < [SMatrix < f64 , 3 , 3 > ; 3] , TensorError > }"
+      "signature": "impl SymbolicWormholeConnection3D { pub fn christoffel_at (& self , _ : f64 , _ : & [f64] , _ : & SVector < f64 , 3 > ,) -> Result < [SMatrix < f64 , 3 > ; 3] , TensorError > }"
     },
     {
       "signature": "impl SymbolicWormholeConnection3D { pub fn compile (_ : & Expr) -> Result < Self , SymbolicError > }"
@@ -1383,10 +1380,10 @@
       "signature": "pub const MIN_REGULAR_THROAT : f64"
     },
     {
-      "signature": "pub fn build_lapse_static_metric < 'a > (_ : & 'a CompiledExpr , _ : f64 , _ : & 'a [f64] ,) -> StaticRiemannianMetric < impl Fn (& SVector < f64 , 4 >) -> Result < SMatrix < f64 , 4 , 4 > , TensorError > + 'a , 4 , >"
+      "signature": "pub fn build_lapse_static_metric < 'a > (_ : & 'a CompiledExpr , _ : f64 , _ : & 'a [f64] ,) -> StaticRiemannianMetric < impl Fn (& SVector < f64 , 4 >) -> Result < SMatrix < f64 , 4 > , TensorError > + 'a , 4 >"
     },
     {
-      "signature": "pub fn build_wormhole_static_metric < 'a > (_ : & 'a CompiledExpr , _ : f64 , _ : & 'a [f64] ,) -> StaticRiemannianMetric < impl Fn (& SVector < f64 , 3 >) -> Result < SMatrix < f64 , 3 , 3 > , TensorError > + 'a , 3 , >"
+      "signature": "pub fn build_wormhole_static_metric < 'a > (_ : & 'a CompiledExpr , _ : f64 , _ : & 'a [f64] ,) -> StaticRiemannianMetric < impl Fn (& SVector < f64 , 3 >) -> Result < SMatrix < f64 , 3 > , TensorError > + 'a , 3 >"
     },
     {
       "signature": "pub fn estimate_compiled_lapse_horizon (_ : Option < & CompiledExpr > , _ : & [f64] , _ : f64 ,) -> f64"

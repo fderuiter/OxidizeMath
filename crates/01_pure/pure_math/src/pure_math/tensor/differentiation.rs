@@ -1,7 +1,7 @@
 use super::christoffel::christoffel_symbols;
 use super::metric::Metric;
 use super::types::{ContravariantVector, CovariantVector, Rank2Tensor, TensorError};
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Computes the covariant derivative of a contravariant vector field $A^i_{;j}$.
 ///
@@ -16,7 +16,7 @@ use nalgebra::{DMatrix, DVector};
 /// # Arguments
 ///
 /// * `field` - A closure representing the contravariant vector field to differentiate.
-///   It maps a point on the manifold (as a `DVector<f64>`) to a [`ContravariantVector`].
+///   It maps a point on the manifold (as a `DenseVector<f64>`) to a [`ContravariantVector`].
 /// * `metric` - The metric tensor of the manifold, implementing the [`Metric`] trait.
 ///   This is required to compute the Christoffel symbols.
 /// * `point` - The specific coordinate point at which to evaluate the derivative.
@@ -32,16 +32,16 @@ use nalgebra::{DMatrix, DVector};
 /// # use pure_math::__doctest_facade as math_explorer;
 /// use math_explorer::pure_math::tensor::differentiation::covariant_derivative_contravariant;
 /// use math_explorer::pure_math::tensor::{RiemannianMetric, ContravariantVector};
-/// use math_explorer::nalgebra::{DMatrix, DVector};
+/// use math_explorer::math_scalars::{DenseMatrix, DenseVector};
 ///
 /// // Define a flat Euclidean metric space
-/// let metric = RiemannianMetric::new(|_| DMatrix::identity(2, 2));
+/// let metric = RiemannianMetric::new(|_| DenseMatrix::identity(2, 2));
 ///
 /// // Define a vector field: A(x, y) = (x^2, xy)
-/// let field = |p: &DVector<f64>| ContravariantVector::new(DVector::from_vec(vec![p[0] * p[0], p[0] * p[1]]));
+/// let field = |p: &DenseVector<f64>| ContravariantVector::new(DenseVector::from_vec(vec![p[0] * p[0], p[0] * p[1]]));
 ///
 /// // Evaluate at point (2.0, 3.0)
-/// let point = DVector::from_vec(vec![2.0, 3.0]);
+/// let point = DenseVector::from_vec(vec![2.0, 3.0]);
 ///
 /// let deriv = covariant_derivative_contravariant(field, &metric, &point).unwrap();
 ///
@@ -126,7 +126,7 @@ where
 /// # Arguments
 ///
 /// * `field` - A closure representing the covariant vector field to differentiate.
-///   It maps a point on the manifold (as a `DVector<f64>`) to a [`CovariantVector`].
+///   It maps a point on the manifold (as a `DenseVector<f64>`) to a [`CovariantVector`].
 /// * `metric` - The metric tensor of the manifold, implementing the [`Metric`] trait.
 /// * `point` - The specific coordinate point at which to evaluate the derivative.
 ///
@@ -141,16 +141,16 @@ where
 /// # use pure_math::__doctest_facade as math_explorer;
 /// use math_explorer::pure_math::tensor::differentiation::covariant_derivative_covariant;
 /// use math_explorer::pure_math::tensor::{RiemannianMetric, CovariantVector};
-/// use math_explorer::nalgebra::{DMatrix, DVector};
+/// use math_explorer::math_scalars::{DenseMatrix, DenseVector};
 ///
 /// // Define a flat Euclidean metric space
-/// let metric = RiemannianMetric::new(|_| DMatrix::identity(2, 2));
+/// let metric = RiemannianMetric::new(|_| DenseMatrix::identity(2, 2));
 ///
 /// // Define a covector field: A_i(x, y) = (x^2, xy)
-/// let field = |p: &DVector<f64>| CovariantVector::new(DVector::from_vec(vec![p[0] * p[0], p[0] * p[1]]));
+/// let field = |p: &DenseVector<f64>| CovariantVector::new(DenseVector::from_vec(vec![p[0] * p[0], p[0] * p[1]]));
 ///
 /// // Evaluate at point (2.0, 3.0)
-/// let point = DVector::from_vec(vec![2.0, 3.0]);
+/// let point = DenseVector::from_vec(vec![2.0, 3.0]);
 ///
 /// let deriv = covariant_derivative_covariant(field, &metric, &point).unwrap();
 ///

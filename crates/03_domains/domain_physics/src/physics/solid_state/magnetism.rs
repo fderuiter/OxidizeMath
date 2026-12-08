@@ -2,7 +2,7 @@
 //!
 //! Models magnetic ordering via exchange interactions between spins.
 
-use nalgebra::Vector3;
+use engine_linalg::nalgebra::Vector3;
 
 /// Calculates the energy of a spin configuration under the Heisenberg Hamiltonian.
 ///

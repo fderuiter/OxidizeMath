@@ -8,7 +8,7 @@ use crate::climate::workspace::{
     EncoderWorkspace, PredictorWorkspace,
 };
 use crate::error::ClimateError;
-use nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
+use engine_linalg::nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
 use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, ParamType};
 
 #[verified_engine::verified]
@@ -151,12 +151,18 @@ impl ConvLayer {
             ws.grad_b[o] = acc_b * inv_n;
         }
         if ws.grad_w.iter().all(|v| v.is_finite()) && ws.grad_b.iter().all(|v| v.is_finite()) {
-            optimizer.update_matrix(
+            optimizer.update_slice(
                 (layer_idx, ParamType::Weight),
-                &mut self.kernel,
-                &ws.grad_w,
+                self.kernel.shape(),
+                self.kernel.as_mut_slice(),
+                ws.grad_w.as_slice(),
             )?;
-            optimizer.update_vector((layer_idx, ParamType::Bias), &mut self.bias, &ws.grad_b)?;
+            optimizer.update_slice(
+                (layer_idx, ParamType::Bias),
+                (self.bias.len(), 1),
+                self.bias.as_mut_slice(),
+                ws.grad_b.as_slice(),
+            )?;
         }
         Ok(())
     }
@@ -301,8 +307,18 @@ impl Autoencoder {
                 let z_prev = (i - 1 != 2).then_some(&ws.zs[i - 1]);
                 matvec_tr_leaky_into(&layer.kernel, &tail[0], z_prev, &mut head[i - 1])?;
             }
-            optimizer.update_matrix((i, ParamType::Weight), &mut layer.kernel, &ws.grad_w[i])?;
-            optimizer.update_vector((i, ParamType::Bias), &mut layer.bias, &ws.grad_z[i])?;
+            optimizer.update_slice(
+                (i, ParamType::Weight),
+                layer.kernel.shape(),
+                layer.kernel.as_mut_slice(),
+                ws.grad_w[i].as_slice(),
+            )?;
+            optimizer.update_slice(
+                (i, ParamType::Bias),
+                (layer.bias.len(), 1),
+                layer.bias.as_mut_slice(),
+                ws.grad_z[i].as_slice(),
+            )?;
         }
         Ok(())
     }
@@ -375,8 +391,18 @@ impl Predictor {
         for i in (0..self.layers.len()).rev() {
             outer_product_into(&ws.grad_z[i], &ws.activations[i], &mut ws.grad_w[i])?;
             let layer = &mut self.layers[i];
-            optimizer.update_matrix((i, ParamType::Weight), &mut layer.kernel, &ws.grad_w[i])?;
-            optimizer.update_vector((i, ParamType::Bias), &mut layer.bias, &ws.grad_z[i])?;
+            optimizer.update_slice(
+                (i, ParamType::Weight),
+                layer.kernel.shape(),
+                layer.kernel.as_mut_slice(),
+                ws.grad_w[i].as_slice(),
+            )?;
+            optimizer.update_slice(
+                (i, ParamType::Bias),
+                (layer.bias.len(), 1),
+                layer.bias.as_mut_slice(),
+                ws.grad_z[i].as_slice(),
+            )?;
             if i > 0 {
                 let (head, tail) = ws.grad_z.split_at_mut(i);
                 matvec_tr_leaky_into(

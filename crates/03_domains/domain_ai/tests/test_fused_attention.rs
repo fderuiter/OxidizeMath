@@ -3,7 +3,7 @@ use approx::assert_relative_eq;
 use domain_ai::ai::transformer::MultiHeadAttention;
 use domain_ai::ai::transformer::attention::scaled_dot_product_attention;
 use domain_ai::error::AIError;
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 

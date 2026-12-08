@@ -1,6 +1,6 @@
 //! Integration tests for test lorahub.
 use domain_ai::ai::lorahub::{LoraEnsemble, LoraStateDict};
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 
 #[test]
 #[verified_engine::verified]

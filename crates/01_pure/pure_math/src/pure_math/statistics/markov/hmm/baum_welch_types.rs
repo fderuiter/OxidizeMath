@@ -4,7 +4,7 @@
 use crate::error::MarkovError;
 use bytemuck::{Pod, Zeroable};
 use math_memory::{ArenaLayout, ArenaRegion, OwnedByteArena};
-use nalgebra::RealField;
+use math_scalars::RealField;
 use num_traits::ToPrimitive;
 use serde::{Deserialize, Serialize};
 

@@ -4,9 +4,9 @@ use super::super::custom_surface::SurfaceType;
 use super::SurfaceViewer;
 use eframe::egui;
 use egui_plot::LineStyle;
+use engine_linalg::nalgebra::Point3;
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::pure_math::differential_geometry::surface::ParametricSurface;
-use nalgebra::Point3;
 use std::hash::{Hash as _, Hasher as _};
 
 #[derive(Default)]
@@ -143,7 +143,8 @@ fn sample_surface_positions(
         let u = u_min + (u_max - u_min) * (i as f64 / u_res.max(1) as f64);
         for j in 0..=v_res {
             let v = v_min + (v_max - v_min) * (j as f64 / v_res.max(1) as f64);
-            out.push(surface.position(u, v));
+            let p = surface.position(u, v);
+            out.push(Point3::new(p.x, p.y, p.z));
         }
     }
     out

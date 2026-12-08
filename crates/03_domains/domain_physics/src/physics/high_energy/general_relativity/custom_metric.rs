@@ -3,7 +3,7 @@
 use std::f64::consts::PI;
 
 use math_commons::ast::CompiledExpr;
-use nalgebra::{SMatrix, SVector};
+use math_scalars::{StaticMat as SMatrix, StaticVec as SVector};
 use pure_math::pure_math::tensor::{StaticRiemannianMetric, TensorError};
 
 pub use super::custom_christoffel::{
@@ -48,10 +48,8 @@ pub fn build_lapse_static_metric<'a>(
     compiled: &'a CompiledExpr,
     rs: f64,
     params: &'a [f64],
-) -> StaticRiemannianMetric<
-    impl Fn(&SVector<f64, 4>) -> Result<SMatrix<f64, 4, 4>, TensorError> + 'a,
-    4,
-> {
+) -> StaticRiemannianMetric<impl Fn(&SVector<f64, 4>) -> Result<SMatrix<f64, 4>, TensorError> + 'a, 4>
+{
     StaticRiemannianMetric::new(move |pt: &SVector<f64, 4>| {
         if !pt.iter().all(|v| v.is_finite()) || !rs.is_finite() {
             return Err(TensorError::SingularMetric);
@@ -65,7 +63,7 @@ pub fn build_lapse_static_metric<'a>(
         if !f.is_finite() || f <= MIN_REGULAR_LAPSE {
             return Err(TensorError::SingularMetric);
         }
-        let mut g = SMatrix::<f64, 4, 4>::zeros();
+        let mut g = SMatrix::<f64, 4>::zeros();
         g[(0, 0)] = -f;
         g[(1, 1)] = 1.0 / f;
         g[(2, 2)] = r * r;
@@ -80,10 +78,8 @@ pub fn build_wormhole_static_metric<'a>(
     compiled: &'a CompiledExpr,
     b0: f64,
     params: &'a [f64],
-) -> StaticRiemannianMetric<
-    impl Fn(&SVector<f64, 3>) -> Result<SMatrix<f64, 3, 3>, TensorError> + 'a,
-    3,
-> {
+) -> StaticRiemannianMetric<impl Fn(&SVector<f64, 3>) -> Result<SMatrix<f64, 3>, TensorError> + 'a, 3>
+{
     StaticRiemannianMetric::new(move |pt: &SVector<f64, 3>| {
         if !pt.iter().all(|v| v.is_finite()) || !b0.is_finite() {
             return Err(TensorError::SingularMetric);
@@ -96,7 +92,7 @@ pub fn build_wormhole_static_metric<'a>(
         if !r2.is_finite() {
             return Err(TensorError::SingularMetric);
         }
-        Ok(SMatrix::<f64, 3, 3>::new(
+        Ok(SMatrix::<f64, 3>::new(
             -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, r2,
         ))
     })

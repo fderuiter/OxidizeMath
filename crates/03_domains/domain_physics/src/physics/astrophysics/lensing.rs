@@ -24,7 +24,7 @@
 // [cite:dwarf_galaxy_empirical_dependencies]
 // [cite:general_relativity_geodesics]
 
-use nalgebra::{Matrix2, Vector2};
+use engine_linalg::nalgebra::{Matrix2, Vector2};
 
 use crate::error::HighEnergyError;
 use crate::physics::high_energy::general_relativity::SchwarzschildBlackHole;

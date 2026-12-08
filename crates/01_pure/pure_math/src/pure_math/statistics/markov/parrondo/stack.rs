@@ -4,7 +4,7 @@
 use super::{ALLOWED_MODULI, MAX_MODULUS, ParrondoGame, ParrondoSchedule, Result};
 use crate::error::MarkovError;
 use math_commons::stochastic::StochasticWorkspace;
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 #[verified_engine::verified]
 pub(super) fn solve_stationary_exact(

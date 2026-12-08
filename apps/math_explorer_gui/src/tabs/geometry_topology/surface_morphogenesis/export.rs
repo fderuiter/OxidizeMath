@@ -8,13 +8,13 @@ use crate::tabs::geometry_topology::export_utils::{
     periodic_surface_to_manifold_mesh, polar_surface_to_manifold_mesh,
     surface_to_mesh_with_domain_and_thickness,
 };
+use engine_linalg::{Point3, Vec3 as Vector3};
 use math_commons::math_kernel::colormap::mapped_gradient;
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::pure_math::differential_geometry::buckled_flow::SurfaceTopology;
 use math_explorer::pure_math::differential_geometry::surface::{
     ParametricSurface, SurfaceAnalysis,
 };
-use nalgebra::{Point3, Vector3};
 use oxidize_core::mesh::{ColoredMesh, Mesh, VertexColor};
 use std::f64::consts::{PI, TAU};
 

@@ -5,7 +5,7 @@ use super::projection::{
 };
 use super::rendering::{MAX_SPLAT_ALPHA, TRANSMITTANCE_CUTOFF};
 use super::structs::{Gaussian2D, Gaussian3D};
-use nalgebra::{Matrix2, Matrix3, Point2, Quaternion, Vector2, Vector3};
+use engine_linalg::nalgebra::{Matrix2, Matrix3, Point2, Quaternion, Vector2, Vector3};
 
 /// Analytical pixel-loss gradients with respect to a projected 2D Gaussian splat.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -160,7 +160,7 @@ fn jacobian_and_mean_backward(
     p_cam: &Vector3<f64>,
     focal: (f64, f64),
     d_mean2d: &Vector2<f64>,
-    d_j: &nalgebra::SMatrix<f64, 2, 3>,
+    d_j: &engine_linalg::nalgebra::SMatrix<f64, 2, 3>,
 ) -> Vector3<f64> {
     let (fx, fy) = focal;
     let (x, y, z) = (p_cam.x, p_cam.y, p_cam.z);

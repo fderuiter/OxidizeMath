@@ -16,9 +16,9 @@ use crate::framework::{
 };
 use eframe::egui;
 use egui_plot::{Line, PlotPoint};
+use engine_linalg::nalgebra::Vector3;
 use math_explorer::physics::mri::bloch::BlochSimulator;
 use math_explorer::pure_math::analysis::ode::RungeKutta4;
-use nalgebra::Vector3;
 
 impl MriTool {
     pub(super) fn current_step_index(&self) -> usize {

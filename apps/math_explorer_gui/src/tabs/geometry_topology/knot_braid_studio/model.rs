@@ -3,6 +3,7 @@
 // [cite:knot_braid_topology]
 
 use super::{KnotBraidStudioTool, MAX_REIDEMEISTER_HISTORY};
+use engine_linalg::nalgebra::Point3;
 use math_explorer::pure_math::algebra::{BraidWord, LaurentPolynomial};
 use math_explorer::pure_math::knot_theory::{
     alexander_polynomial_burau, alexander_polynomial_fox, borromean_rings, compute_bishop_frames,
@@ -11,7 +12,6 @@ use math_explorer::pure_math::knot_theory::{
     BishopFrame, ClosedLink3D, CrossingSign, KnotError, LissajousKnot, PlanarDiagram,
     ReidemeisterTriangle, TorusKnot,
 };
-use nalgebra::Point3;
 use std::f64::consts::TAU;
 
 /// Selectable 3D knot, link, or Artin braid family in the studio.
@@ -351,7 +351,8 @@ fn build_tube_wireframe(
             let (sp, cp) = phi.sin_cos();
             let mut line = Vec::with_capacity(pts.len() + 1);
             for (p, f) in pts.iter().zip(comp_frames.iter()) {
-                line.push(p + (f.normal_u * cp + f.normal_v * sp) * radius);
+                let q = p + (f.normal_u * cp + f.normal_v * sp) * radius;
+                line.push(Point3::new(q.x, q.y, q.z));
             }
             line.push(line[0]);
             rails.push((comp_idx, line));
@@ -363,7 +364,8 @@ fn build_tube_wireframe(
             for k in 0..=8 {
                 let phi = TAU * (k as f64) / 8.0;
                 let (sp, cp) = phi.sin_cos();
-                ring.push(p + (f.normal_u * cp + f.normal_v * sp) * radius);
+                let q = p + (f.normal_u * cp + f.normal_v * sp) * radius;
+                ring.push(Point3::new(q.x, q.y, q.z));
             }
             rings.push((comp_idx, ring));
         }

@@ -1,12 +1,14 @@
 //! Stack-allocated 4D Lorentzian connections and closed-form Schwarzschild geometry.
 //!
 //! Provides [`LorentzianConnection4D`] and [`SchwarzschildConnection4D`] backed by fixed-size
-//! `nalgebra` [`Vector4`] and [`Matrix4`] types so relativistic geodesic integrators run with
+//! `nalgebra` [`Vec4`] and [`Mat4`] types so relativistic geodesic integrators run with
 //! zero heap allocations inside [`verified_engine`] runtime verification loops.
 
 use std::f64::consts::PI;
 
-use nalgebra::{DMatrix, DVector, Matrix4, Vector4};
+use math_scalars::{
+    DenseMatrix as DMatrix, DenseVector as DVector, Mat4 as Matrix4, Vec4 as Vector4,
+};
 
 use super::metric::Metric;
 use super::static_metric::StaticMetric;
@@ -21,11 +23,11 @@ use super::types::TensorError;
 ///
 /// ```
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::nalgebra::Vector4;
+/// use math_explorer::math_scalars::Vec4;
 /// use math_explorer::pure_math::tensor::{LorentzianConnection4D, SchwarzschildConnection4D};
 ///
 /// let conn = SchwarzschildConnection4D::new(2.0).unwrap();
-/// let coords = Vector4::new(0.0, 6.0, std::f64::consts::FRAC_PI_2, 0.0);
+/// let coords = Vec4::new(0.0, 6.0, std::f64::consts::FRAC_PI_2, 0.0);
 /// let gammas = conn.christoffel_tensors(&coords).unwrap();
 /// // At r = 3 R_s = 6.0: \Gamma^0_{01} = R_s / (2 r (r - R_s)) = 2 / (12 * 4) = 1 / 24
 /// assert!((gammas[0][(0, 1)] - (1.0 / 24.0)).abs() < 1e-14);
@@ -118,7 +120,7 @@ pub trait LorentzianConnection4D {
 /// Unlike finite-difference [`super::christoffel::christoffel_symbols`], which allocates 21 heap
 /// buffers per 4D evaluation and breaks down within stencil width $h = 10^{-5}$ of $r = R_s$,
 /// [`SchwarzschildConnection4D`] evaluates exact analytical connection coefficients directly into
-/// stack [`Matrix4`] registers for every exterior radius $r > R_s$.
+/// stack [`Mat4`] registers for every exterior radius $r > R_s$.
 ///
 /// Reference: Schwarzschild (1916), [`schwarzschild1916`](../../../../../../papers/references.bib#schwarzschild1916);
 /// Misner, Thorne, & Wheeler (1973), [`misner1973gravitation`](../../../../../../papers/references.bib#misner1973gravitation);
@@ -278,23 +280,43 @@ impl LorentzianConnection4D for SchwarzschildConnection4D {
 
 impl StaticMetric<4> for SchwarzschildConnection4D {
     #[verified_engine::verified]
-    fn metric_at(&self, point: &Vector4<f64>) -> Result<Matrix4<f64>, TensorError> {
-        self.metric_tensor(point)
+    fn metric_at(
+        &self,
+        point: &math_scalars::StaticVec<f64, 4>,
+    ) -> Result<math_scalars::StaticMat<f64, 4>, TensorError> {
+        let p = Vector4::from(*point);
+        self.metric_tensor(&p).map(math_scalars::StaticMat::from)
     }
 
     #[verified_engine::verified]
-    fn inverse_metric_at(&self, point: &Vector4<f64>) -> Result<Matrix4<f64>, TensorError> {
-        self.inverse_metric_tensor(point)
+    fn inverse_metric_at(
+        &self,
+        point: &math_scalars::StaticVec<f64, 4>,
+    ) -> Result<math_scalars::StaticMat<f64, 4>, TensorError> {
+        let p = Vector4::from(*point);
+        self.inverse_metric_tensor(&p)
+            .map(math_scalars::StaticMat::from)
     }
 
     #[verified_engine::verified]
-    fn christoffel_at(&self, point: &Vector4<f64>) -> Result<[Matrix4<f64>; 4], TensorError> {
-        self.christoffel_tensors(point)
+    fn christoffel_at(
+        &self,
+        point: &math_scalars::StaticVec<f64, 4>,
+    ) -> Result<[math_scalars::StaticMat<f64, 4>; 4], TensorError> {
+        let p = Vector4::from(*point);
+        let [g0, g1, g2, g3] = self.christoffel_tensors(&p)?;
+        Ok([
+            math_scalars::StaticMat::from(g0),
+            math_scalars::StaticMat::from(g1),
+            math_scalars::StaticMat::from(g2),
+            math_scalars::StaticMat::from(g3),
+        ])
     }
 
     #[verified_engine::verified]
-    fn is_regular_at(&self, point: &Vector4<f64>) -> bool {
-        self.is_outside_horizon(point)
+    fn is_regular_at(&self, point: &math_scalars::StaticVec<f64, 4>) -> bool {
+        let p = Vector4::from(*point);
+        self.is_outside_horizon(&p)
     }
 }
 

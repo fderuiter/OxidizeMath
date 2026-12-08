@@ -1,5 +1,5 @@
 pub use super::buckled_flow::{BuckledSurfaceFlow, SurfaceTopology};
-use nalgebra::{Point3, Vector3};
+use math_scalars::{Point3, Vec3 as Vector3};
 
 /// A discrete surface represented by a grid of points.
 /// Used for evolutions where the surface geometry itself changes.
@@ -300,8 +300,8 @@ mod tests {
         let mut flow = MeanCurvatureFlow::new(DiscreteSurface::new(pts, true, false));
         let h_north = flow.surface.mean_curvature_vector(0, 0);
         let h_south = flow.surface.mean_curvature_vector(0, nv - 1);
-        assert!((h_north.z + 1.0 / r0).abs() < 5e-3 && h_north.xy().norm() < 1e-12);
-        assert!((h_south.z - 1.0 / r0).abs() < 5e-3 && h_south.xy().norm() < 1e-12);
+        assert!((h_north.z + 1.0 / r0).abs() < 5e-3 && h_north.x.hypot(h_north.y) < 1e-12);
+        assert!((h_south.z - 1.0 / r0).abs() < 5e-3 && h_south.x.hypot(h_south.y) < 1e-12);
 
         let (steps, dt) = (80_usize, 5e-4_f64);
         let ((), _) = VerifiedEngine::run_verified(|| {

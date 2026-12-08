@@ -1,8 +1,8 @@
 //! Image Reconstruction algorithms and pre-planned zero-allocation 2D FFT workspaces.
 
+use engine_linalg::nalgebra::DMatrix;
 use engine_spectral::{fft_1d_workspace_bytes, try_fft_1d_raw_inplace};
 use math_memory::{ArenaLayout, ArenaRegion, ByteArena, OwnedByteArena};
-use nalgebra::DMatrix;
 use num_complex::Complex;
 
 /// Zero-allocation masked 2D k-space Fourier reconstruction workspace and radial PSNR metrics.

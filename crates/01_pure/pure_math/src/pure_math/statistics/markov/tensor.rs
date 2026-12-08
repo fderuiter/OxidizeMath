@@ -6,7 +6,7 @@
 use crate::error::MarkovError;
 /// Type alias `Result` used across this module.
 pub type Result<T> = std::result::Result<T, MarkovError>;
-use nalgebra::{DMatrix, RealField};
+use math_scalars::{DenseMatrix as DMatrix, RealField};
 
 pub use super::time_index::TimeIndex;
 use num_traits::ToPrimitive;
@@ -32,14 +32,14 @@ use num_traits::ToPrimitive;
 /// let mut tensor = TransitionTensor::<f64>::new(2, TimeIndex::new(0.0).unwrap(), TimeIndex::new(24.0).unwrap());
 ///
 /// // Add transition matrix at t=24 (full shot clock - patient offense)
-/// let p_24 = math_explorer::nalgebra::DMatrix::from_row_slice(2, 2, &[
+/// let p_24 = math_explorer::math_scalars::DenseMatrix::from_row_slice(2, 2, &[
 ///     0.9, 0.1,  // Mostly stay in possession
 ///     0.2, 0.8,
 /// ]);
 /// tensor.add_time_slice(TimeIndex::new(24.0).unwrap(), p_24).unwrap();
 ///
 /// // Add transition matrix at t=5 (urgency - more shots)
-/// let p_5 = math_explorer::nalgebra::DMatrix::from_row_slice(2, 2, &[
+/// let p_5 = math_explorer::math_scalars::DenseMatrix::from_row_slice(2, 2, &[
 ///     0.5, 0.5,  // More aggressive
 ///     0.3, 0.7,
 /// ]);
@@ -107,10 +107,10 @@ impl<T: RealField + Copy + ToPrimitive> TransitionTensor<T> {
         // Validate time bounds
         if time.value() < self.min_time.value() || time.value() > self.max_time.value() {
             return Err(MarkovError::TimeIndexOutOfBounds {
-                time: time.value().to_f64().unwrap_or(f64::NAN),
+                time: time.value().to_f64(),
                 valid_range: (
-                    self.min_time.value().to_f64().unwrap_or(f64::NAN),
-                    self.max_time.value().to_f64().unwrap_or(f64::NAN),
+                    self.min_time.value().to_f64(),
+                    self.max_time.value().to_f64(),
                 ),
             });
         }
@@ -176,10 +176,10 @@ impl<T: RealField + Copy + ToPrimitive> TransitionTensor<T> {
 
         if time.value() < self.min_time.value() || time.value() > self.max_time.value() {
             return Err(MarkovError::TimeIndexOutOfBounds {
-                time: time.value().to_f64().unwrap_or(f64::NAN),
+                time: time.value().to_f64(),
                 valid_range: (
-                    self.min_time.value().to_f64().unwrap_or(f64::NAN),
-                    self.max_time.value().to_f64().unwrap_or(f64::NAN),
+                    self.min_time.value().to_f64(),
+                    self.max_time.value().to_f64(),
                 ),
             });
         }
@@ -267,16 +267,16 @@ impl<T: RealField + Copy + ToPrimitive> TransitionTensor<T> {
             });
         }
 
-        let dt = (end_time.value() - start_time.value()) / T::from_usize(num_samples - 1).unwrap();
+        let dt = (end_time.value() - start_time.value()) / T::from_usize(num_samples - 1);
         let mut sum = DMatrix::zeros(self.num_states, self.num_states);
 
         for i in 0..num_samples {
-            let t = start_time.value() + T::from_usize(i).unwrap() * dt;
+            let t = start_time.value() + T::from_usize(i) * dt;
             let p = self.transition_matrix_at(TimeIndex::new(t)?)?;
             sum += p;
         }
 
-        Ok(sum / T::from_usize(num_samples).unwrap())
+        Ok(sum / T::from_usize(num_samples))
     }
 }
 

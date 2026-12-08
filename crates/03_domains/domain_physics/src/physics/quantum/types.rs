@@ -1,5 +1,5 @@
 // [cite:quantum_mechanics]
-use nalgebra::{DMatrix, DVector};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 use num_complex::Complex;
 use scientific_metadata::theory::TheoryDescribable;
 use std::collections::HashMap;

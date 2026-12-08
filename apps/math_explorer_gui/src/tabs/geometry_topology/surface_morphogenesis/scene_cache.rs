@@ -40,13 +40,26 @@ impl SurfaceMorphogenesisTool {
         if self.cached_scene_key == Some(key) {
             return;
         }
-        let pts = eng.flow.points();
+        let pts_na: Vec<engine_linalg::nalgebra::Point3<f64>> = eng
+            .flow
+            .points()
+            .iter()
+            .map(|p| engine_linalg::nalgebra::Point3::new(p.x, p.y, p.z))
+            .collect();
         let scalars = eng.overlay_field(self.overlay_mode);
         let (min_s, max_s, lut) = build_overlay_lut(scalars);
         self.scene_builder.begin(self.camera);
-        emit_morphogenesis_wireframe(&mut self.scene_builder, eng, scalars, min_s, max_s, &lut);
+        emit_morphogenesis_wireframe(
+            &mut self.scene_builder,
+            eng,
+            &pts_na,
+            scalars,
+            min_s,
+            max_s,
+            &lut,
+        );
         self.scene_builder
-            .record_series("Surface Morphogenesis", pts, series_color);
+            .record_series("Surface Morphogenesis", &pts_na, series_color);
         self.scene_builder.ensure_sorted();
         self.cached_scene_key = Some(key);
     }
@@ -55,12 +68,12 @@ impl SurfaceMorphogenesisTool {
 fn emit_morphogenesis_wireframe(
     scene_builder: &mut crate::camera::scene::Scene3DBuilder,
     eng: &super::solver::MorphogenesisSurfaceEngine,
+    pts: &[engine_linalg::nalgebra::Point3<f64>],
     scalars: &[f64],
     min_s: f64,
     max_s: f64,
     lut: &[egui::Color32; COLOR_BINS],
 ) {
-    let pts = eng.flow.points();
     let (nu, nv) = (eng.nu, eng.nv);
     let wrap_periodic = matches!(
         eng.topology,

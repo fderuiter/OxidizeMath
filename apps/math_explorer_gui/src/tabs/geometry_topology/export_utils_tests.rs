@@ -81,11 +81,11 @@ struct OrientationReversingKlein {
 }
 
 impl ParametricSurface for OrientationReversingKlein {
-    fn position(&self, u: f64, v: f64) -> nalgebra::Point3<f64> {
+    fn position(&self, u: f64, v: f64) -> engine_linalg::Point3<f64> {
         let r = self.radius;
         let half_u = 0.5 * u;
         let a = r + half_u.cos() * v.sin() - half_u.sin() * (2.0 * v).sin();
-        nalgebra::Point3::new(
+        engine_linalg::Point3::new(
             a * u.cos(),
             a * u.sin(),
             half_u.sin() * v.sin() + half_u.cos() * (2.0 * v).sin(),

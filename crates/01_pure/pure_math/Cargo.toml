@@ -18,13 +18,14 @@ security_required = true
 
 [features]
 default = []
+nalgebra = ["dep:nalgebra"]
 serde = [
     "dashu/serde",
     "math_commons/serde",
     "math_diagnostics/serde",
     "math_rng/serde",
     "math_scalars/serde",
-    "nalgebra/serde-serialize",
+    "nalgebra?/serde-serialize",
     "num-complex/serde",
     "petgraph/serde-1",
     "rand/serde1",
@@ -33,7 +34,7 @@ serde = [
 [dependencies]
 bytemuck = { workspace = true, features = ["derive"] }
 math_memory = { path = "../../00_foundation/math_memory", features = ["std"] }
-nalgebra = { workspace = true }
+nalgebra = { workspace = true, optional = true }
 rand = { workspace = true }
 petgraph = { workspace = true }
 rand_distr = { workspace = true }

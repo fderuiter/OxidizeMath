@@ -1,6 +1,6 @@
 // [cite:gaussian_splatting]
 use super::structs::Gaussian2D;
-use nalgebra::Vector3;
+use engine_linalg::nalgebra::Vector3;
 
 /// Maximum per-splat compositing alpha ($\alpha_{\max} = 0.99$) per Kerbl et al. (2023).
 pub const MAX_SPLAT_ALPHA: f64 = 0.99;
@@ -15,7 +15,7 @@ pub const TRANSMITTANCE_CUTOFF: f64 = 0.0001;
 #[verified_engine::verified]
 pub fn blend_gaussians_rgba(
     sorted_gaussians: &[Gaussian2D],
-    pixel_coord: &nalgebra::Point2<f64>,
+    pixel_coord: &engine_linalg::nalgebra::Point2<f64>,
 ) -> (Vector3<f64>, f64) {
     let mut c = Vector3::zeros();
     let mut transmittance = 1.0;
@@ -44,7 +44,7 @@ pub fn blend_gaussians_rgba(
 #[verified_engine::verified]
 pub fn blend_gaussians(
     sorted_gaussians: &[Gaussian2D],
-    pixel_coord: &nalgebra::Point2<f64>,
+    pixel_coord: &engine_linalg::nalgebra::Point2<f64>,
 ) -> Vector3<f64> {
     blend_gaussians_rgba(sorted_gaussians, pixel_coord).0
 }
@@ -54,7 +54,10 @@ pub fn blend_gaussians(
 /// Returns `0.0` on non-finite inputs, non-positive opacity, or invalid quadratic form power.
 #[inline]
 #[verified_engine::verified]
-pub fn evaluate_gaussian_opacity(gaussian: &Gaussian2D, point: &nalgebra::Point2<f64>) -> f64 {
+pub fn evaluate_gaussian_opacity(
+    gaussian: &Gaussian2D,
+    point: &engine_linalg::nalgebra::Point2<f64>,
+) -> f64 {
     if !point.x.is_finite()
         || !point.y.is_finite()
         || !gaussian.mean.x.is_finite()
@@ -86,7 +89,7 @@ pub fn evaluate_gaussian_opacity(gaussian: &Gaussian2D, point: &nalgebra::Point2
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nalgebra::{Matrix2, Point2};
+    use engine_linalg::nalgebra::{Matrix2, Point2};
 
     #[test]
     #[verified_engine::verified]

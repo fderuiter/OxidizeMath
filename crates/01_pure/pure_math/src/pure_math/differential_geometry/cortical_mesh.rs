@@ -1,7 +1,7 @@
 //! Triangulated three-dimensional surface mesh representation (`Surface`) and vertex height helper.
 // [cite:pure_math]
 
-use nalgebra::Point3;
+use math_scalars::Point3;
 pub use oxidize_core::mesh::Surface;
 
 /// Computes the arithmetic mean height $\bar{z} = \frac{1}{N}\sum_{i=1}^N z_i$ across 3D mesh vertices.

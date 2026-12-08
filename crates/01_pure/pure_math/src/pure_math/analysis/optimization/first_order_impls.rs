@@ -3,7 +3,7 @@
 
 use super::super::super::evolution::{EvolutionEngine, EvolutionError};
 use super::{Adam, AdamState, AdamState2D, OptimizationError, Optimizer, SGD};
-use nalgebra::{DMatrix, DVector, RealField, Vector2};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector, RealField, Vec2 as Vector2};
 use rand::RngCore;
 
 #[inline]
@@ -63,7 +63,7 @@ fn resolve_evolution_lr<T: RealField + Copy>(dt: f64, fallback_lr: T) -> Result<
         return Err(EvolutionError::InvalidState);
     }
     let lr = if dt > 0.0 {
-        T::from_f64(dt).ok_or(EvolutionError::ConversionError)?
+        T::from_f64(dt)
     } else {
         fallback_lr
     };
@@ -106,7 +106,7 @@ fn adam_step_slices<T: RealField + Copy>(
         .t
         .checked_add(1)
         .ok_or(EvolutionError::ConversionError)?;
-    let t_val = T::from_i32(next_t).ok_or(EvolutionError::ConversionError)?;
+    let t_val = T::from_f64(f64::from(next_t));
     adam_state.t = next_t;
 
     let one_minus_b1 = one - hyper.beta1;
@@ -219,6 +219,22 @@ impl<T: RealField + Copy, Key> Optimizer<T, Key> for SGD<T> {
         debug_assert!(param.iter().all(|v| v.is_finite()));
         Ok(())
     }
+
+    #[verified_engine::verified]
+    fn update_slice(
+        &mut self,
+        _key: Key,
+        _shape: (usize, usize),
+        param: &mut [T],
+        grad: &[T],
+    ) -> Result<(), OptimizationError> {
+        check_vector_dims(param.len(), grad.len())?;
+        validate_positive_lr(self.learning_rate)?;
+        validate_finite_slices(param, grad)?;
+        sgd_step_slice(param, grad, self.learning_rate);
+        debug_assert!(param.iter().all(|v| v.is_finite()));
+        Ok(())
+    }
 }
 
 impl<T: RealField + Copy, Key: Eq + std::hash::Hash> Adam<T, Key> {
@@ -319,7 +335,7 @@ impl<T: RealField + Copy, Key: Eq + std::hash::Hash>
             .checked_add(1)
             .ok_or(EvolutionError::ConversionError)?;
         adam_state.t = next_t;
-        let t_val = T::from_i32(adam_state.t).ok_or(EvolutionError::ConversionError)?;
+        let t_val = T::from_f64(f64::from(adam_state.t));
         adam_state.m = adam_state.m * self.beta1 + grad * (one - self.beta1);
         let grad_sq = Vector2::new(grad.x * grad.x, grad.y * grad.y);
         adam_state.v = adam_state.v * self.beta2 + grad_sq * (one - self.beta2);
@@ -380,6 +396,28 @@ where
         check_vector_dims(adam_state.v.len(), param.len())?;
         adam_step_slices(param.as_mut_slice(), grad.as_slice(), adam_state, hyper)
             .map_err(Into::into)
+    }
+
+    #[verified_engine::verified(alloc_ok = "lazy_state_init")]
+    fn update_slice(
+        &mut self,
+        key: Key,
+        shape: (usize, usize),
+        param: &mut [T],
+        grad: &[T],
+    ) -> Result<(), OptimizationError> {
+        check_vector_dims(param.len(), grad.len())?;
+        validate_positive_lr(self.learning_rate)?;
+        validate_finite_slices(param, grad)?;
+        let hyper = self.step_hyperparams(0.0)?;
+        let adam_state = self.states.entry(key).or_insert_with(|| AdamState {
+            m: DMatrix::zeros(shape.0, shape.1),
+            v: DMatrix::zeros(shape.0, shape.1),
+            t: 0,
+        });
+        check_vector_dims(adam_state.m.len(), param.len())?;
+        check_vector_dims(adam_state.v.len(), param.len())?;
+        adam_step_slices(param, grad, adam_state, hyper).map_err(Into::into)
     }
 }
 

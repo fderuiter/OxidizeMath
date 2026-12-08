@@ -13,8 +13,8 @@ use crate::framework::{
 };
 use eframe::egui;
 use egui_plot::{LineStyle, MarkerShape};
+use engine_linalg::nalgebra::{Point3, Vector3};
 use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSystem};
-use nalgebra::{Point3, Vector3};
 use std::collections::VecDeque;
 use std::sync::Arc;
 

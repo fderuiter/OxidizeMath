@@ -8,8 +8,8 @@ use super::{CorticalMorphometryTool, CorticalOverlayMode, SurfaceDisplayMode};
 use crate::framework::InteractiveTool;
 use eframe::egui;
 use egui_plot::LineStyle;
+use engine_linalg::nalgebra::{Point3, Vector3};
 use math_commons::math_kernel::colormap::heatmap_color_high_contrast;
-use nalgebra::{Point3, Vector3};
 use oxidize_core::mesh::{ColoredMesh, Mesh, Point3D, VertexColor};
 
 const COLOR_BINS: usize = 64;

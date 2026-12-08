@@ -136,6 +136,286 @@
       "signature": "pub struct CsrGraph < T = f64 >"
     }
   ],
+  "math_scalars:src/dense/matrix.rs": [
+    {
+      "signature": "impl < T : Clone > DenseMatrix < T > { pub fn column_vec (& self , _ : usize) -> DenseVector < T > }"
+    },
+    {
+      "signature": "impl < T : Clone > DenseMatrix < T > { pub fn diagonal (& self) -> DenseVector < T > }"
+    },
+    {
+      "signature": "impl < T : Clone > DenseMatrix < T > { pub fn from_column_slice (_ : usize , _ : usize , _ : & [T]) -> Self }"
+    },
+    {
+      "signature": "impl < T : Clone > DenseMatrix < T > { pub fn from_element (_ : usize , _ : usize , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Clone > DenseMatrix < T > { pub fn from_row_slice (_ : usize , _ : usize , _ : & [T]) -> Self }"
+    },
+    {
+      "signature": "impl < T : Clone > DenseMatrix < T > { pub fn row_vec (& self , _ : usize) -> DenseVector < T > }"
+    },
+    {
+      "signature": "impl < T : Clone > DenseMatrix < T > { pub fn transpose (& self) -> Self }"
+    },
+    {
+      "signature": "impl < T : Clone > DenseMatrix < T > { pub fn try_from_column_slice (_ : usize , _ : usize , _ : & [T] ,) -> Result < Self , LinalgError > }"
+    },
+    {
+      "signature": "impl < T : Clone > DenseMatrix < T > { pub fn try_from_row_slice (_ : usize , _ : usize , _ : & [T] ,) -> Result < Self , LinalgError > }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > DenseMatrix < T > { pub fn norm (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn component_mul (& self , _ : & Self) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn from_diagonal (_ : & DenseVector < T >) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn from_diagonal_slice (_ : & [T]) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn identity (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn norm_squared (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn scale (& self , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn trace (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn zeros (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl < T : bytemuck :: Pod > DenseMatrix < T > { pub fn as_bytes (& self) -> & [u8] }"
+    },
+    {
+      "signature": "impl < T : bytemuck :: Pod > DenseMatrix < T > { pub fn as_bytes_mut (& mut self) -> & mut [u8] }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub const fn ncols (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub const fn nrows (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub const fn shape (& self) -> (usize , usize) }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn as_slice (& self) -> & [T] }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn column (& self , _ : usize) -> DenseVector < T > where T : Clone , }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn from_fn < F : FnMut (usize , usize) -> T > (_ : usize , _ : usize , _ : F) -> Self }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn get (& self , _ : usize , _ : usize) -> Option < & T > }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn get_mut (& mut self , _ : usize , _ : usize) -> Option < & mut T > }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn into_vec (self) -> Vec < T > }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn iter (& self) -> core :: slice :: Iter < '_ , T > }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn iter_mut (& mut self) -> core :: slice :: IterMut < '_ , T > }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn map < U , F : FnMut (& T) -> U > (& self , _ : F) -> DenseMatrix < U > }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn row (& self , _ : usize) -> & [T] }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn row_slice (& self , _ : usize) -> Option < & [T] > }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn row_slice_mut (& mut self , _ : usize) -> Option < & mut [T] > }"
+    },
+    {
+      "signature": "impl < T > DenseMatrix < T > { pub fn try_from_row_vec (_ : usize , _ : usize , _ : Vec < T >) -> Result < Self , LinalgError > }"
+    },
+    {
+      "signature": "pub struct DenseMatrix < T >"
+    }
+  ],
+  "math_scalars:src/dense/mod.rs": [
+    {
+      "signature": "pub use matrix :: DenseMatrix"
+    },
+    {
+      "signature": "pub use vector :: DenseVector"
+    }
+  ],
+  "math_scalars:src/dense/ops.rs": [
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn mul_to (& self , _ : & DenseVector < T > , _ : & mut DenseVector < T >) }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn try_add (& self , _ : & Self) -> Result < Self , LinalgError > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn try_mat_vec (& self , _ : & DenseVector < T >) -> Result < DenseVector < T > , LinalgError > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn try_mul (& self , _ : & Self) -> Result < Self , LinalgError > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn try_sub (& self , _ : & Self) -> Result < Self , LinalgError > }"
+    }
+  ],
+  "math_scalars:src/dense/solve.rs": [
+    {
+      "signature": "impl < T : Copy > DenseMatrix < T > { pub fn copy_from (& mut self , _ : & Self) }"
+    },
+    {
+      "signature": "impl < T : Copy > DenseMatrix < T > { pub fn fill (& mut self , _ : T) }"
+    },
+    {
+      "signature": "impl < T : Copy > DenseVector < T > { pub fn copy_from (& mut self , _ : & Self) }"
+    },
+    {
+      "signature": "impl < T : Copy > DenseVector < T > { pub fn fill (& mut self , _ : T) }"
+    },
+    {
+      "signature": "impl < T : Copy > DenseVector < T > { pub fn rows (& self , _ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > DenseMatrix < T > { pub fn solve_linear (& self , _ : & DenseVector < T >) -> Option < DenseVector < T > > }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > DenseMatrix < T > { pub fn try_inverse (& self) -> Option < Self > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn row_dot (& self , _ : usize , _ : & DenseVector < T >) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn tr_mul (& self , _ : & DenseVector < T >) -> DenseVector < T > }"
+    }
+  ],
+  "math_scalars:src/dense/vector.rs": [
+    {
+      "signature": "impl < T : Clone > DenseVector < T > { pub fn from_column_slice (_ : & [T]) -> Self }"
+    },
+    {
+      "signature": "impl < T : Clone > DenseVector < T > { pub fn from_element (_ : usize , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Clone > DenseVector < T > { pub fn from_row_slice (_ : & [T]) -> Self }"
+    },
+    {
+      "signature": "impl < T : Clone > DenseVector < T > { pub fn from_slice (_ : & [T]) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > DenseVector < T > { pub fn amax (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > DenseVector < T > { pub fn mean (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > DenseVector < T > { pub fn norm (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > DenseVector < T > { pub fn normalize (& self) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > DenseVector < T > { pub fn try_normalize (& self , _ : T) -> Option < Self > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseVector < T > { pub fn component_mul (& self , _ : & Self) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseVector < T > { pub fn dot (& self , _ : & Self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseVector < T > { pub fn norm_squared (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseVector < T > { pub fn scale (& self , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseVector < T > { pub fn sum (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseVector < T > { pub fn try_dot (& self , _ : & Self) -> Result < T , LinalgError > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseVector < T > { pub fn zeros (_ : usize) -> Self }"
+    },
+    {
+      "signature": "impl < T : bytemuck :: Pod > DenseVector < T > { pub fn as_bytes (& self) -> & [u8] }"
+    },
+    {
+      "signature": "impl < T : bytemuck :: Pod > DenseVector < T > { pub fn as_bytes_mut (& mut self) -> & mut [u8] }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub const fn from_vec (_ : Vec < T >) -> Self }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub const fn ncols (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn as_slice (& self) -> & [T] }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn from_fn < F : FnMut (usize) -> T > (_ : usize , _ : F) -> Self }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn from_iterator < I : IntoIterator < Item = T > > (_ : usize , _ : I) -> Self }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn get (& self , _ : usize) -> Option < & T > }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn get_mut (& mut self , _ : usize) -> Option < & mut T > }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn into_vec (self) -> Vec < T > }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn iter (& self) -> core :: slice :: Iter < '_ , T > }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn iter_mut (& mut self) -> core :: slice :: IterMut < '_ , T > }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn map < U , F : FnMut (& T) -> U > (& self , _ : F) -> DenseVector < U > }"
+    },
+    {
+      "signature": "impl < T > DenseVector < T > { pub fn nrows (& self) -> usize }"
+    },
+    {
+      "signature": "pub struct DenseVector < T >"
+    }
+  ],
   "math_scalars:src/dual.rs": [
     {
       "signature": "impl < T : Ring > Dual < T > { pub fn constant (_ : T) -> Self }"
@@ -159,6 +439,535 @@
     },
     {
       "signature": "pub enum ScalarError"
+    }
+  ],
+  "math_scalars:src/geometry/mat2.rs": [
+    {
+      "signature": "impl < T : RealField + Copy > Mat2 < T > { pub fn try_inverse (& self) -> Option < Self > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat2 < T > { pub fn determinant (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat2 < T > { pub fn from_diagonal (_ : & Vec2 < T >) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat2 < T > { pub fn from_diagonal_element (_ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat2 < T > { pub fn identity () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat2 < T > { pub fn scale (& self , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat2 < T > { pub fn trace (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat2 < T > { pub fn transpose (& self) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat2 < T > { pub fn zeros () -> Self }"
+    },
+    {
+      "signature": "impl < T > Mat2 < T > { pub const fn from_rows (_ : [[T ; 2] ; 2]) -> Self }"
+    },
+    {
+      "signature": "impl < T > Mat2 < T > { pub const fn ncols (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > Mat2 < T > { pub const fn new (_ : T , _ : T , _ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T > Mat2 < T > { pub const fn nrows (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > Mat2 < T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+    },
+    {
+      "signature": "impl < T > Mat2 < T > { pub fn as_slice (& self) -> & [T] }"
+    },
+    {
+      "signature": "impl < T > Mat2 < T > { pub fn iter (& self) -> impl Iterator < Item = & T > }"
+    },
+    {
+      "signature": "pub struct Mat2 < T >"
+    }
+  ],
+  "math_scalars:src/geometry/mat3.rs": [
+    {
+      "signature": "impl < T : RealField + Copy > Mat3 < T > { pub fn from_axis_angle (_ : Vec3 < T > , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Mat3 < T > { pub fn from_euler_angles (_ : T , _ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Mat3 < T > { pub fn try_inverse (& self) -> Option < Self > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat3 < T > { pub fn determinant (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat3 < T > { pub fn from_diagonal (_ : & Vec3 < T >) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat3 < T > { pub fn from_diagonal_element (_ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat3 < T > { pub fn identity () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat3 < T > { pub fn scale (& self , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat3 < T > { pub fn trace (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat3 < T > { pub fn transpose (& self) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat3 < T > { pub fn zeros () -> Self }"
+    },
+    {
+      "signature": "impl < T > Mat3 < T > { pub const fn from_rows (_ : [[T ; 3] ; 3]) -> Self }"
+    },
+    {
+      "signature": "impl < T > Mat3 < T > { pub const fn ncols (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > Mat3 < T > { pub const fn new (_ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T ,) -> Self }"
+    },
+    {
+      "signature": "impl < T > Mat3 < T > { pub const fn nrows (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > Mat3 < T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+    },
+    {
+      "signature": "impl < T > Mat3 < T > { pub fn as_slice (& self) -> & [T] }"
+    },
+    {
+      "signature": "impl < T > Mat3 < T > { pub fn iter (& self) -> impl Iterator < Item = & T > }"
+    },
+    {
+      "signature": "pub struct Mat3 < T >"
+    }
+  ],
+  "math_scalars:src/geometry/mat4.rs": [
+    {
+      "signature": "impl < T : RealField + Copy > Mat4 < T > { pub fn determinant (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Mat4 < T > { pub fn transform_point (& self , _ : Point3 < T >) -> Point3 < T > }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Mat4 < T > { pub fn try_inverse (& self) -> Option < Self > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat4 < T > { pub fn from_diagonal (_ : & Vec4 < T >) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat4 < T > { pub fn from_diagonal_element (_ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat4 < T > { pub fn from_translation (_ : Vec3 < T >) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat4 < T > { pub fn identity () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat4 < T > { pub fn scale (& self , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat4 < T > { pub fn trace (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat4 < T > { pub fn transform_vector (& self , _ : Vec3 < T >) -> Vec3 < T > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat4 < T > { pub fn transpose (& self) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Mat4 < T > { pub fn zeros () -> Self }"
+    },
+    {
+      "signature": "impl < T > Mat4 < T > { pub const fn from_rows (_ : [[T ; 4] ; 4]) -> Self }"
+    },
+    {
+      "signature": "impl < T > Mat4 < T > { pub const fn ncols (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > Mat4 < T > { pub const fn new (_ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T ,) -> Self }"
+    },
+    {
+      "signature": "impl < T > Mat4 < T > { pub const fn nrows (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > Mat4 < T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+    },
+    {
+      "signature": "impl < T > Mat4 < T > { pub fn as_slice (& self) -> & [T] }"
+    },
+    {
+      "signature": "impl < T > Mat4 < T > { pub fn iter (& self) -> impl Iterator < Item = & T > }"
+    },
+    {
+      "signature": "pub struct Mat4 < T >"
+    }
+  ],
+  "math_scalars:src/geometry/mod.rs": [
+    {
+      "signature": "pub use mat2 :: Mat2"
+    },
+    {
+      "signature": "pub use mat3 :: Mat3"
+    },
+    {
+      "signature": "pub use mat4 :: Mat4"
+    },
+    {
+      "signature": "pub use point :: Point2"
+    },
+    {
+      "signature": "pub use point :: Point3"
+    },
+    {
+      "signature": "pub use quat :: Quat"
+    },
+    {
+      "signature": "pub use static_array :: StaticMat"
+    },
+    {
+      "signature": "pub use static_array :: StaticVec"
+    },
+    {
+      "signature": "pub use vec :: Vec2"
+    },
+    {
+      "signature": "pub use vec :: Vec3"
+    },
+    {
+      "signature": "pub use vec :: Vec4"
+    }
+  ],
+  "math_scalars:src/geometry/point.rs": [
+    {
+      "signature": "impl < T : RealField + Copy > Point2 < T > { pub fn distance (& self , _ : & Self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Point3 < T > { pub fn distance (& self , _ : & Self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Point2 < T > { pub fn distance_squared (& self , _ : & Self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Point2 < T > { pub fn origin () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Point3 < T > { pub fn distance_squared (& self , _ : & Self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Point3 < T > { pub fn origin () -> Self }"
+    },
+    {
+      "signature": "impl < T > Point2 < T > { pub const fn from_coords (_ : Vec2 < T >) -> Self }"
+    },
+    {
+      "signature": "impl < T > Point2 < T > { pub const fn new (_ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T > Point3 < T > { pub const fn from_coords (_ : Vec3 < T >) -> Self }"
+    },
+    {
+      "signature": "impl < T > Point3 < T > { pub const fn new (_ : T , _ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "pub struct Point2 < T >"
+    },
+    {
+      "signature": "pub struct Point3 < T >"
+    }
+  ],
+  "math_scalars:src/geometry/quat.rs": [
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn from_axis_angle (_ : Vec3 < T > , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn from_euler_angles (_ : T , _ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn from_scaled_axis (_ : Vec3 < T >) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn inverse (& self) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn norm (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn normalize (& self) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn rotate_vector (& self , _ : Vec3 < T >) -> Vec3 < T > }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn slerp (& self , _ : & Self , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn to_homogeneous (& self) -> Mat4 < T > }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn to_rotation_matrix (& self) -> Mat3 < T > }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn transform_point (& self , _ : Point3 < T >) -> Point3 < T > }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn transform_vector (& self , _ : Vec3 < T >) -> Vec3 < T > }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Quat < T > { pub fn try_normalize (& self , _ : T) -> Option < Self > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Quat < T > { pub fn conjugate (& self) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Quat < T > { pub fn dot (& self , _ : & Self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Quat < T > { pub fn identity () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Quat < T > { pub fn norm_squared (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Quat < T > { pub fn scale (& self , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T > Quat < T > { pub const fn new (_ : T , _ : T , _ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T > Quat < T > { pub fn from_parts (_ : T , _ : Vec3 < T >) -> Self }"
+    },
+    {
+      "signature": "impl < T > Quat < T > { pub fn imag_vec (self) -> Vec3 < T > }"
+    },
+    {
+      "signature": "pub struct Quat < T >"
+    }
+  ],
+  "math_scalars:src/geometry/static_array.rs": [
+    {
+      "signature": "impl < T , const N : usize > StaticVec < T , N > { pub const fn from_array (_ : [T ; N]) -> Self }"
+    },
+    {
+      "signature": "impl < T , const N : usize > StaticVec < T , N > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < T , const N : usize > StaticVec < T , N > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T , const N : usize > StaticVec < T , N > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+    },
+    {
+      "signature": "impl < T , const N : usize > StaticVec < T , N > { pub fn as_slice (& self) -> & [T] }"
+    },
+    {
+      "signature": "impl < T , const N : usize > StaticVec < T , N > { pub fn from_fn < F : FnMut (usize) -> T > (_ : F) -> Self }"
+    },
+    {
+      "signature": "impl < T : Copy , const N : usize > StaticVec < T , N > { pub const fn splat (_ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy , const N : usize > StaticMat < T , N > { pub fn norm (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy , const N : usize > StaticMat < T , N > { pub fn try_inverse (& self) -> Option < Self > }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy , const N : usize > StaticVec < T , N > { pub fn norm (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy , const N : usize > StaticMat < T , N > { pub fn from_fn < F : FnMut (usize , usize) -> T > (_ : F) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy , const N : usize > StaticMat < T , N > { pub fn identity () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy , const N : usize > StaticMat < T , N > { pub fn iter (& self) -> impl Iterator < Item = & T > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy , const N : usize > StaticMat < T , N > { pub fn zeros () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy , const N : usize > StaticVec < T , N > { pub fn dot (& self , _ : & Self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy , const N : usize > StaticVec < T , N > { pub fn norm_squared (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy , const N : usize > StaticVec < T , N > { pub fn zeros () -> Self }"
+    },
+    {
+      "signature": "impl < T > StaticMat < T , 2 > { pub const fn new (_ : T , _ : T , _ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T > StaticMat < T , 3 > { pub const fn new (_ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T , _ : T ,) -> Self }"
+    },
+    {
+      "signature": "impl < T > StaticVec < T , 2 > { pub const fn new (_ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T > StaticVec < T , 3 > { pub const fn new (_ : T , _ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T > StaticVec < T , 4 > { pub const fn new (_ : T , _ : T , _ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "pub struct StaticMat < T , const N : usize >"
+    },
+    {
+      "signature": "pub struct StaticVec < T , const N : usize >"
+    }
+  ],
+  "math_scalars:src/geometry/vec.rs": [
+    {
+      "signature": "impl < T : Copy > Vec2 < T > { pub const fn as_array (& self) -> [T ; 2] }"
+    },
+    {
+      "signature": "impl < T : Copy > Vec2 < T > { pub const fn splat (_ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Copy > Vec3 < T > { pub const fn as_array (& self) -> [T ; 3] }"
+    },
+    {
+      "signature": "impl < T : Copy > Vec3 < T > { pub const fn splat (_ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Vec2 < T > { pub fn lerp (& self , _ : & Self , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Vec2 < T > { pub fn norm (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Vec2 < T > { pub fn normalize (& self) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Vec2 < T > { pub fn try_normalize (& self , _ : T) -> Option < Self > }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Vec3 < T > { pub fn lerp (& self , _ : & Self , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Vec3 < T > { pub fn norm (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Vec3 < T > { pub fn normalize (& self) -> Self }"
+    },
+    {
+      "signature": "impl < T : RealField + Copy > Vec3 < T > { pub fn try_normalize (& self , _ : T) -> Option < Self > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec2 < T > { pub fn component_mul (& self , _ : & Self) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec2 < T > { pub fn dot (& self , _ : & Self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec2 < T > { pub fn norm_squared (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec2 < T > { pub fn perp_dot (& self , _ : & Self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec2 < T > { pub fn scale (& self , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec2 < T > { pub fn x () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec2 < T > { pub fn y () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec2 < T > { pub fn zeros () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec3 < T > { pub fn component_mul (& self , _ : & Self) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec3 < T > { pub fn cross (& self , _ : & Self) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec3 < T > { pub fn dot (& self , _ : & Self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec3 < T > { pub fn norm_squared (& self) -> T }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec3 < T > { pub fn scale (& self , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec3 < T > { pub fn x () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec3 < T > { pub fn y () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec3 < T > { pub fn z () -> Self }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > Vec3 < T > { pub fn zeros () -> Self }"
+    },
+    {
+      "signature": "impl < T : bytemuck :: Pod > Vec2 < T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+    },
+    {
+      "signature": "impl < T : bytemuck :: Pod > Vec2 < T > { pub fn as_slice (& self) -> & [T] }"
+    },
+    {
+      "signature": "impl < T : bytemuck :: Pod > Vec3 < T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+    },
+    {
+      "signature": "impl < T : bytemuck :: Pod > Vec3 < T > { pub fn as_slice (& self) -> & [T] }"
+    },
+    {
+      "signature": "impl < T : bytemuck :: Pod > Vec4 < T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+    },
+    {
+      "signature": "impl < T : bytemuck :: Pod > Vec4 < T > { pub fn as_slice (& self) -> & [T] }"
+    },
+    {
+      "signature": "impl < T > Vec2 < T > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < T > Vec2 < T > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > Vec2 < T > { pub const fn new (_ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T > Vec2 < T > { pub fn to_array (self) -> [T ; 2] }"
+    },
+    {
+      "signature": "impl < T > Vec3 < T > { pub const fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl < T > Vec3 < T > { pub const fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl < T > Vec3 < T > { pub const fn new (_ : T , _ : T , _ : T) -> Self }"
+    },
+    {
+      "signature": "impl < T > Vec3 < T > { pub fn to_array (self) -> [T ; 3] }"
+    },
+    {
+      "signature": "pub struct Vec2 < T >"
+    },
+    {
+      "signature": "pub struct Vec3 < T >"
+    },
+    {
+      "signature": "pub struct Vec4 < T >"
     }
   ],
   "math_scalars:src/ieee.rs": [
@@ -228,10 +1037,49 @@
       "signature": "pub use csr :: validate_csr_structure"
     },
     {
+      "signature": "pub use dense :: DenseMatrix"
+    },
+    {
+      "signature": "pub use dense :: DenseVector"
+    },
+    {
       "signature": "pub use dual :: Dual"
     },
     {
       "signature": "pub use error :: ScalarError"
+    },
+    {
+      "signature": "pub use geometry :: Mat2"
+    },
+    {
+      "signature": "pub use geometry :: Mat3"
+    },
+    {
+      "signature": "pub use geometry :: Mat4"
+    },
+    {
+      "signature": "pub use geometry :: Point2"
+    },
+    {
+      "signature": "pub use geometry :: Point3"
+    },
+    {
+      "signature": "pub use geometry :: Quat"
+    },
+    {
+      "signature": "pub use geometry :: StaticMat"
+    },
+    {
+      "signature": "pub use geometry :: StaticVec"
+    },
+    {
+      "signature": "pub use geometry :: Vec2"
+    },
+    {
+      "signature": "pub use geometry :: Vec3"
+    },
+    {
+      "signature": "pub use geometry :: Vec4"
     },
     {
       "signature": "pub use ieee :: hypot_f32"
