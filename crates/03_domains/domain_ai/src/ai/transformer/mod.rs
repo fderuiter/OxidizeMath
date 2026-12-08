@@ -116,12 +116,14 @@ pub use attention::MultiHeadAttention;
 pub use decoder::{Decoder, DecoderLayer};
 pub use encoder::{Encoder, EncoderLayer};
 pub use feed_forward::FeedForward;
-pub use layer_norm::LayerNorm;
+pub use layer_norm::{LayerNorm, RMSNorm};
 pub use model::Transformer;
+pub use positional_encoding::RoPE;
 pub use tape_grad::{
     DecoderLayerTapeHandles, EncoderLayerTapeHandles, FfnTapeHandles, MhaTapeHandles,
-    record_mha_on_tape,
+    record_mha_on_tape, record_mha_on_tape_masked,
 };
+pub use tokenization::BpeTokenizer;
 pub use traits::{AttentionMechanism, FeedForwardNetwork, NormalizationLayer};
 
 // [cite:algorithmic_information_rust]

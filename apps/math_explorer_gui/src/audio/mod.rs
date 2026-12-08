@@ -59,6 +59,9 @@ struct AudioController {
     backend: OfflinePcmSynthesizer,
     active_tool_id: Option<&'static str>,
     waveform_override: Option<WaveformPreset>,
+    browser_speech_enabled: bool,
+    #[cfg(test)]
+    speech_cancel_count: usize,
     history: [SonificationFrame; HISTORY_CAPACITY],
     history_head: usize,
     history_len: usize,
@@ -76,6 +79,9 @@ impl AudioController {
             backend: OfflinePcmSynthesizer::new(wav::WAV_EXPORT_SAMPLE_RATE, 1024),
             active_tool_id: None,
             waveform_override: None,
+            browser_speech_enabled: false,
+            #[cfg(test)]
+            speech_cancel_count: 0,
             history: [SonificationFrame::silent(); HISTORY_CAPACITY],
             history_head: 0,
             history_len: 0,
@@ -178,11 +184,14 @@ pub fn toggle_mute_from_user_gesture() {
 }
 
 pub(crate) fn set_muted_from_user_gesture_target(target_muted: bool) {
+    let mut should_cancel_speech = false;
     AUDIO_CONTROLLER.with(|cell| {
         let mut ctrl = cell.borrow_mut();
         match ctrl.backend.set_muted_from_user_gesture(target_muted) {
             Ok(()) => {
                 if target_muted {
+                    ctrl.browser_speech_enabled = false;
+                    should_cancel_speech = true;
                     announce_status(MuteReason::UserMuted.aria_announcement());
                 } else {
                     let frame = ctrl.latest_frame;
@@ -194,6 +203,65 @@ pub(crate) fn set_muted_from_user_gesture_target(target_muted: bool) {
                 announce_status(&format!("Unable to start Web Audio: {err}"));
             }
         }
+    });
+    if should_cancel_speech {
+        cancel_browser_speech();
+    }
+}
+
+/// Returns whether opt-in browser `speechSynthesis` narration is currently enabled.
+#[must_use]
+pub fn is_browser_speech_enabled() -> bool {
+    AUDIO_CONTROLLER.with(|cell| cell.borrow().browser_speech_enabled)
+}
+
+/// Immediately cancels any active browser `speechSynthesis` utterance.
+pub fn cancel_browser_speech() {
+    #[cfg(target_arch = "wasm32")]
+    if let Some(window) = web_sys::window() {
+        if let Ok(synth) = window.speech_synthesis() {
+            synth.cancel();
+        }
+    }
+    #[cfg(test)]
+    AUDIO_CONTROLLER.with(|cell| {
+        cell.borrow_mut().speech_cancel_count += 1;
+    });
+}
+
+/// Toggles opt-in browser `speechSynthesis` narration and synchronizes `egui::Options::screen_reader`.
+pub fn set_browser_speech_enabled(ctx: &eframe::egui::Context, enabled: bool) {
+    AUDIO_CONTROLLER.with(|cell| {
+        cell.borrow_mut().browser_speech_enabled = enabled;
+    });
+    ctx.options_mut(|o| o.screen_reader = enabled);
+    if !enabled {
+        cancel_browser_speech();
+        announce_status("Browser speech disabled.");
+    } else {
+        announce_status("Browser speech enabled.");
+    }
+}
+
+/// Synchronizes `egui::Options::screen_reader` with the opt-in browser speech state.
+pub fn sync_browser_speech_option(ctx: &eframe::egui::Context) {
+    let enabled = is_browser_speech_enabled();
+    if ctx.options(|o| o.screen_reader) != enabled {
+        ctx.options_mut(|o| o.screen_reader = enabled);
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn speech_cancel_count() -> usize {
+    AUDIO_CONTROLLER.with(|cell| cell.borrow().speech_cancel_count)
+}
+
+#[cfg(test)]
+pub(crate) fn reset_browser_speech_for_test() {
+    AUDIO_CONTROLLER.with(|cell| {
+        let mut ctrl = cell.borrow_mut();
+        ctrl.browser_speech_enabled = false;
+        ctrl.speech_cancel_count = 0;
     });
 }
 
@@ -272,6 +340,7 @@ pub(crate) fn take_last_exported_wav() -> Option<(String, Vec<u8>)> {
 
 /// Suspends audio within `<= 30 ms` and announces politely when `PlaybackAction::Pause` fires.
 pub fn notify_playback_paused() {
+    cancel_browser_speech();
     AUDIO_CONTROLLER.with(|cell| {
         cell.borrow_mut()
             .suspend_with_reason(MuteReason::Paused, false);
@@ -298,13 +367,16 @@ pub fn notify_solver_diverged() {
 pub fn on_webgl_context_lost() {
     controller::bump_force_mute_epoch();
     AUDIO_CONTROLLER.with(|cell| {
-        cell.borrow_mut()
-            .suspend_with_reason(MuteReason::WebGlContextLost, true);
+        let mut ctrl = cell.borrow_mut();
+        ctrl.browser_speech_enabled = false;
+        ctrl.suspend_with_reason(MuteReason::WebGlContextLost, true);
     });
+    cancel_browser_speech();
 }
 
 /// Suspends audio within `<= 30 ms` when the browser tab or window loses focus.
 pub fn notify_window_blurred() {
+    cancel_browser_speech();
     AUDIO_CONTROLLER.with(|cell| {
         cell.borrow_mut()
             .suspend_with_reason(MuteReason::WindowBlurred, false);

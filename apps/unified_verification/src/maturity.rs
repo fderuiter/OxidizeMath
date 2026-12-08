@@ -93,10 +93,20 @@ pub fn check_maturity(args: &[String]) -> bool {
                 eprintln!("Failed to read custom registry file: {path}");
                 return false;
             };
-            let mut reg = MaturityRegistry::parse_toml_str(&content);
-            if reg.crates.is_empty() {
-                reg.populate_crates_from_workspace(Path::new("."));
-            }
+            let reg = {
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let mut reg = MaturityRegistry::parse_toml_str(&content);
+                    if reg.crates.is_empty() {
+                        reg.populate_crates_from_workspace(Path::new("."));
+                    }
+                    reg
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    MaturityRegistry::parse_toml_str(&content)
+                }
+            };
             custom_registry = Some(reg);
             idx += 2;
             continue;

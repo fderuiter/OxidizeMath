@@ -394,6 +394,9 @@ mod modal_tests;
 #[path = "accessibility_status_tests.rs"]
 mod status_tests;
 
+#[path = "accessibility_live_and_overlay_tests.rs"]
+mod live_and_overlay_tests;
+
 #[cfg(target_arch = "wasm32")]
 #[path = "accessibility_wasm_tests.rs"]
 mod wasm_tests;

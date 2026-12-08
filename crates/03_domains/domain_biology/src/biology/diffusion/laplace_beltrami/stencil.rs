@@ -180,6 +180,15 @@ pub(super) fn precompute_surface_metrics<S: ParametricSurface + ?Sized>(
     }
 }
 
+#[inline]
+pub(super) fn neumann_axis_weight(topology: SurfaceTopology, idx: usize, len: usize) -> f64 {
+    if topology == SurfaceTopology::OpenNeumann && len > 1 && (idx == 0 || idx + 1 == len) {
+        0.5
+    } else {
+        1.0
+    }
+}
+
 struct CellMetricSample {
     stencil: CellStencil,
     area_elem: f64,
@@ -214,10 +223,12 @@ fn build_cell_metrics<S: ParametricSurface + ?Sized>(
     let g_cov = Matrix2::new(e, f, f, g);
     let anisotropy = principal_anisotropy(&g_cov);
     let gauss_k = sanitize_scalar(surface.gaussian_curvature(u, eval_v), 0.0);
+    let w_u = neumann_axis_weight(ctx.topology, i, ctx.nu);
+    let w_v = neumann_axis_weight(ctx.topology, j, ctx.nv);
     let area_elem = surface.area_element(u, eval_v).max(1e-8);
-    let cell_area = area_elem * ctx.du * ctx.dv;
+    let cell_area = area_elem * w_u * w_v * ctx.du * ctx.dv;
     let (_, g_inv) = surface.metric_tensor_inverse(u, eval_v);
-    let spectral_rate = 4.0
+    let metric_rate = 4.0
         * (g_inv[(0, 0)].abs() / (ctx.du * ctx.du)
             + g_inv[(1, 1)].abs() / (ctx.dv * ctx.dv)
             + 2.0 * g_inv[(0, 1)].abs() / (ctx.du * ctx.dv));
@@ -226,9 +237,11 @@ fn build_cell_metrics<S: ParametricSurface + ?Sized>(
     let weight = if is_pole {
         [0.0; 8]
     } else {
-        assemble_divergence_weights(surface, ctx, i, j, area_elem)
+        assemble_divergence_weights(surface, ctx, i, j, area_elem, w_u, w_v)
     };
     let diag = -weight.iter().sum::<f64>();
+    let gershgorin = (-diag).abs() + weight.iter().map(|&val| val.abs()).sum::<f64>();
+    let spectral_rate = metric_rate.max(gershgorin);
 
     CellMetricSample {
         stencil: CellStencil { idx, weight, diag },
@@ -247,6 +260,8 @@ fn assemble_divergence_weights<S: ParametricSurface + ?Sized>(
     i: usize,
     j: usize,
     area_elem: f64,
+    w_u: f64,
+    w_v: f64,
 ) -> [f64; 8] {
     // Neighbor order: [0: ip, 1: im, 2: jp, 3: jm, 4: pp, 5: pm, 6: mp, 7: mm]
     let mut w = [0.0_f64; 8];
@@ -254,11 +269,10 @@ fn assemble_divergence_weights<S: ParametricSurface + ?Sized>(
         .topology
         .uv_at(ctx.range_u, ctx.range_v, ctx.nu, ctx.nv, i, j);
     let inv_area = 1.0 / area_elem.max(1e-8);
-    let (inv_du2, inv_dv2, inv_4dudv) = (
-        inv_area / (ctx.du * ctx.du),
-        inv_area / (ctx.dv * ctx.dv),
-        inv_area / (4.0 * ctx.du * ctx.dv),
-    );
+    let inv_du2 = inv_area / (w_u * ctx.du * ctx.du);
+    let inv_dudv_u = inv_area / (w_u * 4.0 * w_v * ctx.du * ctx.dv);
+    let inv_dv2 = inv_area / (w_v * ctx.dv * ctx.dv);
+    let inv_dudv_v = inv_area / (w_v * 4.0 * w_u * ctx.du * ctx.dv);
 
     if !(ctx.topology == SurfaceTopology::OpenNeumann && i + 1 >= ctx.nu) {
         let (w11, w12) = contravariant_flux_density(surface, u + 0.5 * ctx.du, v);
@@ -268,10 +282,10 @@ fn assemble_divergence_weights<S: ParametricSurface + ?Sized>(
             1.0
         };
         w[0] += w11 * inv_du2;
-        w[2] += w12 * inv_4dudv;
-        w[3] -= w12 * inv_4dudv;
-        w[4] += v_sign * w12 * inv_4dudv;
-        w[5] -= v_sign * w12 * inv_4dudv;
+        w[2] += w12 * inv_dudv_u;
+        w[3] -= w12 * inv_dudv_u;
+        w[4] += v_sign * w12 * inv_dudv_u;
+        w[5] -= v_sign * w12 * inv_dudv_u;
     }
     if !(ctx.topology == SurfaceTopology::OpenNeumann && i == 0) {
         let (w11, w12) = contravariant_flux_density(surface, u - 0.5 * ctx.du, v);
@@ -281,12 +295,12 @@ fn assemble_divergence_weights<S: ParametricSurface + ?Sized>(
             1.0
         };
         w[1] += w11 * inv_du2;
-        w[2] -= w12 * inv_4dudv;
-        w[3] += w12 * inv_4dudv;
-        w[6] -= v_sign * w12 * inv_4dudv;
-        w[7] += v_sign * w12 * inv_4dudv;
+        w[2] -= w12 * inv_dudv_u;
+        w[3] += w12 * inv_dudv_u;
+        w[6] -= v_sign * w12 * inv_dudv_u;
+        w[7] += v_sign * w12 * inv_dudv_u;
     }
-    accumulate_v_face_weights(surface, ctx, j, (u, v), (inv_dv2, inv_4dudv), &mut w);
+    accumulate_v_face_weights(surface, ctx, j, (u, v), (inv_dv2, inv_dudv_v), &mut w);
     w
 }
 

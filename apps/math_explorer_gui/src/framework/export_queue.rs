@@ -330,14 +330,14 @@ impl SimulationFramework {
         super::export_dataset::export_datasets_3d_with_fallback(self)
     }
 
+    #[cfg(test)]
     pub(crate) fn active_gif_progress(&self) -> Option<(usize, usize)> {
         super::export_gif_job::active_gif_progress(self)
     }
-
+    #[cfg(test)]
     pub(crate) fn cancel_active_gif_export(&mut self, user_initiated: bool) -> bool {
         super::export_gif_job::cancel_active_gif_export(self, user_initiated)
     }
-
     pub(crate) fn queue_shader_clipboard_export(&mut self, format: ExportFormat) {
         super::export_shader::queue_shader_clipboard_export(self, format);
     }
@@ -384,10 +384,10 @@ impl SimulationFramework {
         super::challenge::exit_active_challenge(self, ctx);
     }
 
+    #[cfg(all(test, feature = "physics"))]
     pub(crate) fn copy_active_share_link(&mut self, ctx: &egui::Context) {
         super::url_share::copy_active_share_link(self, ctx);
     }
-
     pub fn active_tool_id(&self) -> Option<&'static str> {
         super::url_share::active_tool_id(self)
     }
@@ -404,6 +404,7 @@ impl SimulationFramework {
         super::url_share::export_workspace_url_preset_json(self)
     }
 
+    #[cfg(test)]
     pub fn export_share_url_params(
         &self,
         tab_slug: &str,
@@ -418,10 +419,12 @@ impl SimulationFramework {
         super::url_share::export_workspace_share_url_params(self, tab_slug)
     }
 
+    #[cfg(test)]
     pub fn encode_share_fragment_for_tab(&self, tab_slug: &str) -> Result<String, String> {
         super::url_share::encode_share_fragment_for_tab(self, tab_slug)
     }
 
+    #[cfg(test)]
     pub fn encode_share_url(&self) -> Result<String, String> {
         super::url_share::encode_share_url(self)
     }

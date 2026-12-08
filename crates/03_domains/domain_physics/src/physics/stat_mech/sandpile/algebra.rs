@@ -65,7 +65,55 @@ impl<'de, const W: usize, const H: usize> Deserialize<'de> for SandpileElement<W
         for (idx, val) in flat.into_iter().enumerate() {
             heights[idx / W][idx % W] = val;
         }
-        Ok(Self::from_stabilized_raw(heights))
+        Ok(Self::new(heights))
+    }
+}
+
+/// A stabilized (possibly transient) sandpile configuration on an open-boundary $W \times H$
+/// lattice that does not enforce recurrence or implement [`AbelianGroup`].
+///
+/// Use [`Self::into_recurrent`] to project onto the recurrent sandpile group [`SandpileElement`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct TransientSandpile<const W: usize, const H: usize> {
+    heights: [[u32; W]; H],
+}
+
+impl<const W: usize, const H: usize> TransientSandpile<W, H> {
+    /// Stabilizes `heights` directly via toppling without adding the recurrent identity $e$.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn from_stabilized_raw(mut heights: [[u32; W]; H]) -> Self {
+        let _ = stabilize_grid_array(&mut heights);
+        Self { heights }
+    }
+
+    /// Borrows the underlying stabilized $H \times W$ height array (`heights[y][x]`).
+    #[inline]
+    #[must_use]
+    #[verified_engine::verified]
+    pub const fn heights(&self) -> &[[u32; W]; H] {
+        &self.heights
+    }
+
+    /// Tests whether this stabilized configuration is recurrent using Dhar's burning algorithm.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn is_recurrent(&self) -> bool {
+        dhar_burning_array(&self.heights).0
+    }
+
+    /// Returns `(is_recurrent, wave_depths, max_wave_depth)` from Dhar's burning algorithm.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn burning_waves(&self) -> (bool, [[u16; W]; H], u16) {
+        dhar_burning_array(&self.heights)
+    }
+
+    /// Projects this stabilized configuration onto its unique recurrent group representative.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn into_recurrent(self) -> SandpileElement<W, H> {
+        SandpileElement::new(self.heights)
     }
 }
 
@@ -86,15 +134,14 @@ impl<const W: usize, const H: usize> SandpileElement<W, H> {
         Self { heights }
     }
 
-    /// Stabilizes `heights` directly via toppling without adding the recurrent identity $e$.
+    /// Stabilizes `heights` and projects onto its unique recurrent group representative $(z + e)^\circ \in G$.
     ///
-    /// Useful when inspecting transient configurations (such as the all-zero state) alongside
-    /// recurrent group elements via [`Self::is_recurrent`].
+    /// To inspect non-recurrent stabilized configurations without enforcing [`AbelianGroup`] laws,
+    /// use [`TransientSandpile::from_stabilized_raw`].
     #[must_use]
     #[verified_engine::verified]
-    pub fn from_stabilized_raw(mut heights: [[u32; W]; H]) -> Self {
-        let _ = stabilize_grid_array(&mut heights);
-        Self { heights }
+    pub fn from_stabilized_raw(heights: [[u32; W]; H]) -> Self {
+        Self::new(heights)
     }
 
     /// Returns the Creutz recurrent identity element $e = (2 z_{\max} - (2 z_{\max})^\circ)^\circ$.
@@ -143,7 +190,6 @@ impl<const W: usize, const H: usize> SandpileElement<W, H> {
     /// [`pure_math::pure_math::algebra::is_subgroup`] and partitioned into cosets via
     /// [`pure_math::pure_math::algebra::generate_left_coset`].
     #[must_use]
-    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn cyclic_subgroup(&self, max_order: usize) -> Vec<Self> {
         let e = Self::identity();
         let cap = max_order.max(1);
@@ -155,6 +201,26 @@ impl<const W: usize, const H: usize> SandpileElement<W, H> {
             acc = Self::operate(&acc, self);
         }
         orbit
+    }
+
+    /// Writes the cyclic subgroup $\langle g \rangle = \{e, g, g^2, \dots\}$ into `out`
+    /// without heap allocations, returning the number of elements written.
+    #[must_use]
+    #[verified_engine::verified]
+    pub fn cyclic_subgroup_into(&self, out: &mut [Self]) -> usize {
+        if out.is_empty() {
+            return 0;
+        }
+        let e = Self::identity();
+        out[0] = e;
+        let mut len = 1;
+        let mut acc = Self::operate(&e, self);
+        while acc != e && len < out.len() {
+            out[len] = acc;
+            len += 1;
+            acc = Self::operate(&acc, self);
+        }
+        len
     }
 
     /// Evaluates the canonical cyclic homomorphism $\phi(k) = g^k$ from [`Zn<N>`] into the

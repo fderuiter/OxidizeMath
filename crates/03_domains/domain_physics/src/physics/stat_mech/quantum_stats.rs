@@ -74,7 +74,7 @@ impl StatisticalDistribution for BoseEinstein {
                 return Err(StatMechError::InvalidChemicalPotential {
                     chemical_potential,
                     energy,
-                    reason: "Mu > E for Bosons at T=0".to_string(),
+                    reason: "Mu > E for Bosons at T=0",
                 });
             }
             if (energy - chemical_potential).abs() <= 1e-30 {
@@ -86,7 +86,7 @@ impl StatisticalDistribution for BoseEinstein {
             return Err(StatMechError::InvalidChemicalPotential {
                 chemical_potential,
                 energy,
-                reason: "Mu > E for Bosons".to_string(),
+                reason: "Mu > E for Bosons",
             });
         }
         let beta = 1.0 / (KB * temperature);
@@ -173,7 +173,7 @@ pub fn calculate_occupancy_ev<D: StatisticalDistribution>(
         return Err(StatMechError::InvalidChemicalPotential {
             chemical_potential: mu_ev,
             energy: e_ev,
-            reason: "Energy and chemical potential must be finite eV values".to_string(),
+            reason: "Energy and chemical potential must be finite eV values",
         });
     }
 
@@ -194,7 +194,7 @@ pub fn calculate_occupancy_ev<D: StatisticalDistribution>(
         return Err(StatMechError::InvalidChemicalPotential {
             chemical_potential: mu_ev,
             energy: e_ev,
-            reason: "Occupation diverges at chemical potential boundary (mu >= E)".to_string(),
+            reason: "Occupation diverges at chemical potential boundary (mu >= E)",
         });
     }
     Ok(val)
@@ -276,5 +276,32 @@ mod tests {
             calculate_occupancy_ev(BoseEinstein, ElectronVolts::new(0.45), mu, t),
             Err(StatMechError::InvalidChemicalPotential { .. })
         ));
+    }
+
+    #[test]
+    fn test_bose_einstein_occupancy_zero_allocations_on_error_and_ok() {
+        use verified_engine::engine::VerifiedEngine;
+
+        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let ((ok_res, err_pos_t, err_zero_t), metrics) = VerifiedEngine::run_verified(|| {
+            let ok = BoseEinstein.occupancy(2.0e-20, 1.0e-20, 300.0);
+            let e1 = BoseEinstein.occupancy(1.0e-20, 2.0e-20, 300.0);
+            let e0 = BoseEinstein.occupancy(1.0e-20, 2.0e-20, 0.0);
+            (ok, e1, e0)
+        });
+        drop(_guard);
+
+        assert!(ok_res.is_ok());
+        assert!(matches!(
+            err_pos_t,
+            Err(StatMechError::InvalidChemicalPotential { .. })
+        ));
+        assert!(matches!(
+            err_zero_t,
+            Err(StatMechError::InvalidChemicalPotential { .. })
+        ));
+        assert!(metrics.function_calls >= 3);
     }
 }

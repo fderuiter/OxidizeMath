@@ -51,10 +51,19 @@
       "signature": "pub use domain_climate :: error :: ClimateError"
     },
     {
+      "signature": "pub use domain_cs :: error :: CodingError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: CryptoError"
+    },
+    {
       "signature": "pub use domain_cs :: error :: CsDomainError"
     },
     {
       "signature": "pub use domain_cs :: error :: DspError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: FormalVerificationError"
     },
     {
       "signature": "pub use domain_cs :: error :: IsosurfaceError"
@@ -105,13 +114,28 @@
       "signature": "pub use domain_finance :: error :: Glicko2Error"
     },
     {
+      "signature": "pub use domain_finance :: error :: ImpliedVolError"
+    },
+    {
       "signature": "pub use domain_finance :: error :: MarketPricingError"
+    },
+    {
+      "signature": "pub use domain_finance :: error :: MicrostructureError"
     },
     {
       "signature": "pub use domain_finance :: error :: OptionPricingError"
     },
     {
       "signature": "pub use domain_finance :: error :: PortfolioError"
+    },
+    {
+      "signature": "pub use domain_finance :: error :: RoughVolError"
+    },
+    {
+      "signature": "pub use domain_finance :: error :: VolSurfaceError"
+    },
+    {
+      "signature": "pub use domain_finance :: error :: YieldCurveError"
     },
     {
       "signature": "pub use domain_medicine :: error :: ClinicalTrialError"

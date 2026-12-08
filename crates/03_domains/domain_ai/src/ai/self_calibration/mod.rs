@@ -19,4 +19,6 @@ pub mod temperature;
 pub mod training;
 pub mod types;
 
+pub use scoring::SelfCalibrationWorkspace;
+
 // [cite:self_calibration_paper]

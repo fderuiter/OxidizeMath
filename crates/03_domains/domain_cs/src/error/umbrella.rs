@@ -1,9 +1,13 @@
 // [cite:cs]
-use super::{DspError, IsosurfaceError, StreamingError, SystemsError, VisionError, VoxelGridError};
+use super::{
+    CodingError, CryptoError, DspError, FormalVerificationError, IsosurfaceError, StreamingError,
+    SystemsError, VisionError, VoxelGridError,
+};
 use engine_linalg::LinalgError;
 use engine_spectral::SpectralError;
 use math_commons::error::{ArenaError, MathCommonsError, MathError};
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_rng::RngError;
 use pure_math::error::PureMathError;
 use thiserror::Error;
 
@@ -29,9 +33,21 @@ pub enum CsDomainError {
     /// Queueing network, vector clock, or quorum analyzer error.
     #[error("{0}")]
     Systems(#[from] SystemsError),
+    /// Post-quantum cryptography, signature, or bilinear pairing error.
+    #[error("{0}")]
+    Crypto(#[from] CryptoError),
+    /// Channel error-correction or entropy coding error.
+    #[error("{0}")]
+    Coding(#[from] CodingError),
+    /// SAT, SMT, automata, or temporal model-checking error.
+    #[error("{0}")]
+    FormalVerification(#[from] FormalVerificationError),
     /// Foundational `#![no_std]` byte-arena workspace error.
     #[error("{0}")]
     Arena(#[from] ArenaError),
+    /// Deterministic PRNG stream error.
+    #[error("{0}")]
+    Rng(#[from] RngError),
     /// Foundational mathematical kernel error.
     #[error("{0}")]
     Math(#[from] MathError),
@@ -66,7 +82,11 @@ impl CsDomainError {
             Self::Dsp(err) => err,
             Self::Streaming(err) => err,
             Self::Systems(err) => err,
+            Self::Crypto(err) => err,
+            Self::Coding(err) => err,
+            Self::FormalVerification(err) => err,
             Self::Arena(err) => err,
+            Self::Rng(err) => err,
             Self::Math(err) => err,
             Self::MathCommons(err) => err,
             Self::Linalg(err) => err,

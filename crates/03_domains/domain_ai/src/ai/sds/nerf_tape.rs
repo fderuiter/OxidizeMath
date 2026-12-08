@@ -360,4 +360,14 @@ impl DifferentiableNeRF for VolumetricRadianceNeRF {
         self.try_backward(bundle, image_grad)
             .unwrap_or_else(|_| DMatrix::zeros(self.params.nrows(), self.params.ncols()))
     }
+
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    fn try_backward(
+        &self,
+        bundle: &RayBundle,
+        image_grad: &DMatrix<f64>,
+    ) -> Result<DMatrix<f64>, crate::error::AIError> {
+        VolumetricRadianceNeRF::try_backward(self, bundle, image_grad)
+            .map_err(crate::error::AIError::from)
+    }
 }

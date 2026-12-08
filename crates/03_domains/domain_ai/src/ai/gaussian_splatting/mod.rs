@@ -89,18 +89,35 @@
 //! *   **[rendering]**: Alpha blending and opacity evaluation logic.
 //! *   **[optimization]**: Adaptive density control strategies (Split vs Clone).
 
+/// Analytical reverse-mode gradients for alpha blending and 3D covariance projection.
+pub mod backward;
 /// Adaptive density control heuristics (clone, split, prune) for 3D Gaussians.
 pub mod optimization;
 /// EWA camera-space and gravitational-lensing covariance projection routines.
 pub mod projection;
 /// Front-to-back alpha compositing and 2D Gaussian evaluation kernels.
 pub mod rendering;
+/// Degree-0 to degree-3 Spherical Harmonics radiance evaluation and view-dependent projection.
+pub mod sh;
 /// Core `Gaussian3D`, `Gaussian2D`, and `Scene` data structures.
 pub mod structs;
 
+pub use backward::{
+    Gaussian2DGradient, Gaussian3DGradient, blend_gaussians_backward,
+    blend_gaussians_backward_into, project_splat_backward,
+    project_splat_backward_with_pixel_spacing,
+};
+pub use optimization::{DensityControlConfig, DensityControlSummary};
 pub use projection::{
-    LensedProjectionOutcome, LensedSplatImageSpec, SplatCameraProjection,
+    EWA_LOW_PASS_VARIANCE, LensedProjectionOutcome, LensedSplatImageSpec, NEAR_PLANE_Z,
+    SplatCameraProjection, ewa_low_pass_covariance, invert_covariance_2d,
     project_lensed_covariance, project_scene_into, project_scene_lensed_into,
+    project_scene_lensed_with_pixel_spacing_into, project_scene_with_pixel_spacing_into,
+};
+pub use rendering::{MAX_SPLAT_ALPHA, blend_gaussians_rgba};
+pub use sh::{
+    SH_NUM_COEFFS, SphericalHarmonics, project_scene_sh_into,
+    project_scene_sh_with_pixel_spacing_into,
 };
 pub use structs::{Gaussian2D, Gaussian3D, Scene};
 

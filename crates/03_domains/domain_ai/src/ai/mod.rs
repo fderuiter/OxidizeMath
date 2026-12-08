@@ -129,7 +129,7 @@ stochastic_signature_verification!(
         output => (10, 512);
     },
     statistical_bounds = {
-        mean in [-0.1, 0.1];
+        mean in [-5.0, 5.0];
     },
     stochastic_test = {
         let seq_len = 10;

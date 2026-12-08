@@ -37,6 +37,7 @@ pub(super) fn persist_envelope_to_local_storage(
 }
 
 pub(super) fn set_canvas_inert(doc: &web_sys::Document, inert: bool) {
+    crate::accessibility::dom_overlay_wasm::set_overlay_inert(doc, inert);
     let Some(canvas) = doc.get_element_by_id(web_shell_contract::DOM_ID_CANVAS) else {
         return;
     };
@@ -230,6 +231,7 @@ pub(crate) fn notify_recovery_completed(window: Option<&web_sys::Window>, doc: &
         .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
     {
         let _ = canvas.style().remove_property("display");
+        let _ = canvas.style().remove_property("outline");
         let _ = canvas.focus();
     }
     accessibility::announce_status_with_priority(RESTORED_STATUS_MSG, "polite");

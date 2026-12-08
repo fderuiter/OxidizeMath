@@ -1,12 +1,15 @@
 #![doc = include_str!("../README.md")]
 // [cite:cs]
 
-/// Computer Science solvers: geometry/isosurface, vision, DSP, streaming sketches, and systems.
+/// Arena-backed Computer Science solvers: geometry/isosurface, vision, DSP, streaming sketches,
+/// distributed systems, post-quantum cryptography, channel/entropy codecs, and formal verification.
 ///
 /// ```rust
 /// # use domain_cs::__doctest_facade as oxidizemath;
+/// use oxidizemath::cs::coding::crc32_ieee;
 /// use oxidizemath::cs::systems::VectorClock;
 ///
+/// assert_eq!(crc32_ieee(b"123456789"), 0xCBF4_3926);
 /// let mut a = VectorClock::<4>::new();
 /// assert_eq!(a.tick(0).expect("tick"), 1);
 /// ```

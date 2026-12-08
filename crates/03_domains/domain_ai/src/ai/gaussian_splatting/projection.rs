@@ -1,5 +1,15 @@
+// [cite:gaussian_splatting]
 use super::structs::{Gaussian2D, Gaussian3D, Scene};
 use nalgebra::{Matrix2, Matrix3, Matrix4, Point2, SMatrix, Vector3};
+
+/// Near-plane camera-space depth threshold ($z_{\text{cam}} > 0.2$) per Kerbl et al. (2023).
+pub const NEAR_PLANE_Z: f64 = 0.2;
+
+/// Canonical EWA low-pass diagonal covariance variance ($0.3\text{ px}^2$) per Kerbl et al. (2023).
+pub const EWA_LOW_PASS_VARIANCE: f64 = 0.3;
+
+/// Minimum determinant accepted before analytically inverting a $2 \times 2$ screen-space covariance.
+pub const MIN_COVARIANCE_DET: f64 = 1e-12;
 
 /// Single lensed 2D Gaussian image specification emitted by a thin-lens operator.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -25,55 +35,101 @@ pub struct LensedProjectionOutcome {
 
 /// Computes the Jacobian of the affine approximation of the projective transformation.
 ///
+/// Returns the zero matrix for non-finite inputs, `t.z <= 1e-6`, or non-positive focal lengths.
+///
 /// J = [
 ///   f_x/z, 0, -(f_x * x) / z^2
 ///   0, f_y/z, -(f_y * y) / z^2
 /// ]
-///
-/// * `t`: The point in camera space (t.x, t.y, t.z).
-/// * `focal_x`: Focal length in x.
-/// * `focal_y`: Focal length in y.
 #[verified_engine::verified]
 pub fn compute_jacobian(t: &Vector3<f64>, focal_x: f64, focal_y: f64) -> SMatrix<f64, 2, 3> {
+    if !t.iter().all(|v| v.is_finite())
+        || !focal_x.is_finite()
+        || !focal_y.is_finite()
+        || t.z <= 1e-6
+        || focal_x <= 0.0
+        || focal_y <= 0.0
+    {
+        return SMatrix::<f64, 2, 3>::zeros();
+    }
+
     let x = t.x;
     let y = t.y;
     let z = t.z;
+    let z2 = z * z;
 
     let mut j = SMatrix::<f64, 2, 3>::zeros();
-
-    // Row 0
     j[(0, 0)] = focal_x / z;
-    j[(0, 1)] = 0.0;
-    j[(0, 2)] = -(focal_x * x) / (z * z);
-
-    // Row 1
-    j[(1, 0)] = 0.0;
+    j[(0, 2)] = -(focal_x * x) / z2;
     j[(1, 1)] = focal_y / z;
-    j[(1, 2)] = -(focal_y * y) / (z * z);
-
+    j[(1, 2)] = -(focal_y * y) / z2;
     j
+}
+
+/// Computes the EWA low-pass diagonal covariance matrix scaled to viewport pixel spacing.
+///
+/// For pixel-space projections (`pixel_size_x = 1.0`, `pixel_size_y = 1.0`), this returns
+/// $0.3\,I_2$. For normalized viewports with pixel spacing $(\Delta x, \Delta y)$, it returns
+/// $\operatorname{diag}(0.3\,\Delta x^2, 0.3\,\Delta y^2)$.
+#[verified_engine::verified]
+pub fn ewa_low_pass_covariance(pixel_size_x: f64, pixel_size_y: f64) -> Matrix2<f64> {
+    let sx = if pixel_size_x.is_finite() && pixel_size_x > 0.0 {
+        pixel_size_x
+    } else {
+        1.0
+    };
+    let sy = if pixel_size_y.is_finite() && pixel_size_y > 0.0 {
+        pixel_size_y
+    } else {
+        1.0
+    };
+    Matrix2::new(
+        EWA_LOW_PASS_VARIANCE * sx * sx,
+        0.0,
+        0.0,
+        EWA_LOW_PASS_VARIANCE * sy * sy,
+    )
+}
+
+/// Symmetrizes and analytically inverts a positive-definite $2 \times 2$ covariance matrix.
+///
+/// Returns `None` if any entry is non-finite, diagonal/trace is non-positive, or
+/// $\det(\Sigma) \le 10^{-12}$.
+#[verified_engine::verified]
+pub fn invert_covariance_2d(cov2d: &Matrix2<f64>) -> Option<Matrix2<f64>> {
+    let a = cov2d[(0, 0)];
+    let b = 0.5 * (cov2d[(0, 1)] + cov2d[(1, 0)]);
+    let c = cov2d[(1, 1)];
+    if !a.is_finite() || !b.is_finite() || !c.is_finite() {
+        return None;
+    }
+    if a <= 0.0 || c <= 0.0 || (a + c) <= 0.0 {
+        return None;
+    }
+    let det = a * c - b * b;
+    if !det.is_finite() || det <= MIN_COVARIANCE_DET {
+        return None;
+    }
+    let inv_det = 1.0 / det;
+    let inv = Matrix2::new(c * inv_det, -b * inv_det, -b * inv_det, a * inv_det);
+    if inv.iter().all(|v| v.is_finite()) {
+        Some(inv)
+    } else {
+        None
+    }
 }
 
 /// Projects a 3D Covariance matrix to 2D using the viewing transformation and Jacobian.
 ///
 /// Sigma' = J * W * Sigma * W^T * J^T
-///
-/// * `cov3d`: The 3D covariance matrix.
-/// * `view_matrix`: The 4x4 viewing transformation matrix (World -> Camera).
-/// * `jacobian`: The 2x3 Jacobian of the projection.
 #[verified_engine::verified]
 pub fn project_covariance(
     cov3d: &Matrix3<f64>,
     view_matrix: &Matrix4<f64>,
     jacobian: &SMatrix<f64, 2, 3>,
 ) -> Matrix2<f64> {
-    // Extract the 3x3 rotation part of the view matrix (W)
     let w = view_matrix.fixed_view::<3, 3>(0, 0);
-
-    // T = W * Sigma * W^T (Covariance in camera space)
     let t = w * cov3d * w.transpose();
-
-    // Sigma' = J * T * J^T
     jacobian * t * jacobian.transpose()
 }
 
@@ -88,7 +144,146 @@ pub struct SplatCameraProjection {
     pub scale_multiplier: f64,
 }
 
+#[verified_engine::verified]
+pub(crate) fn sanitize_scale_multiplier(scale_multiplier: f64) -> f64 {
+    if scale_multiplier.is_finite() {
+        scale_multiplier.clamp(0.05, 20.0)
+    } else {
+        1.0
+    }
+}
+
+#[verified_engine::verified]
+fn sift_down_max_depth(heap: &mut [Gaussian2D], mut idx: usize) {
+    let len = heap.len();
+    loop {
+        let left = 2 * idx + 1;
+        if left >= len {
+            break;
+        }
+        let right = left + 1;
+        let largest = if right < len && heap[right].depth > heap[left].depth {
+            right
+        } else {
+            left
+        };
+        if heap[largest].depth > heap[idx].depth {
+            heap.swap(idx, largest);
+            idx = largest;
+        } else {
+            break;
+        }
+    }
+}
+
+#[verified_engine::verified]
+fn build_max_depth_heap(heap: &mut [Gaussian2D]) {
+    if heap.len() <= 1 {
+        return;
+    }
+    for idx in (0..heap.len() / 2).rev() {
+        sift_down_max_depth(heap, idx);
+    }
+}
+
+#[verified_engine::verified]
+pub(crate) fn push_bounded_closest(
+    out_splats: &mut Vec<Gaussian2D>,
+    cap: usize,
+    heapified: &mut bool,
+    splat: Gaussian2D,
+) {
+    if cap == 0 || out_splats.len() < cap {
+        out_splats.push(splat);
+        return;
+    }
+    if !*heapified {
+        build_max_depth_heap(out_splats);
+        *heapified = true;
+    }
+    if splat.depth < out_splats[0].depth {
+        out_splats[0] = splat;
+        sift_down_max_depth(out_splats, 0);
+    }
+}
+
+#[verified_engine::verified]
+pub(crate) fn project_single_gaussian(
+    g: &Gaussian3D,
+    color: Vector3<f64>,
+    cam: &SplatCameraProjection,
+    scale_factor: f64,
+    ewa_filter: &Matrix2<f64>,
+) -> Option<Gaussian2D> {
+    if !cam.focal.0.is_finite()
+        || !cam.focal.1.is_finite()
+        || cam.focal.0 <= 0.0
+        || cam.focal.1 <= 0.0
+        || !g.mean.coords.iter().all(|v| v.is_finite())
+        || !g.scale.iter().all(|v| v.is_finite())
+        || !g.opacity.is_finite()
+        || !color.iter().all(|v| v.is_finite())
+    {
+        return None;
+    }
+    let rot = cam.view_matrix.fixed_view::<3, 3>(0, 0);
+    let trans = cam.view_matrix.fixed_view::<3, 1>(0, 3);
+    let p_cam = rot * g.mean.coords + trans;
+    if !p_cam.iter().all(|v| v.is_finite()) || p_cam.z <= NEAR_PLANE_Z {
+        return None;
+    }
+    let scaled = Gaussian3D {
+        mean: g.mean,
+        scale: g.scale * scale_factor,
+        rotation: g.rotation,
+        opacity: g.opacity,
+        color,
+    };
+    let jacobian = compute_jacobian(&p_cam, cam.focal.0, cam.focal.1);
+    let cov3d = scaled.compute_covariance();
+    let cov2d = project_covariance(&cov3d, &cam.view_matrix, &jacobian) + ewa_filter;
+    let inv_cov = invert_covariance_2d(&cov2d)?;
+    Some(Gaussian2D {
+        mean: Point2::new(
+            cam.focal.0 * p_cam.x / p_cam.z,
+            cam.focal.1 * p_cam.y / p_cam.z,
+        ),
+        conic: -0.5 * inv_cov,
+        opacity: scaled.opacity,
+        color,
+        depth: p_cam.z,
+    })
+}
+
+/// Projects `scene` into `out_splats` in-place with custom viewport `pixel_spacing` for EWA
+/// low-pass dilation, culling `p_cam.z <= 0.2`, retaining the closest splats when at capacity,
+/// and sorting front-to-back by depth.
+///
+/// Performs zero heap allocations when `out_splats.capacity() > 0`.
+#[verified_engine::verified]
+pub fn project_scene_with_pixel_spacing_into(
+    scene: &Scene,
+    cam: &SplatCameraProjection,
+    pixel_spacing: (f64, f64),
+    out_splats: &mut Vec<Gaussian2D>,
+) {
+    out_splats.clear();
+    let scale_factor = sanitize_scale_multiplier(cam.scale_multiplier);
+    let ewa_filter = ewa_low_pass_covariance(pixel_spacing.0, pixel_spacing.1);
+    let cap = out_splats.capacity();
+    let mut heapified = false;
+    for g in &scene.gaussians {
+        if let Some(splat) = project_single_gaussian(g, g.color, cam, scale_factor, &ewa_filter) {
+            push_bounded_closest(out_splats, cap, &mut heapified, splat);
+        }
+    }
+    out_splats.sort_unstable_by(|a, b| a.depth.total_cmp(&b.depth));
+}
+
 /// Projects `scene` into `out_splats` in-place (clearing first) and sorts front-to-back by depth.
+///
+/// Applies canonical `0.3` pixel-space EWA low-pass dilation, culls splats with `p_cam.z <= 0.2`,
+/// and retains the closest splats when `out_splats` is capacity-bounded.
 ///
 /// Performs zero heap allocations when `out_splats.capacity() >= scene.gaussians.len()`.
 #[verified_engine::verified]
@@ -97,45 +292,7 @@ pub fn project_scene_into(
     cam: &SplatCameraProjection,
     out_splats: &mut Vec<Gaussian2D>,
 ) {
-    out_splats.clear();
-    let rot = cam.view_matrix.fixed_view::<3, 3>(0, 0);
-    let trans = cam.view_matrix.fixed_view::<3, 1>(0, 3);
-    let scale_factor = if cam.scale_multiplier.is_finite() {
-        cam.scale_multiplier.clamp(0.05, 20.0)
-    } else {
-        1.0
-    };
-    let cap = out_splats.capacity();
-    for g in &scene.gaussians {
-        if out_splats.len() >= cap && cap > 0 && scene.gaussians.len() > cap {
-            break;
-        }
-        let scaled = Gaussian3D {
-            mean: g.mean,
-            scale: g.scale * scale_factor,
-            rotation: g.rotation,
-            opacity: g.opacity,
-            color: g.color,
-        };
-        let p_cam = rot * scaled.mean.coords + trans;
-        let tz = p_cam.z.max(0.25);
-        let cam_vec = Vector3::new(p_cam.x, p_cam.y, tz);
-        let jacobian = compute_jacobian(&cam_vec, cam.focal.0, cam.focal.1);
-        let cov3d = scaled.compute_covariance();
-        let cov2d = project_covariance(&cov3d, &cam.view_matrix, &jacobian)
-            + Matrix2::from_diagonal_element(1e-4);
-        let Some(inv_cov) = cov2d.try_inverse() else {
-            continue;
-        };
-        out_splats.push(Gaussian2D {
-            mean: Point2::new(cam.focal.0 * p_cam.x / tz, cam.focal.1 * p_cam.y / tz),
-            conic: -0.5 * inv_cov,
-            opacity: scaled.opacity,
-            color: scaled.color,
-            depth: tz,
-        });
-    }
-    out_splats.sort_unstable_by(|a, b| a.depth.total_cmp(&b.depth));
+    project_scene_with_pixel_spacing_into(scene, cam, (1.0, 1.0), out_splats);
 }
 
 /// Composes a source-plane 2D Gaussian covariance with a thin-lens $2 \times 2$ Jacobian.
@@ -151,19 +308,19 @@ pub fn project_lensed_covariance(
     0.5 * (raw + raw.transpose())
 }
 
+#[allow(clippy::too_many_arguments)]
 #[verified_engine::verified]
 fn push_lensed_splat_image(
     base_cov2d: &Matrix2<f64>,
+    ewa_filter: &Matrix2<f64>,
     base_opacity: f64,
     base_color: &Vector3<f64>,
     depth: f64,
     spec: &LensedSplatImageSpec,
     cap: usize,
+    heapified: &mut bool,
     out_splats: &mut Vec<Gaussian2D>,
 ) {
-    if cap > 0 && out_splats.len() >= cap {
-        return;
-    }
     if !spec.mean.x.is_finite()
         || !spec.mean.y.is_finite()
         || !spec.lens_jacobian.iter().all(|v| v.is_finite())
@@ -184,12 +341,8 @@ fn push_lensed_splat_image(
     } else {
         0.0
     };
-    let cov_lensed = project_lensed_covariance(base_cov2d, &spec.lens_jacobian)
-        + Matrix2::from_diagonal_element(1e-4);
-    if cov_lensed[(0, 0)] <= 0.0 || cov_lensed.determinant() <= 1e-16 {
-        return;
-    }
-    let Some(inv_cov) = cov_lensed.try_inverse() else {
+    let cov_lensed = project_lensed_covariance(base_cov2d, &spec.lens_jacobian) + ewa_filter;
+    let Some(inv_cov) = invert_covariance_2d(&cov_lensed) else {
         return;
     };
     let color = Vector3::new(
@@ -197,13 +350,95 @@ fn push_lensed_splat_image(
         (base_color.y * radiance_w).clamp(0.0, 8.0),
         (base_color.z * radiance_w).clamp(0.0, 8.0),
     );
-    out_splats.push(Gaussian2D {
-        mean: spec.mean,
-        conic: -0.5 * inv_cov,
-        opacity,
-        color,
-        depth,
-    });
+    push_bounded_closest(
+        out_splats,
+        cap,
+        heapified,
+        Gaussian2D {
+            mean: spec.mean,
+            conic: -0.5 * inv_cov,
+            opacity,
+            color,
+            depth,
+        },
+    );
+}
+
+/// Projects `scene` through `cam` with custom viewport `pixel_spacing` and composes generic
+/// thin-lens $2 \times 2$ Jacobians and relativistic radiance weights into up to two
+/// [`Gaussian2D`] images per 3D Gaussian.
+#[verified_engine::verified]
+pub fn project_scene_lensed_with_pixel_spacing_into<F>(
+    scene: &Scene,
+    cam: &SplatCameraProjection,
+    pixel_spacing: (f64, f64),
+    mut lens_eval: F,
+    out_splats: &mut Vec<Gaussian2D>,
+) where
+    F: FnMut(usize, &Gaussian3D, &Vector3<f64>, Point2<f64>) -> LensedProjectionOutcome,
+{
+    out_splats.clear();
+    if !cam.focal.0.is_finite()
+        || !cam.focal.1.is_finite()
+        || cam.focal.0 <= 0.0
+        || cam.focal.1 <= 0.0
+    {
+        return;
+    }
+    let rot = cam.view_matrix.fixed_view::<3, 3>(0, 0);
+    let trans = cam.view_matrix.fixed_view::<3, 1>(0, 3);
+    let scale_factor = sanitize_scale_multiplier(cam.scale_multiplier);
+    let ewa_filter = ewa_low_pass_covariance(pixel_spacing.0, pixel_spacing.1);
+    let cap = out_splats.capacity();
+    let mut heapified = false;
+    for (idx, g) in scene.gaussians.iter().enumerate() {
+        let p_cam = rot * g.mean.coords + trans;
+        if !p_cam.iter().all(|v| v.is_finite()) || p_cam.z <= NEAR_PLANE_Z {
+            continue;
+        }
+        let scaled = Gaussian3D {
+            mean: g.mean,
+            scale: g.scale * scale_factor,
+            rotation: g.rotation,
+            opacity: g.opacity,
+            color: g.color,
+        };
+        let jacobian = compute_jacobian(&p_cam, cam.focal.0, cam.focal.1);
+        let cov3d = scaled.compute_covariance();
+        let base_cov2d = project_covariance(&cov3d, &cam.view_matrix, &jacobian);
+        let unlensed_mean = Point2::new(
+            cam.focal.0 * p_cam.x / p_cam.z,
+            cam.focal.1 * p_cam.y / p_cam.z,
+        );
+        let outcome = lens_eval(idx, &scaled, &p_cam, unlensed_mean);
+        if let Some(primary) = &outcome.primary {
+            push_lensed_splat_image(
+                &base_cov2d,
+                &ewa_filter,
+                scaled.opacity,
+                &scaled.color,
+                p_cam.z,
+                primary,
+                cap,
+                &mut heapified,
+                out_splats,
+            );
+        }
+        if let Some(secondary) = &outcome.secondary {
+            push_lensed_splat_image(
+                &base_cov2d,
+                &ewa_filter,
+                scaled.opacity,
+                &scaled.color,
+                p_cam.z + 1e-6,
+                secondary,
+                cap,
+                &mut heapified,
+                out_splats,
+            );
+        }
+    }
+    out_splats.sort_unstable_by(|a, b| a.depth.total_cmp(&b.depth));
 }
 
 /// Projects `scene` through `cam` and composes generic thin-lens $2 \times 2$ Jacobians and
@@ -214,134 +449,14 @@ fn push_lensed_splat_image(
 pub fn project_scene_lensed_into<F>(
     scene: &Scene,
     cam: &SplatCameraProjection,
-    mut lens_eval: F,
+    lens_eval: F,
     out_splats: &mut Vec<Gaussian2D>,
 ) where
     F: FnMut(usize, &Gaussian3D, &Vector3<f64>, Point2<f64>) -> LensedProjectionOutcome,
 {
-    out_splats.clear();
-    let rot = cam.view_matrix.fixed_view::<3, 3>(0, 0);
-    let trans = cam.view_matrix.fixed_view::<3, 1>(0, 3);
-    let scale_factor = if cam.scale_multiplier.is_finite() {
-        cam.scale_multiplier.clamp(0.05, 20.0)
-    } else {
-        1.0
-    };
-    let cap = out_splats.capacity();
-    for (idx, g) in scene.gaussians.iter().enumerate() {
-        if cap > 0 && out_splats.len() >= cap {
-            break;
-        }
-        let scaled = Gaussian3D {
-            mean: g.mean,
-            scale: g.scale * scale_factor,
-            rotation: g.rotation,
-            opacity: g.opacity,
-            color: g.color,
-        };
-        let p_cam = rot * scaled.mean.coords + trans;
-        let tz = p_cam.z.max(0.25);
-        let cam_vec = Vector3::new(p_cam.x, p_cam.y, tz);
-        let jacobian = compute_jacobian(&cam_vec, cam.focal.0, cam.focal.1);
-        let cov3d = scaled.compute_covariance();
-        let base_cov2d = project_covariance(&cov3d, &cam.view_matrix, &jacobian);
-        let unlensed_mean = Point2::new(cam.focal.0 * p_cam.x / tz, cam.focal.1 * p_cam.y / tz);
-        let outcome = lens_eval(idx, &scaled, &cam_vec, unlensed_mean);
-        if let Some(primary) = &outcome.primary {
-            push_lensed_splat_image(
-                &base_cov2d,
-                scaled.opacity,
-                &scaled.color,
-                tz,
-                primary,
-                cap,
-                out_splats,
-            );
-        }
-        if let Some(secondary) = &outcome.secondary {
-            push_lensed_splat_image(
-                &base_cov2d,
-                scaled.opacity,
-                &scaled.color,
-                tz + 1e-6,
-                secondary,
-                cap,
-                out_splats,
-            );
-        }
-    }
-    out_splats.sort_unstable_by(|a, b| a.depth.total_cmp(&b.depth));
+    project_scene_lensed_with_pixel_spacing_into(scene, cam, (1.0, 1.0), lens_eval, out_splats);
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use nalgebra::{Point3, UnitQuaternion};
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_jacobian() {
-        let t = Vector3::new(1.0, 2.0, 5.0);
-        let fx = 100.0;
-        let fy = 100.0;
-        let j = compute_jacobian(&t, fx, fy);
-
-        // Expected: fx/z = 100/5 = 20
-        assert_eq!(j[(0, 0)], 20.0);
-        // Expected: -(fx*x)/z^2 = -(100*1)/25 = -4
-        assert_eq!(j[(0, 2)], -4.0);
-    }
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_lensed_projection_dual_images_and_zero_alloc() {
-        let scene = Scene {
-            gaussians: vec![Gaussian3D {
-                mean: Point3::new(0.2, -0.1, 3.0),
-                scale: Vector3::new(0.15, 0.08, 0.12),
-                rotation: UnitQuaternion::identity(),
-                opacity: 0.75,
-                color: Vector3::new(0.8, 0.5, 0.2),
-            }],
-        };
-        let cam = SplatCameraProjection {
-            view_matrix: Matrix4::identity(),
-            focal: (2.0, 2.0),
-            scale_multiplier: 1.0,
-        };
-        let mut out_splats = Vec::with_capacity(2 * scene.gaussians.len());
-        let shear = Matrix2::new(1.8, 0.25, 0.25, 0.65);
-
-        let ((), metrics) = {
-            let _guard = crate::VERIFIED_TEST_LOCK
-                .lock()
-                .unwrap_or_else(|e| e.into_inner());
-            verified_engine::engine::VerifiedEngine::run_verified(|| {
-                project_scene_lensed_into(
-                    &scene,
-                    &cam,
-                    |_idx, _g, _cam_vec, beta| LensedProjectionOutcome {
-                        primary: Some(LensedSplatImageSpec {
-                            mean: Point2::new(beta.x * 1.4, beta.y * 1.4),
-                            lens_jacobian: shear,
-                            radiance_weight: 1.5,
-                            opacity_weight: 1.0,
-                        }),
-                        secondary: Some(LensedSplatImageSpec {
-                            mean: Point2::new(-beta.x * 0.6, -beta.y * 0.6),
-                            lens_jacobian: Matrix2::new(-0.5, 0.0, 0.0, 1.4),
-                            radiance_weight: 0.7,
-                            opacity_weight: 0.8,
-                        }),
-                    },
-                    &mut out_splats,
-                );
-            })
-        };
-        assert!(metrics.function_calls > 0);
-        assert_eq!(out_splats.len(), 2);
-        assert!(out_splats[0].color.x > out_splats[1].color.x);
-        assert!(out_splats[0].conic[(0, 0)] < 0.0);
-        assert!(out_splats[1].conic[(0, 0)] < 0.0);
-    }
-}
+#[path = "projection_tests.rs"]
+mod tests;

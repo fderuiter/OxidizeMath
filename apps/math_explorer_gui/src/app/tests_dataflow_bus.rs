@@ -215,12 +215,9 @@ fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
     select_pane_tool(&mut app, 0, "GraphEditorTool");
     select_pane_tool(&mut app, 1, "NeuralNetworkVizTool");
 
-    let mut pos = BTreeMap::new();
-    for i in 0..6 {
-        pos.insert(i, (i as f32 * 25.0, 10.0));
-    }
+    let node_positions = (0..6).map(|i| (i, (i as f32 * 25.0, 10.0))).collect();
     let graph_json = serde_json::to_string(&SerializedGraphState {
-        node_positions: pos,
+        node_positions,
         edges: vec![(0, 1, 1.5), (1, 2, 2.0), (0, 3, 1.0)],
         selected_node: None,
         next_node_id: 6,
@@ -228,10 +225,8 @@ fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
         congestion: Default::default(),
     })
     .unwrap();
-    app.pane_tab_mut(0)
-        .unwrap()
-        .framework_mut()
-        .unwrap()
+    let pane0_fw = app.pane_tab_mut(0).unwrap().framework_mut().unwrap();
+    pane0_fw
         .active_tool
         .as_mut()
         .unwrap()
@@ -240,7 +235,6 @@ fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
 
     let unlinked_frag = app.encode_current_share_fragment().unwrap();
     assert!(!unlinked_frag.contains("&pipe="));
-
     assert!(app
         .connect_pane_pipeline_interactive(Some(&ctx), 0, 1)
         .is_ok());
@@ -255,8 +249,7 @@ fn test_pipeline_mws_envelope_and_share_url_roundtrip_and_200_node_cap() {
     );
 
     let pipe_frag = app.encode_current_share_fragment().unwrap();
-    assert!(pipe_frag.contains("&pipe="));
-    assert!(pipe_frag.len() <= MAX_DECODED_URL_STATE_BYTES);
+    assert!(pipe_frag.contains("&pipe=") && pipe_frag.len() <= MAX_DECODED_URL_STATE_BYTES);
 
     let mut from_url = MathExplorerApp::default();
     assert_eq!(

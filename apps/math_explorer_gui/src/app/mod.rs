@@ -342,44 +342,8 @@ impl MathExplorerApp {
         self.session_manager = sm;
     }
     #[cfg(test)]
-    pub(crate) fn command_palette_mut(&mut self) -> &mut CommandPalette {
-        &mut self.chrome.command_palette
-    }
-    #[cfg(test)]
     pub(crate) fn show_help_menu(&self) -> bool {
         self.chrome.show_help_menu
-    }
-    #[cfg(test)]
-    pub(crate) fn set_show_help_menu(&mut self, open: bool) {
-        self.chrome.show_help_menu = open;
-    }
-    #[cfg(test)]
-    pub(crate) fn show_diagnostics_panel(&self) -> bool {
-        self.diagnostics.show_diagnostics_panel
-    }
-    #[cfg(test)]
-    pub(crate) fn pane_tabs(&self) -> &[usize] {
-        &self.layout.pane_tabs
-    }
-    #[cfg(test)]
-    pub(crate) fn quad_split_ratios(&self) -> (f32, f32) {
-        self.layout.quad_split_ratios
-    }
-    #[cfg(test)]
-    pub(crate) fn set_quad_split_ratios(&mut self, ratios: (f32, f32)) {
-        self.layout.quad_split_ratios = ratios;
-    }
-    #[cfg(test)]
-    pub(crate) fn compare_sync(&self) -> ComparisonSyncConfig {
-        self.layout.compare_sync
-    }
-    #[cfg(test)]
-    pub(crate) fn set_compare_sync(&mut self, cfg: ComparisonSyncConfig) {
-        self.layout.compare_sync = cfg;
-    }
-    #[cfg(test)]
-    pub(crate) fn pipeline_dag(&self) -> &PanePipelineDag {
-        &self.buses.pipeline_dag
     }
 
     fn begin_update_frame(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
@@ -394,6 +358,7 @@ impl MathExplorerApp {
         theme::sync_frame_theme(self, ctx, frame);
         crate::accessibility::ensure_plot_live_bridge();
         crate::accessibility::sync_context_live_messages(ctx, true);
+        crate::audio::sync_browser_speech_option(ctx);
         if ctx.input(|i| {
             i.events
                 .iter()
@@ -490,5 +455,44 @@ impl eframe::App for MathExplorerApp {
     #[cfg(target_arch = "wasm32")]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
+    }
+}
+
+#[cfg(all(
+    test,
+    any(
+        feature = "ai",
+        feature = "applied",
+        feature = "biology",
+        feature = "physics"
+    )
+))]
+impl MathExplorerApp {
+    pub(crate) fn command_palette_mut(&mut self) -> &mut CommandPalette {
+        &mut self.chrome.command_palette
+    }
+    pub(crate) fn set_show_help_menu(&mut self, open: bool) {
+        self.chrome.show_help_menu = open;
+    }
+    pub(crate) fn show_diagnostics_panel(&self) -> bool {
+        self.diagnostics.show_diagnostics_panel
+    }
+    pub(crate) fn pane_tabs(&self) -> &[usize] {
+        &self.layout.pane_tabs
+    }
+    pub(crate) fn quad_split_ratios(&self) -> (f32, f32) {
+        self.layout.quad_split_ratios
+    }
+    pub(crate) fn set_quad_split_ratios(&mut self, ratios: (f32, f32)) {
+        self.layout.quad_split_ratios = ratios;
+    }
+    pub(crate) fn compare_sync(&self) -> ComparisonSyncConfig {
+        self.layout.compare_sync
+    }
+    pub(crate) fn set_compare_sync(&mut self, cfg: ComparisonSyncConfig) {
+        self.layout.compare_sync = cfg;
+    }
+    pub(crate) fn pipeline_dag(&self) -> &PanePipelineDag {
+        &self.buses.pipeline_dag
     }
 }

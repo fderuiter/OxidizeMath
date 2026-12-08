@@ -186,7 +186,7 @@ The workspace contains all 41 member crates declared in `Cargo.toml`:
 | `crates/03_domains/domain_applied` | Mean-field games, mechanism design, control plants, favoritism, and applied algorithms | [domain_applied](../../crates/03_domains/domain_applied/README.md) |
 | `crates/03_domains/domain_biology` | Neuroscience, morphogenesis, and kinetics | [domain_biology](../../crates/03_domains/domain_biology/README.md) |
 | `crates/03_domains/domain_climate` | Climate modeling and CERA framework | [cera_framework](cera_framework.md) |
-| `crates/03_domains/domain_cs` | 3D geometry/isosurfaces, computer vision, DSP, streaming sketches, and distributed systems | [domain_cs](../../crates/03_domains/domain_cs/README.md) |
+| `crates/03_domains/domain_cs` | 3D geometry/isosurfaces, computer vision, DSP, streaming sketches, distributed systems, post-quantum cryptography, error-correcting & entropy coding, and SAT/SMT/automata/temporal verification | [domain_cs](../../crates/03_domains/domain_cs/README.md) |
 | `crates/03_domains/domain_engineering` | FMCW/MUSIC radar, battery degradation, and CNC/UART calculators | [domain_engineering](../../crates/03_domains/domain_engineering/README.md) |
 | `crates/03_domains/domain_epidemiology` | Compartmental disease transmission models | [domain_epidemiology](../../crates/03_domains/domain_epidemiology/README.md) |
 | `crates/03_domains/domain_finance` | Portfolio QP, Kelly criterion, Black-Scholes, copulas, market pricing, Elo, and Glicko-2 | [domain_finance](../../crates/03_domains/domain_finance/README.md) |
