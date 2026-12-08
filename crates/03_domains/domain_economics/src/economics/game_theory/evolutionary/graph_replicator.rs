@@ -87,13 +87,13 @@ fn build_ohtsuki_nowak_matrix(
 /// use math_explorer::applied::game_theory::evolutionary::{
 ///     FitnessStrategy, GraphReplicatorFitness, GraphUpdateRule,
 /// };
-/// use math_explorer::nalgebra::{DMatrix, DVector};
+/// use math_explorer::prelude::{DenseMatrix, DenseVector};
 ///
 /// // Donation Prisoner's Dilemma with benefit b = 4.0, cost c = 1.0 on degree k = 3.0 (< b/c):
-/// let payoff = DMatrix::from_row_slice(2, 2, &[3.0, -1.0, 4.0, 0.0]);
+/// let payoff = DenseMatrix::from_row_slice(2, 2, &[3.0, -1.0, 4.0, 0.0]);
 /// let fit = GraphReplicatorFitness::new(payoff, 3.0, GraphUpdateRule::DeathBirth).unwrap();
-/// let x = DVector::from_vec(vec![0.5, 0.5]);
-/// let mut out = DVector::zeros(2);
+/// let x = DenseVector::from_vec(vec![0.5, 0.5]);
+/// let mut out = DenseVector::zeros(2);
 /// fit.fitness(&x, &mut out);
 /// // Because b/c = 4 > k = 3 under Death-Birth updating, Cooperators outperform Defectors!
 /// assert!(out[0] > out[1]);

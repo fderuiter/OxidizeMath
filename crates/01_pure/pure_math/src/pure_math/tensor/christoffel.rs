@@ -38,7 +38,7 @@ use math_scalars::{
 /// // Define a 2D polar metric: g_{rr} = 1, g_{\theta\theta} = r^2, off-diagonals = 0
 /// let polar_metric = RiemannianMetric::new(|p: &DenseVector<f64>| {
 ///     let r = p[0];
-///     DenseMatrix::from_vec(2, 2, vec![
+///     DenseMatrix::from_row_slice(2, 2, &[
 ///         1.0, 0.0,
 ///         0.0, r * r,
 ///     ])

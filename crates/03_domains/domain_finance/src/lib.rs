@@ -42,6 +42,7 @@ pub mod __doctest_facade {
         }
     }
     pub use crate::finance;
+    pub use ::engine_linalg::nalgebra;
     pub use ::pure_math::__doctest_facade::{
         ast, bootstrap, constants, diagnostics, math_kernel, math_memory, math_scalars, math_types,
         mesh, monte_carlo, num_complex, petgraph, poi, primitives, qmc, rand, registry, rng,

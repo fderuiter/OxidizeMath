@@ -84,15 +84,15 @@ Reduces to symplectic Velocity-Verlet when $\gamma = 0$; for harmonic potentials
 Requires strictly positive mass $m > 0$, step size $\Delta t > 0$, non-negative friction $\gamma \ge 0$ and thermal energy $k_B T \ge 0$, `q.len() >= dim`, `p.len() >= dim`, and `SolverWorkspace` length $\ge 2\,\text{dim}$.
 
 ```rust
-use math_explorer::nalgebra::Vector2;
+use math_explorer::Vec2;
 use math_explorer::pure_math::analysis::evolution::EvolutionEngine;
 use math_explorer::pure_math::analysis::momentum_dynamics::{LangevinBaoab2D, PhasePoint2D};
 use math_explorer::rng::OxidizeRng;
 
-let mut state = PhasePoint2D::new(Vector2::new(1.0, -0.5), Vector2::zeros());
+let mut state = PhasePoint2D::new(Vec2::new(1.0, -0.5), Vec2::zeros());
 let mut solver = LangevinBaoab2D::new(1.0, 1.0, 0.5);
 let mut rng = OxidizeRng::new(42);
-let mut grad = |q: Vector2<f64>| q;
+let mut grad = |q: Vec2<f64>| q;
 solver.step(&mut state, &mut grad, &mut rng, 0.01).unwrap();
 assert!(state.is_finite());
 ```

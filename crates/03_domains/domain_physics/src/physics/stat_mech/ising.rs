@@ -290,11 +290,11 @@ impl SpinLattice {
     ///
     /// ```
     /// # use domain_physics::__doctest_facade as math_explorer;
-    /// use math_explorer::nalgebra::DMatrix;
     /// use math_explorer::physics::stat_mech::ising::SpinLattice;
+    /// use math_explorer::prelude::DenseMatrix;
     /// use math_explorer::pure_math::analysis::evolutionary::MatrixPayoff;
     ///
-    /// let payoff = MatrixPayoff::new(DMatrix::from_row_slice(2, 2, &[1.0, -0.1, 1.25, 0.0])).unwrap();
+    /// let payoff = MatrixPayoff::new(DenseMatrix::from_row_slice(2, 2, &[1.0, -0.1, 1.25, 0.0])).unwrap();
     /// let mut lattice = SpinLattice::new(20, 20, Some(42));
     /// lattice.evolve_fermi_game(4_000, 0.08, &payoff);
     /// assert!(lattice.magnetization().abs() <= 400);
@@ -315,11 +315,11 @@ impl SpinLattice {
     ///
     /// ```
     /// # use domain_physics::__doctest_facade as math_explorer;
-    /// use math_explorer::nalgebra::DMatrix;
     /// use math_explorer::physics::stat_mech::ising::SpinLattice;
+    /// use math_explorer::prelude::DenseMatrix;
     /// use math_explorer::pure_math::analysis::evolutionary::MatrixPayoff;
     ///
-    /// let harmony = MatrixPayoff::new(DMatrix::from_row_slice(2, 2, &[1.5, 0.5, 0.5, 0.0])).unwrap();
+    /// let harmony = MatrixPayoff::new(DenseMatrix::from_row_slice(2, 2, &[1.5, 0.5, 0.5, 0.0])).unwrap();
     /// let mut lattice = SpinLattice::new(16, 16, Some(9));
     /// for y in 0..16 {
     ///     for x in 0..16 {

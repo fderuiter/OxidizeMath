@@ -19,7 +19,7 @@
 //!     let theta = p[0];
 //!     let g11 = 1.0;
 //!     let g22 = theta.sin().powi(2);
-//!     DenseMatrix::from_vec(2, 2, vec![g11, 0.0, 0.0, g22])
+//!     DenseMatrix::from_row_slice(2, 2, &[g11, 0.0, 0.0, g22])
 //! });
 //!
 //! // 2. Define a point (theta = 45 degrees, phi = 0)

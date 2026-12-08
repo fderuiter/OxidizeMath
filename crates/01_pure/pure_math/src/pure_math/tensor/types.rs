@@ -114,7 +114,7 @@ impl Rank2Tensor {
     /// use math_explorer::pure_math::tensor::types::Rank2Tensor;
     /// use math_explorer::math_scalars::DenseMatrix;
     ///
-    /// let tensor = Rank2Tensor::new(DenseMatrix::from_vec(2, 2, vec![1.0, 0.0, 0.0, 1.0]));
+    /// let tensor = Rank2Tensor::new(DenseMatrix::from_row_slice(2, 2, &[1.0, 0.0, 0.0, 1.0]));
     /// assert_eq!(tensor.0.nrows(), 2);
     /// ```
     #[verified_engine::verified]

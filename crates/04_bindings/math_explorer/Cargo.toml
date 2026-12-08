@@ -19,6 +19,7 @@ oxidizemath = { path = "../oxidizemath", default-features = false }
 
 [features]
 default = []
+nalgebra = ["oxidizemath/nalgebra"]
 pure_math = ["oxidizemath/pure_math"]
 actuarial = ["pure_math", "oxidizemath/actuarial"]
 applied = ["pure_math", "oxidizemath/applied"]

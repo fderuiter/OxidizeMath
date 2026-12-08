@@ -26,11 +26,11 @@ Row-wise max-shifted $\operatorname{softmax}(z_i - \max_j z_j)$ prevents exponen
 Requires $d_{\text{model}} > 0$ divisible by `num_heads`, non-empty token vocabularies, finite weight/input matrices with compatible inner dimensions, and positive learning rates $\eta > 0$.
 
 ```rust
+use math_explorer::DenseVector;
 use math_explorer::ai::deep_learning_theory::model::{Trainable, TwoLayerMLP};
-use math_explorer::nalgebra::DVector;
 
 let mlp = TwoLayerMLP::new(2, 4, 1);
-let x = DVector::from_vec(vec![0.5, -0.25]);
+let x = DenseVector::from_vec(vec![0.5, -0.25]);
 let out = mlp.forward(&x);
 assert_eq!(out.len(), 1);
 ```
