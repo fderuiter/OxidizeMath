@@ -309,6 +309,9 @@ impl MathExplorerApp {
             A::SetThemeDark => self.apply_palette_theme(ctx, ThemeMode::Dark),
             A::SetThemeLight => self.apply_palette_theme(ctx, ThemeMode::Light),
             A::SetThemeHighContrast => self.apply_palette_theme(ctx, ThemeMode::HighContrast),
+            A::SetThemeHighContrastLight => {
+                self.apply_palette_theme(ctx, ThemeMode::HighContrastLight)
+            }
             _ => return false,
         }
         true

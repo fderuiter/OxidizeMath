@@ -343,7 +343,7 @@ fn concentration_rgb(norm: f64, theme: ThemeMode) -> [u8; 3] {
     match theme {
         ThemeMode::Dark => heatmap_color(t),
         ThemeMode::HighContrast => heatmap_color_high_contrast(t),
-        ThemeMode::Light => {
+        ThemeMode::Light | ThemeMode::HighContrastLight => {
             if t < 0.5 {
                 let s = t * 2.0;
                 [
@@ -383,7 +383,7 @@ fn difference_rgb(norm: f64, theme: ThemeMode) -> [u8; 3] {
                 ]
             }
         }
-        ThemeMode::Light => {
+        ThemeMode::Light | ThemeMode::HighContrastLight => {
             if t < 0.5 {
                 let s = t * 2.0;
                 [
@@ -445,7 +445,7 @@ pub fn render_morphogenesis_heatmap(
             let seam_x = width / 2;
             let seam_rgb = match theme {
                 ThemeMode::Dark => [226, 232, 240],
-                ThemeMode::Light => [15, 23, 42],
+                ThemeMode::Light | ThemeMode::HighContrastLight => [15, 23, 42],
                 ThemeMode::HighContrast => [255, 255, 0],
             };
             for idx in 0..n {

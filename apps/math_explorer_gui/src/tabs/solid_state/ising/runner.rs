@@ -160,6 +160,7 @@ pub(super) const fn theme_mode_code(theme: crate::app::ThemeMode) -> f64 {
         crate::app::ThemeMode::Dark => 0.0,
         crate::app::ThemeMode::Light => 1.0,
         crate::app::ThemeMode::HighContrast => 2.0,
+        crate::app::ThemeMode::HighContrastLight => 3.0,
     }
 }
 

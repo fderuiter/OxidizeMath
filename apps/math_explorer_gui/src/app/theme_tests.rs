@@ -27,6 +27,12 @@ fn test_theme_mode_roundtrips_through_visuals_and_dom_tokens() {
         (ThemeMode::Dark, "dark", "dark", "#121214"),
         (ThemeMode::Light, "light", "light", "#f8f8f8"),
         (ThemeMode::HighContrast, "high-contrast", "dark", "#000000"),
+        (
+            ThemeMode::HighContrastLight,
+            "high-contrast-light",
+            "light",
+            "#ffffff",
+        ),
     ];
     for (mode, data_tok, scheme, hex) in cases {
         let visuals = mode.visuals();
@@ -44,16 +50,26 @@ fn test_theme_mode_roundtrips_through_visuals_and_dom_tokens() {
 #[test]
 fn test_startup_media_query_precedence() {
     use egui::Theme::{Dark, Light};
-    use ThemeMode::{Dark as TD, HighContrast as THC, Light as TL};
-    for (fc, mc, pl, sys, expected) in [
-        (true, false, true, Some(Light), THC),
-        (false, true, true, Some(Light), THC),
-        (false, false, true, None, TL),
-        (false, false, false, Some(Light), TL),
-        (false, false, false, Some(Dark), TD),
-        (false, false, false, None, TD),
-    ] {
-        assert_eq!(resolve_startup_theme(fc, mc, pl, sys), expected);
+    use ThemeMode::{Dark as TD, HighContrast as THC, HighContrastLight as THCL, Light as TL};
+    for fc in [false, true] {
+        for mc in [false, true] {
+            for pl in [false, true] {
+                for sys in [None, Some(Dark), Some(Light)] {
+                    let light_pref = pl || matches!(sys, Some(Light));
+                    let expected = match (fc || mc, light_pref) {
+                        (true, true) => THCL,
+                        (true, false) => THC,
+                        (false, true) => TL,
+                        (false, false) => TD,
+                    };
+                    assert_eq!(
+                        resolve_startup_theme(fc, mc, pl, sys),
+                        expected,
+                        "mismatch for fc={fc}, mc={mc}, pl={pl}, sys={sys:?}"
+                    );
+                }
+            }
+        }
     }
 }
 
@@ -64,8 +80,16 @@ fn test_forced_colors_document_metadata_preserves_light_canvas() {
         ("high-contrast", Some("dark"), "dark", "#000000")
     );
     assert_eq!(
+        resolve_document_theme_metadata(ThemeMode::HighContrastLight, false, true),
+        ("high-contrast-light", Some("light"), "light", "#ffffff")
+    );
+    assert_eq!(
+        resolve_document_theme_metadata(ThemeMode::HighContrastLight, true, true),
+        ("high-contrast-light", None, "dark light", "#ffffff")
+    );
+    assert_eq!(
         resolve_document_theme_metadata(ThemeMode::HighContrast, true, true),
-        ("high-contrast", None, "dark light", "#f8f8f8")
+        ("high-contrast", None, "dark light", "#ffffff")
     );
     assert_eq!(
         resolve_document_theme_metadata(ThemeMode::HighContrast, true, false),
@@ -130,4 +154,63 @@ fn test_immediate_storage_writes_on_switch_undo_redo_and_session_open() {
     sync_theme_with_storage(&mut app, &ctx, Some(&mut storage));
     assert_eq!(saved_theme(&storage), Some(ThemeMode::HighContrast));
     assert_eq!(ctx.style().visuals, ThemeMode::HighContrast.visuals());
+}
+
+#[test]
+fn test_high_contrast_light_renders_wcag_showcase_png() {
+    let out = std::path::PathBuf::from("/tmp/high_contrast_light_preview.png");
+    crate::test_rasterizer::render_ui_to_png(
+        ThemeMode::HighContrastLight,
+        [1120, 680],
+        &out,
+        |ui| {
+            let p = SemanticPalette::from_visuals(ui.visuals());
+            ui.heading("Modular Invariants — High Contrast Light (WCAG 2.2 AA)");
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new("Primary Text (#000000)").strong());
+                ui.label(egui::RichText::new("Muted Label (#4A4E59)").weak());
+                ui.label(egui::RichText::new("Warning").color(p.warning));
+                ui.label(egui::RichText::new("Error").color(p.error));
+                ui.label(egui::RichText::new("Success").color(p.success));
+                let _ = ui.selectable_label(true, "Selected Tab");
+            });
+            ui.add_space(6.0);
+            let fill = SemanticPalette::progress_bar_fill(ui.visuals(), 0.75);
+            ui.add(
+                egui::ProgressBar::new(0.75)
+                    .fill(fill)
+                    .text("Computation Progress: 75%"),
+            );
+            ui.add_space(8.0);
+            egui_plot::Plot::new("hc_light_hasse_weil_preview")
+                .legend(egui_plot::Legend::default())
+                .height(520.0)
+                .show(ui, |plot_ui| {
+                    let upper: Vec<[f64; 2]> = (2..=97)
+                        .map(|x| [x as f64, 2.0 * (x as f64).sqrt()])
+                        .collect();
+                    let lower: Vec<[f64; 2]> = (2..=97)
+                        .map(|x| [x as f64, -2.0 * (x as f64).sqrt()])
+                        .collect();
+                    let trace: Vec<[f64; 2]> = (2..=97)
+                        .map(|x| [x as f64, ((x as f64) * 0.7).sin() * 1.6 * (x as f64).sqrt()])
+                        .collect();
+                    let mean: Vec<[f64; 2]> = (2..=97)
+                        .map(|x| {
+                            [
+                                x as f64,
+                                ((x as f64) * 0.25).cos() * 0.6 * (x as f64).sqrt(),
+                            ]
+                        })
+                        .collect();
+                    plot_ui
+                        .line(egui_plot::Line::new("Hasse Upper +2*sqrt(p)", upper).width(2.2_f32));
+                    plot_ui
+                        .line(egui_plot::Line::new("Hasse Lower -2*sqrt(p)", lower).width(2.2_f32));
+                    plot_ui.line(egui_plot::Line::new("Frobenius Trace a_p", trace).width(2.0_f32));
+                    plot_ui.line(egui_plot::Line::new("Normalized Mean", mean).width(2.0_f32));
+                });
+        },
+    );
+    assert!(out.exists(), "Expected PNG screenshot at {}", out.display());
 }

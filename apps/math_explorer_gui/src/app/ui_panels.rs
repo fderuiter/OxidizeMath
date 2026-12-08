@@ -368,7 +368,12 @@ fn render_appearance_and_help_menus(
     ui: &mut egui::Ui,
 ) {
     ui.menu_button("Appearance", |ui| {
-        for mode in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast] {
+        for mode in [
+            ThemeMode::Dark,
+            ThemeMode::Light,
+            ThemeMode::HighContrast,
+            ThemeMode::HighContrastLight,
+        ] {
             if ui.radio_value(&mut app.theme, mode, mode.name()).clicked() {
                 app.theme.apply_to_context(ctx);
                 ui.close();

@@ -1,6 +1,11 @@
 use super::*;
 
-const ALL_THEMES: [ThemeMode; 3] = [ThemeMode::Dark, ThemeMode::Light, ThemeMode::HighContrast];
+const ALL_THEMES: [ThemeMode; 4] = [
+    ThemeMode::Dark,
+    ThemeMode::Light,
+    ThemeMode::HighContrast,
+    ThemeMode::HighContrastLight,
+];
 
 #[test]
 fn test_semantic_palette_text_tokens_meet_wcag_aa() {
@@ -100,51 +105,66 @@ fn test_contrasting_text_color_guarantees_wcag_aa_across_luminance_spectrum() {
     }
 }
 
+fn assert_visuals_contrast(mode: ThemeMode) {
+    let (v, p) = (mode.visuals(), mode.palette());
+    assert_eq!(ThemeMode::from_visuals(&v), mode);
+    let text_bgs = [
+        ("panel", v.panel_fill),
+        ("window", v.window_fill),
+        ("extreme", v.extreme_bg_color),
+        ("surface", p.surface_fill),
+        ("code", v.code_bg_color),
+    ];
+    for (name, fg) in [
+        ("weak_text", v.weak_text_color()),
+        (
+            "noninteractive.fg",
+            v.widgets.noninteractive.fg_stroke.color,
+        ),
+        ("inactive.fg", v.widgets.inactive.fg_stroke.color),
+        ("hyperlink", v.hyperlink_color),
+        ("warn_fg", v.warn_fg_color),
+        ("error_fg", v.error_fg_color),
+    ] {
+        for (bg_name, bg) in text_bgs {
+            let ratio = contrast_ratio(fg, bg);
+            assert!(ratio >= 4.5, "{mode:?} {name} on {bg_name}: {ratio:.2}:1");
+        }
+    }
+    for (name, stroke) in [
+        ("noninteractive.bg", v.widgets.noninteractive.bg_stroke),
+        ("inactive.bg", v.widgets.inactive.bg_stroke),
+    ] {
+        assert!(stroke.width >= 1.0, "{mode:?} {name} must be visible");
+        for bg in [v.panel_fill, v.extreme_bg_color] {
+            let ratio = contrast_ratio(stroke.color, bg);
+            assert!(ratio >= 3.0, "{mode:?} {name} stroke: {ratio:.2}:1");
+        }
+    }
+    for fg in [
+        v.widgets.active.fg_stroke.color,
+        v.widgets.noninteractive.fg_stroke.color,
+        v.widgets.inactive.fg_stroke.color,
+    ] {
+        let ratio = contrast_ratio(v.selection.bg_fill, fg);
+        assert!(ratio >= 4.5, "{mode:?} selection fill: {ratio:.2}:1");
+    }
+}
+
 #[test]
 fn test_high_contrast_selection_contrast_ratio() {
-    assert_eq!(ThemeMode::Dark.visuals(), egui::Visuals::dark());
-    assert_eq!(ThemeMode::Light.visuals(), egui::Visuals::light());
-
-    let visuals = ThemeMode::HighContrast.visuals();
-    assert_eq!(ThemeMode::from_visuals(&visuals), ThemeMode::HighContrast);
-    let selection_bg = visuals.selection.bg_fill;
-    assert_eq!(selection_bg, egui::Color32::from_rgb(0, 90, 158));
-    assert_eq!(visuals.extreme_bg_color, egui::Color32::BLACK);
+    for mode in ALL_THEMES {
+        assert_visuals_contrast(mode);
+    }
+    let hc = ThemeMode::HighContrast.visuals();
+    assert_eq!(hc.selection.bg_fill, egui::Color32::from_rgb(0, 90, 158));
+    assert_eq!(hc.extreme_bg_color, egui::Color32::BLACK);
     assert_eq!(
-        visuals.selection.stroke,
+        hc.selection.stroke,
         egui::Stroke::new(2.0_f32, egui::Color32::WHITE)
     );
-
-    let sel_stroke_vs_bg = contrast_ratio(selection_bg, visuals.selection.stroke.color);
-    assert!(
-        sel_stroke_vs_bg >= 7.0,
-        "Selection stroke contrast against selection_bg ({sel_stroke_vs_bg:.2}:1) must reach >= 7.0:1"
-    );
-    let sel_stroke_vs_panel = contrast_ratio(visuals.panel_fill, visuals.selection.stroke.color);
-    assert!(
-        sel_stroke_vs_panel >= 21.0,
-        "Selection stroke contrast against BLACK panel ({sel_stroke_vs_panel:.2}:1) must reach 21.0:1"
-    );
-    let border_contrast = contrast_ratio(
-        visuals.panel_fill,
-        visuals.widgets.noninteractive.bg_stroke.color,
-    );
-    assert!(
-        border_contrast >= 3.0,
-        "Noninteractive bg_stroke contrast ({border_contrast:.2}:1) must exceed 3.0:1"
-    );
-
-    for fg in [
-        visuals.widgets.active.fg_stroke.color,
-        visuals.widgets.noninteractive.fg_stroke.color,
-        visuals.widgets.inactive.fg_stroke.color,
-    ] {
-        let ratio = contrast_ratio(selection_bg, fg);
-        assert!(
-            ratio >= 4.5,
-            "Selection fill contrast ({ratio:.2}:1) < 4.5:1"
-        );
-    }
+    assert!(contrast_ratio(hc.selection.bg_fill, hc.selection.stroke.color) >= 7.0);
+    assert!(contrast_ratio(hc.panel_fill, hc.selection.stroke.color) >= 21.0);
 }
 
 #[test]
@@ -210,13 +230,12 @@ fn collect_rs_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
     }
 }
 
-fn find_literal_from_rgb_lines(prod_part: &str) -> Vec<usize> {
+fn find_literal_color_ctor_lines(prod_part: &str, needle: &str) -> Vec<usize> {
     let stripped: String = prod_part
         .lines()
         .map(|l| l.split("//").next().unwrap_or(l))
         .collect::<Vec<_>>()
         .join("\n");
-    let needle = "Color32::from_rgb(";
     let mut lines = Vec::new();
     let mut offset = 0;
     while let Some(pos) = stripped[offset..].find(needle) {
@@ -250,12 +269,7 @@ fn collect_gui_and_plot_sources() -> (std::path::PathBuf, Vec<std::path::PathBuf
     (workspace_root, files)
 }
 
-#[test]
-fn test_no_unguarded_hardcoded_color32_regressions() {
-    assert_eq!(
-        find_literal_from_rgb_lines("let a = egui::Color32::from_rgb(\n 200, 50, 50);\nlet b = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);"),
-        vec![1]
-    );
+fn scan_file_for_hardcoded_colors(rel_str: &str, content: &str, out: &mut Vec<String>) {
     const BANNED: &[&str] = &[
         "Color32::YELLOW",
         "Color32::LIGHT_BLUE",
@@ -266,14 +280,46 @@ fn test_no_unguarded_hardcoded_color32_regressions() {
         "Color32::GREEN",
         "Color32::RED",
         "Color32::BLUE",
+        "Color32::DARK_BLUE",
         "Color32::GRAY",
         "Color32::DARK_GRAY",
         "Color32::DARK_RED",
         "Color32::KHAKI",
         "Color32::BROWN",
     ];
-    let (workspace_root, files) = collect_gui_and_plot_sources();
+    let prod = content.split("#[cfg(test)]").next().unwrap_or(content);
+    for (idx, line) in prod.lines().enumerate() {
+        let code = line.split("//").next().unwrap_or(line);
+        for banned in BANNED {
+            if code.contains(banned) {
+                out.push(format!("{rel_str}:{}: {banned}", idx + 1));
+            }
+        }
+    }
+    for ln in find_literal_color_ctor_lines(prod, "Color32::from_gray(") {
+        out.push(format!("{rel_str}:{ln}: Color32::from_gray(literal)"));
+    }
+    if rel_str.contains("math_explorer_gui/") {
+        for ln in find_literal_color_ctor_lines(prod, "Color32::from_rgb(") {
+            out.push(format!("{rel_str}:{ln}: Color32::from_rgb(literal)"));
+        }
+    }
+}
 
+#[test]
+fn test_no_unguarded_hardcoded_color32_regressions() {
+    assert_eq!(
+        find_literal_color_ctor_lines(
+            "let a = egui::Color32::from_rgb(\n 200, 50, 50);\nlet b = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);",
+            "Color32::from_rgb(",
+        ),
+        vec![1]
+    );
+    assert_eq!(
+        find_literal_color_ctor_lines("let g = Color32::from_gray(50);", "Color32::from_gray("),
+        vec![1]
+    );
+    let (workspace_root, files) = collect_gui_and_plot_sources();
     let mut violations = Vec::new();
     for file in files {
         let rel = file.strip_prefix(&workspace_root).unwrap_or(&file);
@@ -285,20 +331,7 @@ fn test_no_unguarded_hardcoded_color32_regressions() {
             continue;
         }
         let content = std::fs::read_to_string(&file).expect("read source file");
-        let prod_part = content.split("#[cfg(test)]").next().unwrap_or(&content);
-        for (line_idx, line) in prod_part.lines().enumerate() {
-            let code = line.split("//").next().unwrap_or(line);
-            for banned in BANNED {
-                if code.contains(banned) {
-                    violations.push(format!("{rel_str}:{}: {banned}", line_idx + 1));
-                }
-            }
-        }
-        if rel_str.contains("math_explorer_gui/") {
-            for line_no in find_literal_from_rgb_lines(prod_part) {
-                violations.push(format!("{rel_str}:{line_no}: Color32::from_rgb(literal)"));
-            }
-        }
+        scan_file_for_hardcoded_colors(&rel_str, &content, &mut violations);
     }
     assert!(
         violations.is_empty(),
@@ -317,11 +350,25 @@ fn test_high_contrast_rasters_and_progress_bars_meet_wcag() {
         assert!(contrast_ratio(v.selection.bg_fill, text_fg) >= 4.5);
         for elasticity in [0.0, 0.5, 1.5, 2.5] {
             let fill = SemanticPalette::progress_bar_fill(&v, elasticity);
-            assert!(contrast_ratio(fill, text_fg) >= 4.5);
-            if mode == ThemeMode::HighContrast {
-                assert!(contrast_ratio(fill, egui::Color32::BLACK) >= 3.0);
-            }
+            assert!(
+                contrast_ratio(fill, text_fg) >= 4.5,
+                "{mode:?} progress_bar_fill({elasticity}) vs text < 4.5:1"
+            );
+            assert!(
+                contrast_ratio(fill, v.panel_fill) >= 3.0,
+                "{mode:?} progress_bar_fill({elasticity}) vs panel_fill < 3.0:1"
+            );
+            assert!(
+                contrast_ratio(fill, v.extreme_bg_color) >= 3.0,
+                "{mode:?} progress_bar_fill({elasticity}) vs extreme_bg < 3.0:1"
+            );
         }
+    }
+    for (idx, &c) in egui_plot::export::EXPORT_PALETTE.iter().enumerate() {
+        assert!(
+            contrast_ratio(c, egui::Color32::WHITE) >= 3.0,
+            "EXPORT_PALETTE[{idx}] contrast on WHITE < 3.0:1"
+        );
     }
 
     let black = egui::Color32::BLACK;

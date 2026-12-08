@@ -21,7 +21,6 @@ use crate::{
 };
 
 const SERIES_COL_W: f32 = 188.0;
-const POI_DOT_GRAY: Color32 = Color32::from_rgb(128, 134, 145);
 
 pub(crate) fn clamp_poi_state(state: &mut DataTableState, count: usize) {
     if count == 0 {
@@ -220,7 +219,11 @@ fn paint_poi_row(
             }
             let sel = row_idx == state.selected_poi_row;
             let row_bg = paint_poi_row_bg(row_ui, state, rect, pre_resp, row_idx);
-            let dot_color = accessible_marker_color(row_ui.visuals(), POI_DOT_GRAY, row_bg);
+            let dot_color = accessible_marker_color(
+                row_ui.visuals(),
+                row_ui.visuals().weak_text_color(),
+                row_bg,
+            );
             let series_txt = poi.series_summary();
             let x_txt = format_table_value(poi.point[0]);
             let y_txt = format_table_value(poi.point[1]);

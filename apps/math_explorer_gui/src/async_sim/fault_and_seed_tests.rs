@@ -273,7 +273,10 @@ fn test_lbm_paused_apply_brush_emits_fresh_snapshot() {
     let pixels = snap.pixels.read().expect("pixels lock");
     let flipped_y = snap.height - 1 - 10;
     let obstacle_idx = flipped_y * snap.width + 80;
-    assert_eq!(pixels[obstacle_idx], egui::Color32::from_gray(50));
+    assert_eq!(
+        pixels[obstacle_idx],
+        crate::app::palette::DARK_PALETTE.graph_edge
+    );
     let rgb_flat: Vec<[u8; 3]> = pixels.iter().map(|c| [c.r(), c.g(), c.b()]).collect();
     if let Ok(json) = serde_json::to_string(&(snap.width, snap.height, rgb_flat)) {
         let _ = std::fs::write("/tmp/seeded_lbm_pixels.json", json);
@@ -486,7 +489,7 @@ fn test_unified_sim_paused_parameter_edits_refresh_snapshot_and_preserve_ready_s
         let snap = lbm.controller.latest_snapshot().unwrap();
         let pixels = snap.pixels.read().unwrap();
         let idx = (snap.height - 1 - 12) * snap.width + 75;
-        assert_eq!(pixels[idx], egui::Color32::from_gray(50));
+        assert_eq!(pixels[idx], crate::app::palette::DARK_PALETTE.graph_edge);
     }
 
     #[cfg(feature = "biology")]

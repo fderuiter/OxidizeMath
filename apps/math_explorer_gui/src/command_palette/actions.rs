@@ -34,6 +34,7 @@ pub enum PaletteAction {
     SetThemeDark,
     SetThemeLight,
     SetThemeHighContrast,
+    SetThemeHighContrastLight,
     OpenStarterGallery,
     ToggleTheoryPortal,
     ToggleDiagnosticsPanel,
@@ -265,6 +266,15 @@ static WORKSPACE_AND_VIEW_SPECS: &[BuiltinCommandSpec] = &[
         None,
         "Switch application color palette to WCAG AAA High Contrast theme",
         &["high contrast", "contrast theme"],
+        None,
+    ),
+    spec(
+        || PaletteAction::SetThemeHighContrastLight,
+        "Theme: High Contrast Light",
+        "Appearance",
+        None,
+        "Switch application color palette to WCAG AAA High Contrast Light theme",
+        &["high contrast light", "light contrast", "forced colors"],
         None,
     ),
 ];

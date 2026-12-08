@@ -84,11 +84,12 @@ fn test_lbm_on_brush_y_alignment() {
     let mut tool = UnifiedSimTool::<LbmUnified>::new();
     wait_for_unified_snapshot(&mut tool);
 
+    let obs_color = crate::app::palette::DARK_PALETTE.graph_edge;
     let _ = tool.controller.send_command(SimCommand::ClearObstacles);
     poll_until(WORKER_POLL_TIMEOUT, || {
         let _ = tool.controller.update();
         tool.export_raster_image()
-            .is_some_and(|img| img.pixels[25 * LBM_WIDTH + 30] != egui::Color32::from_gray(50))
+            .is_some_and(|img| img.pixels[25 * LBM_WIDTH + 30] != obs_color)
     });
 
     send_brush_stroke(
@@ -98,15 +99,15 @@ fn test_lbm_on_brush_y_alignment() {
     poll_until(WORKER_POLL_TIMEOUT, || {
         let _ = tool.controller.update();
         tool.export_raster_image()
-            .is_some_and(|img| img.pixels[41 * LBM_WIDTH + 20] == egui::Color32::from_gray(50))
+            .is_some_and(|img| img.pixels[41 * LBM_WIDTH + 20] == obs_color)
     });
 
     let img = tool.export_raster_image().expect("LBM raster image");
     assert_eq!(img.size, [LBM_WIDTH, LBM_HEIGHT]);
     let bottom_px = img.pixels[41 * LBM_WIDTH + 20];
     let mirrored_top_px = img.pixels[8 * LBM_WIDTH + 20];
-    assert_eq!(bottom_px, egui::Color32::from_gray(50));
-    assert_ne!(mirrored_top_px, egui::Color32::from_gray(50));
+    assert_eq!(bottom_px, obs_color);
+    assert_ne!(mirrored_top_px, obs_color);
 }
 
 #[test]
@@ -177,18 +178,19 @@ fn test_morphogenesis_on_brush_y_alignment_maze_and_url_roundtrip() {
         &mut tool,
         make_stroke([15.5, 12.5], [35.5, 28.5], 1.0, BrushMode::ZeroFluxWall),
     );
+    let wall_color = crate::app::palette::DARK_PALETTE.node_stroke;
     let _ = tool.worker.send_command(SimCommand::Step(2));
     poll_until(WORKER_POLL_TIMEOUT, || {
         let _ = tool.worker.update();
         tool.export_raster_image()
-            .is_some_and(|img| img.pixels[87 * 100 + 15] == egui::Color32::from_gray(55))
+            .is_some_and(|img| img.pixels[87 * 100 + 15] == wall_color)
     });
 
     let img = tool.export_raster_image().expect("Morpho raster image");
     assert_eq!(img.size, [100, 100]);
     assert_eq!(
         img.pixels[87 * 100 + 15],
-        egui::Color32::from_gray(55),
+        wall_color,
         "Morphogenesis wall at plot_y = 12.5 must align with visual row 87"
     );
     assert!(FiniteStateGuard::is_finite_state(&tool));

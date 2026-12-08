@@ -434,10 +434,8 @@ pub fn render_snapped_hover_point_named(
 ) -> PlotPoint {
     let item_color = if raw_color != Color32::TRANSPARENT {
         raw_color
-    } else if plot.ui.visuals().dark_mode {
-        Color32::from_gray(200)
     } else {
-        Color32::from_black_alpha(200)
+        plot.ui.visuals().text_color()
     };
     let pointer = plot.transform.position_from_point(&value);
 
@@ -2900,7 +2898,7 @@ impl PlotItem for BoxPlot {
 
 pub(crate) fn rulers_color(ui: &Ui) -> Color32 {
     if ui.visuals().dark_mode {
-        Color32::from_gray(100).additive()
+        ui.visuals().weak_text_color().gamma_multiply(0.55)
     } else {
         Color32::from_black_alpha(180)
     }

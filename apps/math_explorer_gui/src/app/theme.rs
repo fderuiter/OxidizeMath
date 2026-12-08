@@ -7,6 +7,7 @@ pub enum ThemeMode {
     Dark,
     Light,
     HighContrast,
+    HighContrastLight,
 }
 
 impl ThemeMode {
@@ -15,6 +16,7 @@ impl ThemeMode {
             ThemeMode::Dark => "Dark",
             ThemeMode::Light => "Light",
             ThemeMode::HighContrast => "High Contrast",
+            ThemeMode::HighContrastLight => "High Contrast Light",
         }
     }
 
@@ -26,6 +28,9 @@ impl ThemeMode {
             ThemeMode::Dark => crate::web_shell_contract::THEME_DARK_DATA_THEME,
             ThemeMode::Light => crate::web_shell_contract::THEME_LIGHT_DATA_THEME,
             ThemeMode::HighContrast => crate::web_shell_contract::THEME_HIGH_CONTRAST_DATA_THEME,
+            ThemeMode::HighContrastLight => {
+                crate::web_shell_contract::THEME_HIGH_CONTRAST_LIGHT_DATA_THEME
+            }
         }
     }
 
@@ -37,10 +42,13 @@ impl ThemeMode {
             ThemeMode::Dark => crate::web_shell_contract::THEME_DARK_COLOR_SCHEME,
             ThemeMode::Light => crate::web_shell_contract::THEME_LIGHT_COLOR_SCHEME,
             ThemeMode::HighContrast => crate::web_shell_contract::THEME_HIGH_CONTRAST_COLOR_SCHEME,
+            ThemeMode::HighContrastLight => {
+                crate::web_shell_contract::THEME_HIGH_CONTRAST_LIGHT_COLOR_SCHEME
+            }
         }
     }
 
-    /// Returns the `<meta name="theme-color">` hex token (`"#121214"`, `"#f8f8f8"`, or `"#000000"`).
+    /// Returns the `<meta name="theme-color">` hex token (`"#121214"`, `"#f8f8f8"`, `"#000000"`, or `"#ffffff"`).
     #[inline]
     #[must_use]
     pub const fn theme_color_hex(self) -> &'static str {
@@ -48,6 +56,9 @@ impl ThemeMode {
             ThemeMode::Dark => crate::web_shell_contract::THEME_DARK_COLOR_HEX,
             ThemeMode::Light => crate::web_shell_contract::THEME_LIGHT_COLOR_HEX,
             ThemeMode::HighContrast => crate::web_shell_contract::THEME_HIGH_CONTRAST_COLOR_HEX,
+            ThemeMode::HighContrastLight => {
+                crate::web_shell_contract::THEME_HIGH_CONTRAST_LIGHT_COLOR_HEX
+            }
         }
     }
 
@@ -57,7 +68,7 @@ impl ThemeMode {
     pub const fn egui_theme(self) -> egui::Theme {
         match self {
             ThemeMode::Dark | ThemeMode::HighContrast => egui::Theme::Dark,
-            ThemeMode::Light => egui::Theme::Light,
+            ThemeMode::Light | ThemeMode::HighContrastLight => egui::Theme::Light,
         }
     }
 
@@ -77,6 +88,13 @@ impl ThemeMode {
             Some(ThemeMode::Dark)
         } else if trimmed.eq_ignore_ascii_case(crate::web_shell_contract::THEME_LIGHT_DATA_THEME) {
             Some(ThemeMode::Light)
+        } else if trimmed.eq_ignore_ascii_case("highcontrastlight")
+            || trimmed.eq_ignore_ascii_case(
+                crate::web_shell_contract::THEME_HIGH_CONTRAST_LIGHT_DATA_THEME,
+            )
+            || trimmed.eq_ignore_ascii_case("high_contrast_light")
+        {
+            Some(ThemeMode::HighContrastLight)
         } else if trimmed.eq_ignore_ascii_case("highcontrast")
             || trimmed
                 .eq_ignore_ascii_case(crate::web_shell_contract::THEME_HIGH_CONTRAST_DATA_THEME)
@@ -94,13 +112,18 @@ impl ThemeMode {
     /// [`ThemeMode`] from `ui.visuals()` keeps every pane synchronized with zero state plumbing.
     #[inline]
     pub fn from_visuals(visuals: &egui::Visuals) -> Self {
-        if visuals.dark_mode
-            && visuals.extreme_bg_color == egui::Color32::BLACK
-            && visuals.selection.bg_fill == egui::Color32::from_rgb(0, 90, 158)
+        if visuals.dark_mode {
+            if visuals.extreme_bg_color == egui::Color32::BLACK
+                && visuals.selection.bg_fill == egui::Color32::from_rgb(0, 90, 158)
+            {
+                ThemeMode::HighContrast
+            } else {
+                ThemeMode::Dark
+            }
+        } else if visuals.panel_fill == egui::Color32::WHITE
+            && visuals.selection.bg_fill == egui::Color32::from_rgb(168, 214, 255)
         {
-            ThemeMode::HighContrast
-        } else if visuals.dark_mode {
-            ThemeMode::Dark
+            ThemeMode::HighContrastLight
         } else {
             ThemeMode::Light
         }
@@ -113,30 +136,7 @@ impl ThemeMode {
     }
 
     pub fn visuals(self) -> egui::Visuals {
-        match self {
-            ThemeMode::Dark => egui::Visuals::dark(),
-            ThemeMode::Light => egui::Visuals::light(),
-            ThemeMode::HighContrast => {
-                let mut visuals = egui::Visuals::dark();
-                visuals.extreme_bg_color = egui::Color32::BLACK;
-                visuals.panel_fill = egui::Color32::BLACK;
-                visuals.window_fill = egui::Color32::BLACK;
-                visuals.widgets.noninteractive.bg_fill = egui::Color32::BLACK;
-                visuals.widgets.noninteractive.bg_stroke =
-                    egui::Stroke::new(1.0_f32, super::palette::HIGH_CONTRAST_PALETTE.graph_edge);
-                visuals.window_stroke = visuals.widgets.noninteractive.bg_stroke;
-                visuals.widgets.noninteractive.fg_stroke =
-                    egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
-                visuals.widgets.inactive.fg_stroke =
-                    egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
-                visuals.widgets.hovered.fg_stroke =
-                    egui::Stroke::new(2.0_f32, egui::Color32::YELLOW);
-                visuals.widgets.active.fg_stroke = egui::Stroke::new(2.0_f32, egui::Color32::WHITE);
-                visuals.selection.bg_fill = egui::Color32::from_rgb(0, 90, 158);
-                visuals.selection.stroke = egui::Stroke::new(2.0_f32, egui::Color32::WHITE);
-                visuals
-            }
-        }
+        super::palette::build_visuals(self)
     }
 }
 
@@ -149,9 +149,14 @@ pub const fn resolve_startup_theme(
     prefers_light: bool,
     system_theme: Option<egui::Theme>,
 ) -> ThemeMode {
+    let light_preferred = prefers_light || matches!(system_theme, Some(egui::Theme::Light));
     if forced_colors || prefers_more_contrast {
-        ThemeMode::HighContrast
-    } else if prefers_light || matches!(system_theme, Some(egui::Theme::Light)) {
+        if light_preferred {
+            ThemeMode::HighContrastLight
+        } else {
+            ThemeMode::HighContrast
+        }
+    } else if light_preferred {
         ThemeMode::Light
     } else {
         ThemeMode::Dark
@@ -214,7 +219,7 @@ pub(crate) const fn resolve_document_theme_metadata(
     let data_theme = theme.data_theme();
     if forced_colors {
         let theme_color = if prefers_light {
-            ThemeMode::Light.theme_color_hex()
+            ThemeMode::HighContrastLight.theme_color_hex()
         } else {
             ThemeMode::HighContrast.theme_color_hex()
         };
