@@ -284,3 +284,71 @@ fn test_slow_ctmc_steady_state_multi_sink_rejection_and_zero_alloc() {
     let multi_chain = ContinuousMarkovChain::new(multi_abs).unwrap();
     assert!(multi_chain.steady_state().is_none());
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_transition_probabilities_analytical_exp_gt() {
+    // Symmetric 2-state CTMC: G = [[-1, 1], [1, -1]]
+    // Exact P(t) = [[0.5 + 0.5*e^(-2t), 0.5 - 0.5*e^(-2t)], [0.5 - 0.5*e^(-2t), 0.5 + 0.5*e^(-2t)]]
+    let sym =
+        ContinuousMarkovChain::new(DMatrix::from_row_slice(2, 2, &[-1.0, 1.0, 1.0, -1.0])).unwrap();
+    for t in [0.5_f64, 1.0_f64] {
+        let p = sym.transition_probabilities(t).unwrap();
+        let diag = 0.5 + 0.5 * (-2.0 * t).exp();
+        let off = 0.5 - 0.5 * (-2.0 * t).exp();
+        assert_relative_eq!(p[(0, 0)], diag, epsilon = 1e-12);
+        assert_relative_eq!(p[(0, 1)], off, epsilon = 1e-12);
+        assert_relative_eq!(p[(1, 0)], off, epsilon = 1e-12);
+        assert_relative_eq!(p[(1, 1)], diag, epsilon = 1e-12);
+    }
+
+    // Asymmetric 2-state CTMC: G = [[-2, 2], [3, -3]], lambda = 2, mu = 3, r = 5
+    // Exact P(t) = [[(3 + 2*e^(-5t))/5, (2 - 2*e^(-5t))/5], [(3 - 3*e^(-5t))/5, (2 + 3*e^(-5t))/5]]
+    let asym =
+        ContinuousMarkovChain::new(DMatrix::from_row_slice(2, 2, &[-2.0, 2.0, 3.0, -3.0])).unwrap();
+    for t in [0.5_f64, 1.0_f64] {
+        let p = asym.transition_probabilities(t).unwrap();
+        let decay = (-5.0 * t).exp();
+        assert_relative_eq!(p[(0, 0)], (3.0 + 2.0 * decay) / 5.0, epsilon = 1e-12);
+        assert_relative_eq!(p[(0, 1)], (2.0 - 2.0 * decay) / 5.0, epsilon = 1e-12);
+        assert_relative_eq!(p[(1, 0)], (3.0 - 3.0 * decay) / 5.0, epsilon = 1e-12);
+        assert_relative_eq!(p[(1, 1)], (2.0 + 3.0 * decay) / 5.0, epsilon = 1e-12);
+    }
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_transition_probabilities_scaling_overflow_returns_numerical_error() {
+    let chain_f64 =
+        ContinuousMarkovChain::new(DMatrix::from_row_slice(2, 2, &[-1.0, 1.0, 1.0, -1.0])).unwrap();
+    let err_f64 = chain_f64.transition_probabilities(1e308_f64).unwrap_err();
+    assert!(matches!(
+        err_f64,
+        MarkovError::Math(math_commons::error::MathError::NumericalError { .. })
+    ));
+
+    let chain_f32 = ContinuousMarkovChain::new(DMatrix::from_row_slice(
+        2,
+        2,
+        &[-1.0_f32, 1.0_f32, 1.0_f32, -1.0_f32],
+    ))
+    .unwrap();
+    let err_f32 = chain_f32.transition_probabilities(1e38_f32).unwrap_err();
+    assert!(matches!(
+        err_f32,
+        MarkovError::Math(math_commons::error::MathError::NumericalError { .. })
+    ));
+}
+
+#[test]
+#[verified_engine::verified]
+fn test_expected_absorption_times_bounds_and_duplicates() {
+    let generator = DMatrix::from_row_slice(3, 3, &[-2.0, 1.0, 1.0, 1.0, -2.0, 1.0, 0.0, 0.0, 0.0]);
+    let chain = ContinuousMarkovChain::new(generator).unwrap();
+
+    let oob_err = chain.expected_absorption_times(&[0, 3]).unwrap_err();
+    assert!(matches!(oob_err, MarkovError::InvalidState { .. }));
+
+    let dup_err = chain.expected_absorption_times(&[0, 0]).unwrap_err();
+    assert!(matches!(dup_err, MarkovError::SingularMatrix { .. }));
+}
