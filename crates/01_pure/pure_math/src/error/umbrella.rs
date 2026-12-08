@@ -9,213 +9,85 @@ use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, ParseError,
     ShaderEmitError,
 };
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::define_umbrella_error;
 use math_scalars::{LinalgError, ScalarError};
-use thiserror::Error;
 
-/// Extensible crate-level umbrella error for `pure_math` algorithms and foundational math errors.
-#[non_exhaustive]
-#[derive(Debug, Error)]
-pub enum PureMathError {
-    /// Evolutionary and game-theoretic solver error.
-    #[error("{0}")]
-    GameTheory(#[from] GameTheoryError),
-    /// Kelly criterion error.
-    #[error("{0}")]
-    Kelly(#[from] KellyError),
-    /// Markov process error.
-    #[error("{0}")]
-    Markov(#[from] MarkovError),
-    /// Monte Carlo, quasi-Monte Carlo, and bootstrap estimation error.
-    #[error("{0}")]
-    MonteCarlo(#[from] MonteCarloError),
-    /// Number theory error.
-    #[error("{0}")]
-    NumberTheory(#[from] NumberTheoryError),
-    /// Ornstein-Uhlenbeck process error.
-    #[error("{0}")]
-    Ou(#[from] OuError),
-    /// Homogeneous or inhomogeneous Poisson process error.
-    #[error("{0}")]
-    Poisson(#[from] PoissonError),
-    /// Birth-death queueing model error.
-    #[error("{0}")]
-    Queueing(#[from] QueueingError),
-    /// Statistical tail-risk, drawdown, and return-ratio error.
-    #[error("{0}")]
-    Risk(#[from] RiskError),
-    /// Topological data analysis error.
-    #[error("{0}")]
-    Tda(#[from] TdaError),
-    /// Zero-inflated Poisson regression error.
-    #[error("{0}")]
-    Zip(#[from] ZipError),
-    /// Amicable/sociable number theory error.
-    #[error("{0}")]
-    Ambs(#[from] AmbsError),
-    /// Numerical root-finding and analysis error.
-    #[error("{0}")]
-    Analysis(#[from] AnalysisError),
-    /// Artin braid group error.
-    #[error("{0}")]
-    Braid(#[from] BraidError),
-    /// Elliptic curve error.
-    #[error("{0}")]
-    EllipticCurve(#[from] EllipticCurveError),
-    /// Knot theory and skein invariant error.
-    #[error("{0}")]
-    Knot(#[from] KnotError),
-    /// Laurent polynomial exponent, span, or integer coefficient error.
-    #[error("{0}")]
-    Laurent(#[from] LaurentError),
-    /// Unified numerical evolution engine error.
-    #[error("{0}")]
-    Evolution(#[from] EvolutionError),
-    /// Prime-exponent FRACTRAN register machine error.
-    #[error("{0}")]
-    Fractran(#[from] FractranError),
-    /// Graph theory solver or interchange error.
-    #[error("{0}")]
-    GraphTheory(#[from] GraphTheoryError),
-    /// Wardrop congestion routing equilibrium error.
-    #[error("{0}")]
-    Wardrop(#[from] WardropError),
-    /// Hyperbolic geometry and geodesic billiard error.
-    #[error("{0}")]
-    Hyperbolic(#[from] HyperbolicError),
-    /// Intrinsic `SU(1,1)` hyperbolic geometry error.
-    #[error("{0}")]
-    Su11Hyperbolic(#[from] Su11HyperbolicError),
-    /// Numerical linear algebra error.
-    #[error("{0}")]
-    LinearAlgebra(#[from] LinearAlgebraError),
-    /// Mathematical optimization error.
-    #[error("{0}")]
-    Optimization(#[from] OptimizationError),
-    /// Stochastic simulation error.
-    #[error("{0}")]
-    Stochastic(#[from] StochasticError),
-    /// Tensor calculus error.
-    #[error("{0}")]
-    Tensor(#[from] TensorError),
-    /// Spectral transform error.
-    #[error("{0}")]
-    Transform(#[from] TransformError),
-    /// Foundational mathematical kernel error.
-    #[error("{0}")]
-    Math(#[from] MathError),
-    /// Foundational `math_commons` umbrella error.
-    #[error("{0}")]
-    MathCommons(#[from] MathCommonsError),
-    /// Foundational `math_scalars` error.
-    #[error("{0}")]
-    Scalar(#[from] ScalarError),
-}
-
-impl From<EvalError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: EvalError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
+define_umbrella_error! {
+    /// Extensible crate-level umbrella error for `pure_math` algorithms and foundational math errors.
+    #[derive(Debug)]
+    pub enum PureMathError {
+        /// Evolutionary and game-theoretic solver error.
+        GameTheory(GameTheoryError),
+        /// Kelly criterion error.
+        Kelly(KellyError),
+        /// Markov process error.
+        Markov(MarkovError),
+        /// Monte Carlo, quasi-Monte Carlo, and bootstrap estimation error.
+        MonteCarlo(MonteCarloError),
+        /// Number theory error.
+        NumberTheory(NumberTheoryError),
+        /// Ornstein-Uhlenbeck process error.
+        Ou(OuError),
+        /// Homogeneous or inhomogeneous Poisson process error.
+        Poisson(PoissonError),
+        /// Birth-death queueing model error.
+        Queueing(QueueingError),
+        /// Statistical tail-risk, drawdown, and return-ratio error.
+        Risk(RiskError),
+        /// Topological data analysis error.
+        Tda(TdaError),
+        /// Zero-inflated Poisson regression error.
+        Zip(ZipError),
+        /// Amicable/sociable number theory error.
+        Ambs(AmbsError),
+        /// Numerical root-finding and analysis error.
+        Analysis(AnalysisError),
+        /// Artin braid group error.
+        Braid(BraidError),
+        /// Elliptic curve error.
+        EllipticCurve(EllipticCurveError),
+        /// Knot theory and skein invariant error.
+        Knot(KnotError),
+        /// Laurent polynomial exponent, span, or integer coefficient error.
+        Laurent(LaurentError),
+        /// Unified numerical evolution engine error.
+        Evolution(EvolutionError),
+        /// Prime-exponent FRACTRAN register machine error.
+        Fractran(FractranError),
+        /// Graph theory solver or interchange error.
+        GraphTheory(GraphTheoryError),
+        /// Wardrop congestion routing equilibrium error.
+        Wardrop(WardropError),
+        /// Hyperbolic geometry and geodesic billiard error.
+        Hyperbolic(HyperbolicError),
+        /// Intrinsic `SU(1,1)` hyperbolic geometry error.
+        Su11Hyperbolic(Su11HyperbolicError),
+        /// Numerical linear algebra error.
+        LinearAlgebra(LinearAlgebraError),
+        /// Mathematical optimization error.
+        Optimization(OptimizationError),
+        /// Stochastic simulation error.
+        Stochastic(StochasticError),
+        /// Tensor calculus error.
+        Tensor(TensorError),
+        /// Spectral transform error.
+        Transform(TransformError),
+        /// Foundational mathematical kernel error.
+        Math(MathError),
+        /// Foundational `math_commons` umbrella error.
+        MathCommons(MathCommonsError),
+        /// Foundational `math_scalars` error.
+        Scalar(ScalarError),
     }
-}
-
-impl From<GlslError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: GlslError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<LexError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: LexError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<ParseError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: ParseError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<ArenaError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: ArenaError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<LinalgError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: LinalgError) -> Self {
-        Self::LinearAlgebra(LinearAlgebraError::from(err))
-    }
-}
-
-impl From<ShaderEmitError> for PureMathError {
-    #[verified_engine::verified]
-    fn from(err: ShaderEmitError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<&'static str> for PureMathError {
-    #[verified_engine::verified]
-    fn from(reason: &'static str) -> Self {
-        Self::Math(MathError::from(reason))
-    }
-}
-
-impl PureMathError {
-    #[verified_engine::verified]
-    fn as_diagnostic(&self) -> &dyn Diagnostic {
-        match self {
-            Self::GameTheory(err) => err,
-            Self::Kelly(err) => err,
-            Self::Markov(err) => err,
-            Self::NumberTheory(err) => err,
-            Self::Ou(err) => err,
-            Self::Poisson(err) => err,
-            Self::Queueing(err) => err,
-            Self::Risk(err) => err,
-            Self::Tda(err) => err,
-            Self::Zip(err) => err,
-            Self::Ambs(err) => err,
-            Self::Analysis(err) => err,
-            Self::Braid(err) => err,
-            Self::EllipticCurve(err) => err,
-            Self::Knot(err) => err,
-            Self::Laurent(err) => err,
-            Self::Evolution(err) => err,
-            Self::Fractran(err) => err,
-            Self::GraphTheory(err) => err,
-            Self::Wardrop(err) => err,
-            Self::Hyperbolic(err) => err,
-            Self::Su11Hyperbolic(err) => err,
-            Self::LinearAlgebra(err) => err,
-            Self::MonteCarlo(err) => err,
-            Self::Optimization(err) => err,
-            Self::Stochastic(err) => err,
-            Self::Tensor(err) => err,
-            Self::Transform(err) => err,
-            Self::Math(err) => err,
-            Self::MathCommons(err) => err,
-            Self::Scalar(err) => err,
-        }
-    }
-}
-
-impl Diagnostic for PureMathError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        self.as_diagnostic().severity()
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        self.as_diagnostic().visit_fields(visitor);
-        visitor.record_str("umbrella_type", "PureMathError");
+    method_attrs: [#[verified_engine::verified]],
+    transitive: {
+        EvalError => MathCommons(MathCommonsError),
+        GlslError => MathCommons(MathCommonsError),
+        LexError => MathCommons(MathCommonsError),
+        ParseError => MathCommons(MathCommonsError),
+        ArenaError => MathCommons(MathCommonsError),
+        LinalgError => LinearAlgebra(LinearAlgebraError),
+        ShaderEmitError => MathCommons(MathCommonsError),
+        &'static str => Math(MathError),
     }
 }

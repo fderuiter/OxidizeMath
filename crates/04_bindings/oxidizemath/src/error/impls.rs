@@ -141,3 +141,37 @@ macro_rules! define_facade_error {
         }
     };
 }
+
+macro_rules! define_sharded_facade_error {
+    (
+        io: { $($io:tt)* },
+        shards: [ $first:ident $(, $rest:ident)* $(,)? ]
+    ) => {
+        $first! {
+            @chain [ $($rest),* ]
+            io: { $($io)* },
+            acc: {}
+        }
+    };
+    (
+        @chain [ $next:ident $(, $rest:ident)* ]
+        io: { $($io:tt)* },
+        acc: { $($acc:tt)* }
+    ) => {
+        $next! {
+            @chain [ $($rest),* ]
+            io: { $($io)* },
+            acc: { $($acc)* }
+        }
+    };
+    (
+        @chain []
+        io: { $($io:tt)* },
+        acc: { $($acc:tt)* }
+    ) => {
+        define_facade_error! {
+            io: { $($io)* },
+            variants: { $($acc)* }
+        }
+    };
+}

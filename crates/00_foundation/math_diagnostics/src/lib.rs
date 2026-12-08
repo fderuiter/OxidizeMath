@@ -3,6 +3,8 @@
 
 use core::fmt;
 
+mod macros;
+
 /// Operational severity level attached to structured diagnostics and telemetry events.
 ///
 /// # Example

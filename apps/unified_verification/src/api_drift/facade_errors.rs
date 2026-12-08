@@ -97,7 +97,13 @@ pub(super) fn check_crate_error_reexports(
     violations: &mut Vec<String>,
 ) {
     let facade_err_rel = format!("{}/src/error.rs", ctx.facade_dir);
-    let facade_errors = parse_exported_idents_in_file(&workspace_root.join(&facade_err_rel), cache);
+    let mut facade_errors =
+        parse_exported_idents_in_file(&workspace_root.join(&facade_err_rel), cache);
+    for shard in crate::api_drift::umbrella_contracts::collect_rs_files_in_dir(
+        &workspace_root.join(format!("{}/src/error", ctx.facade_dir)),
+    ) {
+        facade_errors.extend(parse_exported_idents_in_file(&shard, cache));
+    }
     for (_, member_dir) in &ctx.engine_and_domain_dirs {
         let rel = format!("{member_dir}/src/error.rs");
         let path = workspace_root.join(&rel);

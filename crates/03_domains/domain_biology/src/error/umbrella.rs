@@ -2,181 +2,49 @@ use super::{BotanicalError, HodgkinHuxleyError, KineticsError, ReactionDiffusion
 use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, ParseError, ShaderEmitError,
 };
-use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
+use math_diagnostics::define_umbrella_error;
 use pure_math::error::{LinearAlgebraError, MonteCarloError, OptimizationError, TensorError};
-use thiserror::Error;
 
-/// Extensible crate-level umbrella error for `domain_biology` models and upstream math errors.
-#[non_exhaustive]
-#[derive(Debug, Error)]
-pub enum BiologyError {
-    /// Botanical morphogenesis (L-system or phyllotaxis) error.
-    #[error("{0}")]
-    Botanical(#[from] BotanicalError),
-    /// Hodgkin-Huxley cellular neuroscience error.
-    #[error("{0}")]
-    HodgkinHuxley(#[from] HodgkinHuxleyError),
-    /// Enzyme kinetics error.
-    #[error("{0}")]
-    Kinetics(#[from] KineticsError),
-    /// Generic reaction-diffusion system error.
-    #[error("{0}")]
-    ReactionDiffusion(#[from] ReactionDiffusionError),
-    /// Foundational mathematical kernel error.
-    #[error("{0}")]
-    Math(#[from] math_commons::error::MathError),
-    /// Foundational `math_commons` umbrella error.
-    #[error("{0}")]
-    MathCommons(#[from] math_commons::error::MathCommonsError),
-    /// Foundational `#![no_std]` partial-differential-equation solver error.
-    #[error("{0}")]
-    Pde(#[from] engine_pde::PdeError),
-    /// Foundational `#![no_std]` spectral and wavelet transform engine error.
-    #[error("{0}")]
-    Spectral(#[from] engine_spectral::SpectralError),
-    /// Upstream `pure_math` umbrella error.
-    #[error("{0}")]
-    PureMath(#[from] pure_math::error::PureMathError),
-}
-
-impl From<pure_math::error::GameTheoryError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: pure_math::error::GameTheoryError) -> Self {
-        Self::PureMath(pure_math::error::PureMathError::from(err))
+define_umbrella_error! {
+    /// Extensible crate-level umbrella error for `domain_biology` models and upstream math errors.
+    #[derive(Debug)]
+    pub enum BiologyError {
+        /// Botanical morphogenesis (L-system or phyllotaxis) error.
+        Botanical(BotanicalError),
+        /// Hodgkin-Huxley cellular neuroscience error.
+        HodgkinHuxley(HodgkinHuxleyError),
+        /// Enzyme kinetics error.
+        Kinetics(KineticsError),
+        /// Generic reaction-diffusion system error.
+        ReactionDiffusion(ReactionDiffusionError),
+        /// Foundational mathematical kernel error.
+        Math(math_commons::error::MathError),
+        /// Foundational `math_commons` umbrella error.
+        MathCommons(math_commons::error::MathCommonsError),
+        /// Foundational `#![no_std]` partial-differential-equation solver error.
+        Pde(engine_pde::PdeError),
+        /// Foundational `#![no_std]` spectral and wavelet transform engine error.
+        Spectral(engine_spectral::SpectralError),
+        /// Upstream `pure_math` umbrella error.
+        PureMath(pure_math::error::PureMathError),
     }
-}
-
-impl From<pure_math::error::EvolutionError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: pure_math::error::EvolutionError) -> Self {
-        Self::PureMath(pure_math::error::PureMathError::from(err))
-    }
-}
-
-impl From<pure_math::error::AnalysisError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: pure_math::error::AnalysisError) -> Self {
-        Self::PureMath(pure_math::error::PureMathError::from(err))
-    }
-}
-
-impl From<pure_math::error::StochasticError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: pure_math::error::StochasticError) -> Self {
-        Self::PureMath(pure_math::error::PureMathError::from(err))
-    }
-}
-
-impl From<LinearAlgebraError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: LinearAlgebraError) -> Self {
-        Self::PureMath(pure_math::error::PureMathError::from(err))
-    }
-}
-
-impl From<pure_math::error::LinalgError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: pure_math::error::LinalgError) -> Self {
-        Self::PureMath(pure_math::error::PureMathError::from(err))
-    }
-}
-
-impl From<OptimizationError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: OptimizationError) -> Self {
-        Self::PureMath(pure_math::error::PureMathError::from(err))
-    }
-}
-
-impl From<MonteCarloError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: MonteCarloError) -> Self {
-        Self::PureMath(pure_math::error::PureMathError::from(err))
-    }
-}
-
-impl From<TensorError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: TensorError) -> Self {
-        Self::PureMath(pure_math::error::PureMathError::from(err))
-    }
-}
-
-impl From<ArenaError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: ArenaError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<EvalError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: EvalError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<GlslError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: GlslError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<LexError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: LexError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<ParseError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: ParseError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<ShaderEmitError> for BiologyError {
-    #[verified_engine::verified]
-    fn from(err: ShaderEmitError) -> Self {
-        Self::MathCommons(MathCommonsError::from(err))
-    }
-}
-
-impl From<&'static str> for BiologyError {
-    #[verified_engine::verified]
-    fn from(reason: &'static str) -> Self {
-        Self::Math(math_commons::error::MathError::from(reason))
-    }
-}
-
-impl BiologyError {
-    #[verified_engine::verified]
-    fn as_diagnostic(&self) -> &dyn Diagnostic {
-        match self {
-            Self::Botanical(err) => err,
-            Self::HodgkinHuxley(err) => err,
-            Self::Kinetics(err) => err,
-            Self::ReactionDiffusion(err) => err,
-            Self::Math(err) => err,
-            Self::MathCommons(err) => err,
-            Self::Pde(err) => err,
-            Self::Spectral(err) => err,
-            Self::PureMath(err) => err,
-        }
-    }
-}
-
-impl Diagnostic for BiologyError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        self.as_diagnostic().severity()
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        self.as_diagnostic().visit_fields(visitor);
-        visitor.record_str("umbrella_type", "BiologyError");
+    method_attrs: [#[verified_engine::verified]],
+    transitive: {
+        pure_math::error::GameTheoryError => PureMath(pure_math::error::PureMathError),
+        pure_math::error::EvolutionError => PureMath(pure_math::error::PureMathError),
+        pure_math::error::AnalysisError => PureMath(pure_math::error::PureMathError),
+        pure_math::error::StochasticError => PureMath(pure_math::error::PureMathError),
+        LinearAlgebraError => PureMath(pure_math::error::PureMathError),
+        pure_math::error::LinalgError => PureMath(pure_math::error::PureMathError),
+        OptimizationError => PureMath(pure_math::error::PureMathError),
+        MonteCarloError => PureMath(pure_math::error::PureMathError),
+        TensorError => PureMath(pure_math::error::PureMathError),
+        ArenaError => MathCommons(MathCommonsError),
+        EvalError => MathCommons(MathCommonsError),
+        GlslError => MathCommons(MathCommonsError),
+        LexError => MathCommons(MathCommonsError),
+        ParseError => MathCommons(MathCommonsError),
+        ShaderEmitError => MathCommons(MathCommonsError),
+        &'static str => Math(math_commons::error::MathError),
     }
 }

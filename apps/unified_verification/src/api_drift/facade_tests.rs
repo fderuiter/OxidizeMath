@@ -384,3 +384,69 @@ fn detects_unreexported_tier0_math_rng_errors_and_missing_facade_from() {
     }
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn rejects_drifted_umbrella_and_accepts_macro_umbrella_with_sharded_facade() {
+    let dir = crate::utils::test_utils::create_temp_test_dir("facade_umbrella_contracts");
+    write_minimal_facade_fixture(&dir, true, "");
+    let umb_dir = dir.join("crates/domain_ai/src/error");
+    fs::create_dir_all(&umb_dir).unwrap();
+    fs::write(
+        dir.join("crates/domain_ai/src/error.rs"),
+        "pub enum LeafAiError { Bad }\nmod umbrella;\npub use umbrella::AiUmbrellaError;\n",
+    )
+    .unwrap();
+    fs::write(
+        umb_dir.join("umbrella.rs"),
+        "pub enum AiUmbrellaError {\n    #[error(transparent)]\n    Leaf(#[from] super::LeafAiError),\n}\nimpl Diagnostic for AiUmbrellaError {\n    fn visit_fields(&self, v: &mut dyn DiagnosticVisitor) {\n        v.record_str(\"domain\", \"domain_ai\");\n    }\n}\n",
+    )
+    .unwrap();
+    let err_dir = dir.join("math_explorer/src/error");
+    fs::create_dir_all(&err_dir).unwrap();
+    fs::write(
+        dir.join("math_explorer/src/error.rs"),
+        "mod reexports;\npub use reexports::*;\ndefine_sharded_facade_error! { io: { Io(std::io::Error) }, shards: [facade_error_shard_ai] }\n",
+    )
+    .unwrap();
+    fs::write(
+        err_dir.join("reexports.rs"),
+        "pub use domain_ai::error::{AiUmbrellaError, LeafAiError};\n",
+    )
+    .unwrap();
+    fs::write(
+        err_dir.join("ai_variants.rs"),
+        "macro_rules! facade_error_shard_ai { (@chain [$($r:ident),*] io: {$($i:tt)*}, acc: {$($a:tt)*}) => { define_sharded_facade_error! { @chain [$($r),*] io: {$($i)*}, acc: { $($a)* AiUmbrella(AiUmbrellaError), LeafAi(LeafAiError), } } }; }\n",
+    )
+    .unwrap();
+
+    let violations = check_facade_completeness_in_dir(&dir, &extract_apis_in_dir(&dir));
+    assert!(
+        violations.iter().any(|v| v.contains("#[non_exhaustive]")),
+        "expected missing #[non_exhaustive] violation, got: {violations:?}"
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("#[error(transparent)]")),
+        "expected #[error(transparent)] violation, got: {violations:?}"
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("\"domain\"") && v.contains("\"umbrella_type\"")),
+        "expected domain vs umbrella_type violation, got: {violations:?}"
+    );
+
+    fs::write(
+        umb_dir.join("umbrella.rs"),
+        "math_diagnostics::define_umbrella_error! {\n    #[derive(Debug)]\n    pub enum AiUmbrellaError {\n        Leaf(super::LeafAiError),\n    }\n}\n",
+    )
+    .unwrap();
+    let fixed_apis = extract_apis_in_dir(&dir);
+    let fixed_violations = check_facade_completeness_in_dir(&dir, &fixed_apis);
+    assert!(
+        fixed_violations.is_empty(),
+        "expected zero violations for macro umbrella + sharded facade, got: {fixed_violations:?}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}

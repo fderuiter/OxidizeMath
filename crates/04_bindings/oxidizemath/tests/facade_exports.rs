@@ -275,6 +275,18 @@ fn cs_facade_exports_errors_and_solvers() {
     cs_checks::assert_cs_facade_exports();
 }
 
+#[cfg(any(feature = "analytics", feature = "finance", feature = "medicine"))]
+fn assert_umbrella_contract<E: std::error::Error + oxidizemath::diagnostics::Diagnostic>(
+    err: &E,
+    expected: &str,
+) {
+    assert!(err.source().is_some());
+    assert_eq!(
+        err.metadata().get("umbrella_type").map(String::as_str),
+        Some(expected)
+    );
+}
+
 #[cfg(feature = "finance")]
 #[test]
 fn finance_facade_exports_errors_and_solvers() {
@@ -286,7 +298,7 @@ fn finance_facade_exports_errors_and_solvers() {
 
     #[cfg(feature = "analytics")]
     {
-        use oxidizemath::error::{EloError, Glicko2Error, MarketPricingError};
+        use oxidizemath::error::{AnalyticsError, EloError, Glicko2Error, MarketPricingError};
         let r = oxidizemath::pure_math::statistics::elo::EloRating::default();
         assert_eq!(r.value(), 1500.0);
         assert_eq!(
@@ -301,8 +313,12 @@ fn finance_facade_exports_errors_and_solvers() {
             .severity(),
             Severity::Error
         );
+        let analytics_umbrella = AnalyticsError::from(EloError::InvalidScale { value: 0.0 });
+        assert_umbrella_contract(&analytics_umbrella, "AnalyticsError");
     }
-    let _facade: Error = FinanceError::from(PortfolioError::NotPositiveDefinite).into();
+    let finance_umbrella = FinanceError::from(PortfolioError::NotPositiveDefinite);
+    assert_umbrella_contract(&finance_umbrella, "FinanceError");
+    let _facade: Error = finance_umbrella.into();
     let severities = [
         CopulaError::NotSymmetric.severity(),
         OptionPricingError::InvalidVolatility { value: 0.0 }.severity(),
@@ -324,7 +340,9 @@ fn medicine_facade_exports_errors_and_umbrella() {
         ClinicalTrialError, EngineeringError, Error, MedicineError, PharmacokineticsError,
     };
 
-    let _facade: Error = MedicineError::from(ClinicalTrialError::ZeroTotalCount).into();
+    let medicine_umbrella = MedicineError::from(ClinicalTrialError::ZeroTotalCount);
+    assert_umbrella_contract(&medicine_umbrella, "MedicineError");
+    let _facade: Error = medicine_umbrella.into();
     let severities = [
         ClinicalTrialError::ZeroTotalCount.severity(),
         EngineeringError::InvalidParameter {

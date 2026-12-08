@@ -5,6 +5,11 @@ use crate::api_drift::facade::{
     is_tier2_engine_file, split_api_key,
 };
 use crate::api_drift::traversal::has_cfg_test;
+use crate::api_drift::umbrella_contracts::{
+    audit_umbrella_contract_invariants, collect_define_umbrella_from_sources,
+    collect_rs_files_in_dir, extract_define_umbrella_enum_ident, is_macro_named,
+    last_ident_in_stream,
+};
 use oxidize_traceability::traceability::AstCache;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -55,16 +60,6 @@ fn collect_macro_from_sources(tokens: proc_macro2::TokenStream, out: &mut BTreeS
             out.insert(err_id.to_string());
         }
     }
-}
-
-fn last_ident_in_stream(tokens: proc_macro2::TokenStream) -> Option<String> {
-    let mut last = None;
-    for tt in tokens {
-        if let proc_macro2::TokenTree::Ident(id) = tt {
-            last = Some(id.to_string());
-        }
-    }
-    last
 }
 
 fn collect_define_facade_error_sources(
@@ -119,11 +114,19 @@ fn discover_umbrella_file_and_ident(
         }
         let ast = cache.get_or_load_fs(&full).and_then(|e| e.ast.as_ref())?;
         for item in &ast.items {
-            if let syn::Item::Enum(en) = item
-                && matches!(en.vis, syn::Visibility::Public(_))
-                && en.ident.to_string().ends_with("Error")
-            {
-                return Some((rel, en.ident.to_string()));
+            match item {
+                syn::Item::Enum(en)
+                    if matches!(en.vis, syn::Visibility::Public(_))
+                        && en.ident.to_string().ends_with("Error") =>
+                {
+                    return Some((rel, en.ident.to_string()));
+                }
+                syn::Item::Macro(mac) if is_macro_named(&mac.mac.path, "define_umbrella_error") => {
+                    if let Some(name) = extract_define_umbrella_enum_ident(mac.mac.tokens.clone()) {
+                        return Some((rel, name));
+                    }
+                }
+                _ => {}
             }
         }
     }
@@ -159,7 +162,18 @@ fn parse_supported_from_idents(
             syn::Item::Macro(mac) if mac.mac.path.is_ident("impl_error_from") => {
                 collect_macro_from_sources(mac.mac.tokens.clone(), &mut supported);
             }
-            syn::Item::Macro(mac) if mac.mac.path.is_ident("define_facade_error") => {
+            syn::Item::Macro(mac) if is_macro_named(&mac.mac.path, "define_facade_error") => {
+                collect_define_facade_error_sources(mac.mac.tokens.clone(), &mut supported);
+            }
+            syn::Item::Macro(mac) if is_macro_named(&mac.mac.path, "define_umbrella_error") => {
+                collect_define_umbrella_from_sources(mac.mac.tokens.clone(), &mut supported);
+            }
+            syn::Item::Macro(mac)
+                if mac
+                    .ident
+                    .as_ref()
+                    .is_some_and(|id| id.to_string().starts_with("facade_error_shard_")) =>
+            {
                 collect_define_facade_error_sources(mac.mac.tokens.clone(), &mut supported);
             }
             _ => {}
@@ -383,6 +397,13 @@ pub(super) fn audit_crate_umbrella_conversions(
             continue;
         };
         let umbrella_path = workspace_root.join(&umbrella_rel);
+        audit_umbrella_contract_invariants(
+            &umbrella_path,
+            &umbrella_rel,
+            &umbrella_ident,
+            cache,
+            violations,
+        );
         let supported = parse_supported_from_idents(&umbrella_path, &umbrella_ident, cache);
         let mut required = collect_referenced_engine_errors_for_pkg(
             workspace_root,
@@ -428,17 +449,20 @@ fn audit_facade_conversions_file(
     let facade_conv_path = workspace_root.join(&facade_conv_rel);
 
     let mut supported = parse_supported_from_idents(&facade_err_path, "Error", cache);
-    let has_macro_table = !supported.is_empty();
+    let shard_dir = workspace_root.join(format!("{}/src/error", ctx.facade_dir));
+    let shard_files = collect_rs_files_in_dir(&shard_dir);
+    let mut has_shard_table = false;
+    for shard in &shard_files {
+        let before = supported.len();
+        supported.extend(parse_supported_from_idents(shard, "Error", cache));
+        if supported.len() > before && shard != &facade_conv_path {
+            has_shard_table = true;
+        }
+    }
+    let has_macro_table = !supported.is_empty() && (has_shard_table || !facade_conv_path.is_file());
     let has_conv_file = facade_conv_path.is_file();
     if !has_macro_table && !has_conv_file {
         return;
-    }
-    if has_conv_file {
-        supported.extend(parse_supported_from_idents(
-            &facade_conv_path,
-            "Error",
-            cache,
-        ));
     }
 
     let report_rel = if has_macro_table {

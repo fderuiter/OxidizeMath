@@ -21,6 +21,11 @@
       "signature": "pub type Result < T , E = Error > = std :: result :: Result < T , E >"
     },
     {
+      "signature": "pub use reexports :: *"
+    }
+  ],
+  "oxidizemath:src/error/reexports.rs": [
+    {
       "signature": "pub use diagnostics :: DiagnosticError"
     },
     {

@@ -1251,7 +1251,6 @@ dependencies = [
  "oxidize_core",
  "pure_math",
  "rand 0.8.8",
- "thiserror 2.0.21",
  "verified_engine",
 ]
 
