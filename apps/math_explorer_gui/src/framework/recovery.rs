@@ -362,50 +362,64 @@ pub fn inspect_shared_datasets_for_divergence(
 }
 
 /// Helper to halve step size / time step numerical parameters in a serialized tool state JSON.
-/// Inspects JSON fields for standard time step keys ("dt", "time_step", "step_size", etc.)
-/// and halves their values.
+/// Traverses nested objects/arrays up to a bounded visit limit, skipping UI-only subtrees,
+/// and halves standard step-size keys (`STEP_KEYS`) above a positive numeric floor.
 pub fn auto_scale_state_json(state_json: &str) -> Option<String> {
+    const MAX_VISITS: usize = 4096;
+    const MIN_STEP_SIZE: f64 = 1e-6;
+
     let mut val: serde_json::Value = serde_json::from_str(state_json).ok()?;
+    if !val.is_object() {
+        return None;
+    }
+
+    let mut stack: Vec<&mut serde_json::Value> = vec![&mut val];
+    let mut visits = 0;
     let mut modified = false;
 
-    fn halve_step_in_object(obj: &mut serde_json::Map<String, serde_json::Value>) -> bool {
-        let step_keys = [
-            "dt",
-            "time_step",
-            "timestep",
-            "step_size",
-            "stepsize",
-            "h",
-            "delta_t",
-            "viscosity",
-            "num_levels",
-        ];
-        let mut changed = false;
-        for key in step_keys {
-            if let Some(v) = obj.get_mut(key) {
-                if let Some(f) = v.as_f64() {
-                    let halved = f * 0.5;
-                    if let Some(num) = serde_json::Number::from_f64(halved) {
-                        *v = serde_json::Value::Number(num);
-                        changed = true;
+    while let Some(cur) = stack.pop() {
+        if visits >= MAX_VISITS {
+            break;
+        }
+        visits += 1;
+        match cur {
+            serde_json::Value::Object(map) => {
+                for (key, child) in map.iter_mut() {
+                    if crate::framework::clamp::UI_ONLY_KEYS.contains(&key.as_str()) {
+                        continue;
                     }
-                } else if let Some(i) = v.as_i64() {
-                    let halved = (i / 2).max(1);
-                    *v = serde_json::Value::Number(serde_json::Number::from(halved));
-                    changed = true;
+                    if crate::framework::clamp::STEP_KEYS.contains(&key.as_str()) {
+                        if let Some(f) = child
+                            .as_f64()
+                            .filter(|f| f.is_finite() && *f > MIN_STEP_SIZE)
+                        {
+                            let halved = (f * 0.5).max(MIN_STEP_SIZE);
+                            if let Some(num) = serde_json::Number::from_f64(halved) {
+                                *child = serde_json::Value::Number(num);
+                                modified = true;
+                            }
+                        }
+                    } else if matches!(
+                        child,
+                        serde_json::Value::Object(_) | serde_json::Value::Array(_)
+                    ) {
+                        stack.push(child);
+                    }
                 }
             }
+            serde_json::Value::Array(items) => {
+                for item in items.iter_mut().take(MAX_VISITS) {
+                    if matches!(
+                        item,
+                        serde_json::Value::Object(_) | serde_json::Value::Array(_)
+                    ) {
+                        stack.push(item);
+                    }
+                }
+            }
+            _ => {}
         }
-        changed
     }
 
-    if let serde_json::Value::Object(ref mut map) = val {
-        modified = halve_step_in_object(map);
-    }
-
-    if modified {
-        serde_json::to_string(&val).ok()
-    } else {
-        None
-    }
+    modified.then(|| serde_json::to_string(&val).ok()).flatten()
 }

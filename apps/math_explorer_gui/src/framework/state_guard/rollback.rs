@@ -111,31 +111,44 @@ pub(in crate::framework) fn rollback_step_back(fw: &mut SimulationFramework) -> 
     true
 }
 
-/// Executes the Auto-Scale Step Size action: halves `dt` on the recovery snapshot while preserving pinned baselines.
+/// Executes Auto-Scale Step Size: restores snapshot, runs domain hooks first, then JSON scaling.
 pub(in crate::framework) fn rollback_auto_scale_step_size(fw: &mut SimulationFramework) -> bool {
     let Some(snapshot) = fw.recovery.last_valid_snapshot.clone() else {
         return false;
     };
-    let scaled = snapshot
-        .tool_state
-        .as_deref()
-        .and_then(auto_scale_state_json);
     let mut applied_scaled = false;
-    if let (Some(tool), Some(ref halved_state)) = (&mut fw.active_tool, &scaled) {
-        if tool.try_load_recovery_state(halved_state).is_ok() && tool_is_healthy(tool.as_ref()) {
+    let mut details = "No scalable step parameter found; restored unscaled pre-divergence snapshot";
+
+    if let Some(tool) = &mut fw.active_tool {
+        if let Some(state_str) = snapshot.tool_state.as_deref() {
+            let _ = tool.try_load_recovery_state(state_str);
+        }
+        if tool.apply_runtime_recovery(RecoveryAction::AutoScaleStepSize)
+            && tool_is_healthy(tool.as_ref())
+        {
             applied_scaled = true;
+            details = "Scaled step size via domain recovery hook from pre-divergence snapshot";
+        } else if let Some(halved) = snapshot
+            .tool_state
+            .as_deref()
+            .and_then(auto_scale_state_json)
+        {
+            if tool.try_load_recovery_state(&halved).is_ok() && tool_is_healthy(tool.as_ref()) {
+                applied_scaled = true;
+                details =
+                    "Halved step size in snapshot JSON and restarted simulation from snapshot";
+            }
         }
     }
-    if !applied_scaled {
-        if let Some(tool) = &mut fw.active_tool {
-            applied_scaled = tool.apply_runtime_recovery(RecoveryAction::AutoScaleStepSize)
-                && tool_is_healthy(tool.as_ref());
-        }
-    }
+
     let mut used_fallback = false;
     if !applied_scaled {
-        let (_, fb) = restore_verified_recovery_state(fw, snapshot.tool_state.as_deref());
+        let (restore_details, fb) =
+            restore_verified_recovery_state(fw, snapshot.tool_state.as_deref());
         used_fallback = fb;
+        if fb {
+            details = restore_details;
+        }
     }
     crate::framework::plot_persistence::bump_plot_sync_generation(fw);
     fw.bump_framework_revision();
@@ -151,11 +164,7 @@ pub(in crate::framework) fn rollback_auto_scale_step_size(fw: &mut SimulationFra
         refresh_saved_and_snapshot_after_reset(fw);
     }
 
-    emit_recovery_telemetry(
-        "SimulationFramework",
-        "Auto-scale Step Size (dt)",
-        "Halved step size and restarted simulation from snapshot",
-    );
+    emit_recovery_telemetry("SimulationFramework", "Auto-scale Step Size (dt)", details);
     true
 }
 

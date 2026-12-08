@@ -2,7 +2,7 @@ use scientific_metadata::theory::ParameterConstraint;
 use serde_json::{Map, Number, Value};
 use std::collections::HashMap;
 
-const STEP_KEYS: &[&str] = &[
+pub(in crate::framework) const STEP_KEYS: &[&str] = &[
     "dt",
     "time_step",
     "timestep",
@@ -10,7 +10,7 @@ const STEP_KEYS: &[&str] = &[
     "stepsize",
     "delta_t",
 ];
-const UI_ONLY_KEYS: &[&str] = &[
+pub(in crate::framework) const UI_ONLY_KEYS: &[&str] = &[
     "camera",
     "snapshot_manager",
     "callout_manager",

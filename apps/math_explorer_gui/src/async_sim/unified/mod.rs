@@ -4,6 +4,7 @@ mod atlas;
 mod canvas;
 mod controls;
 mod persistence;
+mod recovery;
 mod runner;
 pub mod sculpt;
 mod sonification;
