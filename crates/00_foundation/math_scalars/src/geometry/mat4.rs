@@ -221,11 +221,31 @@ impl<T: RealField + Copy> Mat4<T> {
         s0 * c5 - s1 * c4 + s2 * c3 + s3 * c2 - s4 * c1 + s5 * c0
     }
 
-    /// Returns the matrix inverse $A^{-1}$, or `None` if singular.
+    fn scaled_entries(&self) -> Option<(T, [[T; 4]; 4])> {
+        let mut scale = T::zero();
+        for &v in self.as_slice() {
+            if !v.is_finite() {
+                return None;
+            }
+            scale = scale.max(v.abs());
+        }
+        if scale == T::zero() {
+            return None;
+        }
+        let mut b = [[T::zero(); 4]; 4];
+        for (dst_row, src_row) in b.iter_mut().zip(&self.data) {
+            for (dst, &src) in dst_row.iter_mut().zip(src_row) {
+                *dst = src / scale;
+            }
+        }
+        Some((scale, b))
+    }
+
+    /// Returns the matrix inverse $A^{-1}$, or `None` if singular or non-finite.
     #[inline]
     #[must_use]
     pub fn try_inverse(&self) -> Option<Self> {
-        let a = &self.data;
+        let (scale, a) = self.scaled_entries()?;
         let s0 = a[0][0] * a[1][1] - a[1][0] * a[0][1];
         let s1 = a[0][0] * a[1][2] - a[1][0] * a[0][2];
         let s2 = a[0][0] * a[1][3] - a[1][0] * a[0][3];
@@ -239,28 +259,35 @@ impl<T: RealField + Copy> Mat4<T> {
         let c1 = a[2][0] * a[3][2] - a[3][0] * a[2][2];
         let c0 = a[2][0] * a[3][1] - a[3][0] * a[2][1];
         let det = s0 * c5 - s1 * c4 + s2 * c3 + s3 * c2 - s4 * c1 + s5 * c0;
-        if det == T::zero() {
+        if det == T::zero() || !det.is_finite() {
             return None;
         }
         let inv = T::one() / det;
-        Some(Self::new(
-            (a[1][1] * c5 - a[1][2] * c4 + a[1][3] * c3) * inv,
-            (-a[0][1] * c5 + a[0][2] * c4 - a[0][3] * c3) * inv,
-            (a[3][1] * s5 - a[3][2] * s4 + a[3][3] * s3) * inv,
-            (-a[2][1] * s5 + a[2][2] * s4 - a[2][3] * s3) * inv,
-            (-a[1][0] * c5 + a[1][2] * c2 - a[1][3] * c1) * inv,
-            (a[0][0] * c5 - a[0][2] * c2 + a[0][3] * c1) * inv,
-            (-a[3][0] * s5 + a[3][2] * s2 - a[3][3] * s1) * inv,
-            (a[2][0] * s5 - a[2][2] * s2 + a[2][3] * s1) * inv,
-            (a[1][0] * c4 - a[1][1] * c2 + a[1][3] * c0) * inv,
-            (-a[0][0] * c4 + a[0][1] * c2 - a[0][3] * c0) * inv,
-            (a[3][0] * s4 - a[3][1] * s2 + a[3][3] * s0) * inv,
-            (-a[2][0] * s4 + a[2][1] * s2 - a[2][3] * s0) * inv,
-            (-a[1][0] * c3 + a[1][1] * c1 - a[1][2] * c0) * inv,
-            (a[0][0] * c3 - a[0][1] * c1 + a[0][2] * c0) * inv,
-            (-a[3][0] * s3 + a[3][1] * s1 - a[3][2] * s0) * inv,
-            (a[2][0] * s3 - a[2][1] * s1 + a[2][2] * s0) * inv,
-        ))
+        if !inv.is_finite() {
+            return None;
+        }
+        let out = Self::new(
+            ((a[1][1] * c5 - a[1][2] * c4 + a[1][3] * c3) * inv) / scale,
+            ((-a[0][1] * c5 + a[0][2] * c4 - a[0][3] * c3) * inv) / scale,
+            ((a[3][1] * s5 - a[3][2] * s4 + a[3][3] * s3) * inv) / scale,
+            ((-a[2][1] * s5 + a[2][2] * s4 - a[2][3] * s3) * inv) / scale,
+            ((-a[1][0] * c5 + a[1][2] * c2 - a[1][3] * c1) * inv) / scale,
+            ((a[0][0] * c5 - a[0][2] * c2 + a[0][3] * c1) * inv) / scale,
+            ((-a[3][0] * s5 + a[3][2] * s2 - a[3][3] * s1) * inv) / scale,
+            ((a[2][0] * s5 - a[2][2] * s2 + a[2][3] * s1) * inv) / scale,
+            ((a[1][0] * c4 - a[1][1] * c2 + a[1][3] * c0) * inv) / scale,
+            ((-a[0][0] * c4 + a[0][1] * c2 - a[0][3] * c0) * inv) / scale,
+            ((a[3][0] * s4 - a[3][1] * s2 + a[3][3] * s0) * inv) / scale,
+            ((-a[2][0] * s4 + a[2][1] * s2 - a[2][3] * s0) * inv) / scale,
+            ((-a[1][0] * c3 + a[1][1] * c1 - a[1][2] * c0) * inv) / scale,
+            ((a[0][0] * c3 - a[0][1] * c1 + a[0][2] * c0) * inv) / scale,
+            ((-a[3][0] * s3 + a[3][1] * s1 - a[3][2] * s0) * inv) / scale,
+            ((a[2][0] * s3 - a[2][1] * s1 + a[2][2] * s0) * inv) / scale,
+        );
+        if out.as_slice().iter().any(|v| !v.is_finite()) {
+            return None;
+        }
+        Some(out)
     }
 }
 

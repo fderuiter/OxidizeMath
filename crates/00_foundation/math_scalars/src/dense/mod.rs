@@ -8,6 +8,8 @@
 pub mod matrix;
 /// Matrix-vector and matrix-matrix arithmetic operators.
 pub mod ops;
+#[cfg(feature = "serde")]
+mod serde_impl;
 /// Utility mutators and direct linear solvers for dense containers.
 pub mod solve;
 /// Contiguous owned dynamic vector [`DenseVector`].

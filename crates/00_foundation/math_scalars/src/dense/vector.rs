@@ -199,11 +199,11 @@ impl<T: Ring + Copy> DenseVector<T> {
         Ok(acc)
     }
 
-    /// Euclidean dot product $u \cdot v$ (debug-asserts equal lengths).
+    /// Euclidean dot product $u \cdot v$ (panics on length mismatch).
     #[inline]
     #[must_use]
     pub fn dot(&self, rhs: &Self) -> T {
-        debug_assert_eq!(self.len(), rhs.len(), "DenseVector::dot dimension mismatch");
+        assert_eq!(self.len(), rhs.len(), "DenseVector::dot dimension mismatch");
         let mut acc = T::zero();
         for (&a, &b) in self.data.iter().zip(&rhs.data) {
             acc += a * b;
@@ -242,7 +242,7 @@ impl<T: Ring + Copy> DenseVector<T> {
     #[inline]
     #[must_use]
     pub fn component_mul(&self, rhs: &Self) -> Self {
-        debug_assert_eq!(
+        assert_eq!(
             self.len(),
             rhs.len(),
             "DenseVector::component_mul dimension mismatch"

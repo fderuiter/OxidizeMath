@@ -154,34 +154,72 @@ impl<T: Ring + Copy> Mat3<T> {
 }
 
 impl<T: RealField + Copy> Mat3<T> {
-    /// Returns the matrix inverse $A^{-1}$, or `None` if singular.
+    /// Returns the matrix inverse $A^{-1}$, or `None` if singular or non-finite.
     #[inline]
     #[must_use]
     pub fn try_inverse(&self) -> Option<Self> {
-        let det = self.determinant();
-        if det == T::zero() {
+        let mut scale = T::zero();
+        for &v in self.as_slice() {
+            if !v.is_finite() {
+                return None;
+            }
+            scale = scale.max(v.abs());
+        }
+        if scale == T::zero() {
+            return None;
+        }
+        let a = [
+            [
+                self.data[0][0] / scale,
+                self.data[0][1] / scale,
+                self.data[0][2] / scale,
+            ],
+            [
+                self.data[1][0] / scale,
+                self.data[1][1] / scale,
+                self.data[1][2] / scale,
+            ],
+            [
+                self.data[2][0] / scale,
+                self.data[2][1] / scale,
+                self.data[2][2] / scale,
+            ],
+        ];
+        let c00 = a[1][1] * a[2][2] - a[1][2] * a[2][1];
+        let c01 = a[1][2] * a[2][0] - a[1][0] * a[2][2];
+        let c02 = a[1][0] * a[2][1] - a[1][1] * a[2][0];
+        let det = a[0][0] * c00 + a[0][1] * c01 + a[0][2] * c02;
+        if det == T::zero() || !det.is_finite() {
             return None;
         }
         let inv = T::one() / det;
-        let a = &self.data;
-        Some(Self::new(
-            (a[1][1] * a[2][2] - a[1][2] * a[2][1]) * inv,
-            (a[0][2] * a[2][1] - a[0][1] * a[2][2]) * inv,
-            (a[0][1] * a[1][2] - a[0][2] * a[1][1]) * inv,
-            (a[1][2] * a[2][0] - a[1][0] * a[2][2]) * inv,
-            (a[0][0] * a[2][2] - a[0][2] * a[2][0]) * inv,
-            (a[0][2] * a[1][0] - a[0][0] * a[1][2]) * inv,
-            (a[1][0] * a[2][1] - a[1][1] * a[2][0]) * inv,
-            (a[0][1] * a[2][0] - a[0][0] * a[2][1]) * inv,
-            (a[0][0] * a[1][1] - a[0][1] * a[1][0]) * inv,
-        ))
+        if !inv.is_finite() {
+            return None;
+        }
+        let out = Self::new(
+            (c00 * inv) / scale,
+            ((a[0][2] * a[2][1] - a[0][1] * a[2][2]) * inv) / scale,
+            ((a[0][1] * a[1][2] - a[0][2] * a[1][1]) * inv) / scale,
+            (c01 * inv) / scale,
+            ((a[0][0] * a[2][2] - a[0][2] * a[2][0]) * inv) / scale,
+            ((a[0][2] * a[1][0] - a[0][0] * a[1][2]) * inv) / scale,
+            (c02 * inv) / scale,
+            ((a[0][1] * a[2][0] - a[0][0] * a[2][1]) * inv) / scale,
+            ((a[0][0] * a[1][1] - a[0][1] * a[1][0]) * inv) / scale,
+        );
+        if out.as_slice().iter().any(|v| !v.is_finite()) {
+            return None;
+        }
+        Some(out)
     }
 
     /// Builds a 3D rotation matrix from `axis` (normalized internally) and `angle` in radians.
     #[inline]
     #[must_use]
     pub fn from_axis_angle(axis: Vec3<T>, angle: T) -> Self {
-        let u = axis.normalize();
+        let Some(u) = axis.try_normalize(T::zero()) else {
+            return Self::identity();
+        };
         let (s, c) = angle.sin_cos();
         let omc = T::one() - c;
         Self::new(
