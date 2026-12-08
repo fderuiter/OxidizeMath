@@ -35,7 +35,7 @@ fn make_crate(
     }
 }
 
-fn sample_crates() -> Vec<WorkspaceCrate> {
+pub(super) fn sample_crates() -> Vec<WorkspaceCrate> {
     vec![
         make_crate(
             "crates/00_foundation/scientific_metadata",
