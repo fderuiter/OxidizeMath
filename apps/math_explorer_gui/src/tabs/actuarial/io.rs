@@ -1,5 +1,8 @@
 use super::engine::ActuarialCache;
-use super::state::{ActuarialState, MAX_IMPORT_BYTES};
+use super::state::ActuarialState;
+#[cfg(test)]
+use super::state::MAX_IMPORT_BYTES;
+#[cfg(test)]
 use math_explorer::actuarial::reserving::LossTriangle;
 
 /// Escapes spreadsheet formula prefixes (`=`, `+`, `-`, `@`) for safe CSV export.
@@ -18,6 +21,7 @@ fn csv_safe_cell(raw: &str) -> String {
 
 /// Parses a cumulative loss triangle from CSV or JSON with strict `MAX_IMPORT_BYTES` and
 /// finite-value validation.
+#[cfg(test)]
 pub fn parse_loss_triangle_payload(filename: &str, payload: &str) -> Result<LossTriangle, String> {
     if payload.len() > MAX_IMPORT_BYTES {
         return Err(format!(
@@ -73,10 +77,50 @@ fn push_csv_row(out: &mut String, dom: &str, metric: &str, val: String) {
     ));
 }
 
+fn push_reserving_and_evt_csv_rows(out: &mut String, cache: &ActuarialCache) {
+    let (res, e) = (&cache.reserving, &cache.evt);
+    push_csv_row(
+        out,
+        "Reserving",
+        "Mack Chain-Ladder Paid ($)",
+        format!("{:.2}", res.total_paid),
+    );
+    push_csv_row(
+        out,
+        "Reserving",
+        "Mack Chain-Ladder IBNR ($)",
+        format!("{:.2}", res.total_ibnr),
+    );
+    push_csv_row(
+        out,
+        "Reserving",
+        "Buhlmann-Straub Premium ($)",
+        format!("{:.2}", res.credibility_premium),
+    );
+    push_csv_row(
+        out,
+        "EVT",
+        "Solvency II 99.5% SCR ($M)",
+        format!("{:.2}", e.scr_995),
+    );
+    push_csv_row(
+        out,
+        "EVT",
+        "Catastrophe 99.6% PML ($M)",
+        format!("{:.2}", e.pml_996),
+    );
+    push_csv_row(
+        out,
+        "Copula",
+        "Clayton Crash Amplification",
+        format!("{:.2}x", e.clayton_amp),
+    );
+}
+
 /// Formats a formula-safe CSV audit summary of the active Actuarial Workbench state.
 pub fn format_actuarial_csv(state: &ActuarialState, cache: &ActuarialCache) -> String {
     let mut out = String::from("domain,metric,value\n");
-    let (l, r, res, e) = (&cache.life, &cache.ruin, &cache.reserving, &cache.evt);
+    let (l, r) = (&cache.life, &cache.ruin);
     push_csv_row(
         &mut out,
         "Life",
@@ -113,42 +157,7 @@ pub fn format_actuarial_csv(state: &ActuarialState, cache: &ActuarialCache) -> S
         "XL Layer Expected Loss",
         format!("{:.4}", r.xl_expected_loss),
     );
-    push_csv_row(
-        &mut out,
-        "Reserving",
-        "Mack Chain-Ladder Paid ($)",
-        format!("{:.2}", res.total_paid),
-    );
-    push_csv_row(
-        &mut out,
-        "Reserving",
-        "Mack Chain-Ladder IBNR ($)",
-        format!("{:.2}", res.total_ibnr),
-    );
-    push_csv_row(
-        &mut out,
-        "Reserving",
-        "Buhlmann-Straub Premium ($)",
-        format!("{:.2}", res.credibility_premium),
-    );
-    push_csv_row(
-        &mut out,
-        "EVT",
-        "Solvency II 99.5% SCR ($M)",
-        format!("{:.2}", e.scr_995),
-    );
-    push_csv_row(
-        &mut out,
-        "EVT",
-        "Catastrophe 99.6% PML ($M)",
-        format!("{:.2}", e.pml_996),
-    );
-    push_csv_row(
-        &mut out,
-        "Copula",
-        "Clayton Crash Amplification",
-        format!("{:.2}x", e.clayton_amp),
-    );
+    push_reserving_and_evt_csv_rows(&mut out, cache);
     out.push_str(&format!("# view={:?}\n", state.view));
     out
 }
@@ -177,3 +186,5 @@ pub fn format_actuarial_json(state: &ActuarialState, cache: &ActuarialCache) -> 
     });
     serde_json::to_string_pretty(&report).unwrap_or_else(|_| "{}".into())
 }
+
+// [cite:actuarial_mathematics]

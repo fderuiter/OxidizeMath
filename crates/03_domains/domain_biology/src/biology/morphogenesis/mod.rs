@@ -279,9 +279,14 @@ impl<const N: usize, K: ReactionKinetics<N>, D: SpatialDiffusion<N>, S: TuringSo
         if next_state.len() != n {
             *next_state = TuringState::new(n);
         }
-        solver.step_at(*time, state, next_state, &dynamics, dt);
-        std::mem::swap(state, next_state);
-        *time += dt;
+        let (substeps, sub_dt) = dynamics
+            .diffusion
+            .explicit_substep_plan(dt, dynamics.diffusion_coeffs);
+        for _ in 0..substeps {
+            solver.step_at(*time, state, next_state, &dynamics, sub_dt);
+            std::mem::swap(state, next_state);
+            *time += sub_dt;
+        }
     }
 
     /// Updates the grid using the solver strategy.

@@ -23,6 +23,8 @@ extern crate alloc;
 /// assert!(BaoabLangevinSolver::<f64>::scratch_len(3) >= 3);
 /// ```
 pub mod baoab;
+/// Positivity-preserving exact CIR and Andersen (2008) Quadratic-Exponential (QE) variance steppers.
+pub mod cir_qe;
 /// Shared `#![no_std]` closed-loop plant telemetry and actuation-shaping primitives.
 pub mod control;
 /// Zero-allocation embedded 5(4) Dormand-Prince (`DOPRI5`) adaptive ODE stepper.
@@ -63,12 +65,18 @@ pub mod ode_explicit;
 /// Zero-allocation stiff (`SDIRK2`) and Newton-converged symplectic (`ImplicitMidpoint`) ODE steppers.
 #[cfg(feature = "linalg")]
 pub mod ode_implicit;
+/// History-aware Ogata (1981) modified thinning solver for self-exciting Hawkes point processes.
+pub mod ogata;
 /// Derivative-free strong-order-1.5 Stochastic Runge-Kutta (`SRIW1`) SDE solver.
 pub mod sriw1;
 /// Multivariate ODE, SDE, and Langevin system traits and calculus definitions.
 pub mod system;
 
 pub use baoab::{BaoabLangevinSolver, BaoabParams};
+pub use cir_qe::{
+    AndersenQeParams, AndersenQeStepper, CirExactStepper, CirParams, DEFAULT_QE_PSI_CRITICAL,
+    HestonState,
+};
 pub use dopri5::Dopri5Stepper;
 #[cfg(feature = "linalg")]
 pub use ekf::{FastEkf, MIN_COV_DIAG, MIN_MEASUREMENT_VARIANCE, rk4_step_with_jacobian};
@@ -89,6 +97,7 @@ pub use milstein::MilsteinSolver;
 pub use ode_explicit::{EulerStepper, HeunStepper, Rk4Stepper, try_hermite_interpolate};
 #[cfg(feature = "linalg")]
 pub use ode_implicit::{ImplicitMidpointStepper, Sdirk2Stepper};
+pub use ogata::{HawkesEvent, HawkesParams, OgataThinningSolver};
 pub use sriw1::{CorrelatedWienerIncrement, Sriw1Solver};
 pub use system::{
     LangevinSystem, OdeJacobian, OdeSystem, SdeSystem, StepOutcome, StochasticCalculus,

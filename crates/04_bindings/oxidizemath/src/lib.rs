@@ -99,6 +99,9 @@ pub use domain_biology::biology;
 #[cfg(feature = "climate")]
 pub use domain_climate::climate;
 
+#[cfg(feature = "cs")]
+pub use domain_cs::cs;
+
 #[cfg(feature = "engineering")]
 pub use domain_engineering::engineering;
 

@@ -1,7 +1,6 @@
 // [cite:self_calibration_paper]
-use super::types::{Answer, Response};
+use super::types::Response;
 use crate::error::AIError;
-use std::collections::HashMap;
 
 pub use pure_math::pure_math::statistics::calibration::TemperatureScaler;
 
@@ -32,33 +31,42 @@ pub fn fit_multiclass_temperature_scaling(
     )?)
 }
 
-/// Calculates the entropy of the answer distribution.
-///
-/// # Arguments
-///
-/// * `responses` - A slice of responses.
-///
-/// # Returns
-///
-/// The entropy value.
-#[verified_engine::verified(alloc_ok = "batch_alloc")]
+/// Calculates the probability-weighted Shannon entropy of the unique answer distribution
+/// with zero heap allocations:
+/// $$H = -\sum_{a \in \mathcal{A}} p_a \ln p_a, \qquad p_a = \frac{\sum_{y: A(y)=a} P(y)}{\sum_{y} P(y)}$$
+#[verified_engine::verified]
 pub fn calculate_answer_entropy(responses: &[Response]) -> f64 {
     if responses.is_empty() {
         return 0.0;
     }
-    let mut answer_counts: HashMap<&Answer, usize> = HashMap::new();
-    for response in responses {
-        *answer_counts.entry(&response.answer).or_insert(0) += 1;
+    let mut total_prob = 0.0_f64;
+    for r in responses {
+        if !r.probability.is_finite() || r.probability < 0.0 {
+            return 0.0;
+        }
+        total_prob += r.probability;
     }
-    let total_responses = responses.len() as f64;
-    let mut entropy = 0.0;
-    for count in answer_counts.values() {
-        let p_a = (*count as f64) / total_responses;
+    if !total_prob.is_finite() || total_prob <= 0.0 {
+        return 0.0;
+    }
+    let inv_total = 1.0 / total_prob;
+    let mut entropy = 0.0_f64;
+    for (i, resp) in responses.iter().enumerate() {
+        if responses[..i].iter().any(|prev| prev.answer == resp.answer) {
+            continue;
+        }
+        let mut cluster_prob = 0.0_f64;
+        for other in &responses[i..] {
+            if other.answer == resp.answer {
+                cluster_prob += other.probability;
+            }
+        }
+        let p_a = cluster_prob * inv_total;
         if p_a > 0.0 {
             entropy -= p_a * p_a.ln();
         }
     }
-    entropy
+    entropy.max(0.0)
 }
 
 /// Maps entropy to a temperature value.
@@ -79,10 +87,11 @@ pub fn map_entropy_to_temperature(entropy: f64) -> f64 {
 mod tests {
     use super::*;
     use crate::ai::self_calibration::types::Response;
+    use verified_engine::engine::VerifiedEngine;
+
     #[test]
-    #[verified_engine::verified]
-    fn test_calculate_answer_entropy() {
-        let responses = vec![
+    fn test_calculate_answer_entropy_probability_weighted_and_zero_alloc() {
+        let mut responses = vec![
             Response {
                 text: "A".to_string(),
                 probability: 0.7,
@@ -104,7 +113,24 @@ mod tests {
                 answer: "C".to_string(),
             },
         ];
-        let entropy = calculate_answer_entropy(&responses);
-        assert!((entropy - 1.03972077).abs() < 1e-8);
+        let expected = -(0.8_f64 * 0.8_f64.ln() + 2.0 * 0.1_f64 * 0.1_f64.ln());
+        let _guard = crate::VERIFIED_TEST_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let (entropy, metrics) =
+            VerifiedEngine::run_verified(|| calculate_answer_entropy(&responses));
+        assert_eq!(metrics.heap_allocations, 0);
+        assert!((entropy - expected).abs() < 1e-12);
+
+        // Appending zero-probability responses must leave entropy unchanged.
+        responses.push(Response {
+            text: "D".to_string(),
+            probability: 0.0,
+            answer: "D".to_string(),
+        });
+        let (entropy_with_zero, metrics2) =
+            VerifiedEngine::run_verified(|| calculate_answer_entropy(&responses));
+        assert_eq!(metrics2.heap_allocations, 0);
+        assert!((entropy_with_zero - entropy).abs() < 1e-12);
     }
 }

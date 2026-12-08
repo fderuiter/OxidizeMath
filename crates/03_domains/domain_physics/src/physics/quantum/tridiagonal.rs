@@ -13,6 +13,7 @@ mod workspace;
 
 pub use crate::physics::quantum::crank_nicolson::CrankNicolson1D;
 use crate::physics::quantum::{QuantumError, QuantumState};
+use math_commons::error::MathError;
 use nalgebra::DVector;
 #[cfg(test)]
 use num_complex::Complex;
@@ -221,6 +222,7 @@ pub struct CrankNicolsonPropagator1D {
     n_points: usize,
     configured_dt: Option<f64>,
     configured_h_bar: Option<f64>,
+    valid: bool,
 }
 
 impl CrankNicolsonPropagator1D {
@@ -233,6 +235,7 @@ impl CrankNicolsonPropagator1D {
             n_points: 0,
             configured_dt: None,
             configured_h_bar: None,
+            valid: false,
         }
     }
 
@@ -266,33 +269,83 @@ impl CrankNicolsonPropagator1D {
         self.n_points == 0
     }
 
+    /// Returns `true` when the cached Cayley Thomas factorization is valid and finite.
+    #[verified_engine::verified]
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        self.valid
+    }
+
     /// Marks the cached factorization stale so callers know to re-run [`Self::configure_dt`].
     #[verified_engine::verified]
     pub fn invalidate(&mut self) {
         self.configured_dt = None;
         self.configured_h_bar = None;
+        self.valid = false;
+    }
+
+    /// Fallibly precomputes the $O(N)$ Thomas LU multipliers for `(hamiltonian, dt, h_bar)`
+    /// with zero heap allocations whenever `hamiltonian.len()` fits within preallocated capacity.
+    ///
+    /// # Errors
+    /// Returns [`QuantumError::Math`] if `dt` or `h_bar` is non-positive/non-finite or if the
+    /// Hamiltonian bands cannot be factored into a finite unitary Cayley operator.
+    #[verified_engine::verified]
+    pub fn try_configure_dt(
+        &mut self,
+        hamiltonian: &TridiagonalHamiltonian1D,
+        dt: f64,
+        h_bar: f64,
+    ) -> Result<(), QuantumError> {
+        let n = hamiltonian.len();
+        self.workspace.ensure_capacity(n);
+        self.n_points = n;
+        if !valid_positive_scalar(dt) {
+            self.workspace.poison(n);
+            self.invalidate();
+            return Err(QuantumError::Math(MathError::StrictlyOutOfBounds {
+                value: dt,
+                min: 0.0,
+                max: f64::INFINITY,
+            }));
+        }
+        if !valid_positive_scalar(h_bar) {
+            self.workspace.poison(n);
+            self.invalidate();
+            return Err(QuantumError::Math(MathError::StrictlyOutOfBounds {
+                value: h_bar,
+                min: 0.0,
+                max: f64::INFINITY,
+            }));
+        }
+        if n == 0 {
+            self.configured_dt = Some(dt);
+            self.configured_h_bar = Some(h_bar);
+            self.valid = true;
+            return Ok(());
+        }
+        let alpha = dt / (2.0 * h_bar);
+        let ok =
+            self.workspace
+                .factor_cayley(hamiltonian.diagonal(), hamiltonian.off_diagonal(), alpha);
+        if ok {
+            self.configured_dt = Some(dt);
+            self.configured_h_bar = Some(h_bar);
+            self.valid = true;
+            Ok(())
+        } else {
+            self.invalidate();
+            Err(QuantumError::Math(MathError::NumericalError {
+                reason: "singular",
+            }))
+        }
     }
 
     /// Precomputes the $O(N)$ Thomas LU multipliers for `(hamiltonian, dt, h_bar)` with zero
     /// heap allocations whenever `hamiltonian.len()` fits within preallocated capacity.
     #[verified_engine::verified]
     pub fn configure_dt(&mut self, hamiltonian: &TridiagonalHamiltonian1D, dt: f64, h_bar: f64) {
-        let n = hamiltonian.len();
-        self.workspace.ensure_capacity(n);
-        self.n_points = n;
-        self.configured_dt = Some(dt);
-        self.configured_h_bar = Some(h_bar);
-        if n == 0 {
-            return;
-        }
-        if !valid_positive_scalar(dt) || !valid_positive_scalar(h_bar) {
-            self.workspace.poison(n);
-            return;
-        }
-        let alpha = dt / (2.0 * h_bar);
-        let _ =
-            self.workspace
-                .factor_cayley(hamiltonian.diagonal(), hamiltonian.off_diagonal(), alpha);
+        let _ = self.try_configure_dt(hamiltonian, dt, h_bar);
     }
 
     /// Fallibly advances `state` in place by one Crank-Nicolson step $\Delta t$ with zero heap allocations.
@@ -306,7 +359,16 @@ impl CrankNicolsonPropagator1D {
                 actual: state.vector.len(),
             });
         }
-        let _ = self.workspace.sweep_cayley(n, state.vector.as_mut_slice());
+        if !self.valid {
+            return Err(QuantumError::Math(MathError::NumericalError {
+                reason: "numerical computation failure",
+            }));
+        }
+        if !self.workspace.sweep_cayley(n, state.vector.as_mut_slice()) {
+            return Err(QuantumError::Math(MathError::NumericalError {
+                reason: "numerical computation failure",
+            }));
+        }
         debug_assert_eq!(state.vector.len(), n);
         Ok(())
     }

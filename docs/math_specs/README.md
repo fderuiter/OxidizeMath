@@ -1,6 +1,6 @@
 # Canonical Mathematical Specifications
 
-This directory provides canonical 4-part mathematical contracts (governing equations, peer-reviewed bibliography citations, numerical stability bounds, and domains of validity) for public mathematical models, steppers, and solvers across all 17 mathematical and solver crates in OxidizeMath, linked directly to [`papers/references.bib`](../../papers/references.bib) and the LaTeX manuscripts in `papers/`.
+This directory provides canonical 4-part mathematical contracts (governing equations, peer-reviewed bibliography citations, numerical stability bounds, and domains of validity) for public mathematical models, steppers, and solvers across all 18 mathematical and solver crates in OxidizeMath, linked directly to [`papers/references.bib`](../../papers/references.bib) and the LaTeX manuscripts in `papers/`.
 
 ## Crate Specifications
 
@@ -15,6 +15,7 @@ This directory provides canonical 4-part mathematical contracts (governing equat
 - [`domain_applied`](domain_applied.md): Spatial/mean-field games, mechanism design, Marching Cubes isosurfaces, closed-loop control plants, favoritism models, and core applied algorithms.
 - [`domain_biology`](domain_biology.md): Hodgkin-Huxley membrane excitability, Kuramoto phase synchronization, Turing reaction-diffusion morphogenesis, 2D finite-difference diffusion, FFT Lenia, age-structured cannibalism PDEs, and enzyme kinetics.
 - [`domain_climate`](domain_climate.md): Climate-Invariant Encoding and Representation Alignment (`Cera`, `AutoencoderModel`, `PredictorModel`) with Earth Mover's Distance alignment.
+- [`domain_cs`](domain_cs.md): Post-quantum cryptography (FIPS 203 `ML-KEM`, FIPS 204 `ML-DSA`, constant-time P-256 `ECDSA`, Ed25519 `EdDSA`, bilinear Tate pairings), channel & entropy coding (`CRC-32`, Hamming `SECDED`, `GF(2^8)` Reed-Solomon, `LDPC`, Arıkan `Polar`, Duda `rANS`/`tANS`), and formal verification (Tseitin `CNF`, watched-literal `CDCL` `SAT`, `QF_IDL` `SMT`, `DFA`/`NFA` automata, and `CTL`/`LTL` Kripke model checkers).
 - [`domain_engineering`](domain_engineering.md): Millimeter-wave FMCW radar signal processing, Bluestein Chirp Z-Transform, MIMO/MUSIC estimation, Kalman motion tracking, coupled electrochemical battery degradation, Taylor CNC tool life, and UART frame throughput.
 - [`domain_epidemiology`](domain_epidemiology.md): Deterministic compartmental `SIRModel` / `SEIRModel` systems and heterogeneous `NetworkEpidemicModel` contagion dynamics.
 - [`domain_finance`](domain_finance.md): Markowitz mean-variance portfolio optimization, Kelly criterion sizing, Black-Scholes-Merton option pricing, Gaussian copulas, market overround/devigging/hedging, and Elo/Glicko-2 competitive ratings.
@@ -24,7 +25,7 @@ This directory provides canonical 4-part mathematical contracts (governing equat
 
 ## 4-Part Docstring Contract
 
-Every public mathematical solver, stepper, or model across the 17 mathematical and solver crates satisfies four verifiable docstring sections (inline or via `#[doc = include_str!("...")]`):
+Every public mathematical solver, stepper, or model across the 18 mathematical and solver crates satisfies four verifiable docstring sections (inline or via `#[doc = include_str!("...")]`):
 
 1. **Governing Equation**: Display (`$$...$$`) or inline (`$...$`) LaTeX equation, or compile-time `#[embed_theory("papers/...", label = "...")]` extraction.
 2. **Citation**: Peer-reviewed `DOI` / `arXiv` identifier or relative link to the canonical `docs/math_specs/<crate>.md` specification anchored in [`papers/references.bib`](../../papers/references.bib).

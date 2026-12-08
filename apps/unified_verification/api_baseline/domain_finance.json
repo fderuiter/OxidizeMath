@@ -16,7 +16,22 @@
       "signature": "pub use crate :: finance :: black_scholes :: OptionPricingError"
     },
     {
+      "signature": "pub use crate :: finance :: implied_vol :: ImpliedVolError"
+    },
+    {
+      "signature": "pub use crate :: finance :: microstructure :: MicrostructureError"
+    },
+    {
       "signature": "pub use crate :: finance :: portfolio :: PortfolioError"
+    },
+    {
+      "signature": "pub use crate :: finance :: rough_vol :: RoughVolError"
+    },
+    {
+      "signature": "pub use crate :: finance :: vol_surface :: VolSurfaceError"
+    },
+    {
+      "signature": "pub use crate :: finance :: yield_curves :: YieldCurveError"
     },
     {
       "signature": "pub use pure_math :: error :: KellyError"
@@ -796,6 +811,23 @@
     },
     {
       "signature": "pub struct SwissRoundPlan"
+    }
+  ],
+  "domain_finance:src/finance/implied_vol.rs": [
+    {
+      "signature": "pub enum ImpliedVolError"
+    },
+    {
+      "signature": "pub fn implied_volatility_halley_brent (_ : f64 , _ : & OptionContract , _ : & ImpliedVolConfig ,) -> Result < ImpliedVolResult , ImpliedVolError >"
+    },
+    {
+      "signature": "pub struct ImpliedVolConfig"
+    },
+    {
+      "signature": "pub struct ImpliedVolResult"
+    },
+    {
+      "signature": "pub struct OptionContract"
     }
   ],
   "domain_finance:src/finance/kelly/core.rs": [
@@ -1588,9 +1620,91 @@
       "signature": "pub struct MarketOverround"
     }
   ],
+  "domain_finance:src/finance/microstructure.rs": [
+    {
+      "signature": "impl LimitOrderBook { pub fn asks (& self) -> & [BookLevel] }"
+    },
+    {
+      "signature": "impl LimitOrderBook { pub fn best_ask (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl LimitOrderBook { pub fn best_bid (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl LimitOrderBook { pub fn bids (& self) -> & [BookLevel] }"
+    },
+    {
+      "signature": "impl LimitOrderBook { pub fn execute_market (& mut self , _ : BookSide , _ : f64 ,) -> Result < (f64 , f64) , MicrostructureError > }"
+    },
+    {
+      "signature": "impl LimitOrderBook { pub fn insert_limit (& mut self , _ : BookSide , _ : f64 , _ : f64 ,) -> Result < () , MicrostructureError > }"
+    },
+    {
+      "signature": "impl LimitOrderBook { pub fn mid_price (& self) -> Option < f64 > }"
+    },
+    {
+      "signature": "impl LimitOrderBook { pub fn quantize_price (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl LimitOrderBook { pub fn try_new (_ : f64) -> Result < Self , MicrostructureError > }"
+    },
+    {
+      "signature": "pub const MAX_BOOK_LEVELS : usize"
+    },
+    {
+      "signature": "pub enum BookSide"
+    },
+    {
+      "signature": "pub enum MicrostructureError"
+    },
+    {
+      "signature": "pub fn avellaneda_stoikov_quotes (_ : & AvellanedaStoikovParams , _ : f64 , _ : f64 , _ : f64 ,) -> Result < AvellanedaStoikovQuote , MicrostructureError >"
+    },
+    {
+      "signature": "pub fn simulate_hawkes_almgren_chriss_into (_ : & AlmgrenChrissConfig , _ : & HawkesParams < '_ > , _ : usize , _ : u64 , _ : & mut [HawkesEvent] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < usize , MicrostructureError >"
+    },
+    {
+      "signature": "pub fn simulate_hawkes_market_making_into (_ : & AvellanedaStoikovParams , _ : & HawkesParams < '_ > , _ : & MarketMakingSimConfig , _ : & mut [HawkesEvent] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < MarketMakingSummary , MicrostructureError >"
+    },
+    {
+      "signature": "pub struct AvellanedaStoikovParams"
+    },
+    {
+      "signature": "pub struct AvellanedaStoikovQuote"
+    },
+    {
+      "signature": "pub struct BookLevel"
+    },
+    {
+      "signature": "pub struct LimitOrderBook"
+    },
+    {
+      "signature": "pub struct MarketMakingSimConfig"
+    },
+    {
+      "signature": "pub struct MarketMakingSummary"
+    }
+  ],
   "domain_finance:src/finance/mod.rs": [
     {
       "signature": "pub use crate :: error"
+    }
+  ],
+  "domain_finance:src/finance/options.rs": [
+    {
+      "signature": "pub enum BarrierType"
+    },
+    {
+      "signature": "pub enum ExerciseStyle"
+    },
+    {
+      "signature": "pub fn barrier_option_price (_ : & BlackScholesParams , _ : OptionType , _ : f64 , _ : BarrierType ,) -> Result < f64 , OptionPricingError >"
+    },
+    {
+      "signature": "pub fn crr_binomial_price_into (_ : & BlackScholesParams , _ : OptionType , _ : ExerciseStyle , _ : usize , _ : & mut [f64] ,) -> Result < f64 , OptionPricingError >"
+    },
+    {
+      "signature": "pub fn geometric_asian_price (_ : & BlackScholesParams , _ : OptionType) -> f64"
     }
   ],
   "domain_finance:src/finance/portfolio/frontier.rs": [
@@ -1705,6 +1819,138 @@
     },
     {
       "signature": "pub fn unconstrained_target_return (_ : & PortfolioSpec , _ : f64 , _ : f64 ,) -> Result < PortfolioAllocation , PortfolioError >"
+    }
+  ],
+  "domain_finance:src/finance/rough_vol.rs": [
+    {
+      "signature": "impl RoughBergomiParams { pub fn try_new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Result < Self , RoughVolError > }"
+    },
+    {
+      "signature": "pub const fn volterra_fft_buf_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn volterra_fft_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub enum RoughVolError"
+    },
+    {
+      "signature": "pub fn hybrid_volterra_convolve_into (_ : f64 , _ : f64 , _ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , RoughVolError >"
+    },
+    {
+      "signature": "pub fn rough_bergomi_atm_skew (_ : & RoughBergomiParams , _ : & RoughSmileConfig , _ : & mut RoughVolWorkspace < '_ > ,) -> Result < f64 , RoughVolError >"
+    },
+    {
+      "signature": "pub fn rough_bergomi_smile_into (_ : & RoughBergomiParams , _ : & RoughSmileConfig , _ : & [f64] , _ : & mut RoughVolWorkspace < '_ > , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , RoughVolError >"
+    },
+    {
+      "signature": "pub struct RoughBergomiParams"
+    },
+    {
+      "signature": "pub struct RoughSmileConfig"
+    },
+    {
+      "signature": "pub struct RoughVolWorkspace < 'a >"
+    }
+  ],
+  "domain_finance:src/finance/vol_surface.rs": [
+    {
+      "signature": "impl HestonParams { pub fn feller_ratio (& self) -> f64 }"
+    },
+    {
+      "signature": "impl HestonParams { pub fn try_new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , VolSurfaceError > }"
+    },
+    {
+      "signature": "impl SabrParams { pub fn try_new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Result < Self , VolSurfaceError > }"
+    },
+    {
+      "signature": "pub enum VolSurfaceError"
+    },
+    {
+      "signature": "pub fn heston_carr_madan_fft_into (_ : & HestonParams , _ : & MarketContext , _ : & [f64] , _ : & CarrMadanConfig , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , VolSurfaceError >"
+    },
+    {
+      "signature": "pub fn heston_characteristic_fn (_ : Complex64 , _ : & MarketContext , _ : & HestonParams) -> Complex64"
+    },
+    {
+      "signature": "pub fn heston_quadrature_call_price (_ : & HestonParams , _ : & MarketContext , _ : f64 , _ : f64 , _ : usize , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub fn heston_smile_iv_into (_ : & MarketContext , _ : & [f64] , _ : & [f64] , _ : & mut [f64] ,)"
+    },
+    {
+      "signature": "pub fn sabr_implied_volatility (_ : & SabrParams , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , VolSurfaceError >"
+    },
+    {
+      "signature": "pub struct CarrMadanConfig"
+    },
+    {
+      "signature": "pub struct HestonParams"
+    },
+    {
+      "signature": "pub struct MarketContext"
+    },
+    {
+      "signature": "pub struct SabrParams"
+    }
+  ],
+  "domain_finance:src/finance/yield_curves.rs": [
+    {
+      "signature": "impl CirModel { pub fn affine_coeffs (& self , _ : f64) -> Result < (f64 , f64) , YieldCurveError > }"
+    },
+    {
+      "signature": "impl CirModel { pub fn curve_point (& self , _ : f64 , _ : f64 ,) -> Result < YieldCurvePoint , YieldCurveError > }"
+    },
+    {
+      "signature": "impl CirModel { pub fn feller_ratio (& self) -> f64 }"
+    },
+    {
+      "signature": "impl CirModel { pub fn simulate_path_into (& self , _ : f64 , _ : f64 , _ : & mut OxidizeRng , _ : & mut [f64] ,) -> Result < () , YieldCurveError > }"
+    },
+    {
+      "signature": "impl CirModel { pub fn try_new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , YieldCurveError > }"
+    },
+    {
+      "signature": "impl HullWhiteModel { pub fn bond_price (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , YieldCurveError > }"
+    },
+    {
+      "signature": "impl HullWhiteModel { pub fn curve_point (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < YieldCurvePoint , YieldCurveError > }"
+    },
+    {
+      "signature": "impl HullWhiteModel { pub fn market_discount (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl HullWhiteModel { pub fn market_forward (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl HullWhiteModel { pub fn try_new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , YieldCurveError > }"
+    },
+    {
+      "signature": "impl VasicekModel { pub fn affine_coeffs (& self , _ : f64) -> Result < (f64 , f64) , YieldCurveError > }"
+    },
+    {
+      "signature": "impl VasicekModel { pub fn curve_point (& self , _ : f64 , _ : f64 ,) -> Result < YieldCurvePoint , YieldCurveError > }"
+    },
+    {
+      "signature": "impl VasicekModel { pub fn simulate_path_into (& self , _ : f64 , _ : f64 , _ : & mut OxidizeRng , _ : & mut [f64] ,) -> Result < () , YieldCurveError > }"
+    },
+    {
+      "signature": "impl VasicekModel { pub fn try_new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , YieldCurveError > }"
+    },
+    {
+      "signature": "pub enum YieldCurveError"
+    },
+    {
+      "signature": "pub struct CirModel"
+    },
+    {
+      "signature": "pub struct HullWhiteModel"
+    },
+    {
+      "signature": "pub struct VasicekModel"
+    },
+    {
+      "signature": "pub struct YieldCurvePoint"
     }
   ],
   "domain_finance:src/lib.rs": [

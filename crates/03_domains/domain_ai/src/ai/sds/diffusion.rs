@@ -28,16 +28,36 @@ const DEFAULT_BETA_END: f64 = 0.02;
 /// Module 2.1: Time Sampling
 /// Input: None.
 /// Operation: Select a random integer timestep t.
-/// Output: Timestep scalar t.
+/// Output: Timestep scalar t (returns `0` if `max_timesteps == 0`).
 #[verified_engine::verified]
 pub fn sample_timestep(max_timesteps: usize) -> usize {
     let mut rng = oxidize_core::rng::OxidizeRng::default();
     sample_timestep_with_rng(max_timesteps, &mut rng)
 }
 
+/// Fallible time sampling in `1..=max_timesteps` using an injected RNG.
+#[verified_engine::verified]
+pub fn try_sample_timestep_with_rng<R: Rng + ?Sized>(
+    max_timesteps: usize,
+    rng: &mut R,
+) -> Result<usize, crate::error::AIError> {
+    if max_timesteps == 0 {
+        return Err(crate::error::AIError::InvalidParameter {
+            name: "max_timesteps".to_string(),
+            value: 0.0,
+        });
+    }
+    Ok(rng.gen_range(1..=max_timesteps))
+}
+
 /// Module 2.1: Time Sampling using an injected RNG.
+///
+/// Returns `0` without panicking when `max_timesteps == 0`.
 #[verified_engine::verified]
 pub fn sample_timestep_with_rng<R: Rng + ?Sized>(max_timesteps: usize, rng: &mut R) -> usize {
+    if max_timesteps == 0 {
+        return 0;
+    }
     rng.gen_range(1..=max_timesteps)
 }
 
@@ -55,10 +75,15 @@ pub struct NoiseSchedule {
 }
 
 impl NoiseSchedule {
-    /// Builds a linear variance schedule over `timesteps` forward diffusion steps.
+    /// Fallibly builds a linear variance schedule over `timesteps >= 1` forward diffusion steps.
     #[verified_engine::verified(alloc_ok = "constructor")]
-    pub fn new(timesteps: usize) -> Self {
-        // Linear schedule for betas as an example (e.g. 1e-4 to 0.02)
+    pub fn try_new(timesteps: usize) -> Result<Self, crate::error::AIError> {
+        if timesteps == 0 {
+            return Err(crate::error::AIError::InvalidParameter {
+                name: "timesteps".to_string(),
+                value: 0.0,
+            });
+        }
         let beta_start = DEFAULT_BETA_START;
         let beta_end = DEFAULT_BETA_END;
         let mut betas = Vec::with_capacity(timesteps);
@@ -67,7 +92,11 @@ impl NoiseSchedule {
         let mut alpha_bar_acc = 1.0;
 
         for i in 0..timesteps {
-            let t_ratio = i as f64 / (timesteps - 1) as f64;
+            let t_ratio = if timesteps == 1 {
+                0.0
+            } else {
+                i as f64 / (timesteps - 1) as f64
+            };
             let beta = beta_start + t_ratio * (beta_end - beta_start);
             let alpha = 1.0 - beta;
             alpha_bar_acc *= alpha;
@@ -77,27 +106,160 @@ impl NoiseSchedule {
             alpha_bars.push(alpha_bar_acc);
         }
 
-        Self {
+        Ok(Self {
             betas,
             alphas,
             alpha_bars,
+        })
+    }
+
+    /// Builds a linear variance schedule over `timesteps` forward diffusion steps.
+    ///
+    /// Returns an empty schedule without panicking when `timesteps == 0`, and avoids `0.0 / 0.0`
+    /// `NaN` division when `timesteps == 1`.
+    #[verified_engine::verified(alloc_ok = "constructor")]
+    pub fn new(timesteps: usize) -> Self {
+        if timesteps == 0 {
+            return Self {
+                betas: Vec::new(),
+                alphas: Vec::new(),
+                alpha_bars: Vec::new(),
+            };
         }
+        Self::try_new(timesteps).expect("timesteps >= 1 produces a valid linear NoiseSchedule")
+    }
+
+    /// Fallibly returns the `(signal_scale, noise_scale)` pair $(\sqrt{\bar{\alpha}_t}, \sqrt{1 - \bar{\alpha}_t})$ at step `t`.
+    #[verified_engine::verified]
+    pub fn try_get_scales(&self, t: usize) -> Result<(f64, f64), crate::error::AIError> {
+        if self.alpha_bars.is_empty() {
+            return Err(crate::error::AIError::UninitializedState {
+                name: "alpha_bars".to_string(),
+            });
+        }
+        let idx = t.saturating_sub(1).min(self.alpha_bars.len() - 1);
+        let alpha_bar = self.alpha_bars[idx];
+        let signal_scale = alpha_bar.max(0.0).sqrt();
+        let noise_scale = (1.0 - alpha_bar).max(0.0).sqrt();
+        Ok((signal_scale, noise_scale))
     }
 
     /// Returns the `(signal_scale, noise_scale)` pair $(\sqrt{\bar{\alpha}_t}, \sqrt{1 - \bar{\alpha}_t})$ at step `t`.
+    ///
+    /// Returns `(1.0, 0.0)` without panicking if the schedule is empty.
     #[verified_engine::verified]
     pub fn get_scales(&self, t: usize) -> (f64, f64) {
-        // t is 1-indexed in the prompt, let's assume 0-indexed internally or handle offset.
-        // Prompt: t ~ U{1...T}. Let's say index t-1.
-        let idx = if t == 0 { 0 } else { t - 1 };
-        let idx = idx.min(self.alpha_bars.len() - 1);
-
-        let alpha_bar = self.alpha_bars[idx];
-        let signal_scale = alpha_bar.sqrt();
-        let noise_scale = (1.0 - alpha_bar).sqrt();
-
-        (signal_scale, noise_scale)
+        self.try_get_scales(t).unwrap_or((1.0, 0.0))
     }
+
+    /// Performs one stochastic DDPM reverse denoising step $x_t \to x_{t-1}$ (Ho et al., 2020)
+    /// for 1-indexed timestep `t` in `1..=T`.
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    pub fn try_ddpm_reverse_step_with_rng<R: Rng + ?Sized>(
+        &self,
+        x_t: &DMatrix<f64>,
+        eps_pred: &DMatrix<f64>,
+        t: usize,
+        rng: &mut R,
+    ) -> Result<DMatrix<f64>, crate::error::AIError> {
+        validate_reverse_inputs(x_t, eps_pred, t, self.betas.len())?;
+        let idx = t - 1;
+        let beta_t = self.betas[idx];
+        let alpha_t = self.alphas[idx];
+        let alpha_bar_t = self.alpha_bars[idx];
+        let one_minus_ab = (1.0 - alpha_bar_t).max(1e-12);
+        let mean = (x_t - eps_pred * (beta_t / one_minus_ab.sqrt())) / alpha_t.sqrt();
+
+        if t == 1 {
+            return Ok(mean);
+        }
+        let alpha_bar_prev = self.alpha_bars[idx - 1];
+        let posterior_var = ((1.0 - alpha_bar_prev) / one_minus_ab * beta_t).max(0.0);
+        let noise = generate_noise_with_rng(x_t.nrows(), x_t.ncols(), rng)?;
+        Ok(mean + noise * posterior_var.sqrt())
+    }
+
+    /// Performs one DDIM reverse denoising step $x_t \to x_{t_{\mathrm{prev}}}$ (Song et al., 2020)
+    /// for $0 \le t_{\mathrm{prev}} < t \le T$ and stochasticity $\eta \in [0, 1]$.
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    pub fn try_ddim_reverse_step_with_rng<R: Rng + ?Sized>(
+        &self,
+        x_t: &DMatrix<f64>,
+        eps_pred: &DMatrix<f64>,
+        t: usize,
+        t_prev: usize,
+        eta: f64,
+        rng: &mut R,
+    ) -> Result<DMatrix<f64>, crate::error::AIError> {
+        validate_reverse_inputs(x_t, eps_pred, t, self.betas.len())?;
+        if t_prev >= t {
+            return Err(crate::error::AIError::InvalidParameter {
+                name: "t_prev".to_string(),
+                value: t_prev as f64,
+            });
+        }
+        if !(eta.is_finite() && (0.0..=1.0).contains(&eta)) {
+            return Err(crate::error::AIError::InvalidParameter {
+                name: "eta".to_string(),
+                value: eta,
+            });
+        }
+        let ab_t = self.alpha_bars[t - 1];
+        let ab_prev = if t_prev == 0 {
+            1.0
+        } else {
+            self.alpha_bars[t_prev - 1]
+        };
+        let x0_pred = (x_t - eps_pred * (1.0 - ab_t).max(0.0).sqrt()) / ab_t.sqrt();
+        let sigma_sq = if eta == 0.0 || t_prev == 0 {
+            0.0
+        } else {
+            let ratio = ((1.0 - ab_prev) / (1.0 - ab_t).max(1e-12)) * (1.0 - ab_t / ab_prev);
+            (eta * eta * ratio).max(0.0)
+        };
+        let dir_scale = (1.0 - ab_prev - sigma_sq).max(0.0).sqrt();
+        let mut x_prev = x0_pred * ab_prev.sqrt() + eps_pred * dir_scale;
+        if sigma_sq > 0.0 {
+            let noise = generate_noise_with_rng(x_t.nrows(), x_t.ncols(), rng)?;
+            x_prev += noise * sigma_sq.sqrt();
+        }
+        Ok(x_prev)
+    }
+
+    /// Performs one deterministic DDIM reverse step ($\eta = 0$) from `t` to `t_prev`.
+    #[verified_engine::verified(alloc_ok = "batch_alloc")]
+    pub fn try_ddim_reverse_step(
+        &self,
+        x_t: &DMatrix<f64>,
+        eps_pred: &DMatrix<f64>,
+        t: usize,
+        t_prev: usize,
+    ) -> Result<DMatrix<f64>, crate::error::AIError> {
+        let mut rng = oxidize_core::rng::OxidizeRng::default();
+        self.try_ddim_reverse_step_with_rng(x_t, eps_pred, t, t_prev, 0.0, &mut rng)
+    }
+}
+
+fn validate_reverse_inputs(
+    x_t: &DMatrix<f64>,
+    eps_pred: &DMatrix<f64>,
+    t: usize,
+    max_t: usize,
+) -> Result<(), crate::error::AIError> {
+    if max_t == 0 || t == 0 || t > max_t {
+        return Err(crate::error::AIError::InvalidParameter {
+            name: "t".to_string(),
+            value: t as f64,
+        });
+    }
+    if x_t.shape() != eps_pred.shape() {
+        return Err(math_commons::error::MathError::DimensionMismatch {
+            expected: math_commons::math_kernel::types::Dimension(x_t.len()),
+            actual: math_commons::math_kernel::types::Dimension(eps_pred.len()),
+        }
+        .into());
+    }
+    Ok(())
 }
 
 /// Module 2.3: Noise Injection

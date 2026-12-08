@@ -60,13 +60,14 @@ depends = [
 ]
 
 [features]
-default = ["math_explorer", "actuarial", "ai", "applied", "biology", "climate", "engineering", "epidemiology", "finance", "medicine", "or", "physics", "pure_math"]
+default = ["math_explorer", "actuarial", "ai", "applied", "biology", "climate", "cs", "engineering", "epidemiology", "finance", "medicine", "or", "physics", "pure_math"]
 pure_math = ["math_explorer/pure_math"]
 actuarial = ["math_explorer/actuarial", "pure_math"]
 applied = ["math_explorer/applied", "pure_math"]
 ai = ["math_explorer/ai", "pure_math"]
 biology = ["math_explorer/biology", "pure_math"]
 climate = ["math_explorer/climate", "pure_math"]
+cs = ["math_explorer/cs", "pure_math"]
 engineering = ["math_explorer/engineering", "pure_math"]
 epidemiology = ["math_explorer/epidemiology", "pure_math"]
 finance = ["math_explorer/finance", "pure_math"]
@@ -134,6 +135,7 @@ web-sys = { workspace = true, features = [
     "History",
     "HtmlCanvasElement",
     "HtmlElement",
+    "HtmlInputElement",
     "Location",
     "MediaQueryList",
     "MessageEvent",
@@ -145,6 +147,7 @@ web-sys = { workspace = true, features = [
     "PeriodicWave",
     "PeriodicWaveOptions",
     "Response",
+    "SpeechSynthesis",
     "StereoPannerNode",
     "Storage",
     "Url",

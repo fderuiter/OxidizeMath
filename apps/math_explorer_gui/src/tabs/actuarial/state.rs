@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Maximum permitted CSV/JSON import payload size (2 MiB).
+#[cfg(test)]
 pub const MAX_IMPORT_BYTES: usize = 2 * 1024 * 1024;
 
 /// Active actuarial analysis lens inside the Actuarial Workbench.
@@ -177,3 +178,5 @@ impl ActuarialState {
         Ok(())
     }
 }
+
+// [cite:actuarial_mathematics]

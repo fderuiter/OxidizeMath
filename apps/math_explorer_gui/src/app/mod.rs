@@ -394,6 +394,7 @@ impl MathExplorerApp {
         theme::sync_frame_theme(self, ctx, frame);
         crate::accessibility::ensure_plot_live_bridge();
         crate::accessibility::sync_context_live_messages(ctx, true);
+        crate::audio::sync_browser_speech_option(ctx);
         if ctx.input(|i| {
             i.events
                 .iter()

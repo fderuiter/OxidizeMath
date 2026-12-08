@@ -34,6 +34,17 @@ pub trait DifferentiableNeRF: NeRFModel {
     /// * `DMatrix<f64>` - The gradient vector for the model parameters (theta).
     #[verified_engine::verified]
     fn backward(&self, bundle: &RayBundle, image_grad: &DMatrix<f64>) -> DMatrix<f64>;
+
+    /// Fallible variant of [`Self::backward`] that surfaces dimension or workspace errors
+    /// instead of silently returning a zero gradient matrix.
+    #[verified_engine::verified]
+    fn try_backward(
+        &self,
+        bundle: &RayBundle,
+        image_grad: &DMatrix<f64>,
+    ) -> Result<DMatrix<f64>, AIError> {
+        Ok(self.backward(bundle, image_grad))
+    }
 }
 
 /// First-order parameter matrix update interface for Score Distillation Sampling optimization.

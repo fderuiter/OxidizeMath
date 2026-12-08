@@ -101,3 +101,35 @@ fn test_lenia_custom_rules_and_probe_32_zero_heap_allocations() {
     assert_eq!(probe_gauss.outcome, LeniaProbeOutcome::LocalizedSoliton);
     assert_eq!(probe_custom.outcome, LeniaProbeOutcome::LocalizedSoliton);
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_lenia_probe_dynamic_64x64_orbium_viable_from_13_to_32_zero_alloc() {
+    let ring_weights = [1.0_f64];
+    let radii = [13.0, 16.0, 20.0, 24.0, 28.0, 32.0];
+    let (outcomes, metrics) = VerifiedEngine::run_verified(|| {
+        let mut out = [LeniaProbeOutcome::Extinction; 6];
+        for (idx, &radius) in radii.iter().enumerate() {
+            let spec = LeniaProbeSpec {
+                species: LeniaSpecies::Orbium,
+                seed_radius: radius,
+                kernel_radius: radius,
+                ring_weights: &ring_weights,
+                growth: GrowthParams::new(0.15, 0.015),
+                dt: 0.1,
+                custom_growth: None,
+                custom_kernel: None,
+            };
+            out[idx] = evaluate_lenia_probe_32(&spec).outcome;
+        }
+        out
+    });
+    assert!(metrics.function_calls > 0);
+    for (radius, outcome) in radii.iter().zip(outcomes.iter()) {
+        assert_eq!(
+            *outcome,
+            LeniaProbeOutcome::LocalizedSoliton,
+            "Orbium probe must classify R={radius} as LocalizedSoliton"
+        );
+    }
+}

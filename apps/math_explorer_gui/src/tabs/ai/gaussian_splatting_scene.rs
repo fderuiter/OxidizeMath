@@ -25,7 +25,7 @@ use math_explorer::physics::astrophysics::{
     tangential_critical_radius_kpc, validate_christoffel_radial_connection, HaloProfile,
 };
 use math_explorer::physics::high_energy::general_relativity::SchwarzschildBlackHole;
-use nalgebra::{Matrix2, Matrix2x3, Point2, Point3, Vector2, Vector3};
+use nalgebra::{Matrix2x3, Point2, Point3, Vector2, Vector3};
 
 pub(super) type ProjectedSplatRing = (
     [[f64; 2]; ELLIPSE_POINTS],
@@ -150,18 +150,29 @@ pub(super) fn project_single_splat(
     let focal = dist * zoom;
     let [tx, ty, vz] =
         camera.rotate_to_camera_space(&[scaled.mean.x, scaled.mean.y, scaled.mean.z]);
-    let tz = (dist - vz).max(0.25);
+    let tz = dist - vz;
+    if !tz.is_finite() {
+        return None;
+    }
     let (jacobian, proj_scale) = match camera.projection {
         ProjectionMode::Parallel => (Matrix2x3::new(zoom, 0.0, 0.0, 0.0, zoom, 0.0), zoom),
-        ProjectionMode::Perspective => (
-            projection::compute_jacobian(&Vector3::new(tx, ty, tz), focal, focal),
-            focal / tz,
-        ),
+        ProjectionMode::Perspective => {
+            if tz <= projection::NEAR_PLANE_Z {
+                return None;
+            }
+            (
+                projection::compute_jacobian(&Vector3::new(tx, ty, tz), focal, focal),
+                focal / tz,
+            )
+        }
     };
+    let (x_half, y_half) = tool.frustum_half_extents;
+    let px_x = (2.0 * x_half) / (SPLAT_GRID_SIZE as f64);
+    let px_y = (2.0 * y_half) / (SPLAT_GRID_SIZE as f64);
     let cov2d =
         projection::project_covariance(&scaled.compute_covariance(), view_matrix, &jacobian)
-            + Matrix2::from_diagonal_element(1e-4);
-    let inv_cov = cov2d.try_inverse()?;
+            + projection::ewa_low_pass_covariance(px_x, px_y);
+    let inv_cov = projection::invert_covariance_2d(&cov2d)?;
     let [mx, my] = tool.project_splat_point(scaled.mean);
     let mean2d = Point2::new(mx, my);
     let maybe_ring = want_ring.then(|| {
@@ -211,9 +222,15 @@ pub(super) fn project_lensed_into(
     let mut masked_rays = 0usize;
     let mut max_boost = 1.0_f64;
 
-    projection::project_scene_lensed_into(
+    let (x_half, y_half) = tool.frustum_half_extents;
+    let pixel_spacing = (
+        (2.0 * x_half) / (SPLAT_GRID_SIZE as f64),
+        (2.0 * y_half) / (SPLAT_GRID_SIZE as f64),
+    );
+    projection::project_scene_lensed_with_pixel_spacing_into(
         &tool.scene,
         &cam_proj,
+        pixel_spacing,
         |_idx, g, _cam_vec, _raw_beta| {
             let [mx, my] = tool.project_splat_point(g.mean);
             let beta_pt = Point2::new(mx, my);
@@ -338,11 +355,11 @@ pub(super) fn rasterize_splats_into(
         let y = safe_y_half - span_y * ((row_idx as f64 + 0.5) * inv_dim);
         for (col_idx, pixel) in row_pixels.iter_mut().enumerate() {
             let x = -safe_x_half + span_x * ((col_idx as f64 + 0.5) * inv_dim);
-            let rgb = rendering::blend_gaussians(splats, &Point2::new(x, y));
+            let (rgb, accum_alpha) = rendering::blend_gaussians_rgba(splats, &Point2::new(x, y));
             let r = (rgb.x as f32).clamp(0.0, 1.0);
             let g = (rgb.y as f32).clamp(0.0, 1.0);
             let b = (rgb.z as f32).clamp(0.0, 1.0);
-            let alpha = r.max(g).max(b);
+            let alpha = (accum_alpha as f32).clamp(0.0, 1.0).max(r).max(g).max(b);
             *pixel = egui::Color32::from(egui::Rgba::from_rgba_premultiplied(r, g, b, alpha));
         }
     }

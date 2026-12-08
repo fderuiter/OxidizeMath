@@ -58,9 +58,12 @@ pub const MAX_GRID_SIZE: usize = 256;
 
 pub use engine::{LeniaEngine, LeniaTelemetry};
 pub use fft_probe::{
-    LeniaProbeOutcome, LeniaProbeSpec, LeniaProbeSummary, PROBE_CELLS, PROBE_DOWNSAMPLE,
-    PROBE_SIDE, PROBE_STEPS, evaluate_lenia_probe_32, evaluate_lenia_probe_32_preseeded,
-    fft_2d_forward_32, fft_2d_inverse_32, precompute_probe_kernel_hat_32, seed_probe_species_32,
+    LeniaProbeOutcome, LeniaProbeSpec, LeniaProbeSummary, PROBE_CELLS, PROBE_CELLS_64,
+    PROBE_DOWNSAMPLE, PROBE_SIDE, PROBE_SIDE_64, PROBE_STEPS, evaluate_lenia_probe_32,
+    evaluate_lenia_probe_32_preseeded, evaluate_lenia_probe_64, evaluate_lenia_probe_64_preseeded,
+    fft_2d_forward_32, fft_2d_forward_64, fft_2d_inverse_32, fft_2d_inverse_64,
+    precompute_probe_kernel_hat_32, precompute_probe_kernel_hat_64, seed_probe_species_32,
+    seed_probe_species_64,
 };
 pub use kernel::{
     CompiledGrowthRule, CompiledKernelRule, GrowthParams, KernelShells, MAX_LENIA_RULE_PARAMS,

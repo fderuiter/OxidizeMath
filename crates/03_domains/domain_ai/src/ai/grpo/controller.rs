@@ -3,7 +3,7 @@
 //! Couples `normalize_group_advantages` and `clipped_surrogate_objective` over fixed-horizon
 //! trajectory groups without allocating on the heap during rollouts or proximal updates.
 
-use super::formulas::{clipped_surrogate_objective, normalize_group_advantages};
+use super::formulas::{normalize_group_advantages, try_clipped_surrogate_objective_log_probs};
 use oxidize_core::rng::{OxidizeRng, sample_standard_normal_f64};
 
 /// Number of group trajectories sampled per critic-free GRPO episode.
@@ -41,7 +41,7 @@ impl Default for GrpoUpdateParams {
 /// # Examples
 /// ```
 /// # use domain_ai::__doctest_facade as math_explorer;
-/// use math_explorer::applied::grpo::{
+/// use math_explorer::ai::grpo::{
 ///     GrpoController, GrpoUpdateParams, GRPO_GROUP_SIZE, ROLLOUT_HORIZON,
 /// };
 /// use oxidize_core::rng::OxidizeRng;
@@ -72,8 +72,8 @@ pub struct GrpoController {
     pub group_returns: [f64; GRPO_GROUP_SIZE],
     /// Group-normalized relative advantages $A_g$ computed by [`normalize_group_advantages`].
     pub group_advantages: [f64; GRPO_GROUP_SIZE],
-    pi_old: [f64; GRPO_GROUP_SIZE],
-    pi_new: [f64; GRPO_GROUP_SIZE],
+    log_pi_old: [f64; GRPO_GROUP_SIZE],
+    log_pi_new: [f64; GRPO_GROUP_SIZE],
     /// Surrogate gain $-\mathcal{L}_{\text{CLIP+KL}}$ before the latest proximal update.
     pub last_surrogate_before: f64,
     /// Surrogate gain $-\mathcal{L}_{\text{CLIP+KL}}$ after the latest proximal update.
@@ -98,8 +98,8 @@ impl GrpoController {
             group_actions: [[0.0; ROLLOUT_HORIZON]; GRPO_GROUP_SIZE],
             group_returns: [0.0; GRPO_GROUP_SIZE],
             group_advantages: [0.0; GRPO_GROUP_SIZE],
-            pi_old: [1.0; GRPO_GROUP_SIZE],
-            pi_new: [1.0; GRPO_GROUP_SIZE],
+            log_pi_old: [0.0; GRPO_GROUP_SIZE],
+            log_pi_new: [0.0; GRPO_GROUP_SIZE],
             last_surrogate_before: 0.0,
             last_surrogate_after: 0.0,
             last_mean_return: 0.0,
@@ -155,23 +155,25 @@ impl GrpoController {
         self.last_mean_return = self.group_returns.iter().sum::<f64>() / (GRPO_GROUP_SIZE as f64);
 
         let old_weights = self.weights;
-        for ((pi_slot, phis), acts) in self
-            .pi_old
+        for ((lp_slot, phis), acts) in self
+            .log_pi_old
             .iter_mut()
             .zip(self.group_phis.iter())
             .zip(self.group_actions.iter())
         {
-            *pi_slot = trajectory_likelihood(&old_weights, phis, acts);
+            *lp_slot = trajectory_log_likelihood(&old_weights, phis, acts);
         }
-        self.pi_new = self.pi_old;
-        let loss_before = clipped_surrogate_objective(
-            &self.pi_new,
-            &self.pi_old,
+        self.log_pi_new = self.log_pi_old;
+        let loss_before = try_clipped_surrogate_objective_log_probs(
+            &self.log_pi_new,
+            &self.log_pi_old,
             &self.group_advantages,
             params.clip_eps,
             params.kl_beta,
+            None,
             0.0,
-        );
+        )
+        .unwrap_or(0.0);
         self.last_surrogate_before = -loss_before;
 
         let mut candidate = old_weights;
@@ -183,23 +185,25 @@ impl GrpoController {
             for (cand_w, &g_d) in candidate.iter_mut().zip(grad.iter()) {
                 *cand_w = (*cand_w + params.lr * g_d).clamp(-6.0, 6.0);
             }
-            for ((pi_slot, phis), acts) in self
-                .pi_new
+            for ((lp_slot, phis), acts) in self
+                .log_pi_new
                 .iter_mut()
                 .zip(self.group_phis.iter())
                 .zip(self.group_actions.iter())
             {
-                *pi_slot = trajectory_likelihood(&candidate, phis, acts);
+                *lp_slot = trajectory_log_likelihood(&candidate, phis, acts);
             }
             let kl = mean_gaussian_kl(&candidate, &old_weights, &self.group_phis);
-            let loss = clipped_surrogate_objective(
-                &self.pi_new,
-                &self.pi_old,
+            let loss = try_clipped_surrogate_objective_log_probs(
+                &self.log_pi_new,
+                &self.log_pi_old,
                 &self.group_advantages,
                 params.clip_eps,
                 params.kl_beta,
+                None,
                 kl,
-            );
+            )
+            .unwrap_or(f64::INFINITY);
             if loss <= best_loss {
                 best_loss = loss;
                 best_weights = candidate;
@@ -222,15 +226,15 @@ impl GrpoController {
         let scale = 1.0 / ((GRPO_GROUP_SIZE * ROLLOUT_HORIZON) as f64);
         let mut grad = [0.0; POLICY_DIM];
 
-        for (((phis, acts), &pi_old_g), &adv) in self
+        for (((phis, acts), &log_pi_old_g), &adv) in self
             .group_phis
             .iter()
             .zip(self.group_actions.iter())
-            .zip(self.pi_old.iter())
+            .zip(self.log_pi_old.iter())
             .zip(self.group_advantages.iter())
         {
-            let pi_curr = trajectory_likelihood(weights, phis, acts);
-            let ratio = (pi_curr / pi_old_g.max(1.0e-12)).clamp(0.05, 20.0);
+            let log_pi_curr = trajectory_log_likelihood(weights, phis, acts);
+            let ratio = (log_pi_curr - log_pi_old_g).clamp(-3.0, 3.0).exp();
             let unclipped = (adv > 0.0 && ratio < 1.0 + params.clip_eps)
                 || (adv < 0.0 && ratio > 1.0 - params.clip_eps);
 
@@ -266,23 +270,23 @@ fn policy_mean(weights: &[f64; POLICY_DIM], phi: &[f64; POLICY_DIM]) -> f64 {
     out
 }
 
+/// Exact cumulative Gaussian trajectory log-likelihood (up to additive $\sigma$-constant):
+/// $$\log \pi_\theta(\tau) = -\frac{1}{2\sigma^2} \sum_{t=0}^{T-1} (a_t - \mu_\theta(\phi_t))^2$$
 #[verified_engine::verified]
-fn trajectory_likelihood(
+pub fn trajectory_log_likelihood(
     weights: &[f64; POLICY_DIM],
     phis: &[[f64; POLICY_DIM]; ROLLOUT_HORIZON],
     actions: &[f64; ROLLOUT_HORIZON],
 ) -> f64 {
     let inv_two_var = 0.5 / (POLICY_SIGMA * POLICY_SIGMA);
-    let mut avg_log_p = 0.0;
+    let mut log_p = 0.0;
     for (phi, &act) in phis.iter().zip(actions.iter()) {
         let mu = policy_mean(weights, phi);
         let diff = act - mu;
-        avg_log_p -= diff * diff * inv_two_var;
+        log_p -= diff * diff * inv_two_var;
     }
-    avg_log_p /= ROLLOUT_HORIZON as f64;
-    let p = avg_log_p.clamp(-20.0, 0.0).exp();
-    debug_assert!(p > 0.0 && p <= 1.0);
-    p
+    debug_assert!(log_p.is_finite() && log_p <= 0.0);
+    log_p
 }
 
 #[verified_engine::verified]
@@ -338,5 +342,27 @@ mod tests {
 
         assert!(ctrl.weights.iter().all(|w| w.is_finite()));
         assert!(ctrl.last_surrogate_after >= ctrl.last_surrogate_before - 1.0e-12);
+    }
+
+    #[test]
+    fn test_trajectory_log_likelihood_is_exact_cumulative_sum() {
+        let phis = [[0.5, 0.0, 0.0, 0.0]; ROLLOUT_HORIZON];
+        let actions = [0.25; ROLLOUT_HORIZON];
+        let w_old = [0.0; POLICY_DIM];
+        let w_new = [0.4, 0.0, 0.0, 0.0];
+
+        let lp_old = trajectory_log_likelihood(&w_old, &phis, &actions);
+        let lp_new = trajectory_log_likelihood(&w_new, &phis, &actions);
+
+        let inv_two_var = 0.5 / (POLICY_SIGMA * POLICY_SIGMA);
+        let mu_old = 0.0_f64.tanh();
+        let mu_new = (0.4 * 0.5_f64).tanh();
+        let expected_old = -(ROLLOUT_HORIZON as f64) * (0.25 - mu_old).powi(2) * inv_two_var;
+        let expected_new = -(ROLLOUT_HORIZON as f64) * (0.25 - mu_new).powi(2) * inv_two_var;
+
+        assert!((lp_old - expected_old).abs() < 1e-12);
+        assert!((lp_new - expected_new).abs() < 1e-12);
+        // Exact cumulative log-ratio scales with ROLLOUT_HORIZON (not divided by it).
+        assert!(((lp_new - lp_old) - (expected_new - expected_old)).abs() < 1e-12);
     }
 }
