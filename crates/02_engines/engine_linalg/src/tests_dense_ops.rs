@@ -5,7 +5,7 @@ mod dense_solver_tests {
         lu_inverse_dense, pseudoinverse_dense, real_eigenvalues_dense, solve_linear_system_dense,
         svd_dense, symmetric_eigen_dense, tikhonov_solve_dense,
     };
-    use crate::{DenseMatrix, DenseVector, DenseView};
+    use crate::{DenseMatrix, DenseVector, DenseView, LinalgError};
 
     #[test]
     fn test_dense_lu_cholesky_and_view() {
@@ -59,6 +59,34 @@ mod dense_solver_tests {
 
         let x_tik = tikhonov_solve_dense(&sym, &b, 0.0).expect("tikhonov");
         assert!((x_tik[0] - 1.0).abs() < 1e-11);
+    }
+
+    #[test]
+    fn test_dense_determinant_singular_and_small_scale() {
+        let singular = DenseMatrix::from_row_slice(2, 2, &[1.0_f64, 2.0, 2.0, 4.0]);
+        assert_eq!(lu_determinant_dense(&singular), Ok(0.0));
+
+        let zero_1x1 = DenseMatrix::from_row_slice(1, 1, &[0.0_f64]);
+        assert_eq!(lu_determinant_dense(&zero_1x1), Ok(0.0));
+
+        let empty = DenseMatrix::<f64>::from_row_slice(0, 0, &[]);
+        assert_eq!(lu_determinant_dense(&empty), Ok(1.0));
+
+        let tiny = DenseMatrix::from_row_slice(2, 2, &[2.0e-20_f64, 1.0e-20, 1.0e-20, 2.0e-20]);
+        let det_tiny = lu_determinant_dense(&tiny).expect("small-scale nonsingular det");
+        assert!((det_tiny - 3.0e-40).abs() <= 1e-52);
+
+        let non_finite = DenseMatrix::from_row_slice(2, 2, &[1.0_f64, f64::NAN, 0.0, 1.0]);
+        assert_eq!(
+            lu_determinant_dense(&non_finite),
+            Err(LinalgError::InvalidInput)
+        );
+    }
+
+    #[test]
+    fn test_dense_symmetric_eigen_rejects_asymmetric() {
+        let asym = DenseMatrix::from_row_slice(2, 2, &[1.0_f64, 2.0, 0.0, 1.0]);
+        assert_eq!(symmetric_eigen_dense(&asym), Err(LinalgError::InvalidInput));
     }
 }
 

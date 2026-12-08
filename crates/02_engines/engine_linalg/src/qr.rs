@@ -7,7 +7,10 @@
 mod rank;
 
 use crate::scalar::Scalar;
-use crate::types::{LinalgError, SolverWorkspace, carve_scalars, check_all_finite, mat_idx};
+use crate::types::{
+    LinalgError, SolverWorkspace, carve_scalars, check_all_finite, check_permutation_bounds,
+    mat_idx,
+};
 
 /// Workspace scalar capacity required by [`qr_factor_pivoted`] for an `m x n` matrix.
 /// `[cite:engine_linalg]`
@@ -219,6 +222,7 @@ pub fn qr_solve_r_pivoted<T: Scalar>(
     {
         return Err(LinalgError::DimensionMismatch);
     }
+    check_permutation_bounds(col_perm, n)?;
     z_work[..n].fill(T::ZERO);
     for i in (0..rank).rev() {
         let mut sum = qt_b[i];
@@ -269,6 +273,7 @@ pub fn qr_solve_rt_permuted<T: Scalar>(
         });
     }
     check_all_finite(c)?;
+    check_permutation_bounds(col_perm, n)?;
     if rank < n {
         return Err(LinalgError::SingularMatrix);
     }
