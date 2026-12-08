@@ -44,6 +44,7 @@ pub struct EllipticTorsionSample {
 /// `p = 5 -> 1.25` (`5:4` major third), `p = 7 -> 1.75` (`7:4` harmonic seventh),
 /// and general odd prime `p -> p / 2^floor(log2(p))` in `(1.0, 2.0)`.
 #[must_use]
+#[verified_engine::verified]
 pub fn just_intonation_ratio(prime: u64) -> f32 {
     if prime <= 1 {
         return 1.0;

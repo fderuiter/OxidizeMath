@@ -27,11 +27,16 @@
 //! }
 //! ```
 
+mod benchmarks;
 mod error;
 mod qmc_estimators;
 mod stats;
 pub(crate) mod workspace;
 
+pub use benchmarks::{
+    MonteCarloBenchmarkKind, evaluate_benchmark_control, evaluate_benchmark_iid,
+    evaluate_benchmark_snis,
+};
 pub use error::MonteCarloError;
 pub use stats::{
     MonteCarloEstimate, effective_sample_size, normal_cdf_fast, normal_inv_cdf_fast,

@@ -23,6 +23,7 @@ impl PredictorMode {
 }
 
 impl scientific_metadata::theory::TheoryDescribable for LossLandscapeTool {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn theory_description(&self) -> String {
         if self.surface == LandscapeSurface::LinearMse {
             format!(

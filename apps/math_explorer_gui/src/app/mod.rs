@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub mod data_bus;
 pub mod dataflow_bus;
 pub mod domain_bar;
@@ -489,7 +490,6 @@ impl eframe::App for MathExplorerApp {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         self.save_envelope_to_storage(storage);
     }
-
     fn auto_save_interval(&self) -> std::time::Duration {
         std::time::Duration::from_secs(5)
     }

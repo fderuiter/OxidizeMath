@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! Unsolved inverse `ChallengeMetadata` cards (`quantum_subbarrier_50_split` and
 //! `quantum_double_barrier_resonance`), `#challenge=` state clamping, scoring, and
 //! named observables for [`super::WaveSimulatorTool`].
@@ -72,6 +71,7 @@ impl ActiveWaveChallenge {
 
     /// Parses a registered challenge ID.
     #[must_use]
+    #[verified_engine::verified]
     pub fn from_id(id: &str) -> Option<Self> {
         match id {
             CHALLENGE_QUANTUM_BARRIER_50_SPLIT => Some(Self::Barrier50Split),

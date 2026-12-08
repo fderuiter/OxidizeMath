@@ -1,7 +1,5 @@
 //! Framework-scoped `AudioEngineController`, `<= 20 ms` silence ramp tracking, and WebGL epoch guards.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 #[cfg(target_arch = "wasm32")]
 use super::backend::MuteReason;
 use super::frame::SonificationFrame;
@@ -16,6 +14,7 @@ thread_local! {
     static TEST_FORCE_MUTE_EPOCH: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
+#[verified_engine::verified]
 pub(super) fn current_force_mute_epoch() -> u64 {
     #[cfg(not(test))]
     {

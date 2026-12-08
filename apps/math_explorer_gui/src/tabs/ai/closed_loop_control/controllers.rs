@@ -37,6 +37,7 @@ pub struct DiscreteQController {
 
 impl DiscreteQController {
     /// Constructs a `DiscreteQController` seeded deterministically from `cfg.rng_seed`.
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn new(cfg: &ClosedLoopState) -> Self {
         let alpha = UnitInterval::new(cfg.q_alpha.clamp(0.01, 0.99)).expect("clamped alpha");
         let gamma = UnitInterval::new(cfg.q_gamma.clamp(0.01, 0.999)).expect("clamped gamma");

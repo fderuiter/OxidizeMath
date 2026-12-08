@@ -1,5 +1,6 @@
 //! `window.localStorage` backend implementing [`eframe::Storage`] for the custom WASM runner.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 /// Browser `localStorage` adapter implementing [`eframe::Storage`].
 #[derive(Default)]
 pub(crate) struct WebLocalStorage;

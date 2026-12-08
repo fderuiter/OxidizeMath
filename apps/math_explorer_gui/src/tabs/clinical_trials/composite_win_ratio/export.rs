@@ -4,6 +4,7 @@ use super::cohort::WinRatioPlotMode;
 use super::WinRatioTool;
 use std::fmt::Write as _;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn format_finite_or_inf(val: f64) -> String {
     if val.is_finite() {
         format!("{val:.4}")

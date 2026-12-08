@@ -7,6 +7,7 @@ use super::{
     SandpileViewMode, MIN_SANDPILE_DIM,
 };
 
+#[verified_engine::verified]
 pub(super) fn is_valid_state(s: &SandpileStudioState) -> bool {
     (MIN_SANDPILE_DIM..=MAX_SANDPILE_DIM).contains(&s.grid_size)
         && (1..=64).contains(&s.drops_per_frame)

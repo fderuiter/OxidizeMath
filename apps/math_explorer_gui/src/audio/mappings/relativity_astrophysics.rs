@@ -30,6 +30,7 @@ pub struct GeodesicVoiceSample {
 /// using gravitational clock dilation, [`FourVector::relativistic_doppler_factor`], and
 /// [`synchrotron_power`]. Returns [`SonificationFrame::silent`] when all rays halt at the horizon guard.
 #[must_use]
+#[verified_engine::verified]
 pub fn geodesic_bundle_frame(
     rays: &[GeodesicVoiceSample],
     waveform: WaveformPreset,

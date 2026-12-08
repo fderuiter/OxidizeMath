@@ -52,6 +52,7 @@ pub trait SimulationRunner: Send + 'static {
     #[allow(missing_docs)]
     fn step(&mut self);
     /// Advances one simulation step bounded by an optional cooperative `max_slice` wall-clock budget.
+    #[verified_engine::verified]
     fn step_sliced(&mut self, _max_slice: Option<std::time::Duration>) {
         self.step();
     }

@@ -1,7 +1,5 @@
 //! Deterministic dataset exports and Markdown/CSV superconducting datasheets for `BcsSuperconductivityTool`.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{BcsPlotView, BcsSuperconductivityTool};
 use crate::framework::TraceSeries;
 use std::fmt::Write as _;
@@ -60,6 +58,7 @@ pub(crate) fn collect_export_datasets(
 
 /// Builds active `TraceSeries` corresponding to the selected `BcsPlotView`.
 #[must_use]
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(crate) fn build_active_trace_series(tool: &BcsSuperconductivityTool) -> Vec<TraceSeries> {
     match tool.plot_view {
         BcsPlotView::GapVsTemperature => {

@@ -1,8 +1,6 @@
 //! Bounded lab `.csv` cycling-log parser and Levenberg-Marquardt calibration driver
 //! for [`super::CapacityFadeTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 // [cite:battery_degradation]
 
 use super::CapacityFadeTool;
@@ -60,6 +58,7 @@ fn parse_csv_pair(line: &str) -> Result<Option<[f64; 2]>, String> {
     Ok(Some([x, y]))
 }
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn looks_like_header(line: &str) -> bool {
     line.chars()
         .any(|ch| ch.is_ascii_alphabetic() && ch != 'e' && ch != 'E')

@@ -38,6 +38,7 @@ pub struct WebGpuComputeDispatcher {
 }
 
 impl Default for WebGpuComputeDispatcher {
+    #[verified_engine::verified]
     fn default() -> Self {
         Self::new()
     }

@@ -8,65 +8,14 @@ use eframe::egui;
 use math_explorer::math_kernel::types::flatten_2d_index;
 use math_explorer::pure_math::analysis::pde::wave_2d::masks::clamped_beam_eigenfunction;
 use math_explorer::pure_math::analysis::pde::wave_2d::{
-    analytic_clamped_square_omega, BoundaryMode2D, Wave2DMedium, Wave2DSolver,
+    analytic_clamped_square_omega, bessel_jn, bessel_jn_zero, BoundaryMode2D, Wave2DMedium,
+    Wave2DSolver,
 };
 
 use super::{ChladniWaveTankState, ChladniWaveTankTool, TankPreset, FREQ_MAX, FREQ_MIN, GRID_SIZE};
 use crate::accessibility::AccessibleHoverText;
 
 const DRUM_RADIUS_NORM: f64 = 0.45;
-
-/// Roots $j_{m, n}$ of $J_m(x) = 0$ for azimuthal order $m \in 0..6$ and radial root $n \in 1..=6$.
-const BESSEL_J_ZEROS: [[f64; 6]; 6] = [
-    [
-        2.404_825_557_7,
-        5.520_078_110_3,
-        8.653_727_912_9,
-        11.791_534_439_0,
-        14.930_917_708_5,
-        18.071_063_967_9,
-    ],
-    [
-        3.831_705_970_2,
-        7.015_586_669_8,
-        10.173_468_135_1,
-        13.323_691_936_3,
-        16.470_630_050_9,
-        19.615_858_510_5,
-    ],
-    [
-        5.135_622_301_8,
-        8.417_244_140_4,
-        11.619_841_172_1,
-        14.795_951_782_4,
-        17.959_819_495_0,
-        21.116_997_053_0,
-    ],
-    [
-        6.380_161_895_9,
-        9.761_023_130_0,
-        13.015_200_721_7,
-        16.223_466_160_3,
-        19.409_415_226_4,
-        22.582_729_593_1,
-    ],
-    [
-        7.588_342_434_5,
-        11.064_709_488_5,
-        14.372_536_671_6,
-        17.615_966_049_8,
-        20.826_932_957_0,
-        24.019_019_524_8,
-    ],
-    [
-        8.771_483_816_0,
-        12.338_604_197_2,
-        15.700_174_079_7,
-        18.980_133_875_2,
-        22.217_799_896_6,
-        25.430_340_702_2,
-    ],
-];
 
 pub(crate) fn default_mode_for_preset(preset: TankPreset) -> (usize, usize) {
     match preset {
@@ -77,22 +26,7 @@ pub(crate) fn default_mode_for_preset(preset: TankPreset) -> (usize, usize) {
 }
 
 pub(crate) fn bessel_j_zero(m: usize, n: usize) -> f64 {
-    let m_idx = m.min(BESSEL_J_ZEROS.len() - 1);
-    let n_idx = n.saturating_sub(1).min(BESSEL_J_ZEROS[0].len() - 1);
-    BESSEL_J_ZEROS[m_idx][n_idx]
-}
-
-/// Evaluates $J_m(x) = \frac{1}{\pi}\int_0^\pi \cos(m\tau - x\sin\tau)\,d\tau$ via 48-point midpoint quadrature.
-fn bessel_j(m: usize, x: f64) -> f64 {
-    const STEPS: usize = 48;
-    let d_tau = PI / (STEPS as f64);
-    let m_f = m as f64;
-    let mut sum = 0.0_f64;
-    for k in 0..STEPS {
-        let tau = ((k as f64) + 0.5) * d_tau;
-        sum += (m_f * tau - x * tau.sin()).cos();
-    }
-    sum / (STEPS as f64)
+    bessel_jn_zero(m.min(5), n.clamp(1, 6))
 }
 
 fn domain_length(dx: f64) -> f64 {
@@ -174,7 +108,7 @@ pub(crate) fn eigenmode_sample(
         }
         let j_mn = bessel_j_zero(mc, nc);
         let theta = dy.atan2(dx);
-        return 0.55 * bessel_j(mc, j_mn * r_norm) * ((mc as f64) * theta).cos();
+        return 0.55 * bessel_jn(mc, j_mn * r_norm) * ((mc as f64) * theta).cos();
     }
     match state.boundary {
         BoundaryMode2D::Clamped => clamped_square_sample(mc, nc, xn, yn),

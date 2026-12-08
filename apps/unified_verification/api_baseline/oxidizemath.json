@@ -473,6 +473,9 @@
       "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: imaging } }"
     },
     {
+      "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: imrt_plan } }"
+    },
+    {
       "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: optical_motion } }"
     },
     {
@@ -585,6 +588,9 @@
     },
     {
       "signature": "pub use math_commons :: constants"
+    },
+    {
+      "signature": "pub use math_commons :: geometry"
     },
     {
       "signature": "pub use math_commons :: math_kernel"

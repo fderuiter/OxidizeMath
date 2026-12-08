@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::counterfactual::step_bloch_rotating_frame;
 use crate::async_sim::{
     CheckpointParams, CheckpointPayload, SimCommand, SimulationRunner, StateSnapshot,
@@ -22,6 +20,7 @@ pub const MAX_MRI_STEPS_PER_FRAME: usize = 100;
 
 /// Sanitizes an MRI `time_scale` value into `1.0..=100.0`, defaulting non-finite inputs to `1.0`.
 #[must_use]
+#[verified_engine::verified]
 pub fn sanitize_mri_time_scale(time_scale: f64) -> f64 {
     if time_scale.is_finite() {
         time_scale.clamp(MIN_MRI_TIME_SCALE, MAX_MRI_TIME_SCALE)

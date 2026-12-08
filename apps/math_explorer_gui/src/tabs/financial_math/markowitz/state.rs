@@ -15,6 +15,7 @@ struct MarkowitzFrontierState {
 }
 
 impl MarkowitzFrontierTool {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub(super) fn collect_observables(&self) -> Vec<(&'static str, f64)> {
         let mut obs = vec![("asset_count", self.expected_returns.len() as f64)];
         if let Some(gmv) = self.con_gmv {

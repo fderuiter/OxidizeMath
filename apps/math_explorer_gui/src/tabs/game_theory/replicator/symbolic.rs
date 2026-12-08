@@ -1,7 +1,5 @@
 //! Symbolic AST bytecode payoff matrix evaluation for [`super::ReplicatorDynamicsTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::ReplicatorDynamicsTool;
 use crate::framework::math_input::{
     MathExpressionInputBar, ParameterSliderBank, MAX_SYNTHESIZED_PARAMS,
@@ -11,6 +9,7 @@ use std::collections::BTreeSet;
 
 pub(super) type SymbolicGrid = (Vec<Vec<MathExpressionInputBar>>, Vec<Vec<Expr>>);
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(super) fn build_static_symbolic_grid(formulas: &[&[&str]]) -> SymbolicGrid {
     let mut bars = Vec::with_capacity(formulas.len());
     let mut exprs = Vec::with_capacity(formulas.len());

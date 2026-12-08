@@ -1,5 +1,6 @@
 //! Headless browser `#[wasm_bindgen_test]` suite for multi-pane `WorkspaceDataBus` coupling.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{MathExplorerApp, SharedGraph, SharedNode, ViewportLayout};
 use crate::app::data_bus::{publish_shared_graph, read_epidemic_trace};
 use crate::framework::InteractiveTool;

@@ -1,5 +1,6 @@
 //! UI controls, Efficient Frontier plot, optimal allocation bar chart, and exports for [`super::MarkowitzFrontierTool`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::MarkowitzFrontierTool;
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
 use crate::app::SemanticPalette;

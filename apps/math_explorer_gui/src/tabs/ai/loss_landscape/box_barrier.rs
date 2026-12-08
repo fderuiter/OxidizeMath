@@ -1,5 +1,6 @@
 //! Optional 2D hyper-rectangle box-constraint barrier $[w_{\min}, w_{\max}] \times [b_{\min}, b_{\max}]$
 //! for [`super::LossLandscapeTool`] projecting racer particles via [`project_box_in_place`].
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:pure_math]
 
 use super::arena::ParticleArena;

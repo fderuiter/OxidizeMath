@@ -109,6 +109,7 @@ pub enum VolumetricSplatPreset {
 
 impl VolumetricSplatPreset {
     /// Returns `true` when set to the default 8-splat canonical scene.
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn is_canonical(&self) -> bool {
         matches!(self, Self::Canonical)
     }

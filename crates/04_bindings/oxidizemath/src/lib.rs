@@ -41,7 +41,7 @@ pub use engine_pde;
 pub use engine_spectral;
 pub use engine_symbolic;
 pub use math_commons::{
-    ast, constants, math_kernel, poi, primitives, registry, series, stochastic, wigner,
+    ast, constants, geometry, math_kernel, poi, primitives, registry, series, stochastic, wigner,
 };
 pub use math_memory;
 pub use math_rng;
@@ -133,8 +133,8 @@ pub mod physics {
     /// Medical physics, dosimetry, optical motion, and clinical respiratory gating.
     pub mod medical {
         pub use ::domain_physics::physics::medical::{
-            GatingError, accelerator, calibration, dose, evaluation, imaging, optical_motion,
-            optimization, signal, thermodynamics,
+            GatingError, accelerator, calibration, dose, evaluation, imaging, imrt_plan,
+            optical_motion, optimization, signal, thermodynamics,
         };
         /// Clinical respiratory beam gating and (with `engineering`) RF/mmWave radar solvers.
         pub mod radar_gating {

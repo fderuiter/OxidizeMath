@@ -1,5 +1,6 @@
 //! Accessibility, shortcut registration, and button sizing helpers for [`super::PlaybackTransport`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::PlaybackAction;
 use crate::accessibility::{mark_tooltip_announced, AccessibleHoverText};
 use crate::async_sim::TimelineMetadata;

@@ -32,6 +32,8 @@ pub mod dose;
 pub mod evaluation;
 /// CT Hounsfield-unit conversion and medical image reconstruction helpers.
 pub mod imaging;
+/// 4-beam coplanar IMRT inverse planning and 4D respiratory tissue-shift dosimetry.
+pub mod imrt_plan;
 /// Stereoscopic optical surface-guided radiotherapy (SGRT) respiratory motion tracking.
 pub mod optical_motion;
 pub mod optimization;

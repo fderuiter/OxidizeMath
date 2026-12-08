@@ -101,6 +101,8 @@ pub mod rendering;
 pub mod sh;
 /// Core `Gaussian3D`, `Gaussian2D`, and `Scene` data structures.
 pub mod structs;
+/// Zero-allocation volumetric `Gaussian3D` extraction from 3D scalar voxel slices.
+pub mod volumetric;
 
 pub use backward::{
     Gaussian2DGradient, Gaussian3DGradient, blend_gaussians_backward,

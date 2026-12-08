@@ -1,5 +1,6 @@
 //! 2D Two-Phase Simplex Linear Programming tool (`LpSimplexTool`) with Bland's anti-cycling
 //! pivot trajectory, feasible polytope shading, active constraints, and dual shadow prices.
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:pure_math]
 
 use super::clip_polygon_le;

@@ -1,6 +1,7 @@
 //! Multi-pass `@compute` command encoders (`cs_pulse`, `cs_main`, `cs_extract`) and
 //! `442,368`-byte `MAP_READ` staging copy helpers for [`super::ResidentGpuWorkspace`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::super::super::{
     compute_workgroup_counts, GpuExtractSpec, WebGpuDispatchSpec, WebGpuFormulaStepSpec,
     WebGpuQuantumStepSpec, WebGpuTuringStepSpec, MAX_PULSES_PER_SUBMIT, MAX_STAGING_READBACK_BYTES,

@@ -34,6 +34,7 @@ impl TwinSliceBudget {
 
     /// Splits an arbitrary cooperative frame `total_budget` into two equal half-budgets.
     #[must_use]
+    #[verified_engine::verified]
     pub fn from_total(total_budget: Duration) -> Self {
         Self {
             total_budget,

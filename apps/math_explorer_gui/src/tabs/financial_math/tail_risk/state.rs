@@ -16,6 +16,7 @@ struct TailRiskState {
 }
 
 impl TailRiskDrawdownTool {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub(super) fn collect_observables(&self) -> Vec<(&'static str, f64)> {
         if let Some(s) = self.summary {
             vec![

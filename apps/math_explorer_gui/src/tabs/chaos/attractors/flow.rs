@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::framework::{CoupledExpressionBank, MAX_SYNTHESIZED_PARAMS};
 use math_commons::ast::CompiledExpr;
 use math_explorer::pure_math::analysis::ode::{OdeSystem, RungeKutta4, Solver};
@@ -36,6 +34,7 @@ pub struct CompiledFlowJob {
 impl CompiledFlowJob {
     /// Snapshots the synchronized bytecode triple and parameter array from a [`CoupledExpressionBank`].
     #[must_use]
+    #[verified_engine::verified]
     pub fn from_bank(bank: &CoupledExpressionBank) -> Self {
         let compiled = bank.active_compiled();
         let (params, param_len) = bank.inline_params();

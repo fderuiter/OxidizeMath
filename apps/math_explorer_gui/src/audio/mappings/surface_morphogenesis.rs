@@ -5,6 +5,7 @@ use crate::audio::frame::{clamp_freq_hz, SonificationFrame, VoiceSpec, WaveformP
 /// Maps surface morphogen spatial variance, activator mean, mean-curvature shift, and buckling RMS
 /// into a zero-allocation stereo polyphonic [`SonificationFrame`].
 #[must_use]
+#[verified_engine::verified]
 pub fn surface_morphogenesis_frame(
     morphogen_variance: f64,
     activator_mean: f64,

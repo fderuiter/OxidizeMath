@@ -1,7 +1,5 @@
 //! Deterministic dataset exports and Markdown/CSV thermodynamic datasheets for `QuantumStatsPhononTool`.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{QuantumPhononView, QuantumStatsPhononTool};
 use crate::framework::TraceSeries;
 use std::fmt::Write as _;
@@ -72,6 +70,7 @@ pub(crate) fn collect_export_datasets(
 
 /// Builds active `TraceSeries` corresponding to the selected `QuantumPhononView`.
 #[must_use]
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(crate) fn build_active_trace_series(tool: &QuantumStatsPhononTool) -> Vec<TraceSeries> {
     match tool.plot_view {
         QuantumPhononView::QuantumOccupancy => {

@@ -17,7 +17,7 @@ mod tests;
 
 pub use crate::series::{PointSeries, Sample2D};
 #[cfg(feature = "alloc")]
-pub use extrema::{LinePoiScan, detect_local_extrema, scan_line_pois};
+pub use extrema::{LinePoiScan, count_prominent_peaks, detect_local_extrema, scan_line_pois};
 pub use extrema::{detect_local_extrema_into, parabolic_vertex, peak_extremum};
 pub use interp::{closest_threshold_crossing, threshold_crossings_into, y_at_x_into};
 #[cfg(feature = "alloc")]

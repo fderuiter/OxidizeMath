@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::theme::ThemeMode;
 use eframe::egui::{self, Color32};
 

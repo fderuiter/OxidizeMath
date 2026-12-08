@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::turbulence_atlas::{TurbulenceCartographer, TURBULENCE_ATLAS_AXIS_PAIRS};
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use eframe::egui;

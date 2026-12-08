@@ -1,5 +1,6 @@
 use crate::framework::{ExportFormat, ExportStatusSeverity, SimulationFramework};
 
+#[verified_engine::verified]
 pub(super) fn count_rfc4180_fields(line: &str) -> usize {
     let mut fields = 1usize;
     let mut in_quotes = false;

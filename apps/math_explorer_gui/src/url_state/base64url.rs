@@ -4,6 +4,7 @@ const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx
 
 /// Encodes arbitrary bytes as unpadded URL-safe Base64 (RFC 4648 §5).
 #[must_use]
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub fn encode(input: &[u8]) -> String {
     if input.is_empty() {
         return String::new();

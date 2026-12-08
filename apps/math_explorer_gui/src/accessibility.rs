@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 /// AccessKit-to-DOM overlay projection and action-request bridge.
 pub mod dom_overlay;
 #[cfg(target_arch = "wasm32")]

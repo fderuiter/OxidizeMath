@@ -98,6 +98,7 @@ fn top_four_mode_indices(mags: &[f64; NUM_HARMONICS]) -> [usize; 4] {
 }
 
 #[inline]
+#[verified_engine::verified]
 fn wrap_angle_pi(angle: f64) -> f64 {
     (angle + PI).rem_euclid(TAU) - PI
 }

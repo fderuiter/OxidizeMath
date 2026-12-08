@@ -20,6 +20,7 @@ pub const DEFAULT_PERTURBATION_DELTA: f64 = 1e-5;
 
 /// Clamps positive state perturbations to `[1e-8, 1.0]` while preserving `0.0` for exact parity runs.
 #[must_use]
+#[verified_engine::verified]
 pub fn sanitize_perturbation_delta(delta: f64) -> f64 {
     if !delta.is_finite() || delta <= 0.0 {
         0.0

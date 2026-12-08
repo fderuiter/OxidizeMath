@@ -1,7 +1,5 @@
 //! Starter gallery preset registrations for [`super::MorphogenesisTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use math_commons::math_kernel::types::flatten_2d_index;
 
 /// JSON preset envelope for Gray-Scott Mitosis reaction-diffusion.
@@ -70,6 +68,7 @@ pub const PRESET_GRAY_SCOTT_SOLITONS: &str = r#"{
   }
 }"#;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn generate_hybrid_turing_mask_preset() -> &'static str {
     static HYBRID_PRESET: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     HYBRID_PRESET

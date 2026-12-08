@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::*;
 use crate::framework::shader_foundry::{bind_complex_shader_params, validate_complex_shader_vars};
 use crate::framework::MAX_SYNTHESIZED_PARAMS;
@@ -7,6 +5,7 @@ use math_commons::ast::{LexError, MAX_EXPR_BYTES};
 use math_commons::math_kernel::colormap::ShaderPalette;
 use std::collections::BTreeMap;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(super) fn reject_invalid_formula(err: impl std::fmt::Display) -> String {
     let msg = format!(
         "Invalid complex mapping formula: {err}. Simplify or fix the expression and retry."

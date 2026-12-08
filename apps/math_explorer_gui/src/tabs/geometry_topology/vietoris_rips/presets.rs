@@ -80,6 +80,7 @@ pub struct GeneratorDescriptor {
 }
 
 impl Default for GeneratorDescriptor {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         Self {
             preset: ShapePreset::Annulus,

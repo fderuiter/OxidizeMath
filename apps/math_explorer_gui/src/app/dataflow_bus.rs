@@ -237,6 +237,7 @@ impl ScalarField2DPayload {
 }
 
 /// Returns the stream kind emitted by `tool_id`, if it acts as a bus producer.
+#[verified_engine::verified]
 pub fn tool_produced_stream(tool_id: Option<&str>) -> Option<DataflowStreamKind> {
     match tool_id {
         Some("GraphEditorTool") => Some(DataflowStreamKind::GraphTopology),

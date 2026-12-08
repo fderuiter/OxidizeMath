@@ -1,8 +1,6 @@
 //! Cohort CSV/TSV parsing, hierarchical tier evaluation, table formatting, and local file I/O
 //! helpers for [`super::win_ratio_workbench::WinRatioWorkbenchTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use std::sync::mpsc::{channel, Receiver};
 
 use crate::web_io::{
@@ -83,6 +81,7 @@ pub struct TierSpec {
 impl TierSpec {
     /// Constructs a new tier specification.
     #[must_use]
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn new(label: &str, kind: TierComparatorKind, threshold: f64) -> Self {
         Self {
             label: label.to_string(),

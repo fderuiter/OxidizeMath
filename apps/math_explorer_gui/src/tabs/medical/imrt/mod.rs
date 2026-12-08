@@ -1,7 +1,5 @@
 //! Preallocated 4-beam IMRT inverse planning and 4D respiratory-gated dosimetry workspace.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 pub mod contours;
 pub mod motion;
 pub mod state;
@@ -14,10 +12,11 @@ use contours::{
     compute_isodose_dice, decode_bool_mask_rle, encode_bool_mask_rle, mask_centroid_cm,
     paint_contour_stroke, rebuild_indices_from_masks, reset_circular_contours, RleMaskRuns,
 };
-use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::nalgebra::DVector;
-use math_explorer::physics::medical::dose::kernel::{DoseKernel, ExponentialKernel};
-use math_explorer::physics::medical::optimization::{calculate_cost, update_weights};
+pub use math_explorer::physics::medical::imrt_plan::voxel_coord_cm;
+use math_explorer::physics::medical::imrt_plan::{
+    one_step_imrt_weight_hint, populate_imrt_beams_and_cost, summarize_imrt_dose, ImrtPlanParams,
+};
 use motion::{accumulate_4d_step_in_place, DoseAccumBuffers, Imrt4dTracker};
 
 /// IMRT phantom grid dimension (`64 x 64 = 4,096` voxels).
@@ -28,10 +27,6 @@ pub const IMRT_VOXEL_COUNT: usize = IMRT_GRID_DIM * IMRT_GRID_DIM;
 pub const IMRT_PHANTOM_SIZE_CM: f64 = 20.0;
 /// Number of coplanar IMRT photon beams.
 pub const IMRT_BEAM_COUNT: usize = 4;
-
-const IMRT_SAD_CM: f64 = 14.0;
-const IMRT_BEAM_SIGMA_CM: f64 = 1.85;
-const IMRT_ISOCENTER_GY_PER_WEIGHT: f64 = 10.0;
 
 /// Tumor target (`PTV`) center `(0.0, 0.0)` cm.
 pub const IMRT_TUMOR_CENTER: [f64; 2] = [0.0, 0.0];
@@ -96,6 +91,7 @@ pub struct ImrtWorkspace {
 static BASE_J: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
 
 impl Default for ImrtWorkspace {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         let mut tumor_indices = Vec::with_capacity(IMRT_VOXEL_COUNT);
         let mut organ_indices = Vec::with_capacity(IMRT_VOXEL_COUNT);
@@ -128,14 +124,6 @@ impl Default for ImrtWorkspace {
             },
         }
     }
-}
-
-/// Converts a `0..64` grid index to physical phantom coordinates in `[-10.0, 10.0]` cm.
-#[inline]
-#[must_use]
-pub fn voxel_coord_cm(index: usize) -> f64 {
-    let step = IMRT_PHANTOM_SIZE_CM / IMRT_GRID_DIM as f64;
-    (index as f64 + 0.5) * step - 0.5 * IMRT_PHANTOM_SIZE_CM
 }
 
 impl ImrtWorkspace {
@@ -270,43 +258,19 @@ impl ImrtWorkspace {
         prescription_gy: f64,
         oar_limit_gy: f64,
     ) -> f64 {
-        let clean_beta = beta.clamp(0.01, 5.0);
-        let amp = IMRT_ISOCENTER_GY_PER_WEIGHT
-            * IMRT_SAD_CM
-            * IMRT_SAD_CM
-            * (clean_beta * IMRT_SAD_CM).exp();
-        let kernel = ExponentialKernel::new(amp, clean_beta);
-        self.dose_vec.fill(0.0);
-        for b in 0..IMRT_BEAM_COUNT {
-            let (sin_t, cos_t) = angles_deg[b].to_radians().sin_cos();
-            let (src_x, src_y, w_b) = (
-                IMRT_SAD_CM * cos_t,
-                IMRT_SAD_CM * sin_t,
-                weights[b].max(0.0),
-            );
-            for y in 0..IMRT_GRID_DIM {
-                let py = voxel_coord_cm(y);
-                for x in 0..IMRT_GRID_DIM {
-                    let px = voxel_coord_cm(x);
-                    let r_src = ((px - src_x).hypot(py - src_y)).max(2.0);
-                    let depth_term = kernel.value_at(r_src).unwrap_or(0.0);
-                    let d_perp = -px * sin_t + py * cos_t;
-                    let lat_term = (-0.5 * (d_perp / IMRT_BEAM_SIGMA_CM).powi(2)).exp();
-                    let unit_val = depth_term * lat_term;
-                    let idx = flatten_2d_index(x, y, IMRT_GRID_DIM);
-                    self.unit_beams[b][idx] = unit_val;
-                    self.dose_vec[idx] += w_b * unit_val;
-                }
-            }
-        }
-        calculate_cost(
-            &self.dose_vec,
-            &self.tumor_indices,
-            &self.organ_indices,
+        let params = ImrtPlanParams {
+            angles_deg: *angles_deg,
+            weights: *weights,
+            beta,
             prescription_gy,
             oar_limit_gy,
-            IMRT_COST_ALPHA,
-            IMRT_COST_BETA_OAR,
+        };
+        populate_imrt_beams_and_cost(
+            &params,
+            &self.tumor_indices,
+            &self.organ_indices,
+            &mut self.unit_beams,
+            &mut self.dose_vec,
         )
     }
 
@@ -351,54 +315,22 @@ impl ImrtWorkspace {
     }
 
     fn summarize(&self, cost_j: f64, oar_limit_gy: f64) -> ImrtSummary {
-        let mut tumor_sum = 0.0;
-        let mut tumor_min = f64::INFINITY;
-        let mut tumor_max = 0.0_f64;
-        for &idx in &self.tumor_indices {
-            let d = self.dose_vec[idx];
-            tumor_sum += d;
-            tumor_min = tumor_min.min(d);
-            tumor_max = tumor_max.max(d);
-        }
-        let tumor_mean_gy = if self.tumor_indices.is_empty() {
-            tumor_min = 0.0;
-            0.0
-        } else {
-            tumor_sum / self.tumor_indices.len() as f64
-        };
-        let mut oar_max = (0.0_f64, IMRT_OAR_CENTER);
-        for &idx in &self.organ_indices {
-            let d = self.dose_vec[idx];
-            if d > oar_max.0 {
-                oar_max = (
-                    d,
-                    [
-                        voxel_coord_cm(idx % IMRT_GRID_DIM),
-                        voxel_coord_cm(idx / IMRT_GRID_DIM),
-                    ],
-                );
-            }
-        }
-        let mut global_max = (0.0_f64, [0.0_f64, 0.0_f64]);
-        for y in 0..IMRT_GRID_DIM {
-            for x in 0..IMRT_GRID_DIM {
-                let d = self.dose_vec[flatten_2d_index(x, y, IMRT_GRID_DIM)];
-                if d > global_max.0 {
-                    global_max = (d, [voxel_coord_cm(x), voxel_coord_cm(y)]);
-                }
-            }
-        }
+        let metrics = summarize_imrt_dose(
+            self.dose_vec.as_slice(),
+            &self.tumor_indices,
+            &self.organ_indices,
+        );
         let j_base = self.baseline_cost_j.max(1e-6);
         let score = (100.0 * (1.0 - cost_j / j_base)).clamp(0.0, 100.0);
         ImrtSummary {
             cost_j,
             baseline_cost_j: j_base,
-            tumor_mean_gy,
-            tumor_min_max_gy: (tumor_min, tumor_max),
-            oar_max_gy: oar_max,
-            global_max_gy: global_max,
+            tumor_mean_gy: metrics.tumor_mean_gy,
+            tumor_min_max_gy: (metrics.tumor_min_gy, metrics.tumor_max_gy),
+            oar_max_gy: metrics.oar_max_gy,
+            global_max_gy: metrics.global_max_gy,
             score,
-            passed: oar_max.0 <= oar_limit_gy && cost_j <= 0.15 * j_base,
+            passed: metrics.oar_max_gy.0 <= oar_limit_gy && cost_j <= 0.15 * j_base,
         }
     }
 
@@ -410,32 +342,20 @@ impl ImrtWorkspace {
         prescription_gy: f64,
         oar_limit_gy: f64,
     ) -> [f64; IMRT_BEAM_COUNT] {
-        let mut grad = [0.0_f64; IMRT_BEAM_COUNT];
-        let mut diag_hess = 1e-6_f64;
-        for (b, grad_slot) in grad.iter_mut().enumerate() {
-            let beam_k = &self.unit_beams[b];
-            let (mut g_b, mut h_b) = (0.0, 0.0);
-            for &idx in &self.tumor_indices {
-                let k_bi = beam_k[idx];
-                g_b += 2.0 * IMRT_COST_ALPHA * (self.dose_vec[idx] - prescription_gy) * k_bi;
-                h_b += 2.0 * IMRT_COST_ALPHA * k_bi * k_bi;
-            }
-            for &idx in &self.organ_indices {
-                let (d_i, k_bi) = (self.dose_vec[idx], beam_k[idx]);
-                if d_i > oar_limit_gy {
-                    g_b += 2.0 * IMRT_COST_BETA_OAR * (d_i - oar_limit_gy) * k_bi;
-                }
-                h_b += 2.0 * IMRT_COST_BETA_OAR * k_bi * k_bi;
-            }
-            *grad_slot = g_b;
-            diag_hess = diag_hess.max(h_b);
-        }
-        let updated = update_weights(
-            &DVector::from_column_slice(weights),
-            &DVector::from_column_slice(&grad),
-            0.65 / diag_hess,
-        );
-        std::array::from_fn(|b| updated[b].clamp(0.0, 10.0))
+        let params = ImrtPlanParams {
+            angles_deg: [0.0; IMRT_BEAM_COUNT],
+            weights: *weights,
+            beta: CHALLENGE_IMRT_BETA,
+            prescription_gy,
+            oar_limit_gy,
+        };
+        one_step_imrt_weight_hint(
+            &self.unit_beams,
+            self.dose_vec.as_slice(),
+            &self.tumor_indices,
+            &self.organ_indices,
+            &params,
+        )
     }
 
     /// Synchronizes `CalloutManager` overlays for the tumor target and OAR peak dose.

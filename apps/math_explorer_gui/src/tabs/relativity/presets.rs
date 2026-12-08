@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Curated starter presets, guided story tour, and playable AST goal challenges for General Relativity.
 
 use crate::framework::CalloutSpec;
@@ -7,6 +5,7 @@ use crate::starter_gallery::{
     GoalChallengeMetadata, PresetStoryMetadata, StarterPresetMetadata, StoryStep,
 };
 
+#[verified_engine::verified]
 const fn pin(
     tag: &'static str,
     target_point: [f64; 2],

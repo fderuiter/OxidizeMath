@@ -1,7 +1,5 @@
 //! Validated state schema, enums, and bounded hex bitmask serialization for [`super::tool::MriKSpaceScannerTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{KSPACE_DIM, KSPACE_LEN};
 use crate::framework::ToolStateBounds;
 use serde::{Deserialize, Serialize};
@@ -156,6 +154,7 @@ pub struct MriKSpaceScannerState {
 }
 
 impl Default for MriKSpaceScannerState {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         Self {
             tr_s: 1.5,

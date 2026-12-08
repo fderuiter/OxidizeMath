@@ -1,5 +1,6 @@
 //! Accessible Minsky counter-machine state-transition graph canvas.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
 use crate::app::SemanticPalette;
 use eframe::egui;

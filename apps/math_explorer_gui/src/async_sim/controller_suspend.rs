@@ -1,5 +1,6 @@
 //! Visibility suspension primitives for [`super::SimulationController`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(not(target_arch = "wasm32"))]

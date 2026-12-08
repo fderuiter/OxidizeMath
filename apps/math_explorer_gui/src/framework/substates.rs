@@ -1,5 +1,6 @@
 //! Encapsulated sub-component structs owned by [`super::SimulationFramework`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::atlas_host::FrameworkAtlasHost;
 use super::counterfactual::CounterfactualBranchEngine;
 use super::export_gif_job::FrameworkGifJob;

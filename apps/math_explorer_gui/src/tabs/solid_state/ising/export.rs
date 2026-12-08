@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::async_sim::SimulationRunner;
 use crate::framework::{ExportCell, ExportTable};
 use math_commons::math_kernel::types::flatten_2d_index;
@@ -7,6 +5,7 @@ use math_commons::math_kernel::types::flatten_2d_index;
 use super::IsingModelTool;
 
 impl IsingModelTool {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn build_observables_table(&self) -> ExportTable {
         let headers = vec![
             "temperature".to_string(),

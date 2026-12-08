@@ -93,6 +93,9 @@
   ],
   "engine_spectral:src/discrete_fft.rs": [
     {
+      "signature": "impl FastFourierTransform { pub fn forward_in_place (& mut self , _ : & mut [Complex64]) -> Result < () , TransformError > }"
+    },
+    {
       "signature": "impl FastFourierTransform { pub fn new () -> Self }"
     },
     {

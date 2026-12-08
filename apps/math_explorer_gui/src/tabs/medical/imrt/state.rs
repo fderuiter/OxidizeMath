@@ -1,8 +1,6 @@
 //! Serializable `DoseState` with optional RLE PTV/OAR contour masks, `URL_JSON_BOUNDS`
 //! compliance, and `imrt_oar_sparing` inverse challenge clamping.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{
     BASELINE_IMRT_ANGLES_DEG, BASELINE_IMRT_WEIGHTS, CHALLENGE_IMRT_BETA,
     CHALLENGE_IMRT_OAR_LIMIT_GY, CHALLENGE_IMRT_OAR_SPARING, CHALLENGE_IMRT_PRESCRIPTION_GY,
@@ -112,6 +110,7 @@ impl DoseState {
     pub const STATE_BOUNDS: ToolStateBounds = ToolStateBounds::new(4_096, 8, 2_048);
 
     /// Validates finiteness, physical parameter ranges, and RLE contour lengths.
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn validate(&self) -> Result<(), String> {
         if !self.amplitude.is_finite() || !(0.1..=10.0).contains(&self.amplitude) {
             return Err(format!("amplitude out of [0.1, 10.0]: {}", self.amplitude));

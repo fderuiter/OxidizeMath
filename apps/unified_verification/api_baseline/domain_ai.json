@@ -558,6 +558,26 @@
       "signature": "pub struct Scene"
     }
   ],
+  "domain_ai:src/ai/gaussian_splatting/volumetric.rs": [
+    {
+      "signature": "pub fn extract_voxel_splats_into (_ : & VoxelGridView < '_ > , _ : VolumetricExtractParams , _ : & mut Vec < Gaussian3D > , _ : & mut Vec < f64 > ,)"
+    },
+    {
+      "signature": "pub fn map_volumetric_splat_color (_ : f32 , _ : f64 , _ : bool) -> Vector3 < f64 >"
+    },
+    {
+      "signature": "pub fn rotation_from_normal (_ : [f64 ; 3]) -> UnitQuaternion < f64 >"
+    },
+    {
+      "signature": "pub struct VolumeCutFilter"
+    },
+    {
+      "signature": "pub struct VolumetricExtractParams"
+    },
+    {
+      "signature": "pub struct VoxelGridView < 'a >"
+    }
+  ],
   "domain_ai:src/ai/grpo/controller.rs": [
     {
       "signature": "impl GrpoController { pub const fn new_untrained () -> Self }"

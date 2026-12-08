@@ -1,5 +1,6 @@
 //! UI controls, `egui_plot` polytope & Simplex pivot-path rendering, `TheoryDescribable`,
 //! and starter presets for [`super::lp_tool::LpSimplexTool`].
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:pure_math]
 
 use super::clip_line_to_box;

@@ -69,6 +69,7 @@ pub struct BiochemicalDynamicsState {
 }
 
 impl Default for BiochemicalDynamicsState {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         Self {
             view: KineticsPlotView::CoupledSplit,

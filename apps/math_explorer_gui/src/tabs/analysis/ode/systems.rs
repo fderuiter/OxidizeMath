@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! ODE model definitions and compiled planar/coupled evaluation helpers.
 
 pub use super::custom_spec::{default_coupled_ode_bank, CustomOdeSpec};
@@ -17,6 +15,7 @@ use std::hash::{Hash, Hasher};
 pub(super) struct CustomOdeContext<'a>(pub(super) Option<&'a CustomOdeSpec>);
 
 impl Hash for CustomOdeContext<'_> {
+    #[verified_engine::verified]
     fn hash<H: Hasher>(&self, state: &mut H) {
         match self.0 {
             None => 0_u8.hash(state),

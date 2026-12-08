@@ -426,10 +426,12 @@ fn record_unverified_module_violation(
     report: &mut TraceabilityReport,
 ) {
     let unopted_funcs = visitor.total_funcs.saturating_sub(visitor.opted_out_funcs);
+    let is_gui_src = file.replace('\\', "/").contains("math_explorer_gui/src/");
+    let cite_suppressed = !is_gui_src && !visitor.verified_modules.is_empty();
     if crate::ast_visitor::is_dedicated_test_path(std::path::Path::new(file))
         || unopted_funcs == 0
         || visitor.verified_funcs > 0
-        || !visitor.verified_modules.is_empty()
+        || cite_suppressed
         || visitor.opted_out
     {
         return;

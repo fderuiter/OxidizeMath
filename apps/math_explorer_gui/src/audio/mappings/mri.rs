@@ -67,6 +67,7 @@ pub struct MriKSpaceAudioInput {
 
 /// Maps rotating-frame Bloch magnetization $(M_x, M_y, M_z)$, $B$-field, and `detuning_hz` to audio.
 #[must_use]
+#[verified_engine::verified]
 pub fn mri_bloch_frame(
     magnetization: Vector3<f64>,
     m0: f64,

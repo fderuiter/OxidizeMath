@@ -114,6 +114,7 @@ const SHEPP_LOGAN_ELLIPSES: [EllipseSpec; 10] = [
 /// tips recovered longitudinal magnetization by $90^\circ$ into the transverse plane, and
 /// integrates transverse $T_2$ decay over `te_s`.
 #[must_use]
+#[verified_engine::verified]
 pub fn spin_echo_weight_from_bloch(rho: f64, t1: f64, t2: f64, tr_s: f64, te_s: f64) -> f64 {
     let safe_t1 = t1.max(0.01);
     let safe_t2 = t2.max(0.002);

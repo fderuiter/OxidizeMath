@@ -26,6 +26,7 @@ pub(super) enum KineticsRunner {
 }
 
 impl KineticsRunner {
+    #[verified_engine::verified]
     pub(super) fn u(&self) -> &[f64] {
         match self {
             Self::Schnakenberg(sys) => sys.u(),

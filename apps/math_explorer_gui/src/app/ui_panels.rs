@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #[cfg(any(not(target_os = "macos"), test))]
 #[path = "ui_viewport_menus.rs"]
 mod viewport_menus;

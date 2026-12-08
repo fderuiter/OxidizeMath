@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Stack-resident seismic crackle and modal resonance sonification for Abelian sandpile avalanches.
 
 use crate::audio::frame::{
@@ -10,6 +8,7 @@ use crate::audio::frame::{
 /// normalized avalanche area, cascade duration, and power-law slope into seismic crackle
 /// and harmonic lattice modes strictly bounded within `-3.0 dBFS` ([`LIMITER_CEILING_LINEAR`]).
 #[must_use]
+#[verified_engine::verified]
 pub fn sandpile_sonification_frame(
     wavefront_sites: usize,
     last_topples: u64,

@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! Zero-allocation thin-lens `Gaussian3D` projection, $1.5 R_s$ shadow masking, relativistic
 //! beaming, Christoffel connection telemetry, and NFW vs. Burkert caustic polyline builders.
 // [cite:gaussian_splatting]
@@ -9,19 +8,19 @@ use crate::camera::Camera3D;
 use math_explorer::ai::gaussian_splatting::projection::{
     project_scene_lensed_into, LensedProjectionOutcome, LensedSplatImageSpec, SplatCameraProjection,
 };
-use math_explorer::constants::{C, SOLAR_MASS};
+use math_explorer::constants::SOLAR_MASS;
 use math_explorer::physics::astrophysics::{
-    evaluate_relativistic_beaming, halo_lens_deflection_and_jacobian,
-    schwarzschild_thin_lens_images, tangential_critical_radius_kpc,
-    validate_christoffel_radial_connection, HaloProfile,
+    compute_splat_beaming_weight as compute_splat_beaming_weight_kernel,
+    halo_lens_deflection_and_jacobian, schwarzschild_thin_lens_images,
+    tangential_critical_radius_kpc, validate_christoffel_radial_connection, HaloProfile,
 };
 use math_explorer::physics::high_energy::general_relativity::SchwarzschildBlackHole;
 use nalgebra::{Point2, Vector2, Vector3};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    covariance_ellipse_ring, presets::ACCRETION_WORLD_RS, rasterize_splats_with_pan_into,
-    splat_stroke_color, VolumetricSplatWorkspace,
+    covariance_ellipse_ring, rasterize_splats_with_pan_into, splat_stroke_color,
+    VolumetricSplatWorkspace,
 };
 
 pub use crate::tabs::astrophysics::galactic_orbits_relativity::{
@@ -53,6 +52,7 @@ impl SplatLensMode {
     ];
 
     /// Human-readable lens model label.
+    #[verified_engine::verified]
     pub fn label(self) -> &'static str {
         match self {
             Self::Off => "Off (Unlensed Perspective)",
@@ -338,22 +338,16 @@ pub(crate) fn compute_splat_beaming_weight(
     cam_forward: &Vector3<f64>,
     lens: &SplatLensConfig,
 ) -> f64 {
-    if lens.mode == SplatLensMode::Off || lens.peak_orbital_beta <= 1.0e-4 {
+    if lens.mode == SplatLensMode::Off {
         return 1.0;
     }
-    let r_cyl = (world_pos.x * world_pos.x + world_pos.z * world_pos.z)
-        .sqrt()
-        .max(1.0e-4);
-    let r_3d = world_pos.norm().max(1.001 * ACCRETION_WORLD_RS);
-    let r_over_rs = (r_3d / ACCRETION_WORLD_RS).max(1.001);
-    let tang_dir = Vector3::new(-world_pos.z / r_cyl, 0.0, world_pos.x / r_cyl);
-    let los_cos = (-tang_dir.dot(cam_forward)).clamp(-1.0, 1.0);
-    let kep_falloff = (3.0 / r_over_rs).clamp(0.05, 1.0).sqrt();
-    let speed_m_s = (lens.peak_orbital_beta.clamp(0.0, 0.998) * kep_falloff) * C;
-    match evaluate_relativistic_beaming(bh, r_over_rs, speed_m_s, los_cos, lens.magnetic_u_b) {
-        Ok(sample) => sample.radiance_weight,
-        Err(_) => 1.0,
-    }
+    compute_splat_beaming_weight_kernel(
+        bh,
+        [world_pos.x, world_pos.y, world_pos.z],
+        [cam_forward.x, cam_forward.y, cam_forward.z],
+        lens.peak_orbital_beta,
+        lens.magnetic_u_b,
+    )
 }
 
 #[allow(clippy::too_many_arguments)]

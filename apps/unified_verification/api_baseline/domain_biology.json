@@ -1303,6 +1303,12 @@
       "signature": "pub use reaction :: SchnakenbergKinetics"
     },
     {
+      "signature": "pub use schnakenberg_3d :: VolumetricStepJob"
+    },
+    {
+      "signature": "pub use schnakenberg_3d :: step_schnakenberg_3d_f32"
+    },
+    {
       "signature": "pub use solvers :: FusedEulerSolver"
     },
     {
@@ -1354,6 +1360,14 @@
     },
     {
       "signature": "pub trait ReactionKinetics < const N : usize = 2 > { fn reaction_at_time (& self , _ : f64 , _ : usize , _ : [f64 ; N]) -> [f64 ; N] }"
+    }
+  ],
+  "domain_biology:src/biology/morphogenesis/schnakenberg_3d.rs": [
+    {
+      "signature": "pub fn step_schnakenberg_3d_f32 (_ : VolumetricStepJob , _ : & mut [f32] , _ : & mut [f32] , _ : & mut [f32] , _ : & mut [f32] ,)"
+    },
+    {
+      "signature": "pub struct VolumetricStepJob"
     }
   ],
   "domain_biology:src/biology/morphogenesis/solvers.rs": [

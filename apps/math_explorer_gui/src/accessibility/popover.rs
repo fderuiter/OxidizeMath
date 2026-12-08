@@ -1,5 +1,6 @@
 //! `Accessibility & Speech` popover UI and top-bar trigger controls.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::accessibility::{announce_live_status, speech, with_live_region, AccessibleHoverText};
 use eframe::egui;
 

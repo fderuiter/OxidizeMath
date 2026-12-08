@@ -1,5 +1,6 @@
 //! Compacted TrueType font installation for WebAssembly builds (`target_arch = "wasm32"`).
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use eframe::egui::{self, FontData, FontDefinitions, FontFamily, FontTweak};
 use std::sync::Arc;
 

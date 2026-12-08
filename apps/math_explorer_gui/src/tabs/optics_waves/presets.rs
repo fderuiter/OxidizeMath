@@ -78,6 +78,7 @@ pub const PRESET_OPTICS_VESELAGO: &str = r#"{
 pub struct OpticsWaveTheory;
 
 impl TheoryDescribable for OpticsWaveTheory {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn theory_description(&self) -> String {
         "2D Finite-Difference Time-Domain (FDTD) inhomogeneous wave propagation coupled with \
          RK4 Hamiltonian geometric ray tracing, negative-index Drude metamaterial refraction, \

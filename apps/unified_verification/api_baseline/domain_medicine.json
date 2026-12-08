@@ -313,6 +313,38 @@
       "signature": "pub struct SurvivalTime"
     }
   ],
+  "domain_medicine:src/medicine/freesurfer/cohort_glm.rs": [
+    {
+      "signature": "pub const CORTICAL_MRI_DIMS : [usize ; 3]"
+    },
+    {
+      "signature": "pub const CORTICAL_MRI_ORIGIN_MM : [f64 ; 3]"
+    },
+    {
+      "signature": "pub const CORTICAL_MRI_VOXEL_MM : f64"
+    },
+    {
+      "signature": "pub const CORTICAL_SEMI_AXES_MM : [f64 ; 3]"
+    },
+    {
+      "signature": "pub fn default_t1_tissue_classes () -> [TissueClass ; 3]"
+    },
+    {
+      "signature": "pub fn evaluate_cohort_glm (_ : & [f64] , _ : & [f64] , _ : f64 , _ : bool ,) -> (Vec < f64 > , f64 , Option < String >)"
+    },
+    {
+      "signature": "pub fn gyral_and_atrophy_pattern (_ : f64 , _ : f64) -> (f64 , f64)"
+    },
+    {
+      "signature": "pub fn neighbor_label_counts (_ : [usize ; 3] , _ : & [u8] , _ : [usize ; 3]) -> [u8 ; 3]"
+    },
+    {
+      "signature": "pub fn sample_gm_posteriors_on_cortex (_ : & Surface , _ : & Surface , _ : & MriVolume , _ : & [u8] , _ : f64 ,) -> Vec < f64 >"
+    },
+    {
+      "signature": "pub fn synthesize_cortical_mri_and_truth (_ : f64 , _ : f64 , _ : f64 ,) -> (MriVolume , Vec < u8 >)"
+    }
+  ],
   "domain_medicine:src/medicine/freesurfer/glm.rs": [
     {
       "signature": "impl < T : RealField + Scalar > GlmDesignQr < T > { pub fn contrast_variance_factor (& self , _ : & DVector < T >) -> Result < T , EngineeringError > }"
@@ -373,6 +405,36 @@
     }
   ],
   "domain_medicine:src/medicine/freesurfer/mod.rs": [
+    {
+      "signature": "pub use cohort_glm :: CORTICAL_MRI_DIMS"
+    },
+    {
+      "signature": "pub use cohort_glm :: CORTICAL_MRI_ORIGIN_MM"
+    },
+    {
+      "signature": "pub use cohort_glm :: CORTICAL_MRI_VOXEL_MM"
+    },
+    {
+      "signature": "pub use cohort_glm :: CORTICAL_SEMI_AXES_MM"
+    },
+    {
+      "signature": "pub use cohort_glm :: default_t1_tissue_classes"
+    },
+    {
+      "signature": "pub use cohort_glm :: evaluate_cohort_glm"
+    },
+    {
+      "signature": "pub use cohort_glm :: gyral_and_atrophy_pattern"
+    },
+    {
+      "signature": "pub use cohort_glm :: neighbor_label_counts"
+    },
+    {
+      "signature": "pub use cohort_glm :: sample_gm_posteriors_on_cortex"
+    },
+    {
+      "signature": "pub use cohort_glm :: synthesize_cortical_mri_and_truth"
+    },
     {
       "signature": "pub use glm :: GlmDesignQr"
     },

@@ -6,6 +6,7 @@
 //! hardware rendering returns before timeout, and transitions to `#error_container` via
 //! `reload.js` (with `.mws` workspace download support) when restoration times out or fails.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 mod bridge;
 
 use crate::accessibility;

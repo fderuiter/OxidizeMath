@@ -1,5 +1,6 @@
 //! Accessible Tier 5 interval enclosure and Tier 6 Lean 4 theorem-binding panels for [`super::TraceabilityTab`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::web_snapshot::{lean_proof_url, VerificationCertificate};
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::maturity_badge::badge_colors_for_tier;

@@ -7,6 +7,7 @@ use super::{
 
 impl WaveRunner {
     /// Updates Born R/B/T integrals and pre-wall `T_scatter` latch in-place with zero heap allocations.
+    #[verified_engine::verified]
     pub(crate) fn update_observables_in_place(&mut self) {
         let n = self.psi.vector.len();
         if n <= self.prob_scratch.len() {

@@ -1,6 +1,7 @@
 //! Thin `wasm-bindgen` / `web-sys` WebGPU (`navigator.gpu`) bindings, adapter/device setup,
 //! and zero-allocation recycled `MAP_READ` staging readbacks for `wasm32-unknown-unknown`.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 mod buffers;
 
 use super::{

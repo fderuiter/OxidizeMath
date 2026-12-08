@@ -586,6 +586,9 @@
       "signature": "pub use push :: PushWager"
     },
     {
+      "signature": "pub use push :: homogeneous_slate_growth_rate"
+    },
+    {
       "signature": "pub use push :: push_expected_growth_rate"
     },
     {
@@ -729,6 +732,9 @@
     },
     {
       "signature": "pub enum PushOutcome"
+    },
+    {
+      "signature": "pub fn homogeneous_slate_growth_rate (_ : & PushWager , _ : usize , _ : f64) -> f64"
     },
     {
       "signature": "pub fn push_expected_growth_rate (_ : & PushWager , _ : & BankrollFraction) -> f64"

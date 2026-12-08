@@ -73,6 +73,8 @@
 //! assert!(system.state.vec.norm() < 100.0); // Simple boundedness check
 //! ```
 
+/// Stack-only compiled complex escape-time fractal kernel.
+pub mod compiled_fractal;
 pub mod double_pendulum;
 pub mod fractals;
 pub mod henon_heiles;
@@ -82,6 +84,7 @@ pub mod metrics;
 pub mod poincare;
 pub mod three_body;
 
+pub use compiled_fractal::{CompiledFractalKernel, MAX_FRACTAL_PARAMS};
 pub use double_pendulum::DoublePendulum;
 pub use henon_heiles::{HenonHeiles, HenonHeilesSystem};
 pub use three_body::ThreeBodyChoreography;

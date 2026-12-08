@@ -59,6 +59,7 @@ pub struct RiemannianSimulationEngine {
 impl RiemannianSimulationEngine {
     /// Initializes all enabled PDE solvers and morphometry overlays over `geom`.
     #[must_use]
+    #[verified_engine::verified]
     pub fn new(
         geom: &ManifoldGeometry,
         cfg: &RiemannianStudioConfig,

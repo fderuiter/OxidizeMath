@@ -3,6 +3,7 @@
 //! Delegates hover/focus persistence, modal-safe `Key::Escape` dismissal, single-shot
 //! entry speech, and action-announcement suppression to [`egui_plot::a11y`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use eframe::egui::{Response, WidgetText};
 use scientific_metadata::theory::TheoryDescribable;
 

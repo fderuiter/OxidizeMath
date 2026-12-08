@@ -1,7 +1,5 @@
 //! Cohort CSV/TSV parser, comparator configurations, and input validation for `WinRatioTool`.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::web_io::strip_utf8_bom;
 use math_commons::registry::MAX_ITERATIONS;
 use math_explorer::medicine::clinical_trials::design::Group;
@@ -49,6 +47,7 @@ pub enum ComparatorKind {
 impl ComparatorKind {
     /// Human-readable label for UI selectors and report cards.
     #[must_use]
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn label(self) -> String {
         match self {
             Self::HigherIsBetter => "Higher is Better".to_string(),

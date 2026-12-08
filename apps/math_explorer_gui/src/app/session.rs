@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 mod io;
 mod persistence;
 #[cfg(any(target_arch = "wasm32", test))]

@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub(crate) mod compare_sync;
 pub(crate) mod focus;
 mod pane_chrome;

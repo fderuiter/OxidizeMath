@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::state::{VrChaosConfig, VrSourceMode};
 use super::MAX_CHAOS_LANDMARKS;
 use crate::web_io::PlatformInstant;
@@ -43,6 +41,7 @@ pub struct VrChaosState {
 }
 
 impl Default for VrChaosState {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         let mut s = Self {
             sigma: 10.0,

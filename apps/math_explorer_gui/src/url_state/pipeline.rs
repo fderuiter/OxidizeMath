@@ -1,7 +1,5 @@
 //! Bounded multi-pane pipeline URL serialization (`&pipe=<base64url>`) within `URL_JSON_BOUNDS`.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::base64url;
 use super::codec::{
     decode_optional_state_json, percent_encode_component, validate_url_preset_json,
@@ -88,6 +86,7 @@ fn check_graph_nodes_cap_recursive(val: &serde_json::Value) -> Result<(), String
 }
 
 /// Validates that a JSON state string obeys the `200`-node cap for pipeline share links.
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub fn enforce_url_graph_node_cap(json_str: &str) -> Result<(), String> {
     let val: serde_json::Value =
         serde_json::from_str(json_str).map_err(|e| format!("Invalid URL state JSON: {e}"))?;

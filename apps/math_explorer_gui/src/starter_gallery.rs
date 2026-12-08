@@ -1,6 +1,7 @@
 //! Starter Template Gallery component providing guided empty-state cards
 //! for simulation tabs and instant preset model execution.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #[cfg(test)]
 use crate::framework::ToolMetadata;
 #[cfg(all(test, feature = "pure_math"))]

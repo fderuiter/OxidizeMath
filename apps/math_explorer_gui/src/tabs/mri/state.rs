@@ -1,7 +1,5 @@
 //! State persistence and challenge lock helpers for [`super::tool::MriTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::pulse::{
     score_hahn_spin_echo, score_pi_inversion, MriPulseMode, CHALLENGE_BLOCH_HAHN_ECHO,
     CHALLENGE_BLOCH_PI_INVERSION, CHALLENGE_MRI_B0, CHALLENGE_MRI_T1, CHALLENGE_MRI_T2,
@@ -16,6 +14,7 @@ use std::collections::VecDeque;
 
 impl MriTool {
     /// Evaluates the active rotating-frame RF pulse sequence and populates plot buffers & callouts.
+    #[verified_engine::verified]
     pub fn recompute_pulse_sequence(&mut self) {
         if self.pulse_config.mode.is_continuous() {
             return;

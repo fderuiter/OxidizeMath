@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::accessibility::AccessibleTheoryHover;
 use eframe::egui;
 use egui_plot::{Bar, BarChart, Plot};

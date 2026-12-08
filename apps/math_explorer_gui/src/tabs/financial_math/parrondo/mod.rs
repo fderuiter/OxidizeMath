@@ -1,5 +1,6 @@
 //! Parrondo's Paradox interactive Markov ratchet laboratory for `FinancialMathTab`.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub mod atlas;
 mod plots;
 mod state;

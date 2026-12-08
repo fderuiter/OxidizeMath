@@ -13,6 +13,7 @@ use crate::audio::frame::{clamp_freq_hz, SonificationFrame, VoiceSpec, WaveformP
 ///   goal capture (`+10`) and dissonant transient clusters on trap hazards (`-10`).
 /// - `wind_pan`: Stochastic crosswind drift stereo pan in `[-1.0, 1.0]`.
 #[must_use]
+#[verified_engine::verified]
 pub fn rl_td_surprise_frame(
     state_value: f64,
     td_error: f64,

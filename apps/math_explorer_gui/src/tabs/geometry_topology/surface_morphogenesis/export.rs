@@ -35,6 +35,7 @@ struct BuckledParametricSurface<'a> {
 }
 
 impl<'a> BuckledParametricSurface<'a> {
+    #[verified_engine::verified]
     fn from_engine(
         base: &'a dyn ParametricSurface,
         eng: &'a MorphogenesisSurfaceEngine,
