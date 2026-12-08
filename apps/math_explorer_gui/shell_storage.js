@@ -20,6 +20,7 @@
         dark: themeTok('dark', 'dark', '#121214'),
         light: themeTok('light', 'light', '#f8f8f8'),
         'high-contrast': themeTok('high_contrast', 'dark', '#000000'),
+        'high-contrast-light': themeTok('high_contrast_light', 'light', '#ffffff'),
     };
 
     let swRegistered = false;
@@ -35,21 +36,13 @@
     }
 
     function normalizeSavedTheme(rawTheme) {
-        if (typeof rawTheme !== 'string') {
-            return null;
+        if (typeof rawTheme !== 'string') return null;
+        const n = rawTheme.trim().toLowerCase();
+        if (n === 'dark' || n === 'light') return n;
+        if (n === 'highcontrastlight' || n === 'high-contrast-light' || n === 'high_contrast_light') {
+            return 'high-contrast-light';
         }
-        const normalized = rawTheme.trim().toLowerCase();
-        if (normalized === 'dark') {
-            return 'dark';
-        }
-        if (normalized === 'light') {
-            return 'light';
-        }
-        if (
-            normalized === 'highcontrast' ||
-            normalized === 'high-contrast' ||
-            normalized === 'high_contrast'
-        ) {
+        if (n === 'highcontrast' || n === 'high-contrast' || n === 'high_contrast') {
             return 'high-contrast';
         }
         return null;
@@ -161,7 +154,7 @@
         }
         const resolvedThemeColor = forcedColors
             ? prefersLight
-                ? SHELL_THEME_TOKENS.light.themeColor
+                ? SHELL_THEME_TOKENS['high-contrast-light'].themeColor
                 : SHELL_THEME_TOKENS['high-contrast'].themeColor
             : tokens.themeColor;
         const themeMetas = document.querySelectorAll('meta[name="theme-color"]');

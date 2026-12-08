@@ -196,6 +196,76 @@ html[data-theme="dark"] {
     }
 }
 
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+    html:not([data-theme]) {
+        --shell-color-scheme: light;
+        --shell-bg: #ffffff;
+        --shell-fg: #000000;
+        --shell-brand-badge-fill: #ffffff;
+        --shell-brand-badge-stroke: #000000;
+        --shell-brand-axes-stroke: #000000;
+        --shell-brand-axes-opacity: 0.85;
+        --shell-brand-wave-stroke: #001f54;
+        --shell-brand-node-fill: #001f54;
+        --shell-spinner-border: rgba(0, 0, 0, 0.28);
+        --shell-spinner-top: #001f54;
+        --shell-subtitle-fg: #000000;
+        --shell-progress-border: 2px solid #000000;
+        --shell-progress-bg: #ffffff;
+        --shell-progress-accent: #001f54;
+        --shell-progress-indet-image: linear-gradient(90deg, transparent 28%, #001f54 42%, #000000 50%, #001f54 58%, transparent 72%);
+        --shell-progress-compile-border: #000000;
+        --shell-progress-compile-bg: #001f54;
+        --shell-progress-compile-image: linear-gradient(90deg, transparent 28%, rgba(255, 255, 255, 0.75) 50%, transparent 72%);
+        --shell-bytes-fg: #000000;
+        --shell-overlay-bg: #ffffff;
+        --shell-error-backdrop: #ffffff;
+        --shell-card-bg: #ffffff;
+        --shell-card-border: 2px solid #000000;
+        --shell-card-shadow: none;
+        --shell-error-icon-bg: #ffffff;
+        --shell-error-icon-fg: #a40e0e;
+        --shell-error-title-bg: #ffffff;
+        --shell-error-title-fg: #a40e0e;
+        --shell-error-msg-fg: #000000;
+        --shell-instructions-bg: #ffffff;
+        --shell-instructions-border: 2px solid #000000;
+        --shell-instructions-h2-fg: #000000;
+        --shell-recovery-list-fg: #000000;
+        --shell-browser-h3-fg: #001f54;
+        --shell-browser-ol-fg: #000000;
+        --shell-browser-strong-fg: #000000;
+        --shell-additional-border: #000000;
+        --shell-link-fg: #003894;
+        --shell-reload-bg: #001f54;
+        --shell-reload-fg: #ffffff;
+        --shell-reload-border: 2px solid #000000;
+        --shell-reload-hover-bg: #000a27;
+        --shell-reload-hover-outline: 2px solid #000000;
+        --shell-reload-hover-border: #000000;
+        --shell-secondary-bg: #ffffff;
+        --shell-secondary-fg: #000000;
+        --shell-secondary-border: 2px solid #000000;
+        --shell-secondary-hover-bg: #eeeeee;
+        --shell-secondary-hover-border: #001f54;
+        --shell-secondary-hover-outline: 2px solid #001f54;
+        --shell-focus-outline: 2px solid #001f54;
+        --shell-focus-border-color: #001f54;
+        --shell-canvas-focus-outline: #003894;
+        --shell-canvas-focus-inner: #000000;
+        --shell-details-bg: #ffffff;
+        --shell-details-border: 2px solid #000000;
+        --shell-details-fg: #a40e0e;
+        --shell-safe-bg: #ffffff;
+        --shell-safe-border: 2px solid #000000;
+        --shell-safe-shadow: none;
+        --shell-safe-title-fg: #001f54;
+        --shell-safe-msg-fg: #000000;
+        --shell-noscript-bg: #ffffff;
+        --shell-noscript-fg: #a40e0e;
+    }
+}
+
 html[data-theme="light"] {
     --shell-color-scheme: light;
     --shell-bg: #f8f8f8;
@@ -318,4 +388,72 @@ html[data-theme="high-contrast"] {
     --shell-safe-msg-fg: #ffffff;
     --shell-noscript-bg: #000000;
     --shell-noscript-fg: #ffff00;
+}
+
+html[data-theme="high-contrast-light"] {
+    --shell-color-scheme: light;
+    --shell-bg: #ffffff;
+    --shell-fg: #000000;
+    --shell-brand-badge-fill: #ffffff;
+    --shell-brand-badge-stroke: #000000;
+    --shell-brand-axes-stroke: #000000;
+    --shell-brand-axes-opacity: 0.85;
+    --shell-brand-wave-stroke: #001f54;
+    --shell-brand-node-fill: #001f54;
+    --shell-spinner-border: rgba(0, 0, 0, 0.28);
+    --shell-spinner-top: #001f54;
+    --shell-subtitle-fg: #000000;
+    --shell-progress-border: 2px solid #000000;
+    --shell-progress-bg: #ffffff;
+    --shell-progress-accent: #001f54;
+    --shell-progress-indet-image: linear-gradient(90deg, transparent 28%, #001f54 42%, #000000 50%, #001f54 58%, transparent 72%);
+    --shell-progress-compile-border: #000000;
+    --shell-progress-compile-bg: #001f54;
+    --shell-progress-compile-image: linear-gradient(90deg, transparent 28%, rgba(255, 255, 255, 0.75) 50%, transparent 72%);
+    --shell-bytes-fg: #000000;
+    --shell-overlay-bg: #ffffff;
+    --shell-error-backdrop: #ffffff;
+    --shell-card-bg: #ffffff;
+    --shell-card-border: 2px solid #000000;
+    --shell-card-shadow: none;
+    --shell-error-icon-bg: #ffffff;
+    --shell-error-icon-fg: #a40e0e;
+    --shell-error-title-bg: #ffffff;
+    --shell-error-title-fg: #a40e0e;
+    --shell-error-msg-fg: #000000;
+    --shell-instructions-bg: #ffffff;
+    --shell-instructions-border: 2px solid #000000;
+    --shell-instructions-h2-fg: #000000;
+    --shell-recovery-list-fg: #000000;
+    --shell-browser-h3-fg: #001f54;
+    --shell-browser-ol-fg: #000000;
+    --shell-browser-strong-fg: #000000;
+    --shell-additional-border: #000000;
+    --shell-link-fg: #003894;
+    --shell-reload-bg: #001f54;
+    --shell-reload-fg: #ffffff;
+    --shell-reload-border: 2px solid #000000;
+    --shell-reload-hover-bg: #000a27;
+    --shell-reload-hover-outline: 2px solid #000000;
+    --shell-reload-hover-border: #000000;
+    --shell-secondary-bg: #ffffff;
+    --shell-secondary-fg: #000000;
+    --shell-secondary-border: 2px solid #000000;
+    --shell-secondary-hover-bg: #eeeeee;
+    --shell-secondary-hover-border: #001f54;
+    --shell-secondary-hover-outline: 2px solid #001f54;
+    --shell-focus-outline: 2px solid #001f54;
+    --shell-focus-border-color: #001f54;
+    --shell-canvas-focus-outline: #003894;
+    --shell-canvas-focus-inner: #000000;
+    --shell-details-bg: #ffffff;
+    --shell-details-border: 2px solid #000000;
+    --shell-details-fg: #a40e0e;
+    --shell-safe-bg: #ffffff;
+    --shell-safe-border: 2px solid #000000;
+    --shell-safe-shadow: none;
+    --shell-safe-title-fg: #001f54;
+    --shell-safe-msg-fg: #000000;
+    --shell-noscript-bg: #ffffff;
+    --shell-noscript-fg: #a40e0e;
 }

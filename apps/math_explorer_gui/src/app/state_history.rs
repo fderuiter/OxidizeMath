@@ -75,6 +75,7 @@ fn hash_app_chrome_fields(app: &MathExplorerApp, hasher: &mut impl Hasher) {
         ThemeMode::Dark => 0,
         ThemeMode::Light => 1,
         ThemeMode::HighContrast => 2,
+        ThemeMode::HighContrastLight => 3,
     };
     theme_disc.hash(hasher);
     app.active_focused_pane().hash(hasher);

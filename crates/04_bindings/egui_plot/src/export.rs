@@ -21,16 +21,16 @@ use crate::export_primitives::{
 /// Maximum resolution dimension (width or height) allowed for offscreen rendering.
 pub const MAX_EXPORT_DIMENSION: u32 = 4096;
 
-/// Default color palette used when drawing multiple datasets offscreen.
+/// Default color palette used when drawing multiple datasets offscreen (`>= 6.0:1` on white).
 pub const EXPORT_PALETTE: &[egui::Color32] = &[
-    egui::Color32::from_rgb(31, 119, 180),  // Blue
-    egui::Color32::from_rgb(255, 127, 14),  // Orange
-    egui::Color32::from_rgb(44, 160, 44),   // Green
-    egui::Color32::from_rgb(214, 39, 40),   // Red
-    egui::Color32::from_rgb(148, 103, 189), // Purple
-    egui::Color32::from_rgb(140, 86, 75),   // Brown
-    egui::Color32::from_rgb(227, 119, 194), // Pink
-    egui::Color32::from_rgb(127, 127, 127), // Gray
+    egui::Color32::from_rgb(13, 71, 161),  // Deep Blue
+    egui::Color32::from_rgb(166, 68, 0),   // Burnt Orange
+    egui::Color32::from_rgb(27, 110, 44),  // Forest Green
+    egui::Color32::from_rgb(186, 26, 26),  // Crimson Red
+    egui::Color32::from_rgb(112, 42, 172), // Deep Purple
+    egui::Color32::from_rgb(128, 72, 52),  // Dark Brown
+    egui::Color32::from_rgb(164, 34, 118), // Deep Magenta
+    egui::Color32::from_rgb(82, 88, 98),   // Slate Gray
 ];
 
 /// Named dataset slice of 2D plot points.

@@ -278,4 +278,27 @@ function runScript(ctx, code, filename) {
   assert.equal(storageMap.has(contractJson.storage_keys.boot_sentinel), false, 'Boot sentinel must be cleared');
 }
 
+// 4. HighContrastLight theme sync and light forced-colors polarity
+{
+  const savedHclApp = JSON.stringify({
+    schema_version: '1.0.0',
+    app_version: '0.1.0',
+    timestamp: '2026-01-01T00:00:00Z',
+    app_state: { theme: 'HighContrastLight' },
+  });
+  const { ctx, sandbox, docElement, metaTheme } = createBrowserSandbox({
+    [contractJson.storage_keys.app]: savedHclApp,
+  });
+  sandbox.matchMedia = (q) => ({
+    matches: q === '(forced-colors: active)' || q === '(prefers-color-scheme: light)',
+  });
+  runScript(ctx, scripts.contractData, 'shell_contract_data.js');
+  runScript(ctx, scripts.shellStorage, 'shell_storage.js');
+
+  const storage = sandbox.__mathExplorerShell;
+  storage.syncShellThemeFromStorage();
+  assert.equal(docElement.dataset.theme, 'high-contrast-light');
+  assert.equal(metaTheme.getAttribute('content'), '#ffffff');
+}
+
 console.log('[PASS] test_web_shell_contract.mjs: all 14 traps, network default parity, standalone fallback, copy lookup, theme sync, and Safe Mode quarantine verified.');

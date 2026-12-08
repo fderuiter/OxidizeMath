@@ -64,6 +64,12 @@ fn build_appearance_menu() -> Submenu {
         true,
         None,
     );
+    let hc_light_item = MenuItem::with_id(
+        MenuId::new("theme_high_contrast_light"),
+        ThemeMode::HighContrastLight.name(),
+        true,
+        None,
+    );
     let speech_item = MenuItem::with_id(
         MenuId::new("appearance_browser_speech"),
         "Toggle Browser Speech",
@@ -73,6 +79,7 @@ fn build_appearance_menu() -> Submenu {
     appearance_menu.append(&dark_item).unwrap();
     appearance_menu.append(&light_item).unwrap();
     appearance_menu.append(&hc_item).unwrap();
+    appearance_menu.append(&hc_light_item).unwrap();
     appearance_menu
         .append(&PredefinedMenuItem::separator())
         .unwrap();
@@ -166,6 +173,10 @@ fn handle_palette_theme_event(app: &mut MathExplorerApp, ctx: &egui::Context, id
         }
         "theme_high_contrast" => {
             app.theme = ThemeMode::HighContrast;
+            app.theme.apply_to_context(ctx);
+        }
+        "theme_high_contrast_light" => {
+            app.theme = ThemeMode::HighContrastLight;
             app.theme.apply_to_context(ctx);
         }
         "appearance_browser_speech" => {

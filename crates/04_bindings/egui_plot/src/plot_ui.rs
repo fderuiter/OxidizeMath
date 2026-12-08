@@ -1,8 +1,32 @@
 use std::ops::RangeInclusive;
 
-use egui::{Color32, Pos2, Response, Vec2, Vec2b, epaint::Hsva};
+use egui::{Color32, Pos2, Response, Vec2, Vec2b};
 
 use crate::{BoundsModification, PlotBounds, PlotItem, PlotPoint, PlotTransform};
+
+/// Stack-allocated WCAG 2.2 AA (`>= 3.0:1`, all entries `>= 6.5:1`) automatic series palette for dark plots.
+const AUTO_COLOR_DARK: [Color32; 8] = [
+    Color32::from_rgb(96, 182, 255),
+    Color32::from_rgb(255, 142, 76),
+    Color32::from_rgb(74, 214, 122),
+    Color32::from_rgb(255, 112, 136),
+    Color32::from_rgb(198, 148, 255),
+    Color32::from_rgb(245, 200, 66),
+    Color32::from_rgb(72, 212, 212),
+    Color32::from_rgb(255, 158, 204),
+];
+
+/// Stack-allocated WCAG 2.2 AA (`>= 3.0:1`, all entries `>= 6.0:1`) automatic series palette for light plots.
+const AUTO_COLOR_LIGHT: [Color32; 8] = [
+    Color32::from_rgb(13, 71, 161),
+    Color32::from_rgb(158, 59, 22),
+    Color32::from_rgb(27, 94, 32),
+    Color32::from_rgb(94, 22, 99),
+    Color32::from_rgb(181, 36, 36),
+    Color32::from_rgb(0, 105, 112),
+    Color32::from_rgb(138, 82, 0),
+    Color32::from_rgb(72, 61, 139),
+];
 
 /// Provides methods to interact with a plot while building it. It is the single argument of the closure
 /// provided to [`crate::Plot::show`]. See [`crate::Plot`] for an example of how to use it.
@@ -22,9 +46,12 @@ impl<'a> PlotUi<'a> {
     pub(crate) fn auto_color(&mut self) -> Color32 {
         let i = self.next_auto_color_idx;
         self.next_auto_color_idx += 1;
-        let golden_ratio = (5.0_f32.sqrt() - 1.0) / 2.0; // 0.61803398875
-        let h = i as f32 * golden_ratio;
-        Hsva::new(h, 0.85, 0.5, 1.0).into() // TODO(emilk): OkLab or some other perspective color space
+        let palette = if self.ctx.style().visuals.dark_mode {
+            &AUTO_COLOR_DARK
+        } else {
+            &AUTO_COLOR_LIGHT
+        };
+        palette[i % palette.len()]
     }
 
     pub fn ctx(&self) -> &egui::Context {

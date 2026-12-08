@@ -122,6 +122,30 @@ pub(crate) fn accessible_marker_color(
     }
 }
 
+/// Returns `preferred` when it achieves at least 4.5:1 WCAG 2.2 SC 1.4.3 normal-text contrast
+/// against `bg`, falling back to `Color32::WHITE` or `Color32::BLACK` (whichever maximizes contrast).
+#[must_use]
+pub(crate) fn accessible_text_color(
+    visuals: &egui::Visuals,
+    preferred: Color32,
+    bg: Color32,
+) -> Color32 {
+    if preferred == Color32::TRANSPARENT {
+        return Color32::TRANSPARENT;
+    }
+    let resolved_bg = composite_over(bg, visuals.window_fill);
+    if contrast_ratio(preferred, resolved_bg) >= 4.5 {
+        return preferred;
+    }
+    let white_contrast = contrast_ratio(Color32::WHITE, resolved_bg);
+    let black_contrast = contrast_ratio(Color32::BLACK, resolved_bg);
+    if white_contrast >= black_contrast {
+        Color32::WHITE
+    } else {
+        Color32::BLACK
+    }
+}
+
 fn attach_button_semantics(response: &Response, enabled: bool, a11y_label: Option<&str>) {
     if let Some(label) = a11y_label {
         let owned = label.to_owned();
@@ -246,7 +270,7 @@ pub(crate) fn status_message_label(ui: &mut Ui, msg: &str, is_err: bool) -> Resp
     } else {
         ui.visuals().selection.stroke.color
     };
-    let fg = accessible_marker_color(ui.visuals(), base, ui.visuals().window_fill);
+    let fg = accessible_text_color(ui.visuals(), base, ui.visuals().window_fill);
     let response = ui.colored_label(fg, msg);
     let owned = msg.to_owned();
     response.ctx.accesskit_node_builder(response.id, |builder| {

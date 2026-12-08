@@ -202,6 +202,12 @@
         background-color: transparent;
     }
 
+    html[data-theme="high-contrast-light"] .spinner {
+        animation: none !important;
+        border-color: #001f54;
+        background-color: transparent;
+    }
+
     .loading-progress,
     .reload-btn,
     .secondary-btn {
@@ -264,6 +270,13 @@
 @media (prefers-contrast: more) and (prefers-reduced-motion: reduce) {
     html:not([data-theme]) .spinner {
         border-color: #ffff00;
+        background-color: transparent;
+    }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: light) and (prefers-reduced-motion: reduce) {
+    html:not([data-theme]) .spinner {
+        border-color: #001f54;
         background-color: transparent;
     }
 }
