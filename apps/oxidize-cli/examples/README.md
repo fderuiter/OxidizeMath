@@ -55,9 +55,9 @@ cargo run -p xtask -- smoke-examples
 ### 🦠 Epidemiology (`--features epidemiology`)
 - `bench_stochastic`: Zero-allocation Gillespie stochastic SIR simulation benchmark.
 
-### 💰 Finance (`--features finance`)
-- `glicko2_demo`: Glicko-2 competitive rating system simulation.
-- `sports_analytics_demo`: Copula, Glicko-2, Kelly criterion, Markov, and Ornstein-Uhlenbeck analytics.
+### 📊 Analytics (`--features analytics`)
+- `glicko2_demo`: Glicko-2 competitive rating system simulation (`--features pure_math,analytics`).
+- `sports_analytics_demo`: Copula, Glicko-2, Kelly criterion, Markov, and Ornstein-Uhlenbeck analytics (`--features pure_math,analytics,finance`).
 
 ### 🔬 Physics (`--features physics`)
 - `bench_ising_custom`: Ising model spin lattice phase transition benchmark.

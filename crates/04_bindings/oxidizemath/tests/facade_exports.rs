@@ -6,9 +6,11 @@ static ALLOCATOR: oxidizemath::verified_engine::allocator::VerifiedAllocator =
 #[cfg(all(
     feature = "pure_math",
     feature = "ai",
+    feature = "analytics",
     feature = "applied",
     feature = "biology",
     feature = "climate",
+    feature = "cs",
     feature = "engineering",
     feature = "epidemiology",
     feature = "finance",
@@ -17,6 +19,10 @@ static ALLOCATOR: oxidizemath::verified_engine::allocator::VerifiedAllocator =
 ))]
 #[path = "facade_exports/umbrella_checks.rs"]
 mod umbrella_checks;
+
+#[cfg(feature = "pure_math")]
+#[path = "facade_exports/pure_math_checks.rs"]
+mod pure_math_checks;
 
 #[cfg(feature = "engineering")]
 #[path = "facade_exports/engineering_checks.rs"]
@@ -153,46 +159,6 @@ fn default_headless_curve_fitting_and_poi_solvers_work_without_gui_deps() {
 }
 
 #[cfg(feature = "pure_math")]
-fn assert_pure_math_twenty_one_errors() {
-    use oxidizemath::diagnostics::{Diagnostic, Severity};
-    use oxidizemath::error as e;
-    use oxidizemath::prelude::PureMathError as PreludePureMathError;
-    use oxidizemath::pure_math::error as inner_error;
-
-    let umbrella: PreludePureMathError = e::AmbsError::ModuloError.into();
-    let _facade: e::Error = e::PureMathError::from(e::LinearAlgebraError::DimensionMismatch).into();
-    let severities = [
-        e::NumberTheoryError::ModuloError.severity(),
-        e::KellyError::InvalidOdds { value: 0.5 }.severity(),
-        e::MarkovError::InvalidProbability { value: -0.1 }.severity(),
-        e::MonteCarloError::ZeroReplicates.severity(),
-        e::OuError::InvalidTimeStep { value: 0.0 }.severity(),
-        e::PoissonError::InvalidRate { rate: 0.0 }.severity(),
-        e::QueueingError::InvalidServerCount { servers: 0 }.severity(),
-        e::RiskError::EmptySeries.severity(),
-        e::ZipError::InvalidCount { value: -1.0 }.severity(),
-        e::TdaError::EmptyPointCloud.severity(),
-        e::GraphTheoryError::UnknownEndpoint { node: 7 }.severity(),
-        e::MatchModelError::InvalidGoalRate { value: 0.0 }.severity(),
-        e::AnalysisError::ConvergenceError(0.0).severity(),
-        e::BraidError::InvalidStrandCount { strands: 0 }.severity(),
-        e::EllipticCurveError::InvalidDegree.severity(),
-        e::KnotError::EmptyCurve.severity(),
-        e::EvolutionError::InvalidState.severity(),
-        e::FractranError::InvalidFractionSyntax.severity(),
-        e::HyperbolicError::NonHyperbolicSchlafli { p: 4, q: 4 }.severity(),
-        e::Su11HyperbolicError::NonHyperbolicSchlafli { p: 4, q: 4 }.severity(),
-        e::OptimizationError::ConversionError.severity(),
-        e::StochasticError::InvalidReactionIndex(1).severity(),
-        e::TensorError::IndexOutOfBounds.severity(),
-        e::TransformError::InvalidDimension.severity(),
-        inner_error::NumberTheoryError::ModuloError.severity(),
-        umbrella.severity(),
-    ];
-    assert!(severities.iter().all(|s| *s == Severity::Error));
-}
-
-#[cfg(feature = "pure_math")]
 #[test]
 fn pure_math_facade_exports_containers_third_party_types_and_all_twenty_one_errors() {
     use oxidizemath::math_types::{Float, IBig, Integer, Rational};
@@ -232,11 +198,15 @@ fn pure_math_facade_exports_containers_third_party_types_and_all_twenty_one_erro
     let (a, b) = (g.add_node("a"), g.add_node("b"));
     g.add_edge(a, b, 1.0);
     assert_eq!(g.node_count(), 2);
-    let dc =
-        oxidizemath::pure_math::statistics::match_models::DixonColesParams::new(1.35, 1.15, -0.13)
-            .expect("valid Dixon-Coles params");
-    assert!(dc.default_grid().expect("valid score grid").prob(0, 0) > 0.09);
-    assert_pure_math_twenty_one_errors();
+    #[cfg(feature = "analytics")]
+    {
+        let dc = oxidizemath::pure_math::statistics::match_models::DixonColesParams::new(
+            1.35, 1.15, -0.13,
+        )
+        .expect("valid Dixon-Coles params");
+        assert!(dc.default_grid().expect("valid score grid").prob(0, 0) > 0.09);
+    }
+    pure_math_checks::assert_pure_math_twenty_one_errors();
 
     let graph_err = oxidizemath::prelude::GraphTheoryError::UnknownEndpoint { node: 7 };
     let facade_graph_err: oxidizemath::prelude::Error = graph_err.clone().into();
@@ -310,22 +280,31 @@ fn cs_facade_exports_errors_and_solvers() {
 fn finance_facade_exports_errors_and_solvers() {
     use oxidizemath::diagnostics::{Diagnostic, Severity};
     use oxidizemath::error::{
-        CopulaError, EloError, Error, FinanceError, Glicko2Error, MarketPricingError,
-        OptionPricingError, PortfolioError,
+        CopulaError, Error, FinanceError, OptionPricingError, PortfolioError,
     };
     use oxidizemath::finance::portfolio::{PortfolioSpec, long_only_tangency};
 
-    let r = oxidizemath::pure_math::statistics::elo::EloRating::default();
-    assert_eq!(r.value(), 1500.0);
+    #[cfg(feature = "analytics")]
+    {
+        use oxidizemath::error::{EloError, Glicko2Error, MarketPricingError};
+        let r = oxidizemath::pure_math::statistics::elo::EloRating::default();
+        assert_eq!(r.value(), 1500.0);
+        assert_eq!(
+            EloError::InvalidScale { value: 0.0 }.severity(),
+            Severity::Error
+        );
+        assert_eq!(Glicko2Error::EmptyMatchResults.severity(), Severity::Error);
+        assert_eq!(
+            MarketPricingError::NoArbitrage {
+                reciprocal_sum: 1.05,
+            }
+            .severity(),
+            Severity::Error
+        );
+    }
     let _facade: Error = FinanceError::from(PortfolioError::NotPositiveDefinite).into();
     let severities = [
         CopulaError::NotSymmetric.severity(),
-        EloError::InvalidScale { value: 0.0 }.severity(),
-        Glicko2Error::EmptyMatchResults.severity(),
-        MarketPricingError::NoArbitrage {
-            reciprocal_sum: 1.05,
-        }
-        .severity(),
         OptionPricingError::InvalidVolatility { value: 0.0 }.severity(),
         PortfolioError::NotPositiveDefinite.severity(),
     ];
@@ -477,9 +456,11 @@ fn physics_facade_exports_all_ten_physics_errors_and_umbrella() {
 #[cfg(all(
     feature = "pure_math",
     feature = "ai",
+    feature = "analytics",
     feature = "applied",
     feature = "biology",
     feature = "climate",
+    feature = "cs",
     feature = "engineering",
     feature = "epidemiology",
     feature = "finance",

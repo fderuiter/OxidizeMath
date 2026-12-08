@@ -2,9 +2,8 @@
 //! Crate-level umbrella error for `domain_finance`.
 
 use super::{
-    CopulaError, EloError, Glicko2Error, ImpliedVolError, KellyError, MarketPricingError,
-    MicrostructureError, OptionPricingError, PortfolioError, RoughVolError, VolSurfaceError,
-    YieldCurveError,
+    CopulaError, ImpliedVolError, KellyError, MicrostructureError, OptionPricingError,
+    PortfolioError, RoughVolError, VolSurfaceError, YieldCurveError,
 };
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use thiserror::Error;
@@ -33,18 +32,9 @@ pub enum FinanceError {
     /// Gaussian copula or parlay pricing error.
     #[error(transparent)]
     Copula(#[from] CopulaError),
-    /// Sports Elo rating error.
-    #[error(transparent)]
-    Elo(#[from] EloError),
-    /// Glicko-2 rating system error.
-    #[error(transparent)]
-    Glicko2(#[from] Glicko2Error),
     /// Kelly criterion or multi-state wager sizing error.
     #[error(transparent)]
     Kelly(#[from] KellyError),
-    /// Bookmaker market pricing / devigging error.
-    #[error(transparent)]
-    MarketPricing(#[from] MarketPricingError),
     /// Markowitz mean-variance portfolio optimization error.
     #[error(transparent)]
     Portfolio(#[from] PortfolioError),
@@ -73,10 +63,7 @@ impl Diagnostic for FinanceError {
             Self::YieldCurve(err) => err.severity(),
             Self::Microstructure(err) => err.severity(),
             Self::Copula(err) => err.severity(),
-            Self::Elo(err) => err.severity(),
-            Self::Glicko2(err) => err.severity(),
             Self::Kelly(err) => err.severity(),
-            Self::MarketPricing(err) => err.severity(),
             Self::Portfolio(err) => err.severity(),
             Self::Arena(err) => err.severity(),
             Self::Diffeq(err) => err.severity(),
@@ -95,10 +82,7 @@ impl Diagnostic for FinanceError {
             Self::YieldCurve(err) => err.visit_fields(visitor),
             Self::Microstructure(err) => err.visit_fields(visitor),
             Self::Copula(err) => err.visit_fields(visitor),
-            Self::Elo(err) => err.visit_fields(visitor),
-            Self::Glicko2(err) => err.visit_fields(visitor),
             Self::Kelly(err) => err.visit_fields(visitor),
-            Self::MarketPricing(err) => err.visit_fields(visitor),
             Self::Portfolio(err) => err.visit_fields(visitor),
             Self::Arena(err) => err.visit_fields(visitor),
             Self::Diffeq(err) => err.visit_fields(visitor),

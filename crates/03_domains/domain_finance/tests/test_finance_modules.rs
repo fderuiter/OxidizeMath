@@ -1,41 +1,4 @@
-//! Integration tests for new statistics modules
-
-#[cfg(test)]
-mod glicko2_tests {
-    use domain_finance::finance::glicko2::{
-        GlickoPlayer, MatchResult, Rating, RatingDeviation, SystemConstant, Volatility,
-        update_rating,
-    };
-
-    #[test]
-    #[verified_engine::verified]
-    fn test_glicko2_basic_update() {
-        let player = GlickoPlayer::new(
-            Rating::new(1500.0).unwrap(),
-            RatingDeviation::new(200.0).unwrap(),
-            Volatility::new(0.06).unwrap(),
-        );
-
-        let opponent = GlickoPlayer::new(
-            Rating::new(1400.0).unwrap(),
-            RatingDeviation::new(30.0).unwrap(),
-            Volatility::new(0.06).unwrap(),
-        );
-
-        let results = vec![MatchResult::new(opponent, 1.0).unwrap()];
-        let tau = SystemConstant::default();
-
-        let updated = update_rating(&player, &results, &tau).unwrap();
-
-        // Rating should increase after winning
-        assert!(updated.rating.value() > player.rating.value());
-        println!(
-            "Glicko-2: Rating changed from {} to {}",
-            player.rating.value(),
-            updated.rating.value()
-        );
-    }
-}
+//! Integration tests for `domain_finance` modules.
 
 #[cfg(test)]
 mod kelly_tests {

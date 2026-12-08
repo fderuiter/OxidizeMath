@@ -1,9 +1,9 @@
 use super::{
     AmbsError, AnalysisError, BraidError, EllipticCurveError, EvolutionError, FractranError,
     GameTheoryError, GraphTheoryError, HyperbolicError, KellyError, KnotError, LaurentError,
-    LinearAlgebraError, MarkovError, MatchModelError, MonteCarloError, NumberTheoryError,
-    OptimizationError, OuError, PoissonError, QueueingError, RiskError, StochasticError,
-    Su11HyperbolicError, TdaError, TensorError, TransformError, WardropError, ZipError,
+    LinearAlgebraError, MarkovError, MonteCarloError, NumberTheoryError, OptimizationError,
+    OuError, PoissonError, QueueingError, RiskError, StochasticError, Su11HyperbolicError,
+    TdaError, TensorError, TransformError, WardropError, ZipError,
 };
 use math_commons::error::{
     ArenaError, EvalError, GlslError, LexError, MathCommonsError, MathError, ParseError,
@@ -26,9 +26,6 @@ pub enum PureMathError {
     /// Markov process error.
     #[error("{0}")]
     Markov(#[from] MarkovError),
-    /// Calibrated 2D score-grid match model error.
-    #[error("{0}")]
-    MatchModel(#[from] MatchModelError),
     /// Monte Carlo, quasi-Monte Carlo, and bootstrap estimation error.
     #[error("{0}")]
     MonteCarlo(#[from] MonteCarloError),
@@ -178,7 +175,6 @@ impl PureMathError {
             Self::GameTheory(err) => err,
             Self::Kelly(err) => err,
             Self::Markov(err) => err,
-            Self::MatchModel(err) => err,
             Self::NumberTheory(err) => err,
             Self::Ou(err) => err,
             Self::Poisson(err) => err,
