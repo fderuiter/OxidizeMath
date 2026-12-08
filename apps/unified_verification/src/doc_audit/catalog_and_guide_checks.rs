@@ -9,6 +9,7 @@ fn heading_to_domain_feature(heading_line: &str) -> Option<&'static str> {
     for (needle, feat) in [
         ("pure math", "pure_math"),
         ("pure_math", "pure_math"),
+        ("analytics", "analytics"),
         ("epidemiology", "epidemiology"),
         ("finance", "finance"),
         ("medicine", "medicine"),

@@ -1,6 +1,4 @@
-use super::{
-    KellyError, MarkovError, MatchModelError, NumberTheoryError, OuError, TdaError, ZipError,
-};
+use super::{KellyError, MarkovError, NumberTheoryError, OuError, TdaError, ZipError};
 use crate::pure_math::{
     algebra::{BraidError, LaurentError},
     analysis::{
@@ -99,18 +97,6 @@ impl Diagnostic for TdaError {
     #[verified_engine::verified]
     fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
         visit_named_error(visitor, "TdaError", self);
-    }
-}
-
-impl Diagnostic for MatchModelError {
-    #[verified_engine::verified]
-    fn severity(&self) -> Severity {
-        Severity::Error
-    }
-
-    #[verified_engine::verified]
-    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
-        visit_named_error(visitor, "MatchModelError", self);
     }
 }
 

@@ -5,12 +5,9 @@
 //!
 //! ## Core Domains
 //!
-//! ### Competitive & Match Score Modeling
-//! *   **[Match Score Models](match_models)**: Bounded 2D score grids for independent Poisson,
-//!     Karlis-Ntzoufras bivariate Poisson, and calibrated Dixon-Coles models with exact 1X2, DNB,
-//!     Asian handicap, Over/Under, and BTTS pricing.
+//! ### Wagering Primitives
 //! *   **[Wagering Primitives](wager_types)**: Shared validated `Odds`, `BankrollFraction`, and
-//!     `UnitInterval` primitives used by `match_models`, `ruin`, `validation`, and `domain_finance`.
+//!     `UnitInterval` primitives used by `ruin`, `validation`, `domain_finance`, and `domain_analytics`.
 //!
 //! ### Stochastic Processes
 //! *   **[Markov Chains](markov)**: Discrete-Time (DTMC), Continuous-Time (CTMC), and Hidden Markov Models (HMM).
@@ -41,7 +38,6 @@
 pub mod bootstrap;
 pub mod calibration;
 pub mod markov;
-pub mod match_models;
 pub mod monte_carlo;
 pub mod ou_process;
 /// Homogeneous and inhomogeneous Poisson arrival processes.

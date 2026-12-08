@@ -30,6 +30,36 @@
       "signature": "pub use domain_ai :: error :: LoraError"
     },
     {
+      "signature": "pub use domain_analytics :: error :: AnalyticsError"
+    },
+    {
+      "signature": "pub use domain_analytics :: error :: DemographyError"
+    },
+    {
+      "signature": "pub use domain_analytics :: error :: EloError"
+    },
+    {
+      "signature": "pub use domain_analytics :: error :: Glicko2Error"
+    },
+    {
+      "signature": "pub use domain_analytics :: error :: MarketPricingError"
+    },
+    {
+      "signature": "pub use domain_analytics :: error :: MatchModelError"
+    },
+    {
+      "signature": "pub use domain_analytics :: error :: MusicTheoryError"
+    },
+    {
+      "signature": "pub use domain_analytics :: error :: PsychometricsError"
+    },
+    {
+      "signature": "pub use domain_analytics :: error :: RankingError"
+    },
+    {
+      "signature": "pub use domain_analytics :: error :: StylometryError"
+    },
+    {
       "signature": "pub use domain_applied :: error :: AppliedError"
     },
     {
@@ -108,19 +138,10 @@
       "signature": "pub use domain_finance :: error :: CopulaError"
     },
     {
-      "signature": "pub use domain_finance :: error :: EloError"
-    },
-    {
       "signature": "pub use domain_finance :: error :: FinanceError"
     },
     {
-      "signature": "pub use domain_finance :: error :: Glicko2Error"
-    },
-    {
       "signature": "pub use domain_finance :: error :: ImpliedVolError"
-    },
-    {
-      "signature": "pub use domain_finance :: error :: MarketPricingError"
     },
     {
       "signature": "pub use domain_finance :: error :: MicrostructureError"
@@ -312,9 +333,6 @@
       "signature": "pub use pure_math :: error :: MarkovError"
     },
     {
-      "signature": "pub use pure_math :: error :: MatchModelError"
-    },
-    {
       "signature": "pub use pure_math :: error :: MonteCarloError"
     },
     {
@@ -389,13 +407,13 @@
       "signature": "pub mod applied { pub use domain_ai :: ai :: lorahub }"
     },
     {
+      "signature": "pub mod applied { pub use domain_analytics :: analytics :: favoritism }"
+    },
+    {
       "signature": "pub mod applied { pub use domain_applied :: applied :: algorithms }"
     },
     {
       "signature": "pub mod applied { pub use domain_applied :: applied :: error }"
-    },
-    {
-      "signature": "pub mod applied { pub use domain_applied :: applied :: favoritism }"
     },
     {
       "signature": "pub mod applied { pub use domain_applied :: applied :: isosurface }"
@@ -510,6 +528,9 @@
     },
     {
       "signature": "pub use domain_ai :: ai"
+    },
+    {
+      "signature": "pub use domain_analytics :: analytics"
     },
     {
       "signature": "pub use domain_biology :: biology"
@@ -1209,7 +1230,7 @@
       "signature": "pub mod statistics"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use domain_finance :: finance :: market_pricing :: execution :: * } } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use domain_analytics :: analytics :: market_pricing :: execution :: * } } }"
     },
     {
       "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use engine_opt :: almgren_chriss :: AlmgrenChrissConfig } } }"
@@ -1227,127 +1248,127 @@
       "signature": "pub mod statistics { pub mod market_pricing { pub mod execution } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: AllMethodsEvReport } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: AllMethodsEvReport } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: ArbitrageReport } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: ArbitrageReport } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: DevigMetadata } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: DevigMetadata } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: DevigMethod } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: DevigMethod } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: DutchingMode } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: DutchingMode } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: DutchingReport } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: DutchingReport } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: EvEvaluation } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: EvEvaluation } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: HedgeMode } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: HedgeMode } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: HedgeReport } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: HedgeReport } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: MAX_MARKET_OUTCOMES } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: MAX_MARKET_OUTCOMES } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: MarketOverround } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: MarketOverround } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: MarketPricingError } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: MarketPricingError } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: MiddleReport } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: MiddleReport } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: SimplexViolationDiagnostic } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: SimplexViolationDiagnostic } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: booksum } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: booksum } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: compare_outcome_ev_all_methods } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: compare_outcome_ev_all_methods } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: devig } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: devig } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: devig_additive_detailed_into } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: devig_additive_detailed_into } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: devig_additive_into } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: devig_additive_into } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: devig_into } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: devig_into } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: devig_multiplicative_into } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: devig_multiplicative_into } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: devig_power_into } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: devig_power_into } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: devig_shin_into } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: devig_shin_into } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: dutch_outcomes_into } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: dutch_outcomes_into } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: dutch_subset_into } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: dutch_subset_into } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: dutching } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: dutching } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: ev } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: ev } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: evaluate_arbitrage_into } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: evaluate_arbitrage_into } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: evaluate_ev_from_probability } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: evaluate_ev_from_probability } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: evaluate_hedge } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: evaluate_hedge } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: evaluate_middle } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: evaluate_middle } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: evaluate_middle_custom_stakes } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: evaluate_middle_custom_stakes } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: evaluate_outcome_ev } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: evaluate_outcome_ev } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: evaluate_two_way_arbitrage } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: evaluate_two_way_arbitrage } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: fair_decimal_odds_into } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: fair_decimal_odds_into } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: fair_odds_from_probabilities_into } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: fair_odds_from_probabilities_into } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: implied_probabilities_into } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: implied_probabilities_into } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: is_arbitrage } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: is_arbitrage } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: market_overround } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: market_overround } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: overround } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: overround } }"
     },
     {
-      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_finance :: finance :: market_pricing :: turnover_margin } }"
+      "signature": "pub mod statistics { pub mod market_pricing { pub use domain_analytics :: analytics :: market_pricing :: turnover_margin } }"
     },
     {
       "signature": "pub mod statistics { pub mod market_pricing { pub use engine_opt :: almgren_chriss :: AlmgrenChrissConfig } }"
@@ -1365,16 +1386,19 @@
       "signature": "pub mod statistics { pub mod market_pricing }"
     },
     {
+      "signature": "pub mod statistics { pub use domain_analytics :: analytics :: elo }"
+    },
+    {
+      "signature": "pub mod statistics { pub use domain_analytics :: analytics :: glicko2 }"
+    },
+    {
+      "signature": "pub mod statistics { pub use domain_analytics :: analytics :: match_models }"
+    },
+    {
       "signature": "pub mod statistics { pub use domain_finance :: finance :: black_scholes }"
     },
     {
       "signature": "pub mod statistics { pub use domain_finance :: finance :: copula }"
-    },
-    {
-      "signature": "pub mod statistics { pub use domain_finance :: finance :: elo }"
-    },
-    {
-      "signature": "pub mod statistics { pub use domain_finance :: finance :: glicko2 }"
     },
     {
       "signature": "pub mod statistics { pub use domain_finance :: finance :: kelly }"
@@ -1387,9 +1411,6 @@
     },
     {
       "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: markov }"
-    },
-    {
-      "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: match_models }"
     },
     {
       "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: monte_carlo }"
