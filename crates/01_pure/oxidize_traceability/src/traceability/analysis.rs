@@ -213,26 +213,23 @@ pub(super) fn finalize_report_orphans(report: &mut TraceabilityReport) {
             report.orphaned_papers.push(name.clone());
         }
     }
-    report.orphaned_papers.sort();
-    report.orphaned_papers.dedup();
-    report.unlinked_code.sort();
-    report.unlinked_code.dedup();
+    for list in [
+        &mut report.orphaned_papers,
+        &mut report.unlinked_code,
+        &mut report.unverified_modules,
+        &mut report.invalid_tiers,
+        &mut report.vacuous_bypasses,
+        &mut report.deterministic_contract_modules,
+        &mut report.zero_alloc_modules,
+        &mut report.maturity_violations,
+    ] {
+        list.sort();
+        list.dedup();
+    }
     report.unlinked_module_details.sort();
     report.unlinked_module_details.dedup();
     report.invalid_links.sort();
     report.invalid_links.dedup();
-    report.unverified_modules.sort();
-    report.unverified_modules.dedup();
-    report.invalid_tiers.sort();
-    report.invalid_tiers.dedup();
-    report.vacuous_bypasses.sort();
-    report.vacuous_bypasses.dedup();
-    report.deterministic_contract_modules.sort();
-    report.deterministic_contract_modules.dedup();
-    report.zero_alloc_modules.sort();
-    report.zero_alloc_modules.dedup();
-    report.maturity_violations.sort();
-    report.maturity_violations.dedup();
 }
 
 #[cfg(feature = "ast-analysis")]
@@ -242,21 +239,17 @@ pub(super) fn collect_valid_citations(
     registered_modules: &HashSet<String>,
     report: &mut TraceabilityReport,
 ) -> Vec<String> {
-    let mut final_citations = Vec::new();
-    for (cite, line) in citations {
-        if registered_modules.contains(&cite) {
-            final_citations.push(cite);
-        } else {
-            if line > 0 {
-                report
-                    .invalid_link_lines
-                    .entry(invalid_link_key(file, &cite))
-                    .or_insert(line);
-            }
-            report.invalid_links.push((file.to_string(), cite));
-        }
-    }
-    final_citations
+    let mut unused = String::new();
+    fix_and_collect_citations(
+        file,
+        &mut unused,
+        citations,
+        registered_modules,
+        &HashMap::new(),
+        report,
+        false,
+    )
+    .1
 }
 
 #[cfg(feature = "ast-analysis")]
@@ -323,44 +316,32 @@ fn find_best_autofix_key(
 }
 
 #[cfg(feature = "ast-analysis")]
-pub(super) fn analyze_parsed_ast(
+pub(super) fn analyze_file_summary(
     file: &str,
-    ast: Option<&syn::File>,
+    summary: &super::FileAstSummary,
     is_module: bool,
     final_citations: &[String],
     registered_modules: &HashSet<String>,
-    inherited_opt_out: Option<String>,
+    inherited_opt_out: Option<&str>,
     report: &mut TraceabilityReport,
 ) {
-    let Some(ast) = ast else {
+    if !summary.parsed_ok {
         return;
-    };
-    let is_dedicated_test = crate::ast_visitor::is_dedicated_test_path(std::path::Path::new(file));
-    let mut visitor = crate::ast_visitor::AstVisitor::with_scope(
-        is_dedicated_test,
-        if is_dedicated_test {
-            None
-        } else {
-            inherited_opt_out
-        },
-    );
-    visitor.verified_modules.extend(final_citations.to_vec());
-    syn::visit::Visit::visit_file(&mut visitor, ast);
-
-    report.total_funcs += visitor.total_funcs;
-    report.total_asserts += visitor.total_asserts;
-    report.verified_funcs += visitor.verified_funcs;
-    report.verified_asserts += visitor.verified_asserts;
-    if visitor.verified_funcs > 0 {
+    }
+    report.total_funcs += summary.total_funcs;
+    report.total_asserts += summary.total_asserts;
+    report.verified_funcs += summary.verified_funcs;
+    report.verified_asserts += summary.verified_asserts;
+    if summary.verified_funcs > 0 {
         report.file_verified_counts.insert(
             file.to_string(),
-            [visitor.verified_asserts, visitor.verified_funcs],
+            [summary.verified_asserts, summary.verified_funcs],
         );
     }
-    for (tier, &count) in &visitor.tier_counts {
+    for (tier, &count) in &summary.tier_counts {
         *report.tier_counts.entry(tier.clone()).or_insert(0) += count;
     }
-    for fb in &visitor.formal_proof_bindings {
+    for fb in &summary.formal_proof_bindings {
         if !fb.proof.is_empty() {
             let entry = report
                 .lean4_proof_bindings
@@ -380,31 +361,37 @@ pub(super) fn analyze_parsed_ast(
     }
     report
         .deterministic_contract_modules
-        .extend(visitor.non_vacuous_deterministic_modules.iter().cloned());
-    if visitor.has_zero_alloc_proof {
-        for m in final_citations.iter().chain(&visitor.verified_modules) {
+        .extend(summary.non_vacuous_deterministic_modules.iter().cloned());
+    if summary.has_zero_alloc_proof {
+        for m in final_citations.iter().chain(&summary.verified_modules) {
             if registered_modules.contains(m) {
                 report.zero_alloc_modules.push(m.clone());
             }
         }
     }
-
-    record_visitor_semantic_status(&visitor, final_citations, report);
-    record_visitor_violations(file, is_module, &visitor, registered_modules, report);
+    record_summary_semantic_status(summary, final_citations, report);
+    record_summary_violations(
+        file,
+        is_module,
+        summary,
+        final_citations,
+        registered_modules,
+        inherited_opt_out.is_some(),
+        report,
+    );
 }
 
 #[cfg(feature = "ast-analysis")]
-fn record_visitor_semantic_status(
-    visitor: &crate::ast_visitor::AstVisitor,
+fn record_summary_semantic_status(
+    summary: &super::FileAstSummary,
     final_citations: &[String],
     report: &mut TraceabilityReport,
 ) {
     let mut all_citations = final_citations.to_vec();
-    all_citations.extend(visitor.verified_modules.clone());
+    all_citations.extend(summary.verified_modules.iter().cloned());
     all_citations.sort();
     all_citations.dedup();
-
-    let has_verified_fn = visitor.semantic_integrity_funcs > 0 || visitor.verified_funcs > 0;
+    let has_verified_fn = summary.semantic_integrity_funcs > 0 || summary.verified_funcs > 0;
     for cite in all_citations {
         if has_verified_fn {
             report
@@ -422,20 +409,30 @@ fn record_visitor_semantic_status(
 #[cfg(feature = "ast-analysis")]
 fn record_unverified_module_violation(
     file: &str,
-    visitor: &crate::ast_visitor::AstVisitor,
+    summary: &super::FileAstSummary,
+    final_citations: &[String],
+    has_inherited_opt_out: bool,
     report: &mut TraceabilityReport,
 ) {
-    let unopted_funcs = visitor.total_funcs.saturating_sub(visitor.opted_out_funcs);
-    if crate::ast_visitor::is_dedicated_test_path(std::path::Path::new(file))
+    let is_dedicated_test = crate::ast_visitor::is_dedicated_test_path(std::path::Path::new(file));
+    let effective_opted_out = summary.opted_out || (!is_dedicated_test && has_inherited_opt_out);
+    let opted_out_funcs = if !is_dedicated_test && has_inherited_opt_out {
+        summary.opted_out_funcs + summary.unscoped_unverified_funcs
+    } else {
+        summary.opted_out_funcs
+    };
+    let unopted_funcs = summary.total_funcs.saturating_sub(opted_out_funcs);
+    if is_dedicated_test
         || unopted_funcs == 0
-        || visitor.verified_funcs > 0
-        || !visitor.verified_modules.is_empty()
-        || visitor.opted_out
+        || summary.verified_funcs > 0
+        || !summary.verified_modules.is_empty()
+        || !final_citations.is_empty()
+        || effective_opted_out
     {
         return;
     }
     report.unverified_modules.push(file.to_string());
-    if let Some((fn_name, line)) = &visitor.first_unverified_fn {
+    if let Some((fn_name, line)) = &summary.first_unverified_fn {
         report
             .unverified_module_spans
             .insert(file.to_string(), (fn_name.clone(), *line));
@@ -443,25 +440,27 @@ fn record_unverified_module_violation(
 }
 
 #[cfg(feature = "ast-analysis")]
-fn record_visitor_violations(
+fn record_summary_violations(
     file: &str,
     is_module: bool,
-    visitor: &crate::ast_visitor::AstVisitor,
+    summary: &super::FileAstSummary,
+    final_citations: &[String],
     registered_modules: &HashSet<String>,
+    has_inherited_opt_out: bool,
     report: &mut TraceabilityReport,
 ) {
-    if visitor.has_vacuous_bypass && file.contains("domain_ai") {
+    if summary.has_vacuous_bypass && file.contains("domain_ai") {
         report.vacuous_bypasses.push(file.to_string());
-        if let Some(line) = visitor.vacuous_bypass_line.filter(|&l| l > 0) {
+        if let Some(line) = summary.vacuous_bypass_line.filter(|&l| l > 0) {
             report.vacuous_bypass_spans.insert(file.to_string(), line);
         }
     }
     let tiers = &report.module_maturity_tiers;
-    for (module, tier) in &visitor.module_tiers {
+    for (module, tier) in &summary.module_tiers {
         let cert = tiers.get(module).is_some_and(|m| m == "Certified");
         if (file.contains("pure_math") || cert) && tier != "Deterministic" {
-            let line = visitor.module_spans.get(module).copied().unwrap_or(0);
-            let loc = format_path_line(file, line);
+            let loc =
+                format_path_line(file, summary.module_spans.get(module).copied().unwrap_or(0));
             report
                 .invalid_tiers
                 .push(format!("{module} at {loc} used tier {tier}"));
@@ -472,7 +471,7 @@ fn record_visitor_violations(
             }
         }
     }
-    for (module, line) in &visitor.vacuous_deterministic_modules {
+    for (module, line) in &summary.vacuous_deterministic_modules {
         if tiers.get(module).is_some_and(|m| m == "Certified") {
             let loc = format_path_line(file, *line);
             report.maturity_violations.push(format!(
@@ -481,9 +480,9 @@ fn record_visitor_violations(
         }
     }
     if is_module {
-        for module in &visitor.verified_modules {
+        for module in &summary.verified_modules {
             if !registered_modules.contains(module) {
-                let line = visitor.module_spans.get(module).copied().unwrap_or(0);
+                let line = summary.module_spans.get(module).copied().unwrap_or(0);
                 report.unlinked_code.push(file.to_string());
                 report
                     .unlinked_module_details
@@ -491,5 +490,11 @@ fn record_visitor_violations(
             }
         }
     }
-    record_unverified_module_violation(file, visitor, report);
+    record_unverified_module_violation(
+        file,
+        summary,
+        final_citations,
+        has_inherited_opt_out,
+        report,
+    );
 }

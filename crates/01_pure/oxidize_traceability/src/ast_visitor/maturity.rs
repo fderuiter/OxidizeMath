@@ -268,105 +268,75 @@ impl ZeroAllocTargetTracker {
     }
 }
 
-/// Visitor scanning a file or function AST for zero-allocation, RNG seeding, golden fixtures, and assertions.
-#[derive(Default)]
-pub(super) struct FileEvidenceScanner {
-    pub has_global_allocator: bool,
-    pub has_zero_alloc_call: bool,
-    pub has_zero_alloc_proof: bool,
-    pub has_seeded_rng: bool,
-    pub has_unseeded_rng: bool,
-    pub has_golden_fixture: bool,
-    pub maturity_asserts: usize,
+/// Classification of macro identifiers relevant to maturity evidence.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum EvidenceMacroKind {
+    GoldenAssert,
+    DigitCheckedAssert,
+    GoldenInclude,
+    Other,
 }
 
-impl FileEvidenceScanner {
-    fn inspect_ident(&mut self, ident: &str) {
-        match ident {
-            "from_seed" | "seed_from_u64" | "OxidizeRng" | "ChaCha8Rng" => {
-                self.has_seeded_rng = true;
-            }
-            "thread_rng" => {
-                self.has_unseeded_rng = true;
-            }
-            _ => {}
-        }
-    }
-
-    fn inspect_call_ident(&mut self, ident: &str) {
-        if matches!(ident, "run_verified" | "lock_allocations") {
-            self.has_zero_alloc_call = true;
-            if self.has_global_allocator {
-                self.has_zero_alloc_proof = true;
-            }
-        }
+/// Checks RNG seeding/unseeded identifiers without allocating `String`s.
+pub(super) fn inspect_evidence_ident(
+    ident: &syn::Ident,
+    has_seeded_rng: &mut bool,
+    has_unseeded_rng: &mut bool,
+) {
+    if ident == "from_seed"
+        || ident == "seed_from_u64"
+        || ident == "OxidizeRng"
+        || ident == "ChaCha8Rng"
+    {
+        *has_seeded_rng = true;
+    } else if ident == "thread_rng" {
+        *has_unseeded_rng = true;
     }
 }
 
-impl<'ast> Visit<'ast> for FileEvidenceScanner {
-    fn visit_item_static(&mut self, node: &'ast syn::ItemStatic) {
-        if item_static_installs_verified_allocator(node) {
-            self.has_global_allocator = true;
-            if self.has_zero_alloc_call {
-                self.has_zero_alloc_proof = true;
-            }
-        }
-        visit::visit_item_static(self, node);
-    }
+/// Returns `true` when `ident` invokes a zero-allocation verification entry point.
+pub(super) fn is_zero_alloc_call_ident(ident: &syn::Ident) -> bool {
+    ident == "run_verified" || ident == "lock_allocations"
+}
 
-    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
-        if let syn::Expr::Path(ref expr_path) = *node.func
-            && let Some(seg) = expr_path.path.segments.last()
-        {
-            self.inspect_call_ident(&seg.ident.to_string());
-        }
-        visit::visit_expr_call(self, node);
+/// Classifies macro identifiers for maturity assertion and golden fixture tracking without heap allocation.
+pub(super) fn classify_evidence_macro_ident(ident: &syn::Ident) -> EvidenceMacroKind {
+    if ident == "assert_eq" || ident == "assert_relative_eq" || ident == "assert_abs_diff_eq" {
+        EvidenceMacroKind::GoldenAssert
+    } else if ident == "assert"
+        || ident == "assert_ne"
+        || ident == "debug_assert"
+        || ident == "debug_assert_eq"
+        || ident == "debug_assert_ne"
+    {
+        EvidenceMacroKind::DigitCheckedAssert
+    } else if ident == "include_str" || ident == "include_bytes" {
+        EvidenceMacroKind::GoldenInclude
+    } else {
+        EvidenceMacroKind::Other
     }
+}
 
-    fn visit_path(&mut self, node: &'ast syn::Path) {
-        for seg in &node.segments {
-            self.inspect_ident(&seg.ident.to_string());
-        }
-        visit::visit_path(self, node);
-    }
-
-    fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
-        let m = node.method.to_string();
-        self.inspect_ident(&m);
-        self.inspect_call_ident(&m);
-        visit::visit_expr_method_call(self, node);
-    }
-
-    fn visit_item_const(&mut self, node: &'ast syn::ItemConst) {
-        self.has_golden_fixture = true;
-        visit::visit_item_const(self, node);
-    }
-
-    fn visit_impl_item_const(&mut self, node: &'ast syn::ImplItemConst) {
-        self.has_golden_fixture = true;
-        visit::visit_impl_item_const(self, node);
-    }
-
-    fn visit_macro(&mut self, node: &'ast Macro) {
-        if let Some(ident) = node.path.segments.last().map(|s| &s.ident) {
-            let name = ident.to_string();
-            match name.as_str() {
-                "assert_eq" | "assert_relative_eq" | "assert_abs_diff_eq" => {
-                    self.has_golden_fixture = true;
-                    self.maturity_asserts += 1;
-                }
-                "assert" | "assert_ne" | "debug_assert" | "debug_assert_eq" | "debug_assert_ne" => {
-                    if node.tokens.to_string().chars().any(|c| c.is_ascii_digit()) {
-                        self.has_golden_fixture = true;
+/// Returns `true` if `stream` contains any ASCII digit token without formatting the whole stream.
+pub(super) fn token_stream_has_ascii_digit(stream: &proc_macro2::TokenStream) -> bool {
+    let mut stack = vec![stream.clone()];
+    while let Some(ts) = stack.pop() {
+        for tt in ts {
+            match tt {
+                proc_macro2::TokenTree::Group(g) => stack.push(g.stream()),
+                proc_macro2::TokenTree::Literal(lit) => {
+                    if lit.to_string().bytes().any(|b| b.is_ascii_digit()) {
+                        return true;
                     }
-                    self.maturity_asserts += 1;
                 }
-                "include_str" | "include_bytes" => {
-                    self.has_golden_fixture = true;
+                proc_macro2::TokenTree::Ident(id) => {
+                    if id.to_string().bytes().any(|b| b.is_ascii_digit()) {
+                        return true;
+                    }
                 }
-                _ => {}
+                proc_macro2::TokenTree::Punct(_) => {}
             }
         }
-        visit::visit_macro(self, node);
     }
+    false
 }

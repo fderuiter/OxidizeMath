@@ -1,4 +1,5 @@
 use super::*;
+use syn::visit::Visit;
 
 #[test]
 fn test_ast_visitor_item_scoped_opt_out_resets_and_order_independence() {
@@ -422,7 +423,7 @@ fn test_collect_ast_file_debt_detects_direct_and_cfg_attr_opt_outs_and_ignores_n
 
 #[test]
 fn test_zero_alloc_proof_requires_global_allocator_in_target() {
-    use crate::ast_visitor::maturity::{FileEvidenceScanner, ZeroAllocTargetTracker};
+    use crate::ast_visitor::maturity::ZeroAllocTargetTracker;
     use std::collections::BTreeMap;
 
     let call_only = syn::parse_file(
@@ -434,13 +435,13 @@ fn test_zero_alloc_proof_requires_global_allocator_in_target() {
     )
     .unwrap();
 
-    let mut scanner_call = FileEvidenceScanner::default();
+    let mut scanner_call = AstVisitor::new();
     scanner_call.visit_file(&call_only);
     assert!(scanner_call.has_zero_alloc_call);
     assert!(!scanner_call.has_global_allocator);
     assert!(!scanner_call.has_zero_alloc_proof);
 
-    let mut scanner_ga = FileEvidenceScanner::default();
+    let mut scanner_ga = AstVisitor::new();
     scanner_ga.visit_file(&lib_with_ga);
     assert!(scanner_ga.has_global_allocator);
 

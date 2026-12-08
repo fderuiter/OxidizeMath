@@ -11,12 +11,11 @@ use crate::whitelist::{
     VerificationDebtConfig, VerifySuiteConfig, WORKSPACE_WHITELIST_CANDIDATES,
     load_whitelist_strict,
 };
-use oxidize_traceability::ast_visitor::{AstVisitor, is_dedicated_test_path};
-use oxidize_traceability::traceability::AstCache;
+use oxidize_traceability::ast_visitor::is_dedicated_test_path;
+use oxidize_traceability::traceability::{AstCache, FileAstSummary};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use syn::visit::Visit;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ReportMode {
@@ -104,45 +103,55 @@ fn normalize_report_path(filepath: &Path) -> String {
     norm.strip_prefix("./").unwrap_or(&norm).to_string()
 }
 
-pub(crate) fn analyze_file_ast_into(
+pub(crate) fn analyze_file_summary_into(
     filepath: &Path,
-    ast: &syn::File,
+    summary: &FileAstSummary,
     wasm_counts: (usize, usize),
     inherited_opt_out: Option<String>,
     m: &mut FileMetrics,
 ) {
+    if !summary.parsed_ok {
+        return;
+    }
     let is_test = is_dedicated_test_path(filepath);
-    let mut visitor =
-        AstVisitor::with_scope(is_test, if is_test { None } else { inherited_opt_out });
-    visitor.visit_file(ast);
-
     let norm = normalize_report_path(filepath);
     if !is_test {
-        for reason in visitor.opt_outs {
-            m.opt_outs.push((norm.clone(), reason));
+        for reason in &summary.opt_outs {
+            m.opt_outs.push((norm.clone(), reason.clone()));
         }
-        for (reason, count) in visitor.opted_out_prod_reasons {
+        let mut opted_out_prod = summary.opted_out_prod_reasons.clone();
+        if let Some(reason) = inherited_opt_out
+            && summary.unscoped_unverified_prod_funcs > 0
+        {
+            *opted_out_prod.entry(reason).or_insert(0) += summary.unscoped_unverified_prod_funcs;
+        }
+        for (reason, count) in opted_out_prod {
             m.opted_out_prod_funcs.push((norm.clone(), reason, count));
         }
-    }
-    for fn_name in visitor.legacy_funcs {
-        m.legacy_funcs.push((norm.clone(), fn_name));
+        for fn_name in &summary.legacy_funcs {
+            m.legacy_funcs.push((norm.clone(), fn_name.clone()));
+        }
     }
 
-    m.total_funcs += visitor.total_funcs as f64;
-    m.total_asserts += visitor.total_asserts as f64;
-    m.verified_funcs += visitor.verified_funcs as f64;
-    m.verified_asserts += visitor.verified_asserts as f64;
-    m.unverified_funcs += visitor.total_funcs.saturating_sub(visitor.verified_funcs) as f64;
-    m.unverified_asserts += visitor
+    m.total_funcs += summary.total_funcs as f64;
+    m.total_asserts += summary.total_asserts as f64;
+    m.verified_funcs += summary.verified_funcs as f64;
+    m.verified_asserts += summary.verified_asserts as f64;
+    m.unverified_funcs += summary.total_funcs.saturating_sub(summary.verified_funcs) as f64;
+    m.unverified_asserts += summary
         .total_asserts
-        .saturating_sub(visitor.verified_asserts) as f64;
-    m.prod_funcs += visitor.prod_funcs as f64;
-    m.prod_asserts += visitor.prod_asserts as f64;
-    m.verified_prod_funcs += visitor.verified_prod_funcs as f64;
-    m.verified_prod_asserts += visitor.verified_prod_asserts as f64;
-    m.test_funcs += visitor.test_funcs as f64;
-    m.test_asserts += visitor.test_asserts as f64;
+        .saturating_sub(summary.verified_asserts) as f64;
+    if is_test {
+        m.test_funcs += summary.total_funcs as f64;
+        m.test_asserts += summary.total_asserts as f64;
+    } else {
+        m.prod_funcs += summary.prod_funcs as f64;
+        m.prod_asserts += summary.prod_asserts as f64;
+        m.verified_prod_funcs += summary.verified_prod_funcs as f64;
+        m.verified_prod_asserts += summary.verified_prod_asserts as f64;
+        m.test_funcs += summary.test_funcs as f64;
+        m.test_asserts += summary.test_asserts as f64;
+    }
     m.wasm_paths += wasm_counts.0;
     m.wasm_covered += wasm_counts.1;
 }
@@ -156,8 +165,8 @@ pub fn analyze_files_with_cache(rs_files: &[PathBuf], cache: &mut AstCache) -> F
             crate::wasm_coverage::count_file_wasm_coverage_with_cache(filepath, cache);
         let inherited =
             crate::opt_out_scope::resolve_inherited_opt_out(filepath, &verify_suite, cache);
-        if let Some(ast) = cache.get_or_load_fs(filepath).and_then(|e| e.ast.as_ref()) {
-            analyze_file_ast_into(filepath, ast, wasm_counts, inherited, &mut m);
+        if let Some(summary) = cache.get_or_load_summary_fs(filepath) {
+            analyze_file_summary_into(filepath, summary, wasm_counts, inherited, &mut m);
         }
     }
     m.opt_outs.sort();
@@ -188,15 +197,9 @@ pub fn find_unverified_crates_with_cache(members: &[String], cache: &mut AstCach
                 if is_dedicated_test_path(&path) {
                     return false;
                 }
-                let Some(ast) = cache.get_or_load_fs(&path).and_then(|e| e.ast.as_ref()) else {
-                    return false;
-                };
-                if oxidize_traceability::ast_visitor::attrs_require_cfg_test(&ast.attrs) {
-                    return false;
-                }
-                let mut visitor = AstVisitor::new();
-                visitor.visit_file(ast);
-                visitor.has_verification_macro
+                cache.get_or_load_summary_fs(&path).is_some_and(|s| {
+                    s.parsed_ok && !s.requires_cfg_test && s.has_verification_macro
+                })
             });
         if !has_theory {
             unverified.push(fm.clone());
