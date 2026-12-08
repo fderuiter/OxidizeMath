@@ -36,7 +36,7 @@ impl Default for GrpoUpdateParams {
     }
 }
 
-/// Critic-free Gaussian policy optimized via [`normalize_group_advantages`] and [`clipped_surrogate_objective`].
+/// Critic-free Gaussian policy optimized via [`normalize_group_advantages`] and [`super::formulas::clipped_surrogate_objective`].
 ///
 /// # Examples
 /// ```
@@ -148,7 +148,7 @@ impl GrpoController {
         a
     }
 
-    /// Updates `weights` in place from `group_returns` using [`normalize_group_advantages`] and [`clipped_surrogate_objective`].
+    /// Updates `weights` in place from `group_returns` using [`normalize_group_advantages`] and [`super::formulas::clipped_surrogate_objective`].
     #[verified_engine::verified]
     pub fn finish_group_update(&mut self, params: GrpoUpdateParams) {
         normalize_group_advantages(&self.group_returns, &mut self.group_advantages);

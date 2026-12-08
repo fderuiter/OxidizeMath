@@ -451,6 +451,19 @@ impl SimulationFramework {
     }
 
     pub fn handle_state_guard_action(&mut self, action: StateGuardAction) {
-        rollback::handle_state_guard_action(self, action);
+        match action {
+            StateGuardAction::StepBack => {
+                rollback::rollback_step_back(self);
+            }
+            StateGuardAction::AutoScaleStepSize => {
+                rollback::rollback_auto_scale_step_size(self);
+            }
+            StateGuardAction::ClampParameters => {
+                rollback::clamp_parameters(self);
+            }
+            StateGuardAction::ResetParameters => {
+                rollback::reset_parameters(self);
+            }
+        }
     }
 }

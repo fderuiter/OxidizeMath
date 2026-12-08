@@ -6,17 +6,13 @@
 
 /// Closed-form Black-Scholes-Merton European option pricing and analytical Greeks.
 pub mod black_scholes;
-/// Gaussian copula pricing and zero-allocation correlated parlay simulation.
 pub mod copula;
-/// Venue-adjusted Elo ratings, batch schedules, and fair market converters.
 pub mod elo;
 /// Glicko-2 rating system with rating deviation and volatility tracking.
 pub mod glicko2;
 /// Safeguarded rational Halley-Brent implied volatility inversion.
 pub mod implied_vol;
-/// Kelly criterion and multi-state convex bankroll allocation.
 pub mod kelly;
-/// Bookmaker overround removal, `+EV`, arbitrage, Dutching, middling, and hedging.
 pub mod market_pricing;
 /// Discrete limit order books, Avellaneda-Stoikov quoting, and Hawkes Almgren-Chriss execution.
 pub mod microstructure;

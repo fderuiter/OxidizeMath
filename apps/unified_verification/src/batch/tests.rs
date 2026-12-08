@@ -392,7 +392,14 @@ fn test_batch_staged_enforces_adr_for_staged_core_changes() {
     fs::create_dir_all(dir.join("crates/pure_math/src")).unwrap();
     fs::write(
         dir.join("crates/pure_math/src/lib.rs"),
-        "pub fn unrecorded() -> i32 { 1 }\n",
+        concat!(
+            "pub fn unrecorded_1() -> i32 { 1 }\n",
+            "pub fn unrecorded_2() -> i32 { 2 }\n",
+            "pub fn unrecorded_3() -> i32 { 3 }\n",
+            "pub fn unrecorded_4() -> i32 { 4 }\n",
+            "pub fn unrecorded_5() -> i32 { 5 }\n",
+            "pub fn unrecorded_6() -> i32 { 6 }\n",
+        ),
     )
     .unwrap();
     run_git(&["add", "crates/pure_math/src/lib.rs"]);

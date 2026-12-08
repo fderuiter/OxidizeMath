@@ -330,18 +330,9 @@ fn sync_legacy_slot(
     }
 }
 
-fn format_named_param_summary(names: &[String], vals: &[f64], dt: f64) -> String {
-    if names.is_empty() {
-        return format!(r"\Delta t={dt:.2}");
-    }
-    let mut parts: Vec<String> = names
-        .iter()
-        .zip(vals)
-        .map(|(name, val)| format!("{name}={val:.2}"))
-        .collect();
-    parts.push(format!(r"\Delta t={dt:.2}"));
-    parts.join(", ")
-}
+pub(crate) use super::substates::{
+    coupled_param_summary, custom_param_summary, planar_param_summary,
+};
 
 pub(crate) fn seed_default_custom_params(tool: &mut OdeSolverTool) {
     let defaults = default_ode_custom_params(
@@ -491,28 +482,4 @@ pub(crate) fn sync_custom_params(tool: &mut OdeSolverTool) {
         &mut tool.params.param_cap_k,
         &mut tool.params.synced_legacy_params[2],
     );
-}
-
-pub(crate) fn custom_param_summary(tool: &OdeSolverTool) -> String {
-    format_named_param_summary(
-        tool.custom.math_input.active_param_names(),
-        tool.custom.math_input.param_slice(),
-        tool.params.dt,
-    )
-}
-
-pub(crate) fn coupled_param_summary(tool: &OdeSolverTool) -> String {
-    format_named_param_summary(
-        tool.custom.coupled_bank.param_names(),
-        tool.custom.coupled_bank.param_slice(),
-        tool.params.dt,
-    )
-}
-
-pub(crate) fn planar_param_summary(tool: &OdeSolverTool) -> String {
-    format_named_param_summary(
-        tool.custom.planar_bank.param_names(),
-        tool.custom.planar_bank.param_slice(),
-        tool.params.dt,
-    )
 }

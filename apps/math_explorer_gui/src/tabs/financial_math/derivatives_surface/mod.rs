@@ -200,42 +200,60 @@ impl DerivativesRoughVolTool {
         }
 
         let v0 = self.base_vol * self.base_vol;
+        self.recompute_heston_smile(v0, &log_k, &strikes);
+        self.recompute_sabr_smile(&log_k, &strikes);
+        self.recompute_rbergomi_smile(v0, &log_k, &strikes);
+    }
+
+    fn recompute_heston_smile(
+        &mut self,
+        v0: f64,
+        log_k: &[f64; SMILE_GRID_LEN],
+        strikes: &[f64; SMILE_GRID_LEN],
+    ) {
         let mkt = MarketContext {
             spot: self.spot,
             rate: self.rate,
             dividend_yield: self.dividend_yield,
             expiry: self.expiry,
         };
-        if let Ok(hp) = HestonParams::try_new(v0, self.heston_kappa, v0, self.vol_of_vol, self.rho)
+        let Ok(hp) = HestonParams::try_new(v0, self.heston_kappa, v0, self.vol_of_vol, self.rho)
+        else {
+            return;
+        };
+        self.feller_ratio = hp.feller_ratio();
+        let cm_cfg = CarrMadanConfig {
+            fft_size: CARR_MADAN_FFT_N,
+            eta: 0.25,
+            alpha: 1.5,
+        };
+        let mut prices = [0.0_f64; SMILE_GRID_LEN];
+        let mut ivs = [0.0_f64; SMILE_GRID_LEN];
+        if heston_carr_madan_fft_into(
+            &hp,
+            &mkt,
+            strikes,
+            &cm_cfg,
+            &mut self.heston_fft_buf,
+            &mut prices,
+        )
+        .is_ok()
         {
-            self.feller_ratio = hp.feller_ratio();
-            let cm_cfg = CarrMadanConfig {
-                fft_size: CARR_MADAN_FFT_N,
-                eta: 0.25,
-                alpha: 1.5,
-            };
-            let mut prices = [0.0_f64; SMILE_GRID_LEN];
-            let mut ivs = [0.0_f64; SMILE_GRID_LEN];
-            if heston_carr_madan_fft_into(
-                &hp,
-                &mkt,
-                &strikes,
-                &cm_cfg,
-                &mut self.heston_fft_buf,
-                &mut prices,
-            )
-            .is_ok()
-            {
-                heston_smile_iv_into(&mkt, &strikes, &prices, &mut ivs);
-                for i in 0..SMILE_GRID_LEN {
-                    if ivs[i].is_finite() {
-                        self.heston_pts
-                            .push(PlotPoint::new(log_k[i], ivs[i] * 100.0));
-                    }
+            heston_smile_iv_into(&mkt, strikes, &prices, &mut ivs);
+            for i in 0..SMILE_GRID_LEN {
+                if ivs[i].is_finite() {
+                    self.heston_pts
+                        .push(PlotPoint::new(log_k[i], ivs[i] * 100.0));
                 }
             }
         }
+    }
 
+    fn recompute_sabr_smile(
+        &mut self,
+        log_k: &[f64; SMILE_GRID_LEN],
+        strikes: &[f64; SMILE_GRID_LEN],
+    ) {
         let fwd = self.spot * ((self.rate - self.dividend_yield) * self.expiry).exp();
         let sabr_alpha = self.base_vol * fwd.powf(1.0 - self.sabr_beta);
         if let Ok(sp) = SabrParams::try_new(
@@ -252,39 +270,45 @@ impl DerivativesRoughVolTool {
                 }
             }
         }
+    }
 
-        if let Ok(rb) = RoughBergomiParams::try_new(v0, self.vol_of_vol * 2.0, self.rho, self.hurst)
-        {
-            let rcfg = RoughSmileConfig {
-                spot: self.spot,
-                rate: self.rate,
-                expiry: self.expiry,
-                steps: VOLTERRA_STEPS,
-                paths: self.mc_paths,
-                seed: self.seed,
-            };
-            let mut accum = [0.0_f64; SMILE_GRID_LEN];
-            let mut rb_ivs = [0.0_f64; SMILE_GRID_LEN];
-            let mut ws = RoughVolWorkspace {
-                dw: &mut self.dw_buf,
-                dw_sing: &mut self.dw_sing_buf,
-                volterra: &mut self.volterra_buf,
-                fft_a: &mut self.fft_a_buf,
-                fft_b: &mut self.fft_b_buf,
-            };
-            if rough_bergomi_smile_into(&rb, &rcfg, &strikes, &mut ws, &mut accum, &mut rb_ivs)
-                .is_ok()
-            {
-                for i in 0..SMILE_GRID_LEN {
-                    if rb_ivs[i].is_finite() {
-                        self.rbergomi_pts
-                            .push(PlotPoint::new(log_k[i], rb_ivs[i] * 100.0));
-                    }
+    fn recompute_rbergomi_smile(
+        &mut self,
+        v0: f64,
+        log_k: &[f64; SMILE_GRID_LEN],
+        strikes: &[f64; SMILE_GRID_LEN],
+    ) {
+        let Ok(rb) = RoughBergomiParams::try_new(v0, self.vol_of_vol * 2.0, self.rho, self.hurst)
+        else {
+            return;
+        };
+        let rcfg = RoughSmileConfig {
+            spot: self.spot,
+            rate: self.rate,
+            expiry: self.expiry,
+            steps: VOLTERRA_STEPS,
+            paths: self.mc_paths,
+            seed: self.seed,
+        };
+        let mut accum = [0.0_f64; SMILE_GRID_LEN];
+        let mut rb_ivs = [0.0_f64; SMILE_GRID_LEN];
+        let mut ws = RoughVolWorkspace {
+            dw: &mut self.dw_buf,
+            dw_sing: &mut self.dw_sing_buf,
+            volterra: &mut self.volterra_buf,
+            fft_a: &mut self.fft_a_buf,
+            fft_b: &mut self.fft_b_buf,
+        };
+        if rough_bergomi_smile_into(&rb, &rcfg, strikes, &mut ws, &mut accum, &mut rb_ivs).is_ok() {
+            for i in 0..SMILE_GRID_LEN {
+                if rb_ivs[i].is_finite() {
+                    self.rbergomi_pts
+                        .push(PlotPoint::new(log_k[i], rb_ivs[i] * 100.0));
                 }
-                let mid = SMILE_GRID_LEN / 2;
-                let dk = log_k[mid + 1] - log_k[mid - 1];
-                self.atm_skew = ((rb_ivs[mid + 1] - rb_ivs[mid - 1]) / dk).abs();
             }
+            let mid = SMILE_GRID_LEN / 2;
+            let dk = log_k[mid + 1] - log_k[mid - 1];
+            self.atm_skew = ((rb_ivs[mid + 1] - rb_ivs[mid - 1]) / dk).abs();
         }
     }
 }

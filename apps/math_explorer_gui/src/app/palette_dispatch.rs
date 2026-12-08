@@ -2,6 +2,7 @@
 
 //! Unified command palette action execution and global starter gallery routing for [`MathExplorerApp`].
 
+use super::palette::dispatched_command_pair;
 use super::{MathExplorerApp, ThemeMode, ViewportLayout};
 use crate::command_palette::{PaletteAction, PaletteSelection};
 use crate::framework::ExportFormat;
@@ -460,42 +461,4 @@ impl MathExplorerApp {
             _ => {}
         }
     }
-}
-
-fn dispatched_command_pair(action: &PaletteAction) -> Option<(&'static str, &'static str)> {
-    use PaletteAction as A;
-    Some(match action {
-        A::PlayPauseSimulation => ("Simulation Playback", "Play / Pause"),
-        A::StepSimulationForward => ("Simulation Playback", "Step Forward"),
-        A::StepSimulationBack => ("Simulation Playback", "Step Back"),
-        A::JumpPreviousKeyframe => ("Simulation Playback", "Previous Keyframe"),
-        A::ResetSimulationPlayback => ("Simulation Playback", "Reset Simulation"),
-        A::CameraResetView => ("Camera 3D", "Reset View"),
-        A::CameraToggleProjection => ("Camera 3D", "Toggle Projection"),
-        A::CameraZoomIn => ("Camera 3D", "Zoom In"),
-        A::CameraZoomOut => ("Camera 3D", "Zoom Out"),
-        A::CameraPitchUp => ("Camera 3D", "Pitch Up"),
-        A::CameraPitchDown => ("Camera 3D", "Pitch Down"),
-        A::CameraYawLeft => ("Camera 3D", "Yaw Left"),
-        A::CameraYawRight => ("Camera 3D", "Yaw Right"),
-        A::CameraPanUp => ("Camera 3D", "Pan Up"),
-        A::CameraPanDown => ("Camera 3D", "Pan Down"),
-        A::CameraPanLeft => ("Camera 3D", "Pan Left"),
-        A::CameraPanRight => ("Camera 3D", "Pan Right"),
-        A::PlotZoomIn => ("Plot Viewport", "Zoom In"),
-        A::PlotZoomOut => ("Plot Viewport", "Zoom Out"),
-        A::PlotResetBounds => ("Plot Viewport", "Reset Bounds"),
-        A::PlotPanLeft => ("Plot Viewport", "Pan Left"),
-        A::PlotPanRight => ("Plot Viewport", "Pan Right"),
-        A::PlotPanUp => ("Plot Viewport", "Pan Up"),
-        A::PlotPanDown => ("Plot Viewport", "Pan Down"),
-        A::PlotNextDataset => ("Plot Accessibility", "Next Dataset"),
-        A::PlotPreviousDataset => ("Plot Accessibility", "Previous Dataset"),
-        A::PlotNextPoint => ("Plot Accessibility", "Next Point"),
-        A::PlotPreviousPoint => ("Plot Accessibility", "Previous Point"),
-        A::PlotNextCriticalPoint => ("Plot Accessibility", "Next Critical Point"),
-        A::PlotPreviousCriticalPoint => ("Plot Accessibility", "Previous Critical Point"),
-        A::PlotIsolateSeries => ("Plot Legend", "Isolate Plot"),
-        _ => return None,
-    })
 }

@@ -1,10 +1,13 @@
 pub mod certificate;
 mod coverage;
 mod dashboard;
+mod gates;
 pub mod trust;
 
 pub use coverage::{collect_llvm_cov_json, parse_coverage};
 pub(crate) use dashboard::{print_dashboard, print_gate_failures};
+pub(crate) use gates::collect_debt_violations;
+use gates::{check_coverage_floor, check_density_floor};
 
 use crate::pyramid_cli::PyramidTelemetry;
 use crate::whitelist::{
@@ -220,58 +223,6 @@ fn ratio_or_zero(numerator: f64, denominator: f64) -> f64 {
         numerator / denominator
     } else {
         0.0
-    }
-}
-
-pub(crate) fn collect_debt_violations(
-    m: &FileMetrics,
-    debt: &DebtSources<'_>,
-    config: &VerifySuiteConfig,
-) -> (Vec<String>, usize, usize) {
-    let mut unauthorized = Vec::new();
-    let mut auth_opt_outs = 0usize;
-    let mut auth_crates = 0usize;
-
-    for (file, reason) in &m.opt_outs {
-        if config.is_opt_out_allowed(file, reason) {
-            auth_opt_outs += 1;
-        } else {
-            unauthorized.push(format!("Unauthorized opt_out in {file}: '{reason}'"));
-        }
-    }
-    for (file, fn_name) in &m.legacy_funcs {
-        unauthorized.push(format!("Legacy function in {file}: {fn_name}"));
-    }
-    for fm in debt.unverified_crates {
-        if config.is_unverified_module_allowed(fm) {
-            auth_crates += 1;
-        } else {
-            unauthorized.push(format!("Unwhitelisted unverified module: {fm}"));
-        }
-    }
-    unauthorized.extend(debt.file_length_debt.iter().cloned());
-    unauthorized.extend(debt.entropy_debt.iter().cloned());
-    unauthorized.extend(debt.extra_debt.iter().cloned());
-    (unauthorized, auth_opt_outs, auth_crates)
-}
-
-fn check_density_floor(label: &str, actual: f64, floor: f64, kind: &str, errors: &mut Vec<String>) {
-    if !actual.is_finite() || actual < floor {
-        errors.push(format!(
-            "{label} {actual:.4} is below {kind} {floor:.4} asserts/fn"
-        ));
-    }
-}
-
-fn check_coverage_floor(label: &str, actual: f64, floor: f64, errors: &mut Vec<String>) {
-    if !actual.is_finite() || !(0.0..=100.0).contains(&actual) {
-        errors.push(format!(
-            "{label} {actual:.2}% must be finite within 0.0%..=100.0%"
-        ));
-    } else if actual < floor {
-        errors.push(format!(
-            "{label} {actual:.2}% is below ratcheted floor {floor:.2}%"
-        ));
     }
 }
 
