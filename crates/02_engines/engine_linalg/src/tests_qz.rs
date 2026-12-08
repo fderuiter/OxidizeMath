@@ -1,8 +1,8 @@
 //! Unit tests and zero-allocation proofs for `#![no_std]` generalized real Schur (`QZ`) decomposition.
 
 use crate::{
-    GeneralizedEigenvalue, LinalgWorkspace, mat_idx, qz_reorder_stable, qz_schur,
-    qz_schur_workspace_len,
+    GeneralizedEigenvalue, LinalgError, LinalgWorkspace, extract_qz_eigenvalues, mat_idx,
+    qz_reorder_by, qz_reorder_stable, qz_schur, qz_schur_workspace_len,
 };
 
 fn mat_mul_ref(a: &[f64], b: &[f64], n: usize) -> [f64; 16] {
@@ -168,4 +168,181 @@ fn test_qz_complex_conjugate_and_reorder() {
     assert!(eigs[1].is_stable(1e-9));
     assert!(!eigs[2].is_stable(1e-9));
     assert!((eigs[2].modulus().unwrap() - 3.0).abs() < 1e-9);
+}
+
+#[test]
+fn test_qz_2x2_nonzero_t12_real_and_complex() {
+    // 1. Real-splitting 2x2 pencil with t12 != 0:
+    // S = [[1, 2], [1, 3]], T = [[1, 1], [0, 1]] => S T^{-1} = [[1, 1], [1, 2]]
+    // Eigenvalues: (3 +/- sqrt(5)) / 2
+    let a_real = [1.0_f64, 2.0, 1.0, 3.0];
+    let b_real = [1.0_f64, 1.0, 0.0, 1.0];
+    let mut s = [0.0_f64; 4];
+    let mut t = [0.0_f64; 4];
+    let mut q = [0.0_f64; 4];
+    let mut z = [0.0_f64; 4];
+    let mut eigs = [GeneralizedEigenvalue {
+        alpha_re: 0.0,
+        alpha_im: 0.0,
+        beta: 1.0,
+    }; 2];
+    let mut buf = [0.0_f64; qz_schur_workspace_len(2)];
+    let mut ws = LinalgWorkspace::new(&mut buf);
+    qz_schur(
+        &a_real,
+        &b_real,
+        2,
+        &mut s,
+        &mut t,
+        Some(&mut q),
+        Some(&mut z),
+        &mut eigs,
+        &mut ws,
+    )
+    .unwrap();
+    assert_qz_reconstruction(&a_real, &b_real, &s, &t, &q, &z, 2);
+    assert_eq!(s[mat_idx(1, 0, 2)], 0.0);
+    assert_eq!(t[mat_idx(1, 0, 2)], 0.0);
+    let mut lambdas = [
+        eigs[0].alpha_re / eigs[0].beta,
+        eigs[1].alpha_re / eigs[1].beta,
+    ];
+    lambdas.sort_by(f64::total_cmp);
+    let expected = [0.5 * (3.0 - 5.0_f64.sqrt()), 0.5 * (3.0 + 5.0_f64.sqrt())];
+    assert!((lambdas[0] - expected[0]).abs() < 1e-11);
+    assert!((lambdas[1] - expected[1]).abs() < 1e-11);
+
+    // 2. Complex-conjugate 2x2 pencil with t12 != 0:
+    // S = [[1, 0], [2, 1]], T = [[1, 1], [0, 1]] => S T^{-1} = [[1, -1], [2, -1]]
+    // Characteristic polynomial: lam^2 + 1 = 0 => eigenvalues +/- i
+    let a_cplx = [1.0_f64, 0.0, 2.0, 1.0];
+    let b_cplx = [1.0_f64, 1.0, 0.0, 1.0];
+    qz_schur(
+        &a_cplx,
+        &b_cplx,
+        2,
+        &mut s,
+        &mut t,
+        Some(&mut q),
+        Some(&mut z),
+        &mut eigs,
+        &mut ws,
+    )
+    .unwrap();
+    assert_qz_reconstruction(&a_cplx, &b_cplx, &s, &t, &q, &z, 2);
+    for e in &eigs {
+        assert!((e.alpha_re / e.beta).abs() < 1e-11);
+        assert!(((e.alpha_im / e.beta).abs() - 1.0).abs() < 1e-11);
+    }
+}
+
+#[test]
+fn test_qz_small_scale_below_tol_and_swap_1e17() {
+    // 1. Scale below tol=1e-9 (1e-12) and extreme scale 1e-200: modulus and is_stable stay scale-invariant.
+    for scale in [1e-12_f64, 1e-200_f64, 1e200_f64] {
+        let a = [0.5 * scale, 0.2 * scale, 0.0, 2.0 * scale];
+        let b = [scale, 0.3 * scale, 0.0, scale];
+        let mut s = [0.0_f64; 4];
+        let mut t = [0.0_f64; 4];
+        let mut eigs = [GeneralizedEigenvalue {
+            alpha_re: 0.0,
+            alpha_im: 0.0,
+            beta: 1.0,
+        }; 2];
+        let mut buf = [0.0_f64; qz_schur_workspace_len(2)];
+        let mut ws = LinalgWorkspace::new(&mut buf);
+        qz_schur(&a, &b, 2, &mut s, &mut t, None, None, &mut eigs, &mut ws).unwrap();
+        let mut mods = [eigs[0].modulus().unwrap(), eigs[1].modulus().unwrap()];
+        mods.sort_by(f64::total_cmp);
+        assert!((mods[0] - 0.5).abs() < 1e-11);
+        assert!((mods[1] - 2.0).abs() < 1e-11);
+        assert_eq!(eigs.iter().filter(|e| e.is_stable(1e-9)).count(), 1);
+    }
+
+    // 2. swap_1x1_1x1 near 1e-17 moves stable eigenvalue 0.5 ahead of unstable 2.0.
+    let sc = 1e-17_f64;
+    let mut s = [2.0 * sc, 0.5 * sc, 0.0, 0.5 * sc];
+    let mut t = [sc, 0.25 * sc, 0.0, sc];
+    let mut q = [1.0_f64, 0.0, 0.0, 1.0];
+    let mut z = [1.0_f64, 0.0, 0.0, 1.0];
+    let mut eigs = [GeneralizedEigenvalue {
+        alpha_re: 0.0,
+        alpha_im: 0.0,
+        beta: 1.0,
+    }; 2];
+    let mut ws = LinalgWorkspace::<f64>::empty();
+    let n_stable = qz_reorder_stable(
+        &mut s,
+        &mut t,
+        Some(&mut q),
+        Some(&mut z),
+        2,
+        1e-9,
+        &mut eigs,
+        &mut ws,
+    )
+    .unwrap();
+    assert_eq!(n_stable, 1);
+    assert!((eigs[0].modulus().unwrap() - 0.5).abs() < 1e-11);
+    assert!((eigs[1].modulus().unwrap() - 2.0).abs() < 1e-11);
+}
+
+#[test]
+fn test_qz_reorder_and_extract_validation() {
+    let mut s = [1.0_f64, 0.0, 0.0, 2.0];
+    let mut t = [1.0_f64, 0.0, 0.0, 1.0];
+    let mut bad_q = [1.0_f64; 3];
+    let mut good_q = [1.0_f64, 0.0, 0.0, 1.0];
+    let mut nan_z = [1.0_f64, f64::NAN, 0.0, 1.0];
+    let mut eigs = [GeneralizedEigenvalue {
+        alpha_re: 0.0,
+        alpha_im: 0.0,
+        beta: 1.0,
+    }; 2];
+    let mut ws = LinalgWorkspace::<f64>::empty();
+
+    assert_eq!(
+        qz_reorder_by(
+            &mut s,
+            &mut t,
+            Some(&mut bad_q),
+            None,
+            2,
+            &mut eigs,
+            |e| e.is_stable(1e-9),
+            &mut ws,
+        ),
+        Err(LinalgError::DimensionMismatch)
+    );
+    assert_eq!(
+        qz_reorder_by(
+            &mut s,
+            &mut t,
+            Some(&mut good_q),
+            Some(&mut nan_z),
+            2,
+            &mut eigs,
+            |e| e.is_stable(1e-9),
+            &mut ws,
+        ),
+        Err(LinalgError::InvalidInput)
+    );
+    s[0] = f64::INFINITY;
+    assert_eq!(
+        qz_reorder_by(
+            &mut s,
+            &mut t,
+            None,
+            None,
+            2,
+            &mut eigs,
+            |e| e.is_stable(1e-9),
+            &mut ws,
+        ),
+        Err(LinalgError::InvalidInput)
+    );
+    assert_eq!(
+        extract_qz_eigenvalues(&s, &t, usize::MAX, &mut eigs),
+        Err(LinalgError::DimensionMismatch)
+    );
 }

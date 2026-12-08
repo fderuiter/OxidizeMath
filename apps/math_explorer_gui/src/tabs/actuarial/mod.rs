@@ -154,6 +154,10 @@ impl InteractiveTool for ActuarialWorkbenchTool {
         self.state.has_finite_parameters()
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&self.state)
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.state).ok()
     }

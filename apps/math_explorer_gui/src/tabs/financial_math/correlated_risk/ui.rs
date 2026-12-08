@@ -9,12 +9,13 @@ use egui_plot::{Legend, Line, LineStyle, MarkerShape, Plot, Points};
 impl CorrelatedRiskScenarioTool {
     pub(super) fn show_controls_panel(&mut self, ui: &mut egui::Ui) {
         let mut changed = false;
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
             ui.heading("Correlated Risk & OU");
             ui.horizontal(|ui| {
-                ui.label("Scenario:");
+                let lbl = ui.label("Scenario:");
                 if ui
                     .text_edit_singleline(&mut self.scenario_label)
+                    .labelled_by(lbl.id)
                     .accessible_hover_text("Scenario label included in CSV and Markdown exports")
                     .changed()
                 {
@@ -33,6 +34,13 @@ impl CorrelatedRiskScenarioTool {
             ui.separator();
             self.show_export_and_reset_controls(ui);
         });
+        crate::accessibility::labeled_controls::register_scroll_area_a11y(
+            ui.ctx(),
+            scroll_out.id,
+            "Correlated risk controls",
+            true,
+            false,
+        );
         if changed {
             self.recalculate_if_needed();
         }
@@ -88,11 +96,13 @@ impl CorrelatedRiskScenarioTool {
             .accessible_hover_text("Number of seeded Monte Carlo paths (max 200)")
             .changed();
         ui.horizontal(|ui| {
-            ui.label("Seed:");
-            c |= ui
-                .add(egui::DragValue::new(&mut self.seed).speed(1))
-                .accessible_hover_text("Deterministic OxidizeRng seed")
-                .changed();
+            c |= crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "Seed:",
+                egui::DragValue::new(&mut self.seed).speed(1),
+            )
+            .accessible_hover_text("Deterministic OxidizeRng seed")
+            .changed();
         });
         c
     }

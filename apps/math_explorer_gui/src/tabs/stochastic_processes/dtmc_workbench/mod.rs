@@ -334,6 +334,21 @@ impl InteractiveTool for DtmcTensorWorkbenchTool {
         true
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.preset,
+            self.row0_stay,
+            self.row0_to1,
+            self.row1_to0,
+            self.row1_stay,
+            self.shot_clock_time,
+            self.initial_state,
+            self.target_state,
+            self.mc_steps,
+            self.seed,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&DtmcWorkbenchState {
             preset: self.preset,

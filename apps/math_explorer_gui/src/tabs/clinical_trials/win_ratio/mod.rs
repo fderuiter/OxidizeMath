@@ -126,7 +126,7 @@ impl WinRatioStressTesterTool {
         }
     }
 
-    fn serialize_state(&self, include_cohort: bool) -> Option<String> {
+    fn build_state(&self, include_cohort: bool) -> WinRatioStressTesterState {
         let uploaded_cohort = include_cohort
             .then(|| {
                 self.uploaded_cohort
@@ -140,7 +140,7 @@ impl WinRatioStressTesterTool {
             } else {
                 self.chart_mode
             };
-        serde_json::to_string(&WinRatioStressTesterState {
+        WinRatioStressTesterState {
             lambda1: self.params.lambda1,
             lambda2: self.params.lambda2,
             alpha: self.params.alpha,
@@ -155,8 +155,11 @@ impl WinRatioStressTesterTool {
             seed: self.seed,
             chart_mode: persisted_mode,
             uploaded_cohort,
-        })
-        .ok()
+        }
+    }
+
+    fn serialize_state(&self, include_cohort: bool) -> Option<String> {
+        serde_json::to_string(&self.build_state(include_cohort)).ok()
     }
 
     pub(crate) fn refresh_uploaded_cohort_if_needed(&mut self) {
@@ -287,6 +290,10 @@ impl InteractiveTool for WinRatioStressTesterTool {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         self.save_url_state().hash(&mut h);
         h.finish().max(1)
+    }
+
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&self.build_state(true))
     }
 
     fn save_state(&self) -> Option<String> {

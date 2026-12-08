@@ -64,6 +64,10 @@ impl InteractiveTool for BeamProfilingTool {
         Some(self)
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(self.incident_fluence, self.mu))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&BeamProfilingState {
             incident_fluence: self.incident_fluence,

@@ -73,7 +73,7 @@ fn render_dual_pane_header_actions(
                 "⇄"
             };
             if ops_ui
-                .small_button(swap_lbl)
+                .add(egui::Button::new(swap_lbl).min_size(egui::vec2(24.0, 24.0)))
                 .accessible_hover_text("Swap panes")
                 .clicked()
             {
@@ -86,7 +86,7 @@ fn render_dual_pane_header_actions(
             "⧉"
         };
         if ops_ui
-            .small_button(dup_lbl)
+            .add(egui::Button::new(dup_lbl).min_size(egui::vec2(24.0, 24.0)))
             .accessible_hover_text("Duplicate this pane into the other split pane")
             .clicked()
         {
@@ -157,7 +157,7 @@ fn render_pane_header_layout_actions(
         });
         if header_width >= 360.0
             && ops_ui
-                .small_button("⧉")
+                .add(egui::Button::new("⧉").min_size(egui::vec2(24.0, 24.0)))
                 .accessible_hover_text("Duplicate this pane to next quadrant")
                 .clicked()
         {
@@ -165,14 +165,14 @@ fn render_pane_header_layout_actions(
         }
         if pane_idx == 0 && header_width >= 320.0 {
             if ops_ui
-                .small_button("↻")
+                .add(egui::Button::new("↻").min_size(egui::vec2(24.0, 24.0)))
                 .accessible_hover_text("Rotate panes clockwise")
                 .clicked()
             {
                 app.rotate_panes_clockwise();
             }
             if ops_ui
-                .small_button("↺")
+                .add(egui::Button::new("↺").min_size(egui::vec2(24.0, 24.0)))
                 .accessible_hover_text("Rotate panes counter-clockwise")
                 .clicked()
             {
@@ -186,6 +186,32 @@ fn render_pane_header_layout_actions(
     header_ui.separator();
 }
 
+fn init_pane_header_ui(
+    pane_ui: &mut egui::Ui,
+    pane_idx: usize,
+    header_rect: egui::Rect,
+) -> egui::Ui {
+    let mut header_ui = pane_ui.new_child(
+        egui::UiBuilder::new()
+            .id_salt(("pane_header", pane_idx))
+            .max_rect(header_rect)
+            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+    );
+    header_ui.expand_to_include_rect(header_rect);
+    header_ui.set_clip_rect(header_rect);
+    let min_interact = header_ui
+        .spacing()
+        .interact_size
+        .max(egui::vec2(24.0, 24.0));
+    header_ui.spacing_mut().interact_size = min_interact;
+    header_ui.painter().rect_filled(
+        header_rect,
+        0.0,
+        header_ui.visuals().widgets.noninteractive.bg_fill,
+    );
+    header_ui
+}
+
 pub(super) fn render_pane_header(
     app: &mut MathExplorerApp,
     ctx: &egui::Context,
@@ -195,19 +221,7 @@ pub(super) fn render_pane_header(
     label: &str,
     suppress_focus_hint: bool,
 ) {
-    let mut header_ui = pane_ui.new_child(
-        egui::UiBuilder::new()
-            .id_salt(("pane_header", pane_idx))
-            .max_rect(header_rect)
-            .layout(egui::Layout::left_to_right(egui::Align::Center)),
-    );
-    header_ui.expand_to_include_rect(header_rect);
-    header_ui.set_clip_rect(header_rect);
-    header_ui.painter().rect_filled(
-        header_rect,
-        0.0,
-        header_ui.visuals().widgets.noninteractive.bg_fill,
-    );
+    let mut header_ui = init_pane_header_ui(pane_ui, pane_idx, header_rect);
 
     let assigned_tab_idx = app.layout.pane_tabs.get(pane_idx).copied().unwrap_or(0);
     let current_tab_name = app

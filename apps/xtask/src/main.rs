@@ -4,6 +4,7 @@ mod features;
 mod gates;
 mod markdown_links;
 mod no_std;
+mod overview;
 mod papers;
 mod pyramid;
 mod setup;
@@ -68,6 +69,7 @@ fn dispatch_command(cmd: &str, rest: &[String]) {
         "test-policy-audit" => gates::test_policy_audit(),
         "test-wasm" => gates::test_wasm(rest),
         "lint-workflows" => gates::lint_workflows(),
+        "generate-overview" => overview::generate_overview(rest),
         "regenerate-baseline" => gates::regenerate_baseline(rest),
         other => {
             if let Some((canonical, banner)) = pyramid::resolve_pyramid_subcommand(other) {
@@ -124,6 +126,9 @@ fn print_workflow_gates_help() {
     );
     println!(
         "  compile-papers           - Compile academic papers with TeXLive (pdflatex and BibTeX)"
+    );
+    println!(
+        "  generate-overview        - Deterministically regenerate docs/architecture/system_overview.md topology and crate catalog (--check supported)"
     );
     println!(
         "  lint-all                 - Run format, profile, AST duplicate, API drift, ADR, file-length, clippy, doc, doctest, markdown-link, workflow, traceability, entropy, vulnerability, and policy audit checks"

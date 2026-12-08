@@ -348,6 +348,10 @@ impl InteractiveTool for WinRatioTool {
         h.finish().max(1)
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&self.to_state(true))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&self.to_state(true)).ok()
     }

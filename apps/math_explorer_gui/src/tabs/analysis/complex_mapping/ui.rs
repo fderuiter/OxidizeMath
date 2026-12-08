@@ -71,8 +71,8 @@ impl ComplexMappingTool {
     }
 
     fn draw_function_and_coloring_controls(&mut self, ui: &mut egui::Ui) {
-        ui.label("Function:");
-        egui::ComboBox::from_id_salt("mapping_function")
+        let fn_label = ui.label("Function:");
+        let fn_combo = egui::ComboBox::from_id_salt("mapping_function")
             .selected_text(self.function.name())
             .show_ui(ui, |ui| {
                 for candidate in [
@@ -85,6 +85,7 @@ impl ComplexMappingTool {
                     ui.selectable_value(&mut self.function, candidate, candidate.name());
                 }
             });
+        fn_combo.response.labelled_by(fn_label.id);
 
         if self.function == MappingFunction::Custom {
             ui.add_space(6.0);
@@ -96,14 +97,15 @@ impl ComplexMappingTool {
             &mut self.domain_coloring,
             "Show phase-modulus domain coloring",
         );
-        ui.label("Domain Palette:");
-        egui::ComboBox::from_id_salt("complex_domain_palette")
+        let pal_label = ui.label("Domain Palette:");
+        let pal_combo = egui::ComboBox::from_id_salt("complex_domain_palette")
             .selected_text(self.palette.label())
             .show_ui(ui, |ui| {
                 for candidate in ShaderPalette::ALL {
                     ui.selectable_value(&mut self.palette, candidate, candidate.label());
                 }
             });
+        pal_combo.response.labelled_by(pal_label.id);
     }
 
     fn draw_grid_range_controls(&mut self, ui: &mut egui::Ui) {
@@ -112,21 +114,25 @@ impl ComplexMappingTool {
         let mut min_changed = false;
         let mut max_changed = false;
         ui.horizontal(|ui| {
-            min_changed = ui
-                .add(bounded_drag_value(
+            min_changed = crate::accessibility::labeled_controls::attach_accessible_label(
+                ui.add(bounded_drag_value(
                     &mut self.grid_min,
                     COMPLEX_COORD_MIN..=COMPLEX_COORD_MAX,
                     0.1,
-                ))
-                .changed();
+                )),
+                "Grid range minimum",
+            )
+            .changed();
             ui.label("to");
-            max_changed = ui
-                .add(bounded_drag_value(
+            max_changed = crate::accessibility::labeled_controls::attach_accessible_label(
+                ui.add(bounded_drag_value(
                     &mut self.grid_max,
                     COMPLEX_COORD_MIN..=COMPLEX_COORD_MAX,
                     0.1,
-                ))
-                .changed();
+                )),
+                "Grid range maximum",
+            )
+            .changed();
         });
         enforce_ordered_drag_range(
             &mut self.grid_min,
@@ -167,18 +173,20 @@ impl ComplexMappingTool {
         ui.separator();
         ui.heading("Inspection Point (z)");
         ui.horizontal(|ui| {
-            ui.label("Re:");
-            ui.add(bounded_drag_value(
+            crate::accessibility::labeled_controls::labeled_bounded_drag_value(
+                ui,
+                "Re:",
                 &mut self.inspection_point[0],
                 COMPLEX_COORD_MIN..=COMPLEX_COORD_MAX,
                 0.1,
-            ));
-            ui.label("Im:");
-            ui.add(bounded_drag_value(
+            );
+            crate::accessibility::labeled_controls::labeled_bounded_drag_value(
+                ui,
+                "Im:",
                 &mut self.inspection_point[1],
                 COMPLEX_COORD_MIN..=COMPLEX_COORD_MAX,
                 0.1,
-            ));
+            );
         });
 
         let custom_invalid =

@@ -29,7 +29,7 @@ pub(super) fn render_tool_header(ui: &mut egui::Ui, tool_name: &str) {
     ui.horizontal(|ui| {
         ui.heading(tool_name);
         let help_btn = ui
-            .add(egui::Button::new("❓").small())
+            .add(egui::Button::new("❓").min_size(egui::vec2(24.0, 24.0)))
             .accessible_hover_text(format!("Toggle Theory Context Portal for {tool_name}"));
         if help_btn.clicked() {
             let ctx = ui.ctx();

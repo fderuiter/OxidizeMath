@@ -18,18 +18,32 @@ pub fn show_sample_size_inside(tool: &mut SampleSizeCalculatorTool, ui: &mut egu
     tool.io_state.poll_save("protocol sizing table");
     let panel_id = crate::framework::scoped_panel_id(ui, "sample_size_sidebar");
     crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             render_sidebar_controls(tool, ui);
         });
+        crate::accessibility::register_scroll_area_a11y(
+            ui.ctx(),
+            scroll.id,
+            "Sample size sidebar",
+            true,
+            false,
+        );
     });
 
     egui::CentralPanel::default().show_inside(ui, |ui| {
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             render_power_curve_plot(tool, ui);
             ui.add_space(8.0);
             ui.separator();
             render_protocol_sizing_table(tool, ui);
         });
+        crate::accessibility::register_scroll_area_a11y(
+            ui.ctx(),
+            scroll.id,
+            "Sample size workspace",
+            true,
+            false,
+        );
     });
 }
 

@@ -50,8 +50,8 @@ impl PhyllotaxisLSystemTool {
     }
 
     fn draw_phyllotaxis_controls(&mut self, ui: &mut egui::Ui) {
-        ui.label("Vogel Phyllotaxis & Parastichies:");
-        egui::ComboBox::from_id_salt("phyllotaxis_divergence_preset")
+        let div_label = ui.label("Vogel Phyllotaxis & Parastichies:");
+        let div_combo = egui::ComboBox::from_id_salt("phyllotaxis_divergence_preset")
             .selected_text(self.state.divergence_preset.label())
             .show_ui(ui, |ui| {
                 for preset in GuiDivergencePreset::ALL {
@@ -63,6 +63,7 @@ impl PhyllotaxisLSystemTool {
                     }
                 }
             });
+        div_combo.response.labelled_by(div_label.id);
 
         let before = (
             self.state.divergence_deg,
@@ -108,8 +109,8 @@ impl PhyllotaxisLSystemTool {
     }
 
     fn draw_lsystem_controls(&mut self, ui: &mut egui::Ui) {
-        ui.label("L-System Vascular Grammar:");
-        egui::ComboBox::from_id_salt("lsystem_grammar_preset")
+        let lsys_label = ui.label("L-System Vascular Grammar:");
+        let lsys_combo = egui::ComboBox::from_id_salt("lsystem_grammar_preset")
             .selected_text(self.state.lsystem_preset.label())
             .show_ui(ui, |ui| {
                 for preset in GuiLSystemPreset::ALL {
@@ -121,6 +122,7 @@ impl PhyllotaxisLSystemTool {
                     }
                 }
             });
+        lsys_combo.response.labelled_by(lsys_label.id);
 
         let before = (
             self.state.generations,

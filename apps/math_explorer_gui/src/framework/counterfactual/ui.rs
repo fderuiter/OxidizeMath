@@ -60,7 +60,7 @@ impl<'a> CounterfactualTransport<'a> {
         let btn_min = if touch {
             egui::vec2(44.0, 44.0)
         } else {
-            egui::vec2(0.0, 26.0)
+            egui::vec2(24.0, 26.0)
         };
         let mut action = None;
         ui.horizontal_wrapped(|ui| {
@@ -159,7 +159,8 @@ fn render_delta_perturbation_widget(
     if enabled {
         let slider = egui::Slider::new(&mut mag, MIN_PERTURBATION_DELTA..=MAX_PERTURBATION_DELTA)
             .logarithmic(true)
-            .custom_formatter(|n, _| format!("{n:.1e}"));
+            .custom_formatter(|n, _| format!("{n:.1e}"))
+            .text("δx");
         let slider_resp = ui.add(slider).accessible_hover_text(
             "State perturbation magnitude δx in [1e-8, 1.0] applied on fork",
         );
@@ -237,7 +238,7 @@ fn render_divergence_copy_button(
 ) {
     ui.colored_label(palette.muted_text, "── B (Active)  ╌╌ A (Ghost)");
     let copy_resp = ui
-        .small_button("📋 Copy")
+        .add(egui::Button::new("📋 Copy").min_size(egui::vec2(24.0, 24.0)))
         .accessible_hover_text("Copy all live divergence metrics to clipboard");
     if copy_resp.clicked() {
         ui.ctx()

@@ -34,67 +34,63 @@ pub fn draw_controls_panel(
     changed
 }
 
-fn draw_selectors(ui: &mut egui::Ui, cfg: &mut CalibrationWorkbenchConfig) -> bool {
+fn draw_enum_selector<T: Copy + PartialEq>(
+    ui: &mut egui::Ui,
+    label: &str,
+    salt: &str,
+    current: &mut T,
+    options: &[T],
+    label_fn: impl Fn(T) -> &'static str,
+) -> bool {
     let mut changed = false;
-    ui.label("Diagnostic View");
-    egui::ComboBox::from_id_salt("cal_wb_view")
-        .selected_text(cfg.view.label())
+    let lbl = ui.label(label);
+    let combo = egui::ComboBox::from_id_salt(salt)
+        .selected_text(label_fn(*current))
         .show_ui(ui, |ui| {
-            for mode in WorkbenchView::ALL {
-                if ui
-                    .selectable_value(&mut cfg.view, mode, mode.label())
-                    .changed()
-                {
-                    changed = true;
-                }
+            for &opt in options {
+                changed |= ui.selectable_value(current, opt, label_fn(opt)).changed();
             }
         });
+    combo.response.labelled_by(lbl.id);
+    changed
+}
 
+fn draw_selectors(ui: &mut egui::Ui, cfg: &mut CalibrationWorkbenchConfig) -> bool {
+    let mut changed = draw_enum_selector(
+        ui,
+        "Diagnostic View",
+        "cal_wb_view",
+        &mut cfg.view,
+        &WorkbenchView::ALL,
+        WorkbenchView::label,
+    );
     ui.add_space(4.0);
-    ui.label("Forecast Benchmark");
-    egui::ComboBox::from_id_salt("cal_wb_scenario")
-        .selected_text(cfg.scenario.label())
-        .show_ui(ui, |ui| {
-            for sc in ForecastScenario::ALL {
-                if ui
-                    .selectable_value(&mut cfg.scenario, sc, sc.label())
-                    .changed()
-                {
-                    changed = true;
-                }
-            }
-        });
-
+    changed |= draw_enum_selector(
+        ui,
+        "Forecast Benchmark",
+        "cal_wb_scenario",
+        &mut cfg.scenario,
+        &ForecastScenario::ALL,
+        ForecastScenario::label,
+    );
     ui.add_space(4.0);
-    ui.label("Post-Hoc Recalibrator");
-    egui::ComboBox::from_id_salt("cal_wb_recal")
-        .selected_text(cfg.recalibrator.label())
-        .show_ui(ui, |ui| {
-            for rec in RecalibratorKind::ALL {
-                if ui
-                    .selectable_value(&mut cfg.recalibrator, rec, rec.label())
-                    .changed()
-                {
-                    changed = true;
-                }
-            }
-        });
-
+    changed |= draw_enum_selector(
+        ui,
+        "Post-Hoc Recalibrator",
+        "cal_wb_recal",
+        &mut cfg.recalibrator,
+        &RecalibratorKind::ALL,
+        RecalibratorKind::label,
+    );
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         ui.label("Binning:");
-        if ui
+        changed |= ui
             .selectable_value(&mut cfg.binning, BinningStrategy::Uniform, "Uniform")
-            .changed()
-        {
-            changed = true;
-        }
-        if ui
+            .changed();
+        changed |= ui
             .selectable_value(&mut cfg.binning, BinningStrategy::Quantile, "Quantile")
-            .changed()
-        {
-            changed = true;
-        }
+            .changed();
     });
     changed
 }

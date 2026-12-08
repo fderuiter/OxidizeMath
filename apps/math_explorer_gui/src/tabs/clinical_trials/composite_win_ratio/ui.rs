@@ -8,7 +8,9 @@ use super::cohort::{
     MIN_WEIBULL_ALPHA, MIN_WEIBULL_LAMBDA, MIN_WEIBULL_THETA,
 };
 use super::{export, WinRatioTool};
-use crate::accessibility::AccessibleHoverText;
+use crate::accessibility::{
+    attach_accessible_label, register_scroll_area_a11y, AccessibleHoverText,
+};
 use crate::app::SemanticPalette;
 use crate::framework::{scoped_panel_id, PaneSidePanel};
 use crate::reflective_ui::render_copyable_metric;
@@ -22,15 +24,13 @@ pub(crate) fn show_win_ratio_inside(tool: &mut WinRatioTool, ui: &mut egui::Ui) 
     PaneSidePanel::left(side_id)
         .default_width(370.0)
         .show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                render_sidebar(tool, ui);
-            });
+            let s = egui::ScrollArea::vertical().show(ui, |ui| render_sidebar(tool, ui));
+            register_scroll_area_a11y(ui.ctx(), s.id, "Win ratio controls", true, false);
         });
 
     egui::CentralPanel::default().show_inside(ui, |ui| {
-        egui::ScrollArea::vertical().show(ui, |ui| {
-            render_central_panel(tool, ui);
-        });
+        let s = egui::ScrollArea::vertical().show(ui, |ui| render_central_panel(tool, ui));
+        register_scroll_area_a11y(ui.ctx(), s.id, "Win ratio workspace", true, false);
     });
 }
 
@@ -92,7 +92,7 @@ fn render_cohort_section(tool: &mut WinRatioTool, ui: &mut egui::Ui) -> bool {
         let editor = egui::TextEdit::multiline(&mut tool.cohort_text)
             .desired_width(f32::INFINITY)
             .desired_rows(6);
-        changed |= ui.add(editor).changed();
+        changed |= attach_accessible_label(ui.add(editor), "Patient Cohort CSV/TSV Data").changed();
     });
     changed
 }

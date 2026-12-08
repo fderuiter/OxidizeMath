@@ -1,5 +1,7 @@
 #![doc = include_str!("../README.md")]
 
+/// Pure-`std` root configuration diff classifier for scoped staged/push verification.
+pub mod config_diff;
 /// Typed errors for Cargo workspace manifest discovery and parsing.
 pub mod error;
 /// Pure-`std` workspace dependency graph, closure resolution, and escalation rules.
@@ -10,6 +12,11 @@ pub mod metadata;
 pub mod toml_lite;
 /// Metadata-driven `wasm32-unknown-unknown` crate discovery.
 pub mod wasm;
+
+pub use config_diff::{
+    ConfigDiffScope, classify_staged_config_diff, classify_traceability_diff,
+    classify_whitelist_diff,
+};
 
 pub use error::WorkspaceError;
 pub use graph::{

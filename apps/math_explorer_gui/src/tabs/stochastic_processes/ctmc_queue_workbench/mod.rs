@@ -297,6 +297,22 @@ impl InteractiveTool for CtmcQueueWorkbenchTool {
         true
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.mode,
+            self.poisson_variant,
+            self.rate_log10,
+            self.forward_weight,
+            self.backward_weight,
+            self.servers,
+            self.arrival_rate,
+            self.service_rate,
+            self.capacity,
+            self.horizon,
+            self.seed,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&CtmcQueueState {
             mode: self.mode,

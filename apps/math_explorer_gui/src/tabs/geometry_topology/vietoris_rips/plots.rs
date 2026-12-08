@@ -8,7 +8,6 @@ use super::state::{SculptBrush, VrSourceMode};
 use super::VietorisRipsTool;
 use crate::accessibility::AccessibleTheoryHover;
 use crate::app::SemanticPalette;
-use crate::framework::bounded_drag_value;
 use eframe::egui;
 use egui_plot::{Line, LineStyle, Plot, Points, Polygon};
 use math_explorer::pure_math::statistics::tda::{RipsInterval, MAX_FILTRATION_TRIANGLES};
@@ -87,12 +86,13 @@ fn render_2d_preset_controls(tool: &mut VietorisRipsTool, ui: &mut egui::Ui) {
 
     if let Some(mut desc) = tool.active_generator() {
         let mut count_f = desc.count as f64;
-        ui.label("Points:");
-        let resp = ui.add(bounded_drag_value(
+        let resp = crate::accessibility::labeled_controls::labeled_bounded_drag_value(
+            ui,
+            "Points:",
             &mut count_f,
             3.0..=(MAX_VIETORIS_RIPS_POINTS as f64),
             1.0,
-        ));
+        );
         let new_count = (count_f.round() as usize).clamp(3, MAX_VIETORIS_RIPS_POINTS);
         if resp.changed() && new_count != desc.count {
             desc.count = new_count;
@@ -126,20 +126,28 @@ fn render_nd_projection_bar(tool: &mut VietorisRipsTool, ui: &mut egui::Ui) {
         ui.label(format!(
             "Ambient space: ℝ^{dim} (distances & persistence in {dim}D)"
         ));
-        egui::ComboBox::from_id_salt("vr_nd_axis_x")
+        let x_combo = egui::ComboBox::from_id_salt("vr_nd_axis_x")
             .selected_text(format!("X: Axis {ax_x}"))
             .show_ui(ui, |ui| {
                 for axis in 0..dim {
                     ui.selectable_value(&mut ax_x, axis, format!("Axis {axis}"));
                 }
             });
-        egui::ComboBox::from_id_salt("vr_nd_axis_y")
+        crate::accessibility::labeled_controls::attach_accessible_label(
+            x_combo.response,
+            "Projection X axis",
+        );
+        let y_combo = egui::ComboBox::from_id_salt("vr_nd_axis_y")
             .selected_text(format!("Y: Axis {ax_y}"))
             .show_ui(ui, |ui| {
                 for axis in 0..dim {
                     ui.selectable_value(&mut ax_y, axis, format!("Axis {axis}"));
                 }
             });
+        crate::accessibility::labeled_controls::attach_accessible_label(
+            y_combo.response,
+            "Projection Y axis",
+        );
     });
     if (ax_x, ax_y) != prev {
         tool.set_projection_axes(ax_x, ax_y);
@@ -167,11 +175,15 @@ fn render_filtration_toolbar(tool: &mut VietorisRipsTool, ui: &mut egui::Ui) {
         {
             tool.set_plot_mode(PersistencePlotMode::Barcode);
         }
-        ui.label("Min Δ:");
         let mut min_p = tool.min_persistence;
-        if ui
-            .add(bounded_drag_value(&mut min_p, 0.0..=max_r, 0.02))
-            .changed()
+        if crate::accessibility::labeled_controls::labeled_bounded_drag_value(
+            ui,
+            "Min Δ:",
+            &mut min_p,
+            0.0..=max_r,
+            0.02,
+        )
+        .changed()
         {
             tool.set_min_persistence(min_p);
         }

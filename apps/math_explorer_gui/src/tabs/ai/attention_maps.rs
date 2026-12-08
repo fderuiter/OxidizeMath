@@ -85,14 +85,15 @@ impl AttentionMapsTool {
                 for r in 0..matrix.nrows() {
                     for c in 0..matrix.ncols() {
                         let mut val = matrix[(r, c)];
-                        if ui
-                            .add(
+                        let resp = crate::accessibility::labeled_controls::attach_accessible_label(
+                            ui.add(
                                 egui::DragValue::new(&mut val)
                                     .speed(0.1)
                                     .range(-10.0..=10.0),
-                            )
-                            .changed()
-                        {
+                            ),
+                            format!("{name} row {} column {}", r + 1, c + 1),
+                        );
+                        if resp.changed() {
                             matrix[(r, c)] = val;
                             changed = true;
                         }
@@ -113,6 +114,9 @@ impl InteractiveTool for AttentionMapsTool {
     }
     fn domain(&self) -> &'static str {
         "ai"
+    }
+    fn state_revision(&self) -> u64 {
+        self.preset_state_revision()
     }
     fn save_state(&self) -> Option<String> {
         self.save_preset_state()

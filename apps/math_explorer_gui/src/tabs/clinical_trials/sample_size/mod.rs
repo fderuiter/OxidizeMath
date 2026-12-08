@@ -277,6 +277,19 @@ impl InteractiveTool for SampleSizeCalculatorTool {
         true
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.mode,
+            self.alpha,
+            self.power,
+            self.delta,
+            self.sigma,
+            self.p1,
+            self.p2,
+            &self.cards,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&SampleSizeState {
             mode: self.mode,

@@ -398,7 +398,7 @@ impl InteractiveTool for EllipticCurvePlayground {
             ui.horizontal(|ui| {
                 ui.heading(self.name());
                 let help_btn = ui
-                    .add(egui::Button::new("❓").small())
+                    .add(egui::Button::new("❓").min_size(egui::vec2(24.0, 24.0)))
                     .accessible_hover_text("Toggle Theory Context Portal");
                 if help_btn.clicked() {
                     let key = egui::Id::new("SHOW_THEORY_PORTAL");

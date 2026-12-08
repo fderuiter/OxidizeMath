@@ -60,7 +60,7 @@ pub fn solve_knapsack_01_in_place(
     validate_knapsack_inputs(weights, values, selected_out)?;
     selected_out.fill(0);
     let n = weights.len();
-    if n == 0 || capacity == 0 {
+    if n == 0 {
         return Ok((0.0, 0));
     }
     let cols = capacity
@@ -87,7 +87,7 @@ pub fn solve_knapsack_01_in_place(
         }
         for w in (wi..=capacity).rev() {
             let cand = dp[w - wi] + vi;
-            if cand > dp[w] + 1e-12 {
+            if cand > dp[w] {
                 dp[w] = cand;
                 keep[flatten_2d_index(w, i, cols)] = 1;
             }

@@ -427,7 +427,10 @@ fn draw_domain_bounds_editor(
         );
         *bounds = [lo, hi];
     }
-    if ui.small_button("Reset Domain").clicked() {
+    if ui
+        .add(egui::Button::new("Reset Domain").min_size(egui::vec2(24.0, 24.0)))
+        .clicked()
+    {
         *u_axis.1 = defaults;
         *v_axis.1 = defaults;
     }

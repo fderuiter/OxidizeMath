@@ -38,6 +38,8 @@ pub struct MaturityRegistry {
     pub links: BTreeMap<String, String>,
     /// Diagnostic messages for malformed tier strings in `[crates]` or `[modules]`.
     pub invalid_entries: Vec<String>,
+    /// Mapping from Cargo package name to `[package.metadata.oxidize].facade_module`.
+    crate_facade_modules: BTreeMap<String, String>,
 }
 
 fn clean_key(raw: &str) -> &str {
@@ -54,6 +56,34 @@ fn maturity_level_to_tier(level: workspace_manifest::MaturityLevel) -> MaturityT
 }
 
 impl MaturityRegistry {
+    fn insert_toml_entry(&mut self, section: &str, line_num: usize, key: String, val: &str) {
+        match section {
+            "links" => {
+                self.links.insert(key, val.to_string());
+            }
+            "semver_lock" if key == "certified_baseline_version" => {
+                self.certified_baseline_version = Some(val.to_string());
+            }
+            "crates" | "modules" => match MaturityTier::parse_label(val) {
+                Some(tier) => {
+                    let target = if section == "crates" {
+                        &mut self.crates
+                    } else {
+                        &mut self.modules
+                    };
+                    target.insert(key, tier);
+                }
+                None => self.invalid_entries.push(format!(
+                    "line {line_num}: invalid `[{section}].{key} = \"{val}\"` (expected Experimental, Validated, or Certified)",
+                )),
+            },
+            "facade_modules" => {
+                self.crate_facade_modules.insert(key, val.to_string());
+            }
+            _ => {}
+        }
+    }
+
     /// Parses `traceability.toml` text into a [`MaturityRegistry`] without requiring `toml` on `wasm32`.
     pub fn parse_toml_str(content: &str) -> Self {
         let mut reg = Self::default();
@@ -82,37 +112,7 @@ impl MaturityRegistry {
                 }
                 continue;
             };
-            match section {
-                "links" => {
-                    reg.links.insert(key, val.to_string());
-                }
-                "semver_lock" if key == "certified_baseline_version" => {
-                    reg.certified_baseline_version = Some(val.to_string());
-                }
-                "crates" => match MaturityTier::parse_label(val) {
-                    Some(tier) => {
-                        reg.crates.insert(key, tier);
-                    }
-                    None => reg.invalid_entries.push(format!(
-                        "line {}: invalid `[crates].{} = \"{}\"` (expected Experimental, Validated, or Certified)",
-                        idx + 1,
-                        key,
-                        val
-                    )),
-                },
-                "modules" => match MaturityTier::parse_label(val) {
-                    Some(tier) => {
-                        reg.modules.insert(key, tier);
-                    }
-                    None => reg.invalid_entries.push(format!(
-                        "line {}: invalid `[modules].{} = \"{}\"` (expected Experimental, Validated, or Certified)",
-                        idx + 1,
-                        key,
-                        val
-                    )),
-                },
-                _ => {}
-            }
+            reg.insert_toml_entry(section, idx + 1, key, val);
         }
         reg
     }
@@ -124,8 +124,13 @@ impl MaturityRegistry {
             for pkg in packages {
                 if let Some(level) = pkg.metadata.maturity {
                     self.crates
-                        .entry(pkg.package_name)
+                        .entry(pkg.package_name.clone())
                         .or_insert_with(|| maturity_level_to_tier(level));
+                }
+                if let Some(facade_module) = pkg.metadata.facade_module {
+                    self.crate_facade_modules
+                        .entry(pkg.package_name)
+                        .or_insert(facade_module);
                 }
             }
         }
@@ -165,6 +170,11 @@ impl MaturityRegistry {
             let staged_crates = Self::parse_toml_str(EMBEDDED_CRATE_MATURITIES_TOML);
             for (crate_name, tier) in staged_crates.crates {
                 reg.crates.entry(crate_name).or_insert(tier);
+            }
+            for (crate_name, facade_mod) in staged_crates.crate_facade_modules {
+                reg.crate_facade_modules
+                    .entry(crate_name)
+                    .or_insert(facade_mod);
             }
             reg
         }
@@ -261,8 +271,8 @@ impl MaturityRegistry {
         if body_after_pkg.contains("/tests/") || body_after_pkg.starts_with("tests/") {
             self.append_test_stem_modules(trimmed, stem, &mut out);
         }
-        if let Some(m) = Self::crate_for_repo_path(trimmed).and_then(Self::crate_owned_module)
-            && self.modules.contains_key(m)
+        if let Some(crate_name) = Self::crate_for_repo_path(trimmed)
+            && let Some(m) = self.crate_owned_module(crate_name)
             && !out.iter().any(|x| x == m)
         {
             out.push(m.to_string());
@@ -273,24 +283,21 @@ impl MaturityRegistry {
         out
     }
 
-    fn crate_owned_module(crate_name: &str) -> Option<&'static str> {
-        match crate_name {
-            "domain_analytics" => Some("analytics"),
-            "domain_biology" => Some("biology"),
-            "domain_cs" => Some("cs"),
-            "domain_economics" => Some("economics"),
-            "domain_engineering" => Some("engineering"),
-            "domain_epidemiology" => Some("epidemiology"),
-            "domain_actuarial" => Some("actuarial"),
-            "domain_or" => Some("or"),
-            "domain_climate" => Some("climate"),
-            "pure_math" => Some("pure_math"),
-            "math_commons" => Some("math_commons"),
-            "engine_opt" => Some("engine_opt"),
-            "engine_symbolic" => Some("engine_symbolic"),
-            "math_scalars" => Some("math_scalars"),
-            _ => None,
+    fn crate_owned_module<'a>(&'a self, crate_name: &'a str) -> Option<&'a str> {
+        if let Some(facade_mod) = self.crate_facade_modules.get(crate_name)
+            && self.modules.contains_key(facade_mod.as_str())
+        {
+            return Some(facade_mod.as_str());
         }
+        if let Some(stripped) = crate_name.strip_prefix("domain_")
+            && self.modules.contains_key(stripped)
+        {
+            return Some(stripped);
+        }
+        if self.modules.contains_key(crate_name) {
+            return Some(crate_name);
+        }
+        None
     }
 
     fn append_gui_tab_module(&self, trimmed: &str, out: &mut Vec<String>) {
@@ -360,5 +367,59 @@ impl MaturityRegistry {
             return tier;
         }
         MaturityTier::Experimental
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolves_synthetic_domain_crate_owned_module_from_metadata_without_hardcoding() {
+        let reg = MaturityRegistry::parse_toml_str(
+            "[modules]\ngeology = \"Validated\"\n\n[facade_modules]\ndomain_geology = \"geology\"\n",
+        );
+        assert_eq!(reg.crate_owned_module("domain_geology"), Some("geology"));
+        assert_eq!(
+            reg.path_owned_modules("crates/03_domains/domain_geology/src/lib.rs"),
+            vec!["geology".to_string()]
+        );
+
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let mut reg = reg;
+            let dir = std::env::temp_dir().join(format!(
+                "oxidize_traceability_maturity_meta_{}",
+                std::process::id()
+            ));
+            let _ = std::fs::remove_dir_all(&dir);
+            let crate_dir = dir.join("crates/03_domains/domain_acoustics");
+            std::fs::create_dir_all(crate_dir.join("src")).unwrap();
+            std::fs::write(
+                dir.join("Cargo.toml"),
+                "[workspace]\nmembers = [\"crates/03_domains/domain_acoustics\"]\n",
+            )
+            .unwrap();
+            std::fs::write(
+                crate_dir.join("Cargo.toml"),
+                "[package]\nname = \"domain_acoustics\"\nversion = \"0.1.0\"\n[package.metadata.oxidize]\nmaturity = \"Validated\"\nfacade_role = \"domain\"\nfacade_module = \"acoustics\"\n",
+            )
+            .unwrap();
+            std::fs::write(crate_dir.join("src/lib.rs"), "").unwrap();
+
+            reg.modules
+                .insert("acoustics".to_string(), MaturityTier::Validated);
+            reg.populate_crates_from_workspace(&dir);
+            let _ = std::fs::remove_dir_all(&dir);
+
+            assert_eq!(
+                reg.crate_tier("domain_acoustics"),
+                Some(MaturityTier::Validated)
+            );
+            assert_eq!(
+                reg.crate_owned_module("domain_acoustics"),
+                Some("acoustics")
+            );
+        }
     }
 }

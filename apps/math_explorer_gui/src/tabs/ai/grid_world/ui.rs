@@ -59,13 +59,17 @@ impl GridWorldTool {
         }
 
         let prev_brush_mode = self.brush_mode;
-        egui::ComboBox::from_id_salt("grid_world_brush_mode")
+        let brush_combo = egui::ComboBox::from_id_salt("grid_world_brush_mode")
             .selected_text(self.brush_mode.label())
             .show_ui(ui, |ui| {
                 for mode in GridBrushMode::ALL {
                     ui.selectable_value(&mut self.brush_mode, mode, mode.label());
                 }
             });
+        crate::accessibility::labeled_controls::attach_accessible_label(
+            brush_combo.response,
+            "Grid world brush mode",
+        );
         if self.brush_mode != prev_brush_mode {
             self.brush_kit.mode = match self.brush_mode {
                 GridBrushMode::Wall => BrushMode::Solid,
@@ -126,8 +130,8 @@ impl GridWorldTool {
 
     fn draw_solver_and_overlay_selectors(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.label("Solver:");
-            egui::ComboBox::from_id_salt("grid_world_solver")
+            let solver_label = ui.label("Solver:");
+            let solver_combo = egui::ComboBox::from_id_salt("grid_world_solver")
                 .selected_text(self.solver_mode.label())
                 .show_ui(ui, |ui| {
                     for mode in [RlSolverMode::TabularQ, RlSolverMode::PolicyGradient] {
@@ -141,10 +145,11 @@ impl GridWorldTool {
                         }
                     }
                 });
+            solver_combo.response.labelled_by(solver_label.id);
         });
         ui.horizontal(|ui| {
-            ui.label("Overlay:");
-            egui::ComboBox::from_id_salt("grid_world_overlay")
+            let overlay_label = ui.label("Overlay:");
+            let overlay_combo = egui::ComboBox::from_id_salt("grid_world_overlay")
                 .selected_text(self.overlay_mode.label())
                 .show_ui(ui, |ui| {
                     for mode in [
@@ -163,6 +168,7 @@ impl GridWorldTool {
                         }
                     }
                 });
+            overlay_combo.response.labelled_by(overlay_label.id);
         });
     }
 

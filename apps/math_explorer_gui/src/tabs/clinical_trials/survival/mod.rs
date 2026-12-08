@@ -372,6 +372,10 @@ impl InteractiveTool for SurvivalAnalysisTool {
         1
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(&self.input_text, &self.control_text))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&SurvivalState {
             input_text: self.input_text.clone(),

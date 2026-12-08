@@ -424,6 +424,19 @@ impl InteractiveTool for MonteCarloWorkbenchTool {
         true
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.benchmark,
+            self.view_mode,
+            self.num_samples,
+            self.bootstrap_replicates,
+            self.confidence_level,
+            self.importance_tilt,
+            self.bootstrap_statistic,
+            self.seed,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&WorkbenchState {
             benchmark: self.benchmark,
@@ -437,11 +450,9 @@ impl InteractiveTool for MonteCarloWorkbenchTool {
         })
         .ok()
     }
-
     fn state_bounds(&self) -> crate::framework::ToolStateBounds {
         crate::framework::ToolStateBounds::new(crate::url_state::MAX_DECODED_URL_STATE_BYTES, 8, 64)
     }
-
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.state_bounds().validate_json(state)?;
         let parsed: WorkbenchState =
@@ -462,29 +473,23 @@ impl InteractiveTool for MonteCarloWorkbenchTool {
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         self.render_workspace(ui);
     }
-
     fn show_ui(&mut self, ui: &mut egui::Ui) {
         self.render_controls_panel(ui);
     }
-
     fn export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
         self.build_export_datasets()
     }
-
     fn export_plot_primitives(&self) -> Vec<egui_plot::ExportPrimitive> {
         self.build_export_primitives()
     }
-
     fn step_simulation(&mut self) {
         self.seed = self.seed.wrapping_add(1);
         self.recompute();
     }
-
     #[cfg(test)]
     fn as_any(&self) -> Option<&dyn std::any::Any> {
         Some(self)
     }
-
     #[cfg(test)]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)

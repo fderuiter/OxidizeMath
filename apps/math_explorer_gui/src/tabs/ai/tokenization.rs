@@ -101,13 +101,14 @@ impl TokenizationTool {
         ui.horizontal(|ui| {
             ui.group(|ui| {
                 ui.vertical(|ui| {
-                    ui.label(egui::RichText::new("Input Text").strong());
+                    let lbl = ui.label(egui::RichText::new("Input Text").strong());
                     changed |= ui
                         .add_sized(
                             [400.0, 60.0],
                             egui::TextEdit::multiline(&mut self.input_text)
                                 .hint_text("Type a sentence here..."),
                         )
+                        .labelled_by(lbl.id)
                         .changed();
                 });
             });
@@ -199,6 +200,10 @@ impl InteractiveTool for TokenizationTool {
     }
     fn domain(&self) -> &'static str {
         "ai"
+    }
+
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(&self.input_text, self.d_model, self.use_subword))
     }
 
     fn save_state(&self) -> Option<String> {

@@ -102,13 +102,14 @@ impl FractranMachineTool {
     }
 
     fn show_initial_state_editor(&mut self, ui: &mut egui::Ui) {
-        ui.label(egui::RichText::new("Initial Register Integer N0").strong());
+        let lbl = ui.label(egui::RichText::new("Initial Register Integer N0").strong());
         ui.horizontal(|ui| {
             ui.add(
                 egui::TextEdit::singleline(&mut self.initial_input_text)
                     .desired_width(120.0)
                     .hint_text("e.g. 2 or 216"),
-            );
+            )
+            .labelled_by(lbl.id);
             if ui
                 .button("Apply N0")
                 .accessible_hover_text("Factor positive integer N0 into prime registers p <= 311")
@@ -143,14 +144,14 @@ impl FractranMachineTool {
     }
 
     fn show_custom_fractions_editor(&mut self, ui: &mut egui::Ui) {
-        ui.label(egui::RichText::new("Fraction Rules (num/den)").strong());
-        let edited = ui
-            .add(
-                egui::TextEdit::multiline(&mut self.config.custom_fractions)
-                    .desired_rows(4)
-                    .hint_text("e.g. 17/91, 78/85, 55/1"),
-            )
-            .changed();
+        let edited = crate::accessibility::labeled_controls::labeled_text_edit(
+            ui,
+            egui::RichText::new("Fraction Rules (num/den)").strong(),
+            egui::TextEdit::multiline(&mut self.config.custom_fractions)
+                .desired_rows(4)
+                .hint_text("e.g. 17/91, 78/85, 55/1"),
+        )
+        .changed();
         if edited {
             self.config.preset = FractranPreset::Custom;
             self.bump_revision();

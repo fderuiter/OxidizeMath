@@ -48,8 +48,8 @@ pub mod discrete_fft;
 #[cfg(feature = "alloc")]
 pub use analyzer2d::{SpectralAnalyzer2D, SpectralMode2D, SpectralPeak2D};
 pub use bluestein::{
-    fft_1d_workspace_bytes, try_fft_1d_inplace, try_fft_1d_interleaved_raw_inplace,
-    try_fft_1d_raw_inplace, try_ifft_1d_inplace,
+    fft_1d_max_workspace_bytes, fft_1d_workspace_bytes, try_fft_1d_inplace,
+    try_fft_1d_interleaved_raw_inplace, try_fft_1d_raw_inplace, try_ifft_1d_inplace,
 };
 pub use correlation::{
     cross_correlate_padded_len, cross_correlate_workspace_bytes, try_cross_correlate_real,

@@ -1,4 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+pub(crate) mod history_labels;
 mod io;
 mod persistence;
 pub(crate) mod quota;
@@ -48,6 +49,8 @@ pub struct WorkspaceSessionManager {
     pub(super) last_loaded_storage_timestamp_ms: Option<i64>,
     /// Monotonic revision from the last `WorkspaceEnvelope` loaded from storage.
     pub(super) last_loaded_storage_revision: Option<u64>,
+    /// Concise restored-mode status chip text emitted after the most recent Undo/Redo.
+    pub(super) last_restored_status: Option<String>,
 }
 
 impl Default for WorkspaceSessionManager {
@@ -67,6 +70,7 @@ impl Default for WorkspaceSessionManager {
             quiescent_frames: 0,
             last_loaded_storage_timestamp_ms: None,
             last_loaded_storage_revision: None,
+            last_restored_status: None,
         }
     }
 }
@@ -151,11 +155,34 @@ impl WorkspaceSessionManager {
         !self.redo_stack.is_empty()
     }
 
+    /// Returns a contextual label for the next `Undo` target, if available.
+    #[must_use]
+    pub(crate) fn undo_action_label(&self) -> Option<String> {
+        let target = self.undo_stack.last()?;
+        let current = self.last_committed_state.as_ref()?;
+        Some(history_labels::describe_history_transition(current, target))
+    }
+
+    /// Returns a contextual label for the next `Redo` target, if available.
+    #[must_use]
+    pub(crate) fn redo_action_label(&self) -> Option<String> {
+        let target = self.redo_stack.last()?;
+        let current = self.last_committed_state.as_ref()?;
+        Some(history_labels::describe_history_transition(current, target))
+    }
+
+    /// Returns the most recent restored-mode status chip text, if any.
+    #[must_use]
+    pub(crate) fn restored_status(&self) -> Option<&str> {
+        self.last_restored_status.as_deref()
+    }
+
     /// Pushes an application state snapshot onto the undo stack.
     pub fn push_undo(&mut self, state: AppState) {
         if self.lifecycle_state == SessionLifecycleState::RestoringHistory {
             return;
         }
+        self.last_restored_status = None;
         self.push_undo_preserving_redo(state);
         self.redo_stack.clear();
     }
@@ -286,6 +313,7 @@ impl WorkspaceSessionManager {
             let current = app.get_app_state();
             if let Some(prev) = self.last_committed_state.clone() {
                 if !prev.semantically_eq(&current) {
+                    self.last_restored_status = history_labels::describe_restored_modes(&prev);
                     self.push_redo(current);
                     prev.apply_preserving_chrome(app);
                     self.set_is_restoring(true);
@@ -297,6 +325,7 @@ impl WorkspaceSessionManager {
             return;
         };
         let current = app.get_app_state();
+        self.last_restored_status = history_labels::describe_restored_modes(&prev);
         self.push_redo(current);
         prev.apply_preserving_chrome(app);
         self.set_is_restoring(true);
@@ -311,6 +340,7 @@ impl WorkspaceSessionManager {
             app.clear_active_pane_caches();
         }
         let current = app.get_app_state();
+        self.last_restored_status = history_labels::describe_restored_modes(&next);
         self.push_undo_preserving_redo(current);
         next.apply_preserving_chrome(app);
         self.set_is_restoring(true);

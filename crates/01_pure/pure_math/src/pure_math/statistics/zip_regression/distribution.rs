@@ -199,12 +199,42 @@ impl ZipDistribution {
         self.variance().sqrt()
     }
 
+    /// Computes the log probability mass function $\log P(Y = k)$ directly in log space.
+    #[verified_engine::verified]
+    pub(super) fn log_pmf(&self, count: Count) -> f64 {
+        let k = count.value();
+        let rho = self.params.rho.value();
+        let lambda = self.params.lambda.value();
+
+        if k == 0 {
+            if rho == 0.0 {
+                -lambda
+            } else if rho == 1.0 {
+                0.0
+            } else {
+                let a = rho.ln();
+                let b = (-rho).ln_1p() - lambda;
+                let max_ab = a.max(b);
+                max_ab + (-(a - b).abs()).exp().ln_1p()
+            }
+        } else if rho == 1.0 {
+            f64::NEG_INFINITY
+        } else {
+            (-rho).ln_1p() + self.poisson_log_pmf(lambda, k)
+        }
+    }
+
+    /// Helper function to compute the log Poisson PMF: $\log P(X = k) = k\ln\lambda - \lambda - \ln(k!)$.
+    #[verified_engine::verified]
+    fn poisson_log_pmf(&self, lambda: f64, k: u32) -> f64 {
+        let k_f64 = k as f64;
+        k_f64 * lambda.ln() - lambda - self.log_factorial(k)
+    }
+
     /// Helper function to compute the Poisson PMF: P(X = k) = (λ^k e^(-λ))/k!
     #[verified_engine::verified]
     fn poisson_pmf(&self, lambda: f64, k: u32) -> f64 {
-        let k_f64 = k as f64;
-        let log_prob = k_f64 * lambda.ln() - lambda - self.log_factorial(k);
-        log_prob.exp()
+        self.poisson_log_pmf(lambda, k).exp()
     }
 
     /// Helper function to compute log(k!) using the gamma function.
@@ -325,5 +355,42 @@ mod tests {
             assert!(cdf <= 1.0);
             prev_cdf = cdf;
         }
+    }
+
+    #[test]
+    #[verified_engine::verified]
+    fn test_log_pmf_extreme_counts_and_boundary_rho() {
+        let dist = ZipDistribution::from_values(0.25, 1.0).unwrap();
+        for k in [0_u32, 1, 5] {
+            let expected = dist.pmf(Count::new(k)).ln();
+            let actual = dist.log_pmf(Count::new(k));
+            assert!((actual - expected).abs() < 1e-12);
+        }
+
+        // Extreme count where pmf underflows to 0.0, while log_pmf remains finite.
+        let extreme_k = Count::new(1000);
+        assert_eq!(dist.pmf(extreme_k), 0.0);
+        let extreme_log_p = dist.log_pmf(extreme_k);
+        assert!(extreme_log_p.is_finite());
+        assert!(extreme_log_p < -1000.0);
+
+        let pure_poisson = ZipDistribution::from_values(0.0, 4.0).unwrap();
+        assert!((pure_poisson.log_pmf(Count::new(0)) - (-4.0)).abs() < 1e-12);
+
+        let degenerate_zero = ZipDistribution::from_values(1.0, 4.0).unwrap();
+        assert_eq!(degenerate_zero.log_pmf(Count::new(0)), 0.0);
+        assert_eq!(degenerate_zero.log_pmf(Count::new(1)), f64::NEG_INFINITY);
+
+        // Verify ZipRegression::log_likelihood stays finite on extreme counts.
+        let counts = vec![Count::new(0), Count::new(1000)];
+        let x = nalgebra::DMatrix::from_element(2, 1, 1.0);
+        let z = nalgebra::DMatrix::from_element(2, 1, 1.0);
+        let model = super::super::regression::ZipRegression::new(counts, x, z).unwrap();
+        let ll = model.log_likelihood(
+            &nalgebra::DVector::from_vec(vec![0.0]),
+            &nalgebra::DVector::from_vec(vec![-1.0]),
+        );
+        assert!(ll.is_finite());
+        assert!(ll < -1000.0);
     }
 }

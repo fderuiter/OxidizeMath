@@ -23,7 +23,7 @@ pub(super) fn default_bifurcation_input_bar() -> MathExpressionInputBar {
 }
 
 impl BifurcationDiagram {
-    pub(super) fn build_state_json(&self, include_hover_r: bool) -> Option<String> {
+    fn build_state(&self, include_hover_r: bool) -> BifurcationState {
         let is_custom = self.map_mode.is_custom();
         let midpoint = (self.r_min + self.r_max) * 0.5;
         let has_selected_r = self.r_pinned
@@ -41,7 +41,7 @@ impl BifurcationDiagram {
             BTreeMap::new()
         };
         let (xk, yk) = self.atlas.axis_keys();
-        serde_json::to_string(&BifurcationState {
+        BifurcationState {
             r_min: self.r_min,
             r_max: self.r_max,
             steps: self.steps,
@@ -54,8 +54,15 @@ impl BifurcationDiagram {
             custom_params,
             atlas_visible: self.atlas.is_visible(),
             atlas_axes: [xk.to_string(), yk.to_string()],
-        })
-        .ok()
+        }
+    }
+
+    pub(super) fn state_revision_hash(&self) -> u64 {
+        crate::framework::hash_state_revision(&self.build_state(false))
+    }
+
+    pub(super) fn build_state_json(&self, include_hover_r: bool) -> Option<String> {
+        serde_json::to_string(&self.build_state(include_hover_r)).ok()
     }
 }
 

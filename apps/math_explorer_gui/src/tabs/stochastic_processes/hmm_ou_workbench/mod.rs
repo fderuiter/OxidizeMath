@@ -287,6 +287,28 @@ impl InteractiveTool for HmmOuWorkbenchTool {
         true
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            (
+                self.mode,
+                self.seq_len,
+                self.stay_prob,
+                self.emission_clarity,
+                self.em_iters,
+                self.prob_floor,
+            ),
+            (
+                self.ou_mu,
+                self.ou_theta,
+                self.ou_sigma,
+                self.ou_x0,
+                self.ou_dt,
+                self.ou_steps,
+                self.seed,
+            ),
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&HmmOuState {
             mode: self.mode,

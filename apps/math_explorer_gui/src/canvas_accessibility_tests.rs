@@ -221,6 +221,9 @@ fn test_physics_raster_tools_receive_tab_focus_and_alt_text() {
     );
 }
 
+#[path = "canvas_accessibility_modal_tests.rs"]
+mod modal_and_tool_audit_tests;
+
 fn verify_registered_tool_canvas_coverage(meta: &crate::framework::ToolMetadata) {
     let mut tool = (meta.build)();
     let ctx = Context::default();

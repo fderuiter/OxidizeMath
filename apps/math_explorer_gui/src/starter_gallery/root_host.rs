@@ -132,6 +132,58 @@ fn load_active_gallery_tab(
     (tab_key, legacy_key, active_tab)
 }
 
+fn render_gallery_tablist(
+    ui: &mut egui::Ui,
+    modal_id: egui::Id,
+    filtered_counts: (usize, usize, usize),
+    active_tab: &mut StarterGalleryTab,
+) {
+    let (starter_count, story_count, challenge_count) = filtered_counts;
+    ui.scope_builder(
+        egui::UiBuilder::new()
+            .id_salt(modal_id.with("starter_gallery_tablist"))
+            .layout(egui::Layout::left_to_right(egui::Align::Min).with_main_wrap(true)),
+        |ui| {
+            let tablist_id = ui.unique_id();
+            ui.ctx().accesskit_node_builder(tablist_id, |builder| {
+                builder.set_role(egui::accesskit::Role::TabList);
+                builder.set_label("Starter gallery categories");
+                builder.set_orientation(egui::accesskit::Orientation::Horizontal);
+            });
+            let tabs = [
+                (
+                    StarterGalleryTab::Starters,
+                    format!("🚀 Starter Templates ({starter_count})"),
+                ),
+                (
+                    StarterGalleryTab::GuidedStories,
+                    format!("📖 Guided Stories ({story_count})"),
+                ),
+                (
+                    StarterGalleryTab::Challenges,
+                    format!("🎯 Challenges ({challenge_count})"),
+                ),
+            ];
+            let mut responses = Vec::with_capacity(tabs.len());
+            for (tab, label) in &tabs {
+                let resp = egui_plot::a11y::focusable_tab_button(ui, *active_tab == *tab, label);
+                if resp.clicked() {
+                    *active_tab = *tab;
+                }
+                responses.push(resp);
+            }
+            if let Some(next_idx) = egui_plot::a11y::step_tablist_on_arrow_keys(ui, &responses) {
+                *active_tab = tabs[next_idx].0;
+                crate::accessibility::announce_live_status(
+                    ui.ctx(),
+                    format!("Selected gallery tab: {}", tabs[next_idx].1),
+                );
+            }
+            egui_plot::a11y::set_accesskit_bounds(ui.ctx(), tablist_id, ui.min_rect());
+        },
+    );
+}
+
 fn render_gallery_header_and_tabs(
     ui: &mut egui::Ui,
     frame_ctx: &mut crate::ModalFrameContext,
@@ -141,7 +193,6 @@ fn render_gallery_header_and_tabs(
     filtered_counts: (usize, usize, usize),
     inner_w: f32,
 ) -> StarterGalleryTab {
-    let (starter_count, story_count, challenge_count) = filtered_counts;
     let (tab_key, legacy_key, mut active_tab) =
         load_active_gallery_tab(ui.ctx(), modal_id, id_source, total_counts);
 
@@ -156,27 +207,7 @@ fn render_gallery_header_and_tabs(
         });
     });
     ui.add_space(4.0);
-    ui.horizontal_wrapped(|ui| {
-        let tabs = [
-            (
-                StarterGalleryTab::Starters,
-                format!("🚀 Starter Templates ({starter_count})"),
-            ),
-            (
-                StarterGalleryTab::GuidedStories,
-                format!("📖 Guided Stories ({story_count})"),
-            ),
-            (
-                StarterGalleryTab::Challenges,
-                format!("🎯 Challenges ({challenge_count})"),
-            ),
-        ];
-        for (tab, label) in tabs {
-            if ui.selectable_label(active_tab == tab, label).clicked() {
-                active_tab = tab;
-            }
-        }
-    });
+    render_gallery_tablist(ui, modal_id, filtered_counts, &mut active_tab);
     ui.ctx().data_mut(|d| {
         d.insert_temp(tab_key, active_tab);
         d.insert_temp(legacy_key, active_tab);

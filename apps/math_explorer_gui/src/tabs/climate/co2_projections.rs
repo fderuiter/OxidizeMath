@@ -36,6 +36,10 @@ impl InteractiveTool for Co2ProjectionsTool {
         "climate"
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(self.reduction_scenario, self.synthetic_walk))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&Co2State {
             reduction_scenario: self.reduction_scenario,

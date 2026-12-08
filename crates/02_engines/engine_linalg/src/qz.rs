@@ -28,11 +28,12 @@ impl<T: Scalar> GeneralizedEigenvalue<T> {
     #[inline]
     #[must_use]
     pub fn modulus(&self) -> Option<T> {
-        if self.beta.abs() <= T::EPSILON * T::from_f64(1e-2) {
-            None
-        } else {
-            Some(self.alpha_re.hypot(self.alpha_im) / self.beta.abs())
+        let abs_b = self.beta.abs();
+        if abs_b == T::ZERO {
+            return None;
         }
+        let ratio = self.alpha_re.hypot(self.alpha_im) / abs_b;
+        if ratio.is_finite() { Some(ratio) } else { None }
     }
 
     /// Returns `true` if $|\lambda| \le 1 + \mathrm{tol}$ (discrete-time stable eigenvalue).
@@ -40,7 +41,7 @@ impl<T: Scalar> GeneralizedEigenvalue<T> {
     #[must_use]
     pub fn is_stable(&self, tol: T) -> bool {
         let abs_b = self.beta.abs();
-        if abs_b <= tol {
+        if abs_b == T::ZERO {
             return false;
         }
         let abs_a = self.alpha_re.hypot(self.alpha_im);
@@ -85,6 +86,29 @@ fn find_unreduced_start<T: Scalar>(s_mat: &[T], n: usize, m: usize) -> usize {
     l
 }
 
+fn solve_scaled_2x2_disc<T: Scalar>(half_diff: T, a12: T, a21: T) -> (bool, T) {
+    let d_scale = half_diff.abs().max(a12.abs()).max(a21.abs());
+    if d_scale == T::ZERO {
+        return (true, T::ZERO);
+    }
+    let hd = half_diff / d_scale;
+    let disc = hd * hd + (a12 / d_scale) * (a21 / d_scale);
+    if disc >= T::ZERO {
+        (true, d_scale * disc.sqrt())
+    } else {
+        (false, d_scale * (-disc).sqrt())
+    }
+}
+
+#[inline]
+fn gen_eig<T: Scalar>(alpha_re: T, alpha_im: T, beta: T) -> GeneralizedEigenvalue<T> {
+    GeneralizedEigenvalue {
+        alpha_re,
+        alpha_im,
+        beta,
+    }
+}
+
 fn extract_2x2_qz_eigenvalues<T: Scalar>(
     s_mat: &[T],
     t_mat: &[T],
@@ -98,56 +122,37 @@ fn extract_2x2_qz_eigenvalues<T: Scalar>(
     let t11 = t_mat[mat_idx(i, i, n)];
     let t12 = t_mat[mat_idx(i, i + 1, n)];
     let t22 = t_mat[mat_idx(i + 1, i + 1, n)];
-    let beta = (t11 * t22).abs().sqrt();
-    if beta <= T::EPSILON * T::from_f64(1e-2) {
+    let scale_t = t11.abs().max(t12.abs()).max(t22.abs());
+    let t_tol = scale_t * T::EPSILON;
+    if scale_t == T::ZERO || t11.abs() <= t_tol || t22.abs() <= t_tol {
         return (
-            GeneralizedEigenvalue {
-                alpha_re: s11,
-                alpha_im: T::ZERO,
-                beta: T::ZERO,
-            },
-            GeneralizedEigenvalue {
-                alpha_re: s22,
-                alpha_im: T::ZERO,
-                beta: T::ZERO,
-            },
+            gen_eig(s11, T::ZERO, T::ZERO),
+            gen_eig(s22, T::ZERO, T::ZERO),
         );
     }
-    let a11 = s11 / t11;
-    let a22 = s22 / t22;
-    let a21 = s21 / t11;
-    let a12 = (s12 - a11 * t12) / t22;
+    let (t11s, t12s, t22s) = (t11 / scale_t, t12 / scale_t, t22 / scale_t);
+    let beta_s = t11s.abs().sqrt() * t22s.abs().sqrt();
+    let beta = scale_t * beta_s;
+    let scale_s = s11.abs().max(s12.abs()).max(s21.abs()).max(s22.abs());
+    if scale_s == T::ZERO {
+        let zero = gen_eig(T::ZERO, T::ZERO, beta);
+        return (zero, zero);
+    }
+    let a11 = (s11 / scale_s) / t11s;
+    let a21 = (s21 / scale_s) / t11s;
+    let a12 = (s12 / scale_s - a11 * t12s) / t22s;
+    let a22 = (s22 / scale_s - a21 * t12s) / t22s;
     let re = T::HALF * (a11 + a22);
-    let half_diff = T::HALF * (a11 - a22);
-    let disc = half_diff * half_diff + a12 * a21;
-    if disc >= T::ZERO {
-        let r = disc.sqrt();
+    let (is_real, spread) = solve_scaled_2x2_disc(T::HALF * (a11 - a22), a12, a21);
+    if is_real {
         (
-            GeneralizedEigenvalue {
-                alpha_re: (re + r) * beta,
-                alpha_im: T::ZERO,
-                beta,
-            },
-            GeneralizedEigenvalue {
-                alpha_re: (re - r) * beta,
-                alpha_im: T::ZERO,
-                beta,
-            },
+            gen_eig(scale_s * ((re + spread) * beta_s), T::ZERO, beta),
+            gen_eig(scale_s * ((re - spread) * beta_s), T::ZERO, beta),
         )
     } else {
-        let im = (-disc).sqrt();
-        (
-            GeneralizedEigenvalue {
-                alpha_re: re * beta,
-                alpha_im: im * beta,
-                beta,
-            },
-            GeneralizedEigenvalue {
-                alpha_re: re * beta,
-                alpha_im: -im * beta,
-                beta,
-            },
-        )
+        let ar = scale_s * (re * beta_s);
+        let ai = scale_s * (spread * beta_s);
+        (gen_eig(ar, ai, beta), gen_eig(ar, -ai, beta))
     }
 }
 
@@ -158,7 +163,8 @@ pub fn extract_qz_eigenvalues<T: Scalar>(
     n: usize,
     eigvals: &mut [GeneralizedEigenvalue<T>],
 ) -> Result<(), LinalgError> {
-    if s_mat.len() != n * n || t_mat.len() != n * n || eigvals.len() != n {
+    let nn = n.checked_mul(n).ok_or(LinalgError::DimensionMismatch)?;
+    if s_mat.len() != nn || t_mat.len() != nn || eigvals.len() != n {
         return Err(LinalgError::DimensionMismatch);
     }
     let mut i = 0;
@@ -306,6 +312,39 @@ pub fn qz_schur<T: Scalar>(
     extract_qz_eigenvalues(s_out, t_out, n, eigvals)
 }
 
+fn validate_qz_reorder_inputs<T: Scalar>(
+    s_mat: &[T],
+    t_mat: &[T],
+    q_orth: Option<&[T]>,
+    z_orth: Option<&[T]>,
+    n: usize,
+    eigvals_len: usize,
+) -> Result<(), LinalgError> {
+    let nn = n.checked_mul(n).ok_or(LinalgError::DimensionMismatch)?;
+    if s_mat.len() != nn || t_mat.len() != nn || eigvals_len != n {
+        return Err(LinalgError::DimensionMismatch);
+    }
+    if let Some(q) = q_orth
+        && q.len() != nn
+    {
+        return Err(LinalgError::DimensionMismatch);
+    }
+    if let Some(z) = z_orth
+        && z.len() != nn
+    {
+        return Err(LinalgError::DimensionMismatch);
+    }
+    check_all_finite(s_mat)?;
+    check_all_finite(t_mat)?;
+    if let Some(q) = q_orth {
+        check_all_finite(q)?;
+    }
+    if let Some(z) = z_orth {
+        check_all_finite(z)?;
+    }
+    Ok(())
+}
+
 /// Reorders a converged generalized real Schur form `(S, T, Q, Z)` in place so that all
 /// diagonal blocks satisfying `select(eig)` appear in the top-left `k x k` sub-pencil.
 ///
@@ -324,10 +363,14 @@ pub fn qz_reorder_by<T: Scalar, F>(
 where
     F: FnMut(&GeneralizedEigenvalue<T>) -> bool,
 {
-    let nn = n.checked_mul(n).ok_or(LinalgError::DimensionMismatch)?;
-    if s_mat.len() != nn || t_mat.len() != nn || eigvals.len() != n {
-        return Err(LinalgError::DimensionMismatch);
-    }
+    validate_qz_reorder_inputs(
+        s_mat,
+        t_mat,
+        q_orth.as_deref(),
+        z_orth.as_deref(),
+        n,
+        eigvals.len(),
+    )?;
     extract_qz_eigenvalues(s_mat, t_mat, n, eigvals)?;
     let mut top = 0_usize;
     let mut cur = 0_usize;

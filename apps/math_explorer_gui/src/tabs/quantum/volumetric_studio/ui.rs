@@ -195,7 +195,10 @@ impl VolumetricFieldStudioTool {
         ui.label("Quick Orbital States:");
         ui.horizontal_wrapped(|ui| {
             for &(label, s1, s2, mix, iso) in PRESETS {
-                if ui.small_button(label).clicked() {
+                if ui
+                    .add(egui::Button::new(label).min_size(egui::vec2(24.0, 24.0)))
+                    .clicked()
+                {
                     self.apply_orbital_quick_preset(s1, s2, mix, iso);
                     c = true;
                 }
@@ -477,18 +480,20 @@ fn draw_orbital_triple(
 ) -> bool {
     let prev = (*n, *l, *m);
     ui.horizontal(|ui| {
+        let lbl = crate::accessibility::attach_accessible_label;
         ui.label(label);
-        ui.add(egui::DragValue::new(n).range(1..=6).prefix("n="));
+        let rn = ui.add(egui::DragValue::new(n).range(1..=6).prefix("n="));
+        lbl(rn, format!("{label} n"));
         let max_l = n.saturating_sub(1);
         *l = (*l).min(max_l);
-        ui.add(egui::DragValue::new(l).range(0..=max_l).prefix("l="));
+        let rl = ui.add(egui::DragValue::new(l).range(0..=max_l).prefix("l="));
+        lbl(rl, format!("{label} l"));
         let lim_m = *l as i32;
         *m = (*m).clamp(-lim_m, lim_m);
-        ui.add(egui::DragValue::new(m).range(-lim_m..=lim_m).prefix("m="));
+        let rm = ui.add(egui::DragValue::new(m).range(-lim_m..=lim_m).prefix("m="));
+        lbl(rm, format!("{label} m"));
     });
     let clamped = OrbitalQuantumNumbers::clamped(*n, *l, *m);
-    *n = clamped.n;
-    *l = clamped.l;
-    *m = clamped.m;
+    (*n, *l, *m) = (clamped.n, clamped.l, clamped.m);
     (*n, *l, *m) != prev
 }

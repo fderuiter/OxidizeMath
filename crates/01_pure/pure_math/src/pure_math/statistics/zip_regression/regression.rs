@@ -175,14 +175,11 @@ impl ZipRegression {
             };
 
             let dist = ZipDistribution::new(params);
-            let prob = dist.pmf(self.counts[i]);
-
-            // Add log probability, with safeguard against log(0)
-            if prob > 0.0 {
-                ll += prob.ln();
-            } else {
-                ll += f64::NEG_INFINITY;
+            let term = dist.log_pmf(self.counts[i]);
+            if !term.is_finite() {
+                return f64::NEG_INFINITY;
             }
+            ll += term;
         }
 
         ll

@@ -401,9 +401,11 @@ fn render_domain_button(
         let label = egui::RichText::new(domain.active_name())
             .strong()
             .color(ui.visuals().selection.stroke.color);
-        egui::Button::new(label).fill(ui.visuals().selection.bg_fill)
+        egui::Button::new(label)
+            .fill(ui.visuals().selection.bg_fill)
+            .min_size(egui::vec2(24.0, 24.0))
     } else {
-        egui::Button::new(egui::RichText::new(domain.name()))
+        egui::Button::new(egui::RichText::new(domain.name())).min_size(egui::vec2(24.0, 24.0))
     };
 
     let mut chosen_tab = None;

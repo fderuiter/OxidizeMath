@@ -32,18 +32,22 @@ impl LossLandscapeTool {
         ui.label(label);
         let (mut min_changed, mut max_changed) = (false, false);
         ui.horizontal(|ui| {
-            min_changed = ui
-                .add(
+            min_changed = crate::accessibility::labeled_controls::attach_accessible_label(
+                ui.add(
                     bounded_drag_value(min_v, LOSS_PARAM_MIN_BOUND..=LOSS_PARAM_MAX_BOUND, 0.1)
                         .prefix("Min: "),
-                )
-                .changed();
-            max_changed = ui
-                .add(
+                ),
+                format!("{label} minimum"),
+            )
+            .changed();
+            max_changed = crate::accessibility::labeled_controls::attach_accessible_label(
+                ui.add(
                     bounded_drag_value(max_v, LOSS_PARAM_MIN_BOUND..=LOSS_PARAM_MAX_BOUND, 0.1)
                         .prefix("Max: "),
-                )
-                .changed();
+                ),
+                format!("{label} maximum"),
+            )
+            .changed();
         });
         enforce_ordered_drag_range(
             min_v,
@@ -162,9 +166,9 @@ impl LossLandscapeTool {
     }
 
     fn draw_target_data_section(&mut self, ui: &mut egui::Ui) -> bool {
-        ui.label("Target Dataset:");
+        let target_label = ui.label("Target Dataset:");
         let mut target_changed = false;
-        egui::ComboBox::from_id_salt("loss_target_mode")
+        let combo = egui::ComboBox::from_id_salt("loss_target_mode")
             .selected_text(self.target_mode.label())
             .show_ui(ui, |ui| {
                 for mode in [
@@ -180,6 +184,7 @@ impl LossLandscapeTool {
                     }
                 }
             });
+        combo.response.labelled_by(target_label.id);
         target_changed |= self.draw_target_mode_inputs(ui);
         if target_changed {
             self.refresh_target_samples();
@@ -227,15 +232,19 @@ impl LossLandscapeTool {
     }
 
     fn draw_loss_metric_section(&mut self, ui: &mut egui::Ui) -> bool {
-        ui.label("Loss Objective:");
         let prev_metric = self.loss_metric;
-        egui::ComboBox::from_id_salt("loss_metric_mode")
-            .selected_text(self.loss_metric.label())
-            .show_ui(ui, |ui| {
+        let combo = egui::ComboBox::from_id_salt("loss_metric_mode")
+            .selected_text(self.loss_metric.label());
+        let _ = crate::accessibility::labeled_controls::labeled_combo_box(
+            ui,
+            "Loss Objective:",
+            combo,
+            |ui| {
                 for metric in [LossMetric::Mse, LossMetric::Mae, LossMetric::Huber] {
                     ui.selectable_value(&mut self.loss_metric, metric, metric.label());
                 }
-            });
+            },
+        );
         let mut changed = self.loss_metric != prev_metric;
         if self.loss_metric == LossMetric::Huber {
             let prev_delta = self.huber_delta;
@@ -315,8 +324,8 @@ impl LossLandscapeTool {
             }
             let tr = &self.arena.racers[idx];
             ui.horizontal(|ui| {
-                ui.checkbox(&mut self.arena_config.enabled_racers[idx], "");
-                ui.colored_label(
+                let cb = ui.checkbox(&mut self.arena_config.enabled_racers[idx], "");
+                let lbl = ui.colored_label(
                     kind.color(&palette),
                     format!(
                         "{}: L={:.3} H={:.3}",
@@ -325,6 +334,7 @@ impl LossLandscapeTool {
                         tr.potential_energy + tr.kinetic_energy
                     ),
                 );
+                let _ = cb.labelled_by(lbl.id);
             });
         }
         egui::CollapsingHeader::new("Camera 3D")

@@ -72,6 +72,19 @@ fn flatten_row_major(matrix: &DMatrix<f64>) -> Vec<f64> {
 }
 
 impl AttentionMapsTool {
+    pub(super) fn preset_state_revision(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.q_matrix.nrows().hash(&mut h);
+        self.q_matrix.ncols().hash(&mut h);
+        for mat in [&self.q_matrix, &self.k_matrix, &self.v_matrix] {
+            for v in mat.iter() {
+                v.to_bits().hash(&mut h);
+            }
+        }
+        h.finish().max(1)
+    }
+
     pub(super) fn save_preset_state(&self) -> Option<String> {
         serde_json::to_string(&AttentionMapsState {
             rows: self.q_matrix.nrows(),

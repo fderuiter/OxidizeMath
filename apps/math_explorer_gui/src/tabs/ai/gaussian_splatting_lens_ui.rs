@@ -116,7 +116,10 @@ impl GaussianSplattingTool {
         ui.add(
             egui::Slider::new(&mut self.lens.magnetic_u_b, 0.0..=10.0).text("Coronal U_B (J/m³)"),
         );
-        if ui.small_button("Center Lens").clicked() {
+        if ui
+            .add(egui::Button::new("Center Lens").min_size(egui::vec2(24.0, 24.0)))
+            .clicked()
+        {
             self.lens.center = [0.0, 0.0];
         }
     }

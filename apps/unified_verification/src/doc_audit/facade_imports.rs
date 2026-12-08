@@ -4,24 +4,6 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub(super) const FALLBACK_DOMAIN_NAMES: &[&str] = &[
-    "pure_math",
-    "domain_actuarial",
-    "domain_ai",
-    "domain_analytics",
-    "domain_applied",
-    "domain_biology",
-    "domain_climate",
-    "domain_cs",
-    "domain_economics",
-    "domain_engineering",
-    "domain_epidemiology",
-    "domain_finance",
-    "domain_medicine",
-    "domain_or",
-    "domain_physics",
-];
-
 fn is_rust_code_fence(tag: &str) -> bool {
     let trimmed = tag.trim();
     trimmed.is_empty()
@@ -53,51 +35,28 @@ fn collect_files_with_ext(dir: &Path, ext: &str, out: &mut Vec<PathBuf>) {
 }
 
 pub(super) fn discover_domain_dirs(workspace_root: &Path) -> Vec<PathBuf> {
-    if let Ok(model) = WorkspaceManifestModel::load(workspace_root) {
-        let mut dirs: Vec<PathBuf> = model
-            .domain_pkgs()
-            .into_iter()
-            .map(|p| workspace_root.join(&p.member_dir))
-            .collect();
-        dirs.sort();
-        return dirs;
-    }
-    let mut dirs = Vec::new();
-    for tier_sub in ["crates", "crates/03_domains"] {
-        for name in FALLBACK_DOMAIN_NAMES {
-            let p = workspace_root.join(tier_sub).join(name);
-            if p.is_dir() {
-                dirs.push(p);
-            }
-        }
-    }
+    let Ok(model) = WorkspaceManifestModel::load(workspace_root) else {
+        return Vec::new();
+    };
+    let mut dirs: Vec<PathBuf> = model
+        .domain_pkgs()
+        .into_iter()
+        .map(|p| workspace_root.join(&p.member_dir))
+        .collect();
     dirs.sort();
-    dirs.dedup();
     dirs
 }
 
 pub(super) fn discover_facade_and_cli_dirs(workspace_root: &Path) -> Vec<PathBuf> {
+    let Ok(model) = WorkspaceManifestModel::load(workspace_root) else {
+        return Vec::new();
+    };
     let mut set = BTreeSet::new();
-    if let Ok(model) = WorkspaceManifestModel::load(workspace_root) {
-        for p in model.facade_pkgs() {
-            set.insert(workspace_root.join(&p.member_dir));
-        }
-        if let Some(cli) = model.cli_examples_pkg() {
-            set.insert(workspace_root.join(&cli.member_dir));
-        }
-        return set.into_iter().collect();
+    for p in model.facade_pkgs() {
+        set.insert(workspace_root.join(&p.member_dir));
     }
-    for rel in [
-        "oxidizemath",
-        "math_explorer",
-        "crates/04_bindings/oxidizemath",
-        "crates/04_bindings/math_explorer",
-        "apps/oxidize-cli",
-    ] {
-        let p = workspace_root.join(rel);
-        if p.is_dir() {
-            set.insert(p);
-        }
+    if let Some(cli) = model.cli_examples_pkg() {
+        set.insert(workspace_root.join(&cli.member_dir));
     }
     set.into_iter().collect()
 }
@@ -470,6 +429,18 @@ mod tests {
             fs::create_dir_all(d).unwrap();
         }
         let writes = [
+            (
+                dir.join("Cargo.toml"),
+                "[workspace]\nmembers = [\"crates/03_domains/domain_ai\", \"apps/oxidize-cli\"]\n",
+            ),
+            (
+                dir.join("crates/03_domains/domain_ai/Cargo.toml"),
+                "[package]\nname = \"domain_ai\"\nversion = \"0.4.0\"\n[package.metadata.oxidize]\ntier = \"03_domains\"\nrelease_role = \"release\"\nfacade_role = \"domain\"\nfacade_module = \"ai\"\n",
+            ),
+            (
+                dir.join("apps/oxidize-cli/Cargo.toml"),
+                "[package]\nname = \"oxidize-cli\"\nversion = \"0.4.0\"\n[package.metadata.oxidize]\ntier = \"apps\"\nrelease_role = \"release\"\nfacade_role = \"none\"\n",
+            ),
             (
                 adr_dir.join("0001-legacy.md"),
                 "```rust\nuse domain_ai::ai::transformer::Encoder;\n```\n",

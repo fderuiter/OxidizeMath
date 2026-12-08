@@ -46,7 +46,7 @@ pub(in crate::framework) fn render_preset_toasts(fw: &mut SimulationFramework, u
         ui.separator();
         wrapped_colored_label(ui, palette.success, format!("ℹ️ {msg}"));
         if ui
-            .small_button("✖")
+            .add(egui::Button::new("✖").min_size(egui::vec2(24.0, 24.0)))
             .accessible_hover_text("Dismiss notification")
             .clicked()
         {
@@ -57,7 +57,7 @@ pub(in crate::framework) fn render_preset_toasts(fw: &mut SimulationFramework, u
         ui.separator();
         wrapped_colored_label(ui, palette.error, format!("⚠️ {err}"));
         if ui
-            .small_button("✖")
+            .add(egui::Button::new("✖").min_size(egui::vec2(24.0, 24.0)))
             .accessible_hover_text("Dismiss warning")
             .clicked()
         {

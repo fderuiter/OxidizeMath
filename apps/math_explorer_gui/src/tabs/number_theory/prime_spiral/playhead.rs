@@ -271,7 +271,7 @@ impl PrimeSpiralWidget {
                 ("Composite 4n²+4n+4", 4_i64, 4_i64),
             ] {
                 if ui
-                    .small_button(label)
+                    .add(egui::Button::new(label).min_size(egui::vec2(24.0, 24.0)))
                     .accessible_hover_text("Select quadratic diagonal preset on Ulam spiral")
                     .clicked()
                 {

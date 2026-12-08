@@ -119,8 +119,13 @@ pub(crate) fn split_real_2x2_block<T: Scalar>(
     if c == T::ZERO {
         return;
     }
-    let half_diff = T::HALF * (a - d);
-    let disc = half_diff * half_diff + b * c;
+    let scale = a.abs().max(b.abs()).max(c.abs()).max(d.abs());
+    if scale == T::ZERO {
+        return;
+    }
+    let (a_s, b_s, c_s, d_s) = (a / scale, b / scale, c / scale, d / scale);
+    let half_diff = T::HALF * (a_s - d_s);
+    let disc = half_diff * half_diff + b_s * c_s;
     if disc < T::ZERO {
         return;
     }
@@ -130,11 +135,11 @@ pub(crate) fn split_real_2x2_block<T: Scalar>(
     } else {
         half_diff - root
     };
-    let r = c.hypot(z);
+    let r = c_s.hypot(z);
     if r == T::ZERO {
         return;
     }
-    let (cs, sn) = (z / r, c / r);
+    let (cs, sn) = (z / r, c_s / r);
     // Left Givens G^T on rows (p, q), cols (p..n) where G = [[cs, -sn], [sn, cs]]
     for col in p..n {
         let hp = h[mat_idx(p, col, n)];
@@ -161,19 +166,24 @@ pub(crate) fn split_real_2x2_block<T: Scalar>(
     }
 }
 
-fn francis_shifts<T: Scalar>(h: &[T], n: usize, m: usize, stall_iters: usize, norm_h: T) -> (T, T) {
+fn francis_shifts<T: Scalar>(
+    h: &[T],
+    n: usize,
+    m: usize,
+    stall_iters: usize,
+    scale: T,
+) -> (T, T, T, T) {
+    let h22 = h[mat_idx(m, m, n)] / scale;
     if stall_iters > 0 && stall_iters.is_multiple_of(10) {
-        let w =
-            h[mat_idx(m, m - 1, n)].abs() + h[mat_idx(m - 1, m - 2, n)].abs() + T::EPSILON * norm_h;
-        let s1 = T::from_f64(0.75) * w;
-        let s2 = T::from_f64(0.4375) * w;
-        return (s1 + s2, s1 * s2);
+        let w = (h[mat_idx(m, m - 1, n)].abs() + h[mat_idx(m - 1, m - 2, n)].abs()) / scale
+            + T::EPSILON;
+        let shift = h22 + T::from_f64(0.75) * w;
+        return (shift, -T::from_f64(0.4375) * w, w, shift);
     }
-    let h11 = h[mat_idx(m - 1, m - 1, n)];
-    let h12 = h[mat_idx(m - 1, m, n)];
-    let h21 = h[mat_idx(m, m - 1, n)];
-    let h22 = h[mat_idx(m, m, n)];
-    (h11 + h22, h11 * h22 - h12 * h21)
+    let h11 = h[mat_idx(m - 1, m - 1, n)] / scale;
+    let h12 = h[mat_idx(m - 1, m, n)] / scale;
+    let h21 = h[mat_idx(m, m - 1, n)] / scale;
+    (h11, h12, h21, h22)
 }
 
 fn build_reflector_3<T: Scalar>(x: T, y: T, z: T, len: usize) -> Option<([T; 3], T)> {
@@ -266,12 +276,18 @@ pub(crate) fn francis_double_shift_step<T: Scalar>(
     stall_iters: usize,
     norm_h: T,
 ) {
-    let (s, t) = francis_shifts(h, n, m, stall_iters, norm_h);
-    let h_ll = h[mat_idx(l, l, n)];
-    let h_l1l = h[mat_idx(l + 1, l, n)];
-    let mut x = h_ll * h_ll - s * h_ll + t + h[mat_idx(l, l + 1, n)] * h_l1l;
-    let mut y = h_l1l * (h_ll + h[mat_idx(l + 1, l + 1, n)] - s);
-    let mut z = h[mat_idx(l + 2, l + 1, n)] * h_l1l;
+    if norm_h == T::ZERO {
+        return;
+    }
+    let (s11, s12, s21, s22) = francis_shifts(h, n, m, stall_iters, norm_h);
+    let h_ll = h[mat_idx(l, l, n)] / norm_h;
+    let h_ll1 = h[mat_idx(l, l + 1, n)] / norm_h;
+    let h_l1l = h[mat_idx(l + 1, l, n)] / norm_h;
+    let h_l1l1 = h[mat_idx(l + 1, l + 1, n)] / norm_h;
+    let h_l2l1 = h[mat_idx(l + 2, l + 1, n)] / norm_h;
+    let mut x = (h_ll - s11) * (h_ll - s22) - s12 * s21 + h_ll1 * h_l1l;
+    let mut y = h_l1l * ((h_ll - s11) + (h_l1l1 - s22));
+    let mut z = h_l2l1 * h_l1l;
 
     for k in l..m {
         let len = if k + 2 <= m { 3 } else { 2 };
@@ -310,17 +326,24 @@ pub(crate) fn extract_quasi_triangular_eigenvalues<T: Scalar>(
             let b = t_mat[mat_idx(i, i + 1, n)];
             let c = t_mat[mat_idx(i + 1, i, n)];
             let d = t_mat[mat_idx(i + 1, i + 1, n)];
-            let mean = T::HALF * (a + d);
-            let half_diff = T::HALF * (a - d);
-            let disc = half_diff * half_diff + b * c;
-            if disc >= T::ZERO {
-                let rt = disc.sqrt();
-                eigvals[i] = Complex::new(mean + rt, T::ZERO);
-                eigvals[i + 1] = Complex::new(mean - rt, T::ZERO);
+            let scale = a.abs().max(b.abs()).max(c.abs()).max(d.abs());
+            if scale == T::ZERO {
+                eigvals[i] = Complex::new(T::ZERO, T::ZERO);
+                eigvals[i + 1] = Complex::new(T::ZERO, T::ZERO);
             } else {
-                let im = (-disc).sqrt();
-                eigvals[i] = Complex::new(mean, im);
-                eigvals[i + 1] = Complex::new(mean, -im);
+                let (a_s, b_s, c_s, d_s) = (a / scale, b / scale, c / scale, d / scale);
+                let mean = T::HALF * (a_s + d_s);
+                let half_diff = T::HALF * (a_s - d_s);
+                let disc = half_diff * half_diff + b_s * c_s;
+                if disc >= T::ZERO {
+                    let rt = disc.sqrt();
+                    eigvals[i] = Complex::new((mean + rt) * scale, T::ZERO);
+                    eigvals[i + 1] = Complex::new((mean - rt) * scale, T::ZERO);
+                } else {
+                    let im = (-disc).sqrt();
+                    eigvals[i] = Complex::new(mean * scale, im * scale);
+                    eigvals[i + 1] = Complex::new(mean * scale, -im * scale);
+                }
             }
             i += 2;
         } else {

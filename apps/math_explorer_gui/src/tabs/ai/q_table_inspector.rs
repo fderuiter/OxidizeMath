@@ -87,7 +87,7 @@ impl Default for QTableInspectorTool {
             episodes_trained: 0,
             view: HeatmapView::MaxQ,
             latest_audio: SonificationFrame::silent(),
-            revision: 0,
+            revision: 1,
             worker,
         };
         tool.sync_from_latest();
@@ -302,8 +302,8 @@ impl QTableInspectorTool {
         }
 
         ui.horizontal(|ui| {
-            ui.label("Solver:");
-            egui::ComboBox::from_id_salt("q_table_solver")
+            let solver_label = ui.label("Solver:");
+            let solver_combo = egui::ComboBox::from_id_salt("q_table_solver")
                 .selected_text(self.solver_mode.label())
                 .show_ui(ui, |ui| {
                     for mode in [RlSolverMode::TabularQ, RlSolverMode::PolicyGradient] {
@@ -315,6 +315,7 @@ impl QTableInspectorTool {
                         }
                     }
                 });
+            solver_combo.response.labelled_by(solver_label.id);
         });
 
         let canvas_focused = self
@@ -370,7 +371,7 @@ impl InteractiveTool for QTableInspectorTool {
         self.worker.set_suspended(suspended);
     }
     fn state_revision(&self) -> u64 {
-        self.revision
+        self.revision.max(1)
     }
     fn on_brush(&mut self, ctx: &InteractionContext) {
         let Some(stroke) = ctx.brush_stroke else {

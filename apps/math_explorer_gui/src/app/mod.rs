@@ -89,6 +89,8 @@ mod tests_pane_clone_sync;
 #[cfg(test)]
 mod tests_pane_isolation;
 #[cfg(test)]
+mod tests_pointer_targets;
+#[cfg(test)]
 mod tests_secondary_menus;
 #[cfg(test)]
 mod tests_session_lifecycle;

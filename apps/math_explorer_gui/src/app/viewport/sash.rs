@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+use super::quad_sash::{paint_sash_grip_pill, sash_grip_rect};
 use super::ViewportLayout;
 use crate::app::MathExplorerApp;
 use eframe::egui;
@@ -197,13 +198,15 @@ fn handle_pointer_drag(
     sash_resp: &egui::Response,
     total_rect: egui::Rect,
     divider_rect: egui::Rect,
+    grip_rect: egui::Rect,
     modal_open: bool,
 ) -> (bool, bool) {
     let hover_pos = (!modal_open)
         .then(|| ctx.input(|i| i.pointer.hover_pos()))
         .flatten();
     let is_hovered = !modal_open
-        && (sash_resp.hovered() || hover_pos.is_some_and(|pos| divider_rect.contains(pos)));
+        && (sash_resp.hovered()
+            || hover_pos.is_some_and(|pos| divider_rect.contains(pos) || grip_rect.contains(pos)));
     let is_down = ctx.input(|i| i.pointer.primary_down());
     let was_dragging = app.layout.is_dragging_divider;
     let drag_start_key = sash_resp.id.with("drag_start_ratio");
@@ -235,6 +238,7 @@ fn handle_pointer_drag(
         app.split_ratio = (app.split_ratio + ratio_delta).clamp(MIN_SPLIT_RATIO, MAX_SPLIT_RATIO);
         changed = (app.split_ratio - prev).abs() > 1e-6;
     } else if was_dragging {
+        sash_resp.request_focus();
         let start_ratio = ctx.data_mut(|d| {
             let val = d.get_temp::<f32>(drag_start_key);
             d.remove::<f32>(drag_start_key);
@@ -259,6 +263,7 @@ fn handle_pointer_drag(
 pub(super) fn register_axis_splitter_accessibility(
     ui: &egui::Ui,
     sash_resp: &egui::Response,
+    grip_rect: egui::Rect,
     label: &'static str,
     split_ratio: f32,
     orientation: egui::accesskit::Orientation,
@@ -279,10 +284,18 @@ pub(super) fn register_axis_splitter_accessibility(
         d.insert_temp(sash_resp.id.with("sash_widget_info"), info);
     });
 
+    let ppp = f64::from(ui.ctx().pixels_per_point());
+    let ak_bounds = egui::accesskit::Rect {
+        x0: f64::from(grip_rect.min.x) * ppp,
+        y0: f64::from(grip_rect.min.y) * ppp,
+        x1: f64::from(grip_rect.max.x) * ppp,
+        y1: f64::from(grip_rect.max.y) * ppp,
+    };
     ui.ctx().accesskit_node_builder(sash_resp.id, |builder| {
         use egui::accesskit::{Action, Role};
 
         builder.set_role(Role::Splitter);
+        builder.set_bounds(ak_bounds);
         builder.set_label(label);
         builder.set_value(value_text);
         builder.set_numeric_value(pct_f64);
@@ -303,6 +316,7 @@ pub(super) fn register_axis_splitter_accessibility(
 fn register_sash_accessibility(
     ui: &egui::Ui,
     sash_resp: &egui::Response,
+    grip_rect: egui::Rect,
     layout: ViewportLayout,
     split_ratio: f32,
 ) {
@@ -314,10 +328,37 @@ fn register_sash_accessibility(
     register_axis_splitter_accessibility(
         ui,
         sash_resp,
+        grip_rect,
         sash_accessible_label(layout),
         split_ratio,
         orientation,
     );
+}
+
+pub(super) fn resolve_sash_hit_rect(
+    ctx: &egui::Context,
+    track_rect: egui::Rect,
+    grip_rect: egui::Rect,
+) -> egui::Rect {
+    let on_track = ctx.input(|i| {
+        i.pointer
+            .interact_pos()
+            .or_else(|| i.pointer.hover_pos())
+            .is_some_and(|p| track_rect.contains(p) && !grip_rect.contains(p))
+    });
+    if on_track {
+        track_rect
+    } else {
+        grip_rect
+    }
+}
+
+pub(super) fn is_sash_modal_open(app: &MathExplorerApp, ctx: &egui::Context) -> bool {
+    app.chrome.command_palette.is_open
+        || app.show_starter_gallery
+        || app.chrome.show_help_menu
+        || egui::Popup::is_any_open(ctx)
+        || ctx.memory(|m| m.top_modal_layer().is_some())
 }
 
 /// Allocates and processes pointer, keyboard, and AccessKit interactions for the split sash.
@@ -329,17 +370,20 @@ pub(super) fn interact_split_sash(
     divider_rect: egui::Rect,
 ) -> SashFrameState {
     let sash_id = split_sash_id();
-    let mut sash_resp = ui.interact(divider_rect, sash_id, egui::Sense::click_and_drag());
-
-    let modal_open = app.chrome.command_palette.is_open
-        || app.show_starter_gallery
-        || app.chrome.show_help_menu
-        || egui::Popup::is_any_open(ctx)
-        || ctx.memory(|m| m.top_modal_layer().is_some());
-
-    let (is_hovered, drag_changed) =
-        handle_pointer_drag(app, ctx, &sash_resp, total_rect, divider_rect, modal_open);
-
+    let is_vert = app.viewport_layout == ViewportLayout::SplitHorizontal;
+    let grip_rect = sash_grip_rect(divider_rect, total_rect, is_vert);
+    let hit_rect = resolve_sash_hit_rect(ctx, divider_rect, grip_rect);
+    let mut sash_resp = ui.interact(hit_rect, sash_id, egui::Sense::click_and_drag());
+    let modal_open = is_sash_modal_open(app, ctx);
+    let (is_hovered, drag_changed) = handle_pointer_drag(
+        app,
+        ctx,
+        &sash_resp,
+        total_rect,
+        divider_rect,
+        grip_rect,
+        modal_open,
+    );
     let mut ratio_changed = drag_changed;
 
     if sash_resp.has_focus() {
@@ -378,7 +422,13 @@ pub(super) fn interact_split_sash(
         ctx.request_repaint();
     }
 
-    register_sash_accessibility(ui, &sash_resp, app.viewport_layout, app.split_ratio);
+    register_sash_accessibility(
+        ui,
+        &sash_resp,
+        grip_rect,
+        app.viewport_layout,
+        app.split_ratio,
+    );
 
     SashFrameState {
         is_hovered,
@@ -405,28 +455,31 @@ pub(super) fn paint_split_sash(
     };
     ui.painter().rect_filled(divider_rect, 0.0, divider_color);
 
-    let center = divider_rect.center();
+    let is_vertical_bar = layout == ViewportLayout::SplitHorizontal;
+    let grip_rect = sash_grip_rect(divider_rect, total_rect, is_vertical_bar);
+    let grip_fill = if is_dragging {
+        palette.accent
+    } else if state.is_hovered || state.has_focus {
+        palette.graph_edge
+    } else {
+        ui.visuals().widgets.inactive.bg_fill
+    };
     let handle_color = if is_dragging || state.is_hovered || state.has_focus {
-        crate::app::contrasting_text_color(divider_color)
+        crate::app::contrasting_text_color(grip_fill)
     } else {
         palette.muted_text
     };
-    let (p1, p2) = if layout == ViewportLayout::SplitHorizontal {
-        (
-            center - egui::vec2(0.0, 16.0),
-            center + egui::vec2(0.0, 16.0),
-        )
-    } else {
-        (
-            center - egui::vec2(16.0, 0.0),
-            center + egui::vec2(16.0, 0.0),
-        )
-    };
-    ui.painter()
-        .line_segment([p1, p2], egui::Stroke::new(2.0_f32, handle_color));
+    paint_sash_grip_pill(
+        ui.painter(),
+        grip_rect,
+        is_vertical_bar,
+        grip_fill,
+        palette.graph_edge,
+        handle_color,
+    );
 
     if state.has_focus {
-        let focus_rect = divider_rect.expand(1.5).intersect(total_rect);
+        let focus_rect = grip_rect.expand(1.5).intersect(total_rect);
         crate::app::paint_focus_outline(ui.painter(), ui.visuals(), focus_rect);
     }
 }

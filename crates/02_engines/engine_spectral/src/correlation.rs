@@ -193,7 +193,7 @@ pub fn try_estimate_time_delay<T: RealField, W: SolverWorkspace + ?Sized>(
         }
         let neg_val = s1_buf[2 * (m - lag)];
         let tie_margin = if best_lag == lag as isize {
-            T::from_f64(64.0) * T::EPSILON * best_val.abs().max(T::ONE)
+            T::from_f64(64.0) * T::EPSILON * best_val.abs()
         } else {
             T::ZERO
         };
