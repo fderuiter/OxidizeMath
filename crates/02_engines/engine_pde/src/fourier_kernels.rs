@@ -4,7 +4,7 @@ use crate::fft::{
     mode_wavenumber, try_dealias_1d_spectrum, try_dealias_2d_spectrum, try_fft_1d_inplace,
     try_fft_2d_inplace,
 };
-use math_commons::math_kernel::types::flatten_2d_index;
+use math_commons::math_kernel::types::{Scalar, flatten_2d_index};
 
 #[inline]
 pub(crate) fn pack_real(real: &[f64], complex_out: &mut [f64], n: usize) {
@@ -31,7 +31,7 @@ pub(crate) fn try_eval_dealiased_cubic_1d(
     try_fft_1d_inplace(deal_buf, n, true)?;
     for m in 0..n {
         let p = deal_buf[2 * m];
-        deal_buf[2 * m] = p * p * p - p;
+        deal_buf[2 * m] = p * p * p;
         deal_buf[2 * m + 1] = 0.0;
     }
     try_fft_1d_inplace(deal_buf, n, false)?;
@@ -51,7 +51,7 @@ pub(crate) fn try_eval_dealiased_cubic_2d(
     try_fft_2d_inplace(deal_buf, width, height, col_scratch, true)?;
     for idx in 0..total {
         let p = deal_buf[2 * idx];
-        deal_buf[2 * idx] = p * p * p - p;
+        deal_buf[2 * idx] = p * p * p;
         deal_buf[2 * idx + 1] = 0.0;
     }
     try_fft_2d_inplace(deal_buf, width, height, col_scratch, false)?;
@@ -72,11 +72,21 @@ pub(crate) fn update_cahn_hilliard_1d_modes(
     for m in 0..n {
         let k = mode_wavenumber(m, n, dx);
         let k2 = k * k;
-        let denom = 1.0 + dt * mobility * kappa * k2 * k2;
+        let damp = dt * mobility * kappa * k2 * k2;
+        let denom = 1.0 + damp;
+        let noise_gain = if m == 0 {
+            0.0
+        } else {
+            k.abs() * <f64 as Scalar>::sqrt(1.0 + 0.5 * damp)
+        };
         let i0 = 2 * m;
-        phi_hat[i0] = (phi_hat[i0] - dt * mobility * k2 * deal_buf[i0] + noise_spec[i0]) / denom;
-        phi_hat[i0 + 1] =
-            (phi_hat[i0 + 1] - dt * mobility * k2 * deal_buf[i0 + 1] + noise_spec[i0 + 1]) / denom;
+        phi_hat[i0] = (phi_hat[i0] - dt * mobility * k2 * (deal_buf[i0] - phi_hat[i0])
+            + noise_gain * noise_spec[i0])
+            / denom;
+        phi_hat[i0 + 1] = (phi_hat[i0 + 1]
+            - dt * mobility * k2 * (deal_buf[i0 + 1] - phi_hat[i0 + 1])
+            + noise_gain * noise_spec[i0 + 1])
+            / denom;
     }
 }
 
@@ -98,12 +108,20 @@ pub(crate) fn update_cahn_hilliard_2d_modes(
         for x in 0..width {
             let kx = mode_wavenumber(x, width, dx);
             let k2 = kx * kx + ky * ky;
-            let denom = 1.0 + dt * mobility * kappa * k2 * k2;
+            let damp = dt * mobility * kappa * k2 * k2;
+            let denom = 1.0 + damp;
+            let noise_gain = if x == 0 && y == 0 {
+                0.0
+            } else {
+                <f64 as Scalar>::sqrt(k2) * <f64 as Scalar>::sqrt(1.0 + 0.5 * damp)
+            };
             let i0 = 2 * flatten_2d_index(x, y, width);
-            phi_hat[i0] =
-                (phi_hat[i0] - dt * mobility * k2 * deal_buf[i0] + noise_spec[i0]) / denom;
-            phi_hat[i0 + 1] = (phi_hat[i0 + 1] - dt * mobility * k2 * deal_buf[i0 + 1]
-                + noise_spec[i0 + 1])
+            phi_hat[i0] = (phi_hat[i0] - dt * mobility * k2 * (deal_buf[i0] - phi_hat[i0])
+                + noise_gain * noise_spec[i0])
+                / denom;
+            phi_hat[i0 + 1] = (phi_hat[i0 + 1]
+                - dt * mobility * k2 * (deal_buf[i0 + 1] - phi_hat[i0 + 1])
+                + noise_gain * noise_spec[i0 + 1])
                 / denom;
         }
     }
@@ -202,11 +220,15 @@ pub(crate) fn update_kpz_1d_modes(
     let half_lambda_dt = 0.5 * lambda * dt;
     for m in 0..n {
         let k = mode_wavenumber(m, n, dx);
-        let denom = 1.0 + dt * nu * k * k;
+        let damp = dt * nu * k * k;
+        let denom = 1.0 + damp;
+        let noise_gain = <f64 as Scalar>::sqrt(1.0 + 0.5 * damp);
         let i0 = 2 * m;
-        h_hat[i0] = (h_hat[i0] + half_lambda_dt * grad_buf[i0] + noise_spec[i0]) / denom;
+        h_hat[i0] =
+            (h_hat[i0] + half_lambda_dt * grad_buf[i0] + noise_gain * noise_spec[i0]) / denom;
         h_hat[i0 + 1] =
-            (h_hat[i0 + 1] + half_lambda_dt * grad_buf[i0 + 1] + noise_spec[i0 + 1]) / denom;
+            (h_hat[i0 + 1] + half_lambda_dt * grad_buf[i0 + 1] + noise_gain * noise_spec[i0 + 1])
+                / denom;
     }
 }
 
@@ -229,11 +251,17 @@ pub(crate) fn update_kpz_2d_modes(
         for x in 0..width {
             let kx = mode_wavenumber(x, width, dx);
             let k2 = kx * kx + ky * ky;
-            let denom = 1.0 + dt * nu * k2;
+            let damp = dt * nu * k2;
+            let denom = 1.0 + damp;
+            let noise_gain = <f64 as Scalar>::sqrt(1.0 + 0.5 * damp);
             let i0 = 2 * flatten_2d_index(x, y, width);
-            h_hat[i0] = (h_hat[i0] + half_lambda_dt * grad_sq_hat[i0] + noise_spec[i0]) / denom;
-            h_hat[i0 + 1] =
-                (h_hat[i0 + 1] + half_lambda_dt * grad_sq_hat[i0 + 1] + noise_spec[i0 + 1]) / denom;
+            h_hat[i0] =
+                (h_hat[i0] + half_lambda_dt * grad_sq_hat[i0] + noise_gain * noise_spec[i0])
+                    / denom;
+            h_hat[i0 + 1] = (h_hat[i0 + 1]
+                + half_lambda_dt * grad_sq_hat[i0 + 1]
+                + noise_gain * noise_spec[i0 + 1])
+                / denom;
         }
     }
 }
