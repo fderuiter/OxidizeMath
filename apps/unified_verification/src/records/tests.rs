@@ -12,6 +12,14 @@ static REPO_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 const VALID_ADR_1: &str = "# ADR 20261123: Initial Decision\n\n## Status\n\nAccepted\n";
 const VALID_ADR_2: &str = "# ADR 20261123: Staged Decision\n\n## Status\n\nAccepted\n";
+const CORE_TRIGGER_RS: &str = concat!(
+    "pub fn core_change(x: i32) -> i32 {\n",
+    "    let a = x + 1;\n",
+    "    let b = a + 2;\n",
+    "    let c = b + 3;\n",
+    "    c * 2\n",
+    "}\n",
+);
 
 pub(crate) fn git_in_test(dir: &Path, args: &[&str]) -> String {
     let out = Command::new("git")
@@ -81,7 +89,7 @@ fn test_multi_commit_range_and_fallbacks() {
     let base = git_in_test(&dir, &["rev-parse", "HEAD"]);
     git_in_test(&dir, &["checkout", "-b", "feature/test-branch"]);
 
-    commit_file(&dir, "crates/pure_math/src/lib.rs", "pub fn x() {}\n", "c1");
+    commit_file(&dir, "crates/pure_math/src/lib.rs", CORE_TRIGGER_RS, "c1");
     let head = commit_file(&dir, "README.md", "updated\n", "c2");
 
     // Branch merge-base resolution and bad BASE_SHA fail closed instead of inspecting HEAD (c2)
@@ -136,7 +144,7 @@ fn test_git_rm_adr_and_duplicate_id_enforcement() {
     git_in_test(&dir, &["checkout", "-b", "feature/rm-bypass"]);
 
     // Deleting an existing ADR via git rm must never satisfy core crate modifications
-    stage_file(&dir, "crates/pure_math/src/lib.rs", "pub fn added() {}\n");
+    stage_file(&dir, "crates/pure_math/src/lib.rs", CORE_TRIGGER_RS);
     git_in_test(&dir, &["rm", "docs/adr/0001-existing.md"]);
     assert!(!verify_records_in_dir_opts(&dir, None, None, true));
     let head_rm = git_in_test(&dir, &["commit", "-m", "core edit + rm adr"]);
@@ -182,8 +190,8 @@ fn test_staged_index_reads_staged_blobs_and_fences() {
     let dir = init_temp_repo();
     assert!(verify_records_in_dir_opts(&dir, None, None, true));
 
-    // Staged core edit without ADR fails
-    stage_file(&dir, "crates/pure_math/src/lib.rs", "pub fn z() {}\n");
+    // Staged core edit (>5 production lines) without ADR fails
+    stage_file(&dir, "crates/pure_math/src/lib.rs", CORE_TRIGGER_RS);
     assert!(!verify_records_in_dir_opts(&dir, None, None, true));
 
     // Stage ADR missing ## Status, then add ## Status ONLY in working tree (unstaged)
@@ -235,11 +243,11 @@ fn test_deref_and_stateful_comment_scanner() {
         Some(&head_comment)
     ));
 
-    // Adding pointer dereference `*out = 42;` or `/* comment */ *out = 42;` requires an ADR
+    // Adding pointer dereference `*out = 42;` with >5 production lines requires an ADR
     let head_deref = commit_file(
         &dir,
         "crates/pure_math/src/lib.rs",
-        "/*\n * Header line 1\n */\npub fn write_out(out: &mut i32) {\n    *out = 42;\n}\n",
+        "/*\n * Header line 1\n */\npub fn write_out(out: &mut i32) {\n    *out = 42;\n    let a = *out + 1;\n    let b = a + 2;\n    let c = b + 3;\n    let d = c + 4;\n    *out = d;\n}\n",
         "deref edit",
     );
     assert!(!verify_records_in_dir(&dir, Some(&base), Some(&head_deref)));
@@ -275,7 +283,7 @@ fn test_tag_or_main_head_inspection_when_merge_base_matches_head() {
     let unrecorded_main = commit_file(
         &dir,
         "math_explorer/src/lib.rs",
-        "pub fn unrecorded() {}\n",
+        CORE_TRIGGER_RS,
         "unrecorded core commit on main",
     );
     assert!(!verify_records_in_dir(
@@ -298,7 +306,7 @@ fn test_origin_main_preferred_and_workspace_adrs_valid() {
     commit_file(
         &dir,
         "crates/pure_math/src/lib.rs",
-        "pub fn direct_on_main() {}\n",
+        CORE_TRIGGER_RS,
         "c1 on local main",
     );
     commit_file(&dir, "README.md", "touch readme\n", "c2 on local main");
@@ -340,7 +348,7 @@ fn test_dated_adr_calendar_bounds_and_headings() {
     }
 
     let dir = init_temp_repo();
-    stage_file(&dir, "crates/pure_math/src/lib.rs", "pub fn f() {}\n");
+    stage_file(&dir, "crates/pure_math/src/lib.rs", CORE_TRIGGER_RS);
     stage_file(&dir, "docs/adr/20260229-bad-leap.md", VALID_ADR_1);
     assert!(!verify_records_in_dir_opts(&dir, None, None, true));
     git_in_test(&dir, &["rm", "-f", "docs/adr/20260229-bad-leap.md"]);
@@ -371,7 +379,7 @@ fn test_duplicate_dated_slug_rejected() {
     let base = git_in_test(&dir, &["rev-parse", "HEAD"]);
     git_in_test(&dir, &["checkout", "-b", "feature/dup-slug"]);
 
-    stage_file(&dir, "crates/pure_math/src/lib.rs", "pub fn dup() {}\n");
+    stage_file(&dir, "crates/pure_math/src/lib.rs", CORE_TRIGGER_RS);
     stage_file(&dir, "docs/adr/20261123-shared-slug.md", VALID_ADR_2);
     assert!(!verify_records_in_dir_opts(&dir, None, None, true));
     let bad_head = commit_file(

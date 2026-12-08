@@ -185,6 +185,58 @@ fn test_markdown_and_docstring_link_validation() {
 }
 
 #[test]
+fn test_historical_and_edited_adr_link_scoping() {
+    let dir = env::temp_dir().join(format!("xtask_adr_links_test_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(dir.join("docs/adr")).unwrap();
+    fs::create_dir_all(dir.join("papers")).unwrap();
+    let bib = "@article{robbins1951stochastic,\n  title = {A Stochastic Approximation Method}\n}\n";
+    fs::write(dir.join("papers/references.bib"), bib).unwrap();
+    fs::write(
+        dir.join("docs/adr/README.md"),
+        "# ADRs\nSee [missing](../math_specs/missing.md).\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("docs/adr/0001-historical.md"),
+        "# ADR 0001\nMoved [code](../../crates/moved/src/lib.rs), valid [bib](../../papers/references.bib#robbins1951stochastic), broken [sibling](0002-missing.md), broken [bib](../../papers/references.bib#bad_key).\n",
+    )
+    .unwrap();
+
+    let hist_files = [
+        PathBuf::from("docs/adr/README.md"),
+        PathBuf::from("docs/adr/0001-historical.md"),
+    ];
+    let hist_broken = find_broken_links_in_dir(&dir, &hist_files);
+    assert_eq!(hist_broken.len(), 3);
+    assert!(
+        !hist_broken
+            .iter()
+            .any(|(_, t)| t.contains("crates/moved/src/lib.rs")),
+        "Unchanged historical ADR must ignore moved code links: {hist_broken:?}"
+    );
+
+    assert!(
+        Command::new("git")
+            .current_dir(&dir)
+            .args(["init", "-q"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    let edited = PathBuf::from("docs/adr/20261205-edited.md");
+    fs::write(
+        dir.join(&edited),
+        "# ADR 20261205\nBroken [code](../../crates/moved/src/lib.rs).\n",
+    )
+    .unwrap();
+    let edited_broken = find_broken_links_in_dir(&dir, &[edited]);
+    assert_eq!(edited_broken.len(), 1);
+    assert_eq!(edited_broken[0].1, "../../crates/moved/src/lib.rs");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn test_verification_gates() {
     let output = Command::new("cargo")
         .args(["run", "-p", "xtask", "--", "--help"])
