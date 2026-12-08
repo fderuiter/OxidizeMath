@@ -87,7 +87,7 @@ impl Default for QTableInspectorTool {
             episodes_trained: 0,
             view: HeatmapView::MaxQ,
             latest_audio: SonificationFrame::silent(),
-            revision: 0,
+            revision: 1,
             worker,
         };
         tool.sync_from_latest();
@@ -371,7 +371,7 @@ impl InteractiveTool for QTableInspectorTool {
         self.worker.set_suspended(suspended);
     }
     fn state_revision(&self) -> u64 {
-        self.revision
+        self.revision.max(1)
     }
     fn on_brush(&mut self, ctx: &InteractionContext) {
         let Some(stroke) = ctx.brush_stroke else {

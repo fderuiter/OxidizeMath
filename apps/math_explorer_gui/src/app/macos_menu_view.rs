@@ -2,7 +2,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::domain_bar::AcademicDomain;
-use super::{MathExplorerApp, ViewportLayout};
+use super::{MathExplorerApp, MotionPreference, ViewportLayout};
 use eframe::egui;
 use muda::{CheckMenuItem, MenuId, MenuItem, PredefinedMenuItem, Submenu};
 
@@ -165,6 +165,51 @@ pub(super) fn build_view_menu(app: &MathExplorerApp) -> Submenu {
     );
     view_menu.append(&diag_item).unwrap();
     view_menu
+}
+
+pub(super) fn append_input_and_motion_preferences(menu: &Submenu, app: &MathExplorerApp) {
+    let shortcuts_item = CheckMenuItem::with_id(
+        MenuId::new("pref_character_shortcuts"),
+        "Character Shortcuts",
+        true,
+        app.character_shortcuts_enabled,
+        None,
+    );
+    menu.append(&shortcuts_item).unwrap();
+
+    let motion_menu = Submenu::new("Motion", true);
+    for (id, pref) in [
+        ("pref_motion_system", MotionPreference::System),
+        ("pref_motion_reduced", MotionPreference::Reduced),
+        ("pref_motion_full", MotionPreference::Full),
+    ] {
+        let item = CheckMenuItem::with_id(
+            MenuId::new(id),
+            pref.name(),
+            true,
+            app.motion_preference == pref,
+            None,
+        );
+        motion_menu.append(&item).unwrap();
+    }
+    menu.append(&motion_menu).unwrap();
+}
+
+pub(super) fn handle_input_and_motion_pref_event(
+    app: &mut MathExplorerApp,
+    ctx: &egui::Context,
+    id: &str,
+) -> bool {
+    match id {
+        "pref_character_shortcuts" => {
+            app.set_character_shortcuts_enabled(ctx, !app.character_shortcuts_enabled);
+        }
+        "pref_motion_system" => app.set_motion_preference(ctx, MotionPreference::System),
+        "pref_motion_reduced" => app.set_motion_preference(ctx, MotionPreference::Reduced),
+        "pref_motion_full" => app.set_motion_preference(ctx, MotionPreference::Full),
+        _ => return false,
+    }
+    true
 }
 
 pub(super) fn handle_view_layout_event(

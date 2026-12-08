@@ -62,9 +62,13 @@ impl QpActiveSetTool {
             .changed();
         changed |= render_linear_triple(ui, "Ineq 1 (≤)", &mut self.state.ineq1);
         changed |= render_linear_triple(ui, "Ineq 2 (≤)", &mut self.state.ineq2);
-        changed |= ui
-            .checkbox(&mut self.state.enable_eq, "Enforce Equality a'x = b_eq")
-            .changed();
+        let eq_job = egui_plot::parse_prose_with_inline_math(
+            "Enforce Equality a'x = b_eq",
+            egui::TextStyle::Body,
+            ui,
+            ui.visuals().text_color(),
+        );
+        changed |= ui.checkbox(&mut self.state.enable_eq, eq_job).changed();
         if self.state.enable_eq {
             changed |= render_linear_triple(ui, "Eq (=)", &mut self.state.eq_row);
         }
@@ -92,9 +96,21 @@ impl QpActiveSetTool {
             ));
             ui.label(format!("Objective q(x*) = {:.4}", m.objective));
             if let Some(lam) = m.eq_multiplier {
-                ui.monospace(format!("  λ_eq* = {lam:+.4}"));
+                let lam_job = egui_plot::parse_prose_with_inline_math(
+                    &format!("  λ_eq* = {lam:+.4}"),
+                    egui::TextStyle::Monospace,
+                    ui,
+                    ui.visuals().text_color(),
+                );
+                ui.label(lam_job);
             }
-            ui.label(RichText::new("KKT Multipliers (μ_i* ≥ 0):").strong());
+            let kkt_job = egui_plot::parse_prose_with_inline_math(
+                "KKT Multipliers (μ_i* ≥ 0):",
+                egui::TextStyle::Body,
+                ui,
+                ui.visuals().strong_text_color(),
+            );
+            ui.label(kkt_job);
             for (idx, (name, mu)) in m.ineq_multipliers.iter().enumerate() {
                 let active = m.active_inequalities.contains(&idx);
                 let mark = if active { "● active" } else { "○ slack" };
@@ -131,7 +147,7 @@ impl QpActiveSetTool {
         register_canvas_accessibility(
             ui,
             &resp,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Active-set convex quadratic programming elliptical contours and KKT optimum",
             Some(&summary),
         );

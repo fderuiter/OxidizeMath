@@ -280,7 +280,7 @@ impl OpticsWaveTool {
             register_canvas_accessibility(
                 ui,
                 &response,
-                egui::accesskit::Role::Image,
+                crate::accessibility::CanvasSemanticRole::Image,
                 &alt_label,
                 Some(&value_summary),
             );

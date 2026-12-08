@@ -9,6 +9,25 @@
 use super::{scoped_panel_id, AccessibleHoverText, InteractiveTool, SimulationFramework};
 use crate::async_sim::atlas::ParameterAtlasController;
 use eframe::egui;
+use std::collections::BTreeMap;
+use std::hash::{Hash, Hasher};
+
+/// Compact per-tool persisted state for the framework-hosted 2D parameter atlas.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ToolAtlasState {
+    /// Whether the 2D parameter atlas panel is visible for this tool.
+    pub visible: bool,
+    /// Selected `(x, y)` axis-pair index in `tool.atlas_axis_pairs()`.
+    pub selected_pair_idx: usize,
+}
+
+impl ToolAtlasState {
+    /// Returns `true` when this tool's atlas is hidden with default axis pair `0`.
+    #[must_use]
+    pub const fn is_default(self) -> bool {
+        !self.visible && self.selected_pair_idx == 0
+    }
+}
 
 /// Lazy framework-owned controller state for the active tool's 2D parameter atlas.
 #[derive(Default)]
@@ -17,15 +36,58 @@ pub struct FrameworkAtlasHost {
     visible: bool,
     suspended: bool,
     controller: Option<ParameterAtlasController>,
+    saved_states: BTreeMap<String, ToolAtlasState>,
 }
 
 impl FrameworkAtlasHost {
-    /// Resets the hosted controller when switching to a different tool.
+    fn sync_owner_to_saved(&mut self) {
+        let Some(name) = self.owner_tool_name else {
+            return;
+        };
+        let state = ToolAtlasState {
+            visible: self.visible,
+            selected_pair_idx: self
+                .controller
+                .as_ref()
+                .map_or(0, |c| c.selected_pair_index()),
+        };
+        if state.is_default() {
+            self.saved_states.remove(name);
+        } else {
+            self.saved_states.insert(name.to_string(), state);
+        }
+    }
+
+    /// Saves the outgoing tool's atlas state and resets the hosted controller when switching tools.
     pub fn reset_for_tool_switch(&mut self) {
+        self.sync_owner_to_saved();
         if let Some(mut ctrl) = self.controller.take() {
             ctrl.set_suspended(true);
         }
         self.owner_tool_name = None;
+        self.visible = false;
+    }
+
+    /// Activates per-tool atlas visibility and axis-pair selection for `tool` without leaking
+    /// visibility from any previously active tool.
+    pub fn activate_for_tool(&mut self, tool: &dyn InteractiveTool) {
+        if tool.atlas_axis_pairs().is_empty() {
+            self.owner_tool_name = None;
+            self.visible = false;
+            return;
+        }
+        self.owner_tool_name = Some(tool.name());
+        let saved = self
+            .saved_states
+            .get(tool.name())
+            .copied()
+            .unwrap_or_default();
+        self.visible = saved.visible;
+        if saved.visible || saved.selected_pair_idx > 0 {
+            if let Some(ctrl) = self.ensure_controller_for(tool) {
+                ctrl.select_axis_pair_index(saved.selected_pair_idx);
+            }
+        }
     }
 
     /// Suspends or resumes any hosted 2D parameter atlas worker when framework visibility changes.
@@ -48,12 +110,56 @@ impl FrameworkAtlasHost {
         if let Some(ctrl) = &mut self.controller {
             ctrl.set_visible(visible);
         }
+        self.sync_owner_to_saved();
+    }
+
+    /// Returns the active tool's selected axis-pair index (`0` when uninitialized).
+    #[must_use]
+    pub fn selected_pair_index(&self) -> usize {
+        self.controller
+            .as_ref()
+            .map_or(0, |c| c.selected_pair_index())
     }
 
     /// Returns a reference to the underlying [`ParameterAtlasController`], if initialized.
     #[must_use]
     pub fn controller(&self) -> Option<&ParameterAtlasController> {
         self.controller.as_ref()
+    }
+
+    /// Captures all non-default per-tool atlas states including the currently active tool.
+    #[must_use]
+    pub fn snapshot_per_tool(&self) -> BTreeMap<String, ToolAtlasState> {
+        let mut map = self.saved_states.clone();
+        if let Some(name) = self.owner_tool_name {
+            let state = ToolAtlasState {
+                visible: self.visible,
+                selected_pair_idx: self.selected_pair_index(),
+            };
+            if state.is_default() {
+                map.remove(name);
+            } else {
+                map.insert(name.to_string(), state);
+            }
+        }
+        map
+    }
+
+    /// Replaces the saved per-tool atlas states map and resets active visibility when empty.
+    pub fn restore_per_tool_states(&mut self, states: BTreeMap<String, ToolAtlasState>) {
+        self.saved_states = states;
+    }
+
+    /// Hashes active and per-tool atlas state into `hasher` for O(1) history revision tracking.
+    pub fn hash_state(&self, hasher: &mut impl Hasher) {
+        self.visible.hash(hasher);
+        self.selected_pair_index().hash(hasher);
+        self.saved_states.len().hash(hasher);
+        for (name, st) in &self.saved_states {
+            name.hash(hasher);
+            st.visible.hash(hasher);
+            st.selected_pair_idx.hash(hasher);
+        }
     }
 
     /// Returns a mutable reference to the underlying [`ParameterAtlasController`], initializing it
@@ -127,6 +233,7 @@ pub(in crate::framework) fn render_atlas_bar_toggle(
         let next = !is_open;
         fw.session.atlas_host.set_visible(next);
         let _ = fw.session.atlas_host.ensure_controller_for(tool);
+        fw.bump_framework_revision();
     }
 }
 
@@ -139,7 +246,7 @@ pub(in crate::framework) fn show_framework_atlas_panel(
         return;
     }
     let panel_id = scoped_panel_id(ui, format!("{id_source}_parameter_atlas"));
-    let mut teleported = false;
+    let mut changed = false;
     egui::TopBottomPanel::bottom(panel_id)
         .resizable(true)
         .default_height(285.0)
@@ -149,10 +256,10 @@ pub(in crate::framework) fn show_framework_atlas_panel(
             egui::ScrollArea::vertical()
                 .id_salt(("framework_atlas_scroll", id_source, fw.session.instance_id))
                 .show(ui, |ui| {
-                    teleported = render_framework_atlas_contents(fw, ui, id_source);
+                    changed = render_framework_atlas_contents(fw, ui, id_source);
                 });
         });
-    if teleported {
+    if changed {
         fw.bump_framework_revision();
     }
 }
@@ -168,6 +275,7 @@ pub(in crate::framework) fn render_framework_atlas_contents(
     let Some(ctrl) = fw.session.atlas_host.ensure_controller_for(tool) else {
         return false;
     };
+    let prev_pair = ctrl.selected_pair_index();
     let axis_keys = ctrl.axis_keys();
     let (ax, ay) = tool.active_atlas_coords(axis_keys);
     let sig = tool.atlas_context_signature(axis_keys);
@@ -176,13 +284,17 @@ pub(in crate::framework) fn render_framework_atlas_contents(
         tool.build_atlas_cartographer(keys)
             .expect("tool with non-empty atlas_axis_pairs must build a cartographer")
     });
-    if !ctrl.is_visible() {
+    let pair_changed = ctrl.selected_pair_index() != prev_pair;
+    let closed = !ctrl.is_visible();
+    if closed {
         fw.session.atlas_host.set_visible(false);
+    } else if pair_changed {
+        fw.session.atlas_host.sync_owner_to_saved();
     }
-    let Some(teleport) = ev else {
-        return false;
-    };
-    tool.apply_atlas_teleport(teleport);
-    ui.ctx().request_repaint();
-    true
+    if let Some(teleport) = ev {
+        tool.apply_atlas_teleport(teleport);
+        ui.ctx().request_repaint();
+        return true;
+    }
+    pair_changed || closed
 }

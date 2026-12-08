@@ -315,7 +315,7 @@ impl MriKSpaceTool {
             register_canvas_accessibility(
                 ui,
                 &response,
-                egui::accesskit::Role::Canvas,
+                crate::accessibility::CanvasSemanticRole::Image,
                 &alt,
                 Some(&val_summary),
             );

@@ -335,6 +335,17 @@ impl InteractiveTool for RandomizationTool {
         ToolStateBounds::DEFAULT
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.randomization_type,
+            self.n_subjects,
+            self.block_size,
+            self.seed,
+            &self.strata_spec,
+            &self.simpson_lab.config,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&RandomizationState {
             randomization_type: self.randomization_type,
@@ -414,15 +425,7 @@ inventory::submit! {
         id: "RandomizationTool",
         display_name: "Randomization",
         domain: "clinical_trials",
-        tags: &[
-            "permuted block",
-            "stratified",
-            "bernoulli",
-            "allocation",
-            "confounding",
-            "simpson",
-            "rct",
-        ],
+        tags: &["permuted block", "stratified", "bernoulli", "allocation", "confounding", "simpson", "rct"],
         legacy_aliases: &[],
         module_tokens: &[],
         default_priority: 1,
@@ -436,9 +439,7 @@ impl scientific_metadata::theory::TheoryDescribable for RandomizationTool {
             RandomizationType::Simple => {
                 "simple Bernoulli randomization with equal allocation probability $P(\\text{Treatment}) = 0.5$"
             }
-            RandomizationType::Block => {
-                "permuted block randomization guaranteeing periodic balance"
-            }
+            RandomizationType::Block => "permuted block randomization guaranteeing periodic balance",
             RandomizationType::Stratified => {
                 "stratified permuted-block randomization balancing prognostic strata to prevent Simpson's paradox confounding"
             }
@@ -450,19 +451,15 @@ impl scientific_metadata::theory::TheoryDescribable for RandomizationTool {
             self.active_schedule().len()
         )
     }
-
     fn phonetic_description(&self) -> String {
         "Clinical trial randomization allocation theory".into()
     }
-
     fn theory_citation(&self) -> String {
         "Randomization in Clinical Trials: Theory and Practice (Rosenberger & Lachin, 2015)".into()
     }
-
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
         randomization_available_descriptions()
     }
-
     fn theory_parameters(
         &self,
     ) -> std::collections::HashMap<String, scientific_metadata::theory::ParameterConstraint> {

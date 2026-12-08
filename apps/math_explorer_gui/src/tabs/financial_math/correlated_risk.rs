@@ -139,6 +139,28 @@ impl InteractiveTool for CorrelatedRiskScenarioTool {
         .all(|v| v.is_finite())
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            (
+                self.prob_a,
+                self.prob_b,
+                self.rho,
+                self.ou_mu,
+                self.ou_theta,
+                self.ou_sigma,
+                self.ou_x0,
+            ),
+            (
+                self.ou_dt,
+                self.ou_steps,
+                self.ou_paths,
+                self.seed,
+                self.mode,
+                &self.scenario_label,
+            ),
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&CorrelatedRiskState {
             prob_a: self.prob_a,

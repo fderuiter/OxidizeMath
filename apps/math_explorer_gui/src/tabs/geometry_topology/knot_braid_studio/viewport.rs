@@ -196,7 +196,7 @@ impl KnotBraidStudioTool {
         register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "2D Planar Link Diagram Canvas",
             Some(&summary),
         );

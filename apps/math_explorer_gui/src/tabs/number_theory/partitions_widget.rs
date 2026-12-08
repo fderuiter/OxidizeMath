@@ -73,6 +73,14 @@ impl InteractiveTool for PartitionsWidget {
         "number_theory"
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.precision,
+            self.selected_function,
+            self.f_k_val,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&PartitionsState {
             precision: self.precision,

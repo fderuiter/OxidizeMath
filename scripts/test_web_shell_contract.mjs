@@ -264,8 +264,12 @@ function runScript(ctx, code, filename) {
 
   const storage = sandbox.__mathExplorerShell;
   assert.ok(storage, 'window.__mathExplorerShell must be defined');
+  assert.equal(storage.prefersReducedMotion(), false, 'Reduced motion defaults to false without matchMedia');
+  sandbox.matchMedia = (q) => ({ matches: q === '(prefers-reduced-motion: reduce)' });
+  assert.equal(storage.prefersReducedMotion(), true, 'prefersReducedMotion must reflect reduce media query');
   storage.syncShellThemeFromStorage();
   assert.equal(docElement.dataset.theme, 'high-contrast', 'Saved HighContrast theme must sync to data-theme');
+  assert.equal(docElement.dataset.reducedMotion, 'true', 'Reduced motion media query must sync to data-reduced-motion');
   assert.equal(metaTheme.getAttribute('content'), '#000000', 'HighContrast theme-color meta must be #000000');
 
   // Aborted boot sentinel should quarantine saved app state and enter Safe Mode

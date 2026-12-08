@@ -10,7 +10,6 @@ use crate::accessibility::{
 use crate::app::SemanticPalette;
 use crate::framework::{scoped_panel_id, PaneSidePanel};
 use eframe::egui;
-use eframe::egui::accesskit::Role;
 use egui_plot::{Bar, BarChart, Legend, Line, Plot};
 
 impl CtmcQueueWorkbenchTool {
@@ -248,7 +247,7 @@ impl CtmcQueueWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "CTMC Exact QR Steady-State vs Gillespie Sojourn Bar Chart",
             Some(&summary),
         );
@@ -290,7 +289,7 @@ impl CtmcQueueWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "M/M/c Queue Stationary Probability Bar Chart",
             Some(&summary),
         );
@@ -332,7 +331,7 @@ impl CtmcQueueWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             heading,
             Some("Continuous-time jump trajectory simulated with OxidizeRng."),
         );
@@ -368,7 +367,7 @@ impl CtmcQueueWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Inhomogeneous Poisson Counting Process Plot",
             Some(&summary),
         );

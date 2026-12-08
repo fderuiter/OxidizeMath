@@ -299,6 +299,19 @@ impl InteractiveTool for RiemannIntegrationTool {
             && self.error_estimate.is_finite()
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.preset,
+            self.quadrature_method,
+            self.cc_tolerance,
+            self.min_x,
+            self.max_x,
+            self.steps,
+            &self.math_input.raw_text,
+            self.math_input.params_map(),
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         let is_custom = self.preset == FunctionPreset::Custom;
         let custom_expr = (is_custom || self.math_input.raw_text != DEFAULT_RIEMANN_EXPR)
@@ -354,12 +367,10 @@ impl InteractiveTool for RiemannIntegrationTool {
     fn as_any(&self) -> Option<&dyn std::any::Any> {
         Some(self)
     }
-
     #[cfg(test)]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
     }
-
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
         if self.draw_controls(parent_ui) {
             self.recalculate();
@@ -369,7 +380,6 @@ impl InteractiveTool for RiemannIntegrationTool {
 }
 
 // [cite:graph_parameters_rust]
-
 inventory::submit! {
     crate::framework::ToolMetadata {
         id: "RiemannIntegrationTool",
@@ -394,35 +404,33 @@ impl scientific_metadata::theory::TheoryDescribable for RiemannIntegrationTool {
             self.error_estimate
         )
     }
-
     fn phonetic_description(&self) -> String {
         "Riemann integration, composite trapezoidal, and Clenshaw-Curtis Chebyshev quadrature theory"
             .into()
     }
-
     fn theory_citation(&self) -> String {
         "Calculus, Vol. 1 (Apostol, 1967); Clenshaw & Curtis (1960), Numerische Mathematik".into()
     }
-
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        let mut map = std::collections::HashMap::new();
-        map.insert(
-            "SinX".into(),
-            "Integral of sin(x) showing oscillatory area cancellation".into(),
-        );
-        map.insert(
-            "XSquared".into(),
-            "Integral of x^2 demonstrating parabolic quadrature".into(),
-        );
-        map.insert(
-            "EToX".into(),
-            "Integral of e^x demonstrating exponential growth integration".into(),
-        );
-        map.insert(
-            "Custom".into(),
-            "Composite trapezoidal and Clenshaw-Curtis quadrature over compiled formulas".into(),
-        );
-        map
+        std::collections::HashMap::from([
+            (
+                "SinX".into(),
+                "Integral of sin(x) showing oscillatory area cancellation".into(),
+            ),
+            (
+                "XSquared".into(),
+                "Integral of x^2 demonstrating parabolic quadrature".into(),
+            ),
+            (
+                "EToX".into(),
+                "Integral of e^x demonstrating exponential growth integration".into(),
+            ),
+            (
+                "Custom".into(),
+                "Composite trapezoidal and Clenshaw-Curtis quadrature over compiled formulas"
+                    .into(),
+            ),
+        ])
     }
 }
 

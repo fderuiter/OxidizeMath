@@ -275,8 +275,18 @@ impl AccessibleTooltipExt for Response {
             &self,
             || {
                 let widget_text = text.into();
-                let plain = widget_text.text().to_owned();
-                (widget_text, plain)
+                let raw = widget_text.text().to_owned();
+                let spoken = crate::latex::format_math_for_speech(&raw);
+                let visual = match widget_text {
+                    WidgetText::LayoutJob(_) | WidgetText::Galley(_) => widget_text,
+                    _ => {
+                        let style = self.ctx.style();
+                        let font_id = egui::TextStyle::Body.resolve(&style);
+                        let color = style.visuals.text_color();
+                        WidgetText::from(crate::latex::parse_prose_with_font(&raw, font_id, color))
+                    }
+                };
+                (visual, spoken)
             },
             |ctx, plain| crate::emit_plot_tooltip_message(ctx, plain.to_owned()),
         );

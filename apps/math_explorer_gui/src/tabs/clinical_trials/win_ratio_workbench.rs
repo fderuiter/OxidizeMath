@@ -362,6 +362,16 @@ impl InteractiveTool for WinRatioWorkbenchTool {
         h.finish().max(1)
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            &self.cohort_text,
+            self.pairing_mode,
+            self.active_view,
+            &self.tier_specs,
+            self.weibull_cfg,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         self.serialize_state(true)
     }
@@ -417,14 +427,7 @@ inventory::submit! {
         id: "WinRatioWorkbenchTool",
         display_name: "Win Ratio Workbench",
         domain: "clinical_trials",
-        tags: &[
-            "win-ratio",
-            "composite-endpoints",
-            "waterfall",
-            "matched-pairs",
-            "survival",
-            "biostatistics",
-        ],
+        tags: &["win-ratio", "composite-endpoints", "waterfall", "matched-pairs", "survival", "biostatistics"],
         legacy_aliases: &[],
         module_tokens: &["win_ratio"],
         default_priority: 1,
@@ -446,17 +449,10 @@ impl scientific_metadata::theory::TheoryDescribable for WinRatioWorkbenchTool {
         "The Win Ratio: A New Approach to the Analysis of Composite Endpoints in Clinical Trials Based on Clinical Priorities (Pocock et al., 2012)".into()
     }
     fn available_descriptions(&self) -> std::collections::HashMap<String, String> {
-        let mut map = std::collections::HashMap::new();
-        map.insert(
-            "CohortWaterfall".into(),
-            "All-pairs or 1:1 matched hierarchical pairwise win-loss-tie waterfall evaluation"
-                .into(),
-        );
-        map.insert(
-            "WeibullSimulator".into(),
-            "Analytical bivariate Weibull survival model and Clenshaw-Curtis probability win-ratio integration".into(),
-        );
-        map
+        std::collections::HashMap::from([
+            ("CohortWaterfall".into(), "All-pairs or 1:1 matched hierarchical pairwise win-loss-tie waterfall evaluation".into()),
+            ("WeibullSimulator".into(), "Analytical bivariate Weibull survival model and Clenshaw-Curtis probability win-ratio integration".into()),
+        ])
     }
 }
 

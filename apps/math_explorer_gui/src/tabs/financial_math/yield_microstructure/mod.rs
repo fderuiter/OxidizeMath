@@ -362,6 +362,29 @@ impl InteractiveTool for YieldMicrostructureTool {
             ("mm_final_pnl", self.mm_summary.final_pnl),
         ]
     }
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            (
+                self.short_rate,
+                self.kappa,
+                self.theta,
+                self.rate_sigma,
+                self.hw_long_forward,
+                self.hawkes_mu,
+                self.hawkes_alpha,
+            ),
+            (
+                self.hawkes_beta,
+                self.risk_aversion,
+                self.mid_vol,
+                self.arrival_kappa,
+                self.horizon,
+                self.initial_shares,
+                self.seed,
+            ),
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         self.save_state_json()
     }

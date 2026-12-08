@@ -5,7 +5,6 @@ use super::MarkowitzFrontierTool;
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
 use crate::app::SemanticPalette;
 use eframe::egui;
-use eframe::egui::accesskit::Role;
 use egui_plot::{
     Bar, BarChart, ExportPrimitive, HLine, Legend, Line, LineStyle, MarkerShape, Plot, PlotPoint,
     Points,
@@ -279,7 +278,7 @@ impl MarkowitzFrontierTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Markowitz Unconstrained and Long-Only Efficient Frontier",
             Some(&desc),
         );
@@ -394,7 +393,7 @@ impl MarkowitzFrontierTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Optimal GMV and Tangency Portfolio Weights Bar Chart",
             Some("Capital allocation percentage across active assets"),
         );

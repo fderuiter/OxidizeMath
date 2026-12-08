@@ -1,4 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+
+/// Typed `AccessKit` semantic roles and focus helpers for custom visualization canvases.
+pub mod canvas;
 /// AccessKit-to-DOM overlay projection and action-request bridge.
 pub mod dom_overlay;
 #[cfg(target_arch = "wasm32")]
@@ -17,6 +20,10 @@ pub mod tree_adapter;
 #[cfg(test)]
 use eframe::egui::WidgetText;
 
+pub use self::canvas::{
+    lock_canvas_arrow_keys, paint_canvas_focus_ring, register_application_widget_accessibility,
+    register_canvas_accessibility, CanvasSemanticRole,
+};
 pub use self::labeled_controls::{
     attach_accessible_label, labeled_bounded_drag_value, labeled_combo_box, labeled_drag_angle,
     labeled_drag_value, labeled_text_edit, register_panel_resize_splitter,
@@ -288,10 +295,10 @@ pub fn announce_status(message: &str) {
 /// Dispatches a `"polite"` or `"assertive"` message to the WAI-ARIA twin-slot live region.
 #[cfg(target_arch = "wasm32")]
 pub fn announce_status_with_priority(message: &str, priority: &str) {
+    let spoken = egui_plot::format_math_for_speech(message);
     #[cfg(test)]
     TEST_ANNOUNCEMENTS.with(|a| {
-        a.borrow_mut()
-            .push((message.to_string(), priority.to_string()));
+        a.borrow_mut().push((spoken.clone(), priority.to_string()));
     });
 
     let is_assertive =
@@ -300,7 +307,7 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
 
     LIVE_REGION.with(|region| {
         let mut r = region.borrow_mut();
-        let active = r.dispatch_with_priority(message, is_assertive);
+        let active = r.dispatch_with_priority(&spoken, is_assertive);
         let _ = &r.slots[active];
     });
 
@@ -332,7 +339,7 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
             }
 
             if let Some(active_slot) = document.get_element_by_id(&active_id) {
-                active_slot.set_text_content(Some(message));
+                active_slot.set_text_content(Some(&spoken));
             }
         }
     }
@@ -347,18 +354,18 @@ pub fn announce_status(message: &str) {
 /// Dispatches a `"polite"` or `"assertive"` status message to the thread-local [`TwinSlotLiveRegion`].
 #[cfg(not(target_arch = "wasm32"))]
 pub fn announce_status_with_priority(message: &str, priority: &str) {
+    let spoken = egui_plot::format_math_for_speech(message);
     let is_assertive =
         priority.eq_ignore_ascii_case("assertive") || priority.eq_ignore_ascii_case("alert");
     speech::notify_live_announcement(is_assertive);
     LIVE_REGION.with(|region| {
         let mut r = region.borrow_mut();
-        let active = r.dispatch_with_priority(message, is_assertive);
+        let active = r.dispatch_with_priority(&spoken, is_assertive);
         let _ = &r.slots[active];
     });
     #[cfg(test)]
     TEST_ANNOUNCEMENTS.with(|a| {
-        a.borrow_mut()
-            .push((message.to_string(), priority.to_string()));
+        a.borrow_mut().push((spoken, priority.to_string()));
     });
 }
 
@@ -424,70 +431,6 @@ pub fn announce_live_assertive_status(ctx: &eframe::egui::Context, message: impl
             true,
         );
     });
-}
-
-/// Attaches `WidgetInfo` and `AccessKit` node metadata (`role`, `label`, and optional `value`)
-/// to a custom canvas or visualization widget.
-pub fn register_canvas_accessibility(
-    ui: &eframe::egui::Ui,
-    response: &eframe::egui::Response,
-    role: eframe::egui::accesskit::Role,
-    label: &str,
-    value: Option<&str>,
-) {
-    let mut info =
-        eframe::egui::WidgetInfo::labeled(eframe::egui::WidgetType::Other, ui.is_enabled(), label);
-    if let Some(val) = value {
-        info.current_text_value = Some(val.to_string());
-    }
-    response.widget_info({
-        let info = info.clone();
-        move || info.clone()
-    });
-    ui.ctx().data_mut(|d| {
-        d.insert_temp(response.id.with("canvas_widget_info"), info);
-    });
-    ui.ctx().accesskit_node_builder(response.id, |builder| {
-        builder.set_role(role);
-        builder.set_label(label);
-        if let Some(val) = value {
-            builder.set_value(val);
-        }
-    });
-}
-
-/// Paints a high-contrast focus ring inside `response.rect` when the widget holds keyboard focus.
-pub fn paint_canvas_focus_ring(ui: &eframe::egui::Ui, response: &eframe::egui::Response) {
-    if response.has_focus() {
-        let color = crate::app::SemanticPalette::from_visuals(ui.visuals()).accent;
-        ui.painter().rect_stroke(
-            response.rect,
-            2.0_f32,
-            eframe::egui::Stroke::new(2.0_f32, color),
-            eframe::egui::StrokeKind::Inside,
-        );
-    }
-}
-
-/// Locks horizontal and vertical arrow keys to `response.id` strictly while focused,
-/// leaving `Tab` and `Escape` unlocked so keyboard traversal is never trapped.
-pub fn lock_canvas_arrow_keys(ui: &eframe::egui::Ui, response: &eframe::egui::Response) {
-    if response.has_focus() {
-        if response.gained_focus() {
-            ui.ctx().request_repaint();
-        }
-        ui.memory_mut(|m| {
-            m.set_focus_lock_filter(
-                response.id,
-                eframe::egui::EventFilter {
-                    tab: false,
-                    horizontal_arrows: true,
-                    vertical_arrows: true,
-                    escape: false,
-                },
-            );
-        });
-    }
 }
 
 #[cfg(test)]

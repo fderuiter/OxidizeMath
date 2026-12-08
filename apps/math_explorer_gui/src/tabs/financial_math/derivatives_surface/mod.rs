@@ -360,6 +360,23 @@ impl InteractiveTool for DerivativesRoughVolTool {
             ("atm_skew", self.atm_skew),
         ]
     }
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.spot,
+            self.strike,
+            self.expiry,
+            self.rate,
+            self.base_vol,
+            self.hurst,
+            self.vol_of_vol,
+            self.rho,
+            self.heston_kappa,
+            self.barrier_level,
+            self.sabr_beta,
+            self.seed,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         self.save_state_json()
     }

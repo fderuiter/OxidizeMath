@@ -133,6 +133,17 @@ impl InteractiveTool for MarketDeviggingTool {
         true
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.bankroll,
+            self.quote_format,
+            self.method,
+            &self.decimal_quotes,
+            self.target_outcome,
+            self.offered_decimal_odds,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&MarketDevigState {
             bankroll: self.bankroll,

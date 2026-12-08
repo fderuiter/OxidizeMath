@@ -23,17 +23,26 @@ fn swap_1x1_1x1<T: Scalar>(
     let t12 = t_mat[mat_idx(k, k + 1, n)];
     let t22 = t_mat[mat_idx(k + 1, k + 1, n)];
 
-    // Nullvector of (t22 * S_loc - s22 * T_loc) moves eigenvalue (s22, t22) to top-left.
-    let f = t22 * s11 - s22 * t11;
-    let g = t22 * s12 - s22 * t12;
-    if f.abs() + g.abs() <= T::EPSILON * (s11.abs() + t11.abs() + s22.abs() + t22.abs()) {
+    let scale_s = s11.abs().max(s12.abs()).max(s22.abs());
+    let scale_t = t11.abs().max(t12.abs()).max(t22.abs());
+    if scale_s == T::ZERO || scale_t == T::ZERO {
+        return;
+    }
+    let (s11s, s12s, s22s) = (s11 / scale_s, s12 / scale_s, s22 / scale_s);
+    let (t11s, t12s, t22s) = (t11 / scale_t, t12 / scale_t, t22 / scale_t);
+
+    // Nullvector of (t22s * S_s - s22s * T_s) moves eigenvalue (s22, t22) to top-left.
+    let f = t22s * s11s - s22s * t11s;
+    let g = t22s * s12s - s22s * t12s;
+    let scale_fg = t22s.abs() * (s11s.abs() + s12s.abs()) + s22s.abs() * (t11s.abs() + t12s.abs());
+    if f.abs() + g.abs() <= T::EPSILON * scale_fg {
         return;
     }
     let (cz, sz) = givens(-g, f);
     rot_right(s_mat, t_mat, z_orth, n, (k, k + 1), n, (cz, sz));
 
-    let t_col = t_mat[mat_idx(k, k, n)].abs() + t_mat[mat_idx(k + 1, k, n)].abs();
-    let s_col = s_mat[mat_idx(k, k, n)].abs() + s_mat[mat_idx(k + 1, k, n)].abs();
+    let t_col = (t_mat[mat_idx(k, k, n)].abs() + t_mat[mat_idx(k + 1, k, n)].abs()) / scale_t;
+    let s_col = (s_mat[mat_idx(k, k, n)].abs() + s_mat[mat_idx(k + 1, k, n)].abs()) / scale_s;
     let (cq, sq) = if t_col >= s_col {
         givens(t_mat[mat_idx(k, k, n)], t_mat[mat_idx(k + 1, k, n)])
     } else {

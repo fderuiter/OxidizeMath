@@ -9,7 +9,7 @@ use crate::accessibility::{
 use crate::app::SemanticPalette;
 use crate::framework::{scoped_panel_id, ExportCapabilities, InteractiveTool, PaneSidePanel};
 use crate::reflective_ui::render_copyable_metric;
-use eframe::egui::{self, accesskit::Role};
+use eframe::egui;
 use egui_plot::{Corner, Legend, Line, LineStyle, Plot, PlotPoints};
 use math_explorer::physics::solid_state::band_theory::{free_electron_1d, tight_binding_1d};
 use std::f64::consts::PI;
@@ -264,7 +264,7 @@ impl BandStructureTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "1D Electronic Band Structure E(k) Dispersion Plot",
             Some(&summary),
         );

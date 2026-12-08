@@ -182,6 +182,7 @@ pub(super) struct ChladniRenderState {
 
 pub(super) struct ChladniPlaybackState {
     pub(super) paused: bool,
+    pub(super) last_reduced_motion: bool,
     pub(super) steps_per_frame: usize,
     pub(super) last_step_ms: f64,
     pub(super) last_substeps: usize,
@@ -252,6 +253,7 @@ impl Default for ChladniWaveTankTool {
             },
             playback: ChladniPlaybackState {
                 paused: false,
+                last_reduced_motion: false,
                 steps_per_frame: 2,
                 last_step_ms: 0.0,
                 last_substeps: 1,
@@ -385,6 +387,11 @@ impl InteractiveTool for ChladniWaveTankTool {
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let reduced_motion = crate::app::theme::is_reduced_motion_active(parent_ui.ctx());
+        if reduced_motion && !self.playback.last_reduced_motion {
+            self.playback.paused = true;
+        }
+        self.playback.last_reduced_motion = reduced_motion;
         if !self.playback.paused {
             for _ in 0..self.playback.steps_per_frame {
                 self.advance_physics_step();

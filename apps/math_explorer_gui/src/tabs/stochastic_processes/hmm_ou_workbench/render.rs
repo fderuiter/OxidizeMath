@@ -13,7 +13,6 @@ use crate::accessibility::{
 use crate::app::SemanticPalette;
 use crate::framework::{scoped_panel_id, PaneSidePanel};
 use eframe::egui;
-use eframe::egui::accesskit::Role;
 use egui_plot::{Legend, Line, Plot, PlotPoint};
 
 impl HmmOuWorkbenchTool {
@@ -206,7 +205,7 @@ impl HmmOuWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Baum-Welch EM Log-Likelihood Convergence Plot",
             Some(&summary),
         );
@@ -237,7 +236,7 @@ impl HmmOuWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Log-Space Viterbi State Sequence Alignment Plot",
             Some("Comparison of true hidden regime and log-space Viterbi MAP path."),
         );
@@ -285,7 +284,7 @@ impl HmmOuWorkbenchTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Ornstein-Uhlenbeck Exact vs Euler-Maruyama Trajectory Plot",
             Some(&summary),
         );

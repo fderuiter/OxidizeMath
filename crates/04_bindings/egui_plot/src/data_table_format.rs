@@ -226,21 +226,32 @@ fn render_virtualized_series_combo(
     format_item: &mut impl FnMut(usize) -> String,
 ) -> (Option<usize>, Option<egui::Id>) {
     let mut chosen = None;
+    let selected_job = crate::latex::parse_plot_label_to_layout_job(
+        active_label,
+        egui::TextStyle::Button,
+        ui,
+        ui.visuals().text_color(),
+    );
     let combo_resp = egui::ComboBox::from_id_salt(combo_id)
-        .selected_text(active_label)
+        .selected_text(selected_job)
         .width(240.0)
         .show_ui(ui, |ui| {
             let row_h = ui.spacing().interact_size.y.max(18.0);
+            let fg = ui.visuals().text_color();
             egui::ScrollArea::vertical().max_height(240.0).show_rows(
                 ui,
                 row_h,
                 count,
                 |ui, range| {
                     for idx in range {
-                        if ui
-                            .selectable_label(active_idx == idx, format_item(idx))
-                            .clicked()
-                        {
+                        let raw_item = format_item(idx);
+                        let item_job = crate::latex::parse_plot_label_to_layout_job(
+                            &raw_item,
+                            egui::TextStyle::Button,
+                            ui,
+                            fg,
+                        );
+                        if ui.selectable_label(active_idx == idx, item_job).clicked() {
                             chosen = Some(idx);
                         }
                     }
@@ -248,8 +259,9 @@ fn render_virtualized_series_combo(
             );
         });
     let btn_id = combo_resp.response.id;
+    let spoken_active = crate::latex::format_math_for_speech(active_label);
     ui.ctx().accesskit_node_builder(btn_id, |builder| {
-        builder.set_label(format!("Select plot series, current {active_label}"));
+        builder.set_label(format!("Select plot series, current {spoken_active}"));
     });
     let closed_focused_id =
         (combo_resp.response.has_focus() && combo_resp.inner.is_none()).then_some(btn_id);

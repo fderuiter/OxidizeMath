@@ -11,7 +11,6 @@ use crate::accessibility::{
 };
 use crate::app::SemanticPalette;
 use eframe::egui;
-use eframe::egui::accesskit::Role;
 use egui_plot::{Legend, Line, Plot};
 
 impl BankrollGrowthTool {
@@ -250,7 +249,7 @@ impl BankrollGrowthTool {
         register_canvas_accessibility(
             ui,
             response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Fractional and Drawdown-Constrained Kelly Capital Compounding Plot",
             Some(&summary),
         );

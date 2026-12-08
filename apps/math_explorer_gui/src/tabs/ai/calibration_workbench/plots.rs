@@ -5,7 +5,6 @@
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
 use crate::app::SemanticPalette;
 use eframe::egui;
-use eframe::egui::accesskit::Role;
 use egui_plot::{Bar, BarChart, Legend, Line, LineStyle, MarkerShape, Plot, Points};
 
 use super::state::{CalibrationWorkbenchConfig, WorkbenchEvaluation, WorkbenchView};
@@ -108,7 +107,7 @@ fn render_reliability_plot(
     register_canvas_accessibility(
         ui,
         &resp.response,
-        Role::GraphicsDocument,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         "Calibration Reliability Diagram",
         Some(&summary),
     );
@@ -172,7 +171,7 @@ fn render_murphy_bars_plot(
     register_canvas_accessibility(
         ui,
         &resp.response,
-        Role::GraphicsDocument,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         "Murphy Brier Score Decomposition Bar Chart",
         Some(&summary),
     );
@@ -222,7 +221,7 @@ fn render_roc_plot(ui: &mut egui::Ui, eval: &WorkbenchEvaluation, palette: &Sema
     register_canvas_accessibility(
         ui,
         &resp.response,
-        Role::GraphicsDocument,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         "Receiver Operating Characteristic Curve",
         Some(&summary),
     );
@@ -284,7 +283,7 @@ fn render_pr_plot(ui: &mut egui::Ui, eval: &WorkbenchEvaluation, palette: &Seman
     register_canvas_accessibility(
         ui,
         &resp.response,
-        Role::GraphicsDocument,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         "Precision-Recall Threshold Sweep Curve",
         Some(&summary),
     );
@@ -332,7 +331,7 @@ fn render_crps_plot(ui: &mut egui::Ui, eval: &WorkbenchEvaluation, palette: &Sem
     register_canvas_accessibility(
         ui,
         &resp.response,
-        Role::GraphicsDocument,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         "Gaussian and Empirical Ensemble CRPS Curve",
         Some(&summary),
     );

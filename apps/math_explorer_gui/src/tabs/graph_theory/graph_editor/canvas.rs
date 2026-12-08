@@ -207,7 +207,7 @@ impl GraphEditorTool {
         crate::accessibility::register_canvas_accessibility(
             ui,
             response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Graph Editor Canvas",
             Some(&summary),
         );

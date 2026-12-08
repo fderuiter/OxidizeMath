@@ -486,11 +486,13 @@ fn paint_succeeded_fit_frame(
                 ui.vertical(|ui| {
                     let name_display = display_dataset_name(&fit_res.dataset_name, dataset_idx);
                     let mode_tag = if fit_res.log_mode { " [Log Mode]" } else { "" };
-                    ui.label(
-                        RichText::new(format!("Fit: {name_display}{mode_tag}"))
-                            .strong()
-                            .color(accent_color),
+                    let title_job = crate::latex::parse_plot_label_to_layout_job(
+                        &format!("Fit: {name_display}{mode_tag}"),
+                        egui::TextStyle::Body,
+                        ui,
+                        accent_color,
                     );
+                    ui.label(title_job);
                     ui.add(
                         egui::Label::new(
                             RichText::new(&fit_res.formula).monospace().size(12.0_f32),
@@ -524,8 +526,9 @@ fn announce_fit_failure_once(
     if access_state.last_fit_error_announced.as_ref() != Some(&key) {
         access_state.last_fit_error_announced = Some(key);
         let msg = format!(
-            "Curve fit failed ({}) on {dataset_name}: {reason}",
-            fit_type.short_label()
+            "Curve fit failed ({}) on {}: {reason}",
+            fit_type.short_label(),
+            crate::latex::format_math_for_speech(dataset_name),
         );
         emit_plot_live_message(ui.ctx(), msg, true);
     }
@@ -564,7 +567,13 @@ fn paint_failed_fit_banner(
                             .strong()
                             .color(err_color),
                     );
-                    ui.add(egui::Label::new(format!("{dataset_name}: {reason}")).wrap());
+                    let fail_job = crate::latex::parse_prose_with_inline_math(
+                        &format!("{dataset_name}: {reason}"),
+                        egui::TextStyle::Body,
+                        ui,
+                        ui.visuals().text_color(),
+                    );
+                    ui.add(egui::Label::new(fail_job).wrap());
                     let clear_btn = egui::Button::new("Clear Fit").min_size(vec2(72.0, 24.0));
                     if a11y::focusable_action_button(
                         ui,

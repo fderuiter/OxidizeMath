@@ -303,7 +303,7 @@ impl CausticsRayBenchTool {
         crate::accessibility::register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "2D Optical Ray Bench & Caustics Canvas",
             Some(&summary),
         );

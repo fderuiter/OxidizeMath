@@ -388,6 +388,30 @@ fn test_scr39_pointer_hover_persistence_on_popup_without_reannouncement() {
         .unwrap_or(false));
 }
 
+#[test]
+fn test_twin_slot_live_region_verbalizes_tex_and_preserves_snake_case() {
+    clear_test_announcements();
+    announce_status(r"Snapped to \Delta = \tau^2 / 4 at x = 1.2000");
+    let polite_tex = with_live_region(|r| r.active_polite_message().to_owned());
+    assert!(
+        polite_tex.contains("Delta = tau squared / 4"),
+        "TwinSlotLiveRegion must verbalize TeX commands, got: {polite_tex}"
+    );
+    assert!(!polite_tex.contains('\\') && !polite_tex.contains('^'));
+
+    announce_status("Target 2^{F_{n+1}} with prime_p = 7");
+    let polite_nested = with_live_region(|r| r.active_polite_message().to_owned());
+    assert!(
+        polite_nested.contains("prime_p = 7"),
+        "TwinSlotLiveRegion must preserve snake-case identifiers, got: {polite_nested}"
+    );
+    assert!(
+        !polite_nested.contains('{')
+            && !polite_nested.contains('}')
+            && !polite_nested.contains('^')
+    );
+}
+
 #[path = "accessibility_modal_tests.rs"]
 mod modal_tests;
 

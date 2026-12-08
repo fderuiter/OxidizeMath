@@ -209,11 +209,11 @@ fn test_phase_canvas_click_and_keyboard_seeding_with_accessibility() {
         .nodes
         .iter()
         .find(|(_, n)| {
-            n.role() == egui::accesskit::Role::Canvas
+            n.role() == egui::accesskit::Role::GraphicsDocument
                 && n.label().unwrap_or("").contains("Phase Portrait")
         })
         .and_then(|(_, n)| n.bounds())
-        .expect("Phase Portrait Role::Canvas registered with bounds");
+        .expect("Phase Portrait Role::GraphicsDocument registered with bounds");
 
     let click_pos = egui::pos2(
         (0.62 * canvas_bounds.x1 + 0.38 * canvas_bounds.x0) as f32,

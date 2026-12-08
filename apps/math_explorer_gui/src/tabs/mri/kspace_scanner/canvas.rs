@@ -182,7 +182,7 @@ impl MriKSpaceScannerTool {
             register_canvas_accessibility(
                 ui,
                 &response,
-                egui::accesskit::Role::Image,
+                crate::accessibility::CanvasSemanticRole::Image,
                 a11y_label,
                 Some(a11y_value),
             );
@@ -223,7 +223,7 @@ impl MriKSpaceScannerTool {
             register_canvas_accessibility(
                 ui,
                 &response,
-                egui::accesskit::Role::Canvas,
+                crate::accessibility::CanvasSemanticRole::GraphicsDocument,
                 "Interactive 2D k-Space Frequency Canvas",
                 Some(&val),
             );

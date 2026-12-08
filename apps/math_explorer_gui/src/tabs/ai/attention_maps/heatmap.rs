@@ -260,7 +260,7 @@ impl HeatmapTexture {
             register_canvas_accessibility(
                 ui,
                 response,
-                egui::accesskit::Role::GraphicsDocument,
+                crate::accessibility::CanvasSemanticRole::GraphicsDocument,
                 name,
                 None,
             );
@@ -313,7 +313,7 @@ impl HeatmapTexture {
         register_canvas_accessibility(
             ui,
             response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             &format!("{name} Heatmap"),
             Some(&readout),
         );

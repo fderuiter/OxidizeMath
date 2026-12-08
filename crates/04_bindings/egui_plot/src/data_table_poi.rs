@@ -41,7 +41,7 @@ fn format_poi_row_summary(row_idx: usize, total: usize, poi: &CriticalPoint) -> 
         "Critical point {} of {total}: {} ({}), X = {x}, Y = {y}",
         row_idx + 1,
         poi.kind.label(),
-        poi.series_summary()
+        crate::latex::format_math_for_speech(&poi.series_summary())
     )
 }
 
@@ -281,13 +281,14 @@ fn paint_poi_row(
                 false,
                 row_bg,
             );
+            let spoken_series = crate::latex::format_math_for_speech(&series_txt);
             let _ = register_cell_node(
                 row_ui,
                 row_id.with("poi_series"),
                 series_rect,
                 egui::accesskit::Role::Cell,
                 2,
-                format!("Series: {series_txt}"),
+                format!("Series: {spoken_series}"),
                 true,
                 row_bg,
             )

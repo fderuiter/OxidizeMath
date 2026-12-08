@@ -5,6 +5,7 @@ use super::export::export_tile_colors;
 use super::{HyperbolicGeometryTool, LabMode};
 use crate::accessibility::{
     lock_canvas_arrow_keys, paint_canvas_focus_ring, register_canvas_accessibility,
+    CanvasSemanticRole,
 };
 use crate::app::SemanticPalette;
 use eframe::egui;
@@ -30,7 +31,7 @@ impl HyperbolicGeometryTool {
         register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::Canvas,
+            CanvasSemanticRole::GraphicsDocument,
             "Upper Half-Plane Cayley Viewport (PSL(2,R) Drag)",
             Some("Cayley isometric image w = i(1+z)/(1-z)"),
         );
@@ -221,11 +222,12 @@ impl HyperbolicGeometryTool {
     }
 
     pub(super) fn render_lyapunov_strip(&mut self, ui: &mut egui::Ui, size: egui::Vec2) {
-        let (rect, response) = ui.allocate_exact_size(size, egui::Sense::hover());
+        let (rect, response) =
+            ui.allocate_exact_size(size, egui::Sense::focusable_noninteractive());
         register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::Image,
+            CanvasSemanticRole::Image,
             "Twin-Ray Logarithmic Separation ln(delta_t / delta_0)",
             None,
         );
@@ -274,6 +276,7 @@ impl HyperbolicGeometryTool {
             egui::FontId::proportional(12.0),
             palette.node_stroke,
         );
+        paint_canvas_focus_ring(ui, &response);
     }
 }
 

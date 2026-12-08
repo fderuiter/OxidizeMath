@@ -173,7 +173,7 @@ pub fn render_torus_canvas(
     register_canvas_accessibility(
         ui,
         &raw_resp,
-        egui::accesskit::Role::Canvas,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         "Elliptic curve F_p torus lattice",
         Some(model.status_summary),
     );

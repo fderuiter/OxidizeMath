@@ -12,11 +12,14 @@ pub(crate) enum PendingHistoryAction {
     Redo,
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct WorkspaceHistoryBridge {
     pub(crate) active: bool,
     pub(crate) can_undo: bool,
     pub(crate) can_redo: bool,
+    pub(crate) undo_label: Option<String>,
+    pub(crate) redo_label: Option<String>,
+    pub(crate) restored_status: Option<String>,
     pub(crate) pending: Option<PendingHistoryAction>,
 }
 
@@ -93,6 +96,12 @@ impl MathExplorerApp {
     pub(crate) fn sync_workspace_history_bridge(&self, ctx: &egui::Context) {
         let can_undo = self.session_manager.can_undo();
         let can_redo = self.session_manager.can_redo();
+        let undo_label = self.session_manager.undo_action_label();
+        let redo_label = self.session_manager.redo_action_label();
+        let restored_status = self
+            .session_manager
+            .restored_status()
+            .map(ToString::to_string);
         ctx.data_mut(|d| {
             let id = egui::Id::new(WORKSPACE_HISTORY_BRIDGE_ID);
             let prev = d.get_temp::<WorkspaceHistoryBridge>(id).unwrap_or_default();
@@ -100,6 +109,9 @@ impl MathExplorerApp {
                 active: true,
                 can_undo,
                 can_redo,
+                undo_label,
+                redo_label,
+                restored_status,
                 pending: prev.pending,
             };
             d.insert_temp(id, bridge);
@@ -119,13 +131,21 @@ impl MathExplorerApp {
                 self.undo();
                 crate::app::data_bus::sync_app_bus_before_viewport(self, ctx);
                 ctx.request_repaint();
-                crate::accessibility::announce_live_status(ctx, "Action executed: Undo");
+                let msg = match self.session_manager.restored_status() {
+                    Some(status) => format!("Action executed: Undo — {status}"),
+                    None => "Action executed: Undo".to_string(),
+                };
+                crate::accessibility::announce_live_status(ctx, msg);
             }
             Some(PendingHistoryAction::Redo) => {
                 self.redo();
                 crate::app::data_bus::sync_app_bus_before_viewport(self, ctx);
                 ctx.request_repaint();
-                crate::accessibility::announce_live_status(ctx, "Action executed: Redo");
+                let msg = match self.session_manager.restored_status() {
+                    Some(status) => format!("Action executed: Redo — {status}"),
+                    None => "Action executed: Redo".to_string(),
+                };
+                crate::accessibility::announce_live_status(ctx, msg);
             }
             None => {}
         }
@@ -183,8 +203,14 @@ impl WorkspaceSessionManager {
 
         if undo {
             self.execute_undo(app);
+            if let Some(status) = self.restored_status() {
+                crate::accessibility::announce_live_status(ctx, status);
+            }
         } else if redo {
             self.execute_redo(app);
+            if let Some(status) = self.restored_status() {
+                crate::accessibility::announce_live_status(ctx, status);
+            }
         } else if open {
             self.trigger_open();
         } else if save_as {

@@ -40,7 +40,7 @@ pub fn draw_minsky_diagram(ui: &mut egui::Ui, model: &MinskyDiagramModel<'_>) {
     register_canvas_accessibility(
         ui,
         &response,
-        egui::accesskit::Role::GraphicsDocument,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         MINSKY_CANVAS_LABEL,
         Some(&summary),
     );

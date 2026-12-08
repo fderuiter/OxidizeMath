@@ -11,7 +11,6 @@ use crate::accessibility::{
 };
 use crate::app::SemanticPalette;
 use eframe::egui;
-use eframe::egui::accesskit::Role;
 use egui_plot::{Legend, Line, LineStyle, Plot, Polygon};
 
 impl BankrollEnsembleLab {
@@ -296,7 +295,7 @@ impl BankrollEnsembleLab {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Ensemble Percentile Fan Bands and Solvency Barrier Plot",
             Some(&summary),
         );
@@ -394,7 +393,7 @@ impl BankrollEnsembleLab {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Ensemble Underwater Fractional Drawdown Curve",
             Some(&summary),
         );

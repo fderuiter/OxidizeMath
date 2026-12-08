@@ -12,7 +12,7 @@ use super::lbm_fairing::{
 use super::lbm_presets::stamp_disk_into_fairing_mask;
 use crate::accessibility::{
     announce_live_status, lock_canvas_arrow_keys, paint_canvas_focus_ring,
-    register_canvas_accessibility, AccessibleHoverText,
+    register_application_widget_accessibility, AccessibleHoverText,
 };
 use crate::async_sim::unified::UnifiedUiExtension;
 use crate::async_sim::{SculptStatePayload, SimCommand, StateSnapshot};
@@ -211,10 +211,9 @@ impl LbmUiExtension {
         let pad_label = format!("⌨ Sculpt Cursor ({cx}, {cy}) — Focus & use Arrow keys + Enter");
         let pad_resp = ui.add(egui::Button::new(pad_label).sense(egui::Sense::click()));
         let coord = format!("({cx}, {cy})");
-        register_canvas_accessibility(
+        register_application_widget_accessibility(
             ui,
             &pad_resp,
-            egui::accesskit::Role::Application,
             "LBM Fairing Keyboard Sculpt Cursor",
             Some(&coord),
         );

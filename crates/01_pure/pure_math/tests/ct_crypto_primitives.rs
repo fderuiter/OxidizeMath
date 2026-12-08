@@ -103,6 +103,44 @@ fn test_ntt_roundtrip_and_negacyclic_mul() {
 }
 
 #[test]
+fn test_ntt_mul_negacyclic_rejects_invalid_q_and_n_without_panicking() {
+    use pure_math::error::NumberTheoryError;
+
+    let a = [1_u64; 4];
+    let b = [2_u64; 4];
+    let mut sa = [0_u64; 4];
+    let mut sb = [0_u64; 4];
+    let mut out = [0_u64; 4];
+
+    assert_eq!(
+        ntt_mul_negacyclic_in_place(&a, &b, 0, 3, &mut sa, &mut sb, &mut out),
+        Err(NumberTheoryError::InvalidPrimeModulus { modulus: 0 })
+    );
+    assert_eq!(
+        ntt_mul_negacyclic_in_place(&a, &b, 2, 3, &mut sa, &mut sb, &mut out),
+        Err(NumberTheoryError::InvalidPrimeModulus { modulus: 2 })
+    );
+
+    let mut empty = [];
+    let mut empty_sa = [];
+    let mut empty_sb = [];
+    assert_eq!(
+        ntt_mul_negacyclic_in_place(&[], &[], 0, 3, &mut empty_sa, &mut empty_sb, &mut empty),
+        Err(NumberTheoryError::ModuloError)
+    );
+
+    let a3 = [1_u64; 3];
+    let b3 = [2_u64; 3];
+    let mut sa3 = [0_u64; 3];
+    let mut sb3 = [0_u64; 3];
+    let mut out3 = [0_u64; 3];
+    assert_eq!(
+        ntt_mul_negacyclic_in_place(&a3, &b3, 0, 3, &mut sa3, &mut sb3, &mut out3),
+        Err(NumberTheoryError::ModuloError)
+    );
+}
+
+#[test]
 fn test_constant_time_p256_ladder() {
     let ctx = MontgomeryContext::new(P256_P).expect("P-256 prime");
     let curve = ConstantTimeWeierstrassCurve::new(ctx, P256_A, P256_B).expect("P-256 curve");

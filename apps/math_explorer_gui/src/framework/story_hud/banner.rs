@@ -88,6 +88,7 @@ pub(in crate::framework) fn draw_sandbox_row(
     if edited {
         let next = fw.challenge.challenge_hud.sandbox.formula.clone();
         fw.challenge.challenge_hud.sandbox.set_formula(&next);
+        fw.bump_framework_revision();
         crate::framework::story_hud::eval_sandbox_with_observables(
             fw,
             observables,
@@ -114,6 +115,7 @@ fn apply_hud_banner_action(
             } = fw.challenge.challenge_hud.mode
             {
                 *show_hint = !*show_hint;
+                fw.bump_framework_revision();
             }
         }
         HudBannerAction::ResetChallenge => {
@@ -123,6 +125,7 @@ fn apply_hud_banner_action(
         HudBannerAction::ToggleSandbox => {
             fw.challenge.challenge_hud.sandbox.is_open =
                 !fw.challenge.challenge_hud.sandbox.is_open;
+            fw.bump_framework_revision();
         }
         HudBannerAction::CloseHud => {
             crate::framework::story_hud::clear_challenge_hud(fw);
@@ -143,13 +146,19 @@ fn draw_story_banner(
         return action;
     };
     ui.horizontal_wrapped(|ui| {
-        ui.strong(format!(
-            "{} {} — Step {}/{total}: {}",
-            story.icon,
-            story.title,
-            step_index + 1,
-            step.title
-        ));
+        let heading_job = egui_plot::parse_prose_with_inline_math(
+            &format!(
+                "{} {} — Step {}/{total}: {}",
+                story.icon,
+                story.title,
+                step_index + 1,
+                step.title
+            ),
+            egui::TextStyle::Body,
+            ui,
+            ui.visuals().strong_text_color(),
+        );
+        ui.label(heading_job);
         if ui
             .add_enabled(step_index > 0, egui::Button::new("◀ Prev"))
             .accessible_hover_text("Previous story step")
@@ -179,7 +188,13 @@ fn draw_story_banner(
             action = HudBannerAction::CloseHud;
         }
     });
-    ui.label(step.narrative);
+    let narrative_job = egui_plot::parse_prose_with_inline_math(
+        step.narrative,
+        egui::TextStyle::Body,
+        ui,
+        ui.visuals().text_color(),
+    );
+    ui.add(egui::Label::new(narrative_job).wrap());
     draw_observable_strip(ui, observables, step.focus_observables);
     action
 }
@@ -194,7 +209,13 @@ fn draw_challenge_banner(
     let mut action = HudBannerAction::None;
     let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
     ui.horizontal_wrapped(|ui| {
-        ui.strong(format!("{} Challenge: {}", challenge.icon, challenge.title));
+        let title_job = egui_plot::parse_prose_with_inline_math(
+            &format!("{} Challenge: {}", challenge.icon, challenge.title),
+            egui::TextStyle::Body,
+            ui,
+            ui.visuals().strong_text_color(),
+        );
+        ui.label(title_job);
         let (color, badge) = if is_diverged {
             (palette.warning, "⏸ Paused (solver diverged)")
         } else if solved && currently_satisfied {
@@ -218,10 +239,22 @@ fn draw_challenge_banner(
             action = HudBannerAction::CloseHud;
         }
     });
-    ui.label(challenge.goal_summary);
+    let summary_job = egui_plot::parse_prose_with_inline_math(
+        challenge.goal_summary,
+        egui::TextStyle::Body,
+        ui,
+        ui.visuals().text_color(),
+    );
+    ui.add(egui::Label::new(summary_job).wrap());
     ui.small(format!("Target AST: {}", challenge.predicate_expr));
     if show_hint {
-        ui.colored_label(palette.accent, format!("Hint: {}", challenge.hint));
+        let hint_job = egui_plot::parse_prose_with_inline_math(
+            &format!("Hint: {}", challenge.hint),
+            egui::TextStyle::Body,
+            ui,
+            palette.accent,
+        );
+        ui.add(egui::Label::new(hint_job).wrap());
     }
     draw_observable_strip(ui, observables, challenge.focus_observables);
     action
@@ -270,14 +303,14 @@ pub(in crate::framework) fn flush_hud_announcements(
             .then(|| story.steps.get(step_index))
             .flatten()
         {
-            let msg = format!(
+            let msg = egui_plot::format_math_for_speech(&format!(
                 "Guided story {}, step {} of {}: {}. {}",
                 story.title,
                 step_index + 1,
                 story.steps.len(),
                 step.title,
                 step.narrative
-            );
+            ));
             crate::accessibility::announce_live_status(ctx, msg);
             hud.last_announced_story = key;
         }
