@@ -110,6 +110,8 @@ mod recovery_alerts_tests;
 mod recovery_centralization_tests;
 #[cfg(test)]
 mod recovery_tests;
+#[cfg(test)]
+mod rollback_tests;
 #[cfg(any(feature = "physics", feature = "pure_math"))]
 pub mod shader_foundry;
 #[cfg(any(feature = "physics", feature = "pure_math"))]

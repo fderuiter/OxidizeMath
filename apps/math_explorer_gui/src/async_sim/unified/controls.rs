@@ -1,6 +1,5 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use super::persistence::build_formula_bar;
 use super::{UnifiedModel, UnifiedSimTool};
 use crate::accessibility::AccessibleHoverText;
 use crate::async_sim::{SimCommand, SimWorkerState};
@@ -10,67 +9,6 @@ use eframe::egui;
 use scientific_metadata::theory::ParameterConstraint;
 
 impl<M: UnifiedModel> UnifiedSimTool<M> {
-    pub(super) fn handle_recovery_action(
-        &mut self,
-        action: crate::framework::recovery::RecoveryAction,
-        ctx: Option<&egui::Context>,
-    ) {
-        use crate::framework::recovery::RecoveryAction;
-        match action {
-            RecoveryAction::AutoScaleStepSize => {
-                let mut p = self.params.write().unwrap_or_else(|e| e.into_inner());
-                if let Some(dt) = p.get_mut("dt") {
-                    *dt = (*dt * 0.5).max(1e-4);
-                } else if let Some(visc) = p.get_mut("viscosity") {
-                    *visc = (*visc * 0.5).max(0.00333);
-                }
-                drop(p);
-                self.reset_simulation(ctx);
-            }
-            RecoveryAction::ClampParameters => {
-                let mut p = self.params.write().unwrap_or_else(|e| e.into_inner());
-                for (name, c) in &self.param_metadata {
-                    if let Some(v) = p.get_mut(name) {
-                        *v = if !v.is_finite() {
-                            M::parameter_choices(name)
-                                .first()
-                                .map_or((c.min + c.max) / 2.0, |&(_, choice)| choice)
-                        } else {
-                            v.clamp(c.min, c.max)
-                        };
-                    }
-                }
-                drop(p);
-                self.reset_simulation(ctx);
-            }
-            RecoveryAction::ResetParameters => {
-                let mut p = self.params.write().unwrap_or_else(|e| e.into_inner());
-                for (name, c) in &self.param_metadata {
-                    let d = match name.as_str() {
-                        "viscosity" => 0.02,
-                        "dt" => 0.05,
-                        "potential_type" => 0.0,
-                        _ => M::parameter_choices(name)
-                            .first()
-                            .map_or((c.min + c.max) / 2.0, |&(_, choice)| choice),
-                    };
-                    p.insert(name.clone(), d);
-                }
-                let reset_params = p.clone();
-                drop(p);
-                *self.obstacle_rle.write().unwrap_or_else(|e| e.into_inner()) = None;
-                self.local_obstacles = M::default_obstacle_mask(&reset_params);
-                if let Some(spec) = M::formula_spec() {
-                    self.custom_formula_enabled = false;
-                    self.formula_bar = Some(build_formula_bar(&spec));
-                    self.publish_formula_update();
-                }
-                self.reset_simulation(ctx);
-                let _ = self.controller.send_command(SimCommand::Start);
-            }
-        }
-    }
-
     fn render_worker_status_badge(ui: &mut egui::Ui, state: SimWorkerState) {
         let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
         ui.horizontal(|ui| {

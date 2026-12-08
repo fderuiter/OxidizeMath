@@ -372,6 +372,16 @@ impl InteractiveTool for CeraTool {
         crate::framework::apply_guard_recovery(self, action)
     }
 
+    #[cfg(test)]
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+
+    #[cfg(test)]
+    fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
+        Some(self)
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&CeraState {
             in_channels: self.in_channels,

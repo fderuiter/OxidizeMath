@@ -351,8 +351,7 @@ impl<M: UnifiedModel> InteractiveTool for UnifiedSimTool<M> {
     }
 
     fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
-        self.handle_recovery_action(action, None);
-        true
+        self.handle_recovery_action(action, None)
     }
 
     fn save_state(&self) -> Option<String> {
@@ -416,8 +415,7 @@ impl<M: UnifiedModel> InteractiveTool for UnifiedSimTool<M> {
         self.handle_recovery_action(
             crate::framework::recovery::RecoveryAction::ClampParameters,
             None,
-        );
-        true
+        )
     }
 
     fn set_suspended(&mut self, suspended: bool) {
