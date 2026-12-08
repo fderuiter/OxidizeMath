@@ -1,0 +1,69 @@
+name: Setup Rust Environment
+description: Checkout repository, install Rust toolchain from rust-toolchain.toml, and optionally configure Cargo cache.
+
+inputs:
+  fetch-depth:
+    description: Number of commits to fetch during actions/checkout ('0' for full history).
+    required: false
+    default: "1"
+  targets:
+    description: Optional comma-separated Rust target triples to install in addition to rust-toolchain.toml.
+    required: false
+    default: ""
+  components:
+    description: Optional comma-separated Rust components to install in addition to rust-toolchain.toml.
+    required: false
+    default: ""
+  cache-scope:
+    description: Optional cargo-cache scope; when non-empty, runs ./.github/actions/cargo-cache.
+    required: false
+    default: ""
+  cache-profile:
+    description: Cargo build profile scope passed to ./.github/actions/cargo-cache.
+    required: false
+    default: mixed
+  cache-target:
+    description: Explicit Rust target triple passed to ./.github/actions/cargo-cache.
+    required: false
+    default: ""
+  cache-manifest-files:
+    description: Cargo manifest file paths or glob patterns hashed into the target cache key.
+    required: false
+    default: |
+      Cargo.toml
+      **/Cargo.toml
+  cache-restore-only:
+    description: Restore caches without saving post-job archives when set to 'true'.
+    required: false
+    default: "false"
+
+outputs:
+  target-cache-hit:
+    description: Exact cache hit status from ./.github/actions/cargo-cache ('false' when caching is disabled).
+    value: ${{ steps.cargo-cache.outputs.target-cache-hit || 'false' }}
+
+runs:
+  using: composite
+  steps:
+    - name: Checkout code
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        fetch-depth: ${{ inputs.fetch-depth }}
+        persist-credentials: false
+
+    - name: Set up Rust
+      uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      with:
+        targets: ${{ inputs.targets }}
+        components: ${{ inputs.components }}
+
+    - name: Cache Cargo dependencies
+      id: cargo-cache
+      if: inputs.cache-scope != ''
+      uses: ./.github/actions/cargo-cache
+      with:
+        scope: ${{ inputs.cache-scope }}
+        profile: ${{ inputs.cache-profile }}
+        target: ${{ inputs.cache-target }}
+        manifest-files: ${{ inputs.cache-manifest-files }}
+        restore-only: ${{ inputs.cache-restore-only }}

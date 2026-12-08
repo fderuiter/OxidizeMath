@@ -29,6 +29,8 @@ const PAPERS_PREFIXES: &[&str] = &[
     "proofs/",
     ".cargo/",
     ".github/actions/cargo-cache/",
+    ".github/actions/setup-rust-env/",
+    "scripts/ci/",
 ];
 
 const INSTALLER_EXACT_PATHS: &[&str] = &[
@@ -47,7 +49,9 @@ const INSTALLER_PREFIXES: &[&str] = &[
     ".cargo/",
     ".github/actions/cargo-cache/",
     ".github/actions/ci-tool-cache/",
+    ".github/actions/setup-rust-env/",
     ".github/actions/verify-sha256sums/",
+    "scripts/ci/",
 ];
 
 /// Computed CI outputs emitted by `xtask ci-detect-changes`.

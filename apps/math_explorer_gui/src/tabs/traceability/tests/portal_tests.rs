@@ -207,20 +207,36 @@ fn test_ci_pages_workflow_verifies_all_28_paper_pdfs_and_sw_shell_scope() {
     let ci_yaml = std::fs::read_to_string(ws_root.join(".github").join("workflows").join("ci.yml"))
         .expect("read ci.yml");
 
+    let assemble_script = std::fs::read_to_string(
+        ws_root
+            .join("scripts")
+            .join("ci")
+            .join("assemble_pages_site.sh"),
+    )
+    .expect("read scripts/ci/assemble_pages_site.sh");
+
     for required in [
         "name: wasm_web_dist",
         "name: compiled_papers",
         "name: verification-certificate-linux_artifact",
-        "needs: [pre-flight, build-and-test, compile-papers, feature-matrix]",
+        "needs: [pre-flight, build-native, build-wasm, compile-papers, feature-matrix]",
         "papers/output/pages-index.html",
+        "bash scripts/ci/assemble_pages_site.sh",
+    ] {
+        assert!(ci_yaml.contains(required), "ci.yml missing {required}");
+    }
+    for required in [
         "pages_dist/${stem}.pdf",
         "pages_dist/papers/index.html",
         "pages_dist/adr/index.html",
         "pages_dist/traceability_manifest.json",
     ] {
-        assert!(ci_yaml.contains(required), "ci.yml missing {required}");
+        assert!(
+            assemble_script.contains(required),
+            "assemble_pages_site.sh missing {required}"
+        );
     }
-    assert!(!ci_yaml.contains("pages_dist/papers/${stem}.pdf"));
+    assert!(!assemble_script.contains("pages_dist/papers/${stem}.pdf"));
 
     let cert_dl_idx = ci_yaml
         .find("name: verification-certificate-linux_artifact")

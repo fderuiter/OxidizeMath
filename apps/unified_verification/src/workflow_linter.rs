@@ -7,6 +7,11 @@ use std::path::Path;
 use std::path::PathBuf;
 use walkdir::WalkDir;
 
+/// Maximum permitted line count for any `.github/workflows/*.yml` file.
+pub const MAX_WORKFLOW_LINES: usize = 500;
+/// Maximum permitted line count for any individual inline `run:` script block.
+pub const MAX_RUN_SCRIPT_LINES: usize = 25;
+
 /// Loads configured job-level permission exceptions from `verification_whitelist.toml`.
 pub fn load_workflow_exceptions(path: Option<&Path>) -> Vec<JobPermissionException> {
     let resolved = path.map(Path::to_path_buf).or_else(find_whitelist_path);
@@ -268,6 +273,54 @@ pub fn validate_run_script_expressions(yaml: &Value) -> Result<(), String> {
     Ok(())
 }
 
+/// Enforces the 500-line ceiling on workflow YAML files.
+pub fn validate_workflow_line_count(content: &str) -> Result<(), String> {
+    let line_count = content.lines().count();
+    if line_count > MAX_WORKFLOW_LINES {
+        return Err(format!(
+            "Workflow exceeds the {MAX_WORKFLOW_LINES}-line ceiling ({line_count} lines); extract inline scripts into scripts/ci/ or composite actions."
+        ));
+    }
+    Ok(())
+}
+
+/// Enforces the 25-line ceiling on individual `run:` blocks across workflow jobs.
+pub fn validate_run_script_lengths(yaml: &Value) -> Result<(), String> {
+    let jobs = match yaml.get("jobs") {
+        Some(Value::Object(map)) => map,
+        Some(_) => return Err("Workflow 'jobs' block must be a mapping.".to_string()),
+        None => return Ok(()),
+    };
+
+    for (job_name, job_val) in jobs {
+        let Some(steps) = job_val
+            .as_object()
+            .and_then(|m| m.get("steps"))
+            .and_then(Value::as_array)
+        else {
+            continue;
+        };
+        for (idx, step) in steps.iter().enumerate() {
+            let Some(run_script) = step.get("run").and_then(Value::as_str) else {
+                continue;
+            };
+            let line_count = run_script.lines().count();
+            if line_count > MAX_RUN_SCRIPT_LINES {
+                let step_label = step
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .map(|n| format!("step '{n}'"))
+                    .unwrap_or_else(|| format!("step #{}", idx + 1));
+                return Err(format!(
+                    "Job '{job_name}' {step_label} inline 'run' script exceeds the {MAX_RUN_SCRIPT_LINES}-line ceiling ({line_count} lines); extract it into scripts/ci/."
+                ));
+            }
+        }
+    }
+
+    Ok(())
+}
+
 fn lint_workflow_file(
     path: &Path,
     repo_root: &Path,
@@ -306,11 +359,13 @@ fn lint_workflow_file(
         (false, _) => validate_action_pinning_with_exceptions(&yaml, repo_root, exceptions),
     };
     for check in [
+        validate_workflow_line_count(&content),
         perm_res,
         validate_concurrency_block(&yaml),
         validate_job_timeouts(&yaml),
         pin_res,
         validate_run_script_expressions(&yaml),
+        validate_run_script_lengths(&yaml),
     ] {
         if let Err(msg) = check {
             eprintln!("Error in {}: {}", path_str, msg);
@@ -392,5 +447,8 @@ mod policy_tests;
 #[cfg(test)]
 #[path = "workflow_linter/reusable_caller_tests.rs"]
 mod reusable_caller_tests;
+#[cfg(test)]
+#[path = "workflow_linter/size_tests.rs"]
+mod size_tests;
 #[cfg(test)]
 mod tests;
