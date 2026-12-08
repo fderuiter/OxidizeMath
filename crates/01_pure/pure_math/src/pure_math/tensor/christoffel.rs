@@ -38,7 +38,7 @@ use math_scalars::{
 /// // Define a 2D polar metric: g_{rr} = 1, g_{\theta\theta} = r^2, off-diagonals = 0
 /// let polar_metric = RiemannianMetric::new(|p: &DenseVector<f64>| {
 ///     let r = p[0];
-///     DenseMatrix::from_vec(2, 2, vec![
+///     DenseMatrix::from_row_slice(2, 2, &[
 ///         1.0, 0.0,
 ///         0.0, r * r,
 ///     ])
@@ -110,7 +110,7 @@ pub fn christoffel_symbols(
 }
 
 /// Computes the Christoffel symbols of the second kind $\Gamma^k_{ij}$ on stack-allocated
-/// [`StaticMat`] buffers without `DenseMatrix` heap allocations.
+/// [`math_scalars::StaticMat`] buffers without `DenseMatrix` heap allocations.
 ///
 /// Uses fixed-dimension [`StaticMetric`] central-difference evaluation so interactive geodesic,
 /// Paczyński-Wiita connection validation, and WebAssembly loops run with zero heap allocations.

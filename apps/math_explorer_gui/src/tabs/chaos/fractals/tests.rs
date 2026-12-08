@@ -303,7 +303,8 @@ fn write_pass_strip_png(path: &str, panel_w: usize, panel_h: usize, frames: &[Ve
             }
         }
     }
-    if let Ok(file) = std::fs::File::create(path) {
+    if let Ok(file) = std::fs::File::create(crate::test_isolation::unique_temp_artifact_path(path))
+    {
         let mut encoder = png::Encoder::new(file, out_w as u32, panel_h as u32);
         encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);

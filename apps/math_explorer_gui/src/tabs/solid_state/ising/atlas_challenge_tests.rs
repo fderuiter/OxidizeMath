@@ -163,9 +163,6 @@ fn test_ising_cartographer_zero_alloc_and_128x128_convergence() {
         spin: 1,
     }];
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let (acc, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
             let c1 = game_cart.evaluate_cell(1.25, -0.1);
             let c2 = ferro_cart.evaluate_cell(1.5, -1.0);

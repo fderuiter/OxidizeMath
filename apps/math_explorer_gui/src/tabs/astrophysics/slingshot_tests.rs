@@ -39,9 +39,6 @@ fn test_galactic_orbits_slingshot_1000_step_zero_alloc_audio_and_shaders() {
 
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let (calls, ops) = sim.step_inside_verified_engine();
         assert!(calls > 0 && ops > 100);
         let (acc, _) = VerifiedEngine::run_verified(|| {

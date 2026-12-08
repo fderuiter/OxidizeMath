@@ -489,16 +489,10 @@ fn draw_unit_pair_drags(ui: &mut egui::Ui, label: &str, x: &mut f64, y: &mut f64
     let mut changed = false;
     ui.horizontal(|ui| {
         ui.label(label);
-        changed |= attach_accessible_label(
-            ui.add(bounded_drag_value(x, 0.0..=1.0, 0.01)),
-            format!("{label} X"),
-        )
-        .changed();
-        changed |= attach_accessible_label(
-            ui.add(bounded_drag_value(y, 0.0..=1.0, 0.01)),
-            format!("{label} Y"),
-        )
-        .changed();
+        for (axis, val) in [("X", x), ("Y", y)] {
+            let r = ui.add(bounded_drag_value(val, 0.0..=1.0, 0.01));
+            changed |= attach_accessible_label(r, format!("{label} {axis}")).changed();
+        }
     });
     changed
 }

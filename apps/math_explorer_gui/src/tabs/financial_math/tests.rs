@@ -116,9 +116,15 @@ fn test_financial_math_workbenches_deferred_csv_json_png_svg_exports() {
             .expect("PNG exported");
         assert!(png.len() > 200);
         if id == "DerivativesRoughVolTool" {
-            let _ = std::fs::write("/tmp/derivatives_rough_vol_smile.png", png);
+            let _ = std::fs::write(
+                crate::test_isolation::unique_temp_artifact_path("derivatives_rough_vol_smile.png"),
+                png,
+            );
         } else if id == "YieldMicrostructureTool" {
-            let _ = std::fs::write("/tmp/yield_microstructure_curves.png", png);
+            let _ = std::fs::write(
+                crate::test_isolation::unique_temp_artifact_path("yield_microstructure_curves.png"),
+                png,
+            );
         }
 
         run_export_frame(&mut fw, ExportFormat::Svg);
@@ -152,7 +158,10 @@ fn test_market_devigger_renders_1x2_and_6way_simplex_guard_with_exports() {
         .clone()
         .expect("PNG exported");
     assert!(png.len() > 200);
-    let _ = std::fs::write("/tmp/market_devig_probabilities.png", &png);
+    let _ = std::fs::write(
+        crate::test_isolation::unique_temp_artifact_path("market_devig_probabilities.png"),
+        &png,
+    );
 
     let mut six_way = MarketDeviggingTool::default();
     six_way
@@ -202,7 +211,7 @@ fn test_market_execution_renders_all_four_modes_and_exports_figures() {
             .expect("execution PNG exported");
         assert!(png.len() > 200);
         if let Some(path) = out_png {
-            let _ = std::fs::write(path, &png);
+            let _ = std::fs::write(crate::test_isolation::unique_temp_artifact_path(path), &png);
         }
     }
 }

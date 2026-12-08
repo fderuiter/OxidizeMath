@@ -130,9 +130,6 @@ fn test_soft_clip_tanh_limiter_and_20ms_silence_ramp() {
 
 #[test]
 fn test_zero_alloc_1000_steps_frame_extraction_and_offline_pcm_synthesis() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let mut synth = OfflinePcmSynthesizer::new(44_100, 64);
     let _ = synth.set_muted_from_user_gesture(false);
     let factors: [(u64, u32); 3] = [(2, 2), (3, 1), (5, 2)];

@@ -62,7 +62,7 @@ pub fn covariance_ellipse_ring_points<const N: usize>(
 /// Computes isotropic or mid-slice 3D grid strides `(z_start, z_step, xy_step)` bounded by `cap`.
 ///
 /// # Mathematical Formulation
-/// Estimates isotropic stride $s = \lceil \sqrt[3]{(w h d) / \max(\text{cap}, 1)} \rceil$.
+/// Estimates isotropic stride $s = \lceil ((w h d) / \max(\text{cap}, 1))^{1/3} \rceil$.
 /// When $s \ge d$, collapses to the mid-plane $z_0 = \lfloor d / 2 \rfloor$ with 2D stride
 /// $s_{xy} = \lceil \sqrt{(w h) / \max(\text{cap}, 1)} \rceil$.
 ///

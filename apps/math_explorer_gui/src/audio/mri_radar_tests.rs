@@ -116,9 +116,6 @@ fn sample_zero_alloc_step_frame(
 
 #[test]
 fn test_zero_alloc_1000_steps_mri_kspace_and_radar_extractors_and_pcm() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let mut synth = OfflinePcmSynthesizer::new(44_100, 64);
     let _ = synth.set_muted_from_user_gesture(false);
     let pulse_cfg = RfPulseConfig {

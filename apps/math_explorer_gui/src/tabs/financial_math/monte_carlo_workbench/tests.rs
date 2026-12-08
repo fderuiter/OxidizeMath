@@ -43,9 +43,6 @@ fn test_workbench_zero_allocation_hot_recompute() {
     tool.recompute_in_place();
 
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             tool.seed = 77;
             tool.recompute_in_place();
@@ -101,10 +98,20 @@ fn test_workbench_exports_and_accesskit_canvas_labels() {
         assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
         match mode {
             WorkbenchViewMode::ErrorDecayLogPlot => {
-                let _ = std::fs::write("/tmp/monte_carlo_workbench_convergence.png", &png);
+                let _ = std::fs::write(
+                    crate::test_isolation::unique_temp_artifact_path(
+                        "monte_carlo_workbench_convergence.png",
+                    ),
+                    &png,
+                );
             }
             WorkbenchViewMode::BootstrapHistogram => {
-                let _ = std::fs::write("/tmp/monte_carlo_workbench_bootstrap.png", &png);
+                let _ = std::fs::write(
+                    crate::test_isolation::unique_temp_artifact_path(
+                        "monte_carlo_workbench_bootstrap.png",
+                    ),
+                    &png,
+                );
             }
             WorkbenchViewMode::SplitOverview => {}
         }

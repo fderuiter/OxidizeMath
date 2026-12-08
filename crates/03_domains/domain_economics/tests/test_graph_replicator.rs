@@ -3,7 +3,8 @@ use approx::assert_relative_eq;
 use domain_economics::economics::game_theory::evolutionary::{
     GraphReplicatorSystem, ReplicatorDynamics,
 };
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::{DenseMatrix, DenseVector};
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 
@@ -51,8 +52,9 @@ fn test_spatial_cooperators_survive_while_panmictic_defects() {
     spatial.mean_frequencies(&mut init_mean);
 
     // Well-mixed replicator from the exact same initial mean collapses cooperation toward 0
-    let panmictic = ReplicatorDynamics::new(payoff.clone()).unwrap();
-    let traj = panmictic.simulate(DVector::from_vec(init_mean.to_vec()), 15.0, 0.05);
+    let panmictic_payoff = DenseMatrix::from_row_slice(2, 2, &[3.0, 0.0, 4.2, 1.0]);
+    let panmictic = ReplicatorDynamics::new(panmictic_payoff).unwrap();
+    let traj = panmictic.simulate(DenseVector::from_vec(init_mean.to_vec()), 15.0, 0.05);
     let final_panmictic_c = traj.last().unwrap().1[0];
     assert!(final_panmictic_c < 0.05);
 

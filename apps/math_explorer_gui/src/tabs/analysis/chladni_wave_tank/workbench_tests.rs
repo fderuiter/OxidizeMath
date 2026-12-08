@@ -32,10 +32,6 @@ fn raw_key(key: Key) -> RawInput {
 
 #[test]
 fn test_chladni_workbench_1000_steps_verified_zero_alloc() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-
     let mut solver = Wave2DSolver::new_unit_square(16);
     solver.inject_gaussian_pulse(0.35, 0.45, 0.10, 0.9);
     let mut fft = SpectralAnalyzer2D::new(16, 16);
@@ -139,7 +135,7 @@ fn test_chladni_sculpt_rle_and_pickup_url_roundtrip_under_4kib() {
     use crate::app::MathExplorerApp;
     use crate::url_state::MAX_DECODED_URL_STATE_BYTES;
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     assert!(!ChladniWaveTankTool::default()
         .save_state()
         .unwrap()
@@ -252,9 +248,6 @@ fn focus_canvas_and_verify_meter(
 
 #[test]
 fn test_chladni_accesskit_sculpt_reticle_space_stamp_meter_and_tab_exit() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let mut tool = ChladniWaveTankTool::default();
     tool.sculpt.brush_kit.interaction_mode = BrushInteractionMode::Sculpt;
     tool.sculpt.brush_kit.mode = BrushMode::PotentialBarrier;

@@ -74,9 +74,6 @@ fn test_galactic_orbits_verified_zero_allocation_and_state_guard() {
     let mut sim = GalacticOrbitSimulator::default();
     let t0 = sim.system.elapsed_myr();
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let (calls, ops) = sim.step_inside_verified_engine();
         assert!(calls > 0);
         assert!(ops > 100);
@@ -111,9 +108,6 @@ fn test_black_hole_workbench_64_ray_verified_zero_alloc_and_benchmarks() {
     wb.cfg.ray_count = 64;
     wb.rebuild_bundle(0);
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let (calls, ops) = wb.step_inside_verified_engine();
         assert!(calls > 0 && ops > 100);
     }
@@ -134,9 +128,6 @@ fn test_relativistic_jet_lab_verified_zero_alloc_and_beaming_benchmarks() {
     assert!(lab.observables.li_ma_sigma > 5.0);
 
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let (calls, ops) = lab.recalculate_inside_verified_engine();
         assert!(calls > 0 && ops > 100);
     }
@@ -171,9 +162,6 @@ fn test_paczynski_wiita_isco_capture_rosetta_zero_alloc_and_doppler() {
     sim.rebuild_system(0);
 
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         for _ in 0..8 {
             let (calls, _ops) = sim.step_inside_verified_engine();
             assert!(calls > 0);
@@ -231,9 +219,6 @@ fn test_interactive_orbit_caustic_drag_and_nfw_vs_burkert_exports() {
     rc.cfg.relativity.enabled = true;
     rc.cfg.relativity.central_bh_rs_kpc = 0.20;
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             rc.recalculate_zero_alloc();
         });
@@ -291,9 +276,6 @@ fn test_astrophysics_mystery_halo_fit_zero_alloc_residuals_and_clamping() {
     assert!(tool.rmse_kms > 10.0 && tool.reduced_chi_sq > 10.0);
 
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             tool.cfg.halo_kind = HaloKindChoice::BurkertCore;
             tool.cfg.halo_log10_mass = 10.15;

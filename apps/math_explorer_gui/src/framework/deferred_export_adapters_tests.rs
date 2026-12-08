@@ -57,7 +57,10 @@ fn verify_visual_tool_figure_exports(id: &str, fw: &mut SimulationFramework, png
         "Expected >= 3 distinct colors in {id} PNG, got {}",
         colors.len()
     );
-    let _ = std::fs::write(png_out, &png);
+    let _ = std::fs::write(
+        crate::test_isolation::unique_temp_artifact_path(png_out),
+        &png,
+    );
 
     run_export_frame(fw, ExportFormat::Svg);
     assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);

@@ -103,9 +103,6 @@ fn test_all_six_tools_zero_allocation_hot_path_synthesis() {
     let _ = synth.set_muted_from_user_gesture(false);
     synth.set_master_volume(settings.gain);
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (peak, _metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         let frames = [
             spike
@@ -392,7 +389,7 @@ fn test_attractor_atlas_audio_revision_and_hh_paused_sync() {
 
 #[test]
 fn test_multi_pane_ws_url_roundtrip_preserves_acoustic_settings_muted() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut src = crate::app::MathExplorerApp::default();
     let chaos = src
         .tabs

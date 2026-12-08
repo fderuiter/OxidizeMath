@@ -45,16 +45,12 @@ fn test_custom_recurrence_smooth_coloring_zero_alloc_and_palette_variation() {
     viewer.math_input.set_expression("z^3 + c");
 
     let job = CompiledFractalJob::from_bar(&viewer.math_input);
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ((s0, s1), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         (
             job.smooth_escape_time(Complex::new(0.0, 0.0), Complex::new(0.1, 0.1), 80),
             job.smooth_escape_time(Complex::new(0.0, 0.0), Complex::new(2.0, 1.5), 80),
         )
     });
-    drop(_alloc_guard);
     assert!((s0 - 80.0).abs() < 1.0e-9);
     assert!(s1.is_finite() && s1 < 10.0);
 

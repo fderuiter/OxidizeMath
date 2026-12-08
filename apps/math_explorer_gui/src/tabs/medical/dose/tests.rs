@@ -35,9 +35,6 @@ use verified_engine::engine::VerifiedEngine;
 #[cfg(feature = "engineering")]
 #[test]
 fn test_all_six_radar_gating_sites_publish_link_bus_telemetry() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     clear_link_bus();
     let mut radar = RadarGatingTool::default();
     let _ = radar.arm_gating();
@@ -133,9 +130,6 @@ fn click_button_by_label(ctx: &egui::Context, tool: &mut dyn InteractiveTool, ne
 #[cfg(feature = "engineering")]
 #[test]
 fn test_coupled_4d_cough_sparing_and_zero_heap_allocations() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     clear_link_bus();
     let mut radar = RadarGatingTool::default();
     let _ = radar.arm_gating();
@@ -191,9 +185,6 @@ fn assert_coupled_4d_metrics(dose: &DoseCalculationTool) {
 
 #[test]
 fn test_single_pane_4d_cough_sparing_and_interlock_halt() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     clear_link_bus();
     let mut dose = DoseCalculationTool::default();
     dose.apply_oar_sparing_4d_preset();

@@ -125,9 +125,7 @@ fn focus_weierstrass_canvas(
 
 #[test]
 fn test_playground_canvas_accesskit_keyboard_and_step_simulation() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     crate::accessibility::clear_test_announcements();
 
     let ctx = egui::Context::default();
@@ -168,7 +166,10 @@ fn export_verification_pngs(mod_tool: &mut ModularInvariantsTool) {
     mod_tool.state.max_prime = 251;
     mod_tool.recompute();
     if let Ok(png) = egui_plot::export::export_custom_png(&mod_tool.export_datasets(), &opts) {
-        let _ = std::fs::write("/tmp/elliptic_hasse_weil_preview.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("elliptic_hasse_weil_preview.png"),
+            png,
+        );
     }
 
     mod_tool.state.view_mode = ModularPlotMode::ModularQSeriesBars;
@@ -176,7 +177,12 @@ fn export_verification_pngs(mod_tool: &mut ModularInvariantsTool) {
     mod_tool.state.q_precision = 14;
     mod_tool.recompute();
     if let Ok(png) = egui_plot::export::export_custom_png(&mod_tool.export_datasets(), &opts) {
-        let _ = std::fs::write("/tmp/elliptic_modular_qseries_preview.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(
+                "elliptic_modular_qseries_preview.png",
+            ),
+            png,
+        );
     }
 
     let mut play_tool = WeierstrassPlaygroundTool::default();
@@ -186,11 +192,17 @@ fn export_verification_pngs(mod_tool: &mut ModularInvariantsTool) {
     play_tool.state.scalar_k = 8;
     play_tool.rebuild_lattice();
     if let Ok(png) = egui_plot::export::export_custom_png(&play_tool.export_datasets(), &opts) {
-        let _ = std::fs::write("/tmp/elliptic_torus_orbit_preview.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("elliptic_torus_orbit_preview.png"),
+            png,
+        );
     }
     play_tool.state.field_mode = CurveFieldMode::Real;
     if let Ok(png) = egui_plot::export::export_custom_png(&play_tool.export_datasets(), &opts) {
-        let _ = std::fs::write("/tmp/elliptic_real_chord_preview.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("elliptic_real_chord_preview.png"),
+            png,
+        );
     }
 }
 

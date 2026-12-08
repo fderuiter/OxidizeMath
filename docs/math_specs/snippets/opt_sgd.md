@@ -17,12 +17,12 @@ Valid for positive learning rate $\eta > 0$ and finite parameter and gradient ve
 
 ```rust
 # use pure_math::__doctest_facade as math_explorer;
-use math_explorer::nalgebra::DVector;
+use math_explorer::math_scalars::DenseVector;
 use math_explorer::pure_math::analysis::optimization::{Optimizer, SGD};
 
 let mut sgd = SGD::new(0.1_f64);
-let mut params = DVector::from_vec(vec![2.0_f64, -1.0_f64]);
-let grads = DVector::from_vec(vec![0.5_f64, -0.25_f64]);
+let mut params = DenseVector::from_vec(vec![2.0_f64, -1.0_f64]);
+let grads = DenseVector::from_vec(vec![0.5_f64, -0.25_f64]);
 sgd.update_vector(0_u64, &mut params, &grads).unwrap();
 assert!((params[0] - 1.95).abs() < 1e-12);
 ```

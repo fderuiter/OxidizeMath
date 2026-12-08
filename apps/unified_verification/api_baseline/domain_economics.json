@@ -776,6 +776,9 @@
       "signature": "pub mod __doctest_facade { pub use engine_diffeq }"
     },
     {
+      "signature": "pub mod __doctest_facade { pub use engine_linalg :: nalgebra }"
+    },
+    {
       "signature": "pub mod __doctest_facade { pub use engine_linalg }"
     },
     {

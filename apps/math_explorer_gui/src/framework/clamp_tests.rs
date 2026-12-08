@@ -59,9 +59,7 @@ fn test_clamp_parameters_multistep_lorenz_restores_plots_and_stabilizes() {
     assert!(fw.inspect_runtime_state().is_err());
 
     {
-        let _g = crate::reflective_ui::tests::TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _g = crate::test_isolation::lock_telemetry_registry_test();
         assert_clamp_emits(
             |f| {
                 load_active(f, unstable);
@@ -87,7 +85,12 @@ fn test_clamp_parameters_multistep_lorenz_restores_plots_and_stabilizes() {
     let post_ds = fw.active_tool.as_ref().unwrap().export_datasets();
     assert!(inspect_datasets_for_divergence(&post_ds).is_ok());
     if let Ok(png) = egui_plot::export::export_custom_png(&post_ds, &Default::default()) {
-        let _ = std::fs::write("/tmp/clamp_parameters_lorenz_recovery.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(
+                "clamp_parameters_lorenz_recovery.png",
+            ),
+            png,
+        );
     }
 }
 
@@ -111,9 +114,7 @@ fn test_clamp_parameters_dispatches_domain_hooks_and_restores_datasets() {
     cera_fw.recovery.current_valid_plot_datasets = shared_ds(&plots);
     cera_fw.cache_valid_snapshot();
     {
-        let _g = crate::reflective_ui::tests::TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _g = crate::test_isolation::lock_telemetry_registry_test();
         assert_clamp_emits(
             |f| {
                 set_unstable_cera(f);
@@ -164,9 +165,7 @@ fn test_clamp_parameters_baseline_fallback_and_telemetry() {
     assert!(fw.select_tool_by_name("AttractorPlotter"));
     let baseline = fw.persistence.baseline_tool_state.clone().unwrap();
     let drifted = baseline.replace("\"sigma\":10.0", "\"sigma\":42.0");
-    let _g = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _g = crate::test_isolation::lock_telemetry_registry_test();
 
     assert_clamp_emits(
         |f| {

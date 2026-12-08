@@ -202,7 +202,7 @@ fn test_challenge_hud_wcag_contrast_reset_and_aria_across_themes() {
 
 #[test]
 fn test_stateless_challenge_urls_within_size_budget() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     for &(slug, challenge_id) in REQUIRED_CHALLENGES {
         let bare_hash = format!("#tab={slug}&challenge={challenge_id}");
         let parsed = parse_share_location(&bare_hash, "").unwrap().unwrap();
@@ -226,7 +226,7 @@ fn test_stateless_challenge_urls_within_size_budget() {
 
 #[test]
 fn test_tampered_challenge_url_clamps_locked_parameters() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = MathExplorerApp::default();
     app.apply_share_location_strings(
         "#tab=clinical_trials&challenge=pk_therapeutic_window",
@@ -394,7 +394,7 @@ fn solve_epi_challenge_on_tool(tool: &mut Box<dyn crate::framework::InteractiveT
 
 #[test]
 fn test_six_new_studio_challenges_start_unsolved_and_announce_aria_on_solve() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     for (domain, id) in [
         ("quantum", "quantum_barrier_50_split"),
         ("mri", "mri_kspace_radial_cs"),
@@ -463,7 +463,7 @@ fn assert_locked_field_clamped(
 #[test]
 fn test_tampered_locked_fields_clamped_across_five_studios() {
     use serde_json::{json, Value};
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let c = assert_locked_field_clamped;
     let (epi, hub, brg) = (
         "epidemiology",

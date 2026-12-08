@@ -47,9 +47,6 @@ fn test_morphogenesis_theory_bounds_and_four_regimes() {
 
     let cart = MorphogenesisCartographer::new(&theory, ("a", "b"), 0.1, 0.9, 1.0, 40.0, 0.002);
     let axes = cart.axes();
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         for sy in 0..32 {
             for sx in 0..32 {
@@ -183,9 +180,6 @@ fn test_hodgkin_huxley_regimes_and_zero_alloc() {
     });
     assert!(found_single, "phasic SingleSpike onset exists");
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         let c = cart.evaluate_cell(12.0, 120.0);
         assert!(wcag_contrast_on_black(cart.color_for_cell(c, true)) >= 3.0);
@@ -249,9 +243,6 @@ fn test_sir_final_size_regimes_contour_and_zero_alloc_128x128() {
     assert!(contour_label.contains("R₀ = 1") && pts.len() == 2);
 
     let axes = cart.axes();
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         for sy in 0..DEFAULT_ATLAS_SIDE {
             for sx in 0..DEFAULT_ATLAS_SIDE {
@@ -391,9 +382,6 @@ fn test_chaos_fractal_and_bifurcation_zero_alloc_wcag() {
     }
 
     let (fa, ba) = (f_c.axes(), b_c.axes());
-    let _g = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         for i in 0..16 {
             let (fx, fy) = fa.pixel_to_coords(i, i, 16, 16);
@@ -435,9 +423,6 @@ fn test_chaos_attractor_hopf_and_zero_alloc() {
     assert!(a_c.overlay_contour().expect("Hopf").1.len() >= 10);
     assert_eq!(a_c.evaluate_cell(10.0, 0.5).regime, 0);
     assert_eq!(a_c.evaluate_cell(10.0, 28.0).regime, 2);
-    let _g = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         let l_col = a_c.color_for_cell(a_c.evaluate_cell(10.0, 28.0), true);
         let c_col = c_c.color_for_cell(c_c.evaluate_cell(0.2, 0.2), true);

@@ -361,10 +361,6 @@ fn test_ring_enforces_2mib_cap_over_10000_steps_and_clears_on_reset() {
 #[cfg(feature = "biology")]
 #[test]
 fn test_zero_allocation_substep_replay_under_verified_engine() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-
     let (mut morpho, _) = make_morpho_runner(40, 40, 0.002, 50.0, 1e-4);
     let mut morpho_ring = CheckpointRing::new(16);
     morpho_ring.reset_and_seed(&morpho);
@@ -416,9 +412,6 @@ fn test_worst_case_k16_substep_replay_completes_within_slice_budget() {
 #[cfg(feature = "biology")]
 #[test]
 fn test_morphogenesis_gray_scott_k16_replay_substeps_and_zero_alloc() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (mut runner, ks) = make_gray_scott_runner(20, 20);
     assert_eq!(runner.get_steps_per_frame(), 1);
     assert_eq!(runner.running_substeps_per_tick(), 4);
@@ -462,9 +455,6 @@ fn test_morphogenesis_gray_scott_k16_replay_substeps_and_zero_alloc() {
 #[cfg(feature = "biology")]
 #[test]
 fn test_morphogenesis_masked_sculpt_k16_replay_and_zero_alloc() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (mut runner, _) = make_morpho_runner(20, 20, 0.002, 50.0, 2e-4);
     let mut ring = CheckpointRing::new(16);
     ring.reset_and_seed(&runner);

@@ -87,7 +87,7 @@ fn test_theme_apply_to_context_enforces_wcag_spacing_floors() {
 
 #[test]
 fn test_animated_slider_play_gear_and_slider_meet_24px_with_zero_overlap() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     for theme in ALL_THEMES {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
@@ -167,7 +167,7 @@ fn test_playback_and_history_mouse_24px_and_touch_44px_floors() {
 
 #[test]
 fn test_dual_and_quad_split_sashes_and_headers_meet_24px_zero_overlap_across_themes() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let layouts = [
         ViewportLayout::SplitHorizontal,
         ViewportLayout::SplitVertical,

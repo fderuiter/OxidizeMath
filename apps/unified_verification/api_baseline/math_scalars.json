@@ -291,6 +291,9 @@
       "signature": "impl < T : Copy > DenseMatrix < T > { pub fn fill (& mut self , _ : T) }"
     },
     {
+      "signature": "impl < T : Copy > DenseMatrix < T > { pub fn try_copy_from (& mut self , _ : & Self) -> Result < () , LinalgError > }"
+    },
+    {
       "signature": "impl < T : Copy > DenseVector < T > { pub fn copy_from (& mut self , _ : & Self) }"
     },
     {
@@ -298,6 +301,9 @@
     },
     {
       "signature": "impl < T : Copy > DenseVector < T > { pub fn rows (& self , _ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl < T : Copy > DenseVector < T > { pub fn try_copy_from (& mut self , _ : & Self) -> Result < () , LinalgError > }"
     },
     {
       "signature": "impl < T : RealField + Copy > DenseMatrix < T > { pub fn solve_linear (& self , _ : & DenseVector < T >) -> Option < DenseVector < T > > }"
@@ -310,6 +316,12 @@
     },
     {
       "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn tr_mul (& self , _ : & DenseVector < T >) -> DenseVector < T > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn try_row_dot (& self , _ : usize , _ : & DenseVector < T >) -> Result < T , LinalgError > }"
+    },
+    {
+      "signature": "impl < T : Ring + Copy > DenseMatrix < T > { pub fn try_tr_mul (& self , _ : & DenseVector < T >) -> Result < DenseVector < T > , LinalgError > }"
     }
   ],
   "math_scalars:src/dense/vector.rs": [

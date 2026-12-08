@@ -189,7 +189,7 @@ fn test_plot_brush_controller_hooks_and_bresenham_radii_1_to_8() {
 }
 
 fn assert_lbm_fairing_url() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = MathExplorerApp::default();
     let hash = "#tab=fluid_dynamics&challenge=lbm_low_drag_fairing";
     assert!(app.apply_share_location_strings(hash, "", None).unwrap());

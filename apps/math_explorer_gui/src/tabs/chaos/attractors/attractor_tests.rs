@@ -118,7 +118,10 @@ fn test_attractor_step_counting_and_divergence_metadata() {
     let datasets = plotter.export_datasets();
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/attractor_plotter_trajectory.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("attractor_plotter_trajectory.png"),
+            png_data,
+        );
     }
 
     // Force divergence during stepping
@@ -366,7 +369,12 @@ fn test_attractor_poisoned_lock_recovery() {
     let datasets = plotter.export_datasets();
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/poisoned_lock_recovery_attractor.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(
+                "poisoned_lock_recovery_attractor.png",
+            ),
+            png_data,
+        );
     }
 
     let ctx = egui::Context::default();

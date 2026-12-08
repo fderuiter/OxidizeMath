@@ -242,8 +242,8 @@ fn assert_rust_toolchain_pin_parity(root: &Path, ci_yaml: &Value) {
         }
     }
     assert_eq!(
-        toolchain_step_count, 6,
-        "Expected six dtolnay/rust-toolchain steps across ci.yml Rust jobs"
+        toolchain_step_count, 7,
+        "Expected seven dtolnay/rust-toolchain steps across ci.yml Rust jobs"
     );
 }
 
@@ -286,21 +286,22 @@ fn assert_ci_cache_scoping_and_seeding(ci_yaml: &Value) {
     assert_eq!(fm_cache["with"]["scope"].as_str(), Some("features-shared"));
     assert_eq!(
         fm_cache["with"]["restore-only"].as_str(),
-        Some("${{ matrix.feature != 'climate' }}")
+        Some("${{ matrix.feature != needs.detect-changes.outputs.cache_seed_feature }}")
     );
 
     let fm_steps = ci_yaml["jobs"]["feature-matrix"]["steps"]
         .as_array()
         .expect("feature-matrix must define steps");
     let has_all_features_seed = fm_steps.iter().any(|s| {
-        s.get("if").and_then(Value::as_str) == Some("matrix.feature == 'climate'")
+        s.get("if").and_then(Value::as_str)
+            == Some("matrix.feature == needs.detect-changes.outputs.cache_seed_feature")
             && s.get("run")
                 .and_then(Value::as_str)
                 .is_some_and(|r| r.contains("cargo test -p math_explorer --no-run --all-features"))
     });
     assert!(
         has_all_features_seed,
-        "climate writer leg in feature-matrix must run `cargo test -p math_explorer --no-run --all-features`"
+        "cache seed writer leg in feature-matrix must run `cargo test -p math_explorer --no-run --all-features`"
     );
 }
 

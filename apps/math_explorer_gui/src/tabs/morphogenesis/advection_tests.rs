@@ -119,9 +119,6 @@ fn test_coupled_wind_tunnel_50_steps_zero_heap_allocations() {
     assert_eq!(runner.checkpoint_stride(), None);
     runner.step();
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             for _ in 0..50 {
                 runner.step();

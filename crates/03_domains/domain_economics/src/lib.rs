@@ -41,6 +41,7 @@ pub mod __doctest_facade {
     };
     pub use engine_diffeq;
     pub use engine_linalg;
+    pub use engine_linalg::nalgebra;
     pub use engine_opt;
     pub use engine_pde;
 }

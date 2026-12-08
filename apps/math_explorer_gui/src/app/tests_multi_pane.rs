@@ -110,7 +110,7 @@ fn test_multi_pane_rect_calculation_quad_grid() {
 
 #[test]
 fn test_multi_pane_input_isolation() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -194,7 +194,7 @@ fn test_legacy_session_deserialization_defaults_to_single() {
 
 #[test]
 fn test_multi_pane_frame_rendering_split_horizontal() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -231,7 +231,7 @@ fn test_multi_pane_frame_rendering_split_horizontal() {
 
 #[test]
 fn test_multi_pane_frame_rendering_quad_grid() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -269,7 +269,7 @@ fn test_multi_pane_frame_rendering_quad_grid() {
 
 #[test]
 fn test_multi_pane_frame_rendering_split_vertical() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -304,7 +304,7 @@ fn test_multi_pane_frame_rendering_split_vertical() {
 
 #[test]
 fn test_quad_grid_selection_overrides_active_split_layout() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -406,13 +406,16 @@ fn generate_verification_screenshot(path: &str, _title: &str, labels: &[&str]) {
     }
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&comparison_datasets, &options) {
-        let _ = std::fs::write(path, png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(path),
+            png_data,
+        );
     }
 }
 
 #[test]
 fn test_lazy_secondary_slots_and_same_domain_quad_isolation() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();

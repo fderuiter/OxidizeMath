@@ -117,10 +117,6 @@ fn test_snapshot_manager_branching_and_state_roundtrip() {
 
 #[test]
 fn test_auction_cartographer_and_workspace_zero_allocations() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-
     let tool = MyersonAuctionTool::default();
     let theory = tool.theory_parameters();
     let dist =

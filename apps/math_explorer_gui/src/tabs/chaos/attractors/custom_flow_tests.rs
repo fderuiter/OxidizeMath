@@ -22,9 +22,6 @@ fn test_custom_3d_flow_worker_streaming_zero_alloc_and_roundtrip() {
     // Verify zero heap allocations inside CompiledFlowJob::rk4_step
     let job = CompiledFlowJob::from_bank(&plotter.flow_bank);
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let (state, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
             let mut s = Vector3::new(1.0, 0.5, -0.5);
             for _ in 0..50 {

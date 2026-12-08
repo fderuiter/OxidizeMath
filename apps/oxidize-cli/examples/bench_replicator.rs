@@ -1,8 +1,8 @@
 //! Example target for bench replicator.
 #![cfg_attr(not(target_arch = "wasm32"), allow(clippy::disallowed_methods))]
-use oxidizemath::nalgebra::{DMatrix, DVector};
 use oxidizemath::pure_math::analysis::ode::RungeKutta4;
 use oxidizemath::pure_math::game_theory::evolutionary::ReplicatorDynamics;
+use oxidizemath::{DenseMatrix as DMatrix, DenseVector as DVector};
 use std::time::Instant;
 
 fn main() {

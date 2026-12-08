@@ -13,7 +13,7 @@ fn write_restored_plot_png(path: &str, datasets: &[(String, Vec<[f64; 2]>)]) {
         })
         .collect();
     if let Ok(png) = egui_plot::export::export_custom_png(&decimated, &Default::default()) {
-        let _ = std::fs::write(path, png);
+        let _ = std::fs::write(crate::test_isolation::unique_temp_artifact_path(path), png);
     }
 }
 
@@ -104,7 +104,7 @@ fn assert_ode_url_restore_and_snapshot_revision_isolation(fw: &mut SimulationFra
 fn test_ode_200k_steps_15_runs_exports_url_under_4kib_and_1ms_and_skips_pin_sync() {
     use crate::web_io::PlatformInstant;
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ode = build_populated_ode_200k_with_15_runs();
     assert_eq!(ode.snapshot_manager.history_len(), 5);
     assert_eq!(ode.snapshot_manager.len(), 10);
@@ -229,7 +229,7 @@ fn assert_sir_url_restore_and_snapshot_revision_isolation(fw: &mut SimulationFra
 fn test_sir_15_runs_exports_url_under_4kib_and_1ms_and_skips_pin_sync() {
     use crate::web_io::PlatformInstant;
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let sir = build_populated_sir_with_15_runs();
     assert_eq!(sir.snapshot_manager.history_len(), 5);
     assert_eq!(sir.snapshot_manager.len(), 10);
@@ -335,7 +335,7 @@ mod full_app_tests {
 
     #[test]
     fn test_untracked_navigation_skips_url_sync_and_schedules_no_repaints() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        crate::test_isolation::reset_thread_local_gui_mocks();
         let ctx = egui::Context::default();
         let mut frame = eframe::Frame::_new_kittest();
         let mut app = MathExplorerApp::default();
@@ -396,7 +396,7 @@ mod full_app_tests {
 
     #[test]
     fn test_fractal_viewer_scroll_zoom_flushes_after_300ms_debounce() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        crate::test_isolation::reset_thread_local_gui_mocks();
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let mut frame = eframe::Frame::_new_kittest();

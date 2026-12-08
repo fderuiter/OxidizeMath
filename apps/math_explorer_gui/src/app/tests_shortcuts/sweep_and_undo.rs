@@ -152,7 +152,7 @@ fn seed_ode_history(
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_ode_60_frame_sweep_coalesces_workspace_undo_and_trace_runs() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -224,7 +224,7 @@ fn parse_bifurcation_bounds_from_framework_json(fw_json: &str) -> (f64, f64) {
 #[cfg(feature = "physics")]
 #[test]
 fn test_bifurcation_60_frame_sweep_updates_save_state_json_and_secondary_slot() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -311,7 +311,7 @@ fn assert_file_shortcuts_stripped(ctx: &egui::Context, mods: egui::Modifiers) {
 
 #[test]
 fn test_single_layout_ctrl_z_and_ctrl_y_across_all_explorer_tabs_and_strip_shortcuts() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -385,7 +385,7 @@ fn insert_node_in_pane(app: &mut MathExplorerApp, pane_idx: usize) {
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_graph_editor_mixing_edit_menu_sidebar_buttons_and_ctrl_z_preserves_stacks() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -427,7 +427,7 @@ fn test_graph_editor_mixing_edit_menu_sidebar_buttons_and_ctrl_z_preserves_stack
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_ctrl_z_in_split_and_quad_layouts_undoes_one_edit_in_focused_pane() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mods = shortcut_mods();
 
     for (layout, target_pane) in [
@@ -463,7 +463,7 @@ fn test_ctrl_z_in_split_and_quad_layouts_undoes_one_edit_in_focused_pane() {
 #[cfg(feature = "physics")]
 #[test]
 fn test_continuous_physics_trajectories_excluded_from_undo_history() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();

@@ -160,7 +160,7 @@ fn test_has_workspace_header_strips_comments_and_matches_tables() {
 
 #[test]
 fn test_spoofed_cargo_toml_comments_outside_workspace_fail_closed() {
-    let _mutex = crate::reflective_ui::tests::lock_test_mutex();
+    let _mutex = lock_traceability_cwd_test();
     let _cwd_guard = CwdRestoreGuard::capture();
 
     let pid = std::process::id();
@@ -188,7 +188,7 @@ fn test_spoofed_cargo_toml_comments_outside_workspace_fail_closed() {
 
 #[test]
 fn test_join_relative_segments_normalizes_separators_on_canonical_root() {
-    let _mutex = crate::reflective_ui::tests::lock_test_mutex();
+    let _mutex = lock_traceability_cwd_test();
     let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
     let ci_path = TraceabilityTab::join_relative_segments(&ws_root, ".github/workflows/ci.yml");
     assert!(ci_path.canonicalize().is_ok());

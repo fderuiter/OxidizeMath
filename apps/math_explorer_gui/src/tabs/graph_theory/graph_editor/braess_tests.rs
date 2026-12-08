@@ -56,9 +56,6 @@ fn test_frank_wolfe_zero_heap_allocations_under_verified_allocator() {
     .unwrap();
 
     let summary = {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let (res, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
             solve_wardrop_in_place(
                 &mut tool.braess.scratch,

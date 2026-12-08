@@ -127,7 +127,7 @@ fn test_url_sync_writes_zero_patient_rows_for_40_and_250_patient_clinical_cohort
     use crate::tabs::clinical_trials::win_ratio::WinRatioStressTesterTool;
     use crate::tabs::clinical_trials::win_ratio_workbench::WinRatioWorkbenchTool;
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     for n_patients in [40usize, 250usize] {
         let mut fw = SimulationFramework::new("clinical_trials");
         assert!(fw.select_tool_by_name("SurvivalAnalysisTool"));

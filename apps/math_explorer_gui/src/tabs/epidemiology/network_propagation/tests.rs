@@ -28,9 +28,6 @@ fn test_zero_allocation_step_under_verified_allocator_in_gui() {
         .unwrap();
     assert_eq!(tool.toggle_node_vaccination(target), Ok(true));
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         let _ = compute_network_analytics(&tool.model);
         tool.model.step_with_rng(&mut tool.rng);
@@ -112,7 +109,7 @@ fn test_try_load_state_rejects_invalid_payloads_atomically() {
 
 #[test]
 fn test_seeded_interventions_url_state_roundtrip() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut source_app = MathExplorerApp::default();
     let epi_idx = source_app
         .tabs
@@ -398,9 +395,6 @@ fn test_epi_challenges_lockstep_zero_alloc_twin_and_budget_clamping() {
             CHALLENGE_EPI_BUDGET,
         );
         {
-            let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-                .lock()
-                .unwrap_or_else(|e| e.into_inner());
             verified_engine::engine::VerifiedEngine::run_verified(|| {
                 for _ in 0..90 {
                     tool.step_models_lockstep();

@@ -171,9 +171,6 @@ fn test_sir_epidemic_peak_and_logistic_fit_r2() {
 
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             let pk = metrics::compute_epidemic_peak(&tool.i_points);
             assert!(pk.is_some());

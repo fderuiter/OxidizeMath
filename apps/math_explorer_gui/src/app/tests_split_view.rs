@@ -126,7 +126,7 @@ fn test_split_view_session_save_and_restore() {
 
 #[test]
 fn test_split_view_undo_redo_persistence() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
 
@@ -157,7 +157,7 @@ fn test_split_view_undo_redo_persistence() {
 
 #[test]
 fn test_dual_pane_rendering_horizontal() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -188,7 +188,7 @@ fn test_dual_pane_rendering_horizontal() {
 
 #[test]
 fn test_dual_pane_rendering_vertical() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -241,7 +241,10 @@ fn test_generate_split_view_screenshots() {
         ),
     ];
     if let Ok(png) = egui_plot::export::export_custom_png(&datasets_h, &options) {
-        let _ = std::fs::write("/tmp/dual_pane_split_horizontal.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("dual_pane_split_horizontal.png"),
+            png,
+        );
     }
 
     let datasets_v = vec![
@@ -265,13 +268,16 @@ fn test_generate_split_view_screenshots() {
         ),
     ];
     if let Ok(png) = egui_plot::export::export_custom_png(&datasets_v, &options) {
-        let _ = std::fs::write("/tmp/dual_pane_split_vertical.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("dual_pane_split_vertical.png"),
+            png,
+        );
     }
 }
 
 #[cfg(any(feature = "epidemiology", feature = "pure_math"))]
 fn run_split_frames(ctx: &egui::Context, app: &mut MathExplorerApp, frames: usize) {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut frame = eframe::Frame::_new_kittest();
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 800.0));
     for _ in 0..frames {
@@ -404,7 +410,12 @@ fn test_same_domain_per_pane_sir_dataset_exports() {
         ),
     ];
     if let Ok(png) = egui_plot::export::export_custom_png(&combined, &Default::default()) {
-        let _ = std::fs::write("/tmp/same_domain_split_sir_comparison.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(
+                "same_domain_split_sir_comparison.png",
+            ),
+            png,
+        );
     }
 }
 

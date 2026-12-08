@@ -183,7 +183,7 @@ fn test_generate_attention_heatmap_screenshots() {
                 }
             }
         }
-        let _ = std::fs::write(path, data);
+        let _ = std::fs::write(crate::test_isolation::unique_temp_artifact_path(path), data);
     }
 
     write_ppm(

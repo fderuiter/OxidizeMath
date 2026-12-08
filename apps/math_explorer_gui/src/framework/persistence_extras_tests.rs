@@ -245,7 +245,9 @@ fn test_contextual_undo_redo_labels_and_restored_status_chip_render() {
 
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let out = std::path::PathBuf::from("/tmp/undo_redo_challenge_atlas_preview.png");
+        let out = crate::test_isolation::unique_temp_artifact_path(
+            "undo_redo_challenge_atlas_preview.png",
+        );
         crate::test_rasterizer::render_ui_to_png(
             crate::app::ThemeMode::Dark,
             [960, 120],

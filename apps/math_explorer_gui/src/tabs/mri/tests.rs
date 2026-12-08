@@ -57,9 +57,6 @@ fn test_mri_worker_simulation_step_and_zero_allocation() {
     }));
     let mut runner = MriRunner::new(Arc::clone(&params), Vector3::new(1.0, 0.0, 0.0), 1.0);
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             runner.step();
         });
@@ -429,7 +426,7 @@ fn test_mri_workspace_undo_mws_and_figure_export() {
         },
     );
     let _ = std::fs::write(
-        "/tmp/mri_bloch_precession.png",
+        crate::test_isolation::unique_temp_artifact_path("mri_bloch_precession.png"),
         tab.framework
             .export_queue
             .last_exported_bytes

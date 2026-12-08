@@ -177,7 +177,7 @@ mod tests {
 
     #[test]
     fn test_optimization_tab_autodiscovery_and_all_four_tools() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        crate::test_isolation::reset_thread_local_gui_mocks();
         let app = MathExplorerApp::default();
         let tab = app
             .tabs
@@ -201,7 +201,7 @@ mod tests {
 
     #[test]
     fn test_optimization_solvers_and_three_theme_rendering() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        crate::test_isolation::reset_thread_local_gui_mocks();
         let lp = lp_tool::LpSimplexTool::default();
         assert_eq!(lp.metrics().status, LpStatus::Optimal);
         assert!(lp.metrics().pivot_path.len() >= 2);

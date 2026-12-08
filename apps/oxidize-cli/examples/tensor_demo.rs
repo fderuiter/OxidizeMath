@@ -1,6 +1,6 @@
 //! Example target for tensor demo.
-use oxidizemath::nalgebra::{DMatrix, DVector};
 use oxidizemath::pure_math::tensor::{RiemannianMetric, christoffel_symbols};
+use oxidizemath::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 fn main() {
     // Metric for a 2D sphere (Radius = 1.0)
@@ -8,7 +8,7 @@ fn main() {
         let theta = p[0];
         let g11 = 1.0;
         let g22 = theta.sin().powi(2);
-        DMatrix::from_vec(2, 2, vec![g11, 0.0, 0.0, g22])
+        DMatrix::from_row_slice(2, 2, &[g11, 0.0, 0.0, g22])
     });
 
     // Compute symbols at theta = 45 degrees

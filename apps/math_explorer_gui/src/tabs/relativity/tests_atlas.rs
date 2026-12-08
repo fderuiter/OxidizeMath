@@ -34,9 +34,6 @@ fn relativity_atlas_converges_zero_alloc_under_verified_allocator() {
     }));
     let mut runner = AtlasRunner::new(shared, latest_gen);
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             for _ in 0..64 {
                 runner.step();
@@ -136,7 +133,7 @@ fn relativity_atlas_canvas_click_updates_state_and_syncs_url_fragment() {
     use crate::url_state::{UrlSyncController, URL_SYNC_DEBOUNCE_MS};
     use eframe::App as _;
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut frame = eframe::Frame::_new_kittest();

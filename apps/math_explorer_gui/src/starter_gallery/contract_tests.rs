@@ -184,9 +184,7 @@ fn test_all_52_tools_reject_unknown_fields_and_wrong_domain() {
 
 #[test]
 fn test_failed_card_launch_surfaces_toast_and_preset_serialization_telemetry() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::test_isolation::lock_telemetry_registry_test();
     let _ = global_registry().try_recv_all();
 
     let mut framework = SimulationFramework::new("analysis");

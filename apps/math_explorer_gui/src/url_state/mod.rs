@@ -4,6 +4,8 @@
 
 mod base64url;
 mod browser;
+#[cfg(test)]
+pub(crate) use browser::reset_browser_mocks_for_test;
 mod codec;
 mod history_bridge;
 pub(crate) mod json_validator;

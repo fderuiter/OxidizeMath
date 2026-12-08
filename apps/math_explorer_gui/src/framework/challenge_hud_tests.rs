@@ -58,9 +58,7 @@ fn test_compiled_goal_predicate_ast_eval_depth_finite_and_latency() {
 
 #[test]
 fn test_kelly_challenge_completes_and_announces_once_via_live_region() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let challenge =
         find_challenge_by_id("kelly_ruin_trap", Some("financial_math")).expect("kelly challenge");
@@ -90,9 +88,7 @@ fn test_kelly_challenge_completes_and_announces_once_via_live_region() {
 
 #[test]
 fn test_story_transitions_announce_each_step_once_and_pause_on_diverged() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let story =
         find_story_by_id("dalembert_to_kutta_lift", Some("fluid_dynamics")).expect("lift story");
@@ -141,7 +137,7 @@ fn test_story_transitions_announce_each_step_once_and_pause_on_diverged() {
 
 #[test]
 fn test_url_hydration_for_challenge_and_story_and_unknown_id_warning_toast() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = crate::app::MathExplorerApp::default();
     let ctx = egui::Context::default();
     let ok = app

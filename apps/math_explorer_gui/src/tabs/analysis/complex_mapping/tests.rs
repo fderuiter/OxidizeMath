@@ -145,9 +145,7 @@ fn collect_rendered_texts(shapes: &[egui::epaint::Shape], out: &mut Vec<String>)
 
 #[test]
 fn test_custom_complex_mapping_unbound_c_renders_scope_error_and_undefined_metrics() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut tool = ComplexMappingTool {
         function: MappingFunction::Custom,
         ..Default::default()
@@ -206,9 +204,7 @@ fn run_tool_frame(ctx: &egui::Context, tool: &mut ComplexMappingTool, raw: egui:
 
 #[test]
 fn test_conformal_cache_reuse_invalidation_and_invalid_bounds_clearing() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut tool = ComplexMappingTool::default();
     let ctx = egui::Context::default();
     run_tool_frame(&ctx, &mut tool, hover_frame_input(egui::pos2(300.0, 300.0)));
@@ -424,9 +420,7 @@ fn dispatch_framework_export(
 fn test_finite_state_guard_and_disjoint_contour_exports_png_svg_gif_csv() {
     use crate::framework::{ExportFormat, SimulationFramework};
 
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut pole_tool = ComplexMappingTool {
         function: MappingFunction::Custom,
         grid_density: 5,

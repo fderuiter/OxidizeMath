@@ -103,7 +103,7 @@ fn test_forced_colors_document_metadata_preserves_light_canvas() {
 
 #[test]
 fn test_immediate_storage_writes_on_switch_undo_redo_and_session_open() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -159,7 +159,7 @@ fn test_immediate_storage_writes_on_switch_undo_redo_and_session_open() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn test_high_contrast_light_renders_wcag_showcase_png() {
-    let out = std::path::PathBuf::from("/tmp/high_contrast_light_preview.png");
+    let out = crate::test_isolation::unique_temp_artifact_path("high_contrast_light_preview.png");
     crate::test_rasterizer::render_ui_to_png(
         ThemeMode::HighContrastLight,
         [1120, 680],

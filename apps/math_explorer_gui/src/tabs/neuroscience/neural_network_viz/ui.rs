@@ -232,9 +232,6 @@ mod tests {
     fn test_neural_network_viz_zero_alloc_1000_steps_under_verified_allocator() {
         let mut tool = NeuralNetworkVizTool::default();
         {
-            let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-                .lock()
-                .unwrap_or_else(|e| e.into_inner());
             let (v0, _metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
                 for _ in 0..1_000 {
                     tool.step();
@@ -259,9 +256,6 @@ mod tests {
             Some("Clamped 40 -> 32 neurons")
         );
 
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let (v0_clamped, _metrics) = verified_engine::engine::VerifiedEngine::run_verified(|| {
             for _ in 0..1_000 {
                 tool.step();

@@ -2,7 +2,7 @@
 use oxidizemath::climate::cera::Cera;
 use oxidizemath::climate::config::CeraConfig;
 use oxidizemath::climate::training::CeraTrainer;
-use oxidizemath::nalgebra::DMatrix;
+use oxidizemath::engine_linalg::nalgebra::DMatrix;
 use oxidizemath::rand::Rng;
 use oxidizemath::rng::OxidizeRng;
 

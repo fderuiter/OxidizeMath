@@ -53,9 +53,6 @@ fn verify_cartographer_zero_alloc_and_wcag(cart: &dyn RegimeCartographer) {
     for (_, swatch) in cart.legend_entries(true) {
         assert!(wcag_contrast_on_black(swatch) >= 3.0);
     }
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         for sy in 0..24 {
             for sx in 0..24 {
@@ -310,14 +307,10 @@ fn test_parrondo_9_state_stack_solver_parity_zero_alloc_and_wedge_teleport() {
             let sched = ParrondoSchedule::parse(sched_txt).expect("valid schedule");
             let params = ParrondoParams::new(m, 0.5, 0.1, 0.75, 0.005).expect("valid params");
             let exact = solve_parrondo_ratchet(&params, &sched).expect("exact solver");
-            let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-                .lock()
-                .unwrap_or_else(|e| e.into_inner());
             let (stack, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
                 solve_parrondo_ratchet_stack(m, 0.5, 0.1, 0.75, 0.005, sched.steps())
                     .expect("stack solver")
             });
-            drop(_guard);
             assert!((stack.gain_a - exact.gain_a).abs() < 1e-9);
             assert!((stack.gain_b - exact.gain_b).abs() < 1e-9);
             assert!((stack.gain_mix - exact.gain_mix).abs() < 1e-9);

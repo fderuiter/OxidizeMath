@@ -99,9 +99,6 @@ fn test_f_030_overbetting_divergence_callout_and_zero_allocation() {
     // Warm up once, then verify zero heap allocations under VerifiedAllocator.
     lab.evaluate_in_place(100.0, &p, &o, 200, 0);
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             lab.evaluate_in_place(100.0, &p, &o, 200, 1);
         });
@@ -185,9 +182,6 @@ fn test_push_quarter_line_and_slate_bankroll_models_and_zero_alloc_push_ensemble
     let dc = DrawdownConstraint::new(0.70, 0.10).unwrap();
     lab.evaluate_push_and_drawdown_in_place(1000.0, &pw, Some(&dc), 120, 0);
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             lab.evaluate_push_and_drawdown_in_place(1000.0, &pw, Some(&dc), 120, 2);
         });
@@ -205,9 +199,6 @@ fn test_full_kelly_50pct_drawdown_risk_and_half_kelly_reduction() {
 
     lab.evaluate_in_place(100.0, &p, &o, 200, 0);
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             lab.evaluate_in_place(100.0, &p, &o, 200, 0);
         });

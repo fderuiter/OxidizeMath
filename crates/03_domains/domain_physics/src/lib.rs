@@ -29,6 +29,7 @@ pub mod __doctest_facade {
         num_complex, petgraph, poi, primitives, pure_math, qmc, rand, registry, rng, series,
         wigner,
     };
+    pub use engine_linalg::nalgebra;
     pub use engine_opt::fit;
 }
 

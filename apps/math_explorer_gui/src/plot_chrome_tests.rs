@@ -66,7 +66,7 @@ fn assert_no_2d_plot_chrome(tool: &mut dyn crate::framework::InteractiveTool, to
 #[test]
 #[cfg(all(feature = "physics", feature = "pure_math", feature = "ai"))]
 fn test_all_6_plot_3d_viewport_tools_hide_2d_plot_chrome() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let expected_3d_ids = [
         "AttractorPlotter",
         "CrystalViewer",
@@ -124,7 +124,7 @@ fn assert_output_zero_legend_button_overlap(out: &egui::FullOutput, context_name
 
 #[test]
 fn test_all_registered_tools_zero_legend_button_overlap() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     for meta in inventory::iter::<ToolMetadata> {
         let mut tool = (meta.build)();
         let ctx = egui::Context::default();
@@ -137,7 +137,7 @@ fn test_all_registered_tools_zero_legend_button_overlap() {
 
 #[test]
 fn test_all_app_tabs_zero_legend_button_overlap() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
     for idx in 0..app.tabs.len() {

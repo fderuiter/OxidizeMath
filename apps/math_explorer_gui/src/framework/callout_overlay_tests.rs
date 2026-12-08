@@ -181,6 +181,9 @@ fn test_generate_callout_screenshot() {
     ];
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png) = egui_plot::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/ode_callout_pipeline.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("ode_callout_pipeline.png"),
+            png,
+        );
     }
 }

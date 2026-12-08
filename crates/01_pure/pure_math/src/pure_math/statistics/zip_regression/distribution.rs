@@ -383,12 +383,12 @@ mod tests {
 
         // Verify ZipRegression::log_likelihood stays finite on extreme counts.
         let counts = vec![Count::new(0), Count::new(1000)];
-        let x = nalgebra::DMatrix::from_element(2, 1, 1.0);
-        let z = nalgebra::DMatrix::from_element(2, 1, 1.0);
+        let x = math_scalars::DenseMatrix::from_element(2, 1, 1.0);
+        let z = math_scalars::DenseMatrix::from_element(2, 1, 1.0);
         let model = super::super::regression::ZipRegression::new(counts, x, z).unwrap();
         let ll = model.log_likelihood(
-            &nalgebra::DVector::from_vec(vec![0.0]),
-            &nalgebra::DVector::from_vec(vec![-1.0]),
+            &math_scalars::DenseVector::from_vec(vec![0.0]),
+            &math_scalars::DenseVector::from_vec(vec![-1.0]),
         );
         assert!(ll.is_finite());
         assert!(ll < -1000.0);

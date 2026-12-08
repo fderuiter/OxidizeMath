@@ -329,9 +329,6 @@ fn ising_and_unified_runner_step_with_zero_heap_allocations() {
     ring.reset_and_seed(&unified);
     unified.step();
 
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         ising.step_sliced(Some(Duration::from_millis(2)));
         ring.record_active_params(&unified);

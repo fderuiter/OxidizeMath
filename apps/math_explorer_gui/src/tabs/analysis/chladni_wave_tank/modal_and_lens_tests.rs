@@ -220,7 +220,7 @@ fn verify_refractive_syntax_guard_and_sub_unity_courant() {
 
 #[test]
 fn test_sixteen_custom_clamps_byte_budget_and_formula_url_roundtrip() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut tool = ChladniWaveTankTool::default();
     tool.state.custom_clamps = (0..16)
         .map(|i| [0.1 + 0.05 * ((i % 8) as f64), 0.2 + 0.1 * ((i / 2) as f64)])
@@ -282,7 +282,7 @@ fn test_sixteen_custom_clamps_byte_budget_and_formula_url_roundtrip() {
 
 #[test]
 fn test_observables_story_tour_and_goal_challenges_complete_in_hud() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = Context::default();
 
     let story = find_story_by_id("chladni_resonance_and_metamaterial_tour", Some("analysis"))

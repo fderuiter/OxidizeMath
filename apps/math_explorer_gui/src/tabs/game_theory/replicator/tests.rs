@@ -263,7 +263,10 @@ fn test_replicator_loader_and_url_preset_reject_invalid_configs_without_mutating
     let ds = framework.active_tool.as_ref().unwrap().export_datasets();
     let opts = egui_plot::export::ExportOptions::default();
     if let Ok(png) = egui_plot::export::export_custom_png(&ds, &opts) {
-        let _ = std::fs::write("/tmp/replicator_bounded_trajectory.png", png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("replicator_bounded_trajectory.png"),
+            png,
+        );
     }
 }
 

@@ -68,7 +68,7 @@ fn configure_sir_or_first_framework_tab(app: &mut MathExplorerApp) -> Option<(us
 
 #[test]
 fn test_duplicate_focused_pane_shortcut_clones_tool_and_registers_command() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let Some((src_idx, expected_state)) = configure_sir_or_first_framework_tab(&mut app) else {
@@ -132,7 +132,7 @@ fn test_initial_split_and_quad_clone_primary_simulation_state() {
 
 #[test]
 fn test_ctrl_z_restores_pre_clone_layout_and_persists_sync_toggles() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let Some((src_idx, _)) = configure_sir_or_first_framework_tab(&mut app) else {
@@ -168,7 +168,7 @@ fn test_ctrl_z_restores_pre_clone_layout_and_persists_sync_toggles() {
 
 #[test]
 fn test_session_envelope_recovery_and_undo_preserve_comparison_sync_toggles() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let _ = app.duplicate_focused_pane(Some(&ctx));
@@ -243,7 +243,7 @@ fn collect_shape_texts(
 
 #[test]
 fn test_multi_pane_sir_linked_plot_axes_share_union_y_bounds() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let Some(epi_idx) = app.tabs.iter().position(|t| t.name() == "Epidemiology") else {
@@ -296,7 +296,7 @@ fn test_multi_pane_sir_linked_plot_axes_share_union_y_bounds() {
 #[cfg(feature = "epidemiology")]
 #[test]
 fn test_multi_pane_network_propagation_sync_playback_lockstep_period_key() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let epi_idx = app
@@ -393,7 +393,7 @@ fn run_dual_sync_transport_frame(
 
 #[test]
 fn test_sync_playback_steps_and_toggles_dual_transports_in_lockstep() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_layout(ViewportLayout::SplitHorizontal);
@@ -435,7 +435,7 @@ fn find_shape_galley(shape: &egui::epaint::Shape, needle: &str) -> Option<egui::
 
 #[test]
 fn test_pane_header_duplicate_button_and_sync_flyout_controls() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     if app.tabs.len() < 2 {

@@ -111,7 +111,7 @@ mod tests {
 
     #[test]
     fn test_paradox_lab_autodiscovery_and_tool_selection() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        crate::test_isolation::reset_thread_local_gui_mocks();
         let app = MathExplorerApp::default();
         let tab = app
             .tabs
@@ -132,7 +132,7 @@ mod tests {
 
     #[test]
     fn test_parrondo_capital_and_history_drift_convergence() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        crate::test_isolation::reset_thread_local_gui_mocks();
         for variant in [
             ParrondoVariant::CapitalDependent,
             ParrondoVariant::HistoryDependent,
@@ -150,7 +150,7 @@ mod tests {
 
     #[test]
     fn test_parrondo_and_braess_zero_alloc_under_verified_engine() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        crate::test_isolation::reset_thread_local_gui_mocks();
         let mut parrondo = ParrondoParadoxTool::default();
         parrondo.prepare_stepping();
         let mut braess = BraessNetworkParadoxTool::default();
@@ -165,7 +165,7 @@ mod tests {
 
     #[test]
     fn test_braess_latency_nash_fixed_point_and_mfg_cfl() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        crate::test_isolation::reset_thread_local_gui_mocks();
         let mut tool = BraessNetworkParadoxTool::default();
         let open_m = tool.metrics();
         assert!((open_m.wardrop_latency - 2.0).abs() < 1e-6);
@@ -182,7 +182,7 @@ mod tests {
 
     #[test]
     fn test_paradox_lab_renders_across_all_three_themes() {
-        let _guard = crate::reflective_ui::tests::lock_test_mutex();
+        crate::test_isolation::reset_thread_local_gui_mocks();
         let ctx = egui::Context::default();
         let mut frame = eframe::Frame::_new_kittest();
         let mut app = MathExplorerApp::default();

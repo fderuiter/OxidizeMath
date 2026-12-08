@@ -148,7 +148,7 @@ fn pane0_tool_state_json(app: &MathExplorerApp) -> String {
 #[test]
 #[cfg(all(feature = "pure_math", feature = "ai"))]
 fn test_typing_in_pane_0_while_hovering_pane_1_or_pointer_gone_isolates_keys_and_clipboard() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1024.0, 768.0));
@@ -214,7 +214,7 @@ fn test_typing_in_pane_0_while_hovering_pane_1_or_pointer_gone_isolates_keys_and
 #[test]
 #[cfg(all(feature = "pure_math", feature = "ai"))]
 fn test_switching_focused_pane_surrenders_stale_widget_focus_in_inactive_pane() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1024.0, 768.0));
@@ -255,7 +255,7 @@ fn test_switching_focused_pane_surrenders_stale_widget_focus_in_inactive_pane() 
 
 #[test]
 fn test_f6_and_shift_f6_cycle_focused_pane_with_pointer_none_and_announce_aria() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1024.0, 768.0));
     let mut app = MathExplorerApp::default();

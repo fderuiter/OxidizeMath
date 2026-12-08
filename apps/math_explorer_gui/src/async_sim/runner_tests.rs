@@ -82,7 +82,10 @@ fn test_morphogenesis_runner_offload() {
     )];
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/morphogenesis_sim.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("morphogenesis_sim.png"),
+            png_data,
+        );
     }
 }
 
@@ -123,7 +126,10 @@ fn test_reward_plots_runner_batch_training() {
     let datasets = vec![("Episode Reward".to_string(), points)];
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/reward_plots_training.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("reward_plots_training.png"),
+            png_data,
+        );
     }
 
     // Reset agent
@@ -201,7 +207,10 @@ fn test_ising_runner_offload() {
     )];
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/ising_simulation.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("ising_simulation.png"),
+            png_data,
+        );
     }
 }
 
@@ -253,7 +262,10 @@ fn test_mri_runner_offload() {
     let datasets = vec![("MRI Transverse Decay Mx".to_string(), points)];
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/mri_simulation.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path("mri_simulation.png"),
+            png_data,
+        );
     }
 }
 

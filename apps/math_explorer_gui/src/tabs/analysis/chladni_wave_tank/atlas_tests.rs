@@ -68,9 +68,6 @@ fn test_chladni_cartographer_zero_allocation_128x128_and_wcag_contrast() {
     let mut atlas_runner = crate::async_sim::atlas::AtlasRunner::new(shared_req, latest_gen);
 
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             while !atlas_runner.is_complete() {
                 atlas_runner.step();

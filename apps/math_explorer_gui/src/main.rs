@@ -82,6 +82,8 @@ pub(crate) use wasm_startup::*;
 
 #[cfg(test)]
 pub(crate) mod test_alloc;
+#[cfg(test)]
+pub(crate) mod test_isolation;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) mod test_rasterizer;
 
@@ -94,9 +96,6 @@ static TEST_ALLOCATOR: test_alloc::CountingVerifiedAllocator =
 #[global_allocator]
 static GLOBAL_ALLOCATOR: verified_engine::allocator::VerifiedAllocator =
     verified_engine::allocator::VerifiedAllocator;
-
-#[cfg(test)]
-pub(crate) static VERIFIED_ALLOC_TEST_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {

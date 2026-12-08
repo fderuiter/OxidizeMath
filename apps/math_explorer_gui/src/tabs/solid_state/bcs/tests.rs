@@ -112,7 +112,7 @@ fn test_bcs_exports_and_datasheets_are_deterministic_and_finite() {
 
 #[test]
 fn test_bcs_ui_accessibility_and_multipane_isolation() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut pane_a = BcsSuperconductivityTool::default();
     let mut pane_b = BcsSuperconductivityTool {
         plot_view: BcsPlotView::QuasiparticleAndCoherence,

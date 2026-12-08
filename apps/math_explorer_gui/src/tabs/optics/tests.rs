@@ -38,7 +38,7 @@ fn optics_tab_metadata_and_four_starter_presets_roundtrip() {
 
 #[test]
 fn optics_url_hash_roundtrip_and_state_bounds_guard() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut src = MathExplorerApp::default();
     let idx = src
         .tabs
@@ -114,9 +114,6 @@ fn optics_tools_export_svg_png_csv_json_and_zero_alloc_stepping() {
     let cfg = bench.ray_fan_config();
     let mut diff = FraunhoferDiffractionTool::default();
     let dcfg = diff.fraunhofer_config();
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (_, metrics) = VerifiedEngine::run_verified(|| {
         for _ in 0..100 {
             math_explorer::physics::optics::trace_ray_fan(&cfg, &mut bench.workspace);
@@ -263,7 +260,7 @@ fn apply_optics_preset_and_save(
 
 #[test]
 fn optics_multi_pane_workspace_url_roundtrip_preserves_split_tools() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut src = MathExplorerApp::default();
     let idx = src
         .tabs

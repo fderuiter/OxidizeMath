@@ -69,12 +69,12 @@ Initial/boundary value, state-estimation, evolutionary game, Riemannian/Lorentzi
 Requires finite matching matrix/vector dimensions, positive step sizes $\Delta t > 0$, $\beta_1, \beta_2 \in [0, 1)$ and $\epsilon > 0$ for `Adam`, $\lambda \ge 0$ for proximal $L_1$ solvers, symmetric positive-definite $Q \succ 0$ for convex `QuadraticProgram`, finite ordered box bounds $\mathbf{l} \le \mathbf{u}$ for `BoxBounds`, non-empty interval $a < b$ for `BrentMinimizer`, row-stochastic transition matrices ($\sum_j P_{ij} = 1$, $P_{ij} \ge 0$) for Markov models, and positive net edge for Lundberg ruin solvers.
 
 ```rust
-use math_explorer::nalgebra::DVector;
+use math_explorer::DenseVector;
 use math_explorer::pure_math::analysis::optimization::{Optimizer, SGD};
 
 let mut sgd = SGD::new(0.1_f64);
-let mut theta = DVector::from_vec(vec![2.0, -4.0]);
-let grad = DVector::from_vec(vec![4.0, -8.0]);
+let mut theta = DenseVector::from_vec(vec![2.0, -4.0]);
+let grad = DenseVector::from_vec(vec![4.0, -8.0]);
 sgd.update_vector(0, &mut theta, &grad).unwrap();
 assert!((theta[0] - 1.6).abs() < 1e-12);
 ```

@@ -56,9 +56,6 @@ fn exact_kerr_observables_lensing_shaders_and_1000_step_zero_alloc() {
     tool.state.interaction_mode = GeodesicInteractionMode::PhotonFan;
     tool.state.fan_count = 4;
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         let (acc, _) = VerifiedEngine::run_verified(|| {
             let mut sum = 0.0_f64;
             for step in 0..1_000usize {
@@ -143,7 +140,10 @@ fn flagship_lensing_and_slingshot_png_exports_have_distinct_palettes() {
             colors.len() >= 8,
             "Expected rich PNG palette for {out_path}"
         );
-        let _ = std::fs::write(out_path, png);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(out_path),
+            png,
+        );
     }
 }
 
@@ -178,5 +178,8 @@ fn flagship_galactic_slingshot_png_export_has_distinct_palette() {
     let gal_px = crate::framework::deferred_export_tests::decode_rgba_pixels(gal_png).unwrap();
     let gal_colors: HashSet<[u8; 4]> = gal_px.into_iter().collect();
     assert!(gal_colors.len() >= 4);
-    let _ = std::fs::write("/tmp/galactic_slingshot_orbits.png", gal_png);
+    let _ = std::fs::write(
+        crate::test_isolation::unique_temp_artifact_path("galactic_slingshot_orbits.png"),
+        gal_png,
+    );
 }

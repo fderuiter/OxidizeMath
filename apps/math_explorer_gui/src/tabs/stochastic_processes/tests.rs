@@ -26,7 +26,7 @@ fn test_raw_input() -> egui::RawInput {
 
 #[test]
 fn test_stochastic_processes_tab_discovers_all_three_workbenches_and_renders_a11y_canvases() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut tab = StochasticProcessesTab::default();
     assert_eq!(tab.name(), "Stochastic Processes");
     assert_eq!(tab.academic_domain(), "Pure Math");
@@ -135,7 +135,7 @@ fn test_ctmc_queue_and_hmm_ou_workbenches_modes_and_validation() {
 
 #[test]
 fn test_stochastic_workbenches_url_share_and_deferred_exports() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = MathExplorerApp::default();
     let tab_idx = app
         .tabs

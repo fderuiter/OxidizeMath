@@ -324,7 +324,10 @@ mod tests {
         ];
         let options = egui_plot::export::ExportOptions::default();
         if let Ok(png_data) = egui_plot::export::export_custom_png(&sample_datasets, &options) {
-            let _ = std::fs::write("/tmp/deferred_export_queue_verification.png", png_data);
+            crate::test_isolation::write_temp_artifact(
+                "deferred_export_queue_verification.png",
+                png_data,
+            );
         }
     }
 

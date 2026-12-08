@@ -44,7 +44,7 @@ fn maybe_write_perf_screenshot(output_path: &str) {
         let prms = egui_plot::get_last_plot_primitives();
         let img = egui_plot::render_primitives_image(&prms, &opts).expect("render image");
         let png = egui_plot::color32_image_to_png(&img).expect("encode PNG");
-        let target = resolve_perf_screenshot_path(output_path);
+        let target = crate::test_isolation::unique_temp_artifact_path(output_path);
         std::fs::write(&target, png).expect("write verification PNG");
     }
 }
@@ -104,9 +104,6 @@ fn measure_warmed_sir_frames(
 #[cfg(feature = "epidemiology")]
 #[test]
 fn test_idle_frames_zero_series_clones_400k_borrowed_points() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (_, _, _, baseline_bytes) = measure_warmed_sir_frames(8_192, "sir_8k_bench");
     let (framework, avg_ms, alloc_count, alloc_bytes) =
         measure_warmed_sir_frames(400_002, "sir_400k_bench");
@@ -240,9 +237,6 @@ fn assert_ode_3x200k_snapshot(framework: &SimulationFramework) {
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_idle_frames_zero_series_clones_three_200k_ode_comparison_series() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (_, _, _, baseline_bytes) = measure_warmed_ode_frames(8_192, "ode_3x8k_bench");
     let (framework, avg_ms, alloc_count, alloc_bytes) =
         measure_warmed_ode_frames(200_002, "ode_3x200k_bench");
@@ -268,9 +262,6 @@ fn test_idle_frames_zero_series_clones_three_200k_ode_comparison_series() {
 #[cfg(feature = "pure_math")]
 #[test]
 fn test_shared_datasets_preserve_csv_json_and_divergence_rollback() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     egui_plot::clear_last_plot_datasets();
     egui_plot::clear_last_plot_primitives();
 

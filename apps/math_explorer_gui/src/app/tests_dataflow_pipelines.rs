@@ -101,7 +101,7 @@ fn pane_tool_mut<T: 'static>(app: &mut MathExplorerApp, pane: usize) -> &mut T {
 
 #[test]
 fn test_live_graph_editor_updates_epidemic_effective_r0_in_pane_1() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_layout(ViewportLayout::SplitHorizontal);
@@ -139,7 +139,7 @@ fn test_live_graph_editor_updates_epidemic_effective_r0_in_pane_1() {
 
 #[test]
 fn test_live_graph_editor_updates_kuramoto_synchronization_in_pane_1() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_layout(ViewportLayout::SplitHorizontal);
@@ -202,9 +202,6 @@ fn test_gui_hodgkin_huxley_and_kuramoto_step_zero_alloc_under_verified_engine() 
     km_tool.mode = NeuralDynamicsMode::Kuramoto;
     km_tool.step();
 
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ((), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         for _ in 0..32 {
             hh_tool.step();
@@ -222,7 +219,7 @@ fn test_gui_hodgkin_huxley_and_kuramoto_step_zero_alloc_under_verified_engine() 
 
 #[test]
 fn test_live_attractor_streams_landmarks_into_vietoris_rips() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_layout(ViewportLayout::SplitHorizontal);
@@ -250,7 +247,7 @@ fn test_live_attractor_streams_landmarks_into_vietoris_rips() {
 
 #[test]
 fn test_live_morphogenesis_streams_field_into_surface_viewer_and_vietoris_rips() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_layout(ViewportLayout::QuadGrid);

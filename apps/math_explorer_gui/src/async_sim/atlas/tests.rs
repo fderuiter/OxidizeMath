@@ -256,9 +256,6 @@ fn test_atlas_runner_zero_heap_allocations_under_verified_engine() {
     }));
     let mut runner = AtlasRunner::new(shared, latest_gen);
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         for _ in 0..ATLAS_STRIDES.len() {
             runner.step();
@@ -385,7 +382,7 @@ fn render_cartographer_preview_ppm(
     }
     let mut buf = format!("P6\n{n} {n}\n255\n").into_bytes();
     buf.extend_from_slice(&rgb);
-    let _ = std::fs::write(out_path, buf);
+    crate::test_isolation::write_temp_artifact(out_path, buf);
 }
 
 #[cfg(all(feature = "biology", feature = "applied", feature = "physics"))]

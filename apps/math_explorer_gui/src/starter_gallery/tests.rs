@@ -194,7 +194,12 @@ fn test_starter_cards_for_all_registered_domains() {
     )];
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
-        let _ = std::fs::write("/tmp/federated_preset_inventory_preview.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(
+                "federated_preset_inventory_preview.png",
+            ),
+            png_data,
+        );
     }
 }
 

@@ -137,7 +137,7 @@ fn verify_layout_regions_and_unique_ids(layout: ViewportLayout) {
 
 #[test]
 fn test_accesskit_named_regions_and_zero_node_id_collisions() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     for layout in [
         ViewportLayout::SplitHorizontal,
         ViewportLayout::SplitVertical,
@@ -149,7 +149,7 @@ fn test_accesskit_named_regions_and_zero_node_id_collisions() {
 
 #[test]
 fn test_f6_shift_f6_and_focus_pane_menu_cycle_without_pointer_hover() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -215,7 +215,7 @@ fn test_f6_shift_f6_and_focus_pane_menu_cycle_without_pointer_hover() {
 
 #[test]
 fn test_menu_modal_and_sash_focus_never_activate_simulation_controls() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let Some(gt_idx) = app.tabs.iter().position(|t| t.name() == "Graph Theory") else {
@@ -278,7 +278,7 @@ fn setup_dual_sir_app(ctx: &egui::Context) -> Option<(MathExplorerApp, egui::Ful
 
 #[test]
 fn test_secondary_pane_reflective_copy_emits_root_copy_text() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let Some((mut app, out)) = setup_dual_sir_app(&ctx) else {
@@ -334,7 +334,7 @@ fn test_secondary_pane_reflective_copy_emits_root_copy_text() {
 
 #[test]
 fn test_secondary_pane_plot_navigation_and_csv_error_live_region() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = crate::test_isolation::lock_plot_live_announcer_test();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let Some((mut app, out)) = setup_dual_sir_app(&ctx) else {
@@ -383,7 +383,7 @@ fn test_secondary_pane_plot_navigation_and_csv_error_live_region() {
 
 #[test]
 fn test_scoped_temp_keys_and_wcag_g195_focus_border_contrast() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let Some(epi_idx) = app.tabs.iter().position(|t| t.name() == "Epidemiology") else {

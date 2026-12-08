@@ -66,7 +66,7 @@ fn test_explicit_false_diagnostics_panel_deserialization() {
 
 #[test]
 fn test_diagnostics_panel_shortcut_toggle() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -229,7 +229,7 @@ fn test_diagnostics_panel_hide_action() {
 
 #[test]
 fn test_telemetry_persisted_even_when_diagnostics_hidden() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = crate::test_isolation::lock_telemetry_registry_test();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -259,7 +259,7 @@ fn test_telemetry_persisted_even_when_diagnostics_hidden() {
 
 #[test]
 fn test_viewport_space_reclamation_when_diagnostics_hidden() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -316,7 +316,12 @@ fn test_viewport_space_reclamation_when_diagnostics_hidden() {
     ];
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&comparison_datasets, &options) {
-        let _ = std::fs::write("/tmp/diagnostics_viewport_reclamation.png", png_data);
+        let _ = std::fs::write(
+            crate::test_isolation::unique_temp_artifact_path(
+                "diagnostics_viewport_reclamation.png",
+            ),
+            png_data,
+        );
     }
 }
 
@@ -402,7 +407,7 @@ fn test_diagnostics_panel_empty_state_copy() {
 
 #[test]
 fn test_auto_open_diagnostics_panel_on_error_events() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    let _guard = crate::test_isolation::lock_telemetry_registry_test();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();

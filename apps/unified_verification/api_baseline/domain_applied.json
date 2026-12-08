@@ -323,6 +323,9 @@
       "signature": "pub mod __doctest_facade { pub use crate :: applied }"
     },
     {
+      "signature": "pub mod __doctest_facade { pub use engine_linalg :: nalgebra }"
+    },
+    {
       "signature": "pub mod __doctest_facade { pub use engine_opt :: fit }"
     },
     {

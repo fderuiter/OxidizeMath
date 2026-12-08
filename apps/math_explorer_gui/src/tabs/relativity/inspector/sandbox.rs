@@ -168,7 +168,12 @@ mod tests {
         assert_eq!(profiles[0].1.len(), 64);
         let opts = egui_plot::export::ExportOptions::default();
         if let Ok(png) = egui_plot::export::export_custom_png(&profiles, &opts) {
-            let _ = std::fs::write("/tmp/reissner_nordstrom_christoffel_profiles.png", png);
+            let _ = std::fs::write(
+                crate::test_isolation::unique_temp_artifact_path(
+                    "reissner_nordstrom_christoffel_profiles.png",
+                ),
+                png,
+            );
         }
     }
 

@@ -2,14 +2,12 @@
 
 use std::alloc::{GlobalAlloc, Layout};
 use std::cell::Cell;
-use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicUsize, Ordering};
-
-static PEAK_TRACKING_ACTIVE: AtomicBool = AtomicBool::new(false);
-static LIVE_HEAP_BYTES: AtomicIsize = AtomicIsize::new(0);
-static PEAK_LIVE_HEAP_BYTES: AtomicUsize = AtomicUsize::new(0);
 
 thread_local! {
     static ON_MEASURED_THREAD: Cell<bool> = const { Cell::new(false) };
+    static PEAK_TRACKING_ACTIVE: Cell<bool> = const { Cell::new(false) };
+    static LIVE_HEAP_BYTES: Cell<isize> = const { Cell::new(0) };
+    static PEAK_LIVE_HEAP_BYTES: Cell<usize> = const { Cell::new(0) };
 }
 
 /// Wraps `VerifiedAllocator` in unit tests to delegate thread-local allocation counts and bytes
@@ -19,16 +17,23 @@ pub(crate) struct CountingVerifiedAllocator;
 impl CountingVerifiedAllocator {
     #[inline]
     fn record_live_delta(delta: isize) {
-        if !PEAK_TRACKING_ACTIVE.load(Ordering::Relaxed)
+        if !PEAK_TRACKING_ACTIVE.try_with(Cell::get).unwrap_or(false)
             || !ON_MEASURED_THREAD.try_with(Cell::get).unwrap_or(false)
         {
             return;
         }
-        let prev = LIVE_HEAP_BYTES.fetch_add(delta, Ordering::Relaxed);
-        let curr = prev.saturating_add(delta);
-        if curr > 0 {
-            PEAK_LIVE_HEAP_BYTES.fetch_max(curr as usize, Ordering::Relaxed);
-        }
+        let _ = LIVE_HEAP_BYTES.try_with(|live| {
+            let curr = live.get().saturating_add(delta);
+            live.set(curr);
+            if curr > 0 {
+                let _ = PEAK_LIVE_HEAP_BYTES.try_with(|peak| {
+                    let curr_usize = curr as usize;
+                    if curr_usize > peak.get() {
+                        peak.set(curr_usize);
+                    }
+                });
+            }
+        });
     }
 }
 
@@ -68,36 +73,30 @@ struct TrackingResetGuard;
 
 impl Drop for TrackingResetGuard {
     fn drop(&mut self) {
-        PEAK_TRACKING_ACTIVE.store(false, Ordering::SeqCst);
+        let _ = PEAK_TRACKING_ACTIVE.try_with(|c| c.set(false));
         let _ = ON_MEASURED_THREAD.try_with(|c| c.set(false));
     }
 }
 
-/// Executes `f` under `VERIFIED_ALLOC_TEST_MUTEX` and returns `(output, alloc_count, alloc_bytes)`
-/// recorded by `VerifiedAllocator` on the calling thread without any size threshold filter.
+/// Executes `f` and returns `(output, alloc_count, alloc_bytes)` recorded by
+/// `VerifiedAllocator` on the calling thread without any size threshold filter.
 #[cfg(any(feature = "epidemiology", feature = "pure_math"))]
 pub(crate) fn measure_coord_series_allocs<R>(f: impl FnOnce() -> R) -> (R, usize, usize) {
-    let _lock = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::allocator::reset_thread_alloc_stats();
     let out = f();
     let (count, bytes) = verified_engine::allocator::thread_alloc_stats();
     (out, count as usize, bytes as usize)
 }
 
-/// Executes `f` under `VERIFIED_ALLOC_TEST_MUTEX` and returns `(output, peak_live_heap_bytes)` on the measured thread.
+/// Executes `f` and returns `(output, peak_live_heap_bytes)` on the calling thread.
 pub(crate) fn measure_peak_live_heap_bytes<R>(f: impl FnOnce() -> R) -> (R, usize) {
-    let _lock = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     ON_MEASURED_THREAD.with(|c| c.set(true));
-    LIVE_HEAP_BYTES.store(0, Ordering::SeqCst);
-    PEAK_LIVE_HEAP_BYTES.store(0, Ordering::SeqCst);
-    PEAK_TRACKING_ACTIVE.store(true, Ordering::SeqCst);
+    LIVE_HEAP_BYTES.with(|c| c.set(0));
+    PEAK_LIVE_HEAP_BYTES.with(|c| c.set(0));
+    PEAK_TRACKING_ACTIVE.with(|c| c.set(true));
     let _reset = TrackingResetGuard;
     let out = f();
     drop(_reset);
-    let peak = PEAK_LIVE_HEAP_BYTES.load(Ordering::SeqCst);
+    let peak = PEAK_LIVE_HEAP_BYTES.with(Cell::get);
     (out, peak)
 }

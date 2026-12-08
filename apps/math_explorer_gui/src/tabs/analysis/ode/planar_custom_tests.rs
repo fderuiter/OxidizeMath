@@ -26,9 +26,7 @@ fn build_200_inst_planar_expr() -> String {
 
 #[test]
 fn test_planar_custom_synthesizes_shared_sliders_and_updates_dynamics_and_ui() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
 
     let mut tool = {
         let mut __ode = OdeSolverTool::default();
@@ -99,7 +97,10 @@ fn export_planar_sweep_png(x_low: &[f64], y_low: &[f64], x_high: &[f64], y_high:
     ];
     let png = egui_plot::export::export_custom_png(&datasets, &Default::default())
         .expect("export planar custom sweep PNG");
-    let _ = std::fs::write("/tmp/planar_custom_fhn_phase_sweep.png", png);
+    let _ = std::fs::write(
+        crate::test_isolation::unique_temp_artifact_path("planar_custom_fhn_phase_sweep.png"),
+        png,
+    );
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -384,9 +385,6 @@ fn test_planar_custom_zero_alloc_solver_and_regime_atlas_with_teleport() {
     let mut model = OdeModel::new(init.clone(), spec, RungeKutta4::new(&init));
     let cart_mu = OdeRegimeCartographer::from_tool(&tool, ("mu", "dt"));
 
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ((damped, cycle, stepped), _) =
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             for _ in 0..64 {
@@ -396,7 +394,6 @@ fn test_planar_custom_zero_alloc_solver_and_regime_atlas_with_teleport() {
             let c_pos = cart_mu.evaluate_cell(0.8, 0.08);
             (c_neg, c_pos, model.state.0[0] + model.state.0[1])
         });
-    drop(_alloc_guard);
 
     assert!(stepped.is_finite());
     assert_eq!(

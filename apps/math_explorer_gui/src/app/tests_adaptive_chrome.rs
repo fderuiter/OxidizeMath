@@ -68,7 +68,7 @@ fn collect_text_galleys(
 
 #[test]
 fn test_export_action_bar_1024x768_split_and_quad_no_clipping_and_wrapped_toast() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let toast = "Export status verification toast with a deliberately lengthy diagnostic summary \
         confirming wrapped feedback inside compact 512px split and quad panes without clipping.";
 
@@ -157,7 +157,7 @@ fn assert_records_valid_and_positive_canvas(ctx: &egui::Context, pane_rect: egui
 
 #[test]
 fn test_all_39_pane_side_panels_scroll_collapse_and_keep_positive_canvas_at_twenty_percent_split() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.set_layout(ViewportLayout::SplitHorizontal);
@@ -350,7 +350,7 @@ fn verify_pane_starter_gallery_roundtrip(
 
 #[test]
 fn test_quad_starter_gallery_hoists_to_root_clamps_close_button_and_loads_into_source_pane() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -422,7 +422,7 @@ fn is_viewport_split_divider(n: &egui::accesskit::Node) -> bool {
 
 #[test]
 fn test_quad_grid_2d_splitters_serde_and_four_pane_swap_and_rotate() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();

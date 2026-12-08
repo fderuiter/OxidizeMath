@@ -112,9 +112,6 @@ fn test_cartographer_overlay_contour_and_zero_heap_allocations() {
     let custom_cart = LeniaSpectralCartographer::from_tool(&tool, ("mu", "sigma"));
     assert!(custom_cart.overlay_contour().is_some());
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ((c_loc, c_vac, c_custom), _) =
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             (
@@ -373,9 +370,6 @@ fn test_cartographer_radius_sweep_classifies_orbium_stable_from_13_to_32() {
     let cart_mr = LeniaSpectralCartographer::from_tool(&tool, ("mu", "radius"));
     let radii = [13.0, 16.0, 20.0, 24.0, 28.0, 32.0];
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ((out_rm, out_mr), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         let mut rm = [LeniaRegime::Extinction; 6];
         let mut mr = [LeniaRegime::Extinction; 6];

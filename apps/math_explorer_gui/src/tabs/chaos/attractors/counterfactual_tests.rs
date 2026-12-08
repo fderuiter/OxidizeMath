@@ -137,9 +137,6 @@ fn test_attractor_and_sir_zero_allocation_verified_twin_step() {
     let mut sir_stepper = SirTwinStepper::fork_at(&base_sir, 20, 0.1, 1000.0, 0.2, 0.1, 0.0);
     sir_stepper.step_lockstep();
 
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         runner.step_branch_a();
         runner.step_branch_b();

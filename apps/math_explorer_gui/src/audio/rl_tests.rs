@@ -12,9 +12,6 @@ use super::tests::{compute_mono_fft_magnitudes, peak_magnitude_around};
 
 #[test]
 fn test_rl_td_surprise_zero_alloc_1000_steps() {
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let mut synth = OfflinePcmSynthesizer::new(44_100, 64);
     let _ = synth.set_muted_from_user_gesture(false);
 

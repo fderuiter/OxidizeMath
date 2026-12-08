@@ -89,7 +89,7 @@ fn test_motion_preference_resolution() {
 
 #[test]
 fn test_disabling_character_shortcuts_gates_questionmark_but_keeps_ctrl_slash() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -327,7 +327,7 @@ fn test_abelian_sandpile_starts_paused_under_reduced_motion() {
         .is_zero());
 }
 
-#[cfg(all(not(target_arch = "wasm32"), feature = "physics"))]
+#[cfg(all(feature = "physics", not(target_arch = "wasm32")))]
 #[test]
 fn test_render_turbulence_and_shortcuts_modal_png() {
     use crate::framework::InteractiveTool;

@@ -306,7 +306,9 @@ fn test_simulation_framework_recovery_banner_ui_and_screenshot() {
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&datasets, &options) {
         let _ = std::fs::write(
-            "/tmp/simulation_framework_state_guard_rollback.png",
+            crate::test_isolation::unique_temp_artifact_path(
+                "simulation_framework_state_guard_rollback.png",
+            ),
             png_data,
         );
     }
@@ -420,9 +422,7 @@ fn test_apply_starter_card_malformed_surfaces_toast_and_telemetry_warning() {
     let mut framework = SimulationFramework::new("analysis");
     assert!(framework.persistence.preset_dialog.toast_error.is_none());
 
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let _guard = crate::test_isolation::lock_telemetry_registry_test();
     let mut warning = None;
     for _ in 0..5 {
         let err_msg = framework
@@ -455,9 +455,7 @@ fn test_apply_starter_card_malformed_surfaces_toast_and_telemetry_warning() {
 
 #[test]
 fn test_starter_card_launch_isolates_cross_pane_plot_datasets_and_syncs_owner() {
-    let _guard = crate::reflective_ui::tests::TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut fw = SimulationFramework::new("epidemiology");
     let foreign_plot = vec![("OtherPaneCurve".to_string(), vec![[0.0, 99.0], [1.0, 88.0]])];
     egui_plot::clear_last_plot_datasets();

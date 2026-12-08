@@ -73,7 +73,7 @@ fn assert_shortcut_blocked_over_modal(
 #[test]
 #[cfg(all(feature = "pure_math", feature = "ai", feature = "epidemiology"))]
 fn test_nine_global_shortcuts_blocked_over_open_modal_and_preserve_prior_focus() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -185,7 +185,7 @@ fn assert_all_global_commands_registered_and_rendered(
 
 #[test]
 fn test_keyboard_shortcuts_displays_all_14_global_commands_from_slash_question_and_help_menu() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -239,7 +239,7 @@ fn test_keyboard_shortcuts_displays_all_14_global_commands_from_slash_question_a
     feature = "physics"
 ))]
 fn test_command_palette_full_app_close_button_covered_guard_and_selected_pane_focus() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = Context::default();
     ctx.enable_accesskit();
     let mut app = MathExplorerApp::default();
@@ -352,7 +352,7 @@ fn verify_theory_portal_in_tab(tab_idx: usize) {
 
 #[test]
 fn test_theory_context_portal_close_button_escape_and_focus_return_across_all_27_framework_tabs() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let probe_app = MathExplorerApp::default();
     let fw_tab_indices: Vec<usize> = probe_app
         .tabs

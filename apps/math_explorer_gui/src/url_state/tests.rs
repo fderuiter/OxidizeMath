@@ -366,9 +366,6 @@ fn test_streaming_url_validator_zero_alloc_and_structural_limits() {
 
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| {
             assert!(validate_url_preset_json(valid_envelope).is_ok());
         });
@@ -456,7 +453,7 @@ fn test_rotation_curve_omits_snapshots_in_url_while_preserving_in_session_and_pr
     use crate::framework::{InteractiveTool, SimulationFramework, TraceSeries};
     use crate::tabs::astrophysics::rotation_curve_tool::RotationCurveExplorer;
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut tool = RotationCurveExplorer::default();
     assert!(tool.cfg.snapshot_manager.add_snapshot(
         "Pinned curve",

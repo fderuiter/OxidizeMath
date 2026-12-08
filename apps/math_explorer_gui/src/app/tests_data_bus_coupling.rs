@@ -99,7 +99,7 @@ fn test_graph_editor_couples_all_six_tools_in_one_frame() {
 
 #[test]
 fn test_quad_grid_and_split_layouts_propagate_reverse_pane_order() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
@@ -238,7 +238,7 @@ fn test_follow_workspace_graph_opt_out_isolates_pane() {
 
 #[test]
 fn test_mws_envelope_roundtrip_and_tamper_rejection() {
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let mut app = MathExplorerApp::default();
     let gt_idx = find_tab_index(&app, "Graph Theory");
     app.set_layout(ViewportLayout::SplitHorizontal);
@@ -330,7 +330,7 @@ fn test_filtered_workspace_history_and_toolbar_undo_redo_restore_data_bus() {
     use crate::app::ThemeMode;
     use eframe::App;
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut frame = eframe::Frame::_new_kittest();
     let mut app = MathExplorerApp::default();
@@ -410,7 +410,7 @@ fn test_epidemiology_challenge_lock_isolates_topology_from_workspace_bus() {
 fn test_external_url_hydration_resets_stale_data_bus_and_undo_restores_it() {
     use crate::app::data_bus::read_shared_graph;
 
-    let _guard = crate::reflective_ui::tests::lock_test_mutex();
+    crate::test_isolation::reset_thread_local_gui_mocks();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
     app.buses.data_bus.shared_graph = Some(std::sync::Arc::new(make_signed_test_graph(11, 5)));

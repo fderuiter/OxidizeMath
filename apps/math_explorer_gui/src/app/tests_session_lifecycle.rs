@@ -385,7 +385,7 @@ fn test_session_lifecycle_state_chart_screenshot_generation() {
     )];
     let options = egui_plot::export::ExportOptions::default();
     if let Ok(png_data) = egui_plot::export::export_custom_png(&lifecycle_datasets, &options) {
-        let _ = std::fs::write("/tmp/session_lifecycle_transitions.png", png_data);
+        crate::test_isolation::write_temp_artifact("session_lifecycle_transitions.png", png_data);
     }
 }
 

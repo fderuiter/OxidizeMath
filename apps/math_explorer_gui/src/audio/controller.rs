@@ -37,6 +37,11 @@ pub(super) fn bump_force_mute_epoch() {
     }
 }
 
+#[cfg(test)]
+pub(super) fn reset_force_mute_epoch_for_test() {
+    TEST_FORCE_MUTE_EPOCH.with(|c| c.set(0));
+}
+
 /// Reason why [`AudioEngineController`] transitioned into a silenced/muted state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AutoSilenceReason {

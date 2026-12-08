@@ -325,7 +325,10 @@ fn assert_tab_png_export(tab: &mut MorphogenesisTab) {
         ExportStatusSeverity::Success
     );
     let png = tab.framework.export_queue.last_exported_bytes.as_ref();
-    let _ = std::fs::write("/tmp/morphogenesis_turing.png", png.expect("PNG bytes"));
+    let _ = std::fs::write(
+        crate::test_isolation::unique_temp_artifact_path("morphogenesis_turing.png"),
+        png.expect("PNG bytes"),
+    );
 }
 
 #[test]
@@ -345,9 +348,6 @@ fn test_morphogenesis_poisoned_lock_and_zero_allocation_step_and_png_export() {
 
     runner.step();
     {
-        let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
         verified_engine::engine::VerifiedEngine::run_verified(|| runner.step());
     }
     assert!(FiniteStateGuard::is_finite_state(&runner));

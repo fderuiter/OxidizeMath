@@ -51,9 +51,6 @@ fn test_zero_alloc_hot_path_quantum_turing_and_implicit_under_verified_allocator
     implicit_tool.config.cut_offset = 0.15;
     implicit_tool.refresh_zero_alloc();
 
-    let _alloc_lock = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     verified_engine::engine::VerifiedEngine::run_verified(|| {
         tool.step_zero_alloc();
         turing_tool.step_zero_alloc();

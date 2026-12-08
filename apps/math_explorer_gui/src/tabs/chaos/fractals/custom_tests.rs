@@ -15,9 +15,6 @@ fn test_custom_fractal_escape_zero_alloc() {
     bar.set_params_map(&pmap);
 
     let job = CompiledFractalJob::from_bar(&bar);
-    let _alloc_guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let ((it0, it1), _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         (
             job.escape_time(Complex::new(0.0, 0.0), Complex::new(0.1, 0.1), 120),
@@ -186,9 +183,6 @@ fn test_mode_switch_preserves_separate_c_plane_and_z_plane_viewports() {
 
     let job = CompiledFractalJob::quadratic();
     let mut buf = [Complex::new(0.0, 0.0); 16];
-    let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
     let (n, _) = verified_engine::engine::VerifiedEngine::run_verified(|| {
         job.trace_critical_orbit(Complex::new(-0.12, 0.75), &mut buf)
     });
