@@ -11,9 +11,10 @@ use domain_economics::economics::game_theory::mechanism_design::{
     BimodalMixture, IronedVirtualValuation, ValuationDistribution, ironed_optimal_reserve,
     optimal_reserve_price,
 };
-use domain_economics::economics::game_theory::vcg::{
-    solve_vcg_combinatorial, solve_vcg_unit_demand,
-};
+#[cfg(not(target_arch = "wasm32"))]
+use domain_economics::economics::game_theory::vcg::solve_vcg_combinatorial;
+use domain_economics::economics::game_theory::vcg::solve_vcg_unit_demand;
+#[cfg(not(target_arch = "wasm32"))]
 use proptest::prelude::*;
 
 fn exact_interior_myerson_root(dist: &Beta) -> f64 {
@@ -114,6 +115,7 @@ fn test_vcg_unit_demand_clarke_pivot_example() {
     assert!((out.payments[1] - 0.0).abs() < 1e-12);
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(64))]
 

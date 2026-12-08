@@ -191,36 +191,44 @@ pub(super) fn project_single_splat(
     Some((splat_2d, maybe_ring))
 }
 
-fn lensed_projection_setup(
+fn run_lensed_scene_projection(
     tool: &super::GaussianSplattingTool,
-) -> (
-    f64,
-    f64,
-    f64,
-    projection::SplatCameraProjection,
-    Vector3<f64>,
-    (f64, f64),
-) {
-    let dist = tool.camera.perspective_distance();
-    let view_matrix = tool.camera.view_matrix(dist);
-    let zoom = f64::from(tool.camera.zoom);
-    let focal = dist * zoom;
-    let cam_proj = projection::SplatCameraProjection {
-        view_matrix,
-        focal: (focal, focal),
-        scale_multiplier: tool.scale,
-    };
-    let cam_forward = Vector3::new(
-        view_matrix[(2, 0)],
-        view_matrix[(2, 1)],
-        view_matrix[(2, 2)],
-    );
+    cam_proj: &projection::SplatCameraProjection,
+    bh: &SchwarzschildBlackHole,
+    cam_forward: &Vector3<f64>,
+    (nfw_halo, burk_halo, sigma_crit): (&HaloProfile, &HaloProfile, f64),
+    out_splats: &mut Vec<Gaussian2D>,
+) -> (usize, f64) {
+    let lens_center = Vector2::new(tool.lens.center[0], tool.lens.center[1]);
+    let (mut masked_rays, mut max_boost) = (0usize, 1.0_f64);
     let (x_half, y_half) = tool.frustum_half_extents;
     let pixel_spacing = (
         (2.0 * x_half) / (SPLAT_GRID_SIZE as f64),
         (2.0 * y_half) / (SPLAT_GRID_SIZE as f64),
     );
-    (dist, zoom, focal, cam_proj, cam_forward, pixel_spacing)
+    projection::project_scene_lensed_with_pixel_spacing_into(
+        &tool.scene,
+        cam_proj,
+        pixel_spacing,
+        |_idx, g, _cam_vec, _raw_beta| {
+            let [mx, my] = tool.project_splat_point(g.mean);
+            let rad_w = compute_splat_beaming_weight(bh, &g.mean.coords, cam_forward, &tool.lens);
+            max_boost = max_boost.max(rad_w);
+            evaluate_lens_mode_outcome(
+                bh,
+                &tool.lens,
+                lens_center,
+                nfw_halo,
+                burk_halo,
+                sigma_crit,
+                Point2::new(mx, my),
+                rad_w,
+                &mut masked_rays,
+            )
+        },
+        out_splats,
+    );
+    (masked_rays, max_boost)
 }
 
 pub(super) fn project_lensed_into(
@@ -234,37 +242,31 @@ pub(super) fn project_lensed_into(
     out_rings_3d.clear();
     out_centers.clear();
 
-    let (dist, zoom, focal, cam_proj, cam_forward, pixel_spacing) = lensed_projection_setup(tool);
+    let (dist, zoom) = (
+        tool.camera.perspective_distance(),
+        f64::from(tool.camera.zoom),
+    );
+    let (view_matrix, focal) = (tool.camera.view_matrix(dist), dist * zoom);
+    let cam_proj = projection::SplatCameraProjection {
+        view_matrix,
+        focal: (focal, focal),
+        scale_multiplier: tool.scale,
+    };
     let bh = SchwarzschildBlackHole::new(1.0e8 * SOLAR_MASS).expect("valid black hole");
+    let cam_forward = Vector3::new(
+        view_matrix[(2, 0)],
+        view_matrix[(2, 1)],
+        view_matrix[(2, 2)],
+    );
     let (nfw_halo, burk_halo, sigma_crit) = tool.lens.matched_halos();
-    let lens_center = Vector2::new(tool.lens.center[0], tool.lens.center[1]);
-    let mut masked_rays = 0usize;
-    let mut max_boost = 1.0_f64;
-
-    projection::project_scene_lensed_with_pixel_spacing_into(
-        &tool.scene,
+    let (masked_rays, max_boost) = run_lensed_scene_projection(
+        tool,
         &cam_proj,
-        pixel_spacing,
-        |_idx, g, _cam_vec, _raw_beta| {
-            let [mx, my] = tool.project_splat_point(g.mean);
-            let beta_pt = Point2::new(mx, my);
-            let rad_w = compute_splat_beaming_weight(&bh, &g.mean.coords, &cam_forward, &tool.lens);
-            max_boost = max_boost.max(rad_w);
-            evaluate_lens_mode_outcome(
-                &bh,
-                &tool.lens,
-                lens_center,
-                &nfw_halo,
-                &burk_halo,
-                sigma_crit,
-                beta_pt,
-                rad_w,
-                &mut masked_rays,
-            )
-        },
+        &bh,
+        &cam_forward,
+        (&nfw_halo, &burk_halo, sigma_crit),
         out_splats,
     );
-
     populate_tool_ellipse_rings(
         tool,
         dist,

@@ -278,6 +278,37 @@ fn parse_target_node_id(event: &web_sys::Event) -> Option<NodeId> {
     raw.parse::<u64>().ok().map(NodeId)
 }
 
+fn bind_shadow_input_listener(
+    target: &web_sys::EventTarget,
+    core: &Rc<RefCell<Option<RunnerCore>>>,
+) -> Result<ListenerHandle, JsValue> {
+    let core_input = Rc::clone(core);
+    add_listener(target, "input", move |ev: web_sys::Event| {
+        let Some(id) = parse_target_node_id(&ev) else {
+            return;
+        };
+        let Some(input) = ev
+            .target()
+            .and_then(|t| t.dyn_into::<HtmlInputElement>().ok())
+        else {
+            return;
+        };
+        let shadow_ev = if input.type_() == "range" {
+            input
+                .value()
+                .parse::<f64>()
+                .ok()
+                .map(|v| ShadowDomEvent::SetNumericValue(id, v))
+        } else {
+            Some(ShadowDomEvent::SetTextValue(id, input.value()))
+        };
+        if let Some(se) = shadow_ev {
+            let req = translate_shadow_event(se);
+            super::push_event_and_repaint(&core_input, egui::Event::AccessKitActionRequest(req));
+        }
+    })
+}
+
 fn bind_shadow_action_listeners(
     tree_root: &Element,
     core: &Rc<RefCell<Option<RunnerCore>>>,
@@ -334,38 +365,6 @@ fn bind_shadow_action_listeners(
         },
     )?);
 
-    let core_input = Rc::clone(core);
-    handles.push(add_listener(
-        &target,
-        "input",
-        move |ev: web_sys::Event| {
-            let Some(id) = parse_target_node_id(&ev) else {
-                return;
-            };
-            let Some(input) = ev
-                .target()
-                .and_then(|t| t.dyn_into::<HtmlInputElement>().ok())
-            else {
-                return;
-            };
-            let shadow_ev = if input.type_() == "range" {
-                input
-                    .value()
-                    .parse::<f64>()
-                    .ok()
-                    .map(|v| ShadowDomEvent::SetNumericValue(id, v))
-            } else {
-                Some(ShadowDomEvent::SetTextValue(id, input.value()))
-            };
-            if let Some(se) = shadow_ev {
-                let req = translate_shadow_event(se);
-                super::push_event_and_repaint(
-                    &core_input,
-                    egui::Event::AccessKitActionRequest(req),
-                );
-            }
-        },
-    )?);
-
+    handles.push(bind_shadow_input_listener(&target, core)?);
     Ok(handles)
 }

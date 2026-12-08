@@ -172,18 +172,22 @@ impl InteractiveTool for PortfolioCopulaWorkbenchTool {
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
-        #[derive(serde::Deserialize)]
-        struct PersistedState {
-            #[serde(flatten)]
-            state: PortfolioWorkbenchState,
-            #[serde(default)]
-            imported: Option<ImportedDatasetSummary>,
-        }
-        let parsed: PersistedState = serde_json::from_str(state)
+        let mut map: serde_json::Map<String, serde_json::Value> = serde_json::from_str(state)
             .map_err(|e| format!("Invalid PortfolioCopulaWorkbenchTool state: {e}"))?;
-        parsed.state.validate()?;
-        self.state = parsed.state;
-        self.imported = parsed.imported;
+        let imported = match map.remove("imported") {
+            Some(serde_json::Value::Null) | None => None,
+            Some(val) => Some(
+                serde_json::from_value::<ImportedDatasetSummary>(val).map_err(|e| {
+                    format!("Invalid PortfolioCopulaWorkbenchTool imported state: {e}")
+                })?,
+            ),
+        };
+        let parsed_state: PortfolioWorkbenchState =
+            serde_json::from_value(serde_json::Value::Object(map))
+                .map_err(|e| format!("Invalid PortfolioCopulaWorkbenchTool state: {e}"))?;
+        parsed_state.validate()?;
+        self.state = parsed_state;
+        self.imported = imported;
         self.recalculate_all();
         Ok(())
     }

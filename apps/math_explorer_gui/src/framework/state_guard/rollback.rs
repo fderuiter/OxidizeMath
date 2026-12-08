@@ -490,17 +490,9 @@ pub(in crate::framework) fn handle_state_guard_action(
     action: StateGuardAction,
 ) {
     match action {
-        StateGuardAction::StepBack => {
-            rollback_step_back(fw);
-        }
-        StateGuardAction::AutoScaleStepSize => {
-            rollback_auto_scale_step_size(fw);
-        }
-        StateGuardAction::ClampParameters => {
-            clamp_parameters(fw);
-        }
-        StateGuardAction::ResetParameters => {
-            reset_parameters(fw);
-        }
+        StateGuardAction::StepBack => _ = rollback_step_back(fw),
+        StateGuardAction::AutoScaleStepSize => _ = rollback_auto_scale_step_size(fw),
+        StateGuardAction::ClampParameters => clamp_parameters(fw),
+        StateGuardAction::ResetParameters => reset_parameters(fw),
     }
 }

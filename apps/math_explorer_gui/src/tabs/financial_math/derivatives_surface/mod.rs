@@ -202,7 +202,7 @@ impl DerivativesRoughVolTool {
         let v0 = self.base_vol * self.base_vol;
         self.recompute_heston_smile(v0, &log_k, &strikes);
         self.recompute_sabr_smile(&log_k, &strikes);
-        self.recompute_rough_bergomi_smile(v0, &log_k, &strikes);
+        self.recompute_rbergomi_smile(v0, &log_k, &strikes);
     }
 
     fn recompute_heston_smile(
@@ -271,7 +271,7 @@ impl DerivativesRoughVolTool {
         }
     }
 
-    fn recompute_rough_bergomi_smile(
+    fn recompute_rbergomi_smile(
         &mut self,
         v0: f64,
         log_k: &[f64; SMILE_GRID_LEN],
