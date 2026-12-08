@@ -36,7 +36,6 @@ jobs:
       is_prerelease: ${{ steps.detect-changes.outputs.is_prerelease }}
       wix_version: ${{ steps.detect-changes.outputs.wix_version }}
       feature_matrix: ${{ steps.detect-changes.outputs.feature_matrix }}
-      cache_seed_feature: ${{ steps.detect-changes.outputs.cache_seed_feature }}
     steps:
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -456,9 +455,45 @@ jobs:
             papers/output/papers-bundle.tar.gz
             papers/output/SHA256SUMS
 
+  feature-matrix-seed:
+    name: Seed Feature Matrix Cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: "1.99.1"
+          components: clippy
+
+      - name: Cache Cargo dependencies
+        id: cargo-cache
+        uses: ./.github/actions/cargo-cache
+        with:
+          scope: features-shared
+          profile: dev
+          restore-only: "false"
+
+      - name: Seed Shared Feature Cache
+        if: steps.cargo-cache.outputs.target-cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build -p xtask
+          cargo test -p oxidizemath --no-run --all-features
+          cargo test -p math_explorer --no-run --all-features --lib --benches
+          cargo check -p math_explorer_gui --bins --tests --all-features
+
   feature-matrix:
     name: Domain Tests (${{ matrix.feature || 'core-only' }})
-    needs: detect-changes
+    needs: [detect-changes, feature-matrix-seed]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -485,11 +520,7 @@ jobs:
         with:
           scope: features-shared
           profile: dev
-          restore-only: ${{ matrix.feature != needs.detect-changes.outputs.cache_seed_feature }}
-
-      - name: Seed Shared Feature Cache
-        if: matrix.feature == needs.detect-changes.outputs.cache_seed_feature
-        run: cargo test -p math_explorer --no-run --all-features
+          restore-only: "true"
 
       - name: Run Tests
         shell: bash

@@ -353,16 +353,35 @@ mod tests {
         let ci_yaml = fs::read_to_string(&ci_path)
             .expect("failed to read ci.yml")
             .replace("\r\n", "\n");
-        let start = ci_yaml
+        let seed_start = ci_yaml
+            .find("  feature-matrix-seed:\n")
+            .expect("ci.yml missing feature-matrix-seed job");
+        let fm_start = ci_yaml
             .find("  feature-matrix:\n")
             .expect("ci.yml missing feature-matrix job");
-        let section = &ci_yaml[start..];
-        let end = section.find("\n  package:\n").unwrap_or(section.len());
-        let job_yaml = &section[..end];
-        assert!(
-            job_yaml.contains("components: clippy"),
-            "feature-matrix must install the clippy rustup component"
-        );
-        assert!(job_yaml.contains("scope: features-shared"));
+        let seed_yaml = &ci_yaml[seed_start..fm_start];
+        let fm_section = &ci_yaml[fm_start..];
+        let fm_end = fm_section
+            .find("\n  package:\n")
+            .unwrap_or(fm_section.len());
+        let fm_yaml = &fm_section[..fm_end];
+
+        for (job, yaml, expected_restore_only) in [
+            ("feature-matrix-seed", seed_yaml, "restore-only: \"false\""),
+            ("feature-matrix", fm_yaml, "restore-only: \"true\""),
+        ] {
+            assert!(
+                yaml.contains("components: clippy"),
+                "{job} must install the clippy rustup component"
+            );
+            assert!(
+                yaml.contains("scope: features-shared"),
+                "{job} must use scope: features-shared"
+            );
+            assert!(
+                yaml.contains(expected_restore_only),
+                "{job} must set {expected_restore_only}"
+            );
+        }
     }
 }
