@@ -15,7 +15,7 @@ The `oxidize_wasm` crate (`@oxidizemath/wasm`) provides an ergonomic, zero-alloc
 - **Zero-Allocation Pre-Allocated Workspaces**: `WasmLinalgWorkspace`, `WasmSdeWorkspace`, `WasmPdeWorkspace`, `WasmAstKernel`, and `WasmF64Buffer` allocate scratch storage once at construction (`try_new`) and execute repeated solves/steps in place with zero per-call heap allocations.
 - **Zero-Copy Linear Memory Views**: Every handle exposes byte-offset pointers (`byte_offset()`, `matrix_ptr()`, `solution_ptr()`, `u_ptr()`, `v_ptr()`) and scalar lengths alongside `wasm_linear_memory()`, allowing JavaScript callers to wrap WASM linear memory directly via `new Float64Array(wasmLinearMemory().buffer, ptr, len)` without copying typed arrays across the boundary.
 - **Structured Diagnostic Exceptions**: Fallible operations lower `math_diagnostics::Diagnostic` visitor metadata (`code`, `errorType`, `severity`, `fields`) into typed JavaScript `Error` exceptions (`WasmSdkError`) instead of opaque panics or aborts.
-- **Compact Bundle Budget**: Enforced in CI at `<= 250 KB` (`256,000` bytes) Brotli-compressed `.wasm`.
+- **Compact Bundle Budget**: Enforced in CI and `xtask test-wasm` at `<= 250 KB` (`256,000` bytes) for both `brotli -9` and `gzip -9` compressed `.wasm` binaries after `wasm-opt -Oz --enable-bulk-memory`.
 
 ## 2. Developer Instructions
 
@@ -25,6 +25,9 @@ The `oxidize_wasm` crate (`@oxidizemath/wasm`) provides an ergonomic, zero-alloc
 cargo build --target wasm32-unknown-unknown --profile wasm-release -p oxidize_wasm
 wasm-bindgen --target web --typescript --out-dir target/wasm-sdk-pkg --out-name oxidize_wasm \
   target/wasm32-unknown-unknown/wasm-release/oxidize_wasm.wasm
+wasm-opt -Oz --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals \
+  -o target/wasm-sdk-pkg/oxidize_wasm_bg.wasm \
+  target/wasm-sdk-pkg/oxidize_wasm_bg.wasm
 bash scripts/verify_wasm_budget.sh --sdk target/wasm-sdk-pkg 256000
 ```
 

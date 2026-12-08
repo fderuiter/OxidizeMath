@@ -334,13 +334,20 @@ fn test_wasm_test_and_smoke_ci_parity() {
     let build_pos = ci_yaml
         .find("trunk build --release")
         .expect("ci.yml must build web app with trunk");
+    let sdk_opt_pos = ci_yaml
+        .find("-Oz --enable-bulk-memory")
+        .expect("ci.yml must optimize oxidize_wasm_bg.wasm with wasm-opt");
+    let sdk_budget_pos = ci_yaml
+        .find("scripts/verify_wasm_budget.sh --sdk target/wasm-sdk-pkg 256000")
+        .expect("ci.yml must enforce 256000-byte --sdk budget");
     let smoke_pos = ci_yaml
         .find("cargo run -p xtask -- test-wasm --skip-build")
         .expect("ci.yml must run xtask test-wasm gate");
     let upload_pos = ci_yaml
         .find("name: Upload Web Dist Artifact")
         .expect("ci.yml must upload wasm_web_dist artifact");
-    assert!(smoke_pos > build_pos && smoke_pos < upload_pos);
+    assert!(sdk_opt_pos > build_pos && sdk_budget_pos > sdk_opt_pos);
+    assert!(smoke_pos > sdk_budget_pos && smoke_pos < upload_pos);
 }
 
 #[test]

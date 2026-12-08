@@ -274,7 +274,14 @@ fn probe_playwright_chromium() -> Result<String, String> {
     run_stdout_probe(resolve_python_bin(), &["-c", script])
 }
 
-/// Probes `wasm-bindgen`, `trunk`, `brotli`, and Playwright Chromium for `workspace_root`.
+fn probe_wasm_opt() -> Result<String, String> {
+    let bin = crate::wasm::resolve_wasm_opt_bin()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "wasm-opt".to_string());
+    run_stdout_probe(&bin, &["--version"])
+}
+
+/// Probes `wasm-bindgen`, `trunk`, `wasm-opt`, `brotli`, and Playwright Chromium for `workspace_root`.
 #[must_use]
 pub fn collect_browser_tool_probes(workspace_root: &Path) -> Vec<ToolProbeResult> {
     let expected_wb = fs::read_to_string(workspace_root.join("Cargo.toml"))
@@ -291,6 +298,11 @@ pub fn collect_browser_tool_probes(workspace_root: &Path) -> Vec<ToolProbeResult
             "trunk",
             run_stdout_probe("trunk", &["--version"]),
             "cargo binstall --no-confirm trunk  (or: cargo install --locked trunk)",
+        ),
+        check_presence_probe(
+            "wasm-opt",
+            probe_wasm_opt(),
+            "sudo apt-get install -y binaryen  (macOS: brew install binaryen; or run `trunk build --release` to cache version_123)",
         ),
         check_presence_probe(
             "brotli",
