@@ -18,8 +18,7 @@ use crate::volumetric_scene::lensing::{compute_splat_beaming_weight, evaluate_le
 use eframe::egui;
 use math_explorer::ai::gaussian_splatting::{
     optimization::{determine_density_action, DensityAction},
-    projection, rasterize_gaussians_into, Gaussian2D, Gaussian3D, Scene, SplatRasterGrid,
-    SplatRasterWorkspace,
+    projection, Gaussian2D, Gaussian3D, Scene,
 };
 use math_explorer::constants::SOLAR_MASS;
 use math_explorer::physics::astrophysics::{
@@ -346,32 +345,4 @@ fn populate_tool_ellipse_rings(
             out_rings_3d.push((ring_3d, color));
         }
     }
-}
-
-pub(super) fn rasterize_splats_into(
-    splats: &[Gaussian2D],
-    x_half: f64,
-    y_half: f64,
-    raster_ws: &mut SplatRasterWorkspace,
-    pixels: &mut [egui::Color32],
-) {
-    let safe_x_half = if x_half.is_finite() && x_half > 0.1 {
-        x_half
-    } else {
-        VIEWPORT_HALF_EXTENT
-    };
-    let safe_y_half = if y_half.is_finite() && y_half > 0.1 {
-        y_half
-    } else {
-        VIEWPORT_HALF_EXTENT
-    };
-    let grid = SplatRasterGrid::centered_viewport(
-        SPLAT_GRID_SIZE,
-        SPLAT_GRID_SIZE,
-        safe_x_half,
-        safe_y_half,
-        [0.0, 0.0],
-    );
-    rasterize_gaussians_into(splats, grid, raster_ws);
-    crate::volumetric_scene::write_rgba_to_color32(raster_ws.rgba_pixels(), pixels);
 }

@@ -310,7 +310,7 @@ pub fn project_and_rasterize_lensed_workspace(
     populate_ellipse_overlays(ws, max_rings);
     rasterize_splats_with_workspace_into(
         &ws.projected_splats,
-        viewport_half_extent,
+        [viewport_half_extent; 2],
         pan,
         &mut ws.raster_ws,
         &mut ws.pixel_buffer,

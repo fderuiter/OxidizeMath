@@ -402,7 +402,9 @@ fn test_volumetric_studio_reuses_arc_color_image_buffers_on_splat_upload() {
     for _ in 0..4 {
         tool.splat_dirty = true;
         let _ = ctx.run(egui::RawInput::default(), |sub_ctx| {
-            tool.upload_splat_texture_if_needed(sub_ctx);
+            egui::CentralPanel::default().show(sub_ctx, |ui| {
+                tool.draw_viewport(ui);
+            });
         });
         assert!(!tool.splat_dirty);
         assert!(tool.splat_texture.is_some());

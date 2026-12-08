@@ -275,7 +275,7 @@ pub fn project_and_rasterize_workspace(
     }
     rasterize_splats_with_workspace_into(
         &ws.projected_splats,
-        viewport_half_extent,
+        [viewport_half_extent; 2],
         [0.0, 0.0],
         &mut ws.raster_ws,
         &mut ws.pixel_buffer,
@@ -378,21 +378,10 @@ impl RecycledColorImagePair {
     }
 }
 
-/// Converts premultiplied `f64` RGBA pixels from [`SplatRasterWorkspace`] into `egui::Color32`.
-pub fn write_rgba_to_color32(rgba: &[[f64; 4]], pixels: &mut [egui::Color32]) {
-    for (dst, src) in pixels.iter_mut().zip(rgba.iter()) {
-        let r = (src[0] as f32).clamp(0.0, 1.0);
-        let g = (src[1] as f32).clamp(0.0, 1.0);
-        let b = (src[2] as f32).clamp(0.0, 1.0);
-        let alpha = (src[3] as f32).clamp(0.0, 1.0).max(r).max(g).max(b);
-        *dst = egui::Color32::from(egui::Rgba::from_rgba_premultiplied(r, g, b, alpha));
-    }
-}
-
 /// Rasterizes depth-sorted 2D Gaussians into `pixels` using a pre-allocated [`SplatRasterWorkspace`].
 pub fn rasterize_splats_with_workspace_into(
     splats: &[Gaussian2D],
-    viewport_half_extent: f64,
+    half_extents: [f64; 2],
     pan: [f64; 2],
     raster_ws: &mut SplatRasterWorkspace,
     pixels: &mut [egui::Color32],
@@ -401,13 +390,23 @@ pub fn rasterize_splats_with_workspace_into(
     if grid_dim == 0 || grid_dim * grid_dim != pixels.len() {
         return;
     }
-    let grid = SplatRasterGrid::centered_viewport(
-        grid_dim,
-        grid_dim,
-        viewport_half_extent,
-        viewport_half_extent,
-        pan,
-    );
+    let safe_x = if half_extents[0].is_finite() && half_extents[0] > 0.1 {
+        half_extents[0]
+    } else {
+        4.5
+    };
+    let safe_y = if half_extents[1].is_finite() && half_extents[1] > 0.1 {
+        half_extents[1]
+    } else {
+        4.5
+    };
+    let grid = SplatRasterGrid::centered_viewport(grid_dim, grid_dim, safe_x, safe_y, pan);
     rasterize_gaussians_into(splats, grid, raster_ws);
-    write_rgba_to_color32(raster_ws.rgba_pixels(), pixels);
+    for (dst, src) in pixels.iter_mut().zip(raster_ws.rgba_pixels().iter()) {
+        let r = (src[0] as f32).clamp(0.0, 1.0);
+        let g = (src[1] as f32).clamp(0.0, 1.0);
+        let b = (src[2] as f32).clamp(0.0, 1.0);
+        let alpha = (src[3] as f32).clamp(0.0, 1.0).max(r).max(g).max(b);
+        *dst = egui::Color32::from(egui::Rgba::from_rgba_premultiplied(r, g, b, alpha));
+    }
 }

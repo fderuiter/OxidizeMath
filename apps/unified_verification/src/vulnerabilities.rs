@@ -343,13 +343,5 @@ pub fn check_osv_vulnerabilities_in_workspace(_ws_root: &std::path::Path, _osv_u
     true
 }
 
-#[cfg(target_arch = "wasm32")]
-pub fn check_osv_vulnerabilities_with_path_and_url(
-    _lock_path: &std::path::Path,
-    _osv_url: &str,
-) -> bool {
-    true
-}
-
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;

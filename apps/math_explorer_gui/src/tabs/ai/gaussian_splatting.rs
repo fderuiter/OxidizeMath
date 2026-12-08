@@ -12,7 +12,7 @@ mod ui;
 #[cfg(test)]
 use crate::framework::ProjectionMode;
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
-use crate::volumetric_scene::RecycledColorImagePair;
+use crate::volumetric_scene::{rasterize_splats_with_workspace_into, RecycledColorImagePair};
 use eframe::egui;
 use math_explorer::ai::gaussian_splatting::{Gaussian2D, Scene, SplatRasterWorkspace};
 use nalgebra::Point3;
@@ -20,8 +20,8 @@ use nalgebra::Point3;
 use scene::evaluate_density_counts_with_thresholds;
 use scene::{
     build_preset_scene_and_gradients, evaluate_scene_density_counts_with_thresholds,
-    project_lensed_into, project_single_splat, rasterize_splats_into, LensedFrameTelemetry,
-    SplatLensConfig, SplatLensMode, VolumetricSplatPreset, CAMERA_DISTANCE, DEFAULT_GRAD_THRESHOLD,
+    project_lensed_into, project_single_splat, LensedFrameTelemetry, SplatLensConfig,
+    SplatLensMode, VolumetricSplatPreset, CAMERA_DISTANCE, DEFAULT_GRAD_THRESHOLD,
     DEFAULT_OPACITY_THRESHOLD, ELLIPSE_POINTS, GRAD_THRESHOLD_MAX, GRAD_THRESHOLD_MIN,
     MAX_DYNAMIC_SPLATS, OPACITY_THRESHOLD_MAX, OPACITY_THRESHOLD_MIN, VIEWPORT_HALF_EXTENT,
 };
@@ -237,10 +237,10 @@ impl GaussianSplattingTool {
         self.lens_telemetry =
             self.project_into(&mut splats, &mut rings, &mut rings_3d, &mut centers);
         let (x_half, y_half) = self.frustum_half_extents;
-        rasterize_splats_into(
+        rasterize_splats_with_workspace_into(
             &splats,
-            x_half,
-            y_half,
+            [x_half, y_half],
+            [0.0, 0.0],
             &mut self.raster_ws,
             &mut self.pixel_buffer,
         );

@@ -21,4 +21,4 @@ Accepted
 ## Consequences
 
 - **Positive**: Eliminates out-of-tile pair evaluations and per-frame texture buffer clones, keeps `rasterize_gaussians_into` allocation-free inside `VerifiedEngine::run_verified` for up to 768 lensed splats, and maintains `1e-7` numerical parity with `blend_gaussians`.
-- **Neutral**: Additive public exports in `domain_ai::ai::gaussian_splatting` (`Experimental` tier) are recorded in [`api_baseline/domain_ai.json`](../../apps/unified_verification/api_baseline/domain_ai.json).
+- **Neutral**: Additive public exports in `domain_ai::ai::gaussian_splatting` (`Experimental` tier) are recorded in [`api_baseline/domain_ai.json`](../../apps/unified_verification/api_baseline/domain_ai.json); GUI rasterization helpers are unified in [`volumetric_scene.rs`](../../apps/math_explorer_gui/src/volumetric_scene.rs) to stay within the `gui_tool` opt-out ceiling, and post-merge `main` CI regressions in [`vulnerabilities.rs`](../../apps/unified_verification/src/vulnerabilities.rs) (`wasm32` dead stub) and [`domain_analytics/Cargo.toml`](../../crates/03_domains/domain_analytics/Cargo.toml) (`license.workspace` / `serde` feature parity) are resolved.
