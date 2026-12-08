@@ -83,7 +83,7 @@ fn test_chladni_url_hash_hydration_roundtrip() {
             .unwrap();
         tool.apply_preset(TankPreset::DoubleSlitInterference);
         tool.state.slit_separation = 36.0;
-        tool.state_rev = tool.state_rev.wrapping_add(1);
+        tool.playback.state_rev = tool.playback.state_rev.wrapping_add(1);
     }
     let expected_state = source_app.tabs[analysis_idx]
         .framework()
@@ -143,10 +143,8 @@ fn collect_focusable_canvas_nodes(
 
 #[test]
 fn test_chladni_accesskit_focus_arrow_navigation_enter_pulse_and_unlocked_tab() {
-    let mut tool = ChladniWaveTankTool {
-        paused: true,
-        ..Default::default()
-    };
+    let mut tool = ChladniWaveTankTool::default();
+    tool.playback.paused = true;
     let ctx = Context::default();
     ctx.enable_accesskit();
 
@@ -311,7 +309,7 @@ fn test_custom_clamps_url_roundtrip_and_bounds_validation() {
             .unwrap();
         tool.state.custom_clamps = pins.clone();
         tool.rebuild_masks();
-        tool.state_rev = tool.state_rev.wrapping_add(1);
+        tool.playback.state_rev = tool.playback.state_rev.wrapping_add(1);
     }
 
     let share_url = source_app.encode_current_share_url().unwrap();

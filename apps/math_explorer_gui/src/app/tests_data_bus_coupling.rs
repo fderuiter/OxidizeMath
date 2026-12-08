@@ -138,7 +138,7 @@ fn test_quad_grid_and_split_layouts_propagate_reverse_pane_order() {
 
     run_app_frame(&mut app, &ctx, &mut frame);
     assert!(
-        app.data_bus.graph_revision() >= 1,
+        app.buses.data_bus.graph_revision() >= 1,
         "Publisher in Pane 3 of QuadGrid must commit SharedGraph to MathExplorerApp.data_bus"
     );
 
@@ -150,9 +150,9 @@ fn test_quad_grid_and_split_layouts_propagate_reverse_pane_order() {
         app.set_layout(layout);
         run_app_frame(&mut app, &ctx, &mut frame);
     }
-    let rev_before = app.data_bus.graph_revision();
+    let rev_before = app.buses.data_bus.graph_revision();
     run_app_frame(&mut app, &ctx, &mut frame);
-    assert_eq!(app.data_bus.graph_revision(), rev_before);
+    assert_eq!(app.buses.data_bus.graph_revision(), rev_before);
 }
 
 #[test]
@@ -243,7 +243,7 @@ fn test_mws_envelope_roundtrip_and_tamper_rejection() {
     let gt_idx = find_tab_index(&app, "Graph Theory");
     app.set_layout(ViewportLayout::SplitHorizontal);
     app.set_pane_tab(1, gt_idx);
-    app.data_bus.shared_graph = Some(std::sync::Arc::new(make_signed_test_graph(9, 6)));
+    app.buses.data_bus.shared_graph = Some(std::sync::Arc::new(make_signed_test_graph(9, 6)));
 
     let pane1_tool = app
         .pane_tab_mut(1)
@@ -268,9 +268,10 @@ fn test_mws_envelope_roundtrip_and_tamper_rejection() {
         restored_app.viewport_layout,
         ViewportLayout::SplitHorizontal
     );
-    assert_eq!(restored_app.data_bus.graph_revision(), 9);
+    assert_eq!(restored_app.buses.data_bus.graph_revision(), 9);
     assert_eq!(
         restored_app
+            .buses
             .data_bus
             .shared_graph
             .as_ref()
@@ -337,7 +338,7 @@ fn test_filtered_workspace_history_and_toolbar_undo_redo_restore_data_bus() {
     let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
     assert!(!app.can_undo());
 
-    app.data_bus.shared_graph = Some(std::sync::Arc::new(make_signed_test_graph(3, 5)));
+    app.buses.data_bus.shared_graph = Some(std::sync::Arc::new(make_signed_test_graph(3, 5)));
     let _ = ctx.run(egui::RawInput::default(), |c| app.update(c, &mut frame));
     assert!(app.can_undo());
     assert_eq!(
@@ -351,7 +352,7 @@ fn test_filtered_workspace_history_and_toolbar_undo_redo_restore_data_bus() {
         request_workspace_undo(c);
         app.update(c, &mut frame);
     });
-    assert!(app.data_bus.shared_graph.is_none());
+    assert!(app.buses.data_bus.shared_graph.is_none());
     assert!(read_shared_graph(&ctx).is_none());
     assert_eq!(app.theme, ThemeMode::HighContrast);
     assert!(app.can_redo());
@@ -363,7 +364,7 @@ fn test_filtered_workspace_history_and_toolbar_undo_redo_restore_data_bus() {
         request_workspace_redo(c);
         app.update(c, &mut frame);
     });
-    assert_eq!(app.data_bus.graph_revision(), 3);
+    assert_eq!(app.buses.data_bus.graph_revision(), 3);
     assert_eq!(read_shared_graph(&ctx).map(|g| g.revision), Some(3));
     assert_eq!(app.theme, ThemeMode::HighContrast);
 }
@@ -412,17 +413,17 @@ fn test_external_url_hydration_resets_stale_data_bus_and_undo_restores_it() {
     let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
-    app.data_bus.shared_graph = Some(std::sync::Arc::new(make_signed_test_graph(11, 5)));
+    app.buses.data_bus.shared_graph = Some(std::sync::Arc::new(make_signed_test_graph(11, 5)));
     crate::app::data_bus::sync_app_bus_before_viewport(&app, &ctx);
 
     app.apply_external_browser_navigation("#tab=solid-state&tool=IsingModelTool", "", &ctx);
     assert!(
-        app.data_bus.is_empty() && read_shared_graph(&ctx).is_none(),
+        app.buses.data_bus.is_empty() && read_shared_graph(&ctx).is_none(),
         "External URL navigation must clear stale WorkspaceDataBus snapshots"
     );
     assert!(app.can_undo());
     app.undo();
-    assert_eq!(app.data_bus.graph_revision(), 11);
+    assert_eq!(app.buses.data_bus.graph_revision(), 11);
 }
 
 #[test]

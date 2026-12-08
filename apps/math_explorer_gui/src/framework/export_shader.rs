@@ -179,225 +179,237 @@ fn format_clipboard_error(err: &str) -> String {
     }
 }
 
-impl SimulationFramework {
-    /// Queues a direct fragment shader clipboard copy for deferred end-of-frame dispatch.
-    pub(crate) fn queue_shader_clipboard_export(&mut self, format: ExportFormat) {
-        self.export_queue
-            .push_target(format, ExportTarget::Clipboard);
-    }
+/// Queues a direct fragment shader clipboard copy for deferred end-of-frame dispatch.
+pub(in crate::framework) fn queue_shader_clipboard_export(
+    fw: &mut SimulationFramework,
+    format: ExportFormat,
+) {
+    fw.export_queue.push_target(format, ExportTarget::Clipboard);
+}
 
-    /// Opens the high-resolution figure export modal from a global command action.
-    pub(crate) fn trigger_palette_figure_export(&mut self) {
-        self.open_export_modal_for_active_tool();
-    }
+/// Opens the high-resolution figure export modal from a global command action.
+pub(in crate::framework) fn trigger_palette_figure_export(fw: &mut SimulationFramework) {
+    crate::framework::export_modal_host::open_export_modal_for_active_tool(fw);
+}
 
-    /// Exports the active tool's parameter preset JSON from a global command action.
-    pub(crate) fn trigger_palette_preset_export(&mut self) {
-        if let Some(tool) = &self.active_tool {
-            let slug = tool.name().to_lowercase().replace(' ', "_");
-            self.preset_dialog
-                .export_preset_result(tool.export_preset_json(), &slug);
+/// Exports the active tool's parameter preset JSON from a global command action.
+pub(in crate::framework) fn trigger_palette_preset_export(fw: &mut SimulationFramework) {
+    if let Some(tool) = &fw.active_tool {
+        let slug = tool.name().to_lowercase().replace(' ', "_");
+        fw.persistence
+            .preset_dialog
+            .export_preset_result(tool.export_preset_json(), &slug);
+    }
+}
+
+/// Toggles the Theory Context Portal on this framework instance and syncs egui temp state.
+pub(in crate::framework) fn toggle_theory_portal_with_ctx(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+) {
+    fw.show_theory_portal = !fw.show_theory_portal;
+    let next = fw.show_theory_portal;
+    let inst_portal = egui::Id::new((
+        "SHOW_THEORY_PORTAL_INST",
+        fw.domain.as_str(),
+        fw.session.instance_id,
+    ));
+    let dom_portal = egui::Id::new("SHOW_THEORY_PORTAL").with(fw.domain.as_str());
+    let owner_id = egui::Id::new("FRAMEWORK_OVERLAY_OWNER");
+    ctx.data_mut(|d| {
+        d.insert_temp(inst_portal, next);
+        let is_owner_or_unset = d
+            .get_temp::<(String, u64)>(owner_id)
+            .is_none_or(|(src, id)| src == fw.domain && id == fw.session.instance_id);
+        if is_owner_or_unset {
+            d.insert_temp(dom_portal, next);
+            d.insert_temp(egui::Id::new("SHOW_THEORY_PORTAL"), next);
         }
-    }
+    });
+    ctx.request_repaint();
+}
 
-    /// Toggles the Theory Context Portal on this framework instance and syncs egui temp state.
-    pub(crate) fn toggle_theory_portal_with_ctx(&mut self, ctx: &egui::Context) {
-        self.show_theory_portal = !self.show_theory_portal;
-        let next = self.show_theory_portal;
-        let inst_portal = egui::Id::new((
-            "SHOW_THEORY_PORTAL_INST",
-            self.domain.as_str(),
-            self.instance_id,
-        ));
-        let dom_portal = egui::Id::new("SHOW_THEORY_PORTAL").with(self.domain.as_str());
-        let owner_id = egui::Id::new("FRAMEWORK_OVERLAY_OWNER");
-        ctx.data_mut(|d| {
-            d.insert_temp(inst_portal, next);
-            let is_owner_or_unset = d
-                .get_temp::<(String, u64)>(owner_id)
-                .is_none_or(|(src, id)| src == self.domain && id == self.instance_id);
-            if is_owner_or_unset {
-                d.insert_temp(dom_portal, next);
-                d.insert_temp(egui::Id::new("SHOW_THEORY_PORTAL"), next);
-            }
-        });
-        ctx.request_repaint();
-    }
-
-    /// Renders WGSL, GLSL, WebGL2 (`.frag`), Shadertoy (`.frag`), and WebGPU `@compute` WGSL actions
-    /// when the active tool advertises `caps.shader` or `caps.compute_shader`.
-    pub(super) fn render_shader_export_items(
-        &mut self,
-        ui: &mut egui::Ui,
-        caps: ExportCapabilities,
-        close_on_click: bool,
-    ) {
-        if caps.shader {
-            for (label, tip, format, target) in SHADER_EXPORT_ACTIONS {
-                if export_action_button(ui, true, label, tip, close_on_click) {
-                    self.enqueue_shader_action(format, target);
-                }
-            }
-        }
-        if caps.compute_shader {
-            for (label, tip, format, target) in COMPUTE_SHADER_EXPORT_ACTIONS {
-                if export_action_button(ui, true, label, tip, close_on_click) {
-                    self.enqueue_shader_action(format, target);
-                }
+/// Renders WGSL, GLSL, WebGL2 (`.frag`), Shadertoy (`.frag`), and WebGPU `@compute` WGSL actions
+/// when the active tool advertises `caps.shader` or `caps.compute_shader`.
+pub(in crate::framework) fn render_shader_export_items(
+    fw: &mut SimulationFramework,
+    ui: &mut egui::Ui,
+    caps: ExportCapabilities,
+    close_on_click: bool,
+) {
+    if caps.shader {
+        for (label, tip, format, target) in SHADER_EXPORT_ACTIONS {
+            if export_action_button(ui, true, label, tip, close_on_click) {
+                enqueue_shader_action(fw, format, target);
             }
         }
     }
-
-    fn enqueue_shader_action(&mut self, format: ExportFormat, target: ExportTarget) {
-        match target {
-            ExportTarget::File => self.queue_export(format),
-            ExportTarget::Clipboard => self.queue_shader_clipboard_export(format),
+    if caps.compute_shader {
+        for (label, tip, format, target) in COMPUTE_SHADER_EXPORT_ACTIONS {
+            if export_action_button(ui, true, label, tip, close_on_click) {
+                enqueue_shader_action(fw, format, target);
+            }
         }
     }
+}
 
-    /// Dispatches a queued WGSL, Compute WGSL, GLSL, WebGL2, or Shadertoy shader export request.
-    pub(super) fn dispatch_shader_export(
-        &mut self,
-        format: ExportFormat,
-        target: ExportTarget,
-        ctx: Option<&egui::Context>,
-    ) {
-        let Some(tool) = &self.active_tool else {
+pub(in crate::framework) fn enqueue_shader_action(
+    fw: &mut SimulationFramework,
+    format: ExportFormat,
+    target: ExportTarget,
+) {
+    match target {
+        ExportTarget::File => fw.queue_export(format),
+        ExportTarget::Clipboard => queue_shader_clipboard_export(fw, format),
+    }
+}
+
+/// Dispatches a queued WGSL, Compute WGSL, GLSL, WebGL2, or Shadertoy shader export request.
+pub(in crate::framework) fn dispatch_shader_export(
+    fw: &mut SimulationFramework,
+    format: ExportFormat,
+    target: ExportTarget,
+    ctx: Option<&egui::Context>,
+) {
+    let Some(tool) = &fw.active_tool else {
+        return;
+    };
+    let caps = tool.export_capabilities();
+    if format == ExportFormat::WgslCompute {
+        if !caps.compute_shader {
+            fw.set_export_status(
+                ExportStatusSeverity::Warning,
+                caps.compute_shader_disabled_reason,
+            );
             return;
-        };
-        let caps = tool.export_capabilities();
-        if format == ExportFormat::WgslCompute {
-            if !caps.compute_shader {
-                self.set_export_status(
-                    ExportStatusSeverity::Warning,
-                    caps.compute_shader_disabled_reason,
-                );
-                return;
-            }
-        } else if !caps.shader {
-            self.set_export_status(ExportStatusSeverity::Warning, caps.shader_disabled_reason);
+        }
+    } else if !caps.shader {
+        fw.set_export_status(ExportStatusSeverity::Warning, caps.shader_disabled_reason);
+        return;
+    }
+    let tool_name = tool.name().to_string();
+    let shader_res = match format {
+        ExportFormat::Wgsl => tool.export_shader_source(ShaderExportFormat::Wgsl),
+        ExportFormat::WgslCompute => tool.export_compute_shader_wgsl(),
+        ExportFormat::Glsl => tool.export_shader_source(ShaderExportFormat::Glsl),
+        ExportFormat::GlslWebGl2 => tool.export_glsl_shader(ShaderDialect::WebGl2Es300),
+        ExportFormat::GlslShadertoy => tool.export_glsl_shader(ShaderDialect::Shadertoy),
+        _ => return,
+    };
+    let shader_src = match shader_res {
+        Ok(src) if !src.trim().is_empty() => src,
+        Ok(_) => {
+            fw.set_export_status(
+                ExportStatusSeverity::Error,
+                format!("No shader source available to export from {tool_name}."),
+            );
             return;
         }
-        let tool_name = tool.name().to_string();
-        let shader_res = match format {
-            ExportFormat::Wgsl => tool.export_shader_source(ShaderExportFormat::Wgsl),
-            ExportFormat::WgslCompute => tool.export_compute_shader_wgsl(),
-            ExportFormat::Glsl => tool.export_shader_source(ShaderExportFormat::Glsl),
-            ExportFormat::GlslWebGl2 => tool.export_glsl_shader(ShaderDialect::WebGl2Es300),
-            ExportFormat::GlslShadertoy => tool.export_glsl_shader(ShaderDialect::Shadertoy),
-            _ => return,
-        };
-        let shader_src = match shader_res {
-            Ok(src) if !src.trim().is_empty() => src,
-            Ok(_) => {
-                self.set_export_status(
-                    ExportStatusSeverity::Error,
-                    format!("No shader source available to export from {tool_name}."),
-                );
-                return;
-            }
-            Err(err) => {
-                self.set_export_status(
-                    ExportStatusSeverity::Error,
-                    format!("Shader export failed: {err}"),
-                );
-                return;
-            }
-        };
+        Err(err) => {
+            fw.set_export_status(
+                ExportStatusSeverity::Error,
+                format!("Shader export failed: {err}"),
+            );
+            return;
+        }
+    };
 
-        match target {
-            ExportTarget::File => {
-                let filename = Self::build_export_filename(&tool_name, format);
-                let bytes = shader_src.as_bytes().to_vec();
-                self.complete_file_export(
-                    format,
-                    &filename,
-                    &bytes,
-                    Some(shader_src),
-                    format.filter_name(),
-                    "Shader export failed",
-                );
-            }
-            ExportTarget::Clipboard => {
-                self.dispatch_clipboard_text_request(format, shader_src, ctx);
-            }
+    match target {
+        ExportTarget::File => {
+            let filename =
+                crate::framework::export_persistence::build_export_filename(&tool_name, format);
+            let bytes = shader_src.as_bytes().to_vec();
+            crate::framework::export_persistence::complete_file_export(
+                fw,
+                format,
+                &filename,
+                &bytes,
+                Some(shader_src),
+                format.filter_name(),
+                "Shader export failed",
+            );
+        }
+        ExportTarget::Clipboard => {
+            dispatch_clipboard_text_request(fw, format, shader_src, ctx);
         }
     }
+}
 
-    pub(super) fn dispatch_clipboard_text_request(
-        &mut self,
-        format: ExportFormat,
-        content: String,
-        ctx: Option<&egui::Context>,
-    ) {
-        let label = format.label();
-        let noun = format.clipboard_item_noun();
-        let res = if let Some(ref writer) = self.export_queue.custom_clipboard_writer {
-            writer(&content)
-        } else {
-            self.write_system_text_clipboard(label, noun, &content, ctx)
-        };
-        match res {
-            Ok(()) => {
-                self.export_queue.last_exported_content = Some(content.clone());
-                self.export_queue.last_clipboard_content = Some(content);
-                let msg = if cfg!(target_arch = "wasm32")
-                    && self.export_queue.custom_clipboard_writer.is_none()
-                {
-                    format!("Copying {label} {noun} to clipboard...")
-                } else {
-                    format!("Copied {label} {noun} to clipboard!")
-                };
-                self.set_export_status(ExportStatusSeverity::Success, msg);
-            }
-            Err(err) => {
-                self.set_export_status(ExportStatusSeverity::Error, format_clipboard_error(&err));
-            }
-        }
-    }
-
-    pub(super) fn write_system_text_clipboard(
-        &self,
-        label: &'static str,
-        noun: &'static str,
-        content: &str,
-        ctx: Option<&egui::Context>,
-    ) -> Result<(), String> {
-        #[cfg(test)]
-        {
-            let _ = (label, noun, content, ctx);
-            Ok(())
-        }
-        #[cfg(not(test))]
-        {
-            if let Some(egui_ctx) = ctx.cloned() {
-                let status_id =
-                    egui::Id::new(("framework_action_bar_clipboard_status", self.instance_id));
-                egui_plot::export::copy_text_to_clipboard_with_callback(content, move |cb| {
-                    egui_ctx.data_mut(|d| {
-                        let status = match cb {
-                            Ok(()) => ActionBarExportStatus {
-                                message: if noun.is_empty() {
-                                    format!("Copied {label} to clipboard!")
-                                } else {
-                                    format!("Copied {label} {noun} to clipboard!")
-                                },
-                                is_error: false,
-                                expires_at_time: None,
-                            },
-                            Err(err) => ActionBarExportStatus {
-                                message: format_clipboard_error(&err),
-                                is_error: true,
-                                expires_at_time: None,
-                            },
-                        };
-                        d.insert_temp(status_id, status);
-                    });
-                    egui_ctx.request_repaint();
-                })
+pub(in crate::framework) fn dispatch_clipboard_text_request(
+    fw: &mut SimulationFramework,
+    format: ExportFormat,
+    content: String,
+    ctx: Option<&egui::Context>,
+) {
+    let label = format.label();
+    let noun = format.clipboard_item_noun();
+    let res = if let Some(ref writer) = fw.export_queue.custom_clipboard_writer {
+        writer(&content)
+    } else {
+        write_system_text_clipboard(fw, label, noun, &content, ctx)
+    };
+    match res {
+        Ok(()) => {
+            fw.export_queue.last_exported_content = Some(content.clone());
+            fw.export_queue.last_clipboard_content = Some(content);
+            let msg = if cfg!(target_arch = "wasm32")
+                && fw.export_queue.custom_clipboard_writer.is_none()
+            {
+                format!("Copying {label} {noun} to clipboard...")
             } else {
-                egui_plot::export::copy_text_to_clipboard(content)
-            }
+                format!("Copied {label} {noun} to clipboard!")
+            };
+            fw.set_export_status(ExportStatusSeverity::Success, msg);
+        }
+        Err(err) => {
+            fw.set_export_status(ExportStatusSeverity::Error, format_clipboard_error(&err));
+        }
+    }
+}
+
+pub(in crate::framework) fn write_system_text_clipboard(
+    _fw: &SimulationFramework,
+    label: &'static str,
+    noun: &'static str,
+    content: &str,
+    ctx: Option<&egui::Context>,
+) -> Result<(), String> {
+    #[cfg(test)]
+    {
+        let _ = (label, noun, content, ctx);
+        Ok(())
+    }
+    #[cfg(not(test))]
+    {
+        if let Some(egui_ctx) = ctx.cloned() {
+            let status_id = egui::Id::new((
+                "framework_action_bar_clipboard_status",
+                fw.session.instance_id,
+            ));
+            egui_plot::export::copy_text_to_clipboard_with_callback(content, move |cb| {
+                egui_ctx.data_mut(|d| {
+                    let status = match cb {
+                        Ok(()) => ActionBarExportStatus {
+                            message: if noun.is_empty() {
+                                format!("Copied {label} to clipboard!")
+                            } else {
+                                format!("Copied {label} {noun} to clipboard!")
+                            },
+                            is_error: false,
+                            expires_at_time: None,
+                        },
+                        Err(err) => ActionBarExportStatus {
+                            message: format_clipboard_error(&err),
+                            is_error: true,
+                            expires_at_time: None,
+                        },
+                    };
+                    d.insert_temp(status_id, status);
+                });
+                egui_ctx.request_repaint();
+            })
+        } else {
+            egui_plot::export::copy_text_to_clipboard(content)
         }
     }
 }

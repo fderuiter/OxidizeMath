@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 #[path = "story_hud/banner.rs"]
-mod banner;
+pub(super) mod banner;
 
 /// Returns `true` when the enclosing [`SimulationFramework`] currently has an active inverse or AST goal challenge.
 #[must_use]
@@ -249,251 +249,268 @@ pub struct ChallengeHudState {
     announced_challenge_win: Option<&'static str>,
 }
 
-impl SimulationFramework {
-    pub(super) fn active_goal_challenge_id(&self) -> Option<&'static str> {
-        match self.challenge_hud.mode {
-            ChallengeHudMode::Challenge { challenge, .. } => Some(challenge.id),
-            ChallengeHudMode::Inactive | ChallengeHudMode::Story { .. } => None,
+pub(in crate::framework) fn active_goal_challenge_id(
+    fw: &SimulationFramework,
+) -> Option<&'static str> {
+    match fw.challenge.challenge_hud.mode {
+        ChallengeHudMode::Challenge { challenge, .. } => Some(challenge.id),
+        ChallengeHudMode::Inactive | ChallengeHudMode::Story { .. } => None,
+    }
+}
+
+pub(in crate::framework) fn hash_hud_for_url(fw: &SimulationFramework, hasher: &mut impl Hasher) {
+    match &fw.challenge.challenge_hud.mode {
+        ChallengeHudMode::Inactive => 0_u8.hash(hasher),
+        ChallengeHudMode::Story {
+            story, step_index, ..
+        } => {
+            (1_u8, story.id, step_index).hash(hasher);
         }
+        ChallengeHudMode::Challenge { challenge, .. } => (2_u8, challenge.id).hash(hasher),
     }
+}
 
-    pub(super) fn hash_hud_for_url(&self, hasher: &mut impl Hasher) {
-        match &self.challenge_hud.mode {
-            ChallengeHudMode::Inactive => 0_u8.hash(hasher),
-            ChallengeHudMode::Story {
-                story, step_index, ..
-            } => {
-                (1_u8, story.id, step_index).hash(hasher);
-            }
-            ChallengeHudMode::Challenge { challenge, .. } => (2_u8, challenge.id).hash(hasher),
-        }
+/// Clears any active guided story or AST target challenge banner and automated plot callouts.
+pub(in crate::framework) fn clear_challenge_hud(fw: &mut SimulationFramework) {
+    fw.challenge.challenge_hud.mode = ChallengeHudMode::Inactive;
+    fw.challenge.challenge_hud.sandbox.is_open = false;
+    fw.challenge.challenge_hud.last_announced_story = None;
+    fw.challenge.challenge_hud.announced_challenge_win = None;
+    if let Some(tool) = &mut fw.active_tool {
+        tool.sync_callouts(&[]);
     }
+}
 
-    /// Clears any active guided story or AST target challenge banner and automated plot callouts.
-    pub fn clear_challenge_hud(&mut self) {
-        self.challenge_hud.mode = ChallengeHudMode::Inactive;
-        self.challenge_hud.sandbox.is_open = false;
-        self.challenge_hud.last_announced_story = None;
-        self.challenge_hud.announced_challenge_win = None;
-        if let Some(tool) = &mut self.active_tool {
-            tool.sync_callouts(&[]);
-        }
+/// Opens the interactive AST Sandbox banner initialized with `formula`.
+pub(in crate::framework) fn open_ast_sandbox(fw: &mut SimulationFramework, formula: &str) {
+    fw.challenge.challenge_hud.sandbox.is_open = true;
+    fw.challenge.challenge_hud.sandbox.set_formula(formula);
+}
+
+/// Resets solved challenge latch and re-applies HUD callout pins after parameter reset.
+pub(in crate::framework) fn on_hud_parameters_reset(fw: &mut SimulationFramework) {
+    if let ChallengeHudMode::Challenge {
+        ref mut solved,
+        ref mut currently_satisfied,
+        ..
+    } = fw.challenge.challenge_hud.mode
+    {
+        *solved = false;
+        *currently_satisfied = false;
     }
+    fw.challenge.challenge_hud.announced_challenge_win = None;
+    resync_active_hud_callouts(fw);
+}
 
-    /// Opens the interactive AST Sandbox banner initialized with `formula`.
-    pub fn open_ast_sandbox(&mut self, formula: &str) {
-        self.challenge_hud.sandbox.is_open = true;
-        self.challenge_hud.sandbox.set_formula(formula);
+/// Re-applies active story step or challenge callout pins to the active tool.
+pub(in crate::framework) fn resync_active_hud_callouts(fw: &mut SimulationFramework) {
+    let specs: &[CalloutSpec] = match &fw.challenge.challenge_hud.mode {
+        ChallengeHudMode::Story {
+            story, step_index, ..
+        } => story.steps.get(*step_index).map_or(&[], |s| s.callouts),
+        ChallengeHudMode::Challenge { challenge, .. } => challenge.callouts,
+        ChallengeHudMode::Inactive => &[],
+    };
+    if let Some(tool) = &mut fw.active_tool {
+        tool.sync_callouts(specs);
     }
+}
 
-    /// Resets solved challenge latch and re-applies HUD callout pins after parameter reset.
-    pub(crate) fn on_hud_parameters_reset(&mut self) {
-        if let ChallengeHudMode::Challenge {
-            ref mut solved,
-            ref mut currently_satisfied,
-            ..
-        } = self.challenge_hud.mode
-        {
-            *solved = false;
-            *currently_satisfied = false;
-        }
-        self.challenge_hud.announced_challenge_win = None;
-        self.resync_active_hud_callouts();
+/// Launches a multi-step guided story at `step_index`, syncing tool state, callouts, and baseline.
+pub(in crate::framework) fn launch_story(
+    fw: &mut SimulationFramework,
+    story: &'static PresetStoryMetadata,
+    step_index: usize,
+) -> Result<(), String> {
+    let step = story
+        .steps
+        .get(step_index)
+        .ok_or_else(|| format!("Story '{}' step {step_index} out of bounds", story.id))?;
+    crate::framework::state_guard::rollback::apply_starter_card(
+        fw,
+        story.title,
+        Some(story.tool_name),
+        Some((step.preset_generator)()),
+    )?;
+    if let Some(tool) = &mut fw.active_tool {
+        tool.sync_callouts(step.callouts);
     }
-
-    /// Re-applies active story step or challenge callout pins to the active tool.
-    pub fn resync_active_hud_callouts(&mut self) {
-        let specs: &[CalloutSpec] = match &self.challenge_hud.mode {
-            ChallengeHudMode::Story {
-                story, step_index, ..
-            } => story.steps.get(*step_index).map_or(&[], |s| s.callouts),
-            ChallengeHudMode::Challenge { challenge, .. } => challenge.callouts,
-            ChallengeHudMode::Inactive => &[],
-        };
-        if let Some(tool) = &mut self.active_tool {
-            tool.sync_callouts(specs);
-        }
-    }
-
-    /// Launches a multi-step guided story at `step_index`, syncing tool state, callouts, and baseline.
-    pub fn launch_story(
-        &mut self,
-        story: &'static PresetStoryMetadata,
-        step_index: usize,
-    ) -> Result<(), String> {
-        let step = story
-            .steps
-            .get(step_index)
-            .ok_or_else(|| format!("Story '{}' step {step_index} out of bounds", story.id))?;
-        self.apply_starter_card(
-            story.title,
-            Some(story.tool_name),
-            Some((step.preset_generator)()),
-        )?;
-        if let Some(tool) = &mut self.active_tool {
-            tool.sync_callouts(step.callouts);
-        }
-        let step_state = self.active_tool.as_ref().and_then(|t| t.export_url_state());
-        if self.challenge_hud.sandbox.formula.is_empty() {
-            if let Some((obs, _)) = self
-                .active_tool
-                .as_ref()
-                .and_then(|t| t.observables().first().copied())
-            {
-                self.challenge_hud
-                    .sandbox
-                    .set_formula(&format!("{obs} > 0.0"));
-            }
-        }
-        self.challenge_hud.announced_challenge_win = None;
-        self.challenge_hud.mode = ChallengeHudMode::Story {
-            story,
-            step_index,
-            step_state,
-        };
-        self.sync_active_baseline();
-        Ok(())
-    }
-
-    /// Advances or rewinds the active guided story to `step_index`.
-    pub fn step_story(&mut self, step_index: usize) -> Result<(), String> {
-        let ChallengeHudMode::Story { story, .. } = self.challenge_hud.mode else {
-            return Err("No active guided story to step".to_string());
-        };
-        self.launch_story(story, step_index)
-    }
-
-    /// Launches a playable AST target challenge, compiling its goal formula and syncing baseline state.
-    pub fn launch_challenge(
-        &mut self,
-        challenge: &'static GoalChallengeMetadata,
-    ) -> Result<(), String> {
-        let compiled = CompiledGoalPredicate::compile(challenge.predicate_expr);
-        self.apply_starter_card(
-            challenge.title,
-            Some(challenge.tool_name),
-            Some((challenge.initial_preset_generator)()),
-        )?;
-        if let Some(tool) = &mut self.active_tool {
-            tool.sync_callouts(challenge.callouts);
-        }
-        let initial_state = self.active_tool.as_ref().and_then(|t| t.export_url_state());
-        self.challenge_hud
-            .sandbox
-            .set_formula(challenge.predicate_expr);
-        self.challenge_hud.last_announced_story = None;
-        self.challenge_hud.announced_challenge_win = None;
-        self.challenge_hud.mode = ChallengeHudMode::Challenge {
-            challenge,
-            compiled,
-            initial_state,
-            currently_satisfied: false,
-            solved: false,
-            show_hint: false,
-        };
-        self.sync_active_baseline();
-        let _ = self.evaluate_challenge_predicates(None);
-        Ok(())
-    }
-
-    /// Resets the active AST target challenge back to its initial unsolved parameter configuration.
-    pub fn reset_active_challenge(&mut self) -> Result<(), String> {
-        let ChallengeHudMode::Challenge { challenge, .. } = self.challenge_hud.mode else {
-            return Err("No active challenge to reset".to_string());
-        };
-        self.launch_challenge(challenge)
-    }
-
-    /// Evaluates active AST goal challenge and AST sandbox predicates when `!self.is_diverged`.
-    pub fn evaluate_challenge_predicates(&mut self, ctx: Option<&egui::Context>) -> Option<bool> {
-        if self.is_diverged {
-            return None;
-        }
-        let observables = self
+    let step_state = fw.active_tool.as_ref().and_then(|t| t.export_url_state());
+    if fw.challenge.challenge_hud.sandbox.formula.is_empty() {
+        if let Some((obs, _)) = fw
             .active_tool
             .as_ref()
-            .map(|t| t.observables())
-            .unwrap_or_default();
-        if self.challenge_hud.sandbox.is_open {
-            self.eval_sandbox_with_observables(&observables, ctx);
-        }
-        let ChallengeHudMode::Challenge {
-            challenge,
-            ref compiled,
-            ref mut currently_satisfied,
-            ref mut solved,
-            ..
-        } = self.challenge_hud.mode
-        else {
-            return None;
-        };
-        let satisfied = compiled
-            .as_ref()
-            .ok()
-            .and_then(|p| {
-                p.eval_observables(&observables, &mut self.challenge_hud.vars_scratch)
-                    .ok()
-            })
-            .unwrap_or(false);
-        *currently_satisfied = satisfied;
-        if satisfied {
-            *solved = true;
-            if let Some(egui_ctx) = ctx {
-                if self.challenge_hud.announced_challenge_win != Some(challenge.id) {
-                    crate::accessibility::announce_live_status(egui_ctx, challenge.win_message);
-                    self.challenge_hud.announced_challenge_win = Some(challenge.id);
-                }
-            }
-        }
-        Some(satisfied)
-    }
-
-    pub(in crate::framework) fn eval_sandbox_with_observables(
-        &mut self,
-        observables: &[(&'static str, f64)],
-        ctx: Option<&egui::Context>,
-    ) {
-        let eval_res = match &self.challenge_hud.sandbox.compiled {
-            Ok(pred) => pred.eval_observables(observables, &mut self.challenge_hud.vars_scratch),
-            Err(err) => Err(err.clone()),
-        };
-        let now_true = matches!(eval_res, Ok(true));
-        if now_true && !self.challenge_hud.sandbox.announced_satisfied {
-            if let Some(egui_ctx) = ctx {
-                let msg = format!(
-                    "Sandbox AST goal satisfied: {}",
-                    self.challenge_hud.sandbox.formula
-                );
-                crate::accessibility::announce_live_status(egui_ctx, msg);
-                self.challenge_hud.sandbox.announced_satisfied = true;
-            }
-        } else if !now_true {
-            self.challenge_hud.sandbox.announced_satisfied = false;
-        }
-        self.challenge_hud.sandbox.last_eval = eval_res;
-    }
-
-    /// Dispatches polite ARIA live announcements for newly entered story steps or solved AST challenges.
-    pub fn flush_hud_announcements(&mut self, ctx: &egui::Context) {
-        if let ChallengeHudMode::Story {
-            story, step_index, ..
-        } = self.challenge_hud.mode
+            .and_then(|t| t.observables().first().copied())
         {
-            if self.challenge_hud.last_announced_story != Some((story.id, step_index)) {
-                if let Some(step) = story.steps.get(step_index) {
-                    let msg = format!(
-                        "Guided story {}, step {} of {}: {}. {}",
-                        story.title,
-                        step_index + 1,
-                        story.steps.len(),
-                        step.title,
-                        step.narrative
-                    );
-                    crate::accessibility::announce_live_status(ctx, msg);
-                    self.challenge_hud.last_announced_story = Some((story.id, step_index));
-                }
+            fw.challenge
+                .challenge_hud
+                .sandbox
+                .set_formula(&format!("{obs} > 0.0"));
+        }
+    }
+    fw.challenge.challenge_hud.announced_challenge_win = None;
+    fw.challenge.challenge_hud.mode = ChallengeHudMode::Story {
+        story,
+        step_index,
+        step_state,
+    };
+    crate::framework::state_guard::rollback::sync_active_baseline(fw);
+    Ok(())
+}
+
+/// Advances or rewinds the active guided story to `step_index`.
+pub(in crate::framework) fn step_story(
+    fw: &mut SimulationFramework,
+    step_index: usize,
+) -> Result<(), String> {
+    let ChallengeHudMode::Story { story, .. } = fw.challenge.challenge_hud.mode else {
+        return Err("No active guided story to step".to_string());
+    };
+    launch_story(fw, story, step_index)
+}
+
+/// Launches a playable AST target challenge, compiling its goal formula and syncing baseline state.
+pub(in crate::framework) fn launch_challenge(
+    fw: &mut SimulationFramework,
+    challenge: &'static GoalChallengeMetadata,
+) -> Result<(), String> {
+    let compiled = CompiledGoalPredicate::compile(challenge.predicate_expr);
+    crate::framework::state_guard::rollback::apply_starter_card(
+        fw,
+        challenge.title,
+        Some(challenge.tool_name),
+        Some((challenge.initial_preset_generator)()),
+    )?;
+    if let Some(tool) = &mut fw.active_tool {
+        tool.sync_callouts(challenge.callouts);
+    }
+    let initial_state = fw.active_tool.as_ref().and_then(|t| t.export_url_state());
+    fw.challenge
+        .challenge_hud
+        .sandbox
+        .set_formula(challenge.predicate_expr);
+    fw.challenge.challenge_hud.last_announced_story = None;
+    fw.challenge.challenge_hud.announced_challenge_win = None;
+    fw.challenge.challenge_hud.mode = ChallengeHudMode::Challenge {
+        challenge,
+        compiled,
+        initial_state,
+        currently_satisfied: false,
+        solved: false,
+        show_hint: false,
+    };
+    crate::framework::state_guard::rollback::sync_active_baseline(fw);
+    let _ = evaluate_challenge_predicates(fw, None);
+    Ok(())
+}
+
+/// Resets the active AST target challenge back to its initial unsolved parameter configuration.
+pub(in crate::framework) fn reset_active_challenge(
+    fw: &mut SimulationFramework,
+) -> Result<(), String> {
+    let ChallengeHudMode::Challenge { challenge, .. } = fw.challenge.challenge_hud.mode else {
+        return Err("No active challenge to reset".to_string());
+    };
+    launch_challenge(fw, challenge)
+}
+
+/// Evaluates active AST goal challenge and AST sandbox predicates when `!self.is_diverged`.
+pub(in crate::framework) fn evaluate_challenge_predicates(
+    fw: &mut SimulationFramework,
+    ctx: Option<&egui::Context>,
+) -> Option<bool> {
+    if fw.is_diverged {
+        return None;
+    }
+    let observables = fw
+        .active_tool
+        .as_ref()
+        .map(|t| t.observables())
+        .unwrap_or_default();
+    if fw.challenge.challenge_hud.sandbox.is_open {
+        eval_sandbox_with_observables(fw, &observables, ctx);
+    }
+    let ChallengeHudMode::Challenge {
+        challenge,
+        ref compiled,
+        ref mut currently_satisfied,
+        ref mut solved,
+        ..
+    } = fw.challenge.challenge_hud.mode
+    else {
+        return None;
+    };
+    let satisfied = compiled
+        .as_ref()
+        .ok()
+        .and_then(|p| {
+            p.eval_observables(&observables, &mut fw.challenge.challenge_hud.vars_scratch)
+                .ok()
+        })
+        .unwrap_or(false);
+    *currently_satisfied = satisfied;
+    if satisfied {
+        *solved = true;
+        if let Some(egui_ctx) = ctx {
+            if fw.challenge.challenge_hud.announced_challenge_win != Some(challenge.id) {
+                crate::accessibility::announce_live_status(egui_ctx, challenge.win_message);
+                fw.challenge.challenge_hud.announced_challenge_win = Some(challenge.id);
             }
         }
-        let _ = self.evaluate_challenge_predicates(Some(ctx));
     }
+    Some(satisfied)
+}
+
+pub(in crate::framework) fn eval_sandbox_with_observables(
+    fw: &mut SimulationFramework,
+    observables: &[(&'static str, f64)],
+    ctx: Option<&egui::Context>,
+) {
+    let eval_res = match &fw.challenge.challenge_hud.sandbox.compiled {
+        Ok(pred) => {
+            pred.eval_observables(observables, &mut fw.challenge.challenge_hud.vars_scratch)
+        }
+        Err(err) => Err(err.clone()),
+    };
+    let now_true = matches!(eval_res, Ok(true));
+    if now_true && !fw.challenge.challenge_hud.sandbox.announced_satisfied {
+        if let Some(egui_ctx) = ctx {
+            let msg = format!(
+                "Sandbox AST goal satisfied: {}",
+                fw.challenge.challenge_hud.sandbox.formula
+            );
+            crate::accessibility::announce_live_status(egui_ctx, msg);
+            fw.challenge.challenge_hud.sandbox.announced_satisfied = true;
+        }
+    } else if !now_true {
+        fw.challenge.challenge_hud.sandbox.announced_satisfied = false;
+    }
+    fw.challenge.challenge_hud.sandbox.last_eval = eval_res;
+}
+
+/// Dispatches polite ARIA live announcements for newly entered story steps or solved AST challenges.
+pub(in crate::framework) fn flush_hud_announcements(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+) {
+    if let ChallengeHudMode::Story {
+        story, step_index, ..
+    } = fw.challenge.challenge_hud.mode
+    {
+        if fw.challenge.challenge_hud.last_announced_story != Some((story.id, step_index)) {
+            if let Some(step) = story.steps.get(step_index) {
+                let msg = format!(
+                    "Guided story {}, step {} of {}: {}. {}",
+                    story.title,
+                    step_index + 1,
+                    story.steps.len(),
+                    step.title,
+                    step.narrative
+                );
+                crate::accessibility::announce_live_status(ctx, msg);
+                fw.challenge.challenge_hud.last_announced_story = Some((story.id, step_index));
+            }
+        }
+    }
+    let _ = evaluate_challenge_predicates(fw, Some(ctx));
 }

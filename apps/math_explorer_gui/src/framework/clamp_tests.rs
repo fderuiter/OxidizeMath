@@ -51,7 +51,7 @@ fn test_clamp_parameters_multistep_lorenz_restores_plots_and_stabilizes() {
     let unstable = r#"{"sigma":250.0,"rho":800.0,"beta":25.0,"dt":0.25,"simulation_speed":5,"execution_state":{"Diverged":{"invalid_vec":["NaN","Infinity","-Infinity"],"diverged_at_step":10}},"show_annotations":true}"#;
     load_active(&mut fw, unstable);
     let saved_plot = vec![("Trajectory".to_string(), vec![[0.0, 1.0], [1.0, 2.5]])];
-    fw.current_valid_plot_datasets = shared_ds(&saved_plot);
+    fw.recovery.current_valid_plot_datasets = shared_ds(&saved_plot);
     fw.cache_valid_snapshot();
 
     egui_plot::clear_last_plot_datasets();
@@ -65,7 +65,7 @@ fn test_clamp_parameters_multistep_lorenz_restores_plots_and_stabilizes() {
         assert_clamp_emits(
             |f| {
                 load_active(f, unstable);
-                f.current_valid_plot_datasets = shared_ds(&saved_plot);
+                f.recovery.current_valid_plot_datasets = shared_ds(&saved_plot);
                 f.cache_valid_snapshot();
                 f.handle_state_guard_action(StateGuardAction::ClampParameters);
             },
@@ -108,7 +108,7 @@ fn test_clamp_parameters_dispatches_domain_hooks_and_restores_datasets() {
     assert!(cera_fw.select_tool_by_name("CeraTool"));
     set_unstable_cera(&mut cera_fw);
     let plots = vec![("CERA".to_string(), vec![[0.0, 0.4], [1.0, 0.8]])];
-    cera_fw.current_valid_plot_datasets = shared_ds(&plots);
+    cera_fw.recovery.current_valid_plot_datasets = shared_ds(&plots);
     cera_fw.cache_valid_snapshot();
     {
         let _g = crate::reflective_ui::tests::TEST_MUTEX
@@ -117,7 +117,7 @@ fn test_clamp_parameters_dispatches_domain_hooks_and_restores_datasets() {
         assert_clamp_emits(
             |f| {
                 set_unstable_cera(f);
-                f.current_valid_plot_datasets = shared_ds(&plots);
+                f.recovery.current_valid_plot_datasets = shared_ds(&plots);
                 f.cache_valid_snapshot();
                 f.clamp_parameters();
             },
@@ -133,7 +133,7 @@ fn test_clamp_parameters_dispatches_domain_hooks_and_restores_datasets() {
     let mut ode_fw = SimulationFramework::new("analysis");
     assert!(ode_fw.select_tool_by_name("OdeSolverTool"));
     let mut ode_json: serde_json::Value =
-        serde_json::from_str(ode_fw.baseline_tool_state.as_ref().unwrap()).unwrap();
+        serde_json::from_str(ode_fw.persistence.baseline_tool_state.as_ref().unwrap()).unwrap();
     ode_json["param_k"] = serde_json::json!(1e200);
     ode_json["dt"] = serde_json::json!(5.0);
     load_active(&mut ode_fw, &ode_json.to_string());
@@ -162,7 +162,7 @@ fn test_clamp_parameters_dispatches_domain_hooks_and_restores_datasets() {
 fn test_clamp_parameters_baseline_fallback_and_telemetry() {
     let mut fw = SimulationFramework::new("chaos");
     assert!(fw.select_tool_by_name("AttractorPlotter"));
-    let baseline = fw.baseline_tool_state.clone().unwrap();
+    let baseline = fw.persistence.baseline_tool_state.clone().unwrap();
     let drifted = baseline.replace("\"sigma\":10.0", "\"sigma\":42.0");
     let _g = crate::reflective_ui::tests::TEST_MUTEX
         .lock()
@@ -184,7 +184,7 @@ fn test_clamp_parameters_baseline_fallback_and_telemetry() {
     assert_clamp_emits(
         |f| {
             load_active(f, &drifted);
-            f.last_valid_snapshot = None;
+            f.recovery.last_valid_snapshot = None;
             f.clamp_parameters();
         },
         &mut fw,

@@ -30,12 +30,14 @@ fn configured<T: Default>(f: impl FnOnce(&mut T)) -> T {
 #[test]
 fn test_ode_custom_bookmark_calibrated_latex_rust_and_python_exact() {
     let tool = configured::<OdeSolverTool>(|t| {
-        t.preset = OdePreset::Custom;
-        t.math_input.set_expression("-k * y * sin(t)");
-        t.param_k = 1.85;
-        t.ic_y0 = 1.0;
-        t.dt = 0.05;
-        t.total_time = 10.0;
+        t.configure_code_export_test(
+            OdePreset::Custom,
+            Some("-k * y * sin(t)"),
+            Some(1.85),
+            Some(1.0),
+            Some(0.05),
+            Some(10.0),
+        );
         t.recalculate();
     });
 
@@ -161,16 +163,15 @@ fn build_flagship_artifacts() -> (
     OdeSolverTool,
 ) {
     let ode_custom = configured::<OdeSolverTool>(|t| {
-        t.preset = OdePreset::Custom;
-        t.param_k = 1.85;
+        t.configure_code_export_test(OdePreset::Custom, None, Some(1.85), None, None, None);
         t.recalculate();
     });
     let ode_harm = configured::<OdeSolverTool>(|t| {
-        t.preset = OdePreset::HarmonicOscillator;
+        t.configure_code_export_test(OdePreset::HarmonicOscillator, None, None, None, None, None);
         t.recalculate();
     });
     let ode_log = configured::<OdeSolverTool>(|t| {
-        t.preset = OdePreset::LogisticGrowth;
+        t.configure_code_export_test(OdePreset::LogisticGrowth, None, None, None, None, None);
         t.recalculate();
     });
     let cmap_custom = configured::<ComplexMappingTool>(|t| t.function = MappingFunction::Custom);
@@ -325,8 +326,7 @@ fn test_nonfinite_parameters_and_unsupported_tools_are_guarded() {
         .any(|(msg, prio)| prio == "assertive" && msg.contains("finite")));
 
     let bad_ode = configured::<OdeSolverTool>(|t| {
-        t.preset = OdePreset::Custom;
-        t.math_input.set_expression("1 +");
+        t.configure_code_export_test(OdePreset::Custom, Some("1 +"), None, None, None, None);
     });
     fw.active_tool = Some(Box::new(bad_ode));
     crate::accessibility::clear_test_announcements();
@@ -354,12 +354,12 @@ fn test_code_export_modal_open_tab_switch_and_escape_close() {
         ..Default::default()
     };
     let _ = ctx.run(raw(), |ctx| fw.show(ctx, "modal_code_test"));
-    assert!(!fw.show_code_export_modal);
+    assert!(!fw.export.show_code_export_modal);
 
-    fw.show_code_export_modal = true;
-    fw.code_export_tab = CodeExportTab::Rust;
+    fw.export.show_code_export_modal = true;
+    fw.export.code_export_tab = CodeExportTab::Rust;
     let out_open = ctx.run(raw(), |ctx| fw.show(ctx, "modal_code_test"));
-    assert!(fw.show_code_export_modal);
+    assert!(fw.export.show_code_export_modal);
     let ak = out_open.platform_output.accesskit_update.as_ref().unwrap();
     assert!(ak
         .nodes
@@ -380,7 +380,7 @@ fn test_code_export_modal_open_tab_switch_and_escape_close() {
         },
         |ctx| fw.show(ctx, "modal_code_test"),
     );
-    assert!(!fw.show_code_export_modal);
+    assert!(!fw.export.show_code_export_modal);
 }
 
 #[test]

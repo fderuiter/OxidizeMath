@@ -4,7 +4,8 @@
 //! cross-file semantic integrity) runs in `xtask lint-push`, `xtask lint-all`, and whenever
 //! `traceability.toml`, `papers/`, or root workspace configs are staged.
 
-use oxidize_core::ast_visitor::AstVisitor;
+use crate::whitelist::VerifySuiteConfig;
+use oxidize_core::ast_visitor::{AstVisitor, is_dedicated_test_path};
 use oxidize_core::traceability::AstCache;
 use oxidize_core::workspace::{ReleaseRole, WorkspacePackageMeta, discover_workspace_packages_std};
 use std::collections::{HashMap, HashSet};
@@ -156,6 +157,9 @@ fn collect_visitor_traceability_errors(
             }
         }
     }
+    if is_dedicated_test_path(Path::new(rel)) {
+        return;
+    }
     let unopted_funcs = visitor.total_funcs.saturating_sub(visitor.opted_out_funcs);
     if unopted_funcs > 0
         && visitor.verified_funcs == 0
@@ -175,6 +179,7 @@ fn check_single_staged_rs_file(
     rel: &str,
     is_traced_module_file: bool,
     registered_modules: &HashSet<String>,
+    verify_suite: &VerifySuiteConfig,
     cache: &mut AstCache,
 ) -> Vec<String> {
     let mut errors = Vec::new();
@@ -197,11 +202,17 @@ fn check_single_staged_rs_file(
     if !is_traced_module_file {
         return errors;
     }
+    let is_dedicated_test = is_dedicated_test_path(path);
+    let inherited_opt_out = if is_dedicated_test {
+        None
+    } else {
+        crate::opt_out_scope::resolve_inherited_opt_out(path, verify_suite, cache)
+    };
     let Some(ast) = cache.get_or_load_fs(path).and_then(|e| e.ast.as_ref()) else {
         return errors;
     };
 
-    let mut visitor = AstVisitor::new();
+    let mut visitor = AstVisitor::with_scope(is_dedicated_test, inherited_opt_out);
     visitor.verified_modules.extend(valid_cites);
     syn::visit::Visit::visit_file(&mut visitor, ast);
     collect_visitor_traceability_errors(rel, visitor, registered_modules, &mut errors);
@@ -242,12 +253,14 @@ pub(crate) fn run_staged_traceability_with_cache(
         ));
     }
 
+    let verify_suite = crate::opt_out_scope::load_workspace_verify_suite();
     for rel in &staged_rs {
         let is_traced = is_traced_module_rs_path(rel, &packages);
         errors.extend(check_single_staged_rs_file(
             rel,
             is_traced,
             &snapshot.registered_modules,
+            &verify_suite,
             cache,
         ));
     }

@@ -7,10 +7,10 @@ use crate::gates::{
     run_verification_in_dir_with_env, workspace_root,
 };
 use crate::markdown_links::{check_markdown_links_for_files_in_dir, check_markdown_links_in_dir};
-use graph::is_root_config_escalation;
 pub(crate) use graph::load_workspace_crates;
 #[cfg(test)]
 pub(crate) use graph::parse_workspace_members;
+use graph::{is_root_config_escalation, is_whitelist_debt_only_staged};
 pub use push::lint_push;
 use snapshot::{GitSnapshotEnv, sync_index_snapshot};
 use std::collections::{BTreeMap, HashSet};
@@ -217,16 +217,29 @@ pub(crate) fn build_staged_plan(
     existing_staged: &[String],
     crates: &[WorkspaceCrate],
 ) -> StagedLintPlan {
-    build_staged_plan_in_dir(all_staged, existing_staged, crates, None)
+    build_staged_plan_with_whitelist_mode(all_staged, existing_staged, crates, None, false)
 }
 
+#[cfg(test)]
 pub(crate) fn build_staged_plan_in_dir(
     all_staged: &[String],
     existing_staged: &[String],
     crates: &[WorkspaceCrate],
     base_dir: Option<&Path>,
 ) -> StagedLintPlan {
-    let full_workspace = all_staged.iter().any(|p| is_root_config_escalation(p));
+    build_staged_plan_with_whitelist_mode(all_staged, existing_staged, crates, base_dir, false)
+}
+
+pub(crate) fn build_staged_plan_with_whitelist_mode(
+    all_staged: &[String],
+    existing_staged: &[String],
+    crates: &[WorkspaceCrate],
+    base_dir: Option<&Path>,
+    whitelist_debt_only: bool,
+) -> StagedLintPlan {
+    let full_workspace = all_staged.iter().any(|p| {
+        !(p == "verification_whitelist.toml" && whitelist_debt_only) && is_root_config_escalation(p)
+    });
     let rustfmt_by_edition = collect_rustfmt_by_edition(existing_staged, crates);
     let markdown_files: Vec<PathBuf> = existing_staged
         .iter()
@@ -356,8 +369,17 @@ fn prepare_snapshot_and_plan(
             .filter(|p| snapshot_dir.join(p).is_file())
             .collect();
     let crates = load_workspace_crates(&snapshot_dir);
-    let mut plan =
-        build_staged_plan_in_dir(all_staged, &existing_staged, &crates, Some(&snapshot_dir));
+    let whitelist_debt_only = all_staged
+        .iter()
+        .any(|p| p == "verification_whitelist.toml")
+        && is_whitelist_debt_only_staged(repo_root, &snapshot_dir);
+    let mut plan = build_staged_plan_with_whitelist_mode(
+        all_staged,
+        &existing_staged,
+        &crates,
+        Some(&snapshot_dir),
+        whitelist_debt_only,
+    );
     if !git_staged_paths_in(repo_root, &["-M", "--diff-filter=DR"]).is_empty() {
         plan.scan_all_markdown = true;
     }

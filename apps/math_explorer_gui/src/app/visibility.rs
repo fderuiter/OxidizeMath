@@ -10,7 +10,7 @@ impl MathExplorerApp {
         if self.viewport_layout != ViewportLayout::Single {
             self.viewport_layout
         } else {
-            match self.split_layout_mode {
+            match self.layout.split_layout_mode {
                 SplitLayoutMode::Horizontal => ViewportLayout::SplitHorizontal,
                 SplitLayoutMode::Vertical => ViewportLayout::SplitVertical,
                 SplitLayoutMode::Single => ViewportLayout::Single,
@@ -29,7 +29,7 @@ impl MathExplorerApp {
         }
         for pane_idx in 1..=MAX_SECONDARY_PANES {
             let is_visible_pane = pane_idx < pane_count;
-            if let Some(slot) = self.pane_slots.slot_mut(pane_idx) {
+            if let Some(slot) = self.layout.pane_slots.slot_mut(pane_idx) {
                 if let Some((_, ref mut active_tab)) = slot.active {
                     active_tab.set_suspended(!is_visible_pane);
                 }

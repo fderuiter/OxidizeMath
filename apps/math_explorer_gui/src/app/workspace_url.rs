@@ -26,8 +26,8 @@ impl MathExplorerApp {
             }
             return PaneUrlSignature::default();
         }
-        let tab_idx = self.pane_tabs.get(pane_idx).copied().unwrap_or(0);
-        if let Some(slot) = self.pane_slots.slot(pane_idx) {
+        let tab_idx = self.layout.pane_tabs.get(pane_idx).copied().unwrap_or(0);
+        if let Some(slot) = self.layout.pane_slots.slot(pane_idx) {
             if let Some((active_idx, ref tab)) = slot.active {
                 return PaneUrlSignature {
                     tab_idx: active_idx,
@@ -72,8 +72,8 @@ impl MathExplorerApp {
         };
         let quad_bits = if layout == ViewportLayout::QuadGrid {
             (
-                self.quad_split_ratios.0.clamp(0.20, 0.80).to_bits(),
-                self.quad_split_ratios.1.clamp(0.20, 0.80).to_bits(),
+                self.layout.quad_split_ratios.0.clamp(0.20, 0.80).to_bits(),
+                self.layout.quad_split_ratios.1.clamp(0.20, 0.80).to_bits(),
             )
         } else {
             (half, half)
@@ -81,7 +81,7 @@ impl MathExplorerApp {
         let compare_sync = if layout == ViewportLayout::Single {
             ComparisonSyncConfig::default()
         } else {
-            self.compare_sync
+            self.layout.compare_sync
         };
         UrlStateSignature {
             selected_tab: focused_sig.tab_idx,
@@ -106,13 +106,13 @@ impl MathExplorerApp {
                 .ok_or_else(|| "No active primary simulation tab selected".to_string())?;
             return tab.export_share_url_params();
         }
-        let tab_idx = self.pane_tabs.get(pane_idx).copied().unwrap_or(0);
+        let tab_idx = self.layout.pane_tabs.get(pane_idx).copied().unwrap_or(0);
         if let Some(tab) = self.pane_tab(pane_idx) {
             return tab.export_share_url_params();
         }
         let mut temp_tab = crate::tabs::instantiate_tab(tab_idx)
             .ok_or_else(|| format!("Invalid tab index {tab_idx} in secondary pane {pane_idx}"))?;
-        if let Some(slot) = self.pane_slots.slot(pane_idx) {
+        if let Some(slot) = self.layout.pane_slots.slot(pane_idx) {
             if let Some(saved) = slot.saved_states.get(temp_tab.name()) {
                 temp_tab.load_state(saved);
             }
@@ -141,13 +141,13 @@ impl MathExplorerApp {
             layout,
             split_ratio: self.split_ratio.clamp(0.20, 0.80),
             quad_split_ratios: (
-                self.quad_split_ratios.0.clamp(0.20, 0.80),
-                self.quad_split_ratios.1.clamp(0.20, 0.80),
+                self.layout.quad_split_ratios.0.clamp(0.20, 0.80),
+                self.layout.quad_split_ratios.1.clamp(0.20, 0.80),
             ),
             focused_pane,
-            compare_sync: self.compare_sync,
+            compare_sync: self.layout.compare_sync,
             panes,
-            links: self.pipeline_dag.links().to_vec(),
+            links: self.buses.pipeline_dag.links().to_vec(),
         };
         encode_workspace_share_fragment(&ws_params)
     }
@@ -228,7 +228,7 @@ impl MathExplorerApp {
         self.selected_tab = tab_idx;
         self.focused_pane = 0;
         self.set_layout(ViewportLayout::Single);
-        self.pipeline_dag.clear();
+        self.buses.pipeline_dag.clear();
         self.prune_incompatible_pipeline_links();
         if let Some(egui_ctx) = ctx {
             egui_ctx.data_mut(|d| {
@@ -280,29 +280,29 @@ impl MathExplorerApp {
         ctx: Option<&egui::Context>,
     ) {
         let pane_count = params.layout.pane_count();
-        while self.pane_tabs.len() < 4 {
-            self.pane_tabs.push(0);
+        while self.layout.pane_tabs.len() < 4 {
+            self.layout.pane_tabs.push(0);
         }
-        self.is_dragging_divider = false;
-        self.dragging_quad_axes = (false, false);
+        self.layout.is_dragging_divider = false;
+        self.layout.dragging_quad_axes = (false, false);
 
         let mut iter = candidates.into_iter().enumerate();
         if let Some((_, (tab_idx_0, candidate_0))) = iter.next() {
             self.tab_state_cache.invalidate_tab(candidate_0.name());
             self.tabs[tab_idx_0] = candidate_0;
             self.selected_tab = tab_idx_0;
-            if !self.pane_tabs.is_empty() {
-                self.pane_tabs[0] = tab_idx_0;
+            if !self.layout.pane_tabs.is_empty() {
+                self.layout.pane_tabs[0] = tab_idx_0;
             }
         }
         for (pane_idx, (tab_idx, candidate)) in iter {
-            if pane_idx < self.pane_tabs.len() {
-                self.pane_tabs[pane_idx] = tab_idx;
+            if pane_idx < self.layout.pane_tabs.len() {
+                self.layout.pane_tabs[pane_idx] = tab_idx;
             }
             if pane_idx == 1 {
-                self.secondary_tab = tab_idx;
+                self.layout.secondary_tab = tab_idx;
             }
-            if let Some(slot) = self.pane_slots.slot_mut(pane_idx) {
+            if let Some(slot) = self.layout.pane_slots.slot_mut(pane_idx) {
                 slot.reset_active_without_snapshot();
                 slot.initialized = true;
                 slot.active = Some((tab_idx, candidate));
@@ -323,26 +323,28 @@ impl MathExplorerApp {
         self.sync_layout();
         self.prune_inactive_pane_slots(pane_count);
         self.split_ratio = params.split_ratio.clamp(0.20, 0.80);
-        self.quad_split_ratios = (
+        self.layout.quad_split_ratios = (
             params.quad_split_ratios.0.clamp(0.20, 0.80),
             params.quad_split_ratios.1.clamp(0.20, 0.80),
         );
         self.focused_pane = params.focused_pane.min(pane_count.saturating_sub(1));
-        self.compare_sync = params.compare_sync;
+        self.layout.compare_sync = params.compare_sync;
         if pane_count <= 1
             || params.links.is_empty()
             || self
+                .buses
                 .pipeline_dag
                 .restore_links(&params.links, pane_count)
                 .is_err()
         {
-            self.pipeline_dag.clear();
+            self.buses.pipeline_dag.clear();
         }
         self.prune_incompatible_pipeline_links();
 
         if let Some(egui_ctx) = ctx {
-            self.sim_bus
-                .install_in_context(egui_ctx, self.compare_sync.link_topology);
+            self.buses
+                .sim_bus
+                .install_in_context(egui_ctx, self.layout.compare_sync.link_topology);
             let target_focus = self.focused_pane;
             egui_ctx.data_mut(|d| {
                 d.insert_temp(
@@ -363,7 +365,7 @@ impl MathExplorerApp {
         record_undo_from: Option<super::AppState>,
     ) {
         self.show_starter_gallery = false;
-        self.data_bus = super::data_bus::WorkspaceDataBus::default();
+        self.buses.data_bus = super::data_bus::WorkspaceDataBus::default();
         if let Some(egui_ctx) = ctx {
             super::data_bus::sync_app_bus_before_viewport(self, egui_ctx);
         }
@@ -382,7 +384,8 @@ impl MathExplorerApp {
         } else {
             let _ = replace_browser_url_fragment("");
         }
-        self.url_sync
+        self.chrome
+            .url_sync
             .mark_synced(self.current_url_signature(), canonical_frag);
         if let Some(egui_ctx) = ctx {
             egui_ctx.request_repaint();
@@ -407,7 +410,8 @@ impl MathExplorerApp {
             Ok(None) => {
                 // Non-share anchor (e.g. `#overview` or `#utm_source=docs`): keep active multi-pane
                 // layout without warnings and avoid immediately overwriting the anchor until edited.
-                self.url_sync
+                self.chrome
+                    .url_sync
                     .suppress_initial_overwrite(self.current_url_signature());
             }
             Ok(Some(parsed)) => {
@@ -441,9 +445,9 @@ impl MathExplorerApp {
         self.focused_pane = 0;
         self.theme = super::ThemeMode::Dark;
         self.set_layout(ViewportLayout::Single);
-        self.pipeline_dag.clear();
-        self.data_bus = Default::default();
+        self.buses.pipeline_dag.clear();
+        self.buses.data_bus = Default::default();
         self.session_manager.clear_toast();
-        self.url_sync = Default::default();
+        self.chrome.url_sync = Default::default();
     }
 }

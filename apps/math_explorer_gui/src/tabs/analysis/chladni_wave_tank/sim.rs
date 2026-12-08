@@ -11,11 +11,11 @@ use super::{eigenmodes, presets, sculpt, ChladniWaveTankTool, TankPreset, GRID_S
 
 impl ChladniWaveTankTool {
     pub(crate) fn apply_preset(&mut self, preset: TankPreset) {
-        self.sculpt_mask.fill(0);
+        self.sculpt.sculpt_mask.fill(0);
         self.state = presets::default_state_for_preset(preset);
         self.active_mode = eigenmodes::default_mode_for_preset(preset);
         self.refractive.sync_from_state(&self.state);
-        self.state_rev = self.state_rev.wrapping_add(1);
+        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
         let warmup = match preset {
             TankPreset::DoubleSlitInterference | TankPreset::AcousticLens => 24,
             TankPreset::SquareChladniPlate | TankPreset::CircularDrumhead => 6,
@@ -56,7 +56,7 @@ impl ChladniWaveTankTool {
             }
             self.refresh_analysis_outputs();
         } else {
-            self.analysis_dirty = true;
+            self.playback.analysis_dirty = true;
         }
     }
 
@@ -93,7 +93,7 @@ impl ChladniWaveTankTool {
             GRID_SIZE,
             GRID_SIZE,
         );
-        sculpt::replay_sculpt_mask_on_solver(&self.sculpt_mask, &mut self.solver);
+        sculpt::replay_sculpt_mask_on_solver(&self.sculpt.sculpt_mask, &mut self.solver);
     }
 
     pub(crate) fn advance_physics_step(&mut self) {
@@ -101,7 +101,7 @@ impl ChladniWaveTankTool {
         let params = self.pde_params();
         let driver = self.driver_config();
         let det_col = Some(self.state.detector_x.min(GRID_SIZE - 2));
-        self.last_substeps =
+        self.playback.last_substeps =
             self.solver
                 .step_driven(&params, &driver, self.state.time_step, det_col);
         if self.state.show_sand_particles {
@@ -115,21 +115,26 @@ impl ChladniWaveTankTool {
                 0.15,
             );
         }
-        self.last_step_ms = start.elapsed().as_secs_f64() * 1_000.0;
+        self.playback.last_step_ms = start.elapsed().as_secs_f64() * 1_000.0;
     }
 
     pub(crate) fn refresh_analysis_outputs(&mut self) {
-        self.analysis_dirty = false;
-        self.latest_probe = self
+        self.playback.analysis_dirty = false;
+        self.spectral.latest_probe = self
             .solver
             .sample_probe(self.state.pickup_x, self.state.pickup_y);
         self.solver
-            .read_detector_profile(self.state.detector_x, &mut self.detector_buf);
-        self.fft.compute_spectrum(self.solver.displacement());
-        self.active_peak_count = self.fft.top_peaks(&mut self.modal_peaks);
-        self.dominant_peak = self.modal_peaks[0];
-        self.fft
-            .compute_radial_profile(&mut self.radial_spectrum, &mut self.radial_counts);
+            .read_detector_profile(self.state.detector_x, &mut self.spectral.detector_buf);
+        self.spectral
+            .fft
+            .compute_spectrum(self.solver.displacement());
+        self.spectral.active_peak_count =
+            self.spectral.fft.top_peaks(&mut self.spectral.modal_peaks);
+        self.spectral.dominant_peak = self.spectral.modal_peaks[0];
+        self.spectral.fft.compute_radial_profile(
+            &mut self.spectral.radial_spectrum,
+            &mut self.spectral.radial_counts,
+        );
         self.update_sonification_frame();
         if self.state.show_nodal_contours {
             let field = if self.state.driver_enabled && !self.state.line_source {
@@ -137,7 +142,7 @@ impl ChladniWaveTankTool {
             } else {
                 self.solver.displacement()
             };
-            self.contours.extract_zero_contours(
+            self.spectral.contours.extract_zero_contours(
                 field,
                 &self.solver.wall_mask,
                 GRID_SIZE,

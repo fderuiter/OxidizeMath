@@ -74,12 +74,10 @@ fn wasm_smoke_chladni_wave_tank_presets_stepping_and_exports() {
 
 #[wasm_bindgen_test]
 fn wasm_chladni_sculpt_accesskit_meter_and_tab_traversal() {
-    let mut tool = ChladniWaveTankTool {
-        paused: true,
-        ..Default::default()
-    };
-    tool.brush_kit.interaction_mode = BrushInteractionMode::Sculpt;
-    tool.brush_kit.mode = BrushMode::PotentialBarrier;
+    let mut tool = ChladniWaveTankTool::default();
+    tool.playback.paused = true;
+    tool.sculpt.brush_kit.interaction_mode = BrushInteractionMode::Sculpt;
+    tool.sculpt.brush_kit.mode = BrushMode::PotentialBarrier;
     tool.step_simulation();
 
     let ctx = Context::default();

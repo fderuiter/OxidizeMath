@@ -57,15 +57,16 @@ fn render_tool_frame(
 
 #[test]
 fn test_non_autonomous_custom_ode_advances_explicit_time_t() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        dt: 0.02,
-        total_time: std::f64::consts::PI,
-        param_k: 1.25,
-        ic_y0: 1.5,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode.params.dt = 0.02;
+        __ode.params.total_time = std::f64::consts::PI;
+        __ode.params.param_k = 1.25;
+        __ode.params.ic_y0 = 1.5;
+        __ode
     };
-    tool.math_input.set_expression("-k * y * sin(t)");
+    tool.custom.math_input.set_expression("-k * y * sin(t)");
     tool.recalculate();
 
     assert!(!tool.diverged());
@@ -74,27 +75,28 @@ fn test_non_autonomous_custom_ode_advances_explicit_time_t() {
         .last()
         .zip(tool.y_series.last())
         .expect("non-empty trajectory");
-    let exact = tool.ic_y0 * (tool.param_k * (last_t.cos() - 1.0)).exp();
+    let exact = tool.params.ic_y0 * (tool.params.param_k * (last_t.cos() - 1.0)).exp();
     assert!(
         (last_y - exact).abs() < 1e-5,
         "expected analytical y(T)={exact}, got {last_y} (static t=0 would give {})",
-        tool.ic_y0
+        tool.params.ic_y0
     );
 }
 
 #[test]
 fn test_planar_custom_vdp_and_lotka_volterra_quiver_and_nullclines() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::PlanarCustom,
-        phase_plane_mode: true,
-        show_quiver: true,
-        show_nullclines: true,
-        quiver_density: 120,
-        ic_y0: 1.5,
-        ic_v0: 0.5,
-        param_k: 1.0,
-        param_r: 1.2,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::PlanarCustom;
+        __ode.phase.phase_plane_mode = true;
+        __ode.phase.show_quiver = true;
+        __ode.phase.show_nullclines = true;
+        __ode.phase.quiver_density = 120;
+        __ode.params.ic_y0 = 1.5;
+        __ode.params.ic_v0 = 0.5;
+        __ode.params.param_k = 1.0;
+        __ode.params.param_r = 1.2;
+        __ode
     };
     tool.recalculate();
     assert!(tool.is_phase_plane_active());
@@ -109,8 +111,10 @@ fn test_planar_custom_vdp_and_lotka_volterra_quiver_and_nullclines() {
     let (x_null, y_null) = tool.compute_nullcline_segments();
     assert!(!x_null.is_empty() && !y_null.is_empty());
 
-    tool.planar_x_input.set_expression("r * x - k * x * y");
-    tool.planar_y_input.set_expression("k * x * y - y");
+    tool.custom
+        .planar_x_input
+        .set_expression("r * x - k * x * y");
+    tool.custom.planar_y_input.set_expression("k * x * y - y");
     tool.recalculate();
     assert!(!tool.diverged());
     assert!(tool
@@ -122,32 +126,37 @@ fn test_planar_custom_vdp_and_lotka_volterra_quiver_and_nullclines() {
 
 #[test]
 fn test_phase_plane_seed_cap_and_pointer_click_seeding() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        phase_plane_mode: true,
-        dt: 0.001,
-        total_time: 100.0,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::HarmonicOscillator;
+        __ode.phase.phase_plane_mode = true;
+        __ode.params.dt = 0.001;
+        __ode.params.total_time = 100.0;
+        __ode
     };
-    assert_eq!(tool.preset.state_labels(), ("y(t)", "y'(t)", "y", "y'"));
+    assert_eq!(
+        tool.params.preset.state_labels(),
+        ("y(t)", "y'(t)", "y", "y'")
+    );
 
     for i in 0..(MAX_SEEDED_ORBITS + 2) {
         tool.seed_orbit([0.5 + i as f64 * 0.25, -0.4]);
     }
-    assert_eq!(tool.seeded_ic.len(), MAX_SEEDED_ORBITS);
-    assert_eq!(tool.seeded_trajectories.len(), MAX_SEEDED_ORBITS);
-    assert!((tool.seeded_ic[0][0] - 1.0).abs() < 1e-12);
+    assert_eq!(tool.phase.seeded_ic.len(), MAX_SEEDED_ORBITS);
+    assert_eq!(tool.phase.seeded_trajectories.len(), MAX_SEEDED_ORBITS);
+    assert!((tool.phase.seeded_ic[0][0] - 1.0).abs() < 1e-12);
 
     let total_seeded_steps: usize = tool
+        .phase
         .seeded_trajectories
         .iter()
         .map(|t| t.time_series.len().saturating_sub(1))
         .sum();
     assert!(total_seeded_steps <= MAX_ODE_STEPS);
 
-    tool.clear_seeded_orbits();
-    tool.dt = 0.05;
-    tool.total_time = 6.0;
+    super::phase_plane::clear_seeded_orbits(&mut tool);
+    tool.params.dt = 0.05;
+    tool.params.total_time = 6.0;
     tool.recalculate();
 
     let ctx = egui::Context::default();
@@ -169,8 +178,8 @@ fn test_phase_plane_seed_cap_and_pointer_click_seeding() {
         },
     ];
     let _ = render_tool_frame(&ctx, &mut tool, click_events);
-    assert_eq!(tool.seeded_ic.len(), 1);
-    assert_eq!(tool.seeded_trajectories.len(), 1);
+    assert_eq!(tool.phase.seeded_ic.len(), 1);
+    assert_eq!(tool.phase.seeded_trajectories.len(), 1);
 }
 
 #[test]
@@ -187,10 +196,13 @@ fn test_poincare_all_six_regimes_and_minimap_labels() {
     for (tau, delta, expected) in cases {
         assert_eq!(classify_equilibrium(tau, delta), expected);
         tool.apply_poincare_point(tau, delta);
-        assert_eq!(tool.preset, OdePreset::LinearSystem2D);
+        assert_eq!(tool.params.preset, OdePreset::LinearSystem2D);
         assert!(tool.is_phase_plane_active());
-        assert_eq!(tool.matrix_a, companion_matrix_from_trace_det(tau, delta));
-        let (tr, det) = trace_det_from_matrix(tool.matrix_a);
+        assert_eq!(
+            tool.params.matrix_a,
+            companion_matrix_from_trace_det(tau, delta)
+        );
+        let (tr, det) = trace_det_from_matrix(tool.params.matrix_a);
         assert!((tr - tau).abs() < 1e-12 && (det - delta).abs() < 1e-12);
         assert!(!tool.diverged() && !tool.y_series.is_empty());
     }
@@ -234,26 +246,30 @@ fn test_poincare_minimap_click_syncs_companion_matrix_in_one_frame() {
         },
     ];
     let _ = render_tool_frame(&ctx, &mut tool, click);
-    let (tau, delta) = trace_det_from_matrix(tool.matrix_a);
+    let (tau, delta) = trace_det_from_matrix(tool.params.matrix_a);
     assert_eq!(classify_equilibrium(tau, delta), EquilibriumRegime::Saddle);
-    assert_eq!(tool.matrix_a, companion_matrix_from_trace_det(tau, delta));
+    assert_eq!(
+        tool.params.matrix_a,
+        companion_matrix_from_trace_det(tau, delta)
+    );
     assert_ne!(tool.y_series, before_y);
 }
 
 #[test]
 fn test_incomplete_ast_retains_trajectory_without_false_divergence() {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::Custom,
-        ..Default::default()
+    let mut tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::Custom;
+        __ode
     };
-    tool.math_input.set_expression("-k * y * sin(t)");
+    tool.custom.math_input.set_expression("-k * y * sin(t)");
     tool.recalculate();
     let valid_scalar = tool.y_series.clone();
     assert!(!valid_scalar.is_empty());
 
-    tool.math_input.set_expression("cos(");
+    tool.custom.math_input.set_expression("cos(");
     tool.recalculate();
-    assert!(tool.math_input.error_message().is_some());
+    assert!(tool.custom.math_input.error_message().is_some());
     assert!(!tool.diverged());
     assert!(FiniteStateGuard::is_finite_state(&tool));
     assert_eq!(tool.y_series, valid_scalar);
@@ -263,27 +279,29 @@ fn test_incomplete_ast_retains_trajectory_without_false_divergence() {
     assert!(texts.iter().any(|t| t.contains("Syntax Error:")));
     assert!(!texts.iter().any(|t| t.contains("Auto-scale Step Size")));
 
-    tool.preset = OdePreset::PlanarCustom;
-    tool.phase_plane_mode = true;
+    tool.params.preset = OdePreset::PlanarCustom;
+    tool.phase.phase_plane_mode = true;
     tool.recalculate();
     let valid_planar = (tool.y_series.clone(), tool.v_series.clone());
-    tool.planar_y_input.set_expression("cos(");
+    tool.custom.planar_y_input.set_expression("cos(");
     tool.recalculate();
     assert!(!tool.diverged());
     assert_eq!((tool.y_series, tool.v_series), valid_planar);
 }
 
 fn populate_planar_history_edits(tool: &mut OdeSolverTool) {
-    tool.preset = OdePreset::PlanarCustom;
-    tool.phase_plane_mode = true;
-    tool.show_nullclines = true;
-    tool.planar_x_input.set_expression("r * x - k * x * y");
-    tool.planar_y_input.set_expression("k * x * y - y");
-    tool.matrix_a = [[0.0, 1.0], [-2.0, -0.5]];
+    tool.params.preset = OdePreset::PlanarCustom;
+    tool.phase.phase_plane_mode = true;
+    tool.phase.show_nullclines = true;
+    tool.custom
+        .planar_x_input
+        .set_expression("r * x - k * x * y");
+    tool.custom.planar_y_input.set_expression("k * x * y - y");
+    tool.params.matrix_a = [[0.0, 1.0], [-2.0, -0.5]];
     tool.seed_orbit([1.2, 0.8]);
     tool.seed_orbit([0.6, 1.4]);
     for edit_idx in 0..6 {
-        tool.param_k = 0.8 + 0.1 * edit_idx as f64;
+        tool.params.param_k = 0.8 + 0.1 * edit_idx as f64;
         tool.recalculate();
         let pts: Vec<[f64; 2]> = tool
             .time_series
@@ -340,10 +358,10 @@ fn test_url_share_after_many_edits_stays_under_budget_and_roundtrips() {
         .and_then(|t| t.as_any())
         .and_then(|a| a.downcast_ref::<OdeSolverTool>())
         .expect("restored OdeSolverTool");
-    assert_eq!(restored.preset, OdePreset::PlanarCustom);
-    assert!(restored.phase_plane_mode && restored.show_nullclines);
-    assert_eq!(restored.planar_x_input.raw_text, "r * x - k * x * y");
-    assert_eq!(restored.planar_y_input.raw_text, "k * x * y - y");
-    assert_eq!(restored.matrix_a, [[0.0, 1.0], [-2.0, -0.5]]);
-    assert_eq!(restored.seeded_ic, vec![[1.2, 0.8], [0.6, 1.4]]);
+    assert_eq!(restored.params.preset, OdePreset::PlanarCustom);
+    assert!(restored.phase.phase_plane_mode && restored.phase.show_nullclines);
+    assert_eq!(restored.custom.planar_x_input.raw_text, "r * x - k * x * y");
+    assert_eq!(restored.custom.planar_y_input.raw_text, "k * x * y - y");
+    assert_eq!(restored.params.matrix_a, [[0.0, 1.0], [-2.0, -0.5]]);
+    assert_eq!(restored.phase.seeded_ic, vec![[1.2, 0.8], [0.6, 1.4]]);
 }

@@ -362,7 +362,13 @@ pub fn sync_ast_certificate_with_cache(
     );
     let cap_violations = debt_caps
         .as_ref()
-        .map(|cfg| crate::whitelist::debt::evaluate_opt_out_caps(cfg, &metrics.opt_outs))
+        .map(|cfg| {
+            crate::whitelist::debt::evaluate_opt_out_caps(
+                cfg,
+                &metrics.opt_outs,
+                &metrics.opted_out_prod_funcs,
+            )
+        })
         .unwrap_or_default();
     let wasm_cov_pct = if metrics.wasm_paths > 0 {
         (metrics.wasm_covered as f64 / metrics.wasm_paths as f64) * 100.0

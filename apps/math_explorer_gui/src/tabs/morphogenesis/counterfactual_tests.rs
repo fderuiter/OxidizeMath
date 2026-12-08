@@ -195,7 +195,7 @@ fn test_morphogenesis_twin_exports_and_finite_state_guard_rollback() {
         Some(crate::starter_gallery::PRESET_MORPHOGENESIS_INHIBITOR_FORK),
     )
     .expect("morphogenesis fork preset applies");
-    assert!(fw.branch_engine.is_forked());
+    assert!(fw.branch_engine_mut().is_forked());
 
     run_framework_export(&mut fw, "biology", ExportFormat::Csv);
     assert_eq!(fw.export_status_severity, ExportStatusSeverity::Success);
@@ -215,9 +215,9 @@ fn test_morphogenesis_twin_exports_and_finite_state_guard_rollback() {
 
     let pre_fault_state = fw.active_tool.as_ref().unwrap().save_state().unwrap();
     assert!(fw.dispatch_branch_action(BranchControlAction::ClearFork));
-    assert!(!fw.branch_engine.is_forked());
+    assert!(!fw.branch_engine_mut().is_forked());
     assert!(fw.rollback_step_back());
-    assert!(fw.branch_engine.is_forked());
+    assert!(fw.branch_engine_mut().is_forked());
     assert_eq!(
         fw.active_tool.as_ref().unwrap().save_state().as_deref(),
         Some(pre_fault_state.as_str())

@@ -95,6 +95,8 @@ impl<V: crate::vfs::VirtualFileSystem> super::TraceabilityEngine<V> {
         &self,
         code_dirs: &[&str],
         active_files: &mut std::collections::HashSet<String>,
+        inherited_opt_outs: &mut std::collections::HashMap<String, String>,
+        opt_out_rules: &[super::debt_floors::OptOutAllowRule],
         cache: &mut super::AstCache,
     ) -> Result<(), std::io::Error> {
         for dir in code_dirs {
@@ -103,7 +105,14 @@ impl<V: crate::vfs::VirtualFileSystem> super::TraceabilityEngine<V> {
             for entry_name in ["lib.rs", "main.rs", "mod.rs"] {
                 let entry = crate::path_utils::join_and_normalize(&normalized, entry_name);
                 if self.load_cached_optional(&entry, cache).await? {
-                    self.parse_module_tree(&entry, active_files, cache).await?;
+                    self.parse_module_tree(
+                        &entry,
+                        active_files,
+                        inherited_opt_outs,
+                        opt_out_rules,
+                        cache,
+                    )
+                    .await?;
                     has_entrypoint = true;
                 }
             }
@@ -183,10 +192,13 @@ impl<V: crate::vfs::VirtualFileSystem> super::TraceabilityEngine<V> {
         &self,
         file_path: &str,
         active_files: &mut std::collections::HashSet<String>,
+        inherited_opt_outs: &mut std::collections::HashMap<String, String>,
+        opt_out_rules: &[super::debt_floors::OptOutAllowRule],
         cache: &mut super::AstCache,
     ) -> Result<(), std::io::Error> {
-        let mut stack = vec![crate::path_utils::normalize_path(file_path)];
-        while let Some(norm_file_path) = stack.pop() {
+        let mut stack: Vec<(String, Option<String>)> =
+            vec![(crate::path_utils::normalize_path(file_path), None)];
+        while let Some((norm_file_path, parent_opt_out)) = stack.pop() {
             if active_files.contains(&norm_file_path) {
                 continue;
             }
@@ -195,17 +207,38 @@ impl<V: crate::vfs::VirtualFileSystem> super::TraceabilityEngine<V> {
                 let content = self.vfs.read_to_string(&norm_file_path).await?;
                 cache.insert_source(key.clone(), content);
             }
-            if cache
-                .get(&key)
-                .and_then(|e| e.ast.as_ref())
-                .is_some_and(|ast| crate::ast_visitor::attrs_require_cfg_test(&ast.attrs))
-            {
+            let ast = cache.get(&key).and_then(|e| e.ast.as_ref());
+            if ast.is_some_and(|a| crate::ast_visitor::attrs_require_cfg_test(&a.attrs)) {
                 continue;
             }
+            let own_opt_out = ast.and_then(crate::ast_visitor::file_level_opt_out_reason);
+            let child_has_own_verification_or_no_prod_fns = cache.get(&key).is_some_and(|entry| {
+                if !Self::extract_citations(&entry.content).is_empty() {
+                    return true;
+                }
+                entry.ast.as_ref().is_some_and(|a| {
+                    let mut probe = crate::ast_visitor::AstVisitor::new();
+                    syn::visit::Visit::visit_file(&mut probe, a);
+                    probe.prod_funcs == 0
+                        || probe.verified_funcs > 0
+                        || !probe.verified_modules.is_empty()
+                })
+            });
+            if own_opt_out.is_none()
+                && !child_has_own_verification_or_no_prod_fns
+                && let Some(reason) = &parent_opt_out
+                && super::debt_floors::is_opt_out_rule_allowed(
+                    opt_out_rules,
+                    &norm_file_path,
+                    reason,
+                )
+            {
+                inherited_opt_outs.insert(norm_file_path.clone(), reason.clone());
+            }
+            let effective_opt_out = own_opt_out.or(parent_opt_out);
             active_files.insert(norm_file_path.clone());
 
-            let submodules =
-                collect_external_submodules(cache.get(&key).and_then(|e| e.ast.as_ref()));
+            let submodules = collect_external_submodules(ast);
             let parent_dir = module_parent_dir(&norm_file_path);
             let dir_path = module_child_dir(&norm_file_path);
             for submodule in submodules.into_iter().rev() {
@@ -213,7 +246,7 @@ impl<V: crate::vfs::VirtualFileSystem> super::TraceabilityEngine<V> {
                     .resolve_submodule_target(&parent_dir, &dir_path, submodule, cache)
                     .await?
                 {
-                    stack.push(target);
+                    stack.push((target, effective_opt_out.clone()));
                 }
             }
         }

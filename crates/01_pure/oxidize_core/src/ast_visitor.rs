@@ -21,6 +21,13 @@ use syn::visit::{self, Visit};
 use syn::{Attribute, ImplItem, ImplItemFn, Item, ItemFn, ItemMacro, TraitItem, TraitItemFn};
 use vacuous::span_line;
 
+/// Returns the first file-level inner `opt_out` reason declared on `ast`, if any.
+pub fn file_level_opt_out_reason(ast: &syn::File) -> Option<String> {
+    extract_opt_outs_filtered(&ast.attrs, true, false)
+        .into_iter()
+        .next()
+}
+
 /// Returns `true` when `filepath` resides in a dedicated test, benchmark, or example path.
 pub fn is_dedicated_test_path(filepath: &Path) -> bool {
     let stem = filepath.file_stem().and_then(|s| s.to_str()).unwrap_or("");
@@ -107,6 +114,10 @@ pub struct AstVisitor {
     pub semantic_integrity_funcs: usize,
     /// Count of functions explicitly exempted via `opt_out = "..."`.
     pub opted_out_funcs: usize,
+    /// Count of non-test production functions exempted via explicit or inherited `opt_out`.
+    pub opted_out_prod_funcs: usize,
+    /// Per-reason counts of non-test production functions exempted via explicit or inherited `opt_out`.
+    pub opted_out_prod_reasons: BTreeMap<String, usize>,
     /// Out-of-line child module identifiers (`mod foo;`) discovered in the file.
     pub active_submodules: Vec<String>,
     /// Whether the active scope is opted out of verification tracking (`opt_out`).
@@ -116,6 +127,7 @@ pub struct AstVisitor {
     /// Non-test function identifiers ending with `_legacy` discovered in the AST.
     pub legacy_funcs: Vec<String>,
     in_opt_out_scope: bool,
+    active_opt_out_reason: Option<String>,
     in_test_scope: bool,
 }
 
@@ -133,6 +145,12 @@ impl AstVisitor {
 
     /// Creates a new [`AstVisitor`] with an explicit initial test-scope flag.
     pub fn with_test_scope(initial_test_scope: bool) -> Self {
+        Self::with_scope(initial_test_scope, None)
+    }
+
+    /// Creates a new [`AstVisitor`] with explicit initial test-scope and inherited `opt_out` reason.
+    pub fn with_scope(initial_test_scope: bool, inherited_opt_out: Option<String>) -> Self {
+        let has_inherited = inherited_opt_out.is_some();
         Self {
             verified_modules: Vec::new(),
             module_tiers: HashMap::new(),
@@ -169,11 +187,14 @@ impl AstVisitor {
             verified_test_asserts: 0,
             semantic_integrity_funcs: 0,
             opted_out_funcs: 0,
+            opted_out_prod_funcs: 0,
+            opted_out_prod_reasons: BTreeMap::new(),
             active_submodules: Vec::new(),
-            opted_out: false,
+            opted_out: has_inherited,
             opt_outs: Vec::new(),
             legacy_funcs: Vec::new(),
-            in_opt_out_scope: false,
+            in_opt_out_scope: has_inherited,
+            active_opt_out_reason: inherited_opt_out,
             in_test_scope: initial_test_scope,
         }
     }
@@ -229,7 +250,7 @@ impl AstVisitor {
         fn_ident: &syn::Ident,
         attrs: &[Attribute],
         assert_count: usize,
-    ) -> (bool, bool) {
+    ) -> (bool, bool, Option<String>) {
         let fn_name = fn_ident.to_string();
         let fn_in_test = self.in_test_scope || attrs_mark_test_fn(attrs);
         if !fn_in_test && fn_name.ends_with("_legacy") {
@@ -237,7 +258,8 @@ impl AstVisitor {
         }
 
         let scanned = scan_attributes(attrs);
-        let fn_has_opt_out = !scanned.opt_outs.is_empty();
+        let fn_reason = scanned.opt_outs.first().cloned();
+        let fn_has_opt_out = fn_reason.is_some();
         self.opt_outs.extend(scanned.opt_outs);
         for (module_name, line) in scanned.modules_with_lines {
             self.record_module(module_name, line);
@@ -246,6 +268,16 @@ impl AstVisitor {
         let is_verified = scanned.is_verified && !fn_has_opt_out;
         let effective_opt_out = fn_has_opt_out || (self.in_opt_out_scope && !is_verified);
         let child_opt_out_scope = self.in_opt_out_scope || fn_has_opt_out;
+        let child_reason = fn_reason.or_else(|| self.active_opt_out_reason.clone());
+        if !fn_in_test && effective_opt_out {
+            self.opted_out_prod_funcs += 1;
+            if let Some(reason) = &child_reason {
+                *self
+                    .opted_out_prod_reasons
+                    .entry(reason.clone())
+                    .or_insert(0) += 1;
+            }
+        }
         if !fn_in_test && !effective_opt_out && !is_verified && self.first_unverified_fn.is_none() {
             self.first_unverified_fn = Some((fn_name, span_line(fn_ident.span())));
         }
@@ -257,16 +289,17 @@ impl AstVisitor {
             is_verified,
             fn_in_test,
         );
-        (child_opt_out_scope, fn_in_test)
+        (child_opt_out_scope, fn_in_test, child_reason)
     }
 }
 
 impl<'ast> Visit<'ast> for AstVisitor {
     fn visit_file(&mut self, node: &'ast syn::File) {
         let reasons = extract_opt_outs_filtered(&node.attrs, true, false);
-        if !reasons.is_empty() {
+        if let Some(first_reason) = reasons.first().cloned() {
             self.opted_out = true;
             self.in_opt_out_scope = true;
+            self.active_opt_out_reason = Some(first_reason);
             self.opt_outs.extend(reasons);
         }
         if attrs_require_cfg_test_filtered(&node.attrs, true, false) {
@@ -293,9 +326,11 @@ impl<'ast> Visit<'ast> for AstVisitor {
         let allow_inner = matches!(node, Item::Mod(m) if m.content.is_some());
         let reasons = extract_opt_outs_filtered(attrs, allow_inner, true);
         let prev_opt = self.in_opt_out_scope;
+        let prev_reason = self.active_opt_out_reason.clone();
         let prev_test = self.in_test_scope;
-        if !reasons.is_empty() {
+        if let Some(first_reason) = reasons.first().cloned() {
             self.in_opt_out_scope = true;
+            self.active_opt_out_reason = Some(first_reason);
             self.opt_outs.extend(reasons);
         }
         if attrs_require_cfg_test_filtered(attrs, allow_inner, true) {
@@ -306,6 +341,7 @@ impl<'ast> Visit<'ast> for AstVisitor {
         }
         visit::visit_item(self, node);
         self.in_opt_out_scope = prev_opt;
+        self.active_opt_out_reason = prev_reason;
         self.in_test_scope = prev_test;
     }
 
@@ -316,9 +352,11 @@ impl<'ast> Visit<'ast> for AstVisitor {
         };
         let reasons = extract_opt_outs_filtered(attrs, false, true);
         let prev_opt = self.in_opt_out_scope;
+        let prev_reason = self.active_opt_out_reason.clone();
         let prev_test = self.in_test_scope;
-        if !reasons.is_empty() {
+        if let Some(first_reason) = reasons.first().cloned() {
             self.in_opt_out_scope = true;
+            self.active_opt_out_reason = Some(first_reason);
             self.opt_outs.extend(reasons);
         }
         if attrs_require_cfg_test_filtered(attrs, false, true) {
@@ -326,6 +364,7 @@ impl<'ast> Visit<'ast> for AstVisitor {
         }
         visit::visit_impl_item(self, node);
         self.in_opt_out_scope = prev_opt;
+        self.active_opt_out_reason = prev_reason;
         self.in_test_scope = prev_test;
     }
 
@@ -336,9 +375,11 @@ impl<'ast> Visit<'ast> for AstVisitor {
         };
         let reasons = extract_opt_outs_filtered(attrs, false, true);
         let prev_opt = self.in_opt_out_scope;
+        let prev_reason = self.active_opt_out_reason.clone();
         let prev_test = self.in_test_scope;
-        if !reasons.is_empty() {
+        if let Some(first_reason) = reasons.first().cloned() {
             self.in_opt_out_scope = true;
+            self.active_opt_out_reason = Some(first_reason);
             self.opt_outs.extend(reasons);
         }
         if attrs_require_cfg_test_filtered(attrs, false, true) {
@@ -346,6 +387,7 @@ impl<'ast> Visit<'ast> for AstVisitor {
         }
         visit::visit_trait_item(self, node);
         self.in_opt_out_scope = prev_opt;
+        self.active_opt_out_reason = prev_reason;
         self.in_test_scope = prev_test;
     }
 
@@ -364,24 +406,32 @@ impl<'ast> Visit<'ast> for AstVisitor {
     fn visit_item_fn(&mut self, node: &'ast ItemFn) {
         let asserts = count_block_assertions(&node.block);
         let prev_opt = self.in_opt_out_scope;
+        let prev_reason = self.active_opt_out_reason.clone();
         let prev_test = self.in_test_scope;
-        let (eff_opt, eff_test) = self.record_fn_metrics(&node.sig.ident, &node.attrs, asserts);
+        let (eff_opt, eff_test, eff_reason) =
+            self.record_fn_metrics(&node.sig.ident, &node.attrs, asserts);
         self.in_opt_out_scope = eff_opt;
+        self.active_opt_out_reason = eff_reason;
         self.in_test_scope = eff_test;
         visit::visit_item_fn(self, node);
         self.in_opt_out_scope = prev_opt;
+        self.active_opt_out_reason = prev_reason;
         self.in_test_scope = prev_test;
     }
 
     fn visit_impl_item_fn(&mut self, node: &'ast ImplItemFn) {
         let asserts = count_block_assertions(&node.block);
         let prev_opt = self.in_opt_out_scope;
+        let prev_reason = self.active_opt_out_reason.clone();
         let prev_test = self.in_test_scope;
-        let (eff_opt, eff_test) = self.record_fn_metrics(&node.sig.ident, &node.attrs, asserts);
+        let (eff_opt, eff_test, eff_reason) =
+            self.record_fn_metrics(&node.sig.ident, &node.attrs, asserts);
         self.in_opt_out_scope = eff_opt;
+        self.active_opt_out_reason = eff_reason;
         self.in_test_scope = eff_test;
         visit::visit_impl_item_fn(self, node);
         self.in_opt_out_scope = prev_opt;
+        self.active_opt_out_reason = prev_reason;
         self.in_test_scope = prev_test;
     }
 
@@ -399,12 +449,16 @@ impl<'ast> Visit<'ast> for AstVisitor {
         };
         let asserts = count_block_assertions(block);
         let prev_opt = self.in_opt_out_scope;
+        let prev_reason = self.active_opt_out_reason.clone();
         let prev_test = self.in_test_scope;
-        let (eff_opt, eff_test) = self.record_fn_metrics(&node.sig.ident, &node.attrs, asserts);
+        let (eff_opt, eff_test, eff_reason) =
+            self.record_fn_metrics(&node.sig.ident, &node.attrs, asserts);
         self.in_opt_out_scope = eff_opt;
+        self.active_opt_out_reason = eff_reason;
         self.in_test_scope = eff_test;
         visit::visit_trait_item_fn(self, node);
         self.in_opt_out_scope = prev_opt;
+        self.active_opt_out_reason = prev_reason;
         self.in_test_scope = prev_test;
     }
 }

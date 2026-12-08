@@ -18,7 +18,7 @@ use eframe::egui;
 fn core_only_app_default_and_legacy_split_mode_sync_visibility() {
     let mut app = MathExplorerApp::default();
     assert_eq!(app.active_primary_tab_index(), 0);
-    app.split_layout_mode = SplitLayoutMode::Horizontal;
+    app.layout.split_layout_mode = SplitLayoutMode::Horizontal;
     assert_eq!(
         app.resolve_active_viewport_layout(),
         ViewportLayout::SplitHorizontal
@@ -199,6 +199,7 @@ fn multi_pane_layouts_and_swap_panes_keep_only_visible_panes_active() {
     }
     for pane in 1..=3 {
         let slot_tab = &app
+            .layout
             .pane_slots
             .slot(pane)
             .unwrap()
@@ -217,7 +218,14 @@ fn multi_pane_layouts_and_swap_panes_keep_only_visible_panes_active() {
     assert_eq!(app.active_primary_tab_index(), morph_idx);
     assert!(app.tabs[mri_idx].framework().unwrap().is_suspended());
 
-    let (_, ref pane1_tab) = app.pane_slots.slot(1).unwrap().active.as_ref().unwrap();
+    let (_, ref pane1_tab) = app
+        .layout
+        .pane_slots
+        .slot(1)
+        .unwrap()
+        .active
+        .as_ref()
+        .unwrap();
     assert_eq!(pane1_tab.name(), "MRI Physics");
     assert!(!pane1_tab.framework().unwrap().is_suspended());
     assert!(pane1_tab.save_state().unwrap().contains("Running"));
@@ -256,7 +264,7 @@ fn suspending_unmuted_framework_silences_audio_within_20ms_and_preserves_unmuted
         app.tabs[chaos_idx]
             .framework()
             .unwrap()
-            .audio_controller
+            .audio_controller()
             .current_gain_after_elapsed(twenty_ms)
             > 0.0
     );
@@ -266,12 +274,12 @@ fn suspending_unmuted_framework_silences_audio_within_20ms_and_preserves_unmuted
     let suspended_fw = app.tabs[chaos_idx].framework().unwrap();
     assert!(suspended_fw.is_suspended() && !suspended_fw.is_audio_muted());
     assert_eq!(
-        suspended_fw.audio_controller.last_silence_reason(),
+        suspended_fw.audio_controller().last_silence_reason(),
         crate::audio::AutoSilenceReason::Paused
     );
     assert_eq!(
         suspended_fw
-            .audio_controller
+            .audio_controller()
             .current_gain_after_elapsed(twenty_ms),
         0.0
     );
@@ -283,7 +291,7 @@ fn suspending_unmuted_framework_silences_audio_within_20ms_and_preserves_unmuted
         app.tabs[chaos_idx]
             .framework()
             .unwrap()
-            .audio_controller
+            .audio_controller()
             .current_gain_after_elapsed(twenty_ms)
             > 0.0
     );

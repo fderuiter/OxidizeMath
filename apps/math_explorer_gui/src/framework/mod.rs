@@ -36,6 +36,7 @@ mod export_modal_host;
 mod export_persistence;
 mod export_preset_ui;
 mod export_queue;
+mod substates;
 #[cfg(all(test, feature = "physics"))]
 pub(crate) use export_queue::deferred_export_tests;
 #[cfg(test)]
@@ -438,47 +439,21 @@ pub trait InteractiveTool {
 pub struct SimulationFramework {
     pub available_tools: Vec<&'static ToolMetadata>,
     pub active_tool: Option<Box<dyn InteractiveTool>>,
-    pub selected_tool_index: Option<usize>,
-    pub input_mode: InputMode,
+    pub domain: String,
     pub show_theory_portal: bool,
     pub show_starter_gallery: bool,
-    pub saved_tool_states: std::collections::HashMap<String, String>,
-    pub saved_plot_states: plot_persistence::SavedPlotStatesMap,
-    pub(super) plot_sync_generation: u64,
-    pub search_query: String,
-    pub(super) last_announced_count: Option<usize>,
-    pub(super) last_announced_query: String,
     pub show_export_modal: bool,
-    pub show_code_export_modal: bool,
-    pub code_export_tab: CodeExportTab,
     pub export_options: egui_plot::export::ExportOptions,
-    pub export_bg_dark: bool,
-    pub export_gif_fps: u32,
     pub export_gif_frames: u32,
     pub export_status_message: Option<String>,
     pub export_status_severity: ExportStatusSeverity,
-    pub domain: String,
-    pub preset_dialog: crate::presets::PresetDialogState,
     pub(crate) export_queue: ExportQueue,
-    gif_job: Option<export_gif_job::FrameworkGifJob>,
-    pub last_valid_snapshot: Option<StateSnapshot>,
-    pub baseline_tool_state: Option<String>,
-    pub current_valid_plot_datasets: Vec<(String, egui_plot::SharedPoints)>,
-    pub current_valid_plot_datasets_3d: Vec<(String, Vec<[f64; 3]>)>,
     pub is_diverged: bool,
-    pub diagnostic_report: Option<DiagnosticReport>,
-    pub step_counter: usize,
-    pub branch_engine: CounterfactualBranchEngine,
-    pub start_time: crate::web_io::PlatformInstant,
-    pub audio_controller: crate::audio::AudioEngineController,
-    pub challenge_hud: ChallengeHudState,
-    pub active_challenge: Option<&'static ChallengeMetadata>,
-    pub(super) challenge_was_passed: bool,
-    pub(super) instance_id: u64,
-    pub(super) sync_state: FrameworkSyncState,
-    pub(super) rev_cache: FrameworkRevisionCache,
-    pub atlas_host: atlas_host::FrameworkAtlasHost,
-    pub(super) suspended: bool,
+    export: substates::FrameworkExportState,
+    persistence: substates::FrameworkPersistenceState,
+    recovery: substates::FrameworkRecoveryState,
+    challenge: substates::FrameworkChallengeState,
+    session: substates::FrameworkSessionState,
 }
 
 pub use crate::camera::{

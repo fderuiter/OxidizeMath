@@ -254,7 +254,7 @@ pub(super) fn materialize_shared_datasets(
 impl SimulationFramework {
     /// Queues a dataset or figure file export request for deferred end-of-frame dispatch.
     pub(crate) fn queue_export(&mut self, format: ExportFormat) {
-        if format == ExportFormat::Gif && self.gif_job.is_some() {
+        if format == ExportFormat::Gif && self.export.gif_job.is_some() {
             return;
         }
         self.export_queue.push(format);
@@ -288,18 +288,24 @@ impl SimulationFramework {
     fn dispatch_single_request(&mut self, req: ExportRequest, ctx: Option<&egui::Context>) {
         match (req.format, req.target) {
             (ExportFormat::Csv | ExportFormat::Json, target) => {
-                self.dispatch_dataset_export(req.format, target, ctx);
+                crate::framework::export_dataset::dispatch_dataset_export(
+                    self, req.format, target, ctx,
+                );
             }
-            (ExportFormat::Png, ExportTarget::File) => self.dispatch_png_export(),
-            (ExportFormat::Png, ExportTarget::Clipboard) => self.dispatch_png_clipboard_export(ctx),
-            (ExportFormat::Svg, _) => self.dispatch_svg_export(),
-            (ExportFormat::Gif, _) => self.start_gif_export(ctx),
-            (ExportFormat::Wav, _) => self.dispatch_wav_export(),
+            (ExportFormat::Png, ExportTarget::File) => {
+                crate::framework::export_figure::dispatch_png_export(self)
+            }
+            (ExportFormat::Png, ExportTarget::Clipboard) => {
+                crate::framework::export_figure::dispatch_png_clipboard_export(self, ctx)
+            }
+            (ExportFormat::Svg, _) => crate::framework::export_figure::dispatch_svg_export(self),
+            (ExportFormat::Gif, _) => crate::framework::export_gif_job::start_gif_export(self, ctx),
+            (ExportFormat::Wav, _) => crate::framework::export_audio::dispatch_wav_export(self),
             (ExportFormat::Tex | ExportFormat::Rust | ExportFormat::Python, target) => {
-                self.dispatch_code_export(req.format, target, ctx);
+                crate::framework::code_export::dispatch_code_export(self, req.format, target, ctx);
             }
             (ExportFormat::Stl | ExportFormat::Ply | ExportFormat::Obj, target) => {
-                self.dispatch_3d_export(req.format, target, ctx);
+                crate::framework::export_3d::dispatch_3d_export(self, req.format, target, ctx);
             }
             (
                 ExportFormat::Wgsl
@@ -309,9 +315,151 @@ impl SimulationFramework {
                 | ExportFormat::GlslShadertoy,
                 target,
             ) => {
-                self.dispatch_shader_export(req.format, target, ctx);
+                crate::framework::export_shader::dispatch_shader_export(
+                    self, req.format, target, ctx,
+                );
             }
         }
+    }
+
+    pub(crate) fn export_datasets_with_fallback(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        super::export_dataset::export_datasets_with_fallback(self)
+    }
+
+    pub(crate) fn export_datasets_3d_with_fallback(&self) -> Vec<(String, Vec<[f64; 3]>)> {
+        super::export_dataset::export_datasets_3d_with_fallback(self)
+    }
+
+    pub(crate) fn active_gif_progress(&self) -> Option<(usize, usize)> {
+        super::export_gif_job::active_gif_progress(self)
+    }
+
+    pub(crate) fn cancel_active_gif_export(&mut self, user_initiated: bool) -> bool {
+        super::export_gif_job::cancel_active_gif_export(self, user_initiated)
+    }
+
+    pub(crate) fn queue_shader_clipboard_export(&mut self, format: ExportFormat) {
+        super::export_shader::queue_shader_clipboard_export(self, format);
+    }
+
+    pub(crate) fn trigger_palette_figure_export(&mut self) {
+        super::export_shader::trigger_palette_figure_export(self);
+    }
+
+    pub(crate) fn trigger_palette_preset_export(&mut self) {
+        super::export_shader::trigger_palette_preset_export(self);
+    }
+
+    pub(crate) fn toggle_theory_portal_with_ctx(&mut self, ctx: &egui::Context) {
+        super::export_shader::toggle_theory_portal_with_ctx(self, ctx);
+    }
+
+    pub fn active_challenge_id(&self) -> Option<&'static str> {
+        super::challenge::active_challenge_id(self)
+    }
+
+    pub fn launch_challenge_card(
+        &mut self,
+        card: &crate::starter_gallery::ChallengeCard,
+    ) -> Result<(), String> {
+        super::challenge::launch_challenge_card(self, card)
+    }
+
+    pub fn launch_challenge_by_id(
+        &mut self,
+        challenge_id: &str,
+        ctx: Option<&egui::Context>,
+    ) -> Result<(), String> {
+        super::challenge::launch_challenge_by_id(self, challenge_id, ctx)
+    }
+
+    pub fn reset_active_challenge_baseline(
+        &mut self,
+        ctx: Option<&egui::Context>,
+    ) -> Result<(), String> {
+        super::challenge::reset_active_challenge_baseline(self, ctx)
+    }
+
+    pub fn exit_active_challenge(&mut self, ctx: Option<&egui::Context>) {
+        super::challenge::exit_active_challenge(self, ctx);
+    }
+
+    pub(crate) fn copy_active_share_link(&mut self, ctx: &egui::Context) {
+        super::url_share::copy_active_share_link(self, ctx);
+    }
+
+    pub fn active_tool_id(&self) -> Option<&'static str> {
+        super::url_share::active_tool_id(self)
+    }
+
+    pub fn url_state_revision(&self) -> u64 {
+        super::url_share::url_state_revision(self)
+    }
+
+    pub fn export_url_preset_json(&self) -> Result<Option<String>, String> {
+        super::url_share::export_url_preset_json(self)
+    }
+
+    pub fn export_workspace_url_preset_json(&self) -> Result<Option<String>, String> {
+        super::url_share::export_workspace_url_preset_json(self)
+    }
+
+    pub fn export_share_url_params(
+        &self,
+        tab_slug: &str,
+    ) -> Result<crate::url_state::ShareUrlParams, String> {
+        super::url_share::export_share_url_params(self, tab_slug)
+    }
+
+    pub fn export_workspace_share_url_params(
+        &self,
+        tab_slug: &str,
+    ) -> Result<crate::url_state::ShareUrlParams, String> {
+        super::url_share::export_workspace_share_url_params(self, tab_slug)
+    }
+
+    pub fn encode_share_fragment_for_tab(&self, tab_slug: &str) -> Result<String, String> {
+        super::url_share::encode_share_fragment_for_tab(self, tab_slug)
+    }
+
+    pub fn encode_share_url(&self) -> Result<String, String> {
+        super::url_share::encode_share_url(self)
+    }
+
+    pub fn encode_single_pane_share_url(&self) -> Result<String, String> {
+        super::url_share::encode_single_pane_share_url(self)
+    }
+
+    pub fn import_url_preset_json(
+        &mut self,
+        tool_id: Option<&str>,
+        preset_json: Option<&str>,
+    ) -> Result<(), String> {
+        super::url_share::import_url_preset_json(self, tool_id, preset_json)
+    }
+
+    pub fn import_workspace_url_preset_json(
+        &mut self,
+        tool_id: Option<&str>,
+        preset_json: Option<&str>,
+    ) -> Result<(), String> {
+        super::url_share::import_workspace_url_preset_json(self, tool_id, preset_json)
+    }
+
+    pub fn import_url_share_params(
+        &mut self,
+        params: &crate::url_state::ShareUrlParams,
+        ctx: Option<&egui::Context>,
+    ) -> Result<(), String> {
+        super::url_share::hydrate::import_url_share_params(self, params, ctx)
+    }
+
+    pub fn import_workspace_url_share_params(
+        &mut self,
+        params: &crate::url_state::ShareUrlParams,
+        ctx: Option<&egui::Context>,
+    ) -> Result<(), String> {
+        super::url_share::hydrate::import_workspace_url_share_params(self, params, ctx)
     }
 }
 

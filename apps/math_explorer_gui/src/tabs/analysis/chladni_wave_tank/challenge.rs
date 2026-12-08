@@ -27,7 +27,7 @@ pub(crate) const CHALLENGE_CHLADNI_MIN_COUPLING: f64 = 0.55;
 
 impl ChladniWaveTankTool {
     pub(crate) fn enforce_chladni_challenge_locks(&mut self) {
-        if self.active_challenge == Some(CHALLENGE_CHLADNI_RESONANCE) {
+        if self.playback.active_challenge == Some(CHALLENGE_CHLADNI_RESONANCE) {
             self.state.preset = TankPreset::SquareChladniPlate;
             self.state.medium = Wave2DMedium::BiharmonicPlate;
             self.state.boundary = BoundaryMode2D::Neumann;
@@ -41,7 +41,7 @@ impl ChladniWaveTankTool {
             self.state.driver_enabled = true;
             self.state.custom_clamps.clear();
             self.state.sculpt_rle.clear();
-            self.sculpt_mask.fill(0);
+            self.sculpt.sculpt_mask.fill(0);
             self.state.driver_frequency = if self.state.driver_frequency.is_finite() {
                 self.state.driver_frequency.clamp(FREQ_MIN, FREQ_MAX)
             } else {
@@ -56,11 +56,11 @@ impl ChladniWaveTankTool {
     ) -> Result<(), String> {
         match challenge_id {
             None => {
-                self.active_challenge = None;
+                self.playback.active_challenge = None;
                 Ok(())
             }
             Some(CHALLENGE_CHLADNI_RESONANCE) => {
-                self.active_challenge = Some(CHALLENGE_CHLADNI_RESONANCE);
+                self.playback.active_challenge = Some(CHALLENGE_CHLADNI_RESONANCE);
                 self.enforce_chladni_challenge_locks();
                 self.rebuild_domain_and_warmup(0);
                 Ok(())
@@ -73,7 +73,7 @@ impl ChladniWaveTankTool {
 
     #[must_use]
     pub(crate) fn eval_chladni_challenge(&self) -> Option<ChallengeEvaluation> {
-        self.active_challenge?;
+        self.playback.active_challenge?;
         let (nearest, coupling) = self.nearest_eigenmode()?;
         let detuning = (self.state.driver_frequency - nearest.frequency_hz).abs();
         let freq_ok = detuning <= CHALLENGE_CHLADNI_TOL_HZ;

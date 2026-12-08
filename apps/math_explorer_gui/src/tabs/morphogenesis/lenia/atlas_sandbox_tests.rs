@@ -54,10 +54,8 @@ fn test_atlas_teleport_auto_reseeds_extinct_torus_and_sustains_orbium_80_steps()
     });
 
     let ev = {
-        let tool_ref = fw.active_tool.as_deref().expect("active tool");
         let ctrl = fw
-            .atlas_host
-            .ensure_controller_for(tool_ref)
+            .ensure_active_atlas_controller_mut()
             .expect("framework atlas controller");
         ctrl.teleport_to(Some(&ctx), 0.15, 0.015)
             .expect("teleport inside (mu, sigma) atlas")

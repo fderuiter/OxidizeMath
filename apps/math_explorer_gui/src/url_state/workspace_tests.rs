@@ -428,8 +428,8 @@ fn test_focused_secondary_pane_share_link_and_command_registry_registration() {
         .unwrap());
     assert_eq!(restored.viewport_layout, ViewportLayout::SplitHorizontal);
     assert_eq!(restored.focused_pane, 1);
-    assert_eq!(restored.pane_tabs[0], chaos_idx);
-    assert_eq!(restored.pane_tabs[1], quantum_idx);
+    assert_eq!(restored.pane_tabs()[0], chaos_idx);
+    assert_eq!(restored.pane_tabs()[1], quantum_idx);
     assert_eq!(
         restored.pane_tab(1).unwrap().active_tool_id(),
         Some("SpinVisualizer")

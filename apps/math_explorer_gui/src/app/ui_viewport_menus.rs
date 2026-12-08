@@ -128,7 +128,7 @@ pub(super) fn render_focus_pane_submenu(
             let tab_idx = if pane_idx == 0 {
                 app.active_primary_tab_index()
             } else {
-                app.pane_tabs.get(pane_idx).copied().unwrap_or(0)
+                app.layout.pane_tabs.get(pane_idx).copied().unwrap_or(0)
             };
             let tab_name = app.tabs.get(tab_idx).map_or("No module", |t| t.name());
             let entry_text = format!("{label} — {tab_name}");
@@ -157,7 +157,7 @@ pub(super) fn render_pane_assignments_submenu(
 
         for pane_idx in 0..pane_count {
             let prefix = pane_prefixes.get(pane_idx).copied().unwrap_or("Pane:");
-            let assigned = app.pane_tabs.get(pane_idx).copied().unwrap_or(0);
+            let assigned = app.layout.pane_tabs.get(pane_idx).copied().unwrap_or(0);
             let assigned_name = app.tabs.get(assigned).map_or("Unknown", |t| t.name());
 
             ui.push_id(("pane_assign", pane_idx), |ui| {

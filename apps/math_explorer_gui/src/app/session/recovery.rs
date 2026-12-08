@@ -57,8 +57,8 @@ impl MathExplorerApp {
     /// [`WorkspaceRecoverySnapshot`] plus serialized `.mws` [`super::WorkspaceEnvelope`] JSON.
     pub(crate) fn capture_recovery_snapshot(&mut self) -> WorkspaceRecoverySnapshot {
         self.clear_active_pane_caches();
-        self.is_dragging_divider = false;
-        self.dragging_quad_axes = (false, false);
+        self.layout.is_dragging_divider = false;
+        self.layout.dragging_quad_axes = (false, false);
 
         let app_state = self.get_app_state();
         self.session_manager
@@ -81,19 +81,20 @@ impl MathExplorerApp {
         snapshot: &WorkspaceRecoverySnapshot,
         ctx: &egui::Context,
     ) {
-        self.is_dragging_divider = false;
-        self.dragging_quad_axes = (false, false);
+        self.layout.is_dragging_divider = false;
+        self.layout.dragging_quad_axes = (false, false);
         self.apply_app_state(snapshot.app_state.clone());
         self.session_manager.apply_recovery_snapshot(snapshot);
 
         self.theme.apply_to_context(ctx);
         crate::app::theme::sync_document_theme(self.theme);
-        self.last_synced_theme = Some(self.theme);
+        self.chrome.last_synced_theme = Some(self.theme);
 
         let canonical_frag = self.encode_current_share_fragment().ok();
         let _ =
             crate::url_state::replace_browser_url_fragment(canonical_frag.as_deref().unwrap_or(""));
-        self.url_sync
+        self.chrome
+            .url_sync
             .mark_synced(self.current_url_signature(), canonical_frag);
         ctx.request_repaint();
     }
@@ -152,8 +153,8 @@ mod tests {
             restored_app.viewport_layout,
             ViewportLayout::SplitHorizontal
         );
-        assert_eq!(restored_app.pane_tabs[0], 2);
-        assert_eq!(restored_app.pane_tabs[1], 3);
+        assert_eq!(restored_app.layout.pane_tabs[0], 2);
+        assert_eq!(restored_app.layout.pane_tabs[1], 3);
         assert!((restored_app.split_ratio - 0.38).abs() < 1e-6);
         assert_eq!(restored_app.focused_pane, 1);
         assert_eq!(

@@ -159,41 +159,56 @@ use federated_registry::TelemetryEvent;
 #[cfg(test)]
 use federated_registry::{global_registry, Severity};
 
+pub(in crate::app) struct AppDiagnosticsState {
+    pub(in crate::app) diagnostic_events: Vec<TelemetryEvent>,
+    pub(in crate::app) show_diagnostics_panel: bool,
+    pub(in crate::app) show_info: bool,
+    pub(in crate::app) show_warnings: bool,
+    pub(in crate::app) show_errors: bool,
+}
+
+pub(in crate::app) struct AppChromeState {
+    pub(in crate::app) show_help_menu: bool,
+    pub(in crate::app) last_synced_theme: Option<ThemeMode>,
+    pub(in crate::app) command_palette: CommandPalette,
+    pub(in crate::app) url_sync: crate::url_state::UrlSyncController,
+}
+
+pub(in crate::app) struct AppLayoutState {
+    pub(in crate::app) split_layout_mode: SplitLayoutMode,
+    pub(in crate::app) secondary_tab: usize,
+    pub(in crate::app) pane_tabs: Vec<usize>,
+    pub(in crate::app) pane_slots: pane_slots::SecondaryPaneSlots,
+    pub(in crate::app) is_dragging_divider: bool,
+    pub(in crate::app) quad_split_ratios: (f32, f32),
+    pub(in crate::app) dragging_quad_axes: (bool, bool),
+    pub(in crate::app) compare_sync: ComparisonSyncConfig,
+}
+
+pub(in crate::app) struct AppBusHub {
+    pub(in crate::app) sim_bus: SharedSimulationBus,
+    pub(in crate::app) dataflow_bus: PaneDataflowBus,
+    pub(in crate::app) pipeline_dag: PanePipelineDag,
+    pub(in crate::app) data_bus: data_bus::WorkspaceDataBus,
+}
+
 pub struct MathExplorerApp {
     pub(super) tabs: Vec<Box<dyn ExplorerTab>>,
     pub selected_tab: usize,
-    pub split_layout_mode: SplitLayoutMode,
-    pub secondary_tab: usize,
     pub split_ratio: f32,
-    diagnostic_events: Vec<TelemetryEvent>,
-    pub show_diagnostics_panel: bool,
-    pub(super) show_info: bool,
-    pub(super) show_warnings: bool,
-    pub(super) show_errors: bool,
-    pub(super) show_help_menu: bool,
     pub show_starter_gallery: bool,
     pub theme: ThemeMode,
-    pub(super) last_synced_theme: Option<ThemeMode>,
-    pub command_palette: CommandPalette,
     pub session_manager: WorkspaceSessionManager,
     pub viewport_layout: ViewportLayout,
-    pub pane_tabs: Vec<usize>,
     pub focused_pane: usize,
-    pane_slots: pane_slots::SecondaryPaneSlots,
-    pub is_dragging_divider: bool,
-    /// Horizontal and vertical split ratios `(x, y)` for `ViewportLayout::QuadGrid`.
-    pub quad_split_ratios: (f32, f32),
-    pub(super) dragging_quad_axes: (bool, bool),
+    diagnostics: AppDiagnosticsState,
+    chrome: AppChromeState,
+    layout: AppLayoutState,
+    buses: AppBusHub,
     tab_state_cache: state::TabStateCache,
     last_frame_had_input: bool,
     first_frame_notified: bool,
     pending_focus_prune: bool,
-    pub compare_sync: ComparisonSyncConfig,
-    pub sim_bus: SharedSimulationBus,
-    pub dataflow_bus: PaneDataflowBus,
-    pub pipeline_dag: PanePipelineDag,
-    pub(super) url_sync: crate::url_state::UrlSyncController,
-    pub data_bus: data_bus::WorkspaceDataBus,
 }
 
 impl Default for MathExplorerApp {
@@ -206,37 +221,45 @@ impl Default for MathExplorerApp {
         let mut app = Self {
             tabs,
             selected_tab: 0,
-            split_layout_mode: SplitLayoutMode::Single,
-            secondary_tab: 1,
             split_ratio: 0.5,
-            diagnostic_events: Vec::new(),
-            show_diagnostics_panel: false,
-            show_info: true,
-            show_warnings: true,
-            show_errors: true,
-            show_help_menu: false,
             show_starter_gallery: false,
             theme: ThemeMode::Dark,
-            last_synced_theme: Some(ThemeMode::Dark),
-            command_palette: CommandPalette::default(),
             session_manager: WorkspaceSessionManager::new(),
             viewport_layout: ViewportLayout::Single,
-            pane_tabs: vec![0, 1, 2, 3],
             focused_pane: 0,
-            pane_slots: pane_slots::SecondaryPaneSlots::default(),
-            is_dragging_divider: false,
-            quad_split_ratios: (0.5, 0.5),
-            dragging_quad_axes: (false, false),
+            diagnostics: AppDiagnosticsState {
+                diagnostic_events: Vec::new(),
+                show_diagnostics_panel: false,
+                show_info: true,
+                show_warnings: true,
+                show_errors: true,
+            },
+            chrome: AppChromeState {
+                show_help_menu: false,
+                last_synced_theme: Some(ThemeMode::Dark),
+                command_palette: CommandPalette::default(),
+                url_sync: crate::url_state::UrlSyncController::default(),
+            },
+            layout: AppLayoutState {
+                split_layout_mode: SplitLayoutMode::Single,
+                secondary_tab: 1,
+                pane_tabs: vec![0, 1, 2, 3],
+                pane_slots: pane_slots::SecondaryPaneSlots::default(),
+                is_dragging_divider: false,
+                quad_split_ratios: (0.5, 0.5),
+                dragging_quad_axes: (false, false),
+                compare_sync: ComparisonSyncConfig::default(),
+            },
+            buses: AppBusHub {
+                sim_bus: SharedSimulationBus::new(),
+                dataflow_bus: PaneDataflowBus::default(),
+                pipeline_dag: PanePipelineDag::default(),
+                data_bus: data_bus::WorkspaceDataBus::default(),
+            },
             tab_state_cache: state::TabStateCache::default(),
             last_frame_had_input: false,
             first_frame_notified: false,
             pending_focus_prune: false,
-            compare_sync: ComparisonSyncConfig::default(),
-            sim_bus: SharedSimulationBus::new(),
-            dataflow_bus: PaneDataflowBus::default(),
-            pipeline_dag: PanePipelineDag::default(),
-            url_sync: crate::url_state::UrlSyncController::default(),
-            data_bus: data_bus::WorkspaceDataBus::default(),
         };
         app.sync_viewport_visibility();
         app
@@ -318,6 +341,47 @@ impl MathExplorerApp {
         sm.execute_redo(self);
         self.session_manager = sm;
     }
+    #[cfg(test)]
+    pub(crate) fn command_palette_mut(&mut self) -> &mut CommandPalette {
+        &mut self.chrome.command_palette
+    }
+    #[cfg(test)]
+    pub(crate) fn show_help_menu(&self) -> bool {
+        self.chrome.show_help_menu
+    }
+    #[cfg(test)]
+    pub(crate) fn set_show_help_menu(&mut self, open: bool) {
+        self.chrome.show_help_menu = open;
+    }
+    #[cfg(test)]
+    pub(crate) fn show_diagnostics_panel(&self) -> bool {
+        self.diagnostics.show_diagnostics_panel
+    }
+    #[cfg(test)]
+    pub(crate) fn pane_tabs(&self) -> &[usize] {
+        &self.layout.pane_tabs
+    }
+    #[cfg(test)]
+    pub(crate) fn quad_split_ratios(&self) -> (f32, f32) {
+        self.layout.quad_split_ratios
+    }
+    #[cfg(test)]
+    pub(crate) fn set_quad_split_ratios(&mut self, ratios: (f32, f32)) {
+        self.layout.quad_split_ratios = ratios;
+    }
+    #[cfg(test)]
+    pub(crate) fn compare_sync(&self) -> ComparisonSyncConfig {
+        self.layout.compare_sync
+    }
+    #[cfg(test)]
+    pub(crate) fn set_compare_sync(&mut self, cfg: ComparisonSyncConfig) {
+        self.layout.compare_sync = cfg;
+    }
+    #[cfg(test)]
+    pub(crate) fn pipeline_dag(&self) -> &PanePipelineDag {
+        &self.buses.pipeline_dag
+    }
+
     fn begin_update_frame(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         crate::reflective_ui::slider::reset_frame_sweep_flags(ctx);
         ctx.data_mut(|d| {
@@ -394,7 +458,7 @@ impl eframe::App for MathExplorerApp {
         self.poll_and_render_diagnostics(ctx);
         self.render_top_chrome_and_viewports(ctx, frame);
 
-        ui_panels::render_help_window(ctx, &mut self.show_help_menu);
+        ui_panels::render_help_window(ctx, &mut self.chrome.show_help_menu);
         self.render_global_starter_gallery(ctx);
         self.apply_command_palette_selection(ctx);
         self.sync_viewport_visibility();

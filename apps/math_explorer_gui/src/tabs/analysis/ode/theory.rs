@@ -12,13 +12,13 @@ impl scientific_metadata::theory::TheoryDescribable for OdeSolverTool {
         scientific_metadata::theory::MaturityTier::Certified
     }
     fn theory_description(&self) -> String {
-        match self.preset {
+        match self.params.preset {
             OdePreset::Exponential => "First-order linear ordinary differential equation describing exponential growth or decay proportional to current quantity.".into(),
             OdePreset::HarmonicOscillator => "Second-order ordinary differential equation modeling simple harmonic motion under a Hooke's law restoring force.".into(),
             OdePreset::LogisticGrowth => "Nonlinear ordinary differential equation modeling density-dependent population growth with an environmental carrying capacity.".into(),
             OdePreset::LinearSystem2D => "Planar 2x2 linear dynamical system classified on the Poincaré trace-determinant bifurcation diagram.".into(),
             OdePreset::PlanarCustom => "Coupled 2D planar ordinary differential equations: x' = f(t, x, y), y' = g(t, x, y).".into(),
-            OdePreset::Custom if self.custom_coupled => "Coupled two-state ordinary differential equation system: y' = f(t, y, v), v' = g(t, y, v)".into(),
+            OdePreset::Custom if self.custom.custom_coupled => "Coupled two-state ordinary differential equation system: y' = f(t, y, v), v' = g(t, y, v)".into(),
             OdePreset::Custom => "Custom user-defined ordinary differential equation: y' = f(t, y)".into(),
         }
     }
@@ -26,7 +26,7 @@ impl scientific_metadata::theory::TheoryDescribable for OdeSolverTool {
         "Ordinary differential equations theory".into()
     }
     fn theory_citation(&self) -> String {
-        match self.preset {
+        match self.params.preset {
             OdePreset::Exponential
             | OdePreset::LinearSystem2D
             | OdePreset::PlanarCustom
@@ -42,7 +42,7 @@ impl scientific_metadata::theory::TheoryDescribable for OdeSolverTool {
         }
     }
     fn theory_latex_equation(&self) -> Option<String> {
-        let eq = match self.preset {
+        let eq = match self.params.preset {
             OdePreset::Exponential => r"\frac{dy}{dt} = k y",
             OdePreset::HarmonicOscillator => r"\frac{d^2 y}{dt^2} = -k y",
             OdePreset::LogisticGrowth => r"\frac{dy}{dt} = r y (1 - \frac{y}{K})",
@@ -163,7 +163,7 @@ impl super::OdeSolverTool {
         if !self.has_finite_parameters() {
             return Err("ODE parameters must be finite for Compute WGSL export".to_string());
         }
-        let steps = crate::presets::checked_ode_step_count(self.dt, self.total_time)
+        let steps = crate::presets::checked_ode_step_count(self.params.dt, self.params.total_time)
             .unwrap_or(200)
             .clamp(1, 4_096) as u32;
         let resolved = self.resolve_compute_ode_ast()?;
@@ -171,18 +171,20 @@ impl super::OdeSolverTool {
             dy_expr: &resolved.dy,
             dv_expr: resolved.dv.as_ref(),
             state_vars: resolved.vars,
-            dt: self.dt,
+            dt: self.params.dt,
             steps,
-            initial_state: [self.ic_y0, self.ic_v0],
+            initial_state: [self.params.ic_y0, self.params.ic_v0],
             params: resolved.params,
         })
     }
 
     fn resolve_compute_ode_ast(&self) -> Result<ResolvedOdeComputeAst, String> {
         use crate::presets::OdePreset;
-        let mut base_params: Vec<(String, f64)> = self.active_param_map().into_iter().collect();
+        let mut base_params: Vec<(String, f64)> = super::code_export::active_param_map(self)
+            .into_iter()
+            .collect();
         base_params.sort_by(|a, b| a.0.cmp(&b.0));
-        match self.preset {
+        match self.params.preset {
             OdePreset::PlanarCustom | OdePreset::Custom => self.resolve_custom_ode_ast(base_params),
             _ => self.resolve_preset_ode_ast(base_params),
         }
@@ -198,7 +200,7 @@ impl super::OdeSolverTool {
                 .map(|(_, e)| e)
                 .map_err(|e| format!("ODE AST parse error: {e}"))
         };
-        match self.preset {
+        match self.params.preset {
             OdePreset::Exponential => Ok(ResolvedOdeComputeAst {
                 vars: ["y", "v"],
                 dy: parse_rhs("k * y")?,
@@ -215,10 +217,10 @@ impl super::OdeSolverTool {
                 vars: ["y", "v"],
                 dy: parse_rhs("v")?,
                 dv: Some(parse_rhs("-k * y")?),
-                params: vec![("k".to_string(), self.param_k)],
+                params: vec![("k".to_string(), self.params.param_k)],
             }),
             _ => {
-                let [[a11, a12], [a21, a22]] = self.matrix_a;
+                let [[a11, a12], [a21, a22]] = self.params.matrix_a;
                 Ok(ResolvedOdeComputeAst {
                     vars: ["x", "y"],
                     dy: parse_rhs("a11 * x + a12 * y")?,
@@ -239,13 +241,15 @@ impl super::OdeSolverTool {
         base_params: Vec<(String, f64)>,
     ) -> Result<ResolvedOdeComputeAst, String> {
         use crate::presets::OdePreset;
-        if self.preset == OdePreset::PlanarCustom {
+        if self.params.preset == OdePreset::PlanarCustom {
             let dx = self
+                .custom
                 .planar_x_input
                 .expr()
                 .cloned()
                 .ok_or_else(|| "Invalid planar x' expression".to_string())?;
             let dy = self
+                .custom
                 .planar_y_input
                 .expr()
                 .cloned()
@@ -257,8 +261,9 @@ impl super::OdeSolverTool {
                 params: filter_ode_params(base_params, &["t", "x", "y"]),
             });
         }
-        if self.custom_coupled {
+        if self.custom.custom_coupled {
             let dy = self
+                .custom
                 .coupled_bank
                 .bars()
                 .first()
@@ -266,6 +271,7 @@ impl super::OdeSolverTool {
                 .cloned()
                 .ok_or_else(|| "Invalid coupled y' expression".to_string())?;
             let dv = self
+                .custom
                 .coupled_bank
                 .bars()
                 .get(1)
@@ -276,10 +282,11 @@ impl super::OdeSolverTool {
                 vars: ["y", "v"],
                 dy,
                 dv: Some(dv),
-                params: filter_ode_params(self.coupled_bank.params_map(), &["t", "y", "v"]),
+                params: filter_ode_params(self.custom.coupled_bank.params_map(), &["t", "y", "v"]),
             });
         }
         let dy = self
+            .custom
             .math_input
             .expr()
             .cloned()
@@ -300,4 +307,140 @@ where
     raw.into_iter()
         .filter(|(k, _)| !state_vars.contains(&k.as_str()))
         .collect()
+}
+
+impl crate::framework::recovery::FiniteStateGuard for OdeSolverTool {
+    fn is_finite_state(&self) -> bool {
+        super::recovery::is_finite_ode_state(self)
+    }
+
+    fn validate_state(&self) -> Result<(), crate::framework::DiagnosticReport> {
+        if self.is_finite_state() {
+            Ok(())
+        } else {
+            Err(self.analysis.diagnostic_report.clone().unwrap_or_else(|| {
+                crate::framework::DiagnosticReport::new(
+                    0.0,
+                    0,
+                    "state",
+                    "Non-finite floating-point state encountered.",
+                )
+            }))
+        }
+    }
+
+    fn diagnostic_report(&self) -> Option<&crate::framework::DiagnosticReport> {
+        OdeSolverTool::diagnostic_report(self)
+    }
+
+    fn diverged(&self) -> bool {
+        OdeSolverTool::diverged(self)
+    }
+
+    fn auto_scale_step_size(&mut self) {
+        super::recovery::auto_scale_step_size(self);
+    }
+
+    fn clamp_parameters(&mut self) {
+        super::recovery::clamp_instability_parameters(self);
+    }
+
+    fn reset_parameters(&mut self) {
+        super::recovery::reset_parameters(self);
+    }
+}
+
+impl super::OdeSolverTool {
+    pub(crate) fn sync_series_cache(&mut self) {
+        super::series_cache::sync_series_cache(self);
+    }
+    pub(crate) fn build_current_trace_series(&self) -> Vec<crate::framework::TraceSeries> {
+        super::series_cache::build_current_trace_series(self)
+    }
+    pub(crate) fn build_full_export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
+        super::series_cache::build_full_export_datasets(self)
+    }
+    pub(crate) fn apply_atlas_teleport(&mut self, ev: crate::async_sim::atlas::AtlasTeleportEvent) {
+        super::atlas::panel::apply_atlas_teleport(self, ev);
+    }
+    pub(crate) fn render_ode_atlas_panel(&mut self, ui: &mut eframe::egui::Ui, changed: &mut bool) {
+        super::atlas::panel::render_ode_atlas_panel(self, ui, changed);
+    }
+    pub(crate) fn clamp_instability_parameters(&mut self) {
+        super::recovery::clamp_instability_parameters(self);
+    }
+    pub(crate) fn reset_parameters(&mut self) {
+        super::recovery::reset_parameters(self);
+    }
+    pub(crate) fn view_mode(&self) -> super::phase::PlotViewMode {
+        super::phase::view_mode(self)
+    }
+    pub(crate) fn set_view_mode(&mut self, mode: super::phase::PlotViewMode) {
+        super::phase::set_view_mode(self, mode);
+    }
+    pub(crate) fn t_slice(&self) -> f64 {
+        super::phase::t_slice(self)
+    }
+    pub(crate) fn set_t_slice(&mut self, t: f64) {
+        super::phase::set_t_slice(self, t);
+    }
+    pub(crate) fn is_2d_phase_portrait(&self) -> bool {
+        super::phase::is_2d_phase_portrait(self)
+    }
+    pub(crate) fn quiver_vectors(
+        &mut self,
+    ) -> (
+        std::sync::Arc<Vec<egui_plot::PlotPoint>>,
+        std::sync::Arc<Vec<egui_plot::PlotPoint>>,
+    ) {
+        super::phase::quiver_vectors(self)
+    }
+    pub(crate) fn is_phase_plane_active(&self) -> bool {
+        super::phase_plane::is_phase_plane_active(self)
+    }
+    pub(crate) fn seed_orbit(&mut self, ic: [f64; 2]) {
+        super::phase_plane::seed_orbit(self, ic);
+    }
+    pub(crate) fn compute_quiver_arrows(&self) -> (Vec<[f64; 2]>, Vec<[f64; 2]>) {
+        super::phase_plane::compute_quiver_arrows(self)
+    }
+    pub(crate) fn compute_nullcline_segments(
+        &self,
+    ) -> (
+        Vec<super::phase_plane::NullclineSegment>,
+        Vec<super::phase_plane::NullclineSegment>,
+    ) {
+        super::phase_plane::compute_nullcline_segments(self)
+    }
+    pub(crate) fn compute_state_revision(&self) -> u64 {
+        super::persistence::compute_state_revision(self)
+    }
+    pub(crate) fn compute_url_state_revision(&self) -> u64 {
+        super::persistence::compute_url_state_revision(self)
+    }
+    pub(crate) fn serialize_full_state(&self) -> Option<String> {
+        super::persistence::serialize_full_state(self)
+    }
+    pub(crate) fn serialize_recovery_state(&self) -> Option<String> {
+        super::persistence::serialize_recovery_state(self)
+    }
+    pub(crate) fn deserialize_state(
+        &mut self,
+        state: &str,
+        preserve_snapshots: bool,
+    ) -> Result<(), String> {
+        super::persistence::deserialize_state(self, state, preserve_snapshots)
+    }
+    pub(crate) fn update_callouts(&mut self) {
+        super::annotations::update_callouts(self);
+    }
+    pub(crate) fn build_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
+        super::code_export::build_code_artifact(self)
+    }
+    pub(crate) fn apply_poincare_point(&mut self, tau: f64, delta: f64) {
+        super::poincare_map::apply_poincare_point(self, tau, delta);
+    }
+    pub(crate) fn rhs_instruction_cost(&self) -> usize {
+        super::budget::rhs_instruction_cost(self)
+    }
 }

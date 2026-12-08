@@ -155,7 +155,7 @@ impl MathExplorerApp {
         if pane == 0 {
             self.selected_tab
         } else {
-            self.pane_tabs.get(pane).copied().unwrap_or(0)
+            self.layout.pane_tabs.get(pane).copied().unwrap_or(0)
         }
     }
 
@@ -171,7 +171,7 @@ impl MathExplorerApp {
     pub fn prune_inactive_pane_slots(&mut self, active_pane_count: usize) {
         let keep_secondary = active_pane_count.saturating_sub(1);
         let mut dropped_active = false;
-        for (slot_idx, slot) in self.pane_slots.slots.iter_mut().enumerate() {
+        for (slot_idx, slot) in self.layout.pane_slots.slots.iter_mut().enumerate() {
             if slot_idx >= keep_secondary {
                 dropped_active |= slot.active.is_some();
                 slot.drop_active();
@@ -182,14 +182,14 @@ impl MathExplorerApp {
         }
         if active_pane_count <= 1 {
             self.focused_pane = 0;
-            self.pipeline_dag.clear();
-            self.dataflow_bus.prune_inactive(1);
+            self.buses.pipeline_dag.clear();
+            self.buses.dataflow_bus.prune_inactive(1);
         } else {
             if self.focused_pane >= active_pane_count {
                 self.focused_pane = active_pane_count - 1;
             }
-            self.pipeline_dag.prune_inactive(active_pane_count);
-            self.dataflow_bus.prune_inactive(active_pane_count);
+            self.buses.pipeline_dag.prune_inactive(active_pane_count);
+            self.buses.dataflow_bus.prune_inactive(active_pane_count);
         }
         self.sync_viewport_visibility();
     }
@@ -222,13 +222,13 @@ impl MathExplorerApp {
 
     /// Releases a secondary pane's active instance if its assigned domain index changed.
     pub(super) fn on_pane_tab_assigned(&mut self, pane_idx: usize, tab_idx: usize) {
-        if let Some(slot) = self.pane_slots.slot_mut(pane_idx) {
+        if let Some(slot) = self.layout.pane_slots.slot_mut(pane_idx) {
             slot.initialized = true;
             if slot.active.as_ref().is_some_and(|(idx, _)| *idx != tab_idx) {
                 slot.drop_active();
             }
         }
-        self.dataflow_bus.clear_pane(pane_idx);
+        self.buses.dataflow_bus.clear_pane(pane_idx);
         self.prune_incompatible_pipeline_links();
     }
 
@@ -241,11 +241,12 @@ impl MathExplorerApp {
             return Some(tab);
         }
         let is_visible_pane = pane_idx < self.effective_viewport_layout().pane_count();
-        let tab_idx = self.pane_tabs.get(pane_idx).copied()?;
+        let tab_idx = self.layout.pane_tabs.get(pane_idx).copied()?;
         if tab_idx >= self.tabs.len() {
             return None;
         }
-        self.pane_slots
+        self.layout
+            .pane_slots
             .slot_mut(pane_idx)?
             .ensure_tab(tab_idx, !is_visible_pane)
     }
@@ -256,7 +257,7 @@ impl MathExplorerApp {
         if let Some(tab) = self.tabs.get(primary_idx) {
             self.tab_state_cache.invalidate_tab(tab.name());
         }
-        for slot in &self.pane_slots.slots {
+        for slot in &self.layout.pane_slots.slots {
             if slot.active.is_some() {
                 *slot.active_cache.borrow_mut() = None;
             }
@@ -274,7 +275,11 @@ impl MathExplorerApp {
         if self.effective_viewport_layout() == ViewportLayout::Single {
             self.selected_tab
         } else {
-            self.pane_tabs.first().copied().unwrap_or(self.selected_tab)
+            self.layout
+                .pane_tabs
+                .first()
+                .copied()
+                .unwrap_or(self.selected_tab)
         }
     }
 
@@ -284,7 +289,7 @@ impl MathExplorerApp {
         let mut full_h = std::collections::hash_map::DefaultHasher::new();
         let mut hist_h = std::collections::hash_map::DefaultHasher::new();
         let mut all_tracked = true;
-        for (slot_idx, slot) in self.pane_slots.slots.iter().enumerate() {
+        for (slot_idx, slot) in self.layout.pane_slots.slots.iter().enumerate() {
             slot_idx.hash(&mut full_h);
             slot_idx.hash(&mut hist_h);
             slot.initialized.hash(&mut full_h);
@@ -323,7 +328,7 @@ impl MathExplorerApp {
         portal: bool,
         gallery: bool,
     ) {
-        if let Some(slot) = self.pane_slots.slot_mut(pane_idx) {
+        if let Some(slot) = self.layout.pane_slots.slot_mut(pane_idx) {
             if let Some((_, ref mut tab)) = slot.active {
                 if tab.name() == tab_name {
                     if let Some(fw) = tab.framework_mut() {
@@ -340,7 +345,7 @@ impl MathExplorerApp {
         let mut all = Vec::with_capacity(4);
         all.push(HashMap::new());
         let mut any_non_empty = false;
-        for slot in &self.pane_slots.slots {
+        for slot in &self.layout.pane_slots.slots {
             let map = slot.extract_states(self.last_frame_had_input);
             if !map.is_empty() {
                 any_non_empty = true;
@@ -365,9 +370,14 @@ impl MathExplorerApp {
         let is_legacy = pane_tab_states.is_empty();
 
         for pane_idx in 1..=MAX_SECONDARY_PANES {
-            let assigned = self.pane_tabs.get(pane_idx).copied().unwrap_or(pane_idx);
+            let assigned = self
+                .layout
+                .pane_tabs
+                .get(pane_idx)
+                .copied()
+                .unwrap_or(pane_idx);
             let tab_name = self.tabs.get(assigned).map(|t| t.name().to_string());
-            let Some(slot) = self.pane_slots.slot_mut(pane_idx) else {
+            let Some(slot) = self.layout.pane_slots.slot_mut(pane_idx) else {
                 continue;
             };
             *slot.active_cache.borrow_mut() = None;
@@ -407,11 +417,11 @@ impl MathExplorerApp {
         raw_input: &egui::RawInput,
         pane_rects: &[egui::Rect],
     ) {
-        if self.is_dragging_divider
-            || self.dragging_quad_axes != (false, false)
-            || self.command_palette.is_open
+        if self.layout.is_dragging_divider
+            || self.layout.dragging_quad_axes != (false, false)
+            || self.chrome.command_palette.is_open
             || self.show_starter_gallery
-            || self.show_help_menu
+            || self.chrome.show_help_menu
             || egui::Popup::is_any_open(ctx)
             || ctx.memory(|m| m.top_modal_layer().is_some())
         {
@@ -458,7 +468,8 @@ impl MathExplorerApp {
     /// Returns the number of currently instantiated secondary pane tab instances (for test verification).
     #[cfg(test)]
     pub fn active_secondary_slot_count(&self) -> usize {
-        self.pane_slots
+        self.layout
+            .pane_slots
             .slots
             .iter()
             .filter(|s| s.active.is_some())
@@ -471,7 +482,8 @@ impl MathExplorerApp {
             let tab_idx = self.active_primary_tab_index();
             self.tabs.get(tab_idx).map(|b| b.as_ref())
         } else {
-            self.pane_slots
+            self.layout
+                .pane_slots
                 .slot(pane_idx)
                 .and_then(|s| s.active.as_ref().map(|(_, b)| b.as_ref()))
         }

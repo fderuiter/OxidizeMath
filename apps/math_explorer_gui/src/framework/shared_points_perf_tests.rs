@@ -116,7 +116,7 @@ fn test_idle_frames_zero_series_clones_400k_borrowed_points() {
         .expect("snapshot must exist after warmup");
     assert!(snap.memory_size() <= MAX_SNAPSHOT_BYTES);
     assert!(
-        framework.current_valid_plot_datasets[0].1.len()
+        framework.recovery.current_valid_plot_datasets[0].1.len()
             <= crate::framework::MAX_DISPLAY_POLYLINE_POINTS
     );
     assert_eq!(
@@ -148,14 +148,17 @@ fn test_idle_frames_zero_series_clones_400k_borrowed_points() {
 
 #[cfg(feature = "pure_math")]
 fn build_three_ode_comparison_tool(exact_len: usize) -> OdeSolverTool {
-    let mut tool = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        dt: 0.001,
-        total_time: 100.0,
-        ..Default::default()
-    };
+    let mut tool = OdeSolverTool::default();
+    tool.configure_code_export_test(
+        OdePreset::HarmonicOscillator,
+        None,
+        None,
+        None,
+        Some(0.001),
+        Some(100.0),
+    );
     tool.set_comparison_mode(true);
-    tool.comparison_manager.clear();
+    tool.comparison_manager_mut().clear();
     let dt_step = 100.0 / exact_len.max(1) as f64;
     for (idx, solver_name) in ["Runge-Kutta 4 (RK4)", "Euler", "Heun (RK2)"]
         .into_iter()
@@ -168,8 +171,11 @@ fn build_three_ode_comparison_tool(exact_len: usize) -> OdeSolverTool {
                 [t, (t + phase).cos()]
             })
             .collect();
-        tool.comparison_manager
-            .add_snapshot(solver_name, "", vec![TraceSeries::new("y(t)", pts)]);
+        tool.comparison_manager_mut().add_snapshot(
+            solver_name,
+            "",
+            vec![TraceSeries::new("y(t)", pts)],
+        );
     }
     tool
 }
@@ -211,8 +217,9 @@ fn assert_ode_3x200k_snapshot(framework: &SimulationFramework) {
         .last_valid_snapshot()
         .expect("ODE snapshot must exist");
     assert!(snap.memory_size() <= MAX_SNAPSHOT_BYTES);
-    assert_eq!(framework.current_valid_plot_datasets.len(), 3);
+    assert_eq!(framework.recovery.current_valid_plot_datasets.len(), 3);
     assert!(framework
+        .recovery
         .current_valid_plot_datasets
         .iter()
         .all(|(_, pts)| pts.len() <= crate::framework::MAX_DISPLAY_POLYLINE_POINTS));

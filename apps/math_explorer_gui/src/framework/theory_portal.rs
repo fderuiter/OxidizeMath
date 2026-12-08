@@ -37,34 +37,36 @@ pub(crate) fn format_theory_context_key(key: &str) -> String {
     }
 }
 
-impl SimulationFramework {
-    pub(super) fn show_theory_portal(&mut self, ui: &mut egui::Ui, id_source: &str) {
-        if !self.show_theory_portal {
-            return;
-        }
-        let ctx = ui.ctx().clone();
-        self.refresh_default_theory_toggle(&ctx, id_source);
-        let panel_id = scoped_panel_id(ui, format!("{id_source}_theory_portal"));
-        let mut close_clicked = false;
-        PaneSidePanel::right(panel_id)
-            .resizable(true)
-            .show_inside(ui, |ui| {
-                close_clicked = render_theory_portal_header(self, ui);
-                ui.separator();
-                if let Some(tool) = self.active_tool.as_deref() {
-                    render_active_tool_theory_body(self, ui, tool);
-                }
-            });
-        let can_escape = !self.show_export_modal
-            && !self.show_code_export_modal
-            && !self.show_starter_gallery
-            && !egui::Popup::is_any_open(&ctx)
-            && ctx.memory(|m| m.top_modal_layer().is_none());
-        let escape_dismissed = can_escape
-            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
-        if close_clicked || escape_dismissed {
-            self.close_theory_portal_and_restore_focus(&ctx, id_source);
-        }
+pub(in crate::framework) fn show_theory_portal(
+    fw: &mut SimulationFramework,
+    ui: &mut egui::Ui,
+    id_source: &str,
+) {
+    if !fw.show_theory_portal {
+        return;
+    }
+    let ctx = ui.ctx().clone();
+    crate::framework::overlay_sync::refresh_default_theory_toggle(fw, &ctx, id_source);
+    let panel_id = scoped_panel_id(ui, format!("{id_source}_theory_portal"));
+    let mut close_clicked = false;
+    PaneSidePanel::right(panel_id)
+        .resizable(true)
+        .show_inside(ui, |ui| {
+            close_clicked = render_theory_portal_header(fw, ui);
+            ui.separator();
+            if let Some(tool) = fw.active_tool.as_deref() {
+                render_active_tool_theory_body(fw, ui, tool);
+            }
+        });
+    let can_escape = !fw.show_export_modal
+        && !fw.export.show_code_export_modal
+        && !fw.show_starter_gallery
+        && !egui::Popup::is_any_open(&ctx)
+        && ctx.memory(|m| m.top_modal_layer().is_none());
+    let escape_dismissed =
+        can_escape && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    if close_clicked || escape_dismissed {
+        crate::framework::overlay_sync::close_theory_portal_and_restore_focus(fw, &ctx, id_source);
     }
 }
 

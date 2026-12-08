@@ -4,116 +4,114 @@ use super::phase_plane::{DEFAULT_QUIVER_GRID, MAX_QUIVER_GRID, MAX_SEEDED_ORBITS
 use super::poincare_map::DEFAULT_MATRIX_A;
 use super::systems::default_coupled_ode_bank;
 use super::OdeSolverTool;
-use crate::framework::recovery::{
-    render_recovery_banner, DiagnosticReport, FiniteStateGuard, RecoveryAction,
-};
+use crate::framework::recovery::{render_recovery_banner, FiniteStateGuard, RecoveryAction};
 use crate::presets::OdePreset;
 use eframe::egui;
 
-impl OdeSolverTool {
-    /// Halves `dt` (floored at `1e-6`) and clamps `total_time` within `MAX_ODE_STEPS`.
-    pub fn auto_scale_step_size(&mut self) {
-        let min_dt = 1e-6;
-        if !self.total_time.is_finite() || self.total_time <= 0.0 {
-            self.total_time = 10.0;
-        } else {
-            self.total_time = self.total_time.min(100.0);
-        }
-        self.dt = if !self.dt.is_finite() || self.dt <= 0.0 {
-            0.05
-        } else {
-            (self.dt * 0.5).max(min_dt)
-        };
-        let max_horizon = self.dt * crate::presets::MAX_ODE_STEPS as f64;
-        if self.total_time > max_horizon {
-            self.total_time = max_horizon;
-            for _ in 0..4 {
-                if crate::presets::checked_ode_step_count(self.dt, self.total_time).is_some()
-                    || self.total_time <= 0.0
-                {
-                    break;
-                }
-                self.total_time = self.total_time.next_down();
-            }
-        }
-        self.recalculate();
+/// Halves `dt` (floored at `1e-6`) and clamps `total_time` within `MAX_ODE_STEPS`.
+pub fn auto_scale_step_size(tool: &mut OdeSolverTool) {
+    let min_dt = 1e-6;
+    if !tool.params.total_time.is_finite() || tool.params.total_time <= 0.0 {
+        tool.params.total_time = 10.0;
+    } else {
+        tool.params.total_time = tool.params.total_time.min(100.0);
     }
-
-    /// Clamps unstable or non-finite parameters, custom slider maps, planar matrix/orbits, and step settings.
-    pub fn clamp_instability_parameters(&mut self) {
-        self.sync_custom_params();
-        clamp_ode_parameters(
-            self.preset,
-            &mut self.param_k,
-            &mut self.param_r,
-            &mut self.param_cap_k,
-            &mut self.ic_y0,
-            &mut self.ic_v0,
-        );
-        self.math_input.clamp_active_params(-10.0..=10.0);
-        self.coupled_bank.clamp_active_params(-10.0..=10.0);
-        self.planar_bank.clamp_active_params(-10.0..=10.0);
-        self.push_clamped_legacy_params_to_bar();
-
-        clamp_planar_state(
-            &mut self.matrix_a,
-            &mut self.quiver_density,
-            &mut self.seeded_ic,
-        );
-        clamp_ode_step_settings(&mut self.dt, &mut self.total_time);
-        clamp_finite(&mut self.t_slice, 0.0, self.total_time, 0.0);
-        self.recalculate();
-    }
-
-    /// Resets parameters, initial conditions, and seeded orbits for the active preset.
-    pub fn reset_parameters(&mut self) {
-        match self.preset {
-            OdePreset::Exponential => {
-                self.param_k = 1.0;
-                self.ic_y0 = 1.0;
+    tool.params.dt = if !tool.params.dt.is_finite() || tool.params.dt <= 0.0 {
+        0.05
+    } else {
+        (tool.params.dt * 0.5).max(min_dt)
+    };
+    let max_horizon = tool.params.dt * crate::presets::MAX_ODE_STEPS as f64;
+    if tool.params.total_time > max_horizon {
+        tool.params.total_time = max_horizon;
+        for _ in 0..4 {
+            if crate::presets::checked_ode_step_count(tool.params.dt, tool.params.total_time)
+                .is_some()
+                || tool.params.total_time <= 0.0
+            {
+                break;
             }
-            OdePreset::HarmonicOscillator => {
-                self.param_k = 1.0;
-                self.ic_y0 = 1.0;
-                self.ic_v0 = 0.0;
-            }
-            OdePreset::LogisticGrowth => {
-                self.param_r = 1.0;
-                self.param_cap_k = 10.0;
-                self.ic_y0 = 1.0;
-            }
-            OdePreset::LinearSystem2D => {
-                self.matrix_a = DEFAULT_MATRIX_A;
-                self.ic_y0 = 1.0;
-                self.ic_v0 = 0.0;
-            }
-            OdePreset::PlanarCustom => {
-                self.reset_planar_custom_parameters();
-            }
-            OdePreset::Custom if self.custom_coupled => {
-                self.ic_y0 = 1.0;
-                self.ic_v0 = 0.0;
-                self.coupled_bank = default_coupled_ode_bank();
-            }
-            OdePreset::Custom => {
-                self.reset_custom_parameters();
-            }
+            tool.params.total_time = tool.params.total_time.next_down();
         }
-        self.seeded_ic.clear();
-        self.dt = 0.05;
-        self.total_time = 10.0;
-        self.t_slice = 0.0;
-        self.phase_cursor = None;
-        self.pending_sweep_run = None;
-        self.recalculate();
     }
+    tool.recalculate();
+}
+
+/// Clamps unstable or non-finite parameters, custom slider maps, planar matrix/orbits, and step settings.
+pub fn clamp_instability_parameters(tool: &mut OdeSolverTool) {
+    crate::tabs::analysis::ode::custom_spec::sync_custom_params(tool);
+    clamp_ode_parameters(
+        tool.params.preset,
+        &mut tool.params.param_k,
+        &mut tool.params.param_r,
+        &mut tool.params.param_cap_k,
+        &mut tool.params.ic_y0,
+        &mut tool.params.ic_v0,
+    );
+    tool.custom.math_input.clamp_active_params(-10.0..=10.0);
+    tool.custom.coupled_bank.clamp_active_params(-10.0..=10.0);
+    tool.custom.planar_bank.clamp_active_params(-10.0..=10.0);
+    crate::tabs::analysis::ode::custom_spec::push_clamped_legacy_params_to_bar(tool);
+
+    clamp_planar_state(
+        &mut tool.params.matrix_a,
+        &mut tool.phase.quiver_density,
+        &mut tool.phase.seeded_ic,
+    );
+    clamp_ode_step_settings(&mut tool.params.dt, &mut tool.params.total_time);
+    clamp_finite(&mut tool.phase.t_slice, 0.0, tool.params.total_time, 0.0);
+    tool.recalculate();
+}
+
+/// Resets parameters, initial conditions, and seeded orbits for the active preset.
+pub fn reset_parameters(tool: &mut OdeSolverTool) {
+    match tool.params.preset {
+        OdePreset::Exponential => {
+            tool.params.param_k = 1.0;
+            tool.params.ic_y0 = 1.0;
+        }
+        OdePreset::HarmonicOscillator => {
+            tool.params.param_k = 1.0;
+            tool.params.ic_y0 = 1.0;
+            tool.params.ic_v0 = 0.0;
+        }
+        OdePreset::LogisticGrowth => {
+            tool.params.param_r = 1.0;
+            tool.params.param_cap_k = 10.0;
+            tool.params.ic_y0 = 1.0;
+        }
+        OdePreset::LinearSystem2D => {
+            tool.params.matrix_a = DEFAULT_MATRIX_A;
+            tool.params.ic_y0 = 1.0;
+            tool.params.ic_v0 = 0.0;
+        }
+        OdePreset::PlanarCustom => {
+            crate::tabs::analysis::ode::custom_spec::reset_planar_custom_parameters(tool);
+        }
+        OdePreset::Custom if tool.custom.custom_coupled => {
+            tool.params.ic_y0 = 1.0;
+            tool.params.ic_v0 = 0.0;
+            tool.custom.coupled_bank = default_coupled_ode_bank();
+        }
+        OdePreset::Custom => {
+            crate::tabs::analysis::ode::custom_spec::reset_custom_parameters(tool);
+        }
+    }
+    tool.phase.seeded_ic.clear();
+    tool.params.dt = 0.05;
+    tool.params.total_time = 10.0;
+    tool.phase.t_slice = 0.0;
+    tool.phase.phase_cursor = None;
+    tool.analysis.pending_sweep_run = None;
+    tool.recalculate();
 }
 
 fn are_seeded_orbits_finite(tool: &OdeSolverTool) -> bool {
-    tool.seeded_ic
+    tool.phase
+        .seeded_ic
         .iter()
         .all(|pt| pt[0].is_finite() && pt[1].is_finite())
-        && tool.seeded_trajectories.iter().all(|traj| {
+        && tool.phase.seeded_trajectories.iter().all(|traj| {
             traj.time_series.iter().all(|t| t.is_finite())
                 && traj.y_series.iter().all(|x| x.is_finite())
                 && traj.v_series.iter().all(|y| y.is_finite())
@@ -122,95 +120,71 @@ fn are_seeded_orbits_finite(tool: &OdeSolverTool) -> bool {
 
 /// Checks whether an [`OdeSolverTool`] is in a completely finite numerical state.
 pub(super) fn is_finite_ode_state(tool: &OdeSolverTool) -> bool {
-    let params_finite = match tool.preset {
-        OdePreset::Exponential => tool.param_k.is_finite(),
-        OdePreset::Custom if tool.custom_coupled => {
-            tool.ic_v0.is_finite()
+    let params_finite = match tool.params.preset {
+        OdePreset::Exponential => tool.params.param_k.is_finite(),
+        OdePreset::Custom if tool.custom.custom_coupled => {
+            tool.params.ic_v0.is_finite()
                 && tool
+                    .custom
                     .coupled_bank
                     .param_slice()
                     .iter()
                     .all(|v| v.is_finite())
         }
         OdePreset::Custom => {
-            tool.param_k.is_finite()
-                && tool.param_r.is_finite()
-                && tool.param_cap_k.is_finite()
-                && tool.math_input.param_slice().iter().all(|v| v.is_finite())
+            tool.params.param_k.is_finite()
+                && tool.params.param_r.is_finite()
+                && tool.params.param_cap_k.is_finite()
+                && tool
+                    .custom
+                    .math_input
+                    .param_slice()
+                    .iter()
+                    .all(|v| v.is_finite())
         }
-        OdePreset::HarmonicOscillator => tool.param_k.is_finite() && tool.ic_v0.is_finite(),
-        OdePreset::LogisticGrowth => tool.param_r.is_finite() && tool.param_cap_k.is_finite(),
+        OdePreset::HarmonicOscillator => {
+            tool.params.param_k.is_finite() && tool.params.ic_v0.is_finite()
+        }
+        OdePreset::LogisticGrowth => {
+            tool.params.param_r.is_finite() && tool.params.param_cap_k.is_finite()
+        }
         OdePreset::LinearSystem2D => {
-            tool.ic_v0.is_finite() && tool.matrix_a.iter().flatten().all(|v| v.is_finite())
+            tool.params.ic_v0.is_finite()
+                && tool.params.matrix_a.iter().flatten().all(|v| v.is_finite())
         }
         OdePreset::PlanarCustom => {
-            tool.param_k.is_finite()
-                && tool.param_r.is_finite()
-                && tool.param_cap_k.is_finite()
-                && tool.ic_v0.is_finite()
-                && tool.planar_bank.param_slice().iter().all(|v| v.is_finite())
+            tool.params.param_k.is_finite()
+                && tool.params.param_r.is_finite()
+                && tool.params.param_cap_k.is_finite()
+                && tool.params.ic_v0.is_finite()
+                && tool
+                    .custom
+                    .planar_bank
+                    .param_slice()
+                    .iter()
+                    .all(|v| v.is_finite())
         }
     };
-    if tool.diverged
-        || !tool.dt.is_finite()
-        || !tool.total_time.is_finite()
-        || !tool.ic_y0.is_finite()
-        || !tool.t_slice.is_finite()
+    if tool.analysis.diverged
+        || !tool.params.dt.is_finite()
+        || !tool.params.total_time.is_finite()
+        || !tool.params.ic_y0.is_finite()
+        || !tool.phase.t_slice.is_finite()
         || !params_finite
         || !are_seeded_orbits_finite(tool)
     {
         return false;
     }
     if tool
+        .display
         .series_cache
         .matches_series(&tool.time_series, &tool.y_series, &tool.v_series)
     {
-        tool.series_cache.is_series_finite()
+        tool.display.series_cache.is_series_finite()
     } else {
         tool.time_series.iter().all(|t| t.is_finite())
             && tool.y_series.iter().all(|y| y.is_finite())
             && tool.v_series.iter().all(|v| v.is_finite())
-    }
-}
-
-impl FiniteStateGuard for OdeSolverTool {
-    fn is_finite_state(&self) -> bool {
-        is_finite_ode_state(self)
-    }
-
-    fn validate_state(&self) -> Result<(), DiagnosticReport> {
-        if self.is_finite_state() {
-            Ok(())
-        } else {
-            Err(self.diagnostic_report.clone().unwrap_or_else(|| {
-                DiagnosticReport::new(
-                    0.0,
-                    0,
-                    "state",
-                    "Non-finite floating-point state encountered.",
-                )
-            }))
-        }
-    }
-
-    fn diagnostic_report(&self) -> Option<&DiagnosticReport> {
-        OdeSolverTool::diagnostic_report(self)
-    }
-
-    fn diverged(&self) -> bool {
-        OdeSolverTool::diverged(self)
-    }
-
-    fn auto_scale_step_size(&mut self) {
-        OdeSolverTool::auto_scale_step_size(self);
-    }
-
-    fn clamp_parameters(&mut self) {
-        self.clamp_instability_parameters();
-    }
-
-    fn reset_parameters(&mut self) {
-        OdeSolverTool::reset_parameters(self);
     }
 }
 

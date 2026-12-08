@@ -215,13 +215,17 @@ pub(super) fn capture_isolated_tool_datasets_3d(
 
 impl SimulationFramework {
     pub(super) fn bump_framework_revision(&mut self) {
-        self.rev_cache.framework_revision = self.rev_cache.framework_revision.wrapping_add(1);
-        self.rev_cache.untracked_tool_revision =
-            self.rev_cache.untracked_tool_revision.wrapping_add(1);
-        self.rev_cache.untracked_url_digest.set(None);
-        *self.rev_cache.active_tool_json.borrow_mut() = None;
-        self.rev_cache.last_snapshot_rev = None;
-        self.rev_cache.last_snapshot_source_datasets.clear();
+        self.session.rev_cache.framework_revision =
+            self.session.rev_cache.framework_revision.wrapping_add(1);
+        self.session.rev_cache.untracked_tool_revision = self
+            .session
+            .rev_cache
+            .untracked_tool_revision
+            .wrapping_add(1);
+        self.session.rev_cache.untracked_url_digest.set(None);
+        *self.session.rev_cache.active_tool_json.borrow_mut() = None;
+        self.session.rev_cache.last_snapshot_rev = None;
+        self.session.rev_cache.last_snapshot_source_datasets.clear();
     }
 
     pub(super) fn serialized_active_tool(&self) -> Option<(&'static str, Arc<str>)> {
@@ -230,7 +234,7 @@ impl SimulationFramework {
         let rev = active_tool.state_revision();
         if rev > 0 {
             if let Some((cached_name, cached_rev, cached_json)) =
-                self.rev_cache.active_tool_json.borrow().as_ref()
+                self.session.rev_cache.active_tool_json.borrow().as_ref()
             {
                 if *cached_name == name && *cached_rev == rev {
                     return Some((name, Arc::clone(cached_json)));
@@ -240,7 +244,7 @@ impl SimulationFramework {
         let state_str = active_tool.save_state()?;
         let arc_json: Arc<str> = Arc::from(state_str);
         if rev > 0 {
-            *self.rev_cache.active_tool_json.borrow_mut() =
+            *self.session.rev_cache.active_tool_json.borrow_mut() =
                 Some((name, rev, Arc::clone(&arc_json)));
         }
         Some((name, arc_json))
@@ -250,21 +254,22 @@ impl SimulationFramework {
     pub fn save_state(&self) -> Option<String> {
         let active_entry = self.serialized_active_tool();
         let selected_tool_name = self
+            .session
             .selected_tool_index
             .and_then(|idx| self.available_tools.get(idx).map(|meta| meta.id));
 
         let state = FrameworkStateSerialize {
-            selected_tool_index: self.selected_tool_index,
+            selected_tool_index: self.session.selected_tool_index,
             selected_tool_name,
             show_theory_portal: self.show_theory_portal,
             show_starter_gallery: self.show_starter_gallery,
             tool_states: RawToolStates {
-                saved: &self.saved_tool_states,
+                saved: &self.persistence.saved_tool_states,
                 active: active_entry
                     .as_ref()
                     .map(|(name, json)| (*name, json.as_ref())),
             },
-            plot_states: &self.saved_plot_states,
+            plot_states: &self.persistence.saved_plot_states,
         };
         serde_json::to_string(&state).ok()
     }
@@ -281,9 +286,9 @@ impl SimulationFramework {
         let _ = state.show_starter_gallery;
         self.show_theory_portal = state.show_theory_portal;
         self.show_starter_gallery = false;
-        self.saved_tool_states = state.tool_states;
-        self.saved_plot_states = state.plot_states;
-        self.bump_plot_sync_generation();
+        self.persistence.saved_tool_states = state.tool_states;
+        self.persistence.saved_plot_states = state.plot_states;
+        crate::framework::plot_persistence::bump_plot_sync_generation(self);
         self.bump_framework_revision();
 
         let tool_idx = state
@@ -299,16 +304,16 @@ impl SimulationFramework {
 
         let Some(idx) = tool_idx.filter(|&i| i < self.available_tools.len()) else {
             if tool_idx.is_none() {
-                self.cancel_active_gif_export(false);
+                crate::framework::export_gif_job::cancel_active_gif_export(self, false);
                 if let Some(mut old) = self.active_tool.take() {
                     old.set_suspended(true);
                 }
-                self.selected_tool_index = None;
+                self.session.selected_tool_index = None;
             }
             return;
         };
 
-        if self.selected_tool_index == Some(idx) && self.active_tool.is_some() {
+        if self.session.selected_tool_index == Some(idx) && self.active_tool.is_some() {
             self.reload_existing_active_tool(idx);
         } else {
             self.select_tool(idx);
@@ -316,14 +321,14 @@ impl SimulationFramework {
     }
 
     fn reload_existing_active_tool(&mut self, idx: usize) {
-        self.cancel_active_gif_export(false);
+        crate::framework::export_gif_job::cancel_active_gif_export(self, false);
         let meta = self.available_tools[idx];
         self.is_diverged = false;
-        self.diagnostic_report = None;
+        self.recovery.diagnostic_report = None;
         if let Some(tool) = &mut self.active_tool {
-            tool.set_suspended(self.suspended);
+            tool.set_suspended(self.session.suspended);
             if let Some(saved) = super::url_share::lookup_saved_tool_state(
-                &self.saved_tool_states,
+                &self.persistence.saved_tool_states,
                 &self.domain,
                 meta,
                 tool.name(),
@@ -331,21 +336,21 @@ impl SimulationFramework {
                 tool.load_state(saved);
             }
             if !tool.has_finite_parameters() {
-                if let Some(ref base) = self.baseline_tool_state {
+                if let Some(ref base) = self.persistence.baseline_tool_state {
                     let _ = tool.try_load_recovery_state(base);
                 }
                 if !tool.has_finite_parameters() {
                     tool.set_suspended(true);
                     let mut fresh = (meta.build)();
-                    fresh.set_suspended(self.suspended);
-                    self.baseline_tool_state = fresh.save_state();
+                    fresh.set_suspended(self.session.suspended);
+                    self.persistence.baseline_tool_state = fresh.save_state();
                     *tool = fresh;
                 }
             }
-            tool.set_suspended(self.suspended);
+            tool.set_suspended(self.session.suspended);
         }
         if let Some(tool) = self.active_tool.take() {
-            self.record_tool_initial_snapshot(tool.as_ref(), self.step_counter);
+            self.record_tool_initial_snapshot(tool.as_ref(), self.recovery.step_counter);
             self.active_tool = Some(tool);
         }
     }
@@ -355,11 +360,11 @@ impl SimulationFramework {
         let rev = tool.state_revision();
         let refreshed = capture_isolated_tool_datasets(tool);
         let refreshed_3d = capture_isolated_tool_datasets_3d(tool);
-        self.sync_state.datasets_owner_tool = Some(tool.name());
-        self.current_valid_plot_datasets = refreshed.clone();
-        self.current_valid_plot_datasets_3d = refreshed_3d;
-        self.rev_cache.last_snapshot_rev = (rev > 0).then_some((tool.name(), rev));
-        self.rev_cache.last_snapshot_source_datasets = refreshed.clone();
+        self.session.sync_state.datasets_owner_tool = Some(tool.name());
+        self.recovery.current_valid_plot_datasets = refreshed.clone();
+        self.recovery.current_valid_plot_datasets_3d = refreshed_3d;
+        self.session.rev_cache.last_snapshot_rev = (rev > 0).then_some((tool.name(), rev));
+        self.session.rev_cache.last_snapshot_source_datasets = refreshed.clone();
         let mut snap = StateSnapshot {
             tool_state: recovery,
             plot_datasets: refreshed,
@@ -367,60 +372,61 @@ impl SimulationFramework {
             timestamp: crate::web_io::PlatformInstant::now(),
         };
         snap.enforce_memory_budget();
-        self.last_valid_snapshot = Some(snap);
+        self.recovery.last_valid_snapshot = Some(snap);
     }
 
     /// Selects and activates a tool by index in `available_tools`.
     pub fn select_tool(&mut self, index: usize) {
         if index >= self.available_tools.len()
-            || (self.selected_tool_index == Some(index) && self.active_tool.is_some())
+            || (self.session.selected_tool_index == Some(index) && self.active_tool.is_some())
         {
             return;
         }
         if let Some((old_name, old_json)) = self.serialized_active_tool() {
-            self.saved_tool_states
+            self.persistence
+                .saved_tool_states
                 .insert(old_name.to_string(), old_json.to_string());
         }
-        self.cancel_active_gif_export(false);
+        crate::framework::export_gif_job::cancel_active_gif_export(self, false);
         if let Some(mut old_tool) = self.active_tool.take() {
             old_tool.set_suspended(true);
-            if !self.audio_controller.is_muted() {
-                self.audio_controller.silence_on_pause();
+            if !self.session.audio_controller.is_muted() {
+                self.session.audio_controller.silence_on_pause();
             }
         }
-        self.bump_plot_sync_generation();
+        crate::framework::plot_persistence::bump_plot_sync_generation(self);
         self.bump_framework_revision();
-        self.clear_challenge_hud();
-        self.atlas_host.reset_for_tool_switch();
-        self.active_challenge = None;
-        self.challenge_was_passed = false;
-        self.selected_tool_index = Some(index);
+        crate::framework::story_hud::clear_challenge_hud(self);
+        self.session.atlas_host.reset_for_tool_switch();
+        self.challenge.active_challenge = None;
+        self.challenge.challenge_was_passed = false;
+        self.session.selected_tool_index = Some(index);
         let meta = self.available_tools[index];
         let mut new_tool = (meta.build)();
-        new_tool.set_suspended(self.suspended);
+        new_tool.set_suspended(self.session.suspended);
         let factory_baseline_state = new_tool.save_state();
         if let Some(state) = super::url_share::lookup_saved_tool_state(
-            &self.saved_tool_states,
+            &self.persistence.saved_tool_states,
             &self.domain,
             meta,
             new_tool.name(),
         ) {
             new_tool.load_state(state);
-            new_tool.set_suspended(self.suspended);
+            new_tool.set_suspended(self.session.suspended);
         }
         self.is_diverged = false;
-        self.diagnostic_report = None;
+        self.recovery.diagnostic_report = None;
         self.export_status_message = None;
         self.export_queue.status = None;
-        self.step_counter = 0;
-        self.baseline_tool_state = factory_baseline_state;
+        self.recovery.step_counter = 0;
+        self.persistence.baseline_tool_state = factory_baseline_state;
         self.record_tool_initial_snapshot(new_tool.as_ref(), 0);
         scientific_metadata::citation_registry::CitationRegistry::register(
             new_tool.name().to_string(),
             new_tool.theory().theory_citation(),
         );
         self.active_tool = Some(new_tool);
-        self.promote_legacy_plot_keys_for_active_tool();
+        crate::framework::plot_persistence::promote_legacy_plot_keys_for_active_tool(self);
     }
 
     /// Selects and activates a tool by ID, display name, or tag in `available_tools` (case-insensitively).

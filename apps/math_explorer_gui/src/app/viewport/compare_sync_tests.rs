@@ -33,7 +33,7 @@ fn sample_timeline_meta() -> TimelineMetadata {
 fn test_multi_pane_sync_playback_propagates_step_back_and_keyframe_keys_in_lockstep() {
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
-    app.compare_sync.sync_playback = true;
+    app.layout.compare_sync.sync_playback = true;
     let meta = sample_timeline_meta();
 
     let mut p0_action = None;
@@ -89,7 +89,7 @@ fn test_multi_pane_sync_playback_propagates_step_back_and_keyframe_keys_in_locks
 fn test_multi_pane_sync_playback_broadcasts_scrub_to_across_panes() {
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
-    app.compare_sync.sync_playback = true;
+    app.layout.compare_sync.sync_playback = true;
     let meta = sample_timeline_meta();
 
     let mut p1_scrub = None;
@@ -159,7 +159,7 @@ fn test_snapshot_history_ring_enforces_2mib_cap_and_truncates_on_resume() {
 fn test_text_edit_and_shell_modal_suppress_step_back_and_keyframe_sync_keys() {
     let ctx = egui::Context::default();
     let mut app = MathExplorerApp::default();
-    app.compare_sync.sync_playback = true;
+    app.layout.compare_sync.sync_playback = true;
     let meta = sample_timeline_meta();
     let mut text = String::from("x + y");
 
