@@ -4,7 +4,7 @@
 //! `cargo run --package oxidize-cli --features ai --example transformer_simple`
 
 use oxidizemath::ai::transformer::{Decoder, Encoder, Transformer};
-use oxidizemath::nalgebra::DMatrix;
+use oxidizemath::engine_linalg::nalgebra::DMatrix;
 
 fn main() {
     // 1. Configure Model Parameters

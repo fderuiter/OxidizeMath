@@ -1,6 +1,6 @@
 //! Example target for transformer demo.
 use oxidizemath::ai::transformer::Encoder;
-use oxidizemath::nalgebra::DMatrix;
+use oxidizemath::engine_linalg::nalgebra::DMatrix;
 
 fn main() {
     let smoke = std::env::var("MATH_EXPLORER_SMOKE")
