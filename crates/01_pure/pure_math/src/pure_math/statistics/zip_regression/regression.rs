@@ -4,7 +4,7 @@ use super::core::{Count, ZipParams};
 use super::distribution::ZipDistribution;
 use super::link_functions::{LogLink, LogitLink};
 use crate::error::ZipError;
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// ZIP regression model.
 ///
@@ -27,14 +27,14 @@ use nalgebra::{DMatrix, DVector};
 /// ```
 /// # use pure_math::__doctest_facade as math_explorer;
 /// use math_explorer::pure_math::statistics::zip_regression::{ZipRegression, Count};
-/// use math_explorer::nalgebra::{DMatrix, DVector};
+/// use math_explorer::math_scalars::{DenseMatrix, DenseVector};
 ///
 /// // Simple example with intercept-only models
 /// let counts = vec![Count::new(0), Count::new(1), Count::new(0), Count::new(2)];
 ///
 /// // Intercept-only design matrices
-/// let x = DMatrix::from_element(4, 1, 1.0);  // Count model
-/// let z = DMatrix::from_element(4, 1, 1.0);  // Zero-inflation model
+/// let x = DenseMatrix::from_element(4, 1, 1.0);  // Count model
+/// let z = DenseMatrix::from_element(4, 1, 1.0);  // Zero-inflation model
 ///
 /// let model = ZipRegression::new(counts, x, z).unwrap();
 /// ```
@@ -147,12 +147,24 @@ impl ZipRegression {
     #[verified_engine::verified]
     pub fn log_likelihood(&self, beta: &DVector<f64>, alpha: &DVector<f64>) -> f64 {
         let mut ll = 0.0;
-        let beta_t = beta.transpose();
-        let alpha_t = alpha.transpose();
+        let beta_s = beta.as_slice();
+        let alpha_s = alpha.as_slice();
 
         for i in 0..self.counts.len() {
-            let eta = self.x_matrix.row(i).dot(&beta_t);
-            let gamma = self.z_matrix.row(i).dot(&alpha_t);
+            let eta: f64 = self
+                .x_matrix
+                .row(i)
+                .iter()
+                .zip(beta_s)
+                .map(|(&x, &b)| x * b)
+                .sum();
+            let gamma: f64 = self
+                .z_matrix
+                .row(i)
+                .iter()
+                .zip(alpha_s)
+                .map(|(&z, &a)| z * a)
+                .sum();
 
             let lambda = LogLink::link(eta);
             let rho = LogitLink::link(gamma);

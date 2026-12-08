@@ -103,7 +103,7 @@ impl ObjectiveStrategy for L1RegularizationStrategy {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nalgebra::DMatrix;
+    use engine_linalg::nalgebra::DMatrix;
 
     #[test]
     #[verified_engine::verified]

@@ -1,4 +1,4 @@
-use nalgebra::{Matrix2, Matrix3, Point2, Point3, UnitQuaternion, Vector3};
+use engine_linalg::nalgebra::{Matrix2, Matrix3, Point2, Point3, UnitQuaternion, Vector3};
 
 /// Represents a 3D Gaussian in the scene.
 ///

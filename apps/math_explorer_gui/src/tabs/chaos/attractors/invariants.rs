@@ -6,12 +6,12 @@ use crate::tabs::geometry_topology::vietoris_rips::{
     MAX_CHAOS_LANDMARKS,
 };
 use eframe::egui;
+use engine_linalg::nalgebra::Vector3;
 use math_explorer::physics::chaos::fractals::correlation_dimension_in_place;
 use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 use math_explorer::physics::chaos::metrics::lorenz_lyapunov;
 use math_explorer::pure_math::analysis::ode::RungeKutta4;
 use math_explorer::pure_math::statistics::tda::{farthest_point_landmarks, Point3D};
-use nalgebra::Vector3;
 
 #[derive(Default, Clone)]
 pub(crate) struct CachedAttractorInvariants {

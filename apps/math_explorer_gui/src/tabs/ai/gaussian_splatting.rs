@@ -14,8 +14,8 @@ use crate::framework::ProjectionMode;
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
 use crate::volumetric_scene::{rasterize_splats_with_workspace_into, RecycledColorImagePair};
 use eframe::egui;
+use engine_linalg::nalgebra::Point3;
 use math_explorer::ai::gaussian_splatting::{Gaussian2D, Scene, SplatRasterWorkspace};
-use nalgebra::Point3;
 #[cfg(test)]
 use scene::evaluate_density_counts_with_thresholds;
 use scene::{

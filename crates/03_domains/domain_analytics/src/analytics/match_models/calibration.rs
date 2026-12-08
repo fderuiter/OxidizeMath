@@ -424,11 +424,11 @@ pub fn fit_dixon_coles_with_optimizer(
             converged = true;
             break;
         }
-        optimizer.update_vector(0, &mut state, &grad).map_err(|_| {
-            MatchModelError::CalibrationFailed {
+        optimizer
+            .update_slice(0, (state.len(), 1), state.as_mut_slice(), grad.as_slice())
+            .map_err(|_| MatchModelError::CalibrationFailed {
                 iterations: iters_run,
-            }
-        })?;
+            })?;
         project_identifiable_and_feasible(state.as_mut_slice(), num_teams);
     }
 

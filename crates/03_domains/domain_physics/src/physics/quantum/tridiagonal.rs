@@ -13,8 +13,8 @@ mod workspace;
 
 pub use crate::physics::quantum::crank_nicolson::CrankNicolson1D;
 use crate::physics::quantum::{QuantumError, QuantumState};
+use engine_linalg::nalgebra::DVector;
 use math_commons::error::MathError;
-use nalgebra::DVector;
 #[cfg(test)]
 use num_complex::Complex;
 pub use workspace::TridiagonalWorkspace;

@@ -9,7 +9,7 @@ use super::baum_welch_types::{BaumWelchResult, BaumWelchWorkspace};
 use super::model::HiddenMarkovModel;
 use crate::error::MarkovError;
 use bytemuck::{Pod, Zeroable};
-use nalgebra::RealField;
+use math_scalars::RealField;
 use num_traits::ToPrimitive;
 
 #[verified_engine::verified]
@@ -24,7 +24,7 @@ fn clamp_and_normalize_positive<T: RealField + Copy>(probs: &mut [T]) -> bool {
         .iter()
         .fold(zero, |acc, &x| acc + if x > zero { x } else { zero });
     if sum <= zero {
-        let unif = one / T::from_usize(k).unwrap();
+        let unif = one / T::from_usize(k);
         probs.fill(unif);
         return false;
     }
@@ -62,10 +62,10 @@ fn project_floored_simplex<T: RealField + Copy>(probs: &mut [T], floor: T) {
             break;
         }
         if fixed_count == k || free_sum <= zero {
-            probs.fill(one / T::from_usize(k).unwrap());
+            probs.fill(one / T::from_usize(k));
             return;
         }
-        let remaining = one - T::from_usize(fixed_count).unwrap() * floor;
+        let remaining = one - T::from_usize(fixed_count) * floor;
         for (i, p) in probs.iter_mut().enumerate() {
             *p = if fixed[i] {
                 floor
@@ -165,10 +165,10 @@ impl<T: RealField + Copy + ToPrimitive + Pod + Zeroable> HiddenMarkovModel<T> {
             });
         }
         let max_dim = self.num_states.max(self.num_observations);
-        let max_floor = T::one() / T::from_usize(max_dim).unwrap();
+        let max_floor = T::one() / T::from_usize(max_dim);
         if !prob_floor.is_finite() || prob_floor < zero || prob_floor >= max_floor {
             return Err(MarkovError::InvalidProbability {
-                value: prob_floor.to_f64().unwrap_or(f64::NAN),
+                value: prob_floor.to_f64(),
             });
         }
         Ok(())

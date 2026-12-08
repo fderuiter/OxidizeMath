@@ -3,10 +3,10 @@
 // [cite:gaussian_splatting]
 // [cite:general_relativity_geodesics]
 
+use engine_linalg::nalgebra::{Point3, Quaternion, UnitQuaternion, Vector3};
 use math_explorer::ai::gaussian_splatting::{Gaussian3D, Scene};
 use math_explorer::physics::astrophysics::build_relativistic_accretion_disk_specs;
 pub use math_explorer::physics::astrophysics::ACCRETION_WORLD_RS;
-use nalgebra::{Point3, Quaternion, UnitQuaternion, Vector3};
 
 /// Builds a 320-splat ($\le 384$) tilted relativistic accretion disk and coronal ring outside $3 R_s$.
 #[verified_engine::verified]

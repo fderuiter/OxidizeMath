@@ -4,7 +4,7 @@
 use super::{SurfaceTopology, detect_twisted_seam_map};
 use crate::pure_math::differential_geometry::surface::{ParametricSurface, SurfaceAnalysis};
 use math_commons::math_kernel::types::flatten_2d_index;
-use nalgebra::{Point3, Vector3};
+use math_scalars::{Point3, Vec3 as Vector3};
 use std::f64::consts::PI;
 
 #[derive(Clone, Copy)]

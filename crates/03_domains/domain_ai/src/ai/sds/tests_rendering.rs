@@ -3,7 +3,7 @@ use crate::ai::sds::rendering::{
     volume_integration,
 };
 use approx::assert_relative_eq;
-use nalgebra::{Matrix4, Vector3};
+use engine_linalg::nalgebra::{Matrix4, Vector3};
 use std::f64::consts::PI;
 
 #[test]

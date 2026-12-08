@@ -4,7 +4,7 @@ use super::ContinuousMarkovChain;
 use crate::pure_math::statistics::markov::dtmc::CommunicatingClass;
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_commons::stochastic::StochasticWorkspace;
-use nalgebra::{DVector, RealField};
+use math_scalars::{DenseVector as DVector, RealField};
 use num_traits::ToPrimitive;
 
 struct CtmcTarjan {
@@ -138,9 +138,10 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
             let staged = ws.operator_staging_mut(n);
             for r in 0..n {
                 for c in 0..n {
-                    let Some(v) = self.generator[(r, c)].to_f64() else {
+                    let v = self.generator[(r, c)].to_f64();
+                    if !v.is_finite() {
                         return false;
-                    };
+                    }
                     staged[flatten_2d_index(c, r, n)] = v;
                 }
             }
@@ -149,9 +150,10 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
             return false;
         };
         for (i, &val) in pi_f64.iter().enumerate() {
-            let Some(cast) = T::from_f64(val) else {
+            let cast = T::from_f64(val);
+            if !cast.is_finite() {
                 return false;
-            };
+            }
             out[i] = cast;
         }
         true

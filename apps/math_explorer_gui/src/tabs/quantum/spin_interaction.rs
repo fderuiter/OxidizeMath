@@ -6,8 +6,8 @@
 use std::f64::consts::{PI, TAU};
 
 use eframe::egui;
+use engine_linalg::nalgebra::Point3;
 use math_explorer::physics::quantum::spin;
-use nalgebra::Point3;
 
 use super::SpinVisualizer;
 use crate::accessibility::{

@@ -1,9 +1,9 @@
 //! Cold-path rotation-minimizing tube extrusion for [`super::AttractorPlotter`] 3D exports.
 
 use super::{AttractorMode, AttractorPlotter, CompiledFlowJob};
+use engine_linalg::nalgebra::Vector3;
 use math_commons::math_kernel::colormap::mapped_gradient;
 use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
-use nalgebra::Vector3;
 use oxidize_core::mesh::{
     extrude_polyline_tube, ColoredMesh, Mesh, Point3D, VertexColor, MAX_TUBE_RADIAL_SEGMENTS,
 };

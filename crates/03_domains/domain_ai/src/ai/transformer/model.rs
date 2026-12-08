@@ -5,7 +5,7 @@ use super::feed_forward::FeedForward;
 use super::layer_norm::LayerNorm;
 use crate::ai::transformer::traits::{AttentionMechanism, FeedForwardNetwork, NormalizationLayer};
 use crate::error::AIError;
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 
 use verified_engine::Theory;
 

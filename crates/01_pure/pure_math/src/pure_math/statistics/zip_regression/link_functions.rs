@@ -3,7 +3,7 @@
 //! This module implements the link functions used in ZIP regression to
 //! transform the linear predictors into parameter values.
 
-use nalgebra::DVector;
+use math_scalars::DenseVector as DVector;
 
 /// Log link function for modeling the Poisson rate λ.
 ///
@@ -64,7 +64,7 @@ impl LogLink {
     /// Applies the log link to a vector of linear predictors.
     #[verified_engine::verified]
     pub fn link_vector(linear_predictors: &DVector<f64>) -> DVector<f64> {
-        linear_predictors.map(Self::link)
+        linear_predictors.map(|&eta| Self::link(eta))
     }
 }
 
@@ -135,7 +135,7 @@ impl LogitLink {
     /// Applies the logit link to a vector of linear predictors.
     #[verified_engine::verified]
     pub fn link_vector(linear_predictors: &DVector<f64>) -> DVector<f64> {
-        linear_predictors.map(Self::link)
+        linear_predictors.map(|&gamma| Self::link(gamma))
     }
 }
 

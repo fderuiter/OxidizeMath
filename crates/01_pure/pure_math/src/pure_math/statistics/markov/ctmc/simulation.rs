@@ -3,7 +3,7 @@
 use super::{ContinuousMarkovChain, Result};
 use crate::error::MarkovError;
 use crate::pure_math::analysis::stochastic::{GillespieSolver, StochasticError, StochasticSystem};
-use nalgebra::RealField;
+use math_scalars::RealField;
 use num_traits::ToPrimitive;
 use oxidize_core::rng::OxidizeRng;
 use rand::Rng;
@@ -20,9 +20,9 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
     /// ```rust
     /// # use pure_math::__doctest_facade as math_explorer;
     /// use math_explorer::pure_math::statistics::markov::ContinuousMarkovChain;
-    /// use math_explorer::nalgebra::DMatrix;
+    /// use math_explorer::math_scalars::DenseMatrix;
     ///
-    /// let generator = DMatrix::from_row_slice(2, 2, &[
+    /// let generator = DenseMatrix::from_row_slice(2, 2, &[
     ///     -1.0,  1.0,
     ///      2.0, -2.0,
     /// ]);
@@ -66,13 +66,14 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
             if !holding_time.is_finite() {
                 break;
             }
-            let Some(dt_val) = T::from_f64(holding_time) else {
+            let dt_val = T::from_f64(holding_time);
+            if !dt_val.is_finite() {
                 return Err(MarkovError::Math(
                     math_commons::error::MathError::ConversionError {
                         reason: "Failed to convert holding time",
                     },
                 ));
-            };
+            }
             current_time += dt_val;
             if current_time >= max_time {
                 break;
@@ -90,7 +91,7 @@ impl<T: RealField + Copy + ToPrimitive> StochasticSystem<usize> for ContinuousMa
         debug_assert!(*state < self.num_states);
         let i = *state;
         let tol = math_commons::registry::TOLERANCE_HIGH;
-        let total_exit = (-self.generator[(i, i)]).to_f64().unwrap_or(0.0);
+        let total_exit = (-self.generator[(i, i)]).to_f64();
         if total_exit <= 0.0 {
             return;
         }
@@ -99,7 +100,7 @@ impl<T: RealField + Copy + ToPrimitive> StochasticSystem<usize> for ContinuousMa
             if j == i {
                 out.push(0.0);
             } else {
-                let rate = self.generator[(i, j)].to_f64().unwrap_or(0.0);
+                let rate = self.generator[(i, j)].to_f64();
                 out.push(if rate > min_edge { rate } else { 0.0 });
             }
         }

@@ -6,8 +6,8 @@ use crate::async_sim::{
     CheckpointParams, SimCommand, SimulationRunner, StateSnapshot, TimeTravelCheckpoint,
 };
 use crate::framework::recovery::DiagnosticReport;
+use engine_linalg::nalgebra::Vector3;
 use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSystem};
-use nalgebra::Vector3;
 use oxidize_core::rng::OxidizeRng;
 use std::collections::VecDeque;
 use std::sync::Arc;

@@ -7,10 +7,10 @@ use super::preset::{FermiGamePreset, IsingInteractionMode};
 use super::runner::{apply_circular_droplet, DropletSeed, MAX_DROPLET_SEEDS};
 use super::{IsingModelTool, IsingState, DEFAULT_ISING_SIZE};
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata, InteractiveTool};
+use engine_linalg::DenseMatrix as DMatrix;
 use math_explorer::physics::stat_mech::ising::SpinLattice;
 use math_explorer::physics::stat_mech::KB;
 use math_explorer::pure_math::game_theory::evolutionary::MatrixPayoff;
-use nalgebra::DMatrix;
 
 /// Classical Becker-Döring critical droplet nucleation challenge ID.
 pub const CHALLENGE_ISING_DROPLET_NUCLEATION: &str = "ising_critical_droplet_nucleation";

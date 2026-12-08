@@ -99,7 +99,7 @@ fn certify_astrophysics() -> Vec<SolverCertificate> {
 }
 
 fn certify_schwarzschild_bundle() -> SolverCertificate {
-    let eval_gr = |n: usize| -> (nalgebra::Vector4<f64>, [f64; 2]) {
+    let eval_gr = |n: usize| -> (engine_linalg::Vec4<f64>, [f64; 2]) {
         let mut b = SchwarzschildGeodesicBundle::new(1.0, 2, 8).expect("valid r_s");
         b.seed_timelike_isco_comparison(4.0, 1.08, 0.05);
         for _ in 0..n {

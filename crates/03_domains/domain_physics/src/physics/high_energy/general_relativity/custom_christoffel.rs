@@ -9,7 +9,7 @@
 
 use engine_symbolic::{SymbolicError, compile_derivative_with_vars};
 use math_commons::ast::{CompiledExpr, EvalError, Expr};
-use nalgebra::{SMatrix, SVector};
+use math_scalars::{StaticMat as SMatrix, StaticVec as SVector};
 use pure_math::pure_math::tensor::{StaticMetric, TensorError};
 
 use super::custom_metric::{MIN_REGULAR_LAPSE, MIN_REGULAR_THROAT};
@@ -105,7 +105,7 @@ impl SymbolicLapseConnection4D {
         rs: f64,
         params: &[f64],
         point: &SVector<f64, 4>,
-    ) -> Result<[SMatrix<f64, 4, 4>; 4], TensorError> {
+    ) -> Result<[SMatrix<f64, 4>; 4], TensorError> {
         if !point.iter().all(|v| v.is_finite()) || !rs.is_finite() {
             return Err(TensorError::SingularMetric);
         }
@@ -120,7 +120,7 @@ impl SymbolicLapseConnection4D {
             return Err(TensorError::SingularMetric);
         }
 
-        let mut g = [SMatrix::<f64, 4, 4>::zeros(); 4];
+        let mut g = [SMatrix::<f64, 4>::zeros(); 4];
         let gamma_t_tr = df / (2.0 * f);
         g[0][(0, 1)] = gamma_t_tr;
         g[0][(1, 0)] = gamma_t_tr;
@@ -154,7 +154,7 @@ pub struct BoundSymbolicLapseMetric4D<'a> {
 
 impl StaticMetric<4> for BoundSymbolicLapseMetric4D<'_> {
     #[verified_engine::verified]
-    fn metric_at(&self, point: &SVector<f64, 4>) -> Result<SMatrix<f64, 4, 4>, TensorError> {
+    fn metric_at(&self, point: &SVector<f64, 4>) -> Result<SMatrix<f64, 4>, TensorError> {
         if !point.iter().all(|v| v.is_finite()) || !self.rs.is_finite() {
             return Err(TensorError::SingularMetric);
         }
@@ -167,7 +167,7 @@ impl StaticMetric<4> for BoundSymbolicLapseMetric4D<'_> {
         if !f.is_finite() || f <= MIN_REGULAR_LAPSE {
             return Err(TensorError::SingularMetric);
         }
-        let mut g = SMatrix::<f64, 4, 4>::zeros();
+        let mut g = SMatrix::<f64, 4>::zeros();
         g[(0, 0)] = -f;
         g[(1, 1)] = 1.0 / f;
         g[(2, 2)] = r * r;
@@ -176,12 +176,9 @@ impl StaticMetric<4> for BoundSymbolicLapseMetric4D<'_> {
     }
 
     #[verified_engine::verified]
-    fn inverse_metric_at(
-        &self,
-        point: &SVector<f64, 4>,
-    ) -> Result<SMatrix<f64, 4, 4>, TensorError> {
+    fn inverse_metric_at(&self, point: &SVector<f64, 4>) -> Result<SMatrix<f64, 4>, TensorError> {
         let g = self.metric_at(point)?;
-        let mut inv = SMatrix::<f64, 4, 4>::zeros();
+        let mut inv = SMatrix::<f64, 4>::zeros();
         inv[(0, 0)] = 1.0 / g[(0, 0)];
         inv[(1, 1)] = 1.0 / g[(1, 1)];
         inv[(2, 2)] = 1.0 / g[(2, 2)];
@@ -190,10 +187,7 @@ impl StaticMetric<4> for BoundSymbolicLapseMetric4D<'_> {
     }
 
     #[verified_engine::verified]
-    fn christoffel_at(
-        &self,
-        point: &SVector<f64, 4>,
-    ) -> Result<[SMatrix<f64, 4, 4>; 4], TensorError> {
+    fn christoffel_at(&self, point: &SVector<f64, 4>) -> Result<[SMatrix<f64, 4>; 4], TensorError> {
         self.conn.christoffel_at(self.rs, self.params, point)
     }
 }
@@ -271,7 +265,7 @@ impl SymbolicWormholeConnection3D {
         b0: f64,
         params: &[f64],
         point: &SVector<f64, 3>,
-    ) -> Result<[SMatrix<f64, 3, 3>; 3], TensorError> {
+    ) -> Result<[SMatrix<f64, 3>; 3], TensorError> {
         if !point.iter().all(|v| v.is_finite()) || !b0.is_finite() {
             return Err(TensorError::SingularMetric);
         }
@@ -281,7 +275,7 @@ impl SymbolicWormholeConnection3D {
         if !b_val.is_finite() || b_val <= MIN_REGULAR_THROAT || !db_dl.is_finite() {
             return Err(TensorError::SingularMetric);
         }
-        let mut g = [SMatrix::<f64, 3, 3>::zeros(); 3];
+        let mut g = [SMatrix::<f64, 3>::zeros(); 3];
         g[1][(2, 2)] = -b_val * db_dl;
         let ratio = db_dl / b_val;
         g[2][(1, 2)] = ratio;
@@ -300,7 +294,7 @@ pub struct BoundSymbolicWormholeMetric3D<'a> {
 
 impl StaticMetric<3> for BoundSymbolicWormholeMetric3D<'_> {
     #[verified_engine::verified]
-    fn metric_at(&self, point: &SVector<f64, 3>) -> Result<SMatrix<f64, 3, 3>, TensorError> {
+    fn metric_at(&self, point: &SVector<f64, 3>) -> Result<SMatrix<f64, 3>, TensorError> {
         if !point.iter().all(|v| v.is_finite()) || !self.b0.is_finite() {
             return Err(TensorError::SingularMetric);
         }
@@ -312,18 +306,15 @@ impl StaticMetric<3> for BoundSymbolicWormholeMetric3D<'_> {
         if !r2.is_finite() {
             return Err(TensorError::SingularMetric);
         }
-        Ok(SMatrix::<f64, 3, 3>::new(
+        Ok(SMatrix::<f64, 3>::new(
             -1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, r2,
         ))
     }
 
     #[verified_engine::verified]
-    fn inverse_metric_at(
-        &self,
-        point: &SVector<f64, 3>,
-    ) -> Result<SMatrix<f64, 3, 3>, TensorError> {
+    fn inverse_metric_at(&self, point: &SVector<f64, 3>) -> Result<SMatrix<f64, 3>, TensorError> {
         let g = self.metric_at(point)?;
-        Ok(SMatrix::<f64, 3, 3>::new(
+        Ok(SMatrix::<f64, 3>::new(
             -1.0,
             0.0,
             0.0,
@@ -337,10 +328,7 @@ impl StaticMetric<3> for BoundSymbolicWormholeMetric3D<'_> {
     }
 
     #[verified_engine::verified]
-    fn christoffel_at(
-        &self,
-        point: &SVector<f64, 3>,
-    ) -> Result<[SMatrix<f64, 3, 3>; 3], TensorError> {
+    fn christoffel_at(&self, point: &SVector<f64, 3>) -> Result<[SMatrix<f64, 3>; 3], TensorError> {
         self.conn.christoffel_at(self.b0, self.params, point)
     }
 }

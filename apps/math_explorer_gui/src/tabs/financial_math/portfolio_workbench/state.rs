@@ -1,4 +1,4 @@
-use math_explorer::nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 use math_explorer::pure_math::statistics::copula::{Correlation, CorrelationMatrix};
 
 pub const MIN_WORKBENCH_ASSETS: usize = 1;

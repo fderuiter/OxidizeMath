@@ -3,7 +3,7 @@
 // [cite:knot_braid_topology]
 
 use super::KnotError;
-use nalgebra::{Point3, Vector3};
+use math_scalars::{Point3, Vec3 as Vector3};
 
 /// Orthonormal right-handed Bishop frame $(T, U, V)$ at a curve sample point.
 #[derive(Clone, Copy, Debug, PartialEq)]

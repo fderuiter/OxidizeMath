@@ -1,6 +1,6 @@
 // [cite:gaussian_splatting]
 use super::structs::{Gaussian2D, Gaussian3D, Scene};
-use nalgebra::{Matrix2, Matrix3, Matrix4, Point2, SMatrix, Vector3};
+use engine_linalg::nalgebra::{Matrix2, Matrix3, Matrix4, Point2, SMatrix, Vector3};
 
 /// Near-plane camera-space depth threshold ($z_{\text{cam}} > 0.2$) per Kerbl et al. (2023).
 pub const NEAR_PLANE_Z: f64 = 0.2;

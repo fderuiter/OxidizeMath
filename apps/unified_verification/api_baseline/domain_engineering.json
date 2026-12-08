@@ -469,7 +469,7 @@
       "signature": "impl AngleFftConfig { pub fn spherical_to_cartesian (& self , _ : & SphericalPoint) -> Point3 < f64 > }"
     },
     {
-      "signature": "impl SensorToPatientTransform { pub fn new (_ : Rotation3 < f64 > , _ : Translation3 < f64 >) -> Self }"
+      "signature": "impl SensorToPatientTransform { pub fn new (_ : Mat3 < f64 > , _ : Vec3 < f64 >) -> Self }"
     },
     {
       "signature": "impl SensorToPatientTransform { pub fn transform_point (& self , _ : & Point3 < f64 >) -> Point3 < f64 > }"
@@ -816,9 +816,6 @@
     },
     {
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
     },
     {
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"

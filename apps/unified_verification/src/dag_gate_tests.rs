@@ -420,9 +420,11 @@ fn test_rejects_new_direct_nalgebra_rustfft_and_statrs_in_domains_and_apps() {
 
     let violations = collect_dag_violations(&tmp);
     assert_eq!(violations.len(), 4, "Got: {violations:?}");
-    assert!(violations.iter().any(|v| {
-        v.contains("domain_finance") && v.contains("new direct `nalgebra` dependency")
-    }));
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("domain_finance") && v.contains("directly on `nalgebra`"))
+    );
     assert!(
         violations
             .iter()
@@ -436,6 +438,6 @@ fn test_rejects_new_direct_nalgebra_rustfft_and_statrs_in_domains_and_apps() {
     assert!(
         violations
             .iter()
-            .any(|v| v.contains("oxidize-cli") && v.contains("new direct `nalgebra` dependency"))
+            .any(|v| v.contains("oxidize-cli") && v.contains("directly on `nalgebra`"))
     );
 }

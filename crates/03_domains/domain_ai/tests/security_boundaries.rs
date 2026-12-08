@@ -5,7 +5,7 @@ use domain_ai::ai::optimization::cross_entropy_softmax_prime_into;
 use domain_ai::ai::sds::rendering::{
     RenderContext, positional_encoding, stratified_sampling_with_rng, try_generate_ray_bundle,
 };
-use nalgebra::{DVector, Matrix4};
+use engine_linalg::nalgebra::{DVector, Matrix4};
 use oxidize_core::rng::OxidizeRng;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;

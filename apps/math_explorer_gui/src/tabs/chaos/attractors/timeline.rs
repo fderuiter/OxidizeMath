@@ -11,8 +11,8 @@ use crate::async_sim::{
 use crate::framework::recovery::{DiagnosticReport, RecoveryAction};
 use crate::framework::PlaybackAction;
 use eframe::egui;
+use engine_linalg::nalgebra::Vector3;
 use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
-use nalgebra::Vector3;
 use oxidize_core::rng::OxidizeRng;
 use std::sync::Arc;
 

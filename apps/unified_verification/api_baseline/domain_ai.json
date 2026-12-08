@@ -564,13 +564,13 @@
       "signature": "pub const TRANSMITTANCE_CUTOFF : f64"
     },
     {
-      "signature": "pub fn blend_gaussians (_ : & [Gaussian2D] , _ : & nalgebra :: Point2 < f64 > ,) -> Vector3 < f64 >"
+      "signature": "pub fn blend_gaussians (_ : & [Gaussian2D] , _ : & engine_linalg :: nalgebra :: Point2 < f64 > ,) -> Vector3 < f64 >"
     },
     {
-      "signature": "pub fn blend_gaussians_rgba (_ : & [Gaussian2D] , _ : & nalgebra :: Point2 < f64 > ,) -> (Vector3 < f64 > , f64)"
+      "signature": "pub fn blend_gaussians_rgba (_ : & [Gaussian2D] , _ : & engine_linalg :: nalgebra :: Point2 < f64 > ,) -> (Vector3 < f64 > , f64)"
     },
     {
-      "signature": "pub fn evaluate_gaussian_opacity (_ : & Gaussian2D , _ : & nalgebra :: Point2 < f64 >) -> f64"
+      "signature": "pub fn evaluate_gaussian_opacity (_ : & Gaussian2D , _ : & engine_linalg :: nalgebra :: Point2 < f64 > ,) -> f64"
     }
   ],
   "domain_ai:src/ai/gaussian_splatting/sh.rs": [
@@ -2232,9 +2232,6 @@
     },
     {
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
     },
     {
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"

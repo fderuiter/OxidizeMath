@@ -5,7 +5,7 @@
 //! as contravariant and covariant vectors, rank-2 tensors, and their associated
 //! error states.
 
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 use thiserror::Error;
 
 /// Errors related to tensor operations.
@@ -44,9 +44,9 @@ impl ContravariantVector {
     /// ```
     /// # use pure_math::__doctest_facade as math_explorer;
     /// use math_explorer::pure_math::tensor::ContravariantVector;
-    /// use math_explorer::nalgebra::DVector;
+    /// use math_explorer::math_scalars::DenseVector;
     ///
-    /// let vec = ContravariantVector::new(DVector::from_vec(vec![1.0, 2.0]));
+    /// let vec = ContravariantVector::new(DenseVector::from_vec(vec![1.0, 2.0]));
     /// assert_eq!(vec.dim(), 2);
     /// ```
     #[verified_engine::verified]
@@ -78,9 +78,9 @@ impl CovariantVector {
     /// ```
     /// # use pure_math::__doctest_facade as math_explorer;
     /// use math_explorer::pure_math::tensor::CovariantVector;
-    /// use math_explorer::nalgebra::DVector;
+    /// use math_explorer::math_scalars::DenseVector;
     ///
-    /// let vec = CovariantVector::new(DVector::from_vec(vec![3.0, 4.0, 5.0]));
+    /// let vec = CovariantVector::new(DenseVector::from_vec(vec![3.0, 4.0, 5.0]));
     /// assert_eq!(vec.dim(), 3);
     /// ```
     #[verified_engine::verified]
@@ -112,9 +112,9 @@ impl Rank2Tensor {
     /// ```
     /// # use pure_math::__doctest_facade as math_explorer;
     /// use math_explorer::pure_math::tensor::types::Rank2Tensor;
-    /// use math_explorer::nalgebra::DMatrix;
+    /// use math_explorer::math_scalars::DenseMatrix;
     ///
-    /// let tensor = Rank2Tensor::new(DMatrix::from_vec(2, 2, vec![1.0, 0.0, 0.0, 1.0]));
+    /// let tensor = Rank2Tensor::new(DenseMatrix::from_vec(2, 2, vec![1.0, 0.0, 0.0, 1.0]));
     /// assert_eq!(tensor.0.nrows(), 2);
     /// ```
     #[verified_engine::verified]

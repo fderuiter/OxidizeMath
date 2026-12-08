@@ -1,5 +1,5 @@
 // [cite:quasiperfect_alcf]
-use nalgebra::Vector3;
+use math_scalars::Vec3 as Vector3;
 
 /// Trait for Orthogonal Coordinate Systems.
 /// Defines how to convert to/from Cartesian and the scale factors.

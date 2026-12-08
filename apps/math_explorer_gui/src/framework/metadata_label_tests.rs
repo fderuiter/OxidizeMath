@@ -185,7 +185,7 @@ fn test_theory_citations_and_portal_have_no_raw_cite_tags_or_default_keys() {
     assert!(!lorenz.theory_citation().contains("[cite:"));
 
     let qstate = math_explorer::physics::quantum::QuantumState::new(
-        nalgebra::DVector::from_element(2, num_complex::Complex::new(1.0, 0.0)),
+        engine_linalg::nalgebra::DVector::from_element(2, num_complex::Complex::new(1.0, 0.0)),
     );
     assert!(!qstate.theory_citation().contains("[cite:"));
 

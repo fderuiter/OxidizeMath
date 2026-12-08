@@ -369,8 +369,8 @@ fn test_gaussian_splatting_exports_valid_inria_3dgs_ply_binary() {
 
 #[test]
 fn test_opaque_dark_splat_retains_alpha_and_perspective_culls_behind_camera() {
+    use engine_linalg::nalgebra::{UnitQuaternion, Vector3};
     use math_explorer::ai::gaussian_splatting::Gaussian3D;
-    use nalgebra::{UnitQuaternion, Vector3};
 
     let mut camera = Camera3D::new(0.0, 0.0, 1.0).with_perspective_distance(5.0);
     camera.projection = ProjectionMode::Perspective;

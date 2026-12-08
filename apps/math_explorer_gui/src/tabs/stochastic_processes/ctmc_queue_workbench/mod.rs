@@ -10,7 +10,7 @@ use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use egui_plot::PlotPoint;
-use math_explorer::nalgebra::DMatrix;
+use engine_linalg::DenseMatrix as DMatrix;
 use math_explorer::pure_math::statistics::markov::ctmc::ContinuousMarkovChain;
 use math_explorer::pure_math::statistics::poisson::{InhomogeneousPoisson, IntensityProfile};
 use math_explorer::pure_math::statistics::queueing::{MmcQueue, QueueMetrics};

@@ -4,11 +4,11 @@ use crate::framework::math_input::{MathExpressionInputBar, ParameterSliderBank};
 use crate::framework::{CalloutManager, CalloutSpec, InteractiveTool};
 use crate::presets::ReplicatorPresetConfig;
 use eframe::egui;
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use math_commons::ast::{CompiledExpr, Expr};
 use math_explorer::applied::game_theory::evolutionary::{
     GraphReplicatorFitness, GraphUpdateRule, ReplicatorDynamics,
 };
-use nalgebra::{DMatrix, DVector};
 use std::collections::BTreeMap;
 use symbolic::build_static_symbolic_grid;
 

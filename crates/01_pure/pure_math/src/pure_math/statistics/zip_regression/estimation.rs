@@ -4,7 +4,7 @@ use super::core::Count;
 use super::link_functions::{LogLink, LogitLink};
 use super::regression::ZipRegression;
 use crate::error::ZipError;
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Result of fitting a covariate Zero-Inflated Poisson (ZIP) regression model.
 #[derive(Debug, Clone)]
@@ -39,8 +39,8 @@ fn posterior_zero_weights(
     let n = counts.len();
     for i in 0..n {
         if counts[i].value() == 0 {
-            let eta = clamp_linpred((x.row(i) * beta)[0]);
-            let gamma = clamp_linpred((z.row(i) * alpha)[0]);
+            let eta = clamp_linpred(x.row_dot(i, beta));
+            let gamma = clamp_linpred(z.row_dot(i, alpha));
             let lambda = LogLink::link(eta);
             let rho = LogitLink::link(gamma);
             let p0 = rho + (1.0 - rho) * (-lambda).exp();
@@ -61,7 +61,7 @@ fn solve_damped_symmetric(h: &DMatrix<f64>, g: &DVector<f64>, ridge: f64) -> Opt
     for i in 0..d {
         a[(i, i)] += ridge;
     }
-    a.lu().solve(g)
+    a.solve_linear(g)
 }
 
 fn m_step_beta(counts: &[Count], x: &DMatrix<f64>, beta: &mut DVector<f64>, w: &[f64]) -> f64 {
@@ -71,7 +71,7 @@ fn m_step_beta(counts: &[Count], x: &DMatrix<f64>, beta: &mut DVector<f64>, w: &
     let mut hess = DMatrix::zeros(p, p);
     for i in 0..n {
         let active = 1.0 - w[i];
-        let eta = clamp_linpred((x.row(i) * &*beta)[0]);
+        let eta = clamp_linpred(x.row_dot(i, beta));
         let lambda = LogLink::link(eta);
         let r = active * (counts[i].as_f64() - lambda);
         let wt = (active * lambda).max(1e-12);
@@ -99,7 +99,7 @@ fn m_step_alpha(z: &DMatrix<f64>, alpha: &mut DVector<f64>, w: &[f64]) -> f64 {
     let mut grad = DVector::zeros(q);
     let mut hess = DMatrix::zeros(q, q);
     for i in 0..n {
-        let gamma = clamp_linpred((z.row(i) * &*alpha)[0]);
+        let gamma = clamp_linpred(z.row_dot(i, alpha));
         let rho = LogitLink::link(gamma);
         let r = w[i] - rho;
         let wt = (rho * (1.0 - rho)).max(1e-12);
@@ -135,8 +135,8 @@ fn observed_score_and_info(
     let mut grad = DVector::zeros(d);
     let mut info = DMatrix::zeros(d, d);
     for i in 0..n {
-        let eta = clamp_linpred((x.row(i) * beta)[0]);
-        let gamma = clamp_linpred((z.row(i) * alpha)[0]);
+        let eta = clamp_linpred(x.row_dot(i, beta));
+        let gamma = clamp_linpred(z.row_dot(i, alpha));
         let lambda = LogLink::link(eta);
         let rho = LogitLink::link(gamma);
         let (g_eta, g_gam, h_ee, h_gg, h_eg) = if counts[i].value() == 0 {
@@ -265,8 +265,8 @@ impl ZipRegression {
         let p = self.x_matrix().ncols();
         let mut alpha_step = 1.0_f64;
         for _ in 0..12 {
-            let cand_b = beta + step.rows(0, p) * alpha_step;
-            let cand_a = alpha + step.rows(p, alpha.len()) * alpha_step;
+            let cand_b = beta + &(step.rows(0, p) * alpha_step);
+            let cand_a = alpha + &(step.rows(p, alpha.len()) * alpha_step);
             let cand_ll = self.log_likelihood(&cand_b, &cand_a);
             if cand_ll.is_finite() && cand_ll >= ll - 1e-12 {
                 return Some((cand_b, cand_a, cand_ll, alpha_step));

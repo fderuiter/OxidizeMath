@@ -10,9 +10,9 @@ use crate::app::data_bus::{
 };
 use crate::app::{SharedGraphTopology, SharedSimulationBus, TopologySource};
 use eframe::egui;
+use engine_linalg::DenseMatrix as DMatrix;
 use math_explorer::physics::stat_mech::{GraphSpinSystem, KB};
 use math_explorer::pure_math::game_theory::evolutionary::MatrixPayoff;
-use nalgebra::DMatrix;
 use std::sync::Arc;
 
 pub(super) struct GraphSpinMode {

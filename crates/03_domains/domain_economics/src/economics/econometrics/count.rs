@@ -4,6 +4,7 @@
 
 use crate::error::EconometricsError;
 use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::nalgebra_interop::FromNalgebra;
 use pure_math::pure_math::statistics::zip_regression::{Count, ZipFitResult, ZipRegression};
 
 /// Covariate `ZIP` regression inference result with Fisher-information standard errors.
@@ -65,7 +66,11 @@ pub fn fit_zip_count_em(
     tol: f64,
 ) -> Result<ZipInferenceResult, EconometricsError> {
     let n = counts.len();
-    let model = ZipRegression::new(counts, x, z)?;
+    let model = ZipRegression::new(
+        counts,
+        engine_linalg::DenseMatrix::from_nalgebra(x),
+        engine_linalg::DenseMatrix::from_nalgebra(z),
+    )?;
     let fit = model.fit_em(max_iter, tol)?;
     Ok(build_inference(fit, n))
 }
@@ -79,7 +84,11 @@ pub fn fit_zip_count_mle(
     tol: f64,
 ) -> Result<ZipInferenceResult, EconometricsError> {
     let n = counts.len();
-    let model = ZipRegression::new(counts, x, z)?;
+    let model = ZipRegression::new(
+        counts,
+        engine_linalg::DenseMatrix::from_nalgebra(x),
+        engine_linalg::DenseMatrix::from_nalgebra(z),
+    )?;
     let fit = model.fit_mle(max_iter, tol)?;
     Ok(build_inference(fit, n))
 }

@@ -3,7 +3,7 @@
 
 use super::super::lp::{LinearProgram, LpConstraintSense, LpStatus, SimplexConfig, SimplexSolver};
 use super::{OptimizationError, QpWorkspace, QuadraticProgram};
-use nalgebra::{DMatrix, DVector, SymmetricEigen};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 #[verified_engine::verified]
 pub(super) fn matrix_inf_norm(m: &DMatrix<f64>) -> f64 {
@@ -21,6 +21,68 @@ pub(super) fn matrix_inf_norm(m: &DMatrix<f64>) -> f64 {
 #[verified_engine::verified]
 fn vector_inf_norm(v: &DVector<f64>) -> f64 {
     v.iter().fold(0.0_f64, |acc, val| acc.max(val.abs()))
+}
+
+#[verified_engine::verified(alloc_ok = "constructor")]
+fn min_symmetric_eigenvalue_jacobi(mut a: DMatrix<f64>) -> f64 {
+    let n = a.nrows();
+    if n == 0 {
+        return 0.0;
+    }
+    let max_sweeps = 64;
+    for _ in 0..max_sweeps {
+        let mut max_off = 0.0_f64;
+        for p in 0..n {
+            for q in (p + 1)..n {
+                let apq = a[(p, q)];
+                let abs_apq = apq.abs();
+                if abs_apq > max_off {
+                    max_off = abs_apq;
+                }
+                if abs_apq <= 1e-14 {
+                    continue;
+                }
+                let app = a[(p, p)];
+                let aqq = a[(q, q)];
+                let tau = (aqq - app) / (2.0 * apq);
+                let t = if tau >= 0.0 {
+                    1.0 / (tau + (1.0 + tau * tau).sqrt())
+                } else {
+                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
+                };
+                let c = 1.0 / (1.0 + t * t).sqrt();
+                let s = t * c;
+                a[(p, p)] = app - t * apq;
+                a[(q, q)] = aqq + t * apq;
+                a[(p, q)] = 0.0;
+                a[(q, p)] = 0.0;
+                for r in 0..n {
+                    if r != p && r != q {
+                        let arp = a[(r, p)];
+                        let arq = a[(r, q)];
+                        let new_rp = c * arp - s * arq;
+                        let new_rq = s * arp + c * arq;
+                        a[(r, p)] = new_rp;
+                        a[(p, r)] = new_rp;
+                        a[(r, q)] = new_rq;
+                        a[(q, r)] = new_rq;
+                    }
+                }
+            }
+        }
+        if max_off <= 1e-13 {
+            break;
+        }
+    }
+    let mut min_ev = f64::INFINITY;
+    for i in 0..n {
+        let v = a[(i, i)];
+        if !v.is_finite() {
+            return f64::NAN;
+        }
+        min_ev = min_ev.min(v);
+    }
+    min_ev
 }
 
 #[verified_engine::verified(alloc_ok = "constructor")]
@@ -46,12 +108,8 @@ fn validate_hessian_sym_psd(q: &DMatrix<f64>) -> Result<(), OptimizationError> {
             q_sym[(j, i)] = avg;
         }
     }
-    let eigen = SymmetricEigen::new(q_sym);
-    if eigen
-        .eigenvalues
-        .iter()
-        .any(|&ev| !ev.is_finite() || ev < -tol)
-    {
+    let min_ev = min_symmetric_eigenvalue_jacobi(q_sym);
+    if !min_ev.is_finite() || min_ev < -tol {
         return Err(OptimizationError::InvalidInput {
             reason: "QP Hessian matrix Q must be positive semidefinite".to_owned(),
         });

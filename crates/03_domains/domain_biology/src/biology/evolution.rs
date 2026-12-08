@@ -49,8 +49,8 @@
 //! assert!((hawk_freq.value() - 0.2).abs() < 0.05);
 //! ```
 
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use math_commons::primitives::UnitInterval;
-use nalgebra::{DMatrix, DVector};
 use pure_math::error::GameTheoryError;
 use pure_math::pure_math::analysis::evolutionary::ReplicatorDynamics;
 use pure_math::pure_math::analysis::ode::{ArrayState, Euler, OdeSystem, Solver, SolverExt};

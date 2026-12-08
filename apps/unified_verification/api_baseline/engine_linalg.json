@@ -19,6 +19,44 @@
       "signature": "pub fn cholesky_solve_factored < T : Scalar > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : usize ,) -> Result < () , LinalgError >"
     }
   ],
+  "engine_linalg:src/dense_ops.rs": [
+    {
+      "signature": "pub fn cholesky_factor_dense < T : Scalar > (_ : & DenseMatrix < T >) -> Result < DenseMatrix < T > , LinalgError >"
+    },
+    {
+      "signature": "pub fn cholesky_solve_dense < T : Scalar > (_ : & DenseMatrix < T > , _ : & DenseVector < T > ,) -> Result < DenseVector < T > , LinalgError >"
+    },
+    {
+      "signature": "pub fn least_squares_dense < T : Scalar > (_ : & DenseMatrix < T > , _ : & DenseVector < T > ,) -> Result < DenseVector < T > , LinalgError >"
+    },
+    {
+      "signature": "pub fn lu_determinant_dense < T : Scalar > (_ : & DenseMatrix < T >) -> Result < T , LinalgError >"
+    },
+    {
+      "signature": "pub fn lu_inverse_dense < T : Scalar > (_ : & DenseMatrix < T >) -> Result < DenseMatrix < T > , LinalgError >"
+    },
+    {
+      "signature": "pub fn pseudoinverse_dense < T : Scalar > (_ : & DenseMatrix < T > , _ : T ,) -> Result < DenseMatrix < T > , LinalgError >"
+    },
+    {
+      "signature": "pub fn real_eigenvalues_dense < T : Scalar > (_ : & DenseMatrix < T > ,) -> Result < Vec < Complex < T > > , LinalgError >"
+    },
+    {
+      "signature": "pub fn solve_linear_system_dense < T : Scalar > (_ : & DenseMatrix < T > , _ : & DenseVector < T > ,) -> Result < DenseVector < T > , LinalgError >"
+    },
+    {
+      "signature": "pub fn svd_dense < T : Scalar > (_ : & DenseMatrix < T >) -> Result < DenseSvd < T > , LinalgError >"
+    },
+    {
+      "signature": "pub fn symmetric_eigen_dense < T : Scalar > (_ : & DenseMatrix < T > ,) -> Result < (DenseVector < T > , DenseMatrix < T >) , LinalgError >"
+    },
+    {
+      "signature": "pub fn tikhonov_solve_dense < T : Scalar > (_ : & DenseMatrix < T > , _ : & DenseVector < T > , _ : T ,) -> Result < DenseVector < T > , LinalgError >"
+    },
+    {
+      "signature": "pub type DenseSvd < T > = (DenseMatrix < T > , DenseVector < T > , DenseMatrix < T >)"
+    }
+  ],
   "engine_linalg:src/eigen_hermitian.rs": [
     {
       "signature": "pub const fn hermitian_eigen_workspace_len (_ : usize) -> usize"
@@ -64,6 +102,39 @@
       "signature": "pub use cholesky :: cholesky_workspace_len"
     },
     {
+      "signature": "pub use dense_ops :: cholesky_factor_dense"
+    },
+    {
+      "signature": "pub use dense_ops :: cholesky_solve_dense"
+    },
+    {
+      "signature": "pub use dense_ops :: least_squares_dense"
+    },
+    {
+      "signature": "pub use dense_ops :: lu_determinant_dense"
+    },
+    {
+      "signature": "pub use dense_ops :: lu_inverse_dense"
+    },
+    {
+      "signature": "pub use dense_ops :: pseudoinverse_dense"
+    },
+    {
+      "signature": "pub use dense_ops :: real_eigenvalues_dense"
+    },
+    {
+      "signature": "pub use dense_ops :: solve_linear_system_dense"
+    },
+    {
+      "signature": "pub use dense_ops :: svd_dense"
+    },
+    {
+      "signature": "pub use dense_ops :: symmetric_eigen_dense"
+    },
+    {
+      "signature": "pub use dense_ops :: tikhonov_solve_dense"
+    },
+    {
       "signature": "pub use eigen_hermitian :: hermitian_eigen_jacobi"
     },
     {
@@ -107,6 +178,45 @@
     },
     {
       "signature": "pub use lu :: lu_workspace_len"
+    },
+    {
+      "signature": "pub use math_scalars :: DenseMatrix"
+    },
+    {
+      "signature": "pub use math_scalars :: DenseVector"
+    },
+    {
+      "signature": "pub use math_scalars :: Mat2"
+    },
+    {
+      "signature": "pub use math_scalars :: Mat3"
+    },
+    {
+      "signature": "pub use math_scalars :: Mat4"
+    },
+    {
+      "signature": "pub use math_scalars :: Point2"
+    },
+    {
+      "signature": "pub use math_scalars :: Point3"
+    },
+    {
+      "signature": "pub use math_scalars :: Quat"
+    },
+    {
+      "signature": "pub use math_scalars :: StaticMat"
+    },
+    {
+      "signature": "pub use math_scalars :: StaticVec"
+    },
+    {
+      "signature": "pub use math_scalars :: Vec2"
+    },
+    {
+      "signature": "pub use math_scalars :: Vec3"
+    },
+    {
+      "signature": "pub use math_scalars :: Vec4"
     },
     {
       "signature": "pub use nalgebra"
@@ -364,6 +474,23 @@
     },
     {
       "signature": "pub fn lu_solve_transpose_factored < T : Scalar > (_ : & [T] , _ : usize , _ : & [usize] , _ : & [T] , _ : & mut [T] , _ : & mut [T] ,) -> Result < () , LinalgError >"
+    }
+  ],
+  "engine_linalg:src/nalgebra_interop.rs": [
+    {
+      "signature": "pub trait FromNalgebra < T > : Sized"
+    },
+    {
+      "signature": "pub trait FromNalgebra < T > { fn from_nalgebra (_ : T) -> Self }"
+    },
+    {
+      "signature": "pub trait IntoNalgebra"
+    },
+    {
+      "signature": "pub trait IntoNalgebra { fn into_nalgebra (self) -> Self :: Target }"
+    },
+    {
+      "signature": "pub trait IntoNalgebra { type Target }"
     }
   ],
   "engine_linalg:src/nalgebra_ops/decomposition.rs": [
@@ -802,6 +929,9 @@
     },
     {
       "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub const fn nrows (& self) -> usize }"
+    },
+    {
+      "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub fn from_matrix (_ : & 'a math_scalars :: DenseMatrix < T >) -> Self }"
     },
     {
       "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub fn get (& self , _ : usize , _ : usize) -> T }"

@@ -4,8 +4,8 @@ use super::symbolic::{
 use super::ReplicatorDynamicsTool;
 use crate::framework::math_input::{MathExpressionInputBar, ParameterSliderBank};
 use crate::presets::ReplicatorPresetConfig;
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use math_commons::ast::Expr;
-use nalgebra::{DMatrix, DVector};
 use std::collections::BTreeMap;
 
 pub(super) const HAWK_DOVE_FORMULAS: &[&[&str]] = &[&["(v - c) / 2", "v"], &["0", "v / 2"]];

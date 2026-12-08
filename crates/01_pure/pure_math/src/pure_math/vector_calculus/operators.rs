@@ -1,5 +1,5 @@
 use super::coordinates::OrthogonalCoordinateSystem;
-use nalgebra::Vector3;
+use math_scalars::Vec3 as Vector3;
 
 const H: f64 = 1e-5;
 

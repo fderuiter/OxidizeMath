@@ -2,7 +2,9 @@
 
 use std::f64::consts::{FRAC_PI_2, FRAC_PI_3, FRAC_PI_4};
 
-use nalgebra::{DVector, SMatrix, SVector, Vector4};
+use math_scalars::{
+    DenseVector as DVector, StaticMat as SMatrix, StaticVec as SVector, Vec4 as Vector4,
+};
 use verified_engine::allocator::{lock_allocations, unlock_allocations};
 use verified_engine::metrics::{disable_verification, enable_verification};
 
@@ -43,7 +45,7 @@ fn geodesic_system_1000_rk4_steps_zero_heap_allocations_analytical_and_numerical
     let sys_analytical = GeodesicSystem::new(sphere);
     let closure_metric = StaticRiemannianMetric::new(|p: &SVector<f64, 2>| {
         let s = p[0].sin();
-        Ok(SMatrix::<f64, 2, 2>::new(1.0, 0.0, 0.0, s * s))
+        Ok(SMatrix::<f64, 2>::new(1.0, 0.0, 0.0, s * s))
     });
     let sys_numerical = GeodesicSystem::new(closure_metric);
 
@@ -116,18 +118,18 @@ impl StaticMetric<2> for RadialSchwarzschild2D {
         coords[0].is_finite() && coords[1].is_finite() && coords[1] > 1.02 * self.rs
     }
 
-    fn metric_at(&self, coords: &SVector<f64, 2>) -> Result<SMatrix<f64, 2, 2>, TensorError> {
+    fn metric_at(&self, coords: &SVector<f64, 2>) -> Result<SMatrix<f64, 2>, TensorError> {
         if !self.is_regular_at(coords) {
             return Err(TensorError::SingularMetric);
         }
         let f = 1.0 - self.rs / coords[1];
-        Ok(SMatrix::<f64, 2, 2>::new(-f, 0.0, 0.0, 1.0 / f))
+        Ok(SMatrix::<f64, 2>::new(-f, 0.0, 0.0, 1.0 / f))
     }
 
     fn christoffel_at(
         &self,
         coords: &SVector<f64, 2>,
-    ) -> Result<[SMatrix<f64, 2, 2>; 2], TensorError> {
+    ) -> Result<[SMatrix<f64, 2>; 2], TensorError> {
         if !self.is_regular_at(coords) {
             return Err(TensorError::SingularMetric);
         }
@@ -136,8 +138,8 @@ impl StaticMetric<2> for RadialSchwarzschild2D {
         let g_tr = self.rs / (2.0 * r * (r - self.rs));
         let g_rtt = self.rs * f / (2.0 * r * r);
         Ok([
-            SMatrix::<f64, 2, 2>::new(0.0, g_tr, g_tr, 0.0),
-            SMatrix::<f64, 2, 2>::new(g_rtt, 0.0, 0.0, -g_tr),
+            SMatrix::<f64, 2>::new(0.0, g_tr, g_tr, 0.0),
+            SMatrix::<f64, 2>::new(g_rtt, 0.0, 0.0, -g_tr),
         ])
     }
 }

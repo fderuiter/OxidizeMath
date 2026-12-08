@@ -4,8 +4,8 @@
 // [cite:gaussian_splatting]
 
 use super::Gaussian3D;
+use engine_linalg::nalgebra::{Point3, UnitQuaternion, Vector3};
 use math_commons::geometry::splat_grid_steps;
-use nalgebra::{Point3, UnitQuaternion, Vector3};
 
 /// Half-space cutting plane filter applied during volumetric extraction (`coord[axis] <= max_coord` kept).
 #[derive(Clone, Copy, Debug, PartialEq)]

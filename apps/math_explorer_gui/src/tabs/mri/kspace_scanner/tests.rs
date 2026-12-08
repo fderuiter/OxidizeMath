@@ -16,8 +16,8 @@ use crate::tabs::mri::{MriRunner, MriSharedParams, MriTab};
 use crate::tabs::ExplorerTab;
 use crate::web_io::PlatformInstant;
 use eframe::egui;
+use engine_linalg::nalgebra::Vector3;
 use math_commons::math_kernel::types::flatten_2d_index;
-use nalgebra::Vector3;
 use std::sync::Arc;
 
 fn test_raw_input() -> egui::RawInput {

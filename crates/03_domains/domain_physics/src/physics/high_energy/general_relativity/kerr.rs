@@ -3,7 +3,7 @@
 use std::f64::consts::PI;
 
 use math_commons::constants::{C, G};
-use nalgebra::{SMatrix, SVector};
+use math_scalars::{StaticMat as SMatrix, StaticVec as SVector};
 use pure_math::pure_math::tensor::{StaticMetric, TensorError};
 
 use crate::error::HighEnergyError;
@@ -249,11 +249,11 @@ impl KerrEquatorialMetric {
     }
 
     #[verified_engine::verified]
-    fn radial_metric_derivatives(&self, r: f64, delta: f64) -> SMatrix<f64, 4, 4> {
+    fn radial_metric_derivatives(&self, r: f64, delta: f64) -> SMatrix<f64, 4> {
         let rs = self.schwarzschild_radius;
         let a = self.spin_a;
         let inv_r2 = 1.0 / (r * r);
-        let mut dg_dr = SMatrix::<f64, 4, 4>::zeros();
+        let mut dg_dr = SMatrix::<f64, 4>::zeros();
         dg_dr[(0, 0)] = -rs * inv_r2;
         let dg_03 = a * rs * inv_r2;
         dg_dr[(0, 3)] = dg_03;
@@ -267,7 +267,7 @@ impl KerrEquatorialMetric {
 
 impl StaticMetric<4> for KerrEquatorialMetric {
     #[verified_engine::verified]
-    fn metric_at(&self, point: &SVector<f64, 4>) -> Result<SMatrix<f64, 4, 4>, TensorError> {
+    fn metric_at(&self, point: &SVector<f64, 4>) -> Result<SMatrix<f64, 4>, TensorError> {
         if !point.iter().all(|v| v.is_finite()) {
             return Err(TensorError::SingularMetric);
         }
@@ -282,7 +282,7 @@ impl StaticMetric<4> for KerrEquatorialMetric {
             return Err(TensorError::SingularMetric);
         }
 
-        let mut g = SMatrix::<f64, 4, 4>::zeros();
+        let mut g = SMatrix::<f64, 4>::zeros();
         g[(0, 0)] = -(1.0 - rs / r);
         let g03 = -(a * rs) / r;
         g[(0, 3)] = g03;
@@ -294,10 +294,7 @@ impl StaticMetric<4> for KerrEquatorialMetric {
     }
 
     #[verified_engine::verified]
-    fn inverse_metric_at(
-        &self,
-        point: &SVector<f64, 4>,
-    ) -> Result<SMatrix<f64, 4, 4>, TensorError> {
+    fn inverse_metric_at(&self, point: &SVector<f64, 4>) -> Result<SMatrix<f64, 4>, TensorError> {
         if !point.iter().all(|v| v.is_finite()) {
             return Err(TensorError::SingularMetric);
         }
@@ -313,7 +310,7 @@ impl StaticMetric<4> for KerrEquatorialMetric {
         }
 
         let g33 = r * r + a * a + (a * a * rs) / r;
-        let mut g_inv = SMatrix::<f64, 4, 4>::zeros();
+        let mut g_inv = SMatrix::<f64, 4>::zeros();
         g_inv[(0, 0)] = -g33 / delta;
         let g_inv_03 = -(a * rs) / (r * delta);
         g_inv[(0, 3)] = g_inv_03;
@@ -325,10 +322,7 @@ impl StaticMetric<4> for KerrEquatorialMetric {
     }
 
     #[verified_engine::verified]
-    fn christoffel_at(
-        &self,
-        point: &SVector<f64, 4>,
-    ) -> Result<[SMatrix<f64, 4, 4>; 4], TensorError> {
+    fn christoffel_at(&self, point: &SVector<f64, 4>) -> Result<[SMatrix<f64, 4>; 4], TensorError> {
         let g_inv = self.inverse_metric_at(point)?;
         let rs = self.schwarzschild_radius;
         let a = self.spin_a;
@@ -336,7 +330,7 @@ impl StaticMetric<4> for KerrEquatorialMetric {
         let delta = r * r - rs * r + a * a;
         let dg_dr = self.radial_metric_derivatives(r, delta);
 
-        let mut gamma = [SMatrix::<f64, 4, 4>::zeros(); 4];
+        let mut gamma = [SMatrix::<f64, 4>::zeros(); 4];
         for mu in 0..4 {
             for alpha in 0..4 {
                 for beta in alpha..4 {

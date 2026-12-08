@@ -3,7 +3,7 @@
 //! `AugmentedLagrangianSolver`, `NelderMeadSolver`, `BrentMinimizer`, and `pareto` under `VerifiedAllocator`.
 
 use approx::assert_relative_eq;
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::analysis::evolution::EvolutionEngine;
 use pure_math::pure_math::analysis::optimization::{

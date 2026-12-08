@@ -5,7 +5,7 @@ use super::{
     BoxBounds, ConstrainedSolution, ConstrainedStats, OptimizationError, project_box_slice,
     projected_gradient_inf_norm,
 };
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Configuration for [`LbfgsBSolver`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -257,11 +257,11 @@ fn compute_masked_lbfgs_direction(x: &[f64], bounds: &BoxBounds, ws: &mut LbfgsB
 ///
 /// ```
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::nalgebra::DVector;
+/// use math_explorer::math_scalars::DenseVector;
 /// use math_explorer::pure_math::analysis::optimization::{BoxBounds, LbfgsBConfig, LbfgsBSolver};
 ///
 /// let bounds = BoxBounds::uniform(2, 0.0, 0.75).unwrap();
-/// let x0 = DVector::from_vec(vec![0.1, 0.1]);
+/// let x0 = DenseVector::from_vec(vec![0.1, 0.1]);
 /// let sol = LbfgsBSolver::new(LbfgsBConfig::default())
 ///     .solve(
 ///         |x, g| {

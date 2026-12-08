@@ -2,7 +2,7 @@
 
 use super::logistic::LogisticMap;
 use crate::error::ChaosError;
-use nalgebra::Vector3;
+use engine_linalg::nalgebra::Vector3;
 use pure_math::pure_math::analysis::ode::{ArrayState, OdeSystem, Solver, SolverExt};
 
 /// Calculates the Lyapunov Exponent for the Logistic Map.

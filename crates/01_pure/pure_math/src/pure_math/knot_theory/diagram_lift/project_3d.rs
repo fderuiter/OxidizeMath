@@ -7,7 +7,7 @@ use crate::pure_math::knot_theory::curves::ClosedLink3D;
 use crate::pure_math::knot_theory::diagram::{
     Crossing, CrossingSign, DiagramSegment, Endpoint, MAX_DIAGRAM_CROSSINGS, PlanarDiagram,
 };
-use nalgebra::{Matrix3, Point3};
+use math_scalars::{Mat3 as Matrix3, Point3};
 
 const VERTEX_EPS: f64 = 1e-7;
 const GOLDEN_ANGLE: f64 = 2.399_963_229_728_653;

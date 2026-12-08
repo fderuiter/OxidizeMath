@@ -241,7 +241,8 @@ impl VrChaosState {
 #[cfg(feature = "physics")]
 struct LorenzTrajectoryStepper {
     sys: math_explorer::physics::chaos::lorenz::LorenzSystem,
-    solver: math_explorer::pure_math::analysis::ode::RungeKutta4<nalgebra::Vector3<f64>>,
+    solver:
+        math_explorer::pure_math::analysis::ode::RungeKutta4<engine_linalg::nalgebra::Vector3<f64>>,
 }
 
 #[cfg(feature = "physics")]
@@ -259,7 +260,7 @@ impl LorenzTrajectoryStepper {
     }
 
     fn reset_origin(&mut self) {
-        self.sys.state.vec = nalgebra::Vector3::new(1.0, 1.0, 1.0);
+        self.sys.state.vec = engine_linalg::nalgebra::Vector3::new(1.0, 1.0, 1.0);
     }
 
     fn step(&mut self, dt: f64) -> Point3D {
@@ -330,10 +331,10 @@ impl LorenzTrajectoryStepper {
 
 #[cfg(feature = "physics")]
 pub(crate) fn compute_physics_lyapunov(sigma: f64, rho: f64, beta: f64, dt: f64) -> Option<f64> {
+    use engine_linalg::nalgebra::Vector3;
     use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
     use math_explorer::physics::chaos::metrics::lorenz_lyapunov;
     use math_explorer::pure_math::analysis::ode::RungeKutta4;
-    use nalgebra::Vector3;
 
     if !sigma.is_finite() || !rho.is_finite() || !beta.is_finite() || !dt.is_finite() {
         return None;
@@ -357,8 +358,8 @@ pub(crate) fn compute_physics_correlation(
     dense_trace: &[Point3D],
     radius: f64,
 ) -> (Option<f64>, Option<f64>) {
+    use engine_linalg::nalgebra::Vector3;
     use math_explorer::physics::chaos::fractals::correlation_dimension;
-    use nalgebra::Vector3;
 
     let source = if landmarks.len() >= 8 {
         landmarks

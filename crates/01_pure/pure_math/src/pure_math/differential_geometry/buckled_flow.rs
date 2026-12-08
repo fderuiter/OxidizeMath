@@ -7,7 +7,7 @@ mod geometry;
 use super::surface::ParametricSurface;
 use geometry::{StencilNeighbors, build_sampled_geometry};
 use math_commons::math_kernel::types::flatten_2d_index;
-use nalgebra::{Point3, Vector3};
+use math_scalars::{Point3, Vec3 as Vector3};
 
 /// Intrinsic boundary topology of a 2D parameterized surface grid.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::framework::{InputMode, InteractiveTool};
 use eframe::egui;
+use engine_linalg::nalgebra::DMatrix;
 use math_explorer::ai::transformer::{Decoder, Encoder, Transformer};
-use nalgebra::DMatrix;
 use scientific_metadata::theory::TheoryDescribable;
 
 pub use crate::app::ThemeMode as ThemeContrastMode;

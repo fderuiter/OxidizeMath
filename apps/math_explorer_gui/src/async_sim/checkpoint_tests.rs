@@ -18,7 +18,7 @@ use crate::{
     tabs::neuroscience::hodgkin_huxley::HodgkinHuxleyUnified,
 };
 #[cfg(feature = "physics")]
-use nalgebra::Vector3;
+use engine_linalg::nalgebra::Vector3;
 #[cfg(feature = "biology")]
 use std::collections::HashMap;
 use std::sync::RwLock;
