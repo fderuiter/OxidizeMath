@@ -68,17 +68,32 @@ impl Lattice2D<9> for D2Q9 {
     #[inline(always)]
     #[verified_engine::verified]
     fn equilibrium(rho: f64, ux: f64, uy: f64) -> [f64; 9] {
-        let mut eq = [0.0; 9];
-        let u2 = ux * ux + uy * uy;
-        let cx = Self::directions_x();
-        let cy = Self::directions_y();
-        let w = Self::weights();
+        let u2_term = 1.0 - 1.5 * (ux * ux + uy * uy);
+        let rho_w0 = rho * (4.0 / 9.0);
+        let rho_ws = rho * (1.0 / 9.0);
+        let rho_wd = rho * (1.0 / 36.0);
+        let ux3 = 3.0 * ux;
+        let uy3 = 3.0 * uy;
+        let ux2 = 4.5 * ux * ux;
+        let uy2 = 4.5 * uy * uy;
+        let d5 = ux + uy;
+        let d6 = uy - ux;
+        let d5_3 = 3.0 * d5;
+        let d6_3 = 3.0 * d6;
+        let d5_sq = 4.5 * d5 * d5;
+        let d6_sq = 4.5 * d6 * d6;
 
-        for k in 0..9 {
-            let cu = (cx[k] as f64 * ux) + (cy[k] as f64 * uy);
-            eq[k] = rho * w[k] * (1.0 + 3.0 * cu + 4.5 * cu * cu - 1.5 * u2);
-        }
-        eq
+        [
+            rho_w0 * u2_term,
+            rho_ws * (u2_term + ux3 + ux2),
+            rho_ws * (u2_term + uy3 + uy2),
+            rho_ws * (u2_term - ux3 + ux2),
+            rho_ws * (u2_term - uy3 + uy2),
+            rho_wd * (u2_term + d5_3 + d5_sq),
+            rho_wd * (u2_term + d6_3 + d6_sq),
+            rho_wd * (u2_term - d5_3 + d5_sq),
+            rho_wd * (u2_term - d6_3 + d6_sq),
+        ]
     }
 }
 
@@ -129,9 +144,10 @@ impl<const Q: usize, L: Lattice2D<Q>> CollisionModel<Q, L> for BgkCollision {
     #[verified_engine::verified]
     fn apply(&self, f: &mut [f64; Q], rho: f64, ux: f64, uy: f64) {
         let omega = 1.0 / self.tau;
+        let one_minus_omega = 1.0 - omega;
         let eq = L::equilibrium(rho, ux, uy);
         for k in 0..Q {
-            f[k] = (1.0 - omega) * f[k] + omega * eq[k];
+            f[k] = one_minus_omega * f[k] + omega * eq[k];
         }
     }
 }

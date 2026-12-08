@@ -38,9 +38,54 @@ pub(crate) fn inspect_solver_solid_and_core(
     (n_solid, core_intact)
 }
 
+struct LbmRowView<'a> {
+    obs: &'a [bool],
+    ux: &'a [f64],
+    uy: &'a [f64],
+    ux_prev: &'a [f64],
+    ux_next: &'a [f64],
+    has_y_neighbors: bool,
+}
+
+fn render_lbm_row(
+    row: &LbmRowView<'_>,
+    display_vorticity: bool,
+    high_contrast: bool,
+    obs_color: Color32,
+    out_row: &mut [Color32],
+) -> f64 {
+    let width = row.obs.len();
+    let mut max_vort = 0.0_f64;
+    for (x, pixel) in out_row.iter_mut().enumerate().take(width) {
+        if row.obs[x] {
+            *pixel = obs_color;
+            continue;
+        }
+        let omega = if row.has_y_neighbors && x > 0 && x + 1 < width {
+            0.5 * (row.uy[x + 1] - row.uy[x - 1]) - 0.5 * (row.ux_next[x] - row.ux_prev[x])
+        } else {
+            0.0
+        };
+        let safe_w = if omega.is_finite() { omega } else { 0.0 };
+        max_vort = max_vort.max(safe_w.abs());
+        let norm = if display_vorticity {
+            (0.5 + safe_w * 12.0).clamp(0.0, 1.0)
+        } else {
+            let v = row.ux[x].hypot(row.uy[x]);
+            (if v.is_finite() { v } else { 0.0 } * 1000.0 / 255.0).clamp(0.0, 1.0)
+        };
+        let rgb = if high_contrast {
+            heatmap_color_high_contrast(norm)
+        } else {
+            heatmap_color(norm)
+        };
+        *pixel = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
+    }
+    max_vort
+}
+
 pub(crate) fn render_lbm_snapshot_pixels(
     solver: &LatticeBoltzmannD2Q9<BgkCollision>,
-    vorticity_buf: &[f64],
     display_vorticity: bool,
     high_contrast: bool,
 ) -> (Vec<Color32>, f64) {
@@ -54,31 +99,42 @@ pub(crate) fn render_lbm_snapshot_pixels(
     } else {
         Color32::from_gray(50)
     };
+    let ux = solver.state.velocity_x();
+    let uy = solver.state.velocity_y();
+    let obstacles = solver.state.obstacles();
     for y in 0..height {
         let solver_y = height - 1 - y;
-        for x in 0..width {
-            let pixel_idx = flatten_2d_index(x, y, width);
-            let solver_idx = flatten_2d_index(x, solver_y, width);
-            if solver.is_obstacle(x, solver_y) {
-                pixels[pixel_idx] = obs_color;
-            } else {
-                let omega = vorticity_buf[solver_idx];
-                let safe_w = if omega.is_finite() { omega } else { 0.0 };
-                max_vort = max_vort.max(safe_w.abs());
-                let norm = if display_vorticity {
-                    (0.5 + safe_w * 12.0).clamp(0.0, 1.0)
-                } else {
-                    let v = solver.get_velocity_magnitude(x, solver_y);
-                    (if v.is_finite() { v } else { 0.0 } * 1000.0 / 255.0).clamp(0.0, 1.0)
-                };
-                let rgb = if high_contrast {
-                    heatmap_color_high_contrast(norm)
-                } else {
-                    heatmap_color(norm)
-                };
-                pixels[pixel_idx] = Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
-            }
-        }
+        let row = flatten_2d_index(0, solver_y, width);
+        let has_y_neighbors = solver_y > 0 && solver_y + 1 < height;
+        let ux_prev = if has_y_neighbors {
+            let prev = flatten_2d_index(0, solver_y - 1, width);
+            &ux[prev..prev + width]
+        } else {
+            &ux[row..row + width]
+        };
+        let ux_next = if has_y_neighbors {
+            let next = flatten_2d_index(0, solver_y + 1, width);
+            &ux[next..next + width]
+        } else {
+            &ux[row..row + width]
+        };
+        let px_row = flatten_2d_index(0, y, width);
+        let view = LbmRowView {
+            obs: &obstacles[row..row + width],
+            ux: &ux[row..row + width],
+            uy: &uy[row..row + width],
+            ux_prev,
+            ux_next,
+            has_y_neighbors,
+        };
+        let row_vort = render_lbm_row(
+            &view,
+            display_vorticity,
+            high_contrast,
+            obs_color,
+            &mut pixels[px_row..px_row + width],
+        );
+        max_vort = max_vort.max(row_vort);
     }
     (pixels, max_vort)
 }

@@ -22,7 +22,7 @@ use crate::framework::{BrushMode, BrushStroke, SpatialBrushKit};
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::physics::fluid_dynamics::lattice_boltzmann::{
     advance_wind_tunnel_step, compute_aerodynamic_coefficients, compute_drag_coefficient,
-    compute_vorticity_into, AerodynamicCoefficients, BgkCollision, LatticeBoltzmannD2Q9,
+    AerodynamicCoefficients, BgkCollision, LatticeBoltzmannD2Q9,
 };
 use scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
@@ -45,7 +45,6 @@ pub struct LbmSnapshotMetrics {
 
 pub struct LbmUnified {
     pub(crate) solver: LatticeBoltzmannD2Q9<BgkCollision>,
-    pub(crate) vorticity_buf: Vec<f64>,
     pub(crate) latest_aero: AerodynamicCoefficients,
     pub(crate) inlet_velocity: f64,
     pub(crate) stamped_airfoil: Option<(u16, f64)>,
@@ -59,8 +58,19 @@ pub struct LbmUnified {
 }
 
 impl LbmUnified {
+    fn refresh_cached_aero(&mut self) {
+        let (fx, fy) = self.solver.hydrodynamic_forces();
+        let u_ref = self.inlet_velocity.max(1e-4);
+        let denom = (0.5 * u_ref * u_ref * 24.0).max(1e-9);
+        self.latest_aero = AerodynamicCoefficients {
+            drag_coeff: fx / denom,
+            lift_coeff: fy / denom,
+            force_x: fx,
+            force_y: fy,
+        };
+    }
+
     fn refresh_diagnostics(&mut self) {
-        compute_vorticity_into(&self.solver, &mut self.vorticity_buf);
         let u_ref = self.inlet_velocity.max(1e-4);
         self.latest_aero = compute_aerodynamic_coefficients(&self.solver, u_ref, 24.0, 3);
     }
@@ -125,18 +135,8 @@ impl FiniteStateGuard for LbmUnified {
         if self.diverged {
             return false;
         }
-        self.solver
-            .state
-            .velocity_x()
-            .iter()
-            .all(|&v| v.is_finite())
-            && self
-                .solver
-                .state
-                .velocity_y()
-                .iter()
-                .all(|&v| v.is_finite())
-            && self.solver.state.density().iter().all(|&v| v.is_finite())
+        let (f_drag, f_lift) = self.solver.hydrodynamic_forces();
+        f_drag.is_finite() && f_lift.is_finite()
     }
 
     fn diagnostic_report(&self) -> Option<&DiagnosticReport> {
@@ -169,7 +169,6 @@ impl UnifiedModel for LbmUnified {
         let display_vorticity = *params.get("field_view").unwrap_or(&0.0) >= 0.5;
         let mut model = Self {
             solver,
-            vorticity_buf: vec![0.0; LBM_WIDTH * LBM_HEIGHT],
             latest_aero: AerodynamicCoefficients::default(),
             inlet_velocity: resolve_inlet_velocity(params),
             stamped_airfoil,
@@ -236,7 +235,7 @@ impl UnifiedModel for LbmUnified {
         self.inlet_velocity = resolve_inlet_velocity(params);
         self.step_count += 1;
         advance_wind_tunnel_step(&mut self.solver, self.inlet_velocity);
-        self.refresh_diagnostics();
+        self.refresh_cached_aero();
 
         if !FiniteStateGuard::is_finite_state(self) {
             self.diverged = true;
@@ -263,24 +262,17 @@ impl UnifiedModel for LbmUnified {
     fn get_snapshot(&self) -> StateSnapshot {
         let width = self.solver.width();
         let height = self.solver.height();
-        let (pixels, max_vort) = render_lbm_snapshot_pixels(
-            &self.solver,
-            &self.vorticity_buf,
-            self.display_vorticity,
-            self.high_contrast,
-        );
+        let (pixels, max_vort) =
+            render_lbm_snapshot_pixels(&self.solver, self.display_vorticity, self.high_contrast);
 
         let (f_drag, f_lift) = self.solver.hydrodynamic_forces();
-        let c_d = compute_drag_coefficient(
-            f_drag,
-            LBM_RHO_0,
-            self.inlet_velocity.max(1e-4),
-            LBM_REF_DIAMETER,
-        );
+        let u_ref = self.inlet_velocity.max(1e-4);
+        let c_d = compute_drag_coefficient(f_drag, LBM_RHO_0, u_ref, LBM_REF_DIAMETER);
+        let aero = compute_aerodynamic_coefficients(&self.solver, u_ref, 24.0, 3);
         let (n_solid, core_intact) = inspect_solver_solid_and_core(&self.solver);
         let metrics = LbmSnapshotMetrics {
-            lift_coeff: self.latest_aero.lift_coeff,
-            drag_coeff: self.latest_aero.drag_coeff,
+            lift_coeff: aero.lift_coeff,
+            drag_coeff: aero.drag_coeff,
             max_vorticity: max_vort,
         };
 
