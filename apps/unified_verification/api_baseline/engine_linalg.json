@@ -160,6 +160,27 @@
       "signature": "pub use qr :: qr_solve_rt_permuted"
     },
     {
+      "signature": "pub use qz :: GeneralizedEigenvalue"
+    },
+    {
+      "signature": "pub use qz :: extract_qz_eigenvalues"
+    },
+    {
+      "signature": "pub use qz :: qz_reorder_by"
+    },
+    {
+      "signature": "pub use qz :: qz_reorder_stable"
+    },
+    {
+      "signature": "pub use qz :: qz_reorder_workspace_len"
+    },
+    {
+      "signature": "pub use qz :: qz_schur"
+    },
+    {
+      "signature": "pub use qz :: qz_schur_workspace_len"
+    },
+    {
       "signature": "pub use scalar :: Complex"
     },
     {
@@ -356,6 +377,15 @@
       "signature": "pub fn low_rank_approximation (_ : & DMatrix < f64 > , _ : usize) -> DMatrix < f64 >"
     },
     {
+      "signature": "pub fn qz_decomposition_workspace_bytes (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn qz_schur (_ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : Option < f64 > ,) -> Result < QzSchurResult , LinearAlgebraError >"
+    },
+    {
+      "signature": "pub fn qz_schur_with_workspace (_ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & mut DMatrix < f64 > , _ : & mut DMatrix < f64 > , _ : & mut DMatrix < f64 > , _ : & mut DMatrix < f64 > , _ : & mut [crate :: GeneralizedEigenvalue < f64 >] , _ : Option < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , LinearAlgebraError >"
+    },
+    {
       "signature": "pub fn svd_decomposition_workspace_bytes (_ : usize , _ : usize) -> usize"
     },
     {
@@ -363,6 +393,9 @@
     },
     {
       "signature": "pub fn try_low_rank_approximation_with_workspace (_ : & DMatrix < f64 > , _ : usize , _ : & mut DMatrix < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinearAlgebraError >"
+    },
+    {
+      "signature": "pub struct QzSchurResult"
     }
   ],
   "engine_linalg:src/nalgebra_ops/eigen.rs": [
@@ -580,6 +613,35 @@
     },
     {
       "signature": "pub struct StreamingQr < T : Scalar , const MAX_P : usize >"
+    }
+  ],
+  "engine_linalg:src/qz.rs": [
+    {
+      "signature": "impl < T : Scalar > GeneralizedEigenvalue < T > { pub fn is_stable (& self , _ : T) -> bool }"
+    },
+    {
+      "signature": "impl < T : Scalar > GeneralizedEigenvalue < T > { pub fn modulus (& self) -> Option < T > }"
+    },
+    {
+      "signature": "pub const fn qz_reorder_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub const fn qz_schur_workspace_len (_ : usize) -> usize"
+    },
+    {
+      "signature": "pub fn extract_qz_eigenvalues < T : Scalar > (_ : & [T] , _ : & [T] , _ : usize , _ : & mut [GeneralizedEigenvalue < T >] ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub fn qz_reorder_by < T : Scalar , F > (_ : & mut [T] , _ : & mut [T] , _ : Option < & mut [T] > , _ : Option < & mut [T] > , _ : usize , _ : & mut [GeneralizedEigenvalue < T >] , _ : F , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , LinalgError > where F : FnMut (& GeneralizedEigenvalue < T >) -> bool ,"
+    },
+    {
+      "signature": "pub fn qz_reorder_stable < T : Scalar > (_ : & mut [T] , _ : & mut [T] , _ : Option < & mut [T] > , _ : Option < & mut [T] > , _ : usize , _ : T , _ : & mut [GeneralizedEigenvalue < T >] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , LinalgError >"
+    },
+    {
+      "signature": "pub fn qz_schur < T : Scalar > (_ : & [T] , _ : & [T] , _ : usize , _ : & mut [T] , _ : & mut [T] , _ : Option < & mut [T] > , _ : Option < & mut [T] > , _ : & mut [GeneralizedEigenvalue < T >] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+    },
+    {
+      "signature": "pub struct GeneralizedEigenvalue < T : Scalar >"
     }
   ],
   "engine_linalg:src/scalar.rs": [

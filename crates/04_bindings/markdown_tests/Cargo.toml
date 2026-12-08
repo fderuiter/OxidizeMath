@@ -41,14 +41,15 @@ domain_physics = { path = "../../03_domains/domain_physics" }
 domain_biology = { path = "../../03_domains/domain_biology" }
 domain_applied = { path = "../../03_domains/domain_applied" }
 domain_climate = { path = "../../03_domains/domain_climate" }
+domain_economics = { path = "../../03_domains/domain_economics" }
 domain_engineering = { path = "../../03_domains/domain_engineering" }
 domain_epidemiology = { path = "../../03_domains/domain_epidemiology" }
 domain_finance = { path = "../../03_domains/domain_finance" }
 domain_medicine = { path = "../../03_domains/domain_medicine" }
 domain_or = { path = "../../03_domains/domain_or" }
-oxidizemath = { path = "../oxidizemath", features = ["pure_math", "applied", "ai", "biology", "climate", "engineering", "epidemiology", "finance", "medicine", "or", "physics"] }
+oxidizemath = { path = "../oxidizemath", features = ["pure_math", "applied", "ai", "biology", "climate", "economics", "engineering", "epidemiology", "finance", "medicine", "or", "physics"] }
 oxidize_wasm = { path = "../oxidize_wasm" }
-math_explorer = { path = "../math_explorer", features = ["pure_math", "applied", "ai", "biology", "climate", "engineering", "epidemiology", "finance", "medicine", "or", "physics"] }
+math_explorer = { path = "../math_explorer", features = ["pure_math", "applied", "ai", "biology", "climate", "economics", "engineering", "epidemiology", "finance", "medicine", "or", "physics"] }
 
 nalgebra = { workspace = true }
 serde = { workspace = true, features = ["std", "derive"] }

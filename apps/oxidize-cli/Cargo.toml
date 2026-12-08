@@ -28,6 +28,7 @@ applied = ["pure_math", "oxidizemath/applied"]
 ai = ["pure_math", "oxidizemath/ai"]
 biology = ["pure_math", "oxidizemath/biology"]
 climate = ["pure_math", "oxidizemath/climate"]
+economics = ["pure_math", "oxidizemath/economics"]
 engineering = ["pure_math", "oxidizemath/engineering"]
 epidemiology = ["pure_math", "oxidizemath/epidemiology"]
 finance = ["pure_math", "oxidizemath/finance"]
@@ -50,7 +51,7 @@ required-features = ["biology"]
 
 [[example]]
 name = "bench_replicator"
-required-features = ["applied", "pure_math"]
+required-features = ["applied", "economics", "pure_math"]
 
 [[example]]
 name = "tensor_demo"
@@ -82,7 +83,7 @@ required-features = ["applied", "ai"]
 
 [[example]]
 name = "bench_mfg"
-required-features = ["applied"]
+required-features = ["applied", "economics"]
 
 [[example]]
 name = "bench_ising_custom"
