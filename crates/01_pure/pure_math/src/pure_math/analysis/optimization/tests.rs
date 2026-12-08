@@ -6,6 +6,8 @@ use approx::assert_relative_eq;
 use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 use oxidize_core::rng::OxidizeRng;
 
+#[path = "tests_guards.rs"]
+mod tests_guards;
 #[path = "tests_solvers.rs"]
 mod tests_solvers;
 

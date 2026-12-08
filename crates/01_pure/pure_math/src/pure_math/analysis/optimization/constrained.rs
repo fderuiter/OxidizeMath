@@ -139,6 +139,26 @@ pub fn project_box_in_place(
 }
 
 #[verified_engine::verified]
+fn validate_line_search_params(
+    armijo_c1: f64,
+    backtrack_beta: f64,
+) -> Result<(), OptimizationError> {
+    if !armijo_c1.is_finite()
+        || armijo_c1 <= 0.0
+        || armijo_c1 >= 1.0
+        || !backtrack_beta.is_finite()
+        || backtrack_beta <= 0.0
+        || backtrack_beta >= 1.0
+    {
+        return Err(OptimizationError::InvalidInput {
+            reason: "line-search armijo_c1 and backtrack_beta must be finite and in (0, 1)"
+                .to_owned(),
+        });
+    }
+    Ok(())
+}
+
+#[verified_engine::verified]
 pub(super) fn projected_gradient_inf_norm(x: &[f64], grad: &[f64], bounds: &BoxBounds) -> f64 {
     let mut max_pg = 0.0_f64;
     for i in 0..x.len() {
@@ -283,6 +303,7 @@ impl ProjectedGradientSolver {
                 reason: "ProjectedGradient tolerance and initial_step must be positive".to_owned(),
             });
         }
+        validate_line_search_params(self.config.armijo_c1, self.config.backtrack_beta)?;
         project_box_slice(
             x0.as_slice(),
             bounds.lower.as_slice(),
