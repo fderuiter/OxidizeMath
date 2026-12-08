@@ -1,0 +1,87 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_or:src/or/scheduling/cpm.rs": [
+      {
+        "signature": "pub fn solve_cpm (_ : & [f64] , _ : & [(usize , usize)] , _ : & mut OrScratch ,) -> Result < CpmSchedule , SchedulingError >"
+      },
+      {
+        "signature": "pub fn solve_cpm_in_place (_ : & [f64] , _ : & [(usize , usize)] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut OrScratch ,) -> Result < f64 , SchedulingError >"
+      }
+    ],
+    "domain_or:src/or/scheduling/flow_shop.rs": [
+      {
+        "signature": "pub fn solve_johnson_flow_shop (_ : & [FlowShopJob] , _ : & mut OrScratch ,) -> Result < FlowShopSchedule , SchedulingError >"
+      },
+      {
+        "signature": "pub fn solve_johnson_flow_shop_in_place (_ : & [FlowShopJob] , _ : & mut [usize] , _ : & mut OrScratch ,) -> Result < f64 , SchedulingError >"
+      },
+      {
+        "signature": "pub struct FlowShopJob"
+      }
+    ],
+    "domain_or:src/or/scheduling/job_shop.rs": [
+      {
+        "signature": "pub fn solve_job_shop (_ : usize , _ : usize , _ : & [JobShopOperation] , _ : & mut OrScratch ,) -> Result < JobShopSchedule , SchedulingError >"
+      },
+      {
+        "signature": "pub fn solve_job_shop_in_place (_ : usize , _ : usize , _ : & [JobShopOperation] , _ : & mut [f64] , _ : & mut OrScratch ,) -> Result < f64 , SchedulingError >"
+      },
+      {
+        "signature": "pub struct JobShopOperation"
+      }
+    ],
+    "domain_or:src/or/scheduling/mod.rs": [
+      {
+        "signature": "pub struct CpmSchedule"
+      },
+      {
+        "signature": "pub struct FlowShopSchedule"
+      },
+      {
+        "signature": "pub struct JobShopSchedule"
+      },
+      {
+        "signature": "pub struct RcpspSchedule"
+      },
+      {
+        "signature": "pub use cpm :: solve_cpm"
+      },
+      {
+        "signature": "pub use cpm :: solve_cpm_in_place"
+      },
+      {
+        "signature": "pub use flow_shop :: FlowShopJob"
+      },
+      {
+        "signature": "pub use flow_shop :: solve_johnson_flow_shop"
+      },
+      {
+        "signature": "pub use flow_shop :: solve_johnson_flow_shop_in_place"
+      },
+      {
+        "signature": "pub use job_shop :: JobShopOperation"
+      },
+      {
+        "signature": "pub use job_shop :: solve_job_shop"
+      },
+      {
+        "signature": "pub use job_shop :: solve_job_shop_in_place"
+      },
+      {
+        "signature": "pub use rcpsp :: solve_rcpsp_serial"
+      },
+      {
+        "signature": "pub use rcpsp :: solve_rcpsp_serial_in_place"
+      }
+    ],
+    "domain_or:src/or/scheduling/rcpsp.rs": [
+      {
+        "signature": "pub fn solve_rcpsp_serial (_ : & [usize] , _ : & [(usize , usize)] , _ : & [usize] , _ : & [usize] , _ : & mut OrScratch ,) -> Result < RcpspSchedule , SchedulingError >"
+      },
+      {
+        "signature": "pub fn solve_rcpsp_serial_in_place (_ : & [usize] , _ : & [(usize , usize)] , _ : & [usize] , _ : & [usize] , _ : & mut [usize] , _ : & mut OrScratch ,) -> Result < usize , SchedulingError >"
+      }
+    ]
+  }
+}

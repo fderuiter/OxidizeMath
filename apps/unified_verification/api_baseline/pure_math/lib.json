@@ -1,0 +1,400 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/lib.rs": [
+      {
+        "signature": "pub mod __doctest_facade"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub type Result < T , E = Error > = std :: result :: Result < T , E > } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: AmbsError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: AnalysisError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: BraidError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: CopulaError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EllipticCurveError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EloError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EvolutionError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: FractranError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: GameTheoryError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: Glicko2Error } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: GraphTheoryError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: HyperbolicError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: KellyError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: KnotError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: LaurentError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: LinalgError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: LinearAlgebraError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MarketPricingError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MarkovError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MatchModelError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: MonteCarloError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: NumberTheoryError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: OptimizationError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: OptionPricingError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: OuError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PoissonError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PureMathError as Error } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: PureMathError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: QueueingError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: RiskError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: ScalarError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: StochasticError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: Su11HyperbolicError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: TdaError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: TensorError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: TransformError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: WardropError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: ZipError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use diagnostics :: DiagnosticError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use math_commons :: error :: ArenaError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use math_commons :: error :: EvalError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use math_commons :: error :: GlslError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use math_commons :: error :: LexError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use math_commons :: error :: MathCommonsError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use math_commons :: error :: MathError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use math_commons :: error :: MathResult } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use math_commons :: error :: ParseError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use math_commons :: error :: ShaderEmitError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use math_rng :: QmcError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use math_rng :: RngError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: math_types :: Float } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: math_types :: Integer } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: math_types :: Rational } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: pure_math :: differential_geometry :: CotangentLaplacian } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use diagnostics :: Diagnostic } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use diagnostics :: DiagnosticVisitor } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use diagnostics :: Severity } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_commons :: primitives :: Interval } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_commons :: primitives :: NonNegativeFloat } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_commons :: primitives :: NonNegativeInterval } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_commons :: primitives :: PositiveFloat } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_commons :: primitives :: PositiveInterval } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_commons :: primitives :: UnitInterval } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_commons :: primitives :: UnitIntervalEnclosure } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_commons :: series :: PointSeries } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_commons :: series :: Sample2D } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_memory :: ArenaCheckpoint } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_memory :: BitSlice } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_memory :: ByteArena } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_memory :: FlagSlice } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_memory :: OwnedByteArena } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_memory :: SolverWorkspace } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: ComplexField } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Dual } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Field } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: RealField } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: RefOps } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Ring } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use math_scalars :: Scalar } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use nalgebra :: DMatrix } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use nalgebra :: DVector } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use nalgebra :: self } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use oxidize_core :: mesh :: ColoredMesh } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use oxidize_core :: mesh :: Mesh } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use oxidize_core :: mesh :: Point3D } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use oxidize_core :: mesh :: VertexColor } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use oxidize_core :: mesh :: cortical_thickness_batch } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use oxidize_core :: rng :: BASE_SEED } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use oxidize_core :: rng :: HaltonView } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use oxidize_core :: rng :: NiederreiterView } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use oxidize_core :: rng :: OxidizeRng } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use oxidize_core :: rng :: RngScalar } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use oxidize_core :: rng :: SobolView } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use scientific_metadata :: theory :: MaturityTier } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use scientific_metadata :: theory :: ParameterConstraint } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use scientific_metadata :: theory :: TheoryDescribable } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use super :: error :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use crate :: math_types }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use crate :: pure_math :: statistics :: bootstrap }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use crate :: pure_math :: statistics :: monte_carlo }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use crate :: pure_math :: statistics :: qmc }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use crate :: pure_math }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use diagnostics }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_commons :: ast }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_commons :: constants }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_commons :: math_kernel }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_commons :: poi }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_commons :: primitives }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_commons :: registry }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_commons :: series }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_commons :: stochastic }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_commons :: wigner }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_commons }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_memory }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_rng }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use math_scalars }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use nalgebra }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use num_complex }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use oxidize_core :: mesh }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use oxidize_core :: rng }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use petgraph }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use rand }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use scientific_metadata }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use verified_engine }"
+      },
+      {
+        "signature": "pub mod __macro_deps"
+      },
+      {
+        "signature": "pub mod __macro_deps { pub use oxidize_core }"
+      },
+      {
+        "signature": "pub mod __macro_deps { pub use verified_engine }"
+      }
+    ]
+  }
+}

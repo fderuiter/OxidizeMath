@@ -1,0 +1,129 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_epidemiology:src/epidemiology/networks.rs": [
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn active_degree (& self , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn active_degree_moments (& self) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn adjacency (& self) -> & [Vec < usize >] }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn beta (& self) -> f64 }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn builder () -> NetworkEpidemicModelBuilder }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn edges (& self) -> & [[usize ; 2]] }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn effective_r0 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn gamma (& self) -> f64 }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn initialize_geometric_graph (& mut self) }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn initialize_geometric_graph_with_rng < R : Rng > (& mut self , _ : & mut R) }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn is_edge_quarantined (& self , _ : usize , _ : usize) -> bool }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn new (_ : usize , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn new_with_rng < R : Rng > (_ : usize , _ : f64 , _ : f64 , _ : & mut R) -> Self }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn num_nodes (& self) -> usize }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn patient_zero (& self) -> Option < usize > }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn positions (& self) -> & [[f32 ; 2]] }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn set_beta (& mut self , _ : f64) -> Result < () , NetworkModelError > }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn set_edge_quarantined (& mut self , _ : usize , _ : usize , _ : bool ,) -> Result < () , NetworkModelError > }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn set_gamma (& mut self , _ : f64) -> Result < () , NetworkModelError > }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn set_node_vaccinated (& mut self , _ : usize , _ : bool ,) -> Result < () , NetworkModelError > }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn set_num_nodes (& mut self , _ : usize) -> Result < () , NetworkModelError > }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn states (& self) -> & [NodeState] }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn states_mut (& mut self) -> & mut Vec < NodeState > }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn step (& mut self) }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModel { pub fn step_with_rng < R : Rng > (& mut self , _ : & mut R) }"
+      },
+      {
+        "signature": "pub enum NodeState"
+      },
+      {
+        "signature": "pub fn heterogeneous_r0 (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct NetworkEpidemicModel"
+      },
+      {
+        "signature": "pub use builder :: NetworkEpidemicModelBuilder"
+      },
+      {
+        "signature": "pub use builder :: NetworkModelError"
+      }
+    ],
+    "domain_epidemiology:src/epidemiology/networks/builder.rs": [
+      {
+        "signature": "impl NetworkEpidemicModelBuilder { pub fn adjacency (self , _ : Vec < Vec < usize > >) -> Self }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModelBuilder { pub fn build (self) -> Result < NetworkEpidemicModel , NetworkModelError > }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModelBuilder { pub fn csr_adjacency (self , _ : & [usize] , _ : & [usize] ,) -> Result < Self , NetworkModelError > }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModelBuilder { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModelBuilder { pub fn num_nodes (self , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModelBuilder { pub fn parameters (self , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModelBuilder { pub fn positions (self , _ : Vec < [f32 ; 2] >) -> Self }"
+      },
+      {
+        "signature": "impl NetworkEpidemicModelBuilder { pub fn states (self , _ : Vec < NodeState >) -> Self }"
+      },
+      {
+        "signature": "pub enum NetworkModelError"
+      },
+      {
+        "signature": "pub struct NetworkEpidemicModelBuilder"
+      }
+    ]
+  }
+}

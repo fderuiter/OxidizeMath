@@ -1,0 +1,449 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/pure_math/algebra/fields.rs": [
+      {
+        "signature": "impl < const P : i64 > Fp < P > { pub const fn value (& self) -> i64 }"
+      },
+      {
+        "signature": "impl < const P : i64 > Fp < P > { pub fn checked_div (self , _ : Self) -> Result < Self , NumberTheoryError > }"
+      },
+      {
+        "signature": "impl < const P : i64 > Fp < P > { pub fn checked_inverse (& self) -> Result < Self , NumberTheoryError > }"
+      },
+      {
+        "signature": "impl < const P : i64 > Fp < P > { pub fn new (_ : i64) -> Self }"
+      },
+      {
+        "signature": "impl < const P : i64 > Fp < P > { pub fn try_new (_ : i64) -> Result < Self , NumberTheoryError > }"
+      },
+      {
+        "signature": "pub struct Fp < const P : i64 >"
+      }
+    ],
+    "pure_math:src/pure_math/algebra/group.rs": [
+      {
+        "signature": "impl < const N : usize > Zn < N > { pub const fn value (& self) -> usize }"
+      },
+      {
+        "signature": "impl < const N : usize > Zn < N > { pub fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < const N : usize > Zn < N > { pub fn try_new (_ : usize) -> Result < Self , NumberTheoryError > }"
+      },
+      {
+        "signature": "impl CyclicElement { pub const fn modulo (& self) -> usize }"
+      },
+      {
+        "signature": "impl CyclicElement { pub const fn value (& self) -> usize }"
+      },
+      {
+        "signature": "impl CyclicElement { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl CyclicElement { pub fn try_new (_ : usize , _ : usize) -> Result < Self , NumberTheoryError > }"
+      },
+      {
+        "signature": "impl CyclicElement { pub fn try_operate (_ : & Self , _ : & Self) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl Permutation { pub fn identity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "impl Permutation { pub fn new (_ : Vec < usize >) -> Self }"
+      },
+      {
+        "signature": "impl Permutation { pub fn try_new (_ : Vec < usize >) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl Permutation { pub fn try_operate (_ : & Self , _ : & Self) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "pub fn generate_left_coset < G : Group > (_ : & [G] , _ : & G) -> Vec < G >"
+      },
+      {
+        "signature": "pub fn generate_right_coset < G : Group > (_ : & [G] , _ : & G) -> Vec < G >"
+      },
+      {
+        "signature": "pub fn is_normal_subgroup < G : Group + Eq + Hash > (_ : & [G] , _ : & [G]) -> bool"
+      },
+      {
+        "signature": "pub fn is_subgroup < G : Group + Eq + Hash > (_ : & [G]) -> bool"
+      },
+      {
+        "signature": "pub struct CyclicElement"
+      },
+      {
+        "signature": "pub struct Permutation"
+      },
+      {
+        "signature": "pub struct Zn < const N : usize >"
+      },
+      {
+        "signature": "pub use braid :: BraidError"
+      },
+      {
+        "signature": "pub use braid :: BraidWord"
+      },
+      {
+        "signature": "pub use braid :: MAX_BRAID_STRANDS"
+      },
+      {
+        "signature": "pub use braid :: MAX_BRAID_WORD_LEN"
+      }
+    ],
+    "pure_math:src/pure_math/algebra/group/braid.rs": [
+      {
+        "signature": "impl BraidWord { pub const fn strands (& self) -> usize }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn apply_artin_relation (& mut self , _ : usize) -> Result < () , BraidError > }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn apply_far_commutativity (& mut self , _ : usize) -> Result < () , BraidError > }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn can_apply_artin_relation (& self , _ : usize) -> bool }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn can_apply_far_commutativity (& self , _ : usize) -> bool }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn component_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn compose (& self , _ : & Self) -> Result < Self , BraidError > }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn free_reduce (& self) -> Self }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn free_reduce_in_place (& mut self) -> usize }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn generators (& self) -> & [i32] }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn identity (_ : usize) -> Result < Self , BraidError > }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn inverse (& self) -> Self }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn markov_stabilize (& self , _ : bool) -> Result < Self , BraidError > }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn mirror (& self) -> Self }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn new (_ : usize , _ : Vec < i32 >) -> Result < Self , BraidError > }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn push_generator (& mut self , _ : i32) -> Result < () , BraidError > }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn strand_permutation (& self) -> Permutation }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn try_operate (& self , _ : & Self) -> Result < Self , BraidError > }"
+      },
+      {
+        "signature": "impl BraidWord { pub fn writhe (& self) -> i64 }"
+      },
+      {
+        "signature": "pub const MAX_BRAID_STRANDS : usize"
+      },
+      {
+        "signature": "pub const MAX_BRAID_WORD_LEN : usize"
+      },
+      {
+        "signature": "pub enum BraidError"
+      },
+      {
+        "signature": "pub struct BraidWord"
+      }
+    ],
+    "pure_math:src/pure_math/algebra/linear_algebra/canonical.rs": [
+      {
+        "signature": "impl CompanionMatrix { pub fn new (_ : Vec < f64 >) -> Self }"
+      },
+      {
+        "signature": "impl CompanionMatrix { pub fn to_matrix (& self) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl JordanBlock { pub fn new (_ : Complex < f64 > , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl JordanBlock { pub fn to_matrix (& self) -> DMatrix < Complex < f64 > > }"
+      },
+      {
+        "signature": "pub struct CompanionMatrix"
+      },
+      {
+        "signature": "pub struct JordanBlock"
+      }
+    ],
+    "pure_math:src/pure_math/algebra/linear_algebra/mod.rs": [
+      {
+        "signature": "pub use math_scalars :: LinearAlgebraError"
+      }
+    ],
+    "pure_math:src/pure_math/algebra/mod.rs": [
+      {
+        "signature": "pub use fields :: Fp"
+      },
+      {
+        "signature": "pub use group :: BraidError"
+      },
+      {
+        "signature": "pub use group :: BraidWord"
+      },
+      {
+        "signature": "pub use group :: CyclicElement"
+      },
+      {
+        "signature": "pub use group :: MAX_BRAID_STRANDS"
+      },
+      {
+        "signature": "pub use group :: MAX_BRAID_WORD_LEN"
+      },
+      {
+        "signature": "pub use group :: Permutation"
+      },
+      {
+        "signature": "pub use group :: Zn"
+      },
+      {
+        "signature": "pub use group :: generate_left_coset"
+      },
+      {
+        "signature": "pub use group :: generate_right_coset"
+      },
+      {
+        "signature": "pub use group :: is_normal_subgroup"
+      },
+      {
+        "signature": "pub use group :: is_subgroup"
+      },
+      {
+        "signature": "pub use linear_algebra :: LinearAlgebraError"
+      },
+      {
+        "signature": "pub use polynomial :: LaurentError"
+      },
+      {
+        "signature": "pub use polynomial :: LaurentPolynomial"
+      },
+      {
+        "signature": "pub use polynomial :: MAX_LAURENT_SPAN"
+      },
+      {
+        "signature": "pub use polynomial :: Polynomial"
+      },
+      {
+        "signature": "pub use traits :: AbelianGroup"
+      },
+      {
+        "signature": "pub use traits :: EuclideanDomain"
+      },
+      {
+        "signature": "pub use traits :: Field"
+      },
+      {
+        "signature": "pub use traits :: Group"
+      },
+      {
+        "signature": "pub use traits :: Monoid"
+      },
+      {
+        "signature": "pub use traits :: RefOps"
+      },
+      {
+        "signature": "pub use traits :: Ring"
+      },
+      {
+        "signature": "pub use traits :: Scalar"
+      },
+      {
+        "signature": "pub use traits :: Semigroup"
+      }
+    ],
+    "pure_math:src/pure_math/algebra/polynomial.rs": [
+      {
+        "signature": "impl < T : Ring > Polynomial < T > { pub fn degree (& self) -> Option < usize > }"
+      },
+      {
+        "signature": "impl < T : Ring > Polynomial < T > { pub fn eval (& self , _ : T) -> T }"
+      },
+      {
+        "signature": "impl < T : Ring > Polynomial < T > { pub fn new (_ : Vec < T >) -> Self }"
+      },
+      {
+        "signature": "impl < T : Ring > Polynomial < T > { pub fn scale (& self , _ : & T) -> Self }"
+      },
+      {
+        "signature": "pub struct Polynomial < T : Ring >"
+      },
+      {
+        "signature": "pub use laurent :: LaurentError"
+      },
+      {
+        "signature": "pub use laurent :: LaurentPolynomial"
+      },
+      {
+        "signature": "pub use laurent :: MAX_LAURENT_SPAN"
+      }
+    ],
+    "pure_math:src/pure_math/algebra/polynomial/laurent.rs": [
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub const fn min_exp (& self) -> i32 }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn coeff (& self , _ : i32) -> T }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn coeffs (& self) -> & [T] }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn constant (_ : T) -> Self }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn eval_with_inverse (& self , _ : T , _ : T) -> T }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn from_polynomial (_ : Polynomial < T >) -> Self }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn from_terms (_ : & [(i32 , T)]) -> Self }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn invert_variable (& self) -> Self }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn is_reciprocal (& self) -> bool }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn is_reciprocal_up_to_shift (& self) -> bool }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn max_degree (& self) -> Option < i32 > }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn min_degree (& self) -> Option < i32 > }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn monomial (_ : T , _ : i32) -> Self }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn new (_ : i32 , _ : Vec < T >) -> Self }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn scale (& self , _ : & T) -> Self }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn shift (& self , _ : i32) -> Self }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn span (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn try_from_polynomial (_ : Polynomial < T >) -> Result < Self , LaurentError > }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn try_from_terms (_ : & [(i32 , T)]) -> Result < Self , LaurentError > }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn try_invert_variable (& self) -> Result < Self , LaurentError > }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn try_new (_ : i32 , _ : Vec < T >) -> Result < Self , LaurentError > }"
+      },
+      {
+        "signature": "impl < T : Ring > LaurentPolynomial < T > { pub fn try_shift (& self , _ : i32) -> Result < Self , LaurentError > }"
+      },
+      {
+        "signature": "impl LaurentPolynomial < i64 > { pub fn eval_at_one (& self) -> i64 }"
+      },
+      {
+        "signature": "impl LaurentPolynomial < i64 > { pub fn format_half_power_in_var (& self , _ : & str) -> String }"
+      },
+      {
+        "signature": "impl LaurentPolynomial < i64 > { pub fn format_in_var (& self , _ : & str) -> String }"
+      },
+      {
+        "signature": "impl LaurentPolynomial < i64 > { pub fn is_reciprocal_up_to_unit (& self) -> bool }"
+      },
+      {
+        "signature": "impl LaurentPolynomial < i64 > { pub fn normalize_alexander (& self) -> Self }"
+      },
+      {
+        "signature": "impl LaurentPolynomial < i64 > { pub fn try_eval_at_one (& self) -> Result < i64 , LaurentError > }"
+      },
+      {
+        "signature": "impl LaurentPolynomial < i64 > { pub fn try_normalize_alexander (& self) -> Result < Self , LaurentError > }"
+      },
+      {
+        "signature": "pub struct LaurentPolynomial < T : Ring >"
+      },
+      {
+        "signature": "pub use super :: laurent_checked :: LaurentError"
+      },
+      {
+        "signature": "pub use super :: laurent_checked :: MAX_LAURENT_SPAN"
+      }
+    ],
+    "pure_math:src/pure_math/algebra/traits.rs": [
+      {
+        "signature": "pub trait AbelianGroup : Group"
+      },
+      {
+        "signature": "pub trait EuclideanDomain : Ring + Div < Output = Self > + Rem < Output = Self >"
+      },
+      {
+        "signature": "pub trait EuclideanDomain { fn abs_canonical (& self) -> Self }"
+      },
+      {
+        "signature": "pub trait EuclideanDomain { fn from_ibig (_ : & dashu :: integer :: IBig) -> Option < Self > }"
+      },
+      {
+        "signature": "pub trait EuclideanDomain { fn to_ibig (& self) -> Option < dashu :: integer :: IBig > }"
+      },
+      {
+        "signature": "pub trait Group : Monoid"
+      },
+      {
+        "signature": "pub trait Group { fn inverse (& self) -> Self }"
+      },
+      {
+        "signature": "pub trait Monoid : Semigroup"
+      },
+      {
+        "signature": "pub trait Monoid { fn identity () -> Self }"
+      },
+      {
+        "signature": "pub trait Semigroup : Clone + PartialEq + Debug"
+      },
+      {
+        "signature": "pub trait Semigroup { fn operate (_ : & Self , _ : & Self) -> Self }"
+      },
+      {
+        "signature": "pub use math_scalars :: Field"
+      },
+      {
+        "signature": "pub use math_scalars :: RefOps"
+      },
+      {
+        "signature": "pub use math_scalars :: Ring"
+      },
+      {
+        "signature": "pub use math_scalars :: Scalar"
+      }
+    ]
+  }
+}

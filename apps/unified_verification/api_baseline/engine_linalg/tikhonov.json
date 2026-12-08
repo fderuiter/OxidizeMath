@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_linalg:src/tikhonov.rs": [
+      {
+        "signature": "pub const fn damped_normal_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub const fn tikhonov_workspace_len (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub enum DampingStyle < T >"
+      },
+      {
+        "signature": "pub fn solve_damped_normal < T : Scalar > (_ : & [T] , _ : & [T] , _ : usize , _ : DampingStyle < T > , _ : & mut [T] , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub fn tikhonov_solve < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & [T] , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+      }
+    ]
+  }
+}

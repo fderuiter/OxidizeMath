@@ -1,0 +1,49 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/fused_stepper.rs": [
+      {
+        "signature": "impl FusedStencilStepper { pub fn new (_ : StepSize) -> Self }"
+      },
+      {
+        "signature": "impl FusedStencilStepper { pub fn new_2d (_ : StepSize , _ : StepSize) -> Self }"
+      },
+      {
+        "signature": "impl FusedStencilStepper { pub fn new_3d (_ : StepSize , _ : StepSize , _ : StepSize) -> Self }"
+      },
+      {
+        "signature": "impl FusedStencilStepper { pub fn step_1d_coupled_neumann < const N : usize , F > (& self , _ : usize , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : f64 , _ : f64 , _ : F ,) where F : FnMut (usize , [f64 ; N] , [f64 ; N] , [f64 ; N] , & StencilOperators) -> [f64 ; N] , }"
+      },
+      {
+        "signature": "impl FusedStencilStepper { pub fn step_1d_slice < F > (& self , _ : & [f64] , _ : & mut [f64] , _ : f64 , _ : f64 , _ : F) where F : FnMut (usize , f64 , f64 , f64 , & StencilOperators) -> f64 , }"
+      },
+      {
+        "signature": "impl FusedStencilStepper { pub fn step_2d_coupled_neumann < const N : usize , F > (& self , _ : (usize , usize) , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : f64 , _ : f64 , _ : F ,) where F : FnMut (usize , [f64 ; N] , [f64 ; N] , [f64 ; N] , [f64 ; N] , [f64 ; N] , & StencilOperators ,) -> [f64 ; N] , }"
+      },
+      {
+        "signature": "impl FusedStencilStepper { pub fn step_3d_coupled_neumann < const N : usize , F > (& self , _ : (usize , usize , usize) , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : f64 , _ : f64 , _ : F ,) where F : FnMut (usize , [f64 ; N] , StencilNeighbors3D < N > , & StencilOperators) -> [f64 ; N] , }"
+      },
+      {
+        "signature": "impl FusedStencilStepper { pub fn try_new (_ : StepSize) -> Result < Self , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl FusedStencilStepper { pub fn try_new_2d (_ : StepSize , _ : StepSize) -> Result < Self , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl FusedStencilStepper { pub fn try_new_3d (_ : StepSize , _ : StepSize , _ : StepSize ,) -> Result < Self , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl FusedStencilStepper { pub fn try_step_1d_coupled_neumann < const N : usize , F > (& self , _ : usize , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : f64 , _ : f64 , _ : F ,) -> Result < () , PdeError > where F : FnMut (usize , [f64 ; N] , [f64 ; N] , [f64 ; N] , & StencilOperators) -> [f64 ; N] , }"
+      },
+      {
+        "signature": "impl FusedStencilStepper { pub fn try_step_2d_coupled_neumann < const N : usize , F > (& self , _ : (usize , usize) , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : f64 , _ : f64 , _ : F ,) -> Result < () , PdeError > where F : FnMut (usize , [f64 ; N] , [f64 ; N] , [f64 ; N] , [f64 ; N] , [f64 ; N] , & StencilOperators ,) -> [f64 ; N] , }"
+      },
+      {
+        "signature": "impl FusedStencilStepper { pub fn try_step_3d_coupled_neumann < const N : usize , F > (& self , _ : (usize , usize , usize) , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : f64 , _ : f64 , _ : F ,) -> Result < () , PdeError > where F : FnMut (usize , [f64 ; N] , StencilNeighbors3D < N > , & StencilOperators) -> [f64 ; N] , }"
+      },
+      {
+        "signature": "pub struct FusedStencilStepper"
+      }
+    ]
+  }
+}

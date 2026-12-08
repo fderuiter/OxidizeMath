@@ -1,0 +1,118 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_scalars:src/lib.rs": [
+      {
+        "signature": "pub use accumulators :: CompensatedDot"
+      },
+      {
+        "signature": "pub use accumulators :: CompensatedSum"
+      },
+      {
+        "signature": "pub use complex :: Complex"
+      },
+      {
+        "signature": "pub use complex :: Complex32"
+      },
+      {
+        "signature": "pub use complex :: Complex64"
+      },
+      {
+        "signature": "pub use dual :: Dual"
+      },
+      {
+        "signature": "pub use error :: ScalarError"
+      },
+      {
+        "signature": "pub use ieee :: hypot_f32"
+      },
+      {
+        "signature": "pub use ieee :: hypot_f64"
+      },
+      {
+        "signature": "pub use ieee :: sqrt_f32"
+      },
+      {
+        "signature": "pub use ieee :: sqrt_f64"
+      },
+      {
+        "signature": "pub use linalg_error :: LinalgError"
+      },
+      {
+        "signature": "pub use linalg_error :: LinearAlgebraError"
+      },
+      {
+        "signature": "pub use linalg_error :: mat_idx"
+      },
+      {
+        "signature": "pub use moments :: WeightedMoments"
+      },
+      {
+        "signature": "pub use series :: PointSeries"
+      },
+      {
+        "signature": "pub use series :: Sample2D"
+      },
+      {
+        "signature": "pub use traits :: ComplexField"
+      },
+      {
+        "signature": "pub use traits :: Field"
+      },
+      {
+        "signature": "pub use traits :: RealField"
+      },
+      {
+        "signature": "pub use traits :: RefOps"
+      },
+      {
+        "signature": "pub use traits :: Ring"
+      },
+      {
+        "signature": "pub use traits :: Scalar"
+      },
+      {
+        "signature": "pub use workspace :: AlignedBytes"
+      },
+      {
+        "signature": "pub use workspace :: ArenaCheckpoint"
+      },
+      {
+        "signature": "pub use workspace :: ArenaError"
+      },
+      {
+        "signature": "pub use workspace :: ArenaLayout"
+      },
+      {
+        "signature": "pub use workspace :: ByteArena"
+      },
+      {
+        "signature": "pub use workspace :: ByteCursor"
+      },
+      {
+        "signature": "pub use workspace :: Dimension"
+      },
+      {
+        "signature": "pub use workspace :: GridIndex"
+      },
+      {
+        "signature": "pub use workspace :: OwnedByteArena"
+      },
+      {
+        "signature": "pub use workspace :: ScalarWorkspace"
+      },
+      {
+        "signature": "pub use workspace :: SolverWorkspace"
+      },
+      {
+        "signature": "pub use workspace :: StepSize"
+      },
+      {
+        "signature": "pub use workspace :: flatten_2d_index"
+      },
+      {
+        "signature": "pub use workspace :: flatten_3d_index"
+      }
+    ]
+  }
+}

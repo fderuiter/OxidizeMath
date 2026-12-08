@@ -1,0 +1,654 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/pure_math/differential_geometry/buckled_flow.rs": [
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn buckling_normals (& self) -> & [Vector3 < f64 >] }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn dimensions (& self) -> (usize , usize) }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn displacements (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn from_parametric < S : ParametricSurface + ? Sized > (_ : & S , _ : SurfaceTopology , _ : (f64 , f64) , _ : (f64 , f64) , _ : usize , _ : usize ,) -> Self }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn max_stable_dt (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn mean_curvatures (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn min_area_element (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn points (& self) -> & [Point3 < f64 >] }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn reference_points (& self) -> & [Point3 < f64 >] }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn reset_to_reference (& mut self) }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn restore_points (& mut self , _ : & [Point3 < f64 >]) -> bool }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn seam_forward_map (& self) -> & [usize] }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn step_buckled (& mut self , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> bool }"
+      },
+      {
+        "signature": "impl BuckledSurfaceFlow { pub fn topology (& self) -> SurfaceTopology }"
+      },
+      {
+        "signature": "impl SurfaceTopology { pub fn grid_spacings (self , _ : (f64 , f64) , _ : (f64 , f64) , _ : usize , _ : usize ,) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl SurfaceTopology { pub fn uv_at (self , _ : (f64 , f64) , _ : (f64 , f64) , _ : usize , _ : usize , _ : usize , _ : usize ,) -> (f64 , f64) }"
+      },
+      {
+        "signature": "pub enum SurfaceTopology"
+      },
+      {
+        "signature": "pub fn detect_twisted_seam_map < S : ParametricSurface + ? Sized > (_ : & S , _ : (f64 , f64) , _ : (f64 , f64) , _ : usize ,) -> (Vec < usize > , Vec < usize >)"
+      },
+      {
+        "signature": "pub struct BuckledSurfaceFlow"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/cortical_mesh.rs": [
+      {
+        "signature": "pub fn mean_vertex_height (_ : & [Point3 < f64 >]) -> f64"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: Surface"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/cotangent_mesh.rs": [
+      {
+        "signature": "impl CotangentLaplacian { pub fn apply (& self , _ : & [f64] , _ : & mut [f64]) }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn apply_at (& self , _ : & [f64] , _ : usize) -> f64 }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn compute_mean_curvature (& self , _ : & [[f64 ; 3]] , _ : & mut [f64]) }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn from_indexed (_ : & [[f64 ; 3]] , _ : & [[usize ; 3]]) -> Self }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn from_mesh (_ : & Mesh) -> Self }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn inv_vertex_area (& self , _ : usize) -> f64 }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn mean_edge_length (& self) -> f64 }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn neighbors (& self , _ : usize) -> & [usize] }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn nnz (& self) -> usize }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn num_vertices (& self) -> usize }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn row_weights (& self , _ : usize) -> & [f64] }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn step_heat_euler (& self , _ : & [f64] , _ : & mut [f64] , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn try_apply (& self , _ : & [f64] , _ : & mut [f64] ,) -> core :: result :: Result < () , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn try_compute_mean_curvature (& self , _ : & [[f64 ; 3]] , _ : & mut [f64] ,) -> core :: result :: Result < () , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn try_step_heat_euler (& self , _ : & [f64] , _ : & mut [f64] , _ : f64 , _ : f64 ,) -> core :: result :: Result < () , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn vertex_area (& self , _ : usize) -> f64 }"
+      },
+      {
+        "signature": "impl CotangentLaplacian { pub fn vertex_areas (& self) -> & [f64] }"
+      },
+      {
+        "signature": "pub struct CotangentLaplacian"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/heat_equation.rs": [
+      {
+        "signature": "impl < 'a , S : ParametricSurface > HeatEquationSolver < 'a , S > { pub fn new (_ : & 'a S , _ : f64 , _ : (f64 , f64) , _ : (f64 , f64) , _ : (usize , usize) , _ : impl Fn (f64 , f64) -> f64 ,) -> Self }"
+      },
+      {
+        "signature": "impl < 'a , S : ParametricSurface > HeatEquationSolver < 'a , S > { pub fn step (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl < 'a , S : ParametricSurface > HeatEquationSolver < 'a , S > { pub fn with_topology (self , _ : SurfaceTopology) -> Self }"
+      },
+      {
+        "signature": "pub struct HeatEquationSolver < 'a , S : ParametricSurface >"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/hyperbolic/billiards.rs": [
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn config (& self) -> HyperbolicBilliardConfig }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn inradius_poincare (& self) -> f64 }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn latest_sample (& self) -> LyapunovSample }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn new (_ : HyperbolicBilliardConfig) -> Result < Self , Su11HyperbolicError > }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn primary (& self) -> BilliardParticle }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn primary_bounces (& self) -> u64 }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn reconfigure (& mut self , _ : HyperbolicBilliardConfig ,) -> Result < () , Su11HyperbolicError > }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn reset_particles (& mut self) }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn sample_at (& self , _ : usize) -> Option < (Complex64 , Complex64 , LyapunovSample) > }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn sample_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn step (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn twin (& self) -> BilliardParticle }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn walls (& self) -> & [BilliardWall] }"
+      },
+      {
+        "signature": "impl HyperbolicBilliardSystem { pub fn with_history_capacity (_ : HyperbolicBilliardConfig , _ : usize ,) -> Result < Self , Su11HyperbolicError > }"
+      },
+      {
+        "signature": "pub fn circle_inversion (_ : Complex64 , _ : Complex64 , _ : f64) -> Complex64"
+      },
+      {
+        "signature": "pub struct BilliardParticle"
+      },
+      {
+        "signature": "pub struct BilliardWall"
+      },
+      {
+        "signature": "pub struct HyperbolicBilliardConfig"
+      },
+      {
+        "signature": "pub struct HyperbolicBilliardSystem"
+      },
+      {
+        "signature": "pub struct LyapunovSample"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/hyperbolic/metrics.rs": [
+      {
+        "signature": "impl GeodesicArc { pub fn sample_into (& self , _ : HyperbolicModel , _ : & mut [Complex64]) -> usize }"
+      },
+      {
+        "signature": "impl GeodesicArc { pub fn through_points (_ : Complex64 , _ : Complex64) -> Self }"
+      },
+      {
+        "signature": "pub fn conformal_metric_factor (_ : Complex64) -> f64"
+      },
+      {
+        "signature": "pub fn gauss_bonnet_triangle (_ : Complex64 , _ : Complex64 , _ : Complex64) -> GaussBonnetSummary"
+      },
+      {
+        "signature": "pub fn gaussian_curvature () -> f64"
+      },
+      {
+        "signature": "pub fn geodesic_interior_angle (_ : Complex64 , _ : Complex64 , _ : Complex64) -> f64"
+      },
+      {
+        "signature": "pub fn intrinsic_gaussian_curvature (_ : Complex64) -> f64"
+      },
+      {
+        "signature": "pub fn klein_distance (_ : Complex64 , _ : Complex64) -> f64"
+      },
+      {
+        "signature": "pub fn poincare_distance (_ : Complex64 , _ : Complex64) -> f64"
+      },
+      {
+        "signature": "pub fn regular_polygon_gauss_bonnet_area (_ : usize , _ : usize) -> Result < f64 , Su11HyperbolicError >"
+      },
+      {
+        "signature": "pub struct GaussBonnetSummary"
+      },
+      {
+        "signature": "pub struct GeodesicArc"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/hyperbolic/mobius.rs": [
+      {
+        "signature": "impl Su11Matrix { pub fn apply (& self , _ : Complex64) -> Complex64 }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn apply_direction (& self , _ : Complex64 , _ : Complex64) -> Complex64 }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn compose (& self , _ : & Self) -> Self }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn determinant (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn edge_half_turn (_ : Complex64) -> Self }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn from_coeffs (_ : [f64 ; 4]) -> Result < Self , Su11HyperbolicError > }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn from_unnormalized (_ : Complex64 , _ : Complex64) -> Self }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn hyperbolic_pan (_ : Complex64) -> Self }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn identity () -> Self }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn inverse (& self) -> Self }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn new (_ : Complex64 , _ : Complex64) -> Result < Self , Su11HyperbolicError > }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn renormalize (& mut self) }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn rotation (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn to_coeffs (& self) -> [f64 ; 4] }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn translation_from_origin (_ : Complex64) -> Self }"
+      },
+      {
+        "signature": "impl Su11Matrix { pub fn translation_to_origin (_ : Complex64) -> Self }"
+      },
+      {
+        "signature": "pub fn clamp_to_disk (_ : Complex64) -> Complex64"
+      },
+      {
+        "signature": "pub fn klein_to_poincare (_ : Complex64) -> Complex64"
+      },
+      {
+        "signature": "pub fn poincare_to_klein (_ : Complex64) -> Complex64"
+      },
+      {
+        "signature": "pub fn poincare_to_upper_half_plane (_ : Complex64) -> Complex64"
+      },
+      {
+        "signature": "pub fn project_disk_point (_ : Complex64 , _ : HyperbolicModel) -> Complex64"
+      },
+      {
+        "signature": "pub fn unproject_disk_point (_ : Complex64 , _ : HyperbolicModel) -> Complex64"
+      },
+      {
+        "signature": "pub fn upper_half_plane_to_poincare (_ : Complex64) -> Result < Complex64 , Su11HyperbolicError >"
+      },
+      {
+        "signature": "pub struct Su11Matrix"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/hyperbolic/mod.rs": [
+      {
+        "signature": "pub const HYPERBOLIC_CURVATURE : f64"
+      },
+      {
+        "signature": "pub const MAX_BILLIARD_HISTORY : usize"
+      },
+      {
+        "signature": "pub const MAX_POLYGON_SIDES : usize"
+      },
+      {
+        "signature": "pub const MAX_TILING_DEPTH : usize"
+      },
+      {
+        "signature": "pub const MAX_TILING_POLYGONS : usize"
+      },
+      {
+        "signature": "pub const POINCARE_DISK_RADIUS_MAX : f64"
+      },
+      {
+        "signature": "pub enum HyperbolicModel"
+      },
+      {
+        "signature": "pub enum Su11HyperbolicError"
+      },
+      {
+        "signature": "pub use billiards :: BilliardParticle"
+      },
+      {
+        "signature": "pub use billiards :: BilliardWall"
+      },
+      {
+        "signature": "pub use billiards :: HyperbolicBilliardConfig"
+      },
+      {
+        "signature": "pub use billiards :: HyperbolicBilliardSystem"
+      },
+      {
+        "signature": "pub use billiards :: LyapunovSample"
+      },
+      {
+        "signature": "pub use billiards :: circle_inversion"
+      },
+      {
+        "signature": "pub use metrics :: GaussBonnetSummary"
+      },
+      {
+        "signature": "pub use metrics :: GeodesicArc"
+      },
+      {
+        "signature": "pub use metrics :: conformal_metric_factor"
+      },
+      {
+        "signature": "pub use metrics :: gauss_bonnet_triangle"
+      },
+      {
+        "signature": "pub use metrics :: gaussian_curvature"
+      },
+      {
+        "signature": "pub use metrics :: geodesic_interior_angle"
+      },
+      {
+        "signature": "pub use metrics :: intrinsic_gaussian_curvature"
+      },
+      {
+        "signature": "pub use metrics :: klein_distance"
+      },
+      {
+        "signature": "pub use metrics :: poincare_distance"
+      },
+      {
+        "signature": "pub use metrics :: regular_polygon_gauss_bonnet_area"
+      },
+      {
+        "signature": "pub use mobius :: Su11Matrix"
+      },
+      {
+        "signature": "pub use mobius :: clamp_to_disk"
+      },
+      {
+        "signature": "pub use mobius :: klein_to_poincare"
+      },
+      {
+        "signature": "pub use mobius :: poincare_to_klein"
+      },
+      {
+        "signature": "pub use mobius :: poincare_to_upper_half_plane"
+      },
+      {
+        "signature": "pub use mobius :: project_disk_point"
+      },
+      {
+        "signature": "pub use mobius :: unproject_disk_point"
+      },
+      {
+        "signature": "pub use mobius :: upper_half_plane_to_poincare"
+      },
+      {
+        "signature": "pub use tiling :: HyperbolicPolygon"
+      },
+      {
+        "signature": "pub use tiling :: HyperbolicTilingBuffer"
+      },
+      {
+        "signature": "pub use tiling :: is_hyperbolic_schlafli"
+      },
+      {
+        "signature": "pub use tiling :: regular_polygon_inradius"
+      },
+      {
+        "signature": "pub use tiling :: regular_polygon_poincare_radius"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/hyperbolic/tiling.rs": [
+      {
+        "signature": "impl HyperbolicPolygon { pub fn active_vertices (& self) -> & [Complex64] }"
+      },
+      {
+        "signature": "impl HyperbolicTilingBuffer { pub fn apply_pan (& mut self , _ : Complex64) -> Su11Matrix }"
+      },
+      {
+        "signature": "impl HyperbolicTilingBuffer { pub fn configure (& mut self , _ : usize , _ : usize , _ : usize ,) -> Result < usize , Su11HyperbolicError > }"
+      },
+      {
+        "signature": "impl HyperbolicTilingBuffer { pub fn params (& self) -> (usize , usize , usize) }"
+      },
+      {
+        "signature": "impl HyperbolicTilingBuffer { pub fn polygons (& self) -> & [HyperbolicPolygon] }"
+      },
+      {
+        "signature": "impl HyperbolicTilingBuffer { pub fn reset_view (& mut self) }"
+      },
+      {
+        "signature": "impl HyperbolicTilingBuffer { pub fn set_view_matrix (& mut self , _ : Su11Matrix) }"
+      },
+      {
+        "signature": "impl HyperbolicTilingBuffer { pub fn view_matrix (& self) -> Su11Matrix }"
+      },
+      {
+        "signature": "impl HyperbolicTilingBuffer { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub fn is_hyperbolic_schlafli (_ : usize , _ : usize) -> bool"
+      },
+      {
+        "signature": "pub fn regular_polygon_inradius (_ : usize , _ : usize) -> Result < f64 , Su11HyperbolicError >"
+      },
+      {
+        "signature": "pub fn regular_polygon_poincare_radius (_ : usize , _ : usize) -> Result < f64 , Su11HyperbolicError >"
+      },
+      {
+        "signature": "pub struct HyperbolicPolygon"
+      },
+      {
+        "signature": "pub struct HyperbolicTilingBuffer"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/mean_curvature_flow.rs": [
+      {
+        "signature": "impl DiscreteSurface { pub fn mean_curvature_vector (& self , _ : usize , _ : usize) -> Vector3 < f64 > }"
+      },
+      {
+        "signature": "impl DiscreteSurface { pub fn new (_ : Vec < Vec < Point3 < f64 > > > , _ : bool , _ : bool) -> Self }"
+      },
+      {
+        "signature": "impl MeanCurvatureFlow { pub fn new (_ : DiscreteSurface) -> Self }"
+      },
+      {
+        "signature": "impl MeanCurvatureFlow { pub fn step (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "pub struct DiscreteSurface"
+      },
+      {
+        "signature": "pub struct MeanCurvatureFlow"
+      },
+      {
+        "signature": "pub use super :: buckled_flow :: BuckledSurfaceFlow"
+      },
+      {
+        "signature": "pub use super :: buckled_flow :: SurfaceTopology"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/mod.rs": [
+      {
+        "signature": "pub use cortical_mesh :: Surface"
+      },
+      {
+        "signature": "pub use cortical_mesh :: mean_vertex_height"
+      },
+      {
+        "signature": "pub use cotangent_mesh :: CotangentLaplacian"
+      },
+      {
+        "signature": "pub use thickness :: FlatSpatialGrid"
+      },
+      {
+        "signature": "pub use thickness :: SpatialGrid"
+      },
+      {
+        "signature": "pub use thickness :: ThicknessWorkspace"
+      },
+      {
+        "signature": "pub use thickness :: cortical_thickness"
+      },
+      {
+        "signature": "pub use thickness :: cortical_thickness_batch"
+      },
+      {
+        "signature": "pub use thickness :: cortical_thickness_batch_into"
+      },
+      {
+        "signature": "pub use thickness :: cortical_thickness_indexed"
+      },
+      {
+        "signature": "pub use thickness :: cortical_thickness_into"
+      },
+      {
+        "signature": "pub use thickness :: cortical_thickness_map"
+      },
+      {
+        "signature": "pub use thickness :: cortical_thickness_map_into"
+      },
+      {
+        "signature": "pub use thickness :: cortical_thickness_mesh"
+      },
+      {
+        "signature": "pub use thickness :: cortical_thickness_with_grid"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/operators.rs": [
+      {
+        "signature": "pub fn laplace_beltrami < S , F > (_ : & S , _ : f64 , _ : f64 , _ : & F) -> f64 where S : ParametricSurface , F : Fn (f64 , f64) -> f64 ,"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/surface.rs": [
+      {
+        "signature": "impl CompiledHeightfieldSurface { pub const fn compiled (& self) -> & CompiledExpr }"
+      },
+      {
+        "signature": "impl CompiledHeightfieldSurface { pub fn new (_ : CompiledExpr , _ : & [f64]) -> Self }"
+      },
+      {
+        "signature": "impl CompiledParametricSurface { pub fn new (_ : CompiledExpr , _ : CompiledExpr , _ : CompiledExpr , _ : & [f64] ,) -> Self }"
+      },
+      {
+        "signature": "pub const MAX_SURFACE_PARAMS : usize"
+      },
+      {
+        "signature": "pub struct CompiledHeightfieldSurface"
+      },
+      {
+        "signature": "pub struct CompiledParametricSurface"
+      },
+      {
+        "signature": "pub struct KleinBottle"
+      },
+      {
+        "signature": "pub struct Sphere"
+      },
+      {
+        "signature": "pub struct Torus"
+      },
+      {
+        "signature": "pub trait ParametricSurface"
+      },
+      {
+        "signature": "pub trait ParametricSurface { fn partial_u (& self , _ : f64 , _ : f64) -> Vector3 < f64 > }"
+      },
+      {
+        "signature": "pub trait ParametricSurface { fn partial_v (& self , _ : f64 , _ : f64) -> Vector3 < f64 > }"
+      },
+      {
+        "signature": "pub trait ParametricSurface { fn position (& self , _ : f64 , _ : f64) -> Point3 < f64 > }"
+      },
+      {
+        "signature": "pub trait SurfaceAnalysis"
+      },
+      {
+        "signature": "pub trait SurfaceAnalysis { fn area_element (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait SurfaceAnalysis { fn first_fundamental_form (& self , _ : f64 , _ : f64) -> (f64 , f64 , f64) }"
+      },
+      {
+        "signature": "pub trait SurfaceAnalysis { fn gaussian_curvature (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait SurfaceAnalysis { fn mean_curvature (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait SurfaceAnalysis { fn metric_tensor_inverse (& self , _ : f64 , _ : f64) -> (f64 , Matrix2 < f64 >) }"
+      },
+      {
+        "signature": "pub trait SurfaceAnalysis { fn second_fundamental_form (& self , _ : f64 , _ : f64) -> (f64 , f64 , f64) }"
+      },
+      {
+        "signature": "pub trait SurfaceAnalysis { fn unit_normal (& self , _ : f64 , _ : f64) -> Vector3 < f64 > }"
+      }
+    ],
+    "pure_math:src/pure_math/differential_geometry/thickness.rs": [
+      {
+        "signature": "pub use oxidize_core :: mesh :: FlatSpatialGrid"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: SpatialGrid"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: ThicknessWorkspace"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: cortical_thickness"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: cortical_thickness_batch"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: cortical_thickness_batch_into"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: cortical_thickness_indexed"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: cortical_thickness_into"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: cortical_thickness_map"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: cortical_thickness_map_into"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: cortical_thickness_mesh"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: cortical_thickness_with_grid"
+      }
+    ]
+  }
+}

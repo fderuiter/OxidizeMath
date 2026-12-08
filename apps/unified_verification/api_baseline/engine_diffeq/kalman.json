@@ -1,0 +1,64 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_diffeq:src/kalman.rs": [
+      {
+        "signature": "impl < T : RealField + Copy , M : KalmanSystem < T > > KalmanFilter < T , M > { pub fn builder (_ : M , _ : T) -> KalmanFilterBuilder < T , M > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy , M : KalmanSystem < T > > KalmanFilter < T , M > { pub fn predict (& mut self) }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy , M : KalmanSystem < T > > KalmanFilter < T , M > { pub fn update (& mut self , _ : & DVector < T >) -> Result < () , KalmanError > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy , M : KalmanSystem < T > > KalmanFilterBuilder < T , M > { pub fn build (self) -> Result < KalmanFilter < T , M > , KalmanError > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy , M : KalmanSystem < T > > KalmanFilterBuilder < T , M > { pub fn initial_covariance (self , _ : DMatrix < T >) -> Self }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy , M : KalmanSystem < T > > KalmanFilterBuilder < T , M > { pub fn initial_state (self , _ : DVector < T >) -> Self }"
+      },
+      {
+        "signature": "pub struct KalmanFilter < T : RealField + Copy , M : KalmanSystem < T > >"
+      },
+      {
+        "signature": "pub struct KalmanFilterBuilder < T : RealField + Copy , M : KalmanSystem < T > >"
+      },
+      {
+        "signature": "pub trait KalmanModel < T : RealField + Copy >"
+      },
+      {
+        "signature": "pub trait KalmanModel < T : RealField + Copy > { fn measurement_matrix (& self) -> DMatrix < T > }"
+      },
+      {
+        "signature": "pub trait KalmanModel < T : RealField + Copy > { fn measurement_noise (& self) -> DMatrix < T > }"
+      },
+      {
+        "signature": "pub trait KalmanModel < T : RealField + Copy > { fn process_noise (& self , _ : T) -> DMatrix < T > }"
+      },
+      {
+        "signature": "pub trait KalmanModel < T : RealField + Copy > { fn transition_matrix (& self , _ : T) -> DMatrix < T > }"
+      },
+      {
+        "signature": "pub trait KalmanSystem < T : RealField + Copy >"
+      },
+      {
+        "signature": "pub trait KalmanSystem < T : RealField + Copy > { fn measurement_noise (& self) -> DMatrix < T > }"
+      },
+      {
+        "signature": "pub trait KalmanSystem < T : RealField + Copy > { fn predict_measurement (& self , _ : & DVector < T >) -> (DVector < T > , DMatrix < T >) }"
+      },
+      {
+        "signature": "pub trait KalmanSystem < T : RealField + Copy > { fn predict_state (& self , _ : & DVector < T > , _ : T) -> (DVector < T > , DMatrix < T >) }"
+      },
+      {
+        "signature": "pub trait KalmanSystem < T : RealField + Copy > { fn process_noise (& self , _ : T) -> DMatrix < T > }"
+      },
+      {
+        "signature": "pub use crate :: fast_cv :: FastCvKalman"
+      }
+    ]
+  }
+}

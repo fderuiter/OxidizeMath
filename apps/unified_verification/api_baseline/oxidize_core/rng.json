@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidize_core:src/rng.rs": [
+      {
+        "signature": "pub use math_rng :: *"
+      }
+    ]
+  }
+}

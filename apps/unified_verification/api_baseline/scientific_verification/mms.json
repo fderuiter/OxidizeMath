@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "entries": {
+    "scientific_verification:src/mms.rs": [
+      {
+        "signature": "impl SolverCertificate { pub fn evaluate (_ : & 'static str , _ : & 'static str , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Self }"
+      },
+      {
+        "signature": "pub fn max_abs_error (_ : & [f64] , _ : & [f64]) -> f64"
+      },
+      {
+        "signature": "pub fn ols_convergence_order (_ : & [f64] , _ : & [f64]) -> f64"
+      },
+      {
+        "signature": "pub fn rms_error (_ : & [f64] , _ : & [f64]) -> f64"
+      },
+      {
+        "signature": "pub struct SolverCertificate"
+      }
+    ]
+  }
+}

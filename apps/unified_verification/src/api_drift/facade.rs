@@ -1,8 +1,10 @@
 use super::ApiItem;
-use super::traversal::{UseTarget, flatten_use_tree};
+use super::traversal::{
+    UseTarget, child_module_dir_for_file, flatten_use_tree, has_cfg_test, resolve_child_mod_file,
+};
 use oxidize_core::traceability::AstCache;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use syn::visit::Visit;
 
 #[path = "facade_context.rs"]
@@ -110,6 +112,86 @@ fn parse_exported_idents_in_file(path: &Path, cache: &mut AstCache) -> BTreeSet<
     out
 }
 
+fn collect_pub_use_crates_in_items(
+    items: &[syn::Item],
+    module_dir: &Path,
+    pub_use_crates: &mut BTreeSet<String>,
+    child_files: &mut Vec<PathBuf>,
+) {
+    for item in items {
+        match item {
+            syn::Item::Use(u)
+                if matches!(u.vis, syn::Visibility::Public(_)) && !has_cfg_test(&u.attrs) =>
+            {
+                for leaf in flatten_use_tree(&u.tree) {
+                    let root_seg = leaf
+                        .prefix
+                        .first()
+                        .map(String::as_str)
+                        .or(match &leaf.target {
+                            UseTarget::Name(n) => Some(n.as_str()),
+                            UseTarget::Rename { ident, .. } => Some(ident.as_str()),
+                            UseTarget::Glob => None,
+                        });
+                    if let Some(seg) = root_seg
+                        && !matches!(seg, "crate" | "self" | "super")
+                    {
+                        pub_use_crates.insert(seg.to_string());
+                    }
+                }
+            }
+            syn::Item::Mod(m)
+                if matches!(m.vis, syn::Visibility::Public(_)) && !has_cfg_test(&m.attrs) =>
+            {
+                if let Some((_, inline_items)) = &m.content {
+                    let sub_dir = module_dir.join(m.ident.to_string());
+                    collect_pub_use_crates_in_items(
+                        inline_items,
+                        &sub_dir,
+                        pub_use_crates,
+                        child_files,
+                    );
+                } else if let Some(child_path) =
+                    resolve_child_mod_file(module_dir, &m.ident.to_string(), &m.attrs)
+                {
+                    child_files.push(child_path);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn collect_facade_pub_use_crates(
+    workspace_root: &Path,
+    facade_dir: &str,
+    cache: &mut AstCache,
+) -> BTreeSet<String> {
+    let mut pub_use_crates = BTreeSet::new();
+    let mut visited = BTreeSet::new();
+    let mut worklist = vec![workspace_root.join(facade_dir).join("src/lib.rs")];
+    while let Some(file_path) = worklist.pop() {
+        if !visited.insert(file_path.clone()) {
+            continue;
+        }
+        let mod_dir = child_module_dir_for_file(&file_path);
+        let mut child_files = Vec::new();
+        if let Some(ast) = cache
+            .get_or_load_fs(&file_path)
+            .and_then(|e| e.ast.as_ref())
+        {
+            collect_pub_use_crates_in_items(
+                &ast.items,
+                &mod_dir,
+                &mut pub_use_crates,
+                &mut child_files,
+            );
+        }
+        worklist.extend(child_files);
+    }
+    pub_use_crates
+}
+
 fn check_root_facade_modules(
     ctx: &FacadeContext,
     workspace_root: &Path,
@@ -133,10 +215,25 @@ fn check_root_facade_modules(
         }
     }
     if ctx.has_manifest {
-        for engine_pkg in &ctx.tier2_engine_pkgs {
-            if !root_exports.contains(engine_pkg) {
+        let pub_use_crates = collect_facade_pub_use_crates(workspace_root, &ctx.facade_dir, cache);
+        for foundation_pkg in &ctx.foundation_pkgs {
+            if !root_exports.contains(foundation_pkg) || !pub_use_crates.contains(foundation_pkg) {
                 violations.push(format!(
-                    "Facade re-export gap: `{facade_lib_rel}` must publicly re-export `{engine_pkg}`"
+                    "Facade re-export gap: `{facade_lib_rel}` must publicly re-export foundation crate `{foundation_pkg}` via `pub use`"
+                ));
+            }
+        }
+        for engine_pkg in &ctx.engine_pkgs {
+            if !root_exports.contains(engine_pkg) || !pub_use_crates.contains(engine_pkg) {
+                violations.push(format!(
+                    "Facade re-export gap: `{facade_lib_rel}` must publicly re-export engine crate `{engine_pkg}` via `pub use`"
+                ));
+            }
+        }
+        for (domain_pkg, mod_name) in &ctx.domain_facade_mods {
+            if !root_exports.contains(mod_name) || !pub_use_crates.contains(domain_pkg) {
+                violations.push(format!(
+                    "Facade re-export gap: `{facade_lib_rel}` must expose domain crate `{domain_pkg}` (`{mod_name}`) via `pub use`"
                 ));
             }
         }

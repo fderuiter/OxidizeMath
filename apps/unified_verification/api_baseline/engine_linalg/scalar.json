@@ -1,0 +1,46 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_linalg:src/scalar.rs": [
+      {
+        "signature": "pub use math_scalars :: Complex"
+      },
+      {
+        "signature": "pub use math_scalars :: Complex32"
+      },
+      {
+        "signature": "pub use math_scalars :: Complex64"
+      },
+      {
+        "signature": "pub use math_scalars :: ComplexField"
+      },
+      {
+        "signature": "pub use math_scalars :: Field"
+      },
+      {
+        "signature": "pub use math_scalars :: RealField"
+      },
+      {
+        "signature": "pub use math_scalars :: RealField as Scalar"
+      },
+      {
+        "signature": "pub use math_scalars :: RefOps"
+      },
+      {
+        "signature": "pub use math_scalars :: Ring"
+      },
+      {
+        "signature": "pub use math_scalars :: hypot_f32"
+      },
+      {
+        "signature": "pub use math_scalars :: hypot_f64"
+      },
+      {
+        "signature": "pub use math_scalars :: sqrt_f32"
+      },
+      {
+        "signature": "pub use math_scalars :: sqrt_f64"
+      }
+    ]
+  }
+}

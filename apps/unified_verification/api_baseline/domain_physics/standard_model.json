@@ -1,0 +1,42 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_physics:src/physics/standard_model/flavor.rs": [
+      {
+        "signature": "pub fn construct_ckm (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Matrix3 < Complex < f64 > >"
+      }
+    ],
+    "domain_physics:src/physics/standard_model/gauge.rs": [
+      {
+        "signature": "impl GaugeCouplings { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl GaugeCouplings { pub fn weak_mixing_angle (& self) -> (f64 , f64) }"
+      },
+      {
+        "signature": "pub struct GaugeCouplings"
+      }
+    ],
+    "domain_physics:src/physics/standard_model/higgs.rs": [
+      {
+        "signature": "impl HiggsPotential { pub fn vev (& self) -> Result < f64 , StandardModelError > }"
+      },
+      {
+        "signature": "pub fn boson_masses (_ : f64 , _ : & GaugeCouplings) -> (f64 , f64)"
+      },
+      {
+        "signature": "pub struct HiggsPotential"
+      }
+    ],
+    "domain_physics:src/physics/standard_model/neutrinos.rs": [
+      {
+        "signature": "pub fn oscillation_prob (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/standard_model/qcd.rs": [
+      {
+        "signature": "pub fn running_coupling (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , StandardModelError >"
+      }
+    ]
+  }
+}

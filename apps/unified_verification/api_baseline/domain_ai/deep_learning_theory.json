@@ -1,0 +1,126 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_ai:src/ai/deep_learning_theory/calculus.rs": [
+      {
+        "signature": "pub fn activation_backward < F > (_ : & Vector , _ : & Vector , _ : F) -> Vector where F : Fn (& Vector) -> Vector ,"
+      },
+      {
+        "signature": "pub fn gelu (_ : & Vector) -> Vector"
+      },
+      {
+        "signature": "pub fn gelu_prime (_ : & Vector) -> Vector"
+      },
+      {
+        "signature": "pub fn linear_backward (_ : & Vector , _ : & Vector , _ : & Matrix) -> (Vector , Matrix , Vector)"
+      },
+      {
+        "signature": "pub fn relu (_ : & Vector) -> Vector"
+      },
+      {
+        "signature": "pub fn relu_prime (_ : & Vector) -> Vector"
+      },
+      {
+        "signature": "pub fn sigmoid (_ : & Vector) -> Vector"
+      },
+      {
+        "signature": "pub fn sigmoid_prime (_ : & Vector) -> Vector"
+      },
+      {
+        "signature": "pub fn tanh (_ : & Vector) -> Vector"
+      },
+      {
+        "signature": "pub fn tanh_prime (_ : & Vector) -> Vector"
+      }
+    ],
+    "domain_ai:src/ai/deep_learning_theory/cycle.rs": [
+      {
+        "signature": "impl < M : Trainable < f64 > > TrainingLoop < M > { pub fn new_with_model (_ : M , _ : Box < dyn Optimizer < f64 > >) -> Self }"
+      },
+      {
+        "signature": "impl < M : Trainable < f64 > > TrainingLoop < M > { pub fn predict (& self , _ : & Vector) -> Vector }"
+      },
+      {
+        "signature": "impl < M : Trainable < f64 > > TrainingLoop < M > { pub fn train_step (& mut self , _ : & Vector , _ : & Vector ,) -> Result < f64 , crate :: ai :: optimization :: OptimizationError > }"
+      },
+      {
+        "signature": "impl TrainingLoop < TwoLayerMLP > { pub fn new (_ : usize , _ : usize , _ : usize , _ : Box < dyn Optimizer < f64 > > ,) -> Self }"
+      },
+      {
+        "signature": "pub struct TrainingLoop < M : Trainable < f64 > = TwoLayerMLP >"
+      }
+    ],
+    "domain_ai:src/ai/deep_learning_theory/linear_algebra.rs": [
+      {
+        "signature": "impl DenseLayer { pub fn forward (& self , _ : & Vector) -> Vector }"
+      },
+      {
+        "signature": "impl DenseLayer { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl DenseLayer { pub fn new_on_stream (_ : usize , _ : usize , _ : u64) -> Self }"
+      },
+      {
+        "signature": "impl DenseLayer { pub fn new_with_rng < R : rand :: Rng + ? Sized > (_ : usize , _ : usize , _ : & mut R ,) -> Self }"
+      },
+      {
+        "signature": "impl DenseLayer { pub fn new_with_xavier_rng < R : rand :: Rng + ? Sized > (_ : usize , _ : usize , _ : & mut R ,) -> Self }"
+      },
+      {
+        "signature": "pub fn dot_product (_ : & Vector , _ : & Vector) -> Scalar"
+      },
+      {
+        "signature": "pub fn linear_transformation (_ : & Vector , _ : & Matrix , _ : & Vector) -> Vector"
+      },
+      {
+        "signature": "pub struct DenseLayer"
+      },
+      {
+        "signature": "pub type Matrix = DMatrix < f64 >"
+      },
+      {
+        "signature": "pub type Scalar = f64"
+      },
+      {
+        "signature": "pub type Vector = DVector < f64 >"
+      }
+    ],
+    "domain_ai:src/ai/deep_learning_theory/model.rs": [
+      {
+        "signature": "impl TwoLayerMLP { pub fn compute_tape_gradients_into < W : SolverWorkspace + ? Sized > (& self , _ : & [f64] , _ : & [f64] , _ : & mut W , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , SymbolicError > }"
+      },
+      {
+        "signature": "impl TwoLayerMLP { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl TwoLayerMLP { pub fn new_with_rng < R : rand :: Rng + ? Sized > (_ : usize , _ : usize , _ : usize , _ : & mut R ,) -> Self }"
+      },
+      {
+        "signature": "impl TwoLayerMLP { pub fn new_xavier (_ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl TwoLayerMLP { pub fn tape_capacity (& self) -> TapeCapacity }"
+      },
+      {
+        "signature": "pub fn record_two_layer_mlp_on_tape < 'a , T : RealField > (_ : & mut ReverseTape < 'a , T > , _ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : usize , _ : usize , _ : usize ,) -> Result < TwoLayerMlpTapeHandles , SymbolicError >"
+      },
+      {
+        "signature": "pub struct TwoLayerMLP"
+      },
+      {
+        "signature": "pub struct TwoLayerMlpTapeHandles"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: Trainable"
+      }
+    ],
+    "domain_ai:src/ai/deep_learning_theory/probability.rs": [
+      {
+        "signature": "pub fn mle_explanation () -> & 'static str"
+      },
+      {
+        "signature": "pub fn softmax (_ : & Vector) -> Vector"
+      }
+    ]
+  }
+}

@@ -1,0 +1,381 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_rng:src/qmc/error.rs": [
+      {
+        "signature": "impl QmcError { pub const fn code (& self) -> & 'static str }"
+      },
+      {
+        "signature": "impl QmcError { pub const fn error_type (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum QmcError"
+      }
+    ],
+    "math_rng:src/qmc/faure_data.rs": [
+      {
+        "signature": "pub const MAX_HALTON_DIM : usize"
+      },
+      {
+        "signature": "pub fn faure_owen_permute (_ : usize , _ : u32 , _ : u32 , _ : u64 , _ : u32 , _ : Option < u64 > ,) -> u32"
+      },
+      {
+        "signature": "pub fn faure_permute (_ : usize , _ : u32) -> u32"
+      },
+      {
+        "signature": "pub fn faure_static_bytes () -> usize"
+      },
+      {
+        "signature": "pub static FIRST_64_PRIMES : [u32 ; MAX_HALTON_DIM]"
+      }
+    ],
+    "math_rng:src/qmc/halton.rs": [
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub const fn current_index (& self) -> u64 }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub const fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub const fn raw_unpermuted (self) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub const fn unscrambled (self) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub const fn with_scramble_seed (self , _ : Option < u64 >) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub fn apply_cranley_patterson_shift < R : RngCore + ? Sized > (& mut self , _ : & mut R) }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub fn from_parts (_ : usize , _ : u64 , _ : & 'a mut [f64] ,) -> Result < Self , QmcError > }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub fn new (_ : usize , _ : & 'a mut [f64]) -> Result < Self , QmcError > }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub fn next_point < T : RngScalar > (& mut self , _ : & mut [T]) -> Result < () , QmcError > }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub fn point_at < T : RngScalar > (& self , _ : u64 , _ : & mut [T]) -> Result < () , QmcError > }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub fn reset_index (& mut self) }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub fn seek (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl < 'a > HaltonView < 'a > { pub fn set_scramble_seed (& mut self , _ : Option < u64 >) }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub const fn current_index (& self) -> u64 }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub const fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub const fn raw_unpermuted (self) -> Self }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub const fn unscrambled (self) -> Self }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub const fn with_scramble_seed (self , _ : Option < u64 >) -> Self }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn apply_cranley_patterson_shift < R : RngCore + ? Sized > (& mut self , _ : & mut R) }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn new (_ : usize) -> Result < Self , QmcError > }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn next_point < T : RngScalar > (& mut self , _ : & mut [T]) -> Result < () , QmcError > }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn point_at < T : RngScalar > (& self , _ : u64 , _ : & mut [T]) -> Result < () , QmcError > }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn reset_index (& mut self) }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn seek (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn set_scramble_seed (& mut self , _ : Option < u64 >) }"
+      },
+      {
+        "signature": "pub fn radical_inverse (_ : u64 , _ : u32) -> Result < f64 , QmcError >"
+      },
+      {
+        "signature": "pub struct HaltonSequence"
+      },
+      {
+        "signature": "pub struct HaltonView < 'a >"
+      }
+    ],
+    "math_rng:src/qmc/mod.rs": [
+      {
+        "signature": "pub const MAX_QMC_DIM : usize"
+      },
+      {
+        "signature": "pub fn total_qmc_static_table_bytes () -> usize"
+      },
+      {
+        "signature": "pub use error :: QmcError"
+      },
+      {
+        "signature": "pub use faure_data :: FIRST_64_PRIMES"
+      },
+      {
+        "signature": "pub use faure_data :: MAX_HALTON_DIM"
+      },
+      {
+        "signature": "pub use faure_data :: faure_permute"
+      },
+      {
+        "signature": "pub use faure_data :: faure_static_bytes"
+      },
+      {
+        "signature": "pub use halton :: HaltonSequence"
+      },
+      {
+        "signature": "pub use halton :: HaltonView"
+      },
+      {
+        "signature": "pub use halton :: radical_inverse"
+      },
+      {
+        "signature": "pub use niederreiter :: NiederreiterSequence"
+      },
+      {
+        "signature": "pub use niederreiter :: NiederreiterView"
+      },
+      {
+        "signature": "pub use niederreiter_data :: MAX_NIEDERREITER_DIM"
+      },
+      {
+        "signature": "pub use niederreiter_data :: NIEDERREITER_BITS"
+      },
+      {
+        "signature": "pub use niederreiter_data :: niederreiter_generator_53"
+      },
+      {
+        "signature": "pub use niederreiter_data :: niederreiter_static_bytes"
+      },
+      {
+        "signature": "pub use sobol :: SobolSequence"
+      },
+      {
+        "signature": "pub use sobol :: SobolView"
+      },
+      {
+        "signature": "pub use sobol_data :: MAX_SOBOL_DIM"
+      },
+      {
+        "signature": "pub use sobol_data :: SOBOL_BITS"
+      },
+      {
+        "signature": "pub use sobol_data :: sobol_direction_53"
+      },
+      {
+        "signature": "pub use sobol_data :: sobol_static_bytes"
+      }
+    ],
+    "math_rng:src/qmc/niederreiter.rs": [
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub const fn current_index (& self) -> u64 }"
+      },
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub const fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub const fn scrambled (self) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub const fn with_scramble_seed (self , _ : Option < u64 >) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub fn apply_cranley_patterson_shift < R : RngCore + ? Sized > (& mut self , _ : & mut R) }"
+      },
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub fn from_parts (_ : usize , _ : u64 , _ : & 'a mut [u64] , _ : & 'a mut [f64] ,) -> Result < Self , QmcError > }"
+      },
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub fn new (_ : usize , _ : & 'a mut [u64] , _ : & 'a mut [f64] ,) -> Result < Self , QmcError > }"
+      },
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub fn next_point < T : RngScalar > (& mut self , _ : & mut [T]) -> Result < () , QmcError > }"
+      },
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub fn point_at < T : RngScalar > (& self , _ : u64 , _ : & mut [T]) -> Result < () , QmcError > }"
+      },
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub fn reset_index (& mut self) }"
+      },
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub fn seek (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl < 'a > NiederreiterView < 'a > { pub fn set_scramble_seed (& mut self , _ : Option < u64 >) }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub const fn current_index (& self) -> u64 }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub const fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub const fn scrambled (self) -> Self }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub const fn with_scramble_seed (self , _ : Option < u64 >) -> Self }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn apply_cranley_patterson_shift < R : RngCore + ? Sized > (& mut self , _ : & mut R) }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn new (_ : usize) -> Result < Self , QmcError > }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn next_point < T : RngScalar > (& mut self , _ : & mut [T]) -> Result < () , QmcError > }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn point_at < T : RngScalar > (& self , _ : u64 , _ : & mut [T]) -> Result < () , QmcError > }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn reset_index (& mut self) }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn seek (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn set_scramble_seed (& mut self , _ : Option < u64 >) }"
+      },
+      {
+        "signature": "pub struct NiederreiterSequence"
+      },
+      {
+        "signature": "pub struct NiederreiterView < 'a >"
+      }
+    ],
+    "math_rng:src/qmc/niederreiter_data.rs": [
+      {
+        "signature": "pub const MAX_NIEDERREITER_DIM : usize"
+      },
+      {
+        "signature": "pub const NIEDERREITER_BITS : usize"
+      },
+      {
+        "signature": "pub fn niederreiter_generator_53 (_ : usize , _ : usize) -> u64"
+      },
+      {
+        "signature": "pub fn niederreiter_static_bytes () -> usize"
+      }
+    ],
+    "math_rng:src/qmc/sobol.rs": [
+      {
+        "signature": "impl < 'a > SobolView < 'a > { pub const fn current_index (& self) -> u64 }"
+      },
+      {
+        "signature": "impl < 'a > SobolView < 'a > { pub const fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > SobolView < 'a > { pub const fn with_scramble_seed (self , _ : Option < u64 >) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > SobolView < 'a > { pub fn apply_cranley_patterson_shift < R : RngCore + ? Sized > (& mut self , _ : & mut R) }"
+      },
+      {
+        "signature": "impl < 'a > SobolView < 'a > { pub fn from_parts (_ : usize , _ : u64 , _ : & 'a mut [u64] , _ : & 'a mut [f64] ,) -> Result < Self , QmcError > }"
+      },
+      {
+        "signature": "impl < 'a > SobolView < 'a > { pub fn new (_ : usize , _ : & 'a mut [u64] , _ : & 'a mut [f64] ,) -> Result < Self , QmcError > }"
+      },
+      {
+        "signature": "impl < 'a > SobolView < 'a > { pub fn next_point < T : RngScalar > (& mut self , _ : & mut [T]) -> Result < () , QmcError > }"
+      },
+      {
+        "signature": "impl < 'a > SobolView < 'a > { pub fn point_at < T : RngScalar > (& self , _ : u64 , _ : & mut [T]) -> Result < () , QmcError > }"
+      },
+      {
+        "signature": "impl < 'a > SobolView < 'a > { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl < 'a > SobolView < 'a > { pub fn reset_index (& mut self) }"
+      },
+      {
+        "signature": "impl < 'a > SobolView < 'a > { pub fn seek (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl < 'a > SobolView < 'a > { pub fn set_scramble_seed (& mut self , _ : Option < u64 >) }"
+      },
+      {
+        "signature": "impl SobolSequence { pub const fn current_index (& self) -> u64 }"
+      },
+      {
+        "signature": "impl SobolSequence { pub const fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl SobolSequence { pub const fn with_scramble_seed (self , _ : Option < u64 >) -> Self }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn apply_cranley_patterson_shift < R : RngCore + ? Sized > (& mut self , _ : & mut R) }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn new (_ : usize) -> Result < Self , QmcError > }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn next_point < T : RngScalar > (& mut self , _ : & mut [T]) -> Result < () , QmcError > }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn point_at < T : RngScalar > (& self , _ : u64 , _ : & mut [T]) -> Result < () , QmcError > }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn reset_index (& mut self) }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn seek (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn set_scramble_seed (& mut self , _ : Option < u64 >) }"
+      },
+      {
+        "signature": "pub struct SobolSequence"
+      },
+      {
+        "signature": "pub struct SobolView < 'a >"
+      }
+    ],
+    "math_rng:src/qmc/sobol_data.rs": [
+      {
+        "signature": "pub const MAX_SOBOL_DIM : usize"
+      },
+      {
+        "signature": "pub const SOBOL_BITS : usize"
+      },
+      {
+        "signature": "pub fn sobol_direction_53 (_ : usize , _ : usize) -> u64"
+      },
+      {
+        "signature": "pub fn sobol_static_bytes () -> usize"
+      }
+    ]
+  }
+}

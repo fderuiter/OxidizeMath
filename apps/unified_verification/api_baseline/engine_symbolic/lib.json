@@ -1,0 +1,148 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_symbolic:src/lib.rs": [
+      {
+        "signature": "pub use dag :: ArenaDag"
+      },
+      {
+        "signature": "pub use dag :: DagFunc1"
+      },
+      {
+        "signature": "pub use dag :: DagFunc2"
+      },
+      {
+        "signature": "pub use dag :: DagOp"
+      },
+      {
+        "signature": "pub use dag :: MAX_DAG_DEPTH"
+      },
+      {
+        "signature": "pub use dag :: NodeId"
+      },
+      {
+        "signature": "pub use dag :: compile_derivative_with_vars"
+      },
+      {
+        "signature": "pub use dag :: compile_simplified"
+      },
+      {
+        "signature": "pub use dag :: compile_simplified_with_vars"
+      },
+      {
+        "signature": "pub use dag :: dag_workspace_bytes"
+      },
+      {
+        "signature": "pub use dag :: differentiate_expr"
+      },
+      {
+        "signature": "pub use dag :: simplify_expr"
+      },
+      {
+        "signature": "pub use error :: SymbolicError"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaCheckpoint"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaError"
+      },
+      {
+        "signature": "pub use math_memory :: ByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: ByteCursor"
+      },
+      {
+        "signature": "pub use math_memory :: OwnedByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: SolverWorkspace"
+      },
+      {
+        "signature": "pub use math_scalars :: ComplexField"
+      },
+      {
+        "signature": "pub use math_scalars :: RealField"
+      },
+      {
+        "signature": "pub use math_scalars :: Scalar"
+      },
+      {
+        "signature": "pub use poly :: RootInterval"
+      },
+      {
+        "signature": "pub use poly :: SquareFreeFactor"
+      },
+      {
+        "signature": "pub use poly :: isolate_real_roots_into"
+      },
+      {
+        "signature": "pub use poly :: poly_degree"
+      },
+      {
+        "signature": "pub use poly :: poly_derivative_into"
+      },
+      {
+        "signature": "pub use poly :: poly_discriminant"
+      },
+      {
+        "signature": "pub use poly :: poly_div_rem_into"
+      },
+      {
+        "signature": "pub use poly :: poly_effective_len"
+      },
+      {
+        "signature": "pub use poly :: poly_eval_horner"
+      },
+      {
+        "signature": "pub use poly :: poly_extended_gcd_into"
+      },
+      {
+        "signature": "pub use poly :: poly_gcd_into"
+      },
+      {
+        "signature": "pub use poly :: poly_gcd_workspace_bytes"
+      },
+      {
+        "signature": "pub use poly :: poly_make_monic"
+      },
+      {
+        "signature": "pub use poly :: poly_max_norm"
+      },
+      {
+        "signature": "pub use poly :: poly_resultant"
+      },
+      {
+        "signature": "pub use poly :: resultant_workspace_bytes"
+      },
+      {
+        "signature": "pub use poly :: sturm_root_count"
+      },
+      {
+        "signature": "pub use poly :: sturm_workspace_bytes"
+      },
+      {
+        "signature": "pub use poly :: yun_square_free_into"
+      },
+      {
+        "signature": "pub use poly :: yun_workspace_bytes"
+      },
+      {
+        "signature": "pub use tape :: ReverseTape"
+      },
+      {
+        "signature": "pub use tape :: TapeCapacity"
+      },
+      {
+        "signature": "pub use tape :: TapeSlice"
+      },
+      {
+        "signature": "pub use tape :: TapeVar"
+      },
+      {
+        "signature": "pub use tape :: tape_workspace_bytes"
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_or:src/or/mod.rs": [
+      {
+        "signature": "impl OrScratch { pub const fn byte_capacity (& self) -> usize }"
+      },
+      {
+        "signature": "impl OrScratch { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl OrScratch { pub fn as_arena (& mut self) -> ByteArena < '_ > }"
+      },
+      {
+        "signature": "impl OrScratch { pub fn cursor (& mut self) -> ByteCursor < '_ > }"
+      },
+      {
+        "signature": "impl OrScratch { pub fn ensure_capacity (& mut self , _ : usize) -> Result < () , ArenaError > }"
+      },
+      {
+        "signature": "impl OrScratch { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl OrScratch { pub fn try_with_capacity (_ : usize) -> Result < Self , ArenaError > }"
+      },
+      {
+        "signature": "impl OrScratch { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct OrScratch"
+      },
+      {
+        "signature": "pub use crate :: error"
+      }
+    ]
+  }
+}

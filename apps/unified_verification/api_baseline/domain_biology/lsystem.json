@@ -1,0 +1,184 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_biology:src/biology/lsystem/grammar.rs": [
+      {
+        "signature": "impl ExpansionToken { pub fn d0l (_ : u8) -> Self }"
+      },
+      {
+        "signature": "impl ExpansionToken { pub fn parametric (_ : u8 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl LSystemEngine { pub fn bounds (& self) -> TurtleBounds }"
+      },
+      {
+        "signature": "impl LSystemEngine { pub fn derive_bounded (& mut self , _ : usize) -> Result < usize , BotanicalError > }"
+      },
+      {
+        "signature": "impl LSystemEngine { pub fn generation (& self) -> usize }"
+      },
+      {
+        "signature": "impl LSystemEngine { pub fn grammar (& self) -> & LSystemGrammar }"
+      },
+      {
+        "signature": "impl LSystemEngine { pub fn new (_ : LSystemGrammar , _ : TurtleConfig , _ : usize ,) -> Result < Self , BotanicalError > }"
+      },
+      {
+        "signature": "impl LSystemEngine { pub fn params (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl LSystemEngine { pub fn reconfigure (& mut self , _ : LSystemGrammar , _ : TurtleConfig ,) -> Result < () , BotanicalError > }"
+      },
+      {
+        "signature": "impl LSystemEngine { pub fn reset_to_axiom (& mut self) -> Result < () , BotanicalError > }"
+      },
+      {
+        "signature": "impl LSystemEngine { pub fn segments (& self) -> & [TurtleSegment] }"
+      },
+      {
+        "signature": "impl LSystemEngine { pub fn step (& mut self) -> Result < usize , BotanicalError > }"
+      },
+      {
+        "signature": "impl LSystemEngine { pub fn symbols (& self) -> & [u8] }"
+      },
+      {
+        "signature": "impl LSystemEngine { pub fn turtle_config (& self) -> TurtleConfig }"
+      },
+      {
+        "signature": "impl LSystemGrammar { pub fn add_rule (& mut self , _ : ProductionRule) -> Result < () , BotanicalError > }"
+      },
+      {
+        "signature": "impl LSystemGrammar { pub fn match_rule (& self , _ : u8 , _ : f64) -> Option < & ProductionRule > }"
+      },
+      {
+        "signature": "impl LSystemGrammar { pub fn new_ascii (_ : & [u8]) -> Result < Self , BotanicalError > }"
+      },
+      {
+        "signature": "impl ProductionRule { pub fn from_ascii (_ : u8 , _ : & [u8]) -> Result < Self , BotanicalError > }"
+      },
+      {
+        "signature": "impl ProductionRule { pub fn from_tokens (_ : u8 , _ : f64 , _ : & [ExpansionToken] ,) -> Result < Self , BotanicalError > }"
+      },
+      {
+        "signature": "pub const MAX_LSYSTEM_RULES : usize"
+      },
+      {
+        "signature": "pub const MAX_LSYSTEM_SYMBOLS : usize"
+      },
+      {
+        "signature": "pub const MAX_RULE_EXPANSION : usize"
+      },
+      {
+        "signature": "pub const MAX_TURTLE_STACK_DEPTH : usize"
+      },
+      {
+        "signature": "pub struct ExpansionToken"
+      },
+      {
+        "signature": "pub struct LSystemEngine"
+      },
+      {
+        "signature": "pub struct LSystemGrammar"
+      },
+      {
+        "signature": "pub struct ProductionRule"
+      }
+    ],
+    "domain_biology:src/biology/lsystem/mod.rs": [
+      {
+        "signature": "pub use grammar :: ExpansionToken"
+      },
+      {
+        "signature": "pub use grammar :: LSystemEngine"
+      },
+      {
+        "signature": "pub use grammar :: LSystemGrammar"
+      },
+      {
+        "signature": "pub use grammar :: MAX_LSYSTEM_RULES"
+      },
+      {
+        "signature": "pub use grammar :: MAX_LSYSTEM_SYMBOLS"
+      },
+      {
+        "signature": "pub use grammar :: MAX_RULE_EXPANSION"
+      },
+      {
+        "signature": "pub use grammar :: MAX_TURTLE_STACK_DEPTH"
+      },
+      {
+        "signature": "pub use grammar :: ProductionRule"
+      },
+      {
+        "signature": "pub use presets :: BotanicalLSystemPreset"
+      },
+      {
+        "signature": "pub use turtle :: TurtleBounds"
+      },
+      {
+        "signature": "pub use turtle :: TurtleConfig"
+      },
+      {
+        "signature": "pub use turtle :: TurtleSegment"
+      },
+      {
+        "signature": "pub use turtle :: TurtleState"
+      }
+    ],
+    "domain_biology:src/biology/lsystem/presets.rs": [
+      {
+        "signature": "impl BotanicalLSystemPreset { pub const ALL : [Self ; 5] }"
+      },
+      {
+        "signature": "impl BotanicalLSystemPreset { pub fn build_engine (self) -> Result < LSystemEngine , BotanicalError > }"
+      },
+      {
+        "signature": "impl BotanicalLSystemPreset { pub fn build_grammar (self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < (LSystemGrammar , TurtleConfig) , BotanicalError > }"
+      },
+      {
+        "signature": "impl BotanicalLSystemPreset { pub fn default_angle_deg (self) -> f64 }"
+      },
+      {
+        "signature": "impl BotanicalLSystemPreset { pub fn default_contraction_lateral (self) -> f64 }"
+      },
+      {
+        "signature": "impl BotanicalLSystemPreset { pub fn default_contraction_primary (self) -> f64 }"
+      },
+      {
+        "signature": "impl BotanicalLSystemPreset { pub fn default_generations (self) -> usize }"
+      },
+      {
+        "signature": "impl BotanicalLSystemPreset { pub fn label (self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum BotanicalLSystemPreset"
+      }
+    ],
+    "domain_biology:src/biology/lsystem/turtle.rs": [
+      {
+        "signature": "impl LSystemEngine { pub fn interpret_turtle (& mut self) -> Result < () , BotanicalError > }"
+      },
+      {
+        "signature": "impl TurtleBounds { pub fn height (& self) -> f64 }"
+      },
+      {
+        "signature": "impl TurtleBounds { pub fn width (& self) -> f64 }"
+      },
+      {
+        "signature": "impl TurtleConfig { pub fn validate (& self) -> Result < () , BotanicalError > }"
+      },
+      {
+        "signature": "pub struct TurtleBounds"
+      },
+      {
+        "signature": "pub struct TurtleConfig"
+      },
+      {
+        "signature": "pub struct TurtleSegment"
+      },
+      {
+        "signature": "pub struct TurtleState"
+      }
+    ]
+  }
+}

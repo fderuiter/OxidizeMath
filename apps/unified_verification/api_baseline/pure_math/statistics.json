@@ -1,0 +1,4430 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/pure_math/statistics/black_scholes.rs": [
+      {
+        "signature": "impl BlackScholesParams { pub fn dividend_yield (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , OptionPricingError > }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn spot (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn strike (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn time_to_expiry (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn volatility (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BlackScholesParams { pub fn with_dividend_yield (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , OptionPricingError > }"
+      },
+      {
+        "signature": "pub enum OptionPricingError"
+      },
+      {
+        "signature": "pub enum OptionType"
+      },
+      {
+        "signature": "pub fn black_scholes_merton (_ : & BlackScholesParams) -> BlackScholesPair"
+      },
+      {
+        "signature": "pub fn price_and_greeks (_ : & BlackScholesParams , _ : OptionType) -> OptionGreeks"
+      },
+      {
+        "signature": "pub struct BlackScholesPair"
+      },
+      {
+        "signature": "pub struct BlackScholesParams"
+      },
+      {
+        "signature": "pub struct OptionGreeks"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/bootstrap/mod.rs": [
+      {
+        "signature": "impl BootstrapWorkspace { pub fn bca_ci < F > (& mut self , _ : & [f64] , _ : usize , _ : f64 , _ : & mut OxidizeRng , _ : F ,) -> Result < BootstrapEstimate , MonteCarloError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl BootstrapWorkspace { pub fn bca_ci_with_scratch < F > (& mut self , _ : & [f64] , _ : usize , _ : f64 , _ : & mut OxidizeRng , _ : F ,) -> Result < BootstrapEstimate , MonteCarloError > where F : FnMut (& [f64] , & mut [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl BootstrapWorkspace { pub fn compare_intervals < F > (& mut self , _ : & [f64] , _ : usize , _ : f64 , _ : & mut OxidizeRng , _ : F ,) -> Result < BootstrapComparison , MonteCarloError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl BootstrapWorkspace { pub fn compare_intervals_with_scratch < F > (& mut self , _ : & [f64] , _ : usize , _ : f64 , _ : & mut OxidizeRng , _ : F ,) -> Result < BootstrapComparison , MonteCarloError > where F : FnMut (& [f64] , & mut [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl BootstrapWorkspace { pub fn last_replicates (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl BootstrapWorkspace { pub fn max_data_len (& self) -> usize }"
+      },
+      {
+        "signature": "impl BootstrapWorkspace { pub fn max_replicates (& self) -> usize }"
+      },
+      {
+        "signature": "impl BootstrapWorkspace { pub fn new (_ : usize , _ : usize) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "impl BootstrapWorkspace { pub fn percentile_ci < F > (& mut self , _ : & [f64] , _ : usize , _ : f64 , _ : & mut OxidizeRng , _ : F ,) -> Result < BootstrapEstimate , MonteCarloError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl BootstrapWorkspace { pub fn percentile_ci_with_scratch < F > (& mut self , _ : & [f64] , _ : usize , _ : f64 , _ : & mut OxidizeRng , _ : F ,) -> Result < BootstrapEstimate , MonteCarloError > where F : FnMut (& [f64] , & mut [f64]) -> f64 , }"
+      },
+      {
+        "signature": "pub enum BootstrapMethod"
+      },
+      {
+        "signature": "pub fn sample_mean (_ : & [f64]) -> f64"
+      },
+      {
+        "signature": "pub fn sample_median_in_place (_ : & [f64] , _ : & mut [f64]) -> f64"
+      },
+      {
+        "signature": "pub struct BootstrapComparison"
+      },
+      {
+        "signature": "pub struct BootstrapEstimate"
+      },
+      {
+        "signature": "pub struct BootstrapWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/calibration/diagnostics.rs": [
+      {
+        "signature": "pub enum BinningStrategy"
+      },
+      {
+        "signature": "pub fn calibration_summary (_ : & [UnitInterval] , _ : & [bool] , _ : usize , _ : BinningStrategy ,) -> MathResult < CalibrationSummary >"
+      },
+      {
+        "signature": "pub fn expected_calibration_error (_ : & [UnitInterval] , _ : & [bool] , _ : usize , _ : BinningStrategy ,) -> MathResult < f64 >"
+      },
+      {
+        "signature": "pub fn maximum_calibration_error (_ : & [UnitInterval] , _ : & [bool] , _ : usize , _ : BinningStrategy ,) -> MathResult < f64 >"
+      },
+      {
+        "signature": "pub fn reliability_curve (_ : & [UnitInterval] , _ : & [bool] , _ : usize , _ : BinningStrategy ,) -> MathResult < Vec < ReliabilityBin > >"
+      },
+      {
+        "signature": "pub fn reliability_curve_uniform_into (_ : & [UnitInterval] , _ : & [bool] , _ : & mut [ReliabilityBin] ,) -> MathResult < usize >"
+      },
+      {
+        "signature": "pub struct CalibrationSummary"
+      },
+      {
+        "signature": "pub struct ReliabilityBin"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/calibration/isotonic.rs": [
+      {
+        "signature": "impl IsotonicCalibrator { pub fn blocks (& self) -> & [PavaBlock] }"
+      },
+      {
+        "signature": "impl IsotonicCalibrator { pub fn fit (_ : & [f64] , _ : & [bool]) -> MathResult < Self > }"
+      },
+      {
+        "signature": "impl IsotonicCalibrator { pub fn predict (& self , _ : f64) -> MathResult < UnitInterval > }"
+      },
+      {
+        "signature": "impl IsotonicCalibrator { pub fn predict_into (& self , _ : & [f64] , _ : & mut [UnitInterval]) -> MathResult < () > }"
+      },
+      {
+        "signature": "pub fn fit_pava_sorted_into (_ : & [f64] , _ : & [f64] , _ : Option < & [f64] > , _ : & mut [PavaBlock] ,) -> MathResult < usize >"
+      },
+      {
+        "signature": "pub fn predict_pava_blocks (_ : & [PavaBlock] , _ : f64) -> MathResult < UnitInterval >"
+      },
+      {
+        "signature": "pub struct IsotonicCalibrator"
+      },
+      {
+        "signature": "pub struct PavaBlock"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/calibration/mod.rs": [
+      {
+        "signature": "pub use diagnostics :: BinningStrategy"
+      },
+      {
+        "signature": "pub use diagnostics :: CalibrationSummary"
+      },
+      {
+        "signature": "pub use diagnostics :: ReliabilityBin"
+      },
+      {
+        "signature": "pub use diagnostics :: calibration_summary"
+      },
+      {
+        "signature": "pub use diagnostics :: expected_calibration_error"
+      },
+      {
+        "signature": "pub use diagnostics :: maximum_calibration_error"
+      },
+      {
+        "signature": "pub use diagnostics :: reliability_curve"
+      },
+      {
+        "signature": "pub use diagnostics :: reliability_curve_uniform_into"
+      },
+      {
+        "signature": "pub use ranking :: PrIntegration"
+      },
+      {
+        "signature": "pub use ranking :: PrPoint"
+      },
+      {
+        "signature": "pub use ranking :: RocPoint"
+      },
+      {
+        "signature": "pub use ranking :: pr_auc"
+      },
+      {
+        "signature": "pub use ranking :: precision_recall_curve"
+      },
+      {
+        "signature": "pub use ranking :: roc_auc"
+      },
+      {
+        "signature": "pub use ranking :: roc_curve"
+      },
+      {
+        "signature": "pub use recalibration :: IsotonicCalibrator"
+      },
+      {
+        "signature": "pub use recalibration :: PavaBlock"
+      },
+      {
+        "signature": "pub use recalibration :: PlattConfig"
+      },
+      {
+        "signature": "pub use recalibration :: PlattScaler"
+      },
+      {
+        "signature": "pub use recalibration :: TemperatureScaler"
+      },
+      {
+        "signature": "pub use recalibration :: fit_pava_sorted_into"
+      },
+      {
+        "signature": "pub use recalibration :: predict_pava_blocks"
+      },
+      {
+        "signature": "pub use scoring :: BrierDecomposition"
+      },
+      {
+        "signature": "pub use scoring :: DEFAULT_LOG_LOSS_EPSILON"
+      },
+      {
+        "signature": "pub use scoring :: binary_log_loss"
+      },
+      {
+        "signature": "pub use scoring :: brier_score"
+      },
+      {
+        "signature": "pub use scoring :: dataset_gaussian_crps"
+      },
+      {
+        "signature": "pub use scoring :: ensemble_crps_sorted"
+      },
+      {
+        "signature": "pub use scoring :: gaussian_crps"
+      },
+      {
+        "signature": "pub use scoring :: log_loss"
+      },
+      {
+        "signature": "pub use scoring :: multiclass_log_loss"
+      },
+      {
+        "signature": "pub use scoring :: murphy_decomposition"
+      },
+      {
+        "signature": "pub use scoring :: murphy_decomposition_binned"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/calibration/ranking.rs": [
+      {
+        "signature": "pub enum PrIntegration"
+      },
+      {
+        "signature": "pub fn pr_auc (_ : & [f64] , _ : & [bool] , _ : PrIntegration) -> MathResult < f64 >"
+      },
+      {
+        "signature": "pub fn precision_recall_curve (_ : & [f64] , _ : & [bool]) -> MathResult < Vec < PrPoint > >"
+      },
+      {
+        "signature": "pub fn roc_auc (_ : & [f64] , _ : & [bool]) -> MathResult < f64 >"
+      },
+      {
+        "signature": "pub fn roc_curve (_ : & [f64] , _ : & [bool]) -> MathResult < Vec < RocPoint > >"
+      },
+      {
+        "signature": "pub struct PrPoint"
+      },
+      {
+        "signature": "pub struct RocPoint"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/calibration/recalibration.rs": [
+      {
+        "signature": "impl PlattScaler { pub fn fit (_ : & [f64] , _ : & [bool]) -> MathResult < Self > }"
+      },
+      {
+        "signature": "impl PlattScaler { pub fn fit_with_config (_ : & [f64] , _ : & [bool] , _ : PlattConfig ,) -> MathResult < Self > }"
+      },
+      {
+        "signature": "impl PlattScaler { pub fn predict_into (& self , _ : & [f64] , _ : & mut [UnitInterval]) -> MathResult < () > }"
+      },
+      {
+        "signature": "impl PlattScaler { pub fn predict_proba (& self , _ : f64) -> MathResult < UnitInterval > }"
+      },
+      {
+        "signature": "impl TemperatureScaler { pub fn fit_binary (_ : & [f64] , _ : & [bool]) -> MathResult < Self > }"
+      },
+      {
+        "signature": "impl TemperatureScaler { pub fn fit_multiclass (_ : & [f64] , _ : usize , _ : & [usize] ,) -> MathResult < Self > }"
+      },
+      {
+        "signature": "impl TemperatureScaler { pub fn new (_ : PositiveFloat) -> Self }"
+      },
+      {
+        "signature": "impl TemperatureScaler { pub fn predict_binary (& self , _ : f64) -> MathResult < UnitInterval > }"
+      },
+      {
+        "signature": "impl TemperatureScaler { pub fn predict_multiclass_into (& self , _ : & [f64] , _ : & mut [UnitInterval] ,) -> MathResult < () > }"
+      },
+      {
+        "signature": "pub struct PlattConfig"
+      },
+      {
+        "signature": "pub struct PlattScaler"
+      },
+      {
+        "signature": "pub struct TemperatureScaler"
+      },
+      {
+        "signature": "pub use super :: isotonic :: IsotonicCalibrator"
+      },
+      {
+        "signature": "pub use super :: isotonic :: PavaBlock"
+      },
+      {
+        "signature": "pub use super :: isotonic :: fit_pava_sorted_into"
+      },
+      {
+        "signature": "pub use super :: isotonic :: predict_pava_blocks"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/calibration/scoring.rs": [
+      {
+        "signature": "impl BrierDecomposition { pub fn identity_residual (& self) -> f64 }"
+      },
+      {
+        "signature": "pub const DEFAULT_LOG_LOSS_EPSILON : f64"
+      },
+      {
+        "signature": "pub fn binary_log_loss (_ : & [UnitInterval] , _ : & [bool] , _ : f64) -> MathResult < f64 >"
+      },
+      {
+        "signature": "pub fn brier_score (_ : & [UnitInterval] , _ : & [bool]) -> MathResult < f64 >"
+      },
+      {
+        "signature": "pub fn dataset_gaussian_crps (_ : & [f64] , _ : & [PositiveFloat] , _ : & [f64] ,) -> MathResult < f64 >"
+      },
+      {
+        "signature": "pub fn ensemble_crps_sorted (_ : & [f64] , _ : f64) -> MathResult < f64 >"
+      },
+      {
+        "signature": "pub fn gaussian_crps (_ : f64 , _ : PositiveFloat , _ : f64) -> MathResult < f64 >"
+      },
+      {
+        "signature": "pub fn log_loss (_ : & [UnitInterval] , _ : & [bool]) -> MathResult < f64 >"
+      },
+      {
+        "signature": "pub fn multiclass_log_loss (_ : & [UnitInterval] , _ : usize , _ : & [usize] , _ : f64 ,) -> MathResult < f64 >"
+      },
+      {
+        "signature": "pub fn murphy_decomposition (_ : & [UnitInterval] , _ : & [bool] ,) -> MathResult < BrierDecomposition >"
+      },
+      {
+        "signature": "pub fn murphy_decomposition_binned (_ : & [UnitInterval] , _ : & [bool] , _ : usize , _ : BinningStrategy ,) -> MathResult < BrierDecomposition >"
+      },
+      {
+        "signature": "pub struct BrierDecomposition"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/copula/bivariate.rs": [
+      {
+        "signature": "pub const RHO_SPLIT : f64"
+      },
+      {
+        "signature": "pub fn bivariate_copula_cdf (_ : Probability , _ : Probability , _ : Correlation ,) -> Result < Probability , CopulaError >"
+      },
+      {
+        "signature": "pub fn bivariate_normal_cdf (_ : f64 , _ : f64 , _ : f64) -> Result < f64 , CopulaError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/copula/core.rs": [
+      {
+        "signature": "impl Correlation { pub fn new (_ : f64) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl Correlation { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn bivariate (_ : Correlation) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn cholesky_factor (& self) -> & DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn equicorrelated (_ : usize , _ : Correlation) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn get_correlation (& self , _ : usize , _ : usize) -> Option < f64 > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn matrix (& self) -> & DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn new (_ : DMatrix < f64 >) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn new_with_workspace (_ : DMatrix < f64 > , _ : DMatrix < f64 > , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl CorrelationMatrix { pub fn workspace_bytes (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl Probability { pub fn new (_ : f64) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl Probability { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "pub struct Correlation"
+      },
+      {
+        "signature": "pub struct CorrelationMatrix"
+      },
+      {
+        "signature": "pub struct Probability"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/copula/gaussian.rs": [
+      {
+        "signature": "impl GaussianCopula { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn bivariate (_ : Correlation) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn cdf (& self , _ : & [Probability]) -> Result < Probability , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn cdf_with_scratch (& self , _ : & [Probability] , _ : & mut [f64] ,) -> Result < Probability , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn cdf_with_seed (& self , _ : & [Probability] , _ : u64 , _ : usize ,) -> Result < Probability , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn cdf_with_workspace (& self , _ : & [Probability] , _ : u64 , _ : usize , _ : & mut CopulaQmcWorkspace ,) -> Result < Probability , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn correlation (& self) -> & CorrelationMatrix }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn multivariate_cdf (& self , _ : & [Probability]) -> Result < Probability , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn multivariate_cdf_with_error (& self , _ : & [Probability] , _ : usize , _ : u64 ,) -> Result < (Probability , f64) , CopulaError > }"
+      },
+      {
+        "signature": "impl GaussianCopula { pub fn new (_ : CorrelationMatrix) -> Self }"
+      },
+      {
+        "signature": "pub const MAX_STACK_LEGS : usize"
+      },
+      {
+        "signature": "pub fn sgp_joint_probability (_ : & [Probability] , _ : & CorrelationMatrix ,) -> Result < Probability , CopulaError >"
+      },
+      {
+        "signature": "pub fn sgp_joint_probability_with_scratch (_ : & [Probability] , _ : & CorrelationMatrix , _ : & mut [f64] ,) -> Result < Probability , CopulaError >"
+      },
+      {
+        "signature": "pub struct GaussianCopula"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/copula/mod.rs": [
+      {
+        "signature": "pub use bivariate :: RHO_SPLIT"
+      },
+      {
+        "signature": "pub use bivariate :: bivariate_copula_cdf"
+      },
+      {
+        "signature": "pub use bivariate :: bivariate_normal_cdf"
+      },
+      {
+        "signature": "pub use core :: Correlation"
+      },
+      {
+        "signature": "pub use core :: CorrelationMatrix"
+      },
+      {
+        "signature": "pub use core :: Probability"
+      },
+      {
+        "signature": "pub use gaussian :: GaussianCopula"
+      },
+      {
+        "signature": "pub use gaussian :: MAX_STACK_LEGS"
+      },
+      {
+        "signature": "pub use gaussian :: sgp_joint_probability"
+      },
+      {
+        "signature": "pub use gaussian :: sgp_joint_probability_with_scratch"
+      },
+      {
+        "signature": "pub use parlay :: ParlayPricingReport"
+      },
+      {
+        "signature": "pub use parlay :: parlay_simulation_scratch_len"
+      },
+      {
+        "signature": "pub use parlay :: price_correlated_parlay"
+      },
+      {
+        "signature": "pub use parlay :: price_correlated_parlay_with_scratch"
+      },
+      {
+        "signature": "pub use parlay :: simulate_correlated_parlay"
+      },
+      {
+        "signature": "pub use parlay :: simulate_correlated_parlay_into"
+      },
+      {
+        "signature": "pub use qmc :: CopulaQmcWorkspace"
+      },
+      {
+        "signature": "pub use qmc :: DEFAULT_COPULA_QMC_PAIRS"
+      },
+      {
+        "signature": "pub use qmc :: MAX_INLINE_COPULA_LEGS"
+      },
+      {
+        "signature": "pub use transforms :: NormalTransform"
+      },
+      {
+        "signature": "pub use transforms :: ProbabilityTransform"
+      },
+      {
+        "signature": "pub use transforms :: inverse_standard_normal"
+      },
+      {
+        "signature": "pub use transforms :: standard_normal_cdf"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/copula/parlay.rs": [
+      {
+        "signature": "pub const fn parlay_simulation_scratch_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn price_correlated_parlay (_ : & [Probability] , _ : & CorrelationMatrix ,) -> Result < ParlayPricingReport , CopulaError >"
+      },
+      {
+        "signature": "pub fn price_correlated_parlay_with_scratch (_ : & [Probability] , _ : & CorrelationMatrix , _ : & mut [f64] ,) -> Result < ParlayPricingReport , CopulaError >"
+      },
+      {
+        "signature": "pub fn simulate_correlated_parlay (_ : & [Probability] , _ : & CorrelationMatrix , _ : usize , _ : & mut OxidizeRng ,) -> Result < ParlayPricingReport , CopulaError >"
+      },
+      {
+        "signature": "pub fn simulate_correlated_parlay_into (_ : & [Probability] , _ : & CorrelationMatrix , _ : usize , _ : & mut OxidizeRng , _ : & mut [f64] ,) -> Result < ParlayPricingReport , CopulaError >"
+      },
+      {
+        "signature": "pub struct ParlayPricingReport"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/copula/qmc.rs": [
+      {
+        "signature": "impl CopulaQmcWorkspace { pub fn ensure_capacity (& mut self , _ : usize) }"
+      },
+      {
+        "signature": "impl CopulaQmcWorkspace { pub fn try_with_capacity (_ : usize) -> Result < Self , math_memory :: ArenaError > }"
+      },
+      {
+        "signature": "impl CopulaQmcWorkspace { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub const DEFAULT_COPULA_QMC_PAIRS : usize"
+      },
+      {
+        "signature": "pub const MAX_INLINE_COPULA_LEGS : usize"
+      },
+      {
+        "signature": "pub struct CopulaQmcWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/copula/transforms.rs": [
+      {
+        "signature": "impl NormalTransform { pub fn new (_ : f64 , _ : f64) -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "impl NormalTransform { pub fn standard () -> Result < Self , CopulaError > }"
+      },
+      {
+        "signature": "pub fn inverse_standard_normal (_ : Probability) -> Result < f64 , CopulaError >"
+      },
+      {
+        "signature": "pub fn standard_normal_cdf (_ : f64) -> Result < Probability , CopulaError >"
+      },
+      {
+        "signature": "pub struct NormalTransform"
+      },
+      {
+        "signature": "pub trait ProbabilityTransform"
+      },
+      {
+        "signature": "pub trait ProbabilityTransform { fn inverse_transform (& self , _ : Probability) -> f64 }"
+      },
+      {
+        "signature": "pub trait ProbabilityTransform { fn to_uniform (& self , _ : f64) -> Result < Probability , CopulaError > }"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/elo/batch.rs": [
+      {
+        "signature": "impl EloBatchMatch { pub fn from_goals (_ : usize , _ : usize , _ : u32 , _ : u32 , _ : Venue ,) -> Result < Self , EloError > }"
+      },
+      {
+        "signature": "impl EloBatchMatch { pub fn new (_ : usize , _ : usize , _ : f64 , _ : u32 , _ : Venue ,) -> Result < Self , EloError > }"
+      },
+      {
+        "signature": "impl EloBatchMatch { pub fn score_away (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn evaluate_elo_batch (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig ,) -> Result < Vec < EloRating > , EloError >"
+      },
+      {
+        "signature": "pub fn evaluate_elo_batch_into (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig , _ : & mut [f64] , _ : & mut [EloRating] ,) -> Result < () , EloError >"
+      },
+      {
+        "signature": "pub fn evaluate_elo_sequential (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig ,) -> Result < Vec < EloRating > , EloError >"
+      },
+      {
+        "signature": "pub fn evaluate_elo_sequential_into (_ : & [EloRating] , _ : & [EloBatchMatch] , _ : & EloConfig , _ : & mut [EloRating] ,) -> Result < () , EloError >"
+      },
+      {
+        "signature": "pub struct EloBatchMatch"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/elo/core.rs": [
+      {
+        "signature": "impl EloConfig { pub fn home_advantage (& self) -> f64 }"
+      },
+      {
+        "signature": "impl EloConfig { pub fn k_factor (& self) -> f64 }"
+      },
+      {
+        "signature": "impl EloConfig { pub fn margin_scaling (& self) -> MarginScaling }"
+      },
+      {
+        "signature": "impl EloConfig { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : MarginScaling ,) -> Result < Self , EloError > }"
+      },
+      {
+        "signature": "impl EloConfig { pub fn scale (& self) -> f64 }"
+      },
+      {
+        "signature": "impl EloConfig { pub fn with_margin_scaling (self , _ : MarginScaling) -> Self }"
+      },
+      {
+        "signature": "impl EloRating { pub fn new (_ : f64) -> Result < Self , EloError > }"
+      },
+      {
+        "signature": "impl EloRating { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "pub const DEFAULT_ELO_K_FACTOR : f64"
+      },
+      {
+        "signature": "pub const DEFAULT_ELO_RATING : f64"
+      },
+      {
+        "signature": "pub const DEFAULT_ELO_SCALE : f64"
+      },
+      {
+        "signature": "pub const DEFAULT_HOME_ADVANTAGE : f64"
+      },
+      {
+        "signature": "pub enum MarginScaling"
+      },
+      {
+        "signature": "pub enum Venue"
+      },
+      {
+        "signature": "pub struct EloConfig"
+      },
+      {
+        "signature": "pub struct EloRating"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/elo/markets.rs": [
+      {
+        "signature": "pub fn elo_expected_margin (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig , _ : f64 ,) -> Result < f64 , EloError >"
+      },
+      {
+        "signature": "pub fn elo_moneyline_odds (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig ,) -> Result < (Odds , Odds) , EloError >"
+      },
+      {
+        "signature": "pub fn elo_point_spread (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig , _ : f64 ,) -> Result < f64 , EloError >"
+      },
+      {
+        "signature": "pub fn elo_win_probability (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig ,) -> Result < UnitInterval , EloError >"
+      },
+      {
+        "signature": "pub fn probability_to_fair_odds (_ : UnitInterval) -> Result < Odds , EloError >"
+      },
+      {
+        "signature": "pub fn spread_to_elo_diff (_ : f64 , _ : f64) -> Result < f64 , EloError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/elo/mod.rs": [
+      {
+        "signature": "pub use batch :: EloBatchMatch"
+      },
+      {
+        "signature": "pub use batch :: evaluate_elo_batch"
+      },
+      {
+        "signature": "pub use batch :: evaluate_elo_batch_into"
+      },
+      {
+        "signature": "pub use batch :: evaluate_elo_sequential"
+      },
+      {
+        "signature": "pub use batch :: evaluate_elo_sequential_into"
+      },
+      {
+        "signature": "pub use core :: DEFAULT_ELO_K_FACTOR"
+      },
+      {
+        "signature": "pub use core :: DEFAULT_ELO_RATING"
+      },
+      {
+        "signature": "pub use core :: DEFAULT_ELO_SCALE"
+      },
+      {
+        "signature": "pub use core :: DEFAULT_HOME_ADVANTAGE"
+      },
+      {
+        "signature": "pub use core :: EloConfig"
+      },
+      {
+        "signature": "pub use core :: EloRating"
+      },
+      {
+        "signature": "pub use core :: MarginScaling"
+      },
+      {
+        "signature": "pub use core :: Venue"
+      },
+      {
+        "signature": "pub use markets :: elo_expected_margin"
+      },
+      {
+        "signature": "pub use markets :: elo_moneyline_odds"
+      },
+      {
+        "signature": "pub use markets :: elo_point_spread"
+      },
+      {
+        "signature": "pub use markets :: elo_win_probability"
+      },
+      {
+        "signature": "pub use markets :: probability_to_fair_odds"
+      },
+      {
+        "signature": "pub use markets :: spread_to_elo_diff"
+      },
+      {
+        "signature": "pub use update :: adjusted_rating_diff"
+      },
+      {
+        "signature": "pub use update :: autocorrelated_margin_multiplier"
+      },
+      {
+        "signature": "pub use update :: elo_rating_delta"
+      },
+      {
+        "signature": "pub use update :: expected_score"
+      },
+      {
+        "signature": "pub use update :: expected_score_with_config"
+      },
+      {
+        "signature": "pub use update :: log_margin_multiplier"
+      },
+      {
+        "signature": "pub use update :: margin_multiplier"
+      },
+      {
+        "signature": "pub use update :: regress_roster_into"
+      },
+      {
+        "signature": "pub use update :: regress_to_mean"
+      },
+      {
+        "signature": "pub use update :: update_elo_from_goals"
+      },
+      {
+        "signature": "pub use update :: update_elo_ratings"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/elo/update.rs": [
+      {
+        "signature": "pub fn adjusted_rating_diff (_ : EloRating , _ : EloRating , _ : Venue , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn autocorrelated_margin_multiplier (_ : u32 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn elo_rating_delta (_ : EloRating , _ : EloRating , _ : f64 , _ : u32 , _ : Venue , _ : & EloConfig ,) -> Result < f64 , EloError >"
+      },
+      {
+        "signature": "pub fn expected_score (_ : EloRating , _ : EloRating , _ : f64 , _ : f64 ,) -> Result < f64 , EloError >"
+      },
+      {
+        "signature": "pub fn expected_score_with_config (_ : EloRating , _ : EloRating , _ : Venue , _ : & EloConfig ,) -> Result < f64 , EloError >"
+      },
+      {
+        "signature": "pub fn log_margin_multiplier (_ : u32) -> f64"
+      },
+      {
+        "signature": "pub fn margin_multiplier (_ : MarginScaling , _ : u32 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn regress_roster_into (_ : & [EloRating] , _ : EloRating , _ : f64 , _ : & mut [EloRating] ,) -> Result < () , EloError >"
+      },
+      {
+        "signature": "pub fn regress_to_mean (_ : EloRating , _ : EloRating , _ : f64 ,) -> Result < EloRating , EloError >"
+      },
+      {
+        "signature": "pub fn update_elo_from_goals (_ : EloRating , _ : EloRating , _ : u32 , _ : u32 , _ : Venue , _ : & EloConfig ,) -> Result < (EloRating , EloRating) , EloError >"
+      },
+      {
+        "signature": "pub fn update_elo_ratings (_ : EloRating , _ : EloRating , _ : f64 , _ : u32 , _ : Venue , _ : & EloConfig ,) -> Result < (EloRating , EloRating) , EloError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/glicko2/core.rs": [
+      {
+        "signature": "impl GlickoPlayer { pub fn new (_ : Rating , _ : RatingDeviation , _ : Volatility) -> Self }"
+      },
+      {
+        "signature": "impl GlickoPlayer { pub fn to_glicko2_scale (& self) -> (f64 , f64 , f64) }"
+      },
+      {
+        "signature": "impl MatchResult { pub fn new (_ : GlickoPlayer , _ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl Rating { pub fn from_glicko2_scale (_ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl Rating { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl Rating { pub fn to_glicko2_scale (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Rating { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl RatingDeviation { pub fn from_glicko2_scale (_ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl RatingDeviation { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl RatingDeviation { pub fn to_glicko2_scale (& self) -> f64 }"
+      },
+      {
+        "signature": "impl RatingDeviation { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SystemConstant { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl SystemConstant { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Volatility { pub fn new (_ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl Volatility { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn expected_outcome (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn g_function (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct GlickoPlayer"
+      },
+      {
+        "signature": "pub struct MatchResult"
+      },
+      {
+        "signature": "pub struct Rating"
+      },
+      {
+        "signature": "pub struct RatingDeviation"
+      },
+      {
+        "signature": "pub struct SystemConstant"
+      },
+      {
+        "signature": "pub struct Volatility"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/glicko2/mod.rs": [
+      {
+        "signature": "pub use core :: GlickoPlayer"
+      },
+      {
+        "signature": "pub use core :: MatchResult"
+      },
+      {
+        "signature": "pub use core :: Rating"
+      },
+      {
+        "signature": "pub use core :: RatingDeviation"
+      },
+      {
+        "signature": "pub use core :: SystemConstant"
+      },
+      {
+        "signature": "pub use core :: Volatility"
+      },
+      {
+        "signature": "pub use core :: expected_outcome"
+      },
+      {
+        "signature": "pub use core :: g_function"
+      },
+      {
+        "signature": "pub use rating :: increase_rd_for_inactivity"
+      },
+      {
+        "signature": "pub use rating :: update_rating"
+      },
+      {
+        "signature": "pub use tournament :: Pairing"
+      },
+      {
+        "signature": "pub use tournament :: PeriodMatch"
+      },
+      {
+        "signature": "pub use tournament :: SwissRoundPlan"
+      },
+      {
+        "signature": "pub use tournament :: evaluate_rating_period"
+      },
+      {
+        "signature": "pub use tournament :: evaluate_rating_period_into"
+      },
+      {
+        "signature": "pub use tournament :: evaluate_sequential_period"
+      },
+      {
+        "signature": "pub use tournament :: head_to_head_win_probability"
+      },
+      {
+        "signature": "pub use tournament :: pairwise_win_matrix"
+      },
+      {
+        "signature": "pub use tournament :: round_robin_schedule"
+      },
+      {
+        "signature": "pub use tournament :: simulate_period_matches"
+      },
+      {
+        "signature": "pub use tournament :: swiss_pairings"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/glicko2/rating.rs": [
+      {
+        "signature": "pub fn increase_rd_for_inactivity (_ : & GlickoPlayer) -> GlickoPlayer"
+      },
+      {
+        "signature": "pub fn update_rating (_ : & GlickoPlayer , _ : & [MatchResult] , _ : & SystemConstant ,) -> Result < GlickoPlayer , Glicko2Error >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/glicko2/tournament.rs": [
+      {
+        "signature": "impl Pairing { pub fn new (_ : usize , _ : usize) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl PeriodMatch { pub fn new (_ : usize , _ : usize , _ : f64) -> Result < Self , Glicko2Error > }"
+      },
+      {
+        "signature": "impl PeriodMatch { pub fn score_b (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn evaluate_rating_period (_ : & [GlickoPlayer] , _ : & [PeriodMatch] , _ : & SystemConstant ,) -> Result < Vec < GlickoPlayer > , Glicko2Error >"
+      },
+      {
+        "signature": "pub fn evaluate_rating_period_into (_ : & [GlickoPlayer] , _ : & [PeriodMatch] , _ : & SystemConstant , _ : & mut [MatchResult] , _ : & mut [GlickoPlayer] ,) -> Result < () , Glicko2Error >"
+      },
+      {
+        "signature": "pub fn evaluate_sequential_period (_ : & [GlickoPlayer] , _ : & [PeriodMatch] , _ : & SystemConstant ,) -> Result < Vec < GlickoPlayer > , Glicko2Error >"
+      },
+      {
+        "signature": "pub fn head_to_head_win_probability (_ : & GlickoPlayer , _ : & GlickoPlayer) -> f64"
+      },
+      {
+        "signature": "pub fn pairwise_win_matrix (_ : & [GlickoPlayer]) -> DMatrix < f64 >"
+      },
+      {
+        "signature": "pub fn round_robin_schedule (_ : usize) -> Result < Vec < Vec < Pairing > > , Glicko2Error >"
+      },
+      {
+        "signature": "pub fn simulate_period_matches (_ : & [GlickoPlayer] , _ : & [Pairing] , _ : f64 , _ : & mut OxidizeRng ,) -> Result < Vec < PeriodMatch > , Glicko2Error >"
+      },
+      {
+        "signature": "pub fn swiss_pairings (_ : & [GlickoPlayer] , _ : & [f64] , _ : & [PeriodMatch] ,) -> Result < SwissRoundPlan , Glicko2Error >"
+      },
+      {
+        "signature": "pub struct Pairing"
+      },
+      {
+        "signature": "pub struct PeriodMatch"
+      },
+      {
+        "signature": "pub struct SwissRoundPlan"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/kelly/core.rs": [
+      {
+        "signature": "impl BankrollFraction { pub fn bet_amount (& self , _ : f64) -> Result < f64 , KellyError > }"
+      },
+      {
+        "signature": "impl BankrollFraction { pub fn new (_ : f64) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl BankrollFraction { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DrawdownConstraint { pub fn alpha (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DrawdownConstraint { pub fn beta (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DrawdownConstraint { pub fn gamma (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DrawdownConstraint { pub fn lambda (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DrawdownConstraint { pub fn new (_ : f64 , _ : f64) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl Odds { pub fn from_american (_ : f64) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl Odds { pub fn from_fractional (_ : f64 , _ : f64) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl Odds { pub fn from_implied_probability (_ : f64) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl Odds { pub fn from_net_odds (_ : f64) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl Odds { pub fn implied_probability (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Odds { pub fn net_profit_multiplier (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Odds { pub fn new (_ : f64) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl Odds { pub fn to_american (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Odds { pub fn to_fractional (& self , _ : u64) -> (u64 , u64) }"
+      },
+      {
+        "signature": "impl Odds { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "pub const EXACT_CONVOLUTION_MAX_WAGERS : usize"
+      },
+      {
+        "signature": "pub const LAPLACE_QUADRATURE_NODES : usize"
+      },
+      {
+        "signature": "pub const MAX_MARKET_OUTCOMES : usize"
+      },
+      {
+        "signature": "pub const MAX_SLATE_WAGERS : usize"
+      },
+      {
+        "signature": "pub const PROBABILITY_SUM_TOLERANCE : f64"
+      },
+      {
+        "signature": "pub struct BankrollFraction"
+      },
+      {
+        "signature": "pub struct DrawdownConstraint"
+      },
+      {
+        "signature": "pub struct Odds"
+      },
+      {
+        "signature": "pub use math_commons :: primitives :: UnitInterval"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/kelly/criterion.rs": [
+      {
+        "signature": "pub fn expected_growth_rate (_ : & UnitInterval , _ : & Odds , _ : & BankrollFraction ,) -> f64"
+      },
+      {
+        "signature": "pub fn expected_value (_ : & UnitInterval , _ : & Odds) -> f64"
+      },
+      {
+        "signature": "pub fn fractional_kelly (_ : & UnitInterval , _ : & Odds , _ : f64 ,) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub fn kelly_fraction (_ : & UnitInterval , _ : & Odds ,) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub mod variants"
+      },
+      {
+        "signature": "pub mod variants { pub fn half_kelly (_ : & UnitInterval , _ : & Odds ,) -> Result < BankrollFraction , KellyError > }"
+      },
+      {
+        "signature": "pub mod variants { pub fn quarter_kelly (_ : & UnitInterval , _ : & Odds ,) -> Result < BankrollFraction , KellyError > }"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/kelly/drawdown.rs": [
+      {
+        "signature": "pub fn drawdown_constrained_kelly (_ : & UnitInterval , _ : & Odds , _ : & DrawdownConstraint ,) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub fn drawdown_constrained_push_kelly (_ : & PushWager , _ : & DrawdownConstraint ,) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub fn drawdown_constrained_quarter_line_kelly (_ : & QuarterLineWager , _ : & DrawdownConstraint ,) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub fn solve_drawdown_constrained_slate (_ : & [SlateWager] , _ : & DrawdownConstraint , _ : & mut SlateScratch ,) -> Result < SlateSolution , KellyError >"
+      },
+      {
+        "signature": "pub fn solve_drawdown_constrained_slate_with_mode (_ : & [SlateWager] , _ : & DrawdownConstraint , _ : SlateEvalMode , _ : & mut SlateScratch ,) -> Result < SlateSolution , KellyError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/kelly/market.rs": [
+      {
+        "signature": "impl MarketAllocation { pub fn expected_growth_rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MarketAllocation { pub fn expected_value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MarketAllocation { pub fn kkt_residual (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MarketAllocation { pub fn reserve_rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MarketAllocation { pub fn stakes (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl MarketAllocation { pub fn total_fraction (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MarketOutcome { pub fn gross_return (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MarketOutcome { pub fn new (_ : UnitInterval , _ : Odds) -> Self }"
+      },
+      {
+        "signature": "impl MarketOutcome { pub fn odds (& self) -> Odds }"
+      },
+      {
+        "signature": "impl MarketOutcome { pub fn probability (& self) -> UnitInterval }"
+      },
+      {
+        "signature": "impl MarketScratch { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "pub fn solve_mutually_exclusive_market (_ : & [MarketOutcome] , _ : & mut MarketScratch ,) -> Result < MarketAllocation , KellyError >"
+      },
+      {
+        "signature": "pub struct MarketAllocation"
+      },
+      {
+        "signature": "pub struct MarketOutcome"
+      },
+      {
+        "signature": "pub struct MarketScratch"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/kelly/mod.rs": [
+      {
+        "signature": "pub use core :: BankrollFraction"
+      },
+      {
+        "signature": "pub use core :: DrawdownConstraint"
+      },
+      {
+        "signature": "pub use core :: EXACT_CONVOLUTION_MAX_WAGERS"
+      },
+      {
+        "signature": "pub use core :: LAPLACE_QUADRATURE_NODES"
+      },
+      {
+        "signature": "pub use core :: MAX_MARKET_OUTCOMES"
+      },
+      {
+        "signature": "pub use core :: MAX_SLATE_WAGERS"
+      },
+      {
+        "signature": "pub use core :: Odds"
+      },
+      {
+        "signature": "pub use core :: PROBABILITY_SUM_TOLERANCE"
+      },
+      {
+        "signature": "pub use core :: UnitInterval"
+      },
+      {
+        "signature": "pub use criterion :: expected_growth_rate"
+      },
+      {
+        "signature": "pub use criterion :: expected_value"
+      },
+      {
+        "signature": "pub use criterion :: fractional_kelly"
+      },
+      {
+        "signature": "pub use criterion :: kelly_fraction"
+      },
+      {
+        "signature": "pub use criterion :: variants"
+      },
+      {
+        "signature": "pub use drawdown :: drawdown_constrained_kelly"
+      },
+      {
+        "signature": "pub use drawdown :: drawdown_constrained_push_kelly"
+      },
+      {
+        "signature": "pub use drawdown :: drawdown_constrained_quarter_line_kelly"
+      },
+      {
+        "signature": "pub use drawdown :: solve_drawdown_constrained_slate"
+      },
+      {
+        "signature": "pub use drawdown :: solve_drawdown_constrained_slate_with_mode"
+      },
+      {
+        "signature": "pub use market :: MarketAllocation"
+      },
+      {
+        "signature": "pub use market :: MarketOutcome"
+      },
+      {
+        "signature": "pub use market :: MarketScratch"
+      },
+      {
+        "signature": "pub use market :: solve_mutually_exclusive_market"
+      },
+      {
+        "signature": "pub use portfolio :: PortfolioKellyMetrics"
+      },
+      {
+        "signature": "pub use portfolio :: PortfolioKellySolution"
+      },
+      {
+        "signature": "pub use portfolio :: PortfolioKellyWorkspace"
+      },
+      {
+        "signature": "pub use portfolio :: evaluate_portfolio_kelly_metrics"
+      },
+      {
+        "signature": "pub use portfolio :: independent_kelly_into"
+      },
+      {
+        "signature": "pub use portfolio :: independent_kelly_weights"
+      },
+      {
+        "signature": "pub use portfolio :: long_only_kelly_projected_gradient"
+      },
+      {
+        "signature": "pub use portfolio :: solve_long_only_kelly_into"
+      },
+      {
+        "signature": "pub use portfolio :: solve_unconstrained_kelly_into"
+      },
+      {
+        "signature": "pub use portfolio :: unconstrained_covariance_kelly"
+      },
+      {
+        "signature": "pub use push :: PushOutcome"
+      },
+      {
+        "signature": "pub use push :: PushWager"
+      },
+      {
+        "signature": "pub use push :: push_expected_growth_rate"
+      },
+      {
+        "signature": "pub use push :: push_expected_value"
+      },
+      {
+        "signature": "pub use push :: push_kelly_fraction"
+      },
+      {
+        "signature": "pub use quarter_line :: QuarterLineOutcome"
+      },
+      {
+        "signature": "pub use quarter_line :: QuarterLineWager"
+      },
+      {
+        "signature": "pub use quarter_line :: quarter_line_expected_growth_rate"
+      },
+      {
+        "signature": "pub use quarter_line :: quarter_line_expected_value"
+      },
+      {
+        "signature": "pub use quarter_line :: quarter_line_growth_derivative"
+      },
+      {
+        "signature": "pub use quarter_line :: quarter_line_kelly_fraction"
+      },
+      {
+        "signature": "pub use slate :: SlateSolution"
+      },
+      {
+        "signature": "pub use slate :: solve_simultaneous_slate"
+      },
+      {
+        "signature": "pub use slate :: solve_simultaneous_slate_with_mode"
+      },
+      {
+        "signature": "pub use slate_eval :: MAX_CONVOLUTION_STATES"
+      },
+      {
+        "signature": "pub use slate_eval :: SlateEvalMode"
+      },
+      {
+        "signature": "pub use slate_eval :: SlateScratch"
+      },
+      {
+        "signature": "pub use slate_eval :: SlateWager"
+      },
+      {
+        "signature": "pub use super :: ruin"
+      },
+      {
+        "signature": "pub use super :: validation"
+      },
+      {
+        "signature": "pub use tail_risk :: PortfolioHorizonSpec"
+      },
+      {
+        "signature": "pub use tail_risk :: TailRiskEstimate"
+      },
+      {
+        "signature": "pub use tail_risk :: TailRiskMetrics"
+      },
+      {
+        "signature": "pub use tail_risk :: empirical_tail_risk"
+      },
+      {
+        "signature": "pub use tail_risk :: empirical_tail_risk_in_place"
+      },
+      {
+        "signature": "pub use tail_risk :: empirical_var_cvar_in_place"
+      },
+      {
+        "signature": "pub use tail_risk :: parametric_lognormal_tail_risk"
+      },
+      {
+        "signature": "pub use tail_risk :: simulate_portfolio_tail_risk_into"
+      },
+      {
+        "signature": "pub use tail_risk :: simulated_portfolio_tail_risk"
+      },
+      {
+        "signature": "pub use tail_risk :: simulated_portfolio_tail_risk_with_rng"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/kelly/portfolio.rs": [
+      {
+        "signature": "impl PortfolioKellyWorkspace { pub fn try_with_capacity (_ : usize) -> Result < Self , math_memory :: ArenaError > }"
+      },
+      {
+        "signature": "impl PortfolioKellyWorkspace { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub fn evaluate_portfolio_kelly_metrics (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : f64 ,) -> Result < PortfolioKellyMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn independent_kelly_into (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 , _ : & mut [f64] , _ : & mut PortfolioKellyWorkspace ,) -> Result < PortfolioKellyMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn independent_kelly_weights (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 ,) -> Result < PortfolioKellySolution , KellyError >"
+      },
+      {
+        "signature": "pub fn long_only_kelly_projected_gradient (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 , _ : Option < f64 > ,) -> Result < PortfolioKellySolution , KellyError >"
+      },
+      {
+        "signature": "pub fn solve_long_only_kelly_into (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 , _ : Option < f64 > , _ : & mut [f64] , _ : & mut PortfolioKellyWorkspace ,) -> Result < PortfolioKellyMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn solve_unconstrained_kelly_into (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 , _ : & mut [f64] , _ : & mut PortfolioKellyWorkspace ,) -> Result < PortfolioKellyMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn unconstrained_covariance_kelly (_ : & [f64] , _ : & DMatrix < f64 > , _ : f64 ,) -> Result < PortfolioKellySolution , KellyError >"
+      },
+      {
+        "signature": "pub struct PortfolioKellyMetrics"
+      },
+      {
+        "signature": "pub struct PortfolioKellySolution"
+      },
+      {
+        "signature": "pub struct PortfolioKellyWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/kelly/push.rs": [
+      {
+        "signature": "impl PushWager { pub fn from_win_and_push (_ : f64 , _ : f64 , _ : Odds) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl PushWager { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : Odds) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl PushWager { pub fn odds (& self) -> Odds }"
+      },
+      {
+        "signature": "impl PushWager { pub fn p_loss (& self) -> f64 }"
+      },
+      {
+        "signature": "impl PushWager { pub fn p_push (& self) -> f64 }"
+      },
+      {
+        "signature": "impl PushWager { pub fn p_win (& self) -> f64 }"
+      },
+      {
+        "signature": "impl PushWager { pub fn sample_outcome (& self , _ : f64) -> PushOutcome }"
+      },
+      {
+        "signature": "impl PushWager { pub fn settle (& self , _ : f64 , _ : & BankrollFraction , _ : PushOutcome) -> f64 }"
+      },
+      {
+        "signature": "pub enum PushOutcome"
+      },
+      {
+        "signature": "pub fn push_expected_growth_rate (_ : & PushWager , _ : & BankrollFraction) -> f64"
+      },
+      {
+        "signature": "pub fn push_expected_value (_ : & PushWager) -> f64"
+      },
+      {
+        "signature": "pub fn push_kelly_fraction (_ : & PushWager) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub struct PushWager"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/kelly/quarter_line.rs": [
+      {
+        "signature": "impl QuarterLineWager { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : Odds ,) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn odds (& self) -> Odds }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn p_full_loss (& self) -> f64 }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn p_full_win (& self) -> f64 }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn p_half_loss (& self) -> f64 }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn p_half_win (& self) -> f64 }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn p_push (& self) -> f64 }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn sample_outcome (& self , _ : f64) -> QuarterLineOutcome }"
+      },
+      {
+        "signature": "impl QuarterLineWager { pub fn settle (& self , _ : f64 , _ : & BankrollFraction , _ : QuarterLineOutcome ,) -> f64 }"
+      },
+      {
+        "signature": "pub enum QuarterLineOutcome"
+      },
+      {
+        "signature": "pub fn quarter_line_expected_growth_rate (_ : & QuarterLineWager , _ : & BankrollFraction ,) -> f64"
+      },
+      {
+        "signature": "pub fn quarter_line_expected_value (_ : & QuarterLineWager) -> f64"
+      },
+      {
+        "signature": "pub fn quarter_line_growth_derivative (_ : & QuarterLineWager , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn quarter_line_kelly_fraction (_ : & QuarterLineWager ,) -> Result < BankrollFraction , KellyError >"
+      },
+      {
+        "signature": "pub struct QuarterLineWager"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/kelly/slate.rs": [
+      {
+        "signature": "impl SlateSolution { pub fn drawdown_expectation (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SlateSolution { pub fn eval_mode_used (& self) -> SlateEvalMode }"
+      },
+      {
+        "signature": "impl SlateSolution { pub fn expected_growth_rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SlateSolution { pub fn expected_value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SlateSolution { pub fn kkt_residual (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SlateSolution { pub fn stakes (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl SlateSolution { pub fn total_fraction (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn solve_simultaneous_slate (_ : & [SlateWager] , _ : & mut SlateScratch ,) -> Result < SlateSolution , KellyError >"
+      },
+      {
+        "signature": "pub fn solve_simultaneous_slate_with_mode (_ : & [SlateWager] , _ : SlateEvalMode , _ : & mut SlateScratch ,) -> Result < SlateSolution , KellyError >"
+      },
+      {
+        "signature": "pub struct SlateSolution"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/kelly/slate_eval.rs": [
+      {
+        "signature": "impl SlateScratch { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl SlateWager { pub fn binary (_ : UnitInterval , _ : Odds) -> Self }"
+      },
+      {
+        "signature": "impl SlateWager { pub fn expected_value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SlateWager { pub fn from_push (_ : PushWager) -> Self }"
+      },
+      {
+        "signature": "impl SlateWager { pub fn from_quarter_line (_ : QuarterLineWager) -> Self }"
+      },
+      {
+        "signature": "impl SlateWager { pub fn sample_net_return (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl SlateWager { pub fn state_count (& self) -> usize }"
+      },
+      {
+        "signature": "pub const MAX_CONVOLUTION_STATES : usize"
+      },
+      {
+        "signature": "pub enum SlateEvalMode"
+      },
+      {
+        "signature": "pub struct SlateScratch"
+      },
+      {
+        "signature": "pub struct SlateWager"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/kelly/tail_risk.rs": [
+      {
+        "signature": "impl PortfolioHorizonSpec { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "pub fn empirical_tail_risk (_ : & [f64]) -> Result < TailRiskMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn empirical_tail_risk_in_place (_ : & mut [f64] ,) -> Result < TailRiskMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn empirical_var_cvar_in_place (_ : & mut [f64] , _ : f64 ,) -> Result < TailRiskEstimate , KellyError >"
+      },
+      {
+        "signature": "pub fn parametric_lognormal_tail_risk (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : PortfolioHorizonSpec ,) -> Result < TailRiskMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn simulate_portfolio_tail_risk_into (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : PortfolioHorizonSpec , _ : & mut OxidizeRng , _ : & mut [f64] , _ : & mut PortfolioKellyWorkspace ,) -> Result < TailRiskMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn simulated_portfolio_tail_risk (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : PortfolioHorizonSpec , _ : usize , _ : u64 ,) -> Result < TailRiskMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn simulated_portfolio_tail_risk_with_rng (_ : & [f64] , _ : & [f64] , _ : & DMatrix < f64 > , _ : PortfolioHorizonSpec , _ : usize , _ : & mut OxidizeRng ,) -> Result < TailRiskMetrics , KellyError >"
+      },
+      {
+        "signature": "pub struct PortfolioHorizonSpec"
+      },
+      {
+        "signature": "pub struct TailRiskEstimate"
+      },
+      {
+        "signature": "pub struct TailRiskMetrics"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/market_pricing/devig.rs": [
+      {
+        "signature": "pub enum DevigMethod"
+      },
+      {
+        "signature": "pub fn devig_additive_detailed_into (_ : & [Odds] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn devig_additive_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn devig_into (_ : & [Odds] , _ : DevigMethod , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn devig_multiplicative_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn devig_power_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn devig_shin_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < DevigMetadata , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn fair_decimal_odds_into (_ : & [f64] , _ : & mut [f64] ,) -> Result < () , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn fair_odds_from_probabilities_into (_ : & [f64] , _ : & mut [Odds] ,) -> Result < () , MarketPricingError >"
+      },
+      {
+        "signature": "pub struct DevigMetadata"
+      },
+      {
+        "signature": "pub struct SimplexViolationDiagnostic"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/market_pricing/dutching.rs": [
+      {
+        "signature": "pub enum DutchingMode"
+      },
+      {
+        "signature": "pub fn dutch_outcomes_into (_ : & [Odds] , _ : DutchingMode , _ : & mut [f64] ,) -> Result < DutchingReport , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn dutch_subset_into (_ : & [Odds] , _ : & [usize] , _ : DutchingMode , _ : & mut [f64] ,) -> Result < DutchingReport , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn evaluate_arbitrage_into (_ : & [Odds] , _ : f64 , _ : & mut [f64] ,) -> Result < ArbitrageReport , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn evaluate_two_way_arbitrage (_ : Odds , _ : Odds , _ : f64 ,) -> Result < (ArbitrageReport , [f64 ; 2]) , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn is_arbitrage (_ : & [Odds]) -> Result < bool , MarketPricingError >"
+      },
+      {
+        "signature": "pub struct ArbitrageReport"
+      },
+      {
+        "signature": "pub struct DutchingReport"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/market_pricing/ev.rs": [
+      {
+        "signature": "impl AllMethodsEvReport { pub fn for_method (& self , _ : DevigMethod) -> & EvEvaluation }"
+      },
+      {
+        "signature": "impl EvEvaluation { pub fn recommended_stakes (& self , _ : f64) -> Result < (f64 , f64 , f64) , KellyError > }"
+      },
+      {
+        "signature": "pub fn compare_outcome_ev_all_methods (_ : & [Odds] , _ : usize , _ : Odds ,) -> Result < AllMethodsEvReport , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn evaluate_ev_from_probability (_ : UnitInterval , _ : Odds ,) -> Result < EvEvaluation , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn evaluate_outcome_ev (_ : & [Odds] , _ : usize , _ : Odds , _ : DevigMethod ,) -> Result < EvEvaluation , MarketPricingError >"
+      },
+      {
+        "signature": "pub struct AllMethodsEvReport"
+      },
+      {
+        "signature": "pub struct EvEvaluation"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/market_pricing/execution.rs": [
+      {
+        "signature": "pub enum HedgeMode"
+      },
+      {
+        "signature": "pub fn evaluate_hedge (_ : f64 , _ : Odds , _ : Odds , _ : HedgeMode ,) -> Result < HedgeReport , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn evaluate_middle (_ : Odds , _ : Odds , _ : f64 , _ : Option < UnitInterval > ,) -> Result < MiddleReport , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn evaluate_middle_custom_stakes (_ : Odds , _ : f64 , _ : Odds , _ : f64 , _ : Option < UnitInterval > ,) -> Result < MiddleReport , MarketPricingError >"
+      },
+      {
+        "signature": "pub struct HedgeReport"
+      },
+      {
+        "signature": "pub struct MiddleReport"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/market_pricing/mod.rs": [
+      {
+        "signature": "pub const MAX_MARKET_OUTCOMES : usize"
+      },
+      {
+        "signature": "pub use crate :: error :: MarketPricingError"
+      },
+      {
+        "signature": "pub use devig :: DevigMetadata"
+      },
+      {
+        "signature": "pub use devig :: DevigMethod"
+      },
+      {
+        "signature": "pub use devig :: SimplexViolationDiagnostic"
+      },
+      {
+        "signature": "pub use devig :: devig_additive_detailed_into"
+      },
+      {
+        "signature": "pub use devig :: devig_additive_into"
+      },
+      {
+        "signature": "pub use devig :: devig_into"
+      },
+      {
+        "signature": "pub use devig :: devig_multiplicative_into"
+      },
+      {
+        "signature": "pub use devig :: devig_power_into"
+      },
+      {
+        "signature": "pub use devig :: devig_shin_into"
+      },
+      {
+        "signature": "pub use devig :: fair_decimal_odds_into"
+      },
+      {
+        "signature": "pub use devig :: fair_odds_from_probabilities_into"
+      },
+      {
+        "signature": "pub use dutching :: ArbitrageReport"
+      },
+      {
+        "signature": "pub use dutching :: DutchingMode"
+      },
+      {
+        "signature": "pub use dutching :: DutchingReport"
+      },
+      {
+        "signature": "pub use dutching :: dutch_outcomes_into"
+      },
+      {
+        "signature": "pub use dutching :: dutch_subset_into"
+      },
+      {
+        "signature": "pub use dutching :: evaluate_arbitrage_into"
+      },
+      {
+        "signature": "pub use dutching :: evaluate_two_way_arbitrage"
+      },
+      {
+        "signature": "pub use dutching :: is_arbitrage"
+      },
+      {
+        "signature": "pub use ev :: AllMethodsEvReport"
+      },
+      {
+        "signature": "pub use ev :: EvEvaluation"
+      },
+      {
+        "signature": "pub use ev :: compare_outcome_ev_all_methods"
+      },
+      {
+        "signature": "pub use ev :: evaluate_ev_from_probability"
+      },
+      {
+        "signature": "pub use ev :: evaluate_outcome_ev"
+      },
+      {
+        "signature": "pub use execution :: HedgeMode"
+      },
+      {
+        "signature": "pub use execution :: HedgeReport"
+      },
+      {
+        "signature": "pub use execution :: MiddleReport"
+      },
+      {
+        "signature": "pub use execution :: evaluate_hedge"
+      },
+      {
+        "signature": "pub use execution :: evaluate_middle"
+      },
+      {
+        "signature": "pub use execution :: evaluate_middle_custom_stakes"
+      },
+      {
+        "signature": "pub use overround :: MarketOverround"
+      },
+      {
+        "signature": "pub use overround :: booksum"
+      },
+      {
+        "signature": "pub use overround :: implied_probabilities_into"
+      },
+      {
+        "signature": "pub use overround :: market_overround"
+      },
+      {
+        "signature": "pub use overround :: overround"
+      },
+      {
+        "signature": "pub use overround :: turnover_margin"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/market_pricing/overround.rs": [
+      {
+        "signature": "pub fn booksum (_ : & [Odds]) -> Result < f64 , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn implied_probabilities_into (_ : & [Odds] , _ : & mut [f64] ,) -> Result < MarketOverround , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn market_overround (_ : & [Odds]) -> Result < MarketOverround , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn overround (_ : & [Odds]) -> Result < f64 , MarketPricingError >"
+      },
+      {
+        "signature": "pub fn turnover_margin (_ : & [Odds]) -> Result < f64 , MarketPricingError >"
+      },
+      {
+        "signature": "pub struct MarketOverround"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/ctmc/mod.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > ContinuousMarkovChain < T > { pub fn expected_absorption_times (& self , _ : & [usize]) -> Result < DVector < T > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > ContinuousMarkovChain < T > { pub fn generator (& self) -> & DMatrix < T > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > ContinuousMarkovChain < T > { pub fn new (_ : DMatrix < T >) -> Result < Self > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > ContinuousMarkovChain < T > { pub fn num_states (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > ContinuousMarkovChain < T > { pub fn transition_probabilities (& self , _ : T) -> Result < DMatrix < T > > }"
+      },
+      {
+        "signature": "pub struct ContinuousMarkovChain < T : RealField + Copy + ToPrimitive >"
+      },
+      {
+        "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/ctmc/simulation.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > ContinuousMarkovChain < T > { pub fn simulate_trajectory < R : rand :: Rng > (& self , _ : usize , _ : T , _ : & mut R ,) -> Result < Vec < (T , usize) > > }"
+      },
+      {
+        "signature": "impl ContinuousMarkovChain < f64 > { pub fn simulate_gillespie_into (& self , _ : usize , _ : f64 , _ : & mut [f64] , _ : & mut [usize] , _ : & mut [f64] , _ : & mut OxidizeRng ,) -> Result < usize > }"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/ctmc/steady_state.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > ContinuousMarkovChain < T > { pub fn closed_classes (& self) -> Vec < CommunicatingClass > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > ContinuousMarkovChain < T > { pub fn communicating_classes (& self) -> Vec < CommunicatingClass > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > ContinuousMarkovChain < T > { pub fn steady_state (& self) -> Option < DVector < T > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > ContinuousMarkovChain < T > { pub fn steady_state_with_workspace (& self , _ : & mut StochasticWorkspace , _ : & mut DVector < T > ,) -> bool }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > ContinuousMarkovChain < T > { pub fn try_steady_state (& self ,) -> core :: result :: Result < Option < DVector < T > > , math_commons :: error :: MathError > }"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/dtmc/hitting.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn mean_hitting_times (& self , _ : usize) -> Result < DVector < T > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn mean_hitting_times_to_set (& self , _ : & [usize]) -> Result < DVector < T > > }"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/dtmc/mod.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn absorption_probabilities (& self) -> Result < DMatrix < T > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn expected_absorption_times (& self) -> Result < DVector < T > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn expected_possession_value (& self , _ : & DVector < T >) -> Result < DVector < T > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn fundamental_matrix (& self) -> Result < DMatrix < T > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn n_step_transition (& self , _ : usize) -> DMatrix < T > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn new (_ : DMatrix < T > , _ : Vec < StateType >) -> Result < Self > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn num_absorbing (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn num_states (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn num_transient (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn q_matrix (& self) -> DMatrix < T > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn r_matrix (& self) -> DMatrix < T > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn state_types (& self) -> & [StateType] }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn transition_matrix (& self) -> & DMatrix < T > }"
+      },
+      {
+        "signature": "pub struct MarkovChain < T : RealField + Copy + ToPrimitive >"
+      },
+      {
+        "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
+      },
+      {
+        "signature": "pub use scc :: CommunicatingClass"
+      },
+      {
+        "signature": "pub use types :: StateType"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/dtmc/period.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn is_aperiodic (& self) -> bool }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn period (& self) -> Option < usize > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn state_period (& self , _ : usize) -> Result < usize > }"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/dtmc/scc.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn closed_classes (& self) -> Vec < CommunicatingClass > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn communicating_classes (& self) -> Vec < CommunicatingClass > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn is_irreducible (& self) -> bool }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn try_communicating_classes (& self ,) -> core :: result :: Result < Vec < CommunicatingClass > , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "pub struct CommunicatingClass"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/dtmc/simulation.rs": [
+      {
+        "signature": "impl MarkovChain < f64 > { pub fn simulate_visits_into (& self , _ : usize , _ : usize , _ : & mut [usize] , _ : & mut OxidizeRng ,) -> Result < usize > }"
+      },
+      {
+        "signature": "impl MarkovChain < f64 > { pub fn step_state (& self , _ : usize , _ : & mut OxidizeRng) -> usize }"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/dtmc/stationary.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn limiting_distribution (& self , _ : & DVector < T >) -> Result < DVector < T > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn limiting_distribution_from_state (& self , _ : usize) -> Option < DVector < T > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn stationary_distribution (& self) -> Option < DVector < T > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn stationary_distribution_with_workspace (& self , _ : & mut StochasticWorkspace , _ : & mut DVector < T > ,) -> bool }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > MarkovChain < T > { pub fn try_stationary_distribution (& self ,) -> core :: result :: Result < Option < DVector < T > > , math_commons :: error :: MathError > }"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/dtmc/types.rs": [
+      {
+        "signature": "pub enum StateType"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/hmm/baum_welch.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive + Pod + Zeroable > HiddenMarkovModel < T > { pub fn fit_baum_welch (& mut self , _ : & [usize] , _ : & BaumWelchConfig < T > ,) -> Result < (BaumWelchReport < T > , Vec < T >) , MarkovError > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive + Pod + Zeroable > HiddenMarkovModel < T > { pub fn fit_baum_welch_into (& mut self , _ : & [usize] , _ : & BaumWelchConfig < T > , _ : & mut BaumWelchWorkspace < T > , _ : & mut [T] ,) -> Result < BaumWelchReport < T > , MarkovError > }"
+      },
+      {
+        "signature": "pub use super :: baum_welch_types :: BaumWelchResult"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/hmm/baum_welch_types.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + Pod + Zeroable > BaumWelchWorkspace < T > { pub fn ensure_capacity (& mut self , _ : usize , _ : usize , _ : usize) }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + Pod + Zeroable > BaumWelchWorkspace < T > { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + Pod + Zeroable > BaumWelchWorkspace < T > { pub fn try_new (_ : usize , _ : usize , _ : usize ,) -> Result < Self , math_memory :: ArenaError > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > BaumWelchConfig < T > { pub fn new (_ : usize , _ : T , _ : T ,) -> Result < Self , MarkovError > }"
+      },
+      {
+        "signature": "pub struct BaumWelchConfig < T >"
+      },
+      {
+        "signature": "pub struct BaumWelchReport < T >"
+      },
+      {
+        "signature": "pub struct BaumWelchResult < T >"
+      },
+      {
+        "signature": "pub struct BaumWelchWorkspace < T >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/hmm/forward_backward.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > HiddenMarkovModel < T > { pub fn filter (& self , _ : & [usize]) -> Result < DVector < T > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > HiddenMarkovModel < T > { pub fn forward (& self , _ : & [usize]) -> Result < T > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > HiddenMarkovModel < T > { pub fn forward_log_likelihood (& self , _ : & [usize]) -> Result < T > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > HiddenMarkovModel < T > { pub fn log_likelihood (& self , _ : & [usize]) -> Result < T > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > HiddenMarkovModel < T > { pub fn posterior_probabilities (& self , _ : & [usize]) -> Result < DMatrix < T > > }"
+      },
+      {
+        "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/hmm/generation.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > HiddenMarkovModel < T > { pub fn generate < R : rand :: Rng > (& self , _ : usize , _ : & mut R ,) -> Result < (Vec < usize > , Vec < usize >) > }"
+      },
+      {
+        "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/hmm/mod.rs": [
+      {
+        "signature": "pub use baum_welch_types :: BaumWelchConfig"
+      },
+      {
+        "signature": "pub use baum_welch_types :: BaumWelchReport"
+      },
+      {
+        "signature": "pub use baum_welch_types :: BaumWelchResult"
+      },
+      {
+        "signature": "pub use baum_welch_types :: BaumWelchWorkspace"
+      },
+      {
+        "signature": "pub use model :: HiddenMarkovModel"
+      },
+      {
+        "signature": "pub use viterbi :: ViterbiWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/hmm/model.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > HiddenMarkovModel < T > { pub fn emissions (& self) -> & DMatrix < T > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > HiddenMarkovModel < T > { pub fn initial (& self) -> & DVector < T > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > HiddenMarkovModel < T > { pub fn new (_ : DVector < T > , _ : DMatrix < T > , _ : DMatrix < T > ,) -> Result < Self > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > HiddenMarkovModel < T > { pub fn num_observations (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > HiddenMarkovModel < T > { pub fn num_states (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > HiddenMarkovModel < T > { pub fn transitions (& self) -> & DMatrix < T > }"
+      },
+      {
+        "signature": "pub struct HiddenMarkovModel < T : RealField + Copy + ToPrimitive >"
+      },
+      {
+        "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/hmm/viterbi.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + Pod + Zeroable > ViterbiWorkspace < T > { pub fn ensure_capacity (& mut self , _ : usize , _ : usize , _ : usize) }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + Pod + Zeroable > ViterbiWorkspace < T > { pub fn max_len (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + Pod + Zeroable > ViterbiWorkspace < T > { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + Pod + Zeroable > ViterbiWorkspace < T > { pub fn num_observations (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + Pod + Zeroable > ViterbiWorkspace < T > { pub fn num_states (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + Pod + Zeroable > ViterbiWorkspace < T > { pub fn try_new (_ : usize , _ : usize , _ : usize ,) -> core :: result :: Result < Self , math_memory :: ArenaError > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive + Pod + Zeroable > HiddenMarkovModel < T > { pub fn viterbi (& self , _ : & [usize]) -> Result < Vec < usize > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive + Pod + Zeroable > HiddenMarkovModel < T > { pub fn viterbi_into (& self , _ : & [usize] , _ : & mut ViterbiWorkspace < T > , _ : & mut [usize] ,) -> Result < () > }"
+      },
+      {
+        "signature": "pub struct ViterbiWorkspace < T >"
+      },
+      {
+        "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/mod.rs": [
+      {
+        "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
+      },
+      {
+        "signature": "pub use crate :: error :: MarkovError"
+      },
+      {
+        "signature": "pub use ctmc :: ContinuousMarkovChain"
+      },
+      {
+        "signature": "pub use dtmc :: CommunicatingClass"
+      },
+      {
+        "signature": "pub use dtmc :: MarkovChain"
+      },
+      {
+        "signature": "pub use dtmc :: StateType"
+      },
+      {
+        "signature": "pub use hmm :: BaumWelchConfig"
+      },
+      {
+        "signature": "pub use hmm :: BaumWelchReport"
+      },
+      {
+        "signature": "pub use hmm :: BaumWelchResult"
+      },
+      {
+        "signature": "pub use hmm :: BaumWelchWorkspace"
+      },
+      {
+        "signature": "pub use hmm :: HiddenMarkovModel"
+      },
+      {
+        "signature": "pub use hmm :: ViterbiWorkspace"
+      },
+      {
+        "signature": "pub use math_commons :: stochastic :: StochasticWorkspace"
+      },
+      {
+        "signature": "pub use num_traits :: ToPrimitive"
+      },
+      {
+        "signature": "pub use parrondo :: ParrondoEnsemble"
+      },
+      {
+        "signature": "pub use parrondo :: ParrondoGame"
+      },
+      {
+        "signature": "pub use parrondo :: ParrondoParams"
+      },
+      {
+        "signature": "pub use parrondo :: ParrondoPhaseGridConfig"
+      },
+      {
+        "signature": "pub use parrondo :: ParrondoPhasePoint"
+      },
+      {
+        "signature": "pub use parrondo :: ParrondoReport"
+      },
+      {
+        "signature": "pub use parrondo :: ParrondoSchedule"
+      },
+      {
+        "signature": "pub use parrondo :: solve_parrondo_ratchet"
+      },
+      {
+        "signature": "pub use tensor :: TransitionTensor"
+      },
+      {
+        "signature": "pub use time_index :: TimeIndex"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/parrondo.rs": [
+      {
+        "signature": "impl ParrondoParams { pub fn canonical () -> Self }"
+      },
+      {
+        "signature": "impl ParrondoParams { pub fn epsilon (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoParams { pub fn modulus (& self) -> usize }"
+      },
+      {
+        "signature": "impl ParrondoParams { pub fn new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self > }"
+      },
+      {
+        "signature": "impl ParrondoParams { pub fn p_a (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoParams { pub fn p_a_base (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoParams { pub fn p_b0 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoParams { pub fn p_b0_base (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoParams { pub fn p_b1 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoParams { pub fn p_b1_base (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoParams { pub fn win_probability (& self , _ : ParrondoGame , _ : usize) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoReport { pub fn is_paradox (& self) -> bool }"
+      },
+      {
+        "signature": "impl ParrondoSchedule { pub fn abb () -> Self }"
+      },
+      {
+        "signature": "impl ParrondoSchedule { pub fn as_string (& self) -> String }"
+      },
+      {
+        "signature": "impl ParrondoSchedule { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl ParrondoSchedule { pub fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl ParrondoSchedule { pub fn parse (_ : & str) -> Result < Self > }"
+      },
+      {
+        "signature": "impl ParrondoSchedule { pub fn steps (& self) -> & [ParrondoGame] }"
+      },
+      {
+        "signature": "pub const ALLOWED_MODULI : [usize ; 4]"
+      },
+      {
+        "signature": "pub const MAX_MODULUS : usize"
+      },
+      {
+        "signature": "pub const MAX_SCHEDULE_LEN : usize"
+      },
+      {
+        "signature": "pub enum ParrondoGame"
+      },
+      {
+        "signature": "pub fn build_game_a_matrix (_ : & ParrondoParams) -> DMatrix < f64 >"
+      },
+      {
+        "signature": "pub fn build_game_b_matrix (_ : & ParrondoParams) -> DMatrix < f64 >"
+      },
+      {
+        "signature": "pub fn build_mixture_matrix (_ : & DMatrix < f64 > , _ : & DMatrix < f64 >) -> Result < DMatrix < f64 > >"
+      },
+      {
+        "signature": "pub fn build_schedule_matrix (_ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & ParrondoSchedule ,) -> Result < DMatrix < f64 > >"
+      },
+      {
+        "signature": "pub fn detailed_balance_violation (_ : & DMatrix < f64 > , _ : & DVector < f64 >) -> f64"
+      },
+      {
+        "signature": "pub fn solve_parrondo_ratchet (_ : & ParrondoParams , _ : & ParrondoSchedule ,) -> Result < ParrondoReport >"
+      },
+      {
+        "signature": "pub struct ParrondoParams"
+      },
+      {
+        "signature": "pub struct ParrondoReport"
+      },
+      {
+        "signature": "pub struct ParrondoSchedule"
+      },
+      {
+        "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
+      },
+      {
+        "signature": "pub use ensemble :: ParrondoEnsemble"
+      },
+      {
+        "signature": "pub use ensemble :: ParrondoPhaseGridConfig"
+      },
+      {
+        "signature": "pub use ensemble :: ParrondoPhasePoint"
+      },
+      {
+        "signature": "pub use ensemble :: scan_parrondo_phase_region"
+      },
+      {
+        "signature": "pub use jump_ssa :: ParrondoGillespieSystem"
+      },
+      {
+        "signature": "pub use jump_ssa :: ParrondoJumpMetrics"
+      },
+      {
+        "signature": "pub use jump_ssa :: ParrondoSsaState"
+      },
+      {
+        "signature": "pub use jump_ssa :: ParrondoVariant"
+      },
+      {
+        "signature": "pub use jump_ssa :: ParrondoWalker"
+      },
+      {
+        "signature": "pub use jump_ssa :: advance_parrondo_mix_walkers"
+      },
+      {
+        "signature": "pub use jump_ssa :: advance_parrondo_walkers"
+      },
+      {
+        "signature": "pub use jump_ssa :: compute_abb_tensor_metrics"
+      },
+      {
+        "signature": "pub use jump_ssa :: compute_parrondo_jump_metrics"
+      },
+      {
+        "signature": "pub use jump_ssa :: evaluate_jump_ratchet_stack"
+      },
+      {
+        "signature": "pub use jump_ssa :: next_parrondo_state"
+      },
+      {
+        "signature": "pub use jump_ssa :: parrondo_variant_win_probs"
+      },
+      {
+        "signature": "pub use stack :: StackParrondoSummary"
+      },
+      {
+        "signature": "pub use stack :: solve_parrondo_ratchet_stack"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/parrondo/ensemble.rs": [
+      {
+        "signature": "impl ParrondoEnsemble { pub fn mean_trajectory (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl ParrondoEnsemble { pub fn occupancy_counts (& self , _ : usize) -> & [u64] }"
+      },
+      {
+        "signature": "impl ParrondoEnsemble { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl ParrondoEnsemble { pub fn simulate_mixture (& mut self , _ : & ParrondoParams , _ : usize , _ : & mut OxidizeRng ,) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoEnsemble { pub fn simulate_pure_game (& mut self , _ : & ParrondoParams , _ : ParrondoGame , _ : usize , _ : & mut OxidizeRng ,) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoEnsemble { pub fn simulate_schedule (& mut self , _ : & ParrondoParams , _ : & ParrondoSchedule , _ : usize , _ : & mut OxidizeRng ,) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoEnsemble { pub fn stderr_trajectory (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl ParrondoEnsemble { pub fn step_game (& mut self , _ : & ParrondoParams , _ : ParrondoGame , _ : & mut OxidizeRng ,) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoEnsemble { pub fn step_mixture (& mut self , _ : & ParrondoParams , _ : & mut OxidizeRng) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoEnsemble { pub fn terminal_estimate (& self , _ : f64 ,) -> std :: result :: Result < MonteCarloEstimate , MonteCarloError > }"
+      },
+      {
+        "signature": "impl ParrondoEnsemble { pub fn terminal_standard_error (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ParrondoEnsemble { pub fn wealth (& self) -> & [i64] }"
+      },
+      {
+        "signature": "impl ParrondoEnsemble { pub fn with_capacity (_ : usize , _ : usize) -> Result < Self > }"
+      },
+      {
+        "signature": "pub fn scan_parrondo_phase_region (_ : & ParrondoPhaseGridConfig , _ : & ParrondoSchedule ,) -> Result < Vec < ParrondoPhasePoint > >"
+      },
+      {
+        "signature": "pub struct ParrondoEnsemble"
+      },
+      {
+        "signature": "pub struct ParrondoPhaseGridConfig"
+      },
+      {
+        "signature": "pub struct ParrondoPhasePoint"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/parrondo/jump_ssa.rs": [
+      {
+        "signature": "pub enum ParrondoVariant"
+      },
+      {
+        "signature": "pub fn advance_parrondo_mix_walkers (_ : & mut [ParrondoWalker] , _ : & mut OxidizeRng , _ : ParrondoVariant , _ : & [f64 ; 4] , _ : & [f64 ; 4] , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn advance_parrondo_walkers (_ : & mut [ParrondoWalker] , _ : & mut OxidizeRng , _ : ParrondoVariant , _ : & [f64 ; 4] ,) -> f64"
+      },
+      {
+        "signature": "pub fn compute_abb_tensor_metrics (_ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & [f64 ; 4] , _ : & [f64 ; 4] ,) -> Result < (f64 , f64 , f64) >"
+      },
+      {
+        "signature": "pub fn compute_parrondo_jump_metrics (_ : ParrondoVariant , _ : f64 , _ : f64 ,) -> Result < ParrondoJumpMetrics >"
+      },
+      {
+        "signature": "pub fn evaluate_jump_ratchet_stack (_ : ParrondoVariant , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64 , f64 , f64 , f64)"
+      },
+      {
+        "signature": "pub fn next_parrondo_state (_ : ParrondoVariant , _ : usize , _ : bool) -> usize"
+      },
+      {
+        "signature": "pub fn parrondo_variant_win_probs (_ : ParrondoVariant , _ : f64 ,) -> ([f64 ; 4] , [f64 ; 4] , usize)"
+      },
+      {
+        "signature": "pub struct ParrondoGillespieSystem"
+      },
+      {
+        "signature": "pub struct ParrondoJumpMetrics"
+      },
+      {
+        "signature": "pub struct ParrondoSsaState"
+      },
+      {
+        "signature": "pub struct ParrondoWalker"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/parrondo/stack.rs": [
+      {
+        "signature": "pub fn solve_parrondo_ratchet_stack (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & [ParrondoGame] ,) -> Option < StackParrondoSummary >"
+      },
+      {
+        "signature": "pub struct StackParrondoSummary"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/tensor.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > TransitionTensor < T > { pub fn add_time_slice (& mut self , _ : TimeIndex < T > , _ : DMatrix < T >) -> Result < () > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > TransitionTensor < T > { pub fn average_transition (& self , _ : TimeIndex < T > , _ : TimeIndex < T > , _ : usize ,) -> Result < DMatrix < T > > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > TransitionTensor < T > { pub fn new (_ : usize , _ : TimeIndex < T > , _ : TimeIndex < T >) -> Self }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > TransitionTensor < T > { pub fn num_states (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > TransitionTensor < T > { pub fn num_time_slices (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > TransitionTensor < T > { pub fn time_range (& self) -> (T , T) }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > TransitionTensor < T > { pub fn transition_matrix_at (& self , _ : TimeIndex < T >) -> Result < DMatrix < T > > }"
+      },
+      {
+        "signature": "pub struct TransitionTensor < T : RealField + Copy + ToPrimitive >"
+      },
+      {
+        "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
+      },
+      {
+        "signature": "pub use super :: time_index :: TimeIndex"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/time_index.rs": [
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > TimeIndex < T > { pub fn new (_ : T) -> Result < Self , MarkovError > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy + ToPrimitive > TimeIndex < T > { pub fn value (& self) -> T }"
+      },
+      {
+        "signature": "pub struct TimeIndex < T : RealField + Copy + ToPrimitive >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/markov/validation.rs": [
+      {
+        "signature": "pub fn validate_generator_matrix < T : RealField + Copy + ToPrimitive > (_ : & DMatrix < T > ,) -> Result < () >"
+      },
+      {
+        "signature": "pub fn validate_probability_vector < T : RealField + Copy + ToPrimitive > (_ : & DVector < T > ,) -> Result < () >"
+      },
+      {
+        "signature": "pub fn validate_stochastic_matrix < T : RealField + Copy + ToPrimitive > (_ : & DMatrix < T > ,) -> Result < () >"
+      },
+      {
+        "signature": "pub type Result < T > = std :: result :: Result < T , MarkovError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/match_models/bivariate_poisson.rs": [
+      {
+        "signature": "impl BivariatePoissonParams { pub fn default_grid (& self) -> Result < ScoreGrid , MatchModelError > }"
+      },
+      {
+        "signature": "impl BivariatePoissonParams { pub fn from_components (_ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , MatchModelError > }"
+      },
+      {
+        "signature": "impl BivariatePoissonParams { pub fn from_marginals (_ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , MatchModelError > }"
+      },
+      {
+        "signature": "impl BivariatePoissonParams { pub fn lambda_1 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BivariatePoissonParams { pub fn lambda_2 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BivariatePoissonParams { pub fn lambda_3 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BivariatePoissonParams { pub fn marginal_away (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BivariatePoissonParams { pub fn marginal_home (& self) -> f64 }"
+      },
+      {
+        "signature": "impl BivariatePoissonParams { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , MatchModelError > }"
+      },
+      {
+        "signature": "pub fn bivariate_poisson_grid (_ : & BivariatePoissonParams , _ : usize , _ : bool ,) -> Result < ScoreGrid , MatchModelError >"
+      },
+      {
+        "signature": "pub fn bivariate_poisson_pmf (_ : & BivariatePoissonParams , _ : usize , _ : usize) -> f64"
+      },
+      {
+        "signature": "pub struct BivariatePoissonParams"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/match_models/calibration.rs": [
+      {
+        "signature": "impl DixonColesMleConfig { pub fn decay_xi (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DixonColesMleConfig { pub fn grad_clip (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DixonColesMleConfig { pub fn learning_rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DixonColesMleConfig { pub fn max_iterations (& self) -> usize }"
+      },
+      {
+        "signature": "impl DixonColesMleConfig { pub fn new (_ : f64 , _ : f64 , _ : usize , _ : f64 , _ : f64 ,) -> Result < Self , MatchModelError > }"
+      },
+      {
+        "signature": "impl DixonColesMleConfig { pub fn tolerance (& self) -> f64 }"
+      },
+      {
+        "signature": "impl FittedDixonColes { pub fn match_params (& self , _ : usize , _ : usize ,) -> Result < DixonColesParams , MatchModelError > }"
+      },
+      {
+        "signature": "impl FittedDixonColes { pub fn predict_grid (& self , _ : usize , _ : usize , _ : usize , _ : bool ,) -> Result < ScoreGrid , MatchModelError > }"
+      },
+      {
+        "signature": "impl HistoricalMatch { pub fn new (_ : usize , _ : usize , _ : u32 , _ : u32 , _ : f64 ,) -> Result < Self , MatchModelError > }"
+      },
+      {
+        "signature": "pub fn fit_dixon_coles_mle (_ : & [HistoricalMatch] , _ : usize , _ : & DixonColesMleConfig ,) -> Result < FittedDixonColes , MatchModelError >"
+      },
+      {
+        "signature": "pub fn fit_dixon_coles_with_optimizer (_ : & [HistoricalMatch] , _ : usize , _ : & DixonColesMleConfig , _ : & mut dyn Optimizer < f64 , usize > ,) -> Result < FittedDixonColes , MatchModelError >"
+      },
+      {
+        "signature": "pub struct DixonColesMleConfig"
+      },
+      {
+        "signature": "pub struct FittedDixonColes"
+      },
+      {
+        "signature": "pub struct HistoricalMatch"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/match_models/dixon_coles.rs": [
+      {
+        "signature": "impl DixonColesParams { pub fn default_grid (& self) -> Result < ScoreGrid , MatchModelError > }"
+      },
+      {
+        "signature": "impl DixonColesParams { pub fn lambda (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DixonColesParams { pub fn mu (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DixonColesParams { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , MatchModelError > }"
+      },
+      {
+        "signature": "impl DixonColesParams { pub fn rho (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn dixon_coles_grid (_ : & DixonColesParams , _ : usize , _ : bool ,) -> Result < ScoreGrid , MatchModelError >"
+      },
+      {
+        "signature": "pub fn dixon_coles_rho_bounds (_ : f64 , _ : f64) -> Result < (f64 , f64) , MatchModelError >"
+      },
+      {
+        "signature": "pub fn dixon_coles_tau (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct DixonColesParams"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/match_models/grid.rs": [
+      {
+        "signature": "impl ScoreGrid { pub fn active_mass (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ScoreGrid { pub fn expected_away_goals (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ScoreGrid { pub fn expected_home_goals (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ScoreGrid { pub fn from_fn < F > (_ : usize , _ : bool , _ : F) -> Result < Self , MatchModelError > where F : FnMut (usize , usize) -> f64 , }"
+      },
+      {
+        "signature": "impl ScoreGrid { pub fn from_row_major_slice (_ : usize , _ : & [f64] , _ : bool ,) -> Result < Self , MatchModelError > }"
+      },
+      {
+        "signature": "impl ScoreGrid { pub fn is_normalized (& self) -> bool }"
+      },
+      {
+        "signature": "impl ScoreGrid { pub fn max_goals (& self) -> usize }"
+      },
+      {
+        "signature": "impl ScoreGrid { pub fn normalized (& self) -> Result < Self , MatchModelError > }"
+      },
+      {
+        "signature": "impl ScoreGrid { pub fn prob (& self , _ : usize , _ : usize) -> f64 }"
+      },
+      {
+        "signature": "impl ScoreGrid { pub fn tail_mass (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ScoreGrid { pub fn try_prob (& self , _ : usize , _ : usize) -> Result < f64 , MatchModelError > }"
+      },
+      {
+        "signature": "impl ScoreGrid { pub fn unnormalized_mass (& self) -> f64 }"
+      },
+      {
+        "signature": "pub const DEFAULT_MAX_GOALS : usize"
+      },
+      {
+        "signature": "pub const GRID_CAPACITY : usize"
+      },
+      {
+        "signature": "pub const GRID_STRIDE : usize"
+      },
+      {
+        "signature": "pub const MAX_GOALS_LIMIT : usize"
+      },
+      {
+        "signature": "pub struct ScoreGrid"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/match_models/markets.rs": [
+      {
+        "signature": "impl AsianHandicapQuote { pub fn fair_odds (& self) -> Result < (Odds , Odds) , MatchModelError > }"
+      },
+      {
+        "signature": "impl BttsQuote { pub fn fair_odds (& self) -> Result < (Odds , Odds) , MatchModelError > }"
+      },
+      {
+        "signature": "impl DrawNoBetQuote { pub fn fair_odds (& self) -> Result < (Odds , Odds) , MatchModelError > }"
+      },
+      {
+        "signature": "impl OneXTwoQuote { pub fn fair_odds (& self) -> Result < (Odds , Odds , Odds) , MatchModelError > }"
+      },
+      {
+        "signature": "impl OverUnderQuote { pub fn fair_odds (& self) -> Result < (Odds , Odds) , MatchModelError > }"
+      },
+      {
+        "signature": "pub fn asian_handicap (_ : & ScoreGrid , _ : f64) -> Result < AsianHandicapQuote , MatchModelError >"
+      },
+      {
+        "signature": "pub fn btts (_ : & ScoreGrid) -> BttsQuote"
+      },
+      {
+        "signature": "pub fn draw_no_bet (_ : & ScoreGrid) -> Result < DrawNoBetQuote , MatchModelError >"
+      },
+      {
+        "signature": "pub fn one_x_two (_ : & ScoreGrid) -> OneXTwoQuote"
+      },
+      {
+        "signature": "pub fn over_under (_ : & ScoreGrid , _ : f64) -> Result < OverUnderQuote , MatchModelError >"
+      },
+      {
+        "signature": "pub struct AsianHandicapQuote"
+      },
+      {
+        "signature": "pub struct BttsQuote"
+      },
+      {
+        "signature": "pub struct DrawNoBetQuote"
+      },
+      {
+        "signature": "pub struct OneXTwoQuote"
+      },
+      {
+        "signature": "pub struct OverUnderQuote"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/match_models/mod.rs": [
+      {
+        "signature": "pub use bivariate_poisson :: BivariatePoissonParams"
+      },
+      {
+        "signature": "pub use bivariate_poisson :: bivariate_poisson_grid"
+      },
+      {
+        "signature": "pub use bivariate_poisson :: bivariate_poisson_pmf"
+      },
+      {
+        "signature": "pub use calibration :: DixonColesMleConfig"
+      },
+      {
+        "signature": "pub use calibration :: FittedDixonColes"
+      },
+      {
+        "signature": "pub use calibration :: HistoricalMatch"
+      },
+      {
+        "signature": "pub use calibration :: fit_dixon_coles_mle"
+      },
+      {
+        "signature": "pub use calibration :: fit_dixon_coles_with_optimizer"
+      },
+      {
+        "signature": "pub use dixon_coles :: DixonColesParams"
+      },
+      {
+        "signature": "pub use dixon_coles :: dixon_coles_grid"
+      },
+      {
+        "signature": "pub use dixon_coles :: dixon_coles_rho_bounds"
+      },
+      {
+        "signature": "pub use dixon_coles :: dixon_coles_tau"
+      },
+      {
+        "signature": "pub use grid :: DEFAULT_MAX_GOALS"
+      },
+      {
+        "signature": "pub use grid :: GRID_CAPACITY"
+      },
+      {
+        "signature": "pub use grid :: GRID_STRIDE"
+      },
+      {
+        "signature": "pub use grid :: MAX_GOALS_LIMIT"
+      },
+      {
+        "signature": "pub use grid :: ScoreGrid"
+      },
+      {
+        "signature": "pub use markets :: AsianHandicapQuote"
+      },
+      {
+        "signature": "pub use markets :: BttsQuote"
+      },
+      {
+        "signature": "pub use markets :: DrawNoBetQuote"
+      },
+      {
+        "signature": "pub use markets :: OneXTwoQuote"
+      },
+      {
+        "signature": "pub use markets :: OverUnderQuote"
+      },
+      {
+        "signature": "pub use markets :: asian_handicap"
+      },
+      {
+        "signature": "pub use markets :: btts"
+      },
+      {
+        "signature": "pub use markets :: draw_no_bet"
+      },
+      {
+        "signature": "pub use markets :: one_x_two"
+      },
+      {
+        "signature": "pub use markets :: over_under"
+      },
+      {
+        "signature": "pub use poisson :: IndependentPoissonParams"
+      },
+      {
+        "signature": "pub use poisson :: independent_poisson_grid"
+      },
+      {
+        "signature": "pub use poisson :: log_factorial"
+      },
+      {
+        "signature": "pub use poisson :: poisson_log_pmf"
+      },
+      {
+        "signature": "pub use poisson :: poisson_pmf"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/match_models/poisson.rs": [
+      {
+        "signature": "impl IndependentPoissonParams { pub fn default_grid (& self) -> Result < ScoreGrid , MatchModelError > }"
+      },
+      {
+        "signature": "impl IndependentPoissonParams { pub fn lambda (& self) -> f64 }"
+      },
+      {
+        "signature": "impl IndependentPoissonParams { pub fn mu (& self) -> f64 }"
+      },
+      {
+        "signature": "impl IndependentPoissonParams { pub fn new (_ : f64 , _ : f64) -> Result < Self , MatchModelError > }"
+      },
+      {
+        "signature": "pub fn independent_poisson_grid (_ : & IndependentPoissonParams , _ : usize , _ : bool ,) -> Result < ScoreGrid , MatchModelError >"
+      },
+      {
+        "signature": "pub fn log_factorial (_ : usize) -> f64"
+      },
+      {
+        "signature": "pub fn poisson_log_pmf (_ : f64 , _ : usize) -> f64"
+      },
+      {
+        "signature": "pub fn poisson_pmf (_ : f64 , _ : usize) -> f64"
+      },
+      {
+        "signature": "pub struct IndependentPoissonParams"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/monte_carlo/error.rs": [
+      {
+        "signature": "pub enum MonteCarloError"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/monte_carlo/mod.rs": [
+      {
+        "signature": "pub use error :: MonteCarloError"
+      },
+      {
+        "signature": "pub use stats :: MonteCarloEstimate"
+      },
+      {
+        "signature": "pub use stats :: effective_sample_size"
+      },
+      {
+        "signature": "pub use stats :: normal_cdf_fast"
+      },
+      {
+        "signature": "pub use stats :: normal_inv_cdf_fast"
+      },
+      {
+        "signature": "pub use stats :: two_sided_normal_z"
+      },
+      {
+        "signature": "pub use workspace :: MonteCarloWorkspace"
+      },
+      {
+        "signature": "pub use workspace :: SamplingMethod"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/monte_carlo/stats.rs": [
+      {
+        "signature": "impl MonteCarloEstimate { pub fn ci_half_width (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MonteCarloEstimate { pub fn from_samples (_ : & [f64] , _ : f64) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "pub fn effective_sample_size (_ : & [f64]) -> Result < f64 , MonteCarloError >"
+      },
+      {
+        "signature": "pub fn normal_cdf_fast (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn normal_inv_cdf_fast (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn two_sided_normal_z (_ : f64) -> Result < f64 , MonteCarloError >"
+      },
+      {
+        "signature": "pub struct MonteCarloEstimate"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/monte_carlo/workspace.rs": [
+      {
+        "signature": "impl MonteCarloWorkspace { pub fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl MonteCarloWorkspace { pub fn estimate_antithetic < F > (& mut self , _ : usize , _ : & mut OxidizeRng , _ : F ,) -> Result < MonteCarloEstimate , MonteCarloError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl MonteCarloWorkspace { pub fn estimate_control_variate < F > (& mut self , _ : usize , _ : f64 , _ : & mut OxidizeRng , _ : F ,) -> Result < MonteCarloEstimate , MonteCarloError > where F : FnMut (& [f64]) -> (f64 , f64) , }"
+      },
+      {
+        "signature": "impl MonteCarloWorkspace { pub fn estimate_iid < F > (& mut self , _ : usize , _ : & mut OxidizeRng , _ : F ,) -> Result < MonteCarloEstimate , MonteCarloError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl MonteCarloWorkspace { pub fn estimate_importance_sampling < S > (& mut self , _ : usize , _ : & mut OxidizeRng , _ : S ,) -> Result < MonteCarloEstimate , MonteCarloError > where S : FnMut (& [f64]) -> (f64 , f64) , }"
+      },
+      {
+        "signature": "impl MonteCarloWorkspace { pub fn estimate_latin_hypercube < F > (& mut self , _ : usize , _ : & mut OxidizeRng , _ : F ,) -> Result < MonteCarloEstimate , MonteCarloError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl MonteCarloWorkspace { pub fn estimate_with_method < F > (& mut self , _ : SamplingMethod , _ : usize , _ : & mut OxidizeRng , _ : F ,) -> Result < MonteCarloEstimate , MonteCarloError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl MonteCarloWorkspace { pub fn max_samples (& self) -> usize }"
+      },
+      {
+        "signature": "impl MonteCarloWorkspace { pub fn new (_ : usize , _ : usize) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "impl MonteCarloWorkspace { pub fn set_confidence_level (& mut self , _ : f64) -> Result < () , MonteCarloError > }"
+      },
+      {
+        "signature": "impl MonteCarloWorkspace { pub fn with_confidence_level (self , _ : f64) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "pub enum SamplingMethod"
+      },
+      {
+        "signature": "pub struct MonteCarloWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/ou_process/analysis.rs": [
+      {
+        "signature": "impl MomentumType { pub fn classify (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl MomentumType { pub fn description (& self) -> & str }"
+      },
+      {
+        "signature": "impl OuAnalyzer { pub fn comeback_probability < R : Rng > (& self , _ : f64 , _ : f64 , _ : f64 , _ : usize , _ : & mut R ,) -> f64 }"
+      },
+      {
+        "signature": "impl OuAnalyzer { pub fn momentum_type (& self) -> MomentumType }"
+      },
+      {
+        "signature": "impl OuAnalyzer { pub fn monte_carlo_forecast < R : Rng > (& self , _ : f64 , _ : f64 , _ : usize , _ : Option < f64 > , _ : & mut R ,) -> PerformanceStats }"
+      },
+      {
+        "signature": "impl OuAnalyzer { pub fn new (_ : OuParams , _ : TimeStep) -> Self }"
+      },
+      {
+        "signature": "impl OuAnalyzer { pub fn params (& self) -> OuParams }"
+      },
+      {
+        "signature": "impl OuAnalyzer { pub fn try_monte_carlo_forecast < R : Rng > (& self , _ : f64 , _ : f64 , _ : usize , _ : Option < f64 > , _ : & mut R ,) -> Result < PerformanceStats , OuError > }"
+      },
+      {
+        "signature": "pub enum MomentumType"
+      },
+      {
+        "signature": "pub fn estimate_ou_params (_ : & [f64] , _ : f64) -> Result < OuParams , OuError >"
+      },
+      {
+        "signature": "pub fn summarize_terminal_values_with_workspace (_ : & mut math_commons :: stochastic :: StochasticWorkspace , _ : & [f64] , _ : Option < f64 > ,) -> Option < PerformanceStats >"
+      },
+      {
+        "signature": "pub struct OuAnalyzer"
+      },
+      {
+        "signature": "pub struct PerformanceStats"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/ou_process/core.rs": [
+      {
+        "signature": "impl LongTermMean { pub fn new (_ : f64) -> Result < Self , OuError > }"
+      },
+      {
+        "signature": "impl LongTermMean { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl OuParams { pub fn from_values (_ : f64 , _ : f64 , _ : f64) -> Result < Self , OuError > }"
+      },
+      {
+        "signature": "impl OuParams { pub fn new (_ : LongTermMean , _ : PositiveFloat , _ : NonNegativeFloat) -> Self }"
+      },
+      {
+        "signature": "pub struct LongTermMean"
+      },
+      {
+        "signature": "pub struct OuParams"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/ou_process/exact_solver.rs": [
+      {
+        "signature": "impl ExactOuSolver { pub fn conditional_mean (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl ExactOuSolver { pub fn conditional_variance (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl ExactOuSolver { pub fn new (_ : OuParams , _ : TimeStep) -> Self }"
+      },
+      {
+        "signature": "impl ExactOuSolver { pub fn params (& self) -> OuParams }"
+      },
+      {
+        "signature": "impl ExactOuSolver { pub fn simulate < R : Rng > (& self , _ : f64 , _ : usize , _ : & mut R) -> Vec < f64 > }"
+      },
+      {
+        "signature": "impl ExactOuSolver { pub fn simulate_into (& self , _ : f64 , _ : & mut [f64] , _ : & mut OxidizeRng) }"
+      },
+      {
+        "signature": "impl ExactOuSolver { pub fn simulate_paths < R : Rng > (& self , _ : f64 , _ : usize , _ : usize , _ : & mut R ,) -> Vec < Vec < f64 > > }"
+      },
+      {
+        "signature": "impl ExactOuSolver { pub fn step < R : Rng > (& self , _ : f64 , _ : & mut R) -> f64 }"
+      },
+      {
+        "signature": "impl ExactOuSolver { pub fn time_step (& self) -> TimeStep }"
+      },
+      {
+        "signature": "impl ExactOuSolver { pub fn try_new (_ : OuParams , _ : TimeStep ,) -> core :: result :: Result < Self , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "pub struct ExactOuSolver"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/ou_process/mod.rs": [
+      {
+        "signature": "pub use analysis :: MomentumType"
+      },
+      {
+        "signature": "pub use analysis :: OuAnalyzer"
+      },
+      {
+        "signature": "pub use analysis :: PerformanceStats"
+      },
+      {
+        "signature": "pub use analysis :: estimate_ou_params"
+      },
+      {
+        "signature": "pub use analysis :: summarize_terminal_values_with_workspace"
+      },
+      {
+        "signature": "pub use core :: LongTermMean"
+      },
+      {
+        "signature": "pub use core :: OuParams"
+      },
+      {
+        "signature": "pub use exact_solver :: ExactOuSolver"
+      },
+      {
+        "signature": "pub use solver :: EulerMaruyama"
+      },
+      {
+        "signature": "pub use solver :: TimeStep"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/ou_process/solver.rs": [
+      {
+        "signature": "impl EulerMaruyama { pub fn new (_ : OuParams , _ : TimeStep) -> Self }"
+      },
+      {
+        "signature": "impl EulerMaruyama { pub fn params (& self) -> OuParams }"
+      },
+      {
+        "signature": "impl EulerMaruyama { pub fn simulate < R : Rng > (& self , _ : f64 , _ : usize , _ : & mut R) -> Vec < f64 > }"
+      },
+      {
+        "signature": "impl EulerMaruyama { pub fn simulate_into (& self , _ : f64 , _ : & mut [f64] , _ : & mut OxidizeRng) }"
+      },
+      {
+        "signature": "impl EulerMaruyama { pub fn simulate_paths < R : Rng > (& self , _ : f64 , _ : usize , _ : usize , _ : & mut R ,) -> Vec < Vec < f64 > > }"
+      },
+      {
+        "signature": "impl EulerMaruyama { pub fn step < R : Rng > (& self , _ : f64 , _ : & mut R) -> f64 }"
+      },
+      {
+        "signature": "impl EulerMaruyama { pub fn time_step (& self) -> TimeStep }"
+      },
+      {
+        "signature": "impl TimeStep { pub fn new (_ : f64) -> Result < Self , OuError > }"
+      },
+      {
+        "signature": "impl TimeStep { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "pub struct EulerMaruyama"
+      },
+      {
+        "signature": "pub struct TimeStep"
+      },
+      {
+        "signature": "pub use super :: exact_solver :: ExactOuSolver"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/poisson.rs": [
+      {
+        "signature": "impl HomogeneousPoisson { pub fn mean (& self , _ : f64) -> Result < f64 , PoissonError > }"
+      },
+      {
+        "signature": "impl HomogeneousPoisson { pub fn new (_ : f64) -> Result < Self , PoissonError > }"
+      },
+      {
+        "signature": "impl HomogeneousPoisson { pub fn pmf (& self , _ : usize , _ : f64) -> Result < f64 , PoissonError > }"
+      },
+      {
+        "signature": "impl HomogeneousPoisson { pub fn rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl HomogeneousPoisson { pub fn sample_interarrival (& self , _ : & mut OxidizeRng) -> f64 }"
+      },
+      {
+        "signature": "impl HomogeneousPoisson { pub fn simulate_arrivals (& self , _ : f64 , _ : usize , _ : & mut OxidizeRng ,) -> Result < Vec < f64 > , PoissonError > }"
+      },
+      {
+        "signature": "impl HomogeneousPoisson { pub fn simulate_arrivals_into (& self , _ : f64 , _ : & mut [f64] , _ : & mut OxidizeRng ,) -> Result < usize , PoissonError > }"
+      },
+      {
+        "signature": "impl HomogeneousPoisson { pub fn variance (& self , _ : f64) -> Result < f64 , PoissonError > }"
+      },
+      {
+        "signature": "impl InhomogeneousPoisson { pub fn expected_count (& self , _ : f64) -> Result < f64 , PoissonError > }"
+      },
+      {
+        "signature": "impl InhomogeneousPoisson { pub fn new (_ : IntensityProfile) -> Result < Self , PoissonError > }"
+      },
+      {
+        "signature": "impl InhomogeneousPoisson { pub fn profile (& self) -> IntensityProfile }"
+      },
+      {
+        "signature": "impl InhomogeneousPoisson { pub fn simulate_arrivals (& self , _ : f64 , _ : usize , _ : & mut OxidizeRng ,) -> Result < Vec < f64 > , PoissonError > }"
+      },
+      {
+        "signature": "impl InhomogeneousPoisson { pub fn simulate_arrivals_into (& self , _ : f64 , _ : & mut [f64] , _ : & mut OxidizeRng ,) -> Result < usize , PoissonError > }"
+      },
+      {
+        "signature": "impl IntensityProfile { pub fn integrated_mean (self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl IntensityProfile { pub fn rate_at (self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl IntensityProfile { pub fn upper_bound (self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl IntensityProfile { pub fn validate (self) -> Result < Self , PoissonError > }"
+      },
+      {
+        "signature": "pub enum IntensityProfile"
+      },
+      {
+        "signature": "pub enum PoissonError"
+      },
+      {
+        "signature": "pub struct HomogeneousPoisson"
+      },
+      {
+        "signature": "pub struct InhomogeneousPoisson"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/qmc/halton.rs": [
+      {
+        "signature": "impl HaltonSequence { pub fn apply_cranley_patterson_shift (& mut self , _ : & mut OxidizeRng) }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn index (& self) -> u64 }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn new (_ : usize) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn next_point (& mut self , _ : & mut [f64]) -> Result < () , MonteCarloError > }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn point_at (& self , _ : u64 , _ : & mut [f64]) -> Result < () , MonteCarloError > }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn reset_index (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn seek (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn with_bases (_ : & [u64]) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "impl HaltonSequence { pub fn with_scramble_seed (self , _ : Option < u64 >) -> Self }"
+      },
+      {
+        "signature": "pub const FIRST_64_PRIMES : [u64 ; MAX_HALTON_DIM]"
+      },
+      {
+        "signature": "pub const MAX_HALTON_DIM : usize"
+      },
+      {
+        "signature": "pub fn radical_inverse (_ : u64 , _ : u64) -> f64"
+      },
+      {
+        "signature": "pub struct HaltonSequence"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/qmc/mod.rs": [
+      {
+        "signature": "pub use halton :: FIRST_64_PRIMES"
+      },
+      {
+        "signature": "pub use halton :: HaltonSequence"
+      },
+      {
+        "signature": "pub use halton :: MAX_HALTON_DIM"
+      },
+      {
+        "signature": "pub use halton :: radical_inverse"
+      },
+      {
+        "signature": "pub use math_rng :: HaltonView"
+      },
+      {
+        "signature": "pub use math_rng :: MAX_NIEDERREITER_DIM"
+      },
+      {
+        "signature": "pub use math_rng :: MAX_SOBOL_DIM"
+      },
+      {
+        "signature": "pub use math_rng :: NiederreiterView"
+      },
+      {
+        "signature": "pub use math_rng :: SobolView"
+      },
+      {
+        "signature": "pub use niederreiter :: NiederreiterSequence"
+      },
+      {
+        "signature": "pub use sobol :: SobolSequence"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/qmc/niederreiter.rs": [
+      {
+        "signature": "impl NiederreiterSequence { pub fn apply_cranley_patterson_shift (& mut self , _ : & mut OxidizeRng) }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn index (& self) -> u64 }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn new (_ : usize) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn next_point (& mut self , _ : & mut [f64]) -> Result < () , MonteCarloError > }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn point_at (& self , _ : u64 , _ : & mut [f64]) -> Result < () , MonteCarloError > }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn reset_index (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn seek (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn unscrambled (self) -> Self }"
+      },
+      {
+        "signature": "impl NiederreiterSequence { pub fn with_scramble_seed (self , _ : Option < u64 >) -> Self }"
+      },
+      {
+        "signature": "pub struct NiederreiterSequence"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/qmc/sobol.rs": [
+      {
+        "signature": "impl SobolSequence { pub fn apply_cranley_patterson_shift (& mut self , _ : & mut OxidizeRng) }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn index (& self) -> u32 }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn index_u64 (& self) -> u64 }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn new (_ : usize) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn next_point (& mut self , _ : & mut [f64]) -> Result < () , MonteCarloError > }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn point_at (& self , _ : u32 , _ : & mut [f64]) -> Result < () , MonteCarloError > }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn point_at_u64 (& self , _ : u64 , _ : & mut [f64]) -> Result < () , MonteCarloError > }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn reset_index (& mut self , _ : u32) }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn seek (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl SobolSequence { pub fn with_scramble_seed (self , _ : Option < u64 >) -> Self }"
+      },
+      {
+        "signature": "pub struct SobolSequence"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/queueing.rs": [
+      {
+        "signature": "impl Mm1Queue { pub fn arrival_rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Mm1Queue { pub fn metrics (& self) -> QueueMetrics }"
+      },
+      {
+        "signature": "impl Mm1Queue { pub fn new (_ : f64 , _ : f64) -> Result < Self , QueueingError > }"
+      },
+      {
+        "signature": "impl Mm1Queue { pub fn service_rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Mm1Queue { pub fn simulate_trajectory_into (& self , _ : usize , _ : f64 , _ : & mut [f64] , _ : & mut [usize] , _ : & mut OxidizeRng ,) -> usize }"
+      },
+      {
+        "signature": "impl Mm1Queue { pub fn state_probability (& self , _ : usize) -> f64 }"
+      },
+      {
+        "signature": "impl Mm1Queue { pub fn to_truncated_ctmc (& self , _ : usize ,) -> Result < ContinuousMarkovChain < f64 > , QueueingError > }"
+      },
+      {
+        "signature": "impl Mm1Queue { pub fn utilization (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MmcQueue { pub fn arrival_rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MmcQueue { pub fn idle_and_erlang_c (& self) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl MmcQueue { pub fn metrics (& self) -> QueueMetrics }"
+      },
+      {
+        "signature": "impl MmcQueue { pub fn new (_ : f64 , _ : f64 , _ : usize ,) -> Result < Self , QueueingError > }"
+      },
+      {
+        "signature": "impl MmcQueue { pub fn servers (& self) -> usize }"
+      },
+      {
+        "signature": "impl MmcQueue { pub fn service_rate (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MmcQueue { pub fn simulate_trajectory_into (& self , _ : usize , _ : f64 , _ : & mut [f64] , _ : & mut [usize] , _ : & mut OxidizeRng ,) -> usize }"
+      },
+      {
+        "signature": "impl MmcQueue { pub fn state_probability (& self , _ : usize) -> f64 }"
+      },
+      {
+        "signature": "impl MmcQueue { pub fn to_truncated_ctmc (& self , _ : usize ,) -> Result < ContinuousMarkovChain < f64 > , QueueingError > }"
+      },
+      {
+        "signature": "impl MmcQueue { pub fn traffic_intensity (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MmcQueue { pub fn utilization (& self) -> f64 }"
+      },
+      {
+        "signature": "pub enum QueueingError"
+      },
+      {
+        "signature": "pub struct Mm1Queue"
+      },
+      {
+        "signature": "pub struct MmcQueue"
+      },
+      {
+        "signature": "pub struct QueueMetrics"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/regression.rs": [
+      {
+        "signature": "pub fn multivariate_linear_regression (_ : & DMatrix < f64 > , _ : & DVector < f64 > ,) -> Option < DVector < f64 > >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/risk/drawdown.rs": [
+      {
+        "signature": "pub fn drawdown_series_from_returns (_ : & [f64] , _ : & mut [f64] ,) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn drawdown_series_from_wealth (_ : & [f64] , _ : & mut [f64] ,) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn max_drawdown_returns (_ : & [f64]) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn max_drawdown_wealth (_ : & [f64]) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn max_underwater_duration_returns (_ : & [f64]) -> Result < usize , RiskError >"
+      },
+      {
+        "signature": "pub fn max_underwater_duration_wealth (_ : & [f64]) -> Result < usize , RiskError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/risk/mod.rs": [
+      {
+        "signature": "pub enum RiskError"
+      },
+      {
+        "signature": "pub fn summarize_return_risk (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : & mut [f64] ,) -> Result < RiskSummary , RiskError >"
+      },
+      {
+        "signature": "pub struct RiskSummary"
+      },
+      {
+        "signature": "pub use drawdown :: drawdown_series_from_returns"
+      },
+      {
+        "signature": "pub use drawdown :: drawdown_series_from_wealth"
+      },
+      {
+        "signature": "pub use drawdown :: max_drawdown_returns"
+      },
+      {
+        "signature": "pub use drawdown :: max_drawdown_wealth"
+      },
+      {
+        "signature": "pub use drawdown :: max_underwater_duration_returns"
+      },
+      {
+        "signature": "pub use drawdown :: max_underwater_duration_wealth"
+      },
+      {
+        "signature": "pub use ratios :: calmar_ratio"
+      },
+      {
+        "signature": "pub use ratios :: calmar_ratio_wealth"
+      },
+      {
+        "signature": "pub use ratios :: sharpe_ratio"
+      },
+      {
+        "signature": "pub use ratios :: sortino_ratio"
+      },
+      {
+        "signature": "pub use tail :: cornish_fisher_cvar"
+      },
+      {
+        "signature": "pub use tail :: cornish_fisher_var"
+      },
+      {
+        "signature": "pub use tail :: gaussian_cvar"
+      },
+      {
+        "signature": "pub use tail :: gaussian_var"
+      },
+      {
+        "signature": "pub use tail :: historical_cvar"
+      },
+      {
+        "signature": "pub use tail :: historical_var"
+      },
+      {
+        "signature": "pub use tail :: validate_confidence"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/risk/ratios.rs": [
+      {
+        "signature": "pub fn calmar_ratio (_ : & [f64] , _ : f64) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn calmar_ratio_wealth (_ : & [f64] , _ : f64) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn sharpe_ratio (_ : & [f64] , _ : f64 , _ : f64 ,) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn sortino_ratio (_ : & [f64] , _ : f64 , _ : f64 ,) -> Result < f64 , RiskError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/risk/tail.rs": [
+      {
+        "signature": "pub fn cornish_fisher_cvar (_ : & [f64] , _ : f64) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn cornish_fisher_var (_ : & [f64] , _ : f64) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn gaussian_cvar (_ : & [f64] , _ : f64) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn gaussian_var (_ : & [f64] , _ : f64) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn historical_cvar (_ : & [f64] , _ : f64 , _ : & mut [f64] ,) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn historical_var (_ : & [f64] , _ : f64 , _ : & mut [f64] ,) -> Result < f64 , RiskError >"
+      },
+      {
+        "signature": "pub fn validate_confidence (_ : f64) -> Result < f64 , RiskError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/ruin/analytical.rs": [
+      {
+        "signature": "impl PortfolioBet { pub fn new (_ : UnitInterval , _ : Odds , _ : f64 , _ : f64 ,) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl PortfolioBet { pub fn unit_weight (_ : UnitInterval , _ : Odds , _ : f64) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "pub fn gamblers_ruin_infinite (_ : f64 , _ : & UnitInterval ,) -> Result < f64 , KellyError >"
+      },
+      {
+        "signature": "pub fn gamblers_ruin_with_target (_ : f64 , _ : f64 , _ : f64 , _ : & UnitInterval ,) -> Result < GamblersRuinResult , KellyError >"
+      },
+      {
+        "signature": "pub fn solve_lundberg_ruin (_ : & [PortfolioBet] , _ : f64 ,) -> Result < LundbergSolution , KellyError >"
+      },
+      {
+        "signature": "pub fn solve_single_bet_lundberg (_ : & UnitInterval , _ : & Odds , _ : f64 , _ : f64 ,) -> Result < LundbergSolution , KellyError >"
+      },
+      {
+        "signature": "pub struct GamblersRuinResult"
+      },
+      {
+        "signature": "pub struct LundbergSolution"
+      },
+      {
+        "signature": "pub struct PortfolioBet"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/ruin/barrier.rs": [
+      {
+        "signature": "impl ProportionalPortfolioBet { pub fn new (_ : UnitInterval , _ : Odds , _ : BankrollFraction , _ : f64 ,) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl ProportionalPortfolioBet { pub fn unit_weight (_ : UnitInterval , _ : Odds , _ : BankrollFraction ,) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "pub fn kelly_barrier_risk (_ : & UnitInterval , _ : & Odds , _ : & BankrollFraction , _ : f64 ,) -> Result < KellyBarrierRisk , KellyError >"
+      },
+      {
+        "signature": "pub fn portfolio_kelly_barrier_risk (_ : & [ProportionalPortfolioBet] , _ : f64 ,) -> Result < KellyBarrierRisk , KellyError >"
+      },
+      {
+        "signature": "pub struct KellyBarrierRisk"
+      },
+      {
+        "signature": "pub struct ProportionalPortfolioBet"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/ruin/ensemble.rs": [
+      {
+        "signature": "impl BankrollEnsembleWorkspace { pub fn drawdown_quantile (& mut self , _ : f64) -> Result < f64 , KellyError > }"
+      },
+      {
+        "signature": "impl BankrollEnsembleWorkspace { pub fn max_drawdowns (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl BankrollEnsembleWorkspace { pub fn median_trajectory (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl BankrollEnsembleWorkspace { pub fn reset (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl BankrollEnsembleWorkspace { pub fn simulate_fixed_stake_portfolio (& mut self , _ : f64 , _ : f64 , _ : Option < f64 > , _ : & [PortfolioBet] , _ : usize , _ : & mut OxidizeRng ,) -> Result < EnsembleSolvencyReport , KellyError > }"
+      },
+      {
+        "signature": "impl BankrollEnsembleWorkspace { pub fn simulate_proportional (& mut self , _ : f64 , _ : f64 , _ : & ProportionalPortfolioBet , _ : usize , _ : & mut OxidizeRng ,) -> Result < EnsembleSolvencyReport , KellyError > }"
+      },
+      {
+        "signature": "impl BankrollEnsembleWorkspace { pub fn simulate_proportional_portfolio (& mut self , _ : f64 , _ : f64 , _ : & [ProportionalPortfolioBet] , _ : usize , _ : & mut OxidizeRng ,) -> Result < EnsembleSolvencyReport , KellyError > }"
+      },
+      {
+        "signature": "impl BankrollEnsembleWorkspace { pub fn terminal_wealths (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl BankrollEnsembleWorkspace { pub fn with_capacity (_ : usize , _ : usize) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "impl WilsonInterval { pub fn width (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn wilson_interval_95 (_ : usize , _ : usize) -> Result < WilsonInterval , KellyError >"
+      },
+      {
+        "signature": "pub fn wilson_score_interval (_ : usize , _ : usize , _ : f64 ,) -> Result < WilsonInterval , KellyError >"
+      },
+      {
+        "signature": "pub struct BankrollEnsembleWorkspace"
+      },
+      {
+        "signature": "pub struct DrawdownQuantiles"
+      },
+      {
+        "signature": "pub struct EnsembleSolvencyReport"
+      },
+      {
+        "signature": "pub struct WilsonInterval"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/ruin/mod.rs": [
+      {
+        "signature": "pub use analytical :: GamblersRuinResult"
+      },
+      {
+        "signature": "pub use analytical :: LundbergSolution"
+      },
+      {
+        "signature": "pub use analytical :: PortfolioBet"
+      },
+      {
+        "signature": "pub use analytical :: gamblers_ruin_infinite"
+      },
+      {
+        "signature": "pub use analytical :: gamblers_ruin_with_target"
+      },
+      {
+        "signature": "pub use analytical :: solve_lundberg_ruin"
+      },
+      {
+        "signature": "pub use analytical :: solve_single_bet_lundberg"
+      },
+      {
+        "signature": "pub use barrier :: KellyBarrierRisk"
+      },
+      {
+        "signature": "pub use barrier :: ProportionalPortfolioBet"
+      },
+      {
+        "signature": "pub use barrier :: kelly_barrier_risk"
+      },
+      {
+        "signature": "pub use barrier :: portfolio_kelly_barrier_risk"
+      },
+      {
+        "signature": "pub use ensemble :: BankrollEnsembleWorkspace"
+      },
+      {
+        "signature": "pub use ensemble :: DrawdownQuantiles"
+      },
+      {
+        "signature": "pub use ensemble :: EnsembleSolvencyReport"
+      },
+      {
+        "signature": "pub use ensemble :: WilsonInterval"
+      },
+      {
+        "signature": "pub use ensemble :: wilson_interval_95"
+      },
+      {
+        "signature": "pub use ensemble :: wilson_score_interval"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/tda/boundary.rs": [
+      {
+        "signature": "impl Z2BoundaryWorkspace { pub fn clear_column (& mut self , _ : usize) }"
+      },
+      {
+        "signature": "impl Z2BoundaryWorkspace { pub fn col_pivot (& self , _ : usize) -> Option < usize > }"
+      },
+      {
+        "signature": "impl Z2BoundaryWorkspace { pub fn is_cleared (& self , _ : usize) -> bool }"
+      },
+      {
+        "signature": "impl Z2BoundaryWorkspace { pub fn new (_ : usize , _ : usize) -> Result < Self , TdaError > }"
+      },
+      {
+        "signature": "impl Z2BoundaryWorkspace { pub fn pivot_col_for_row (& self , _ : usize) -> Option < usize > }"
+      },
+      {
+        "signature": "impl Z2BoundaryWorkspace { pub fn rank (& self) -> usize }"
+      },
+      {
+        "signature": "impl Z2BoundaryWorkspace { pub fn reduce (& mut self) -> usize }"
+      },
+      {
+        "signature": "impl Z2BoundaryWorkspace { pub fn set_column_faces (& mut self , _ : usize , _ : & [usize]) -> Result < () , TdaError > }"
+      },
+      {
+        "signature": "pub const MAX_INLINE_BOUNDARY_FACES : usize"
+      },
+      {
+        "signature": "pub fn rank_z2_boundary (_ : usize , _ : & [Vec < usize >]) -> Result < usize , TdaError >"
+      },
+      {
+        "signature": "pub struct Z2BoundaryWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/tda/complex.rs": [
+      {
+        "signature": "impl SimplicialComplex { pub fn add_simplex (& mut self , _ : Simplex) -> Result < () , TdaError > }"
+      },
+      {
+        "signature": "impl SimplicialComplex { pub fn contains (& self , _ : & Simplex) -> bool }"
+      },
+      {
+        "signature": "impl SimplicialComplex { pub fn count_simplices (& self , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl SimplicialComplex { pub fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl SimplicialComplex { pub fn get_simplices (& self , _ : usize) -> Vec < Simplex > }"
+      },
+      {
+        "signature": "impl SimplicialComplex { pub fn new () -> Self }"
+      },
+      {
+        "signature": "pub const MAX_FILTRATION_TRIANGLES : usize"
+      },
+      {
+        "signature": "pub fn vietoris_rips_complex (_ : & PointCloud , _ : f64 ,) -> Result < SimplicialComplex , TdaError >"
+      },
+      {
+        "signature": "pub fn vietoris_rips_complex_3d (_ : & PointCloud3D , _ : f64 ,) -> Result < SimplicialComplex , TdaError >"
+      },
+      {
+        "signature": "pub fn vietoris_rips_complex_nd (_ : & NdPointCloud , _ : f64 ,) -> Result < SimplicialComplex , TdaError >"
+      },
+      {
+        "signature": "pub fn vietoris_rips_from_distance_matrix (_ : & [Vec < f64 >] , _ : f64 , _ : usize ,) -> Result < (SimplicialComplex , bool) , TdaError >"
+      },
+      {
+        "signature": "pub fn vietoris_rips_from_distances (_ : & [Vec < f64 >] , _ : f64 ,) -> Result < SimplicialComplex , TdaError >"
+      },
+      {
+        "signature": "pub struct SimplicialComplex"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/tda/core.rs": [
+      {
+        "signature": "impl NdPointCloud { pub fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl NdPointCloud { pub fn distance_matrix (& self) -> Vec < Vec < f64 > > }"
+      },
+      {
+        "signature": "impl NdPointCloud { pub fn from_point_cloud_2d (_ : & PointCloud) -> Result < Self , TdaError > }"
+      },
+      {
+        "signature": "impl NdPointCloud { pub fn new (_ : Vec < Vec < f64 > >) -> Result < Self , TdaError > }"
+      },
+      {
+        "signature": "impl NdPointCloud { pub fn points (& self) -> & [Vec < f64 >] }"
+      },
+      {
+        "signature": "impl NdPointCloud { pub fn project_2d (& self , _ : usize , _ : usize) -> Result < PointCloud , TdaError > }"
+      },
+      {
+        "signature": "impl NdPointCloud { pub fn size (& self) -> usize }"
+      },
+      {
+        "signature": "impl Point2D { pub fn distance (& self , _ : & Point2D) -> f64 }"
+      },
+      {
+        "signature": "impl Point2D { pub fn new (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl PointCloud { pub fn distance_matrix (& self) -> Vec < Vec < f64 > > }"
+      },
+      {
+        "signature": "impl PointCloud { pub fn new (_ : Vec < Point2D >) -> Result < Self , TdaError > }"
+      },
+      {
+        "signature": "impl PointCloud { pub fn size (& self) -> usize }"
+      },
+      {
+        "signature": "impl Simplex { pub fn diameter (& self , _ : & [Vec < f64 >]) -> f64 }"
+      },
+      {
+        "signature": "impl Simplex { pub fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl Simplex { pub fn faces (& self) -> Result < Vec < Simplex > , TdaError > }"
+      },
+      {
+        "signature": "impl Simplex { pub fn new (_ : Vec < usize >) -> Result < Self , TdaError > }"
+      },
+      {
+        "signature": "pub const MAX_TDA_DIMENSION : usize"
+      },
+      {
+        "signature": "pub const MAX_TDA_POINTS : usize"
+      },
+      {
+        "signature": "pub struct NdPointCloud"
+      },
+      {
+        "signature": "pub struct Point2D"
+      },
+      {
+        "signature": "pub struct PointCloud"
+      },
+      {
+        "signature": "pub struct Simplex"
+      },
+      {
+        "signature": "pub use super :: space3d :: Point3D"
+      },
+      {
+        "signature": "pub use super :: space3d :: PointCloud3D"
+      },
+      {
+        "signature": "pub use super :: space3d :: farthest_point_landmarks"
+      },
+      {
+        "signature": "pub use super :: space3d :: farthest_point_landmarks_into"
+      },
+      {
+        "signature": "pub use super :: space3d :: takens_delay_embedding_3d"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/tda/homology.rs": [
+      {
+        "signature": "pub fn betti_number_0 (_ : & SimplicialComplex) -> Result < usize , TdaError >"
+      },
+      {
+        "signature": "pub fn betti_number_1 (_ : & SimplicialComplex) -> Result < usize , TdaError >"
+      },
+      {
+        "signature": "pub fn betti_numbers (_ : & SimplicialComplex) -> Result < (usize , usize) , TdaError >"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/tda/mod.rs": [
+      {
+        "signature": "pub use boundary :: Z2BoundaryWorkspace"
+      },
+      {
+        "signature": "pub use boundary :: rank_z2_boundary"
+      },
+      {
+        "signature": "pub use complex :: MAX_FILTRATION_TRIANGLES"
+      },
+      {
+        "signature": "pub use complex :: SimplicialComplex"
+      },
+      {
+        "signature": "pub use complex :: vietoris_rips_complex"
+      },
+      {
+        "signature": "pub use complex :: vietoris_rips_complex_3d"
+      },
+      {
+        "signature": "pub use complex :: vietoris_rips_complex_nd"
+      },
+      {
+        "signature": "pub use complex :: vietoris_rips_from_distance_matrix"
+      },
+      {
+        "signature": "pub use complex :: vietoris_rips_from_distances"
+      },
+      {
+        "signature": "pub use core :: MAX_TDA_DIMENSION"
+      },
+      {
+        "signature": "pub use core :: MAX_TDA_POINTS"
+      },
+      {
+        "signature": "pub use core :: NdPointCloud"
+      },
+      {
+        "signature": "pub use core :: Point2D"
+      },
+      {
+        "signature": "pub use core :: PointCloud"
+      },
+      {
+        "signature": "pub use core :: Simplex"
+      },
+      {
+        "signature": "pub use homology :: betti_number_0"
+      },
+      {
+        "signature": "pub use homology :: betti_number_1"
+      },
+      {
+        "signature": "pub use homology :: betti_numbers"
+      },
+      {
+        "signature": "pub use persistence :: PersistenceBarcode"
+      },
+      {
+        "signature": "pub use persistence :: PersistenceInterval"
+      },
+      {
+        "signature": "pub use persistence :: RipsInterval"
+      },
+      {
+        "signature": "pub use persistence :: RipsPersistenceResult"
+      },
+      {
+        "signature": "pub use persistence :: compute_persistence"
+      },
+      {
+        "signature": "pub use persistence :: compute_persistence_from_distances"
+      },
+      {
+        "signature": "pub use persistence :: compute_rips_persistence"
+      },
+      {
+        "signature": "pub use persistence :: compute_rips_persistence_from_distances"
+      },
+      {
+        "signature": "pub use persistence :: compute_rips_persistence_nd"
+      },
+      {
+        "signature": "pub use space3d :: Point3D"
+      },
+      {
+        "signature": "pub use space3d :: PointCloud3D"
+      },
+      {
+        "signature": "pub use space3d :: farthest_point_landmarks"
+      },
+      {
+        "signature": "pub use space3d :: farthest_point_landmarks_into"
+      },
+      {
+        "signature": "pub use space3d :: takens_delay_embedding_3d"
+      },
+      {
+        "signature": "pub use workspace :: FiltrationStepSummary"
+      },
+      {
+        "signature": "pub use workspace :: TdaFiltrationWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/tda/persistence.rs": [
+      {
+        "signature": "impl PersistenceBarcode { pub fn add_interval (& mut self , _ : PersistenceInterval) }"
+      },
+      {
+        "signature": "impl PersistenceBarcode { pub fn filter_by_dimension (& self , _ : usize) -> Vec < & PersistenceInterval > }"
+      },
+      {
+        "signature": "impl PersistenceBarcode { pub fn filter_by_persistence (& self , _ : f64) -> Vec < & PersistenceInterval > }"
+      },
+      {
+        "signature": "impl PersistenceBarcode { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl PersistenceBarcode { pub fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl PersistenceBarcode { pub fn most_persistent (& self , _ : usize) -> Option < & PersistenceInterval > }"
+      },
+      {
+        "signature": "impl PersistenceBarcode { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl PersistenceInterval { pub fn is_significant (& self , _ : f64) -> bool }"
+      },
+      {
+        "signature": "impl PersistenceInterval { pub fn new (_ : f64 , _ : f64 , _ : usize) -> Result < Self , TdaError > }"
+      },
+      {
+        "signature": "impl PersistenceInterval { pub fn persistence (& self) -> f64 }"
+      },
+      {
+        "signature": "impl RipsInterval { pub fn is_alive_at (& self , _ : f64) -> bool }"
+      },
+      {
+        "signature": "impl RipsInterval { pub fn persistence (& self) -> f64 }"
+      },
+      {
+        "signature": "impl RipsInterval { pub fn to_persistence_interval (& self) -> Result < PersistenceInterval , TdaError > }"
+      },
+      {
+        "signature": "impl RipsPersistenceResult { pub fn betti_numbers_at (& self , _ : f64) -> (usize , usize) }"
+      },
+      {
+        "signature": "impl RipsPersistenceResult { pub fn to_barcode (& self) -> Result < PersistenceBarcode , TdaError > }"
+      },
+      {
+        "signature": "pub fn compute_persistence (_ : & PointCloud , _ : & [f64] ,) -> Result < PersistenceBarcode , TdaError >"
+      },
+      {
+        "signature": "pub fn compute_persistence_from_distances (_ : & [Vec < f64 >] , _ : & [f64] ,) -> Result < PersistenceBarcode , TdaError >"
+      },
+      {
+        "signature": "pub fn compute_rips_persistence (_ : & PointCloud) -> Result < RipsPersistenceResult , TdaError >"
+      },
+      {
+        "signature": "pub fn compute_rips_persistence_from_distances (_ : & [Vec < f64 >] ,) -> Result < RipsPersistenceResult , TdaError >"
+      },
+      {
+        "signature": "pub fn compute_rips_persistence_nd (_ : & NdPointCloud ,) -> Result < RipsPersistenceResult , TdaError >"
+      },
+      {
+        "signature": "pub struct PersistenceBarcode"
+      },
+      {
+        "signature": "pub struct PersistenceInterval"
+      },
+      {
+        "signature": "pub struct RipsInterval"
+      },
+      {
+        "signature": "pub struct RipsPersistenceResult"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/tda/space3d.rs": [
+      {
+        "signature": "impl Point3D { pub fn distance (& self , _ : & Point3D) -> f64 }"
+      },
+      {
+        "signature": "impl Point3D { pub fn distance_squared (& self , _ : & Point3D) -> f64 }"
+      },
+      {
+        "signature": "impl Point3D { pub fn is_finite (& self) -> bool }"
+      },
+      {
+        "signature": "impl Point3D { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl PointCloud3D { pub fn distance_matrix (& self) -> Vec < Vec < f64 > > }"
+      },
+      {
+        "signature": "impl PointCloud3D { pub fn fill_distance_matrix (& self , _ : & mut [Vec < f64 >]) -> Result < () , TdaError > }"
+      },
+      {
+        "signature": "impl PointCloud3D { pub fn new (_ : Vec < Point3D >) -> Result < Self , TdaError > }"
+      },
+      {
+        "signature": "impl PointCloud3D { pub fn size (& self) -> usize }"
+      },
+      {
+        "signature": "pub fn farthest_point_landmarks (_ : & [Point3D] , _ : usize ,) -> Result < Vec < Point3D > , TdaError >"
+      },
+      {
+        "signature": "pub fn farthest_point_landmarks_into (_ : & [Point3D] , _ : usize , _ : & mut [f64] , _ : & mut [Point3D] ,) -> Result < usize , TdaError >"
+      },
+      {
+        "signature": "pub fn takens_delay_embedding_3d (_ : & [f64] , _ : usize) -> Result < PointCloud3D , TdaError >"
+      },
+      {
+        "signature": "pub struct Point3D"
+      },
+      {
+        "signature": "pub struct PointCloud3D"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/tda/workspace.rs": [
+      {
+        "signature": "impl TdaFiltrationWorkspace { pub fn active_edges (& self) -> & [[usize ; 2]] }"
+      },
+      {
+        "signature": "impl TdaFiltrationWorkspace { pub fn active_triangles (& self) -> & [[usize ; 3]] }"
+      },
+      {
+        "signature": "impl TdaFiltrationWorkspace { pub fn capacity (& self) -> usize }"
+      },
+      {
+        "signature": "impl TdaFiltrationWorkspace { pub fn compute_persistence_into (& mut self , _ : usize , _ : & [f64] , _ : & mut Vec < PersistenceInterval > ,) -> Result < () , TdaError > }"
+      },
+      {
+        "signature": "impl TdaFiltrationWorkspace { pub fn distance (& self , _ : usize , _ : usize , _ : usize) -> f64 }"
+      },
+      {
+        "signature": "impl TdaFiltrationWorkspace { pub fn evaluate_radius (& mut self , _ : usize , _ : f64 ,) -> Result < FiltrationStepSummary , TdaError > }"
+      },
+      {
+        "signature": "impl TdaFiltrationWorkspace { pub fn load_points_2d (& mut self , _ : & [Point2D]) -> Result < () , TdaError > }"
+      },
+      {
+        "signature": "impl TdaFiltrationWorkspace { pub fn load_points_3d (& mut self , _ : & [Point3D]) -> Result < () , TdaError > }"
+      },
+      {
+        "signature": "impl TdaFiltrationWorkspace { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct FiltrationStepSummary"
+      },
+      {
+        "signature": "pub struct TdaFiltrationWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/validation/calibration.rs": [
+      {
+        "signature": "pub fn binary_log_loss (_ : & [f64] , _ : & [bool]) -> Result < f64 , KellyError >"
+      },
+      {
+        "signature": "pub fn brier_score (_ : & [f64] , _ : & [bool]) -> Result < f64 , KellyError >"
+      },
+      {
+        "signature": "pub fn compare_calibration (_ : & [f64] , _ : & [f64] , _ : & [bool] ,) -> Result < CalibrationComparison , KellyError >"
+      },
+      {
+        "signature": "pub fn settled_closing_calibration (_ : & [SettledBet]) -> Result < (f64 , f64) , KellyError >"
+      },
+      {
+        "signature": "pub struct CalibrationComparison"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/validation/clv.rs": [
+      {
+        "signature": "impl SettledBet { pub fn new (_ : Odds , _ : UnitInterval , _ : f64 , _ : bool ,) -> Result < Self , KellyError > }"
+      },
+      {
+        "signature": "pub fn devig_multi_way (_ : & [Odds]) -> Result < Vec < UnitInterval > , KellyError >"
+      },
+      {
+        "signature": "pub fn devig_multi_way_into (_ : & [Odds] , _ : & mut [UnitInterval] ,) -> Result < f64 , KellyError >"
+      },
+      {
+        "signature": "pub fn devig_two_way (_ : & Odds , _ : & Odds ,) -> Result < (UnitInterval , UnitInterval) , KellyError >"
+      },
+      {
+        "signature": "pub fn single_bet_clv (_ : & Odds , _ : & UnitInterval ,) -> Result < ClvMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn single_bet_clv_two_way (_ : & Odds , _ : & Odds , _ : & Odds ,) -> Result < ClvMetrics , KellyError >"
+      },
+      {
+        "signature": "pub fn summarize_clv (_ : & [SettledBet]) -> Result < ClvSummary , KellyError >"
+      },
+      {
+        "signature": "pub struct ClvMetrics"
+      },
+      {
+        "signature": "pub struct ClvSummary"
+      },
+      {
+        "signature": "pub struct SettledBet"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/validation/mod.rs": [
+      {
+        "signature": "pub use calibration :: CalibrationComparison"
+      },
+      {
+        "signature": "pub use calibration :: binary_log_loss"
+      },
+      {
+        "signature": "pub use calibration :: brier_score"
+      },
+      {
+        "signature": "pub use calibration :: compare_calibration"
+      },
+      {
+        "signature": "pub use calibration :: settled_closing_calibration"
+      },
+      {
+        "signature": "pub use clv :: ClvMetrics"
+      },
+      {
+        "signature": "pub use clv :: ClvSummary"
+      },
+      {
+        "signature": "pub use clv :: SettledBet"
+      },
+      {
+        "signature": "pub use clv :: devig_multi_way"
+      },
+      {
+        "signature": "pub use clv :: devig_multi_way_into"
+      },
+      {
+        "signature": "pub use clv :: devig_two_way"
+      },
+      {
+        "signature": "pub use clv :: single_bet_clv"
+      },
+      {
+        "signature": "pub use clv :: single_bet_clv_two_way"
+      },
+      {
+        "signature": "pub use clv :: summarize_clv"
+      },
+      {
+        "signature": "pub use significance :: SampleSize95"
+      },
+      {
+        "signature": "pub use significance :: YieldSignificance"
+      },
+      {
+        "signature": "pub use significance :: Z_95_ONE_SIDED"
+      },
+      {
+        "signature": "pub use significance :: Z_95_TWO_SIDED"
+      },
+      {
+        "signature": "pub use significance :: evaluate_yield_against_closing"
+      },
+      {
+        "signature": "pub use significance :: evaluate_yield_significance"
+      },
+      {
+        "signature": "pub use significance :: required_bets_for_95_significance"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/validation/significance.rs": [
+      {
+        "signature": "pub const Z_95_ONE_SIDED : f64"
+      },
+      {
+        "signature": "pub const Z_95_TWO_SIDED : f64"
+      },
+      {
+        "signature": "pub fn evaluate_yield_against_closing (_ : & [SettledBet] ,) -> Result < YieldSignificance , KellyError >"
+      },
+      {
+        "signature": "pub fn evaluate_yield_significance (_ : & [SettledBet]) -> Result < YieldSignificance , KellyError >"
+      },
+      {
+        "signature": "pub fn required_bets_for_95_significance (_ : f64 , _ : & [Odds] , _ : Option < & [UnitInterval] > ,) -> Result < SampleSize95 , KellyError >"
+      },
+      {
+        "signature": "pub struct SampleSize95"
+      },
+      {
+        "signature": "pub struct YieldSignificance"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/zip_regression/core.rs": [
+      {
+        "signature": "impl Count { pub fn as_f64 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Count { pub fn from_f64 (_ : f64) -> Result < Self , ZipError > }"
+      },
+      {
+        "signature": "impl Count { pub fn new (_ : u32) -> Self }"
+      },
+      {
+        "signature": "impl Count { pub fn value (& self) -> u32 }"
+      },
+      {
+        "signature": "impl PoissonRate { pub fn new (_ : f64) -> Result < Self , ZipError > }"
+      },
+      {
+        "signature": "impl PoissonRate { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ZeroInflation { pub fn new (_ : f64) -> Result < Self , ZipError > }"
+      },
+      {
+        "signature": "impl ZeroInflation { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ZipParams { pub fn from_values (_ : f64 , _ : f64) -> Result < Self , ZipError > }"
+      },
+      {
+        "signature": "impl ZipParams { pub fn new (_ : ZeroInflation , _ : PoissonRate) -> Self }"
+      },
+      {
+        "signature": "pub struct Count"
+      },
+      {
+        "signature": "pub struct PoissonRate"
+      },
+      {
+        "signature": "pub struct ZeroInflation"
+      },
+      {
+        "signature": "pub struct ZipParams"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/zip_regression/distribution.rs": [
+      {
+        "signature": "impl ZipDistribution { pub fn cdf (& self , _ : Count) -> f64 }"
+      },
+      {
+        "signature": "impl ZipDistribution { pub fn from_values (_ : f64 , _ : f64) -> Result < Self , ZipError > }"
+      },
+      {
+        "signature": "impl ZipDistribution { pub fn mean (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ZipDistribution { pub fn new (_ : ZipParams) -> Self }"
+      },
+      {
+        "signature": "impl ZipDistribution { pub fn params (& self) -> ZipParams }"
+      },
+      {
+        "signature": "impl ZipDistribution { pub fn pmf (& self , _ : Count) -> f64 }"
+      },
+      {
+        "signature": "impl ZipDistribution { pub fn std_dev (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ZipDistribution { pub fn variance (& self) -> f64 }"
+      },
+      {
+        "signature": "pub struct ZipDistribution"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/zip_regression/link_functions.rs": [
+      {
+        "signature": "impl LogLink { pub fn derivative (_ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl LogLink { pub fn inverse_link (_ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl LogLink { pub fn link (_ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl LogLink { pub fn link_vector (_ : & DVector < f64 >) -> DVector < f64 > }"
+      },
+      {
+        "signature": "impl LogitLink { pub fn derivative (_ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl LogitLink { pub fn inverse_link (_ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl LogitLink { pub fn link (_ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl LogitLink { pub fn link_vector (_ : & DVector < f64 >) -> DVector < f64 > }"
+      },
+      {
+        "signature": "pub struct LogLink"
+      },
+      {
+        "signature": "pub struct LogitLink"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/zip_regression/mod.rs": [
+      {
+        "signature": "pub use core :: Count"
+      },
+      {
+        "signature": "pub use core :: PoissonRate"
+      },
+      {
+        "signature": "pub use core :: ZeroInflation"
+      },
+      {
+        "signature": "pub use core :: ZipParams"
+      },
+      {
+        "signature": "pub use distribution :: ZipDistribution"
+      },
+      {
+        "signature": "pub use link_functions :: LogLink"
+      },
+      {
+        "signature": "pub use link_functions :: LogitLink"
+      },
+      {
+        "signature": "pub use regression :: ZipRegression"
+      },
+      {
+        "signature": "pub use regression :: simple_zip_fit"
+      }
+    ],
+    "pure_math:src/pure_math/statistics/zip_regression/regression.rs": [
+      {
+        "signature": "impl ZipRegression { pub fn counts (& self) -> & [Count] }"
+      },
+      {
+        "signature": "impl ZipRegression { pub fn log_likelihood (& self , _ : & DVector < f64 > , _ : & DVector < f64 >) -> f64 }"
+      },
+      {
+        "signature": "impl ZipRegression { pub fn n_obs (& self) -> usize }"
+      },
+      {
+        "signature": "impl ZipRegression { pub fn new (_ : Vec < Count > , _ : DMatrix < f64 > , _ : DMatrix < f64 > ,) -> Result < Self , ZipError > }"
+      },
+      {
+        "signature": "impl ZipRegression { pub fn predict (_ : & DVector < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 > ,) -> Result < ZipParams , ZipError > }"
+      },
+      {
+        "signature": "pub fn simple_zip_fit (_ : & [Count]) -> Result < ZipParams , ZipError >"
+      },
+      {
+        "signature": "pub struct ZipRegression"
+      }
+    ]
+  }
+}

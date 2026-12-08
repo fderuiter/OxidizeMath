@@ -1,0 +1,54 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_applied:src/applied/engineering/mod.rs": [
+      {
+        "signature": "pub use upo_control :: *"
+      }
+    ],
+    "domain_applied:src/applied/engineering/upo_control.rs": [
+      {
+        "signature": "pub const LORENZ_BETA : f64"
+      },
+      {
+        "signature": "pub const LORENZ_RHO0 : f64"
+      },
+      {
+        "signature": "pub const LORENZ_SIGMA : f64"
+      },
+      {
+        "signature": "pub const LORENZ_UPO_STEPS : usize"
+      },
+      {
+        "signature": "pub fn compute_ogy_rayleigh_thrust (_ : f64 , _ : f64) -> (f64 , f64)"
+      },
+      {
+        "signature": "pub fn lorenz_sensor_variance (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn nearest_upo_index (_ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [f64 ; 3] ,) -> (usize , f64)"
+      },
+      {
+        "signature": "pub fn observe_and_score_upo_step (_ : & mut FastEkf < 3 > , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : Vector3 < f64 > , _ : Vector3 < f64 > , _ : f64 , _ : f64 , _ : f64 , _ : UpoControlConfig , _ : & mut OxidizeRng ,) -> PlantStepOutput"
+      },
+      {
+        "signature": "pub fn positive_control_fraction (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn precompute_viswanath_upo (_ : f64 ,) -> ([[f64 ; 3] ; LORENZ_UPO_STEPS] , [[f64 ; 3] ; LORENZ_UPO_STEPS])"
+      },
+      {
+        "signature": "pub fn quantize_bin (_ : f64 , _ : f64 , _ : f64 , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn upo_features_and_bin (_ : & [f64 ; 3] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] , _ : & [[f64 ; 3] ; LORENZ_UPO_STEPS] ,) -> ([f64 ; 4] , usize)"
+      },
+      {
+        "signature": "pub struct PlantStepOutput"
+      },
+      {
+        "signature": "pub struct UpoControlConfig"
+      }
+    ]
+  }
+}

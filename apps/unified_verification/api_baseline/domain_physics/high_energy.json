@@ -1,0 +1,880 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_physics:src/physics/high_energy/fluid_dynamics.rs": [
+      {
+        "signature": "pub fn shock_compression_ratio (_ : f64) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn specific_enthalpy (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/general_relativity/custom_christoffel.rs": [
+      {
+        "signature": "impl SymbolicLapseConnection4D { pub const fn bind < 'a > (& 'a self , _ : f64 , _ : & 'a [f64]) -> BoundSymbolicLapseMetric4D < 'a > }"
+      },
+      {
+        "signature": "impl SymbolicLapseConnection4D { pub fn christoffel_at (& self , _ : f64 , _ : & [f64] , _ : & SVector < f64 , 4 > ,) -> Result < [SMatrix < f64 , 4 , 4 > ; 4] , TensorError > }"
+      },
+      {
+        "signature": "impl SymbolicLapseConnection4D { pub fn compile (_ : & Expr) -> Result < Self , SymbolicError > }"
+      },
+      {
+        "signature": "impl SymbolicLapseConnection4D { pub fn param_names (& self) -> & [String] }"
+      },
+      {
+        "signature": "impl SymbolicWormholeConnection3D { pub const fn bind < 'a > (& 'a self , _ : f64 , _ : & 'a [f64] ,) -> BoundSymbolicWormholeMetric3D < 'a > }"
+      },
+      {
+        "signature": "impl SymbolicWormholeConnection3D { pub fn christoffel_at (& self , _ : f64 , _ : & [f64] , _ : & SVector < f64 , 3 > ,) -> Result < [SMatrix < f64 , 3 , 3 > ; 3] , TensorError > }"
+      },
+      {
+        "signature": "impl SymbolicWormholeConnection3D { pub fn compile (_ : & Expr) -> Result < Self , SymbolicError > }"
+      },
+      {
+        "signature": "impl SymbolicWormholeConnection3D { pub fn param_names (& self) -> & [String] }"
+      },
+      {
+        "signature": "pub struct BoundSymbolicLapseMetric4D < 'a >"
+      },
+      {
+        "signature": "pub struct BoundSymbolicWormholeMetric3D < 'a >"
+      },
+      {
+        "signature": "pub struct SymbolicLapseConnection4D"
+      },
+      {
+        "signature": "pub struct SymbolicWormholeConnection3D"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/general_relativity/custom_metric.rs": [
+      {
+        "signature": "pub const MIN_REGULAR_LAPSE : f64"
+      },
+      {
+        "signature": "pub const MIN_REGULAR_THROAT : f64"
+      },
+      {
+        "signature": "pub fn build_lapse_static_metric < 'a > (_ : & 'a CompiledExpr , _ : f64 , _ : & 'a [f64] ,) -> StaticRiemannianMetric < impl Fn (& SVector < f64 , 4 >) -> Result < SMatrix < f64 , 4 , 4 > , TensorError > + 'a , 4 , >"
+      },
+      {
+        "signature": "pub fn build_wormhole_static_metric < 'a > (_ : & 'a CompiledExpr , _ : f64 , _ : & 'a [f64] ,) -> StaticRiemannianMetric < impl Fn (& SVector < f64 , 3 >) -> Result < SMatrix < f64 , 3 , 3 > , TensorError > + 'a , 3 , >"
+      },
+      {
+        "signature": "pub fn estimate_compiled_lapse_horizon (_ : Option < & CompiledExpr > , _ : & [f64] , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn eval_custom_lapse_lensing_cell (_ : GeodesicKind , _ : f64 , _ : f64 , _ : & CompiledExpr , _ : & [f64] , _ : f64 , _ : f64 ,) -> RadialAtlasSummary"
+      },
+      {
+        "signature": "pub fn eval_wormhole_lensing_cell (_ : GeodesicKind , _ : f64 , _ : f64 , _ : Option < (& CompiledExpr , & [f64]) > , _ : f64 , _ : f64 ,) -> RadialAtlasSummary"
+      },
+      {
+        "signature": "pub use super :: custom_christoffel :: BoundSymbolicLapseMetric4D"
+      },
+      {
+        "signature": "pub use super :: custom_christoffel :: BoundSymbolicWormholeMetric3D"
+      },
+      {
+        "signature": "pub use super :: custom_christoffel :: SymbolicLapseConnection4D"
+      },
+      {
+        "signature": "pub use super :: custom_christoffel :: SymbolicWormholeConnection3D"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/general_relativity/geodesic_bundle.rs": [
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn copy_newtonian_trail (& self , _ : & mut [[f64 ; 2]]) -> usize }"
+      },
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn copy_trajectory_trail (& self , _ : usize , _ : & mut [[f64 ; 2]]) -> usize }"
+      },
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn max_killing_drift (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn new (_ : f64 , _ : usize , _ : usize) -> Result < Self , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn newtonian_state (& self) -> & NewtonianOrbitState }"
+      },
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn probe_photon_deflection_rad (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn seed_mixed_ensemble (& mut self , _ : usize) }"
+      },
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn seed_photon_lensing_fan (& mut self , _ : usize , _ : f64 , _ : f64 , _ : f64 ,) }"
+      },
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn seed_timelike_isco_comparison (& mut self , _ : f64 , _ : f64 , _ : f64 ,) }"
+      },
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn step_n (& mut self , _ : f64 , _ : usize) }"
+      },
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn step_n_verified (& mut self , _ : f64 , _ : usize) -> (u64 , u64) }"
+      },
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn step_once (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl SchwarzschildGeodesicBundle { pub fn trajectories (& self) -> & [GeodesicTrajectoryState] }"
+      },
+      {
+        "signature": "pub const MAX_GEODESIC_TRAJECTORIES : usize"
+      },
+      {
+        "signature": "pub fn newtonian_periapsis_radius (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct GeodesicTrajectoryState"
+      },
+      {
+        "signature": "pub struct NewtonianOrbitState"
+      },
+      {
+        "signature": "pub struct SchwarzschildGeodesicBundle"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/general_relativity/kerr.rs": [
+      {
+        "signature": "impl KerrEquatorialMetric { pub fn clock_dilation (& self , _ : f64 , _ : f64) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl KerrEquatorialMetric { pub fn critical_impact_parameter (& self , _ : bool) -> f64 }"
+      },
+      {
+        "signature": "impl KerrEquatorialMetric { pub fn effective_potential (& self , _ : f64 , _ : f64 , _ : f64 , _ : GeodesicKind ,) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl KerrEquatorialMetric { pub fn ergosphere_radius (& self) -> f64 }"
+      },
+      {
+        "signature": "impl KerrEquatorialMetric { pub fn frame_dragging_omega (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl KerrEquatorialMetric { pub fn from_mass_and_chi (_ : f64 , _ : f64) -> Result < Self , HighEnergyError > }"
+      },
+      {
+        "signature": "impl KerrEquatorialMetric { pub fn new (_ : f64 , _ : f64) -> Result < Self , HighEnergyError > }"
+      },
+      {
+        "signature": "impl KerrEquatorialMetric { pub fn outer_horizon_radius (& self) -> f64 }"
+      },
+      {
+        "signature": "impl KerrEquatorialMetric { pub fn photon_orbit_radius (& self , _ : bool) -> f64 }"
+      },
+      {
+        "signature": "impl KerrEquatorialMetric { pub fn worldline_clock_dilation (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl KerrEquatorialMetric { pub fn zamo_clock_dilation (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "pub struct KerrEquatorialMetric"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/general_relativity/kerr_radial.rs": [
+      {
+        "signature": "impl LensingRegime { pub const fn from_u8 (_ : u8) -> Self }"
+      },
+      {
+        "signature": "impl LensingRegime { pub const fn label (self , _ : bool) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum LensingRegime"
+      },
+      {
+        "signature": "pub fn eval_kerr_lensing_cell (_ : GeodesicKind , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> RadialAtlasSummary"
+      },
+      {
+        "signature": "pub fn kerr_bpt_isco (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn kerr_prograde_critical_b (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn kerr_radial_acc_and_dphi (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64)"
+      },
+      {
+        "signature": "pub fn kerr_radial_rk4_step (_ : KerrRadialOrbitParams , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64 , f64)"
+      },
+      {
+        "signature": "pub fn kerr_veff (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct KerrRadialOrbitParams"
+      },
+      {
+        "signature": "pub struct RadialAtlasSummary"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/general_relativity/lensing.rs": [
+      {
+        "signature": "impl DeflectionTable { pub fn build (_ : LensingMetricSpec , _ : f64 , _ : f64 , _ : usize ,) -> Result < Self , HighEnergyError > }"
+      },
+      {
+        "signature": "impl DeflectionTable { pub fn critical_impact_bounds (& self) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl DeflectionTable { pub fn map_image_uv (& self , _ : f64 , _ : f64 , _ : f64) -> LensedRayHit }"
+      },
+      {
+        "signature": "impl DeflectionTable { pub fn max_impact_b (& self) -> f64 }"
+      },
+      {
+        "signature": "impl DeflectionTable { pub fn rebuild_in_place (& mut self , _ : LensingMetricSpec , _ : f64 , _ : f64 ,) -> Result < () , HighEnergyError > }"
+      },
+      {
+        "signature": "impl DeflectionTable { pub fn sample_impact (& self , _ : f64) -> DeflectionSample }"
+      },
+      {
+        "signature": "impl DeflectionTable { pub fn samples (& self) -> & [DeflectionSample] }"
+      },
+      {
+        "signature": "impl DeflectionTable { pub fn spec (& self) -> LensingMetricSpec }"
+      },
+      {
+        "signature": "impl DeflectionTable { pub fn with_capacity (_ : LensingMetricSpec , _ : usize) -> Result < Self , HighEnergyError > }"
+      },
+      {
+        "signature": "impl LensingMetricSpec { pub fn critical_impact_bounds (& self) -> Result < (f64 , f64) , HighEnergyError > }"
+      },
+      {
+        "signature": "pub const DEFAULT_DEFLECTION_BINS : usize"
+      },
+      {
+        "signature": "pub const EINSTEIN_RING_IMPACT_FACTOR : f64"
+      },
+      {
+        "signature": "pub enum LensingMetricSpec"
+      },
+      {
+        "signature": "pub struct DeflectionSample"
+      },
+      {
+        "signature": "pub struct DeflectionTable"
+      },
+      {
+        "signature": "pub struct LensedRayHit"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/general_relativity/mod.rs": [
+      {
+        "signature": "pub use custom_metric :: BoundSymbolicLapseMetric4D"
+      },
+      {
+        "signature": "pub use custom_metric :: BoundSymbolicWormholeMetric3D"
+      },
+      {
+        "signature": "pub use custom_metric :: MIN_REGULAR_LAPSE"
+      },
+      {
+        "signature": "pub use custom_metric :: MIN_REGULAR_THROAT"
+      },
+      {
+        "signature": "pub use custom_metric :: SymbolicLapseConnection4D"
+      },
+      {
+        "signature": "pub use custom_metric :: SymbolicWormholeConnection3D"
+      },
+      {
+        "signature": "pub use custom_metric :: build_lapse_static_metric"
+      },
+      {
+        "signature": "pub use custom_metric :: build_wormhole_static_metric"
+      },
+      {
+        "signature": "pub use custom_metric :: estimate_compiled_lapse_horizon"
+      },
+      {
+        "signature": "pub use custom_metric :: eval_custom_lapse_lensing_cell"
+      },
+      {
+        "signature": "pub use custom_metric :: eval_wormhole_lensing_cell"
+      },
+      {
+        "signature": "pub use geodesic_bundle :: GeodesicTrajectoryState"
+      },
+      {
+        "signature": "pub use geodesic_bundle :: MAX_GEODESIC_TRAJECTORIES"
+      },
+      {
+        "signature": "pub use geodesic_bundle :: NewtonianOrbitState"
+      },
+      {
+        "signature": "pub use geodesic_bundle :: SchwarzschildGeodesicBundle"
+      },
+      {
+        "signature": "pub use geodesic_bundle :: newtonian_periapsis_radius"
+      },
+      {
+        "signature": "pub use kerr :: KerrEquatorialMetric"
+      },
+      {
+        "signature": "pub use kerr_radial :: KerrRadialOrbitParams"
+      },
+      {
+        "signature": "pub use kerr_radial :: LensingRegime"
+      },
+      {
+        "signature": "pub use kerr_radial :: RadialAtlasSummary"
+      },
+      {
+        "signature": "pub use kerr_radial :: eval_kerr_lensing_cell"
+      },
+      {
+        "signature": "pub use kerr_radial :: kerr_bpt_isco"
+      },
+      {
+        "signature": "pub use kerr_radial :: kerr_prograde_critical_b"
+      },
+      {
+        "signature": "pub use kerr_radial :: kerr_radial_acc_and_dphi"
+      },
+      {
+        "signature": "pub use kerr_radial :: kerr_radial_rk4_step"
+      },
+      {
+        "signature": "pub use kerr_radial :: kerr_veff"
+      },
+      {
+        "signature": "pub use lensing :: DEFAULT_DEFLECTION_BINS"
+      },
+      {
+        "signature": "pub use lensing :: DeflectionSample"
+      },
+      {
+        "signature": "pub use lensing :: DeflectionTable"
+      },
+      {
+        "signature": "pub use lensing :: EINSTEIN_RING_IMPACT_FACTOR"
+      },
+      {
+        "signature": "pub use lensing :: LensedRayHit"
+      },
+      {
+        "signature": "pub use lensing :: LensingMetricSpec"
+      },
+      {
+        "signature": "pub use schwarzschild :: GeodesicKind"
+      },
+      {
+        "signature": "pub use schwarzschild :: SchwarzschildBlackHole"
+      },
+      {
+        "signature": "pub use schwarzschild :: combined_clock_rate"
+      },
+      {
+        "signature": "pub use schwarzschild :: critical_impact_parameter"
+      },
+      {
+        "signature": "pub use schwarzschild :: effective_potential"
+      },
+      {
+        "signature": "pub use schwarzschild :: flamm_paraboloid_z"
+      },
+      {
+        "signature": "pub use schwarzschild :: photon_sphere_radius"
+      },
+      {
+        "signature": "pub use worldline :: BundleRay"
+      },
+      {
+        "signature": "pub use worldline :: MAX_BUNDLE_RAYS"
+      },
+      {
+        "signature": "pub use worldline :: MAX_TRAJECTORY_SAMPLES"
+      },
+      {
+        "signature": "pub use worldline :: TrajectorySample"
+      },
+      {
+        "signature": "pub use worldline :: compute_4d_clock_factors"
+      },
+      {
+        "signature": "pub use worldline :: initial_diagonal_4d_state"
+      },
+      {
+        "signature": "pub use worldline :: initial_kerr_4d_state"
+      },
+      {
+        "signature": "pub use worldline :: planar_velocity_beta"
+      },
+      {
+        "signature": "pub use worldline :: wormhole_initial_vel"
+      },
+      {
+        "signature": "pub use worldline_integrators :: WorldlineLaunchSpec"
+      },
+      {
+        "signature": "pub use worldline_integrators :: integrate_custom_lapse_worldline_into"
+      },
+      {
+        "signature": "pub use worldline_integrators :: integrate_custom_wormhole_worldline_into"
+      },
+      {
+        "signature": "pub use worldline_integrators :: integrate_kerr_worldline_into"
+      },
+      {
+        "signature": "pub use worldline_integrators :: integrate_photon_fan_bundle_into"
+      },
+      {
+        "signature": "pub use worldline_integrators :: integrate_schwarzschild_worldline_into"
+      },
+      {
+        "signature": "pub use worldline_integrators :: integrate_wormhole_worldline_into"
+      },
+      {
+        "signature": "pub use worldline_integrators :: refine_halt_4d"
+      },
+      {
+        "signature": "pub use wormhole :: MorrisThorneWormhole"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/general_relativity/schwarzschild.rs": [
+      {
+        "signature": "impl GeodesicKind { pub fn kappa (self) -> f64 }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn circular_shell_beta (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn combined_clock_rate (& self , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn connection_4d (& self) -> Result < SchwarzschildConnection4D , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn critical_impact_parameter (& self) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn effective_potential (& self , _ : f64 , _ : f64 , _ : GeodesicKind ,) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn flamm_paraboloid_z (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn from_schwarzschild_radius (_ : f64) -> Result < Self , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn gravitational_time_dilation (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn isco (& self) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn isco_specific_angular_momentum (& self) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn killing_invariants (& self , _ : & Vector4 < f64 > , _ : & Vector4 < f64 >) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn new (_ : f64) -> Result < Self , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn photon_sphere_radius (& self) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn schwarzschild_radius (& self) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl SchwarzschildBlackHole { pub fn step_geodesic_rk4 (& self , _ : & mut Vector4 < f64 > , _ : & mut Vector4 < f64 > , _ : f64 ,) -> GeodesicStepStatus }"
+      },
+      {
+        "signature": "pub enum GeodesicKind"
+      },
+      {
+        "signature": "pub fn combined_clock_rate (_ : & SchwarzschildBlackHole , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn critical_impact_parameter (_ : f64) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn effective_potential (_ : f64 , _ : f64 , _ : f64 , _ : GeodesicKind ,) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn flamm_paraboloid_z (_ : f64 , _ : f64) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn photon_sphere_radius (_ : f64) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub struct SchwarzschildBlackHole"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/general_relativity/worldline.rs": [
+      {
+        "signature": "impl BundleRay { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub const MAX_BUNDLE_RAYS : usize"
+      },
+      {
+        "signature": "pub const MAX_TRAJECTORY_SAMPLES : usize"
+      },
+      {
+        "signature": "pub fn compute_4d_clock_factors (_ : Option < & SchwarzschildBlackHole > , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64 , f64)"
+      },
+      {
+        "signature": "pub fn initial_diagonal_4d_state (_ : GeodesicKind , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (SVector < f64 , 4 > , SVector < f64 , 4 > , f64)"
+      },
+      {
+        "signature": "pub fn initial_kerr_4d_state (_ : GeodesicKind , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (SVector < f64 , 4 > , SVector < f64 , 4 > , f64)"
+      },
+      {
+        "signature": "pub fn planar_velocity_beta (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> [f64 ; 3]"
+      },
+      {
+        "signature": "pub fn wormhole_initial_vel (_ : GeodesicKind , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64 , f64 , f64)"
+      },
+      {
+        "signature": "pub struct BundleRay"
+      },
+      {
+        "signature": "pub struct TrajectorySample"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/general_relativity/worldline_integrators.rs": [
+      {
+        "signature": "pub fn integrate_custom_lapse_worldline_into (_ : & WorldlineLaunchSpec , _ : & CompiledExpr , _ : & [f64] , _ : usize , _ : f64 , _ : & mut Vec < TrajectorySample > ,) -> (bool , f64)"
+      },
+      {
+        "signature": "pub fn integrate_custom_wormhole_worldline_into (_ : & WorldlineLaunchSpec , _ : & CompiledExpr , _ : & [f64] , _ : usize , _ : f64 , _ : & mut Vec < TrajectorySample > ,) -> (bool , f64)"
+      },
+      {
+        "signature": "pub fn integrate_kerr_worldline_into (_ : & WorldlineLaunchSpec , _ : usize , _ : f64 , _ : & mut Vec < TrajectorySample > ,) -> (bool , f64)"
+      },
+      {
+        "signature": "pub fn integrate_photon_fan_bundle_into < F > (_ : usize , _ : f64 , _ : f64 , _ : usize , _ : & mut [BundleRay] , _ : F ,) -> (usize , bool , f64) where F : FnMut (usize , f64 , & mut Vec < TrajectorySample >) -> (bool , f64) ,"
+      },
+      {
+        "signature": "pub fn integrate_schwarzschild_worldline_into (_ : & WorldlineLaunchSpec , _ : usize , _ : f64 , _ : & mut Vec < TrajectorySample > ,) -> (bool , f64)"
+      },
+      {
+        "signature": "pub fn integrate_wormhole_worldline_into (_ : & WorldlineLaunchSpec , _ : usize , _ : f64 , _ : & mut Vec < TrajectorySample > ,) -> (bool , f64)"
+      },
+      {
+        "signature": "pub fn refine_halt_4d < M > (_ : & GeodesicSystem < M , 4 > , _ : & mut RungeKutta4 < ArrayState < 8 > > , _ : f64 , _ : & mut ArrayState < 8 > , _ : f64 ,) -> (bool , f64) where M : StaticMetric < 4 > , GeodesicSystem < M , 4 > : OdeSystem < ArrayState < 8 > > ,"
+      },
+      {
+        "signature": "pub struct WorldlineLaunchSpec"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/general_relativity/wormhole.rs": [
+      {
+        "signature": "impl MorrisThorneWormhole { pub fn areal_radius (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl MorrisThorneWormhole { pub fn effective_potential (& self , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl MorrisThorneWormhole { pub fn embedding_xyz (& self , _ : f64 , _ : f64) -> Result < [f64 ; 3] , HighEnergyError > }"
+      },
+      {
+        "signature": "impl MorrisThorneWormhole { pub fn embedding_z (& self , _ : f64) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl MorrisThorneWormhole { pub fn new (_ : f64) -> Result < Self , HighEnergyError > }"
+      },
+      {
+        "signature": "pub struct MorrisThorneWormhole"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/mod.rs": [
+      {
+        "signature": "pub use general_relativity :: BoundSymbolicLapseMetric4D"
+      },
+      {
+        "signature": "pub use general_relativity :: BoundSymbolicWormholeMetric3D"
+      },
+      {
+        "signature": "pub use general_relativity :: BundleRay"
+      },
+      {
+        "signature": "pub use general_relativity :: DEFAULT_DEFLECTION_BINS"
+      },
+      {
+        "signature": "pub use general_relativity :: DeflectionSample"
+      },
+      {
+        "signature": "pub use general_relativity :: DeflectionTable"
+      },
+      {
+        "signature": "pub use general_relativity :: EINSTEIN_RING_IMPACT_FACTOR"
+      },
+      {
+        "signature": "pub use general_relativity :: GeodesicKind"
+      },
+      {
+        "signature": "pub use general_relativity :: GeodesicTrajectoryState"
+      },
+      {
+        "signature": "pub use general_relativity :: KerrEquatorialMetric"
+      },
+      {
+        "signature": "pub use general_relativity :: KerrRadialOrbitParams"
+      },
+      {
+        "signature": "pub use general_relativity :: LensedRayHit"
+      },
+      {
+        "signature": "pub use general_relativity :: LensingMetricSpec"
+      },
+      {
+        "signature": "pub use general_relativity :: LensingRegime"
+      },
+      {
+        "signature": "pub use general_relativity :: MAX_BUNDLE_RAYS"
+      },
+      {
+        "signature": "pub use general_relativity :: MAX_GEODESIC_TRAJECTORIES"
+      },
+      {
+        "signature": "pub use general_relativity :: MAX_TRAJECTORY_SAMPLES"
+      },
+      {
+        "signature": "pub use general_relativity :: MIN_REGULAR_LAPSE"
+      },
+      {
+        "signature": "pub use general_relativity :: MIN_REGULAR_THROAT"
+      },
+      {
+        "signature": "pub use general_relativity :: MorrisThorneWormhole"
+      },
+      {
+        "signature": "pub use general_relativity :: NewtonianOrbitState"
+      },
+      {
+        "signature": "pub use general_relativity :: RadialAtlasSummary"
+      },
+      {
+        "signature": "pub use general_relativity :: SchwarzschildBlackHole"
+      },
+      {
+        "signature": "pub use general_relativity :: SchwarzschildGeodesicBundle"
+      },
+      {
+        "signature": "pub use general_relativity :: SymbolicLapseConnection4D"
+      },
+      {
+        "signature": "pub use general_relativity :: SymbolicWormholeConnection3D"
+      },
+      {
+        "signature": "pub use general_relativity :: TrajectorySample"
+      },
+      {
+        "signature": "pub use general_relativity :: WorldlineLaunchSpec"
+      },
+      {
+        "signature": "pub use general_relativity :: build_lapse_static_metric"
+      },
+      {
+        "signature": "pub use general_relativity :: build_wormhole_static_metric"
+      },
+      {
+        "signature": "pub use general_relativity :: combined_clock_rate"
+      },
+      {
+        "signature": "pub use general_relativity :: compute_4d_clock_factors"
+      },
+      {
+        "signature": "pub use general_relativity :: critical_impact_parameter"
+      },
+      {
+        "signature": "pub use general_relativity :: effective_potential"
+      },
+      {
+        "signature": "pub use general_relativity :: estimate_compiled_lapse_horizon"
+      },
+      {
+        "signature": "pub use general_relativity :: eval_custom_lapse_lensing_cell"
+      },
+      {
+        "signature": "pub use general_relativity :: eval_kerr_lensing_cell"
+      },
+      {
+        "signature": "pub use general_relativity :: eval_wormhole_lensing_cell"
+      },
+      {
+        "signature": "pub use general_relativity :: flamm_paraboloid_z"
+      },
+      {
+        "signature": "pub use general_relativity :: initial_diagonal_4d_state"
+      },
+      {
+        "signature": "pub use general_relativity :: initial_kerr_4d_state"
+      },
+      {
+        "signature": "pub use general_relativity :: integrate_custom_lapse_worldline_into"
+      },
+      {
+        "signature": "pub use general_relativity :: integrate_custom_wormhole_worldline_into"
+      },
+      {
+        "signature": "pub use general_relativity :: integrate_kerr_worldline_into"
+      },
+      {
+        "signature": "pub use general_relativity :: integrate_photon_fan_bundle_into"
+      },
+      {
+        "signature": "pub use general_relativity :: integrate_schwarzschild_worldline_into"
+      },
+      {
+        "signature": "pub use general_relativity :: integrate_wormhole_worldline_into"
+      },
+      {
+        "signature": "pub use general_relativity :: kerr_bpt_isco"
+      },
+      {
+        "signature": "pub use general_relativity :: kerr_prograde_critical_b"
+      },
+      {
+        "signature": "pub use general_relativity :: kerr_radial_acc_and_dphi"
+      },
+      {
+        "signature": "pub use general_relativity :: kerr_radial_rk4_step"
+      },
+      {
+        "signature": "pub use general_relativity :: kerr_veff"
+      },
+      {
+        "signature": "pub use general_relativity :: newtonian_periapsis_radius"
+      },
+      {
+        "signature": "pub use general_relativity :: photon_sphere_radius"
+      },
+      {
+        "signature": "pub use general_relativity :: planar_velocity_beta"
+      },
+      {
+        "signature": "pub use general_relativity :: refine_halt_4d"
+      },
+      {
+        "signature": "pub use general_relativity :: wormhole_initial_vel"
+      },
+      {
+        "signature": "pub use math_commons :: constants :: C"
+      },
+      {
+        "signature": "pub use math_commons :: constants :: G"
+      },
+      {
+        "signature": "pub use math_commons :: constants :: SIGMA_T"
+      },
+      {
+        "signature": "pub use math_commons :: constants :: SOLAR_MASS"
+      },
+      {
+        "signature": "pub use observer :: FourVector"
+      },
+      {
+        "signature": "pub use observer :: apparent_superluminal_beta"
+      },
+      {
+        "signature": "pub use observer :: calculate_lorentz_factor_from_beta"
+      },
+      {
+        "signature": "pub use observer :: relativistic_doppler_factor"
+      },
+      {
+        "signature": "pub use radiation :: JetKnotConfig"
+      },
+      {
+        "signature": "pub use radiation :: JetKnotObservables"
+      },
+      {
+        "signature": "pub use radiation :: accretion_ring_beaming_factor"
+      },
+      {
+        "signature": "pub use radiation :: accretion_ring_flux_asymmetry"
+      },
+      {
+        "signature": "pub use radiation :: beamed_synchrotron_flux_factor"
+      },
+      {
+        "signature": "pub use radiation :: evaluate_jet_knot_observables"
+      },
+      {
+        "signature": "pub use radiation :: inverse_compton_spectral_index"
+      },
+      {
+        "signature": "pub use radiation :: synchrotron_power"
+      },
+      {
+        "signature": "pub use radiation :: twin_jet_flux_asymmetry"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/observer.rs": [
+      {
+        "signature": "impl FourVector { pub fn invariant_interval (& self) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "impl FourVector { pub fn is_valid_momentum (& self , _ : f64) -> Result < bool , HighEnergyError > }"
+      },
+      {
+        "signature": "impl FourVector { pub fn lorentz_boost (& self , _ : [f64 ; 3]) -> Result < Self , HighEnergyError > }"
+      },
+      {
+        "signature": "impl FourVector { pub fn lorentz_boost_z (& self , _ : f64) -> Result < Self , HighEnergyError > }"
+      },
+      {
+        "signature": "impl FourVector { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl FourVector { pub fn relativistic_doppler_factor (& self , _ : [f64 ; 3] ,) -> Result < f64 , HighEnergyError > }"
+      },
+      {
+        "signature": "pub fn apparent_superluminal_beta (_ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn calculate_lorentz_factor (_ : f64) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn calculate_lorentz_factor_from_beta (_ : f64) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn relativistic_doppler_factor (_ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub struct FourVector"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/radiation.rs": [
+      {
+        "signature": "pub fn accretion_ring_beaming_factor (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn accretion_ring_flux_asymmetry (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn beamed_synchrotron_flux_factor (_ : f64 , _ : f64 , _ : bool ,) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn evaluate_jet_knot_observables (_ : & JetKnotConfig ,) -> Result < JetKnotObservables , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn inverse_compton_spectral_index (_ : f64) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn synchrotron_power (_ : f64 , _ : f64 , _ : f64) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn twin_jet_flux_asymmetry (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub struct JetKnotConfig"
+      },
+      {
+        "signature": "pub struct JetKnotObservables"
+      }
+    ],
+    "domain_physics:src/physics/high_energy/statistics.rs": [
+      {
+        "signature": "pub fn li_ma_significance (_ : f64 , _ : f64 , _ : f64) -> Result < f64 , HighEnergyError >"
+      }
+    ]
+  }
+}

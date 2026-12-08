@@ -1,0 +1,37 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_diffeq:src/sriw1.rs": [
+      {
+        "signature": "impl < T : Scalar > CorrelatedWienerIncrement < T > { pub fn sample < R : RngCore + ? Sized > (_ : T , _ : & mut R) -> Self }"
+      },
+      {
+        "signature": "impl Sriw1Solver { pub const fn calculus (& self) -> StochasticCalculus }"
+      },
+      {
+        "signature": "impl Sriw1Solver { pub const fn new (_ : StochasticCalculus) -> Self }"
+      },
+      {
+        "signature": "impl Sriw1Solver { pub const fn scratch_len (& self , _ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl Sriw1Solver { pub fn step < T : Scalar , S : SdeSystem < T > + ? Sized , R : RngCore + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) }"
+      },
+      {
+        "signature": "impl Sriw1Solver { pub fn step_with_correlated_increments < T : Scalar , S : SdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & [T] , _ : & [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) }"
+      },
+      {
+        "signature": "impl Sriw1Solver { pub fn try_step < T : Scalar , S : SdeSystem < T > + ? Sized , R : RngCore + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , DiffeqError > }"
+      },
+      {
+        "signature": "impl Sriw1Solver { pub fn try_step_with_correlated_increments < T : Scalar , S : SdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & [T] , _ : & [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , DiffeqError > }"
+      },
+      {
+        "signature": "pub struct CorrelatedWienerIncrement < T : Scalar >"
+      },
+      {
+        "signature": "pub struct Sriw1Solver"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/boundary.rs": [
+      {
+        "signature": "impl BoundaryCondition { pub const fn is_dirichlet (self) -> bool }"
+      },
+      {
+        "signature": "impl BoundaryCondition { pub fn sample_1d (self , _ : & [f64] , _ : usize , _ : usize) -> (f64 , f64 , f64) }"
+      },
+      {
+        "signature": "impl BoundaryCondition { pub fn sample_2d (self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize ,) -> (f64 , f64 , f64 , f64 , f64) }"
+      },
+      {
+        "signature": "impl BoundaryCondition { pub fn sample_3d (self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize ,) -> (f64 , [f64 ; 6]) }"
+      },
+      {
+        "signature": "pub enum BoundaryCondition"
+      }
+    ]
+  }
+}

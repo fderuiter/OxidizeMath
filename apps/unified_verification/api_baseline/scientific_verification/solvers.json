@@ -1,0 +1,35 @@
+{
+  "format_version": 3,
+  "entries": {
+    "scientific_verification:src/solvers/bio_epi_applied_ai.rs": [
+      {
+        "signature": "pub fn certify_bio_epi_applied_ai () -> Result < Vec < SolverCertificate > , String >"
+      }
+    ],
+    "scientific_verification:src/solvers/calibration_and_hyperbolic.rs": [
+      {
+        "signature": "pub fn certify_calibration_and_hyperbolic () -> Result < Vec < SolverCertificate > , String >"
+      }
+    ],
+    "scientific_verification:src/solvers/commons_and_ode.rs": [
+      {
+        "signature": "pub fn certify_commons_and_ode () -> Result < Vec < SolverCertificate > , String >"
+      }
+    ],
+    "scientific_verification:src/solvers/mod.rs": [
+      {
+        "signature": "pub fn verify_all_solvers () -> Result < Vec < SolverCertificate > , String >"
+      }
+    ],
+    "scientific_verification:src/solvers/physics.rs": [
+      {
+        "signature": "pub fn certify_physics_solvers () -> Result < Vec < SolverCertificate > , String >"
+      }
+    ],
+    "scientific_verification:src/solvers/pure_pde_and_geom.rs": [
+      {
+        "signature": "pub fn certify_pure_pde_and_geom () -> Result < Vec < SolverCertificate > , String >"
+      }
+    ]
+  }
+}

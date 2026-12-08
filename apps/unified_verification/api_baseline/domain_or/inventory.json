@@ -1,0 +1,121 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_or:src/or/inventory/lot_sizing.rs": [
+      {
+        "signature": "pub fn solve_eoq (_ : f64 , _ : f64 , _ : f64 ,) -> Result < EoqResult , InventoryError >"
+      },
+      {
+        "signature": "pub fn solve_qr_policy (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < QrPolicyResult , InventoryError >"
+      },
+      {
+        "signature": "pub fn solve_wagner_whitin (_ : & [f64] , _ : f64 , _ : f64 , _ : & mut OrScratch ,) -> Result < WagnerWhitinResult , InventoryError >"
+      },
+      {
+        "signature": "pub fn solve_wagner_whitin_in_place (_ : & [f64] , _ : f64 , _ : f64 , _ : & mut [f64] , _ : & mut OrScratch ,) -> Result < f64 , InventoryError >"
+      },
+      {
+        "signature": "pub struct EoqResult"
+      },
+      {
+        "signature": "pub struct QrPolicyResult"
+      },
+      {
+        "signature": "pub struct WagnerWhitinResult"
+      }
+    ],
+    "domain_or:src/or/inventory/mdp_ss.rs": [
+      {
+        "signature": "pub fn solve_ss_policy_mdp (_ : & InventoryMdp < '_ > , _ : & HowardDpConfig , _ : & mut OrScratch ,) -> Result < SsPolicyResult , InventoryError >"
+      },
+      {
+        "signature": "pub fn solve_ss_policy_mdp_in_place (_ : & InventoryMdp < '_ > , _ : & HowardDpConfig , _ : & mut [f64] , _ : & mut [usize] , _ : & mut OrScratch ,) -> Result < SsPolicySummary , InventoryError >"
+      },
+      {
+        "signature": "pub struct InventoryMdp < 'a >"
+      },
+      {
+        "signature": "pub struct SsPolicyResult"
+      },
+      {
+        "signature": "pub struct SsPolicySummary"
+      }
+    ],
+    "domain_or:src/or/inventory/mod.rs": [
+      {
+        "signature": "pub use lot_sizing :: EoqResult"
+      },
+      {
+        "signature": "pub use lot_sizing :: QrPolicyResult"
+      },
+      {
+        "signature": "pub use lot_sizing :: WagnerWhitinResult"
+      },
+      {
+        "signature": "pub use lot_sizing :: solve_eoq"
+      },
+      {
+        "signature": "pub use lot_sizing :: solve_qr_policy"
+      },
+      {
+        "signature": "pub use lot_sizing :: solve_wagner_whitin"
+      },
+      {
+        "signature": "pub use lot_sizing :: solve_wagner_whitin_in_place"
+      },
+      {
+        "signature": "pub use mdp_ss :: InventoryMdp"
+      },
+      {
+        "signature": "pub use mdp_ss :: SsPolicyResult"
+      },
+      {
+        "signature": "pub use mdp_ss :: SsPolicySummary"
+      },
+      {
+        "signature": "pub use mdp_ss :: solve_ss_policy_mdp"
+      },
+      {
+        "signature": "pub use mdp_ss :: solve_ss_policy_mdp_in_place"
+      },
+      {
+        "signature": "pub use stochastic :: BullwhipResult"
+      },
+      {
+        "signature": "pub use stochastic :: NewsvendorResult"
+      },
+      {
+        "signature": "pub use stochastic :: compute_bullwhip_ratio"
+      },
+      {
+        "signature": "pub use stochastic :: compute_multi_echelon_bullwhip"
+      },
+      {
+        "signature": "pub use stochastic :: solve_newsvendor_empirical"
+      },
+      {
+        "signature": "pub use stochastic :: solve_newsvendor_normal"
+      }
+    ],
+    "domain_or:src/or/inventory/stochastic.rs": [
+      {
+        "signature": "pub fn compute_bullwhip_ratio (_ : f64 , _ : f64 , _ : usize ,) -> Result < BullwhipResult , InventoryError >"
+      },
+      {
+        "signature": "pub fn compute_multi_echelon_bullwhip (_ : & [f64] , _ : f64 , _ : usize ,) -> Result < f64 , InventoryError >"
+      },
+      {
+        "signature": "pub fn solve_newsvendor_empirical (_ : & [f64] , _ : f64 , _ : f64 , _ : & mut OrScratch ,) -> Result < NewsvendorResult , InventoryError >"
+      },
+      {
+        "signature": "pub fn solve_newsvendor_normal (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < NewsvendorResult , InventoryError >"
+      },
+      {
+        "signature": "pub struct BullwhipResult"
+      },
+      {
+        "signature": "pub struct NewsvendorResult"
+      }
+    ]
+  }
+}

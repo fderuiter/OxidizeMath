@@ -1,0 +1,25 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_linalg:src/cholesky.rs": [
+      {
+        "signature": "pub const fn cholesky_semidefinite_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub const fn cholesky_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn cholesky_factor < T : Scalar > (_ : & [T] , _ : & mut [T] , _ : usize) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub fn cholesky_semidefinite < T : Scalar > (_ : & [T] , _ : & mut [T] , _ : usize , _ : T , _ : T , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub fn cholesky_solve < T : Scalar > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub fn cholesky_solve_factored < T : Scalar > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : usize ,) -> Result < () , LinalgError >"
+      }
+    ]
+  }
+}

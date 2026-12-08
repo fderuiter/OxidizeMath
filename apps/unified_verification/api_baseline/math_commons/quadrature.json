@@ -1,0 +1,40 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_commons:src/quadrature.rs": [
+      {
+        "signature": "impl < T : RealField > QuadratureOptions < T > { pub fn with_tolerance (_ : T) -> Self }"
+      },
+      {
+        "signature": "pub const DEFAULT_MAX_BISECTIONS : usize"
+      },
+      {
+        "signature": "pub const MAX_STACK_SUBINTERVALS : usize"
+      },
+      {
+        "signature": "pub fn clenshaw_curtis_integrate < T : RealField , F : FnMut (T) -> T > (_ : F , _ : T , _ : T , _ : T ,) -> QuadratureResult < T >"
+      },
+      {
+        "signature": "pub fn gauss_kronrod_integrate < T : RealField , F : FnMut (T) -> T > (_ : F , _ : T , _ : T , _ : T ,) -> QuadratureResult < T >"
+      },
+      {
+        "signature": "pub fn try_clenshaw_curtis < T : RealField , F : FnMut (T) -> T > (_ : F , _ : T , _ : T , _ : T ,) -> Result < QuadratureResult < T > , MathError >"
+      },
+      {
+        "signature": "pub fn try_clenshaw_curtis_with_options < T : RealField , F : FnMut (T) -> T > (_ : F , _ : T , _ : T , _ : QuadratureOptions < T > ,) -> Result < QuadratureResult < T > , MathError >"
+      },
+      {
+        "signature": "pub fn try_gauss_kronrod_15 < T : RealField , F : FnMut (T) -> T > (_ : F , _ : T , _ : T , _ : T ,) -> Result < QuadratureResult < T > , MathError >"
+      },
+      {
+        "signature": "pub fn try_gauss_kronrod_15_with_options < T : RealField , F : FnMut (T) -> T > (_ : F , _ : T , _ : T , _ : QuadratureOptions < T > ,) -> Result < QuadratureResult < T > , MathError >"
+      },
+      {
+        "signature": "pub struct QuadratureOptions < T >"
+      },
+      {
+        "signature": "pub struct QuadratureResult < T >"
+      }
+    ]
+  }
+}

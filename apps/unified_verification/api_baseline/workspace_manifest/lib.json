@@ -1,0 +1,97 @@
+{
+  "format_version": 3,
+  "entries": {
+    "workspace_manifest:src/lib.rs": [
+      {
+        "signature": "pub use error :: WorkspaceError"
+      },
+      {
+        "signature": "pub use graph :: WorkspaceCrate"
+      },
+      {
+        "signature": "pub use graph :: compute_dep_closure"
+      },
+      {
+        "signature": "pub use graph :: compute_web_package_set"
+      },
+      {
+        "signature": "pub use graph :: expand_reverse_dependents"
+      },
+      {
+        "signature": "pub use graph :: is_root_escalation_path"
+      },
+      {
+        "signature": "pub use graph :: load_workspace_crates"
+      },
+      {
+        "signature": "pub use graph :: parse_workspace_deps"
+      },
+      {
+        "signature": "pub use metadata :: FacadeRole"
+      },
+      {
+        "signature": "pub use metadata :: MaturityLevel"
+      },
+      {
+        "signature": "pub use metadata :: OxidizeMetadata"
+      },
+      {
+        "signature": "pub use metadata :: ReleaseRole"
+      },
+      {
+        "signature": "pub use metadata :: TierKind"
+      },
+      {
+        "signature": "pub use metadata :: WorkspacePackageMeta"
+      },
+      {
+        "signature": "pub use metadata :: discover_workspace_packages_std"
+      },
+      {
+        "signature": "pub use metadata :: parse_oxidize_metadata_std"
+      },
+      {
+        "signature": "pub use toml_lite :: find_package_member_path_std"
+      },
+      {
+        "signature": "pub use toml_lite :: find_workspace_root"
+      },
+      {
+        "signature": "pub use toml_lite :: parse_package_edition_std"
+      },
+      {
+        "signature": "pub use toml_lite :: parse_package_name_std"
+      },
+      {
+        "signature": "pub use toml_lite :: parse_patched_crates_std"
+      },
+      {
+        "signature": "pub use toml_lite :: parse_workspace_members_std"
+      },
+      {
+        "signature": "pub use toml_lite :: parse_workspace_version_std"
+      },
+      {
+        "signature": "pub use toml_lite :: strip_toml_comment"
+      },
+      {
+        "signature": "pub use toml_lite :: unquote_str_slice"
+      },
+      {
+        "signature": "pub use toml_lite :: validate_toml_bracket_balance"
+      },
+      {
+        "signature": "pub use wasm :: WasmCrateSpec"
+      },
+      {
+        "signature": "pub use wasm :: WasmTestTargetKind"
+      },
+      {
+        "signature": "pub use wasm :: build_wasm_cargo_test_invocations"
+      },
+      {
+        "signature": "pub use wasm :: discover_wasm_crates"
+      }
+    ]
+  }
+}

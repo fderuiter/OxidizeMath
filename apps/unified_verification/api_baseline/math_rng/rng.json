@@ -1,0 +1,58 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_rng:src/rng.rs": [
+      {
+        "signature": "impl OxidizeRng { pub fn bounded_u64 (& mut self , _ : u64) -> u64 }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn bounded_usize (& mut self , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn from_seed (_ : u64) -> Self }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn from_seed_bytes (_ : [u8 ; 32]) -> Self }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn jump_words (& mut self , _ : u128) }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn new (_ : u64) -> Self }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn set_stream (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn set_word_pos (& mut self , _ : u128) }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn split_stream (& self , _ : u64) -> Self }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn stream (& self) -> u64 }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn uniform_closed_open < T : RngScalar > (& mut self) -> T }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn uniform_open < T : RngScalar > (& mut self) -> T }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn uniform_symmetric < T : RngScalar > (& mut self) -> T }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn with_stream (self , _ : u64) -> Self }"
+      },
+      {
+        "signature": "impl OxidizeRng { pub fn word_pos (& self) -> u128 }"
+      },
+      {
+        "signature": "pub const BASE_SEED : u64"
+      },
+      {
+        "signature": "pub struct OxidizeRng"
+      }
+    ]
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/error.rs": [
+      {
+        "signature": "pub enum Glicko2Error"
+      },
+      {
+        "signature": "pub enum KellyError"
+      },
+      {
+        "signature": "pub enum MarketPricingError"
+      },
+      {
+        "signature": "pub enum NumberTheoryError"
+      },
+      {
+        "signature": "pub type Result < T > = math_commons :: error :: MathResult < T >"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: algebra :: BraidError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: algebra :: LaurentError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: algorithmic_information :: FractranError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: evolution :: EvolutionError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: evolutionary :: GameTheoryError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: optimization :: OptimizationError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: roots :: AnalysisError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: stochastic :: StochasticError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: transforms :: TransformError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: differential_geometry :: hyperbolic :: Su11HyperbolicError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: elliptic_curves :: EllipticCurveError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: graph_theory :: GraphTheoryError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: graph_theory :: wardrop :: WardropError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: hyperbolic :: HyperbolicError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: knot_theory :: KnotError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: number_theory :: ambs :: AmbsError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: statistics :: black_scholes :: OptionPricingError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: statistics :: monte_carlo :: MonteCarloError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: statistics :: poisson :: PoissonError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: statistics :: queueing :: QueueingError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: statistics :: risk :: RiskError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: tensor :: types :: TensorError"
+      },
+      {
+        "signature": "pub use math_scalars :: LinalgError"
+      },
+      {
+        "signature": "pub use math_scalars :: LinearAlgebraError"
+      },
+      {
+        "signature": "pub use math_scalars :: ScalarError"
+      },
+      {
+        "signature": "pub use sports :: EloError"
+      },
+      {
+        "signature": "pub use sports :: MatchModelError"
+      },
+      {
+        "signature": "pub use stochastic :: CopulaError"
+      },
+      {
+        "signature": "pub use stochastic :: MarkovError"
+      },
+      {
+        "signature": "pub use stochastic :: OuError"
+      },
+      {
+        "signature": "pub use stochastic :: TdaError"
+      },
+      {
+        "signature": "pub use stochastic :: ZipError"
+      },
+      {
+        "signature": "pub use umbrella :: PureMathError"
+      }
+    ],
+    "pure_math:src/error/sports.rs": [
+      {
+        "signature": "pub enum EloError"
+      },
+      {
+        "signature": "pub enum MatchModelError"
+      }
+    ],
+    "pure_math:src/error/stochastic.rs": [
+      {
+        "signature": "pub enum CopulaError"
+      },
+      {
+        "signature": "pub enum MarkovError"
+      },
+      {
+        "signature": "pub enum OuError"
+      },
+      {
+        "signature": "pub enum TdaError"
+      },
+      {
+        "signature": "pub enum ZipError"
+      }
+    ],
+    "pure_math:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum PureMathError"
+      }
+    ]
+  }
+}

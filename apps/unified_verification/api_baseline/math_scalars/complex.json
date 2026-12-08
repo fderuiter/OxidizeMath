@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_scalars:src/complex.rs": [
+      {
+        "signature": "pub use num_complex :: Complex"
+      },
+      {
+        "signature": "pub use num_complex :: Complex32"
+      },
+      {
+        "signature": "pub use num_complex :: Complex64"
+      }
+    ]
+  }
+}

@@ -1,0 +1,548 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_physics:src/physics/quantum/coupling.rs": [
+      {
+        "signature": "pub fn clebsch_gordan (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/quantum/crank_nicolson.rs": [
+      {
+        "signature": "impl CrankNicolson1D { pub fn configure (& mut self , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> bool }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn dt (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn dx (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn hamiltonian (& self) -> & TridiagonalHamiltonian1D }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn invalidate (& mut self) }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn is_valid (& self) -> bool }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn new (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn step_in_place (& mut self , _ : & mut QuantumState) -> bool }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn step_slice_in_place (& mut self , _ : & mut [Complex < f64 >]) -> bool }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn step_substeps_in_place (& mut self , _ : & mut QuantumState , _ : usize) -> bool }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn update_dt (& mut self , _ : f64 , _ : f64) -> bool }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn update_potential (& mut self , _ : & [f64] , _ : f64 , _ : f64 , _ : f64) -> bool }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn workspace (& self) -> & TridiagonalWorkspace }"
+      },
+      {
+        "signature": "impl CrankNicolson1D { pub fn workspace_mut (& mut self) -> & mut TridiagonalWorkspace }"
+      },
+      {
+        "signature": "pub struct CrankNicolson1D"
+      }
+    ],
+    "domain_physics:src/physics/quantum/fourier.rs": [
+      {
+        "signature": "pub fn dft_operator (_ : usize) -> QuantumOperator"
+      },
+      {
+        "signature": "pub fn idft_operator (_ : usize) -> QuantumOperator"
+      },
+      {
+        "signature": "pub fn try_iqft_state_in_place (_ : & mut QuantumState) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_qft_state_in_place (_ : & mut QuantumState) -> Result < () , SpectralError >"
+      }
+    ],
+    "domain_physics:src/physics/quantum/hamiltonian.rs": [
+      {
+        "signature": "pub fn construct_1d_hamiltonian (_ : & DVector < f64 > , _ : f64 , _ : f64 , _ : f64 ,) -> QuantumOperator"
+      },
+      {
+        "signature": "pub fn construct_1d_hamiltonian_into (_ : & DVector < f64 > , _ : f64 , _ : f64 , _ : f64 , _ : & mut QuantumOperator ,)"
+      },
+      {
+        "signature": "pub fn construct_two_state_eigen_hamiltonian (_ : f64 , _ : f64 , _ : f64) -> QuantumOperator"
+      },
+      {
+        "signature": "pub fn construct_two_state_eigen_hamiltonian_into (_ : f64 , _ : f64 , _ : f64 , _ : & mut QuantumOperator ,)"
+      },
+      {
+        "signature": "pub fn gaussian_wavepacket (_ : & [f64] , _ : f64 , _ : f64 , _ : f64) -> QuantumState"
+      },
+      {
+        "signature": "pub fn gaussian_wavepacket_into (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : & mut QuantumState ,)"
+      }
+    ],
+    "domain_physics:src/physics/quantum/hydrogenic.rs": [
+      {
+        "signature": "impl HydrogenicSuperposition3D { pub fn elapsed_time (& self) -> f64 }"
+      },
+      {
+        "signature": "impl HydrogenicSuperposition3D { pub fn new (_ : OrbitalQuantumNumbers , _ : OrbitalQuantumNumbers , _ : usize , _ : usize , _ : f64 , _ : f64 ,) -> Self }"
+      },
+      {
+        "signature": "impl HydrogenicSuperposition3D { pub fn rebuild_propagator (& mut self , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "impl HydrogenicSuperposition3D { pub fn reconfigure_basis (& mut self , _ : OrbitalQuantumNumbers , _ : OrbitalQuantumNumbers , _ : usize , _ : f64 , _ : f64 ,) }"
+      },
+      {
+        "signature": "impl HydrogenicSuperposition3D { pub fn set_superposition (& mut self , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "impl HydrogenicSuperposition3D { pub fn step_in_place (& mut self) }"
+      },
+      {
+        "signature": "impl HydrogenicSuperposition3D { pub fn write_field_into (& self , _ : QuantumFieldObservable , _ : & mut [f32]) }"
+      },
+      {
+        "signature": "impl OrbitalQuantumNumbers { pub fn clamped (_ : u32 , _ : u32 , _ : i32) -> Self }"
+      },
+      {
+        "signature": "impl OrbitalQuantumNumbers { pub fn new (_ : u32 , _ : u32 , _ : i32) -> Result < Self , QuantumError > }"
+      },
+      {
+        "signature": "pub enum QuantumError"
+      },
+      {
+        "signature": "pub enum QuantumFieldObservable"
+      },
+      {
+        "signature": "pub fn hydrogenic_energy_au (_ : u32) -> f64"
+      },
+      {
+        "signature": "pub fn hydrogenic_orbital_cartesian (_ : OrbitalQuantumNumbers , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn hydrogenic_radial_wavefunction (_ : u32 , _ : u32 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct HydrogenicSuperposition3D"
+      },
+      {
+        "signature": "pub struct OrbitalQuantumNumbers"
+      }
+    ],
+    "domain_physics:src/physics/quantum/lattice_scattering.rs": [
+      {
+        "signature": "pub const DEFAULT_PIXEL_K_SUPERSAMPLES : usize"
+      },
+      {
+        "signature": "pub const ROUNDING_K_MICRO_DELTA : f64"
+      },
+      {
+        "signature": "pub enum LatticePotentialKind"
+      },
+      {
+        "signature": "pub fn classify_lattice_scattering_regime (_ : f64 , _ : f64 , _ : f64) -> u8"
+      },
+      {
+        "signature": "pub fn compute_lattice_steady_transmission_from_slice (_ : & [f64] , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn exact_single_k_lattice_transmission (_ : & [f64] , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn populate_lattice_potential_into (_ : LatticePotentialKind , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : Option < & CompiledExpr > , _ : & [Option < f64 >] , _ : & mut [f64] ,)"
+      },
+      {
+        "signature": "pub fn supersampled_lattice_transmission (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : usize ,) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/quantum/mod.rs": [
+      {
+        "signature": "pub use coupling :: clebsch_gordan"
+      },
+      {
+        "signature": "pub use crank_nicolson :: CrankNicolson1D"
+      },
+      {
+        "signature": "pub use fourier :: dft_operator"
+      },
+      {
+        "signature": "pub use fourier :: idft_operator"
+      },
+      {
+        "signature": "pub use fourier :: try_iqft_state_in_place"
+      },
+      {
+        "signature": "pub use fourier :: try_qft_state_in_place"
+      },
+      {
+        "signature": "pub use hamiltonian :: construct_1d_hamiltonian"
+      },
+      {
+        "signature": "pub use hamiltonian :: construct_1d_hamiltonian_into"
+      },
+      {
+        "signature": "pub use hamiltonian :: construct_two_state_eigen_hamiltonian"
+      },
+      {
+        "signature": "pub use hamiltonian :: construct_two_state_eigen_hamiltonian_into"
+      },
+      {
+        "signature": "pub use hamiltonian :: gaussian_wavepacket"
+      },
+      {
+        "signature": "pub use hamiltonian :: gaussian_wavepacket_into"
+      },
+      {
+        "signature": "pub use hydrogenic :: HydrogenicSuperposition3D"
+      },
+      {
+        "signature": "pub use hydrogenic :: OrbitalQuantumNumbers"
+      },
+      {
+        "signature": "pub use hydrogenic :: QuantumError"
+      },
+      {
+        "signature": "pub use hydrogenic :: QuantumFieldObservable"
+      },
+      {
+        "signature": "pub use hydrogenic :: hydrogenic_energy_au"
+      },
+      {
+        "signature": "pub use hydrogenic :: hydrogenic_orbital_cartesian"
+      },
+      {
+        "signature": "pub use hydrogenic :: hydrogenic_radial_wavefunction"
+      },
+      {
+        "signature": "pub use lattice_scattering :: DEFAULT_PIXEL_K_SUPERSAMPLES"
+      },
+      {
+        "signature": "pub use lattice_scattering :: LatticePotentialKind"
+      },
+      {
+        "signature": "pub use lattice_scattering :: ROUNDING_K_MICRO_DELTA"
+      },
+      {
+        "signature": "pub use lattice_scattering :: classify_lattice_scattering_regime"
+      },
+      {
+        "signature": "pub use lattice_scattering :: compute_lattice_steady_transmission_from_slice"
+      },
+      {
+        "signature": "pub use lattice_scattering :: exact_single_k_lattice_transmission"
+      },
+      {
+        "signature": "pub use lattice_scattering :: populate_lattice_potential_into"
+      },
+      {
+        "signature": "pub use lattice_scattering :: supersampled_lattice_transmission"
+      },
+      {
+        "signature": "pub use scattering :: TransferMatrix2x2"
+      },
+      {
+        "signature": "pub use scattering :: compiled_barrier_transmission"
+      },
+      {
+        "signature": "pub use scattering :: compiled_barrier_transmission_with_overrides"
+      },
+      {
+        "signature": "pub use scattering :: double_barrier_transmission"
+      },
+      {
+        "signature": "pub use scattering :: gauss_hermite_wavepacket_transmission"
+      },
+      {
+        "signature": "pub use scattering :: piecewise_potential_transmission"
+      },
+      {
+        "signature": "pub use scattering :: rectangular_barrier_transmission"
+      },
+      {
+        "signature": "pub use scattering :: symmetric_double_barrier_transmission"
+      },
+      {
+        "signature": "pub use schrodinger :: evolve_state"
+      },
+      {
+        "signature": "pub use schrodinger :: evolve_state_in_place"
+      },
+      {
+        "signature": "pub use schrodinger :: state_norm_squared"
+      },
+      {
+        "signature": "pub use schrodinger :: time_evolution_operator"
+      },
+      {
+        "signature": "pub use schrodinger :: time_evolution_operator_2x2_into"
+      },
+      {
+        "signature": "pub use schrodinger :: transmission_probability"
+      },
+      {
+        "signature": "pub use schrodinger :: try_evolve_state_in_place"
+      },
+      {
+        "signature": "pub use spin :: set_spin_bloch_angles_in_place"
+      },
+      {
+        "signature": "pub use spin :: sigma_x"
+      },
+      {
+        "signature": "pub use spin :: sigma_y"
+      },
+      {
+        "signature": "pub use spin :: sigma_z"
+      },
+      {
+        "signature": "pub use spin :: spin_from_bloch_angles"
+      },
+      {
+        "signature": "pub use tridiagonal :: CrankNicolsonPropagator1D"
+      },
+      {
+        "signature": "pub use tridiagonal :: TridiagonalHamiltonian1D"
+      },
+      {
+        "signature": "pub use tridiagonal :: TridiagonalWorkspace"
+      },
+      {
+        "signature": "pub use types :: QuantumOperator"
+      },
+      {
+        "signature": "pub use types :: QuantumState"
+      }
+    ],
+    "domain_physics:src/physics/quantum/scattering.rs": [
+      {
+        "signature": "impl TransferMatrix2x2 { pub const fn identity () -> Self }"
+      },
+      {
+        "signature": "impl TransferMatrix2x2 { pub fn compose (self , _ : Self) -> Option < Self > }"
+      },
+      {
+        "signature": "impl TransferMatrix2x2 { pub fn constant_slice (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Option < Self > }"
+      },
+      {
+        "signature": "impl TransferMatrix2x2 { pub fn transmission_for_wavenumber (self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub fn compiled_barrier_transmission (_ : f64 , _ : & CompiledExpr , _ : & [f64] , _ : (f64 , f64 , usize) , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn compiled_barrier_transmission_with_overrides (_ : f64 , _ : & CompiledExpr , _ : & [f64] , _ : (f64 , f64 , usize) , _ : & [(u16 , f64)] , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn double_barrier_transmission (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn gauss_hermite_wavepacket_transmission < F > (_ : f64 , _ : f64 , _ : F) -> f64 where F : Fn (f64) -> f64 ,"
+      },
+      {
+        "signature": "pub fn piecewise_potential_transmission (_ : f64 , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn rectangular_barrier_transmission (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn symmetric_double_barrier_transmission (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub struct TransferMatrix2x2"
+      }
+    ],
+    "domain_physics:src/physics/quantum/schrodinger.rs": [
+      {
+        "signature": "pub fn evolve_state (_ : & QuantumState , _ : & QuantumOperator , _ : f64 , _ : f64 ,) -> QuantumState"
+      },
+      {
+        "signature": "pub fn evolve_state_in_place (_ : & mut QuantumState , _ : & QuantumOperator , _ : & mut DVector < Complex < f64 > > ,)"
+      },
+      {
+        "signature": "pub fn state_norm_squared (_ : & QuantumState) -> f64"
+      },
+      {
+        "signature": "pub fn time_evolution_operator (_ : & QuantumOperator , _ : f64 , _ : f64 ,) -> QuantumOperator"
+      },
+      {
+        "signature": "pub fn time_evolution_operator_2x2_into (_ : & QuantumOperator , _ : f64 , _ : f64 , _ : & mut QuantumOperator ,) -> bool"
+      },
+      {
+        "signature": "pub fn transmission_probability (_ : & QuantumState , _ : usize) -> f64"
+      },
+      {
+        "signature": "pub fn try_evolve_state_in_place (_ : & mut QuantumState , _ : & QuantumOperator , _ : & mut DVector < Complex < f64 > > ,) -> Result < () , crate :: physics :: quantum :: QuantumError >"
+      }
+    ],
+    "domain_physics:src/physics/quantum/spin.rs": [
+      {
+        "signature": "pub fn set_spin_bloch_angles_in_place (_ : & mut QuantumState , _ : f64 , _ : f64)"
+      },
+      {
+        "signature": "pub fn sigma_x () -> QuantumOperator"
+      },
+      {
+        "signature": "pub fn sigma_y () -> QuantumOperator"
+      },
+      {
+        "signature": "pub fn sigma_z () -> QuantumOperator"
+      },
+      {
+        "signature": "pub fn spin_from_bloch_angles (_ : f64 , _ : f64) -> QuantumState"
+      }
+    ],
+    "domain_physics:src/physics/quantum/tridiagonal.rs": [
+      {
+        "signature": "impl CrankNicolsonPropagator1D { pub fn configure_dt (& mut self , _ : & TridiagonalHamiltonian1D , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "impl CrankNicolsonPropagator1D { pub fn dt (& self) -> Option < f64 > }"
+      },
+      {
+        "signature": "impl CrankNicolsonPropagator1D { pub fn evolve_in_place (& mut self , _ : & mut QuantumState) }"
+      },
+      {
+        "signature": "impl CrankNicolsonPropagator1D { pub fn evolve_substeps_in_place (& mut self , _ : & mut QuantumState , _ : usize) }"
+      },
+      {
+        "signature": "impl CrankNicolsonPropagator1D { pub fn invalidate (& mut self) }"
+      },
+      {
+        "signature": "impl CrankNicolsonPropagator1D { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl CrankNicolsonPropagator1D { pub fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl CrankNicolsonPropagator1D { pub fn new (_ : & TridiagonalHamiltonian1D , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl CrankNicolsonPropagator1D { pub fn try_evolve_in_place (& mut self , _ : & mut QuantumState) -> Result < () , QuantumError > }"
+      },
+      {
+        "signature": "impl CrankNicolsonPropagator1D { pub fn try_evolve_substeps_in_place (& mut self , _ : & mut QuantumState , _ : usize ,) -> Result < () , QuantumError > }"
+      },
+      {
+        "signature": "impl CrankNicolsonPropagator1D { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn diagonal (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn expectation_value (& self , _ : & QuantumState) -> f64 }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn from_potential (_ : & DVector < f64 > , _ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn from_potential_slice (_ : & [f64] , _ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn new (_ : Vec < f64 > , _ : Vec < f64 >) -> Self }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn off_diagonal (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn try_expectation_value (& self , _ : & QuantumState) -> Result < f64 , QuantumError > }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn try_new (_ : Vec < f64 > , _ : Vec < f64 >) -> Result < Self , QuantumError > }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn update_from_potential (& mut self , _ : & DVector < f64 > , _ : f64 , _ : f64 , _ : f64 ,) }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn update_potential_in_place (& mut self , _ : & [f64] , _ : f64 , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "impl TridiagonalHamiltonian1D { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct CrankNicolsonPropagator1D"
+      },
+      {
+        "signature": "pub struct TridiagonalHamiltonian1D"
+      },
+      {
+        "signature": "pub use crate :: physics :: quantum :: crank_nicolson :: CrankNicolson1D"
+      },
+      {
+        "signature": "pub use workspace :: TridiagonalWorkspace"
+      }
+    ],
+    "domain_physics:src/physics/quantum/types.rs": [
+      {
+        "signature": "impl QuantumOperator { pub fn commutator (& self , _ : & QuantumOperator) -> QuantumOperator }"
+      },
+      {
+        "signature": "impl QuantumOperator { pub fn expectation_value (& self , _ : & QuantumState) -> Complex < f64 > }"
+      },
+      {
+        "signature": "impl QuantumOperator { pub fn is_hermitian (& self , _ : f64) -> bool }"
+      },
+      {
+        "signature": "impl QuantumOperator { pub fn new (_ : DMatrix < Complex < f64 > >) -> Self }"
+      },
+      {
+        "signature": "impl QuantumState { pub fn inner_product (& self , _ : & QuantumState) -> Complex < f64 > }"
+      },
+      {
+        "signature": "impl QuantumState { pub fn new (_ : DVector < Complex < f64 > >) -> Self }"
+      },
+      {
+        "signature": "impl QuantumState { pub fn norm (& self) -> f64 }"
+      },
+      {
+        "signature": "impl QuantumState { pub fn normalize (& self) -> Self }"
+      },
+      {
+        "signature": "impl QuantumState { pub fn normalize_in_place (& mut self) }"
+      },
+      {
+        "signature": "impl QuantumState { pub fn probability_density (& self) -> DVector < f64 > }"
+      },
+      {
+        "signature": "impl QuantumState { pub fn probability_density_in_place (& self , _ : & mut [f64]) }"
+      },
+      {
+        "signature": "impl QuantumState { pub fn project_spatial_modes < const M : usize > (& self) -> [Complex < f64 > ; M] }"
+      },
+      {
+        "signature": "impl QuantumState { pub fn spin_zero () -> Self }"
+      },
+      {
+        "signature": "impl QuantumState { pub fn try_probability_density_in_place (& self , _ : & mut [f64] ,) -> Result < () , crate :: physics :: quantum :: QuantumError > }"
+      },
+      {
+        "signature": "pub struct QuantumOperator"
+      },
+      {
+        "signature": "pub struct QuantumState"
+      }
+    ]
+  }
+}

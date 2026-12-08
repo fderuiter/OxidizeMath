@@ -1,0 +1,50 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/pure_math/vector_calculus/coordinates.rs": [
+      {
+        "signature": "pub struct Cartesian"
+      },
+      {
+        "signature": "pub struct Cylindrical"
+      },
+      {
+        "signature": "pub struct Spherical"
+      },
+      {
+        "signature": "pub trait OrthogonalCoordinateSystem"
+      },
+      {
+        "signature": "pub trait OrthogonalCoordinateSystem { fn cartesian_to_local (& self , _ : & Vector3 < f64 >) -> Vector3 < f64 > }"
+      },
+      {
+        "signature": "pub trait OrthogonalCoordinateSystem { fn local_to_cartesian (& self , _ : & Vector3 < f64 >) -> Vector3 < f64 > }"
+      },
+      {
+        "signature": "pub trait OrthogonalCoordinateSystem { fn scale_factors (& self , _ : & Vector3 < f64 >) -> Vector3 < f64 > }"
+      }
+    ],
+    "pure_math:src/pure_math/vector_calculus/operators.rs": [
+      {
+        "signature": "pub fn curl < S , F > (_ : & S , _ : F , _ : & Vector3 < f64 >) -> Vector3 < f64 > where S : OrthogonalCoordinateSystem , F : Fn (& Vector3 < f64 >) -> Vector3 < f64 > ,"
+      },
+      {
+        "signature": "pub fn divergence < S , F > (_ : & S , _ : F , _ : & Vector3 < f64 >) -> f64 where S : OrthogonalCoordinateSystem , F : Fn (& Vector3 < f64 >) -> Vector3 < f64 > ,"
+      },
+      {
+        "signature": "pub fn gradient < S , F > (_ : & S , _ : F , _ : & Vector3 < f64 >) -> Vector3 < f64 > where S : OrthogonalCoordinateSystem , F : Fn (& Vector3 < f64 >) -> f64 ,"
+      },
+      {
+        "signature": "pub fn laplacian < S , F > (_ : & S , _ : F , _ : & Vector3 < f64 >) -> f64 where S : OrthogonalCoordinateSystem , F : Fn (& Vector3 < f64 >) -> f64 ,"
+      }
+    ],
+    "pure_math:src/pure_math/vector_calculus/theorems.rs": [
+      {
+        "signature": "pub fn verify_divergence_theorem < S , F > (_ : & S , _ : & Domain , _ : F , _ : usize ,) -> (f64 , f64 , f64) where S : OrthogonalCoordinateSystem , F : Fn (& Vector3 < f64 >) -> Vector3 < f64 > + Copy ,"
+      },
+      {
+        "signature": "pub struct Domain"
+      }
+    ]
+  }
+}

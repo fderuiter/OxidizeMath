@@ -1,0 +1,98 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_physics:src/physics/nuclear/decay.rs": [
+      {
+        "signature": "pub fn calculate_remaining (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , NuclearError >"
+      },
+      {
+        "signature": "pub fn gamow_factor (_ : AtomicNumber , _ : AtomicNumber , _ : f64 ,) -> Result < f64 , NuclearError >"
+      }
+    ],
+    "domain_physics:src/physics/nuclear/mod.rs": [
+      {
+        "signature": "pub use models :: BindingEnergyModel"
+      },
+      {
+        "signature": "pub use models :: LiquidDropModel"
+      },
+      {
+        "signature": "pub use types :: *"
+      }
+    ],
+    "domain_physics:src/physics/nuclear/models.rs": [
+      {
+        "signature": "impl LiquidDropModel { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl LiquidDropModel { pub fn with_constants (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub mod shell"
+      },
+      {
+        "signature": "pub mod shell { pub fn spin_orbit_coupling (_ : f64 , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub struct LiquidDropModel"
+      },
+      {
+        "signature": "pub trait BindingEnergyModel"
+      },
+      {
+        "signature": "pub trait BindingEnergyModel { fn binding_energy (& self , _ : AtomicNumber , _ : MassNumber ,) -> Result < f64 , NuclearError > }"
+      },
+      {
+        "signature": "pub trait BindingEnergyModel { fn binding_energy_per_nucleon (& self , _ : AtomicNumber , _ : MassNumber ,) -> Result < f64 , NuclearError > }"
+      }
+    ],
+    "domain_physics:src/physics/nuclear/properties.rs": [
+      {
+        "signature": "pub fn calculate_nucleon_density (_ : MassNumber) -> Result < f64 , NuclearError >"
+      },
+      {
+        "signature": "pub fn calculate_radius (_ : MassNumber) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/nuclear/reactions.rs": [
+      {
+        "signature": "pub fn breit_wigner (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , NuclearError >"
+      },
+      {
+        "signature": "pub fn q_value (_ : & [f64] , _ : & [f64]) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/nuclear/types.rs": [
+      {
+        "signature": "impl AtomicNumber { pub fn as_f64 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl AtomicNumber { pub fn new (_ : u32) -> Self }"
+      },
+      {
+        "signature": "impl AtomicNumber { pub fn value (& self) -> u32 }"
+      },
+      {
+        "signature": "impl MassNumber { pub fn as_f64 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MassNumber { pub fn new (_ : u32) -> Result < Self , NuclearError > }"
+      },
+      {
+        "signature": "impl MassNumber { pub fn new_unchecked (_ : u32) -> Self }"
+      },
+      {
+        "signature": "impl MassNumber { pub fn value (& self) -> u32 }"
+      },
+      {
+        "signature": "pub enum NuclearError"
+      },
+      {
+        "signature": "pub struct AtomicNumber"
+      },
+      {
+        "signature": "pub struct MassNumber"
+      }
+    ]
+  }
+}

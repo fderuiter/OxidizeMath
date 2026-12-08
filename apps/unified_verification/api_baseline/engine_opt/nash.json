@@ -1,0 +1,53 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_opt:src/nash.rs": [
+      {
+        "signature": "pub use lemke_howson :: BimatrixNashStats"
+      },
+      {
+        "signature": "pub use lemke_howson :: nash_bimatrix_workspace_len"
+      },
+      {
+        "signature": "pub use lemke_howson :: solve_bimatrix_lemke_howson"
+      },
+      {
+        "signature": "pub use regret :: PolymatrixConfig"
+      },
+      {
+        "signature": "pub use regret :: PolymatrixNashStats"
+      },
+      {
+        "signature": "pub use regret :: nash_polymatrix_workspace_len"
+      },
+      {
+        "signature": "pub use regret :: solve_polymatrix_regret_matching"
+      }
+    ],
+    "engine_opt:src/nash/lemke_howson.rs": [
+      {
+        "signature": "pub const fn nash_bimatrix_workspace_len (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn solve_bimatrix_lemke_howson (_ : & [f64] , _ : & [f64] , _ : usize , _ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < BimatrixNashStats , OptError >"
+      },
+      {
+        "signature": "pub struct BimatrixNashStats"
+      }
+    ],
+    "engine_opt:src/nash/regret.rs": [
+      {
+        "signature": "pub const fn nash_polymatrix_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn solve_polymatrix_regret_matching (_ : & [usize] , _ : & [f64] , _ : & PolymatrixConfig , _ : & mut [f64] , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < PolymatrixNashStats , OptError >"
+      },
+      {
+        "signature": "pub struct PolymatrixConfig"
+      },
+      {
+        "signature": "pub struct PolymatrixNashStats"
+      }
+    ]
+  }
+}

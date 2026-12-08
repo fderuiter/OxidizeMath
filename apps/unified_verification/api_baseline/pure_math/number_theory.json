@@ -1,0 +1,176 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/pure_math/number_theory/alcf.rs": [
+      {
+        "signature": "pub fn alcf_search (_ : f64 , _ : usize , _ : usize)"
+      }
+    ],
+    "pure_math:src/pure_math/number_theory/ambs.rs": [
+      {
+        "signature": "impl AmbsDsp { pub fn build_prefix (& mut self , _ : u64 , _ : usize , _ : f64) }"
+      },
+      {
+        "signature": "impl AmbsDsp { pub fn compute_modular_square_roots (_ : & Integer , _ : & Integer ,) -> Result < Vec < Integer > , AmbsError > }"
+      },
+      {
+        "signature": "impl AmbsDsp { pub fn new (_ : u64 , _ : u32 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl AmbsDsp { pub fn search (& mut self , _ : & str) -> Result < Option < Integer > , AmbsError > }"
+      },
+      {
+        "signature": "impl AmbsDsp { pub fn tonelli_shanks (_ : & Integer , _ : & Integer) -> Result < Vec < Integer > , AmbsError > }"
+      },
+      {
+        "signature": "pub enum AmbsError"
+      },
+      {
+        "signature": "pub fn modular_inverse (_ : & Integer , _ : & Integer) -> Option < Integer >"
+      },
+      {
+        "signature": "pub fn precompute_valid_prime_powers (_ : u64 , _ : u32) -> Vec < (u64 , u32 , u64) >"
+      },
+      {
+        "signature": "pub fn prime_factors (_ : u64) -> Vec < (u64 , u32) >"
+      },
+      {
+        "signature": "pub fn sigma (_ : u64) -> u64"
+      },
+      {
+        "signature": "pub fn solve_quasiperfect_modularity (_ : & str , _ : & str , _ : & str , _ : & str ,) -> Result < String , AmbsError >"
+      },
+      {
+        "signature": "pub struct AmbsDsp"
+      }
+    ],
+    "pure_math:src/pure_math/number_theory/class_number.rs": [
+      {
+        "signature": "impl BQF { pub fn discriminant (& self) -> i64 }"
+      },
+      {
+        "signature": "impl BQF { pub fn is_reduced (& self) -> bool }"
+      },
+      {
+        "signature": "impl BQF { pub fn new (_ : i64 , _ : i64 , _ : i64) -> Self }"
+      },
+      {
+        "signature": "pub fn class_number (_ : i64) -> u64"
+      },
+      {
+        "signature": "pub struct BQF"
+      }
+    ],
+    "pure_math:src/pure_math/number_theory/hurwitz_kronecker.rs": [
+      {
+        "signature": "pub fn hurwitz_class_number (_ : i64) -> f64"
+      },
+      {
+        "signature": "pub fn verify_summation_formula (_ : u64) -> bool"
+      },
+      {
+        "signature": "pub fn weighted_class_number (_ : i64) -> f64"
+      }
+    ],
+    "pure_math:src/pure_math/number_theory/mod.rs": [
+      {
+        "signature": "pub use ambs :: AmbsError"
+      },
+      {
+        "signature": "pub use crate :: error :: NumberTheoryError"
+      },
+      {
+        "signature": "pub use primes :: MAX_SIEVE_LIMIT"
+      },
+      {
+        "signature": "pub use primes :: is_prime"
+      },
+      {
+        "signature": "pub use primes :: primes_up_to"
+      },
+      {
+        "signature": "pub use primes :: try_primes_up_to"
+      }
+    ],
+    "pure_math:src/pure_math/number_theory/partitions.rs": [
+      {
+        "signature": "pub fn f_k (_ : usize , _ : usize) -> QSeries"
+      },
+      {
+        "signature": "pub fn gen_a (_ : usize) -> QSeries"
+      },
+      {
+        "signature": "pub fn gen_b (_ : usize) -> QSeries"
+      },
+      {
+        "signature": "pub fn gen_k (_ : usize) -> QSeries"
+      },
+      {
+        "signature": "pub fn gen_l (_ : usize) -> QSeries"
+      },
+      {
+        "signature": "pub fn gen_m (_ : usize) -> QSeries"
+      },
+      {
+        "signature": "pub fn gen_p_star (_ : usize) -> QSeries"
+      },
+      {
+        "signature": "pub fn gen_t_star (_ : usize) -> QSeries"
+      },
+      {
+        "signature": "pub type QSeries = crate :: pure_math :: number_theory :: q_series :: QSeries < i64 >"
+      }
+    ],
+    "pure_math:src/pure_math/number_theory/primes.rs": [
+      {
+        "signature": "pub const MAX_SIEVE_LIMIT : u64"
+      },
+      {
+        "signature": "pub const fn is_prime (_ : u64) -> bool"
+      },
+      {
+        "signature": "pub fn primes_up_to (_ : u64) -> Vec < u64 >"
+      },
+      {
+        "signature": "pub fn try_primes_up_to (_ : u64) -> Result < Vec < u64 > , NumberTheoryError >"
+      }
+    ],
+    "pure_math:src/pure_math/number_theory/q_series.rs": [
+      {
+        "signature": "impl < T : EuclideanDomain > QSeries < T > { pub fn checked_div (& self , _ : & Self) -> Result < QSeries < T > , NumberTheoryError > }"
+      },
+      {
+        "signature": "impl < T : EuclideanDomain > QSeries < T > { pub fn from_vec (_ : Vec < T >) -> Self }"
+      },
+      {
+        "signature": "impl < T : EuclideanDomain > QSeries < T > { pub fn get_coeff (& self , _ : usize) -> T }"
+      },
+      {
+        "signature": "impl < T : EuclideanDomain > QSeries < T > { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl < T : EuclideanDomain > QSeries < T > { pub fn pow (& self , _ : u32) -> QSeries < T > }"
+      },
+      {
+        "signature": "impl < T : EuclideanDomain > QSeries < T > { pub fn truncate (& mut self , _ : usize) }"
+      },
+      {
+        "signature": "impl < T : EuclideanDomain > QSeries < T > { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct QSeries < T : EuclideanDomain >"
+      }
+    ],
+    "pure_math:src/pure_math/number_theory/ualbf.rs": [
+      {
+        "signature": "pub fn ualbf_search (_ : u64 , _ : u32 , _ : & str , _ : & str ,) -> Result < UalbfSearchResult , NumberTheoryError >"
+      },
+      {
+        "signature": "pub struct UalbfSearchResult"
+      },
+      {
+        "signature": "pub use crate :: error :: NumberTheoryError"
+      }
+    ]
+  }
+}

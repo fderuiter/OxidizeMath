@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_diffeq:src/jump.rs": [
+      {
+        "signature": "pub use math_commons :: math_kernel :: types :: ssa_sample_event"
+      }
+    ]
+  }
+}

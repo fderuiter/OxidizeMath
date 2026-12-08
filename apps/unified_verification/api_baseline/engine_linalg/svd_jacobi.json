@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_linalg:src/svd_jacobi.rs": [
+      {
+        "signature": "pub const fn svd_jacobi_workspace_len (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub const fn symmetric_eigen_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn svd_jacobi < T : Scalar > (_ : & [T] , _ : (usize , usize) , _ : & mut [T] , _ : & mut [T] , _ : & mut [T] , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub fn symmetric_eigen_jacobi < T : Scalar > (_ : & [T] , _ : usize , _ : & mut [T] , _ : & mut [T] , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+      }
+    ]
+  }
+}

@@ -7,7 +7,9 @@
 //! `math_explorer_gui` activates at most one `domain_*` crate.
 
 use crate::doc_audit::manifest_model::{PackageManifest, WorkspaceManifestModel};
-use oxidize_core::workspace::{ReleaseRole, TierKind, resolve_transitive_workspace_deps};
+use oxidize_core::workspace::{
+    FacadeRole, ReleaseRole, TierKind, resolve_transitive_workspace_deps,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -286,6 +288,54 @@ fn audit_single_feature_closure(
     }
 }
 
+fn audit_facade_feature_parity(model: &WorkspaceManifestModel, violations: &mut Vec<String>) {
+    let Some(primary) = model.primary_facade_pkg() else {
+        return;
+    };
+    if primary.metadata.facade_role != FacadeRole::Facade {
+        return;
+    }
+    for compat in model
+        .packages_by_name
+        .values()
+        .filter(|p| p.metadata.facade_role == FacadeRole::CompatFacade)
+    {
+        for (feat, primary_deps) in &primary.features {
+            let Some(compat_deps) = compat.features.get(feat) else {
+                violations.push(format!(
+                    "[DAG] {}/Cargo.toml: compat facade `{}` is missing feature `{feat}` declared on `{}`.\n  Remediation: Forward `{feat} = [\"{}/{feat}\"]` in `{}/Cargo.toml`.",
+                    compat.member_dir, compat.name, primary.name, primary.name, compat.member_dir
+                ));
+                continue;
+            };
+            if feat == "default" {
+                if compat_deps != primary_deps {
+                    violations.push(format!(
+                        "[DAG] {}/Cargo.toml: compat facade `{}` default features {:?} diverge from `{}` ({:?}).\n  Remediation: Match `[features].default` in `{}/Cargo.toml` with `{}/Cargo.toml`.",
+                        compat.member_dir, compat.name, compat_deps, primary.name, primary_deps, compat.member_dir, primary.member_dir
+                    ));
+                }
+            } else {
+                let expected = format!("{}/{feat}", primary.name);
+                if !compat_deps.iter().any(|d| d == &expected) {
+                    violations.push(format!(
+                        "[DAG] {}/Cargo.toml: compat facade `{}` feature `{feat}` does not forward `{expected}`.\n  Remediation: Add `\"{expected}\"` to `{feat}` in `{}/Cargo.toml`.",
+                        compat.member_dir, compat.name, compat.member_dir
+                    ));
+                }
+            }
+        }
+        for feat in compat.features.keys() {
+            if !primary.features.contains_key(feat) {
+                violations.push(format!(
+                    "[DAG] {}/Cargo.toml: compat facade `{}` declares extra feature `{feat}` absent from `{}`.\n  Remediation: Remove `{feat}` from `{}/Cargo.toml` or declare it on `{}`.",
+                    compat.member_dir, compat.name, primary.name, compat.member_dir, primary.name
+                ));
+            }
+        }
+    }
+}
+
 /// Evaluates all tier DAG, peer-domain, runtime-to-tooling, and single-domain feature closure rules in `workspace_root`.
 #[must_use]
 pub fn collect_dag_violations(workspace_root: &Path) -> Vec<String> {
@@ -346,6 +396,8 @@ pub fn collect_dag_violations(workspace_root: &Path) -> Vec<String> {
             }
         }
     }
+
+    audit_facade_feature_parity(&model, &mut violations);
 
     violations
 }

@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_climate:src/climate/config.rs": [
+      {
+        "signature": "pub struct CeraConfig"
+      }
+    ]
+  }
+}

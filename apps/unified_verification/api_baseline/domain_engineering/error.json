@@ -1,0 +1,24 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_engineering:src/error.rs": [
+      {
+        "signature": "pub enum BatteryError"
+      },
+      {
+        "signature": "pub enum HardwareError"
+      },
+      {
+        "signature": "pub enum RadarError"
+      },
+      {
+        "signature": "pub use umbrella :: EngineeringDomainError"
+      }
+    ],
+    "domain_engineering:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum EngineeringDomainError"
+      }
+    ]
+  }
+}

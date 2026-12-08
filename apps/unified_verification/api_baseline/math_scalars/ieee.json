@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_scalars:src/ieee.rs": [
+      {
+        "signature": "pub fn hypot_f32 (_ : f32 , _ : f32) -> f32"
+      },
+      {
+        "signature": "pub fn hypot_f64 (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn sqrt_f32 (_ : f32) -> f32"
+      },
+      {
+        "signature": "pub fn sqrt_f64 (_ : f64) -> f64"
+      }
+    ]
+  }
+}

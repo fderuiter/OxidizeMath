@@ -1,0 +1,61 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidize_core:src/ast_visitor.rs": [
+      {
+        "signature": "impl AstVisitor { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl AstVisitor { pub fn with_scope (_ : bool , _ : Option < String >) -> Self }"
+      },
+      {
+        "signature": "impl AstVisitor { pub fn with_test_scope (_ : bool) -> Self }"
+      },
+      {
+        "signature": "pub fn file_level_opt_out_reason (_ : & syn :: File) -> Option < String >"
+      },
+      {
+        "signature": "pub fn is_dedicated_test_path (_ : & Path) -> bool"
+      },
+      {
+        "signature": "pub struct AstVisitor"
+      },
+      {
+        "signature": "pub use attrs :: attrs_mark_test_fn"
+      },
+      {
+        "signature": "pub use attrs :: attrs_require_cfg_test"
+      },
+      {
+        "signature": "pub use attrs :: extract_opt_out_reasons_from_attr"
+      },
+      {
+        "signature": "pub use debt :: collect_ast_file_debt"
+      },
+      {
+        "signature": "pub use pyramid :: FormalProofMacroBinding"
+      }
+    ],
+    "oxidize_core:src/ast_visitor/attrs.rs": [
+      {
+        "signature": "pub fn attrs_mark_test_fn (_ : & [Attribute]) -> bool"
+      },
+      {
+        "signature": "pub fn attrs_require_cfg_test (_ : & [Attribute]) -> bool"
+      },
+      {
+        "signature": "pub fn extract_opt_out_reasons_from_attr (_ : & Attribute) -> Vec < String >"
+      }
+    ],
+    "oxidize_core:src/ast_visitor/debt.rs": [
+      {
+        "signature": "pub fn collect_ast_file_debt (_ : & syn :: File) -> Vec < String >"
+      }
+    ],
+    "oxidize_core:src/ast_visitor/pyramid.rs": [
+      {
+        "signature": "pub struct FormalProofMacroBinding"
+      }
+    ]
+  }
+}

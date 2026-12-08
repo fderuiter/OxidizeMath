@@ -1,0 +1,102 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_ai:src/ai/gaussian_splatting/mod.rs": [
+      {
+        "signature": "pub use projection :: LensedProjectionOutcome"
+      },
+      {
+        "signature": "pub use projection :: LensedSplatImageSpec"
+      },
+      {
+        "signature": "pub use projection :: SplatCameraProjection"
+      },
+      {
+        "signature": "pub use projection :: project_lensed_covariance"
+      },
+      {
+        "signature": "pub use projection :: project_scene_into"
+      },
+      {
+        "signature": "pub use projection :: project_scene_lensed_into"
+      },
+      {
+        "signature": "pub use structs :: Gaussian2D"
+      },
+      {
+        "signature": "pub use structs :: Gaussian3D"
+      },
+      {
+        "signature": "pub use structs :: Scene"
+      }
+    ],
+    "domain_ai:src/ai/gaussian_splatting/optimization.rs": [
+      {
+        "signature": "pub const fn splat_tape_capacity (_ : usize) -> TapeCapacity"
+      },
+      {
+        "signature": "pub enum DensityAction"
+      },
+      {
+        "signature": "pub fn determine_density_action (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> DensityAction"
+      },
+      {
+        "signature": "pub fn evaluate_splat_pixel_gradients_into < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : [T ; 2] , _ : [T ; 3] , _ : & mut W , _ : & mut [T] , _ : & mut [T] ,) -> Result < T , SymbolicError >"
+      },
+      {
+        "signature": "pub fn plan_splat_density_actions_into < W : SolverWorkspace + ? Sized > (_ : & [Gaussian2D] , _ : & [f64] , _ : [f64 ; 2] , _ : [f64 ; 3] , _ : f64 , _ : f64 , _ : f64 , _ : & mut W , _ : & mut [DensityAction] ,) -> Result < f64 , SymbolicError >"
+      }
+    ],
+    "domain_ai:src/ai/gaussian_splatting/projection.rs": [
+      {
+        "signature": "pub fn compute_jacobian (_ : & Vector3 < f64 > , _ : f64 , _ : f64) -> SMatrix < f64 , 2 , 3 >"
+      },
+      {
+        "signature": "pub fn project_covariance (_ : & Matrix3 < f64 > , _ : & Matrix4 < f64 > , _ : & SMatrix < f64 , 2 , 3 > ,) -> Matrix2 < f64 >"
+      },
+      {
+        "signature": "pub fn project_lensed_covariance (_ : & Matrix2 < f64 > , _ : & Matrix2 < f64 > ,) -> Matrix2 < f64 >"
+      },
+      {
+        "signature": "pub fn project_scene_into (_ : & Scene , _ : & SplatCameraProjection , _ : & mut Vec < Gaussian2D > ,)"
+      },
+      {
+        "signature": "pub fn project_scene_lensed_into < F > (_ : & Scene , _ : & SplatCameraProjection , _ : F , _ : & mut Vec < Gaussian2D > ,) where F : FnMut (usize , & Gaussian3D , & Vector3 < f64 > , Point2 < f64 >) -> LensedProjectionOutcome ,"
+      },
+      {
+        "signature": "pub struct LensedProjectionOutcome"
+      },
+      {
+        "signature": "pub struct LensedSplatImageSpec"
+      },
+      {
+        "signature": "pub struct SplatCameraProjection"
+      }
+    ],
+    "domain_ai:src/ai/gaussian_splatting/rendering.rs": [
+      {
+        "signature": "pub fn blend_gaussians (_ : & [Gaussian2D] , _ : & nalgebra :: Point2 < f64 > ,) -> Vector3 < f64 >"
+      },
+      {
+        "signature": "pub fn evaluate_gaussian_opacity (_ : & Gaussian2D , _ : & nalgebra :: Point2 < f64 >) -> f64"
+      }
+    ],
+    "domain_ai:src/ai/gaussian_splatting/structs.rs": [
+      {
+        "signature": "impl Gaussian3D { pub fn compute_covariance (& self) -> Matrix3 < f64 > }"
+      },
+      {
+        "signature": "impl Gaussian3D { pub fn to_splat_ply (& self , _ : f64) -> oxidize_core :: mesh :: GaussianSplatPly }"
+      },
+      {
+        "signature": "pub struct Gaussian2D"
+      },
+      {
+        "signature": "pub struct Gaussian3D"
+      },
+      {
+        "signature": "pub struct Scene"
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_epidemiology:src/epidemiology/mod.rs": [
+      {
+        "signature": "pub use compartmental :: SEIRModel"
+      },
+      {
+        "signature": "pub use compartmental :: SEIRState"
+      },
+      {
+        "signature": "pub use compartmental :: SIRModel"
+      },
+      {
+        "signature": "pub use compartmental :: SIRState"
+      },
+      {
+        "signature": "pub use crate :: error"
+      },
+      {
+        "signature": "pub use networks :: NetworkModelError"
+      }
+    ]
+  }
+}

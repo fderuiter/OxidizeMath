@@ -1,0 +1,25 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/crank_nicolson.rs": [
+      {
+        "signature": "impl CrankNicolsonStepper { pub const fn scratch_len_1d (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl CrankNicolsonStepper { pub const fn scratch_len_2d (_ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl CrankNicolsonStepper { pub fn step_1d (& self , _ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , PdeError > }"
+      },
+      {
+        "signature": "impl CrankNicolsonStepper { pub fn step_2d (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , PdeError > }"
+      },
+      {
+        "signature": "impl CrankNicolsonStepper { pub fn try_new (_ : f64 , _ : usize) -> Result < Self , PdeError > }"
+      },
+      {
+        "signature": "pub struct CrankNicolsonStepper"
+      }
+    ]
+  }
+}

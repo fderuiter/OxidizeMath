@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_spectral:src/bluestein.rs": [
+      {
+        "signature": "pub fn fft_1d_workspace_bytes < T : RealField > (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn try_fft_1d_inplace < T : RealField , W : SolverWorkspace + ? Sized > (_ : & mut [Complex < T >] , _ : & mut W ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_fft_1d_interleaved_raw_inplace < T : RealField , W : SolverWorkspace + ? Sized > (_ : & mut [T] , _ : usize , _ : bool , _ : bool , _ : & mut W ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_fft_1d_raw_inplace < T : RealField , W : SolverWorkspace + ? Sized > (_ : & mut [Complex < T >] , _ : bool , _ : bool , _ : & mut W ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_ifft_1d_inplace < T : RealField , W : SolverWorkspace + ? Sized > (_ : & mut [Complex < T >] , _ : & mut W ,) -> Result < () , SpectralError >"
+      }
+    ]
+  }
+}

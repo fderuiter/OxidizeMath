@@ -1,0 +1,37 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidize_wasm:src/ast_eval.rs": [
+      {
+        "signature": "impl WasmAstKernel { pub fn eval_1d_batch (& self , _ : & [f64] , _ : & mut [f64]) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmAstKernel { pub fn eval_3d_grid (& self , _ : usize , _ : f64 , _ : & mut [f64] ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmAstKernel { pub fn eval_3d_point (& self , _ : f64 , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl WasmAstKernel { pub fn param_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmAstKernel { pub fn set_param (& mut self , _ : & str , _ : f64) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmAstKernel { pub fn to_compute_wgsl (& self , _ : u32 , _ : f64) -> Result < String , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmAstKernel { pub fn to_wgsl_expr (& self) -> Result < String , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmAstKernel { pub fn try_compile_1d (_ : & str) -> Result < Self , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmAstKernel { pub fn try_compile_3d (_ : & str) -> Result < Self , WasmSdkError > }"
+      },
+      {
+        "signature": "pub struct WasmAstKernel"
+      }
+    ]
+  }
+}

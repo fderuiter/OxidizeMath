@@ -1,0 +1,40 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_scalars:src/series.rs": [
+      {
+        "signature": "pub trait PointSeries < T : RealField = f64 >"
+      },
+      {
+        "signature": "pub trait PointSeries < T : RealField = f64 > { fn advance_plateau_run (& self , _ : usize , _ : T , _ : T , _ : T) -> usize }"
+      },
+      {
+        "signature": "pub trait PointSeries < T : RealField = f64 > { fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "pub trait PointSeries < T : RealField = f64 > { fn len (& self) -> usize }"
+      },
+      {
+        "signature": "pub trait PointSeries < T : RealField = f64 > { fn point_at (& self , _ : usize) -> [T ; 2] }"
+      },
+      {
+        "signature": "pub trait PointSeries < T : RealField = f64 > { fn x_at (& self , _ : usize) -> T }"
+      },
+      {
+        "signature": "pub trait PointSeries < T : RealField = f64 > { fn y_at (& self , _ : usize) -> T }"
+      },
+      {
+        "signature": "pub trait Sample2D < T : RealField = f64 >"
+      },
+      {
+        "signature": "pub trait Sample2D < T : RealField = f64 > { fn advance_slice_plateau (_ : & [Self] , _ : usize , _ : usize , _ : T , _ : T , _ : T ,) -> usize where Self : Sized , }"
+      },
+      {
+        "signature": "pub trait Sample2D < T : RealField = f64 > { fn sample_x (& self) -> T }"
+      },
+      {
+        "signature": "pub trait Sample2D < T : RealField = f64 > { fn sample_y (& self) -> T }"
+      }
+    ]
+  }
+}

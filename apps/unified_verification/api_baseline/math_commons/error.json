@@ -1,0 +1,57 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_commons:src/error.rs": [
+      {
+        "signature": "impl MathError { pub const fn code (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum MathError"
+      },
+      {
+        "signature": "pub type MathResult < T > = core :: result :: Result < T , MathError >"
+      },
+      {
+        "signature": "pub use crate :: ast :: EvalError"
+      },
+      {
+        "signature": "pub use crate :: ast :: GlslError"
+      },
+      {
+        "signature": "pub use crate :: ast :: LexError"
+      },
+      {
+        "signature": "pub use crate :: ast :: ParseError"
+      },
+      {
+        "signature": "pub use crate :: ast :: ShaderEmitError"
+      },
+      {
+        "signature": "pub use crate :: transforms :: TransformError"
+      },
+      {
+        "signature": "pub use math_diagnostics :: Diagnostic"
+      },
+      {
+        "signature": "pub use math_diagnostics :: DiagnosticVisitor"
+      },
+      {
+        "signature": "pub use math_diagnostics :: Severity"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaError"
+      },
+      {
+        "signature": "pub use math_scalars :: ScalarError"
+      },
+      {
+        "signature": "pub use umbrella :: MathCommonsError"
+      }
+    ],
+    "math_commons:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum MathCommonsError"
+      }
+    ]
+  }
+}

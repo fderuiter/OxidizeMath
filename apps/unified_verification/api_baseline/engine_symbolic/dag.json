@@ -1,0 +1,161 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_symbolic:src/dag/arena_dag.rs": [
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub const fn capacity (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub const fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub const fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub const fn one (& self) -> NodeId }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub const fn zero (& self) -> NodeId }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn clear (& mut self) -> Result < () , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn constant (& mut self , _ : f64) -> Result < NodeId , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn eval (& mut self , _ : NodeId , _ : & [f64]) -> Result < f64 , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn from_cursor (_ : & mut ByteCursor < 'a > , _ : usize ,) -> Result < Self , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn imag_unit (& mut self) -> Result < NodeId , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn new < W : SolverWorkspace + ? Sized > (_ : & 'a mut W , _ : usize ,) -> Result < Self , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn node (& self , _ : NodeId) -> Result < DagOp , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn variable (& mut self , _ : u16) -> Result < NodeId , SymbolicError > }"
+      },
+      {
+        "signature": "pub const fn dag_workspace_bytes (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct ArenaDag < 'a >"
+      }
+    ],
+    "engine_symbolic:src/dag/bridge.rs": [
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn intern_expr (& mut self , _ : & Expr , _ : & [& str] , _ : & mut Vec < String > , _ : bool ,) -> Result < NodeId , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn to_expr (& self , _ : NodeId , _ : & [String]) -> Result < Expr , SymbolicError > }"
+      },
+      {
+        "signature": "pub fn compile_derivative_with_vars (_ : & Expr , _ : & str , _ : usize , _ : & [& str] , _ : & [& str] ,) -> Result < CompiledExpr , SymbolicError >"
+      },
+      {
+        "signature": "pub fn compile_simplified (_ : & Expr) -> Result < CompiledExpr , SymbolicError >"
+      },
+      {
+        "signature": "pub fn compile_simplified_with_vars (_ : & Expr , _ : & [& str] ,) -> Result < CompiledExpr , SymbolicError >"
+      },
+      {
+        "signature": "pub fn differentiate_expr (_ : & Expr , _ : & str , _ : usize) -> Result < Expr , SymbolicError >"
+      },
+      {
+        "signature": "pub fn simplify_expr (_ : & Expr) -> Result < Expr , SymbolicError >"
+      }
+    ],
+    "engine_symbolic:src/dag/diff.rs": [
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn differentiate (& mut self , _ : NodeId , _ : u16) -> Result < NodeId , SymbolicError > }"
+      }
+    ],
+    "engine_symbolic:src/dag/mod.rs": [
+      {
+        "signature": "pub use arena_dag :: ArenaDag"
+      },
+      {
+        "signature": "pub use arena_dag :: dag_workspace_bytes"
+      },
+      {
+        "signature": "pub use bridge :: compile_derivative_with_vars"
+      },
+      {
+        "signature": "pub use bridge :: compile_simplified"
+      },
+      {
+        "signature": "pub use bridge :: compile_simplified_with_vars"
+      },
+      {
+        "signature": "pub use bridge :: differentiate_expr"
+      },
+      {
+        "signature": "pub use bridge :: simplify_expr"
+      },
+      {
+        "signature": "pub use node :: DagFunc1"
+      },
+      {
+        "signature": "pub use node :: DagFunc2"
+      },
+      {
+        "signature": "pub use node :: DagOp"
+      },
+      {
+        "signature": "pub use node :: MAX_DAG_DEPTH"
+      },
+      {
+        "signature": "pub use node :: NodeId"
+      }
+    ],
+    "engine_symbolic:src/dag/node.rs": [
+      {
+        "signature": "impl DagFunc1 { pub fn eval_f64 (self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl DagFunc2 { pub fn eval_f64 (self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl NodeId { pub const INVALID : Self }"
+      },
+      {
+        "signature": "impl NodeId { pub const fn index (self) -> usize }"
+      },
+      {
+        "signature": "pub const MAX_DAG_DEPTH : usize"
+      },
+      {
+        "signature": "pub enum DagFunc1"
+      },
+      {
+        "signature": "pub enum DagFunc2"
+      },
+      {
+        "signature": "pub enum DagOp"
+      },
+      {
+        "signature": "pub struct NodeId"
+      }
+    ],
+    "engine_symbolic:src/dag/simplify.rs": [
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn add (& mut self , _ : NodeId , _ : NodeId) -> Result < NodeId , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn mul (& mut self , _ : NodeId , _ : NodeId) -> Result < NodeId , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn neg (& mut self , _ : NodeId) -> Result < NodeId , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a > ArenaDag < 'a > { pub fn sub (& mut self , _ : NodeId , _ : NodeId) -> Result < NodeId , SymbolicError > }"
+      }
+    ]
+  }
+}

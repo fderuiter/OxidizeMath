@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/adi.rs": [
+      {
+        "signature": "impl AdiParabolicStepper { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl AdiParabolicStepper { pub const fn scratch_len (_ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl AdiParabolicStepper { pub fn step_2d (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , PdeError > }"
+      },
+      {
+        "signature": "pub struct AdiParabolicStepper"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_commons:src/transforms.rs": [
+      {
+        "signature": "impl TransformError { pub const fn code (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum TransformError"
+      },
+      {
+        "signature": "pub trait SpectralTransform"
+      },
+      {
+        "signature": "pub trait SpectralTransform { fn forward (& mut self , _ : & [Complex64]) -> Result < Vec < Complex64 > , TransformError > }"
+      },
+      {
+        "signature": "pub trait SpectralTransform { fn inverse (& mut self , _ : & [Complex64]) -> Result < Vec < Complex64 > , TransformError > }"
+      }
+    ]
+  }
+}

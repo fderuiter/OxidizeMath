@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_opt:src/almgren_chriss.rs": [
+      {
+        "signature": "pub const fn almgren_chriss_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn almgren_chriss_analytical_trajectory_into (_ : & AlmgrenChrissConfig , _ : usize , _ : & mut [f64] ,) -> Result < f64 , OptError >"
+      },
+      {
+        "signature": "pub fn solve_almgren_chriss_mpc_into (_ : & AlmgrenChrissConfig , _ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < MpcStats , OptError >"
+      },
+      {
+        "signature": "pub struct AlmgrenChrissConfig"
+      }
+    ]
+  }
+}

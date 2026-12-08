@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidize_core:src/boundary.rs": [
+      {
+        "signature": "pub struct NeumannBoundary"
+      },
+      {
+        "signature": "pub trait BoundaryCondition"
+      },
+      {
+        "signature": "pub trait BoundaryCondition { fn resolve (& self , _ : isize , _ : isize , _ : usize , _ : usize) -> Option < usize > }"
+      }
+    ]
+  }
+}

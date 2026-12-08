@@ -1,0 +1,212 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_symbolic:src/tape/mod.rs": [
+      {
+        "signature": "pub use wengert :: ReverseTape"
+      },
+      {
+        "signature": "pub use wengert :: TapeCapacity"
+      },
+      {
+        "signature": "pub use wengert :: TapeSlice"
+      },
+      {
+        "signature": "pub use wengert :: TapeVar"
+      },
+      {
+        "signature": "pub use wengert :: tape_workspace_bytes"
+      }
+    ],
+    "engine_symbolic:src/tape/ops_attention.rs": [
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn scaled_dot_product_attention_row_major (& mut self , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : Option < & [T] > , _ : usize , _ : usize , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn softmax_slice (& mut self , _ : TapeSlice) -> Result < TapeSlice , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn transpose_col_major (& mut self , _ : TapeSlice , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+      }
+    ],
+    "engine_symbolic:src/tape/ops_linalg.rs": [
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn add_row_bias_col_major (& mut self , _ : TapeSlice , _ : TapeSlice , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn add_slices (& mut self , _ : TapeSlice , _ : TapeSlice) -> Result < TapeSlice , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn layer_norm (& mut self , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : T , _ : bool ,) -> Result < TapeSlice , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn leaky_relu_slice (& mut self , _ : TapeSlice , _ : T) -> Result < TapeSlice , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn linear_col_major (& mut self , _ : TapeSlice , _ : TapeSlice , _ : Option < TapeSlice > , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn linear_row_major (& mut self , _ : TapeSlice , _ : TapeSlice , _ : Option < TapeSlice > , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn matmul_col_major (& mut self , _ : TapeSlice , _ : TapeSlice , _ : usize , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn matmul_row_major (& mut self , _ : TapeSlice , _ : TapeSlice , _ : usize , _ : usize , _ : usize ,) -> Result < TapeSlice , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn relu_slice (& mut self , _ : TapeSlice) -> Result < TapeSlice , SymbolicError > }"
+      }
+    ],
+    "engine_symbolic:src/tape/ops_render.rs": [
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn gaussian_splat_alpha_blend (& mut self , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : [T ; 2] , _ : T ,) -> Result < TapeSlice , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn volume_ray_march (& mut self , _ : TapeSlice , _ : TapeSlice , _ : & [T] , _ : T ,) -> Result < TapeSlice , SymbolicError > }"
+      }
+    ],
+    "engine_symbolic:src/tape/ops_scalar.rs": [
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn add (& mut self , _ : TapeVar , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn add_const (& mut self , _ : TapeVar , _ : T) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn cos (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn div (& mut self , _ : TapeVar , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn exp (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn leaky_relu (& mut self , _ : TapeVar , _ : T) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn ln (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn mse_loss (& mut self , _ : TapeSlice , _ : & [T]) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn mul (& mut self , _ : TapeVar , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn neg (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn powf (& mut self , _ : TapeVar , _ : T) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn relu (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn scale (& mut self , _ : TapeVar , _ : T) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn sigmoid (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn sin (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn softplus (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn sqrt (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn sub (& mut self , _ : TapeVar , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn tanh (& mut self , _ : TapeVar) -> Result < TapeVar , SymbolicError > }"
+      }
+    ],
+    "engine_symbolic:src/tape/wengert.rs": [
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub const fn num_ops (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub const fn num_vars (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn backward (& mut self , _ : TapeVar) -> Result < () , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn backward_from_seeds (& mut self) -> Result < () , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn backward_with_grad (& mut self , _ : TapeSlice , _ : & [T] ,) -> Result < () , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn from_cursor (_ : & mut ByteCursor < 'a > , _ : TapeCapacity ,) -> Result < Self , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn grad (& self , _ : TapeVar) -> Result < T , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn grad_slice (& self , _ : TapeSlice) -> Result < & [T] , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn new < W : SolverWorkspace + ? Sized > (_ : & 'a mut W , _ : TapeCapacity ,) -> Result < Self , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn push_input (& mut self , _ : T) -> Result < TapeVar , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn push_inputs (& mut self , _ : & [T]) -> Result < TapeSlice , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn seed_grad (& mut self , _ : TapeVar , _ : T) -> Result < () , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn value (& self , _ : TapeVar) -> Result < T , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn values_slice (& self , _ : TapeSlice) -> Result < & [T] , SymbolicError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ReverseTape < 'a , T > { pub fn zero_grads (& mut self) }"
+      },
+      {
+        "signature": "impl TapeCapacity { pub const fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl TapeSlice { pub const fn is_empty (self) -> bool }"
+      },
+      {
+        "signature": "impl TapeSlice { pub const fn len (self) -> usize }"
+      },
+      {
+        "signature": "impl TapeSlice { pub const fn var (self , _ : usize) -> TapeVar }"
+      },
+      {
+        "signature": "impl TapeVar { pub const NONE : Self }"
+      },
+      {
+        "signature": "impl TapeVar { pub const fn index (self) -> usize }"
+      },
+      {
+        "signature": "pub const fn tape_workspace_bytes < T : RealField > (_ : TapeCapacity) -> usize"
+      },
+      {
+        "signature": "pub struct ReverseTape < 'a , T : RealField >"
+      },
+      {
+        "signature": "pub struct TapeCapacity"
+      },
+      {
+        "signature": "pub struct TapeSlice"
+      },
+      {
+        "signature": "pub struct TapeVar"
+      }
+    ]
+  }
+}

@@ -40,9 +40,11 @@ pub use engine_opt::fit;
 pub use engine_pde;
 pub use engine_spectral;
 pub use engine_symbolic;
+pub use math_commons;
 pub use math_commons::{
     ast, constants, math_kernel, poi, primitives, registry, series, stochastic, wigner,
 };
+pub use math_diagnostics;
 pub use math_memory;
 pub use math_rng;
 pub use math_scalars;
@@ -64,10 +66,7 @@ pub mod applied {
     //! assert!(CensoredOutcome::new(5.0, false).is_ok());
     //! assert!(CensoredOutcome::new(-1.0, false).is_err());
     //! ```
-    pub use ::domain_applied::applied::{
-        algorithms, cannibalism, clinical_trials, error, favoritism, freesurfer, game_theory, grpo,
-        isosurface, lorahub, pharmacokinetics, portfolio, win_ratio,
-    };
+    pub use ::domain_applied::applied::*;
     #[cfg(feature = "engineering")]
     pub use ::domain_engineering::engineering::battery_degradation;
     /// Closed-loop control plants and (with `engineering`) manufacturing and embedded calculators.
@@ -100,16 +99,10 @@ pub use domain_or::or;
 #[cfg(feature = "physics")]
 pub mod physics {
     //! Classical, quantum, relativistic, statistical, and medical physics.
-    pub use ::domain_physics::physics::{
-        astrophysics, chaos, error, fluid_dynamics, high_energy, mri, nuclear, optics, quantum,
-        solid_state, standard_model, stat_mech,
-    };
+    pub use ::domain_physics::physics::*;
     /// Medical physics, dosimetry, optical motion, and clinical respiratory gating.
     pub mod medical {
-        pub use ::domain_physics::physics::medical::{
-            GatingError, accelerator, calibration, dose, evaluation, imaging, optical_motion,
-            optimization, signal, thermodynamics,
-        };
+        pub use ::domain_physics::physics::medical::*;
         /// Clinical respiratory beam gating and (with `engineering`) RF/mmWave radar solvers.
         pub mod radar_gating {
             #[cfg(feature = "engineering")]

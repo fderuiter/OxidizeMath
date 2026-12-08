@@ -332,3 +332,101 @@ fn detects_unreexported_tier0_math_rng_errors_and_missing_facade_from() {
     }
     let _ = fs::remove_dir_all(&dir);
 }
+
+fn write_manifest_pub_use_fixture(dir: &Path, extra_lib: &str) {
+    let write = |rel: &str, body: &str| {
+        let p = dir.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, body).unwrap();
+    };
+    write(
+        "Cargo.toml",
+        "[workspace]\nmembers = [\n\"crates/00_foundation/math_rng\",\n\"crates/02_engines/engine_linalg\",\n\"crates/03_domains/domain_ai\",\n\"crates/04_bindings/oxidizemath\",\n]\n",
+    );
+    write(
+        "crates/00_foundation/math_rng/Cargo.toml",
+        "[package]\nname = \"math_rng\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[package.metadata.oxidize]\ntier = \"00_foundation\"\nfacade_role = \"foundation\"\n",
+    );
+    write(
+        "crates/00_foundation/math_rng/src/lib.rs",
+        "pub struct RngStream;\n",
+    );
+    write(
+        "crates/02_engines/engine_linalg/Cargo.toml",
+        "[package]\nname = \"engine_linalg\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[package.metadata.oxidize]\ntier = \"02_engines\"\nfacade_role = \"engine\"\n",
+    );
+    write(
+        "crates/02_engines/engine_linalg/src/lib.rs",
+        "pub struct Solver;\n",
+    );
+    write(
+        "crates/03_domains/domain_ai/Cargo.toml",
+        "[package]\nname = \"domain_ai\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[package.metadata.oxidize]\ntier = \"03_domains\"\nfacade_role = \"domain\"\nfacade_module = \"ai\"\n",
+    );
+    write(
+        "crates/03_domains/domain_ai/src/lib.rs",
+        "pub mod ai;\npub mod error;\n",
+    );
+    write(
+        "crates/03_domains/domain_ai/src/error.rs",
+        "pub enum AIError { Bad }\n",
+    );
+    write(
+        "crates/03_domains/domain_ai/src/ai/mod.rs",
+        "pub use crate::error;\n",
+    );
+    write(
+        "crates/04_bindings/oxidizemath/Cargo.toml",
+        "[package]\nname = \"oxidizemath\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[package.metadata.oxidize]\ntier = \"04_bindings\"\nfacade_role = \"facade\"\n",
+    );
+    let base_lib = "pub mod error;\npub mod prelude;\npub use diagnostics;\npub use math_commons::{ast, constants, fit, math_kernel, poi, primitives, registry, series, wigner};\npub use nalgebra;\npub use num_complex;\npub use oxidize_core::{mesh, rng};\npub use petgraph;\npub use ::pure_math::{math_types, pure_math};\npub use rand;\n";
+    write(
+        "crates/04_bindings/oxidizemath/src/lib.rs",
+        &format!("{base_lib}{extra_lib}"),
+    );
+    write(
+        "crates/04_bindings/oxidizemath/src/error.rs",
+        "pub use domain_ai::error::AIError;\n",
+    );
+    write(
+        "crates/04_bindings/oxidizemath/src/prelude.rs",
+        "pub use crate::error::*;\n",
+    );
+}
+
+#[test]
+fn detects_missing_foundation_engine_or_domain_pub_use_path_with_manifest() {
+    let dir = crate::utils::test_utils::create_temp_test_dir("facade_manifest_pub_use_gaps");
+    write_manifest_pub_use_fixture(&dir, "");
+    let apis = extract_apis_in_dir(&dir);
+    let violations = check_facade_completeness_in_dir(&dir, &apis);
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("foundation crate `math_rng`")),
+        "{violations:?}"
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("engine crate `engine_linalg`")),
+        "{violations:?}"
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("domain crate `domain_ai`")),
+        "{violations:?}"
+    );
+
+    write_manifest_pub_use_fixture(
+        &dir,
+        "pub use math_rng;\npub use engine_linalg;\npub mod ai { pub use ::domain_ai::ai::*; }\n",
+    );
+    let fixed = check_facade_completeness_in_dir(&dir, &apis);
+    assert!(
+        fixed.is_empty(),
+        "Expected zero violations once all roles are re-exported, got: {fixed:?}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}

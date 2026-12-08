@@ -1,0 +1,34 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/spde_noise.rs": [
+      {
+        "signature": "pub enum SpdeNoiseKind"
+      },
+      {
+        "signature": "pub fn inject_additive_noise_1d < R : RngCore + ? Sized > (_ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,)"
+      },
+      {
+        "signature": "pub fn inject_additive_noise_2d < R : RngCore + ? Sized > (_ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,)"
+      },
+      {
+        "signature": "pub fn inject_conserved_flux_noise_1d < R : RngCore + ? Sized > (_ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,)"
+      },
+      {
+        "signature": "pub fn inject_conserved_flux_noise_2d < R : RngCore + ? Sized > (_ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,)"
+      },
+      {
+        "signature": "pub fn try_inject_additive_noise_1d < R : RngCore + ? Sized > (_ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError >"
+      },
+      {
+        "signature": "pub fn try_inject_additive_noise_2d < R : RngCore + ? Sized > (_ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError >"
+      },
+      {
+        "signature": "pub fn try_inject_conserved_flux_noise_1d < R : RngCore + ? Sized > (_ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError >"
+      },
+      {
+        "signature": "pub fn try_inject_conserved_flux_noise_2d < R : RngCore + ? Sized > (_ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError >"
+      }
+    ]
+  }
+}

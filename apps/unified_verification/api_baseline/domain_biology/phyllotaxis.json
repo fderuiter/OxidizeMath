@@ -1,0 +1,113 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_biology:src/biology/phyllotaxis/mod.rs": [
+      {
+        "signature": "pub use parastichy :: ParastichyAnalysis"
+      },
+      {
+        "signature": "pub use parastichy :: is_consecutive_fibonacci_pair"
+      },
+      {
+        "signature": "pub use vogel :: DivergenceAnglePreset"
+      },
+      {
+        "signature": "pub use vogel :: GOLDEN_ANGLE_DEG"
+      },
+      {
+        "signature": "pub use vogel :: GOLDEN_ANGLE_RAD"
+      },
+      {
+        "signature": "pub use vogel :: GOLDEN_RATIO"
+      },
+      {
+        "signature": "pub use vogel :: MAX_PRIMORDIA"
+      },
+      {
+        "signature": "pub use vogel :: PrimordiumPoint"
+      },
+      {
+        "signature": "pub use vogel :: VogelPhyllotaxisEngine"
+      }
+    ],
+    "domain_biology:src/biology/phyllotaxis/parastichy.rs": [
+      {
+        "signature": "pub fn analyze_parastichies (_ : & [PrimordiumPoint] , _ : f64 , _ : f64 ,) -> ParastichyAnalysis"
+      },
+      {
+        "signature": "pub fn fill_parastichy_chain (_ : usize , _ : usize , _ : usize , _ : & mut Vec < usize > ,)"
+      },
+      {
+        "signature": "pub fn is_consecutive_fibonacci_pair (_ : usize , _ : usize) -> bool"
+      },
+      {
+        "signature": "pub struct ParastichyAnalysis"
+      }
+    ],
+    "domain_biology:src/biology/phyllotaxis/vogel.rs": [
+      {
+        "signature": "impl DivergenceAnglePreset { pub const ALL : [Self ; 6] }"
+      },
+      {
+        "signature": "impl DivergenceAnglePreset { pub fn angle_deg (self) -> f64 }"
+      },
+      {
+        "signature": "impl DivergenceAnglePreset { pub fn angle_rad (self) -> f64 }"
+      },
+      {
+        "signature": "impl DivergenceAnglePreset { pub fn label (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl VogelPhyllotaxisEngine { pub fn analysis (& self) -> ParastichyAnalysis }"
+      },
+      {
+        "signature": "impl VogelPhyllotaxisEngine { pub fn count (& self) -> usize }"
+      },
+      {
+        "signature": "impl VogelPhyllotaxisEngine { pub fn divergence_rad (& self) -> f64 }"
+      },
+      {
+        "signature": "impl VogelPhyllotaxisEngine { pub fn golden (_ : usize , _ : f64) -> Result < Self , BotanicalError > }"
+      },
+      {
+        "signature": "impl VogelPhyllotaxisEngine { pub fn new (_ : usize , _ : f64 , _ : f64) -> Result < Self , BotanicalError > }"
+      },
+      {
+        "signature": "impl VogelPhyllotaxisEngine { pub fn points (& self) -> & [PrimordiumPoint] }"
+      },
+      {
+        "signature": "impl VogelPhyllotaxisEngine { pub fn recompute (& mut self) }"
+      },
+      {
+        "signature": "impl VogelPhyllotaxisEngine { pub fn scale (& self) -> f64 }"
+      },
+      {
+        "signature": "impl VogelPhyllotaxisEngine { pub fn set_parameters (& mut self , _ : usize , _ : f64 , _ : f64 ,) -> Result < () , BotanicalError > }"
+      },
+      {
+        "signature": "impl VogelPhyllotaxisEngine { pub fn trace_parastichy_arm (& mut self , _ : usize , _ : usize) -> & [usize] }"
+      },
+      {
+        "signature": "pub const GOLDEN_ANGLE_DEG : f64"
+      },
+      {
+        "signature": "pub const GOLDEN_ANGLE_RAD : f64"
+      },
+      {
+        "signature": "pub const GOLDEN_RATIO : f64"
+      },
+      {
+        "signature": "pub const MAX_PRIMORDIA : usize"
+      },
+      {
+        "signature": "pub enum DivergenceAnglePreset"
+      },
+      {
+        "signature": "pub struct PrimordiumPoint"
+      },
+      {
+        "signature": "pub struct VogelPhyllotaxisEngine"
+      }
+    ]
+  }
+}

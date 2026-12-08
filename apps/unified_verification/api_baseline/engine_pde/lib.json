@@ -1,0 +1,130 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/lib.rs": [
+      {
+        "signature": "pub use adi :: AdiParabolicStepper"
+      },
+      {
+        "signature": "pub use boundary :: BoundaryCondition"
+      },
+      {
+        "signature": "pub use crank_nicolson :: CrankNicolsonStepper"
+      },
+      {
+        "signature": "pub use error :: PdeError"
+      },
+      {
+        "signature": "pub use error :: SpectralError"
+      },
+      {
+        "signature": "pub use fft :: dealias_1d_spectrum"
+      },
+      {
+        "signature": "pub use fft :: dealias_2d_spectrum"
+      },
+      {
+        "signature": "pub use fft :: fft_1d_inplace"
+      },
+      {
+        "signature": "pub use fft :: fft_2d_inplace"
+      },
+      {
+        "signature": "pub use fft :: try_dealias_1d_spectrum"
+      },
+      {
+        "signature": "pub use fft :: try_dealias_2d_spectrum"
+      },
+      {
+        "signature": "pub use fft :: try_fft_1d_inplace"
+      },
+      {
+        "signature": "pub use fft :: try_fft_2d_inplace"
+      },
+      {
+        "signature": "pub use fourier_stepper :: SemiImplicitFourierStepper"
+      },
+      {
+        "signature": "pub use fused_stepper :: FusedStencilStepper"
+      },
+      {
+        "signature": "pub use math_commons :: math_kernel :: types :: ScalarWorkspace"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaCheckpoint"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaError"
+      },
+      {
+        "signature": "pub use math_memory :: ByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: ByteCursor"
+      },
+      {
+        "signature": "pub use math_memory :: OwnedByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: SolverWorkspace"
+      },
+      {
+        "signature": "pub use math_rng :: BASE_SEED"
+      },
+      {
+        "signature": "pub use math_rng :: OxidizeRng"
+      },
+      {
+        "signature": "pub use poisson :: PoissonMethod"
+      },
+      {
+        "signature": "pub use poisson :: PoissonReport"
+      },
+      {
+        "signature": "pub use poisson :: PoissonSolver"
+      },
+      {
+        "signature": "pub use spde_noise :: SpdeNoiseKind"
+      },
+      {
+        "signature": "pub use spde_noise :: inject_additive_noise_1d"
+      },
+      {
+        "signature": "pub use spde_noise :: inject_additive_noise_2d"
+      },
+      {
+        "signature": "pub use spde_noise :: inject_conserved_flux_noise_1d"
+      },
+      {
+        "signature": "pub use spde_noise :: inject_conserved_flux_noise_2d"
+      },
+      {
+        "signature": "pub use spde_noise :: try_inject_additive_noise_1d"
+      },
+      {
+        "signature": "pub use spde_noise :: try_inject_additive_noise_2d"
+      },
+      {
+        "signature": "pub use spde_noise :: try_inject_conserved_flux_noise_1d"
+      },
+      {
+        "signature": "pub use spde_noise :: try_inject_conserved_flux_noise_2d"
+      },
+      {
+        "signature": "pub use spde_stencil :: ExplicitSpdeStencilStepper"
+      },
+      {
+        "signature": "pub use spde_stencil :: SplitStepSpdeStencilStepper"
+      },
+      {
+        "signature": "pub use stencil :: StencilNeighbors3D"
+      },
+      {
+        "signature": "pub use stencil :: StencilOperators"
+      },
+      {
+        "signature": "pub use wave_verlet :: VerletWave2DStepper"
+      }
+    ]
+  }
+}

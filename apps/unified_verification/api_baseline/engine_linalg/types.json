@@ -1,0 +1,100 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_linalg:src/types.rs": [
+      {
+        "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub const fn as_slice (& self) -> & 'a [T] }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub const fn ncols (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub const fn nrows (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub fn get (& self , _ : usize , _ : usize) -> T }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > DenseView < 'a , T > { pub fn new (_ : & 'a [T] , _ : usize , _ : usize) -> Result < Self , LinalgError > }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > LinalgWorkspace < 'a , T > { pub fn empty () -> Self }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > LinalgWorkspace < 'a , T > { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > LinalgWorkspace < 'a , T > { pub fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > LinalgWorkspace < 'a , T > { pub fn new (_ : & 'a mut [T]) -> Self }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > LinalgWorkspace < 'a , T > { pub fn try_split (& mut self , _ : usize ,) -> Result < (& mut [T] , LinalgWorkspace < '_ , T >) , LinalgError > }"
+      },
+      {
+        "signature": "pub fn add_scaled_vec_array < T : Scalar , const N : usize > (_ : & [T ; N] , _ : & [T ; N] , _ : T ,) -> [T ; N]"
+      },
+      {
+        "signature": "pub fn check_all_finite < T : Scalar > (_ : & [T]) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub fn identity_array < T : Scalar , const N : usize > () -> [[T ; N] ; N]"
+      },
+      {
+        "signature": "pub fn identity_plus_scaled_array < T : Scalar , const N : usize > (_ : & [[T ; N] ; N] , _ : T ,) -> [[T ; N] ; N]"
+      },
+      {
+        "signature": "pub fn mat_mul < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & [T] , _ : usize , _ : & mut [T] ,) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub fn mat_mul_array < T : Scalar , const M : usize , const K : usize , const N : usize > (_ : & [[T ; K] ; M] , _ : & [[T ; N] ; K] ,) -> [[T ; N] ; M]"
+      },
+      {
+        "signature": "pub fn mat_mul_transpose_right < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & [T] , _ : usize , _ : & mut [T] ,) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub fn mat_mul_transpose_right_array < T : Scalar , const M : usize , const K : usize , const N : usize > (_ : & [[T ; K] ; M] , _ : & [[T ; K] ; N] ,) -> [[T ; N] ; M]"
+      },
+      {
+        "signature": "pub fn mat_vec_mul < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & [T] , _ : & mut [T] ,) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub struct DenseView < 'a , T >"
+      },
+      {
+        "signature": "pub struct LinalgWorkspace < 'a , T : Scalar >"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaCheckpoint"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaError"
+      },
+      {
+        "signature": "pub use math_memory :: ByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: ByteCursor"
+      },
+      {
+        "signature": "pub use math_memory :: OwnedByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: SolverWorkspace"
+      },
+      {
+        "signature": "pub use math_scalars :: LinalgError"
+      },
+      {
+        "signature": "pub use math_scalars :: LinearAlgebraError"
+      },
+      {
+        "signature": "pub use math_scalars :: ScalarError"
+      },
+      {
+        "signature": "pub use math_scalars :: mat_idx"
+      }
+    ]
+  }
+}

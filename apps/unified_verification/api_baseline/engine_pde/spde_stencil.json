@@ -1,0 +1,52 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/spde_stencil.rs": [
+      {
+        "signature": "impl ExplicitSpdeStencilStepper { pub const fn new (_ : StencilOperators , _ : BoundaryCondition , _ : SpdeNoiseKind ,) -> Self }"
+      },
+      {
+        "signature": "impl ExplicitSpdeStencilStepper { pub const fn scratch_len_1d (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl ExplicitSpdeStencilStepper { pub const fn scratch_len_2d (_ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl ExplicitSpdeStencilStepper { pub fn step_1d < F , R > (& self , _ : & mut [f64] , _ : f64 , _ : F , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) where F : FnMut (usize , f64 , f64 , f64) -> f64 , R : RngCore + ? Sized , }"
+      },
+      {
+        "signature": "impl ExplicitSpdeStencilStepper { pub fn step_2d < F , R > (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : F , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) where F : FnMut (usize , usize , f64 , (f64 , f64) , f64) -> f64 , R : RngCore + ? Sized , }"
+      },
+      {
+        "signature": "impl ExplicitSpdeStencilStepper { pub fn step_cahn_hilliard_2d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) }"
+      },
+      {
+        "signature": "impl ExplicitSpdeStencilStepper { pub fn try_step_1d < F , R > (& self , _ : & mut [f64] , _ : f64 , _ : F , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError > where F : FnMut (usize , f64 , f64 , f64) -> f64 , R : RngCore + ? Sized , }"
+      },
+      {
+        "signature": "impl ExplicitSpdeStencilStepper { pub fn try_step_2d < F , R > (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : F , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError > where F : FnMut (usize , usize , f64 , (f64 , f64) , f64) -> f64 , R : RngCore + ? Sized , }"
+      },
+      {
+        "signature": "impl ExplicitSpdeStencilStepper { pub fn try_step_cahn_hilliard_2d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError > }"
+      },
+      {
+        "signature": "impl SplitStepSpdeStencilStepper { pub const fn new (_ : StencilOperators , _ : BoundaryCondition , _ : SpdeNoiseKind , _ : usize ,) -> Self }"
+      },
+      {
+        "signature": "impl SplitStepSpdeStencilStepper { pub const fn scratch_len_2d (_ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl SplitStepSpdeStencilStepper { pub fn step_reaction_diffusion_2d < F , R > (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : F , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) where F : FnMut (f64) -> f64 , R : RngCore + ? Sized , }"
+      },
+      {
+        "signature": "impl SplitStepSpdeStencilStepper { pub fn try_step_reaction_diffusion_2d < F , R > (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : F , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError > where F : FnMut (f64) -> f64 , R : RngCore + ? Sized , }"
+      },
+      {
+        "signature": "pub struct ExplicitSpdeStencilStepper"
+      },
+      {
+        "signature": "pub struct SplitStepSpdeStencilStepper"
+      }
+    ]
+  }
+}

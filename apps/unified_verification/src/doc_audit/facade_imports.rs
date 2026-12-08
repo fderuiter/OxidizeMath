@@ -191,11 +191,28 @@ pub fn check_markdown_facade_imports(path: &Path, content: &str) -> Vec<String> 
     check_markdown_facade_imports_with_regex(path, content, &forbidden_re)
 }
 
+pub(super) fn owning_crate_for_rust_path(path: &Path) -> Option<String> {
+    let comps: Vec<String> = path
+        .components()
+        .filter_map(|c| c.as_os_str().to_str().map(str::to_string))
+        .collect();
+    for idx in 1..comps.len() {
+        if comps[idx] == "src" {
+            let candidate = &comps[idx - 1];
+            if candidate == "pure_math" || candidate.starts_with("domain_") {
+                return Some(candidate.clone());
+            }
+        }
+    }
+    None
+}
+
 pub(super) fn check_rustdoc_facade_imports_with_regexes(
     path: &Path,
     content: &str,
     doc_re: &Regex,
     forbidden_re: &Regex,
+    owning_crate: Option<&str>,
 ) -> Vec<String> {
     let mut violations = Vec::new();
     let mut in_fence = false;
@@ -225,12 +242,15 @@ pub(super) fn check_rustdoc_facade_imports_with_regexes(
             continue;
         }
         let code_part = doc_line.split("//").next().unwrap_or(doc_line);
-        if let Some(caps) = forbidden_re.captures(code_part) {
+        for caps in forbidden_re.captures_iter(code_part) {
+            let matched = caps.get(1).unwrap().as_str();
+            if owning_crate == Some(matched) {
+                continue;
+            }
             violations.push(format!(
-                "{}:{}: Visible rustdoc snippet imports internal crate `{}` directly instead of `oxidizemath::` / `math_explorer::`",
+                "{}:{}: Visible rustdoc snippet imports internal crate `{matched}` directly instead of `oxidizemath::` / `math_explorer::`",
                 path.display(),
                 idx + 1,
-                caps.get(1).unwrap().as_str()
             ));
         }
     }
@@ -238,15 +258,17 @@ pub(super) fn check_rustdoc_facade_imports_with_regexes(
 }
 
 /// Checks Rust source doc-comment fences (`///` / `//!`) for visible internal
-/// `domain_*::` or `pure_math::` imports/paths.
+/// `domain_*::` or `pure_math::` imports/paths (permitting owning-crate paths in Tier 1/3).
 #[cfg(test)]
 pub fn check_rustdoc_facade_imports(path: &Path, content: &str) -> Vec<String> {
     let patterns = FacadeImportPatterns::new();
+    let owning = owning_crate_for_rust_path(path);
     check_rustdoc_facade_imports_with_regexes(
         path,
         content,
         &patterns.doc_re,
         &patterns.forbidden_re,
+        owning.as_deref(),
     )
 }
 
@@ -307,10 +329,8 @@ pub fn audit_facade_import_hygiene(workspace_root: &Path) -> Vec<String> {
         }
     }
 
-    for src_dir in discover_domain_dirs(workspace_root)
-        .into_iter()
-        .chain(discover_facade_and_cli_dirs(workspace_root))
-    {
+    for src_dir in discover_domain_dirs(workspace_root) {
+        let owning = src_dir.file_name().and_then(|s| s.to_str());
         let mut rs_files = Vec::new();
         collect_files_with_ext(&src_dir.join("src"), "rs", &mut rs_files);
         for rs_path in rs_files {
@@ -320,6 +340,22 @@ pub fn audit_facade_import_hygiene(workspace_root: &Path) -> Vec<String> {
                     &content,
                     &patterns.doc_re,
                     &patterns.forbidden_re,
+                    owning,
+                ));
+            }
+        }
+    }
+    for src_dir in discover_facade_and_cli_dirs(workspace_root) {
+        let mut rs_files = Vec::new();
+        collect_files_with_ext(&src_dir.join("src"), "rs", &mut rs_files);
+        for rs_path in rs_files {
+            if let Ok(content) = fs::read_to_string(&rs_path) {
+                violations.extend(check_rustdoc_facade_imports_with_regexes(
+                    &rs_path,
+                    &content,
+                    &patterns.doc_re,
+                    &patterns.forbidden_re,
+                    None,
                 ));
             }
         }
@@ -427,74 +463,5 @@ pub fn audit_workspace_guides_and_manifests(workspace_root: &Path) -> Vec<String
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn markdown_facade_import_check_allows_hidden_shims_and_rejects_visible_internal_imports() {
-        let clean = "```toml\ndomain_applied = \"0.4\"\n```\n\n```rust\n# use domain_applied::__doctest_facade as oxidizemath;\nuse oxidizemath::applied::battery_degradation::PowerLawModel;\n```\n";
-        assert!(check_markdown_facade_imports(Path::new("guide.md"), clean).is_empty());
-
-        let dirty =
-            "```rust\nuse domain_applied::applied::battery_degradation::PowerLawModel;\n```\n";
-        let violations = check_markdown_facade_imports(Path::new("guide.md"), dirty);
-        assert_eq!(violations.len(), 1);
-        assert!(violations[0].contains("domain_applied"));
-
-        let rustdoc_dirty = "//! ```rust\n//! use pure_math::pure_math::number_theory;\n//! ```\n";
-        assert_eq!(
-            check_rustdoc_facade_imports(Path::new("lib.rs"), rustdoc_dirty).len(),
-            1
-        );
-        assert!(
-            check_example_facade_imports(
-                Path::new("demo.rs"),
-                "use oxidizemath::nalgebra::DMatrix;\n"
-            )
-            .is_empty()
-        );
-        assert_eq!(
-            check_example_facade_imports(Path::new("demo.rs"), "use nalgebra::DMatrix;\n").len(),
-            1
-        );
-    }
-
-    #[test]
-    fn rustdoc_and_adr_exclusion_work_end_to_end() {
-        let dir = crate::utils::test_utils::create_temp_test_dir("facade_import_hygiene");
-        let adr_dir = dir.join("docs/adr");
-        let arch_dir = dir.join("docs/architecture");
-        let dom_src = dir.join("crates/03_domains/domain_ai/src");
-        let ex_dir = dir.join("apps/oxidize-cli/examples");
-        fs::create_dir_all(&adr_dir).unwrap();
-        fs::create_dir_all(&arch_dir).unwrap();
-        fs::create_dir_all(&dom_src).unwrap();
-        fs::create_dir_all(&ex_dir).unwrap();
-
-        fs::write(
-            adr_dir.join("0001-legacy.md"),
-            "```rust\nuse domain_ai::ai::transformer::Encoder;\n```\n",
-        )
-        .unwrap();
-        fs::write(
-            arch_dir.join("guide.md"),
-            "```rust\nuse domain_climate::climate::cera::Cera;\n```\n",
-        )
-        .unwrap();
-        fs::write(
-            dom_src.join("lib.rs"),
-            "//! ```rust\n//! use pure_math::pure_math::number_theory;\n//! ```\n",
-        )
-        .unwrap();
-        fs::write(
-            ex_dir.join("demo.rs"),
-            "use nalgebra::DMatrix;\nfn main() {}\n",
-        )
-        .unwrap();
-
-        let violations = audit_facade_import_hygiene(&dir);
-        assert_eq!(violations.len(), 3, "Violations: {violations:?}");
-        assert!(!violations.iter().any(|v| v.contains("0001-legacy.md")));
-        let _ = fs::remove_dir_all(&dir);
-    }
-}
+#[path = "facade_imports_tests.rs"]
+mod tests;

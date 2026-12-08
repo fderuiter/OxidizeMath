@@ -1,0 +1,37 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_climate:src/climate/loss.rs": [
+      {
+        "signature": "impl EmdWorkspace { pub fn capacity_rows (& self) -> usize }"
+      },
+      {
+        "signature": "impl EmdWorkspace { pub fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub fn cera_loss (_ : f32 , _ : f32 , _ : f32 , _ : f32 , _ : f32 ,) -> f32"
+      },
+      {
+        "signature": "pub fn earth_movers_distance < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > ,) -> f32"
+      },
+      {
+        "signature": "pub fn ensemble_crps_loss < S : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S > , _ : & [f32] ,) -> math_commons :: error :: MathResult < f64 >"
+      },
+      {
+        "signature": "pub fn mse_loss < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > ,) -> f32"
+      },
+      {
+        "signature": "pub fn try_earth_movers_distance < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > ,) -> Result < f32 , ClimateError >"
+      },
+      {
+        "signature": "pub fn try_earth_movers_distance_with_workspace < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > , > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > , _ : & mut EmdWorkspace ,) -> Result < f32 , ClimateError >"
+      },
+      {
+        "signature": "pub fn try_mse_loss < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > ,) -> Result < f32 , ClimateError >"
+      },
+      {
+        "signature": "pub struct EmdWorkspace"
+      }
+    ]
+  }
+}

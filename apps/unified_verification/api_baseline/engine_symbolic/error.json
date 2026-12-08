@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_symbolic:src/error.rs": [
+      {
+        "signature": "impl SymbolicError { pub const fn code (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum SymbolicError"
+      }
+    ]
+  }
+}

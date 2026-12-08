@@ -1,0 +1,130 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_diffeq:src/lib.rs": [
+      {
+        "signature": "pub use baoab :: BaoabLangevinSolver"
+      },
+      {
+        "signature": "pub use baoab :: BaoabParams"
+      },
+      {
+        "signature": "pub use dopri5 :: Dopri5Stepper"
+      },
+      {
+        "signature": "pub use error :: DiffeqError"
+      },
+      {
+        "signature": "pub use error :: KalmanError"
+      },
+      {
+        "signature": "pub use euler_maruyama :: EulerMaruyamaSolver"
+      },
+      {
+        "signature": "pub use fast_cv :: FastCvKalman"
+      },
+      {
+        "signature": "pub use gl4 :: GaussLegendre4Stepper"
+      },
+      {
+        "signature": "pub use jump :: ssa_sample_event"
+      },
+      {
+        "signature": "pub use kalman :: KalmanFilter"
+      },
+      {
+        "signature": "pub use kalman :: KalmanFilterBuilder"
+      },
+      {
+        "signature": "pub use kalman :: KalmanModel"
+      },
+      {
+        "signature": "pub use kalman :: KalmanSystem"
+      },
+      {
+        "signature": "pub use math_commons :: math_kernel :: types :: ScalarWorkspace"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaCheckpoint"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaError"
+      },
+      {
+        "signature": "pub use math_memory :: ByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: ByteCursor"
+      },
+      {
+        "signature": "pub use math_memory :: OwnedByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: SolverWorkspace"
+      },
+      {
+        "signature": "pub use math_rng :: BASE_SEED"
+      },
+      {
+        "signature": "pub use math_rng :: OxidizeRng"
+      },
+      {
+        "signature": "pub use milstein :: MilsteinSolver"
+      },
+      {
+        "signature": "pub use ode_explicit :: EulerStepper"
+      },
+      {
+        "signature": "pub use ode_explicit :: HeunStepper"
+      },
+      {
+        "signature": "pub use ode_explicit :: Rk4Stepper"
+      },
+      {
+        "signature": "pub use ode_explicit :: try_hermite_interpolate"
+      },
+      {
+        "signature": "pub use ode_implicit :: ImplicitMidpointStepper"
+      },
+      {
+        "signature": "pub use ode_implicit :: Sdirk2Stepper"
+      },
+      {
+        "signature": "pub use sriw1 :: CorrelatedWienerIncrement"
+      },
+      {
+        "signature": "pub use sriw1 :: Sriw1Solver"
+      },
+      {
+        "signature": "pub use system :: LangevinSystem"
+      },
+      {
+        "signature": "pub use system :: OdeJacobian"
+      },
+      {
+        "signature": "pub use system :: OdeSystem"
+      },
+      {
+        "signature": "pub use system :: SdeSystem"
+      },
+      {
+        "signature": "pub use system :: StepOutcome"
+      },
+      {
+        "signature": "pub use system :: StochasticCalculus"
+      },
+      {
+        "signature": "pub use system :: eval_ito_effective_drift"
+      },
+      {
+        "signature": "pub use system :: fd_jacobian_scratch_len"
+      },
+      {
+        "signature": "pub use system :: try_eval_ito_effective_drift"
+      },
+      {
+        "signature": "pub use system :: try_finite_difference_jacobian"
+      }
+    ]
+  }
+}

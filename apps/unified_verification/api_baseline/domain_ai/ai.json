@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_ai:src/ai/mod.rs": [
+      {
+        "signature": "pub use crate :: error"
+      },
+      {
+        "signature": "pub use transformer :: attention"
+      },
+      {
+        "signature": "pub use transformer :: feed_forward"
+      },
+      {
+        "signature": "pub use transformer :: positional_encoding"
+      }
+    ]
+  }
+}

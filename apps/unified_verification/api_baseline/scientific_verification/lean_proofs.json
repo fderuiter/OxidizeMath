@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "scientific_verification:src/lean_proofs.rs": [
+      {
+        "signature": "pub fn verify_and_digest_lean_proofs () -> Result < BTreeMap < String , String > , String >"
+      },
+      {
+        "signature": "pub fn verify_lean_proofs () -> Result < LeanVerificationSummary , String >"
+      },
+      {
+        "signature": "pub fn verify_lean_proofs_in_workspace (_ : & Path , _ : & str , _ : usize ,) -> Result < LeanVerificationSummary , String >"
+      },
+      {
+        "signature": "pub struct LeanVerificationSummary"
+      }
+    ]
+  }
+}

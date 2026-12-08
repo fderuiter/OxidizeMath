@@ -1,0 +1,501 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_physics:src/physics/astrophysics/galaxies.rs": [
+      {
+        "signature": "impl Magnitude { pub fn as_f64 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Mpc { pub fn as_f64 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Redshift { pub fn as_f64 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl SolarMassLog { pub fn as_f64 (& self) -> f64 }"
+      },
+      {
+        "signature": "pub struct GeneralIrregular"
+      },
+      {
+        "signature": "pub struct Magnitude"
+      },
+      {
+        "signature": "pub struct Mpc"
+      },
+      {
+        "signature": "pub struct Redshift"
+      },
+      {
+        "signature": "pub struct SolarMassLog"
+      },
+      {
+        "signature": "pub struct TypeCode10"
+      },
+      {
+        "signature": "pub struct TypeCode95To99"
+      },
+      {
+        "signature": "pub trait GalaxyModel"
+      },
+      {
+        "signature": "pub trait GalaxyModel { fn apparent_magnitude_from_distance (& self , _ : Mpc) -> Option < Magnitude > }"
+      },
+      {
+        "signature": "pub trait GalaxyModel { fn log_mass_from_absolute_magnitude (& self , _ : Magnitude) -> SolarMassLog }"
+      },
+      {
+        "signature": "pub trait GalaxyModel { fn log_mass_from_distance (& self , _ : Mpc) -> SolarMassLog }"
+      },
+      {
+        "signature": "pub trait GalaxyModel { fn redshift_from_log_mass (& self , _ : SolarMassLog) -> Redshift }"
+      }
+    ],
+    "domain_physics:src/physics/astrophysics/halo_lensing.rs": [
+      {
+        "signature": "pub fn halo_lens_deflection_and_jacobian (_ : Vector2 < f64 > , _ : Option < & BaryonicDiskConfig > , _ : & HaloProfile , _ : f64 ,) -> (Vector2 < f64 > , Matrix2 < f64 > , ThinLensSample)"
+      },
+      {
+        "signature": "pub fn halo_thin_lens_sample (_ : f64 , _ : Option < & BaryonicDiskConfig > , _ : & HaloProfile , _ : f64 ,) -> ThinLensSample"
+      },
+      {
+        "signature": "pub fn sample_halo_lensing_into (_ : f64 , _ : f64 , _ : Option < & BaryonicDiskConfig > , _ : & HaloProfile , _ : f64 , _ : & mut [ThinLensSample] ,)"
+      },
+      {
+        "signature": "pub fn tangential_critical_radius_kpc (_ : Option < & BaryonicDiskConfig > , _ : & HaloProfile , _ : f64 , _ : f64 ,) -> Option < f64 >"
+      }
+    ],
+    "domain_physics:src/physics/astrophysics/lensing.rs": [
+      {
+        "signature": "pub const EINSTEIN_SEPARATION_REL_FLOOR : f64"
+      },
+      {
+        "signature": "pub const JACOBIAN_EIGEN_FLOOR : f64"
+      },
+      {
+        "signature": "pub fn axisymmetric_lens_jacobian (_ : Vector2 < f64 > , _ : f64 , _ : f64 ,) -> Matrix2 < f64 >"
+      },
+      {
+        "signature": "pub fn clamp_einstein_separation (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn schwarzschild_deflection_angle (_ : & SchwarzschildBlackHole , _ : f64 ,) -> Result < f64 , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn schwarzschild_thin_lens_images (_ : & SchwarzschildBlackHole , _ : Vector2 < f64 > , _ : f64 , _ : f64 ,) -> Result < SchwarzschildDualImages , HighEnergyError >"
+      },
+      {
+        "signature": "pub struct SchwarzschildDualImages"
+      },
+      {
+        "signature": "pub struct SchwarzschildLensImage"
+      },
+      {
+        "signature": "pub struct ThinLensSample"
+      },
+      {
+        "signature": "pub use super :: halo_lensing :: halo_lens_deflection_and_jacobian"
+      },
+      {
+        "signature": "pub use super :: halo_lensing :: halo_thin_lens_sample"
+      },
+      {
+        "signature": "pub use super :: halo_lensing :: sample_halo_lensing_into"
+      },
+      {
+        "signature": "pub use super :: halo_lensing :: tangential_critical_radius_kpc"
+      }
+    ],
+    "domain_physics:src/physics/astrophysics/mod.rs": [
+      {
+        "signature": "pub use galaxies :: GalaxyModel"
+      },
+      {
+        "signature": "pub use galaxies :: GeneralIrregular"
+      },
+      {
+        "signature": "pub use galaxies :: Magnitude"
+      },
+      {
+        "signature": "pub use galaxies :: Mpc"
+      },
+      {
+        "signature": "pub use galaxies :: Redshift"
+      },
+      {
+        "signature": "pub use galaxies :: SolarMassLog"
+      },
+      {
+        "signature": "pub use galaxies :: TypeCode10"
+      },
+      {
+        "signature": "pub use galaxies :: TypeCode95To99"
+      },
+      {
+        "signature": "pub use lensing :: EINSTEIN_SEPARATION_REL_FLOOR"
+      },
+      {
+        "signature": "pub use lensing :: JACOBIAN_EIGEN_FLOOR"
+      },
+      {
+        "signature": "pub use lensing :: SchwarzschildDualImages"
+      },
+      {
+        "signature": "pub use lensing :: SchwarzschildLensImage"
+      },
+      {
+        "signature": "pub use lensing :: ThinLensSample"
+      },
+      {
+        "signature": "pub use lensing :: axisymmetric_lens_jacobian"
+      },
+      {
+        "signature": "pub use lensing :: clamp_einstein_separation"
+      },
+      {
+        "signature": "pub use lensing :: halo_lens_deflection_and_jacobian"
+      },
+      {
+        "signature": "pub use lensing :: halo_thin_lens_sample"
+      },
+      {
+        "signature": "pub use lensing :: sample_halo_lensing_into"
+      },
+      {
+        "signature": "pub use lensing :: schwarzschild_deflection_angle"
+      },
+      {
+        "signature": "pub use lensing :: schwarzschild_thin_lens_images"
+      },
+      {
+        "signature": "pub use lensing :: tangential_critical_radius_kpc"
+      },
+      {
+        "signature": "pub use orbits :: GalacticDiskSystem"
+      },
+      {
+        "signature": "pub use orbits :: KPC_PER_MYR_PER_KMS"
+      },
+      {
+        "signature": "pub use orbits :: OrbitParticleKind"
+      },
+      {
+        "signature": "pub use orbits :: OrbitPopulationConfig"
+      },
+      {
+        "signature": "pub use orbits :: OrbitalInvariants"
+      },
+      {
+        "signature": "pub use orbits :: OrbitalState"
+      },
+      {
+        "signature": "pub use orbits :: SECONDS_PER_MYR"
+      },
+      {
+        "signature": "pub use orbits :: SLINGSHOT_RING_CAPACITY"
+      },
+      {
+        "signature": "pub use orbits :: planar_acceleration"
+      },
+      {
+        "signature": "pub use paczynski_wiita :: CentralBlackHoleConfig"
+      },
+      {
+        "signature": "pub use paczynski_wiita :: HORIZON_CLEARANCE_FACTOR"
+      },
+      {
+        "signature": "pub use paczynski_wiita :: MAX_RELATIVISTIC_BETA"
+      },
+      {
+        "signature": "pub use paczynski_wiita :: RelativisticBeamingSample"
+      },
+      {
+        "signature": "pub use paczynski_wiita :: evaluate_relativistic_beaming"
+      },
+      {
+        "signature": "pub use paczynski_wiita :: is_captured_at_isco"
+      },
+      {
+        "signature": "pub use paczynski_wiita :: paczynski_wiita_acceleration_kpc"
+      },
+      {
+        "signature": "pub use paczynski_wiita :: paczynski_wiita_circular_speed_kms"
+      },
+      {
+        "signature": "pub use paczynski_wiita :: paczynski_wiita_potential_kpc"
+      },
+      {
+        "signature": "pub use paczynski_wiita :: validate_christoffel_radial_connection"
+      },
+      {
+        "signature": "pub use rotation_curves :: BaryonicDiskConfig"
+      },
+      {
+        "signature": "pub use rotation_curves :: DwarfMorphology"
+      },
+      {
+        "signature": "pub use rotation_curves :: G_KPC_KMS2_PER_SOLAR_MASS"
+      },
+      {
+        "signature": "pub use rotation_curves :: HaloProfile"
+      },
+      {
+        "signature": "pub use rotation_curves :: METERS_PER_KPC"
+      },
+      {
+        "signature": "pub use rotation_curves :: MIN_GALACTOCENTRIC_RADIUS_KPC"
+      },
+      {
+        "signature": "pub use rotation_curves :: TillaboevScalingSummary"
+      },
+      {
+        "signature": "pub use rotation_curves :: VelocityDecomposition"
+      },
+      {
+        "signature": "pub use rotation_curves :: baryons_from_absolute_magnitude"
+      },
+      {
+        "signature": "pub use rotation_curves :: baryons_from_distance"
+      },
+      {
+        "signature": "pub use rotation_curves :: clamp_radius_kpc"
+      },
+      {
+        "signature": "pub use rotation_curves :: decompose_rotation_curve"
+      },
+      {
+        "signature": "pub use rotation_curves :: sample_rotation_curve_into"
+      },
+      {
+        "signature": "pub use rotation_curves :: total_gravitational_potential"
+      }
+    ],
+    "domain_physics:src/physics/astrophysics/nbody.rs": [
+      {
+        "signature": "impl FigureEightThreeBody { pub fn angular_momentum_z (& self , _ : & ArrayState < 12 >) -> f64 }"
+      },
+      {
+        "signature": "impl FigureEightThreeBody { pub fn body_positions (_ : & ArrayState < 12 >) -> [[f64 ; 2] ; 3] }"
+      },
+      {
+        "signature": "impl FigureEightThreeBody { pub fn figure_eight_initial_state () -> ArrayState < 12 > }"
+      },
+      {
+        "signature": "impl FigureEightThreeBody { pub fn perturbed_figure_eight (_ : f64 , _ : f64) -> ArrayState < 12 > }"
+      },
+      {
+        "signature": "impl FigureEightThreeBody { pub fn seed_on_poincare_section (& self , _ : f64 , _ : f64) -> Option < ArrayState < 12 > > }"
+      },
+      {
+        "signature": "impl FigureEightThreeBody { pub fn total_linear_momentum (& self , _ : & ArrayState < 12 >) -> [f64 ; 2] }"
+      },
+      {
+        "signature": "pub const FIGURE_EIGHT_PERIOD : f64"
+      },
+      {
+        "signature": "pub struct FigureEightThreeBody"
+      }
+    ],
+    "domain_physics:src/physics/astrophysics/orbits.rs": [
+      {
+        "signature": "impl GalacticDiskSystem { pub fn copy_particle_trail (& self , _ : usize , _ : & mut [[f64 ; 2]]) -> usize }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn elapsed_myr (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn from_baryons (_ : BaryonicDiskConfig , _ : HaloProfile , _ : OrbitPopulationConfig ,) -> Self }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn from_galaxy_model < M : GalaxyModel > (_ : & M , _ : Mpc , _ : f64 , _ : f64 , _ : HaloProfile , _ : OrbitPopulationConfig ,) -> Self }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn from_morphology (_ : DwarfMorphology , _ : Mpc , _ : f64 , _ : f64 , _ : HaloProfile , _ : OrbitPopulationConfig ,) -> Self }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn particles (& self) -> & [OrbitalState] }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn reseed_orbits (& mut self , _ : usize , _ : usize , _ : f64 ,) }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn step_leapfrog (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn step_n_leapfrog (& mut self , _ : f64 , _ : usize) }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn step_n_verified (& mut self , _ : f64 , _ : usize) -> (u64 , u64) }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn trail_len (& self) -> usize }"
+      },
+      {
+        "signature": "pub const KPC_PER_MYR_PER_KMS : f64"
+      },
+      {
+        "signature": "pub const SECONDS_PER_MYR : f64"
+      },
+      {
+        "signature": "pub const SLINGSHOT_RING_CAPACITY : usize"
+      },
+      {
+        "signature": "pub enum OrbitParticleKind"
+      },
+      {
+        "signature": "pub fn planar_acceleration (_ : f64 , _ : f64 , _ : & BaryonicDiskConfig , _ : & HaloProfile ,) -> (f64 , f64)"
+      },
+      {
+        "signature": "pub struct GalacticDiskSystem"
+      },
+      {
+        "signature": "pub struct OrbitPopulationConfig"
+      },
+      {
+        "signature": "pub struct OrbitalInvariants"
+      },
+      {
+        "signature": "pub struct OrbitalState"
+      }
+    ],
+    "domain_physics:src/physics/astrophysics/paczynski_wiita.rs": [
+      {
+        "signature": "impl CentralBlackHoleConfig { pub fn enabled_preset () -> Self }"
+      },
+      {
+        "signature": "impl CentralBlackHoleConfig { pub fn horizon_radius_kpc (& self) -> f64 }"
+      },
+      {
+        "signature": "impl CentralBlackHoleConfig { pub fn is_default (& self) -> bool }"
+      },
+      {
+        "signature": "impl CentralBlackHoleConfig { pub fn isco_radius_kpc (& self) -> f64 }"
+      },
+      {
+        "signature": "impl CentralBlackHoleConfig { pub fn photon_sphere_radius_kpc (& self) -> f64 }"
+      },
+      {
+        "signature": "impl CentralBlackHoleConfig { pub fn to_schwarzschild_bh (& self) -> Result < SchwarzschildBlackHole , HighEnergyError > }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn captured_particle_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn particle_invariants (& self , _ : usize) -> Option < OrbitalInvariants > }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn relative_angular_momentum_drift (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn relative_energy_drift (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn set_central_black_hole (& mut self , _ : CentralBlackHoleConfig) }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn total_angular_momentum (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GalacticDiskSystem { pub fn total_energy (& self) -> f64 }"
+      },
+      {
+        "signature": "pub const HORIZON_CLEARANCE_FACTOR : f64"
+      },
+      {
+        "signature": "pub const MAX_RELATIVISTIC_BETA : f64"
+      },
+      {
+        "signature": "pub fn evaluate_relativistic_beaming (_ : & SchwarzschildBlackHole , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < RelativisticBeamingSample , HighEnergyError >"
+      },
+      {
+        "signature": "pub fn is_captured_at_isco (_ : f64 , _ : f64 , _ : & CentralBlackHoleConfig) -> bool"
+      },
+      {
+        "signature": "pub fn paczynski_wiita_acceleration_kpc (_ : f64 , _ : f64 , _ : & CentralBlackHoleConfig ,) -> (f64 , f64)"
+      },
+      {
+        "signature": "pub fn paczynski_wiita_circular_speed_kms (_ : f64 , _ : & CentralBlackHoleConfig) -> f64"
+      },
+      {
+        "signature": "pub fn paczynski_wiita_potential_kpc (_ : f64 , _ : & CentralBlackHoleConfig) -> f64"
+      },
+      {
+        "signature": "pub fn validate_christoffel_radial_connection (_ : & SchwarzschildBlackHole , _ : f64 ,) -> Result < (f64 , f64) , HighEnergyError >"
+      },
+      {
+        "signature": "pub struct CentralBlackHoleConfig"
+      },
+      {
+        "signature": "pub struct RelativisticBeamingSample"
+      }
+    ],
+    "domain_physics:src/physics/astrophysics/rotation_curves.rs": [
+      {
+        "signature": "impl DwarfMorphology { pub fn apparent_magnitude_from_distance (& self , _ : Mpc) -> Option < Magnitude > }"
+      },
+      {
+        "signature": "impl DwarfMorphology { pub fn baryonic_config_from_distance (& self , _ : Mpc , _ : f64 , _ : f64 ,) -> BaryonicDiskConfig }"
+      },
+      {
+        "signature": "impl DwarfMorphology { pub fn baryonic_config_from_magnitude (& self , _ : Magnitude , _ : f64 , _ : f64 ,) -> BaryonicDiskConfig }"
+      },
+      {
+        "signature": "impl DwarfMorphology { pub fn label (& self) -> & 'static str }"
+      },
+      {
+        "signature": "impl DwarfMorphology { pub fn log_mass_from_absolute_magnitude (& self , _ : Magnitude) -> SolarMassLog }"
+      },
+      {
+        "signature": "impl DwarfMorphology { pub fn log_mass_from_distance (& self , _ : Mpc) -> SolarMassLog }"
+      },
+      {
+        "signature": "impl DwarfMorphology { pub fn redshift_from_log_mass (& self , _ : SolarMassLog) -> Redshift }"
+      },
+      {
+        "signature": "impl HaloProfile { pub fn label (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub const G_KPC_KMS2_PER_SOLAR_MASS : f64"
+      },
+      {
+        "signature": "pub const METERS_PER_KPC : f64"
+      },
+      {
+        "signature": "pub const MIN_GALACTOCENTRIC_RADIUS_KPC : f64"
+      },
+      {
+        "signature": "pub enum DwarfMorphology"
+      },
+      {
+        "signature": "pub enum HaloProfile"
+      },
+      {
+        "signature": "pub fn baryons_from_absolute_magnitude < M : GalaxyModel > (_ : & M , _ : Magnitude , _ : f64 , _ : f64 ,) -> BaryonicDiskConfig"
+      },
+      {
+        "signature": "pub fn baryons_from_distance < M : GalaxyModel > (_ : & M , _ : Mpc , _ : f64 , _ : f64 ,) -> BaryonicDiskConfig"
+      },
+      {
+        "signature": "pub fn clamp_radius_kpc (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn decompose_rotation_curve (_ : f64 , _ : & BaryonicDiskConfig , _ : & HaloProfile ,) -> VelocityDecomposition"
+      },
+      {
+        "signature": "pub fn sample_rotation_curve_into (_ : f64 , _ : f64 , _ : & BaryonicDiskConfig , _ : & HaloProfile , _ : & mut [VelocityDecomposition] ,)"
+      },
+      {
+        "signature": "pub fn total_gravitational_potential (_ : f64 , _ : & BaryonicDiskConfig , _ : & HaloProfile ,) -> f64"
+      },
+      {
+        "signature": "pub struct BaryonicDiskConfig"
+      },
+      {
+        "signature": "pub struct TillaboevScalingSummary"
+      },
+      {
+        "signature": "pub struct VelocityDecomposition"
+      }
+    ]
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_memory:src/region.rs": [
+      {
+        "signature": "impl < 'a > RawByteCursor < 'a > { pub const fn base_offset (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > RawByteCursor < 'a > { pub const fn remaining_bytes (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > RawByteCursor < 'a > { pub fn bits_mut (& mut self , _ : BitRegion) -> BitSlice < 'a > }"
+      },
+      {
+        "signature": "impl < 'a > RawByteCursor < 'a > { pub fn flags_mut (& mut self , _ : FlagRegion) -> FlagSlice < 'a > }"
+      },
+      {
+        "signature": "impl < 'a > RawByteCursor < 'a > { pub fn into_trailing_arena (self) -> ByteArena < 'a > }"
+      },
+      {
+        "signature": "impl < 'a > RawByteCursor < 'a > { pub fn new (_ : & 'a mut [u8]) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > RawByteCursor < 'a > { pub fn region_mut < T : Pod > (& mut self , _ : ArenaRegion < T >) -> & 'a mut [T] }"
+      },
+      {
+        "signature": "impl < 'a > RawByteCursor < 'a > { pub fn try_region_mut < T : Pod > (& mut self , _ : ArenaRegion < T > ,) -> Result < & 'a mut [T] , ArenaError > }"
+      },
+      {
+        "signature": "impl < T > ArenaRegion < T > { pub const fn byte_len (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T > ArenaRegion < T > { pub const fn empty () -> Self }"
+      },
+      {
+        "signature": "impl < T > ArenaRegion < T > { pub const fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl < T > ArenaRegion < T > { pub const fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl < const N : usize > AlignedBytes < N > { pub const fn as_mut_slice (& mut self) -> & mut [u8] }"
+      },
+      {
+        "signature": "impl < const N : usize > AlignedBytes < N > { pub const fn as_slice (& self) -> & [u8] }"
+      },
+      {
+        "signature": "impl < const N : usize > AlignedBytes < N > { pub const fn from_array (_ : [u8 ; N]) -> Self }"
+      },
+      {
+        "signature": "impl < const N : usize > AlignedBytes < N > { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl < const N : usize > AlignedBytes < N > { pub const fn zeroed () -> Self }"
+      },
+      {
+        "signature": "impl ArenaLayout { pub const fn max_align (& self) -> usize }"
+      },
+      {
+        "signature": "impl ArenaLayout { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl ArenaLayout { pub const fn padded_bytes_for_unaligned (& self) -> usize }"
+      },
+      {
+        "signature": "impl ArenaLayout { pub const fn total_bytes (& self) -> usize }"
+      },
+      {
+        "signature": "impl ArenaLayout { pub fn reserve < T : Pod + Zeroable > (& mut self , _ : usize) -> Result < ArenaRegion < T > , ArenaError > }"
+      },
+      {
+        "signature": "impl ArenaLayout { pub fn reserve_bits (& mut self , _ : usize) -> Result < BitRegion , ArenaError > }"
+      },
+      {
+        "signature": "impl ArenaLayout { pub fn reserve_flags (& mut self , _ : usize) -> Result < FlagRegion , ArenaError > }"
+      },
+      {
+        "signature": "impl BitRegion { pub const fn empty () -> Self }"
+      },
+      {
+        "signature": "impl BitRegion { pub const fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl BitRegion { pub const fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl FlagRegion { pub const fn empty () -> Self }"
+      },
+      {
+        "signature": "impl FlagRegion { pub const fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl FlagRegion { pub const fn len (& self) -> usize }"
+      },
+      {
+        "signature": "pub const MAX_ARENA_ALIGN : usize"
+      },
+      {
+        "signature": "pub struct AlignedBytes < const N : usize >"
+      },
+      {
+        "signature": "pub struct ArenaLayout"
+      },
+      {
+        "signature": "pub struct ArenaRegion < T >"
+      },
+      {
+        "signature": "pub struct BitRegion"
+      },
+      {
+        "signature": "pub struct FlagRegion"
+      },
+      {
+        "signature": "pub struct RawByteCursor < 'a >"
+      }
+    ]
+  }
+}

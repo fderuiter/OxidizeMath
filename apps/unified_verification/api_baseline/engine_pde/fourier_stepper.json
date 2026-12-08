@@ -1,0 +1,66 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/fourier_stepper.rs": [
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub const fn scratch_len_1d (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub const fn scratch_len_2d (_ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn new_1d (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn new_2d (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn step_cahn_hilliard_1d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn step_cahn_hilliard_2d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn try_new_1d (_ : f64) -> Result < Self , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn try_new_2d (_ : f64 , _ : f64) -> Result < Self , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn try_step_cahn_hilliard_1d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError > }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn try_step_cahn_hilliard_2d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError > }"
+      },
+      {
+        "signature": "pub struct SemiImplicitFourierStepper"
+      }
+    ],
+    "engine_pde:src/fourier_stepper/kpz.rs": [
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn step_edwards_wilkinson_1d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn step_edwards_wilkinson_2d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn step_kpz_1d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn step_kpz_2d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn try_step_edwards_wilkinson_1d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError > }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn try_step_edwards_wilkinson_2d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError > }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn try_step_kpz_1d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError > }"
+      },
+      {
+        "signature": "impl SemiImplicitFourierStepper { pub fn try_step_kpz_2d < R : RngCore + ? Sized > (& self , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut (impl SolverWorkspace + ? Sized) , _ : & mut R ,) -> Result < () , PdeError > }"
+      }
+    ]
+  }
+}

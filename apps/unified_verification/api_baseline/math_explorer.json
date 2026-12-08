@@ -1,7 +1,0 @@
-{
-  "math_explorer:src/lib.rs": [
-    {
-      "signature": "pub use oxidizemath :: *"
-    }
-  ]
-}

@@ -1,0 +1,25 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_diffeq:src/fast_cv.rs": [
+      {
+        "signature": "impl FastCvKalman { pub const fn new (_ : [f64 ; 2] , _ : [[f64 ; 2] ; 2] , _ : f64 , _ : f64 , _ : f64 ,) -> Self }"
+      },
+      {
+        "signature": "impl FastCvKalman { pub const fn with_unit_covariance (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Self }"
+      },
+      {
+        "signature": "impl FastCvKalman { pub fn predict (& mut self) }"
+      },
+      {
+        "signature": "impl FastCvKalman { pub fn predict_ahead (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl FastCvKalman { pub fn update (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "pub struct FastCvKalman"
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_ai:src/ai/activations.rs": [
+      {
+        "signature": "pub fn relu (_ : & mut DMatrix < f64 >)"
+      },
+      {
+        "signature": "pub fn softmax_row_wise (_ : & DMatrix < f64 >) -> DMatrix < f64 >"
+      }
+    ]
+  }
+}

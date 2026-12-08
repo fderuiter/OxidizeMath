@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidize_core:src/iteration.rs": [
+      {
+        "signature": "impl IterationPattern { pub fn for_each_boundary < F > (_ : usize , _ : usize , _ : F) where F : FnMut (usize , usize) , }"
+      },
+      {
+        "signature": "impl IterationPattern { pub fn for_each_interior < F > (_ : usize , _ : usize , _ : F) where F : FnMut (usize , usize) , }"
+      },
+      {
+        "signature": "pub struct IterationPattern"
+      }
+    ]
+  }
+}

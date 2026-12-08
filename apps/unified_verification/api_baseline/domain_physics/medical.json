@@ -1,0 +1,266 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_physics:src/physics/medical/accelerator.rs": [
+      {
+        "signature": "pub fn beam_loading_energy (_ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/medical/calibration.rs": [
+      {
+        "signature": "pub fn hu_to_density (_ : f64) -> Result < NonNegativeFloat , DoseFluenceError >"
+      }
+    ],
+    "domain_physics:src/physics/medical/dose/algorithm.rs": [
+      {
+        "signature": "pub fn calculate_terma (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , DoseFluenceError >"
+      }
+    ],
+    "domain_physics:src/physics/medical/dose/kernel.rs": [
+      {
+        "signature": "impl ExponentialKernel { pub fn new (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub struct ExponentialKernel"
+      },
+      {
+        "signature": "pub trait DoseKernel"
+      },
+      {
+        "signature": "pub trait DoseKernel { fn value_at (& self , _ : f64) -> Result < f64 , DoseFluenceError > }"
+      }
+    ],
+    "domain_physics:src/physics/medical/dose/mod.rs": [
+      {
+        "signature": "pub use algorithm :: calculate_terma"
+      },
+      {
+        "signature": "pub use kernel :: DoseKernel"
+      },
+      {
+        "signature": "pub use kernel :: ExponentialKernel"
+      }
+    ],
+    "domain_physics:src/physics/medical/evaluation.rs": [
+      {
+        "signature": "pub fn pearson_correlation (_ : & [f64] , _ : & [f64]) -> Option < f64 >"
+      },
+      {
+        "signature": "pub fn root_mean_square_error (_ : & [f64] , _ : & [f64]) -> Option < f64 >"
+      },
+      {
+        "signature": "pub fn spatial_accuracy_error (_ : f64 , _ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/medical/imaging.rs": [
+      {
+        "signature": "pub fn tracking_error (_ : f64 , _ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/medical/mod.rs": [
+      {
+        "signature": "pub use radar_gating :: GatingError"
+      }
+    ],
+    "domain_physics:src/physics/medical/optical_motion/calibration.rs": [
+      {
+        "signature": "impl LinearCalibrator { pub fn calibrate (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl LinearCalibrator { pub fn fit (_ : & [f64] , _ : & [f64]) -> Result < Self , DoseFluenceError > }"
+      },
+      {
+        "signature": "impl LinearCalibrator { pub fn new (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub struct LinearCalibrator"
+      }
+    ],
+    "domain_physics:src/physics/medical/optical_motion/physics.rs": [
+      {
+        "signature": "pub fn calculate_lambertian_order (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn calculate_photocurrent (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn calculate_received_power (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn calculate_tia_output (_ : f64 , _ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/medical/optical_motion/processing.rs": [
+      {
+        "signature": "impl LockInAmplifier { pub fn calculate_magnitude_phase (& self , _ : f64 , _ : f64) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl LockInAmplifier { pub fn mix_and_filter (& self , _ : f64 , _ : f64) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl LockInAmplifier { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl LockInAmplifier { pub fn scale_output (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub fn calculate_time_delay (_ : & [f64] , _ : & [f64] , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn lock_in_phase_sensitive_detection (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn optical_flow_velocity (_ : (f64 , f64) , _ : f64) -> (f64 , f64)"
+      },
+      {
+        "signature": "pub fn snr_improvement_factor (_ : usize) -> f64"
+      },
+      {
+        "signature": "pub fn try_calculate_time_delay (_ : & [f64] , _ : & [f64] , _ : f64 ,) -> Result < f64 , SpectralError >"
+      },
+      {
+        "signature": "pub fn weighted_average_height (_ : & [Point3 < f64 >]) -> f64"
+      },
+      {
+        "signature": "pub struct LockInAmplifier"
+      }
+    ],
+    "domain_physics:src/physics/medical/optical_motion/simulation.rs": [
+      {
+        "signature": "pub fn cosine_respiratory_curve (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn translation_stage_motion (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/medical/optical_motion/validation.rs": [
+      {
+        "signature": "pub fn dice_similarity_coefficient (_ : & [bool] , _ : & [bool]) -> f64"
+      },
+      {
+        "signature": "pub fn pearson_correlation (_ : & [f64] , _ : & [f64]) -> f64"
+      },
+      {
+        "signature": "pub fn percentage_error (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn root_mean_square_error (_ : & [f64] , _ : & [f64]) -> f64"
+      },
+      {
+        "signature": "pub fn time_shift_error (_ : & [f64] , _ : & [f64]) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/medical/optimization.rs": [
+      {
+        "signature": "impl ImrtOptWorkspace { pub fn new (_ : usize , _ : usize , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub fn calculate_cost (_ : & DVector < f64 > , _ : & [usize] , _ : & [usize] , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn solve_imrt_weights (_ : & ImrtProblem < '_ > , _ : f64 , _ : & DVector < f64 > , _ : & ImrtOptConfig ,) -> Result < ImrtOptSolution , OptimizationError >"
+      },
+      {
+        "signature": "pub fn solve_imrt_weights_with_workspace (_ : & ImrtProblem < '_ > , _ : f64 , _ : & DVector < f64 > , _ : & ImrtOptConfig , _ : & mut ImrtOptWorkspace , _ : & mut DVector < f64 > ,) -> Result < (f64 , usize , bool) , OptimizationError >"
+      },
+      {
+        "signature": "pub fn sweep_imrt_pareto_frontier (_ : & ImrtProblem < '_ > , _ : & [f64] , _ : & ImrtOptConfig ,) -> Result < Vec < ImrtParetoPoint > , OptimizationError >"
+      },
+      {
+        "signature": "pub fn update_weights (_ : & DVector < f64 > , _ : & DVector < f64 > , _ : f64 ,) -> DVector < f64 >"
+      },
+      {
+        "signature": "pub struct ImrtOptConfig"
+      },
+      {
+        "signature": "pub struct ImrtOptSolution"
+      },
+      {
+        "signature": "pub struct ImrtOptWorkspace"
+      },
+      {
+        "signature": "pub struct ImrtParetoPoint"
+      },
+      {
+        "signature": "pub struct ImrtProblem < 'a >"
+      }
+    ],
+    "domain_physics:src/physics/medical/radar_gating/gating.rs": [
+      {
+        "signature": "impl GatingLogic { pub fn arm (& mut self) -> Result < BeamState , GatingError > }"
+      },
+      {
+        "signature": "impl GatingLogic { pub fn disarm (& mut self) -> Result < BeamState , GatingError > }"
+      },
+      {
+        "signature": "impl GatingLogic { pub fn evaluate (& mut self , _ : f64 , _ : f64) -> BeamState }"
+      },
+      {
+        "signature": "impl GatingLogic { pub fn is_beam_active (& self) -> bool }"
+      },
+      {
+        "signature": "impl GatingLogic { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl GatingLogic { pub fn predict_amplitude (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl GatingLogic { pub fn reset_interlock (& mut self) -> Result < BeamState , GatingError > }"
+      },
+      {
+        "signature": "impl GatingLogic { pub fn solve_harmonic_lookahead_mpc (& self , _ : f64 , _ : f64 , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < f64 , OptError > }"
+      },
+      {
+        "signature": "impl GatingLogic { pub fn state (& self) -> BeamState }"
+      },
+      {
+        "signature": "impl GatingLogic { pub fn trigger_interlock (& mut self) -> BeamState }"
+      },
+      {
+        "signature": "impl GatingLogic { pub fn with_harmonic_mpc (self , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub const HARMONIC_MPC_HORIZON : usize"
+      },
+      {
+        "signature": "pub const fn harmonic_gating_mpc_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub enum BeamState"
+      },
+      {
+        "signature": "pub enum GatingError"
+      },
+      {
+        "signature": "pub struct GatingLogic"
+      }
+    ],
+    "domain_physics:src/physics/medical/radar_gating/mod.rs": [
+      {
+        "signature": "pub use gating :: BeamState"
+      },
+      {
+        "signature": "pub use gating :: GatingError"
+      },
+      {
+        "signature": "pub use gating :: GatingLogic"
+      }
+    ],
+    "domain_physics:src/physics/medical/signal.rs": [
+      {
+        "signature": "pub fn dirac_pulse_count (_ : f64 , _ : f64 , _ : f64) -> usize"
+      },
+      {
+        "signature": "pub fn signal_front_delay (_ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/medical/thermodynamics.rs": [
+      {
+        "signature": "pub fn bio_heat_transfer_rate (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn debye_permittivity (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (f64 , f64)"
+      }
+    ]
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_or:src/or/routing/cvrp.rs": [
+      {
+        "signature": "pub fn solve_cvrp_savings (_ : usize , _ : & [f64] , _ : & [f64] , _ : f64 , _ : & mut OrScratch ,) -> Result < CvrpSolution , RoutingError >"
+      },
+      {
+        "signature": "pub fn solve_cvrp_savings_in_place (_ : usize , _ : & [f64] , _ : & [f64] , _ : f64 , _ : & mut [usize] , _ : & mut OrScratch ,) -> Result < CvrpSummary , RoutingError >"
+      },
+      {
+        "signature": "pub struct CvrpSummary"
+      }
+    ],
+    "domain_or:src/or/routing/mod.rs": [
+      {
+        "signature": "pub struct CvrpSolution"
+      },
+      {
+        "signature": "pub struct TspSolution"
+      },
+      {
+        "signature": "pub struct VrptwSolution"
+      },
+      {
+        "signature": "pub use cvrp :: CvrpSummary"
+      },
+      {
+        "signature": "pub use cvrp :: solve_cvrp_savings"
+      },
+      {
+        "signature": "pub use cvrp :: solve_cvrp_savings_in_place"
+      },
+      {
+        "signature": "pub use tsp :: HELD_KARP_MAX_NODES"
+      },
+      {
+        "signature": "pub use tsp :: improve_tour_2opt_in_place"
+      },
+      {
+        "signature": "pub use tsp :: solve_tsp_held_karp"
+      },
+      {
+        "signature": "pub use tsp :: solve_tsp_held_karp_in_place"
+      },
+      {
+        "signature": "pub use tsp :: tsp_held_karp_scratch_bytes"
+      },
+      {
+        "signature": "pub use vrptw :: VrptwCustomer"
+      },
+      {
+        "signature": "pub use vrptw :: VrptwSummary"
+      },
+      {
+        "signature": "pub use vrptw :: solve_vrptw_solomon"
+      },
+      {
+        "signature": "pub use vrptw :: solve_vrptw_solomon_in_place"
+      }
+    ],
+    "domain_or:src/or/routing/tsp.rs": [
+      {
+        "signature": "pub const HELD_KARP_MAX_NODES : usize"
+      },
+      {
+        "signature": "pub const fn tsp_held_karp_scratch_bytes (_ : usize) -> Option < usize >"
+      },
+      {
+        "signature": "pub fn improve_tour_2opt_in_place (_ : usize , _ : & [f64] , _ : & mut [usize] , _ : usize ,) -> Result < f64 , RoutingError >"
+      },
+      {
+        "signature": "pub fn solve_tsp_held_karp (_ : usize , _ : & [f64] , _ : & mut OrScratch ,) -> Result < TspSolution , RoutingError >"
+      },
+      {
+        "signature": "pub fn solve_tsp_held_karp_in_place (_ : usize , _ : & [f64] , _ : & mut [usize] , _ : & mut OrScratch ,) -> Result < f64 , RoutingError >"
+      }
+    ],
+    "domain_or:src/or/routing/vrptw.rs": [
+      {
+        "signature": "pub fn solve_vrptw_solomon (_ : & [VrptwCustomer] , _ : & [f64] , _ : f64 , _ : & mut OrScratch ,) -> Result < VrptwSolution , RoutingError >"
+      },
+      {
+        "signature": "pub fn solve_vrptw_solomon_in_place (_ : & [VrptwCustomer] , _ : & [f64] , _ : f64 , _ : & mut [usize] , _ : & mut OrScratch ,) -> Result < VrptwSummary , RoutingError >"
+      },
+      {
+        "signature": "pub struct VrptwCustomer"
+      },
+      {
+        "signature": "pub struct VrptwSummary"
+      }
+    ]
+  }
+}

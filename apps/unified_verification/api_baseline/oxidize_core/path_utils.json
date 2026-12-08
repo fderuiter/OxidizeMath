@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidize_core:src/path_utils.rs": [
+      {
+        "signature": "pub fn join_and_normalize < P : AsRef < Path > , B : AsRef < Path > > (_ : P , _ : B) -> String"
+      },
+      {
+        "signature": "pub fn normalize_path < P : AsRef < Path > > (_ : P) -> String"
+      },
+      {
+        "signature": "pub fn strip_and_normalize < P : AsRef < Path > , B : AsRef < Path > > (_ : P , _ : B) -> Option < String >"
+      }
+    ]
+  }
+}

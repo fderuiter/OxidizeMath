@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_commons:src/wigner/mod.rs": [
+      {
+        "signature": "impl ClebschGordan { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "pub struct ClebschGordan"
+      }
+    ]
+  }
+}

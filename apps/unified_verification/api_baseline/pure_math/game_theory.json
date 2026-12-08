@@ -1,0 +1,28 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/pure_math/game_theory/evolutionary.rs": [
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: evolutionary :: FitnessStrategy"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: evolutionary :: GameTheoryError"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: evolutionary :: MatrixPayoff"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: evolutionary :: ReplicatorDynamics"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: evolutionary :: replicator"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: evolutionary :: strategies"
+      },
+      {
+        "signature": "pub use crate :: pure_math :: analysis :: evolutionary :: traits"
+      }
+    ]
+  }
+}

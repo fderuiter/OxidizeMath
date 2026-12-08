@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "verified_engine:src/engine.rs": [
+      {
+        "signature": "impl VerifiedEngine { pub fn run_verified < F , R > (_ : F) -> (R , ComplexityMetrics) where F : FnOnce () -> R , }"
+      },
+      {
+        "signature": "pub fn is_verified_allocator_installed () -> bool"
+      },
+      {
+        "signature": "pub fn register_cpp_dependency (_ : & str)"
+      },
+      {
+        "signature": "pub struct VerifiedEngine"
+      }
+    ]
+  }
+}

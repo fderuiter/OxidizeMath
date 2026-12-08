@@ -1,0 +1,157 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidizemath:src/prelude.rs": [
+      {
+        "signature": "pub use crate :: error :: *"
+      },
+      {
+        "signature": "pub use diagnostics :: Diagnostic"
+      },
+      {
+        "signature": "pub use diagnostics :: DiagnosticVisitor"
+      },
+      {
+        "signature": "pub use diagnostics :: Severity"
+      },
+      {
+        "signature": "pub use domain_biology :: biology :: diffusion :: CotangentMeshDiffusion"
+      },
+      {
+        "signature": "pub use domain_biology :: biology :: neuroscience :: CorticalSheetRunner"
+      },
+      {
+        "signature": "pub use engine_opt :: fit :: FitModel"
+      },
+      {
+        "signature": "pub use math_commons :: primitives :: Interval"
+      },
+      {
+        "signature": "pub use math_commons :: primitives :: NonNegativeFloat"
+      },
+      {
+        "signature": "pub use math_commons :: primitives :: NonNegativeInterval"
+      },
+      {
+        "signature": "pub use math_commons :: primitives :: PositiveFloat"
+      },
+      {
+        "signature": "pub use math_commons :: primitives :: PositiveInterval"
+      },
+      {
+        "signature": "pub use math_commons :: primitives :: UnitInterval"
+      },
+      {
+        "signature": "pub use math_commons :: primitives :: UnitIntervalEnclosure"
+      },
+      {
+        "signature": "pub use math_commons :: series :: PointSeries"
+      },
+      {
+        "signature": "pub use math_commons :: series :: Sample2D"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaCheckpoint"
+      },
+      {
+        "signature": "pub use math_memory :: BitSlice"
+      },
+      {
+        "signature": "pub use math_memory :: ByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: FlagSlice"
+      },
+      {
+        "signature": "pub use math_memory :: OwnedByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: SolverWorkspace"
+      },
+      {
+        "signature": "pub use math_scalars :: ComplexField"
+      },
+      {
+        "signature": "pub use math_scalars :: Dual"
+      },
+      {
+        "signature": "pub use math_scalars :: Field"
+      },
+      {
+        "signature": "pub use math_scalars :: RealField"
+      },
+      {
+        "signature": "pub use math_scalars :: RefOps"
+      },
+      {
+        "signature": "pub use math_scalars :: Ring"
+      },
+      {
+        "signature": "pub use math_scalars :: Scalar"
+      },
+      {
+        "signature": "pub use nalgebra :: DMatrix"
+      },
+      {
+        "signature": "pub use nalgebra :: DVector"
+      },
+      {
+        "signature": "pub use nalgebra :: self"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: ColoredMesh"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: Mesh"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: Point3D"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: VertexColor"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh :: cortical_thickness_batch"
+      },
+      {
+        "signature": "pub use oxidize_core :: rng :: BASE_SEED"
+      },
+      {
+        "signature": "pub use oxidize_core :: rng :: HaltonView"
+      },
+      {
+        "signature": "pub use oxidize_core :: rng :: NiederreiterView"
+      },
+      {
+        "signature": "pub use oxidize_core :: rng :: OxidizeRng"
+      },
+      {
+        "signature": "pub use oxidize_core :: rng :: RngScalar"
+      },
+      {
+        "signature": "pub use oxidize_core :: rng :: SobolView"
+      },
+      {
+        "signature": "pub use pure_math :: math_types :: Float"
+      },
+      {
+        "signature": "pub use pure_math :: math_types :: Integer"
+      },
+      {
+        "signature": "pub use pure_math :: math_types :: Rational"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: differential_geometry :: CotangentLaplacian"
+      },
+      {
+        "signature": "pub use scientific_metadata :: theory :: MaturityTier"
+      },
+      {
+        "signature": "pub use scientific_metadata :: theory :: ParameterConstraint"
+      },
+      {
+        "signature": "pub use scientific_metadata :: theory :: TheoryDescribable"
+      }
+    ]
+  }
+}

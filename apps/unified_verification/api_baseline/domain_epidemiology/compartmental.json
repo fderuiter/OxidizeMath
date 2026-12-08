@@ -1,0 +1,178 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_epidemiology:src/epidemiology/compartmental/common.rs": [
+      {
+        "signature": "pub fn basic_reproduction_number (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn validate_initial_infected (_ : f64 , _ : f64) -> Result < () , EpidemiologyError >"
+      },
+      {
+        "signature": "pub fn validate_population (_ : f64) -> Result < () , EpidemiologyError >"
+      },
+      {
+        "signature": "pub fn validate_rate (_ : & str , _ : f64) -> Result < () , EpidemiologyError >"
+      }
+    ],
+    "domain_epidemiology:src/epidemiology/compartmental/mod.rs": [
+      {
+        "signature": "pub use common :: basic_reproduction_number"
+      },
+      {
+        "signature": "pub use seir :: SEIRModel"
+      },
+      {
+        "signature": "pub use seir :: SEIRState"
+      },
+      {
+        "signature": "pub use sir :: SIRModel"
+      },
+      {
+        "signature": "pub use sir :: SIRState"
+      }
+    ],
+    "domain_epidemiology:src/epidemiology/compartmental/seir.rs": [
+      {
+        "signature": "impl < S : Solver < SEIRState > > SEIRModel < S > { pub const fn time (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < S : Solver < SEIRState > > SEIRModel < S > { pub fn beta (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < S : Solver < SEIRState > > SEIRModel < S > { pub fn gamma (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < S : Solver < SEIRState > > SEIRModel < S > { pub fn n (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < S : Solver < SEIRState > > SEIRModel < S > { pub fn reset_time (& mut self) }"
+      },
+      {
+        "signature": "impl < S : Solver < SEIRState > > SEIRModel < S > { pub fn set_time (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl < S : Solver < SEIRState > > SEIRModel < S > { pub fn sigma (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < S : Solver < SEIRState > > SEIRModel < S > { pub fn state (& self) -> & SEIRState }"
+      },
+      {
+        "signature": "impl < S : Solver < SEIRState > > SEIRModel < S > { pub fn step (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl < S : Solver < SEIRState > > SEIRModel < S > { pub fn step_forced < F : Fn (f64 , & SEIRState) -> SEIRState > (& mut self , _ : f64 , _ : F) }"
+      },
+      {
+        "signature": "impl < S : Solver < SEIRState > > SEIRModel < S > { pub fn step_with < OtherS : Solver < SEIRState > > (& mut self , _ : & mut OtherS , _ : f64) }"
+      },
+      {
+        "signature": "impl < S : Solver < SEIRState > > SEIRModel < S > { pub fn with_solver < NewS : Solver < SEIRState > > (self , _ : NewS) -> SEIRModel < NewS > }"
+      },
+      {
+        "signature": "impl SEIRModel < RungeKutta4 < SEIRState > > { pub fn builder () -> SEIRModelBuilder }"
+      },
+      {
+        "signature": "impl SEIRModel < RungeKutta4 < SEIRState > > { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < SEIRModel < RungeKutta4 < SEIRState > > , EpidemiologyError > }"
+      },
+      {
+        "signature": "impl SEIRModelBuilder { pub fn beta (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SEIRModelBuilder { pub fn build (self) -> Result < SEIRModel < RungeKutta4 < SEIRState > > , EpidemiologyError > }"
+      },
+      {
+        "signature": "impl SEIRModelBuilder { pub fn gamma (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SEIRModelBuilder { pub fn i0 (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SEIRModelBuilder { pub fn n (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SEIRModelBuilder { pub fn sigma (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub struct SEIRDynamics"
+      },
+      {
+        "signature": "pub struct SEIRModel < S : Solver < SEIRState > = RungeKutta4 < SEIRState > >"
+      },
+      {
+        "signature": "pub struct SEIRModelBuilder"
+      },
+      {
+        "signature": "pub struct SEIRState"
+      }
+    ],
+    "domain_epidemiology:src/epidemiology/compartmental/sir.rs": [
+      {
+        "signature": "impl < S : Solver < SIRState > > SIRModel < S > { pub const fn time (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < S : Solver < SIRState > > SIRModel < S > { pub fn beta (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < S : Solver < SIRState > > SIRModel < S > { pub fn gamma (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < S : Solver < SIRState > > SIRModel < S > { pub fn n (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < S : Solver < SIRState > > SIRModel < S > { pub fn reset_time (& mut self) }"
+      },
+      {
+        "signature": "impl < S : Solver < SIRState > > SIRModel < S > { pub fn set_time (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl < S : Solver < SIRState > > SIRModel < S > { pub fn state (& self) -> & SIRState }"
+      },
+      {
+        "signature": "impl < S : Solver < SIRState > > SIRModel < S > { pub fn step (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl < S : Solver < SIRState > > SIRModel < S > { pub fn step_forced < F : Fn (f64 , & SIRState) -> SIRState > (& mut self , _ : f64 , _ : F) }"
+      },
+      {
+        "signature": "impl < S : Solver < SIRState > > SIRModel < S > { pub fn step_with < OtherS : Solver < SIRState > > (& mut self , _ : & mut OtherS , _ : f64) }"
+      },
+      {
+        "signature": "impl < S : Solver < SIRState > > SIRModel < S > { pub fn with_solver < NewS : Solver < SIRState > > (self , _ : NewS) -> SIRModel < NewS > }"
+      },
+      {
+        "signature": "impl SIRModel < RungeKutta4 < SIRState > > { pub fn builder () -> SIRModelBuilder }"
+      },
+      {
+        "signature": "impl SIRModel < RungeKutta4 < SIRState > > { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < SIRModel < RungeKutta4 < SIRState > > , EpidemiologyError > }"
+      },
+      {
+        "signature": "impl SIRModelBuilder { pub fn beta (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SIRModelBuilder { pub fn build (self) -> Result < SIRModel < RungeKutta4 < SIRState > > , EpidemiologyError > }"
+      },
+      {
+        "signature": "impl SIRModelBuilder { pub fn gamma (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SIRModelBuilder { pub fn i0 (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SIRModelBuilder { pub fn n (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub struct SIRDynamics"
+      },
+      {
+        "signature": "pub struct SIRModel < S : Solver < SIRState > = RungeKutta4 < SIRState > >"
+      },
+      {
+        "signature": "pub struct SIRModelBuilder"
+      },
+      {
+        "signature": "pub struct SIRState"
+      }
+    ]
+  }
+}

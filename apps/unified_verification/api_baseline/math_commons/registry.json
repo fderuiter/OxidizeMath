@@ -1,0 +1,31 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_commons:src/registry.rs": [
+      {
+        "signature": "pub const MAX_GRID_SIZE : usize"
+      },
+      {
+        "signature": "pub const MAX_ITERATIONS : usize"
+      },
+      {
+        "signature": "pub const TOLERANCE_FAST : f64"
+      },
+      {
+        "signature": "pub const TOLERANCE_FAST_F32 : f32"
+      },
+      {
+        "signature": "pub const TOLERANCE_HIGH : f64"
+      },
+      {
+        "signature": "pub const TOLERANCE_HIGH_F32 : f32"
+      },
+      {
+        "signature": "pub const TOLERANCE_STANDARD : f64"
+      },
+      {
+        "signature": "pub const TOLERANCE_STANDARD_F32 : f32"
+      }
+    ]
+  }
+}

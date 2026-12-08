@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/error.rs": [
+      {
+        "signature": "impl PdeError { pub const fn code (& self) -> & 'static str }"
+      },
+      {
+        "signature": "impl PdeError { pub const fn error_type (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum PdeError"
+      },
+      {
+        "signature": "pub use engine_spectral :: SpectralError"
+      }
+    ]
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidizemath:src/lib.rs": [
+      {
+        "signature": "pub mod applied"
+      },
+      {
+        "signature": "pub mod applied { pub mod engineering { pub use domain_applied :: applied :: engineering :: * } }"
+      },
+      {
+        "signature": "pub mod applied { pub mod engineering { pub use domain_engineering :: engineering :: cnc :: * } }"
+      },
+      {
+        "signature": "pub mod applied { pub mod engineering { pub use domain_engineering :: engineering :: cnc } }"
+      },
+      {
+        "signature": "pub mod applied { pub mod engineering { pub use domain_engineering :: engineering :: uart :: * } }"
+      },
+      {
+        "signature": "pub mod applied { pub mod engineering { pub use domain_engineering :: engineering :: uart } }"
+      },
+      {
+        "signature": "pub mod applied { pub mod engineering }"
+      },
+      {
+        "signature": "pub mod applied { pub use domain_applied :: applied :: * }"
+      },
+      {
+        "signature": "pub mod applied { pub use domain_engineering :: engineering :: battery_degradation }"
+      },
+      {
+        "signature": "pub mod physics"
+      },
+      {
+        "signature": "pub mod physics { pub mod medical { pub mod radar_gating { pub use domain_engineering :: engineering :: radar :: * } } }"
+      },
+      {
+        "signature": "pub mod physics { pub mod medical { pub mod radar_gating { pub use domain_physics :: physics :: medical :: radar_gating :: * } } }"
+      },
+      {
+        "signature": "pub mod physics { pub mod medical { pub mod radar_gating } }"
+      },
+      {
+        "signature": "pub mod physics { pub mod medical { pub use domain_physics :: physics :: medical :: * } }"
+      },
+      {
+        "signature": "pub mod physics { pub mod medical }"
+      },
+      {
+        "signature": "pub mod physics { pub use domain_physics :: physics :: * }"
+      },
+      {
+        "signature": "pub use diagnostics"
+      },
+      {
+        "signature": "pub use domain_ai :: ai"
+      },
+      {
+        "signature": "pub use domain_biology :: biology"
+      },
+      {
+        "signature": "pub use domain_climate :: climate"
+      },
+      {
+        "signature": "pub use domain_engineering :: engineering"
+      },
+      {
+        "signature": "pub use domain_epidemiology :: epidemiology"
+      },
+      {
+        "signature": "pub use domain_or :: or"
+      },
+      {
+        "signature": "pub use engine_diffeq"
+      },
+      {
+        "signature": "pub use engine_linalg"
+      },
+      {
+        "signature": "pub use engine_opt"
+      },
+      {
+        "signature": "pub use engine_opt :: fit"
+      },
+      {
+        "signature": "pub use engine_pde"
+      },
+      {
+        "signature": "pub use engine_spectral"
+      },
+      {
+        "signature": "pub use engine_symbolic"
+      },
+      {
+        "signature": "pub use math_commons"
+      },
+      {
+        "signature": "pub use math_commons :: ast"
+      },
+      {
+        "signature": "pub use math_commons :: constants"
+      },
+      {
+        "signature": "pub use math_commons :: math_kernel"
+      },
+      {
+        "signature": "pub use math_commons :: poi"
+      },
+      {
+        "signature": "pub use math_commons :: primitives"
+      },
+      {
+        "signature": "pub use math_commons :: registry"
+      },
+      {
+        "signature": "pub use math_commons :: series"
+      },
+      {
+        "signature": "pub use math_commons :: stochastic"
+      },
+      {
+        "signature": "pub use math_commons :: wigner"
+      },
+      {
+        "signature": "pub use math_diagnostics"
+      },
+      {
+        "signature": "pub use math_memory"
+      },
+      {
+        "signature": "pub use math_rng"
+      },
+      {
+        "signature": "pub use math_scalars"
+      },
+      {
+        "signature": "pub use nalgebra"
+      },
+      {
+        "signature": "pub use num_complex"
+      },
+      {
+        "signature": "pub use oxidize_core :: boundary"
+      },
+      {
+        "signature": "pub use oxidize_core :: mesh"
+      },
+      {
+        "signature": "pub use oxidize_core :: rng"
+      },
+      {
+        "signature": "pub use petgraph"
+      },
+      {
+        "signature": "pub use pure_math :: math_types"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: bootstrap"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: monte_carlo"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: qmc"
+      },
+      {
+        "signature": "pub use rand"
+      },
+      {
+        "signature": "pub use scientific_metadata"
+      },
+      {
+        "signature": "pub use verified_engine"
+      }
+    ]
+  }
+}

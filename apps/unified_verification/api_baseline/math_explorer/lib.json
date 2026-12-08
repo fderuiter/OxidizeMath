@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_explorer:src/lib.rs": [
+      {
+        "signature": "pub use oxidizemath :: *"
+      }
+    ]
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_engineering:src/lib.rs": [
+      {
+        "signature": "pub mod __doctest_facade"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: BatteryError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: EngineeringDomainError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: HardwareError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: RadarError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use engine_diffeq :: DiffeqError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use engine_diffeq :: KalmanError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use engine_opt :: error :: FitError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use engine_opt :: error :: OptError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use engine_opt :: error :: PdeError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: BatteryError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: EngineeringDomainError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: HardwareError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: RadarError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use engine_diffeq :: DiffeqError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use engine_diffeq :: KalmanError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use engine_opt :: fit :: FitModel } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use crate :: engineering }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use engine_opt :: fit }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: ast }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: bootstrap }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: constants }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: diagnostics }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_kernel }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_memory }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_scalars }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_types }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: petgraph }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: poi }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: primitives }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: pure_math }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: qmc }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rand }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: registry }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rng }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: series }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: wigner }"
+      },
+      {
+        "signature": "pub mod prelude"
+      },
+      {
+        "signature": "pub mod prelude { pub use crate :: engineering :: * }"
+      },
+      {
+        "signature": "pub mod prelude { pub use crate :: error :: * }"
+      }
+    ]
+  }
+}

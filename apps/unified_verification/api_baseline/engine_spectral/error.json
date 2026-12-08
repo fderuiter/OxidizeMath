@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_spectral:src/error.rs": [
+      {
+        "signature": "impl SpectralError { pub const fn code (& self) -> & 'static str }"
+      },
+      {
+        "signature": "impl SpectralError { pub const fn error_type (& self) -> & 'static str }"
+      },
+      {
+        "signature": "impl SpectralError { pub fn into_math_error (self) -> MathError }"
+      },
+      {
+        "signature": "pub enum SpectralError"
+      }
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_diffeq:src/ode_explicit.rs": [
+      {
+        "signature": "impl EulerStepper { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl EulerStepper { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl EulerStepper { pub fn try_step < T : Scalar , S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "impl HeunStepper { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl HeunStepper { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl HeunStepper { pub fn try_step < T : Scalar , S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "impl Rk4Stepper { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl Rk4Stepper { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl Rk4Stepper { pub fn try_step < T : Scalar , S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "pub fn try_hermite_interpolate < T : Scalar > (_ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : T , _ : T , _ : & mut [T] ,) -> Result < () , DiffeqError >"
+      },
+      {
+        "signature": "pub struct EulerStepper"
+      },
+      {
+        "signature": "pub struct HeunStepper"
+      },
+      {
+        "signature": "pub struct Rk4Stepper"
+      }
+    ]
+  }
+}

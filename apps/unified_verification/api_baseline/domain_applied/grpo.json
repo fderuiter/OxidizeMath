@@ -1,0 +1,111 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_applied:src/applied/grpo/controller.rs": [
+      {
+        "signature": "impl GrpoController { pub const fn new_untrained () -> Self }"
+      },
+      {
+        "signature": "impl GrpoController { pub fn act_deterministic (& self , _ : & [f64 ; POLICY_DIM]) -> f64 }"
+      },
+      {
+        "signature": "impl GrpoController { pub fn finish_group_update (& mut self , _ : GrpoUpdateParams) }"
+      },
+      {
+        "signature": "impl GrpoController { pub fn reset_untrained (& mut self) }"
+      },
+      {
+        "signature": "impl GrpoController { pub fn sample_and_record (& mut self , _ : usize , _ : usize , _ : & [f64 ; POLICY_DIM] , _ : & mut OxidizeRng ,) -> f64 }"
+      },
+      {
+        "signature": "pub const GRPO_GROUP_SIZE : usize"
+      },
+      {
+        "signature": "pub const POLICY_DIM : usize"
+      },
+      {
+        "signature": "pub const ROLLOUT_HORIZON : usize"
+      },
+      {
+        "signature": "pub struct GrpoController"
+      },
+      {
+        "signature": "pub struct GrpoUpdateParams"
+      }
+    ],
+    "domain_applied:src/applied/grpo/formulas.rs": [
+      {
+        "signature": "pub fn batch_group_advantages (_ : & [f64]) -> Vec < f64 >"
+      },
+      {
+        "signature": "pub fn batch_response_level_advantages (_ : & [f64]) -> Vec < f64 >"
+      },
+      {
+        "signature": "pub fn clipped_surrogate_objective (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn kl_divergence_lower_bound (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn normalize_group_advantages (_ : & [f64] , _ : & mut [f64])"
+      },
+      {
+        "signature": "pub fn response_level_advantage (_ : & [f64] , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn solver_empirical_accuracy (_ : & [String] , _ : & str) -> f64"
+      },
+      {
+        "signature": "pub use super :: metrics :: pairwise_distance_bleu"
+      },
+      {
+        "signature": "pub use super :: rewards :: binary_reward"
+      },
+      {
+        "signature": "pub use super :: rewards :: composite_reward"
+      },
+      {
+        "signature": "pub use super :: rewards :: repetition_penalty"
+      },
+      {
+        "signature": "pub use super :: rewards :: uncertainty_reward"
+      }
+    ],
+    "domain_applied:src/applied/grpo/metrics.rs": [
+      {
+        "signature": "pub fn pairwise_distance_bleu (_ : & str , _ : & str) -> f64"
+      }
+    ],
+    "domain_applied:src/applied/grpo/mod.rs": [
+      {
+        "signature": "pub use controller :: GRPO_GROUP_SIZE"
+      },
+      {
+        "signature": "pub use controller :: GrpoController"
+      },
+      {
+        "signature": "pub use controller :: GrpoUpdateParams"
+      },
+      {
+        "signature": "pub use controller :: POLICY_DIM"
+      },
+      {
+        "signature": "pub use controller :: ROLLOUT_HORIZON"
+      }
+    ],
+    "domain_applied:src/applied/grpo/rewards.rs": [
+      {
+        "signature": "pub fn binary_reward (_ : bool) -> i32"
+      },
+      {
+        "signature": "pub fn composite_reward (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn repetition_penalty (_ : usize , _ : usize , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn uncertainty_reward (_ : f64) -> f64"
+      }
+    ]
+  }
+}

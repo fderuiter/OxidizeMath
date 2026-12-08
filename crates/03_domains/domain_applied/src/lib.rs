@@ -29,12 +29,16 @@ pub mod __doctest_facade {
     }
     pub use crate::applied;
     pub use ::pure_math::__doctest_facade::{
-        ast, bootstrap, constants, diagnostics, math_kernel, math_types, mesh, monte_carlo,
-        nalgebra, num_complex, petgraph, poi, primitives, pure_math, qmc, rand, registry, rng,
-        series, wigner,
+        ast, bootstrap, constants, diagnostics, math_commons, math_kernel, math_memory, math_rng,
+        math_scalars, math_types, mesh, monte_carlo, nalgebra, num_complex, petgraph, poi,
+        primitives, pure_math, qmc, rand, registry, rng, scientific_metadata, series, stochastic,
+        verified_engine, wigner,
     };
+    pub use engine_diffeq;
+    pub use engine_linalg;
     pub use engine_opt;
     pub use engine_opt::fit;
+    pub use engine_pde;
 }
 
 #[cfg(test)]

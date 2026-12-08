@@ -1,0 +1,37 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_diffeq:src/ode_implicit.rs": [
+      {
+        "signature": "impl < T : Scalar > ImplicitMidpointStepper < T > { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl < T : Scalar > ImplicitMidpointStepper < T > { pub fn try_new (_ : T , _ : usize) -> Result < Self , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > ImplicitMidpointStepper < T > { pub fn try_step < S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > ImplicitMidpointStepper < T > { pub fn try_step_with_jacobian < S : OdeJacobian < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > Sdirk2Stepper < T > { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl < T : Scalar > Sdirk2Stepper < T > { pub fn try_new (_ : T , _ : usize) -> Result < Self , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > Sdirk2Stepper < T > { pub fn try_step < S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > Sdirk2Stepper < T > { pub fn try_step_with_jacobian < S : OdeJacobian < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "pub struct ImplicitMidpointStepper < T >"
+      },
+      {
+        "signature": "pub struct Sdirk2Stepper < T >"
+      }
+    ]
+  }
+}

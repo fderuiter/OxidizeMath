@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_epidemiology:src/epidemiology/stochastic.rs": [
+      {
+        "signature": "pub fn probability_of_extinction (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: stochastic :: GillespieSolver"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: stochastic :: StochasticError"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: stochastic :: StochasticSystem"
+      }
+    ]
+  }
+}

@@ -1,0 +1,276 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_physics:src/physics/solid_state/band_theory.rs": [
+      {
+        "signature": "pub fn free_electron_1d (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn tight_binding_1d (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/solid_state/bcs.rs": [
+      {
+        "signature": "impl BcsGapSolver { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl BcsGapSolver { pub fn solve < M : GapEquation > (& self , _ : & M , _ : ElectronVolts ,) -> Result < ElectronVolts , SolidStateError > }"
+      },
+      {
+        "signature": "impl BcsGapSolver { pub fn with_max_iterations (self , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl BcsGapSolver { pub fn with_mixing_param (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl BcsGapSolver { pub fn with_tolerance (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl IsotropicBCSModel { pub fn critical_temperature (& self) -> Result < Kelvin , SolidStateError > }"
+      },
+      {
+        "signature": "impl IsotropicBCSModel { pub fn new (_ : Vec < f64 > , _ : f64 , _ : f64 ,) -> Result < Self , SolidStateError > }"
+      },
+      {
+        "signature": "impl IsotropicBCSModel { pub fn pairing_kernel (& self , _ : ElectronVolts) -> Result < f64 , SolidStateError > }"
+      },
+      {
+        "signature": "impl IsotropicBCSModel { pub fn with_temperature (self , _ : Kelvin) -> Self }"
+      },
+      {
+        "signature": "pub fn coherence_factors_normal_limit (_ : ElectronVolts , _ : ElectronVolts ,) -> Result < (f64 , f64) , SolidStateError >"
+      },
+      {
+        "signature": "pub fn coherence_factors_strong (_ : ElectronVolts , _ : ElectronVolts ,) -> Result < (f64 , f64) , SolidStateError >"
+      },
+      {
+        "signature": "pub fn quasiparticle_energy (_ : ElectronVolts , _ : ElectronVolts) -> ElectronVolts"
+      },
+      {
+        "signature": "pub struct BcsGapSolver"
+      },
+      {
+        "signature": "pub struct IsotropicBCSModel"
+      },
+      {
+        "signature": "pub trait GapEquation"
+      },
+      {
+        "signature": "pub trait GapEquation { fn calculate_next_gap (& self , _ : ElectronVolts ,) -> Result < ElectronVolts , SolidStateError > }"
+      },
+      {
+        "signature": "pub use tunneling :: dynes_dos_ratio"
+      },
+      {
+        "signature": "pub use tunneling :: nis_tunneling_conductance"
+      }
+    ],
+    "domain_physics:src/physics/solid_state/interactions.rs": [
+      {
+        "signature": "impl FrohlichVertex { pub fn amplitude (& self , _ : f64) -> Complex < f64 > }"
+      },
+      {
+        "signature": "impl FrohlichVertex { pub fn new (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub struct FrohlichVertex"
+      }
+    ],
+    "domain_physics:src/physics/solid_state/ising_atlas.rs": [
+      {
+        "signature": "impl IsingAtlasRegime { pub const fn from_u8 (_ : u8) -> Self }"
+      },
+      {
+        "signature": "impl IsingAtlasRegime { pub const fn label (self , _ : bool) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum IsingAtlasRegime"
+      },
+      {
+        "signature": "pub fn eval_ising_order_parameter (_ : f64 , _ : f64 , _ : f64) -> (IsingAtlasRegime , f64 , f64)"
+      },
+      {
+        "signature": "pub fn eval_spatial_dilemma_cell (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> (IsingAtlasRegime , f64 , f64)"
+      },
+      {
+        "signature": "pub fn onsager_critical_temp (_ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/solid_state/lattice.rs": [
+      {
+        "signature": "pub struct BodyCenteredCubic"
+      },
+      {
+        "signature": "pub struct FaceCenteredCubic"
+      },
+      {
+        "signature": "pub struct SimpleCubic"
+      },
+      {
+        "signature": "pub struct UnitCell"
+      },
+      {
+        "signature": "pub trait CrystalSystem"
+      },
+      {
+        "signature": "pub trait CrystalSystem { fn generate (& self , _ : f64) -> UnitCell }"
+      }
+    ],
+    "domain_physics:src/physics/solid_state/magnetism.rs": [
+      {
+        "signature": "pub fn calculate_heisenberg_energy (_ : f64 , _ : & [Vector3 < f64 >] , _ : & [(usize , usize)] ,) -> f64"
+      },
+      {
+        "signature": "pub fn magnon_dispersion (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/solid_state/mod.rs": [
+      {
+        "signature": "pub use ising_atlas :: IsingAtlasRegime"
+      },
+      {
+        "signature": "pub use ising_atlas :: eval_ising_order_parameter"
+      },
+      {
+        "signature": "pub use ising_atlas :: eval_spatial_dilemma_cell"
+      },
+      {
+        "signature": "pub use ising_atlas :: onsager_critical_temp"
+      }
+    ],
+    "domain_physics:src/physics/solid_state/phonons.rs": [
+      {
+        "signature": "pub fn acoustic_dispersion (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn debye_heat_capacity_low_temp (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn optical_dispersion (_ : f64 , _ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/solid_state/screening.rs": [
+      {
+        "signature": "pub fn thomas_fermi_dielectric (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn yukawa_potential (_ : f64 , _ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/solid_state/second_quantization.rs": [
+      {
+        "signature": "impl FockState { pub fn create_particle < P : ParticleStatistics > (& mut self , _ : usize ,) -> Result < () , SolidStateError > }"
+      },
+      {
+        "signature": "impl FockState { pub fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "impl FockState { pub fn set_occupation < P : ParticleStatistics > (& mut self , _ : usize , _ : u8 ,) -> Result < () , SolidStateError > }"
+      },
+      {
+        "signature": "impl Operator { pub fn new (_ : QuantumOperatorType , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub enum QuantumOperatorType"
+      },
+      {
+        "signature": "pub fn check_commutation < P : ParticleStatistics > (_ : & Operator , _ : & Operator) -> f64"
+      },
+      {
+        "signature": "pub struct Boson"
+      },
+      {
+        "signature": "pub struct Fermion"
+      },
+      {
+        "signature": "pub struct FockState"
+      },
+      {
+        "signature": "pub struct Operator"
+      },
+      {
+        "signature": "pub trait ParticleStatistics"
+      },
+      {
+        "signature": "pub trait ParticleStatistics { fn check_commutation (_ : & Operator , _ : & Operator) -> f64 }"
+      },
+      {
+        "signature": "pub trait ParticleStatistics { fn validate_create_particle (_ : u8) -> Result < u8 , SolidStateError > }"
+      },
+      {
+        "signature": "pub trait ParticleStatistics { fn validate_set_occupation (_ : u8 , _ : u8) -> Result < () , SolidStateError > }"
+      }
+    ],
+    "domain_physics:src/physics/solid_state/types.rs": [
+      {
+        "signature": "impl ElectronVolts { pub fn abs (self) -> Self }"
+      },
+      {
+        "signature": "impl ElectronVolts { pub fn as_f64 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ElectronVolts { pub fn exp (& self) -> Self }"
+      },
+      {
+        "signature": "impl ElectronVolts { pub fn from_joules (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl ElectronVolts { pub fn ln (& self) -> Self }"
+      },
+      {
+        "signature": "impl ElectronVolts { pub fn new (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl ElectronVolts { pub fn powf (& self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl ElectronVolts { pub fn sqrt (& self) -> Self }"
+      },
+      {
+        "signature": "impl ElectronVolts { pub fn to_joules (self) -> f64 }"
+      },
+      {
+        "signature": "impl Kelvin { pub fn abs (& self) -> Self }"
+      },
+      {
+        "signature": "impl Kelvin { pub fn as_f64 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Kelvin { pub fn exp (& self) -> Self }"
+      },
+      {
+        "signature": "impl Kelvin { pub fn from_joules (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl Kelvin { pub fn from_thermal_energy_ev (_ : ElectronVolts) -> Self }"
+      },
+      {
+        "signature": "impl Kelvin { pub fn ln (& self) -> Self }"
+      },
+      {
+        "signature": "impl Kelvin { pub fn new (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl Kelvin { pub fn powf (& self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl Kelvin { pub fn sqrt (& self) -> Self }"
+      },
+      {
+        "signature": "impl Kelvin { pub fn thermal_energy_ev (self) -> ElectronVolts }"
+      },
+      {
+        "signature": "impl Kelvin { pub fn to_joules (self) -> f64 }"
+      },
+      {
+        "signature": "pub const ELEMENTARY_CHARGE_C : f64"
+      },
+      {
+        "signature": "pub struct ElectronVolts"
+      },
+      {
+        "signature": "pub struct Kelvin"
+      }
+    ]
+  }
+}

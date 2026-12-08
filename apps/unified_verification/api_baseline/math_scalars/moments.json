@@ -1,0 +1,76 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_scalars:src/moments.rs": [
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub const fn count (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub const fn mean_x_parts (& self) -> (T , T) }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub const fn mean_y_parts (& self) -> (T , T) }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn co_moment_xy (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn mean_x (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn mean_y (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn merge (& mut self , _ : Self) }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn ols_slope_intercept (& self) -> Option < (T , T) > }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn population_covariance (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn population_variance_x (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn population_variance_y (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn push (& mut self , _ : T , _ : T , _ : T) }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn push_unweighted (& mut self , _ : T , _ : T) }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn push_value (& mut self , _ : T) }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn push_weighted_value (& mut self , _ : T , _ : T) }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sample_covariance (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sample_variance_x (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sample_variance_y (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sum_sq_x (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn sum_sq_y (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > WeightedMoments < T > { pub fn weight_sum (& self) -> T }"
+      },
+      {
+        "signature": "pub struct WeightedMoments < T >"
+      }
+    ]
+  }
+}

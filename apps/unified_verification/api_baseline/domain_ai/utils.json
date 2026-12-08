@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_ai:src/ai/utils.rs": [
+      {
+        "signature": "pub trait AddRowVector"
+      },
+      {
+        "signature": "pub trait AddRowVector { fn add_row_vector_to_all_rows (& mut self , _ : & RowDVector < f64 >) }"
+      }
+    ]
+  }
+}

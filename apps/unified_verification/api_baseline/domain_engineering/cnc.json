@@ -1,0 +1,46 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_engineering:src/engineering/cnc.rs": [
+      {
+        "signature": "impl CuttingSpeed { pub fn new (_ : f64) -> Result < Self , HardwareError > }"
+      },
+      {
+        "signature": "impl CuttingSpeed { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl MaterialConstant { pub fn new (_ : f64) -> Result < Self , HardwareError > }"
+      },
+      {
+        "signature": "impl MaterialConstant { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ToolExponent { pub fn new (_ : f64) -> Result < Self , HardwareError > }"
+      },
+      {
+        "signature": "impl ToolExponent { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ToolLife { pub fn new (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl ToolLife { pub fn value (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn calculate_taylor_tool_life (_ : CuttingSpeed , _ : MaterialConstant , _ : ToolExponent ,) -> ToolLife"
+      },
+      {
+        "signature": "pub struct CuttingSpeed"
+      },
+      {
+        "signature": "pub struct MaterialConstant"
+      },
+      {
+        "signature": "pub struct ToolExponent"
+      },
+      {
+        "signature": "pub struct ToolLife"
+      }
+    ]
+  }
+}

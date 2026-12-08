@@ -1,0 +1,720 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_physics:src/physics/stat_mech/allen_cahn.rs": [
+      {
+        "signature": "impl AllenCahn2D { pub fn field (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl AllenCahn2D { pub fn field_mut (& mut self) -> & mut [f64] }"
+      },
+      {
+        "signature": "impl AllenCahn2D { pub fn ginzburg_landau_energy (& self) -> f64 }"
+      },
+      {
+        "signature": "impl AllenCahn2D { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
+      },
+      {
+        "signature": "impl AllenCahn2D { pub fn spatial_mean (& self) -> f64 }"
+      },
+      {
+        "signature": "impl AllenCahn2D { pub fn step_explicit < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+      },
+      {
+        "signature": "impl AllenCahn2D { pub fn step_split < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : usize , _ : & mut R ,) }"
+      },
+      {
+        "signature": "impl AllenCahn2D { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
+      },
+      {
+        "signature": "impl AllenCahn2D { pub fn try_step_explicit < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "impl AllenCahn2D { pub fn try_step_split < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : usize , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "pub fn ginzburg_landau_free_energy_2d (_ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> f64"
+      },
+      {
+        "signature": "pub fn try_ginzburg_landau_free_energy_2d (_ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < f64 , StatMechError >"
+      },
+      {
+        "signature": "pub struct AllenCahn2D"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/cahn_hilliard.rs": [
+      {
+        "signature": "impl CahnHilliard2D { pub fn field (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl CahnHilliard2D { pub fn field_mut (& mut self) -> & mut [f64] }"
+      },
+      {
+        "signature": "impl CahnHilliard2D { pub fn ginzburg_landau_energy (& self) -> f64 }"
+      },
+      {
+        "signature": "impl CahnHilliard2D { pub fn init_spinodal_perturbation < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : f64 , _ : & mut R ,) }"
+      },
+      {
+        "signature": "impl CahnHilliard2D { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
+      },
+      {
+        "signature": "impl CahnHilliard2D { pub fn spatial_mean (& self) -> f64 }"
+      },
+      {
+        "signature": "impl CahnHilliard2D { pub fn step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+      },
+      {
+        "signature": "impl CahnHilliard2D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+      },
+      {
+        "signature": "impl CahnHilliard2D { pub fn try_init_spinodal_perturbation < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "impl CahnHilliard2D { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
+      },
+      {
+        "signature": "impl CahnHilliard2D { pub fn try_step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "impl CahnHilliard2D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "pub struct CahnHilliard2D"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/dynamics.rs": [
+      {
+        "signature": "pub fn estimate_diffusion_coefficient (_ : usize , _ : usize) -> f64"
+      },
+      {
+        "signature": "pub fn estimate_diffusion_coefficient_with_rng < R : Rng + ? Sized > (_ : usize , _ : usize , _ : & mut R ,) -> f64"
+      },
+      {
+        "signature": "pub fn random_walk_1d (_ : usize) -> f64"
+      },
+      {
+        "signature": "pub fn random_walk_1d_with_rng < R : Rng + ? Sized > (_ : usize , _ : & mut R) -> f64"
+      },
+      {
+        "signature": "pub fn step_overdamped_brownian_1d < R : rand_core :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> f64"
+      },
+      {
+        "signature": "pub fn step_underdamped_langevin_1d < R : rand_core :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> (f64 , f64)"
+      },
+      {
+        "signature": "pub fn try_step_overdamped_brownian_1d < R : rand_core :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < f64 , StatMechError >"
+      },
+      {
+        "signature": "pub fn try_step_underdamped_langevin_1d < R : rand_core :: RngCore + ? Sized > (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < (f64 , f64) , StatMechError >"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/edwards_wilkinson.rs": [
+      {
+        "signature": "impl EdwardsWilkinson1D { pub fn field (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson1D { pub fn field_mut (& mut self) -> & mut [f64] }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson1D { pub fn interface_roughness (& self) -> f64 }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson1D { pub fn mean_height (& self) -> f64 }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson1D { pub fn new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson1D { pub fn step_fourier < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson1D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson1D { pub fn try_new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson1D { pub fn try_step_fourier < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson1D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson2D { pub fn field (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson2D { pub fn interface_roughness (& self) -> f64 }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson2D { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson2D { pub fn step_fourier < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson2D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson2D { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson2D { pub fn try_step_fourier < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "impl EdwardsWilkinson2D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "pub fn interface_roughness (_ : & [f64]) -> f64"
+      },
+      {
+        "signature": "pub fn mean_field (_ : & [f64]) -> f64"
+      },
+      {
+        "signature": "pub fn theoretical_steady_state_roughness_sq_1d (_ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn try_theoretical_steady_state_roughness_sq_1d (_ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , StatMechError >"
+      },
+      {
+        "signature": "pub struct EdwardsWilkinson1D"
+      },
+      {
+        "signature": "pub struct EdwardsWilkinson2D"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/ensembles.rs": [
+      {
+        "signature": "pub fn average_energy (_ : & [f64] , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn average_energy_ev (_ : & [ElectronVolts] , _ : Kelvin) -> ElectronVolts"
+      },
+      {
+        "signature": "pub fn boltzmann_factor (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn boltzmann_factor_ev (_ : ElectronVolts , _ : Kelvin) -> f64"
+      },
+      {
+        "signature": "pub fn calculate_partition_function (_ : & [f64] , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn calculate_partition_function_ev (_ : & [ElectronVolts] , _ : Kelvin) -> f64"
+      },
+      {
+        "signature": "pub fn canonical_thermodynamics_ev (_ : & [ElectronVolts] , _ : Kelvin ,) -> Result < CanonicalThermodynamics , StatMechError >"
+      },
+      {
+        "signature": "pub fn entropy (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn entropy_ev_per_kelvin (_ : ElectronVolts , _ : ElectronVolts , _ : Kelvin ,) -> f64"
+      },
+      {
+        "signature": "pub fn helmholtz_free_energy (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn helmholtz_free_energy_ev (_ : & [ElectronVolts] , _ : Kelvin) -> ElectronVolts"
+      },
+      {
+        "signature": "pub struct CanonicalThermodynamics"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/graph_ising.rs": [
+      {
+        "signature": "impl GraphSpinSystem { pub fn col_idx (& self) -> & [usize] }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn cooperator_fraction (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn csr_len (& self) -> usize }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn evolve (& mut self , _ : usize , _ : f64 , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn evolve_fermi_game (& mut self , _ : usize , _ : f64 , _ : & MatrixPayoff) }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn flip_spin (& mut self , _ : usize) }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn frustrated_edge_count (& self , _ : f64) -> usize }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn hamiltonian (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn magnetization (& self) -> i64 }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn mean_game_payoff (& self , _ : & MatrixPayoff) -> f64 }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn mean_magnetization (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn metropolis_step (& mut self , _ : f64 , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn n_nodes (& self) -> usize }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn neighbors_of (& self , _ : usize) -> (& [usize] , & [f64]) }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn new (_ : usize , _ : & [(usize , usize , f64)] , _ : Option < u64 >) -> Self }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn new_with_spins (_ : Vec < i8 > , _ : & [(usize , usize , f64)] , _ : Option < u64 > ,) -> Self }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn normalized_magnetization (& self) -> f64 }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn num_edges (& self) -> usize }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn num_nodes (& self) -> usize }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn randomize (& mut self) }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn reseed (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn row_ptr (& self) -> & [usize] }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn set_all_spins (& mut self , _ : i8) }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn set_spin (& mut self , _ : usize , _ : i8) }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn spins (& self) -> & [i8] }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn total_energy (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn try_from_csr (_ : usize , _ : Vec < usize > , _ : Vec < usize > , _ : Vec < f64 > , _ : Option < u64 > ,) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl GraphSpinSystem { pub fn weights (& self) -> & [f64] }"
+      },
+      {
+        "signature": "pub const MAX_GRAPH_SPIN_CSR_ENTRIES : usize"
+      },
+      {
+        "signature": "pub const MAX_GRAPH_SPIN_NODES : usize"
+      },
+      {
+        "signature": "pub struct GraphSpinSystem"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/ising.rs": [
+      {
+        "signature": "impl SpinLattice { pub fn clear_pinned (& mut self) }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn evolve (& mut self , _ : usize , _ : f64 , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn evolve_fermi_game (& mut self , _ : usize , _ : f64 , _ : & MatrixPayoff) }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn evolve_fermi_game_with_mutation (& mut self , _ : usize , _ : f64 , _ : & MatrixPayoff , _ : f64 ,) }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn get (& self , _ : usize , _ : usize) -> i8 }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn hamiltonian (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn height (& self) -> usize }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn is_pinned (& self , _ : usize , _ : usize) -> bool }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn magnetization (& self) -> i64 }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn metropolis_step (& mut self , _ : f64 , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn new (_ : usize , _ : usize , _ : Option < u64 >) -> Self }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn new_with_rng (_ : usize , _ : usize , _ : oxidize_core :: rng :: OxidizeRng ,) -> Self }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn pinned (& self) -> & [bool] }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn reseed (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn reset_uniform_with_seed (& mut self , _ : i8 , _ : u64) }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn set (& mut self , _ : usize , _ : usize , _ : i8) }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn set_pinned (& mut self , _ : usize , _ : usize , _ : bool) }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn spins (& self) -> & [i8] }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn staggered_magnetization (& self) -> i64 }"
+      },
+      {
+        "signature": "impl SpinLattice { pub fn width (& self) -> usize }"
+      },
+      {
+        "signature": "pub struct SpinLattice"
+      },
+      {
+        "signature": "pub use super :: graph_ising :: GraphSpinSystem"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/kpz.rs": [
+      {
+        "signature": "impl KpzModel1D { pub fn field (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl KpzModel1D { pub fn field_mut (& mut self) -> & mut [f64] }"
+      },
+      {
+        "signature": "impl KpzModel1D { pub fn interface_roughness (& self) -> f64 }"
+      },
+      {
+        "signature": "impl KpzModel1D { pub fn mean_height (& self) -> f64 }"
+      },
+      {
+        "signature": "impl KpzModel1D { pub fn mean_slope_squared (& self) -> f64 }"
+      },
+      {
+        "signature": "impl KpzModel1D { pub fn new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
+      },
+      {
+        "signature": "impl KpzModel1D { pub fn step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+      },
+      {
+        "signature": "impl KpzModel1D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+      },
+      {
+        "signature": "impl KpzModel1D { pub fn try_mean_slope_squared (& self) -> Result < f64 , StatMechError > }"
+      },
+      {
+        "signature": "impl KpzModel1D { pub fn try_new (_ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
+      },
+      {
+        "signature": "impl KpzModel1D { pub fn try_step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "impl KpzModel1D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "impl KpzModel2D { pub fn field (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl KpzModel2D { pub fn field_mut (& mut self) -> & mut [f64] }"
+      },
+      {
+        "signature": "impl KpzModel2D { pub fn interface_roughness (& self) -> f64 }"
+      },
+      {
+        "signature": "impl KpzModel2D { pub fn mean_height (& self) -> f64 }"
+      },
+      {
+        "signature": "impl KpzModel2D { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Self }"
+      },
+      {
+        "signature": "impl KpzModel2D { pub fn step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+      },
+      {
+        "signature": "impl KpzModel2D { pub fn step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R) }"
+      },
+      {
+        "signature": "impl KpzModel2D { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition ,) -> Result < Self , StatMechError > }"
+      },
+      {
+        "signature": "impl KpzModel2D { pub fn try_step_fourier_dealiased < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "impl KpzModel2D { pub fn try_step_stencil < R : RngCore + ? Sized > (& mut self , _ : f64 , _ : & mut R ,) -> Result < () , StatMechError > }"
+      },
+      {
+        "signature": "pub struct KpzModel1D"
+      },
+      {
+        "signature": "pub struct KpzModel2D"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/mod.rs": [
+      {
+        "signature": "pub const KB : f64"
+      },
+      {
+        "signature": "pub use allen_cahn :: AllenCahn2D"
+      },
+      {
+        "signature": "pub use allen_cahn :: ginzburg_landau_free_energy_2d"
+      },
+      {
+        "signature": "pub use allen_cahn :: try_ginzburg_landau_free_energy_2d"
+      },
+      {
+        "signature": "pub use cahn_hilliard :: CahnHilliard2D"
+      },
+      {
+        "signature": "pub use edwards_wilkinson :: EdwardsWilkinson1D"
+      },
+      {
+        "signature": "pub use edwards_wilkinson :: EdwardsWilkinson2D"
+      },
+      {
+        "signature": "pub use edwards_wilkinson :: interface_roughness"
+      },
+      {
+        "signature": "pub use edwards_wilkinson :: mean_field"
+      },
+      {
+        "signature": "pub use edwards_wilkinson :: theoretical_steady_state_roughness_sq_1d"
+      },
+      {
+        "signature": "pub use edwards_wilkinson :: try_theoretical_steady_state_roughness_sq_1d"
+      },
+      {
+        "signature": "pub use graph_ising :: GraphSpinSystem"
+      },
+      {
+        "signature": "pub use kpz :: KpzModel1D"
+      },
+      {
+        "signature": "pub use kpz :: KpzModel2D"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/quantum_stats.rs": [
+      {
+        "signature": "pub fn calculate_occupancy < D : StatisticalDistribution > (_ : D , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , StatMechError >"
+      },
+      {
+        "signature": "pub fn calculate_occupancy_ev < D : StatisticalDistribution > (_ : D , _ : ElectronVolts , _ : ElectronVolts , _ : Kelvin ,) -> Result < f64 , StatMechError >"
+      },
+      {
+        "signature": "pub struct BoseEinstein"
+      },
+      {
+        "signature": "pub struct FermiDirac"
+      },
+      {
+        "signature": "pub struct MaxwellBoltzmann"
+      },
+      {
+        "signature": "pub trait StatisticalDistribution"
+      },
+      {
+        "signature": "pub trait StatisticalDistribution { fn occupancy (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , StatMechError > }"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/sandpile/algebra.rs": [
+      {
+        "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub const fn heights (& self) -> & [[u32 ; W] ; H] }"
+      },
+      {
+        "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn burning_waves (& self) -> (bool , [[u16 ; W] ; H] , u16) }"
+      },
+      {
+        "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn cyclic_subgroup (& self , _ : usize) -> Vec < Self > }"
+      },
+      {
+        "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn from_stabilized_raw (_ : [[u32 ; W] ; H]) -> Self }"
+      },
+      {
+        "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn group_order () -> Result < i128 , SandpileError > }"
+      },
+      {
+        "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn identity_element () -> Self }"
+      },
+      {
+        "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn is_recurrent (& self) -> bool }"
+      },
+      {
+        "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn new (_ : [[u32 ; W] ; H]) -> Self }"
+      },
+      {
+        "signature": "impl < const W : usize , const H : usize > SandpileElement < W , H > { pub fn zn_homomorphism < const N : usize > (& self , _ : Zn < N >) -> Self }"
+      },
+      {
+        "signature": "pub struct SandpileElement < const W : usize , const H : usize >"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/sandpile/kirchhoff.rs": [
+      {
+        "signature": "pub const MAX_BAREISS_CELLS : usize"
+      },
+      {
+        "signature": "pub enum SandpileError"
+      },
+      {
+        "signature": "pub fn kirchhoff_determinant_bareiss (_ : usize , _ : usize) -> Result < i128 , SandpileError >"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/sandpile/mod.rs": [
+      {
+        "signature": "impl SandpileGrid { pub const fn has_active_wavefront (& self) -> bool }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub const fn height (& self) -> usize }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub const fn telemetry (& self) -> & AvalancheTelemetry }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub const fn width (& self) -> usize }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn add_grains (& mut self , _ : usize , _ : usize , _ : u32) -> Result < () , SandpileError > }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn burn_depths (& self) -> & [u16] }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn drop_random_grain (& mut self) -> (usize , usize) }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn fill (& mut self , _ : u32) }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn fit_avalanche_power_law (& self , _ : AvalancheObservable ,) -> Result < CurveFit , FitError > }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn height_at (& self , _ : usize , _ : usize) -> Result < u32 , SandpileError > }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn heights (& self) -> & [u32] }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn new (_ : usize , _ : usize , _ : Option < u64 >) -> Result < Self , SandpileError > }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn reseed (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn scaling_cutoff (& self , _ : AvalancheObservable) -> usize }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn set_heights (& mut self , _ : & [u32]) -> Result < () , SandpileError > }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn stabilize_wavefront (& mut self) -> AvalancheStats }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn step_wavefront (& mut self) -> (usize , u64) }"
+      },
+      {
+        "signature": "impl SandpileGrid { pub fn telemetry_mut (& mut self) -> & mut AvalancheTelemetry }"
+      },
+      {
+        "signature": "pub const CRITICAL_HEIGHT : u32"
+      },
+      {
+        "signature": "pub const MAX_SANDPILE_DIM : usize"
+      },
+      {
+        "signature": "pub const MAX_STABLE_HEIGHT : u32"
+      },
+      {
+        "signature": "pub struct BurningTestResult"
+      },
+      {
+        "signature": "pub struct SandpileGrid"
+      },
+      {
+        "signature": "pub use algebra :: SandpileElement"
+      },
+      {
+        "signature": "pub use kirchhoff :: MAX_BAREISS_CELLS"
+      },
+      {
+        "signature": "pub use kirchhoff :: SandpileError"
+      },
+      {
+        "signature": "pub use kirchhoff :: kirchhoff_determinant_bareiss"
+      },
+      {
+        "signature": "pub use telemetry :: AvalancheObservable"
+      },
+      {
+        "signature": "pub use telemetry :: AvalancheStats"
+      },
+      {
+        "signature": "pub use telemetry :: AvalancheTelemetry"
+      },
+      {
+        "signature": "pub use telemetry :: EXACT_AVALANCHE_BUCKET_CAP"
+      },
+      {
+        "signature": "pub use telemetry :: MAX_POWER_LAW_FIT_POINTS"
+      },
+      {
+        "signature": "pub use telemetry :: WAVEFRONT_TRACE_CAP"
+      }
+    ],
+    "domain_physics:src/physics/stat_mech/sandpile/telemetry.rs": [
+      {
+        "signature": "impl AvalancheTelemetry { pub const fn last_stats (& self) -> AvalancheStats }"
+      },
+      {
+        "signature": "impl AvalancheTelemetry { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl AvalancheTelemetry { pub const fn total_avalanches (& self) -> u64 }"
+      },
+      {
+        "signature": "impl AvalancheTelemetry { pub const fn zero_topple_drops (& self) -> u64 }"
+      },
+      {
+        "signature": "impl AvalancheTelemetry { pub fn clear (& mut self) }"
+      },
+      {
+        "signature": "impl AvalancheTelemetry { pub fn fit_power_law (& self , _ : AvalancheObservable , _ : usize ,) -> Result < CurveFit , FitError > }"
+      },
+      {
+        "signature": "impl AvalancheTelemetry { pub fn record (& mut self , _ : AvalancheStats) }"
+      },
+      {
+        "signature": "impl AvalancheTelemetry { pub fn survival_curve_into (& self , _ : AvalancheObservable , _ : usize , _ : & mut [[f64 ; 2]] ,) -> usize }"
+      },
+      {
+        "signature": "impl AvalancheTelemetry { pub fn wavefront_trace (& self) -> & [u32] }"
+      },
+      {
+        "signature": "pub const EXACT_AVALANCHE_BUCKET_CAP : usize"
+      },
+      {
+        "signature": "pub const MAX_POWER_LAW_FIT_POINTS : usize"
+      },
+      {
+        "signature": "pub const WAVEFRONT_TRACE_CAP : usize"
+      },
+      {
+        "signature": "pub enum AvalancheObservable"
+      },
+      {
+        "signature": "pub struct AvalancheStats"
+      },
+      {
+        "signature": "pub struct AvalancheTelemetry"
+      }
+    ]
+  }
+}

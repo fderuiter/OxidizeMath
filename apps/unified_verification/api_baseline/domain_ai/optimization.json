@@ -1,0 +1,88 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_ai:src/ai/optimization.rs": [
+      {
+        "signature": "pub fn cross_entropy_loss < T : RealField + Copy > (_ : & DVector < T > , _ : & DVector < T > ,) -> Result < T , AIError >"
+      },
+      {
+        "signature": "pub fn cross_entropy_softmax_prime < T : RealField + Copy > (_ : & DVector < T > , _ : & DVector < T > ,) -> DVector < T >"
+      },
+      {
+        "signature": "pub fn cross_entropy_softmax_prime_into < T : RealField + Copy > (_ : & DVector < T > , _ : & DVector < T > , _ : & mut DVector < T > ,)"
+      },
+      {
+        "signature": "pub fn mean_squared_error < T : RealField + Copy > (_ : & DVector < T > , _ : & DVector < T > ,) -> Result < T , AIError >"
+      },
+      {
+        "signature": "pub fn mse_prime < T : RealField + Copy > (_ : & DVector < T > , _ : & DVector < T > ,) -> Result < DVector < T > , AIError >"
+      },
+      {
+        "signature": "pub type Adam < T > = GenericAdam < T , (usize , ParamType) >"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: Adam as GenericAdam"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: BoxBounds"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ConstrainedSolution"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ConstrainedStats"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: L1RegularizedLeastSquares"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: LbfgsBConfig"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: LbfgsBSolver"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: LbfgsBWorkspace"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ModelOptimizer as Optimizer"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: OptimizationError"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: Optimizer as GenericOptimizer"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ParamType"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProjectedGradientConfig"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProjectedGradientSolver"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProjectedGradientWorkspace"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProximalConfig"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProximalSolution"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProximalStats"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: ProximalWorkspace"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: SGD"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: analysis :: optimization :: soft_threshold"
+      }
+    ]
+  }
+}

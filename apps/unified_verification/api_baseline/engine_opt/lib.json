@@ -1,0 +1,64 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_opt:src/lib.rs": [
+      {
+        "signature": "pub use almgren_chriss :: AlmgrenChrissConfig"
+      },
+      {
+        "signature": "pub use almgren_chriss :: almgren_chriss_analytical_trajectory_into"
+      },
+      {
+        "signature": "pub use almgren_chriss :: almgren_chriss_workspace_len"
+      },
+      {
+        "signature": "pub use almgren_chriss :: solve_almgren_chriss_mpc_into"
+      },
+      {
+        "signature": "pub use dp :: dp_finite_workspace_len"
+      },
+      {
+        "signature": "pub use dp :: dp_infinite_workspace_len"
+      },
+      {
+        "signature": "pub use error :: FitError"
+      },
+      {
+        "signature": "pub use error :: LinalgError"
+      },
+      {
+        "signature": "pub use error :: OptError"
+      },
+      {
+        "signature": "pub use error :: PdeError"
+      },
+      {
+        "signature": "pub use ilqr :: ilqr_workspace_len"
+      },
+      {
+        "signature": "pub use math_scalars :: series :: PointSeries"
+      },
+      {
+        "signature": "pub use math_scalars :: series :: Sample2D"
+      },
+      {
+        "signature": "pub use math_scalars :: workspace :: ScalarWorkspace"
+      },
+      {
+        "signature": "pub use math_scalars :: workspace :: SolverWorkspace"
+      },
+      {
+        "signature": "pub use mfg :: mfg_1d_workspace_len"
+      },
+      {
+        "signature": "pub use mpc :: mpc_workspace_len"
+      },
+      {
+        "signature": "pub use nash :: nash_bimatrix_workspace_len"
+      },
+      {
+        "signature": "pub use nash :: nash_polymatrix_workspace_len"
+      }
+    ]
+  }
+}

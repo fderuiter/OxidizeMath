@@ -1,0 +1,25 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidize_wasm:src/error.rs": [
+      {
+        "signature": "impl WasmSdkError { pub fn field_value (& self , _ : & str) -> Option < & str > }"
+      },
+      {
+        "signature": "impl WasmSdkError { pub fn from_diagnostic < D : Diagnostic + fmt :: Display > (_ : & 'static str , _ : & 'static str , _ : & D ,) -> Self }"
+      },
+      {
+        "signature": "impl WasmSdkError { pub fn invalid_argument (_ : & 'static str , _ : impl Into < String > , _ : usize , _ : usize ,) -> Self }"
+      },
+      {
+        "signature": "pub struct DiagnosticField"
+      },
+      {
+        "signature": "pub struct WasmSdkError"
+      },
+      {
+        "signature": "pub type WasmSdkResult < T > = Result < T , WasmSdkError >"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_linalg:src/krylov.rs": [
+      {
+        "signature": "pub const fn cg_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub const fn gmres_workspace_len (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn cg_solve < T : Scalar > (_ : & CsrMatrixView < '_ , T > , _ : & [T] , _ : & mut [T] , _ : T , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < KrylovReport < T > , LinalgError >"
+      },
+      {
+        "signature": "pub fn gmres_solve < T : Scalar > (_ : & CsrMatrixView < '_ , T > , _ : & [T] , _ : & mut [T] , _ : usize , _ : T , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < KrylovReport < T > , LinalgError >"
+      },
+      {
+        "signature": "pub struct KrylovReport < T >"
+      }
+    ]
+  }
+}

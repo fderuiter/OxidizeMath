@@ -1,0 +1,37 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_biology:src/biology/evolution.rs": [
+      {
+        "signature": "impl HawkDovePopulation { pub fn cooperator_defector_payoffs (& self) -> [f64 ; 4] }"
+      },
+      {
+        "signature": "impl HawkDovePopulation { pub fn ess_hawk_frequency (& self) -> f64 }"
+      },
+      {
+        "signature": "impl HawkDovePopulation { pub fn expected_fitness (& self , _ : f64) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl HawkDovePopulation { pub fn new (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl HawkDovePopulation { pub fn payoff_matrix (& self) -> [[f64 ; 2] ; 2] }"
+      },
+      {
+        "signature": "impl HawkDovePopulation { pub fn replicator_velocity (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl HawkDovePopulation { pub fn to_replicator_dynamics (& self) -> Result < ReplicatorDynamics , GameTheoryError > }"
+      },
+      {
+        "signature": "impl HawkDovePopulation { pub fn update_frequencies (& self , _ : UnitInterval , _ : f64 ,) -> Result < UnitInterval , GameTheoryError > }"
+      },
+      {
+        "signature": "impl HawkDovePopulation { pub fn update_frequencies_with_solver < S > (& self , _ : UnitInterval , _ : f64 , _ : & mut S ,) -> Result < UnitInterval , GameTheoryError > where S : Solver < DVector < f64 > > , }"
+      },
+      {
+        "signature": "pub struct HawkDovePopulation"
+      }
+    ]
+  }
+}

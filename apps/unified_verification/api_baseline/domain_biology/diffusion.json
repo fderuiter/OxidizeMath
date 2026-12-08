@@ -1,0 +1,285 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_biology:src/biology/diffusion/fd1d.rs": [
+      {
+        "signature": "impl FiniteDifference1D { pub fn new (_ : StepSize) -> Self }"
+      },
+      {
+        "signature": "pub struct FiniteDifference1D"
+      }
+    ],
+    "domain_biology:src/biology/diffusion/fd2d/advection.rs": [
+      {
+        "signature": "impl FiniteDifference2D { pub fn step_advected_fused < const N : usize , K : ReactionKinetics < N > > (& self , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : [f64 ; N] , _ : & K ,) }"
+      },
+      {
+        "signature": "impl FiniteDifference2D { pub fn try_step_advected_fused < const N : usize , K : ReactionKinetics < N > > (& self , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : [f64 ; N] , _ : & K ,) -> Result < () , crate :: biology :: reaction_diffusion :: ReactionDiffusionError > }"
+      },
+      {
+        "signature": "impl MaskedFiniteDifference2D { pub fn step_advected_fused < const N : usize , K : ReactionKinetics < N > > (& self , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : [f64 ; N] , _ : & K ,) }"
+      },
+      {
+        "signature": "impl MaskedFiniteDifference2D { pub fn try_step_advected_fused < const N : usize , K : ReactionKinetics < N > > (& self , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : [f64 ; N] , _ : & K ,) -> Result < () , crate :: biology :: reaction_diffusion :: ReactionDiffusionError > }"
+      },
+      {
+        "signature": "pub trait AdvectedSpatialDiffusion < const N : usize > : SpatialDiffusion < N >"
+      },
+      {
+        "signature": "pub trait AdvectedSpatialDiffusion < const N : usize > { fn step_advected_fused < K : ReactionKinetics < N > > (& self , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : [f64 ; N] , _ : & K ,) }"
+      }
+    ],
+    "domain_biology:src/biology/diffusion/fd2d/boundary.rs": [
+      {
+        "signature": "pub struct NeumannBoundary"
+      },
+      {
+        "signature": "pub trait BoundaryStrategy"
+      },
+      {
+        "signature": "pub trait BoundaryStrategy { fn neighbors < G : GeometryStrategy > (& self , _ : usize , _ : usize , _ : & G ,) -> (GridIndex , GridIndex , GridIndex , GridIndex) }"
+      }
+    ],
+    "domain_biology:src/biology/diffusion/fd2d/geometry.rs": [
+      {
+        "signature": "pub struct Cartesian2D"
+      },
+      {
+        "signature": "pub trait GeometryStrategy"
+      },
+      {
+        "signature": "pub trait GeometryStrategy { fn dx (& self) -> StepSize }"
+      },
+      {
+        "signature": "pub trait GeometryStrategy { fn dy (& self) -> StepSize }"
+      },
+      {
+        "signature": "pub trait GeometryStrategy { fn height (& self) -> Dimension }"
+      },
+      {
+        "signature": "pub trait GeometryStrategy { fn size (& self) -> usize }"
+      },
+      {
+        "signature": "pub trait GeometryStrategy { fn width (& self) -> Dimension }"
+      }
+    ],
+    "domain_biology:src/biology/diffusion/fd2d/iteration.rs": [
+      {
+        "signature": "pub struct LoopSplittingIteration"
+      },
+      {
+        "signature": "pub trait IterationStrategy"
+      },
+      {
+        "signature": "pub trait IterationStrategy { fn iterate < G , B , F > (& self , _ : & G , _ : & B , _ : F) where G : GeometryStrategy , B : BoundaryStrategy , F : FnMut (GridIndex , GridIndex , GridIndex , GridIndex , GridIndex) }"
+      }
+    ],
+    "domain_biology:src/biology/diffusion/fd2d/mask.rs": [
+      {
+        "signature": "impl CellMask2D { pub fn clear (& mut self) }"
+      },
+      {
+        "signature": "impl CellMask2D { pub fn get (& self , _ : usize , _ : usize) -> ReactionCellRole }"
+      },
+      {
+        "signature": "impl CellMask2D { pub fn has_active_cells (& self) -> bool }"
+      },
+      {
+        "signature": "impl CellMask2D { pub fn height (& self) -> usize }"
+      },
+      {
+        "signature": "impl CellMask2D { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl CellMask2D { pub fn paint_disk (& mut self , _ : i32 , _ : i32 , _ : i32 , _ : ReactionCellRole) }"
+      },
+      {
+        "signature": "impl CellMask2D { pub fn pin_turing_state (& self , _ : & mut crate :: biology :: morphogenesis :: TuringState < 2 >) }"
+      },
+      {
+        "signature": "impl CellMask2D { pub fn roles (& self) -> & [u8] }"
+      },
+      {
+        "signature": "impl CellMask2D { pub fn set (& mut self , _ : usize , _ : usize , _ : ReactionCellRole) }"
+      },
+      {
+        "signature": "impl CellMask2D { pub fn set_roles_slice (& mut self , _ : & [u8] ,) -> Result < () , crate :: biology :: reaction_diffusion :: ReactionDiffusionError > }"
+      },
+      {
+        "signature": "impl CellMask2D { pub fn stamp_microfluidic_maze (& mut self) }"
+      },
+      {
+        "signature": "impl CellMask2D { pub fn try_new (_ : usize , _ : usize ,) -> Result < Self , crate :: biology :: reaction_diffusion :: ReactionDiffusionError > }"
+      },
+      {
+        "signature": "impl CellMask2D { pub fn width (& self) -> usize }"
+      },
+      {
+        "signature": "impl MaskedFiniteDifference2D { pub fn new (_ : FiniteDifference2D) -> Self }"
+      },
+      {
+        "signature": "impl ReactionCellRole { pub fn from_u8 (_ : u8) -> Self }"
+      },
+      {
+        "signature": "pub enum ReactionCellRole"
+      },
+      {
+        "signature": "pub struct CellMask2D"
+      },
+      {
+        "signature": "pub struct MaskedFiniteDifference2D"
+      }
+    ],
+    "domain_biology:src/biology/diffusion/fd2d/mod.rs": [
+      {
+        "signature": "impl FiniteDifference2D { pub fn new (_ : Dimension , _ : Dimension , _ : StepSize , _ : StepSize) -> Self }"
+      },
+      {
+        "signature": "impl FiniteDifference2D { pub fn with_mask (self) -> MaskedFiniteDifference2D }"
+      },
+      {
+        "signature": "pub struct FiniteDifference2D"
+      },
+      {
+        "signature": "pub use advection :: AdvectedSpatialDiffusion"
+      },
+      {
+        "signature": "pub use mask :: CellMask2D"
+      },
+      {
+        "signature": "pub use mask :: MaskedFiniteDifference2D"
+      },
+      {
+        "signature": "pub use mask :: ReactionCellRole"
+      }
+    ],
+    "domain_biology:src/biology/diffusion/fd3d.rs": [
+      {
+        "signature": "impl FiniteDifference3D { pub fn grid_len (& self) -> usize }"
+      },
+      {
+        "signature": "impl FiniteDifference3D { pub fn isotropic (_ : Dimension , _ : Dimension , _ : Dimension , _ : StepSize) -> Self }"
+      },
+      {
+        "signature": "impl FiniteDifference3D { pub fn new (_ : Dimension , _ : Dimension , _ : Dimension , _ : StepSize , _ : StepSize , _ : StepSize ,) -> Self }"
+      },
+      {
+        "signature": "impl FiniteDifference3D { pub fn try_isotropic (_ : Dimension , _ : Dimension , _ : Dimension , _ : StepSize ,) -> Result < Self , crate :: biology :: reaction_diffusion :: ReactionDiffusionError > }"
+      },
+      {
+        "signature": "impl FiniteDifference3D { pub fn try_new (_ : Dimension , _ : Dimension , _ : Dimension , _ : StepSize , _ : StepSize , _ : StepSize ,) -> Result < Self , crate :: biology :: reaction_diffusion :: ReactionDiffusionError > }"
+      },
+      {
+        "signature": "pub struct FiniteDifference3D"
+      }
+    ],
+    "domain_biology:src/biology/diffusion/laplace_beltrami/mod.rs": [
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn area_elements (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn clamp_dt (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn dimensions (& self) -> (usize , usize) }"
+      },
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn from_surface < S : ParametricSurface + ? Sized > (_ : & S , _ : SurfaceTopology , _ : (f64 , f64) , _ : (f64 , f64) , _ : usize , _ : usize ,) -> Self }"
+      },
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn gaussian_curvature (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn grid_size (& self) -> usize }"
+      },
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn max_stable_dt (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn metric_anisotropy (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn min_area_element (& self) -> f64 }"
+      },
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn parameter_bounds (& self) -> ((f64 , f64) , (f64 , f64)) }"
+      },
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn seam_forward_map (& self) -> & [usize] }"
+      },
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn surface_integral (& self , _ : & [f64]) -> f64 }"
+      },
+      {
+        "signature": "impl LaplaceBeltramiDiffusion2D { pub fn topology (& self) -> SurfaceTopology }"
+      },
+      {
+        "signature": "pub struct LaplaceBeltramiDiffusion2D"
+      }
+    ],
+    "domain_biology:src/biology/diffusion/manifold.rs": [
+      {
+        "signature": "impl CotangentMeshDiffusion { pub fn from_indexed (_ : & [[f64 ; 3]] , _ : & [[usize ; 3]]) -> Self }"
+      },
+      {
+        "signature": "impl CotangentMeshDiffusion { pub fn from_mesh (_ : & Mesh) -> Self }"
+      },
+      {
+        "signature": "impl CotangentMeshDiffusion { pub fn laplacian (& self) -> & CotangentLaplacian }"
+      },
+      {
+        "signature": "impl CotangentMeshDiffusion { pub fn new (_ : CotangentLaplacian) -> Self }"
+      },
+      {
+        "signature": "impl CotangentMeshDiffusion { pub fn num_vertices (& self) -> usize }"
+      },
+      {
+        "signature": "pub struct CotangentMeshDiffusion"
+      }
+    ],
+    "domain_biology:src/biology/diffusion/mod.rs": [
+      {
+        "signature": "pub trait SpatialDiffusion < const N : usize >"
+      },
+      {
+        "signature": "pub trait SpatialDiffusion < const N : usize > { fn apply (& self , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : [f64 ; N]) }"
+      },
+      {
+        "signature": "pub trait SpatialDiffusion < const N : usize > { fn map_diffusion < F > (& self , _ : [& [f64] ; N] , _ : [f64 ; N] , _ : F) where F : FnMut (usize , [f64 ; N] , [f64 ; N]) }"
+      },
+      {
+        "signature": "pub trait SpatialDiffusion < const N : usize > { fn step_fused < K : crate :: biology :: morphogenesis :: reaction :: ReactionKinetics < N > > (& self , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : f64 , _ : [f64 ; N] , _ : & K ,) }"
+      },
+      {
+        "signature": "pub trait SpatialDiffusion < const N : usize > { fn stepper (& self) -> FusedStencilStepper }"
+      },
+      {
+        "signature": "pub use fd1d :: FiniteDifference1D"
+      },
+      {
+        "signature": "pub use fd2d :: AdvectedSpatialDiffusion"
+      },
+      {
+        "signature": "pub use fd2d :: CellMask2D"
+      },
+      {
+        "signature": "pub use fd2d :: FiniteDifference2D"
+      },
+      {
+        "signature": "pub use fd2d :: MaskedFiniteDifference2D"
+      },
+      {
+        "signature": "pub use fd2d :: ReactionCellRole"
+      },
+      {
+        "signature": "pub use fd3d :: FiniteDifference3D"
+      },
+      {
+        "signature": "pub use laplace_beltrami :: LaplaceBeltramiDiffusion2D"
+      },
+      {
+        "signature": "pub use manifold :: CotangentMeshDiffusion"
+      }
+    ]
+  }
+}

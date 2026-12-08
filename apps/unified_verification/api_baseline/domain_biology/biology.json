@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_biology:src/biology/mod.rs": [
+      {
+        "signature": "pub use crate :: error"
+      },
+      {
+        "signature": "pub use crate :: error :: BotanicalError"
+      },
+      {
+        "signature": "pub use kinetics :: KineticsError"
+      },
+      {
+        "signature": "pub use reaction_diffusion :: ReactionDiffusionError"
+      }
+    ]
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_climate:src/climate/autoencoder.rs": [
+      {
+        "signature": "impl Autoencoder { pub fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> (DMatrix < f32 > , DMatrix < f32 >) }"
+      },
+      {
+        "signature": "impl Autoencoder { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl Autoencoder { pub fn new_from_components (_ : Encoder , _ : Decoder) -> Self }"
+      },
+      {
+        "signature": "impl ConvLayer { pub fn backward_update < O : Optimizer < f32 > > (& mut self , _ : & DMatrix < f32 > , _ : & DMatrix < f32 > , _ : & mut O , _ : usize ,) -> Result < DMatrix < f32 > , pure_math :: pure_math :: analysis :: optimization :: OptimizationError > }"
+      },
+      {
+        "signature": "impl ConvLayer { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl ConvLayer { pub fn new_on_stream (_ : usize , _ : usize , _ : u64) -> Self }"
+      },
+      {
+        "signature": "impl ConvLayer { pub fn new_with_rng < R : Rng + ? Sized > (_ : usize , _ : usize , _ : & mut R ,) -> Self }"
+      },
+      {
+        "signature": "impl Decoder { pub fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> DMatrix < f32 > }"
+      },
+      {
+        "signature": "impl Decoder { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl Decoder { pub fn new_from_layers (_ : [ConvLayer ; 3]) -> Self }"
+      },
+      {
+        "signature": "impl Encoder { pub fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> DMatrix < f32 > }"
+      },
+      {
+        "signature": "impl Encoder { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl Encoder { pub fn new_from_layers (_ : [ConvLayer ; 3]) -> Self }"
+      },
+      {
+        "signature": "pub fn leaky_relu (_ : & mut DMatrix < f32 > , _ : f32)"
+      },
+      {
+        "signature": "pub struct Autoencoder"
+      },
+      {
+        "signature": "pub struct ConvLayer"
+      },
+      {
+        "signature": "pub struct Decoder"
+      },
+      {
+        "signature": "pub struct Encoder"
+      },
+      {
+        "signature": "pub trait AutoencoderModel"
+      },
+      {
+        "signature": "pub trait AutoencoderModel { fn encode < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S >) -> DMatrix < f32 > }"
+      },
+      {
+        "signature": "pub trait AutoencoderModel { fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> (DMatrix < f32 > , DMatrix < f32 >) }"
+      },
+      {
+        "signature": "pub use autoencoder_tape :: AutoencoderTapeHandles"
+      },
+      {
+        "signature": "pub use autoencoder_tape :: record_autoencoder_on_tape"
+      },
+      {
+        "signature": "pub use crate :: climate :: workspace :: AutoencoderBackwardWorkspace"
+      },
+      {
+        "signature": "pub use crate :: climate :: workspace :: AutoencoderWorkspace"
+      },
+      {
+        "signature": "pub use crate :: climate :: workspace :: ConvBackwardWorkspace"
+      },
+      {
+        "signature": "pub use crate :: climate :: workspace :: DecoderWorkspace"
+      },
+      {
+        "signature": "pub use crate :: climate :: workspace :: EncoderWorkspace"
+      }
+    ]
+  }
+}

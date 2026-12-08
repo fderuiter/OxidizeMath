@@ -1,0 +1,28 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/advection_2d.rs": [
+      {
+        "signature": "pub fn advection_courant_number (_ : f64 , _ : StepSize , _ : StepSize , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn advection_diffusion_cfl_limit (_ : StepSize , _ : StepSize , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn donor_cell_face_flux (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn grid_peclet_number (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn try_upwind_advection_2d (_ : (usize , usize) , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : & StencilOperators ,) -> Result < () , MathError >"
+      },
+      {
+        "signature": "pub fn upwind_advection_2d (_ : (usize , usize) , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : & StencilOperators ,)"
+      },
+      {
+        "signature": "pub fn upwind_advection_cell_2d (_ : f64 , _ : [f64 ; 4] , _ : [f64 ; 4] , _ : f64 , _ : f64 ,) -> f64"
+      }
+    ]
+  }
+}

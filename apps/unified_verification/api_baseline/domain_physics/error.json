@@ -1,0 +1,48 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_physics:src/error.rs": [
+      {
+        "signature": "pub enum ChaosError"
+      },
+      {
+        "signature": "pub enum DoseFluenceError"
+      },
+      {
+        "signature": "pub enum FluidError"
+      },
+      {
+        "signature": "pub enum HighEnergyError"
+      },
+      {
+        "signature": "pub enum SolidStateError"
+      },
+      {
+        "signature": "pub enum StandardModelError"
+      },
+      {
+        "signature": "pub enum StatMechError"
+      },
+      {
+        "signature": "pub use crate :: physics :: medical :: radar_gating :: GatingError"
+      },
+      {
+        "signature": "pub use crate :: physics :: nuclear :: types :: NuclearError"
+      },
+      {
+        "signature": "pub use crate :: physics :: quantum :: hydrogenic :: QuantumError"
+      },
+      {
+        "signature": "pub use crate :: physics :: stat_mech :: sandpile :: SandpileError"
+      },
+      {
+        "signature": "pub use umbrella :: PhysicsError"
+      }
+    ],
+    "domain_physics:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum PhysicsError"
+      }
+    ]
+  }
+}

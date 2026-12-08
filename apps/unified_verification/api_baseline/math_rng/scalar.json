@@ -1,0 +1,67 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_rng:src/scalar.rs": [
+      {
+        "signature": "impl RngError { pub const fn code (& self) -> & 'static str }"
+      },
+      {
+        "signature": "impl RngError { pub const fn error_type (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum RngError"
+      },
+      {
+        "signature": "pub fn fill_cranley_patterson_shifts < T : RngScalar , R : RngCore + ? Sized > (_ : & mut [T] , _ : & mut R ,)"
+      },
+      {
+        "signature": "pub fn sample_bounded_u64 < R : RngCore + ? Sized > (_ : & mut R , _ : u64) -> u64"
+      },
+      {
+        "signature": "pub fn sample_bounded_usize < R : RngCore + ? Sized > (_ : & mut R , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn sample_closed_open < T : RngScalar , R : RngCore + ? Sized > (_ : & mut R) -> T"
+      },
+      {
+        "signature": "pub fn sample_open < T : RngScalar , R : RngCore + ? Sized > (_ : & mut R) -> T"
+      },
+      {
+        "signature": "pub fn sample_standard_normal < T : RngScalar , R : RngCore + ? Sized > (_ : & mut R) -> T"
+      },
+      {
+        "signature": "pub fn sample_standard_normal_f64 < R : RngCore + ? Sized > (_ : & mut R) -> f64"
+      },
+      {
+        "signature": "pub fn sample_symmetric_open < T : RngScalar , R : RngCore + ? Sized > (_ : & mut R) -> T"
+      },
+      {
+        "signature": "pub fn try_sample_bounded_u64 < R : RngCore + ? Sized > (_ : & mut R , _ : u64 ,) -> Result < u64 , RngError >"
+      },
+      {
+        "signature": "pub fn try_sample_bounded_usize < R : RngCore + ? Sized > (_ : & mut R , _ : usize ,) -> Result < usize , RngError >"
+      },
+      {
+        "signature": "pub trait RngScalar : RealField"
+      },
+      {
+        "signature": "pub trait RngScalar { fn clamp_open_unit_f64 (_ : f64) -> Self }"
+      },
+      {
+        "signature": "pub trait RngScalar { fn from_dyadic_53_open (_ : u64) -> Self }"
+      },
+      {
+        "signature": "pub trait RngScalar { fn from_unit_f64 (_ : f64) -> Self }"
+      },
+      {
+        "signature": "pub trait RngScalar { fn sample_closed_open < R : RngCore + ? Sized > (_ : & mut R) -> Self }"
+      },
+      {
+        "signature": "pub trait RngScalar { fn sample_open < R : RngCore + ? Sized > (_ : & mut R) -> Self }"
+      },
+      {
+        "signature": "pub trait RngScalar { fn sample_symmetric_open < R : RngCore + ? Sized > (_ : & mut R) -> Self }"
+      }
+    ]
+  }
+}

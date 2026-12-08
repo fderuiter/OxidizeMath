@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "workspace_manifest:src/wasm.rs": [
+      {
+        "signature": "pub enum WasmTestTargetKind"
+      },
+      {
+        "signature": "pub fn build_wasm_cargo_test_invocations (_ : & [WasmCrateSpec]) -> Vec < Vec < String > >"
+      },
+      {
+        "signature": "pub fn discover_wasm_crates (_ : & Path) -> Result < Vec < WasmCrateSpec > , WorkspaceError >"
+      },
+      {
+        "signature": "pub struct WasmCrateSpec"
+      }
+    ]
+  }
+}

@@ -1,0 +1,557 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_ai:src/ai/reinforcement_learning/algorithms.rs": [
+      {
+        "signature": "impl < S , A , Q > QLearningAgent < S , A , Q > where S : State , A : Action , Q : QFunction < S , A > , { pub fn get_q_value (& self , _ : & S , _ : & A) -> f64 }"
+      },
+      {
+        "signature": "impl < S , A , Q > QLearningAgent < S , A , Q > where S : State , A : Action , Q : QFunction < S , A > , { pub fn new_generic (_ : Q , _ : UnitInterval , _ : UnitInterval , _ : Box < dyn ExplorationStrategy < S , A > + Send > , _ : Option < u64 > ,) -> Self }"
+      },
+      {
+        "signature": "impl < S , A , Q > QLearningAgent < S , A , Q > where S : State , A : Action , Q : QFunction < S , A > , { pub fn reseed (& mut self , _ : u64) }"
+      },
+      {
+        "signature": "impl < S , A , Q > QLearningAgent < S , A , Q > where S : State , A : Action , Q : QFunction < S , A > , { pub fn select_action (& mut self , _ : & S , _ : & [A]) -> Option < A > }"
+      },
+      {
+        "signature": "impl < S , A , Q > QLearningAgent < S , A , Q > where S : State , A : Action , Q : QFunction < S , A > , { pub fn select_action_into (& mut self , _ : & S , _ : & [A] , _ : & mut [f64] ,) -> Option < A > }"
+      },
+      {
+        "signature": "impl < S , A , Q > QLearningAgent < S , A , Q > where S : State , A : Action , Q : QFunction < S , A > , { pub fn set_learning_params (& mut self , _ : UnitInterval , _ : UnitInterval ,) }"
+      },
+      {
+        "signature": "impl < S , A , Q > QLearningAgent < S , A , Q > where S : State , A : Action , Q : QFunction < S , A > , { pub fn update (& mut self , _ : & S , _ : & A , _ : f64 , _ : & S , _ : & [A] ,) }"
+      },
+      {
+        "signature": "impl < S , A > QLearningAgent < S , A , TabularQFunction < S , A > > where S : State + Hash + Eq , A : Action + Hash + Eq , { pub fn new (_ : UnitInterval , _ : UnitInterval , _ : UnitInterval , _ : Option < u64 > ,) -> Self }"
+      },
+      {
+        "signature": "impl < S , A > QLearningAgent < S , A , TabularQFunction < S , A > > where S : State + Hash + Eq , A : Action + Hash + Eq , { pub fn new_with_strategy (_ : UnitInterval , _ : UnitInterval , _ : Box < dyn ExplorationStrategy < S , A > > , _ : Option < u64 > ,) -> Self }"
+      },
+      {
+        "signature": "pub fn policy_gradient_step (_ : f64 , _ : & [f64] , _ : UnitInterval ,) -> Vec < f64 >"
+      },
+      {
+        "signature": "pub fn q_learning_update (_ : f64 , _ : f64 , _ : f64 , _ : UnitInterval , _ : UnitInterval ,) -> f64"
+      },
+      {
+        "signature": "pub struct QLearningAgent < S , A , Q > where S : State , A : Action , Q : QFunction < S , A > ,"
+      },
+      {
+        "signature": "pub type TabularQAgent < S , A > = QLearningAgent < S , A , TabularQFunction < S , A > >"
+      },
+      {
+        "signature": "pub use super :: rollouts :: RlStepOutcome"
+      },
+      {
+        "signature": "pub use super :: rollouts :: compute_softmax_pg_delta"
+      },
+      {
+        "signature": "pub use super :: rollouts :: flush_reinforce_episode_in_place"
+      },
+      {
+        "signature": "pub use super :: rollouts :: softmax_action_probs"
+      },
+      {
+        "signature": "pub use super :: rollouts :: step_softmax_pg_into"
+      },
+      {
+        "signature": "pub use super :: rollouts :: step_tabular_q_into"
+      }
+    ],
+    "domain_ai:src/ai/reinforcement_learning/bellman.rs": [
+      {
+        "signature": "pub fn action_value_bellman_equation < M > (_ : & M , _ : & M :: S , _ : & M :: A , _ : & [M :: S] , _ : impl Fn (& M :: S) -> f64 ,) -> f64 where M : MarkovDecisionProcess ,"
+      },
+      {
+        "signature": "pub fn bellman_optimality_value < M > (_ : & M , _ : & M :: S , _ : & [M :: S] , _ : impl Fn (& M :: S) -> f64 ,) -> f64 where M : MarkovDecisionProcess ,"
+      },
+      {
+        "signature": "pub fn bellman_optimality_value_slice < M > (_ : & M , _ : & M :: S , _ : & [M :: A] , _ : & [M :: S] , _ : impl Fn (& M :: S) -> f64 ,) -> f64 where M : MarkovDecisionProcess ,"
+      },
+      {
+        "signature": "pub fn state_value_bellman_equation < M > (_ : & M , _ : & impl Policy < M :: S , M :: A > , _ : & M :: S , _ : & [M :: S] , _ : impl Fn (& M :: S) -> f64 ,) -> f64 where M : MarkovDecisionProcess ,"
+      },
+      {
+        "signature": "pub fn state_value_bellman_slice < M > (_ : & M , _ : & impl Policy < M :: S , M :: A > , _ : & M :: S , _ : & [M :: A] , _ : & [M :: S] , _ : impl Fn (& M :: S) -> f64 ,) -> f64 where M : MarkovDecisionProcess ,"
+      }
+    ],
+    "domain_ai:src/ai/reinforcement_learning/bellman_solver.rs": [
+      {
+        "signature": "impl BellmanSolution { pub const fn empty (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn evaluate_policy (& mut self , _ : & SculptedGridMdp , _ : & TabularGridPolicy , _ : f64 , _ : usize ,) }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn evaluate_policy_with_workspace (& mut self , _ : & SculptedGridMdp , _ : & TabularGridPolicy , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < () , OptError > }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn optimal_action_at (& self , _ : GridState) -> Option < Move > }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn q_pi_at (& self , _ : & SculptedGridMdp , _ : GridState , _ : Move) -> f64 }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn q_residual_summary (& self , _ : & SculptedGridMdp , _ : & DenseRlWorkspace) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn q_star_at (& self , _ : GridState , _ : Move) -> f64 }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn recommended_sweeps (_ : & SculptedGridMdp , _ : f64) -> usize }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn residual_at (& self , _ : GridState , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn solve (_ : & SculptedGridMdp , _ : f64 , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn solve_into (& mut self , _ : & SculptedGridMdp , _ : f64 , _ : usize , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < DpStats , OptError > }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn solve_with_workspace (_ : & SculptedGridMdp , _ : f64 , _ : usize , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < Self , OptError > }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn v_pi_at (& self , _ : GridState) -> f64 }"
+      },
+      {
+        "signature": "impl BellmanSolution { pub fn v_star_at (& self , _ : GridState) -> f64 }"
+      },
+      {
+        "signature": "pub const MAX_BELLMAN_SWEEPS : usize"
+      },
+      {
+        "signature": "pub const MAX_RL_GRID_CELLS : usize"
+      },
+      {
+        "signature": "pub const fn bellman_grid_workspace_len (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct BellmanSolution"
+      },
+      {
+        "signature": "pub use self :: policy :: TabularGridPolicy"
+      }
+    ],
+    "domain_ai:src/ai/reinforcement_learning/bellman_solver/policy.rs": [
+      {
+        "signature": "impl TabularGridPolicy { pub fn action_probabilities (& self , _ : GridState) -> [f64 ; 4] }"
+      },
+      {
+        "signature": "impl TabularGridPolicy { pub fn from_q_table (_ : usize , _ : usize , _ : & [[f64 ; 4]]) -> Self }"
+      },
+      {
+        "signature": "impl TabularGridPolicy { pub fn from_softmax_logits (_ : usize , _ : usize , _ : & [[f64 ; 4]]) -> Self }"
+      },
+      {
+        "signature": "impl TabularGridPolicy { pub fn sample_with_rng (& self , _ : & GridState , _ : & mut OxidizeRng) -> Move }"
+      },
+      {
+        "signature": "impl TabularGridPolicy { pub fn uniform (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct TabularGridPolicy"
+      }
+    ],
+    "domain_ai:src/ai/reinforcement_learning/grid_world.rs": [
+      {
+        "signature": "impl GridWorldEnv { pub fn step (& self , _ : & GridState , _ : & Move) -> GridState }"
+      },
+      {
+        "signature": "pub enum Move"
+      },
+      {
+        "signature": "pub struct GridState"
+      },
+      {
+        "signature": "pub struct GridWorldEnv"
+      }
+    ],
+    "domain_ai:src/ai/reinforcement_learning/maze.rs": [
+      {
+        "signature": "impl GridCellRole { pub const fn from_u8 (_ : u8) -> Option < Self > }"
+      },
+      {
+        "signature": "impl GridCellRole { pub const fn to_u8 (self) -> u8 }"
+      },
+      {
+        "signature": "impl GridCellRole { pub const fn wind_delta (self) -> Option < (i32 , i32) > }"
+      },
+      {
+        "signature": "impl GridCellRole { pub const fn wind_pan (self) -> f32 }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub const fn in_bounds (& self , _ : GridState) -> bool }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn apply_cells_u8 (& mut self , _ : & [u8]) -> Result < () , crate :: error :: AIError > }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn cell_index (& self , _ : GridState) -> usize }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn cell_role (& self , _ : GridState) -> GridCellRole }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn cells_to_u8 (& self) -> Vec < u8 > }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn default_with_traps (_ : i32 , _ : i32 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn is_default_layout (& self) -> bool }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn new (_ : i32 , _ : i32 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn reachable_next_states (& self , _ : GridState) -> ([GridState ; 9] , usize) }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn sample_step (& self , _ : GridState , _ : Move , _ : & mut OxidizeRng ,) -> (GridState , f64 , bool , f32) }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn set_cell_role (& mut self , _ : GridState , _ : GridCellRole) }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn set_start (& mut self , _ : GridState) }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn step_deterministic (& self , _ : GridState , _ : Move) -> GridState }"
+      },
+      {
+        "signature": "impl SculptedGridMdp { pub fn transition_outcomes (& self , _ : GridState , _ : Move ,) -> [(GridState , f64) ; 2] }"
+      },
+      {
+        "signature": "pub const MAX_RL_GRID_DIM : i32"
+      },
+      {
+        "signature": "pub const MIN_RL_GRID_DIM : i32"
+      },
+      {
+        "signature": "pub enum GridCellRole"
+      },
+      {
+        "signature": "pub struct SculptedGridMdp"
+      },
+      {
+        "signature": "pub use super :: workspace :: ALL_MOVES"
+      },
+      {
+        "signature": "pub use super :: workspace :: DenseRlWorkspace"
+      },
+      {
+        "signature": "pub use super :: workspace :: index_to_move"
+      },
+      {
+        "signature": "pub use super :: workspace :: move_to_index"
+      }
+    ],
+    "domain_ai:src/ai/reinforcement_learning/mod.rs": [
+      {
+        "signature": "pub use algorithms :: QLearningAgent"
+      },
+      {
+        "signature": "pub use algorithms :: RlStepOutcome"
+      },
+      {
+        "signature": "pub use algorithms :: TabularQAgent"
+      },
+      {
+        "signature": "pub use algorithms :: compute_softmax_pg_delta"
+      },
+      {
+        "signature": "pub use algorithms :: flush_reinforce_episode_in_place"
+      },
+      {
+        "signature": "pub use algorithms :: softmax_action_probs"
+      },
+      {
+        "signature": "pub use algorithms :: step_softmax_pg_into"
+      },
+      {
+        "signature": "pub use algorithms :: step_tabular_q_into"
+      },
+      {
+        "signature": "pub use bellman_solver :: BellmanSolution"
+      },
+      {
+        "signature": "pub use bellman_solver :: MAX_RL_GRID_CELLS"
+      },
+      {
+        "signature": "pub use bellman_solver :: TabularGridPolicy"
+      },
+      {
+        "signature": "pub use bellman_solver :: bellman_grid_workspace_len"
+      },
+      {
+        "signature": "pub use grid_world :: *"
+      },
+      {
+        "signature": "pub use maze :: ALL_MOVES"
+      },
+      {
+        "signature": "pub use maze :: DenseRlWorkspace"
+      },
+      {
+        "signature": "pub use maze :: GridCellRole"
+      },
+      {
+        "signature": "pub use maze :: MAX_RL_GRID_DIM"
+      },
+      {
+        "signature": "pub use maze :: MIN_RL_GRID_DIM"
+      },
+      {
+        "signature": "pub use maze :: SculptedGridMdp"
+      },
+      {
+        "signature": "pub use maze :: index_to_move"
+      },
+      {
+        "signature": "pub use maze :: move_to_index"
+      },
+      {
+        "signature": "pub use q_function :: DiscreteAction"
+      },
+      {
+        "signature": "pub use q_function :: DiscreteState"
+      },
+      {
+        "signature": "pub use q_function :: FixedArrayQFunction"
+      },
+      {
+        "signature": "pub use q_function :: TabularQFunction"
+      },
+      {
+        "signature": "pub use strategies :: EpsilonGreedy"
+      },
+      {
+        "signature": "pub use strategies :: ExplorationStrategy"
+      },
+      {
+        "signature": "pub use types :: Action"
+      },
+      {
+        "signature": "pub use types :: MarkovDecisionProcess"
+      },
+      {
+        "signature": "pub use types :: Policy"
+      },
+      {
+        "signature": "pub use types :: QFunction"
+      },
+      {
+        "signature": "pub use types :: State"
+      }
+    ],
+    "domain_ai:src/ai/reinforcement_learning/q_function.rs": [
+      {
+        "signature": "impl < S , A > TabularQFunction < S , A > where S : State + Hash + Eq , A : Action + Hash + Eq , { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl < const STATES : usize , const ACTIONS : usize > FixedArrayQFunction < STATES , ACTIONS > { pub const fn as_table (& self) -> & [[f64 ; ACTIONS] ; STATES] }"
+      },
+      {
+        "signature": "impl < const STATES : usize , const ACTIONS : usize > FixedArrayQFunction < STATES , ACTIONS > { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl < const STATES : usize , const ACTIONS : usize > FixedArrayQFunction < STATES , ACTIONS > { pub fn copy_from_table (& mut self , _ : & [[f64 ; ACTIONS] ; STATES]) }"
+      },
+      {
+        "signature": "impl < const STATES : usize , const ACTIONS : usize > FixedArrayQFunction < STATES , ACTIONS > { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "pub struct DiscreteAction"
+      },
+      {
+        "signature": "pub struct DiscreteState"
+      },
+      {
+        "signature": "pub struct FixedArrayQFunction < const STATES : usize , const ACTIONS : usize >"
+      },
+      {
+        "signature": "pub struct TabularQFunction < S , A > where S : State + Hash + Eq , A : Action + Hash + Eq ,"
+      }
+    ],
+    "domain_ai:src/ai/reinforcement_learning/rollouts.rs": [
+      {
+        "signature": "pub fn compute_softmax_pg_delta (_ : [f64 ; 4] , _ : Move , _ : f64 , _ : UnitInterval ,) -> [f64 ; 4]"
+      },
+      {
+        "signature": "pub fn flush_reinforce_episode_in_place (_ : & mut DenseRlWorkspace , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn softmax_action_probs (_ : [f64 ; 4]) -> [f64 ; 4]"
+      },
+      {
+        "signature": "pub fn step_softmax_pg_into (_ : & SculptedGridMdp , _ : & mut DenseRlWorkspace , _ : UnitInterval ,) -> RlStepOutcome"
+      },
+      {
+        "signature": "pub fn step_tabular_q_into (_ : & SculptedGridMdp , _ : & mut DenseRlWorkspace , _ : UnitInterval , _ : UnitInterval ,) -> RlStepOutcome"
+      },
+      {
+        "signature": "pub struct RlStepOutcome"
+      }
+    ],
+    "domain_ai:src/ai/reinforcement_learning/strategies.rs": [
+      {
+        "signature": "impl EpsilonGreedy { pub fn new (_ : UnitInterval) -> Self }"
+      },
+      {
+        "signature": "pub struct EpsilonGreedy"
+      },
+      {
+        "signature": "pub trait ExplorationStrategy < S , A > : Send"
+      },
+      {
+        "signature": "pub trait ExplorationStrategy < S , A > { fn select_action (& self , _ : & S , _ : & [A] , _ : & [f64] , _ : & mut dyn rand :: RngCore ,) -> Option < A > where S : State , A : Action }"
+      }
+    ],
+    "domain_ai:src/ai/reinforcement_learning/types.rs": [
+      {
+        "signature": "pub trait Action : Clone + Debug + PartialEq"
+      },
+      {
+        "signature": "pub trait MarkovDecisionProcess"
+      },
+      {
+        "signature": "pub trait MarkovDecisionProcess { fn actions (& self , _ : & Self :: S) -> Vec < Self :: A > }"
+      },
+      {
+        "signature": "pub trait MarkovDecisionProcess { fn discount_factor (& self) -> f64 }"
+      },
+      {
+        "signature": "pub trait MarkovDecisionProcess { fn is_terminal (& self , _ : & Self :: S) -> bool }"
+      },
+      {
+        "signature": "pub trait MarkovDecisionProcess { fn reward (& self , _ : & Self :: S , _ : & Self :: A , _ : & Self :: S) -> f64 }"
+      },
+      {
+        "signature": "pub trait MarkovDecisionProcess { fn transition_probability (& self , _ : & Self :: S , _ : & Self :: S , _ : & Self :: A ,) -> f64 }"
+      },
+      {
+        "signature": "pub trait MarkovDecisionProcess { type A : Action }"
+      },
+      {
+        "signature": "pub trait MarkovDecisionProcess { type S : State }"
+      },
+      {
+        "signature": "pub trait Policy < S : State , A : Action >"
+      },
+      {
+        "signature": "pub trait Policy < S : State , A : Action > { fn probability (& self , _ : & S , _ : & A) -> f64 }"
+      },
+      {
+        "signature": "pub trait Policy < S : State , A : Action > { fn sample (& self , _ : & S) -> A }"
+      },
+      {
+        "signature": "pub trait QFunction < S : State , A : Action >"
+      },
+      {
+        "signature": "pub trait QFunction < S : State , A : Action > { fn update (& mut self , _ : & S , _ : & A , _ : f64) }"
+      },
+      {
+        "signature": "pub trait QFunction < S : State , A : Action > { fn value (& self , _ : & S , _ : & A) -> f64 }"
+      },
+      {
+        "signature": "pub trait State : Clone + Debug + PartialEq"
+      }
+    ],
+    "domain_ai:src/ai/reinforcement_learning/workspace.rs": [
+      {
+        "signature": "impl DenseRlWorkspace { pub const fn ep_len (& self) -> usize }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn clear_episode_trajectory (& mut self) }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn ensure_episode_capacity (& mut self , _ : usize) }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn ep_actions (& self) -> & [usize] }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn ep_rewards (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn ep_states (& self) -> & [usize] }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn greedy_policy_action (& self , _ : GridState) -> Option < Move > }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn greedy_q_action (& self , _ : GridState) -> Option < Move > }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn is_finite_state (& self) -> bool }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn max_q (& self , _ : GridState) -> f64 }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn max_q_at (& self , _ : GridState) -> f64 }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn new (_ : usize , _ : usize , _ : usize , _ : Option < u64 >) -> Self }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn push_episode_step (& mut self , _ : usize , _ : usize , _ : f64) }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn q_table (& self) -> & [[f64 ; 4]] }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn q_table_mut (& mut self) -> & mut [[f64 ; 4]] }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn q_value (& self , _ : GridState , _ : Move) -> f64 }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn reset_episode (& mut self , _ : & SculptedGridMdp) }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn reset_learning (& mut self , _ : GridState) }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn resize_and_clear (& mut self , _ : usize , _ : usize) }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn state_value_at (& self , _ : GridState) -> f64 }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn state_values (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn state_values_mut (& mut self) -> & mut [f64] }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn states (& self) -> & [GridState] }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn sync_topology (& mut self , _ : & SculptedGridMdp) }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn theta_logits (& self) -> & [[f64 ; 4]] }"
+      },
+      {
+        "signature": "impl DenseRlWorkspace { pub fn theta_logits_mut (& mut self) -> & mut [[f64 ; 4]] }"
+      },
+      {
+        "signature": "pub const ALL_MOVES : [Move ; 4]"
+      },
+      {
+        "signature": "pub const fn index_to_move (_ : usize) -> Move"
+      },
+      {
+        "signature": "pub const fn move_to_index (_ : Move) -> usize"
+      },
+      {
+        "signature": "pub struct DenseRlWorkspace"
+      }
+    ]
+  }
+}

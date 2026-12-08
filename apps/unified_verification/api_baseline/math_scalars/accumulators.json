@@ -1,0 +1,64 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_scalars:src/accumulators.rs": [
+      {
+        "signature": "impl < T : RealField > CompensatedDot < T > { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedDot < T > { pub fn from_slices (_ : & [T] , _ : & [T]) -> Self }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedDot < T > { pub fn is_positive (& self) -> bool }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedDot < T > { pub fn push (& mut self , _ : T , _ : T) }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedDot < T > { pub fn ratio (_ : Self , _ : Self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedDot < T > { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedDot < T > { pub fn scaled_parts (& self) -> (T , i32) }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedDot < T > { pub fn sqrt_nonneg (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedDot < T > { pub fn total (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedSum < T > { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedSum < T > { pub const fn parts (& self) -> (T , T) }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedSum < T > { pub const fn with_initial (_ : T) -> Self }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedSum < T > { pub fn merge (& mut self , _ : Self) }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedSum < T > { pub fn push (& mut self , _ : T) }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedSum < T > { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedSum < T > { pub fn scale (& mut self , _ : T) }"
+      },
+      {
+        "signature": "impl < T : RealField > CompensatedSum < T > { pub fn total (& self) -> T }"
+      },
+      {
+        "signature": "pub struct CompensatedDot < T >"
+      },
+      {
+        "signature": "pub struct CompensatedSum < T >"
+      }
+    ]
+  }
+}

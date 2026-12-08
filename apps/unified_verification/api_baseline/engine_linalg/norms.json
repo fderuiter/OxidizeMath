@@ -1,0 +1,31 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_linalg:src/norms.rs": [
+      {
+        "signature": "pub const fn cond_l1_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub const fn spectral_workspace_len (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn cond_l1 < T : Scalar > (_ : & [T] , _ : usize , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , LinalgError >"
+      },
+      {
+        "signature": "pub fn cond_spectral < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , LinalgError >"
+      },
+      {
+        "signature": "pub fn norm_frobenius < T : Scalar > (_ : & [T] , _ : usize , _ : usize) -> Result < T , LinalgError >"
+      },
+      {
+        "signature": "pub fn norm_l1 < T : Scalar > (_ : & [T] , _ : usize , _ : usize) -> Result < T , LinalgError >"
+      },
+      {
+        "signature": "pub fn norm_linf < T : Scalar > (_ : & [T] , _ : usize , _ : usize) -> Result < T , LinalgError >"
+      },
+      {
+        "signature": "pub fn norm_spectral < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < T , LinalgError >"
+      }
+    ]
+  }
+}

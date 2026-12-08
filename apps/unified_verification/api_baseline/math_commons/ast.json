@@ -1,0 +1,523 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_commons:src/ast/codegen.rs": [
+      {
+        "signature": "impl Expr { pub fn to_latex_with_param_slice (& self , _ : & [(& str , f64)]) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_latex_with_params (& self , _ : & HashMap < String , f64 >) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_python_expr (& self , _ : & HashMap < String , f64 >) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_python_expr_with_param_slice (& self , _ : & [(& str , f64)] ,) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_python_expr_with_vars (& self , _ : & [& str] , _ : & HashMap < String , f64 > ,) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_python_expr_with_vars_and_param_slice (& self , _ : & [& str] , _ : & [(& str , f64)] ,) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_python_ode_rhs (& self , _ : & HashMap < String , f64 >) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_python_ode_rhs_with_param_slice (& self , _ : & [(& str , f64)] ,) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_rust_expr (& self , _ : & HashMap < String , f64 >) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_rust_expr_with_param_slice (& self , _ : & [(& str , f64)] ,) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_rust_expr_with_vars (& self , _ : & [& str] , _ : & HashMap < String , f64 > ,) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_rust_expr_with_vars_and_param_slice (& self , _ : & [& str] , _ : & [(& str , f64)] ,) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_rust_fn (& self , _ : & str , _ : & [& str] , _ : & HashMap < String , f64 > ,) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_rust_fn_with_param_slice (& self , _ : & str , _ : & [& str] , _ : & [(& str , f64)] ,) -> Result < String , EvalError > }"
+      },
+      {
+        "signature": "pub fn format_latex_scalar (_ : f64) -> Result < String , EvalError >"
+      },
+      {
+        "signature": "pub fn format_python_float (_ : f64) -> Result < String , EvalError >"
+      },
+      {
+        "signature": "pub fn format_rust_f64 (_ : f64) -> Result < String , EvalError >"
+      }
+    ],
+    "math_commons:src/ast/compiled.rs": [
+      {
+        "signature": "impl CompiledExpr { pub const fn axis_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn compile (_ : & Expr) -> Result < Self , EvalError > }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn compile_complex (_ : & Expr , _ : & [& str]) -> Result < Self , EvalError > }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn compile_with_vars (_ : & Expr , _ : & [& str]) -> Result < Self , EvalError > }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn compile_with_vars_and_params (_ : & Expr , _ : & [& str] , _ : & [& str] ,) -> Result < Self , EvalError > }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn eval_1d (& self , _ : f64 , _ : & [f64]) -> f64 }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn eval_2d (& self , _ : f64 , _ : f64 , _ : & [f64]) -> f64 }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn eval_3d (& self , _ : f64 , _ : f64 , _ : f64 , _ : & [f64]) -> f64 }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn eval_complex_slice (& self , _ : & [Complex64]) -> Complex64 }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn eval_complex_z (& self , _ : Complex64) -> Complex64 }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn eval_complex_z_params (& self , _ : Complex64 , _ : & [f64]) -> Complex64 }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn eval_slice (& self , _ : & [f64]) -> f64 }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn from_instructions (_ : Vec < Instruction > , _ : Vec < String > , _ : usize ,) -> Result < Self , EvalError > }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn instruction_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn instructions (& self) -> & [Instruction] }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn param_names (& self) -> & [String] }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn var_names (& self) -> & [String] }"
+      },
+      {
+        "signature": "impl CompiledExpr { pub fn var_slot (& self , _ : & str) -> Option < usize > }"
+      },
+      {
+        "signature": "impl Expr { pub fn compile (& self) -> Result < CompiledExpr , EvalError > }"
+      },
+      {
+        "signature": "pub enum Instruction"
+      },
+      {
+        "signature": "pub struct CompiledExpr"
+      }
+    ],
+    "math_commons:src/ast/compute_shader.rs": [
+      {
+        "signature": "impl ComputeKernelConfig { pub fn new_3d (_ : u32 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl ComputeKernelConfig { pub fn with_param (self , _ : impl Into < String > , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_wgsl_3d_with_vars (& self , _ : & [& str]) -> Result < String , ShaderEmitError > }"
+      },
+      {
+        "signature": "pub const DEFAULT_COMPUTE_WORKGROUP_3D : [u32 ; 3]"
+      },
+      {
+        "signature": "pub fn emit_wgsl_3d_compute_kernel (_ : & Expr , _ : & ComputeKernelConfig ,) -> Result < String , ShaderEmitError >"
+      },
+      {
+        "signature": "pub struct ComputeKernelConfig"
+      }
+    ],
+    "math_commons:src/ast/eval.rs": [
+      {
+        "signature": "impl Expr { pub fn eval (& self , _ : & HashMap < String , f64 >) -> Result < f64 , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn eval_2d (& self , _ : f64 , _ : f64 , _ : & HashMap < String , f64 >) -> f64 }"
+      },
+      {
+        "signature": "impl Expr { pub fn eval_2d_slice (& self , _ : f64 , _ : f64 , _ : & [(& str , f64)]) -> f64 }"
+      },
+      {
+        "signature": "impl Expr { pub fn eval_complex (& self , _ : & HashMap < String , Complex64 >) -> Result < Complex64 , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn eval_complex_slice_vars (& self , _ : & [(& str , Complex64)] ,) -> Result < Complex64 , EvalError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn eval_complex_z (& self , _ : Complex64) -> Complex64 }"
+      },
+      {
+        "signature": "impl Expr { pub fn eval_complex_zc (& self , _ : Complex64 , _ : Complex64) -> Complex64 }"
+      },
+      {
+        "signature": "impl Expr { pub fn eval_planar (& self , _ : f64 , _ : f64 , _ : f64 , _ : & HashMap < String , f64 >) -> f64 }"
+      },
+      {
+        "signature": "impl Expr { pub fn eval_planar_slice (& self , _ : f64 , _ : f64 , _ : f64 , _ : & [(& str , f64)]) -> f64 }"
+      },
+      {
+        "signature": "impl Expr { pub fn eval_slice_vars (& self , _ : & [(& str , f64)]) -> Result < f64 , EvalError > }"
+      },
+      {
+        "signature": "pub const MAX_EVAL_DEPTH : usize"
+      },
+      {
+        "signature": "pub enum EvalError"
+      }
+    ],
+    "math_commons:src/ast/expr.rs": [
+      {
+        "signature": "impl BinaryOp { pub fn as_str (& self) -> & 'static str }"
+      },
+      {
+        "signature": "impl Expr { pub fn binary (_ : BinaryOp , _ : Expr , _ : Expr) -> Self }"
+      },
+      {
+        "signature": "impl Expr { pub fn free_variables (& self) -> Vec < String > }"
+      },
+      {
+        "signature": "impl Expr { pub fn function (_ : Func , _ : Vec < Expr >) -> Self }"
+      },
+      {
+        "signature": "impl Expr { pub fn unary (_ : UnaryOp , _ : Expr) -> Self }"
+      },
+      {
+        "signature": "impl Func { pub const fn arity (& self) -> usize }"
+      },
+      {
+        "signature": "impl Func { pub fn as_str (& self) -> & 'static str }"
+      },
+      {
+        "signature": "impl Func { pub fn from_name (_ : & str) -> Option < Self > }"
+      },
+      {
+        "signature": "impl UnaryOp { pub fn as_str (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum BinaryOp"
+      },
+      {
+        "signature": "pub enum Expr"
+      },
+      {
+        "signature": "pub enum Func"
+      },
+      {
+        "signature": "pub enum UnaryOp"
+      },
+      {
+        "signature": "pub fn is_universal_constant (_ : & str) -> bool"
+      }
+    ],
+    "math_commons:src/ast/glsl.rs": [
+      {
+        "signature": "impl Expr { pub fn to_glsl_complex (& self) -> Result < String , GlslError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_glsl_complex_with_vars (& self , _ : & [& str]) -> Result < String , GlslError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_glsl_scalar (& self) -> Result < String , GlslError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_glsl_scalar_with_vars (& self , _ : & [& str]) -> Result < String , GlslError > }"
+      },
+      {
+        "signature": "pub enum GlslError"
+      },
+      {
+        "signature": "pub fn format_glsl_float (_ : f64) -> Result < String , GlslError >"
+      },
+      {
+        "signature": "pub use super :: glsl_helpers :: GLSL_COMPLEX_HELPERS"
+      },
+      {
+        "signature": "pub use super :: glsl_helpers :: GLSL_SCALAR_HELPERS"
+      }
+    ],
+    "math_commons:src/ast/latex.rs": [
+      {
+        "signature": "impl Expr { pub fn to_latex (& self) -> String }"
+      },
+      {
+        "signature": "impl Expr { pub fn try_to_latex (& self) -> Result < String , EvalError > }"
+      }
+    ],
+    "math_commons:src/ast/lexer.rs": [
+      {
+        "signature": "impl LexError { pub fn input_too_long (_ : usize) -> Self }"
+      },
+      {
+        "signature": "impl LexError { pub fn token_limit_exceeded (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl LexError { pub fn user_message (& self) -> String }"
+      },
+      {
+        "signature": "impl Span { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub enum TokenKind"
+      },
+      {
+        "signature": "pub fn tokenize (_ : & str) -> Result < Vec < Token > , LexError >"
+      },
+      {
+        "signature": "pub struct LexError"
+      },
+      {
+        "signature": "pub struct Span"
+      },
+      {
+        "signature": "pub struct Token"
+      }
+    ],
+    "math_commons:src/ast/limits.rs": [
+      {
+        "signature": "pub const MAX_AST_NODES : usize"
+      },
+      {
+        "signature": "pub const MAX_CODEGEN_OUTPUT_BYTES : usize"
+      },
+      {
+        "signature": "pub const MAX_COMPILED_INSTRUCTIONS : usize"
+      },
+      {
+        "signature": "pub const MAX_EXPR_BYTES : usize"
+      },
+      {
+        "signature": "pub const MAX_EXPR_TOKENS : usize"
+      },
+      {
+        "signature": "pub const MAX_GLSL_OUTPUT_BYTES : usize"
+      },
+      {
+        "signature": "pub const MAX_LATEX_FALLBACK_NODES : usize"
+      },
+      {
+        "signature": "pub const MAX_LATEX_OUTPUT_BYTES : usize"
+      }
+    ],
+    "math_commons:src/ast/mod.rs": [
+      {
+        "signature": "pub use codegen :: format_latex_scalar"
+      },
+      {
+        "signature": "pub use codegen :: format_python_float"
+      },
+      {
+        "signature": "pub use codegen :: format_rust_f64"
+      },
+      {
+        "signature": "pub use compiled :: CompiledExpr"
+      },
+      {
+        "signature": "pub use compiled :: Instruction"
+      },
+      {
+        "signature": "pub use compute_shader :: ComputeKernelConfig"
+      },
+      {
+        "signature": "pub use compute_shader :: DEFAULT_COMPUTE_WORKGROUP_3D"
+      },
+      {
+        "signature": "pub use compute_shader :: emit_wgsl_3d_compute_kernel"
+      },
+      {
+        "signature": "pub use eval :: EvalError"
+      },
+      {
+        "signature": "pub use eval :: MAX_EVAL_DEPTH"
+      },
+      {
+        "signature": "pub use expr :: BinaryOp"
+      },
+      {
+        "signature": "pub use expr :: Expr"
+      },
+      {
+        "signature": "pub use expr :: Func"
+      },
+      {
+        "signature": "pub use expr :: UnaryOp"
+      },
+      {
+        "signature": "pub use expr :: is_universal_constant"
+      },
+      {
+        "signature": "pub use glsl :: GLSL_COMPLEX_HELPERS"
+      },
+      {
+        "signature": "pub use glsl :: GLSL_SCALAR_HELPERS"
+      },
+      {
+        "signature": "pub use glsl :: GlslError"
+      },
+      {
+        "signature": "pub use glsl :: format_glsl_float"
+      },
+      {
+        "signature": "pub use lexer :: LexError"
+      },
+      {
+        "signature": "pub use lexer :: Span"
+      },
+      {
+        "signature": "pub use lexer :: Token"
+      },
+      {
+        "signature": "pub use lexer :: TokenKind"
+      },
+      {
+        "signature": "pub use lexer :: tokenize"
+      },
+      {
+        "signature": "pub use limits :: MAX_AST_NODES"
+      },
+      {
+        "signature": "pub use limits :: MAX_CODEGEN_OUTPUT_BYTES"
+      },
+      {
+        "signature": "pub use limits :: MAX_COMPILED_INSTRUCTIONS"
+      },
+      {
+        "signature": "pub use limits :: MAX_EXPR_BYTES"
+      },
+      {
+        "signature": "pub use limits :: MAX_EXPR_TOKENS"
+      },
+      {
+        "signature": "pub use limits :: MAX_GLSL_OUTPUT_BYTES"
+      },
+      {
+        "signature": "pub use limits :: MAX_LATEX_FALLBACK_NODES"
+      },
+      {
+        "signature": "pub use limits :: MAX_LATEX_OUTPUT_BYTES"
+      },
+      {
+        "signature": "pub use num_complex :: Complex64"
+      },
+      {
+        "signature": "pub use parser :: MAX_PARSE_DEPTH"
+      },
+      {
+        "signature": "pub use parser :: ParseError"
+      },
+      {
+        "signature": "pub use parser :: parse"
+      },
+      {
+        "signature": "pub use parser :: parse_equation"
+      },
+      {
+        "signature": "pub use shader :: ShaderEmitError"
+      },
+      {
+        "signature": "pub use shader :: format_shader_f32"
+      },
+      {
+        "signature": "pub use shader_preludes :: ShaderTarget"
+      },
+      {
+        "signature": "pub use shader_preludes :: complex_prelude_for"
+      },
+      {
+        "signature": "pub use shader_preludes :: glsl_complex_prelude"
+      },
+      {
+        "signature": "pub use shader_preludes :: glsl_real_prelude"
+      },
+      {
+        "signature": "pub use shader_preludes :: real_prelude_for"
+      },
+      {
+        "signature": "pub use shader_preludes :: wgsl_complex_prelude"
+      },
+      {
+        "signature": "pub use shader_preludes :: wgsl_real_prelude"
+      }
+    ],
+    "math_commons:src/ast/parser.rs": [
+      {
+        "signature": "impl ParseError { pub fn user_message (& self) -> String }"
+      },
+      {
+        "signature": "impl ParseError { pub fn user_message_for_input (& self , _ : & str) -> String }"
+      },
+      {
+        "signature": "pub const MAX_PARSE_DEPTH : usize"
+      },
+      {
+        "signature": "pub enum ParseError"
+      },
+      {
+        "signature": "pub fn parse (_ : & str) -> Result < Expr , ParseError >"
+      },
+      {
+        "signature": "pub fn parse_equation (_ : & str) -> Result < (Option < String > , Expr) , ParseError >"
+      }
+    ],
+    "math_commons:src/ast/shader.rs": [
+      {
+        "signature": "impl Expr { pub fn to_glsl (& self) -> Result < String , ShaderEmitError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_shader (& self , _ : ShaderTarget) -> Result < String , ShaderEmitError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_shader_complex (& self , _ : ShaderTarget) -> Result < String , ShaderEmitError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_wgsl (& self) -> Result < String , ShaderEmitError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_wgsl_complex (& self) -> Result < String , ShaderEmitError > }"
+      },
+      {
+        "signature": "impl Expr { pub fn to_wgsl_with_vars (& self , _ : & [& str]) -> Result < String , ShaderEmitError > }"
+      },
+      {
+        "signature": "pub enum ShaderEmitError"
+      },
+      {
+        "signature": "pub fn format_shader_f32 (_ : f64) -> Result < String , ShaderEmitError >"
+      }
+    ],
+    "math_commons:src/ast/shader_preludes.rs": [
+      {
+        "signature": "pub const fn complex_prelude_for (_ : ShaderTarget) -> & 'static str"
+      },
+      {
+        "signature": "pub const fn glsl_complex_prelude () -> & 'static str"
+      },
+      {
+        "signature": "pub const fn glsl_real_prelude () -> & 'static str"
+      },
+      {
+        "signature": "pub const fn real_prelude_for (_ : ShaderTarget) -> & 'static str"
+      },
+      {
+        "signature": "pub const fn wgsl_complex_prelude () -> & 'static str"
+      },
+      {
+        "signature": "pub const fn wgsl_real_prelude () -> & 'static str"
+      },
+      {
+        "signature": "pub enum ShaderTarget"
+      }
+    ]
+  }
+}

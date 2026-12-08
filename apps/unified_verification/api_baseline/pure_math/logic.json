@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/pure_math/logic.rs": [
+      {
+        "signature": "pub fn exists < I , F > (_ : I , _ : F) -> bool where I : Iterator , F : Fn (I :: Item) -> bool ,"
+      },
+      {
+        "signature": "pub fn forall < I , F > (_ : I , _ : F) -> bool where I : Iterator , F : Fn (I :: Item) -> bool ,"
+      },
+      {
+        "signature": "pub fn negate_exists < I , F > (_ : I , _ : F) -> bool where I : Iterator + Clone , F : Fn (I :: Item) -> bool ,"
+      },
+      {
+        "signature": "pub fn negate_forall < I , F > (_ : I , _ : F) -> bool where I : Iterator + Clone , F : Fn (I :: Item) -> bool ,"
+      },
+      {
+        "signature": "pub fn verify_induction < F > (_ : usize , _ : F) -> bool where F : Fn (usize) -> bool ,"
+      }
+    ]
+  }
+}

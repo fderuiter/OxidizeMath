@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_spectral:src/correlation.rs": [
+      {
+        "signature": "pub fn cross_correlate_padded_len (_ : usize) -> Result < usize , SpectralError >"
+      },
+      {
+        "signature": "pub fn cross_correlate_workspace_bytes < T : RealField > (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn try_cross_correlate_real < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : & mut W ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_estimate_time_delay < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & [T] , _ : T , _ : bool , _ : & mut W ,) -> Result < T , SpectralError >"
+      }
+    ]
+  }
+}

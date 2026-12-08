@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_linalg:src/svd_bidiag.rs": [
+      {
+        "signature": "pub const fn svd_bidiagonal_workspace_len (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn svd_bidiagonal < T : Scalar > (_ : & [T] , _ : usize , _ : usize , _ : & mut [T] , _ : & mut [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_epidemiology:src/error.rs": [
+      {
+        "signature": "pub enum EpidemiologyError"
+      },
+      {
+        "signature": "pub use crate :: epidemiology :: networks :: NetworkModelError"
+      },
+      {
+        "signature": "pub use umbrella :: EpidemiologyDomainError"
+      }
+    ],
+    "domain_epidemiology:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum EpidemiologyDomainError"
+      }
+    ]
+  }
+}

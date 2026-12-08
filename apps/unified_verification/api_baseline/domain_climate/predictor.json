@@ -1,0 +1,31 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_climate:src/climate/predictor.rs": [
+      {
+        "signature": "impl Predictor { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl Predictor { pub fn new_from_layers (_ : [ConvLayer ; 5]) -> Self }"
+      },
+      {
+        "signature": "pub struct Predictor"
+      },
+      {
+        "signature": "pub trait PredictorModel"
+      },
+      {
+        "signature": "pub trait PredictorModel { fn forward < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S >) -> DMatrix < f32 > }"
+      },
+      {
+        "signature": "pub use crate :: climate :: workspace :: PredictorWorkspace"
+      },
+      {
+        "signature": "pub use predictor_tape :: PredictorTapeHandles"
+      },
+      {
+        "signature": "pub use predictor_tape :: record_predictor_on_tape"
+      }
+    ]
+  }
+}

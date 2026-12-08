@@ -1,0 +1,94 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_memory:src/arena.rs": [
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub const fn byte_capacity (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub const fn checkpoint (& self) -> ArenaCheckpoint }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub const fn remaining_bytes (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub const fn used_bytes (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub fn alloc_bits (& mut self , _ : usize) -> Result < BitSlice < '_ > , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub fn alloc_flags (& mut self , _ : usize) -> Result < FlagSlice < '_ > , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub fn alloc_slice < T : Pod + Zeroable > (& mut self , _ : usize) -> Result < & mut [T] , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub fn cursor (& mut self) -> ByteCursor < '_ > }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub fn empty () -> Self }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub fn from_pod_slice < T : Pod > (_ : & 'a mut [T]) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub fn into_cursor (self) -> ByteCursor < 'a > }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub fn new (_ : & 'a mut [u8]) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub fn reborrow (& mut self) -> ByteArena < '_ > }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub fn reset (& mut self) }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub fn rewind (& mut self , _ : ArenaCheckpoint) -> Result < () , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > ByteArena < 'a > { pub fn split_slice < T : Pod + Zeroable > (& mut self , _ : usize ,) -> Result < (& mut [T] , ByteArena < '_ >) , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > ByteCursor < 'a > { pub const fn remaining_bytes (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > ByteCursor < 'a > { pub fn alloc_bits (& mut self , _ : usize) -> Result < BitSlice < 'a > , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > ByteCursor < 'a > { pub fn alloc_flags (& mut self , _ : usize) -> Result < FlagSlice < 'a > , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > ByteCursor < 'a > { pub fn alloc_slice < T : Pod + Zeroable > (& mut self , _ : usize ,) -> Result < & 'a mut [T] , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > ByteCursor < 'a > { pub fn into_arena (self) -> ByteArena < 'a > }"
+      },
+      {
+        "signature": "impl < 'a > ByteCursor < 'a > { pub fn into_bytes (self) -> & 'a mut [u8] }"
+      },
+      {
+        "signature": "impl < 'a > ByteCursor < 'a > { pub fn new (_ : & 'a mut [u8]) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > ByteCursor < 'a > { pub fn reborrow (& mut self) -> ByteArena < '_ > }"
+      },
+      {
+        "signature": "impl ArenaCheckpoint { pub const fn byte_offset (self) -> usize }"
+      },
+      {
+        "signature": "pub const fn padded_slice_bytes < T > (_ : usize) -> Option < usize >"
+      },
+      {
+        "signature": "pub struct ArenaCheckpoint"
+      },
+      {
+        "signature": "pub struct ByteArena < 'a >"
+      },
+      {
+        "signature": "pub struct ByteCursor < 'a >"
+      }
+    ]
+  }
+}

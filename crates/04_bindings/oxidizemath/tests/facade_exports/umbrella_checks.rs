@@ -399,4 +399,11 @@ pub fn verify_prelude_error_reexports() {
     )>();
     verify_prelude_pure_math_leaves();
     verify_prelude_domain_leaves();
+    let _foundation_and_glob_exports = core::mem::size_of::<(
+        oxidizemath::math_rng::OxidizeRng,
+        oxidizemath::math_diagnostics::Severity,
+        oxidizemath::math_commons::error::MathError,
+        oxidizemath::pure_math::analysis::FastCvKalman,
+        oxidizemath::applied::algorithms::kalman::FastCvKalman,
+    )>();
 }

@@ -1,0 +1,28 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_spectral:src/shift.rs": [
+      {
+        "signature": "pub const fn fftshift_index (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub const fn ifftshift_index (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub const fn signed_mode_index (_ : usize , _ : usize) -> isize"
+      },
+      {
+        "signature": "pub fn try_fftshift_1d < T : Copy > (_ : & [T] , _ : & mut [T]) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_fftshift_2d < T : Copy > (_ : & [T] , _ : & mut [T] , _ : usize , _ : usize ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_ifftshift_1d < T : Copy > (_ : & [T] , _ : & mut [T]) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_ifftshift_2d < T : Copy > (_ : & [T] , _ : & mut [T] , _ : usize , _ : usize ,) -> Result < () , SpectralError >"
+      }
+    ]
+  }
+}

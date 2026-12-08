@@ -1,0 +1,60 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_opt:src/ilqr.rs": [
+      {
+        "signature": "pub const fn ilqr_workspace_len (_ : usize , _ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn solve_ilqr < M : ControlModel , C : StageCost > (_ : & M , _ : & C , _ : & IlqrConfig , _ : & [f64] , _ : Option < & [f64] > , _ : Option < & [f64] > , _ : & mut [f64] , _ : & mut [f64] , _ : & mut ScalarWorkspace < '_ , f64 > ,) -> Result < IlqrStats , OptError >"
+      },
+      {
+        "signature": "pub struct IlqrConfig"
+      },
+      {
+        "signature": "pub struct IlqrStats"
+      },
+      {
+        "signature": "pub use cost :: ControlModel"
+      },
+      {
+        "signature": "pub use cost :: QuadraticBoxCost"
+      },
+      {
+        "signature": "pub use cost :: StageCost"
+      }
+    ],
+    "engine_opt:src/ilqr/cost.rs": [
+      {
+        "signature": "pub struct QuadraticBoxCost < 'a >"
+      },
+      {
+        "signature": "pub trait ControlModel"
+      },
+      {
+        "signature": "pub trait ControlModel { fn control_dim (& self) -> usize }"
+      },
+      {
+        "signature": "pub trait ControlModel { fn state_dim (& self) -> usize }"
+      },
+      {
+        "signature": "pub trait ControlModel { fn step_and_linearize (& self , _ : usize , _ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , OptError > }"
+      },
+      {
+        "signature": "pub trait StageCost"
+      },
+      {
+        "signature": "pub trait StageCost { fn stage_cost (& self , _ : usize , _ : & [f64] , _ : & [f64]) -> f64 }"
+      },
+      {
+        "signature": "pub trait StageCost { fn stage_derivatives (& self , _ : usize , _ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) }"
+      },
+      {
+        "signature": "pub trait StageCost { fn terminal_cost (& self , _ : & [f64]) -> f64 }"
+      },
+      {
+        "signature": "pub trait StageCost { fn terminal_derivatives (& self , _ : & [f64] , _ : & mut [f64] , _ : & mut [f64]) }"
+      }
+    ]
+  }
+}

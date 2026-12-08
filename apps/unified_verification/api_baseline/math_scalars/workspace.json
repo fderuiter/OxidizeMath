@@ -1,0 +1,91 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_scalars:src/workspace.rs": [
+      {
+        "signature": "impl < 'a , T : RealField > ScalarWorkspace < 'a , T > { pub fn try_split (& mut self , _ : usize ,) -> Result < (& mut [T] , ScalarWorkspace < '_ , T >) , ScalarError > }"
+      },
+      {
+        "signature": "impl < 'a , T : RealField > ScalarWorkspace < 'a , T > { pub fn zero_fill (& mut self) }"
+      },
+      {
+        "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub const fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub const fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+      },
+      {
+        "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn as_slice (& self) -> & [T] }"
+      },
+      {
+        "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn empty () -> Self }"
+      },
+      {
+        "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn new (_ : & 'a mut [T]) -> Self }"
+      },
+      {
+        "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn reborrow_scalars (& mut self) -> ScalarWorkspace < '_ , T > }"
+      },
+      {
+        "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn take_slice (& mut self , _ : usize) -> & 'a mut [T] }"
+      },
+      {
+        "signature": "impl < 'a , T > ScalarWorkspace < 'a , T > { pub fn try_take_slice (& mut self , _ : usize) -> Result < & 'a mut [T] , ScalarError > }"
+      },
+      {
+        "signature": "impl < T : RealField > StepSize < T > { pub const fn value (& self) -> T }"
+      },
+      {
+        "signature": "impl < T : RealField > StepSize < T > { pub fn try_new (_ : T) -> Result < Self , ScalarError > }"
+      },
+      {
+        "signature": "impl < T : RealField > StepSize < T > { pub fn try_new_checked (_ : T) -> Option < Self > }"
+      },
+      {
+        "signature": "pub const fn flatten_2d_index (_ : usize , _ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub const fn flatten_3d_index (_ : usize , _ : usize , _ : usize , _ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct Dimension"
+      },
+      {
+        "signature": "pub struct GridIndex"
+      },
+      {
+        "signature": "pub struct ScalarWorkspace < 'a , T >"
+      },
+      {
+        "signature": "pub struct StepSize < T = f64 >"
+      },
+      {
+        "signature": "pub use math_memory :: AlignedBytes"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaCheckpoint"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaError"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaLayout"
+      },
+      {
+        "signature": "pub use math_memory :: ByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: ByteCursor"
+      },
+      {
+        "signature": "pub use math_memory :: OwnedByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: SolverWorkspace"
+      }
+    ]
+  }
+}

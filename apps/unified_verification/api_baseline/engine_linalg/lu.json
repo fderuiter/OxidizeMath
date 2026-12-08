@@ -1,0 +1,31 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_linalg:src/lu.rs": [
+      {
+        "signature": "pub const fn lu_inverse_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub const fn lu_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn lu_determinant < T : Scalar > (_ : & [T] , _ : usize , _ : i32) -> Result < T , LinalgError >"
+      },
+      {
+        "signature": "pub fn lu_factor_in_place < T : Scalar > (_ : & mut [T] , _ : usize , _ : & mut [usize] , _ : T ,) -> Result < i32 , LinalgError >"
+      },
+      {
+        "signature": "pub fn lu_inverse < T : Scalar > (_ : & [T] , _ : & mut [T] , _ : usize , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub fn lu_solve < T : Scalar > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : usize , _ : & mut [usize] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub fn lu_solve_factored < T : Scalar > (_ : & [T] , _ : usize , _ : & [usize] , _ : & [T] , _ : & mut [T] ,) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub fn lu_solve_transpose_factored < T : Scalar > (_ : & [T] , _ : usize , _ : & [usize] , _ : & [T] , _ : & mut [T] , _ : & mut [T] ,) -> Result < () , LinalgError >"
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_commons:src/lib.rs": [
+      {
+        "signature": "pub use math_scalars :: advance_sample2d_plateau"
+      }
+    ]
+  }
+}

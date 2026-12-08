@@ -1,0 +1,144 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_biology:src/biology/reaction_diffusion/mod.rs": [
+      {
+        "signature": "pub enum ReactionDiffusionError"
+      },
+      {
+        "signature": "pub use model :: ReactionDiffusionModel"
+      },
+      {
+        "signature": "pub use model :: ReactionDiffusionSystem"
+      },
+      {
+        "signature": "pub use model :: ReactionDiffusionSystemBuilder"
+      },
+      {
+        "signature": "pub use models :: HillSubstrateReaction"
+      },
+      {
+        "signature": "pub use state :: ChemicalState"
+      },
+      {
+        "signature": "pub use traits :: DiffusionModel"
+      },
+      {
+        "signature": "pub use traits :: ReactionModel"
+      },
+      {
+        "signature": "pub use traits :: STACK_REACTION_SPECIES_CAP"
+      }
+    ],
+    "domain_biology:src/biology/reaction_diffusion/model.rs": [
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > > ReactionDiffusionSystem < R , D , S > { pub const fn time (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > > ReactionDiffusionSystem < R , D , S > { pub fn diffusion (& self) -> & D }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > > ReactionDiffusionSystem < R , D , S > { pub fn reaction (& self) -> & R }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > > ReactionDiffusionSystem < R , D , S > { pub fn set_time (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > > ReactionDiffusionSystem < R , D , S > { pub fn step (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > > ReactionDiffusionSystemBuilder < R , D , S > { pub fn build_with_solver (self ,) -> Result < ReactionDiffusionSystem < R , D , S > , ReactionDiffusionError > }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > > ReactionDiffusionSystemBuilder < R , D , S > { pub fn diffusion (self , _ : D) -> Self }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > > ReactionDiffusionSystemBuilder < R , D , S > { pub fn diffusion_coeffs (self , _ : Vec < f64 >) -> Self }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > > ReactionDiffusionSystemBuilder < R , D , S > { pub fn grid_size (self , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > > ReactionDiffusionSystemBuilder < R , D , S > { pub fn num_species (self , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > > ReactionDiffusionSystemBuilder < R , D , S > { pub fn reaction (self , _ : R) -> Self }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > > ReactionDiffusionSystemBuilder < R , D , S > { pub fn solver < NewS : Solver < ChemicalState > > (self , _ : NewS ,) -> ReactionDiffusionSystemBuilder < R , D , NewS > }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel > ReactionDiffusionSystem < R , D , Euler < ChemicalState > > { pub fn builder () -> ReactionDiffusionSystemBuilder < R , D , Euler < ChemicalState > > }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel > ReactionDiffusionSystemBuilder < R , D , Euler < ChemicalState > > { pub fn build (self ,) -> Result < ReactionDiffusionSystem < R , D , Euler < ChemicalState > > , ReactionDiffusionError > }"
+      },
+      {
+        "signature": "impl < R : ReactionModel , D : DiffusionModel > ReactionDiffusionSystemBuilder < R , D , Euler < ChemicalState > > { pub fn new () -> Self }"
+      },
+      {
+        "signature": "pub struct ReactionDiffusionModel < R , D >"
+      },
+      {
+        "signature": "pub struct ReactionDiffusionSystem < R : ReactionModel , D : DiffusionModel , S : Solver < ChemicalState > = Euler < ChemicalState > , >"
+      },
+      {
+        "signature": "pub struct ReactionDiffusionSystemBuilder < R , D , S >"
+      }
+    ],
+    "domain_biology:src/biology/reaction_diffusion/models.rs": [
+      {
+        "signature": "impl HillSubstrateReaction { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , KineticsError > }"
+      },
+      {
+        "signature": "impl HillSubstrateReaction { pub fn turnover_flux (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub struct HillSubstrateReaction"
+      }
+    ],
+    "domain_biology:src/biology/reaction_diffusion/state.rs": [
+      {
+        "signature": "impl ChemicalState { pub fn grid_size (& self) -> usize }"
+      },
+      {
+        "signature": "impl ChemicalState { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl ChemicalState { pub fn num_species (& self) -> usize }"
+      },
+      {
+        "signature": "impl ChemicalState { pub fn species (& self , _ : usize) -> & [f64] }"
+      },
+      {
+        "signature": "impl ChemicalState { pub fn species_mut (& mut self , _ : usize) -> & mut [f64] }"
+      },
+      {
+        "signature": "impl ChemicalState { pub fn try_new (_ : usize , _ : usize ,) -> Result < Self , super :: ReactionDiffusionError > }"
+      },
+      {
+        "signature": "pub struct ChemicalState"
+      }
+    ],
+    "domain_biology:src/biology/reaction_diffusion/traits.rs": [
+      {
+        "signature": "pub const STACK_REACTION_SPECIES_CAP : usize"
+      },
+      {
+        "signature": "pub trait DiffusionModel"
+      },
+      {
+        "signature": "pub trait DiffusionModel { fn apply (& self , _ : & ChemicalState , _ : & mut ChemicalState , _ : & [f64]) }"
+      },
+      {
+        "signature": "pub trait ReactionModel"
+      },
+      {
+        "signature": "pub trait ReactionModel { fn add_reaction_batch (& self , _ : & ChemicalState , _ : & mut ChemicalState) }"
+      },
+      {
+        "signature": "pub trait ReactionModel { fn reaction (& self , _ : & [f64] , _ : & mut [f64]) }"
+      }
+    ]
+  }
+}

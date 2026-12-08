@@ -1,0 +1,61 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidize_wasm:src/linalg.rs": [
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn determinant (& mut self , _ : & [f64] , _ : usize) -> Result < f64 , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn matrix_ptr (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn matrix_slice_mut (& mut self , _ : usize) -> & mut [f64] }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn max_dim (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn rhs_ptr (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn rhs_slice_mut (& mut self , _ : usize) -> & mut [f64] }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn singular_values_jacobi (& mut self , _ : & [f64] , _ : usize , _ : usize , _ : & mut [f64] ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn solution_ptr (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn solution_slice (& self , _ : usize) -> & [f64] }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn solve_cg_csr (& mut self , _ : usize , _ : & [usize] , _ : & [usize] , _ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : f64 , _ : usize ,) -> Result < f64 , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn solve_cholesky (& mut self , _ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : usize ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn solve_lu (& mut self , _ : & [f64] , _ : & [f64] , _ : & mut [f64] , _ : usize ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn solve_lu_in_place (& mut self , _ : usize) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn solve_qr_least_squares (& mut self , _ : & [f64] , _ : usize , _ : usize , _ : & [f64] , _ : & mut [f64] ,) -> Result < usize , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn solve_tikhonov (& mut self , _ : & [f64] , _ : usize , _ : usize , _ : & [f64] , _ : f64 , _ : & mut [f64] ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmLinalgWorkspace { pub fn try_new (_ : usize) -> Result < Self , WasmSdkError > }"
+      },
+      {
+        "signature": "pub const MAX_LINALG_DIM : usize"
+      },
+      {
+        "signature": "pub struct WasmLinalgWorkspace"
+      }
+    ]
+  }
+}

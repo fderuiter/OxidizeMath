@@ -1,0 +1,64 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidize_wasm:src/lib.rs": [
+      {
+        "signature": "pub fn sdk_version () -> String"
+      },
+      {
+        "signature": "pub fn wasm_linear_memory () -> JsValue"
+      },
+      {
+        "signature": "pub use ast_eval :: WasmAstKernel"
+      },
+      {
+        "signature": "pub use diffeq :: MAX_SDE_DIM"
+      },
+      {
+        "signature": "pub use diffeq :: WasmOdeWorkspace"
+      },
+      {
+        "signature": "pub use diffeq :: WasmSdeWorkspace"
+      },
+      {
+        "signature": "pub use error :: DiagnosticField"
+      },
+      {
+        "signature": "pub use error :: WasmSdkError"
+      },
+      {
+        "signature": "pub use error :: WasmSdkResult"
+      },
+      {
+        "signature": "pub use linalg :: MAX_LINALG_DIM"
+      },
+      {
+        "signature": "pub use linalg :: WasmLinalgWorkspace"
+      },
+      {
+        "signature": "pub use memory :: MAX_WASM_F32_BUFFER_LEN"
+      },
+      {
+        "signature": "pub use memory :: MAX_WASM_F64_BUFFER_LEN"
+      },
+      {
+        "signature": "pub use memory :: WasmF32Buffer"
+      },
+      {
+        "signature": "pub use memory :: WasmF64Buffer"
+      },
+      {
+        "signature": "pub use pde :: MAX_PDE_CELLS"
+      },
+      {
+        "signature": "pub use pde :: WasmPdeWorkspace"
+      },
+      {
+        "signature": "pub use spectral :: MAX_SPECTRAL_SAMPLES"
+      },
+      {
+        "signature": "pub use spectral :: WasmSpectralWorkspace"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1820 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/pure_math/analysis/complex/continuation.rs": [
+      {
+        "signature": "pub fn schwarz_reflect < F > (_ : F , _ : Complex64) -> Complex64 where F : Fn (Complex64) -> Complex64 ,"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/complex/integration.rs": [
+      {
+        "signature": "pub fn cauchy_derivative < F > (_ : F , _ : Complex64 , _ : usize , _ : Complex64 , _ : f64 , _ : usize ,) -> Complex64 where F : Fn (Complex64) -> Complex64 ,"
+      },
+      {
+        "signature": "pub fn cauchy_integral_value < F > (_ : F , _ : Complex64 , _ : Complex64 , _ : f64 , _ : usize ,) -> Complex64 where F : Fn (Complex64) -> Complex64 ,"
+      },
+      {
+        "signature": "pub fn path_integrate < F , G , DG > (_ : F , _ : G , _ : DG , _ : f64 , _ : f64 , _ : usize ,) -> Complex64 where F : Fn (Complex64) -> Complex64 , G : Fn (f64) -> Complex64 , DG : Fn (f64) -> Complex64 ,"
+      },
+      {
+        "signature": "pub fn residue_simple_limit < F > (_ : F , _ : Complex64 , _ : f64) -> Complex64 where F : Fn (Complex64) -> Complex64 ,"
+      },
+      {
+        "signature": "pub fn residue_via_integral < F > (_ : F , _ : Complex64 , _ : f64 , _ : usize) -> Complex64 where F : Fn (Complex64) -> Complex64 ,"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/complex/mapping.rs": [
+      {
+        "signature": "impl SchwarzChristoffel { pub fn derivative (& self , _ : Complex64) -> Complex64 }"
+      },
+      {
+        "signature": "impl SchwarzChristoffel { pub fn new (_ : Vec < f64 > , _ : Vec < f64 > , _ : Complex64 , _ : Complex64) -> Self }"
+      },
+      {
+        "signature": "impl SchwarzChristoffel { pub fn transform (& self , _ : Complex64 , _ : Complex64 , _ : usize) -> Complex64 }"
+      },
+      {
+        "signature": "impl SchwarzChristoffel { pub fn try_new (_ : Vec < f64 > , _ : Vec < f64 > , _ : Complex64 , _ : Complex64 ,) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "pub fn area_magnification < F > (_ : F , _ : Complex64) -> f64 where F : Fn (Complex64) -> Complex64 ,"
+      },
+      {
+        "signature": "pub fn conformal_scale_factor < F > (_ : F , _ : Complex64) -> f64 where F : Fn (Complex64) -> Complex64 ,"
+      },
+      {
+        "signature": "pub struct SchwarzChristoffel"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/complex/surfaces.rs": [
+      {
+        "signature": "impl NthRootSurface { pub fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "impl NthRootSurface { pub fn try_new (_ : usize) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "pub struct LogSurface"
+      },
+      {
+        "signature": "pub struct NthRootSurface"
+      },
+      {
+        "signature": "pub trait RiemannSurface"
+      },
+      {
+        "signature": "pub trait RiemannSurface { fn evaluate (& self , _ : Complex64 , _ : isize) -> Complex64 }"
+      },
+      {
+        "signature": "pub trait RiemannSurface { fn next_sheet (& self , _ : isize , _ : isize) -> isize }"
+      },
+      {
+        "signature": "pub trait RiemannSurface { fn num_sheets (& self) -> Option < usize > }"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/evolution.rs": [
+      {
+        "signature": "pub enum EvolutionError"
+      },
+      {
+        "signature": "pub struct SystemEvolver < Sys , Sol >"
+      },
+      {
+        "signature": "pub trait DoubleBufferedEvolutionEngine < State : DoubleBufferedState , AuxState > : EvolutionEngine < State , AuxState >"
+      },
+      {
+        "signature": "pub trait DoubleBufferedEvolutionEngine < State : DoubleBufferedState , AuxState > { fn step_buffered < R : RngCore + ? Sized > (& mut self , _ : & mut State , _ : & mut AuxState , _ : & mut R , _ : f64 ,) -> Result < () , EvolutionError > }"
+      },
+      {
+        "signature": "pub trait DoubleBufferedState"
+      },
+      {
+        "signature": "pub trait DoubleBufferedState { fn swap_buffers (& mut self) }"
+      },
+      {
+        "signature": "pub trait EvolutionEngine < State , AuxState >"
+      },
+      {
+        "signature": "pub trait EvolutionEngine < State , AuxState > { fn evolve < R : RngCore + ? Sized , const ITERS : usize > (& mut self , _ : & mut State , _ : & mut AuxState , _ : & mut R , _ : f64 ,) -> Result < () , EvolutionError > }"
+      },
+      {
+        "signature": "pub trait EvolutionEngine < State , AuxState > { fn step < R : RngCore + ? Sized > (& mut self , _ : & mut State , _ : & mut AuxState , _ : & mut R , _ : f64 ,) -> Result < () , EvolutionError > }"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/evolutionary/mod.rs": [
+      {
+        "signature": "pub use replicator :: ReplicatorDynamics"
+      },
+      {
+        "signature": "pub use strategies :: MatrixPayoff"
+      },
+      {
+        "signature": "pub use traits :: FitnessStrategy"
+      },
+      {
+        "signature": "pub use traits :: GameTheoryError"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/evolutionary/replicator.rs": [
+      {
+        "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn derivative (& self , _ : & DVector < f64 >) -> DVector < f64 > }"
+      },
+      {
+        "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn new_with_fitness (_ : S) -> Self }"
+      },
+      {
+        "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn simulate (& self , _ : DVector < f64 > , _ : f64 , _ : f64 ,) -> Vec < (f64 , DVector < f64 >) > }"
+      },
+      {
+        "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn simulate_with_strategy < Solve > (& self , _ : DVector < f64 > , _ : f64 , _ : f64 , _ : & mut Solve ,) -> Vec < (f64 , DVector < f64 >) > where Solve : Solver < DVector < f64 > > , }"
+      },
+      {
+        "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn try_simulate (& self , _ : DVector < f64 > , _ : f64 , _ : f64 ,) -> Result < Vec < (f64 , DVector < f64 >) > , GameTheoryError > }"
+      },
+      {
+        "signature": "impl < S : FitnessStrategy > ReplicatorDynamics < S > { pub fn try_simulate_with_strategy < Solve > (& self , _ : DVector < f64 > , _ : f64 , _ : f64 , _ : & mut Solve ,) -> Result < Vec < (f64 , DVector < f64 >) > , GameTheoryError > where Solve : Solver < DVector < f64 > > , }"
+      },
+      {
+        "signature": "impl ReplicatorDynamics < MatrixPayoff > { pub fn new (_ : DMatrix < f64 >) -> Result < Self , GameTheoryError > }"
+      },
+      {
+        "signature": "impl ReplicatorDynamics < MatrixPayoff > { pub fn payoff_matrix (& self) -> & DMatrix < f64 > }"
+      },
+      {
+        "signature": "pub fn checked_step_count (_ : f64 , _ : f64) -> Result < usize , GameTheoryError >"
+      },
+      {
+        "signature": "pub struct ReplicatorDynamics < S : FitnessStrategy = MatrixPayoff >"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/evolutionary/strategies.rs": [
+      {
+        "signature": "impl MatrixPayoff { pub fn new (_ : DMatrix < f64 >) -> Result < Self , GameTheoryError > }"
+      },
+      {
+        "signature": "impl MatrixPayoff { pub fn payoff_matrix (& self) -> & DMatrix < f64 > }"
+      },
+      {
+        "signature": "pub struct MatrixPayoff"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/evolutionary/traits.rs": [
+      {
+        "signature": "pub enum GameTheoryError"
+      },
+      {
+        "signature": "pub trait FitnessStrategy"
+      },
+      {
+        "signature": "pub trait FitnessStrategy { fn fitness (& self , _ : & DVector < f64 > , _ : & mut DVector < f64 >) }"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/integration.rs": [
+      {
+        "signature": "impl MultivariateIntegrator { pub fn dimension (& self) -> usize }"
+      },
+      {
+        "signature": "impl MultivariateIntegrator { pub fn integrate < F > (& mut self , _ : & [f64] , _ : & [f64] , _ : F ,) -> Result < IntegrationResult , MonteCarloError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl MultivariateIntegrator { pub fn integrate_unit_cube < F > (& mut self , _ : F) -> Result < IntegrationResult , MonteCarloError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl MultivariateIntegrator { pub fn n_samples (& self) -> usize }"
+      },
+      {
+        "signature": "impl MultivariateIntegrator { pub fn new_halton (_ : usize , _ : usize) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "impl MultivariateIntegrator { pub fn new_latin_hypercube (_ : usize , _ : usize ,) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "impl MultivariateIntegrator { pub fn new_monte_carlo (_ : usize , _ : usize) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "impl MultivariateIntegrator { pub fn new_niederreiter (_ : usize , _ : usize) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "impl MultivariateIntegrator { pub fn new_sobol (_ : usize , _ : usize) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "impl MultivariateIntegrator { pub fn with_rule (_ : MultivariateRule , _ : usize , _ : usize ,) -> Result < Self , MonteCarloError > }"
+      },
+      {
+        "signature": "impl MultivariateIntegrator { pub fn with_seed (self , _ : u64) -> Self }"
+      },
+      {
+        "signature": "impl Trapezoidal { pub fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub enum MultivariateRule"
+      },
+      {
+        "signature": "pub struct ClenshawCurtis"
+      },
+      {
+        "signature": "pub struct GaussKronrod"
+      },
+      {
+        "signature": "pub struct IntegrationResult"
+      },
+      {
+        "signature": "pub struct MultivariateIntegrator"
+      },
+      {
+        "signature": "pub struct Trapezoidal"
+      },
+      {
+        "signature": "pub trait Integrator : Send + Sync"
+      },
+      {
+        "signature": "pub trait Integrator { fn integrate < F > (& self , _ : F , _ : f64 , _ : f64 , _ : f64) -> IntegrationResult where F : Fn (f64) -> f64 }"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/mod.rs": [
+      {
+        "signature": "pub use evolution :: EvolutionError"
+      },
+      {
+        "signature": "pub use evolutionary :: FitnessStrategy"
+      },
+      {
+        "signature": "pub use evolutionary :: GameTheoryError"
+      },
+      {
+        "signature": "pub use evolutionary :: MatrixPayoff"
+      },
+      {
+        "signature": "pub use evolutionary :: ReplicatorDynamics"
+      },
+      {
+        "signature": "pub use optimization :: OptimizationError"
+      },
+      {
+        "signature": "pub use roots :: AnalysisError"
+      },
+      {
+        "signature": "pub use stochastic :: StochasticError"
+      },
+      {
+        "signature": "pub use transforms :: TransformError"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/momentum_dynamics.rs": [
+      {
+        "signature": "impl HamiltonianLeapfrog2D { pub fn new (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl HamiltonianLeapfrog2D { pub fn step_with_kinetic < G , K > (& self , _ : & mut PhasePoint2D , _ : & mut G , _ : & mut K , _ : f64 ,) -> Result < () , EvolutionError > where G : FnMut (Vector2 < f64 >) -> Vector2 < f64 > , K : FnMut (f64) -> f64 , }"
+      },
+      {
+        "signature": "impl LangevinBaoab2D { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl LangevinBaoab2D { pub fn step_with_kinetic < R , G , K > (& self , _ : & mut PhasePoint2D , _ : & mut G , _ : & mut K , _ : & mut R , _ : f64 ,) -> Result < () , EvolutionError > where R : RngCore + ? Sized , G : FnMut (Vector2 < f64 >) -> Vector2 < f64 > , K : FnMut (f64) -> f64 , }"
+      },
+      {
+        "signature": "impl PhasePoint2D { pub fn at_rest (_ : Vector2 < f64 >) -> Self }"
+      },
+      {
+        "signature": "impl PhasePoint2D { pub fn from_velocity (_ : Vector2 < f64 > , _ : Vector2 < f64 > , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl PhasePoint2D { pub fn is_finite (& self) -> bool }"
+      },
+      {
+        "signature": "impl PhasePoint2D { pub fn kinetic_energy (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl PhasePoint2D { pub fn new (_ : Vector2 < f64 > , _ : Vector2 < f64 >) -> Self }"
+      },
+      {
+        "signature": "impl PhasePoint2D { pub fn reflect_bounds (& mut self , _ : Vector2 < f64 > , _ : Vector2 < f64 > , _ : f64) }"
+      },
+      {
+        "signature": "pub const MAX_DAMPING : f64"
+      },
+      {
+        "signature": "pub const MAX_DT : f64"
+      },
+      {
+        "signature": "pub const MAX_MASS : f64"
+      },
+      {
+        "signature": "pub const MAX_TEMPERATURE : f64"
+      },
+      {
+        "signature": "pub const MIN_DAMPING : f64"
+      },
+      {
+        "signature": "pub const MIN_DT : f64"
+      },
+      {
+        "signature": "pub const MIN_MASS : f64"
+      },
+      {
+        "signature": "pub const MIN_TEMPERATURE : f64"
+      },
+      {
+        "signature": "pub fn clamp_damping (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn clamp_dt (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn clamp_mass (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn clamp_temperature (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct HamiltonianLeapfrog2D"
+      },
+      {
+        "signature": "pub struct LangevinBaoab2D"
+      },
+      {
+        "signature": "pub struct PhasePoint2D"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/ode/implicit_midpoint.rs": [
+      {
+        "signature": "impl < State : Clone > ImplicitMidpoint < State > { pub const DEFAULT_MAX_ITERS : usize }"
+      },
+      {
+        "signature": "impl < State : Clone > ImplicitMidpoint < State > { pub const MAX_ALLOWED_ITERS : usize }"
+      },
+      {
+        "signature": "impl < State : Clone > ImplicitMidpoint < State > { pub const fn max_iters (& self) -> usize }"
+      },
+      {
+        "signature": "impl < State : Clone > ImplicitMidpoint < State > { pub fn new (_ : & State) -> Self }"
+      },
+      {
+        "signature": "impl < State : Clone > ImplicitMidpoint < State > { pub fn with_max_iters (_ : & State , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < const N : usize > ImplicitMidpoint < ArrayState < N > > { pub fn try_step_array < S > (& mut self , _ : & S , _ : f64 , _ : & mut ArrayState < N > , _ : f64 ,) -> bool where S : OdeSystem < ArrayState < N > > + ? Sized , }"
+      },
+      {
+        "signature": "pub const MAX_FIXED_POINT_ITERS : usize"
+      },
+      {
+        "signature": "pub struct ImplicitMidpoint < State >"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/ode/mod.rs": [
+      {
+        "signature": "impl IntegrationMethod { pub const ALL : [Self ; 5] }"
+      },
+      {
+        "signature": "impl IntegrationMethod { pub const fn is_symplectic (& self) -> bool }"
+      },
+      {
+        "signature": "impl IntegrationMethod { pub fn name (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum IntegrationMethod"
+      },
+      {
+        "signature": "pub use implicit_midpoint :: ImplicitMidpoint"
+      },
+      {
+        "signature": "pub use implicit_midpoint :: MAX_FIXED_POINT_ITERS"
+      },
+      {
+        "signature": "pub use model :: OdeModel"
+      },
+      {
+        "signature": "pub use solvers :: Euler"
+      },
+      {
+        "signature": "pub use solvers :: Heun"
+      },
+      {
+        "signature": "pub use solvers :: RungeKutta4"
+      },
+      {
+        "signature": "pub use state :: ArrayState"
+      },
+      {
+        "signature": "pub use state :: VecState"
+      },
+      {
+        "signature": "pub use stepper :: TimeStepper"
+      },
+      {
+        "signature": "pub use symplectic :: GaussLegendre4"
+      },
+      {
+        "signature": "pub use symplectic :: StormerVerlet"
+      },
+      {
+        "signature": "pub use symplectic :: SymplecticMethod"
+      },
+      {
+        "signature": "pub use symplectic :: Yoshida4"
+      },
+      {
+        "signature": "pub use traits :: HamiltonianSystem"
+      },
+      {
+        "signature": "pub use traits :: OdeSystem"
+      },
+      {
+        "signature": "pub use traits :: SeparableHamiltonian"
+      },
+      {
+        "signature": "pub use traits :: Solver"
+      },
+      {
+        "signature": "pub use traits :: SolverExt"
+      },
+      {
+        "signature": "pub use traits :: VectorOperations"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/ode/model.rs": [
+      {
+        "signature": "impl < State , Dynamics , S > OdeModel < State , Dynamics , S > { pub const fn time (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < State , Dynamics , S > OdeModel < State , Dynamics , S > { pub fn new (_ : State , _ : Dynamics , _ : S) -> Self }"
+      },
+      {
+        "signature": "impl < State , Dynamics , S > OdeModel < State , Dynamics , S > { pub fn set_time (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "pub struct OdeModel < State , Dynamics , S >"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/ode/solvers.rs": [
+      {
+        "signature": "impl < State : Clone > Euler < State > { pub fn new (_ : & State) -> Self }"
+      },
+      {
+        "signature": "impl < State : Clone > Heun < State > { pub fn new (_ : & State) -> Self }"
+      },
+      {
+        "signature": "impl < State : Clone > RungeKutta4 < State > { pub fn new (_ : & State) -> Self }"
+      },
+      {
+        "signature": "pub struct Euler < State >"
+      },
+      {
+        "signature": "pub struct Heun < State >"
+      },
+      {
+        "signature": "pub struct RungeKutta4 < State >"
+      },
+      {
+        "signature": "pub use super :: symplectic :: GaussLegendre4"
+      },
+      {
+        "signature": "pub use super :: symplectic :: ImplicitMidpoint"
+      },
+      {
+        "signature": "pub use super :: symplectic :: MAX_FIXED_POINT_ITERS"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/ode/state.rs": [
+      {
+        "signature": "impl < const N : usize > ArrayState < N > { pub fn is_finite (& self) -> bool }"
+      },
+      {
+        "signature": "impl < const N : usize > ArrayState < N > { pub fn max_abs_diff (& self , _ : & Self) -> f64 }"
+      },
+      {
+        "signature": "impl < const N : usize > ArrayState < N > { pub fn zeros () -> Self }"
+      },
+      {
+        "signature": "pub struct ArrayState < const N : usize >"
+      },
+      {
+        "signature": "pub struct VecState"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/ode/stepper.rs": [
+      {
+        "signature": "pub trait TimeStepper < State : VectorOperations > : OdeSystem < State >"
+      },
+      {
+        "signature": "pub trait TimeStepper < State : VectorOperations > { fn advance_time (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "pub trait TimeStepper < State : VectorOperations > { fn current_time (& self) -> f64 }"
+      },
+      {
+        "signature": "pub trait TimeStepper < State : VectorOperations > { fn get_state (& self) -> & State }"
+      },
+      {
+        "signature": "pub trait TimeStepper < State : VectorOperations > { fn get_state_mut (& mut self) -> & mut State }"
+      },
+      {
+        "signature": "pub trait TimeStepper < State : VectorOperations > { fn step (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "pub trait TimeStepper < State : VectorOperations > { fn step_with < S : Solver < State > > (& mut self , _ : & mut S , _ : f64) }"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/ode/symplectic.rs": [
+      {
+        "signature": "impl < Coord : Clone > StormerVerlet < Coord > { pub fn new (_ : & Coord) -> Self }"
+      },
+      {
+        "signature": "impl < Coord : Clone > Yoshida4 < Coord > { pub fn new (_ : & Coord) -> Self }"
+      },
+      {
+        "signature": "impl < Coord : VectorOperations > StormerVerlet < Coord > { pub fn step_qp < State , S > (& mut self , _ : & S , _ : & mut Coord , _ : & mut Coord , _ : f64) where State : VectorOperations , S : SeparableHamiltonian < State , Coord = Coord > + ? Sized , }"
+      },
+      {
+        "signature": "impl < Coord : VectorOperations > StormerVerlet < Coord > { pub fn step_separable < State , S > (& mut self , _ : & S , _ : & mut State , _ : f64) where State : VectorOperations , S : SeparableHamiltonian < State , Coord = Coord > + ? Sized , }"
+      },
+      {
+        "signature": "impl < Coord : VectorOperations > Yoshida4 < Coord > { pub fn step_qp < State , S > (& mut self , _ : & S , _ : & mut Coord , _ : & mut Coord , _ : f64) where State : VectorOperations , S : SeparableHamiltonian < State , Coord = Coord > + ? Sized , }"
+      },
+      {
+        "signature": "impl < Coord : VectorOperations > Yoshida4 < Coord > { pub fn step_separable < State , S > (& mut self , _ : & S , _ : & mut State , _ : f64) where State : VectorOperations , S : SeparableHamiltonian < State , Coord = Coord > + ? Sized , }"
+      },
+      {
+        "signature": "impl < State : Clone > GaussLegendre4 < State > { pub const DEFAULT_MAX_ITERS : usize }"
+      },
+      {
+        "signature": "impl < State : Clone > GaussLegendre4 < State > { pub const DEFAULT_SUBSTEPS : usize }"
+      },
+      {
+        "signature": "impl < State : Clone > GaussLegendre4 < State > { pub const MAX_ALLOWED_ITERS : usize }"
+      },
+      {
+        "signature": "impl < State : Clone > GaussLegendre4 < State > { pub const MAX_ALLOWED_SUBSTEPS : usize }"
+      },
+      {
+        "signature": "impl < State : Clone > GaussLegendre4 < State > { pub const fn max_iters (& self) -> usize }"
+      },
+      {
+        "signature": "impl < State : Clone > GaussLegendre4 < State > { pub fn new (_ : & State) -> Self }"
+      },
+      {
+        "signature": "impl < State : Clone > GaussLegendre4 < State > { pub fn with_config (_ : & State , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < State : Clone > GaussLegendre4 < State > { pub fn with_max_iters (_ : & State , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < const N : usize > GaussLegendre4 < ArrayState < N > > { pub fn try_step_array < S > (& mut self , _ : & S , _ : f64 , _ : & mut ArrayState < N > , _ : f64 ,) -> bool where S : OdeSystem < ArrayState < N > > + ? Sized , }"
+      },
+      {
+        "signature": "impl SymplecticMethod { pub const ALL : [Self ; 4] }"
+      },
+      {
+        "signature": "impl SymplecticMethod { pub fn name (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum SymplecticMethod"
+      },
+      {
+        "signature": "pub struct GaussLegendre4 < State >"
+      },
+      {
+        "signature": "pub struct StormerVerlet < Coord >"
+      },
+      {
+        "signature": "pub struct Yoshida4 < Coord >"
+      },
+      {
+        "signature": "pub use super :: implicit_midpoint :: ImplicitMidpoint"
+      },
+      {
+        "signature": "pub use super :: implicit_midpoint :: MAX_FIXED_POINT_ITERS"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/ode/traits.rs": [
+      {
+        "signature": "pub trait HamiltonianSystem < State : VectorOperations > : OdeSystem < State >"
+      },
+      {
+        "signature": "pub trait HamiltonianSystem < State : VectorOperations > { fn hamiltonian (& self , _ : & State) -> f64 }"
+      },
+      {
+        "signature": "pub trait HamiltonianSystem < State : VectorOperations > { fn relative_energy_error (& self , _ : & State , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait OdeSystem < State : VectorOperations >"
+      },
+      {
+        "signature": "pub trait OdeSystem < State : VectorOperations > { fn derivative (& self , _ : f64 , _ : & State) -> State }"
+      },
+      {
+        "signature": "pub trait OdeSystem < State : VectorOperations > { fn derivative_in_place (& self , _ : f64 , _ : & State , _ : & mut State) }"
+      },
+      {
+        "signature": "pub trait SeparableHamiltonian < State : VectorOperations > : HamiltonianSystem < State >"
+      },
+      {
+        "signature": "pub trait SeparableHamiltonian < State : VectorOperations > { fn grad_kinetic_in_place (& self , _ : & Self :: Coord , _ : & mut Self :: Coord) }"
+      },
+      {
+        "signature": "pub trait SeparableHamiltonian < State : VectorOperations > { fn join_canonical (& self , _ : & Self :: Coord , _ : & Self :: Coord , _ : & mut State) }"
+      },
+      {
+        "signature": "pub trait SeparableHamiltonian < State : VectorOperations > { fn kinetic_energy (& self , _ : & Self :: Coord) -> f64 }"
+      },
+      {
+        "signature": "pub trait SeparableHamiltonian < State : VectorOperations > { fn neg_grad_potential_in_place (& self , _ : & Self :: Coord , _ : & mut Self :: Coord) }"
+      },
+      {
+        "signature": "pub trait SeparableHamiltonian < State : VectorOperations > { fn potential_energy (& self , _ : & Self :: Coord) -> f64 }"
+      },
+      {
+        "signature": "pub trait SeparableHamiltonian < State : VectorOperations > { fn split_canonical (& self , _ : & State , _ : & mut Self :: Coord , _ : & mut Self :: Coord) }"
+      },
+      {
+        "signature": "pub trait SeparableHamiltonian < State : VectorOperations > { type Coord : VectorOperations }"
+      },
+      {
+        "signature": "pub trait Solver < State : VectorOperations >"
+      },
+      {
+        "signature": "pub trait Solver < State : VectorOperations > { fn step < S > (& mut self , _ : & S , _ : f64 , _ : & mut State , _ : f64) where S : OdeSystem < State > + ? Sized }"
+      },
+      {
+        "signature": "pub trait SolverExt < State : VectorOperations > : Solver < State >"
+      },
+      {
+        "signature": "pub trait SolverExt < State : VectorOperations > { fn solve < S > (& mut self , _ : & S , _ : f64 , _ : & State , _ : f64) -> State where S : OdeSystem < State > + ? Sized }"
+      },
+      {
+        "signature": "pub trait VectorOperations : Sized + Clone + Add < Output = Self > + Mul < f64 , Output = Self > + AddAssign + MulAssign < f64 >"
+      },
+      {
+        "signature": "pub trait VectorOperations { fn as_f64_slice (& self) -> Option < & [f64] > }"
+      },
+      {
+        "signature": "pub trait VectorOperations { fn as_f64_slice_mut (& mut self) -> Option < & mut [f64] > }"
+      },
+      {
+        "signature": "pub trait VectorOperations { fn copy_from (& mut self , _ : & Self) }"
+      },
+      {
+        "signature": "pub trait VectorOperations { fn copy_from_scaled (& mut self , _ : & Self , _ : & Self , _ : f64) }"
+      },
+      {
+        "signature": "pub trait VectorOperations { fn scale_add (& mut self , _ : & Self , _ : f64) }"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/optimization.rs": [
+      {
+        "signature": "pub enum OptimizationError"
+      },
+      {
+        "signature": "pub use constrained :: AugmentedLagrangianConfig"
+      },
+      {
+        "signature": "pub use constrained :: AugmentedLagrangianSolution"
+      },
+      {
+        "signature": "pub use constrained :: AugmentedLagrangianSolver"
+      },
+      {
+        "signature": "pub use constrained :: AugmentedLagrangianStats"
+      },
+      {
+        "signature": "pub use constrained :: AugmentedLagrangianWorkspace"
+      },
+      {
+        "signature": "pub use constrained :: BoxBounds"
+      },
+      {
+        "signature": "pub use constrained :: ConstrainedSolution"
+      },
+      {
+        "signature": "pub use constrained :: ConstrainedStats"
+      },
+      {
+        "signature": "pub use constrained :: LbfgsBConfig"
+      },
+      {
+        "signature": "pub use constrained :: LbfgsBSolver"
+      },
+      {
+        "signature": "pub use constrained :: LbfgsBWorkspace"
+      },
+      {
+        "signature": "pub use constrained :: ProjectedGradientConfig"
+      },
+      {
+        "signature": "pub use constrained :: ProjectedGradientSolver"
+      },
+      {
+        "signature": "pub use constrained :: ProjectedGradientWorkspace"
+      },
+      {
+        "signature": "pub use constrained :: project_box_in_place"
+      },
+      {
+        "signature": "pub use constrained :: project_box_slice"
+      },
+      {
+        "signature": "pub use direct_search :: NelderMeadConfig"
+      },
+      {
+        "signature": "pub use direct_search :: NelderMeadSolution"
+      },
+      {
+        "signature": "pub use direct_search :: NelderMeadSolver"
+      },
+      {
+        "signature": "pub use direct_search :: NelderMeadStats"
+      },
+      {
+        "signature": "pub use direct_search :: NelderMeadWorkspace"
+      },
+      {
+        "signature": "pub use first_order :: Adam"
+      },
+      {
+        "signature": "pub use first_order :: AdamState"
+      },
+      {
+        "signature": "pub use first_order :: AdamState2D"
+      },
+      {
+        "signature": "pub use first_order :: ModelOptimizer"
+      },
+      {
+        "signature": "pub use first_order :: Optimizer"
+      },
+      {
+        "signature": "pub use first_order :: ParamType"
+      },
+      {
+        "signature": "pub use first_order :: SGD"
+      },
+      {
+        "signature": "pub use first_order :: Trainable"
+      },
+      {
+        "signature": "pub use lp :: LinearProgram"
+      },
+      {
+        "signature": "pub use lp :: LpConstraintSense"
+      },
+      {
+        "signature": "pub use lp :: LpPivotStep"
+      },
+      {
+        "signature": "pub use lp :: LpSolution"
+      },
+      {
+        "signature": "pub use lp :: LpStats"
+      },
+      {
+        "signature": "pub use lp :: LpStatus"
+      },
+      {
+        "signature": "pub use lp :: SimplexConfig"
+      },
+      {
+        "signature": "pub use lp :: SimplexSolver"
+      },
+      {
+        "signature": "pub use lp :: SimplexWorkspace"
+      },
+      {
+        "signature": "pub use pareto :: ParetoPoint"
+      },
+      {
+        "signature": "pub use pareto :: ParetoWorkspace"
+      },
+      {
+        "signature": "pub use pareto :: dominates"
+      },
+      {
+        "signature": "pub use pareto :: extract_pareto_frontier"
+      },
+      {
+        "signature": "pub use pareto :: extract_pareto_frontier_indices_into"
+      },
+      {
+        "signature": "pub use pareto :: sweep_epsilon_constraint_2d"
+      },
+      {
+        "signature": "pub use pareto :: sweep_weighted_sum"
+      },
+      {
+        "signature": "pub use proximal :: L1RegularizedLeastSquares"
+      },
+      {
+        "signature": "pub use proximal :: ProximalConfig"
+      },
+      {
+        "signature": "pub use proximal :: ProximalSolution"
+      },
+      {
+        "signature": "pub use proximal :: ProximalStats"
+      },
+      {
+        "signature": "pub use proximal :: ProximalWorkspace"
+      },
+      {
+        "signature": "pub use proximal :: soft_threshold"
+      },
+      {
+        "signature": "pub use qp :: QpConfig"
+      },
+      {
+        "signature": "pub use qp :: QpSolution"
+      },
+      {
+        "signature": "pub use qp :: QpStats"
+      },
+      {
+        "signature": "pub use qp :: QpStatus"
+      },
+      {
+        "signature": "pub use qp :: QpWorkspace"
+      },
+      {
+        "signature": "pub use qp :: QuadraticProgram"
+      },
+      {
+        "signature": "pub use super :: roots :: BrentMinimizer"
+      },
+      {
+        "signature": "pub use super :: roots :: MinimizationResult1D"
+      },
+      {
+        "signature": "pub use super :: roots :: Minimizer1D"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/optimization/constrained.rs": [
+      {
+        "signature": "impl BoxBounds { pub fn dim (& self) -> usize }"
+      },
+      {
+        "signature": "impl BoxBounds { pub fn new (_ : DVector < f64 > , _ : DVector < f64 >) -> Result < Self , OptimizationError > }"
+      },
+      {
+        "signature": "impl BoxBounds { pub fn unbounded (_ : usize) -> Result < Self , OptimizationError > }"
+      },
+      {
+        "signature": "impl BoxBounds { pub fn uniform (_ : usize , _ : f64 , _ : f64) -> Result < Self , OptimizationError > }"
+      },
+      {
+        "signature": "impl ProjectedGradientSolver { pub const fn new (_ : ProjectedGradientConfig) -> Self }"
+      },
+      {
+        "signature": "impl ProjectedGradientSolver { pub fn solve < F > (& self , _ : F , _ : & DVector < f64 > , _ : & BoxBounds ,) -> Result < ConstrainedSolution , OptimizationError > where F : FnMut (& [f64] , & mut [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl ProjectedGradientSolver { pub fn solve_with_workspace < F > (& self , _ : F , _ : & DVector < f64 > , _ : & BoxBounds , _ : & mut ProjectedGradientWorkspace , _ : & mut DVector < f64 > ,) -> Result < ConstrainedStats , OptimizationError > where F : FnMut (& [f64] , & mut [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl ProjectedGradientWorkspace { pub fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub fn project_box_in_place (_ : & mut [f64] , _ : & [f64] , _ : & [f64] ,) -> Result < () , OptimizationError >"
+      },
+      {
+        "signature": "pub fn project_box_slice (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : & mut [f64] ,) -> Result < () , OptimizationError >"
+      },
+      {
+        "signature": "pub struct BoxBounds"
+      },
+      {
+        "signature": "pub struct ConstrainedSolution"
+      },
+      {
+        "signature": "pub struct ConstrainedStats"
+      },
+      {
+        "signature": "pub struct ProjectedGradientConfig"
+      },
+      {
+        "signature": "pub struct ProjectedGradientSolver"
+      },
+      {
+        "signature": "pub struct ProjectedGradientWorkspace"
+      },
+      {
+        "signature": "pub use aug_lagrangian :: AugmentedLagrangianConfig"
+      },
+      {
+        "signature": "pub use aug_lagrangian :: AugmentedLagrangianSolution"
+      },
+      {
+        "signature": "pub use aug_lagrangian :: AugmentedLagrangianSolver"
+      },
+      {
+        "signature": "pub use aug_lagrangian :: AugmentedLagrangianStats"
+      },
+      {
+        "signature": "pub use aug_lagrangian :: AugmentedLagrangianWorkspace"
+      },
+      {
+        "signature": "pub use lbfgsb :: LbfgsBConfig"
+      },
+      {
+        "signature": "pub use lbfgsb :: LbfgsBSolver"
+      },
+      {
+        "signature": "pub use lbfgsb :: LbfgsBWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/optimization/direct_search.rs": [
+      {
+        "signature": "impl NelderMeadSolver { pub const fn new (_ : NelderMeadConfig) -> Self }"
+      },
+      {
+        "signature": "impl NelderMeadSolver { pub fn solve < F > (& self , _ : F , _ : & DVector < f64 >) -> Result < NelderMeadSolution , OptimizationError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl NelderMeadSolver { pub fn solve_with_workspace < F > (& self , _ : F , _ : & DVector < f64 > , _ : & mut NelderMeadWorkspace , _ : & mut DVector < f64 > ,) -> Result < NelderMeadStats , OptimizationError > where F : FnMut (& [f64]) -> f64 , }"
+      },
+      {
+        "signature": "impl NelderMeadWorkspace { pub fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct NelderMeadConfig"
+      },
+      {
+        "signature": "pub struct NelderMeadSolution"
+      },
+      {
+        "signature": "pub struct NelderMeadSolver"
+      },
+      {
+        "signature": "pub struct NelderMeadStats"
+      },
+      {
+        "signature": "pub struct NelderMeadWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/optimization/first_order.rs": [
+      {
+        "signature": "impl < T : RealField + Copy , Key > Adam < T , Key > where Key : Eq + std :: hash :: Hash + Clone , { pub fn get_state (& mut self , _ : Key , _ : (usize , usize)) -> & mut AdamState < T > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy , Key > Adam < T , Key > where Key : Eq + std :: hash :: Hash + Clone , { pub fn new (_ : T) -> Result < Self , OptimizationError > }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy > AdamState2D < T > { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl < T : RealField + Copy > SGD < T > { pub fn new (_ : T) -> Self }"
+      },
+      {
+        "signature": "pub enum ParamType"
+      },
+      {
+        "signature": "pub struct Adam < T , Key > where Key : Eq + std :: hash :: Hash ,"
+      },
+      {
+        "signature": "pub struct AdamState < T >"
+      },
+      {
+        "signature": "pub struct AdamState2D < T >"
+      },
+      {
+        "signature": "pub struct SGD < T >"
+      },
+      {
+        "signature": "pub trait ModelOptimizer < T : RealField + Copy > : Optimizer < T , (usize , ParamType) >"
+      },
+      {
+        "signature": "pub trait Optimizer < T : RealField + Copy , Key = u64 >"
+      },
+      {
+        "signature": "pub trait Optimizer < T : RealField + Copy , Key = u64 > { fn update_matrix (& mut self , _ : Key , _ : & mut DMatrix < T > , _ : & DMatrix < T > ,) -> Result < () , OptimizationError > }"
+      },
+      {
+        "signature": "pub trait Optimizer < T : RealField + Copy , Key = u64 > { fn update_vector (& mut self , _ : Key , _ : & mut DVector < T > , _ : & DVector < T > ,) -> Result < () , OptimizationError > }"
+      },
+      {
+        "signature": "pub trait Trainable < T : nalgebra :: RealField + Copy = f64 >"
+      },
+      {
+        "signature": "pub trait Trainable < T : nalgebra :: RealField + Copy = f64 > { fn backward_update (& mut self , _ : & nalgebra :: DVector < T > , _ : & nalgebra :: DVector < T > , _ : & mut dyn ModelOptimizer < T > ,) -> Result < () , OptimizationError > }"
+      },
+      {
+        "signature": "pub trait Trainable < T : nalgebra :: RealField + Copy = f64 > { fn forward (& self , _ : & nalgebra :: DVector < T >) -> nalgebra :: DVector < T > }"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/optimization/lp.rs": [
+      {
+        "signature": "impl LinearProgram { pub fn new (_ : DVector < f64 > , _ : DMatrix < f64 > , _ : DVector < f64 > , _ : Vec < LpConstraintSense > ,) -> Result < Self , OptimizationError > }"
+      },
+      {
+        "signature": "impl LinearProgram { pub fn standard_le (_ : DVector < f64 > , _ : DMatrix < f64 > , _ : DVector < f64 > ,) -> Result < Self , OptimizationError > }"
+      },
+      {
+        "signature": "impl SimplexSolver { pub const fn new (_ : SimplexConfig) -> Self }"
+      },
+      {
+        "signature": "impl SimplexSolver { pub fn solve (& self , _ : & LinearProgram) -> Result < LpSolution , OptimizationError > }"
+      },
+      {
+        "signature": "impl SimplexSolver { pub fn solve_with_workspace (& self , _ : & LinearProgram , _ : & mut SimplexWorkspace , _ : & mut DVector < f64 > , _ : & mut DVector < f64 > ,) -> Result < LpStats , OptimizationError > }"
+      },
+      {
+        "signature": "impl SimplexWorkspace { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl SimplexWorkspace { pub fn pivot_history (& self) -> & [LpPivotStep] }"
+      },
+      {
+        "signature": "pub enum LpConstraintSense"
+      },
+      {
+        "signature": "pub enum LpStatus"
+      },
+      {
+        "signature": "pub struct LinearProgram"
+      },
+      {
+        "signature": "pub struct LpPivotStep"
+      },
+      {
+        "signature": "pub struct LpSolution"
+      },
+      {
+        "signature": "pub struct LpStats"
+      },
+      {
+        "signature": "pub struct SimplexConfig"
+      },
+      {
+        "signature": "pub struct SimplexSolver"
+      },
+      {
+        "signature": "pub struct SimplexWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/optimization/pareto.rs": [
+      {
+        "signature": "impl ParetoWorkspace { pub fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub fn dominates (_ : & [f64] , _ : & [f64] , _ : f64) -> bool"
+      },
+      {
+        "signature": "pub fn extract_pareto_frontier (_ : & [ParetoPoint] , _ : f64 ,) -> Result < Vec < ParetoPoint > , OptimizationError >"
+      },
+      {
+        "signature": "pub fn extract_pareto_frontier_indices_into (_ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : & mut ParetoWorkspace , _ : & mut [usize] ,) -> Result < usize , OptimizationError >"
+      },
+      {
+        "signature": "pub fn sweep_epsilon_constraint_2d < E > (_ : E , _ : & DVector < f64 > , _ : & BoxBounds , _ : & [f64] , _ : f64 ,) -> Result < Vec < ParetoPoint > , OptimizationError > where E : FnMut (& [f64] , & mut [f64 ; 2] , & mut DMatrix < f64 >) ,"
+      },
+      {
+        "signature": "pub fn sweep_weighted_sum < E > (_ : E , _ : & DVector < f64 > , _ : & BoxBounds , _ : & [Vec < f64 >] , _ : f64 ,) -> Result < Vec < ParetoPoint > , OptimizationError > where E : FnMut (& [f64] , & mut [f64] , & mut DMatrix < f64 >) ,"
+      },
+      {
+        "signature": "pub struct ParetoPoint"
+      },
+      {
+        "signature": "pub struct ParetoWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/optimization/proximal.rs": [
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub const fn lambda (& self) -> f64 }"
+      },
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub fn cost (& mut self , _ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 >) -> f64 }"
+      },
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub fn new (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub fn solve_fista (& self , _ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 > , _ : & ProximalConfig ,) -> Result < ProximalSolution , OptimizationError > }"
+      },
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub fn solve_fista_with_workspace (& self , _ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 > , _ : & ProximalConfig , _ : & mut ProximalWorkspace , _ : & mut DVector < f64 > ,) -> Result < ProximalStats , OptimizationError > }"
+      },
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub fn solve_ista (& self , _ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 > , _ : & ProximalConfig ,) -> Result < ProximalSolution , OptimizationError > }"
+      },
+      {
+        "signature": "impl L1RegularizedLeastSquares { pub fn solve_ista_with_workspace (& self , _ : & DMatrix < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 > , _ : & ProximalConfig , _ : & mut ProximalWorkspace , _ : & mut DVector < f64 > ,) -> Result < ProximalStats , OptimizationError > }"
+      },
+      {
+        "signature": "impl ProximalWorkspace { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub fn soft_threshold (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct L1RegularizedLeastSquares"
+      },
+      {
+        "signature": "pub struct ProximalConfig"
+      },
+      {
+        "signature": "pub struct ProximalSolution"
+      },
+      {
+        "signature": "pub struct ProximalStats"
+      },
+      {
+        "signature": "pub struct ProximalWorkspace"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/optimization/qp.rs": [
+      {
+        "signature": "impl QpWorkspace { pub fn active_inequalities (& self) -> & [usize] }"
+      },
+      {
+        "signature": "impl QpWorkspace { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl QuadraticProgram { pub fn inequality_constrained (_ : DMatrix < f64 > , _ : DVector < f64 > , _ : DMatrix < f64 > , _ : DVector < f64 > ,) -> Result < Self , OptimizationError > }"
+      },
+      {
+        "signature": "impl QuadraticProgram { pub fn new (_ : DMatrix < f64 > , _ : DVector < f64 > , _ : DMatrix < f64 > , _ : DVector < f64 > , _ : DMatrix < f64 > , _ : DVector < f64 > ,) -> Result < Self , OptimizationError > }"
+      },
+      {
+        "signature": "impl QuadraticProgram { pub fn solve (& self , _ : & QpConfig) -> Result < QpSolution , OptimizationError > }"
+      },
+      {
+        "signature": "impl QuadraticProgram { pub fn solve_with_workspace (& self , _ : & DVector < f64 > , _ : & QpConfig , _ : & mut QpWorkspace , _ : & mut DVector < f64 > , _ : & mut DVector < f64 > , _ : & mut DVector < f64 > ,) -> Result < QpStats , OptimizationError > }"
+      },
+      {
+        "signature": "pub enum QpStatus"
+      },
+      {
+        "signature": "pub struct QpConfig"
+      },
+      {
+        "signature": "pub struct QpSolution"
+      },
+      {
+        "signature": "pub struct QpStats"
+      },
+      {
+        "signature": "pub struct QpWorkspace"
+      },
+      {
+        "signature": "pub struct QuadraticProgram"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/greens.rs": [
+      {
+        "signature": "impl < I : Integrator > GreenFunctionSolver1D < I > { pub fn solve_at < G , F > (& self , _ : f64 , _ : (f64 , f64) , _ : G , _ : F) -> f64 where G : Fn (f64 , f64) -> f64 , F : Fn (f64) -> f64 , }"
+      },
+      {
+        "signature": "impl < I : Integrator > GreenFunctionSolver1D < I > { pub fn with_integrator (_ : I) -> Self }"
+      },
+      {
+        "signature": "impl GreenFunctionSolver1D < ClenshawCurtis > { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl MethodOfImages { pub fn half_space_greens_function (_ : [f64 ; 3] , _ : [f64 ; 3]) -> f64 }"
+      },
+      {
+        "signature": "pub struct GreenFunctionSolver1D < I : Integrator >"
+      },
+      {
+        "signature": "pub struct MethodOfImages"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/heat.rs": [
+      {
+        "signature": "impl HeatEquation1D { pub fn new (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl HeatEquation1D { pub fn separated_mode (& self , _ : f64 , _ : (f64 , f64) , _ : f64 , _ : f64 ,) -> f64 }"
+      },
+      {
+        "signature": "impl HeatRodSolution { pub fn evaluate (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub struct HeatEquation1D"
+      },
+      {
+        "signature": "pub struct HeatRodSolution"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/laplace.rs": [
+      {
+        "signature": "impl LaplaceEquation2D { pub fn poisson_source (_ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl LaplaceEquation2D { pub fn separated_mode_cartesian (_ : f64 , _ : (f64 , f64) , _ : (f64 , f64) , _ : f64 , _ : f64 ,) -> f64 }"
+      },
+      {
+        "signature": "impl RectangularLaplaceSolver { pub fn evaluate (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub struct LaplaceEquation2D"
+      },
+      {
+        "signature": "pub struct RectangularLaplaceSolver"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/mod.rs": [
+      {
+        "signature": "impl SecondOrderLinearPde2D { pub fn classify (& self) -> PdeClassification }"
+      },
+      {
+        "signature": "pub enum PdeClassification"
+      },
+      {
+        "signature": "pub struct DirichletBoundary"
+      },
+      {
+        "signature": "pub struct NeumannBoundary"
+      },
+      {
+        "signature": "pub struct SecondOrderLinearPde2D"
+      },
+      {
+        "signature": "pub trait BoundaryCondition"
+      },
+      {
+        "signature": "pub trait BoundaryCondition { fn evaluate_boundary (& self , _ : f64 , _ : f64) -> f64 }"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/tridiagonal.rs": [
+      {
+        "signature": "pub fn apply_tridiagonal (_ : & [Complex < f64 >] , _ : & [Complex < f64 >] , _ : & [Complex < f64 >] , _ : & [Complex < f64 >] , _ : & mut [Complex < f64 >] ,) -> bool"
+      },
+      {
+        "signature": "pub fn factor_tridiagonal (_ : & [Complex < f64 >] , _ : & [Complex < f64 >] , _ : & [Complex < f64 >] , _ : & mut [Complex < f64 >] , _ : & mut [Complex < f64 >] ,) -> bool"
+      },
+      {
+        "signature": "pub fn solve_tridiagonal_factored (_ : & [Complex < f64 >] , _ : & [Complex < f64 >] , _ : & [Complex < f64 >] , _ : & [Complex < f64 >] , _ : & mut [Complex < f64 >] , _ : & mut [Complex < f64 >] ,) -> bool"
+      },
+      {
+        "signature": "pub fn solve_tridiagonal_factored_in_place (_ : & [Complex < f64 >] , _ : & [Complex < f64 >] , _ : & [Complex < f64 >] , _ : & mut [Complex < f64 >] , _ : & mut [Complex < f64 >] ,) -> bool"
+      },
+      {
+        "signature": "pub fn solve_tridiagonal_in_place (_ : & [Complex < f64 >] , _ : & [Complex < f64 >] , _ : & [Complex < f64 >] , _ : & mut [Complex < f64 >] , _ : & mut [Complex < f64 >] , _ : & mut [Complex < f64 >] , _ : & mut [Complex < f64 >] ,) -> bool"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/wave.rs": [
+      {
+        "signature": "impl StringWaveSolution { pub fn evaluate (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl WaveEquation1D { pub fn dalembert_solution < F , G > (& self , _ : F , _ : G , _ : f64 , _ : f64) -> f64 where F : Fn (f64) -> f64 , G : Fn (f64) -> f64 , }"
+      },
+      {
+        "signature": "impl WaveEquation1D { pub fn new (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl WaveEquation1D { pub fn separated_mode (& self , _ : f64 , _ : (f64 , f64 , f64 , f64) , _ : f64 , _ : f64 ,) -> f64 }"
+      },
+      {
+        "signature": "pub struct StringWaveSolution"
+      },
+      {
+        "signature": "pub struct WaveEquation1D"
+      },
+      {
+        "signature": "pub use super :: wave_fdtd :: WaveField2D"
+      },
+      {
+        "signature": "pub use super :: wave_fdtd :: WaveFieldConfig2D"
+      },
+      {
+        "signature": "pub use super :: wave_fdtd :: WaveSource2D"
+      },
+      {
+        "signature": "pub use super :: wave_fdtd :: WaveSourceKind"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/wave_2d.rs": [
+      {
+        "signature": "impl Wave2DSolver { pub fn clear_wave_state (& mut self) }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn displacement (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn dx (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn dy (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn effective_courant (& self , _ : & Wave2DParams , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn energy_field (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn height (& self) -> usize }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn modal_field (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn new (_ : usize , _ : usize , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn new_unit_square (_ : usize) -> Self }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn reset_all (& mut self) }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn reset_detector (& mut self) }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn safe_substep_plan (& self , _ : & Wave2DParams , _ : f64) -> (usize , f64) }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn set_stationary_displacement (& mut self , _ : & [f64]) }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn step (& mut self , _ : & Wave2DParams , _ : f64) -> usize }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn step_driven (& mut self , _ : & Wave2DParams , _ : & DriverConfig2D , _ : f64 , _ : Option < usize > ,) -> usize }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn time (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn try_new (_ : usize , _ : usize , _ : f64 , _ : f64) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn try_new_unit_square (_ : usize) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn try_safe_substep_plan (& self , _ : & Wave2DParams , _ : f64 ,) -> Result < (usize , f64) , MathError > }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn try_set_stationary_displacement (& mut self , _ : & [f64]) -> Result < () , MathError > }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn try_step_driven (& mut self , _ : & Wave2DParams , _ : & DriverConfig2D , _ : f64 , _ : Option < usize > ,) -> Result < usize , MathError > }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn width (& self) -> usize }"
+      },
+      {
+        "signature": "pub struct Wave2DSolver"
+      },
+      {
+        "signature": "pub use config :: BoundaryMode2D"
+      },
+      {
+        "signature": "pub use config :: DriverConfig2D"
+      },
+      {
+        "signature": "pub use config :: MAX_BIHARMONIC_NUMBER"
+      },
+      {
+        "signature": "pub use config :: MAX_COURANT_NUMBER"
+      },
+      {
+        "signature": "pub use config :: MAX_VERLET_SUBSTEPS"
+      },
+      {
+        "signature": "pub use config :: Wave2DMedium"
+      },
+      {
+        "signature": "pub use config :: Wave2DParams"
+      },
+      {
+        "signature": "pub use config :: analytic_clamped_square_omega"
+      },
+      {
+        "signature": "pub use config :: young_double_slit_fringe_spacing"
+      },
+      {
+        "signature": "pub use eigenmodes :: BESSEL_JN_ZEROS"
+      },
+      {
+        "signature": "pub use eigenmodes :: Eigenmode2D"
+      },
+      {
+        "signature": "pub use eigenmodes :: PinConstraint2D"
+      },
+      {
+        "signature": "pub use eigenmodes :: PlateEigenmodeKind"
+      },
+      {
+        "signature": "pub use eigenmodes :: bessel_jn"
+      },
+      {
+        "signature": "pub use eigenmodes :: bessel_jn_zero"
+      },
+      {
+        "signature": "pub use eigenmodes :: circular_drumhead_eigenfrequency_hz"
+      },
+      {
+        "signature": "pub use eigenmodes :: evaluate_eigenmode_amplitude"
+      },
+      {
+        "signature": "pub use eigenmodes :: lorentzian_modal_response"
+      },
+      {
+        "signature": "pub use eigenmodes :: populate_eigenmodes"
+      },
+      {
+        "signature": "pub use eigenmodes :: snap_to_mode_antinode"
+      },
+      {
+        "signature": "pub use eigenmodes :: square_plate_eigenfrequency_hz"
+      },
+      {
+        "signature": "pub use masks :: apply_biconvex_lens"
+      },
+      {
+        "signature": "pub use masks :: apply_circular_drumhead_mask"
+      },
+      {
+        "signature": "pub use masks :: apply_multi_slit_barrier"
+      },
+      {
+        "signature": "pub use masks :: apply_point_clamp"
+      },
+      {
+        "signature": "pub use masks :: apply_sponge_layer"
+      },
+      {
+        "signature": "pub use particles_and_contours :: ChladniSandSystem"
+      },
+      {
+        "signature": "pub use particles_and_contours :: MarchingSquares2D"
+      },
+      {
+        "signature": "pub use probes :: WaveProbeSample"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/wave_2d/config.rs": [
+      {
+        "signature": "pub const MAX_BIHARMONIC_NUMBER : f64"
+      },
+      {
+        "signature": "pub const MAX_COURANT_NUMBER : f64"
+      },
+      {
+        "signature": "pub const MAX_VERLET_SUBSTEPS : usize"
+      },
+      {
+        "signature": "pub enum BoundaryMode2D"
+      },
+      {
+        "signature": "pub enum Wave2DMedium"
+      },
+      {
+        "signature": "pub fn analytic_clamped_square_omega (_ : usize , _ : usize , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn try_analytic_clamped_square_omega (_ : usize , _ : usize , _ : f64 , _ : f64 ,) -> core :: result :: Result < f64 , math_commons :: error :: MathError >"
+      },
+      {
+        "signature": "pub fn try_young_double_slit_fringe_spacing (_ : f64 , _ : f64 , _ : f64 ,) -> core :: result :: Result < f64 , math_commons :: error :: MathError >"
+      },
+      {
+        "signature": "pub fn young_double_slit_fringe_spacing (_ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub struct DriverConfig2D"
+      },
+      {
+        "signature": "pub struct Wave2DParams"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/wave_2d/eigenmodes.rs": [
+      {
+        "signature": "impl Eigenmode2D { pub fn fft_radial_bin (& self , _ : usize , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub enum PinConstraint2D"
+      },
+      {
+        "signature": "pub enum PlateEigenmodeKind"
+      },
+      {
+        "signature": "pub fn circular_drumhead_eigenfrequency_hz (_ : usize , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : & Wave2DParams ,) -> f64"
+      },
+      {
+        "signature": "pub fn evaluate_eigenmode_amplitude (_ : & Eigenmode2D , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn lorentzian_modal_response (_ : & [Eigenmode2D] , _ : f64 , _ : f64 , _ : Option < (f64 , f64) > , _ : f64 ,) -> (f64 , usize)"
+      },
+      {
+        "signature": "pub fn populate_eigenmodes (_ : bool , _ : usize , _ : f64 , _ : f64 , _ : & Wave2DParams , _ : PinConstraint2D , _ : & mut [Eigenmode2D] ,) -> usize"
+      },
+      {
+        "signature": "pub fn snap_to_mode_antinode (_ : & Eigenmode2D , _ : f64 , _ : f64 , _ : PinConstraint2D , _ : f64 ,) -> (f64 , f64)"
+      },
+      {
+        "signature": "pub fn square_plate_eigenfrequency_hz (_ : usize , _ : usize , _ : usize , _ : f64 , _ : & Wave2DParams ,) -> f64"
+      },
+      {
+        "signature": "pub struct Eigenmode2D"
+      },
+      {
+        "signature": "pub use bessel :: BESSEL_JN_ZEROS"
+      },
+      {
+        "signature": "pub use bessel :: bessel_jn"
+      },
+      {
+        "signature": "pub use bessel :: bessel_jn_zero"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/wave_2d/masks.rs": [
+      {
+        "signature": "pub fn apply_biconvex_lens (_ : & mut [f64] , _ : usize , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 ,)"
+      },
+      {
+        "signature": "pub fn apply_circular_drumhead_mask (_ : & mut [f64] , _ : usize , _ : usize , _ : f64 ,)"
+      },
+      {
+        "signature": "pub fn apply_multi_slit_barrier (_ : & mut [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : f64 ,)"
+      },
+      {
+        "signature": "pub fn apply_point_clamp (_ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 ,)"
+      },
+      {
+        "signature": "pub fn apply_sponge_layer (_ : & mut [f64] , _ : usize , _ : usize , _ : usize , _ : f64 ,)"
+      },
+      {
+        "signature": "pub fn clamped_beam_eigenfunction (_ : usize , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn try_apply_biconvex_lens (_ : & mut [f64] , _ : usize , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 ,) -> core :: result :: Result < () , math_commons :: error :: MathError >"
+      },
+      {
+        "signature": "pub fn try_apply_circular_drumhead_mask (_ : & mut [f64] , _ : usize , _ : usize , _ : f64 ,) -> core :: result :: Result < () , math_commons :: error :: MathError >"
+      },
+      {
+        "signature": "pub fn try_apply_multi_slit_barrier (_ : & mut [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : f64 ,) -> core :: result :: Result < () , math_commons :: error :: MathError >"
+      },
+      {
+        "signature": "pub fn try_apply_point_clamp (_ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 ,) -> core :: result :: Result < () , math_commons :: error :: MathError >"
+      },
+      {
+        "signature": "pub fn try_apply_sponge_layer (_ : & mut [f64] , _ : usize , _ : usize , _ : usize , _ : f64 ,) -> core :: result :: Result < () , math_commons :: error :: MathError >"
+      },
+      {
+        "signature": "pub fn try_clamped_beam_eigenfunction (_ : usize , _ : f64 ,) -> core :: result :: Result < f64 , math_commons :: error :: MathError >"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/wave_2d/particles_and_contours.rs": [
+      {
+        "signature": "impl ChladniSandSystem { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl ChladniSandSystem { pub fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl ChladniSandSystem { pub fn mean_normalized_energy (& self , _ : & [f64] , _ : usize) -> f64 }"
+      },
+      {
+        "signature": "impl ChladniSandSystem { pub fn new (_ : usize , _ : u64 , _ : usize , _ : usize , _ : & [f64]) -> Self }"
+      },
+      {
+        "signature": "impl ChladniSandSystem { pub fn positions_x (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl ChladniSandSystem { pub fn positions_y (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl ChladniSandSystem { pub fn reseed (& mut self , _ : u64 , _ : usize , _ : usize , _ : & [f64]) }"
+      },
+      {
+        "signature": "impl ChladniSandSystem { pub fn step (& mut self , _ : & [f64] , _ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 ,) }"
+      },
+      {
+        "signature": "impl ChladniSandSystem { pub fn try_new (_ : usize , _ : u64 , _ : usize , _ : usize , _ : & [f64] ,) -> core :: result :: Result < Self , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl ChladniSandSystem { pub fn try_reseed (& mut self , _ : u64 , _ : usize , _ : usize , _ : & [f64] ,) -> core :: result :: Result < () , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl ChladniSandSystem { pub fn try_step (& mut self , _ : & [f64] , _ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 ,) -> core :: result :: Result < () , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl MarchingSquares2D { pub fn extract_zero_contours (& mut self , _ : & [f64] , _ : & [f64] , _ : usize , _ : usize , _ : f64 ,) -> & [[[f64 ; 2] ; 2]] }"
+      },
+      {
+        "signature": "impl MarchingSquares2D { pub fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "impl MarchingSquares2D { pub fn segments (& self) -> & [[[f64 ; 2] ; 2]] }"
+      },
+      {
+        "signature": "impl MarchingSquares2D { pub fn try_extract_zero_contours (& mut self , _ : & [f64] , _ : & [f64] , _ : usize , _ : usize , _ : f64 ,) -> core :: result :: Result < & [[[f64 ; 2] ; 2]] , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "pub const DEFAULT_SAND_PARTICLES : usize"
+      },
+      {
+        "signature": "pub struct ChladniSandSystem"
+      },
+      {
+        "signature": "pub struct MarchingSquares2D"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/wave_2d/probes.rs": [
+      {
+        "signature": "impl Wave2DSolver { pub fn inject_gaussian_pulse (& mut self , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn read_detector_profile (& self , _ : usize , _ : & mut [f64]) }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn sample_displacement_bilinear (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn sample_probe (& self , _ : f64 , _ : f64) -> WaveProbeSample }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn sample_velocity_bilinear (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl Wave2DSolver { pub fn try_read_detector_profile (& self , _ : usize , _ : & mut [f64] ,) -> core :: result :: Result < () , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "pub struct WaveProbeSample"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/pde/wave_fdtd.rs": [
+      {
+        "signature": "impl WaveField2D { pub fn cfl_dt (& self) -> f64 }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn clamp_dt (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn clear_state (& mut self) }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn config (& self) -> & WaveFieldConfig2D }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn configure_medium_in_place < F > (& mut self , _ : F) where F : FnMut (usize , usize , & WaveFieldConfig2D , & mut f64 , & mut u8) , }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn field (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn has_negative_index (& self) -> bool }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn irradiance (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn is_finite (& self) -> bool }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn new (_ : WaveFieldConfig2D) -> Self }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn obstacle_mask (& self) -> & [u8] }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn refractive_index (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn set_reference_frequency (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn step (& mut self , _ : f64 , _ : Option < & WaveSource2D >) -> f64 }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn step_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn time (& self) -> f64 }"
+      },
+      {
+        "signature": "impl WaveField2D { pub fn try_new (_ : WaveFieldConfig2D) -> Result < Self , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl WaveSource2D { pub fn evaluate_at_time (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub enum WaveSourceKind"
+      },
+      {
+        "signature": "pub struct WaveField2D"
+      },
+      {
+        "signature": "pub struct WaveFieldConfig2D"
+      },
+      {
+        "signature": "pub struct WaveSource2D"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/roots.rs": [
+      {
+        "signature": "impl Bisection { pub fn new (_ : usize , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl Brent { pub fn new (_ : usize , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl NewtonRaphson { pub fn find_root_with_derivative < F , D > (& self , _ : F , _ : D , _ : f64 ,) -> Result < f64 , AnalysisError > where F : Fn (f64) -> f64 , D : Fn (f64) -> f64 , }"
+      },
+      {
+        "signature": "impl NewtonRaphson { pub fn new (_ : usize , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub enum AnalysisError"
+      },
+      {
+        "signature": "pub struct Bisection"
+      },
+      {
+        "signature": "pub struct Brent"
+      },
+      {
+        "signature": "pub struct NewtonRaphson"
+      },
+      {
+        "signature": "pub trait RootFinder"
+      },
+      {
+        "signature": "pub trait RootFinder { fn find_root < F > (& self , _ : F , _ : f64 , _ : f64) -> Result < f64 , AnalysisError > where F : Fn (f64) -> f64 }"
+      },
+      {
+        "signature": "pub use brent_min :: BrentMinimizer"
+      },
+      {
+        "signature": "pub use brent_min :: MinimizationResult1D"
+      },
+      {
+        "signature": "pub use brent_min :: Minimizer1D"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/stochastic.rs": [
+      {
+        "signature": "impl < R : Rng > GillespieSolver < R > { pub fn new (_ : R) -> Self }"
+      },
+      {
+        "signature": "impl < R : Rng > GillespieSolver < R > { pub fn step < S , State > (& mut self , _ : & S , _ : & mut State) -> Result < f64 , StochasticError > where S : StochasticSystem < State > , }"
+      },
+      {
+        "signature": "impl < R : Rng > GillespieSolver < R > { pub fn with_capacity (_ : R , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub enum StochasticError"
+      },
+      {
+        "signature": "pub struct GillespieSolver < R >"
+      },
+      {
+        "signature": "pub trait StochasticSystem < State >"
+      },
+      {
+        "signature": "pub trait StochasticSystem < State > { fn propensities (& self , _ : & State , _ : & mut Vec < f64 >) }"
+      },
+      {
+        "signature": "pub trait StochasticSystem < State > { fn react (& self , _ : & mut State , _ : usize) -> Result < () , StochasticError > }"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/transforms/fourier/continuous.rs": [
+      {
+        "signature": "pub fn calculate_fourier_coefficients_complex < F , I > (_ : F , _ : f64 , _ : usize , _ : & I ,) -> Vec < Complex64 > where F : Fn (f64) -> f64 + Copy , I : Integrator ,"
+      },
+      {
+        "signature": "pub fn calculate_fourier_coefficients_real < F , I > (_ : F , _ : f64 , _ : usize , _ : & I ,) -> (f64 , Vec < f64 > , Vec < f64 >) where F : Fn (f64) -> f64 + Copy , I : Integrator ,"
+      },
+      {
+        "signature": "pub fn evaluate_fourier_series_real (_ : f64 , _ : f64 , _ : f64 , _ : & [f64] , _ : & [f64]) -> f64"
+      },
+      {
+        "signature": "pub fn fourier_transform < F , I > (_ : F , _ : f64 , _ : (f64 , f64) , _ : & I) -> Complex64 where F : Fn (f64) -> f64 + Copy , I : Integrator ,"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/transforms/fourier/mod.rs": [
+      {
+        "signature": "pub use continuous :: *"
+      },
+      {
+        "signature": "pub use traits :: SpectralTransform"
+      },
+      {
+        "signature": "pub use traits :: TransformError"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/transforms/fourier/traits.rs": [
+      {
+        "signature": "pub use math_commons :: transforms :: SpectralTransform"
+      },
+      {
+        "signature": "pub use math_commons :: transforms :: TransformError"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/transforms/laplace.rs": [
+      {
+        "signature": "pub fn laplace_transform < F , I > (_ : F , _ : Complex64 , _ : f64 , _ : & I) -> Complex64 where F : Fn (f64) -> f64 + Copy , I : Integrator ,"
+      }
+    ],
+    "pure_math:src/pure_math/analysis/transforms/mod.rs": [
+      {
+        "signature": "pub use fourier :: TransformError"
+      }
+    ]
+  }
+}

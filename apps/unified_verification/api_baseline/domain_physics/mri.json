@@ -1,0 +1,140 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_physics:src/physics/mri/bloch.rs": [
+      {
+        "signature": "impl BlochSimulator { pub fn advance_isochromat_grid < const K : usize > (& mut self , _ : & mut [[Vector3 < f64 > ; K]] , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 ,) }"
+      },
+      {
+        "signature": "impl BlochSimulator { pub fn new (_ : Vector3 < f64 > , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl BlochSimulator { pub fn set_b_field (& mut self , _ : Vector3 < f64 >) }"
+      },
+      {
+        "signature": "impl BlochSimulator { pub fn set_relaxation (& mut self , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "pub fn rotating_frame_effective_field (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Vector3 < f64 >"
+      },
+      {
+        "signature": "pub struct BlochSimulator"
+      }
+    ],
+    "domain_physics:src/physics/mri/mod.rs": [
+      {
+        "signature": "pub use bloch :: BlochSimulator"
+      },
+      {
+        "signature": "pub use reconstruction :: Fft2dWorkspace"
+      }
+    ],
+    "domain_physics:src/physics/mri/phantom.rs": [
+      {
+        "signature": "pub const MODIFIED_SHEPP_LOGAN_ELLIPSES : [SheppLoganEllipse ; 10]"
+      },
+      {
+        "signature": "pub fn fill_shepp_logan_grid (_ : usize , _ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,)"
+      },
+      {
+        "signature": "pub fn sample_shepp_logan_tissue (_ : f64 , _ : f64) -> TissueParameters"
+      },
+      {
+        "signature": "pub fn try_fill_shepp_logan_grid (_ : usize , _ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , math_commons :: error :: MathError >"
+      },
+      {
+        "signature": "pub struct SheppLoganEllipse"
+      },
+      {
+        "signature": "pub struct TissueParameters"
+      }
+    ],
+    "domain_physics:src/physics/mri/proton.rs": [
+      {
+        "signature": "pub const GYROMAGNETIC_RATIO : f64"
+      },
+      {
+        "signature": "pub const H_BAR : f64"
+      },
+      {
+        "signature": "pub const K_B : f64"
+      },
+      {
+        "signature": "pub fn boltzmann_ratio (_ : f64 , _ : f64) -> Result < f64 , StatMechError >"
+      },
+      {
+        "signature": "pub fn larmor_frequency (_ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/mri/reconstruction.rs": [
+      {
+        "signature": "impl Fft2dWorkspace { pub fn cols (& self) -> usize }"
+      },
+      {
+        "signature": "impl Fft2dWorkspace { pub fn filter_kspace_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & [f64] , _ : & [Complex < f64 >] , _ : bool , _ : & mut [Complex < f64 >] , _ : & mut DMatrix < Complex < f64 > > ,) }"
+      },
+      {
+        "signature": "impl Fft2dWorkspace { pub fn forward_transposed_in_place (& mut self , _ : & mut DMatrix < Complex < f64 > > , _ : & mut [Complex < f64 >] ,) }"
+      },
+      {
+        "signature": "impl Fft2dWorkspace { pub fn inverse_dft_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) }"
+      },
+      {
+        "signature": "impl Fft2dWorkspace { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl Fft2dWorkspace { pub fn reconstruct_normalized_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) }"
+      },
+      {
+        "signature": "impl Fft2dWorkspace { pub fn resize (& mut self , _ : usize , _ : usize) }"
+      },
+      {
+        "signature": "impl Fft2dWorkspace { pub fn rows (& self) -> usize }"
+      },
+      {
+        "signature": "impl Fft2dWorkspace { pub fn simulate_signal_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) }"
+      },
+      {
+        "signature": "impl Fft2dWorkspace { pub fn try_filter_kspace_2d_into (& mut self , _ : & DMatrix < Complex < f64 > > , _ : & [f64] , _ : & [Complex < f64 >] , _ : bool , _ : & mut [Complex < f64 >] , _ : & mut DMatrix < Complex < f64 > > ,) -> Result < () , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl Fft2dWorkspace { pub fn try_forward_transposed_in_place (& mut self , _ : & mut DMatrix < Complex < f64 > > , _ : & mut [Complex < f64 >] ,) -> Result < () , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl Fft2dWorkspace { pub fn try_new (_ : usize , _ : usize) -> Result < Self , math_memory :: ArenaError > }"
+      },
+      {
+        "signature": "pub fn fftshift_2d_into (_ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > >)"
+      },
+      {
+        "signature": "pub fn ifftshift_2d_into (_ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > >)"
+      },
+      {
+        "signature": "pub fn inverse_dft_2d (_ : & DMatrix < Complex < f64 > >) -> DMatrix < Complex < f64 > >"
+      },
+      {
+        "signature": "pub fn simulate_signal_2d (_ : & DMatrix < Complex < f64 > >) -> DMatrix < Complex < f64 > >"
+      },
+      {
+        "signature": "pub fn try_fftshift_2d_into (_ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) -> Result < () , math_commons :: error :: MathError >"
+      },
+      {
+        "signature": "pub fn try_ifftshift_2d_into (_ : & DMatrix < Complex < f64 > > , _ : & mut DMatrix < Complex < f64 > > ,) -> Result < () , math_commons :: error :: MathError >"
+      },
+      {
+        "signature": "pub struct Fft2dWorkspace"
+      },
+      {
+        "signature": "pub use kspace :: *"
+      }
+    ],
+    "domain_physics:src/physics/mri/scanner.rs": [
+      {
+        "signature": "pub fn accumulated_phase (_ : Vector3 < f64 > , _ : Vector3 < f64 >) -> f64"
+      },
+      {
+        "signature": "pub fn k_space_coordinate (_ : Vector3 < f64 >) -> Vector3 < f64 >"
+      }
+    ]
+  }
+}

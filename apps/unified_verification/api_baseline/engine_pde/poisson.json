@@ -1,0 +1,31 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/poisson.rs": [
+      {
+        "signature": "impl PoissonSolver { pub const fn scratch_len_2d (& self , _ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl PoissonSolver { pub const fn scratch_len_3d (& self , _ : usize , _ : usize , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl PoissonSolver { pub fn solve_2d (& self , _ : & [f64] , _ : & mut [f64] , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < PoissonReport , PdeError > }"
+      },
+      {
+        "signature": "impl PoissonSolver { pub fn solve_3d (& self , _ : & [f64] , _ : & mut [f64] , _ : usize , _ : usize , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : BoundaryCondition , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < PoissonReport , PdeError > }"
+      },
+      {
+        "signature": "impl PoissonSolver { pub fn try_new (_ : PoissonMethod) -> Result < Self , PdeError > }"
+      },
+      {
+        "signature": "pub enum PoissonMethod"
+      },
+      {
+        "signature": "pub struct PoissonReport"
+      },
+      {
+        "signature": "pub struct PoissonSolver"
+      }
+    ]
+  }
+}

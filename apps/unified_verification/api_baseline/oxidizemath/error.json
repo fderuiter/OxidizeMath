@@ -1,0 +1,298 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidizemath:src/error.rs": [
+      {
+        "signature": "pub enum Error"
+      },
+      {
+        "signature": "pub type Result < T , E = Error > = std :: result :: Result < T , E >"
+      },
+      {
+        "signature": "pub use diagnostics :: DiagnosticError"
+      },
+      {
+        "signature": "pub use domain_ai :: error :: AIError"
+      },
+      {
+        "signature": "pub use domain_applied :: error :: AppliedError"
+      },
+      {
+        "signature": "pub use domain_applied :: error :: ClinicalTrialError"
+      },
+      {
+        "signature": "pub use domain_applied :: error :: EngineeringError"
+      },
+      {
+        "signature": "pub use domain_applied :: error :: IsosurfaceError"
+      },
+      {
+        "signature": "pub use domain_applied :: error :: LoraError"
+      },
+      {
+        "signature": "pub use domain_applied :: error :: PharmacokineticsError"
+      },
+      {
+        "signature": "pub use domain_applied :: error :: PortfolioError"
+      },
+      {
+        "signature": "pub use domain_applied :: error :: VoxelGridError"
+      },
+      {
+        "signature": "pub use domain_biology :: error :: BiologyError"
+      },
+      {
+        "signature": "pub use domain_biology :: error :: BotanicalError"
+      },
+      {
+        "signature": "pub use domain_biology :: error :: HodgkinHuxleyError"
+      },
+      {
+        "signature": "pub use domain_biology :: error :: KineticsError"
+      },
+      {
+        "signature": "pub use domain_biology :: error :: ReactionDiffusionError"
+      },
+      {
+        "signature": "pub use domain_climate :: error :: ClimateError"
+      },
+      {
+        "signature": "pub use domain_engineering :: error :: BatteryError"
+      },
+      {
+        "signature": "pub use domain_engineering :: error :: EngineeringDomainError"
+      },
+      {
+        "signature": "pub use domain_engineering :: error :: HardwareError"
+      },
+      {
+        "signature": "pub use domain_engineering :: error :: RadarError"
+      },
+      {
+        "signature": "pub use domain_epidemiology :: error :: EpidemiologyDomainError"
+      },
+      {
+        "signature": "pub use domain_epidemiology :: error :: EpidemiologyError"
+      },
+      {
+        "signature": "pub use domain_epidemiology :: error :: NetworkModelError"
+      },
+      {
+        "signature": "pub use domain_or :: error :: InventoryError"
+      },
+      {
+        "signature": "pub use domain_or :: error :: NetworkFlowError"
+      },
+      {
+        "signature": "pub use domain_or :: error :: OrDomainError"
+      },
+      {
+        "signature": "pub use domain_or :: error :: RoutingError"
+      },
+      {
+        "signature": "pub use domain_or :: error :: SchedulingError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: ChaosError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: DoseFluenceError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: FluidError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: GatingError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: HighEnergyError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: NuclearError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: PhysicsError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: QuantumError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: SandpileError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: SolidStateError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: StandardModelError"
+      },
+      {
+        "signature": "pub use domain_physics :: error :: StatMechError"
+      },
+      {
+        "signature": "pub use engine_diffeq :: DiffeqError"
+      },
+      {
+        "signature": "pub use engine_diffeq :: KalmanError"
+      },
+      {
+        "signature": "pub use engine_linalg :: LinalgError"
+      },
+      {
+        "signature": "pub use engine_opt :: error :: FitError"
+      },
+      {
+        "signature": "pub use engine_opt :: error :: OptError"
+      },
+      {
+        "signature": "pub use engine_pde :: PdeError"
+      },
+      {
+        "signature": "pub use engine_spectral :: SpectralError"
+      },
+      {
+        "signature": "pub use engine_symbolic :: SymbolicError"
+      },
+      {
+        "signature": "pub use math_commons :: error :: EvalError"
+      },
+      {
+        "signature": "pub use math_commons :: error :: GlslError"
+      },
+      {
+        "signature": "pub use math_commons :: error :: LexError"
+      },
+      {
+        "signature": "pub use math_commons :: error :: MathCommonsError"
+      },
+      {
+        "signature": "pub use math_commons :: error :: MathError"
+      },
+      {
+        "signature": "pub use math_commons :: error :: MathResult"
+      },
+      {
+        "signature": "pub use math_commons :: error :: ParseError"
+      },
+      {
+        "signature": "pub use math_commons :: error :: ShaderEmitError"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaError"
+      },
+      {
+        "signature": "pub use math_rng :: QmcError"
+      },
+      {
+        "signature": "pub use math_rng :: RngError"
+      },
+      {
+        "signature": "pub use math_scalars :: ScalarError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: AmbsError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: AnalysisError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: BraidError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: CopulaError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: EllipticCurveError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: EloError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: EvolutionError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: FractranError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: GameTheoryError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: Glicko2Error"
+      },
+      {
+        "signature": "pub use pure_math :: error :: GraphTheoryError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: HyperbolicError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: KellyError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: KnotError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: LaurentError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: LinearAlgebraError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: MarketPricingError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: MarkovError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: MatchModelError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: MonteCarloError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: NumberTheoryError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: OptimizationError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: OptionPricingError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: OuError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: PoissonError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: PureMathError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: QueueingError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: RiskError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: StochasticError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: Su11HyperbolicError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: TdaError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: TensorError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: TransformError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: WardropError"
+      },
+      {
+        "signature": "pub use pure_math :: error :: ZipError"
+      }
+    ]
+  }
+}

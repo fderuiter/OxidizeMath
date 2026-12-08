@@ -1,0 +1,118 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_ai:src/ai/calibration.rs": [
+      {
+        "signature": "pub fn evaluate_binary_classifier (_ : & DVector < f64 > , _ : & [bool] , _ : usize , _ : BinningStrategy ,) -> Result < BinaryClassifierCalibration , AIError >"
+      },
+      {
+        "signature": "pub fn fit_and_apply_platt (_ : & DVector < f64 > , _ : & [bool] , _ : & DVector < f64 > ,) -> Result < (PlattScaler , DVector < f64 >) , AIError >"
+      },
+      {
+        "signature": "pub fn fit_temperature_matrix (_ : & DMatrix < f64 > , _ : & [usize] ,) -> Result < TemperatureScaler , AIError >"
+      },
+      {
+        "signature": "pub struct BinaryClassifierCalibration"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: BinningStrategy"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: BrierDecomposition"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: CalibrationSummary"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: DEFAULT_LOG_LOSS_EPSILON"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: IsotonicCalibrator"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: PavaBlock"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: PlattConfig"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: PlattScaler"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: PrIntegration"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: PrPoint"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: ReliabilityBin"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: RocPoint"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: TemperatureScaler"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: binary_log_loss"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: brier_score"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: calibration_summary"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: dataset_gaussian_crps"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: ensemble_crps_sorted"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: expected_calibration_error"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: fit_pava_sorted_into"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: gaussian_crps"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: log_loss"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: maximum_calibration_error"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: multiclass_log_loss"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: murphy_decomposition"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: murphy_decomposition_binned"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: pr_auc"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: precision_recall_curve"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: predict_pava_blocks"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: reliability_curve"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: reliability_curve_uniform_into"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: roc_auc"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: roc_curve"
+      }
+    ]
+  }
+}

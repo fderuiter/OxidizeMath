@@ -1,0 +1,40 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_ai:src/ai/self_calibration/scoring.rs": [
+      {
+        "signature": "pub fn calculate_soft_self_consistency_scores (_ : & [Response]) -> Vec < f64 >"
+      }
+    ],
+    "domain_ai:src/ai/self_calibration/temperature.rs": [
+      {
+        "signature": "pub fn calculate_answer_entropy (_ : & [Response]) -> f64"
+      },
+      {
+        "signature": "pub fn fit_binary_temperature_scaling (_ : & [f64] , _ : & [bool] ,) -> Result < TemperatureScaler , AIError >"
+      },
+      {
+        "signature": "pub fn fit_multiclass_temperature_scaling (_ : & [f64] , _ : usize , _ : & [usize] ,) -> Result < TemperatureScaler , AIError >"
+      },
+      {
+        "signature": "pub fn map_entropy_to_temperature (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: statistics :: calibration :: TemperatureScaler"
+      }
+    ],
+    "domain_ai:src/ai/self_calibration/training.rs": [
+      {
+        "signature": "pub fn calculate_kl_divergence_loss (_ : & [Response] , _ : & [f64] ,) -> Result < f64 , AIError >"
+      }
+    ],
+    "domain_ai:src/ai/self_calibration/types.rs": [
+      {
+        "signature": "pub struct Response"
+      },
+      {
+        "signature": "pub type Answer = String"
+      }
+    ]
+  }
+}

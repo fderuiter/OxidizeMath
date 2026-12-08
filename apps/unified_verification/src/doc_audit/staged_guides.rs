@@ -3,7 +3,7 @@
 use super::facade_imports::{
     FALLBACK_DOMAIN_NAMES, FacadeImportPatterns, check_example_facade_imports_with_regex,
     check_markdown_facade_imports_with_regex, check_rustdoc_facade_imports_with_regexes,
-    discover_domain_dirs, discover_facade_and_cli_dirs,
+    discover_domain_dirs, discover_facade_and_cli_dirs, owning_crate_for_rust_path,
 };
 use super::manifest_model::WorkspaceManifestModel;
 use super::trait_contracts::TraitContractRegistry;
@@ -23,15 +23,12 @@ fn has_excluded_segment(rel: &str) -> bool {
     })
 }
 
-fn rel_starts_with_any_dir(workspace_root: &Path, rel: &str, dirs: &[PathBuf]) -> bool {
+fn rel_has_dir_subprefix(workspace_root: &Path, rel: &str, dirs: &[PathBuf], sub: &str) -> bool {
     dirs.iter().any(|dir| {
         dir.strip_prefix(workspace_root)
             .ok()
             .and_then(|d| d.to_str())
-            .is_some_and(|prefix| {
-                let norm = prefix.replace('\\', "/");
-                rel.starts_with(&format!("{norm}/"))
-            })
+            .is_some_and(|p| rel.starts_with(&format!("{}{sub}", p.replace('\\', "/"))))
     })
 }
 
@@ -46,8 +43,8 @@ fn is_active_facade_guide_rel(
     }
     rel == "README.md"
         || rel.starts_with("docs/")
-        || rel_starts_with_any_dir(workspace_root, rel, facade_cli_dirs)
-        || rel_starts_with_any_dir(workspace_root, rel, domain_dirs)
+        || rel_has_dir_subprefix(workspace_root, rel, facade_cli_dirs, "/")
+        || rel_has_dir_subprefix(workspace_root, rel, domain_dirs, "/")
         || FALLBACK_DOMAIN_NAMES
             .iter()
             .any(|c| rel.contains(&format!("/{c}/")))
@@ -57,17 +54,10 @@ fn is_domain_src_rs_rel(workspace_root: &Path, rel: &str, domain_dirs: &[PathBuf
     if !rel.ends_with(".rs") || has_excluded_segment(rel) {
         return false;
     }
-    domain_dirs.iter().any(|dir| {
-        dir.strip_prefix(workspace_root)
-            .ok()
-            .and_then(|d| d.to_str())
-            .is_some_and(|prefix| {
-                let norm = prefix.replace('\\', "/");
-                rel.starts_with(&format!("{norm}/src/"))
-            })
-    }) || FALLBACK_DOMAIN_NAMES
-        .iter()
-        .any(|c| rel.contains(&format!("/{c}/src/")))
+    rel_has_dir_subprefix(workspace_root, rel, domain_dirs, "/src/")
+        || FALLBACK_DOMAIN_NAMES
+            .iter()
+            .any(|c| rel.contains(&format!("/{c}/src/")))
 }
 
 fn is_example_or_bench_rs_rel(
@@ -78,16 +68,9 @@ fn is_example_or_bench_rs_rel(
     if !rel.ends_with(".rs") || has_excluded_segment(rel) {
         return false;
     }
-    facade_cli_dirs.iter().any(|dir| {
-        dir.strip_prefix(workspace_root)
-            .ok()
-            .and_then(|d| d.to_str())
-            .is_some_and(|prefix| {
-                let norm = prefix.replace('\\', "/");
-                rel.starts_with(&format!("{norm}/examples/"))
-                    || rel.starts_with(&format!("{norm}/benches/"))
-            })
-    }) || rel.starts_with("math_explorer/examples/")
+    rel_has_dir_subprefix(workspace_root, rel, facade_cli_dirs, "/examples/")
+        || rel_has_dir_subprefix(workspace_root, rel, facade_cli_dirs, "/benches/")
+        || rel.starts_with("math_explorer/examples/")
         || rel.starts_with("math_explorer/benches/")
         || rel.starts_with("apps/oxidize-cli/examples/")
 }
@@ -131,12 +114,16 @@ pub fn audit_staged_facade_import_hygiene(
         } else if is_domain_src_rs_rel(workspace_root, rel, &domain_dirs)
             || is_domain_src_rs_rel(workspace_root, rel, &facade_cli_dirs)
         {
+            let owning = is_domain_src_rs_rel(workspace_root, rel, &domain_dirs)
+                .then(|| owning_crate_for_rust_path(&full_path))
+                .flatten();
             if let Ok(content) = fs::read_to_string(&full_path) {
                 violations.extend(check_rustdoc_facade_imports_with_regexes(
                     &full_path,
                     &content,
                     &patterns.doc_re,
                     &patterns.forbidden_re,
+                    owning.as_deref(),
                 ));
             }
         } else if is_example_or_bench_rs_rel(workspace_root, rel, &facade_cli_dirs)

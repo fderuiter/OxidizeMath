@@ -1,0 +1,228 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/pure_math/tensor/christoffel.rs": [
+      {
+        "signature": "pub fn christoffel_symbols (_ : & impl Metric , _ : & DVector < f64 > ,) -> Result < Vec < DMatrix < f64 > > , TensorError >"
+      },
+      {
+        "signature": "pub fn christoffel_symbols_fixed < M : StaticMetric < N > + ? Sized , const N : usize > (_ : & M , _ : & SVector < f64 , N > ,) -> Result < [SMatrix < f64 , N , N > ; N] , TensorError >"
+      }
+    ],
+    "pure_math:src/pure_math/tensor/differentiation.rs": [
+      {
+        "signature": "pub fn covariant_derivative_contravariant < F > (_ : F , _ : & impl Metric , _ : & DVector < f64 > ,) -> Result < Rank2Tensor , TensorError > where F : Fn (& DVector < f64 >) -> ContravariantVector ,"
+      },
+      {
+        "signature": "pub fn covariant_derivative_covariant < F > (_ : F , _ : & impl Metric , _ : & DVector < f64 > ,) -> Result < Rank2Tensor , TensorError > where F : Fn (& DVector < f64 >) -> CovariantVector ,"
+      }
+    ],
+    "pure_math:src/pure_math/tensor/geodesic.rs": [
+      {
+        "signature": "impl < M : StaticMetric < N > , const N : usize > GeodesicSystem < M , N > { pub fn integrate_bounded_rk4 < S , F > (& self , _ : & mut RungeKutta4 < S > , _ : & mut S , _ : f64 , _ : usize , _ : F ,) -> (usize , GeodesicStepStatus) where S : GeodesicState < N > , Self : OdeSystem < S > , F : FnMut (& S) -> bool , }"
+      },
+      {
+        "signature": "impl < M : StaticMetric < N > , const N : usize > GeodesicSystem < M , N > { pub fn into_metric (self) -> M }"
+      },
+      {
+        "signature": "impl < M : StaticMetric < N > , const N : usize > GeodesicSystem < M , N > { pub fn is_halted < S : GeodesicState < N > > (& self , _ : & S) -> bool }"
+      },
+      {
+        "signature": "impl < M : StaticMetric < N > , const N : usize > GeodesicSystem < M , N > { pub fn metric (& self) -> & M }"
+      },
+      {
+        "signature": "impl < M : StaticMetric < N > , const N : usize > GeodesicSystem < M , N > { pub fn metric_norm < S : GeodesicState < N > > (& self , _ : & S) -> Result < f64 , TensorError > }"
+      },
+      {
+        "signature": "impl < M : StaticMetric < N > , const N : usize > GeodesicSystem < M , N > { pub fn new (_ : M) -> Self }"
+      },
+      {
+        "signature": "impl < M : StaticMetric < N > , const N : usize > GeodesicSystem < M , N > { pub fn step_rk4 < S > (& self , _ : & mut RungeKutta4 < S > , _ : f64 , _ : & mut S , _ : f64 ,) -> GeodesicStepStatus where S : GeodesicState < N > , Self : OdeSystem < S > , }"
+      },
+      {
+        "signature": "pub enum GeodesicStepStatus"
+      },
+      {
+        "signature": "pub struct GeodesicSystem < M , const N : usize >"
+      },
+      {
+        "signature": "pub trait GeodesicState < const N : usize > : VectorOperations"
+      },
+      {
+        "signature": "pub trait GeodesicState < const N : usize > { fn from_pos_vel (_ : & SVector < f64 , N > , _ : & SVector < f64 , N >) -> Self }"
+      },
+      {
+        "signature": "pub trait GeodesicState < const N : usize > { fn split_pos_vel (& self) -> (SVector < f64 , N > , SVector < f64 , N >) }"
+      },
+      {
+        "signature": "pub trait GeodesicState < const N : usize > { fn zero_all (& mut self) }"
+      }
+    ],
+    "pure_math:src/pure_math/tensor/lorentzian.rs": [
+      {
+        "signature": "impl SchwarzschildConnection4D { pub fn new (_ : f64) -> Result < Self , TensorError > }"
+      },
+      {
+        "signature": "pub struct SchwarzschildConnection4D"
+      },
+      {
+        "signature": "pub trait LorentzianConnection4D"
+      },
+      {
+        "signature": "pub trait LorentzianConnection4D { fn christoffel_tensors (& self , _ : & Vector4 < f64 >) -> Result < [Matrix4 < f64 > ; 4] , TensorError > }"
+      },
+      {
+        "signature": "pub trait LorentzianConnection4D { fn geodesic_acceleration (& self , _ : & Vector4 < f64 > , _ : & Vector4 < f64 > ,) -> Result < Vector4 < f64 > , TensorError > }"
+      },
+      {
+        "signature": "pub trait LorentzianConnection4D { fn interval_norm (& self , _ : & Vector4 < f64 > , _ : & Vector4 < f64 > ,) -> Result < f64 , TensorError > }"
+      },
+      {
+        "signature": "pub trait LorentzianConnection4D { fn inverse_metric_tensor (& self , _ : & Vector4 < f64 >) -> Result < Matrix4 < f64 > , TensorError > }"
+      },
+      {
+        "signature": "pub trait LorentzianConnection4D { fn is_outside_horizon (& self , _ : & Vector4 < f64 >) -> bool }"
+      },
+      {
+        "signature": "pub trait LorentzianConnection4D { fn metric_tensor (& self , _ : & Vector4 < f64 >) -> Result < Matrix4 < f64 > , TensorError > }"
+      }
+    ],
+    "pure_math:src/pure_math/tensor/metric.rs": [
+      {
+        "signature": "impl < F > RiemannianMetric < F > where F : Fn (& DVector < f64 >) -> DMatrix < f64 > , { pub fn new (_ : F) -> Self }"
+      },
+      {
+        "signature": "pub struct RiemannianMetric < F > where F : Fn (& DVector < f64 >) -> DMatrix < f64 > ,"
+      },
+      {
+        "signature": "pub trait Metric"
+      },
+      {
+        "signature": "pub trait Metric { fn inverse_metric_at (& self , _ : & DVector < f64 >) -> Result < DMatrix < f64 > , TensorError > }"
+      },
+      {
+        "signature": "pub trait Metric { fn lower_index (& self , _ : & ContravariantVector , _ : & DVector < f64 > ,) -> Result < CovariantVector , TensorError > }"
+      },
+      {
+        "signature": "pub trait Metric { fn metric_at (& self , _ : & DVector < f64 >) -> Result < DMatrix < f64 > , TensorError > }"
+      },
+      {
+        "signature": "pub trait Metric { fn raise_index (& self , _ : & CovariantVector , _ : & DVector < f64 > ,) -> Result < ContravariantVector , TensorError > }"
+      }
+    ],
+    "pure_math:src/pure_math/tensor/mod.rs": [
+      {
+        "signature": "pub use christoffel :: christoffel_symbols"
+      },
+      {
+        "signature": "pub use christoffel :: christoffel_symbols_fixed"
+      },
+      {
+        "signature": "pub use geodesic :: GeodesicState"
+      },
+      {
+        "signature": "pub use geodesic :: GeodesicStepStatus"
+      },
+      {
+        "signature": "pub use geodesic :: GeodesicSystem"
+      },
+      {
+        "signature": "pub use lorentzian :: LorentzianConnection4D"
+      },
+      {
+        "signature": "pub use lorentzian :: SchwarzschildConnection4D"
+      },
+      {
+        "signature": "pub use metric :: Metric"
+      },
+      {
+        "signature": "pub use metric :: RiemannianMetric"
+      },
+      {
+        "signature": "pub use static_metric :: StaticMetric"
+      },
+      {
+        "signature": "pub use static_metric :: StaticRiemannianMetric"
+      },
+      {
+        "signature": "pub use static_metric :: TwoSphereMetric"
+      },
+      {
+        "signature": "pub use static_metric :: static_christoffel_symbols"
+      },
+      {
+        "signature": "pub use types :: ContravariantVector"
+      },
+      {
+        "signature": "pub use types :: CovariantVector"
+      },
+      {
+        "signature": "pub use types :: TensorError"
+      }
+    ],
+    "pure_math:src/pure_math/tensor/static_metric.rs": [
+      {
+        "signature": "impl < F , const N : usize > StaticRiemannianMetric < F , N > where F : Fn (& SVector < f64 , N >) -> Result < SMatrix < f64 , N , N > , TensorError > , { pub fn new (_ : F) -> Self }"
+      },
+      {
+        "signature": "impl TwoSphereMetric { pub fn new (_ : f64) -> Result < Self , TensorError > }"
+      },
+      {
+        "signature": "pub fn static_christoffel_symbols < M : StaticMetric < N > + ? Sized , const N : usize > (_ : & M , _ : & SVector < f64 , N > ,) -> Result < [SMatrix < f64 , N , N > ; N] , TensorError >"
+      },
+      {
+        "signature": "pub struct StaticRiemannianMetric < F , const N : usize >"
+      },
+      {
+        "signature": "pub struct TwoSphereMetric"
+      },
+      {
+        "signature": "pub trait StaticMetric < const N : usize >"
+      },
+      {
+        "signature": "pub trait StaticMetric < const N : usize > { fn christoffel_at (& self , _ : & SVector < f64 , N > ,) -> Result < [SMatrix < f64 , N , N > ; N] , TensorError > where Self : Sized , }"
+      },
+      {
+        "signature": "pub trait StaticMetric < const N : usize > { fn inverse_metric_at (& self , _ : & SVector < f64 , N > ,) -> Result < SMatrix < f64 , N , N > , TensorError > }"
+      },
+      {
+        "signature": "pub trait StaticMetric < const N : usize > { fn is_regular_at (& self , _ : & SVector < f64 , N >) -> bool }"
+      },
+      {
+        "signature": "pub trait StaticMetric < const N : usize > { fn metric_at (& self , _ : & SVector < f64 , N >) -> Result < SMatrix < f64 , N , N > , TensorError > }"
+      },
+      {
+        "signature": "pub trait StaticMetric < const N : usize > { fn metric_norm (& self , _ : & SVector < f64 , N > , _ : & SVector < f64 , N > ,) -> Result < f64 , TensorError > }"
+      }
+    ],
+    "pure_math:src/pure_math/tensor/types.rs": [
+      {
+        "signature": "impl ContravariantVector { pub fn dim (& self) -> usize }"
+      },
+      {
+        "signature": "impl ContravariantVector { pub fn new (_ : DVector < f64 >) -> Self }"
+      },
+      {
+        "signature": "impl CovariantVector { pub fn dim (& self) -> usize }"
+      },
+      {
+        "signature": "impl CovariantVector { pub fn new (_ : DVector < f64 >) -> Self }"
+      },
+      {
+        "signature": "impl Rank2Tensor { pub fn new (_ : DMatrix < f64 >) -> Self }"
+      },
+      {
+        "signature": "pub enum TensorError"
+      },
+      {
+        "signature": "pub struct ContravariantVector"
+      },
+      {
+        "signature": "pub struct CovariantVector"
+      },
+      {
+        "signature": "pub struct Rank2Tensor"
+      }
+    ]
+  }
+}

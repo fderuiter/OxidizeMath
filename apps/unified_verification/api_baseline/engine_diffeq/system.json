@@ -1,0 +1,70 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_diffeq:src/system.rs": [
+      {
+        "signature": "pub const fn fd_jacobian_scratch_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub const fn ito_drift_scratch_len (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub enum StochasticCalculus"
+      },
+      {
+        "signature": "pub fn eval_ito_effective_drift < T : Scalar , S : SdeSystem < T > + ? Sized > (_ : & S , _ : StochasticCalculus , _ : T , _ : & [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,)"
+      },
+      {
+        "signature": "pub fn try_eval_ito_effective_drift < T : Scalar , S : SdeSystem < T > + ? Sized > (_ : & S , _ : StochasticCalculus , _ : T , _ : & [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , DiffeqError >"
+      },
+      {
+        "signature": "pub fn try_finite_difference_jacobian < T : RealField , S : OdeSystem < T > + ? Sized > (_ : & S , _ : T , _ : & [T] , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , DiffeqError >"
+      },
+      {
+        "signature": "pub struct StepOutcome < T >"
+      },
+      {
+        "signature": "pub trait LangevinSystem < T : Scalar >"
+      },
+      {
+        "signature": "pub trait LangevinSystem < T : Scalar > { fn dim (& self) -> usize }"
+      },
+      {
+        "signature": "pub trait LangevinSystem < T : Scalar > { fn grad_potential (& self , _ : & [T] , _ : & mut [T]) }"
+      },
+      {
+        "signature": "pub trait OdeJacobian < T : RealField > : OdeSystem < T >"
+      },
+      {
+        "signature": "pub trait OdeJacobian < T : RealField > { fn jacobian (& self , _ : T , _ : & [T] , _ : & mut [T]) }"
+      },
+      {
+        "signature": "pub trait OdeSystem < T : RealField >"
+      },
+      {
+        "signature": "pub trait OdeSystem < T : RealField > { fn rhs (& self , _ : T , _ : & [T] , _ : & mut [T]) }"
+      },
+      {
+        "signature": "pub trait OdeSystem < T : RealField > { fn state_dim (& self) -> usize }"
+      },
+      {
+        "signature": "pub trait SdeSystem < T : Scalar >"
+      },
+      {
+        "signature": "pub trait SdeSystem < T : Scalar > { fn diffusion (& self , _ : T , _ : & [T] , _ : & mut [T]) }"
+      },
+      {
+        "signature": "pub trait SdeSystem < T : Scalar > { fn diffusion_jacobian_action (& self , _ : T , _ : & [T] , _ : usize , _ : & [T] , _ : & mut [T] , _ : & mut [T] , _ : & mut [T] , _ : & mut [T] ,) }"
+      },
+      {
+        "signature": "pub trait SdeSystem < T : Scalar > { fn drift (& self , _ : T , _ : & [T] , _ : & mut [T]) }"
+      },
+      {
+        "signature": "pub trait SdeSystem < T : Scalar > { fn state_dim (& self) -> usize }"
+      },
+      {
+        "signature": "pub trait SdeSystem < T : Scalar > { fn wiener_dim (& self) -> usize }"
+      }
+    ]
+  }
+}

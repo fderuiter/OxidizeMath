@@ -1,0 +1,137 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_symbolic:src/poly/gcd.rs": [
+      {
+        "signature": "pub const fn poly_gcd_workspace_bytes < T : RealField > (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn poly_extended_gcd_into < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : & mut [T] , _ : & mut [T] , _ : T , _ : & mut W ,) -> Result < (usize , usize , usize) , SymbolicError >"
+      },
+      {
+        "signature": "pub fn poly_gcd_into < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : T , _ : & mut W ,) -> Result < usize , SymbolicError >"
+      }
+    ],
+    "engine_symbolic:src/poly/mod.rs": [
+      {
+        "signature": "pub use gcd :: poly_extended_gcd_into"
+      },
+      {
+        "signature": "pub use gcd :: poly_gcd_into"
+      },
+      {
+        "signature": "pub use gcd :: poly_gcd_workspace_bytes"
+      },
+      {
+        "signature": "pub use resultant :: poly_discriminant"
+      },
+      {
+        "signature": "pub use resultant :: poly_resultant"
+      },
+      {
+        "signature": "pub use resultant :: resultant_workspace_bytes"
+      },
+      {
+        "signature": "pub use sturm :: RootInterval"
+      },
+      {
+        "signature": "pub use sturm :: isolate_real_roots_into"
+      },
+      {
+        "signature": "pub use sturm :: sturm_root_count"
+      },
+      {
+        "signature": "pub use sturm :: sturm_workspace_bytes"
+      },
+      {
+        "signature": "pub use univariate :: poly_degree"
+      },
+      {
+        "signature": "pub use univariate :: poly_derivative_into"
+      },
+      {
+        "signature": "pub use univariate :: poly_div_rem_into"
+      },
+      {
+        "signature": "pub use univariate :: poly_effective_len"
+      },
+      {
+        "signature": "pub use univariate :: poly_eval_horner"
+      },
+      {
+        "signature": "pub use univariate :: poly_make_monic"
+      },
+      {
+        "signature": "pub use univariate :: poly_max_norm"
+      },
+      {
+        "signature": "pub use yun :: SquareFreeFactor"
+      },
+      {
+        "signature": "pub use yun :: yun_square_free_into"
+      },
+      {
+        "signature": "pub use yun :: yun_workspace_bytes"
+      }
+    ],
+    "engine_symbolic:src/poly/resultant.rs": [
+      {
+        "signature": "pub const fn resultant_workspace_bytes < T : RealField > (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn poly_discriminant < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : T , _ : & mut W ,) -> Result < T , SymbolicError >"
+      },
+      {
+        "signature": "pub fn poly_resultant < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & [T] , _ : T , _ : & mut W ,) -> Result < T , SymbolicError >"
+      }
+    ],
+    "engine_symbolic:src/poly/sturm.rs": [
+      {
+        "signature": "pub const fn sturm_workspace_bytes < T : RealField > (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn isolate_real_roots_into < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & mut [RootInterval < T >] , _ : T , _ : T , _ : & mut W ,) -> Result < usize , SymbolicError >"
+      },
+      {
+        "signature": "pub fn sturm_root_count < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : T , _ : T , _ : T , _ : & mut W ,) -> Result < usize , SymbolicError >"
+      },
+      {
+        "signature": "pub struct RootInterval < T >"
+      }
+    ],
+    "engine_symbolic:src/poly/univariate.rs": [
+      {
+        "signature": "pub fn poly_degree < T : RealField > (_ : & [T] , _ : T) -> Option < usize >"
+      },
+      {
+        "signature": "pub fn poly_derivative_into < T : RealField > (_ : & [T] , _ : & mut [T] , _ : T ,) -> Result < usize , SymbolicError >"
+      },
+      {
+        "signature": "pub fn poly_div_rem_into < T : RealField > (_ : & [T] , _ : & [T] , _ : & mut [T] , _ : & mut [T] , _ : T ,) -> Result < (usize , usize) , SymbolicError >"
+      },
+      {
+        "signature": "pub fn poly_effective_len < T : RealField > (_ : & [T] , _ : T) -> usize"
+      },
+      {
+        "signature": "pub fn poly_eval_horner < T : RealField > (_ : & [T] , _ : T) -> T"
+      },
+      {
+        "signature": "pub fn poly_make_monic < T : RealField > (_ : & mut [T] , _ : usize , _ : T ,) -> Result < usize , SymbolicError >"
+      },
+      {
+        "signature": "pub fn poly_max_norm < T : RealField > (_ : & [T]) -> T"
+      }
+    ],
+    "engine_symbolic:src/poly/yun.rs": [
+      {
+        "signature": "pub const fn yun_workspace_bytes < T : RealField > (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn yun_square_free_into < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : & mut [T] , _ : & mut [SquareFreeFactor] , _ : T , _ : & mut W ,) -> Result < (T , usize) , SymbolicError >"
+      },
+      {
+        "signature": "pub struct SquareFreeFactor"
+      }
+    ]
+  }
+}

@@ -1,0 +1,404 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_applied:src/applied/win_ratio/bmi.rs": [
+      {
+        "signature": "pub fn calculate_bmi (_ : f64 , _ : f64) -> f64"
+      }
+    ],
+    "domain_applied:src/applied/win_ratio/censoring.rs": [
+      {
+        "signature": "impl CensoredOutcome { pub fn censored_at (& self , _ : Option < f64 >) -> (f64 , bool) }"
+      },
+      {
+        "signature": "impl CensoredOutcome { pub fn new (_ : f64 , _ : bool) -> Result < Self , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl RightCensoredComparator { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl RightCensoredComparator { pub fn with_horizon (_ : f64) -> Result < Self , ClinicalTrialError > }"
+      },
+      {
+        "signature": "pub struct CensoredOutcome"
+      },
+      {
+        "signature": "pub struct RightCensoredComparator"
+      },
+      {
+        "signature": "pub struct TierCount"
+      }
+    ],
+    "domain_applied:src/applied/win_ratio/pair_comparison.rs": [
+      {
+        "signature": "impl < T > WinRatioAnalysis < T > { pub fn add_strategy (self , _ : Box < dyn OutcomeComparator < T > >) -> Self }"
+      },
+      {
+        "signature": "impl < T > WinRatioAnalysis < T > { pub fn compare_subjects (& self , _ : & [T] , _ : & [T]) -> ComparisonResult }"
+      },
+      {
+        "signature": "impl < T > WinRatioAnalysis < T > { pub fn compare_subjects_into_tiers (& self , _ : & [T] , _ : & [T] , _ : & mut [TierOutcomeCounts] ,) -> ComparisonResult }"
+      },
+      {
+        "signature": "impl < T > WinRatioAnalysis < T > { pub fn compare_subjects_with_tier (& self , _ : & [T] , _ : & [T] ,) -> (ComparisonResult , Option < usize >) }"
+      },
+      {
+        "signature": "impl < T > WinRatioAnalysis < T > { pub fn evaluate_pairs < P : PairingStrategy < T > > (& self , _ : & [Vec < T >] , _ : & [Vec < T >] , _ : & P ,) -> (i32 , i32) }"
+      },
+      {
+        "signature": "impl < T > WinRatioAnalysis < T > { pub fn evaluate_tiers < P : PairingStrategy < T > > (& self , _ : & [Vec < T >] , _ : & [Vec < T >] , _ : & P ,) -> Result < Vec < TierOutcomeCounts > , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl < T > WinRatioAnalysis < T > { pub fn evaluate_tiers_into < P : PairingStrategy < T > > (& self , _ : & [Vec < T >] , _ : & [Vec < T >] , _ : & P , _ : & mut [TierOutcomeCounts] ,) -> Result < () , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl < T > WinRatioAnalysis < T > { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl < T > WinRatioAnalysis < T > { pub fn num_tiers (& self) -> usize }"
+      },
+      {
+        "signature": "impl < T > WinRatioAnalysis < T > { pub fn tier_count (& self) -> usize }"
+      },
+      {
+        "signature": "impl ThresholdComparator { pub fn new (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl TierOutcomeCounts { pub fn decided (& self) -> usize }"
+      },
+      {
+        "signature": "impl TierOutcomeCounts { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub enum ComparisonResult"
+      },
+      {
+        "signature": "pub fn calculate_statistics (_ : i32 , _ : i32) -> Option < WinRatioStats >"
+      },
+      {
+        "signature": "pub fn calculate_win_ratio (_ : i32 , _ : i32) -> f64"
+      },
+      {
+        "signature": "pub fn try_calculate_statistics (_ : i32 , _ : i32 ,) -> Result < Option < WinRatioStats > , math_commons :: error :: MathError >"
+      },
+      {
+        "signature": "pub struct HigherIsBetter"
+      },
+      {
+        "signature": "pub struct LowerIsBetter"
+      },
+      {
+        "signature": "pub struct MatchedPairing"
+      },
+      {
+        "signature": "pub struct ThresholdComparator"
+      },
+      {
+        "signature": "pub struct TierOutcomeCounts"
+      },
+      {
+        "signature": "pub struct UnmatchedPairing"
+      },
+      {
+        "signature": "pub struct WinRatioAnalysis < T >"
+      },
+      {
+        "signature": "pub struct WinRatioStats"
+      },
+      {
+        "signature": "pub trait OutcomeComparator < T : ? Sized >"
+      },
+      {
+        "signature": "pub trait OutcomeComparator < T : ? Sized > { fn compare (& self , _ : & T , _ : & T) -> ComparisonResult }"
+      },
+      {
+        "signature": "pub trait PairingStrategy < T >"
+      },
+      {
+        "signature": "pub trait PairingStrategy < T > { fn evaluate (& self , _ : & WinRatioAnalysis < T > , _ : & [Vec < T >] , _ : & [Vec < T >] ,) -> (i32 , i32) }"
+      },
+      {
+        "signature": "pub trait PairingStrategy < T > { fn evaluate_tiers_into (& self , _ : & WinRatioAnalysis < T > , _ : & [Vec < T >] , _ : & [Vec < T >] , _ : & mut [TierOutcomeCounts] ,) -> Result < () , ClinicalTrialError > }"
+      },
+      {
+        "signature": "pub use super :: censoring :: CensoredOutcome"
+      },
+      {
+        "signature": "pub use super :: censoring :: RightCensoredComparator"
+      },
+      {
+        "signature": "pub use super :: censoring :: TierCount"
+      },
+      {
+        "signature": "pub use super :: u_statistic :: SubjectMarginals"
+      },
+      {
+        "signature": "pub use super :: u_statistic :: UnmatchedScratch"
+      },
+      {
+        "signature": "pub use super :: u_statistic :: UnmatchedWinRatioSummary"
+      },
+      {
+        "signature": "pub use super :: u_statistic :: compute_unmatched_u_statistics"
+      }
+    ],
+    "domain_applied:src/applied/win_ratio/power_sweep.rs": [
+      {
+        "signature": "impl PowerSweepConfig { pub fn sample_size_at (& self , _ : usize) -> usize }"
+      },
+      {
+        "signature": "impl PowerSweepConfig { pub fn validate (& self) -> Result < () , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl PowerSweepWorkspace { pub fn collect_points (& self , _ : usize) -> Vec < SampleSizePowerPoint > }"
+      },
+      {
+        "signature": "impl PowerSweepWorkspace { pub fn point_at (& self , _ : usize) -> SampleSizePowerPoint }"
+      },
+      {
+        "signature": "impl PowerSweepWorkspace { pub fn with_capacity (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub const MAX_ARM_SIZE : usize"
+      },
+      {
+        "signature": "pub const MAX_SWEEP_REPLICATES : usize"
+      },
+      {
+        "signature": "pub const MAX_SWEEP_STEPS : usize"
+      },
+      {
+        "signature": "pub fn run_power_sweep_into (_ : & SimulationParams , _ : & PowerSweepConfig , _ : u64 , _ : & mut PowerSweepWorkspace ,) -> Result < (usize , UnmatchedWinRatioSummary , [TierCount ; 2]) , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn run_weibull_power_sweep (_ : & SimulationParams , _ : & PowerSweepConfig , _ : u64 ,) -> Result < PowerSweepReport , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub fn simulate_weibull_trial_into (_ : & SimulationParams , _ : usize , _ : f64 , _ : f64 , _ : f64 , _ : & mut OxidizeRng , _ : & mut PowerSweepWorkspace ,) -> Result < (Option < UnmatchedWinRatioSummary > , [TierCount ; 2]) , ClinicalTrialError >"
+      },
+      {
+        "signature": "pub struct PowerSweepConfig"
+      },
+      {
+        "signature": "pub struct PowerSweepReport"
+      },
+      {
+        "signature": "pub struct PowerSweepWorkspace"
+      },
+      {
+        "signature": "pub struct SampleSizePowerPoint"
+      }
+    ],
+    "domain_applied:src/applied/win_ratio/probability_win_ratio.rs": [
+      {
+        "signature": "impl ProbabilityWinRatioContext { pub fn calculate_loss_probability < FS0 , FPDFT1 , FG0 , FPDFX1 > (& self , _ : FS0 , _ : FPDFT1 , _ : FG0 , _ : FPDFX1 ,) -> f64 where FS0 : Fn (f64) -> f64 , FPDFT1 : Fn (f64) -> f64 , FG0 : Fn (f64) -> f64 , FPDFX1 : Fn (f64) -> f64 , }"
+      },
+      {
+        "signature": "impl ProbabilityWinRatioContext { pub fn calculate_loss_probability_with_integrator < FS0 , FPDFT1 , FG0 , FPDFX1 , I > (& self , _ : FS0 , _ : FPDFT1 , _ : FG0 , _ : FPDFX1 , _ : & I ,) -> f64 where FS0 : Fn (f64) -> f64 , FPDFT1 : Fn (f64) -> f64 , FG0 : Fn (f64) -> f64 , FPDFX1 : Fn (f64) -> f64 , I : Integrator + ? Sized , }"
+      },
+      {
+        "signature": "impl ProbabilityWinRatioContext { pub fn calculate_win_probability < FS1 , FPDFT0 , FG1 , FPDFX0 > (& self , _ : FS1 , _ : FPDFT0 , _ : FG1 , _ : FPDFX0 ,) -> f64 where FS1 : Fn (f64) -> f64 , FPDFT0 : Fn (f64) -> f64 , FG1 : Fn (f64) -> f64 , FPDFX0 : Fn (f64) -> f64 , }"
+      },
+      {
+        "signature": "impl ProbabilityWinRatioContext { pub fn calculate_win_probability_with_integrator < FS1 , FPDFT0 , FG1 , FPDFX0 , I > (& self , _ : FS1 , _ : FPDFT0 , _ : FG1 , _ : FPDFX0 , _ : & I ,) -> f64 where FS1 : Fn (f64) -> f64 , FPDFT0 : Fn (f64) -> f64 , FG1 : Fn (f64) -> f64 , FPDFX0 : Fn (f64) -> f64 , I : Integrator + ? Sized , }"
+      },
+      {
+        "signature": "impl ProbabilityWinRatioContext { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub fn calculate_probability_win_ratio (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub struct ProbabilityWinRatioContext"
+      }
+    ],
+    "domain_applied:src/applied/win_ratio/sample_win_ratio.rs": [
+      {
+        "signature": "impl WinLossCounts { pub fn n_losses (& self) -> u32 }"
+      },
+      {
+        "signature": "impl WinLossCounts { pub fn n_wins (& self) -> u32 }"
+      },
+      {
+        "signature": "impl WinLossCounts { pub fn new (_ : u32 , _ : u32 , _ : u32 , _ : u32) -> Self }"
+      },
+      {
+        "signature": "pub fn calculate_confidence_interval (_ : u32 , _ : u32) -> (f64 , f64)"
+      },
+      {
+        "signature": "pub fn calculate_sample_win_ratio (_ : & WinLossCounts) -> f64"
+      },
+      {
+        "signature": "pub fn calculate_significance_test_statistic (_ : u32 , _ : u32) -> f64"
+      },
+      {
+        "signature": "pub fn calculate_win_proportion (_ : u32 , _ : u32) -> f64"
+      },
+      {
+        "signature": "pub struct WinLossCounts"
+      }
+    ],
+    "domain_applied:src/applied/win_ratio/simulation.rs": [
+      {
+        "signature": "impl BivariateWeibullModel { pub fn conditional_survival_x_given_t (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl BivariateWeibullModel { pub fn joint_survival (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl BivariateWeibullModel { pub fn marginal_survival_t (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl BivariateWeibullModel { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl BivariateWeibullModel { pub fn pdf_t (& self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl BivariateWeibullModel { pub fn pdf_x_given_t (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl SimulationParams { pub fn control_model (& self) -> BivariateWeibullModel }"
+      },
+      {
+        "signature": "impl SimulationParams { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SimulationParams { pub fn treatment_model (& self) -> BivariateWeibullModel }"
+      },
+      {
+        "signature": "pub fn conditional_survival_x_given_t_control (_ : f64 , _ : f64 , _ : & SimulationParams) -> f64"
+      },
+      {
+        "signature": "pub fn conditional_survival_x_given_t_treatment (_ : f64 , _ : f64 , _ : & SimulationParams) -> f64"
+      },
+      {
+        "signature": "pub fn joint_survival_function_control (_ : f64 , _ : f64 , _ : & SimulationParams) -> f64"
+      },
+      {
+        "signature": "pub fn joint_survival_function_treatment (_ : f64 , _ : f64 , _ : & SimulationParams) -> f64"
+      },
+      {
+        "signature": "pub fn marginal_survival_t_control (_ : f64 , _ : & SimulationParams) -> f64"
+      },
+      {
+        "signature": "pub fn marginal_survival_t_treatment (_ : f64 , _ : & SimulationParams) -> f64"
+      },
+      {
+        "signature": "pub fn pdf_t_control (_ : f64 , _ : & SimulationParams) -> f64"
+      },
+      {
+        "signature": "pub fn pdf_t_treatment (_ : f64 , _ : & SimulationParams) -> f64"
+      },
+      {
+        "signature": "pub fn pdf_x_given_t_control (_ : f64 , _ : f64 , _ : & SimulationParams) -> f64"
+      },
+      {
+        "signature": "pub fn pdf_x_given_t_treatment (_ : f64 , _ : f64 , _ : & SimulationParams) -> f64"
+      },
+      {
+        "signature": "pub fn win_ratio_parameter (_ : & SimulationParams) -> f64"
+      },
+      {
+        "signature": "pub struct BivariateWeibullModel"
+      },
+      {
+        "signature": "pub struct SimulationParams"
+      },
+      {
+        "signature": "pub use super :: power_sweep :: MAX_ARM_SIZE"
+      },
+      {
+        "signature": "pub use super :: power_sweep :: MAX_SWEEP_REPLICATES"
+      },
+      {
+        "signature": "pub use super :: power_sweep :: MAX_SWEEP_STEPS"
+      },
+      {
+        "signature": "pub use super :: power_sweep :: PowerSweepConfig"
+      },
+      {
+        "signature": "pub use super :: power_sweep :: PowerSweepReport"
+      },
+      {
+        "signature": "pub use super :: power_sweep :: PowerSweepWorkspace"
+      },
+      {
+        "signature": "pub use super :: power_sweep :: SampleSizePowerPoint"
+      },
+      {
+        "signature": "pub use super :: power_sweep :: run_power_sweep_into"
+      },
+      {
+        "signature": "pub use super :: power_sweep :: run_weibull_power_sweep"
+      },
+      {
+        "signature": "pub use super :: power_sweep :: simulate_weibull_trial_into"
+      },
+      {
+        "signature": "pub use super :: weibull_sampler :: SimulatedSubject"
+      }
+    ],
+    "domain_applied:src/applied/win_ratio/u_statistic.rs": [
+      {
+        "signature": "impl < T > WinRatioAnalysis < T > { pub fn evaluate_unmatched < S1 , S2 > (& self , _ : & [S1] , _ : & [S2] , _ : f64 ,) -> Option < (UnmatchedWinRatioSummary , Vec < TierCount >) > where S1 : AsRef < [T] > , S2 : AsRef < [T] > , }"
+      },
+      {
+        "signature": "impl < T > WinRatioAnalysis < T > { pub fn evaluate_unmatched_into < S1 , S2 > (& self , _ : & [S1] , _ : & [S2] , _ : f64 , _ : & mut UnmatchedScratch ,) -> Option < UnmatchedWinRatioSummary > where S1 : AsRef < [T] > , S2 : AsRef < [T] > , }"
+      },
+      {
+        "signature": "impl UnmatchedScratch { pub const fn max_control (& self) -> usize }"
+      },
+      {
+        "signature": "impl UnmatchedScratch { pub const fn max_tiers (& self) -> usize }"
+      },
+      {
+        "signature": "impl UnmatchedScratch { pub const fn max_treatment (& self) -> usize }"
+      },
+      {
+        "signature": "impl UnmatchedScratch { pub fn marginals (& self , _ : usize , _ : usize) -> SubjectMarginals < '_ > }"
+      },
+      {
+        "signature": "impl UnmatchedScratch { pub fn tier_counts (& self) -> & [TierCount] }"
+      },
+      {
+        "signature": "impl UnmatchedScratch { pub fn try_with_capacity (_ : usize , _ : usize , _ : usize ,) -> Result < Self , math_memory :: ArenaError > }"
+      },
+      {
+        "signature": "impl UnmatchedScratch { pub fn with_capacity (_ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl UnmatchedWinRatioSummary { pub fn as_stats (& self) -> WinRatioStats }"
+      },
+      {
+        "signature": "pub fn compute_unmatched_u_statistics (_ : usize , _ : usize , _ : usize , _ : usize , _ : & SubjectMarginals < '_ > , _ : f64 ,) -> Option < UnmatchedWinRatioSummary >"
+      },
+      {
+        "signature": "pub struct SubjectMarginals < 'a >"
+      },
+      {
+        "signature": "pub struct UnmatchedScratch"
+      },
+      {
+        "signature": "pub struct UnmatchedWinRatioSummary"
+      }
+    ],
+    "domain_applied:src/applied/win_ratio/weibull_sampler.rs": [
+      {
+        "signature": "impl BivariateWeibullModel { pub fn try_sample_censored_subject (& self , _ : & mut OxidizeRng , _ : f64 , _ : f64 ,) -> Result < SimulatedSubject , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl BivariateWeibullModel { pub fn try_sample_event_times (& self , _ : & mut OxidizeRng ,) -> Result < (f64 , f64) , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl BivariateWeibullModel { pub fn validate (& self) -> Result < () , ClinicalTrialError > }"
+      },
+      {
+        "signature": "impl SimulationParams { pub fn validate (& self) -> Result < () , ClinicalTrialError > }"
+      },
+      {
+        "signature": "pub struct SimulatedSubject"
+      }
+    ]
+  }
+}

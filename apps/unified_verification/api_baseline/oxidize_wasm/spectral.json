@@ -1,0 +1,55 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidize_wasm:src/spectral.rs": [
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn apply_window_inplace (& self , _ : & mut [f64] , _ : bool ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn czt_zoom_band (& mut self , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 , _ : & mut [f64] ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn estimate_time_delay (& mut self , _ : & [f64] , _ : & [f64] , _ : f64 ,) -> Result < f64 , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn fft_1d_interleaved_inplace (& mut self , _ : & mut [f64] ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn fft_2d_interleaved_inplace (& mut self , _ : & mut [f64] , _ : usize , _ : usize , _ : bool ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn ifft_1d_interleaved_inplace (& mut self , _ : & mut [f64] ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn irfft_1d (& mut self , _ : & [f64] , _ : & mut [f64] ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn max_samples (& self) -> usize }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn rfft_1d (& mut self , _ : & [f64] , _ : & mut [f64] ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn scratch_byte_capacity (& mut self) -> usize }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn stft_power_spectrogram (& mut self , _ : & [f64] , _ : usize , _ : usize , _ : bool , _ : & mut [f64] ,) -> Result < usize , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn try_new (_ : usize) -> Result < Self , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn try_new_2d (_ : usize , _ : usize) -> Result < Self , WasmSdkError > }"
+      },
+      {
+        "signature": "impl WasmSpectralWorkspace { pub fn wavelet_1d (& self , _ : & [f64] , _ : & mut [f64] , _ : bool , _ : bool ,) -> Result < () , WasmSdkError > }"
+      },
+      {
+        "signature": "pub const MAX_SPECTRAL_SAMPLES : usize"
+      },
+      {
+        "signature": "pub struct WasmSpectralWorkspace"
+      }
+    ]
+  }
+}

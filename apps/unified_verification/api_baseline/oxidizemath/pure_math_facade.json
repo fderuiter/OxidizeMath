@@ -1,0 +1,133 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidizemath:src/pure_math_facade.rs": [
+      {
+        "signature": "pub mod algebra"
+      },
+      {
+        "signature": "pub mod algebra { pub mod linear_algebra { pub use engine_linalg :: nalgebra_ops :: * } }"
+      },
+      {
+        "signature": "pub mod algebra { pub mod linear_algebra { pub use pure_math :: pure_math :: algebra :: linear_algebra :: * } }"
+      },
+      {
+        "signature": "pub mod algebra { pub mod linear_algebra { pub use pure_math :: pure_math :: algebra :: linear_algebra :: LinearAlgebraError } }"
+      },
+      {
+        "signature": "pub mod algebra { pub mod linear_algebra }"
+      },
+      {
+        "signature": "pub mod algebra { pub use pure_math :: pure_math :: algebra :: * }"
+      },
+      {
+        "signature": "pub mod analysis"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub mod fused_stepper { pub use engine_pde :: * } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub mod fused_stepper } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub mod spectral { pub use engine_spectral :: SpectralAnalyzer2D } } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub mod spectral { pub use engine_spectral :: SpectralMode2D } } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub mod spectral { pub use engine_spectral :: SpectralPeak2D } } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub mod spectral } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub use engine_spectral :: SpectralAnalyzer2D } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub use engine_spectral :: SpectralMode2D } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub use engine_spectral :: SpectralPeak2D } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub mod wave_2d { pub use pure_math :: pure_math :: analysis :: pde :: wave_2d :: * } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub mod wave_2d } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub use crate :: boundary_shims :: * } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub use engine_pde :: * } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: * } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde { pub use pure_math :: pure_math :: analysis :: pde :: BoundaryCondition } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod pde }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod transforms { pub mod fourier { pub mod discrete { pub use engine_spectral :: FastFourierTransform } } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod transforms { pub mod fourier { pub mod discrete } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod transforms { pub mod fourier { pub use engine_spectral :: FastFourierTransform } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod transforms { pub mod fourier { pub use pure_math :: pure_math :: analysis :: transforms :: fourier :: * } } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod transforms { pub mod fourier } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod transforms { pub use pure_math :: pure_math :: analysis :: transforms :: * } }"
+      },
+      {
+        "signature": "pub mod analysis { pub mod transforms }"
+      },
+      {
+        "signature": "pub mod analysis { pub use engine_diffeq :: * }"
+      },
+      {
+        "signature": "pub mod analysis { pub use engine_diffeq :: OdeSystem as EngineOdeSystem }"
+      },
+      {
+        "signature": "pub mod analysis { pub use pure_math :: pure_math :: analysis :: * }"
+      },
+      {
+        "signature": "pub mod statistics"
+      },
+      {
+        "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use engine_opt :: almgren_chriss :: * } } }"
+      },
+      {
+        "signature": "pub mod statistics { pub mod market_pricing { pub mod execution { pub use pure_math :: pure_math :: statistics :: market_pricing :: execution :: * } } }"
+      },
+      {
+        "signature": "pub mod statistics { pub mod market_pricing { pub mod execution } }"
+      },
+      {
+        "signature": "pub mod statistics { pub mod market_pricing { pub use engine_opt :: almgren_chriss :: * } }"
+      },
+      {
+        "signature": "pub mod statistics { pub mod market_pricing { pub use pure_math :: pure_math :: statistics :: market_pricing :: * } }"
+      },
+      {
+        "signature": "pub mod statistics { pub mod market_pricing }"
+      },
+      {
+        "signature": "pub mod statistics { pub use pure_math :: pure_math :: statistics :: * }"
+      },
+      {
+        "signature": "pub use pure_math :: pure_math :: *"
+      }
+    ]
+  }
+}

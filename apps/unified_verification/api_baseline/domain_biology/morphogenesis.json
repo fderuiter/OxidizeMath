@@ -1,0 +1,346 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_biology:src/biology/morphogenesis/advection.rs": [
+      {
+        "signature": "impl < const N : usize , K : ReactionKinetics < N > , D : AdvectedSpatialDiffusion < N > > TuringSystem < N , K , D , FusedEulerSolver > { pub fn step_advected (& mut self , _ : f64 , _ : & [f64] , _ : & [f64]) }"
+      },
+      {
+        "signature": "impl < const N : usize , K : ReactionKinetics < N > , D : AdvectedSpatialDiffusion < N > > TuringSystem < N , K , D , FusedEulerSolver > { pub fn try_step_advected (& mut self , _ : f64 , _ : & [f64] , _ : & [f64] ,) -> Result < () , crate :: biology :: reaction_diffusion :: ReactionDiffusionError > }"
+      }
+    ],
+    "domain_biology:src/biology/morphogenesis/dispersion.rs": [
+      {
+        "signature": "impl GrayScottRegime { pub const fn from_u8 (_ : u8) -> Self }"
+      },
+      {
+        "signature": "impl GrayScottRegime { pub const fn label (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl MorphogenesisRegime { pub const fn from_u8 (_ : u8) -> Self }"
+      },
+      {
+        "signature": "impl MorphogenesisRegime { pub const fn label (self) -> & 'static str }"
+      },
+      {
+        "signature": "pub const WASHOUT_VARIANCE_THRESHOLD : f64"
+      },
+      {
+        "signature": "pub enum GrayScottMinimapRegime"
+      },
+      {
+        "signature": "pub enum GrayScottRegime"
+      },
+      {
+        "signature": "pub enum MorphogenesisRegime"
+      },
+      {
+        "signature": "pub enum SchnakenbergRegime"
+      },
+      {
+        "signature": "pub fn classify_gray_scott (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> GrayScottMinimapRegime"
+      },
+      {
+        "signature": "pub fn classify_gray_scott_dispersion (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> DispersionCell"
+      },
+      {
+        "signature": "pub fn classify_schnakenberg (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> SchnakenbergRegime"
+      },
+      {
+        "signature": "pub fn classify_schnakenberg_dispersion (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> DispersionCell"
+      },
+      {
+        "signature": "pub fn gray_scott_fold_k (_ : f64) -> Option < f64 >"
+      },
+      {
+        "signature": "pub fn gray_scott_hopf_f (_ : f64) -> Option < f64 >"
+      },
+      {
+        "signature": "pub fn grid_u_variance (_ : & [f64]) -> f64"
+      },
+      {
+        "signature": "pub fn is_gray_scott_pattern_viable (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> bool"
+      },
+      {
+        "signature": "pub fn is_gray_scott_v_washed_out (_ : & [f64]) -> bool"
+      },
+      {
+        "signature": "pub fn is_pattern_forming_regime (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> bool"
+      },
+      {
+        "signature": "pub fn mode_growth_and_euler_amp (_ : [f64 ; 4] , _ : [f64 ; 2] , _ : f64 , _ : f64 ,) -> (f64 , f64 , bool)"
+      },
+      {
+        "signature": "pub struct DispersionCell"
+      }
+    ],
+    "domain_biology:src/biology/morphogenesis/mod.rs": [
+      {
+        "signature": "impl < K : ReactionKinetics < 2 > , D : SpatialDiffusion < 2 > , S : TuringSolverStrategy < 2 > > TuringSystem < 2 , K , D , S > { pub fn u (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl < K : ReactionKinetics < 2 > , D : SpatialDiffusion < 2 > , S : TuringSolverStrategy < 2 > > TuringSystem < 2 , K , D , S > { pub fn u_mut (& mut self) -> & mut [f64] }"
+      },
+      {
+        "signature": "impl < K : ReactionKinetics < 2 > , D : SpatialDiffusion < 2 > , S : TuringSolverStrategy < 2 > > TuringSystem < 2 , K , D , S > { pub fn v (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl < K : ReactionKinetics < 2 > , D : SpatialDiffusion < 2 > , S : TuringSolverStrategy < 2 > > TuringSystem < 2 , K , D , S > { pub fn v_mut (& mut self) -> & mut [f64] }"
+      },
+      {
+        "signature": "impl < K : ReactionKinetics < 2 > , D : SpatialDiffusion < 2 > > TuringSystem < 2 , K , D , FusedEulerSolver > { pub fn new_with_kinetics (_ : Dimension , _ : DiffusionCoeff , _ : DiffusionCoeff , _ : K , _ : D ,) -> Self }"
+      },
+      {
+        "signature": "impl < const N : usize , K : ReactionKinetics < N > , D : SpatialDiffusion < N > , S : TuringSolverStrategy < N > > TuringSystem < N , K , D , S > { pub const fn time (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < const N : usize , K : ReactionKinetics < N > , D : SpatialDiffusion < N > , S : TuringSolverStrategy < N > > TuringSystem < N , K , D , S > { pub fn new_with_solver (_ : Dimension , _ : [DiffusionCoeff ; N] , _ : K , _ : D , _ : S ,) -> Self }"
+      },
+      {
+        "signature": "impl < const N : usize , K : ReactionKinetics < N > , D : SpatialDiffusion < N > , S : TuringSolverStrategy < N > > TuringSystem < N , K , D , S > { pub fn set_time (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl < const N : usize , K : ReactionKinetics < N > , D : SpatialDiffusion < N > , S : TuringSolverStrategy < N > > TuringSystem < N , K , D , S > { pub fn step (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl < const N : usize , K : ReactionKinetics < N > , D : SpatialDiffusion < N > , S : TuringSolverStrategy < N > > TuringSystem < N , K , D , S > { pub fn step_with_kinetics < KAlt : ReactionKinetics < N > > (& mut self , _ : & KAlt , _ : f64) }"
+      },
+      {
+        "signature": "impl TuringSystem < 2 , SchnakenbergKinetics , FiniteDifference1D , FusedEulerSolver > { pub fn new (_ : Dimension , _ : DiffusionCoeff , _ : DiffusionCoeff , _ : StepSize) -> Self }"
+      },
+      {
+        "signature": "impl TuringSystem < 2 , SchnakenbergKinetics , crate :: biology :: diffusion :: FiniteDifference3D , FusedEulerSolver , > { pub fn new_3d (_ : (Dimension , Dimension , Dimension) , _ : DiffusionCoeff , _ : DiffusionCoeff , _ : StepSize , _ : SchnakenbergKinetics ,) -> Self }"
+      },
+      {
+        "signature": "impl TuringSystem < 2 , SchnakenbergKinetics , crate :: biology :: diffusion :: FiniteDifference3D , FusedEulerSolver , > { pub fn write_activator_f32_into (& self , _ : & mut [f32]) }"
+      },
+      {
+        "signature": "pub struct DiffusionCoeff"
+      },
+      {
+        "signature": "pub struct TuringSystem < const N : usize = 2 , K : ReactionKinetics < N > = SchnakenbergKinetics , D : SpatialDiffusion < N > = FiniteDifference1D , S : TuringSolverStrategy < N > = FusedEulerSolver , >"
+      },
+      {
+        "signature": "pub use dispersion :: DispersionCell"
+      },
+      {
+        "signature": "pub use dispersion :: GrayScottMinimapRegime"
+      },
+      {
+        "signature": "pub use dispersion :: GrayScottRegime"
+      },
+      {
+        "signature": "pub use dispersion :: MorphogenesisRegime"
+      },
+      {
+        "signature": "pub use dispersion :: SchnakenbergRegime"
+      },
+      {
+        "signature": "pub use dispersion :: WASHOUT_VARIANCE_THRESHOLD"
+      },
+      {
+        "signature": "pub use dispersion :: classify_gray_scott"
+      },
+      {
+        "signature": "pub use dispersion :: classify_gray_scott_dispersion"
+      },
+      {
+        "signature": "pub use dispersion :: classify_schnakenberg"
+      },
+      {
+        "signature": "pub use dispersion :: classify_schnakenberg_dispersion"
+      },
+      {
+        "signature": "pub use dispersion :: gray_scott_fold_k"
+      },
+      {
+        "signature": "pub use dispersion :: gray_scott_hopf_f"
+      },
+      {
+        "signature": "pub use dispersion :: grid_u_variance"
+      },
+      {
+        "signature": "pub use dispersion :: is_gray_scott_pattern_viable"
+      },
+      {
+        "signature": "pub use dispersion :: is_gray_scott_v_washed_out"
+      },
+      {
+        "signature": "pub use dispersion :: is_pattern_forming_regime"
+      },
+      {
+        "signature": "pub use dispersion :: mode_growth_and_euler_amp"
+      },
+      {
+        "signature": "pub use reaction :: GrayScottKinetics"
+      },
+      {
+        "signature": "pub use reaction :: ReactionKinetics"
+      },
+      {
+        "signature": "pub use reaction :: SchnakenbergKinetics"
+      },
+      {
+        "signature": "pub use solvers :: FusedEulerSolver"
+      },
+      {
+        "signature": "pub use solvers :: StandardSolverAdapter"
+      },
+      {
+        "signature": "pub use solvers :: TuringDynamics"
+      },
+      {
+        "signature": "pub use solvers :: TuringSolverStrategy"
+      },
+      {
+        "signature": "pub use spatial_reaction :: SpatialSchnakenbergKinetics"
+      },
+      {
+        "signature": "pub use state :: TuringState"
+      }
+    ],
+    "domain_biology:src/biology/morphogenesis/reaction.rs": [
+      {
+        "signature": "impl GrayScottKinetics { pub fn coral () -> Self }"
+      },
+      {
+        "signature": "impl GrayScottKinetics { pub fn mitosis () -> Self }"
+      },
+      {
+        "signature": "impl GrayScottKinetics { pub fn new (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SchnakenbergKinetics { pub fn new (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub struct GrayScottKinetics"
+      },
+      {
+        "signature": "pub struct SchnakenbergKinetics"
+      },
+      {
+        "signature": "pub trait ReactionKinetics < const N : usize = 2 >"
+      },
+      {
+        "signature": "pub trait ReactionKinetics < const N : usize = 2 > { fn is_time_dependent (& self) -> bool }"
+      },
+      {
+        "signature": "pub trait ReactionKinetics < const N : usize = 2 > { fn reaction (& self , _ : [f64 ; N]) -> [f64 ; N] }"
+      },
+      {
+        "signature": "pub trait ReactionKinetics < const N : usize = 2 > { fn reaction_at (& self , _ : usize , _ : [f64 ; N]) -> [f64 ; N] }"
+      },
+      {
+        "signature": "pub trait ReactionKinetics < const N : usize = 2 > { fn reaction_at_time (& self , _ : f64 , _ : usize , _ : [f64 ; N]) -> [f64 ; N] }"
+      }
+    ],
+    "domain_biology:src/biology/morphogenesis/solvers.rs": [
+      {
+        "signature": "impl < 'a , const N : usize , K , D > FusedEulerEvolution < 'a , N , K , D > { pub fn new (_ : FusedEulerSolver , _ : & 'a TuringDynamics < 'a , N , K , D >) -> Self }"
+      },
+      {
+        "signature": "impl < 'a , const N : usize , K , D > FusedEulerEvolution < 'a , N , K , D > { pub fn try_with_stochastic_noise (_ : FusedEulerSolver , _ : & 'a TuringDynamics < 'a , N , K , D > , _ : f64 , _ : f64 ,) -> Result < Self , EvolutionError > }"
+      },
+      {
+        "signature": "impl < 'a , const N : usize , K , D > FusedEulerEvolution < 'a , N , K , D > { pub fn with_stochastic_noise (_ : FusedEulerSolver , _ : & 'a TuringDynamics < 'a , N , K , D > , _ : f64 , _ : f64 ,) -> Self }"
+      },
+      {
+        "signature": "impl < S > StandardSolverAdapter < S > { pub const fn time (& self) -> f64 }"
+      },
+      {
+        "signature": "impl < S > StandardSolverAdapter < S > { pub fn new (_ : S) -> Self }"
+      },
+      {
+        "signature": "impl < S > StandardSolverAdapter < S > { pub fn set_time (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl FusedEulerSolver { pub fn cfl_dt_2d (_ : f64 , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl FusedEulerSolver { pub fn cfl_substeps_2d (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : usize ,) -> (usize , f64) }"
+      },
+      {
+        "signature": "impl FusedEulerSolver { pub fn new () -> Self }"
+      },
+      {
+        "signature": "pub struct FusedEulerEvolution < 'a , const N : usize , K , D >"
+      },
+      {
+        "signature": "pub struct FusedEulerSolver"
+      },
+      {
+        "signature": "pub struct StandardSolverAdapter < S >"
+      },
+      {
+        "signature": "pub struct TuringDynamics < 'a , const N : usize , K , D >"
+      },
+      {
+        "signature": "pub trait TuringSolverStrategy < const N : usize = 2 >"
+      },
+      {
+        "signature": "pub trait TuringSolverStrategy < const N : usize = 2 > { fn step < K : ReactionKinetics < N > , D : SpatialDiffusion < N > > (& mut self , _ : & TuringState < N > , _ : & mut TuringState < N > , _ : & TuringDynamics < N , K , D > , _ : f64 ,) }"
+      },
+      {
+        "signature": "pub trait TuringSolverStrategy < const N : usize = 2 > { fn step_at < K : ReactionKinetics < N > , D : SpatialDiffusion < N > > (& mut self , _ : f64 , _ : & TuringState < N > , _ : & mut TuringState < N > , _ : & TuringDynamics < N , K , D > , _ : f64 ,) }"
+      }
+    ],
+    "domain_biology:src/biology/morphogenesis/spatial_reaction.rs": [
+      {
+        "signature": "impl SpatialSchnakenbergKinetics { pub fn clear_cell_override (& mut self , _ : usize) }"
+      },
+      {
+        "signature": "impl SpatialSchnakenbergKinetics { pub fn clear_mask (& mut self) }"
+      },
+      {
+        "signature": "impl SpatialSchnakenbergKinetics { pub fn grid_size (& self) -> usize }"
+      },
+      {
+        "signature": "impl SpatialSchnakenbergKinetics { pub fn has_spatial_mask (& self) -> bool }"
+      },
+      {
+        "signature": "impl SpatialSchnakenbergKinetics { pub fn is_overridden (& self , _ : usize) -> bool }"
+      },
+      {
+        "signature": "impl SpatialSchnakenbergKinetics { pub fn new (_ : f64 , _ : f64 , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl SpatialSchnakenbergKinetics { pub fn rates_at (& self , _ : usize) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl SpatialSchnakenbergKinetics { pub fn set_cell_rates (& mut self , _ : usize , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "pub struct SpatialSchnakenbergKinetics"
+      }
+    ],
+    "domain_biology:src/biology/morphogenesis/state.rs": [
+      {
+        "signature": "impl < const N : usize > TuringState < N > { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl < const N : usize > TuringState < N > { pub fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl < const N : usize > TuringState < N > { pub fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "impl TuringState < 2 > { pub fn pin_cell_mask (& mut self , _ : & crate :: biology :: diffusion :: CellMask2D) }"
+      },
+      {
+        "signature": "impl TuringState < 2 > { pub fn u (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl TuringState < 2 > { pub fn u_mut (& mut self) -> & mut [f64] }"
+      },
+      {
+        "signature": "impl TuringState < 2 > { pub fn v (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl TuringState < 2 > { pub fn v_mut (& mut self) -> & mut [f64] }"
+      },
+      {
+        "signature": "pub struct TuringState < const N : usize = 2 >"
+      }
+    ]
+  }
+}

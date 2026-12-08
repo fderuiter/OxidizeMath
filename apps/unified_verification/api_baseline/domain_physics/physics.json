@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_physics:src/physics/mod.rs": [
+      {
+        "signature": "pub use crate :: error"
+      }
+    ]
+  }
+}

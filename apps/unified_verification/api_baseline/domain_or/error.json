@@ -1,0 +1,27 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_or:src/error.rs": [
+      {
+        "signature": "pub enum InventoryError"
+      },
+      {
+        "signature": "pub enum NetworkFlowError"
+      },
+      {
+        "signature": "pub enum RoutingError"
+      },
+      {
+        "signature": "pub enum SchedulingError"
+      },
+      {
+        "signature": "pub use umbrella :: OrDomainError"
+      }
+    ],
+    "domain_or:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum OrDomainError"
+      }
+    ]
+  }
+}

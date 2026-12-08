@@ -1,0 +1,37 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/fft.rs": [
+      {
+        "signature": "pub const fn signed_mode_index (_ : usize , _ : usize) -> isize"
+      },
+      {
+        "signature": "pub fn dealias_1d_spectrum (_ : & mut [f64] , _ : usize)"
+      },
+      {
+        "signature": "pub fn dealias_2d_spectrum (_ : & mut [f64] , _ : usize , _ : usize)"
+      },
+      {
+        "signature": "pub fn fft_1d_inplace (_ : & mut [f64] , _ : usize , _ : bool)"
+      },
+      {
+        "signature": "pub fn fft_2d_inplace (_ : & mut [f64] , _ : usize , _ : usize , _ : & mut [f64] , _ : bool ,)"
+      },
+      {
+        "signature": "pub fn mode_wavenumber (_ : usize , _ : usize , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn try_dealias_1d_spectrum (_ : & mut [f64] , _ : usize) -> Result < () , PdeError >"
+      },
+      {
+        "signature": "pub fn try_dealias_2d_spectrum (_ : & mut [f64] , _ : usize , _ : usize ,) -> Result < () , PdeError >"
+      },
+      {
+        "signature": "pub fn try_fft_1d_inplace (_ : & mut [f64] , _ : usize , _ : bool) -> Result < () , PdeError >"
+      },
+      {
+        "signature": "pub fn try_fft_2d_inplace (_ : & mut [f64] , _ : usize , _ : usize , _ : & mut [f64] , _ : bool ,) -> Result < () , PdeError >"
+      }
+    ]
+  }
+}

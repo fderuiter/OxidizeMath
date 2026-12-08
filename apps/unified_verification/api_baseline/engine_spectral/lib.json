@@ -1,0 +1,193 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_spectral:src/lib.rs": [
+      {
+        "signature": "pub use analyzer2d :: SpectralAnalyzer2D"
+      },
+      {
+        "signature": "pub use analyzer2d :: SpectralMode2D"
+      },
+      {
+        "signature": "pub use analyzer2d :: SpectralPeak2D"
+      },
+      {
+        "signature": "pub use bluestein :: fft_1d_workspace_bytes"
+      },
+      {
+        "signature": "pub use bluestein :: try_fft_1d_inplace"
+      },
+      {
+        "signature": "pub use bluestein :: try_fft_1d_interleaved_raw_inplace"
+      },
+      {
+        "signature": "pub use bluestein :: try_fft_1d_raw_inplace"
+      },
+      {
+        "signature": "pub use bluestein :: try_ifft_1d_inplace"
+      },
+      {
+        "signature": "pub use correlation :: cross_correlate_padded_len"
+      },
+      {
+        "signature": "pub use correlation :: cross_correlate_workspace_bytes"
+      },
+      {
+        "signature": "pub use correlation :: try_cross_correlate_real"
+      },
+      {
+        "signature": "pub use correlation :: try_estimate_time_delay"
+      },
+      {
+        "signature": "pub use czt :: czt_workspace_bytes"
+      },
+      {
+        "signature": "pub use czt :: try_czt"
+      },
+      {
+        "signature": "pub use czt :: try_czt_zoom_band"
+      },
+      {
+        "signature": "pub use discrete_fft :: FastFourierTransform"
+      },
+      {
+        "signature": "pub use error :: SpectralError"
+      },
+      {
+        "signature": "pub use fft2d :: fft_2d_workspace_bytes"
+      },
+      {
+        "signature": "pub use fft2d :: try_fft_2d_inplace"
+      },
+      {
+        "signature": "pub use fft2d :: try_fft_2d_interleaved_raw_inplace"
+      },
+      {
+        "signature": "pub use fft2d :: try_fft_2d_raw_inplace"
+      },
+      {
+        "signature": "pub use fft2d :: try_ifft_2d_inplace"
+      },
+      {
+        "signature": "pub use math_memory :: OwnedByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: SolverWorkspace"
+      },
+      {
+        "signature": "pub use radix2 :: try_fft_radix2_inplace"
+      },
+      {
+        "signature": "pub use radix2 :: try_fft_radix2_interleaved_inplace"
+      },
+      {
+        "signature": "pub use radix2 :: try_fft_radix2_interleaved_raw_inplace"
+      },
+      {
+        "signature": "pub use radix2 :: try_fft_radix2_raw_inplace"
+      },
+      {
+        "signature": "pub use radix2 :: try_ifft_radix2_inplace"
+      },
+      {
+        "signature": "pub use rfft :: irfft_1d_workspace_bytes"
+      },
+      {
+        "signature": "pub use rfft :: irfft_2d_workspace_bytes"
+      },
+      {
+        "signature": "pub use rfft :: rfft_1d_workspace_bytes"
+      },
+      {
+        "signature": "pub use rfft :: rfft_2d_workspace_bytes"
+      },
+      {
+        "signature": "pub use rfft :: try_irfft_1d"
+      },
+      {
+        "signature": "pub use rfft :: try_irfft_2d"
+      },
+      {
+        "signature": "pub use rfft :: try_rfft_1d"
+      },
+      {
+        "signature": "pub use rfft :: try_rfft_2d"
+      },
+      {
+        "signature": "pub use shift :: fftshift_index"
+      },
+      {
+        "signature": "pub use shift :: ifftshift_index"
+      },
+      {
+        "signature": "pub use shift :: signed_mode_index"
+      },
+      {
+        "signature": "pub use shift :: try_fftshift_1d"
+      },
+      {
+        "signature": "pub use shift :: try_fftshift_2d"
+      },
+      {
+        "signature": "pub use shift :: try_ifftshift_1d"
+      },
+      {
+        "signature": "pub use shift :: try_ifftshift_2d"
+      },
+      {
+        "signature": "pub use stft :: stft_num_frames"
+      },
+      {
+        "signature": "pub use stft :: stft_workspace_bytes"
+      },
+      {
+        "signature": "pub use stft :: try_stft"
+      },
+      {
+        "signature": "pub use stft :: try_stft_power"
+      },
+      {
+        "signature": "pub use wavelet :: WaveletKind"
+      },
+      {
+        "signature": "pub use wavelet :: dwt_1d_workspace_bytes"
+      },
+      {
+        "signature": "pub use wavelet :: try_dwt_1d"
+      },
+      {
+        "signature": "pub use wavelet :: try_dwt_1d_step"
+      },
+      {
+        "signature": "pub use wavelet :: try_idwt_1d"
+      },
+      {
+        "signature": "pub use wavelet :: try_idwt_1d_step"
+      },
+      {
+        "signature": "pub use windows :: WindowKind"
+      },
+      {
+        "signature": "pub use windows :: blackman_periodic_weight"
+      },
+      {
+        "signature": "pub use windows :: blackman_weight"
+      },
+      {
+        "signature": "pub use windows :: hann_periodic_weight"
+      },
+      {
+        "signature": "pub use windows :: hann_weight"
+      },
+      {
+        "signature": "pub use windows :: try_apply_window_inplace"
+      },
+      {
+        "signature": "pub use windows :: try_fill_window"
+      },
+      {
+        "signature": "pub use windows :: window_weight"
+      }
+    ]
+  }
+}

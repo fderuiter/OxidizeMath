@@ -1,0 +1,115 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_biology:src/lib.rs": [
+      {
+        "signature": "pub mod __doctest_facade"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: BiologyError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: BotanicalError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: HodgkinHuxleyError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: KineticsError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: ReactionDiffusionError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod error }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: BiologyError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: BotanicalError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: HodgkinHuxleyError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: KineticsError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: ReactionDiffusionError } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude { pub use pure_math :: __doctest_facade :: prelude :: * } }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub mod prelude }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use crate :: biology }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: ast }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: bootstrap }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: constants }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: diagnostics }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_kernel }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: math_types }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: petgraph }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: poi }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: primitives }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: pure_math }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: qmc }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rand }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: registry }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: rng }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: series }"
+      },
+      {
+        "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: wigner }"
+      }
+    ]
+  }
+}

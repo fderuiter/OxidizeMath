@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_spectral:src/fft2d.rs": [
+      {
+        "signature": "pub fn fft_2d_workspace_bytes < T : RealField > (_ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn try_fft_2d_inplace < T : RealField , W : SolverWorkspace + ? Sized > (_ : & mut [Complex < T >] , _ : usize , _ : usize , _ : & mut W ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_fft_2d_interleaved_raw_inplace < T : RealField , W : SolverWorkspace + ? Sized > (_ : & mut [T] , _ : usize , _ : usize , _ : bool , _ : bool , _ : & mut W ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_fft_2d_raw_inplace < T : RealField , W : SolverWorkspace + ? Sized > (_ : & mut [Complex < T >] , _ : usize , _ : usize , _ : bool , _ : bool , _ : & mut W ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_ifft_2d_inplace < T : RealField , W : SolverWorkspace + ? Sized > (_ : & mut [Complex < T >] , _ : usize , _ : usize , _ : & mut W ,) -> Result < () , SpectralError >"
+      }
+    ]
+  }
+}

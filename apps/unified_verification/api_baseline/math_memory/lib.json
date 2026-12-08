@@ -1,0 +1,61 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_memory:src/lib.rs": [
+      {
+        "signature": "pub use arena :: ArenaCheckpoint"
+      },
+      {
+        "signature": "pub use arena :: ByteArena"
+      },
+      {
+        "signature": "pub use arena :: ByteCursor"
+      },
+      {
+        "signature": "pub use arena :: padded_slice_bytes"
+      },
+      {
+        "signature": "pub use bytemuck :: Pod"
+      },
+      {
+        "signature": "pub use bytemuck :: Zeroable"
+      },
+      {
+        "signature": "pub use error :: ArenaError"
+      },
+      {
+        "signature": "pub use owned :: OwnedByteArena"
+      },
+      {
+        "signature": "pub use region :: AlignedBytes"
+      },
+      {
+        "signature": "pub use region :: ArenaLayout"
+      },
+      {
+        "signature": "pub use region :: ArenaRegion"
+      },
+      {
+        "signature": "pub use region :: BitRegion"
+      },
+      {
+        "signature": "pub use region :: FlagRegion"
+      },
+      {
+        "signature": "pub use region :: MAX_ARENA_ALIGN"
+      },
+      {
+        "signature": "pub use region :: RawByteCursor"
+      },
+      {
+        "signature": "pub use views :: BitSlice"
+      },
+      {
+        "signature": "pub use views :: FlagSlice"
+      },
+      {
+        "signature": "pub use workspace :: SolverWorkspace"
+      }
+    ]
+  }
+}

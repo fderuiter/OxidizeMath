@@ -1,0 +1,146 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_pde:src/stencil.rs": [
+      {
+        "signature": "impl StencilOperators { pub fn central_diff_1st (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn central_diff_2nd (& self , _ : f64 , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn central_diff_2nd_2d (& self , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn central_diff_2nd_3d (& self , _ : f64 , _ : [f64 ; 6]) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn conservative_upwind_flux (& self , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn new (_ : StepSize) -> Self }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn new_2d (_ : StepSize , _ : StepSize) -> Self }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn new_3d (_ : StepSize , _ : StepSize , _ : StepSize) -> Self }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_new (_ : StepSize) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_new_1d_f64 (_ : f64) -> Option < Self > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_new_2d (_ : StepSize , _ : StepSize) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_new_3d (_ : StepSize , _ : StepSize , _ : StepSize) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_new_checked (_ : StepSize , _ : StepSize , _ : StepSize) -> Option < Self > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn upwind_flux (& self , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub struct StencilNeighbors3D < const N : usize >"
+      },
+      {
+        "signature": "pub struct StencilOperators"
+      }
+    ],
+    "engine_pde:src/stencil/biharmonic.rs": [
+      {
+        "signature": "impl StencilOperators { pub fn compute_laplacian_2d (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition , _ : & mut [f64] ,) }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn eval_biharmonic_2d (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn eval_biharmonic_2d_from_laplacian (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn step_characteristic_upwind_1d (& self , _ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 , _ : & mut [f64] ,) }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_compute_laplacian_2d (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition , _ : & mut [f64] ,) -> Result < () , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_eval_biharmonic_2d (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_eval_biharmonic_2d_from_laplacian (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
+      }
+    ],
+    "engine_pde:src/stencil/eval.rs": [
+      {
+        "signature": "impl StencilOperators { pub fn grad_sq_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn grad_sq_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn gradient_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn gradient_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn gradient_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> (f64 , f64 , f64) }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn laplacian_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn laplacian_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn laplacian_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_grad_sq_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_grad_sq_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_gradient_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_gradient_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < (f64 , f64) , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_gradient_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < (f64 , f64 , f64) , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_laplacian_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_laplacian_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_laplacian_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_upwind_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_upwind_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : (f64 , f64) , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn try_upwind_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : (f64 , f64 , f64) , _ : BoundaryCondition ,) -> Result < f64 , PdeError > }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn upwind_1d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : f64 , _ : BoundaryCondition ,) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn upwind_2d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : (f64 , f64) , _ : BoundaryCondition ,) -> f64 }"
+      },
+      {
+        "signature": "impl StencilOperators { pub fn upwind_3d_at (& self , _ : & [f64] , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : usize , _ : (f64 , f64 , f64) , _ : BoundaryCondition ,) -> f64 }"
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_engineering:src/engineering/mod.rs": [
+      {
+        "signature": "pub use cnc :: *"
+      },
+      {
+        "signature": "pub use crate :: error"
+      },
+      {
+        "signature": "pub use uart :: *"
+      }
+    ]
+  }
+}

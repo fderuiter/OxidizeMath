@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_linalg:src/schur.rs": [
+      {
+        "signature": "pub const fn real_eigenvalues_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub const fn real_schur_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn real_eigenvalues_francis < T : Scalar > (_ : & [T] , _ : usize , _ : & mut [Complex < T >] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+      },
+      {
+        "signature": "pub fn real_schur_francis < T : Scalar > (_ : & [T] , _ : usize , _ : & mut [T] , _ : Option < & mut [T] > , _ : & mut [Complex < T >] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+      }
+    ]
+  }
+}

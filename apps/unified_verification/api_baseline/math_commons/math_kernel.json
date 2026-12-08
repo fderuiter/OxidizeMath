@@ -1,0 +1,182 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_commons:src/math_kernel/colormap.rs": [
+      {
+        "signature": "pub fn cyclic_cosine_palette (_ : f64) -> [u8 ; 3]"
+      },
+      {
+        "signature": "pub fn cyclic_cosine_palette_high_contrast (_ : f64) -> [u8 ; 3]"
+      },
+      {
+        "signature": "pub fn ensure_dark_canvas_contrast (_ : [u8 ; 3]) -> [u8 ; 3]"
+      },
+      {
+        "signature": "pub fn heatmap_color (_ : f64) -> [u8 ; 3]"
+      },
+      {
+        "signature": "pub fn heatmap_color_high_contrast (_ : f64) -> [u8 ; 3]"
+      },
+      {
+        "signature": "pub fn mapped_gradient (_ : f64 , _ : f64 , _ : f64) -> [u8 ; 3]"
+      },
+      {
+        "signature": "pub use colormap_shader :: *"
+      }
+    ],
+    "math_commons:src/math_kernel/glsl_colormap.rs": [
+      {
+        "signature": "pub const fn glsl_cyclic_cosine_palette_fn () -> & 'static str"
+      },
+      {
+        "signature": "pub const fn glsl_ensure_dark_canvas_contrast_fn () -> & 'static str"
+      },
+      {
+        "signature": "pub const fn glsl_heatmap_color_fn () -> & 'static str"
+      },
+      {
+        "signature": "pub fn glsl_colormap_library () -> String"
+      }
+    ],
+    "math_commons:src/math_kernel/types.rs": [
+      {
+        "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn as_mut_slice (& mut self) -> & mut [T] }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn as_slice (& self) -> & [T] }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn new (_ : & 'a mut [T]) -> Self }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn reborrow_scalars (& mut self) -> ScalarWorkspace < '_ , T > }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn take_slice (& mut self , _ : usize) -> & 'a mut [T] }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn try_take_slice (& mut self , _ : usize) -> Result < & 'a mut [T] , crate :: error :: MathError > }"
+      },
+      {
+        "signature": "impl < 'a , T : Scalar > ScalarWorkspace < 'a , T > { pub fn zero_fill (& mut self) }"
+      },
+      {
+        "signature": "pub fn flatten_2d_index (_ : usize , _ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn flatten_3d_index (_ : usize , _ : usize , _ : usize , _ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub struct Dimension"
+      },
+      {
+        "signature": "pub struct GridIndex"
+      },
+      {
+        "signature": "pub struct ScalarWorkspace < 'a , T : Scalar >"
+      },
+      {
+        "signature": "pub struct StepSize"
+      },
+      {
+        "signature": "pub trait Scalar : Copy + Clone + bytemuck :: Pod + bytemuck :: Zeroable + PartialEq + PartialOrd + Debug + Default + Send + Sync + 'static + Add < Output = Self > + Sub < Output = Self > + Mul < Output = Self > + Div < Output = Self > + Neg < Output = Self > + AddAssign + SubAssign + MulAssign + DivAssign"
+      },
+      {
+        "signature": "pub trait Scalar { const EPSILON : Self }"
+      },
+      {
+        "signature": "pub trait Scalar { const HALF : Self }"
+      },
+      {
+        "signature": "pub trait Scalar { const ONE : Self }"
+      },
+      {
+        "signature": "pub trait Scalar { const PI : Self }"
+      },
+      {
+        "signature": "pub trait Scalar { const TAU : Self }"
+      },
+      {
+        "signature": "pub trait Scalar { const TWO : Self }"
+      },
+      {
+        "signature": "pub trait Scalar { const ZERO : Self }"
+      },
+      {
+        "signature": "pub trait Scalar { fn abs (self) -> Self }"
+      },
+      {
+        "signature": "pub trait Scalar { fn cos (self) -> Self }"
+      },
+      {
+        "signature": "pub trait Scalar { fn exp (self) -> Self }"
+      },
+      {
+        "signature": "pub trait Scalar { fn from_f64 (_ : f64) -> Self }"
+      },
+      {
+        "signature": "pub trait Scalar { fn from_usize (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub trait Scalar { fn is_finite (self) -> bool }"
+      },
+      {
+        "signature": "pub trait Scalar { fn ln (self) -> Self }"
+      },
+      {
+        "signature": "pub trait Scalar { fn max (self , _ : Self) -> Self }"
+      },
+      {
+        "signature": "pub trait Scalar { fn min (self , _ : Self) -> Self }"
+      },
+      {
+        "signature": "pub trait Scalar { fn sin (self) -> Self }"
+      },
+      {
+        "signature": "pub trait Scalar { fn sqrt (self) -> Self }"
+      },
+      {
+        "signature": "pub trait Scalar { fn to_f64 (self) -> f64 }"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaCheckpoint"
+      },
+      {
+        "signature": "pub use math_memory :: ArenaError"
+      },
+      {
+        "signature": "pub use math_memory :: ByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: ByteCursor"
+      },
+      {
+        "signature": "pub use math_memory :: OwnedByteArena"
+      },
+      {
+        "signature": "pub use math_memory :: SolverWorkspace"
+      },
+      {
+        "signature": "pub use sampling :: fill_standard_normal"
+      },
+      {
+        "signature": "pub use sampling :: sample_open_unit"
+      },
+      {
+        "signature": "pub use sampling :: sample_standard_normal"
+      },
+      {
+        "signature": "pub use sampling :: sample_standard_normal_pair"
+      },
+      {
+        "signature": "pub use sampling :: ssa_sample_event"
+      }
+    ]
+  }
+}

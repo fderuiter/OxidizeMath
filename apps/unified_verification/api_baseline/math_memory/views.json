@@ -1,0 +1,103 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_memory:src/views.rs": [
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub const fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub const fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub const fn required_words (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub const fn words (& self) -> & [u64] }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub fn clear (& mut self) }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub fn count_ones (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub fn fill (& mut self , _ : bool) }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub fn from_existing_words (_ : & 'a mut [u64] , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub fn get (& self , _ : usize) -> bool }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub fn new_zeroed (_ : & 'a mut [u64] , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub fn set (& mut self , _ : usize , _ : bool) }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub fn toggle (& mut self , _ : usize) }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub fn try_get (& self , _ : usize) -> Result < bool , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub fn try_set (& mut self , _ : usize , _ : bool) -> Result < () , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub fn try_toggle (& mut self , _ : usize) -> Result < () , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > BitSlice < 'a > { pub fn words_mut (& mut self) -> & mut [u64] }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub const fn as_bytes (& self) -> & [u8] }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub const fn is_empty (& self) -> bool }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub const fn len (& self) -> usize }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub fn clear (& mut self) }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub fn fill (& mut self , _ : bool) }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub fn from_existing_bytes (_ : & 'a mut [u8]) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub fn get (& self , _ : usize) -> bool }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub fn into_prefix (self , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub fn iter (& self) -> impl ExactSizeIterator < Item = bool > + '_ }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub fn new_zeroed (_ : & 'a mut [u8]) -> Self }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub fn set (& mut self , _ : usize , _ : bool) }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub fn try_get (& self , _ : usize) -> Result < bool , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub fn try_into_prefix (self , _ : usize) -> Result < Self , ArenaError > }"
+      },
+      {
+        "signature": "impl < 'a > FlagSlice < 'a > { pub fn try_set (& mut self , _ : usize , _ : bool) -> Result < () , ArenaError > }"
+      },
+      {
+        "signature": "pub struct BitSlice < 'a >"
+      },
+      {
+        "signature": "pub struct FlagSlice < 'a >"
+      }
+    ]
+  }
+}

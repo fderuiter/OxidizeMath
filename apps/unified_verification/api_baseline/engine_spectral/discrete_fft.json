@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_spectral:src/discrete_fft.rs": [
+      {
+        "signature": "impl FastFourierTransform { pub fn new () -> Self }"
+      },
+      {
+        "signature": "pub struct FastFourierTransform"
+      }
+    ]
+  }
+}

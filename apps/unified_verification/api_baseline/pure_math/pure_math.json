@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/pure_math/mod.rs": [
+      {
+        "signature": "pub use crate :: error"
+      }
+    ]
+  }
+}

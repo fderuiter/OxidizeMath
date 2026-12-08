@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_diffeq:src/gl4.rs": [
+      {
+        "signature": "impl < T : Scalar > GaussLegendre4Stepper < T > { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl < T : Scalar > GaussLegendre4Stepper < T > { pub fn try_new (_ : T , _ : usize) -> Result < Self , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > GaussLegendre4Stepper < T > { pub fn try_step < S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "pub struct GaussLegendre4Stepper < T >"
+      }
+    ]
+  }
+}

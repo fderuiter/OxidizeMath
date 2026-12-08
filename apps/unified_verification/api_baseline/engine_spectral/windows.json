@@ -1,0 +1,31 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_spectral:src/windows.rs": [
+      {
+        "signature": "pub enum WindowKind"
+      },
+      {
+        "signature": "pub fn blackman_periodic_weight < T : RealField > (_ : usize , _ : usize) -> T"
+      },
+      {
+        "signature": "pub fn blackman_weight < T : RealField > (_ : usize , _ : usize) -> T"
+      },
+      {
+        "signature": "pub fn hann_periodic_weight < T : RealField > (_ : usize , _ : usize) -> T"
+      },
+      {
+        "signature": "pub fn hann_weight < T : RealField > (_ : usize , _ : usize) -> T"
+      },
+      {
+        "signature": "pub fn try_apply_window_inplace < T : RealField > (_ : WindowKind , _ : & mut [T] ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_fill_window < T : RealField > (_ : WindowKind , _ : & mut [T] ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn window_weight < T : RealField > (_ : WindowKind , _ : usize , _ : usize) -> T"
+      }
+    ]
+  }
+}

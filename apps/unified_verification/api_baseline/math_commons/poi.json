@@ -1,0 +1,118 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_commons:src/poi/extrema.rs": [
+      {
+        "signature": "pub fn detect_local_extrema < P : PointSeries + ? Sized > (_ : & P) -> Vec < LocalExtremum >"
+      },
+      {
+        "signature": "pub fn detect_local_extrema_into < P : PointSeries + ? Sized > (_ : & P , _ : & mut [LocalExtremum] ,) -> usize"
+      },
+      {
+        "signature": "pub fn parabolic_vertex (_ : [f64 ; 2] , _ : [f64 ; 2] , _ : [f64 ; 2]) -> [f64 ; 2]"
+      },
+      {
+        "signature": "pub fn peak_extremum < P : PointSeries + ? Sized > (_ : & P) -> Option < [f64 ; 2] >"
+      },
+      {
+        "signature": "pub fn scan_line_pois < P : PointSeries + ? Sized > (_ : & P , _ : bool , _ : bool ,) -> LinePoiScan"
+      },
+      {
+        "signature": "pub struct LinePoiScan"
+      }
+    ],
+    "math_commons:src/poi/interp.rs": [
+      {
+        "signature": "pub fn closest_threshold_crossing < P : PointSeries + ? Sized > (_ : & P , _ : f64 , _ : f64 ,) -> Option < f64 >"
+      },
+      {
+        "signature": "pub fn interpolate_threshold_crossings < P : PointSeries + ? Sized > (_ : & P , _ : f64 ,) -> Vec < f64 >"
+      },
+      {
+        "signature": "pub fn interpolate_y_at_x < P : PointSeries + ? Sized > (_ : & P , _ : f64) -> Vec < f64 >"
+      },
+      {
+        "signature": "pub fn threshold_crossings_into < P : PointSeries + ? Sized > (_ : & P , _ : f64 , _ : & mut [f64] ,) -> usize"
+      },
+      {
+        "signature": "pub fn y_at_x_into < P : PointSeries + ? Sized > (_ : & P , _ : f64 , _ : & mut [f64]) -> usize"
+      }
+    ],
+    "math_commons:src/poi/intersect.rs": [
+      {
+        "signature": "pub const MAX_POLYLINE_INTERSECTIONS : usize"
+      },
+      {
+        "signature": "pub fn eval_segment_at_x (_ : [f64 ; 2] , _ : [f64 ; 2] , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn intersect_polylines < A , B > (_ : & A , _ : & B , _ : [f64 ; 2]) -> Vec < [f64 ; 2] > where A : PointSeries + ? Sized , B : PointSeries + ? Sized ,"
+      },
+      {
+        "signature": "pub fn intersect_polylines_into < A , B > (_ : & A , _ : & B , _ : [f64 ; 2] , _ : & mut [[f64 ; 2]] ,) -> usize where A : PointSeries + ? Sized , B : PointSeries + ? Sized ,"
+      },
+      {
+        "signature": "pub fn segment_intersection_2d (_ : [f64 ; 2] , _ : [f64 ; 2] , _ : [f64 ; 2] , _ : [f64 ; 2] ,) -> Option < [f64 ; 2] >"
+      }
+    ],
+    "math_commons:src/poi/mod.rs": [
+      {
+        "signature": "pub struct LocalExtremum"
+      },
+      {
+        "signature": "pub use crate :: series :: PointSeries"
+      },
+      {
+        "signature": "pub use crate :: series :: Sample2D"
+      },
+      {
+        "signature": "pub use extrema :: LinePoiScan"
+      },
+      {
+        "signature": "pub use extrema :: detect_local_extrema"
+      },
+      {
+        "signature": "pub use extrema :: detect_local_extrema_into"
+      },
+      {
+        "signature": "pub use extrema :: parabolic_vertex"
+      },
+      {
+        "signature": "pub use extrema :: peak_extremum"
+      },
+      {
+        "signature": "pub use extrema :: scan_line_pois"
+      },
+      {
+        "signature": "pub use interp :: closest_threshold_crossing"
+      },
+      {
+        "signature": "pub use interp :: interpolate_threshold_crossings"
+      },
+      {
+        "signature": "pub use interp :: interpolate_y_at_x"
+      },
+      {
+        "signature": "pub use interp :: threshold_crossings_into"
+      },
+      {
+        "signature": "pub use interp :: y_at_x_into"
+      },
+      {
+        "signature": "pub use intersect :: MAX_POLYLINE_INTERSECTIONS"
+      },
+      {
+        "signature": "pub use intersect :: eval_segment_at_x"
+      },
+      {
+        "signature": "pub use intersect :: intersect_polylines"
+      },
+      {
+        "signature": "pub use intersect :: intersect_polylines_into"
+      },
+      {
+        "signature": "pub use intersect :: segment_intersection_2d"
+      }
+    ]
+  }
+}

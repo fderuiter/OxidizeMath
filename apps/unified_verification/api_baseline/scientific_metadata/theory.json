@@ -1,0 +1,79 @@
+{
+  "format_version": 3,
+  "entries": {
+    "scientific_metadata:src/theory.rs": [
+      {
+        "signature": "impl MaturityTier { pub const fn as_str (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl MaturityTier { pub const fn badge_label (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl MaturityTier { pub const fn screen_reader_label (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl MaturityTier { pub const fn short_badge (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl MaturityTier { pub fn parse_label (_ : & str) -> Option < Self > }"
+      },
+      {
+        "signature": "pub enum MaturityTier"
+      },
+      {
+        "signature": "pub struct ParameterConstraint"
+      },
+      {
+        "signature": "pub struct StaticTheoryDescriptor"
+      },
+      {
+        "signature": "pub trait StaticTheoryDescribable"
+      },
+      {
+        "signature": "pub trait StaticTheoryDescribable { fn static_maturity_tier (& self) -> MaturityTier }"
+      },
+      {
+        "signature": "pub trait StaticTheoryDescribable { fn static_phonetic_description (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub trait StaticTheoryDescribable { fn static_theory_citation (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub trait StaticTheoryDescribable { fn static_theory_description (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub trait StaticTheoryDescribable { fn static_theory_descriptor (& self) -> StaticTheoryDescriptor }"
+      },
+      {
+        "signature": "pub trait StaticTheoryDescribable { fn static_theory_latex_equation (& self) -> Option < & 'static str > }"
+      },
+      {
+        "signature": "pub trait StaticTheoryDescribable { fn static_theory_parameters (& self) -> & 'static [(& 'static str , ParameterConstraint)] }"
+      },
+      {
+        "signature": "pub trait TheoryDescribable"
+      },
+      {
+        "signature": "pub trait TheoryDescribable { fn available_descriptions (& self) -> HashMap < String , String > }"
+      },
+      {
+        "signature": "pub trait TheoryDescribable { fn maturity_tier (& self) -> MaturityTier }"
+      },
+      {
+        "signature": "pub trait TheoryDescribable { fn phonetic_description (& self) -> String }"
+      },
+      {
+        "signature": "pub trait TheoryDescribable { fn theory_citation (& self) -> String }"
+      },
+      {
+        "signature": "pub trait TheoryDescribable { fn theory_description (& self) -> String }"
+      },
+      {
+        "signature": "pub trait TheoryDescribable { fn theory_latex_equation (& self) -> Option < String > }"
+      },
+      {
+        "signature": "pub trait TheoryDescribable { fn theory_parameters (& self) -> HashMap < String , ParameterConstraint > }"
+      }
+    ]
+  }
+}

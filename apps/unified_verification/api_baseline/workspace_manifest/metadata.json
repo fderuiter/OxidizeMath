@@ -1,0 +1,88 @@
+{
+  "format_version": 3,
+  "entries": {
+    "workspace_manifest:src/metadata.rs": [
+      {
+        "signature": "impl FacadeRole { pub const fn as_str (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl FacadeRole { pub fn parse_str (_ : & str) -> Option < Self > }"
+      },
+      {
+        "signature": "impl MaturityLevel { pub const fn as_str (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl MaturityLevel { pub fn parse_str (_ : & str) -> Option < Self > }"
+      },
+      {
+        "signature": "impl ReleaseRole { pub const fn as_str (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl ReleaseRole { pub fn parse_str (_ : & str) -> Option < Self > }"
+      },
+      {
+        "signature": "impl TierKind { pub const fn as_str (self) -> & 'static str }"
+      },
+      {
+        "signature": "impl TierKind { pub const fn expected_dir_prefix (self) -> Option < & 'static str > }"
+      },
+      {
+        "signature": "impl TierKind { pub const fn rank (self) -> u8 }"
+      },
+      {
+        "signature": "impl TierKind { pub fn from_member_path (_ : & str) -> Option < Self > }"
+      },
+      {
+        "signature": "impl TierKind { pub fn parse_str (_ : & str) -> Option < Self > }"
+      },
+      {
+        "signature": "impl WorkspacePackageMeta { pub fn effective_release_role (& self) -> Option < ReleaseRole > }"
+      },
+      {
+        "signature": "impl WorkspacePackageMeta { pub fn effective_tier (& self) -> Option < TierKind > }"
+      },
+      {
+        "signature": "impl WorkspacePackageMeta { pub fn has_math_contract (& self) -> bool }"
+      },
+      {
+        "signature": "impl WorkspacePackageMeta { pub fn is_security_required (& self) -> bool }"
+      },
+      {
+        "signature": "impl WorkspacePackageMeta { pub fn is_theory_verified (& self) -> bool }"
+      },
+      {
+        "signature": "impl WorkspacePackageMeta { pub fn is_wasm_target (& self) -> bool }"
+      },
+      {
+        "signature": "impl WorkspacePackageMeta { pub fn participates_in_traceability (& self) -> bool }"
+      },
+      {
+        "signature": "impl WorkspacePackageMeta { pub fn traceability_subdir (& self) -> & str }"
+      },
+      {
+        "signature": "pub enum FacadeRole"
+      },
+      {
+        "signature": "pub enum MaturityLevel"
+      },
+      {
+        "signature": "pub enum ReleaseRole"
+      },
+      {
+        "signature": "pub enum TierKind"
+      },
+      {
+        "signature": "pub fn discover_workspace_packages_std (_ : & Path ,) -> Result < Vec < WorkspacePackageMeta > , crate :: WorkspaceError >"
+      },
+      {
+        "signature": "pub fn parse_oxidize_metadata_std (_ : & str) -> OxidizeMetadata"
+      },
+      {
+        "signature": "pub struct OxidizeMetadata"
+      },
+      {
+        "signature": "pub struct WorkspacePackageMeta"
+      }
+    ]
+  }
+}

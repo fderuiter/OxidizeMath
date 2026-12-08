@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_scalars:src/dual.rs": [
+      {
+        "signature": "impl < T : Ring > Dual < T > { pub fn constant (_ : T) -> Self }"
+      },
+      {
+        "signature": "impl < T : Ring > Dual < T > { pub fn variable (_ : T) -> Self }"
+      },
+      {
+        "signature": "impl < T > Dual < T > { pub const fn new (_ : T , _ : T) -> Self }"
+      },
+      {
+        "signature": "pub struct Dual < T = f64 >"
+      }
+    ]
+  }
+}

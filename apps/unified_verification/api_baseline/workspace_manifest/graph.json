@@ -1,0 +1,28 @@
+{
+  "format_version": 3,
+  "entries": {
+    "workspace_manifest:src/graph.rs": [
+      {
+        "signature": "pub fn compute_dep_closure (_ : & [WorkspaceCrate] , _ : & [& str] , _ : bool ,) -> BTreeSet < String >"
+      },
+      {
+        "signature": "pub fn compute_web_package_set (_ : & [WorkspaceCrate]) -> BTreeSet < String >"
+      },
+      {
+        "signature": "pub fn expand_reverse_dependents < 'a > (_ : & [& 'a WorkspaceCrate] , _ : & 'a [WorkspaceCrate] ,) -> Vec < & 'a WorkspaceCrate >"
+      },
+      {
+        "signature": "pub fn is_root_escalation_path (_ : & str) -> bool"
+      },
+      {
+        "signature": "pub fn load_workspace_crates (_ : & Path) -> Vec < WorkspaceCrate >"
+      },
+      {
+        "signature": "pub fn parse_workspace_deps (_ : & str , _ : & str , _ : & BTreeSet < String > ,) -> (Vec < String > , Vec < String >)"
+      },
+      {
+        "signature": "pub struct WorkspaceCrate"
+      }
+    ]
+  }
+}

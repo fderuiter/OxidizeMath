@@ -1,0 +1,146 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_commons:src/primitives.rs": [
+      {
+        "signature": "impl UnitInterval { pub fn complement (& self) -> f64 }"
+      },
+      {
+        "signature": "pub fn bounded_exp (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn bounded_ln (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn bounded_powf (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn bounded_sqrt (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub use interval :: Interval"
+      },
+      {
+        "signature": "pub use interval_wrappers :: NonNegativeInterval"
+      },
+      {
+        "signature": "pub use interval_wrappers :: PositiveInterval"
+      },
+      {
+        "signature": "pub use interval_wrappers :: UnitIntervalEnclosure"
+      }
+    ],
+    "math_commons:src/primitives/interval.rs": [
+      {
+        "signature": "impl Interval { pub const fn bounds (& self) -> [f64 ; 2] }"
+      },
+      {
+        "signature": "impl Interval { pub const fn hi (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Interval { pub const fn lo (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Interval { pub fn abs (self) -> Self }"
+      },
+      {
+        "signature": "impl Interval { pub fn checked_div (self , _ : Self) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl Interval { pub fn clamp_domain (self , _ : f64 , _ : f64) -> Option < Self > }"
+      },
+      {
+        "signature": "impl Interval { pub fn contains (& self , _ : f64) -> bool }"
+      },
+      {
+        "signature": "impl Interval { pub fn cos (self) -> Self }"
+      },
+      {
+        "signature": "impl Interval { pub fn encloses (& self , _ : Self) -> bool }"
+      },
+      {
+        "signature": "impl Interval { pub fn exp (self) -> Self }"
+      },
+      {
+        "signature": "impl Interval { pub fn from_approx (_ : f64) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl Interval { pub fn hull (self , _ : Self) -> Self }"
+      },
+      {
+        "signature": "impl Interval { pub fn intersect (self , _ : Self) -> Option < Self > }"
+      },
+      {
+        "signature": "impl Interval { pub fn ln (self) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl Interval { pub fn midpoint (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Interval { pub fn new (_ : f64 , _ : f64) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl Interval { pub fn point (_ : f64) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl Interval { pub fn powu (self , _ : u32) -> Self }"
+      },
+      {
+        "signature": "impl Interval { pub fn radius (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Interval { pub fn sin (self) -> Self }"
+      },
+      {
+        "signature": "impl Interval { pub fn sqr (self) -> Self }"
+      },
+      {
+        "signature": "impl Interval { pub fn sqrt (self) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl Interval { pub fn try_new (_ : f64 , _ : f64) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl Interval { pub fn width (& self) -> f64 }"
+      },
+      {
+        "signature": "pub struct Interval"
+      }
+    ],
+    "math_commons:src/primitives/interval_wrappers.rs": [
+      {
+        "signature": "impl NonNegativeInterval { pub const fn interval (& self) -> Interval }"
+      },
+      {
+        "signature": "impl NonNegativeInterval { pub fn new (_ : f64 , _ : f64) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl PositiveInterval { pub const fn interval (& self) -> Interval }"
+      },
+      {
+        "signature": "impl PositiveInterval { pub fn new (_ : f64 , _ : f64) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "impl UnitIntervalEnclosure { pub const fn interval (& self) -> Interval }"
+      },
+      {
+        "signature": "impl UnitIntervalEnclosure { pub fn clamp_from (_ : Interval) -> Self }"
+      },
+      {
+        "signature": "impl UnitIntervalEnclosure { pub fn complement (& self) -> Self }"
+      },
+      {
+        "signature": "impl UnitIntervalEnclosure { pub fn new (_ : f64 , _ : f64) -> Result < Self , MathError > }"
+      },
+      {
+        "signature": "pub struct NonNegativeInterval"
+      },
+      {
+        "signature": "pub struct PositiveInterval"
+      },
+      {
+        "signature": "pub struct UnitIntervalEnclosure"
+      }
+    ]
+  }
+}

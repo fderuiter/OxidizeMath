@@ -1,0 +1,406 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_physics:src/physics/fluid_dynamics/analysis.rs": [
+      {
+        "signature": "pub fn bernoulli_constant (_ : & FlowState , _ : & FluidProperties , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn find_stagnation_points (_ : & PotentialFlowField , _ : (f64 , f64 , f64 , f64) , _ : usize ,) -> Vec < Vector2 < f64 > >"
+      },
+      {
+        "signature": "pub fn march_streamlines (_ : & PotentialFlowField , _ : (f64 , f64 , f64 , f64) , _ : usize , _ : & [f64] ,) -> Vec < ([f64 ; 2] , [f64 ; 2]) >"
+      },
+      {
+        "signature": "pub fn reynolds_number (_ : & FluidProperties , _ : f64 , _ : f64 ,) -> f64"
+      },
+      {
+        "signature": "pub fn shear_stress (_ : & FluidProperties , _ : f64) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/fluid_dynamics/conservation.rs": [
+      {
+        "signature": "pub fn continuity_divergence (_ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn material_derivative_scalar (_ : f64 , _ : Vector3 < f64 > , _ : Vector3 < f64 > ,) -> f64"
+      },
+      {
+        "signature": "pub fn material_derivative_vector (_ : Vector3 < f64 > , _ : Vector3 < f64 > , _ : & nalgebra :: Matrix3 < f64 > ,) -> Vector3 < f64 >"
+      },
+      {
+        "signature": "pub struct Euler"
+      },
+      {
+        "signature": "pub struct NavierStokes"
+      },
+      {
+        "signature": "pub trait MomentumEquation"
+      },
+      {
+        "signature": "pub trait MomentumEquation { fn acceleration (& self , _ : & FluidProperties , _ : & FlowState , _ : & SpatialGradients , _ : Vector3 < f64 > ,) -> Vector3 < f64 > }"
+      }
+    ],
+    "domain_physics:src/physics/fluid_dynamics/lattice_boltzmann/aerodynamics.rs": [
+      {
+        "signature": "impl Naca4Airfoil { pub fn contains_point (& self , _ : f64 , _ : f64) -> bool }"
+      },
+      {
+        "signature": "impl Naca4Airfoil { pub fn from_code (_ : u16 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Self }"
+      },
+      {
+        "signature": "pub const MAX_LATTICE_JET_SPEED : f64"
+      },
+      {
+        "signature": "pub fn advance_wind_tunnel_step (_ : & mut LatticeBoltzmannD2Q9 < BgkCollision > , _ : f64)"
+      },
+      {
+        "signature": "pub fn apply_outflow_right_boundary < C : CollisionModel < 9 , D2Q9 > > (_ : & mut LatticeBoltzmannD2Q9 < C > ,)"
+      },
+      {
+        "signature": "pub fn compute_aerodynamic_coefficients < C : CollisionModel < 9 , D2Q9 > > (_ : & LatticeBoltzmannD2Q9 < C > , _ : f64 , _ : f64 , _ : usize ,) -> AerodynamicCoefficients"
+      },
+      {
+        "signature": "pub fn compute_vorticity_into < C : CollisionModel < 9 , D2Q9 > > (_ : & LatticeBoltzmannD2Q9 < C > , _ : & mut [f64] ,)"
+      },
+      {
+        "signature": "pub fn inject_velocity_jet < C : CollisionModel < 9 , D2Q9 > > (_ : & mut LatticeBoltzmannD2Q9 < C > , _ : i32 , _ : i32 , _ : i32 , _ : f64 , _ : f64 ,)"
+      },
+      {
+        "signature": "pub fn stamp_naca4_airfoil < C : CollisionModel < 9 , D2Q9 > > (_ : & mut LatticeBoltzmannD2Q9 < C > , _ : & Naca4Airfoil ,)"
+      },
+      {
+        "signature": "pub fn stamp_venturi_nozzle < C : CollisionModel < 9 , D2Q9 > > (_ : & mut LatticeBoltzmannD2Q9 < C > , _ : f64 ,)"
+      },
+      {
+        "signature": "pub fn try_compute_vorticity_into < C : CollisionModel < 9 , D2Q9 > > (_ : & LatticeBoltzmannD2Q9 < C > , _ : & mut [f64] ,) -> Result < () , crate :: error :: FluidError >"
+      },
+      {
+        "signature": "pub struct AerodynamicCoefficients"
+      },
+      {
+        "signature": "pub struct Naca4Airfoil"
+      },
+      {
+        "signature": "pub use projection :: *"
+      }
+    ],
+    "domain_physics:src/physics/fluid_dynamics/lattice_boltzmann/algorithms.rs": [
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn clear_obstacles (& mut self) }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn get_density (& self , _ : usize , _ : usize) -> f64 }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn get_velocity (& self , _ : usize , _ : usize) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn get_velocity_magnitude (& self , _ : usize , _ : usize) -> f64 }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn height (& self) -> usize }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn init_equilibrium (& mut self) }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn is_obstacle (& self , _ : usize , _ : usize) -> bool }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn new_with_model (_ : usize , _ : usize , _ : C) -> Self }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn set_inlet (& mut self , _ : usize , _ : usize , _ : usize , _ : usize , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn set_obstacle (& mut self , _ : usize , _ : usize , _ : bool) }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn step (& mut self) }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn try_new_with_model (_ : usize , _ : usize , _ : C ,) -> Result < Self , crate :: error :: FluidError > }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn width (& self) -> usize }"
+      },
+      {
+        "signature": "impl LatticeBoltzmannD2Q9 < BgkCollision > { pub fn new (_ : usize , _ : usize , _ : f64) -> Self }"
+      }
+    ],
+    "domain_physics:src/physics/fluid_dynamics/lattice_boltzmann/forces.rs": [
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn compute_bounce_back_forces (& self) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > > LatticeBoltzmann < Q , L , C > { pub fn hydrodynamic_forces (& self) -> (f64 , f64) }"
+      },
+      {
+        "signature": "pub fn compute_drag_coefficient (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> f64"
+      }
+    ],
+    "domain_physics:src/physics/fluid_dynamics/lattice_boltzmann/mod.rs": [
+      {
+        "signature": "pub use aerodynamics :: *"
+      },
+      {
+        "signature": "pub use forces :: compute_drag_coefficient"
+      },
+      {
+        "signature": "pub use model :: *"
+      },
+      {
+        "signature": "pub use state :: *"
+      }
+    ],
+    "domain_physics:src/physics/fluid_dynamics/lattice_boltzmann/model.rs": [
+      {
+        "signature": "pub struct BgkCollision"
+      },
+      {
+        "signature": "pub struct D2Q9"
+      },
+      {
+        "signature": "pub struct LatticeBoltzmann < const Q : usize , L : Lattice2D < Q > , C : CollisionModel < Q , L > >"
+      },
+      {
+        "signature": "pub trait CollisionModel < const Q : usize , L : Lattice2D < Q > >"
+      },
+      {
+        "signature": "pub trait CollisionModel < const Q : usize , L : Lattice2D < Q > > { fn apply (& self , _ : & mut [f64 ; Q] , _ : f64 , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "pub trait Lattice2D < const Q : usize > : Copy + Clone + Send + Sync + 'static"
+      },
+      {
+        "signature": "pub trait Lattice2D < const Q : usize > { fn directions_x () -> [i32 ; Q] }"
+      },
+      {
+        "signature": "pub trait Lattice2D < const Q : usize > { fn directions_y () -> [i32 ; Q] }"
+      },
+      {
+        "signature": "pub trait Lattice2D < const Q : usize > { fn equilibrium (_ : f64 , _ : f64 , _ : f64) -> [f64 ; Q] }"
+      },
+      {
+        "signature": "pub trait Lattice2D < const Q : usize > { fn opposite_indices () -> [usize ; Q] }"
+      },
+      {
+        "signature": "pub trait Lattice2D < const Q : usize > { fn weights () -> [f64 ; Q] }"
+      },
+      {
+        "signature": "pub type LatticeBoltzmannD2Q9 < C > = LatticeBoltzmann < 9 , D2Q9 , C >"
+      }
+    ],
+    "domain_physics:src/physics/fluid_dynamics/lattice_boltzmann/state.rs": [
+      {
+        "signature": "impl < const Q : usize > LatticeState < Q > { pub fn density (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl < const Q : usize > LatticeState < Q > { pub fn height (& self) -> usize }"
+      },
+      {
+        "signature": "impl < const Q : usize > LatticeState < Q > { pub fn is_valid (& self , _ : usize , _ : usize) -> bool }"
+      },
+      {
+        "signature": "impl < const Q : usize > LatticeState < Q > { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl < const Q : usize > LatticeState < Q > { pub fn obstacles (& self) -> & [bool] }"
+      },
+      {
+        "signature": "impl < const Q : usize > LatticeState < Q > { pub fn try_new (_ : usize , _ : usize) -> Result < Self , FluidError > }"
+      },
+      {
+        "signature": "impl < const Q : usize > LatticeState < Q > { pub fn velocity_x (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl < const Q : usize > LatticeState < Q > { pub fn velocity_y (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl < const Q : usize > LatticeState < Q > { pub fn width (& self) -> usize }"
+      },
+      {
+        "signature": "pub struct LatticeState < const Q : usize >"
+      }
+    ],
+    "domain_physics:src/physics/fluid_dynamics/potential_flow.rs": [
+      {
+        "signature": "impl Doublet { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl PotentialFlowField { pub fn add (& mut self , _ : Box < dyn FlowElement >) }"
+      },
+      {
+        "signature": "impl PotentialFlowField { pub fn clear (& mut self) }"
+      },
+      {
+        "signature": "impl PotentialFlowField { pub fn detect_stagnation_points (& self , _ : (f64 , f64 , f64 , f64) , _ : usize ,) -> Vec < Vector2 < f64 > > }"
+      },
+      {
+        "signature": "impl PotentialFlowField { pub fn extract_streamline_segments (& self , _ : (f64 , f64 , f64 , f64) , _ : usize , _ : & [f64] ,) -> Vec < ([f64 ; 2] , [f64 ; 2]) > }"
+      },
+      {
+        "signature": "impl PotentialFlowField { pub fn is_near_singularity (& self , _ : f64 , _ : f64 , _ : f64) -> bool }"
+      },
+      {
+        "signature": "impl PotentialFlowField { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl Source { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl UniformFlow { pub fn new (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl Vortex { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub struct Doublet"
+      },
+      {
+        "signature": "pub struct PotentialFlowField"
+      },
+      {
+        "signature": "pub struct Source"
+      },
+      {
+        "signature": "pub struct UniformFlow"
+      },
+      {
+        "signature": "pub struct Vortex"
+      },
+      {
+        "signature": "pub trait FlowElement : Send + Sync"
+      },
+      {
+        "signature": "pub trait FlowElement { fn potential (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait FlowElement { fn singularity_center (& self) -> Option < Vector2 < f64 > > }"
+      },
+      {
+        "signature": "pub trait FlowElement { fn stream_function (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait FlowElement { fn velocity (& self , _ : f64 , _ : f64) -> Vector2 < f64 > }"
+      }
+    ],
+    "domain_physics:src/physics/fluid_dynamics/regimes.rs": [
+      {
+        "signature": "pub enum FlowRegime"
+      },
+      {
+        "signature": "pub struct FlatPlateClassifier"
+      },
+      {
+        "signature": "pub struct PipeFlowClassifier"
+      },
+      {
+        "signature": "pub trait FlowClassifier"
+      },
+      {
+        "signature": "pub trait FlowClassifier { fn classify (& self , _ : f64) -> FlowRegime }"
+      }
+    ],
+    "domain_physics:src/physics/fluid_dynamics/solver.rs": [
+      {
+        "signature": "impl < 'a , M : MomentumEquation > FluidParticleSystem < 'a , M > { pub fn new (_ : & 'a FluidProperties , _ : M , _ : SpatialGradients , _ : Vector3 < f64 > , _ : FlowState ,) -> Self }"
+      },
+      {
+        "signature": "impl < 'a , M : MomentumEquation > FluidParticleSystem < 'a , M > { pub fn project_pressure_2d < W : SolverWorkspace + ? Sized > (& mut self , _ : (usize , usize) , _ : (f64 , f64) , _ : BoundaryCondition , _ : & [f64] , _ : & mut [f64] , _ : (usize , usize) , _ : & mut W ,) -> Result < PoissonReport , PdeError > }"
+      },
+      {
+        "signature": "impl < 'a > PotentialTracerSystem < 'a > { pub fn clamped_velocity (& self , _ : Vector2 < f64 >) -> Vector2 < f64 > }"
+      },
+      {
+        "signature": "impl < 'a > PotentialTracerSystem < 'a > { pub fn evaluate_probe (& self , _ : & FluidProperties , _ : f64 , _ : f64 , _ : f64 ,) -> TracerProbeReadout }"
+      },
+      {
+        "signature": "impl < 'a > PotentialTracerSystem < 'a > { pub fn new (_ : & 'a PotentialFlowField , _ : Vector2 < f64 > , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub struct FluidParticleSystem < 'a , M : MomentumEquation >"
+      },
+      {
+        "signature": "pub struct PotentialTracerSystem < 'a >"
+      },
+      {
+        "signature": "pub struct TracerProbeReadout"
+      }
+    ],
+    "domain_physics:src/physics/fluid_dynamics/turbulence.rs": [
+      {
+        "signature": "impl ReynoldsDecomposition { pub fn instantaneous (& self) -> f64 }"
+      },
+      {
+        "signature": "impl ReynoldsDecomposition { pub fn new (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl ReynoldsStressTensor { pub fn from_fluctuations (_ : f64 , _ : Matrix3 < f64 >) -> Self }"
+      },
+      {
+        "signature": "pub struct ReynoldsDecomposition"
+      },
+      {
+        "signature": "pub struct ReynoldsStressTensor"
+      }
+    ],
+    "domain_physics:src/physics/fluid_dynamics/types.rs": [
+      {
+        "signature": "impl FlowState { pub fn new (_ : Vector3 < f64 > , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl FluidProperties { pub fn air () -> Self }"
+      },
+      {
+        "signature": "impl FluidProperties { pub fn builder () -> FluidPropertiesBuilder }"
+      },
+      {
+        "signature": "impl FluidProperties { pub fn density (& self) -> f64 }"
+      },
+      {
+        "signature": "impl FluidProperties { pub fn dynamic_viscosity (& self) -> f64 }"
+      },
+      {
+        "signature": "impl FluidProperties { pub fn kinematic_viscosity (& self) -> f64 }"
+      },
+      {
+        "signature": "impl FluidProperties { pub fn new (_ : f64 , _ : f64) -> Result < Self , FluidError > }"
+      },
+      {
+        "signature": "impl FluidProperties { pub fn try_air () -> Result < Self , FluidError > }"
+      },
+      {
+        "signature": "impl FluidProperties { pub fn try_water () -> Result < Self , FluidError > }"
+      },
+      {
+        "signature": "impl FluidProperties { pub fn water () -> Self }"
+      },
+      {
+        "signature": "impl FluidPropertiesBuilder { pub fn build (self) -> Result < FluidProperties , FluidError > }"
+      },
+      {
+        "signature": "impl FluidPropertiesBuilder { pub fn density (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl FluidPropertiesBuilder { pub fn dynamic_viscosity (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl SpatialGradients { pub fn new (_ : Matrix3 < f64 > , _ : Vector3 < f64 > , _ : Vector3 < f64 > ,) -> Self }"
+      },
+      {
+        "signature": "pub struct FlowState"
+      },
+      {
+        "signature": "pub struct FluidProperties"
+      },
+      {
+        "signature": "pub struct FluidPropertiesBuilder"
+      },
+      {
+        "signature": "pub struct SpatialGradients"
+      }
+    ]
+  }
+}

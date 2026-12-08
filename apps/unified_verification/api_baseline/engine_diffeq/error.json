@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_diffeq:src/error.rs": [
+      {
+        "signature": "impl DiffeqError { pub const fn code (& self) -> & 'static str }"
+      },
+      {
+        "signature": "impl DiffeqError { pub const fn error_type (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum DiffeqError"
+      },
+      {
+        "signature": "pub enum KalmanError"
+      }
+    ]
+  }
+}

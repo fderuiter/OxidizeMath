@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "verified_engine:src/lib.rs": [
+      {
+        "signature": "pub use scientific_metadata"
+      },
+      {
+        "signature": "pub use verified_engine_macros :: Theory"
+      },
+      {
+        "signature": "pub use verified_engine_macros :: embed_theory"
+      },
+      {
+        "signature": "pub use verified_engine_macros :: verified"
+      }
+    ]
+  }
+}

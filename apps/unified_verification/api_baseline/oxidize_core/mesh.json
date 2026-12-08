@@ -1,0 +1,215 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidize_core:src/mesh/export.rs": [
+      {
+        "signature": "pub fn export_mesh_to_obj_string (_ : & Mesh) -> Result < String , Error >"
+      }
+    ],
+    "oxidize_core:src/mesh/export_ply.rs": [
+      {
+        "signature": "pub fn export_colored_mesh_to_ply_ascii (_ : & ColoredMesh) -> Result < String , Error >"
+      },
+      {
+        "signature": "pub fn export_colored_mesh_to_ply_binary (_ : & ColoredMesh) -> Result < Vec < u8 > , Error >"
+      },
+      {
+        "signature": "pub fn export_mesh_to_ply_ascii (_ : & Mesh) -> Result < String , Error >"
+      },
+      {
+        "signature": "pub fn export_mesh_to_ply_binary (_ : & Mesh) -> Result < Vec < u8 > , Error >"
+      }
+    ],
+    "oxidize_core:src/mesh/export_splat_ply.rs": [
+      {
+        "signature": "pub const SH_C0 : f32"
+      },
+      {
+        "signature": "pub fn export_splats_to_ply_binary (_ : & [GaussianSplatPly]) -> Result < Vec < u8 > , Error >"
+      },
+      {
+        "signature": "pub struct GaussianSplatPly"
+      }
+    ],
+    "oxidize_core:src/mesh/export_stl.rs": [
+      {
+        "signature": "pub const MAX_EXPORT_SPAN_MM : f32"
+      },
+      {
+        "signature": "pub const MIN_EXPORT_SPAN_MM : f32"
+      },
+      {
+        "signature": "pub const STL_HEADER_TEXT : & [u8]"
+      },
+      {
+        "signature": "pub fn export_mesh_to_stl_ascii (_ : & Mesh) -> Result < String , Error >"
+      },
+      {
+        "signature": "pub fn export_mesh_to_stl_binary (_ : & Mesh) -> Result < Vec < u8 > , Error >"
+      },
+      {
+        "signature": "pub fn export_mesh_to_stl_binary_scaled (_ : & Mesh , _ : f32 ,) -> Result < Vec < u8 > , Error >"
+      },
+      {
+        "signature": "pub fn parse_stl_ascii (_ : & str) -> Result < Mesh , Error >"
+      },
+      {
+        "signature": "pub fn scale_mesh_to_millimeters (_ : & mut Mesh , _ : f32) -> Result < () , Error >"
+      }
+    ],
+    "oxidize_core:src/mesh/mod.rs": [
+      {
+        "signature": "pub use export :: *"
+      },
+      {
+        "signature": "pub use export_ply :: *"
+      },
+      {
+        "signature": "pub use export_splat_ply :: *"
+      },
+      {
+        "signature": "pub use export_stl :: *"
+      },
+      {
+        "signature": "pub use primitives :: *"
+      },
+      {
+        "signature": "pub use surface :: *"
+      },
+      {
+        "signature": "pub use thickness :: *"
+      },
+      {
+        "signature": "pub use types :: *"
+      }
+    ],
+    "oxidize_core:src/mesh/primitives.rs": [
+      {
+        "signature": "pub const MAX_PRIMITIVE_SEGMENTS : usize"
+      },
+      {
+        "signature": "pub const MAX_TUBE_RADIAL_SEGMENTS : usize"
+      },
+      {
+        "signature": "pub fn append_colored_part (_ : & mut ColoredMesh , _ : & Mesh , _ : VertexColor)"
+      },
+      {
+        "signature": "pub fn append_mesh (_ : & mut Mesh , _ : & Mesh)"
+      },
+      {
+        "signature": "pub fn build_arrow (_ : Point3D , _ : Point3D , _ : f32 , _ : f32 , _ : f32 , _ : usize ,) -> Result < Mesh , Error >"
+      },
+      {
+        "signature": "pub fn build_cone (_ : Point3D , _ : Point3D , _ : f32 , _ : usize ,) -> Result < Mesh , Error >"
+      },
+      {
+        "signature": "pub fn build_cylinder (_ : Point3D , _ : Point3D , _ : f32 , _ : usize ,) -> Result < Mesh , Error >"
+      },
+      {
+        "signature": "pub fn build_uv_sphere (_ : Point3D , _ : f32 , _ : usize , _ : usize ,) -> Result < Mesh , Error >"
+      },
+      {
+        "signature": "pub fn extrude_polyline_tube (_ : & [Point3D] , _ : f32 , _ : usize , _ : bool ,) -> Result < Mesh , Error >"
+      }
+    ],
+    "oxidize_core:src/mesh/surface.rs": [
+      {
+        "signature": "impl Surface { pub fn from_vertices (_ : Vec < [f64 ; 3] >) -> Self }"
+      },
+      {
+        "signature": "impl Surface { pub fn new (_ : Vec < [f64 ; 3] > , _ : Vec < [usize ; 3] >) -> Self }"
+      },
+      {
+        "signature": "pub struct Surface"
+      }
+    ],
+    "oxidize_core:src/mesh/thickness.rs": [
+      {
+        "signature": "pub fn cortical_thickness (_ : & [f64 ; 3] , _ : & [f64 ; 3] , _ : & Surface , _ : & Surface ,) -> f64"
+      },
+      {
+        "signature": "pub fn cortical_thickness_batch (_ : & Surface , _ : & Surface) -> Vec < f64 >"
+      },
+      {
+        "signature": "pub fn cortical_thickness_batch_into (_ : & Surface , _ : & Surface , _ : & mut [f64] ,)"
+      },
+      {
+        "signature": "pub fn cortical_thickness_indexed (_ : & [f64 ; 3] , _ : & [f64 ; 3] , _ : & FlatSpatialGrid < '_ > , _ : & FlatSpatialGrid < '_ > ,) -> f64"
+      },
+      {
+        "signature": "pub fn cortical_thickness_into (_ : & Surface , _ : & Surface , _ : & SpatialGrid , _ : & SpatialGrid , _ : & mut [f64] ,)"
+      },
+      {
+        "signature": "pub fn cortical_thickness_map (_ : & Surface , _ : & Surface) -> Vec < f64 >"
+      },
+      {
+        "signature": "pub fn cortical_thickness_map_into (_ : & Surface , _ : & Surface , _ : & mut ThicknessWorkspace , _ : & mut [f64] ,) -> usize"
+      },
+      {
+        "signature": "pub fn cortical_thickness_mesh (_ : & Surface , _ : & Surface) -> Vec < f64 >"
+      },
+      {
+        "signature": "pub fn cortical_thickness_with_grid (_ : & [f64 ; 3] , _ : & [f64 ; 3] , _ : & SpatialGrid , _ : & SpatialGrid ,) -> f64"
+      },
+      {
+        "signature": "pub use thickness_grid :: FlatSpatialGrid"
+      },
+      {
+        "signature": "pub use thickness_grid :: SpatialGrid"
+      },
+      {
+        "signature": "pub use thickness_grid :: ThicknessWorkspace"
+      }
+    ],
+    "oxidize_core:src/mesh/types.rs": [
+      {
+        "signature": "impl ColoredMesh { pub fn new (_ : Mesh , _ : Vec < VertexColor >) -> Self }"
+      },
+      {
+        "signature": "impl Mesh { pub fn clear (& mut self) }"
+      },
+      {
+        "signature": "impl Mesh { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl Mesh { pub fn with_capacity (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl Point3D { pub const EPSILON : f32 }"
+      },
+      {
+        "signature": "impl Point3D { pub fn cross (& self , _ : Point3D) -> Point3D }"
+      },
+      {
+        "signature": "impl Point3D { pub fn dot (& self , _ : Point3D) -> f32 }"
+      },
+      {
+        "signature": "impl Point3D { pub fn is_finite (& self) -> bool }"
+      },
+      {
+        "signature": "impl Point3D { pub fn magnitude (& self) -> f32 }"
+      },
+      {
+        "signature": "impl Point3D { pub fn new (_ : f32 , _ : f32 , _ : f32) -> Self }"
+      },
+      {
+        "signature": "impl Point3D { pub fn normalize (& self) -> Point3D }"
+      },
+      {
+        "signature": "impl VertexColor { pub const fn new (_ : u8 , _ : u8 , _ : u8) -> Self }"
+      },
+      {
+        "signature": "pub struct ColoredMesh"
+      },
+      {
+        "signature": "pub struct Mesh"
+      },
+      {
+        "signature": "pub struct Point3D"
+      },
+      {
+        "signature": "pub struct VertexColor"
+      }
+    ]
+  }
+}

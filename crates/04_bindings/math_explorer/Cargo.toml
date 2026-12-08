@@ -19,6 +19,7 @@ oxidizemath = { path = "../oxidizemath", default-features = false }
 
 [features]
 default = []
+runtime-metrics = ["oxidizemath/runtime-metrics"]
 pure_math = ["oxidizemath/pure_math"]
 applied = ["pure_math", "oxidizemath/applied"]
 ai = ["pure_math", "oxidizemath/ai"]

@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_scalars:src/linalg_error.rs": [
+      {
+        "signature": "pub const fn mat_idx (_ : usize , _ : usize , _ : usize) -> usize"
+      },
+      {
+        "signature": "pub enum LinalgError"
+      },
+      {
+        "signature": "pub enum LinearAlgebraError"
+      }
+    ]
+  }
+}

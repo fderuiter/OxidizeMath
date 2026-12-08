@@ -1,0 +1,261 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_biology:src/biology/neuroscience/cortical_sheet.rs": [
+      {
+        "signature": "impl CorticalSheetRunner { pub fn add_stimulus (& mut self , _ : usize , _ : f64) }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn clear_stimulus (& mut self) }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn depolarize_vertex (& mut self , _ : usize , _ : f64) }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn laplacian (& self) -> & CotangentLaplacian }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn neuron (& self , _ : usize) -> & HodgkinHuxleyNeuron }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn new (_ : CotangentLaplacian , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> Self }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn num_vertices (& self) -> usize }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn potentials (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn set_laplacian (& mut self , _ : CotangentLaplacian) }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn set_sheet_conductance (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn set_stimulus (& mut self , _ : usize , _ : f64) }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn sheet_conductance (& self) -> f64 }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn step (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn thickness_weights (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn try_set_laplacian (& mut self , _ : CotangentLaplacian ,) -> Result < () , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl CorticalSheetRunner { pub fn update_thickness_map (& mut self , _ : & [f64] , _ : f64 ,) }"
+      },
+      {
+        "signature": "pub struct CorticalSheetRunner"
+      }
+    ],
+    "domain_biology:src/biology/neuroscience/kinetics.rs": [
+      {
+        "signature": "pub struct StandardKinetics"
+      },
+      {
+        "signature": "pub trait GatingKinetics : Send + Sync + std :: fmt :: Debug"
+      },
+      {
+        "signature": "pub trait GatingKinetics { fn alpha_h (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait GatingKinetics { fn alpha_m (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait GatingKinetics { fn alpha_n (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait GatingKinetics { fn beta_h (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait GatingKinetics { fn beta_m (& self , _ : f64 , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "pub trait GatingKinetics { fn beta_n (& self , _ : f64 , _ : f64) -> f64 }"
+      }
+    ],
+    "domain_biology:src/biology/neuroscience/kuramoto.rs": [
+      {
+        "signature": "impl KuramotoNetwork { pub fn coupling (& self) -> f64 }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn frequency_spread (& self) -> f64 }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn natural_frequencies (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn new (_ : usize , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn num_nodes (& self) -> usize }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn order_parameter (& self) -> (f64 , f64) }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn phases (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn reconfigure_topology (& mut self , _ : usize , _ : & [(usize , usize , f64)] , _ : bool , _ : f64 ,) }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn reset_phases (& mut self) }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn set_coupling (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn set_frequency_spread (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn set_phase (& mut self , _ : usize , _ : f64) }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn step (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn time (& self) -> f64 }"
+      },
+      {
+        "signature": "impl KuramotoNetwork { pub fn try_new (_ : usize , _ : f64) -> Result < Self , crate :: error :: BiologyError > }"
+      },
+      {
+        "signature": "pub struct KuramotoNetwork"
+      }
+    ],
+    "domain_biology:src/biology/neuroscience/mod.rs": [
+      {
+        "signature": "pub use cortical_sheet :: CorticalSheetRunner"
+      },
+      {
+        "signature": "pub use kinetics :: GatingKinetics"
+      },
+      {
+        "signature": "pub use kinetics :: StandardKinetics"
+      },
+      {
+        "signature": "pub use kuramoto :: KuramotoNetwork"
+      },
+      {
+        "signature": "pub use model :: HodgkinHuxleyModel"
+      },
+      {
+        "signature": "pub use neuron :: HodgkinHuxleyNeuron"
+      },
+      {
+        "signature": "pub use synaptic_csr :: MAX_CSR_HH_NEURONS"
+      },
+      {
+        "signature": "pub use synaptic_csr :: step_csr_hodgkin_huxley_network"
+      },
+      {
+        "signature": "pub use types :: HodgkinHuxleyParameters"
+      },
+      {
+        "signature": "pub use types :: HodgkinHuxleyState"
+      }
+    ],
+    "domain_biology:src/biology/neuroscience/model.rs": [
+      {
+        "signature": "impl HodgkinHuxleyModel { pub fn new (_ : HodgkinHuxleyParameters , _ : f64) -> Self }"
+      },
+      {
+        "signature": "pub struct HodgkinHuxleyModel"
+      }
+    ],
+    "domain_biology:src/biology/neuroscience/neuron.rs": [
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn builder () -> HodgkinHuxleyNeuronBuilder }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn h (& self) -> f64 }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn m (& self) -> f64 }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn n (& self) -> f64 }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn new (_ : f64) -> Self }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn params (& self) -> & HodgkinHuxleyParameters }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn set_h (& mut self , _ : f64) -> Result < () , HodgkinHuxleyError > }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn set_m (& mut self , _ : f64) -> Result < () , HodgkinHuxleyError > }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn set_n (& mut self , _ : f64) -> Result < () , HodgkinHuxleyError > }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn set_v (& mut self , _ : f64) }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn try_new_with_params (_ : f64 , _ : HodgkinHuxleyParameters ,) -> Result < Self , HodgkinHuxleyError > }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn update (& mut self , _ : f64 , _ : f64) }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn update_with < S : Solver < HodgkinHuxleyState > > (& mut self , _ : f64 , _ : f64 , _ : & mut S ,) }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuron { pub fn v (& self) -> f64 }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuronBuilder { pub fn build (self) -> Result < HodgkinHuxleyNeuron , HodgkinHuxleyError > }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuronBuilder { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuronBuilder { pub fn with_h (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuronBuilder { pub fn with_initial_v (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuronBuilder { pub fn with_m (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuronBuilder { pub fn with_n (self , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl HodgkinHuxleyNeuronBuilder { pub fn with_params (self , _ : HodgkinHuxleyParameters) -> Self }"
+      },
+      {
+        "signature": "pub struct HodgkinHuxleyNeuron"
+      },
+      {
+        "signature": "pub struct HodgkinHuxleyNeuronBuilder"
+      }
+    ],
+    "domain_biology:src/biology/neuroscience/synaptic_csr.rs": [
+      {
+        "signature": "pub const MAX_CSR_HH_NEURONS : usize"
+      },
+      {
+        "signature": "pub fn step_csr_hodgkin_huxley_network (_ : & mut [HodgkinHuxleyNeuron] , _ : & [f64] , _ : & mut [f64] , _ : & [usize] , _ : & [usize] , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,)"
+      }
+    ],
+    "domain_biology:src/biology/neuroscience/types.rs": [
+      {
+        "signature": "pub struct HodgkinHuxleyParameters"
+      },
+      {
+        "signature": "pub struct HodgkinHuxleyState"
+      }
+    ]
+  }
+}

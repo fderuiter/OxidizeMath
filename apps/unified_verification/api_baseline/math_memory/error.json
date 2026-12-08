@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_memory:src/error.rs": [
+      {
+        "signature": "pub enum ArenaError"
+      }
+    ]
+  }
+}

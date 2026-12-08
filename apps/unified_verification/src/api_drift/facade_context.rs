@@ -42,6 +42,9 @@ pub(crate) struct FacadeContext {
     pub has_manifest: bool,
     pub facade_dir: String,
     pub facade_pkg_names: BTreeSet<String>,
+    pub foundation_pkgs: BTreeSet<String>,
+    pub engine_pkgs: BTreeSet<String>,
+    pub domain_facade_mods: Vec<(String, String)>,
     pub reachable_pkgs: BTreeSet<String>,
     pub tier2_engine_pkgs: BTreeSet<String>,
     pub engine_and_domain_dirs: Vec<(String, String)>,
@@ -67,25 +70,18 @@ impl FacadeContext {
         {
             return None;
         }
-        let facade_pkg_names: BTreeSet<String> = model
-            .facade_pkgs()
-            .into_iter()
-            .map(|p| p.name.clone())
-            .collect();
+        let facade_pkg_names = pkg_names(model.facade_pkgs());
+        let foundation_pkgs = pkg_names(model.foundation_facade_pkgs());
+        let engine_pkgs = pkg_names(model.engine_pkgs());
+        let domain_facade_mods = collect_domain_facade_mods(model);
         let mut reachable_pkgs = facade_pkg_names.clone();
-        for p in model
-            .foundation_facade_pkgs()
-            .into_iter()
-            .chain(model.engine_pkgs())
-            .chain(model.domain_pkgs())
-        {
-            reachable_pkgs.insert(p.name.clone());
-        }
-        let tier2_engine_pkgs: BTreeSet<String> = model
-            .engine_pkgs()
-            .into_iter()
-            .filter(|p| p.name != "math_commons")
-            .map(|p| p.name.clone())
+        reachable_pkgs.extend(foundation_pkgs.iter().cloned());
+        reachable_pkgs.extend(engine_pkgs.iter().cloned());
+        reachable_pkgs.extend(domain_facade_mods.iter().map(|(name, _)| name.clone()));
+        let tier2_engine_pkgs: BTreeSet<String> = engine_pkgs
+            .iter()
+            .filter(|name| name.as_str() != "math_commons")
+            .cloned()
             .collect();
         let engine_and_domain_dirs: Vec<(String, String)> = model
             .engine_pkgs()
@@ -99,6 +95,9 @@ impl FacadeContext {
             has_manifest: true,
             facade_dir: facade.member_dir.clone(),
             facade_pkg_names,
+            foundation_pkgs,
+            engine_pkgs,
+            domain_facade_mods,
             reachable_pkgs,
             tier2_engine_pkgs,
             engine_and_domain_dirs,
@@ -135,6 +134,9 @@ impl FacadeContext {
             has_manifest: false,
             facade_dir,
             facade_pkg_names,
+            foundation_pkgs: BTreeSet::new(),
+            engine_pkgs: tier2_engine_pkgs.clone(),
+            domain_facade_mods: Vec::new(),
             reachable_pkgs,
             tier2_engine_pkgs,
             engine_and_domain_dirs,
@@ -152,6 +154,12 @@ impl FacadeContext {
             facade_pkg_names: ["oxidizemath".to_string(), "math_explorer".to_string()]
                 .into_iter()
                 .collect(),
+            foundation_pkgs: BTreeSet::new(),
+            engine_pkgs: DEFAULT_TIER2_ENGINES
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect(),
+            domain_facade_mods: Vec::new(),
             reachable_pkgs: DEFAULT_REACHABLE_PKGS
                 .iter()
                 .map(|s| (*s).to_string())
@@ -166,6 +174,25 @@ impl FacadeContext {
             engine_deps_by_pkg: BTreeMap::new(),
         }
     }
+}
+
+fn pkg_names(pkgs: Vec<&crate::doc_audit::manifest_model::PackageManifest>) -> BTreeSet<String> {
+    pkgs.into_iter().map(|p| p.name.clone()).collect()
+}
+
+fn collect_domain_facade_mods(model: &WorkspaceManifestModel) -> Vec<(String, String)> {
+    model
+        .domain_pkgs()
+        .into_iter()
+        .map(|p| {
+            let m = p
+                .metadata
+                .facade_module
+                .clone()
+                .unwrap_or_else(|| p.name.trim_start_matches("domain_").to_string());
+            (p.name.clone(), m)
+        })
+        .collect()
 }
 
 fn collect_domain_mods_from_model(model: &WorkspaceManifestModel) -> Vec<(String, String)> {

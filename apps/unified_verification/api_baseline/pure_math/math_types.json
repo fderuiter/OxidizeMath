@@ -1,0 +1,106 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/math_types.rs": [
+      {
+        "signature": "impl Float { pub fn abs (self) -> Self }"
+      },
+      {
+        "signature": "impl Float { pub fn round (self) -> f64 }"
+      },
+      {
+        "signature": "impl Float { pub fn with_val (_ : u32 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl Integer { pub fn abs (self) -> Self }"
+      },
+      {
+        "signature": "impl Integer { pub fn assign (& mut self , _ : i128) }"
+      },
+      {
+        "signature": "impl Integer { pub fn from < T > (_ : T) -> Self where IBig : From < T > , }"
+      },
+      {
+        "signature": "impl Integer { pub fn from_str_radix (_ : & str , _ : u32) -> Result < Self , NumberTheoryError > }"
+      },
+      {
+        "signature": "impl Integer { pub fn invert (& self , _ : & Integer) -> Result < Self , NumberTheoryError > }"
+      },
+      {
+        "signature": "impl Integer { pub fn is_divisible (& self , _ : & Integer) -> bool }"
+      },
+      {
+        "signature": "impl Integer { pub fn is_even (& self) -> bool }"
+      },
+      {
+        "signature": "impl Integer { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl Integer { pub fn parse (_ : & str) -> Result < Self , NumberTheoryError > }"
+      },
+      {
+        "signature": "impl Integer { pub fn pow_mod (& self , _ : & Integer , _ : & Integer) -> Result < Self , NumberTheoryError > }"
+      },
+      {
+        "signature": "impl Integer { pub fn sqrt (& self) -> Self }"
+      },
+      {
+        "signature": "impl Integer { pub fn to_f64 (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Integer { pub fn to_i32 (& self) -> Option < i32 > }"
+      },
+      {
+        "signature": "impl Integer { pub fn to_u64 (& self) -> Option < u64 > }"
+      },
+      {
+        "signature": "impl Integer { pub fn to_usize (& self) -> Option < usize > }"
+      },
+      {
+        "signature": "impl Rational { pub fn denom (& self) -> f64 }"
+      },
+      {
+        "signature": "impl Rational { pub fn from (_ : (i128 , i128)) -> Self }"
+      },
+      {
+        "signature": "impl Rational { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl Rational { pub fn numer (& self) -> f64 }"
+      },
+      {
+        "signature": "pub mod ops"
+      },
+      {
+        "signature": "pub mod ops { pub trait Pow < Rhs > { fn pow (self , _ : Rhs) -> Self :: Output } }"
+      },
+      {
+        "signature": "pub mod ops { pub trait Pow < Rhs > { type Output } }"
+      },
+      {
+        "signature": "pub mod ops { pub trait Pow < Rhs > }"
+      },
+      {
+        "signature": "pub mod ops { pub trait RemRounding < Rhs > { fn rem_euc (self , _ : Rhs) -> Self :: Output } }"
+      },
+      {
+        "signature": "pub mod ops { pub trait RemRounding < Rhs > { type Output } }"
+      },
+      {
+        "signature": "pub mod ops { pub trait RemRounding < Rhs > }"
+      },
+      {
+        "signature": "pub struct Float"
+      },
+      {
+        "signature": "pub struct Integer"
+      },
+      {
+        "signature": "pub struct Rational"
+      },
+      {
+        "signature": "pub use dashu :: integer :: IBig"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_rng:src/scramble.rs": [
+      {
+        "signature": "pub const fn owen_scramble_53 (_ : u64 , _ : u64 , _ : usize) -> u64"
+      },
+      {
+        "signature": "pub const fn splitmix64 (_ : u64) -> u64"
+      },
+      {
+        "signature": "pub fn dyadic_53_to_shifted_open < T : RngScalar > (_ : u64 , _ : usize , _ : Option < u64 > , _ : f64 ,) -> T"
+      },
+      {
+        "signature": "pub fn torus_shift_open < T : RngScalar > (_ : f64 , _ : f64) -> T"
+      }
+    ]
+  }
+}

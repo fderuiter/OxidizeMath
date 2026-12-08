@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "oxidizemath:src/boundary_shims.rs": [
+      {
+        "signature": "pub const fn core_neumann_to_engine_pde (_ : & oxidize_core :: boundary :: NeumannBoundary ,) -> BoundaryCondition"
+      },
+      {
+        "signature": "pub const fn pure_neumann_to_engine_pde (_ : & :: pure_math :: pure_math :: analysis :: pde :: NeumannBoundary ,) -> BoundaryCondition"
+      },
+      {
+        "signature": "pub const fn wave_boundary_to_engine_pde (_ : BoundaryMode2D) -> BoundaryCondition"
+      },
+      {
+        "signature": "pub fn pure_dirichlet_to_engine_pde (_ : & DirichletBoundary , _ : f64 , _ : f64 ,) -> BoundaryCondition"
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "format_version": 3,
+  "entries": {
+    "scientific_metadata:src/citation_registry.rs": [
+      {
+        "signature": "impl CitationRegistry { pub fn get (_ : & str) -> Option < String > }"
+      },
+      {
+        "signature": "impl CitationRegistry { pub fn global () -> & 'static RwLock < CitationRegistry > }"
+      },
+      {
+        "signature": "impl CitationRegistry { pub fn register (_ : String , _ : String) }"
+      },
+      {
+        "signature": "impl CitationRegistry { pub fn try_get (_ : & str) -> Result < Option < String > , CitationRegistryError > }"
+      },
+      {
+        "signature": "impl CitationRegistry { pub fn try_register (_ : String , _ : String) -> Result < () , CitationRegistryError > }"
+      },
+      {
+        "signature": "pub enum CitationRegistryError"
+      },
+      {
+        "signature": "pub struct CitationRegistry"
+      }
+    ]
+  }
+}

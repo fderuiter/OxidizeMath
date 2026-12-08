@@ -1,0 +1,27 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_biology:src/error.rs": [
+      {
+        "signature": "pub enum BotanicalError"
+      },
+      {
+        "signature": "pub enum HodgkinHuxleyError"
+      },
+      {
+        "signature": "pub use crate :: biology :: kinetics :: KineticsError"
+      },
+      {
+        "signature": "pub use crate :: biology :: reaction_diffusion :: ReactionDiffusionError"
+      },
+      {
+        "signature": "pub use umbrella :: BiologyError"
+      }
+    ],
+    "domain_biology:src/error/umbrella.rs": [
+      {
+        "signature": "pub enum BiologyError"
+      }
+    ]
+  }
+}

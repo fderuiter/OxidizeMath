@@ -1,0 +1,43 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_climate:src/climate/cera.rs": [
+      {
+        "signature": "impl < A : AutoencoderModel , P : PredictorModel > Cera < A , P > { pub fn new_with_models (_ : CeraConfig , _ : A , _ : P ,) -> Result < Self , ClimateError > }"
+      },
+      {
+        "signature": "impl < A : AutoencoderModel , P : PredictorModel > Cera < A , P > { pub fn predict < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> DMatrix < f32 > }"
+      },
+      {
+        "signature": "impl < A : AutoencoderModel , P : PredictorModel > Cera < A , P > { pub fn reshape_for_predictor < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > , _ : usize ,) -> DMatrix < f32 > }"
+      },
+      {
+        "signature": "impl < A : AutoencoderModel , P : PredictorModel > Cera < A , P > { pub fn try_predict < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > ,) -> Result < DMatrix < f32 > , ClimateError > }"
+      },
+      {
+        "signature": "impl < A : AutoencoderModel , P : PredictorModel > Cera < A , P > { pub fn try_reshape_for_predictor < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > , _ : usize ,) -> Result < DMatrix < f32 > , ClimateError > }"
+      },
+      {
+        "signature": "impl < A : AutoencoderModel , P : PredictorModel > Cera < A , P > { pub fn try_reshape_for_predictor_into < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > , _ : usize , _ : & mut DMatrix < f32 > ,) -> Result < () , ClimateError > }"
+      },
+      {
+        "signature": "impl < P : PredictorModel > Cera < Autoencoder , P > { pub fn new_with_predictor (_ : CeraConfig , _ : P) -> Result < Self , ClimateError > }"
+      },
+      {
+        "signature": "impl Cera < Autoencoder , Predictor > { pub fn new (_ : CeraConfig) -> Result < Self , ClimateError > }"
+      },
+      {
+        "signature": "impl Cera < Autoencoder , Predictor > { pub fn predict_into < S : Storage < f32 , Dyn , Dyn > > (& self , _ : & Matrix < f32 , Dyn , Dyn , S > , _ : & mut CeraWorkspace , _ : & mut DMatrix < f32 > ,) -> Result < () , ClimateError > }"
+      },
+      {
+        "signature": "pub struct Cera < A : AutoencoderModel , P : PredictorModel >"
+      },
+      {
+        "signature": "pub use crate :: climate :: config :: CeraConfig"
+      },
+      {
+        "signature": "pub use crate :: climate :: workspace :: CeraWorkspace"
+      }
+    ]
+  }
+}

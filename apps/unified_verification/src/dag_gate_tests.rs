@@ -298,3 +298,56 @@ fn test_rejects_vendored_bounds_and_dev_or_build_dependency_cycles() {
         "Must reject 03_domains -> vendored: {violations:?}"
     );
 }
+
+#[test]
+fn test_enforces_feature_parity_between_primary_and_compat_facade() {
+    let tmp = TempTestDir::new("dag_gate_facade_feature_parity");
+    write_root_workspace(
+        &tmp,
+        &[
+            "crates/04_bindings/oxidizemath",
+            "crates/04_bindings/math_explorer",
+        ],
+    );
+    write_crate(
+        &tmp,
+        "crates/04_bindings/oxidizemath",
+        "oxidizemath",
+        "04_bindings",
+        "facade_role = \"facade\"\n\n[features]\ndefault = []\nruntime-metrics = []\nserde = []",
+    );
+    write_crate(
+        &tmp,
+        "crates/04_bindings/math_explorer",
+        "math_explorer",
+        "04_bindings",
+        "facade_role = \"compat_facade\"\n\n[dependencies]\noxidizemath = { path = \"../oxidizemath\", default-features = false }\n\n[features]\ndefault = []\nserde = []",
+    );
+
+    let violations = collect_dag_violations(&tmp);
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("missing feature `runtime-metrics`")),
+        "Must detect missing runtime-metrics on math_explorer: {violations:?}"
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("does not forward `oxidizemath/serde`")),
+        "Must detect unforwarded serde feature: {violations:?}"
+    );
+
+    write_crate(
+        &tmp,
+        "crates/04_bindings/math_explorer",
+        "math_explorer",
+        "04_bindings",
+        "facade_role = \"compat_facade\"\n\n[dependencies]\noxidizemath = { path = \"../oxidizemath\", default-features = false }\n\n[features]\ndefault = []\nruntime-metrics = [\"oxidizemath/runtime-metrics\"]\nserde = [\"oxidizemath/serde\"]",
+    );
+    let fixed = collect_dag_violations(&tmp);
+    assert!(
+        fixed.is_empty(),
+        "Expected zero violations after matching facade features, got: {fixed:?}"
+    );
+}

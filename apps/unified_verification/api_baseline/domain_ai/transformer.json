@@ -1,0 +1,276 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_ai:src/ai/transformer/attention.rs": [
+      {
+        "signature": "impl MultiHeadAttention { pub fn d_k (& self) -> usize }"
+      },
+      {
+        "signature": "impl MultiHeadAttention { pub fn d_model (& self) -> usize }"
+      },
+      {
+        "signature": "impl MultiHeadAttention { pub fn forward (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : Option < & DMatrix < f64 > > ,) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl MultiHeadAttention { pub fn forward_impl (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : Option < & DMatrix < f64 > > ,) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl MultiHeadAttention { pub fn forward_with_weights (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : Option < & DMatrix < f64 > > ,) -> (DMatrix < f64 > , Vec < DMatrix < f64 > >) }"
+      },
+      {
+        "signature": "impl MultiHeadAttention { pub fn from_head_weights (_ : usize , _ : usize , _ : & [DMatrix < f64 >] , _ : & [DMatrix < f64 >] , _ : & [DMatrix < f64 >] , _ : DMatrix < f64 > ,) -> Result < Self , AIError > }"
+      },
+      {
+        "signature": "impl MultiHeadAttention { pub fn h (& self) -> usize }"
+      },
+      {
+        "signature": "impl MultiHeadAttention { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl MultiHeadAttention { pub fn to_head_weights (& self) -> (Vec < DMatrix < f64 > > , Vec < DMatrix < f64 > > , Vec < DMatrix < f64 > >) }"
+      },
+      {
+        "signature": "impl MultiHeadAttention { pub fn try_new (_ : usize , _ : usize) -> Result < Self , AIError > }"
+      },
+      {
+        "signature": "pub fn scaled_dot_product_attention (_ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : Option < & DMatrix < f64 > > ,) -> (DMatrix < f64 > , DMatrix < f64 >)"
+      },
+      {
+        "signature": "pub struct MultiHeadAttention"
+      }
+    ],
+    "domain_ai:src/ai/transformer/decoder.rs": [
+      {
+        "signature": "impl < A : AttentionMechanism , F : FeedForwardNetwork , N : NormalizationLayer > Decoder < A , F , N > { pub fn forward (& self , _ : DMatrix < f64 > , _ : & DMatrix < f64 > , _ : Option < & DMatrix < f64 > > , _ : Option < & DMatrix < f64 > > ,) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl < A : AttentionMechanism , F : FeedForwardNetwork , N : NormalizationLayer > Decoder < A , F , N > { pub fn new_with_layers (_ : Vec < DecoderLayer < A , F , N > >) -> Self }"
+      },
+      {
+        "signature": "impl < A : AttentionMechanism , F : FeedForwardNetwork , N : NormalizationLayer > DecoderLayer < A , F , N > { pub fn forward (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : Option < & DMatrix < f64 > > , _ : Option < & DMatrix < f64 > > ,) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl < A : AttentionMechanism , F : FeedForwardNetwork , N : NormalizationLayer > DecoderLayer < A , F , N > { pub fn new_with_components (_ : A , _ : A , _ : F , _ : N , _ : N , _ : N ,) -> Self }"
+      },
+      {
+        "signature": "impl Decoder < MultiHeadAttention , FeedForward , LayerNorm > { pub fn new (_ : usize , _ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl DecoderLayer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct Decoder < A : AttentionMechanism = MultiHeadAttention , F : FeedForwardNetwork = FeedForward , N : NormalizationLayer = LayerNorm , >"
+      },
+      {
+        "signature": "pub struct DecoderLayer < A : AttentionMechanism = MultiHeadAttention , F : FeedForwardNetwork = FeedForward , N : NormalizationLayer = LayerNorm , >"
+      }
+    ],
+    "domain_ai:src/ai/transformer/encoder.rs": [
+      {
+        "signature": "impl < A : AttentionMechanism , F : FeedForwardNetwork , N : NormalizationLayer > Encoder < A , F , N > { pub fn forward (& self , _ : DMatrix < f64 > , _ : Option < & DMatrix < f64 > >) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl < A : AttentionMechanism , F : FeedForwardNetwork , N : NormalizationLayer > Encoder < A , F , N > { pub fn new_with_layers (_ : Vec < EncoderLayer < A , F , N > >) -> Self }"
+      },
+      {
+        "signature": "impl < A : AttentionMechanism , F : FeedForwardNetwork , N : NormalizationLayer > EncoderLayer < A , F , N > { pub fn forward (& self , _ : & DMatrix < f64 > , _ : Option < & DMatrix < f64 > >) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl < A : AttentionMechanism , F : FeedForwardNetwork , N : NormalizationLayer > EncoderLayer < A , F , N > { pub fn new_with_components (_ : A , _ : F , _ : N , _ : N) -> Self }"
+      },
+      {
+        "signature": "impl Encoder < MultiHeadAttention , FeedForward , LayerNorm > { pub fn new (_ : usize , _ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl EncoderLayer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn new (_ : usize , _ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct Encoder < A : AttentionMechanism = MultiHeadAttention , F : FeedForwardNetwork = FeedForward , N : NormalizationLayer = LayerNorm , >"
+      },
+      {
+        "signature": "pub struct EncoderLayer < A : AttentionMechanism = MultiHeadAttention , F : FeedForwardNetwork = FeedForward , N : NormalizationLayer = LayerNorm , >"
+      }
+    ],
+    "domain_ai:src/ai/transformer/feed_forward.rs": [
+      {
+        "signature": "impl FeedForward { pub fn forward (& self , _ : & DMatrix < f64 >) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl FeedForward { pub fn forward_impl (& self , _ : & DMatrix < f64 >) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl FeedForward { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct FeedForward"
+      }
+    ],
+    "domain_ai:src/ai/transformer/layer_norm.rs": [
+      {
+        "signature": "impl LayerNorm { pub const fn beta (& self) -> & RowDVector < f64 > }"
+      },
+      {
+        "signature": "impl LayerNorm { pub const fn epsilon (& self) -> f64 }"
+      },
+      {
+        "signature": "impl LayerNorm { pub const fn gamma (& self) -> & RowDVector < f64 > }"
+      },
+      {
+        "signature": "impl LayerNorm { pub fn forward (& self , _ : & DMatrix < f64 >) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl LayerNorm { pub fn forward_impl (& self , _ : & DMatrix < f64 >) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl LayerNorm { pub fn from_params (_ : f64 , _ : RowDVector < f64 > , _ : RowDVector < f64 >) -> Self }"
+      },
+      {
+        "signature": "impl LayerNorm { pub fn new (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct LayerNorm"
+      }
+    ],
+    "domain_ai:src/ai/transformer/mod.rs": [
+      {
+        "signature": "pub use attention :: MultiHeadAttention"
+      },
+      {
+        "signature": "pub use decoder :: Decoder"
+      },
+      {
+        "signature": "pub use decoder :: DecoderLayer"
+      },
+      {
+        "signature": "pub use encoder :: Encoder"
+      },
+      {
+        "signature": "pub use encoder :: EncoderLayer"
+      },
+      {
+        "signature": "pub use feed_forward :: FeedForward"
+      },
+      {
+        "signature": "pub use layer_norm :: LayerNorm"
+      },
+      {
+        "signature": "pub use model :: Transformer"
+      },
+      {
+        "signature": "pub use tape_grad :: DecoderLayerTapeHandles"
+      },
+      {
+        "signature": "pub use tape_grad :: EncoderLayerTapeHandles"
+      },
+      {
+        "signature": "pub use tape_grad :: FfnTapeHandles"
+      },
+      {
+        "signature": "pub use tape_grad :: MhaTapeHandles"
+      },
+      {
+        "signature": "pub use tape_grad :: record_mha_on_tape"
+      },
+      {
+        "signature": "pub use traits :: AttentionMechanism"
+      },
+      {
+        "signature": "pub use traits :: FeedForwardNetwork"
+      },
+      {
+        "signature": "pub use traits :: NormalizationLayer"
+      }
+    ],
+    "domain_ai:src/ai/transformer/model.rs": [
+      {
+        "signature": "pub struct Transformer < A : AttentionMechanism = MultiHeadAttention , F : FeedForwardNetwork = FeedForward , N : NormalizationLayer = LayerNorm , >"
+      }
+    ],
+    "domain_ai:src/ai/transformer/positional_encoding.rs": [
+      {
+        "signature": "pub fn generate_positional_encoding (_ : usize , _ : usize) -> DMatrix < f64 >"
+      }
+    ],
+    "domain_ai:src/ai/transformer/tape_grad.rs": [
+      {
+        "signature": "impl Transformer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn backward_all_on_workspace < W : SolverWorkspace + ? Sized > (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & mut W , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [EncoderLayerGradsMut < '_ >] , _ : & mut [DecoderLayerGradsMut < '_ >] ,) -> Result < () , SymbolicError > }"
+      },
+      {
+        "signature": "impl Transformer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn backward_on_workspace < W : SolverWorkspace + ? Sized > (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & mut W , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , SymbolicError > }"
+      },
+      {
+        "signature": "impl Transformer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn tape_capacity (& self , _ : usize , _ : usize) -> TapeCapacity }"
+      },
+      {
+        "signature": "pub fn record_mha_on_tape < 'a , T : RealField > (_ : & mut ReverseTape < 'a , T > , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : usize , _ : usize , _ : usize , _ : usize ,) -> Result < (MhaTapeHandles , TapeSlice) , SymbolicError >"
+      },
+      {
+        "signature": "pub struct DecoderLayerTapeHandles"
+      },
+      {
+        "signature": "pub struct EncoderLayerTapeHandles"
+      },
+      {
+        "signature": "pub struct FfnTapeHandles"
+      },
+      {
+        "signature": "pub struct MhaTapeHandles"
+      },
+      {
+        "signature": "pub use super :: tape_grad_layers :: DecoderLayerGradsMut"
+      },
+      {
+        "signature": "pub use super :: tape_grad_layers :: EncoderLayerGradsMut"
+      },
+      {
+        "signature": "pub use super :: tape_grad_layers :: FfnGradsMut"
+      },
+      {
+        "signature": "pub use super :: tape_grad_layers :: MhaGradsMut"
+      }
+    ],
+    "domain_ai:src/ai/transformer/tokenization.rs": [
+      {
+        "signature": "impl PseudoEmbedding { pub fn embed_sequence (& self , _ : & [String]) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "impl PseudoEmbedding { pub fn embed_token (& self , _ : & str) -> Vec < f64 > }"
+      },
+      {
+        "signature": "pub struct CharTokenizer"
+      },
+      {
+        "signature": "pub struct PseudoEmbedding"
+      },
+      {
+        "signature": "pub struct WordTokenizer"
+      },
+      {
+        "signature": "pub trait Tokenizer"
+      },
+      {
+        "signature": "pub trait Tokenizer { fn tokenize (& self , _ : & str) -> Vec < String > }"
+      }
+    ],
+    "domain_ai:src/ai/transformer/traits.rs": [
+      {
+        "signature": "pub trait AttentionMechanism"
+      },
+      {
+        "signature": "pub trait AttentionMechanism { fn forward (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : Option < & DMatrix < f64 > > ,) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "pub trait FeedForwardNetwork"
+      },
+      {
+        "signature": "pub trait FeedForwardNetwork { fn forward (& self , _ : & DMatrix < f64 >) -> DMatrix < f64 > }"
+      },
+      {
+        "signature": "pub trait NormalizationLayer"
+      },
+      {
+        "signature": "pub trait NormalizationLayer { fn forward (& self , _ : & DMatrix < f64 >) -> DMatrix < f64 > }"
+      }
+    ]
+  }
+}

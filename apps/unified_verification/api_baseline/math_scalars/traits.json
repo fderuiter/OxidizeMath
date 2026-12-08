@@ -1,0 +1,307 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_scalars:src/traits.rs": [
+      {
+        "signature": "pub trait ComplexField : Field + DivAssign"
+      },
+      {
+        "signature": "pub trait ComplexField { fn abs (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn acos (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn asin (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn atan (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn conj (& self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn cos (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn cosh (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn exp (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn from_f64 (_ : f64) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn from_real (_ : Self :: Real) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn imag (& self) -> Self :: Real }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn imag_unit () -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn is_finite (& self) -> bool }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn is_nan (& self) -> bool }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn ln (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn log10 (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn modulus (& self) -> Self :: Real }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn nan () -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn norm_sqr (& self) -> Self :: Real }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn powc (self , _ : Self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn powf (self , _ : Self :: Real) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn powi (self , _ : i32) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn real (& self) -> Self :: Real }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn scale_real (& self , _ : Self :: Real) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn sin (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn sin_cos (self) -> (Self , Self) }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn sinh (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn sqrt (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn tan (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { fn tanh (self) -> Self }"
+      },
+      {
+        "signature": "pub trait ComplexField { type Real : RealField }"
+      },
+      {
+        "signature": "pub trait Field : Ring + Div < Output = Self >"
+      },
+      {
+        "signature": "pub trait Field { fn inv (& self) -> Self }"
+      },
+      {
+        "signature": "pub trait Field { fn multiplicative_inverse (& self) -> Self }"
+      },
+      {
+        "signature": "pub trait Field { fn ref_div (& self , _ : & Self) -> Self }"
+      },
+      {
+        "signature": "pub trait Field { fn try_inv (& self) -> Option < Self > }"
+      },
+      {
+        "signature": "pub trait RealField : ComplexField < Real = Self > + Copy + bytemuck :: Pod + bytemuck :: Zeroable + PartialOrd + Default + Display + Sum + Rem < Output = Self > + RemAssign"
+      },
+      {
+        "signature": "pub trait RealField { const DEFAULT_TOL_SCALE : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const E : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const EPSILON : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const HALF : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const INFINITY : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const MAX_VALUE : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const MIN_POSITIVE : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const NAN : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const NEG_INFINITY : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const ONE : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const PI : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const TAU : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const TWO : Self }"
+      },
+      {
+        "signature": "pub trait RealField { const ZERO : Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn approx_eq_rel (self , _ : Self) -> bool }"
+      },
+      {
+        "signature": "pub trait RealField { fn atan2 (self , _ : Self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn ceil (self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn clamp (self , _ : Self , _ : Self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn copysign (self , _ : Self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn diff_of_products (_ : Self , _ : Self , _ : Self , _ : Self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn dot2_push_fast (_ : & mut Self , _ : & mut Self , _ : i32 , _ : Self , _ : Self ,) -> bool }"
+      },
+      {
+        "signature": "pub trait RealField { fn expm1 (self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn fast_two_sum (self , _ : Self) -> (Self , Self) }"
+      },
+      {
+        "signature": "pub trait RealField { fn floor (self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn fract (self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn from_usize (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn hypot (self , _ : Self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn ilogb_exp (self) -> i32 }"
+      },
+      {
+        "signature": "pub trait RealField { fn is_negligible_rel (self , _ : Self) -> bool }"
+      },
+      {
+        "signature": "pub trait RealField { fn ldexp (self , _ : i32) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn ln_1p (self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn log2 (self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn max (self , _ : Self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn min (self , _ : Self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn neumaier_push (_ : & mut Self , _ : & mut Self , _ : Self) }"
+      },
+      {
+        "signature": "pub trait RealField { fn next_down (self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn next_up (self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn open_unit_from_f64 (_ : f64) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn rel_tol (self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn rem_euclid (self , _ : Self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn round (self) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn to_f64 (self) -> f64 }"
+      },
+      {
+        "signature": "pub trait RealField { fn total_cmp (& self , _ : & Self) -> Ordering }"
+      },
+      {
+        "signature": "pub trait RealField { fn two_prod (self , _ : Self) -> (Self , Self) }"
+      },
+      {
+        "signature": "pub trait RealField { fn two_sq (self) -> (Self , Self) }"
+      },
+      {
+        "signature": "pub trait RealField { fn two_sum (self , _ : Self) -> (Self , Self) }"
+      },
+      {
+        "signature": "pub trait RealField { fn uniform_closed_open_from_u64 (_ : u64) -> Self }"
+      },
+      {
+        "signature": "pub trait RealField { fn uniform_open_from_u64 (_ : u64) -> Self }"
+      },
+      {
+        "signature": "pub trait RefOps < Output = Self > : Sized"
+      },
+      {
+        "signature": "pub trait RefOps < Output = Self > { fn ref_add (& self , _ : & Self) -> Output }"
+      },
+      {
+        "signature": "pub trait RefOps < Output = Self > { fn ref_mul (& self , _ : & Self) -> Output }"
+      },
+      {
+        "signature": "pub trait RefOps < Output = Self > { fn ref_neg (& self) -> Output }"
+      },
+      {
+        "signature": "pub trait RefOps < Output = Self > { fn ref_sub (& self , _ : & Self) -> Output }"
+      },
+      {
+        "signature": "pub trait Ring : Scalar + Add < Output = Self > + Sub < Output = Self > + Mul < Output = Self > + Neg < Output = Self > + AddAssign + SubAssign + MulAssign"
+      },
+      {
+        "signature": "pub trait Ring { fn is_zero (& self) -> bool }"
+      },
+      {
+        "signature": "pub trait Ring { fn one () -> Self }"
+      },
+      {
+        "signature": "pub trait Ring { fn ring_ref_add (& self , _ : & Self) -> Self }"
+      },
+      {
+        "signature": "pub trait Ring { fn ring_ref_mul (& self , _ : & Self) -> Self }"
+      },
+      {
+        "signature": "pub trait Ring { fn ring_ref_neg (& self) -> Self }"
+      },
+      {
+        "signature": "pub trait Ring { fn ring_ref_sub (& self , _ : & Self) -> Self }"
+      },
+      {
+        "signature": "pub trait Ring { fn zero () -> Self }"
+      },
+      {
+        "signature": "pub trait Scalar : Sized + Clone + PartialEq + Debug + Send + Sync + 'static"
+      }
+    ]
+  }
+}

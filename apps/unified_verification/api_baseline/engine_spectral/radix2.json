@@ -1,0 +1,22 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_spectral:src/radix2.rs": [
+      {
+        "signature": "pub fn try_fft_radix2_inplace < T : RealField > (_ : & mut [Complex < T >]) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_fft_radix2_interleaved_inplace < T : RealField > (_ : & mut [T] , _ : usize , _ : bool ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_fft_radix2_interleaved_raw_inplace < T : RealField > (_ : & mut [T] , _ : usize , _ : bool , _ : bool ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_fft_radix2_raw_inplace < T : RealField > (_ : & mut [Complex < T >] , _ : bool , _ : bool ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_ifft_radix2_inplace < T : RealField > (_ : & mut [Complex < T >]) -> Result < () , SpectralError >"
+      }
+    ]
+  }
+}

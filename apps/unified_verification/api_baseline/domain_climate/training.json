@@ -1,0 +1,28 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_climate:src/climate/training.rs": [
+      {
+        "signature": "impl < 'a , A : AutoencoderModel + Trainable < f32 > , P : PredictorModel + Trainable < f32 > , O : Optimizer < f32 > , > CeraTrainer < 'a , A , P , O > { pub fn new_with_optimizer (_ : & 'a mut Cera < A , P > , _ : O) -> Self }"
+      },
+      {
+        "signature": "impl < 'a , A : AutoencoderModel + Trainable < f32 > , P : PredictorModel + Trainable < f32 > , O : Optimizer < f32 > , > CeraTrainer < 'a , A , P , O > { pub fn train (& mut self , _ : & DMatrix < f32 > , _ : & DMatrix < f32 > , _ : & DMatrix < f32 > ,) -> Vec < f32 > }"
+      },
+      {
+        "signature": "impl < 'a , A : AutoencoderModel + Trainable < f32 > , P : PredictorModel + Trainable < f32 > > CeraTrainer < 'a , A , P , SGD < f32 > > { pub fn new (_ : & 'a mut Cera < A , P >) -> Self }"
+      },
+      {
+        "signature": "pub fn compute_prediction_gradients_into < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > , S3 : Storage < f32 , Dyn , Dyn > , > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > , _ : & Matrix < f32 , Dyn , Dyn , S3 > , _ : (usize , usize) , _ : f32 , _ : & mut DVector < f32 > , _ : & mut DVector < f32 > ,) -> Result < () , ClimateError >"
+      },
+      {
+        "signature": "pub fn compute_reconstruction_gradients_into < S1 : Storage < f32 , Dyn , Dyn > , S2 : Storage < f32 , Dyn , Dyn > , S3 : Storage < f32 , Dyn , Dyn > , S4 : Storage < f32 , Dyn , Dyn > , > (_ : & Matrix < f32 , Dyn , Dyn , S1 > , _ : & Matrix < f32 , Dyn , Dyn , S2 > , _ : & Matrix < f32 , Dyn , Dyn , S3 > , _ : & Matrix < f32 , Dyn , Dyn , S4 > , _ : usize , _ : & mut DVector < f32 > , _ : & mut DVector < f32 > ,) -> Result < () , ClimateError >"
+      },
+      {
+        "signature": "pub struct CeraTrainer < 'a , A : AutoencoderModel + Trainable < f32 > , P : PredictorModel + Trainable < f32 > , O : Optimizer < f32 > , >"
+      },
+      {
+        "signature": "pub use crate :: climate :: workspace :: CeraTrainerWorkspace"
+      }
+    ]
+  }
+}

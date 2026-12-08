@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "entries": {
+    "scientific_verification:src/intervals.rs": [
+      {
+        "signature": "pub fn compute_certified_interval_enclosures () -> Result < IntervalCertification , String >"
+      },
+      {
+        "signature": "pub struct IntervalCertification"
+      }
+    ]
+  }
+}

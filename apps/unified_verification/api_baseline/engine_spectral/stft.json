@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_spectral:src/stft.rs": [
+      {
+        "signature": "pub fn stft_num_frames (_ : usize , _ : usize , _ : usize ,) -> Result < usize , SpectralError >"
+      },
+      {
+        "signature": "pub fn stft_workspace_bytes < T : RealField > (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn try_stft < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : usize , _ : usize , _ : WindowKind , _ : & mut [Complex < T >] , _ : & mut W ,) -> Result < usize , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_stft_power < T : RealField , W : SolverWorkspace + ? Sized > (_ : & [T] , _ : usize , _ : usize , _ : WindowKind , _ : & mut [T] , _ : & mut W ,) -> Result < usize , SpectralError >"
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "format_version": 3,
+  "entries": {
+    "scientific_verification:src/proptest_sweeps.rs": [
+      {
+        "signature": "pub fn verify_property_sweeps () -> Result < usize , String >"
+      }
+    ]
+  }
+}

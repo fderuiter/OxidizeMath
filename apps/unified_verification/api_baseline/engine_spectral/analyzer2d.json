@@ -1,0 +1,55 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_spectral:src/analyzer2d.rs": [
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn compute_radial_profile (& self , _ : & mut [f64] , _ : & mut [usize]) }"
+      },
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn compute_spectrum (& mut self , _ : & [f64]) -> & [f64] }"
+      },
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn dominant_peak (& self) -> SpectralPeak2D }"
+      },
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn extract_top_modes (& self , _ : & mut [SpectralMode2D]) -> usize }"
+      },
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn height (& self) -> usize }"
+      },
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn new (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn set_hann_window (& mut self , _ : bool) }"
+      },
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn spectrum (& self) -> & [f64] }"
+      },
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn top_peaks (& self , _ : & mut [SpectralPeak2D]) -> usize }"
+      },
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn try_compute_radial_profile (& self , _ : & mut [f64] , _ : & mut [usize] ,) -> Result < () , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn try_compute_spectrum (& mut self , _ : & [f64] ,) -> Result < & [f64] , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn try_new (_ : usize , _ : usize) -> Result < Self , math_commons :: error :: MathError > }"
+      },
+      {
+        "signature": "impl SpectralAnalyzer2D { pub fn width (& self) -> usize }"
+      },
+      {
+        "signature": "pub struct SpectralAnalyzer2D"
+      },
+      {
+        "signature": "pub struct SpectralMode2D"
+      },
+      {
+        "signature": "pub struct SpectralPeak2D"
+      }
+    ]
+  }
+}

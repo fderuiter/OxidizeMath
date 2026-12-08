@@ -1,0 +1,310 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/pure_math/graph_theory/dijkstra.rs": [
+      {
+        "signature": "pub fn bellman_ford < G > (_ : G , _ : NodeIndex) -> Result < DijkstraResult < f64 > , GraphTheoryError > where G : IntoNodeIdentifiers + IntoEdgeReferences + Visitable < NodeId = NodeIndex > + Data < EdgeWeight = f64 > , G :: NodeId : Eq + Hash ,"
+      },
+      {
+        "signature": "pub fn dijkstra < G , W > (_ : G , _ : NodeIndex) -> DijkstraResult < W > where G : IntoEdges + Visitable < NodeId = NodeIndex > + Data < EdgeWeight = W > , G :: NodeId : Eq + Hash , W : Copy + Default + Add < Output = W > + PartialOrd ,"
+      },
+      {
+        "signature": "pub fn try_dijkstra < G > (_ : G , _ : NodeIndex) -> Result < DijkstraResult < f64 > , GraphTheoryError > where G : IntoEdges + IntoEdgeReferences + Visitable < NodeId = NodeIndex > + Data < EdgeWeight = f64 > , G :: NodeId : Eq + Hash ,"
+      },
+      {
+        "signature": "pub struct DijkstraResult < W >"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/error.rs": [
+      {
+        "signature": "pub enum GraphTheoryError"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/graph.rs": [
+      {
+        "signature": "impl < N , E > Graph < N , E > { pub fn add_edge (& mut self , _ : NodeIndex , _ : NodeIndex , _ : E) }"
+      },
+      {
+        "signature": "impl < N , E > Graph < N , E > { pub fn add_node (& mut self , _ : N) -> NodeIndex }"
+      },
+      {
+        "signature": "impl < N , E > Graph < N , E > { pub fn new () -> Self }"
+      },
+      {
+        "signature": "pub struct Graph < N , E >"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/interchange/csv.rs": [
+      {
+        "signature": "pub fn parse_edge_csv (_ : & str) -> Result < InterchangeGraph , GraphTheoryError >"
+      },
+      {
+        "signature": "pub fn to_edge_csv (_ : & InterchangeGraph) -> Result < String , GraphTheoryError >"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/interchange/dot.rs": [
+      {
+        "signature": "pub fn parse_dot (_ : & str) -> Result < InterchangeGraph , GraphTheoryError >"
+      },
+      {
+        "signature": "pub use dot_emit :: to_dot"
+      },
+      {
+        "signature": "pub use dot_emit :: to_styled_dot"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/interchange/graphml.rs": [
+      {
+        "signature": "pub fn parse_graphml (_ : & str) -> Result < InterchangeGraph , GraphTheoryError >"
+      },
+      {
+        "signature": "pub fn to_graphml (_ : & InterchangeGraph) -> Result < String , GraphTheoryError >"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/interchange/mod.rs": [
+      {
+        "signature": "impl InterchangeGraph { pub fn ensure_node (& mut self , _ : usize) -> Result < () , GraphTheoryError > }"
+      },
+      {
+        "signature": "impl InterchangeGraph { pub fn insert_node (& mut self , _ : InterchangeNode) -> Result < () , GraphTheoryError > }"
+      },
+      {
+        "signature": "impl InterchangeGraph { pub fn new (_ : bool) -> Self }"
+      },
+      {
+        "signature": "impl InterchangeGraph { pub fn push_edge (& mut self , _ : usize , _ : usize , _ : f64 ,) -> Result < () , GraphTheoryError > }"
+      },
+      {
+        "signature": "impl InterchangeGraph { pub fn validate (& self) -> Result < () , GraphTheoryError > }"
+      },
+      {
+        "signature": "pub const MAX_INTERCHANGE_EDGES : usize"
+      },
+      {
+        "signature": "pub const MAX_INTERCHANGE_VERTICES : usize"
+      },
+      {
+        "signature": "pub struct DotEdgeStyle"
+      },
+      {
+        "signature": "pub struct DotNodeStyle"
+      },
+      {
+        "signature": "pub struct DotStyleOverlay"
+      },
+      {
+        "signature": "pub struct InterchangeEdge"
+      },
+      {
+        "signature": "pub struct InterchangeGraph"
+      },
+      {
+        "signature": "pub struct InterchangeNode"
+      },
+      {
+        "signature": "pub use csv :: parse_edge_csv"
+      },
+      {
+        "signature": "pub use csv :: to_edge_csv"
+      },
+      {
+        "signature": "pub use dot :: parse_dot"
+      },
+      {
+        "signature": "pub use dot :: to_dot"
+      },
+      {
+        "signature": "pub use dot :: to_styled_dot"
+      },
+      {
+        "signature": "pub use graphml :: parse_graphml"
+      },
+      {
+        "signature": "pub use graphml :: to_graphml"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/layout.rs": [
+      {
+        "signature": "pub fn circular_layout < N , E > (_ : & Graph < N , E > , _ : LayoutBounds ,) -> HashMap < NodeIndex , (f32 , f32) >"
+      },
+      {
+        "signature": "pub fn force_directed_layout < N , E > (_ : & Graph < N , E > , _ : LayoutBounds , _ : usize ,) -> HashMap < NodeIndex , (f32 , f32) >"
+      },
+      {
+        "signature": "pub fn grid_layout < N , E > (_ : & Graph < N , E > , _ : LayoutBounds ,) -> HashMap < NodeIndex , (f32 , f32) >"
+      },
+      {
+        "signature": "pub fn try_force_directed_layout < N , E > (_ : & Graph < N , E > , _ : LayoutBounds , _ : usize ,) -> Result < HashMap < NodeIndex , (f32 , f32) > , GraphTheoryError >"
+      },
+      {
+        "signature": "pub type LayoutBounds = (f32 , f32 , f32 , f32)"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/max_flow_min_cut.rs": [
+      {
+        "signature": "impl EdmondsKarpScratch { pub fn prepare (& mut self , _ : usize , _ : & [(usize , usize , f64)] , _ : bool ,) -> Result < () , GraphTheoryError > }"
+      },
+      {
+        "signature": "impl EdmondsKarpScratch { pub fn with_capacity (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub fn max_flow_min_cut (_ : usize , _ : & [(usize , usize , f64)] , _ : usize , _ : usize , _ : bool ,) -> Result < MaxFlowMinCutResult , GraphTheoryError >"
+      },
+      {
+        "signature": "pub fn solve_max_flow_min_cut_in_place (_ : & mut EdmondsKarpScratch , _ : usize , _ : usize , _ : & mut [f64] , _ : & mut [bool] ,) -> Result < MaxFlowSummary , GraphTheoryError >"
+      },
+      {
+        "signature": "pub struct AugmentingPathStep"
+      },
+      {
+        "signature": "pub struct EdmondsKarpScratch"
+      },
+      {
+        "signature": "pub struct MaxFlowMinCutResult"
+      },
+      {
+        "signature": "pub struct MaxFlowSummary"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/minimum_spanning_tree.rs": [
+      {
+        "signature": "impl KruskalScratch { pub fn reserve_for (& mut self , _ : usize , _ : usize) }"
+      },
+      {
+        "signature": "impl KruskalScratch { pub fn with_capacity (_ : usize , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub fn minimum_spanning_tree (_ : usize , _ : & [(usize , usize , f64)] ,) -> Result < MstResult , GraphTheoryError >"
+      },
+      {
+        "signature": "pub fn solve_minimum_spanning_tree_in_place (_ : & mut KruskalScratch , _ : usize , _ : & [(usize , usize , f64)] , _ : & mut [bool] ,) -> Result < MstSummary , GraphTheoryError >"
+      },
+      {
+        "signature": "pub struct KruskalScratch"
+      },
+      {
+        "signature": "pub struct MstEdgeStep"
+      },
+      {
+        "signature": "pub struct MstResult"
+      },
+      {
+        "signature": "pub struct MstSummary"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/mod.rs": [
+      {
+        "signature": "pub use dijkstra :: bellman_ford"
+      },
+      {
+        "signature": "pub use dijkstra :: try_dijkstra"
+      },
+      {
+        "signature": "pub use error :: GraphTheoryError"
+      },
+      {
+        "signature": "pub use layout :: try_force_directed_layout"
+      },
+      {
+        "signature": "pub use max_flow_min_cut :: max_flow_min_cut as solve_max_flow_min_cut"
+      },
+      {
+        "signature": "pub use minimum_spanning_tree :: minimum_spanning_tree as solve_minimum_spanning_tree"
+      },
+      {
+        "signature": "pub use wardrop :: AffineLatency"
+      },
+      {
+        "signature": "pub use wardrop :: FrankWolfeScratch"
+      },
+      {
+        "signature": "pub use wardrop :: WardropError"
+      },
+      {
+        "signature": "pub use wardrop :: WardropSummary"
+      },
+      {
+        "signature": "pub use wardrop :: solve_wardrop_in_place"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/parameters/degree.rs": [
+      {
+        "signature": "pub fn degeneracy < N , E > (_ : & Graph < N , E >) -> usize where N : Clone , E : Clone ,"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/parameters/modulator.rs": [
+      {
+        "signature": "pub fn vertex_cover < N , E > (_ : & Graph < N , E >) -> HashSet < NodeIndex > where N : Clone , E : Clone ,"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/parameters/network_metrics.rs": [
+      {
+        "signature": "pub fn average_clustering_coefficient < N , E > (_ : & Graph < N , E >) -> f64"
+      },
+      {
+        "signature": "pub fn checked_diameter < N , E > (_ : & Graph < N , E >) -> Option < usize >"
+      },
+      {
+        "signature": "pub fn closeness_centrality < N , E > (_ : & Graph < N , E >) -> HashMap < NodeIndex , f64 >"
+      },
+      {
+        "signature": "pub fn clustering_coefficients < N , E > (_ : & Graph < N , E >) -> HashMap < NodeIndex , f64 >"
+      },
+      {
+        "signature": "pub fn degree_centrality < N , E > (_ : & Graph < N , E >) -> HashMap < NodeIndex , f64 >"
+      },
+      {
+        "signature": "pub fn diameter < N , E > (_ : & Graph < N , E >) -> usize"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/parameters/treewidth.rs": [
+      {
+        "signature": "impl TreewidthScratch { pub fn with_capacity (_ : usize) -> Self }"
+      },
+      {
+        "signature": "pub const MAX_EXACT_TREEWIDTH_VERTICES : usize"
+      },
+      {
+        "signature": "pub fn treewidth < N , E > (_ : & Graph < N , E >) -> usize"
+      },
+      {
+        "signature": "pub fn treewidth_in_place < N , E > (_ : & Graph < N , E > , _ : & mut TreewidthScratch) -> usize"
+      },
+      {
+        "signature": "pub struct TreewidthScratch"
+      }
+    ],
+    "pure_math:src/pure_math/graph_theory/wardrop.rs": [
+      {
+        "signature": "impl AffineLatency { pub fn clamped (_ : f64 , _ : f64) -> Self }"
+      },
+      {
+        "signature": "impl AffineLatency { pub fn eval (self , _ : f64) -> f64 }"
+      },
+      {
+        "signature": "impl AffineLatency { pub fn is_valid (self) -> bool }"
+      },
+      {
+        "signature": "impl FrankWolfeScratch { pub fn new () -> Self }"
+      },
+      {
+        "signature": "impl FrankWolfeScratch { pub fn prepare_topology < I : IntoIterator < Item = usize > > (& mut self , _ : I , _ : & [(usize , usize , f64)] , _ : & [AffineLatency] ,) }"
+      },
+      {
+        "signature": "pub enum WardropError"
+      },
+      {
+        "signature": "pub fn solve_wardrop_in_place (_ : & mut FrankWolfeScratch , _ : usize , _ : usize , _ : f64 , _ : Option < usize > , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < WardropSummary , WardropError >"
+      },
+      {
+        "signature": "pub struct AffineLatency"
+      },
+      {
+        "signature": "pub struct FrankWolfeScratch"
+      },
+      {
+        "signature": "pub struct WardropSummary"
+      }
+    ]
+  }
+}

@@ -1,0 +1,277 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_linalg:src/lib.rs": [
+      {
+        "signature": "pub use cholesky :: cholesky_factor"
+      },
+      {
+        "signature": "pub use cholesky :: cholesky_semidefinite"
+      },
+      {
+        "signature": "pub use cholesky :: cholesky_semidefinite_workspace_len"
+      },
+      {
+        "signature": "pub use cholesky :: cholesky_solve"
+      },
+      {
+        "signature": "pub use cholesky :: cholesky_solve_factored"
+      },
+      {
+        "signature": "pub use cholesky :: cholesky_workspace_len"
+      },
+      {
+        "signature": "pub use eigen_hermitian :: hermitian_eigen_jacobi"
+      },
+      {
+        "signature": "pub use eigen_hermitian :: hermitian_eigen_workspace_len"
+      },
+      {
+        "signature": "pub use krylov :: KrylovReport"
+      },
+      {
+        "signature": "pub use krylov :: cg_solve"
+      },
+      {
+        "signature": "pub use krylov :: cg_workspace_len"
+      },
+      {
+        "signature": "pub use krylov :: gmres_solve"
+      },
+      {
+        "signature": "pub use krylov :: gmres_workspace_len"
+      },
+      {
+        "signature": "pub use lu :: lu_determinant"
+      },
+      {
+        "signature": "pub use lu :: lu_factor_in_place"
+      },
+      {
+        "signature": "pub use lu :: lu_inverse"
+      },
+      {
+        "signature": "pub use lu :: lu_inverse_workspace_len"
+      },
+      {
+        "signature": "pub use lu :: lu_solve"
+      },
+      {
+        "signature": "pub use lu :: lu_solve_factored"
+      },
+      {
+        "signature": "pub use lu :: lu_solve_transpose_factored"
+      },
+      {
+        "signature": "pub use lu :: lu_workspace_len"
+      },
+      {
+        "signature": "pub use norms :: cond_l1"
+      },
+      {
+        "signature": "pub use norms :: cond_l1_workspace_len"
+      },
+      {
+        "signature": "pub use norms :: cond_spectral"
+      },
+      {
+        "signature": "pub use norms :: norm_frobenius"
+      },
+      {
+        "signature": "pub use norms :: norm_l1"
+      },
+      {
+        "signature": "pub use norms :: norm_linf"
+      },
+      {
+        "signature": "pub use norms :: norm_spectral"
+      },
+      {
+        "signature": "pub use norms :: spectral_workspace_len"
+      },
+      {
+        "signature": "pub use qr :: StreamingQr"
+      },
+      {
+        "signature": "pub use qr :: qr_apply_qt"
+      },
+      {
+        "signature": "pub use qr :: qr_factor_pivoted"
+      },
+      {
+        "signature": "pub use qr :: qr_factor_workspace_len"
+      },
+      {
+        "signature": "pub use qr :: qr_least_squares_workspace_len"
+      },
+      {
+        "signature": "pub use qr :: qr_solve_least_squares"
+      },
+      {
+        "signature": "pub use qr :: qr_solve_r_pivoted"
+      },
+      {
+        "signature": "pub use qr :: qr_solve_rt_permuted"
+      },
+      {
+        "signature": "pub use scalar :: Complex"
+      },
+      {
+        "signature": "pub use scalar :: Complex32"
+      },
+      {
+        "signature": "pub use scalar :: Complex64"
+      },
+      {
+        "signature": "pub use scalar :: ComplexField"
+      },
+      {
+        "signature": "pub use scalar :: RealField"
+      },
+      {
+        "signature": "pub use scalar :: Scalar"
+      },
+      {
+        "signature": "pub use scalar :: hypot_f32"
+      },
+      {
+        "signature": "pub use scalar :: hypot_f64"
+      },
+      {
+        "signature": "pub use scalar :: sqrt_f32"
+      },
+      {
+        "signature": "pub use scalar :: sqrt_f64"
+      },
+      {
+        "signature": "pub use schur :: real_eigenvalues_francis"
+      },
+      {
+        "signature": "pub use schur :: real_eigenvalues_workspace_len"
+      },
+      {
+        "signature": "pub use schur :: real_schur_francis"
+      },
+      {
+        "signature": "pub use schur :: real_schur_workspace_len"
+      },
+      {
+        "signature": "pub use sparse :: CsrMatrixView"
+      },
+      {
+        "signature": "pub use svd_bidiag :: svd_bidiagonal"
+      },
+      {
+        "signature": "pub use svd_bidiag :: svd_bidiagonal_workspace_len"
+      },
+      {
+        "signature": "pub use svd_jacobi :: svd_jacobi"
+      },
+      {
+        "signature": "pub use svd_jacobi :: svd_jacobi_workspace_len"
+      },
+      {
+        "signature": "pub use svd_jacobi :: symmetric_eigen_jacobi"
+      },
+      {
+        "signature": "pub use svd_jacobi :: symmetric_eigen_workspace_len"
+      },
+      {
+        "signature": "pub use svd_ops :: qr_or_svd_solve"
+      },
+      {
+        "signature": "pub use svd_ops :: qr_or_svd_workspace_len"
+      },
+      {
+        "signature": "pub use svd_ops :: svd_effective_rank"
+      },
+      {
+        "signature": "pub use svd_ops :: svd_low_rank_approx"
+      },
+      {
+        "signature": "pub use svd_ops :: svd_ops_workspace_len"
+      },
+      {
+        "signature": "pub use svd_ops :: svd_pseudoinverse"
+      },
+      {
+        "signature": "pub use svd_ops :: svd_solve_least_squares"
+      },
+      {
+        "signature": "pub use tikhonov :: DampingStyle"
+      },
+      {
+        "signature": "pub use tikhonov :: damped_normal_workspace_len"
+      },
+      {
+        "signature": "pub use tikhonov :: solve_damped_normal"
+      },
+      {
+        "signature": "pub use tikhonov :: tikhonov_solve"
+      },
+      {
+        "signature": "pub use tikhonov :: tikhonov_workspace_len"
+      },
+      {
+        "signature": "pub use types :: ArenaCheckpoint"
+      },
+      {
+        "signature": "pub use types :: ArenaError"
+      },
+      {
+        "signature": "pub use types :: ByteArena"
+      },
+      {
+        "signature": "pub use types :: ByteCursor"
+      },
+      {
+        "signature": "pub use types :: DenseView"
+      },
+      {
+        "signature": "pub use types :: LinalgError"
+      },
+      {
+        "signature": "pub use types :: LinalgWorkspace"
+      },
+      {
+        "signature": "pub use types :: LinearAlgebraError"
+      },
+      {
+        "signature": "pub use types :: OwnedByteArena"
+      },
+      {
+        "signature": "pub use types :: SolverWorkspace"
+      },
+      {
+        "signature": "pub use types :: add_scaled_vec_array"
+      },
+      {
+        "signature": "pub use types :: check_all_finite"
+      },
+      {
+        "signature": "pub use types :: identity_array"
+      },
+      {
+        "signature": "pub use types :: identity_plus_scaled_array"
+      },
+      {
+        "signature": "pub use types :: mat_idx"
+      },
+      {
+        "signature": "pub use types :: mat_mul"
+      },
+      {
+        "signature": "pub use types :: mat_mul_array"
+      },
+      {
+        "signature": "pub use types :: mat_mul_transpose_right"
+      },
+      {
+        "signature": "pub use types :: mat_mul_transpose_right_array"
+      },
+      {
+        "signature": "pub use types :: mat_vec_mul"
+      }
+    ]
+  }
+}

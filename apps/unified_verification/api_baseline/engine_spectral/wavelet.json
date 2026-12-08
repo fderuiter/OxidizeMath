@@ -1,0 +1,25 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_spectral:src/wavelet.rs": [
+      {
+        "signature": "pub enum WaveletKind"
+      },
+      {
+        "signature": "pub fn dwt_1d_workspace_bytes < T : RealField > (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn try_dwt_1d < T : RealField , W : SolverWorkspace + ? Sized > (_ : & mut [T] , _ : usize , _ : WaveletKind , _ : & mut W ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_dwt_1d_step < T : RealField > (_ : & [T] , _ : & mut [T] , _ : WaveletKind ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_idwt_1d < T : RealField , W : SolverWorkspace + ? Sized > (_ : & mut [T] , _ : usize , _ : WaveletKind , _ : & mut W ,) -> Result < () , SpectralError >"
+      },
+      {
+        "signature": "pub fn try_idwt_1d_step < T : RealField > (_ : & [T] , _ : & mut [T] , _ : WaveletKind ,) -> Result < () , SpectralError >"
+      }
+    ]
+  }
+}

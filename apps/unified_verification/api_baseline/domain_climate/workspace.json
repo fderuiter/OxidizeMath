@@ -1,0 +1,55 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_climate:src/climate/workspace.rs": [
+      {
+        "signature": "impl AutoencoderBackwardWorkspace { pub fn for_autoencoder (_ : & Autoencoder) -> Self }"
+      },
+      {
+        "signature": "impl AutoencoderWorkspace { pub fn new (_ : & Autoencoder , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl CeraTrainerWorkspace { pub fn try_for_model (_ : & Cera < Autoencoder , Predictor >) -> Result < Self , ClimateError > }"
+      },
+      {
+        "signature": "impl CeraWorkspace { pub fn try_for_model (_ : & Cera < Autoencoder , Predictor > , _ : usize ,) -> Result < Self , ClimateError > }"
+      },
+      {
+        "signature": "impl ConvBackwardWorkspace { pub fn for_layer (_ : & ConvLayer) -> Self }"
+      },
+      {
+        "signature": "impl DecoderWorkspace { pub fn for_decoder (_ : & Decoder , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl EncoderWorkspace { pub fn for_encoder (_ : & Encoder , _ : usize) -> Self }"
+      },
+      {
+        "signature": "impl PredictorWorkspace { pub fn new (_ : & Predictor , _ : usize) -> Self }"
+      },
+      {
+        "signature": "pub struct AutoencoderBackwardWorkspace"
+      },
+      {
+        "signature": "pub struct AutoencoderWorkspace"
+      },
+      {
+        "signature": "pub struct CeraTrainerWorkspace"
+      },
+      {
+        "signature": "pub struct CeraWorkspace"
+      },
+      {
+        "signature": "pub struct ConvBackwardWorkspace"
+      },
+      {
+        "signature": "pub struct DecoderWorkspace"
+      },
+      {
+        "signature": "pub struct EncoderWorkspace"
+      },
+      {
+        "signature": "pub struct PredictorWorkspace"
+      }
+    ]
+  }
+}

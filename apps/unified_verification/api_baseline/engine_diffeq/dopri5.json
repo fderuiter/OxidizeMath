@@ -1,0 +1,28 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_diffeq:src/dopri5.rs": [
+      {
+        "signature": "impl < T : Scalar > Dopri5Stepper < T > { pub const fn scratch_len (_ : usize) -> usize }"
+      },
+      {
+        "signature": "impl < T : Scalar > Dopri5Stepper < T > { pub fn reset_controller (& mut self) }"
+      },
+      {
+        "signature": "impl < T : Scalar > Dopri5Stepper < T > { pub fn try_new (_ : T , _ : T) -> Result < Self , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > Dopri5Stepper < T > { pub fn try_step < S : OdeSystem < T > + ? Sized > (& mut self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > Dopri5Stepper < T > { pub fn try_step_fixed < S : OdeSystem < T > + ? Sized > (& self , _ : & S , _ : T , _ : T , _ : & mut [T] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < StepOutcome < T > , DiffeqError > }"
+      },
+      {
+        "signature": "impl < T : Scalar > Dopri5Stepper < T > { pub fn with_dt_bounds (self , _ : T , _ : T) -> Result < Self , DiffeqError > }"
+      },
+      {
+        "signature": "pub struct Dopri5Stepper < T >"
+      }
+    ]
+  }
+}

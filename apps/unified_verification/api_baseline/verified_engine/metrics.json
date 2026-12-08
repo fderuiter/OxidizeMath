@@ -1,0 +1,46 @@
+{
+  "format_version": 3,
+  "entries": {
+    "verified_engine:src/metrics.rs": [
+      {
+        "signature": "impl ComplexityMetrics { pub const fn delta_since (& self , _ : & Self) -> Self }"
+      },
+      {
+        "signature": "impl ComplexityMetrics { pub const fn new () -> Self }"
+      },
+      {
+        "signature": "pub fn disable_verification ()"
+      },
+      {
+        "signature": "pub fn enable_verification ()"
+      },
+      {
+        "signature": "pub fn get_metrics () -> ComplexityMetrics"
+      },
+      {
+        "signature": "pub fn increment_allocations (_ : u64)"
+      },
+      {
+        "signature": "pub fn increment_arithmetic (_ : u64)"
+      },
+      {
+        "signature": "pub fn increment_calls ()"
+      },
+      {
+        "signature": "pub fn increment_memory_loads (_ : u64)"
+      },
+      {
+        "signature": "pub fn increment_memory_stores (_ : u64)"
+      },
+      {
+        "signature": "pub fn is_verification_enabled () -> bool"
+      },
+      {
+        "signature": "pub fn reset_metrics ()"
+      },
+      {
+        "signature": "pub struct ComplexityMetrics"
+      }
+    ]
+  }
+}

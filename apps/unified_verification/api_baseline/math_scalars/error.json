@@ -1,0 +1,16 @@
+{
+  "format_version": 3,
+  "entries": {
+    "math_scalars:src/error.rs": [
+      {
+        "signature": "impl ScalarError { pub const fn code (& self) -> & 'static str }"
+      },
+      {
+        "signature": "impl ScalarError { pub const fn error_type (& self) -> & 'static str }"
+      },
+      {
+        "signature": "pub enum ScalarError"
+      }
+    ]
+  }
+}

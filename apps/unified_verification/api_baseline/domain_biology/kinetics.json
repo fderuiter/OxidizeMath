@@ -1,0 +1,31 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_biology:src/biology/kinetics.rs": [
+      {
+        "signature": "impl HillKinetics { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , KineticsError > }"
+      },
+      {
+        "signature": "impl MichaelisMenten { pub fn new (_ : f64 , _ : f64) -> Result < Self , KineticsError > }"
+      },
+      {
+        "signature": "impl MichaelisMenten { pub fn reaction_velocity (& self , _ : f64) -> Result < f64 , KineticsError > }"
+      },
+      {
+        "signature": "pub enum KineticsError"
+      },
+      {
+        "signature": "pub struct HillKinetics"
+      },
+      {
+        "signature": "pub struct MichaelisMenten"
+      },
+      {
+        "signature": "pub trait KineticsModel"
+      },
+      {
+        "signature": "pub trait KineticsModel { fn reaction_velocity (& self , _ : f64) -> Result < f64 , KineticsError > }"
+      }
+    ]
+  }
+}

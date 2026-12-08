@@ -1,0 +1,55 @@
+{
+  "format_version": 3,
+  "entries": {
+    "pure_math:src/pure_math/special_functions/bessel.rs": [
+      {
+        "signature": "pub fn bessel_j (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn bessel_y (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn check_orthogonality_bessel (_ : f64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn spherical_bessel_j (_ : u64 , _ : f64) -> f64"
+      }
+    ],
+    "pure_math:src/pure_math/special_functions/gamma_beta.rs": [
+      {
+        "signature": "pub fn beta_function (_ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn factorial (_ : u64) -> f64"
+      },
+      {
+        "signature": "pub fn gamma_function (_ : f64) -> f64"
+      }
+    ],
+    "pure_math:src/pure_math/special_functions/legendre.rs": [
+      {
+        "signature": "pub fn check_orthogonality_legendre (_ : u64 , _ : u64) -> f64"
+      },
+      {
+        "signature": "pub fn legendre_p (_ : u64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn legendre_p_associated (_ : u64 , _ : i64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn real_spherical_harmonic (_ : u64 , _ : i64 , _ : f64 , _ : f64) -> f64"
+      }
+    ],
+    "pure_math:src/pure_math/special_functions/polynomials.rs": [
+      {
+        "signature": "pub fn associated_laguerre (_ : u64 , _ : f64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn hermite (_ : u64 , _ : f64) -> f64"
+      },
+      {
+        "signature": "pub fn laguerre (_ : u64 , _ : f64) -> f64"
+      }
+    ]
+  }
+}

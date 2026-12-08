@@ -1,0 +1,19 @@
+{
+  "format_version": 3,
+  "entries": {
+    "domain_climate:src/climate/dataset.rs": [
+      {
+        "signature": "pub fn get_co2_projections (_ : f64) -> (Vec < [f64 ; 2] > , Vec < [f64 ; 2] >)"
+      },
+      {
+        "signature": "pub fn get_co2_projections_with_rng < R : Rng + ? Sized > (_ : & mut R , _ : f64 ,) -> (Vec < [f64 ; 2] > , Vec < [f64 ; 2] >)"
+      },
+      {
+        "signature": "pub fn get_temperature_anomalies () -> Vec < [f64 ; 2] >"
+      },
+      {
+        "signature": "pub fn get_temperature_anomalies_with_rng < R : Rng + ? Sized > (_ : & mut R) -> Vec < [f64 ; 2] >"
+      }
+    ]
+  }
+}

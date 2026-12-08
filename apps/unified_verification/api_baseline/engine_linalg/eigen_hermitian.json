@@ -1,0 +1,13 @@
+{
+  "format_version": 3,
+  "entries": {
+    "engine_linalg:src/eigen_hermitian.rs": [
+      {
+        "signature": "pub const fn hermitian_eigen_workspace_len (_ : usize) -> usize"
+      },
+      {
+        "signature": "pub fn hermitian_eigen_jacobi < T : Scalar > (_ : & [Complex < T >] , _ : usize , _ : & mut [T] , _ : & mut [Complex < T >] , _ : usize , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < () , LinalgError >"
+      }
+    ]
+  }
+}
