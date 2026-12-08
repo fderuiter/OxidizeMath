@@ -345,6 +345,9 @@ inventory::submit! {
         display_name: "Relativistic Jet Beaming Lab",
         domain: "astrophysics",
         tags: &["astrophysics", "relativistic-jets", "synchrotron", "doppler-beaming", "gamma-ray"],
+        legacy_aliases: &[],
+        module_tokens: &["general_relativity_geodesics", "general_relativity"],
+        default_priority: 1,
         build: || Box::new(RelativisticJetBeamingLab::default()),
     }
 }

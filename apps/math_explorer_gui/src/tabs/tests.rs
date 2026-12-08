@@ -300,3 +300,182 @@ fn test_decentralized_tab_metadata_resolves_without_central_tables() {
         );
     }
 }
+
+fn assert_tokens_in_registry(
+    owner: &str,
+    tokens: &[&str],
+    registry: &oxidize_core::traceability::MaturityRegistry,
+) {
+    for &tok in tokens {
+        assert!(
+            registry.modules.contains_key(tok) || registry.links.contains_key(tok),
+            "Descriptor `{owner}` references unmapped traceability.toml module token `{tok}`"
+        );
+    }
+}
+
+fn assert_child_descriptor_refs(
+    kind: &str,
+    id: &str,
+    domain: &str,
+    tool_name: Option<&str>,
+    tab_ids: &HashSet<&str>,
+    tools_by_domain: &std::collections::HashMap<&str, Vec<&'static crate::framework::ToolMetadata>>,
+) {
+    assert!(
+        tab_ids.contains(domain),
+        "{kind} `{id}` references unknown or non-canonical tab slug `{domain}`"
+    );
+    if let Some(target_tool) = tool_name {
+        let domain_tools = tools_by_domain
+            .get(domain)
+            .map_or(&[][..], std::vec::Vec::as_slice);
+        assert!(
+            domain_tools
+                .iter()
+                .any(|t| t.id == target_tool || t.display_name == target_tool),
+            "{kind} `{id}` references unknown tool `{target_tool}` in tab `{domain}`"
+        );
+    }
+}
+
+fn collect_verified_tab_ids(
+    registry: &oxidize_core::traceability::MaturityRegistry,
+) -> HashSet<&'static str> {
+    let descriptors = super::sorted_tab_descriptors();
+    let mut tab_ids: HashSet<&'static str> = HashSet::with_capacity(descriptors.len());
+    let mut aliases: HashSet<&'static str> = HashSet::new();
+    for desc in &descriptors {
+        assert!(!desc.display_name.trim().is_empty());
+        assert!(
+            tab_ids.insert(desc.id),
+            "Duplicate TabDescriptor id `{}`",
+            desc.id
+        );
+        assert_tokens_in_registry(desc.id, desc.module_tokens, registry);
+        for &alias in desc.legacy_aliases {
+            assert!(
+                aliases.insert(alias),
+                "Duplicate legacy alias `{alias}` on tab `{}`",
+                desc.id
+            );
+            assert_eq!(
+                crate::tab_metadata::canonical_tab_slug(alias),
+                Some(desc.id)
+            );
+        }
+    }
+    for alias in &aliases {
+        assert!(
+            !tab_ids.contains(alias),
+            "Legacy alias `{alias}` collides with a canonical TabDescriptor id"
+        );
+    }
+    tab_ids
+}
+
+fn assert_all_child_descriptors_valid(
+    tab_ids: &HashSet<&str>,
+    tools_by_domain: &std::collections::HashMap<&str, Vec<&'static crate::framework::ToolMetadata>>,
+) {
+    use crate::starter_gallery::{
+        ChallengeMetadata, GoalChallengeMetadata, PresetStoryMetadata, StarterPresetMetadata,
+    };
+    let check = |kind, id, dom, tool| {
+        assert_child_descriptor_refs(kind, id, dom, tool, tab_ids, tools_by_domain);
+    };
+    for p in inventory::iter::<StarterPresetMetadata> {
+        check("StarterPresetMetadata", p.id, p.domain, p.tool_name);
+    }
+    for c in inventory::iter::<ChallengeMetadata> {
+        check("ChallengeMetadata", c.id, c.domain, Some(c.tool_name));
+    }
+    for g in inventory::iter::<GoalChallengeMetadata> {
+        check("GoalChallengeMetadata", g.id, g.domain, Some(g.tool_name));
+    }
+    for s in inventory::iter::<PresetStoryMetadata> {
+        check("PresetStoryMetadata", s.id, s.domain, Some(s.tool_name));
+    }
+}
+
+#[test]
+fn test_inventory_referential_contract_and_traceability_tokens() {
+    let registry = oxidize_core::traceability::MaturityRegistry::embedded();
+    for key in registry.links.keys().chain(registry.modules.keys()) {
+        assert!(
+            !key.ends_with("_mod"),
+            "traceability.toml must not contain duplicate `*_mod` key `{key}`"
+        );
+    }
+
+    let tab_ids = collect_verified_tab_ids(&registry);
+    let mut tools_by_domain: std::collections::HashMap<
+        &str,
+        Vec<&'static crate::framework::ToolMetadata>,
+    > = std::collections::HashMap::new();
+    let mut seen_tools: HashSet<(&str, &str)> = HashSet::new();
+    for tool in inventory::iter::<crate::framework::ToolMetadata> {
+        assert!(
+            tab_ids.contains(tool.domain),
+            "ToolMetadata `{}` references unknown or non-canonical tab `{}`",
+            tool.id,
+            tool.domain
+        );
+        assert!(
+            seen_tools.insert((tool.domain, tool.id)),
+            "Duplicate ToolMetadata `({}: {})`",
+            tool.domain,
+            tool.id
+        );
+        assert_tokens_in_registry(tool.id, tool.module_tokens, &registry);
+        tools_by_domain.entry(tool.domain).or_default().push(tool);
+    }
+    assert_all_child_descriptors_valid(&tab_ids, &tools_by_domain);
+}
+
+#[test]
+fn test_optimization_certified_tiers_and_neuroscience_portal_links() {
+    assert_eq!(
+        crate::starter_gallery::card_academic_domain("physics"),
+        crate::app::AcademicDomain::Physics
+    );
+    #[cfg(feature = "applied")]
+    for tool_id in [
+        "LpSimplexTool",
+        "QpActiveSetTool",
+        "ConstrainedContourTool",
+        "ParetoWorkbenchTool",
+    ] {
+        assert_eq!(
+            crate::framework::maturity_badge::resolve_tool_maturity_tier(
+                tool_id,
+                "optimization",
+                None
+            ),
+            scientific_metadata::theory::MaturityTier::Certified,
+            "{tool_id} must resolve to MaturityTier::Certified"
+        );
+    }
+    #[cfg(feature = "biology")]
+    {
+        let links = crate::framework::theory_links::resolve_portal_paper_links(
+            "NeuralNetworkVizTool",
+            "neuroscience",
+        );
+        assert!(
+            links
+                .iter()
+                .any(|l| l.paper_name == "computational_biology.tex"),
+            "NeuralNetworkVizTool must resolve computational_biology.tex; got {links:?}"
+        );
+        assert!(links.iter().all(|l| !l.paper_name.starts_with("spec:")));
+        assert_eq!(
+            crate::tab_metadata::canonical_tab_slug("biology"),
+            Some("morphogenesis")
+        );
+        assert_eq!(
+            crate::starter_gallery::card_academic_domain("biology"),
+            crate::app::AcademicDomain::Biology
+        );
+    }
+}

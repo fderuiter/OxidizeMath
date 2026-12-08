@@ -441,6 +441,9 @@ inventory::submit! {
             "bloch",
             "phantom",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(MriKSpaceTool::default()),
     }
 }

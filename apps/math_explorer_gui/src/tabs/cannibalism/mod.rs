@@ -73,6 +73,10 @@ impl ExplorerTab for PopulationStructureTab {
 inventory::submit! {
     TabDescriptor {
         id: "cannibalism",
+        display_name: "Population Structure",
+        academic_domain: crate::app::AcademicDomain::AppliedMath,
+        legacy_aliases: &[],
+        module_tokens: &["cannibalism"],
         order: 36,
         build: || Box::new(PopulationStructureTab::default()),
     }

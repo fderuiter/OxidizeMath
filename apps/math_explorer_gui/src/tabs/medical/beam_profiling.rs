@@ -193,6 +193,9 @@ inventory::submit! {
         display_name: "Beam Profiling",
         domain: "medical",
         tags: &["terma", "depth dose", "attenuation", "fluence", "radiotherapy"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(BeamProfilingTool::default()),
     }
 }

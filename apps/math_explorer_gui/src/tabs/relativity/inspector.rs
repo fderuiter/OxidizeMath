@@ -463,6 +463,9 @@ inventory::submit! {
         display_name: "Christoffel Inspector",
         domain: "relativity",
         tags: &["tensor", "christoffel", "curvature", "connection"],
+        legacy_aliases: &[],
+        module_tokens: &["general_relativity_geodesics", "general_relativity"],
+        default_priority: 1,
         build: || Box::new(ChristoffelInspectorTool::default()),
     }
 }

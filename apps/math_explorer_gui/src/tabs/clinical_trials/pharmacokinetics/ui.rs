@@ -12,7 +12,7 @@ use crate::app::SemanticPalette;
 use crate::framework::{scoped_panel_id, PaneSidePanel};
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui;
-use math_explorer::applied::pharmacokinetics::half_life;
+use math_explorer::medicine::pharmacokinetics::half_life;
 
 /// Renders the side panel and central plot canvas for `PharmacokineticsTool`.
 pub(crate) fn show_pharmacokinetics_inside(tool: &mut PharmacokineticsTool, ui: &mut egui::Ui) {

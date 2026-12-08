@@ -79,7 +79,7 @@ fn cargo_cli_check_accepts_valid_feature_gated_commands_and_rustdoc_headers() {
     let good_md = "\
 ```bash
 cargo run --package oxidize-cli --features physics --example hello_world
-cargo run --package oxidize-cli --features applied --example grpo_demo
+cargo run --package oxidize-cli --features applied,ai --example grpo_demo
 cargo run --package oxidize-cli --features <domain_feature> --example <example_name>
 cargo test -p pure_math --lib pure_math::statistics::markov
 RUSTDOCFLAGS=\"-D warnings\" cargo doc --workspace --no-deps --all-features

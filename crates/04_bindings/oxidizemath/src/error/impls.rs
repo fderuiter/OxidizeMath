@@ -32,13 +32,10 @@ impl Error {
             Self::Ambs(err) => Some(err),
             Self::Analysis(err) => Some(err),
             Self::Braid(err) => Some(err),
-            Self::Copula(err) => Some(err),
             Self::EllipticCurve(err) => Some(err),
-            Self::Elo(err) => Some(err),
             Self::Evolution(err) => Some(err),
             Self::Fractran(err) => Some(err),
             Self::GameTheory(err) => Some(err),
-            Self::Glicko2(err) => Some(err),
             Self::GraphTheory(err) => Some(err),
             Self::Wardrop(err) => Some(err),
             Self::Hyperbolic(err) => Some(err),
@@ -46,13 +43,11 @@ impl Error {
             Self::Knot(err) => Some(err),
             Self::Laurent(err) => Some(err),
             Self::LinearAlgebra(err) => Some(err),
-            Self::MarketPricing(err) => Some(err),
             Self::Markov(err) => Some(err),
             Self::MatchModel(err) => Some(err),
             Self::MonteCarlo(err) => Some(err),
             Self::NumberTheory(err) => Some(err),
             Self::Optimization(err) => Some(err),
-            Self::OptionPricing(err) => Some(err),
             Self::Ou(err) => Some(err),
             Self::Poisson(err) => Some(err),
             Self::Queueing(err) => Some(err),
@@ -72,13 +67,35 @@ impl Error {
     fn applied_inner(&self) -> Option<&dyn FacadeInnerError> {
         match self {
             Self::Applied(err) => Some(err),
+            Self::Isosurface(err) => Some(err),
+            Self::VoxelGrid(err) => Some(err),
+            _ => None,
+        }
+    }
+
+    #[cfg(feature = "finance")]
+    #[verified_engine::verified]
+    fn finance_inner(&self) -> Option<&dyn FacadeInnerError> {
+        match self {
+            Self::Finance(err) => Some(err),
+            Self::Copula(err) => Some(err),
+            Self::Elo(err) => Some(err),
+            Self::Glicko2(err) => Some(err),
+            Self::MarketPricing(err) => Some(err),
+            Self::OptionPricing(err) => Some(err),
+            Self::Portfolio(err) => Some(err),
+            _ => None,
+        }
+    }
+
+    #[cfg(feature = "medicine")]
+    #[verified_engine::verified]
+    fn medicine_inner(&self) -> Option<&dyn FacadeInnerError> {
+        match self {
+            Self::Medicine(err) => Some(err),
             Self::ClinicalTrial(err) => Some(err),
             Self::Engineering(err) => Some(err),
-            Self::Isosurface(err) => Some(err),
-            Self::Lora(err) => Some(err),
             Self::Pharmacokinetics(err) => Some(err),
-            Self::Portfolio(err) => Some(err),
-            Self::VoxelGrid(err) => Some(err),
             _ => None,
         }
     }
@@ -111,6 +128,8 @@ impl Error {
         feature = "climate",
         feature = "engineering",
         feature = "epidemiology",
+        feature = "finance",
+        feature = "medicine",
         feature = "or",
         feature = "physics"
     ))]
@@ -119,6 +138,8 @@ impl Error {
         match self {
             #[cfg(feature = "ai")]
             Self::AI(err) => Some(err),
+            #[cfg(feature = "ai")]
+            Self::Lora(err) => Some(err),
             #[cfg(feature = "biology")]
             Self::Biology(err) => Some(err),
             #[cfg(feature = "biology")]
@@ -167,6 +188,8 @@ impl Error {
         feature = "climate",
         feature = "engineering",
         feature = "epidemiology",
+        feature = "finance",
+        feature = "medicine",
         feature = "or",
         feature = "physics"
     ))]
@@ -177,6 +200,10 @@ impl Error {
         let found = found.or_else(|| self.pure_math_inner());
         #[cfg(feature = "applied")]
         let found = found.or_else(|| self.applied_inner());
+        #[cfg(feature = "finance")]
+        let found = found.or_else(|| self.finance_inner());
+        #[cfg(feature = "medicine")]
+        let found = found.or_else(|| self.medicine_inner());
         #[cfg(feature = "physics")]
         let found = found.or_else(|| self.physics_inner());
         found
@@ -195,6 +222,7 @@ impl Error {
             Self::Fit(err) => Some(InnerErrorRef::Domain(err)),
             Self::Opt(err) => Some(InnerErrorRef::Domain(err)),
             Self::Glsl(err) => Some(InnerErrorRef::Domain(err)),
+            Self::IntBareiss(err) => Some(InnerErrorRef::Domain(err)),
             Self::Lex(err) => Some(InnerErrorRef::Domain(err)),
             Self::Linalg(err) => Some(InnerErrorRef::Domain(err)),
             Self::Math(err) => Some(InnerErrorRef::Domain(err)),
@@ -215,6 +243,8 @@ impl Error {
                 feature = "climate",
                 feature = "engineering",
                 feature = "epidemiology",
+                feature = "finance",
+                feature = "medicine",
                 feature = "or",
                 feature = "physics"
             ))]

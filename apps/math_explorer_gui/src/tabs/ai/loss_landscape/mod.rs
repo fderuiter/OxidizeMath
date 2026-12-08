@@ -490,6 +490,9 @@ inventory::submit! {
         display_name: "Loss Landscape",
         domain: "ai",
         tags: &["hamiltonian", "langevin", "optimization", "3d"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 0,
         build: || Box::new(LossLandscapeTool::default()),
     }
 }

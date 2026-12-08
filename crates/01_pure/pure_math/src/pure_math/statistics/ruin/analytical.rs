@@ -2,7 +2,7 @@
 
 use crate::error::KellyError;
 use crate::pure_math::analysis::roots::{Bisection, NewtonRaphson, RootFinder};
-use crate::pure_math::statistics::kelly::{Odds, UnitInterval};
+use crate::pure_math::statistics::wager_types::{Odds, UnitInterval};
 
 pub(crate) const MAX_SAFE_EXP_ARG: f64 = 500.0;
 
@@ -136,7 +136,7 @@ fn two_barrier_absorption(i: f64, n: f64, p: f64) -> f64 {
 ///
 /// ```rust
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::pure_math::statistics::kelly::UnitInterval;
+/// use math_explorer::pure_math::statistics::wager_types::UnitInterval;
 /// use math_explorer::pure_math::statistics::ruin::gamblers_ruin_with_target;
 ///
 /// let fair = UnitInterval::new(0.50).unwrap();

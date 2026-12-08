@@ -2,7 +2,7 @@
 
 use super::analytical::{MAX_SAFE_EXP_ARG, solve_positive_mgf_root};
 use crate::error::KellyError;
-use crate::pure_math::statistics::kelly::{BankrollFraction, Odds, UnitInterval};
+use crate::pure_math::statistics::wager_types::{BankrollFraction, Odds, UnitInterval};
 
 /// Weighted proportional-stake wager entry inside a heterogeneous Kelly portfolio.
 #[derive(Debug, Clone, Copy, PartialEq)]

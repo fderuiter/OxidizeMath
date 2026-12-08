@@ -1,8 +1,8 @@
+use domain_finance::finance::copula::{Correlation, GaussianCopula, Probability};
 use pure_math::pure_math::special_functions::bessel::{bessel_j, bessel_y, spherical_bessel_j};
 use pure_math::pure_math::special_functions::gamma_beta::{beta_function, gamma_function};
 use pure_math::pure_math::special_functions::legendre::legendre_p;
 use pure_math::pure_math::special_functions::polynomials::{associated_laguerre, hermite};
-use pure_math::pure_math::statistics::copula::{Correlation, GaussianCopula, Probability};
 use serde::Deserialize;
 
 const GOLDEN_JSON: &str = include_str!("../fixtures/special_functions_golden.json");

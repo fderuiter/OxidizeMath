@@ -67,6 +67,10 @@ impl ExplorerTab for BiochemicalTab {
 inventory::submit! {
     TabDescriptor {
         id: "biochemical",
+        display_name: "Biochemical Dynamics",
+        academic_domain: crate::app::AcademicDomain::Biology,
+        legacy_aliases: &[],
+        module_tokens: &["biochemical", "biology", "computational_biology"],
         order: 43,
         build: || Box::new(BiochemicalTab::default()),
     }

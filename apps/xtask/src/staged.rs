@@ -6,7 +6,10 @@ use crate::gates::{
     HOST_CLIPPY_ARGS, WASM_CLIPPY_ARGS, resolve_target_dir, run_cmd_in_dir_with_env,
     run_verification_in_dir_with_env, workspace_root,
 };
-use crate::markdown_links::{check_markdown_links_for_files_in_dir, check_markdown_links_in_dir};
+use crate::markdown_links::{
+    check_markdown_links_for_files_in_dir_with_edited_adrs,
+    check_markdown_links_in_dir_with_edited_adrs, is_adr_record_path, normalize_rel_path,
+};
 pub(crate) use graph::load_workspace_crates;
 #[cfg(test)]
 pub(crate) use graph::parse_workspace_members;
@@ -308,9 +311,15 @@ fn run_staged_markdown_and_clippy_gates(
     snapshot_dir: &Path,
     cargo_envs: &[(&str, &str)],
 ) {
+    let staged_adrs: HashSet<String> = plan
+        .markdown_files
+        .iter()
+        .map(|p| normalize_rel_path(&p.display().to_string()))
+        .filter(|p| is_adr_record_path(p))
+        .collect();
     if plan.scan_all_markdown {
         println!("\n--- Staged Full-Repository Documentation Link Check ---");
-        check_markdown_links_in_dir(snapshot_dir);
+        check_markdown_links_in_dir_with_edited_adrs(snapshot_dir, &staged_adrs);
     } else {
         let mut doc_targets = plan.markdown_files.clone();
         for rs_files in plan.rustfmt_by_edition.values() {
@@ -318,7 +327,11 @@ fn run_staged_markdown_and_clippy_gates(
         }
         if !doc_targets.is_empty() {
             println!("\n--- Staged Documentation Link Check ---");
-            check_markdown_links_for_files_in_dir(snapshot_dir, &doc_targets);
+            check_markdown_links_for_files_in_dir_with_edited_adrs(
+                snapshot_dir,
+                &doc_targets,
+                &staged_adrs,
+            );
         }
     }
 

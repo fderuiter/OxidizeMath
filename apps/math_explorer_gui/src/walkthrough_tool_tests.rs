@@ -230,6 +230,9 @@ fn test_walkthrough_harmonic_oscillator_tool_contract_and_rendering() {
         display_name: "Harmonic Oscillator",
         domain: "physics",
         tags: &["mechanics", "differential_equations", "oscillator"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(HarmonicOscillatorTool::default()),
     };
     let starter_meta = StarterPresetMetadata {

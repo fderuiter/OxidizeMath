@@ -454,6 +454,9 @@ inventory::submit! {
             "phase portrait",
             "poincare",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(OdeSolverTool::default()),
     }
 }

@@ -6,7 +6,7 @@ use super::presets::{
     PRESET_MEAN_CURVATURE_FLOW_JSON, PRESET_SPHERICAL_TURING_MITOSIS_JSON,
 };
 use super::state::ManifoldKind;
-#[cfg(all(feature = "applied", feature = "biology"))]
+#[cfg(all(feature = "medicine", feature = "biology"))]
 use super::state::PdeRegime;
 use super::RiemannianPdeStudio;
 use crate::accessibility::{all_announcements, clear_test_announcements};
@@ -455,7 +455,7 @@ fn test_framework_acoustic_settings_roundtrip_and_wav_export() {
     assert!(frames.iter().all(|f| f.is_audible()));
 }
 
-#[cfg(all(feature = "applied", feature = "biology"))]
+#[cfg(all(feature = "medicine", feature = "biology"))]
 #[test]
 fn test_freesurfer_glm_and_cortical_hodgkin_huxley_regimes_produce_finite_maps() {
     let mut studio = RiemannianPdeStudio::default();

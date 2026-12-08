@@ -288,7 +288,7 @@ impl InteractiveTool for PhyllotaxisLSystemTool {
     }
 
     fn domain(&self) -> &'static str {
-        "biology"
+        "morphogenesis"
     }
 
     fn theory(&self) -> &dyn TheoryDescribable {
@@ -375,7 +375,7 @@ inventory::submit! {
     crate::framework::ToolMetadata {
         id: "PhyllotaxisLSystemTool",
         display_name: "Phyllotaxis & L-Systems",
-        domain: "biology",
+        domain: "morphogenesis",
         tags: &[
             "phyllotaxis",
             "vogel",
@@ -386,6 +386,9 @@ inventory::submit! {
             "botany",
             "fractal",
         ],
+        legacy_aliases: &[],
+        module_tokens: &["computational_biology", "biology"],
+        default_priority: 1,
         build: || Box::new(PhyllotaxisLSystemTool::default()),
     }
 }

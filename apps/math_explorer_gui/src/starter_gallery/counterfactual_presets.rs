@@ -87,7 +87,7 @@ pub const PRESET_MORPHOGENESIS_INHIBITOR_FORK: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
     "title": "Turing Morphogenesis - Inhibitor Diffusion Fork",
-    "domain": "biology",
+    "domain": "morphogenesis",
     "timestamp": "2026-11-21T00:00:00Z"
   },
   "config": {

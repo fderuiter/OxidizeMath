@@ -387,6 +387,9 @@ inventory::submit! {
         display_name: "Attractor Plotter",
         domain: "chaos",
         tags: &["lorenz", "attractor", "chaos", "butterfly", "lyapunov"],
+        legacy_aliases: &[],
+        module_tokens: &["chaos_theory", "chaos"],
+        default_priority: 1,
         build: || Box::new(AttractorPlotter::default()),
     }
 }

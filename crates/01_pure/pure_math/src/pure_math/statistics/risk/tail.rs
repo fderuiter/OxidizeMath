@@ -1,7 +1,7 @@
 //! Historical empirical, parametric Gaussian, and Cornish-Fisher `VaR` and `CVaR` kernels.
 
 use super::RiskError;
-use crate::pure_math::statistics::copula::{Probability, inverse_standard_normal};
+use crate::pure_math::special_functions::distributions::normal_inverse_cdf;
 use std::f64::consts::TAU;
 
 const VOLATILITY_EPS: f64 = 1e-15;
@@ -41,10 +41,10 @@ fn validate_and_sort_returns<'a>(
 
 fn standard_normal_quantile_and_pdf(confidence: f64) -> Result<(f64, f64), RiskError> {
     let alpha = validate_confidence(confidence)?;
-    let prob =
-        Probability::new(alpha).map_err(|_| RiskError::InvalidConfidence { value: alpha })?;
-    let z =
-        inverse_standard_normal(prob).map_err(|_| RiskError::InvalidConfidence { value: alpha })?;
+    let z = normal_inverse_cdf(alpha, 0.0, 1.0);
+    if !z.is_finite() {
+        return Err(RiskError::InvalidConfidence { value: alpha });
+    }
     let pdf = (-0.5 * z * z).exp() / TAU.sqrt();
     Ok((z, pdf))
 }

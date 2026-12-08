@@ -3,7 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use eframe::egui::{self, RichText, Slider, SliderClamping};
-use math_explorer::applied::pharmacokinetics::{
+use math_explorer::medicine::pharmacokinetics::{
     calibrate_ka_from_half_life, half_life, t_max, MAX_REGIMEN_EVENTS,
 };
 

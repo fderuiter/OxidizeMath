@@ -361,6 +361,9 @@ inventory::submit! {
         display_name: "Graph Editor",
         domain: "graph_theory",
         tags: &["wardrop", "braess", "congestion", "force-directed", "routing"],
+        legacy_aliases: &[],
+        module_tokens: &["dijkstra"],
+        default_priority: 1,
         build: || Box::new(GraphEditorTool::default()),
     }
 }

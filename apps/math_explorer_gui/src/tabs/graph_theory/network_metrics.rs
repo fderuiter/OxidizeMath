@@ -459,6 +459,9 @@ inventory::submit! {
         display_name: "Network Metrics",
         domain: "graph_theory",
         tags: &["centrality", "degeneracy", "vertex-cover", "treewidth", "invariants"],
+        legacy_aliases: &[],
+        module_tokens: &["graph_parameters_rust"],
+        default_priority: 1,
         build: || Box::new(NetworkMetricsTool::default()),
     }
 }

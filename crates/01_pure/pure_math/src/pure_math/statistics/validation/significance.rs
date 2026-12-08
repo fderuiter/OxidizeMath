@@ -2,7 +2,7 @@
 
 use super::clv::{SettledBet, normal_tail_p_values};
 use crate::error::KellyError;
-use crate::pure_math::statistics::kelly::{Odds, UnitInterval};
+use crate::pure_math::statistics::wager_types::{Odds, UnitInterval};
 
 /// Standard normal 95% one-sided critical quantile $\Phi^{-1}(0.95)$.
 pub const Z_95_ONE_SIDED: f64 = 1.644_853_626_951_472_2;
@@ -167,7 +167,7 @@ fn evaluate_yield_with_null(
 ///
 /// ```rust
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::pure_math::statistics::kelly::{Odds, UnitInterval};
+/// use math_explorer::pure_math::statistics::wager_types::{Odds, UnitInterval};
 /// use math_explorer::pure_math::statistics::validation::{
 ///     SettledBet, evaluate_yield_significance,
 /// };

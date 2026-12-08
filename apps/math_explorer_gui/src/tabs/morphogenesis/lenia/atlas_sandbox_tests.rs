@@ -272,7 +272,7 @@ fn assert_tampered_challenge_url_clamps_radius(meta: &crate::framework::Challeng
 fn test_orbium_tail_regeneration_challenge_url_clamp_and_healing_pass() {
     let meta = find_challenge_metadata(CHALLENGE_ORBIUM_TAIL_REGEN)
         .expect("lenia_orbium_tail_regeneration registered");
-    assert_eq!(meta.domain, "biology");
+    assert_eq!(meta.domain, "morphogenesis");
 
     let mut intact = LeniaTool {
         grid_size: 64,

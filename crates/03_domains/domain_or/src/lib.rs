@@ -4,6 +4,15 @@
 /// Typed domain errors and umbrella diagnostics for `domain_or`.
 pub mod error;
 /// Operations Research solvers: routing, network flows, scheduling, and inventory control.
+///
+/// ```rust
+/// # use domain_or::__doctest_facade as oxidizemath;
+/// use oxidizemath::error::OrDomainError;
+/// use oxidizemath::or::inventory::solve_eoq;
+///
+/// let res = solve_eoq(1000.0, 50.0, 2.0).map_err(OrDomainError::from).expect("EOQ");
+/// assert!(res.order_quantity > 0.0);
+/// ```
 pub mod or;
 
 /// Convenience re-exports of core `domain_or` modules and error types.

@@ -183,29 +183,3 @@ pub enum TdaError {
         reason: String,
     },
 }
-
-/// Enumeration `CopulaError` classifying CopulaError variants.
-#[derive(Debug, Clone, PartialEq, Error)]
-pub enum CopulaError {
-    /// Invalid probability (must be in [0, 1]).
-    #[error("Invalid copula probability {value} (must be in [0, 1])")]
-    InvalidProbability {
-        /// Value for `value` (value).
-        value: f64,
-    },
-    /// Invalid correlation (must be in [-1, 1]).
-    #[error("Invalid correlation coefficient {value} (must be in [-1, 1])")]
-    InvalidCorrelation {
-        /// Value for `value` (value).
-        value: f64,
-    },
-    /// Matrix is not positive definite.
-    #[error("Correlation matrix is not positive definite")]
-    NotPositiveDefinite,
-    /// Matrix is not symmetric.
-    #[error("Correlation matrix is not symmetric")]
-    NotSymmetric,
-    /// Variant `Math` (Math).
-    #[error("Mathematical error: {0}")]
-    Math(#[from] math_commons::error::MathError),
-}

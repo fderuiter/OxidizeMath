@@ -1,11 +1,11 @@
 use crate::mms::{SolverCertificate, ols_convergence_order};
 use domain_ai::ai::reinforcement_learning::{BellmanSolution, SculptedGridMdp};
-use domain_applied::applied::cannibalism::{
-    CannibalismKernel, JuvenileAdultParams, JuvenileAdultSolver, McKendrickSolver,
-};
 use domain_applied::applied::game_theory::evolutionary::ReplicatorDynamics;
 use domain_applied::applied::game_theory::mean_field::{
     FixedPointSolver, MFGConfigBuilder, MFGSolver,
+};
+use domain_biology::biology::cannibalism::{
+    CannibalismKernel, JuvenileAdultParams, JuvenileAdultSolver, McKendrickSolver,
 };
 use domain_biology::biology::lenia::{LeniaEngine, LeniaSpecies};
 use domain_biology::biology::neuroscience::{
@@ -133,7 +133,7 @@ fn certify_mckendrick() -> (SolverCertificate, [f64; 3]) {
     }
     let cert = SolverCertificate::evaluate(
         "McKendrickSolver",
-        "domain_applied",
+        "domain_biology",
         0.85,
         ols_convergence_order(&hs_c, &err_mck),
         err_mck[2],
@@ -163,7 +163,7 @@ fn certify_juvenile_adult(hs_c: &[f64; 3]) -> SolverCertificate {
     });
     SolverCertificate::evaluate(
         "JuvenileAdultSolver",
-        "domain_applied",
+        "domain_biology",
         0.85,
         ols_convergence_order(hs_c, &err_ja),
         err_ja[2],

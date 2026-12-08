@@ -457,6 +457,10 @@ impl ExplorerTab for TraceabilityTab {
 inventory::submit! {
     TabDescriptor {
         id: "traceability",
+        display_name: "Traceability Portal",
+        academic_domain: crate::app::AcademicDomain::AppliedMath,
+        legacy_aliases: &[],
+        module_tokens: &[],
         order: 34,
         build: || Box::new(TraceabilityTab::default()),
     }

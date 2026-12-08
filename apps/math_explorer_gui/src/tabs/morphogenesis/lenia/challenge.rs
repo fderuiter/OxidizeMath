@@ -326,7 +326,7 @@ inventory::submit! {
         description: "A surgical slice removed part of an Orbium glider's tail while its initial growth niche (μ = 0.21) is too high, starving the wounded soliton. With Kernel R = 13 locked, tune Growth G(u) so the glider regenerates its tail and resumes steady translation.",
         category: "Artificial Life",
         icon: "🩹",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: "LeniaTool",
         locked_inputs: "Species = Orbium (tail-cut), Kernel R = 13.0, Single Ring β = [1.0], Grid = 64×64",
         tunable_budget: "Growth μ ∈ [0.01, 0.60], Width σ ∈ [0.002, 0.15], or custom G(u) formula",

@@ -388,10 +388,10 @@ mod potential_flow_packs {
 mod lenia_packs {
     use super::*;
 
-    const LENIA_STEP_ORBIUM: &str = r#"{"metadata":{"schema_version":"1.0","title":"Orbium Soliton Niche","domain":"biology","timestamp":"2026-11-23T00:00:00Z"},"config":{"radius":13.0,"mu":0.15,"sigma":0.015,"dt":0.1,"ring_weights":[1.0],"grid_size":128,"species":"Orbium","rng_seed":42,"perturbation":0.0,"brush_radius":4.0,"brush_mode":"Deposit","playing":true}}"#;
-    const LENIA_STEP_STARVE: &str = r#"{"metadata":{"schema_version":"1.0","title":"Orbium Niche Starvation","domain":"biology","timestamp":"2026-11-23T00:00:00Z"},"config":{"radius":13.0,"mu":0.28,"sigma":0.015,"dt":0.1,"ring_weights":[1.0],"grid_size":128,"species":"Orbium","rng_seed":42,"perturbation":0.0,"brush_radius":4.0,"brush_mode":"Deposit","playing":true}}"#;
-    const LENIA_STEP_GEMINIUM: &str = r#"{"metadata":{"schema_version":"1.0","title":"Multi-Ring Geminium Fission","domain":"biology","timestamp":"2026-11-23T00:00:00Z"},"config":{"radius":16.0,"mu":0.24,"sigma":0.036,"dt":0.1,"ring_weights":[1.0,0.55,0.75],"grid_size":128,"species":"Geminium","rng_seed":42,"perturbation":0.01,"brush_radius":4.0,"brush_mode":"Deposit","playing":true}}"#;
-    const LENIA_GEMINIUM_INIT: &str = r#"{"metadata":{"schema_version":"1.0","title":"Subcritical Geminium Twin","domain":"biology","timestamp":"2026-11-23T00:00:00Z"},"config":{"radius":16.0,"mu":0.34,"sigma":0.020,"dt":0.1,"ring_weights":[1.0,0.55,0.75],"grid_size":128,"species":"Geminium","rng_seed":42,"perturbation":0.01,"brush_radius":4.0,"brush_mode":"Deposit","playing":true}}"#;
+    const LENIA_STEP_ORBIUM: &str = r#"{"metadata":{"schema_version":"1.0","title":"Orbium Soliton Niche","domain":"morphogenesis","timestamp":"2026-11-23T00:00:00Z"},"config":{"radius":13.0,"mu":0.15,"sigma":0.015,"dt":0.1,"ring_weights":[1.0],"grid_size":128,"species":"Orbium","rng_seed":42,"perturbation":0.0,"brush_radius":4.0,"brush_mode":"Deposit","playing":true}}"#;
+    const LENIA_STEP_STARVE: &str = r#"{"metadata":{"schema_version":"1.0","title":"Orbium Niche Starvation","domain":"morphogenesis","timestamp":"2026-11-23T00:00:00Z"},"config":{"radius":13.0,"mu":0.28,"sigma":0.015,"dt":0.1,"ring_weights":[1.0],"grid_size":128,"species":"Orbium","rng_seed":42,"perturbation":0.0,"brush_radius":4.0,"brush_mode":"Deposit","playing":true}}"#;
+    const LENIA_STEP_GEMINIUM: &str = r#"{"metadata":{"schema_version":"1.0","title":"Multi-Ring Geminium Fission","domain":"morphogenesis","timestamp":"2026-11-23T00:00:00Z"},"config":{"radius":16.0,"mu":0.24,"sigma":0.036,"dt":0.1,"ring_weights":[1.0,0.55,0.75],"grid_size":128,"species":"Geminium","rng_seed":42,"perturbation":0.01,"brush_radius":4.0,"brush_mode":"Deposit","playing":true}}"#;
+    const LENIA_GEMINIUM_INIT: &str = r#"{"metadata":{"schema_version":"1.0","title":"Subcritical Geminium Twin","domain":"morphogenesis","timestamp":"2026-11-23T00:00:00Z"},"config":{"radius":16.0,"mu":0.34,"sigma":0.020,"dt":0.1,"ring_weights":[1.0,0.55,0.75],"grid_size":128,"species":"Geminium","rng_seed":42,"perturbation":0.01,"brush_radius":4.0,"brush_mode":"Deposit","playing":true}}"#;
 
     const LENIA_VIABILITY_STEPS: &[StoryStep] = &[
         StoryStep {
@@ -424,7 +424,7 @@ mod lenia_packs {
             description: "Explore how neighborhood potential U = A * K aligns with Growth G(u) to sustain Orbium gliding, starvation, and Geminium fission.",
             category: "Guided Story",
             icon: "🛸",
-            domain: "biology",
+            domain: "morphogenesis",
             tool_name: "LeniaTool",
             steps: LENIA_VIABILITY_STEPS,
         }
@@ -437,7 +437,7 @@ mod lenia_packs {
             description: "Align the 3-ring Geminium growth niche (μ, σ) with U = A * K so the twin-lobed organism expands and divides without exploding vacuum.",
             category: "Challenge",
             icon: "🧬",
-            domain: "biology",
+            domain: "morphogenesis",
             tool_name: "LeniaTool",
             initial_preset_generator: || LENIA_GEMINIUM_INIT,
             goal_summary: "Lower Growth μ near 0.24 and widen Width σ near 0.036 so Geminium undergoes lobe expansion/fission (220 < total_mass < 700, active_area > 340, centroid_speed > 0.04).",

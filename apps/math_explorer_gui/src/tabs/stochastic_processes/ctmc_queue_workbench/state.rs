@@ -140,6 +140,9 @@ inventory::submit! {
         display_name: "CTMC, Poisson & M/M/c Queues",
         domain: "stochastic_processes",
         tags: &["ctmc", "gillespie", "poisson", "thinning", "queueing", "erlang"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(CtmcQueueWorkbenchTool::default()),
     }
 }

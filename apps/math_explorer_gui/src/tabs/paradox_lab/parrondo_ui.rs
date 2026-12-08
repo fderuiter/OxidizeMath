@@ -440,6 +440,9 @@ inventory::submit! {
         display_name: "Parrondo's Jump Ratchet",
         domain: "paradox_lab",
         tags: &["markov", "stochastic", "ratchet", "game_theory"],
+        legacy_aliases: &["ParrondoParadoxTool", "Parrondo's Paradox", "parrondo_s_paradox", "parrondo-s-paradox", "parrondos_paradox"],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(ParrondoJumpRatchetTool::default()),
     }
 }

@@ -22,11 +22,14 @@ doctest_floor_exempt_crates = [
 # Ratcheted per-crate executable src/ doctest floors across all 29 non-exempt library crates
 "diagnostics" = 2
 "domain_ai" = 8
-"domain_applied" = 40
+"domain_applied" = 25
 "domain_biology" = 12
 "domain_climate" = 5
 "domain_engineering" = 3
 "domain_epidemiology" = 6
+"domain_finance" = 45
+"domain_medicine" = 9
+"domain_or" = 1
 "domain_physics" = 54
 "engine_diffeq" = 3
 "engine_linalg" = 9
@@ -43,7 +46,7 @@ doctest_floor_exempt_crates = [
 "oxidize_core" = 4
 "oxidize_wasm" = 5
 "oxidizemath" = 3
-"pure_math" = 220
+"pure_math" = 174
 "scientific_metadata" = 9
 "scientific_verification" = 2
 "verified_engine" = 5
@@ -407,7 +410,7 @@ allowed_licenses = [
     "Unlicense",
     "Zlib",
 ]
-max_duplicate_crate_families = 39
+max_duplicate_crate_families = 38
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2024-0436"

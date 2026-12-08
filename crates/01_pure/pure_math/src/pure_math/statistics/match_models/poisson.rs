@@ -2,8 +2,8 @@
 
 use super::grid::{DEFAULT_MAX_GOALS, GRID_STRIDE, MAX_GOALS_LIMIT, ScoreGrid};
 use crate::error::MatchModelError;
+use crate::pure_math::special_functions::gamma_beta::ln_gamma;
 use serde::{Deserialize, Deserializer, Serialize};
-use statrs::function::gamma::ln_gamma;
 
 /// Validated expected-goal parameters $(\lambda, \mu)$ for an independent two-team Poisson match model.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]

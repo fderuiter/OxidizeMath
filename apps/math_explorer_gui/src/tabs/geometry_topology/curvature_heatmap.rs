@@ -281,6 +281,9 @@ inventory::submit! {
         display_name: "Curvature Heatmap",
         domain: "geometry_topology",
         tags: &["gaussian curvature", "mean curvature", "theorema egregium", "manifold"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(CurvatureHeatmap::default()),
     }
 }

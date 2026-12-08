@@ -8,11 +8,11 @@ use super::{
 };
 use egui_plot::PlotPoint;
 use math_commons::registry::TOLERANCE_FAST;
-use math_explorer::applied::pharmacokinetics::{
+use math_explorer::error::PharmacokineticsError;
+use math_explorer::medicine::pharmacokinetics::{
     solve_ka, BatemanModel, EnantiomerModel, PKParameters, PharmacokineticModel,
     SuperpositionModel, TwoPulseModel,
 };
-use math_explorer::error::PharmacokineticsError;
 
 /// Pre-built superposition + optional `t = 0` loading dose wrapper for any `PharmacokineticModel`.
 #[derive(Debug, Clone)]

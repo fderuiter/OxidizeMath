@@ -5,7 +5,7 @@
 use super::*;
 use crate::framework::{InteractiveTool, TraceSeries};
 use math_commons::registry::TOLERANCE_FAST;
-use math_explorer::applied::pharmacokinetics::{
+use math_explorer::medicine::pharmacokinetics::{
     concentration_bateman, concentration_superposition, half_life, solve_ka, t_max,
     EnantiomerModel, PKParameters,
 };

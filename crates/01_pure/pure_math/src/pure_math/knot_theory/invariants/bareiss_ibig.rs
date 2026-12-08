@@ -6,6 +6,7 @@ use crate::pure_math::algebra::traits::Ring;
 use crate::pure_math::algebra::{BraidWord, LaurentPolynomial};
 use crate::pure_math::knot_theory::KnotError;
 use dashu::integer::IBig;
+use math_commons::bareiss::bareiss_determinant_in_place;
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 pub(super) fn reduced_burau_matrix_ibig(
@@ -58,7 +59,38 @@ pub(super) fn reduced_burau_matrix_ibig(
             }
         }
     }
+    debug_assert_eq!(mat.len(), dim);
     Ok(mat)
+}
+
+impl math_commons::bareiss::BareissRing<KnotError> for LaurentPolynomial<IBig> {
+    fn zero() -> Self {
+        <Self as Ring>::zero()
+    }
+
+    fn one() -> Self {
+        <Self as Ring>::one()
+    }
+
+    fn is_zero(&self) -> bool {
+        <Self as Ring>::is_zero(self)
+    }
+
+    fn try_mul(&self, rhs: &Self) -> Result<Self, KnotError> {
+        Ok(Self::try_mul(self, rhs)?)
+    }
+
+    fn try_sub(&self, rhs: &Self) -> Result<Self, KnotError> {
+        Ok(Self::try_sub(self, rhs)?)
+    }
+
+    fn try_exact_div(&self, rhs: &Self) -> Result<Self, KnotError> {
+        exact_div_laurent(self, rhs)
+    }
+
+    fn try_neg(&self) -> Result<Self, KnotError> {
+        Ok(-self)
+    }
 }
 
 #[verified_engine::verified]
@@ -66,38 +98,8 @@ pub(super) fn bareiss_laurent_det(
     mat: &mut [Vec<LaurentPolynomial<IBig>>],
 ) -> Result<LaurentPolynomial<IBig>, KnotError> {
     let n = mat.len();
-    if n == 0 {
-        return Ok(LaurentPolynomial::one());
-    }
-    let mut prev_pivot = LaurentPolynomial::<IBig>::one();
-    let mut neg_sign = false;
-
-    for k in 0..n {
-        let Some(piv_row) = (k..n).find(|&r| !mat[r][k].is_zero()) else {
-            return Ok(LaurentPolynomial::zero());
-        };
-        if piv_row != k {
-            mat.swap(k, piv_row);
-            neg_sign = !neg_sign;
-        }
-        let piv = mat[k][k].clone();
-        let (top_rows, tail_rows) = mat.split_at_mut(k + 1);
-        let row_k = &top_rows[k];
-        for row_i in tail_rows.iter_mut() {
-            let mik = row_i[k].clone();
-            for (cell_ij, cell_kj) in row_i[(k + 1)..n].iter_mut().zip(&row_k[(k + 1)..n]) {
-                let lhs = piv.try_mul(cell_ij)?;
-                let rhs = mik.try_mul(cell_kj)?;
-                let num = lhs.try_sub(&rhs)?;
-                *cell_ij = exact_div_laurent(&num, &prev_pivot)?;
-            }
-            row_i[k] = LaurentPolynomial::zero();
-        }
-        prev_pivot = piv;
-    }
-
-    let last = mat[n - 1][n - 1].clone();
-    Ok(if neg_sign { -&last } else { last })
+    debug_assert!(mat.iter().all(|row| row.len() == n));
+    bareiss_determinant_in_place(mat, n)
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]

@@ -461,6 +461,9 @@ inventory::submit! {
         display_name: "Geodesic Playground",
         domain: "relativity",
         tags: &["general-relativity", "black-hole", "wormhole", "lensing", "geodesic"],
+        legacy_aliases: &[],
+        module_tokens: &["general_relativity_geodesics", "general_relativity"],
+        default_priority: 0,
         build: || Box::new(GeodesicPlaygroundTool::default()),
     }
 }

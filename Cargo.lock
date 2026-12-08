@@ -1123,7 +1123,7 @@ dependencies = [
 
 [[package]]
 name = "domain_ai"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "approx",
  "bytemuck",
@@ -1135,7 +1135,7 @@ dependencies = [
  "math_diagnostics",
  "math_memory",
  "math_scalars",
- "nalgebra 0.34.2",
+ "nalgebra",
  "oxidize_core",
  "pure_math",
  "rand 0.8.8",
@@ -1145,10 +1145,9 @@ dependencies = [
 
 [[package]]
 name = "domain_applied"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "approx",
- "bytemuck",
  "diagnostics",
  "engine_diffeq",
  "engine_linalg",
@@ -1158,20 +1157,18 @@ dependencies = [
  "math_diagnostics",
  "math_memory",
  "math_scalars",
- "nalgebra 0.34.2",
+ "nalgebra",
  "oxidize_core",
- "proptest",
  "pure_math",
  "rand 0.8.8",
  "serde",
- "statrs",
  "thiserror 2.0.21",
  "verified_engine",
 ]
 
 [[package]]
 name = "domain_biology"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "diagnostics",
  "engine_linalg",
@@ -1181,7 +1178,7 @@ dependencies = [
  "math_diagnostics",
  "math_memory",
  "math_scalars",
- "nalgebra 0.34.2",
+ "nalgebra",
  "num-complex",
  "oxidize_core",
  "pure_math",
@@ -1193,14 +1190,14 @@ dependencies = [
 
 [[package]]
 name = "domain_climate"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "engine_symbolic",
  "math_commons",
  "math_diagnostics",
  "math_memory",
  "math_scalars",
- "nalgebra 0.34.2",
+ "nalgebra",
  "oxidize_core",
  "pure_math",
  "rand 0.8.8",
@@ -1210,7 +1207,7 @@ dependencies = [
 
 [[package]]
 name = "domain_engineering"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "approx",
  "diagnostics",
@@ -1221,7 +1218,7 @@ dependencies = [
  "math_commons",
  "math_diagnostics",
  "math_memory",
- "nalgebra 0.34.2",
+ "nalgebra",
  "num-complex",
  "pure_math",
  "thiserror 2.0.21",
@@ -1230,14 +1227,14 @@ dependencies = [
 
 [[package]]
 name = "domain_epidemiology"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "diagnostics",
  "engine_linalg",
  "math_commons",
  "math_diagnostics",
  "math_scalars",
- "nalgebra 0.34.2",
+ "nalgebra",
  "oxidize_core",
  "pure_math",
  "rand 0.8.8",
@@ -1246,8 +1243,53 @@ dependencies = [
 ]
 
 [[package]]
+name = "domain_finance"
+version = "0.5.0"
+dependencies = [
+ "approx",
+ "diagnostics",
+ "engine_linalg",
+ "math_commons",
+ "math_diagnostics",
+ "math_memory",
+ "math_rng",
+ "math_scalars",
+ "oxidize_core",
+ "proptest",
+ "pure_math",
+ "rand 0.8.8",
+ "rand_distr",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "verified_engine",
+]
+
+[[package]]
+name = "domain_medicine"
+version = "0.5.0"
+dependencies = [
+ "approx",
+ "bytemuck",
+ "diagnostics",
+ "engine_diffeq",
+ "engine_linalg",
+ "engine_opt",
+ "math_commons",
+ "math_diagnostics",
+ "math_memory",
+ "math_scalars",
+ "oxidize_core",
+ "proptest",
+ "pure_math",
+ "rand 0.8.8",
+ "thiserror 2.0.21",
+ "verified_engine",
+]
+
+[[package]]
 name = "domain_or"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "approx",
  "engine_opt",
@@ -1262,7 +1304,7 @@ dependencies = [
 
 [[package]]
 name = "domain_physics"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "approx",
  "diagnostics",
@@ -1276,7 +1318,7 @@ dependencies = [
  "math_diagnostics",
  "math_memory",
  "math_scalars",
- "nalgebra 0.34.2",
+ "nalgebra",
  "num-complex",
  "oxidize_core",
  "proptest",
@@ -1495,7 +1537,7 @@ checksum = "66b7e2430c6dff6a955451e2cfc438f09cea1965a9d6f87f7e3b90decc014099"
 
 [[package]]
 name = "engine_diffeq"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "engine_linalg",
  "math_commons",
@@ -1503,7 +1545,7 @@ dependencies = [
  "math_memory",
  "math_rng",
  "math_scalars",
- "nalgebra 0.34.2",
+ "nalgebra",
  "rand_core 0.6.4",
  "serde",
  "serde_json",
@@ -1512,12 +1554,12 @@ dependencies = [
 
 [[package]]
 name = "engine_linalg"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "bytemuck",
  "math_memory",
  "math_scalars",
- "nalgebra 0.34.2",
+ "nalgebra",
  "serde",
  "serde_json",
  "verified_engine",
@@ -1525,7 +1567,7 @@ dependencies = [
 
 [[package]]
 name = "engine_opt"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "engine_linalg",
  "engine_pde",
@@ -1540,7 +1582,7 @@ dependencies = [
 
 [[package]]
 name = "engine_pde"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "engine_spectral",
  "math_commons",
@@ -1556,7 +1598,7 @@ dependencies = [
 
 [[package]]
 name = "engine_spectral"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "approx",
  "math_commons",
@@ -1570,7 +1612,7 @@ dependencies = [
 
 [[package]]
 name = "engine_symbolic"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "libm",
  "math_commons",
@@ -2697,6 +2739,8 @@ dependencies = [
  "domain_climate",
  "domain_engineering",
  "domain_epidemiology",
+ "domain_finance",
+ "domain_medicine",
  "domain_or",
  "domain_physics",
  "engine_diffeq",
@@ -2712,7 +2756,7 @@ dependencies = [
  "math_memory",
  "math_rng",
  "math_scalars",
- "nalgebra 0.34.2",
+ "nalgebra",
  "oxidize_core",
  "oxidize_wasm",
  "oxidizemath",
@@ -2728,7 +2772,7 @@ dependencies = [
 
 [[package]]
 name = "math_commons"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "bytemuck",
  "diagnostics",
@@ -2757,7 +2801,7 @@ dependencies = [
 
 [[package]]
 name = "math_explorer"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "criterion",
  "oxidizemath",
@@ -2765,7 +2809,7 @@ dependencies = [
 
 [[package]]
 name = "math_explorer_gui"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "chrono",
  "console_error_panic_hook",
@@ -2786,7 +2830,7 @@ dependencies = [
  "math_explorer",
  "math_memory",
  "muda",
- "nalgebra 0.34.2",
+ "nalgebra",
  "num-complex",
  "oxidize_core",
  "petgraph",
@@ -2805,7 +2849,7 @@ dependencies = [
 
 [[package]]
 name = "math_memory"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "bytemuck",
  "math_diagnostics",
@@ -2817,7 +2861,7 @@ dependencies = [
 
 [[package]]
 name = "math_rng"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "math_diagnostics",
  "math_scalars",
@@ -2830,7 +2874,7 @@ dependencies = [
 
 [[package]]
 name = "math_scalars"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "bytemuck",
  "dashu",
@@ -2972,23 +3016,6 @@ dependencies = [
  "spirv",
  "thiserror 2.0.21",
  "unicode-ident",
-]
-
-[[package]]
-name = "nalgebra"
-version = "0.33.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d43ddcacf343185dfd6de2ee786d9e8b1c2301622afab66b6c73baf9882abfd"
-dependencies = [
- "approx",
- "matrixmultiply",
- "num-complex",
- "num-rational",
- "num-traits",
- "rand 0.8.8",
- "rand_distr",
- "simba",
- "typenum",
 ]
 
 [[package]]
@@ -3503,7 +3530,7 @@ dependencies = [
 
 [[package]]
 name = "oxidize-cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "oxidizemath",
 ]
@@ -3533,7 +3560,7 @@ dependencies = [
 
 [[package]]
 name = "oxidize_wasm"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "approx",
  "engine_diffeq",
@@ -3552,7 +3579,7 @@ dependencies = [
 
 [[package]]
 name = "oxidizemath"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "approx",
  "diagnostics",
@@ -3562,6 +3589,8 @@ dependencies = [
  "domain_climate",
  "domain_engineering",
  "domain_epidemiology",
+ "domain_finance",
+ "domain_medicine",
  "domain_or",
  "domain_physics",
  "engine_diffeq",
@@ -3574,7 +3603,7 @@ dependencies = [
  "math_memory",
  "math_rng",
  "math_scalars",
- "nalgebra 0.34.2",
+ "nalgebra",
  "num-complex",
  "oxidize_core",
  "petgraph",
@@ -3811,7 +3840,7 @@ dependencies = [
 
 [[package]]
 name = "pure_math"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "approx",
  "bytemuck",
@@ -3822,7 +3851,7 @@ dependencies = [
  "math_memory",
  "math_rng",
  "math_scalars",
- "nalgebra 0.34.2",
+ "nalgebra",
  "num-complex",
  "num-traits",
  "oxidize_core",
@@ -3833,7 +3862,6 @@ dependencies = [
  "scientific_metadata",
  "serde",
  "serde_json",
- "statrs",
  "thiserror 2.0.21",
  "verified_engine",
 ]
@@ -4191,7 +4219,7 @@ dependencies = [
 
 [[package]]
 name = "scientific_metadata"
-version = "0.4.0"
+version = "0.5.0"
 
 [[package]]
 name = "scientific_verification"
@@ -4203,11 +4231,13 @@ dependencies = [
  "domain_climate",
  "domain_engineering",
  "domain_epidemiology",
+ "domain_finance",
+ "domain_medicine",
  "domain_physics",
  "engine_opt",
  "engine_pde",
  "math_commons",
- "nalgebra 0.34.2",
+ "nalgebra",
  "num-complex",
  "oxidize_core",
  "proptest",
@@ -4493,18 +4523,6 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
-
-[[package]]
-name = "statrs"
-version = "0.18.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a3fe7c28c6512e766b0874335db33c94ad7b8f9054228ae1c2abd47ce7d335e"
-dependencies = [
- "approx",
- "nalgebra 0.33.3",
- "num-traits",
- "rand 0.8.8",
-]
 
 [[package]]
 name = "strict-num"

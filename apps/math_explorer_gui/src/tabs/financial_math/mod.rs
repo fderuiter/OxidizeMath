@@ -9,7 +9,6 @@ pub mod bet_size;
 pub mod correlated_risk;
 pub mod market_devig;
 pub mod market_execution;
-#[cfg(feature = "applied")]
 pub mod markowitz;
 pub mod monte_carlo_workbench;
 pub mod parrondo;
@@ -67,6 +66,10 @@ impl ExplorerTab for FinancialMathTab {
 inventory::submit! {
     TabDescriptor {
         id: "financial_math",
+        display_name: "Financial Math",
+        academic_domain: crate::app::AcademicDomain::PureMath,
+        legacy_aliases: &[],
+        module_tokens: &["engine_diffeq"],
         order: 24,
         build: || Box::new(FinancialMathTab::default()),
     }

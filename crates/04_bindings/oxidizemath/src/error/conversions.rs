@@ -32,6 +32,7 @@ impl_error_from!(EvalError => Eval);
 impl_error_from!(FitError => Fit);
 impl_error_from!(OptError => Opt);
 impl_error_from!(GlslError => Glsl);
+impl_error_from!(IntBareissError => IntBareiss);
 impl_error_from!(LexError => Lex);
 impl_error_from!(LinalgError => Linalg);
 impl_error_from!(MathError => Math);
@@ -54,16 +55,12 @@ impl From<&'static str> for Error {
 
 impl_error_from!(@cfg "ai":
     AIError => AI,
+    LoraError => Lora,
 );
 
 impl_error_from!(@cfg "applied":
     AppliedError => Applied,
-    ClinicalTrialError => ClinicalTrial,
-    EngineeringError => Engineering,
     IsosurfaceError => Isosurface,
-    LoraError => Lora,
-    PharmacokineticsError => Pharmacokinetics,
-    PortfolioError => Portfolio,
     VoxelGridError => VoxelGrid,
 );
 
@@ -90,6 +87,23 @@ impl_error_from!(@cfg "epidemiology":
     EpidemiologyDomainError => EpidemiologyDomain,
     EpidemiologyError => Epidemiology,
     NetworkModelError => NetworkModel,
+);
+
+impl_error_from!(@cfg "finance":
+    FinanceError => Finance,
+    CopulaError => Copula,
+    EloError => Elo,
+    Glicko2Error => Glicko2,
+    MarketPricingError => MarketPricing,
+    OptionPricingError => OptionPricing,
+    PortfolioError => Portfolio,
+);
+
+impl_error_from!(@cfg "medicine":
+    MedicineError => Medicine,
+    ClinicalTrialError => ClinicalTrial,
+    EngineeringError => Engineering,
+    PharmacokineticsError => Pharmacokinetics,
 );
 
 impl_error_from!(@cfg "or":
@@ -120,13 +134,10 @@ impl_error_from!(@cfg "pure_math":
     AmbsError => Ambs,
     AnalysisError => Analysis,
     BraidError => Braid,
-    CopulaError => Copula,
     EllipticCurveError => EllipticCurve,
-    EloError => Elo,
     EvolutionError => Evolution,
     FractranError => Fractran,
     GameTheoryError => GameTheory,
-    Glicko2Error => Glicko2,
     GraphTheoryError => GraphTheory,
     WardropError => Wardrop,
     HyperbolicError => Hyperbolic,
@@ -134,13 +145,11 @@ impl_error_from!(@cfg "pure_math":
     KnotError => Knot,
     LaurentError => Laurent,
     LinearAlgebraError => LinearAlgebra,
-    MarketPricingError => MarketPricing,
     MarkovError => Markov,
     MatchModelError => MatchModel,
     MonteCarloError => MonteCarlo,
     NumberTheoryError => NumberTheory,
     OptimizationError => Optimization,
-    OptionPricingError => OptionPricing,
     OuError => Ou,
     PoissonError => Poisson,
     QueueingError => Queueing,
