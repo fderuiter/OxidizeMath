@@ -12,6 +12,9 @@ pub(super) fn register_shortcut_metadata(
     can_step: bool,
     can_step_back: bool,
 ) {
+    if !crate::app::theme::are_character_shortcuts_enabled(ctx) {
+        return;
+    }
     use egui_plot::commands::{CommandRegistryData, CommandTrigger};
     if can_toggle {
         CommandRegistryData::register(
@@ -175,18 +178,21 @@ pub(super) fn render_step_and_reset_buttons(
     min_size: egui::Vec2,
 ) -> Option<PlaybackAction> {
     let mut action = None;
+    let shortcuts_on = crate::app::theme::are_character_shortcuts_enabled(ui.ctx());
+    let comma_hint = if shortcuts_on { " (Comma)" } else { "" };
+    let period_hint = if shortcuts_on { " (Period)" } else { "" };
     let specs = [
         (
             "step_back_button_info",
             labels.0,
-            format!("Step {tool_name} simulation backward one step (Comma)"),
+            format!("Step {tool_name} simulation backward one step{comma_hint}"),
             flags.0,
             PlaybackAction::StepBack,
         ),
         (
             "step_button_info",
             labels.1,
-            format!("Step {tool_name} simulation forward one step (Period)"),
+            format!("Step {tool_name} simulation forward one step{period_hint}"),
             flags.1,
             PlaybackAction::Step,
         ),

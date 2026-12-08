@@ -141,6 +141,10 @@ impl<'a> AnimatedSlider<'a> {
         eff_max: f64,
         speed: f64,
     ) -> bool {
+        if crate::app::theme::is_reduced_motion_active(ui.ctx()) {
+            state.playing = false;
+            return false;
+        }
         let dt = f64::from(ui.input(|i| i.stable_dt)).min(0.1);
         let range = (eff_max - eff_min).abs();
         if range <= 0.0 || dt <= 0.0 || !speed.is_finite() || speed <= 0.0 {
@@ -352,7 +356,7 @@ impl<'a> egui::Widget for AnimatedSlider<'a> {
     fn ui(mut self, ui: &mut egui::Ui) -> egui::Response {
         let id = resolve_scoped_slider_id(ui, self.id_salt, self.label);
         let mut state = load_slider_state(ui.ctx(), id, self.default_sweep_mode);
-        if !ui.is_enabled() {
+        if !ui.is_enabled() || crate::app::theme::is_reduced_motion_active(ui.ctx()) {
             state.playing = false;
         }
         let mut settings = load_slider_settings(ui.ctx(), id);

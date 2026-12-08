@@ -1,4 +1,7 @@
 pub use super::palette::SemanticPalette;
+pub use super::preferences::{
+    are_character_shortcuts_enabled, is_reduced_motion_active, publish_input_and_motion_preferences,
+};
 use eframe::egui;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, Default)]
@@ -185,6 +188,21 @@ const fn query_browser_media_flags() -> (bool, bool, bool) {
     (false, false, false)
 }
 
+/// Queries the browser `(prefers-reduced-motion: reduce)` media query on `wasm32`.
+#[cfg(target_arch = "wasm32")]
+#[must_use]
+pub fn query_prefers_reduced_motion() -> bool {
+    web_sys::window()
+        .is_some_and(|window| media_query_matches(&window, "(prefers-reduced-motion: reduce)"))
+}
+
+/// Host fallback for [`query_prefers_reduced_motion`] outside `wasm32`.
+#[cfg(not(target_arch = "wasm32"))]
+#[must_use]
+pub const fn query_prefers_reduced_motion() -> bool {
+    false
+}
+
 /// Detects the startup [`ThemeMode`] from browser media queries (`wasm32`) and `egui` system theme.
 #[must_use]
 pub fn detect_startup_theme(cc: &eframe::CreationContext<'_>) -> ThemeMode {
@@ -333,6 +351,12 @@ pub(super) fn init_startup_theme(
     app.theme.apply_to_context(&cc.egui_ctx);
     sync_document_theme(app.theme);
     app.chrome.last_synced_theme = Some(app.theme);
+    app.chrome.last_synced_prefs = Some((app.character_shortcuts_enabled, app.motion_preference));
+    publish_input_and_motion_preferences(
+        &cc.egui_ctx,
+        app.character_shortcuts_enabled,
+        app.motion_preference,
+    );
     restored_from_storage
 }
 
@@ -342,14 +366,25 @@ pub(crate) fn sync_theme_with_storage(
     ctx: &egui::Context,
     storage: Option<&mut (dyn eframe::Storage + '_)>,
 ) {
+    publish_input_and_motion_preferences(
+        ctx,
+        app.character_shortcuts_enabled,
+        app.motion_preference,
+    );
     let target_visuals = app.theme.visuals();
     let target_egui_theme = app.theme.egui_theme();
     if ctx.theme() != target_egui_theme || ctx.style().visuals != target_visuals {
         app.theme.apply_to_context(ctx);
     }
-    if app.chrome.last_synced_theme != Some(app.theme) {
-        sync_document_theme(app.theme);
-        app.chrome.last_synced_theme = Some(app.theme);
+    let current_prefs = (app.character_shortcuts_enabled, app.motion_preference);
+    let theme_changed = app.chrome.last_synced_theme != Some(app.theme);
+    let prefs_changed = app.chrome.last_synced_prefs != Some(current_prefs);
+    if theme_changed || prefs_changed {
+        if theme_changed {
+            sync_document_theme(app.theme);
+            app.chrome.last_synced_theme = Some(app.theme);
+        }
+        app.chrome.last_synced_prefs = Some(current_prefs);
         if let Some(storage) = storage {
             use eframe::App as _;
             app.save(storage);

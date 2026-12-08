@@ -130,6 +130,7 @@ pub struct AbelianSandpileStudio {
     pub(crate) rgba_pixels: Vec<egui::Color32>,
     pub(crate) texture: Option<egui::TextureHandle>,
     pub(crate) paused: bool,
+    last_reduced_motion: bool,
     pub(crate) last_wavefront_sites: usize,
     pub(crate) state_rev: u64,
 }
@@ -154,6 +155,7 @@ impl Default for AbelianSandpileStudio {
             rgba_pixels: vec![egui::Color32::BLACK; n * n],
             texture: None,
             paused: false,
+            last_reduced_motion: false,
             last_wavefront_sites: 0,
             state_rev: 1,
         };
@@ -403,6 +405,11 @@ impl InteractiveTool for AbelianSandpileStudio {
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
+        let reduced_motion = crate::app::theme::is_reduced_motion_active(parent_ui.ctx());
+        if reduced_motion && !self.last_reduced_motion {
+            self.paused = true;
+        }
+        self.last_reduced_motion = reduced_motion;
         self.draw_controls_panel(parent_ui);
         if !self.paused {
             self.advance_simulation_step();

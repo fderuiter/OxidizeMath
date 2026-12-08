@@ -59,7 +59,15 @@ pub(crate) struct PlaybackBroadcastEvent {
     pub delivered_ids: Vec<egui::Id>,
 }
 
+#[cfg(test)]
+pub(crate) fn has_workspace_sync_key(ctx: &egui::Context) -> bool {
+    detect_workspace_sync_key(ctx).is_some()
+}
+
 fn detect_workspace_sync_key(ctx: &egui::Context) -> Option<PendingSyncKey> {
+    if !crate::app::theme::are_character_shortcuts_enabled(ctx) {
+        return None;
+    }
     let shell_or_modal = crate::framework::is_text_edit_focused(ctx)
         || egui::Popup::is_any_open(ctx)
         || egui_plot::active_top_modal_layer(ctx).is_some()

@@ -14,6 +14,7 @@ mod palette_dispatch;
 mod pane_clone;
 mod pane_ops;
 mod pane_slots;
+pub mod preferences;
 pub(crate) mod session;
 mod share_link;
 pub mod shared_json;
@@ -41,6 +42,8 @@ mod workspace_url_pipeline;
 mod test_accessors;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_accessibility_prefs;
 #[cfg(test)]
 mod tests_adaptive_chrome;
 #[cfg(test)]
@@ -153,7 +156,7 @@ pub use sim_bus::MAX_SHARED_GRAPH_EDGES;
 pub use sim_bus::MAX_SHARED_GRAPH_NODES;
 #[allow(unused_imports)]
 pub use sim_bus::{SharedGraphTopology, SharedPointCloud3D, SharedSimulationBus, TopologySource};
-pub use state::{AppState, SplitLayoutMode};
+pub use state::{AppState, MotionPreference, SplitLayoutMode};
 #[allow(unused_imports)]
 pub use theme::{
     contrast_ratio, contrasting_text_color, focus_outline_color, paint_focus_outline,
@@ -181,6 +184,7 @@ pub(in crate::app) struct AppChromeState {
     pub(in crate::app) show_help_menu: bool,
     pub(in crate::app) show_accessibility_popover: bool,
     pub(in crate::app) last_synced_theme: Option<ThemeMode>,
+    pub(in crate::app) last_synced_prefs: Option<(bool, MotionPreference)>,
     pub(in crate::app) command_palette: CommandPalette,
     pub(in crate::app) url_sync: crate::url_state::UrlSyncController,
 }
@@ -209,6 +213,8 @@ pub struct MathExplorerApp {
     pub split_ratio: f32,
     pub show_starter_gallery: bool,
     pub theme: ThemeMode,
+    pub character_shortcuts_enabled: bool,
+    pub motion_preference: MotionPreference,
     pub session_manager: WorkspaceSessionManager,
     pub viewport_layout: ViewportLayout,
     pub focused_pane: usize,
@@ -235,6 +241,8 @@ impl Default for MathExplorerApp {
             split_ratio: 0.5,
             show_starter_gallery: false,
             theme: ThemeMode::Dark,
+            character_shortcuts_enabled: true,
+            motion_preference: MotionPreference::System,
             session_manager: WorkspaceSessionManager::new(),
             viewport_layout: ViewportLayout::Single,
             focused_pane: 0,
@@ -249,6 +257,7 @@ impl Default for MathExplorerApp {
                 show_help_menu: false,
                 show_accessibility_popover: false,
                 last_synced_theme: Some(ThemeMode::Dark),
+                last_synced_prefs: Some((true, MotionPreference::System)),
                 command_palette: CommandPalette::default(),
                 url_sync: crate::url_state::UrlSyncController::default(),
             },
@@ -435,7 +444,7 @@ impl eframe::App for MathExplorerApp {
         self.poll_and_render_diagnostics(ctx);
         self.render_top_chrome_and_viewports(ctx, frame);
 
-        ui_panels::render_help_window(ctx, &mut self.chrome.show_help_menu);
+        ui_panels::render_help_window_for_app(self, ctx);
         let pop = &mut self.chrome.show_accessibility_popover;
         crate::accessibility::popover::render_accessibility_popover(ctx, pop);
         self.render_global_starter_gallery(ctx);

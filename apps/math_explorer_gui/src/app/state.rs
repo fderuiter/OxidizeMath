@@ -1,5 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
+pub use super::preferences::MotionPreference;
 use super::theme::ThemeMode;
 use super::viewport::compare_sync::ComparisonSyncConfig;
 use super::viewport::ViewportLayout;
@@ -31,6 +32,10 @@ impl SplitLayoutMode {
             Self::Vertical => "Vertical Split",
         }
     }
+}
+
+fn default_character_shortcuts_enabled() -> bool {
+    true
 }
 
 fn default_secondary_tab() -> usize {
@@ -118,6 +123,10 @@ pub struct AppState {
     pub show_diagnostics_panel: bool,
     #[serde(default)]
     pub theme: ThemeMode,
+    #[serde(default = "default_character_shortcuts_enabled")]
+    pub character_shortcuts_enabled: bool,
+    #[serde(default)]
+    pub motion_preference: MotionPreference,
     pub tab_states: HashMap<String, SharedTabJson>,
     #[serde(default)]
     pub split_layout_mode: SplitLayoutMode,
@@ -161,6 +170,8 @@ impl Default for AppState {
             show_errors: true,
             show_diagnostics_panel: false,
             theme: ThemeMode::Dark,
+            character_shortcuts_enabled: true,
+            motion_preference: MotionPreference::System,
             tab_states: HashMap::new(),
             split_layout_mode: SplitLayoutMode::Single,
             secondary_tab: 1,
@@ -230,6 +241,8 @@ impl AppState {
             show_errors: app.diagnostics.show_errors,
             show_diagnostics_panel: app.diagnostics.show_diagnostics_panel,
             theme: app.theme,
+            character_shortcuts_enabled: app.character_shortcuts_enabled,
+            motion_preference: app.motion_preference,
             tab_states,
             split_layout_mode,
             secondary_tab: app.layout.secondary_tab,
@@ -283,6 +296,8 @@ impl AppState {
         app.diagnostics.show_errors = self.show_errors;
         app.diagnostics.show_diagnostics_panel = self.show_diagnostics_panel;
         app.theme = self.theme;
+        app.character_shortcuts_enabled = self.character_shortcuts_enabled;
+        app.motion_preference = self.motion_preference;
         app.layout.split_layout_mode = self.split_layout_mode;
         app.split_ratio = self.split_ratio.clamp(0.20, 0.80);
         app.layout.quad_split_ratios = (
