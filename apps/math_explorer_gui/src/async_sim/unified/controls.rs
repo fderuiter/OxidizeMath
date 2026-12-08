@@ -3,7 +3,6 @@
 use super::persistence::build_formula_bar;
 use super::{UnifiedModel, UnifiedSimTool};
 use crate::accessibility::AccessibleHoverText;
-use crate::async_sim::ui::{render_worker_fault_banner, WorkerFaultAction};
 use crate::async_sim::{SimCommand, SimWorkerState};
 use crate::framework::{InteractiveTool, PlaybackAction, PlaybackTransport};
 use crate::reflective_ui::AnimatedSlider;
@@ -91,21 +90,6 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
 
     fn draw_status_and_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let state = self.controller.state();
-        if let Some(fault_action) =
-            render_worker_fault_banner(ui, state, self.controller.diagnostic_report(), true)
-        {
-            match fault_action {
-                WorkerFaultAction::Reset | WorkerFaultAction::ResetParameters => {
-                    self.reset_simulation(Some(ctx));
-                }
-                WorkerFaultAction::Recovery(action) => {
-                    self.handle_recovery_action(action, Some(ctx));
-                }
-            }
-            ui.separator();
-        }
-
-        let state = self.controller.state();
         Self::render_worker_status_badge(ui, state);
 
         let canvas_sculpt_focused = self
@@ -176,9 +160,8 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
                 )
                 .changed()
             {
-                let _ = self
-                    .controller
-                    .send_command(SimCommand::SetSpeed(self.steps_per_frame));
+                let _ =
+                    self.sync_or_recover_command(Some(SimCommand::SetSpeed(self.steps_per_frame)));
             }
             self.draw_model_parameters(ui, &ctx);
         });
@@ -229,8 +212,7 @@ impl<M: UnifiedModel> UnifiedSimTool<M> {
                         *self.obstacle_rle.write().unwrap_or_else(|e| e.into_inner()) = None;
                     }
                     if self
-                        .controller
-                        .send_command(SimCommand::Custom(action.to_string()))
+                        .sync_or_recover_command(Some(SimCommand::Custom(action.to_string())))
                         .is_ok()
                     {
                         if action.contains("Clear") {

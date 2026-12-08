@@ -11,7 +11,6 @@ mod state;
 mod ui;
 
 use super::custom_surface::{CustomSurfaceSandbox, SurfaceType};
-use crate::framework::recovery::FiniteStateGuard as _;
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
 use eframe::egui;
 use math_explorer::pure_math::differential_geometry::surface::{
@@ -373,7 +372,15 @@ impl InteractiveTool for SurfaceMorphogenesisTool {
     }
 
     fn has_finite_parameters(&self) -> bool {
-        self.is_finite_state()
+        self.has_finite_parameters_internal()
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::framework::guard_divergence_status(self)
+    }
+
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
 
     fn save_state(&self) -> Option<String> {

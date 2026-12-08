@@ -394,7 +394,10 @@ impl InteractiveTool for CausticsRayBenchTool {
         ToolStateBounds::new(4_096, 5, 16)
     }
     fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
+        Self::is_valid_state(&self.state)
+    }
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
     fn clamp_parameters(&mut self) -> bool {
         FiniteStateGuard::clamp_parameters(self);

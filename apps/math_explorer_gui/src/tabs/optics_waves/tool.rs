@@ -97,6 +97,20 @@ impl OpticsWaveTool {
         }
     }
 
+    pub(crate) fn sync_worker_or_recover(&mut self, cmd: Option<SimCommand>) {
+        let params = Arc::clone(&self.params);
+        let grid_size = self.grid_size;
+        if self
+            .worker
+            .sync_or_recover(cmd, || OpticsWaveRunner::new(params, grid_size))
+            .unwrap_or(false)
+        {
+            self.stepped_pixels = None;
+            self.step_runner = None;
+            self.dirty = true;
+        }
+    }
+
     pub(crate) fn refresh_initial_preview(&mut self) {
         let mut preview = OpticsWaveRunner::new(Arc::clone(&self.params), self.grid_size);
         preview.step();
@@ -227,6 +241,17 @@ impl InteractiveTool for OpticsWaveTool {
 
     fn export_capabilities(&self) -> ExportCapabilities {
         ExportCapabilities::plot()
+    }
+
+    fn runtime_divergence_status(&self) -> Option<DiagnosticReport> {
+        crate::async_sim::ui::worker_divergence_status(
+            self.worker.state(),
+            self.worker.diagnostic_report(),
+        )
+    }
+
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
 
     fn export_tables(&self) -> Vec<crate::framework::ExportTable> {

@@ -4,9 +4,7 @@ use super::atlas::onsager_critical_temp;
 use super::preset::{FermiGamePreset, IsingInteractionMode};
 use super::{ising_spin_color, IsingBrushMode, IsingModelTool, DEFAULT_ISING_SIZE};
 use crate::accessibility::{AccessibleHoverText, AccessibleTheoryHover};
-use crate::async_sim::ui::{
-    render_empty_plot_guidance, render_worker_fault_banner, WorkerFaultAction,
-};
+use crate::async_sim::ui::render_empty_plot_guidance;
 use crate::async_sim::SimCommand;
 use crate::framework::{
     draw_brush_palette_controls, PlaybackAction, PlaybackTransport, RasterBrushCanvas,
@@ -350,19 +348,6 @@ impl IsingModelTool {
                     ui.heading("Ising Model Controls");
                     self.draw_topology_source_controls(ui, ctx);
                     ui.separator();
-
-                    if let Some(WorkerFaultAction::Reset | WorkerFaultAction::ResetParameters) =
-                        render_worker_fault_banner(
-                            ui,
-                            self.worker.state(),
-                            self.worker.diagnostic_report(),
-                            false,
-                        )
-                    {
-                        self.reset();
-                        ctx.request_repaint();
-                        ui.separator();
-                    }
 
                     self.draw_mode_and_preset_controls(ui, ctx);
                     ui.separator();

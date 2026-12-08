@@ -274,6 +274,18 @@ impl InteractiveTool for IsingModelTool {
             && self.game_payoffs.iter().all(|v| v.is_finite())
     }
 
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::async_sim::ui::worker_divergence_status(
+            self.worker.state(),
+            self.worker.diagnostic_report(),
+        )
+    }
+
+    fn apply_runtime_recovery(&mut self, _action: crate::framework::RecoveryAction) -> bool {
+        self.reset();
+        true
+    }
+
     fn clamp_parameters(&mut self) -> bool {
         let fin =
             |v: f64, lo: f64, hi: f64, d: f64| if v.is_finite() { v.clamp(lo, hi) } else { d };

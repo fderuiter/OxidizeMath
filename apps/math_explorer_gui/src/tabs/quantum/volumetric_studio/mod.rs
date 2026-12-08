@@ -111,6 +111,10 @@ impl VolumetricFieldStudioTool {
     }
 
     fn run_step_internal(&mut self, advance_time: bool, drag_preview: bool, async_playback: bool) {
+        if !advance_time {
+            self.engine.diverged = false;
+            self.engine.diagnostic_report = None;
+        }
         if self.config.compute_backend == ComputeBackend::WebGpuCompute {
             let preview = drag_preview && self.config.source == FieldSourceMode::CustomImplicitAst;
             self.engine.preview_drag_active = preview;
@@ -296,7 +300,25 @@ impl InteractiveTool for VolumetricFieldStudioTool {
     }
 
     fn has_finite_parameters(&self) -> bool {
-        self.config.validate().is_ok() && !self.engine.diverged
+        self.config.validate().is_ok()
+    }
+
+    fn runtime_divergence_status(&self) -> Option<DiagnosticReport> {
+        if !self.engine.diverged && self.webgpu_runner.is_finite() {
+            return None;
+        }
+        Some(self.engine.diagnostic_report.clone().unwrap_or_else(|| {
+            DiagnosticReport::new(
+                self.engine.step_count as f64,
+                self.engine.step_count,
+                "voxel_grid",
+                "Non-finite scalar field detected in 3D VolumetricEngine.",
+            )
+        }))
+    }
+
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
 
     fn save_state(&self) -> Option<String> {

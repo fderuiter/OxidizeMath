@@ -380,6 +380,28 @@ impl SimulationController {
         }
     }
 
+    /// Resets or respawns a faulted/terminated worker before dispatching an optional parameter
+    /// or synchronization command. Returns `Ok(true)` if worker recovery ran.
+    pub fn sync_or_recover<R, F>(
+        &mut self,
+        cmd: Option<SimCommand>,
+        make_runner: F,
+    ) -> Result<bool, SimCommandError>
+    where
+        R: SimulationRunner,
+        F: FnOnce() -> R,
+    {
+        let mut recovered = false;
+        if self.state.is_faulted() || self.state.is_terminated() {
+            let _ = self.reset_or_respawn(make_runner);
+            recovered = true;
+        }
+        if let Some(command) = cmd {
+            self.send_command(command)?;
+        }
+        Ok(recovered)
+    }
+
     #[allow(missing_docs)]
     pub fn latest_snapshot(&self) -> Option<&StateSnapshot> {
         self.latest_snapshot.as_ref()

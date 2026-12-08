@@ -67,7 +67,7 @@ use math_commons::ast::Expr;
 use presets::{
     build_wave_datasets, custom_formula_presets, default_compiled_expr, DEFAULT_CUSTOM_EXPR,
     DEFAULT_DT, DEFAULT_K0, DEFAULT_SIGMA, DEFAULT_STEPS_PER_FRAME, DEFAULT_V0, DEFAULT_WIDTH,
-    DEFAULT_X0, DT_RECOVERY_MIN,
+    DEFAULT_X0,
 };
 use scientific_metadata::theory::{ParameterConstraint, TheoryDescribable};
 use sculpt::default_wave_brush_kit;
@@ -238,27 +238,6 @@ impl WaveSimulatorTool {
         self.enforce_challenge_locks();
         self.sync_config_and_reset(ctx);
     }
-
-    pub(crate) fn handle_recovery_action(&mut self, action: RecoveryAction, ctx: &egui::Context) {
-        match action {
-            RecoveryAction::AutoScaleStepSize => {
-                self.dt = if self.dt.is_finite() && self.dt > 0.0 {
-                    (self.dt * 0.5).max(DT_RECOVERY_MIN)
-                } else {
-                    DEFAULT_DT
-                };
-                self.sync_config_and_reset(Some(ctx));
-            }
-            RecoveryAction::ClampParameters => {
-                self.clamp_wave_parameters();
-                ctx.request_repaint();
-            }
-            RecoveryAction::ResetParameters => {
-                self.reset_to_defaults(Some(ctx));
-                let _ = self.worker.send_command(SimCommand::Start);
-            }
-        }
-    }
 }
 
 impl InteractiveTool for WaveSimulatorTool {
@@ -330,6 +309,18 @@ impl InteractiveTool for WaveSimulatorTool {
 
     fn has_finite_parameters(&self) -> bool {
         self.parameters_are_valid()
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::async_sim::ui::worker_divergence_status(
+            self.worker.state(),
+            self.worker.diagnostic_report(),
+        )
+    }
+
+    fn apply_runtime_recovery(&mut self, action: RecoveryAction) -> bool {
+        self.handle_recovery_action(action, None);
+        true
     }
 
     fn save_state(&self) -> Option<String> {

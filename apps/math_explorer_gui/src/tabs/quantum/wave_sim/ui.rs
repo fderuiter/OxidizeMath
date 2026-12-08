@@ -11,15 +11,40 @@ use super::presets::{
 use super::runner::WaveData;
 use super::WaveSimulatorTool;
 use crate::accessibility::AccessibleHoverText;
-use crate::async_sim::ui::{
-    render_empty_plot_guidance, render_worker_fault_banner, WorkerFaultAction,
-};
+use crate::async_sim::ui::render_empty_plot_guidance;
 use crate::async_sim::{SimCommand, SimWorkerState, StateSnapshot};
 use crate::framework::{PlaybackAction, PlaybackTransport};
 use crate::reflective_ui::AnimatedSlider;
 use eframe::egui;
 
 impl WaveSimulatorTool {
+    pub(crate) fn handle_recovery_action(
+        &mut self,
+        action: crate::framework::RecoveryAction,
+        ctx: Option<&egui::Context>,
+    ) {
+        match action {
+            crate::framework::RecoveryAction::AutoScaleStepSize => {
+                self.dt = if self.dt.is_finite() && self.dt > 0.0 {
+                    (self.dt * 0.5).max(super::presets::DT_RECOVERY_MIN)
+                } else {
+                    super::presets::DEFAULT_DT
+                };
+                self.sync_config_and_reset(ctx);
+            }
+            crate::framework::RecoveryAction::ClampParameters => {
+                self.clamp_wave_parameters();
+                if let Some(ctx) = ctx {
+                    ctx.request_repaint();
+                }
+            }
+            crate::framework::RecoveryAction::ResetParameters => {
+                self.reset_to_defaults(ctx);
+                let _ = self.worker.send_command(SimCommand::Start);
+            }
+        }
+    }
+
     pub(super) fn draw_left_panel(&mut self, parent_ui: &mut egui::Ui) {
         let ctx = parent_ui.ctx().clone();
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "Wave Simulator_controls");
@@ -87,17 +112,6 @@ impl WaveSimulatorTool {
     }
 
     fn draw_status_and_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        let state = self.worker.state();
-        if let Some(fault_action) =
-            render_worker_fault_banner(ui, state, self.worker.diagnostic_report(), true)
-        {
-            match fault_action {
-                WorkerFaultAction::Reset => self.sync_config_and_reset(Some(ctx)),
-                WorkerFaultAction::ResetParameters => self.reset_to_defaults(Some(ctx)),
-                WorkerFaultAction::Recovery(action) => self.handle_recovery_action(action, ctx),
-            }
-            ui.separator();
-        }
         let state = self.worker.state();
         Self::draw_worker_status_badge(ui, state);
 

@@ -441,7 +441,18 @@ impl InteractiveTool for MriTool {
             && self.simulator.b_field.z.is_finite()
             && self.time_scale.is_finite()
             && self.pulse_config.validate().is_ok()
-            && self.worker.state() != SimWorkerState::Faulted
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::async_sim::ui::worker_divergence_status(
+            self.worker.state(),
+            self.worker.diagnostic_report(),
+        )
+    }
+
+    fn apply_runtime_recovery(&mut self, _action: crate::framework::RecoveryAction) -> bool {
+        self.reset();
+        true
     }
 }
 

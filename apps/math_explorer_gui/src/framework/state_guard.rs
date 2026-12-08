@@ -218,6 +218,9 @@ impl SimulationFramework {
                     "Non-finite floating-point state encountered in active tool parameters.",
                 ));
             }
+            if let Some(report) = tool.runtime_divergence_status() {
+                return Err(report);
+            }
             if !has_plot_datasets && tool.state_revision() == 0 {
                 tool_datasets = tool
                     .export_datasets()
@@ -240,9 +243,6 @@ impl SimulationFramework {
         has_plot_datasets: bool,
         tool_datasets: Vec<(String, egui_plot::SharedPoints)>,
     ) {
-        if self.is_diverged {
-            return;
-        }
         let active_name = self.active_tool.as_ref().map(|t| t.name());
         let plot_datasets_3d = egui_plot::get_last_plot_datasets_3d();
         if !plot_datasets_3d.is_empty() {
@@ -275,26 +275,37 @@ impl SimulationFramework {
         self.recovery.step_counter += 1;
     }
 
-    /// Inspects active tool parameters via `has_finite_parameters` and output plot datasets for `NaN`/`Inf`.
+    /// Inspects active tool parameters via `has_finite_parameters`, runtime fault state via
+    /// `runtime_divergence_status`, and output plot datasets for `NaN`/`Inf`.
     /// Enforces latency under 1 millisecond per frame without calling `InteractiveTool::save_state`.
     pub fn inspect_runtime_state(&mut self) -> Result<(), DiagnosticReport> {
         match self.check_captured_or_tool_divergence() {
             Ok((has_plot_datasets, tool_datasets)) => {
+                let recovered = self.is_diverged;
+                self.is_diverged = false;
+                self.recovery.diagnostic_report = None;
                 self.commit_valid_runtime_datasets(has_plot_datasets, tool_datasets);
+                if recovered {
+                    self.session.rev_cache.last_snapshot_rev = None;
+                    self.cache_valid_snapshot();
+                    crate::framework::overlay_sync::sync_counterfactual_snapshot(self);
+                }
                 Ok(())
             }
             Err(report) => {
-                let tool_name = self
-                    .active_tool
-                    .as_ref()
-                    .map_or("SimulationFramework", |t| t.name());
-                emit_divergence_telemetry(
-                    tool_name,
-                    report.t_diverged,
-                    report.step_index,
-                    &report.variable,
-                    &report.message,
-                );
+                if !self.is_diverged {
+                    let tool_name = self
+                        .active_tool
+                        .as_ref()
+                        .map_or("SimulationFramework", |t| t.name());
+                    emit_divergence_telemetry(
+                        tool_name,
+                        report.t_diverged,
+                        report.step_index,
+                        &report.variable,
+                        &report.message,
+                    );
+                }
                 self.is_diverged = true;
                 self.recovery.diagnostic_report = Some(report.clone());
                 Err(report)
@@ -447,10 +458,25 @@ impl SimulationFramework {
         &mut self,
         card: &crate::starter_gallery::StarterCard,
     ) -> Result<(), String> {
-        rollback::launch_starter_card(self, card)
+        if let Some(story) = crate::starter_gallery::find_story_by_id(card.id, Some(&self.domain)) {
+            return crate::framework::story_hud::launch_story(self, story, 0);
+        }
+        if let Some(ch) = crate::starter_gallery::find_challenge_by_id(card.id, Some(&self.domain))
+        {
+            return crate::framework::story_hud::launch_challenge(self, ch);
+        }
+        crate::framework::story_hud::clear_challenge_hud(self);
+        rollback::apply_starter_card(self, card.title, card.tool_name, card.preset_json)
     }
 
     pub fn handle_state_guard_action(&mut self, action: StateGuardAction) {
-        rollback::handle_state_guard_action(self, action);
+        match action {
+            StateGuardAction::StepBack => _ = rollback::rollback_step_back(self),
+            StateGuardAction::AutoScaleStepSize => {
+                _ = rollback::rollback_auto_scale_step_size(self)
+            }
+            StateGuardAction::ClampParameters => rollback::clamp_parameters(self),
+            StateGuardAction::ResetParameters => rollback::reset_parameters(self),
+        }
     }
 }

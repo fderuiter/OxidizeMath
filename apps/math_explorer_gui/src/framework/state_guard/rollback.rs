@@ -4,13 +4,17 @@ use super::StateSnapshot;
 use crate::framework::recovery::*;
 use crate::framework::SimulationFramework;
 
+fn tool_is_healthy(tool: &dyn crate::framework::InteractiveTool) -> bool {
+    tool.has_finite_parameters() && tool.runtime_divergence_status().is_none()
+}
+
 pub(in crate::framework) fn try_restore_snapshot_or_clamped(
     fw: &mut SimulationFramework,
     state_str: &str,
 ) -> Option<(&'static str, bool)> {
     let base_ref = fw.persistence.baseline_tool_state.as_deref();
     let tool = fw.active_tool.as_mut()?;
-    if tool.try_load_recovery_state(state_str).is_ok() && tool.has_finite_parameters() {
+    if tool.try_load_recovery_state(state_str).is_ok() && tool_is_healthy(tool.as_ref()) {
         return Some((
             "Restored exact pre-divergence parameter configuration and plot data",
             false,
@@ -18,7 +22,7 @@ pub(in crate::framework) fn try_restore_snapshot_or_clamped(
     }
     let constraints = tool.theory().theory_parameters();
     let clamped = crate::framework::clamp::clamp_state_json(state_str, base_ref, &constraints)?;
-    if tool.try_load_recovery_state(&clamped).is_ok() && tool.has_finite_parameters() {
+    if tool.try_load_recovery_state(&clamped).is_ok() && tool_is_healthy(tool.as_ref()) {
         return Some((
             "Snapshot validation failed; restored clamped parameter configuration",
             true,
@@ -41,11 +45,7 @@ pub(in crate::framework) fn restore_verified_recovery_state(
         if let Some(outcome) = try_restore_snapshot_or_clamped(fw, state_str) {
             return outcome;
         }
-    } else if fw
-        .active_tool
-        .as_ref()
-        .is_some_and(|t| t.has_finite_parameters())
-    {
+    } else if fw.active_tool.as_deref().is_some_and(tool_is_healthy) {
         return (
             "Restored exact pre-divergence parameter configuration and plot data",
             false,
@@ -54,7 +54,7 @@ pub(in crate::framework) fn restore_verified_recovery_state(
 
     let base_clone = fw.persistence.baseline_tool_state.clone();
     if let (Some(tool), Some(ref base)) = (&mut fw.active_tool, &base_clone) {
-        if tool.try_load_recovery_state(base).is_ok() && tool.has_finite_parameters() {
+        if tool.try_load_recovery_state(base).is_ok() && tool_is_healthy(tool.as_ref()) {
             return (
                 "Snapshot validation failed; restored baseline parameter configuration",
                 true,
@@ -62,7 +62,9 @@ pub(in crate::framework) fn restore_verified_recovery_state(
         }
     }
     if let Some(tool) = &mut fw.active_tool {
-        if tool.clamp_parameters() && tool.has_finite_parameters() {
+        if (tool.apply_runtime_recovery(RecoveryAction::ClampParameters) || tool.clamp_parameters())
+            && tool_is_healthy(tool.as_ref())
+        {
             return (
                 "Snapshot validation failed; clamped active tool parameters",
                 true,
@@ -120,8 +122,14 @@ pub(in crate::framework) fn rollback_auto_scale_step_size(fw: &mut SimulationFra
         .and_then(auto_scale_state_json);
     let mut applied_scaled = false;
     if let (Some(tool), Some(ref halved_state)) = (&mut fw.active_tool, &scaled) {
-        if tool.try_load_recovery_state(halved_state).is_ok() && tool.has_finite_parameters() {
+        if tool.try_load_recovery_state(halved_state).is_ok() && tool_is_healthy(tool.as_ref()) {
             applied_scaled = true;
+        }
+    }
+    if !applied_scaled {
+        if let Some(tool) = &mut fw.active_tool {
+            applied_scaled = tool.apply_runtime_recovery(RecoveryAction::AutoScaleStepSize)
+                && tool_is_healthy(tool.as_ref());
         }
     }
     let mut used_fallback = false;
@@ -180,16 +188,20 @@ pub(in crate::framework) fn clamp_parameters(fw: &mut SimulationFramework) {
 
     let mut telemetry_details = "Fallback to baseline parameters: zero snapshot fields changed";
     if let Some(tool) = &mut fw.active_tool {
-        let live_diverged = (!tool.has_finite_parameters())
-            .then(|| tool.save_recovery_state())
-            .flatten();
-        if let Some(ref state_str) = snapshot.tool_state {
-            tool.load_recovery_state(state_str);
-        }
+        let live_diverged = (!tool.has_finite_parameters()
+            || tool.runtime_divergence_status().is_some())
+        .then(|| tool.save_recovery_state())
+        .flatten();
         if tool.clamp_parameters() {
+            if tool.runtime_divergence_status().is_some() {
+                let _ = tool.apply_runtime_recovery(RecoveryAction::ClampParameters);
+            }
             telemetry_details =
                 "Clamped instability parameters via domain hook and restored plot datasets";
         } else {
+            if let Some(ref state_str) = snapshot.tool_state {
+                tool.load_recovery_state(state_str);
+            }
             let constraints = tool.theory().theory_parameters();
             let base_ref = fw.persistence.baseline_tool_state.as_deref();
             let clamped = snapshot
@@ -208,6 +220,9 @@ pub(in crate::framework) fn clamp_parameters(fw: &mut SimulationFramework) {
             } else if let Some(base) = base_ref {
                 tool.load_recovery_state(base);
             }
+            if tool.runtime_divergence_status().is_some() {
+                let _ = tool.apply_runtime_recovery(RecoveryAction::ClampParameters);
+            }
         }
     }
 
@@ -224,10 +239,10 @@ pub(in crate::framework) fn clamp_without_snapshot(fw: &mut SimulationFramework)
     {
         tool.load_recovery_state(base);
     } else if let Some(tool) = &mut fw.active_tool {
-        let _ = tool.clamp_parameters();
+        let _ =
+            tool.clamp_parameters() || tool.apply_runtime_recovery(RecoveryAction::ClampParameters);
     }
-    let valid_plots = fw.recovery.current_valid_plot_datasets.clone();
-    restore_snapshot_plots(fw, valid_plots);
+    restore_snapshot_plots(fw, fw.recovery.current_valid_plot_datasets.clone());
     emit_recovery_telemetry(
         "SimulationFramework",
         "Clamp Instability Parameters",
@@ -241,6 +256,9 @@ pub(in crate::framework) fn reset_parameters(fw: &mut SimulationFramework) {
     if let Some(baseline_state) = fw.persistence.baseline_tool_state.clone() {
         if let Some(tool) = &mut fw.active_tool {
             tool.load_state(&baseline_state);
+            if tool.runtime_divergence_status().is_some() {
+                let _ = tool.apply_runtime_recovery(RecoveryAction::ResetParameters);
+            }
             tool.set_suspended(fw.session.suspended);
         } else if let Some(&meta) = fw
             .session
@@ -463,36 +481,4 @@ pub(in crate::framework) fn activate_starter_card_tool(
     crate::framework::plot_persistence::reset_active_tool_manual_bounds(fw);
     sync_active_baseline(fw);
     Ok(())
-}
-
-/// Rebuilds a clean target tool instance for a starter card, applies its preset JSON,
-/// and synchronizes baseline/reset snapshots (activating Guided Story or Challenge HUDs when matched).
-pub(in crate::framework) fn launch_starter_card(
-    fw: &mut SimulationFramework,
-    card: &crate::starter_gallery::StarterCard,
-) -> Result<(), String> {
-    if let Some(story) = crate::starter_gallery::find_story_by_id(card.id, Some(fw.domain.as_str()))
-    {
-        return crate::framework::story_hud::launch_story(fw, story, 0);
-    }
-    if let Some(challenge) =
-        crate::starter_gallery::find_challenge_by_id(card.id, Some(fw.domain.as_str()))
-    {
-        return crate::framework::story_hud::launch_challenge(fw, challenge);
-    }
-    crate::framework::story_hud::clear_challenge_hud(fw);
-    apply_starter_card(fw, card.title, card.tool_name, card.preset_json)
-}
-
-/// Dispatches a StateGuardAction remedy.
-pub(in crate::framework) fn handle_state_guard_action(
-    fw: &mut SimulationFramework,
-    action: StateGuardAction,
-) {
-    match action {
-        StateGuardAction::StepBack => _ = rollback_step_back(fw),
-        StateGuardAction::AutoScaleStepSize => _ = rollback_auto_scale_step_size(fw),
-        StateGuardAction::ClampParameters => clamp_parameters(fw),
-        StateGuardAction::ResetParameters => reset_parameters(fw),
-    }
 }

@@ -156,6 +156,30 @@ impl MorphogenesisTool {
         self.invalidate_scalar_field_cache();
     }
 
+    pub(crate) fn sync_worker_or_recover(&mut self, cmd: Option<SimCommand>) {
+        let params = Arc::clone(&self.params);
+        let ks = Arc::clone(&self.kinetics_state);
+        let adv = Arc::clone(&self.advection_state);
+        let auto_dt = Arc::clone(&self.auto_dt);
+        let mask = Arc::clone(&self.mask_rle);
+        let dims = (self.width, self.height);
+        if self
+            .worker
+            .sync_or_recover(cmd, || {
+                MorphogenesisKineticsRunner::new_with_advection_and_cfl(
+                    &params, &ks, &adv, &auto_dt, &mask, dims,
+                )
+            })
+            .unwrap_or(false)
+        {
+            self.local_runner = self.create_live_runner();
+            self.stepped_pixels = None;
+            self.step_runner = None;
+            self.dirty = true;
+            self.invalidate_scalar_field_cache();
+        }
+    }
+
     pub(crate) fn reset_system(&mut self) {
         self.reset();
         let _ = self.worker.send_command(SimCommand::Start);
