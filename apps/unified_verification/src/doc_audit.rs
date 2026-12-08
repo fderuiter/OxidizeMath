@@ -307,7 +307,7 @@ pub fn list_registered_examples_cli() -> bool {
 /// Main entrypoint to audit all discovered workspace crates.
 pub fn run_doc_audit(args: &[String]) -> bool {
     let (workspace_root, members) = crate::manifest_cache::discover_workspace();
-    let mut cache = oxidize_core::traceability::AstCache::new();
+    let mut cache = oxidize_traceability::traceability::AstCache::new();
     run_doc_audit_in_base(&workspace_root, &members, args, &mut cache)
 }
 
@@ -315,7 +315,7 @@ pub fn run_doc_audit(args: &[String]) -> bool {
 pub fn run_doc_audit_for_members_with_cache(
     members: &[String],
     args: &[String],
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
     let workspace_root = crate::manifest_cache::workspace_root_dir();
     run_doc_audit_in_base(&workspace_root, members, args, cache)
@@ -344,7 +344,7 @@ fn run_doc_audit_in_base(
     workspace_root: &Path,
     members: &[String],
     args: &[String],
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
     println!("=== Automated Crate Documentation Verification Gate ===");
 
@@ -410,7 +410,7 @@ pub fn run_staged_doc_audit(
     all_staged: &[String],
     existing_staged: &[String],
     workspace_members: &[String],
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
     let workspace_root = crate::manifest_cache::workspace_root_dir();
     let mut report = AuditReport::new();

@@ -300,6 +300,92 @@ fn test_rejects_vendored_bounds_and_dev_or_build_dependency_cycles() {
 }
 
 #[test]
+fn test_oxidize_core_isolated_from_syn_and_traceability_build_script() {
+    let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    assert_eq!(pure01_subrank("oxidize_core"), 0);
+    assert_eq!(pure01_subrank("oxidize_traceability"), 0);
+    assert!(
+        !ws_root
+            .join("crates/01_pure/oxidize_core/build.rs")
+            .exists(),
+        "oxidize_core must not have a build.rs watching traceability.toml"
+    );
+
+    let core_manifest =
+        fs::read_to_string(ws_root.join("crates/01_pure/oxidize_core/Cargo.toml")).unwrap();
+    for forbidden in [
+        "syn",
+        "proc-macro2",
+        "toml",
+        "futures",
+        "ast-analysis",
+        "oxidize_traceability",
+    ] {
+        assert!(
+            !core_manifest.contains(forbidden),
+            "oxidize_core/Cargo.toml must not reference `{forbidden}`"
+        );
+    }
+
+    let output = std::process::Command::new("cargo")
+        .args([
+            "tree",
+            "-p",
+            "oxidize_core",
+            "--all-features",
+            "--edges",
+            "normal,no-proc-macro",
+            "--prefix",
+            "none",
+        ])
+        .current_dir(&ws_root)
+        .output()
+        .expect("cargo tree -p oxidize_core must succeed");
+    assert!(
+        output.status.success(),
+        "cargo tree failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let tree = String::from_utf8_lossy(&output.stdout);
+    for line in tree.lines() {
+        let pkg = line.split_whitespace().next().unwrap_or("");
+        assert_ne!(
+            pkg, "syn",
+            "oxidize_core runtime dependency graph must contain zero `syn` dependencies:\n{tree}"
+        );
+        assert_ne!(
+            pkg, "oxidize_traceability",
+            "oxidize_core must not depend on oxidize_traceability:\n{tree}"
+        );
+    }
+}
+
+#[test]
+fn test_oxidize_traceability_build_script_gates_traceability_toml_to_wasm32() {
+    let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let build_rs =
+        fs::read_to_string(ws_root.join("crates/01_pure/oxidize_traceability/build.rs")).unwrap();
+    let main_body = build_rs
+        .split_once("fn main()")
+        .expect("oxidize_traceability/build.rs must define fn main()")
+        .1;
+    let wasm_guard = main_body
+        .find("CARGO_CFG_TARGET_ARCH")
+        .expect("oxidize_traceability/build.rs must check CARGO_CFG_TARGET_ARCH");
+    let toml_watch = main_body
+        .find("traceability.toml")
+        .expect("oxidize_traceability/build.rs must stage traceability.toml on wasm32");
+    assert!(
+        wasm_guard < toml_watch,
+        "CARGO_CFG_TARGET_ARCH wasm32 guard must precede traceability.toml staging"
+    );
+
+    let tmp = TempTestDir::new("maturity_outside_workspace");
+    let reg = oxidize_traceability::traceability::MaturityRegistry::load_or_embedded(Some(&tmp));
+    assert!(reg.invalid_entries.is_empty());
+}
+
+#[test]
 fn test_rejects_new_direct_nalgebra_rustfft_and_statrs_in_domains_and_apps() {
     let tmp = TempTestDir::new("dag_gate_dep_policy");
     write_root_workspace(

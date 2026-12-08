@@ -1,8 +1,10 @@
-//! Verifies typed `DensityFloorsError` variants and Display formatting in `oxidize_core::traceability`.
+//! Verifies typed `DensityFloorsError` variants and Display formatting in `oxidize_traceability::traceability`.
 
 #![cfg(feature = "ast-analysis")]
 
-use oxidize_core::traceability::{DensityFloors, DensityFloorsError, parse_density_floors_toml};
+use oxidize_traceability::traceability::{
+    DensityFloors, DensityFloorsError, parse_density_floors_toml,
+};
 use std::error::Error as StdError;
 
 #[test]

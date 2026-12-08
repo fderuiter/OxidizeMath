@@ -183,7 +183,7 @@ fn test_verify_suite_coverage_only_skips_static_gates_and_enforces_thresholds() 
     let mut static_calls = 0usize;
 
     let write_cov = parse(&["--write", "--coverage-only"]).unwrap();
-    let mut write_cache = oxidize_core::traceability::AstCache::new();
+    let mut write_cache = oxidize_traceability::traceability::AstCache::new();
     let seeded = run_verify_suite_with(
         write_cov,
         &members,
@@ -224,7 +224,7 @@ fn run_cov_only_suite(args: &[&str], members: &[String], covered: u64) -> bool {
     run_verify_suite_with(
         parse(args).unwrap(),
         members,
-        &mut oxidize_core::traceability::AstCache::new(),
+        &mut oxidize_traceability::traceability::AstCache::new(),
         |_, _, _| Vec::new(),
         |_| Ok(sample_cov_json(1000, covered)),
     )
@@ -311,7 +311,7 @@ fn test_verify_suite_shares_ast_cache_and_propagates_coverage_errors() {
 
     let members = vec!["crates/demo".to_string()];
     let mut static_calls = 0usize;
-    let mut shared_cache = oxidize_core::traceability::AstCache::new();
+    let mut shared_cache = oxidize_traceability::traceability::AstCache::new();
     let full = run_verify_suite_with(
         parse(&[]).unwrap(),
         &members,
@@ -385,7 +385,7 @@ fn test_workspace_opt_out_caps_enforce_reason_crate_and_file_ceilings() {
     let suite_metrics = crate::with_workspace_ast_cache(move |cache| {
         report::analyze_files_with_cache(&rs_files, cache)
     });
-    let pure_dir = oxidize_core::workspace::find_package_member_path_std(
+    let pure_dir = oxidize_traceability::workspace::find_package_member_path_std(
         &manifest_cache::workspace_root_dir(),
         "pure_math",
     )

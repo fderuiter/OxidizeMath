@@ -1,6 +1,6 @@
-//! Workspace maturity qualification runner backed by [`oxidize_core::traceability`].
+//! Workspace maturity qualification runner backed by [`oxidize_traceability::traceability`].
 
-use oxidize_core::traceability::{
+use oxidize_traceability::traceability::{
     AstCache, MaturityGateReport, MaturityRegistry, MaturityTier,
     evaluate_maturity_with_registry_and_cache, evaluate_workspace_maturity_with_cache,
 };
@@ -115,7 +115,7 @@ pub fn check_maturity(args: &[String]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oxidize_core::traceability::evaluate_maturity_with_registry_and_cache;
+    use oxidize_traceability::traceability::evaluate_maturity_with_registry_and_cache;
 
     #[test]
     fn check_maturity_passes_baseline_and_fails_cera_or_favoritism_certified_claims() {

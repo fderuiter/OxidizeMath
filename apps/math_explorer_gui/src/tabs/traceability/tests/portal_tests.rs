@@ -89,7 +89,7 @@ fn test_zero_paper_live_scan_transitions_to_failed_instead_of_vacuous_parity() {
         ..TraceabilityTab::default()
     };
 
-    let mut empty_report = oxidize_core::traceability::TraceabilityReport::default();
+    let mut empty_report = oxidize_traceability::traceability::TraceabilityReport::default();
     empty_report
         .paper_coverage
         .insert("spec:transformer_v1".to_string(), vec!["ai".to_string()]);
@@ -246,9 +246,11 @@ fn test_ci_pages_workflow_verifies_all_28_paper_pdfs_and_sw_shell_scope() {
         .count();
     assert_eq!(tex_count, 32);
 
-    let gui_rel =
-        oxidize_core::workspace::find_package_member_path_std(&ws_root, "math_explorer_gui")
-            .expect("math_explorer_gui workspace member");
+    let gui_rel = oxidize_traceability::workspace::find_package_member_path_std(
+        &ws_root,
+        "math_explorer_gui",
+    )
+    .expect("math_explorer_gui workspace member");
     let sw_js = std::fs::read_to_string(ws_root.join(gui_rel).join("sw.js")).expect("read sw.js");
     assert!(
         sw_js.contains("isShellNavigationPath")

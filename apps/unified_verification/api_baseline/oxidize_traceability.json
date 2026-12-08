@@ -1,0 +1,506 @@
+{
+  "oxidize_traceability:src/ast_visitor.rs": [
+    {
+      "signature": "impl AstVisitor { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl AstVisitor { pub fn with_scope (_ : bool , _ : Option < String >) -> Self }"
+    },
+    {
+      "signature": "impl AstVisitor { pub fn with_test_scope (_ : bool) -> Self }"
+    },
+    {
+      "signature": "pub fn file_level_opt_out_reason (_ : & syn :: File) -> Option < String >"
+    },
+    {
+      "signature": "pub fn is_dedicated_test_path (_ : & Path) -> bool"
+    },
+    {
+      "signature": "pub struct AstVisitor"
+    },
+    {
+      "signature": "pub use attrs :: attrs_mark_test_fn"
+    },
+    {
+      "signature": "pub use attrs :: attrs_require_cfg_test"
+    },
+    {
+      "signature": "pub use attrs :: extract_opt_out_reasons_from_attr"
+    },
+    {
+      "signature": "pub use debt :: collect_ast_file_debt"
+    },
+    {
+      "signature": "pub use pyramid :: FormalProofMacroBinding"
+    }
+  ],
+  "oxidize_traceability:src/ast_visitor/attrs.rs": [
+    {
+      "signature": "pub fn attrs_mark_test_fn (_ : & [Attribute]) -> bool"
+    },
+    {
+      "signature": "pub fn attrs_require_cfg_test (_ : & [Attribute]) -> bool"
+    },
+    {
+      "signature": "pub fn extract_opt_out_reasons_from_attr (_ : & Attribute) -> Vec < String >"
+    }
+  ],
+  "oxidize_traceability:src/ast_visitor/debt.rs": [
+    {
+      "signature": "pub fn collect_ast_file_debt (_ : & syn :: File) -> Vec < String >"
+    }
+  ],
+  "oxidize_traceability:src/ast_visitor/pyramid.rs": [
+    {
+      "signature": "pub struct FormalProofMacroBinding"
+    }
+  ],
+  "oxidize_traceability:src/path_utils.rs": [
+    {
+      "signature": "pub fn join_and_normalize < P : AsRef < Path > , B : AsRef < Path > > (_ : P , _ : B) -> String"
+    },
+    {
+      "signature": "pub fn normalize_path < P : AsRef < Path > > (_ : P) -> String"
+    },
+    {
+      "signature": "pub fn strip_and_normalize < P : AsRef < Path > , B : AsRef < Path > > (_ : P , _ : B) -> Option < String >"
+    }
+  ],
+  "oxidize_traceability:src/traceability.rs": [
+    {
+      "signature": "impl < V : VirtualFileSystem > TraceabilityEngine < V > { pub async fn discover_workspace_dirs (& self , _ : & str) -> (Vec < String > , String) }"
+    },
+    {
+      "signature": "impl < V : VirtualFileSystem > TraceabilityEngine < V > { pub async fn scan_repository (& self , _ : & [& str] , _ : & str , _ : bool ,) -> Result < TraceabilityReport , std :: io :: Error > }"
+    },
+    {
+      "signature": "impl < V : VirtualFileSystem > TraceabilityEngine < V > { pub async fn scan_repository_with_cache (& self , _ : & [& str] , _ : & str , _ : bool , _ : & mut AstCache ,) -> Result < TraceabilityReport , std :: io :: Error > }"
+    },
+    {
+      "signature": "impl < V : VirtualFileSystem > TraceabilityEngine < V > { pub async fn scan_workspace (& self , _ : & str , _ : bool ,) -> Result < TraceabilityReport , std :: io :: Error > }"
+    },
+    {
+      "signature": "impl < V : VirtualFileSystem > TraceabilityEngine < V > { pub fn extract_citations (_ : & str) -> Vec < String > }"
+    },
+    {
+      "signature": "impl < V : VirtualFileSystem > TraceabilityEngine < V > { pub fn new (_ : V) -> Self }"
+    },
+    {
+      "signature": "impl < V : VirtualFileSystem > TraceabilityEngine < V > { pub fn verify_module_registered (_ : & str) -> bool }"
+    },
+    {
+      "signature": "pub struct TraceabilityEngine < V : VirtualFileSystem >"
+    },
+    {
+      "signature": "pub use cache :: AstCache"
+    },
+    {
+      "signature": "pub use cache :: CachedRustFile"
+    },
+    {
+      "signature": "pub use debt_floors :: DensityFloors"
+    },
+    {
+      "signature": "pub use debt_floors :: DensityFloorsError"
+    },
+    {
+      "signature": "pub use debt_floors :: load_workspace_density_floors"
+    },
+    {
+      "signature": "pub use debt_floors :: parse_density_floors_toml"
+    },
+    {
+      "signature": "pub use manifest :: LeanProofBinding"
+    },
+    {
+      "signature": "pub use manifest :: TraceabilityManifestPayload"
+    },
+    {
+      "signature": "pub use manifest :: TraceabilityReport"
+    },
+    {
+      "signature": "pub use manifest :: VerificationCertificate"
+    },
+    {
+      "signature": "pub use maturity :: MaturityRegistry"
+    },
+    {
+      "signature": "pub use proof_digest :: CANONICAL_PYRAMID_TIERS"
+    },
+    {
+      "signature": "pub use proof_digest :: CERTIFIED_SOLVER_COUNT"
+    },
+    {
+      "signature": "pub use proof_digest :: ProofDigestError"
+    },
+    {
+      "signature": "pub use proof_digest :: collect_lean4_proof_digests"
+    },
+    {
+      "signature": "pub use proof_digest :: collect_lean4_proof_theorems"
+    },
+    {
+      "signature": "pub use proof_digest :: extract_lean_theorem_names"
+    },
+    {
+      "signature": "pub use proof_digest :: sha256_hex"
+    },
+    {
+      "signature": "pub use proof_digest :: strip_lean_comments"
+    },
+    {
+      "signature": "pub use proof_digest :: validate_lean_proof_source"
+    },
+    {
+      "signature": "pub use qualification :: MaturityEvidence"
+    },
+    {
+      "signature": "pub use qualification :: MaturityGateReport"
+    },
+    {
+      "signature": "pub use qualification :: VALIDATED_MIN_ASSERTION_DENSITY"
+    },
+    {
+      "signature": "pub use qualification :: discover_maturity_scan_files"
+    },
+    {
+      "signature": "pub use qualification :: evaluate_maturity_with_registry_and_cache"
+    },
+    {
+      "signature": "pub use qualification :: evaluate_workspace_maturity"
+    },
+    {
+      "signature": "pub use qualification :: evaluate_workspace_maturity_with_cache"
+    },
+    {
+      "signature": "pub use runner :: WorkspaceAstMetrics"
+    },
+    {
+      "signature": "pub use runner :: check_and_print_traceability_errors"
+    },
+    {
+      "signature": "pub use runner :: collect_workspace_ast_metrics_with_cache"
+    },
+    {
+      "signature": "pub use runner :: discover_workspace_code_dirs"
+    },
+    {
+      "signature": "pub use runner :: format_traceability_errors"
+    },
+    {
+      "signature": "pub use runner :: format_traceability_errors_with_floors"
+    },
+    {
+      "signature": "pub use runner :: print_traceability_dashboard"
+    },
+    {
+      "signature": "pub use runner :: run_workspace_traceability"
+    },
+    {
+      "signature": "pub use runner :: run_workspace_traceability_with_cache"
+    },
+    {
+      "signature": "pub use scientific_metadata :: theory :: MaturityTier"
+    }
+  ],
+  "oxidize_traceability:src/traceability/cache.rs": [
+    {
+      "signature": "impl AstCache { pub fn get (& self , _ : & str) -> Option < & CachedRustFile > }"
+    },
+    {
+      "signature": "impl AstCache { pub fn get_or_load_fs (& mut self , _ : & Path) -> Option < & CachedRustFile > }"
+    },
+    {
+      "signature": "impl AstCache { pub fn insert_source (& mut self , _ : String , _ : String) -> & CachedRustFile }"
+    },
+    {
+      "signature": "impl AstCache { pub fn is_empty (& self) -> bool }"
+    },
+    {
+      "signature": "impl AstCache { pub fn keys (& self) -> impl Iterator < Item = & str > }"
+    },
+    {
+      "signature": "impl AstCache { pub fn len (& self) -> usize }"
+    },
+    {
+      "signature": "impl AstCache { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl AstCache { pub fn normalize_key < P : AsRef < Path > > (_ : P) -> String }"
+    },
+    {
+      "signature": "impl AstCache { pub fn parse_calls (& self) -> usize }"
+    },
+    {
+      "signature": "impl AstCache { pub fn preload_sources < P : AsRef < Path > > (& mut self , _ : & [P]) }"
+    },
+    {
+      "signature": "pub struct AstCache"
+    },
+    {
+      "signature": "pub struct CachedRustFile"
+    }
+  ],
+  "oxidize_traceability:src/traceability/debt_floors.rs": [
+    {
+      "signature": "pub enum DensityFloorsError"
+    },
+    {
+      "signature": "pub fn load_workspace_density_floors () -> Result < DensityFloors , std :: io :: Error >"
+    },
+    {
+      "signature": "pub fn parse_density_floors_toml (_ : & str ,) -> Result < Option < DensityFloors > , DensityFloorsError >"
+    },
+    {
+      "signature": "pub struct DensityFloors"
+    }
+  ],
+  "oxidize_traceability:src/traceability/manifest.rs": [
+    {
+      "signature": "pub struct LeanProofBinding"
+    },
+    {
+      "signature": "pub struct TraceabilityManifestPayload"
+    },
+    {
+      "signature": "pub struct TraceabilityReport"
+    },
+    {
+      "signature": "pub struct VerificationCertificate"
+    }
+  ],
+  "oxidize_traceability:src/traceability/maturity.rs": [
+    {
+      "signature": "impl MaturityRegistry { pub fn crate_for_repo_path (_ : & str) -> Option < & str > }"
+    },
+    {
+      "signature": "impl MaturityRegistry { pub fn crate_tier (& self , _ : & str) -> Option < MaturityTier > }"
+    },
+    {
+      "signature": "impl MaturityRegistry { pub fn embedded () -> Self }"
+    },
+    {
+      "signature": "impl MaturityRegistry { pub fn load_or_embedded (_ : Option < & Path >) -> Self }"
+    },
+    {
+      "signature": "impl MaturityRegistry { pub fn module_tier (& self , _ : & str) -> Option < MaturityTier > }"
+    },
+    {
+      "signature": "impl MaturityRegistry { pub fn parse_toml_str (_ : & str) -> Self }"
+    },
+    {
+      "signature": "impl MaturityRegistry { pub fn path_owned_modules (& self , _ : & str) -> Vec < String > }"
+    },
+    {
+      "signature": "impl MaturityRegistry { pub fn populate_crates_from_workspace (& mut self , _ : & Path) }"
+    },
+    {
+      "signature": "impl MaturityRegistry { pub fn tier_for_repo_path (& self , _ : & str) -> MaturityTier }"
+    },
+    {
+      "signature": "pub struct MaturityRegistry"
+    }
+  ],
+  "oxidize_traceability:src/traceability/proof_digest.rs": [
+    {
+      "signature": "pub const CANONICAL_PYRAMID_TIERS : [& str ; 6]"
+    },
+    {
+      "signature": "pub const CERTIFIED_SOLVER_COUNT : usize"
+    },
+    {
+      "signature": "pub enum ProofDigestError"
+    },
+    {
+      "signature": "pub fn collect_lean4_proof_digests (_ : & Path ,) -> Result < BTreeMap < String , String > , ProofDigestError >"
+    },
+    {
+      "signature": "pub fn collect_lean4_proof_theorems (_ : & Path ,) -> Result < BTreeMap < String , Vec < String > > , ProofDigestError >"
+    },
+    {
+      "signature": "pub fn extract_lean_theorem_names (_ : & str) -> Vec < String >"
+    },
+    {
+      "signature": "pub fn sha256_hex (_ : & [u8]) -> String"
+    },
+    {
+      "signature": "pub fn strip_lean_comments (_ : & str) -> String"
+    },
+    {
+      "signature": "pub fn validate_lean_proof_source (_ : & str , _ : & str) -> Result < () , ProofDigestError >"
+    }
+  ],
+  "oxidize_traceability:src/traceability/qualification.rs": [
+    {
+      "signature": "impl MaturityEvidence { pub fn assertion_density (& self) -> f64 }"
+    },
+    {
+      "signature": "impl MaturityEvidence { pub fn effective_funcs (& self) -> usize }"
+    },
+    {
+      "signature": "impl MaturityGateReport { pub fn passed (& self) -> bool }"
+    },
+    {
+      "signature": "pub const VALIDATED_MIN_ASSERTION_DENSITY : f64"
+    },
+    {
+      "signature": "pub fn discover_maturity_scan_files (_ : & Path) -> Vec < PathBuf >"
+    },
+    {
+      "signature": "pub fn evaluate_maturity_with_registry_and_cache (_ : & Path , _ : MaturityRegistry , _ : & mut AstCache ,) -> MaturityGateReport"
+    },
+    {
+      "signature": "pub fn evaluate_workspace_maturity (_ : & Path) -> MaturityGateReport"
+    },
+    {
+      "signature": "pub fn evaluate_workspace_maturity_with_cache (_ : & Path , _ : & mut AstCache ,) -> MaturityGateReport"
+    },
+    {
+      "signature": "pub struct MaturityEvidence"
+    },
+    {
+      "signature": "pub struct MaturityGateReport"
+    }
+  ],
+  "oxidize_traceability:src/traceability/runner.rs": [
+    {
+      "signature": "pub fn check_and_print_traceability_errors (_ : & TraceabilityReport) -> bool"
+    },
+    {
+      "signature": "pub fn collect_workspace_ast_metrics_with_cache (_ : & mut AstCache ,) -> Result < WorkspaceAstMetrics , std :: io :: Error >"
+    },
+    {
+      "signature": "pub fn discover_workspace_code_dirs () -> Vec < String >"
+    },
+    {
+      "signature": "pub fn format_traceability_errors (_ : & TraceabilityReport) -> (bool , Vec < String >)"
+    },
+    {
+      "signature": "pub fn format_traceability_errors_with_floors (_ : & TraceabilityReport , _ : super :: DensityFloors ,) -> (bool , Vec < String >)"
+    },
+    {
+      "signature": "pub fn print_traceability_dashboard (_ : & TraceabilityReport)"
+    },
+    {
+      "signature": "pub fn run_workspace_traceability (_ : bool) -> Result < bool , std :: io :: Error >"
+    },
+    {
+      "signature": "pub fn run_workspace_traceability_with_cache (_ : bool , _ : & mut AstCache ,) -> Result < bool , std :: io :: Error >"
+    },
+    {
+      "signature": "pub struct WorkspaceAstMetrics"
+    }
+  ],
+  "oxidize_traceability:src/vfs.rs": [
+    {
+      "signature": "pub fn trigger_download (_ : & str , _ : & [u8])"
+    },
+    {
+      "signature": "pub fn try_trigger_download (_ : & str , _ : & [u8]) -> Result < () , std :: io :: Error >"
+    },
+    {
+      "signature": "pub struct DefaultVfs"
+    },
+    {
+      "signature": "pub struct WasmVfs"
+    },
+    {
+      "signature": "pub trait VirtualFileSystem"
+    },
+    {
+      "signature": "pub trait VirtualFileSystem { fn list_dir (& self , _ : & str ,) -> Pin < Box < dyn Future < Output = Result < Vec < String > , std :: io :: Error > > + '_ > > }"
+    },
+    {
+      "signature": "pub trait VirtualFileSystem { fn read_to_string (& self , _ : & str ,) -> Pin < Box < dyn Future < Output = Result < String , std :: io :: Error > > + '_ > > }"
+    },
+    {
+      "signature": "pub trait VirtualFileSystem { fn write_to_file (& self , _ : & str , _ : & [u8] ,) -> Pin < Box < dyn Future < Output = Result < () , std :: io :: Error > > + '_ > > }"
+    },
+    {
+      "signature": "pub type DefaultVfs = WasmVfs"
+    }
+  ],
+  "oxidize_traceability:src/workspace.rs": [
+    {
+      "signature": "pub fn discover_workspace_packages (_ : & Path ,) -> Result < Vec < WorkspacePackageMeta > , WorkspaceError >"
+    },
+    {
+      "signature": "pub fn find_workspace_root () -> Option < PathBuf >"
+    },
+    {
+      "signature": "pub fn find_workspace_root_from (_ : & Path) -> Option < PathBuf >"
+    },
+    {
+      "signature": "pub fn get_workspace_members () -> (bool , Vec < String >)"
+    },
+    {
+      "signature": "pub fn get_workspace_members_from_paths (_ : & Path , _ : & Path) -> (bool , Vec < String >)"
+    },
+    {
+      "signature": "pub fn parse_oxidize_metadata (_ : & str) -> Result < OxidizeMetadata , WorkspaceError >"
+    },
+    {
+      "signature": "pub fn parse_workspace_members (_ : & str) -> Result < Vec < String > , WorkspaceError >"
+    },
+    {
+      "signature": "pub use workspace_graph :: compute_gui_snapshot_code_dirs"
+    },
+    {
+      "signature": "pub use workspace_graph :: resolve_transitive_workspace_deps"
+    },
+    {
+      "signature": "pub use workspace_manifest :: FacadeRole"
+    },
+    {
+      "signature": "pub use workspace_manifest :: MaturityLevel"
+    },
+    {
+      "signature": "pub use workspace_manifest :: OxidizeMetadata"
+    },
+    {
+      "signature": "pub use workspace_manifest :: ReleaseRole"
+    },
+    {
+      "signature": "pub use workspace_manifest :: TierKind"
+    },
+    {
+      "signature": "pub use workspace_manifest :: WasmCrateSpec"
+    },
+    {
+      "signature": "pub use workspace_manifest :: WasmTestTargetKind"
+    },
+    {
+      "signature": "pub use workspace_manifest :: WorkspaceError"
+    },
+    {
+      "signature": "pub use workspace_manifest :: WorkspacePackageMeta"
+    },
+    {
+      "signature": "pub use workspace_manifest :: build_wasm_cargo_test_invocations"
+    },
+    {
+      "signature": "pub use workspace_manifest :: discover_wasm_crates"
+    },
+    {
+      "signature": "pub use workspace_manifest :: discover_workspace_packages_std"
+    },
+    {
+      "signature": "pub use workspace_manifest :: find_package_member_path_std"
+    },
+    {
+      "signature": "pub use workspace_manifest :: is_root_escalation_path"
+    },
+    {
+      "signature": "pub use workspace_manifest :: parse_oxidize_metadata_std"
+    },
+    {
+      "signature": "pub use workspace_manifest :: parse_package_name_std"
+    },
+    {
+      "signature": "pub use workspace_manifest :: parse_patched_crates_std"
+    },
+    {
+      "signature": "pub use workspace_manifest :: parse_workspace_members_std"
+    }
+  ]
+}

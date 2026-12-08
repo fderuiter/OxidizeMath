@@ -277,7 +277,7 @@ fn outline_tree_has_wasm_tests(
     summary: &FileWasmAstSummary,
     visited: &mut HashSet<PathBuf>,
     depth_remaining: usize,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
     if summary.executable_wasm_tests > 0 {
         return true;
@@ -327,7 +327,7 @@ fn is_dedicated_test_source_path(filepath: &Path) -> bool {
 
 pub fn count_file_wasm_coverage_with_cache(
     filepath: &Path,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> (usize, usize) {
     let in_test_file = is_dedicated_test_source_path(filepath);
     let Some(ast) = cache.get_or_load_fs(filepath).and_then(|e| e.ast.as_ref()) else {
@@ -352,7 +352,7 @@ pub fn count_file_wasm_coverage_with_cache(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oxidize_core::traceability::AstCache;
+    use oxidize_traceability::traceability::AstCache;
 
     #[test]
     fn test_egui_plot_wasm_paths_are_counted_and_covered() {

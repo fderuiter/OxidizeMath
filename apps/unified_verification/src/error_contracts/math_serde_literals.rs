@@ -1,5 +1,5 @@
 use crate::ast_helpers::format_file_line;
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use syn::spanned::Spanned;

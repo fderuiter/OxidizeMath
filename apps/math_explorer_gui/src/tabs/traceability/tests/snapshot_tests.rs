@@ -57,7 +57,7 @@ fn test_web_manifest_relative_urls_and_tex_fallback_links() {
 fn test_invalid_manifest_payload_errors_and_bare_report_deserializes() {
     assert!(web_snapshot::parse_manifest_json("not valid json").is_err());
 
-    let mut report = oxidize_core::traceability::TraceabilityReport {
+    let mut report = oxidize_traceability::traceability::TraceabilityReport {
         scanned_files: 42,
         ..Default::default()
     };
@@ -101,18 +101,18 @@ fn test_generated_manifest_matches_live_workspace_scan_for_all_28_papers() {
     let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let _cwd_guard = super::workspace_root_tests::CwdRestoreGuard::capture();
     let ws_root = TraceabilityTab::canonical_workspace_root().expect("workspace root");
-    let ws_norm = oxidize_core::path_utils::normalize_path(&ws_root);
+    let ws_norm = oxidize_traceability::path_utils::normalize_path(&ws_root);
     std::env::set_current_dir(&ws_norm).expect("chdir workspace root");
 
     let embedded_json = include_str!(concat!(env!("OUT_DIR"), "/traceability_manifest.json"));
-    let direct_report: oxidize_core::traceability::TraceabilityReport =
+    let direct_report: oxidize_traceability::traceability::TraceabilityReport =
         serde_json::from_str(embedded_json).expect("deserialize TraceabilityReport directly");
     let (manifest_report, embedded_cert) =
         web_snapshot::parse_manifest_json(embedded_json).expect("valid manifest JSON");
     assert_eq!(direct_report, manifest_report);
 
     let live_report = futures::executor::block_on(execute_workspace_scan(
-        oxidize_core::vfs::DefaultVfs,
+        oxidize_traceability::vfs::DefaultVfs,
         String::new(),
     ))
     .expect("live workspace scan");
@@ -203,7 +203,7 @@ fn collect_certificate_panel_text(cert: &web_snapshot::VerificationCertificate) 
 
 #[test]
 fn test_proof_panel_renders_kernel_verified_vs_unverified_and_expandable_theorems() {
-    use oxidize_core::traceability::LeanProofBinding;
+    use oxidize_traceability::traceability::LeanProofBinding;
 
     let embedded_json = include_str!(concat!(env!("OUT_DIR"), "/traceability_manifest.json"));
     let mut cert = web_snapshot::parse_manifest_json(embedded_json)

@@ -44,8 +44,9 @@ fn test_calculate_entropy() {
 fn test_check_entropy_run() {
     let _lock = crate::DIR_LOCK.lock().unwrap();
     let root = crate::manifest_cache::workspace_root_dir();
-    let pure_dir = oxidize_core::workspace::find_package_member_path_std(&root, "pure_math")
-        .expect("pure_math member path");
+    let pure_dir =
+        oxidize_traceability::workspace::find_package_member_path_std(&root, "pure_math")
+            .expect("pure_math member path");
     let full = crate::whitelist::lossy_slash_path(&root.join(&pure_dir));
     let violations = check_entropy(&[full]);
     assert!(violations.is_empty(), "Unexpected: {violations:?}");

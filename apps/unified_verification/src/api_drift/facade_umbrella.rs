@@ -5,7 +5,7 @@ use crate::api_drift::facade::{
     is_tier2_engine_file, split_api_key,
 };
 use crate::api_drift::traversal::has_cfg_test;
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};

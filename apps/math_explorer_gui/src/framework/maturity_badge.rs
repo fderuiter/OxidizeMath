@@ -7,7 +7,7 @@ use crate::accessibility::AccessibleHoverText;
 use crate::app::theme::ThemeMode;
 use crate::app::SemanticPalette;
 use eframe::egui;
-use oxidize_core::traceability::MaturityRegistry;
+use oxidize_traceability::traceability::MaturityRegistry;
 use scientific_metadata::theory::MaturityTier;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};

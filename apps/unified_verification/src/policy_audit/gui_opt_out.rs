@@ -1,4 +1,4 @@
-use oxidize_core::ast_visitor::extract_opt_out_reasons_from_attr;
+use oxidize_traceability::ast_visitor::extract_opt_out_reasons_from_attr;
 use proc_macro2::TokenTree;
 use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
@@ -215,9 +215,9 @@ pub(crate) fn audit_headless_gui_opt_out_with_inherited(
     let line = match finder.first_gui_tool_line {
         Some(line) => line,
         None if inherited_opt_out == Some("gui_tool")
-            && !oxidize_core::ast_visitor::is_dedicated_test_path(std::path::Path::new(
-                file_path,
-            )) =>
+            && !oxidize_traceability::ast_visitor::is_dedicated_test_path(
+                std::path::Path::new(file_path),
+            ) =>
         {
             1
         }

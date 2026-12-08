@@ -19,6 +19,7 @@ security_required = false
 federated_registry = { path = "../../01_pure/federated_registry" }
 scientific_metadata = { path = "../../00_foundation/scientific_metadata" }
 oxidize_core = { path = "../../01_pure/oxidize_core" }
+oxidize_traceability = { path = "../../01_pure/oxidize_traceability" }
 verified_engine = { path = "../../00_foundation/verified_engine", features = ["runtime-metrics"] }
 verified_engine_macros = { path = "../../00_foundation/verified_engine_macros" }
 workspace_manifest = { path = "../../00_foundation/workspace_manifest" }

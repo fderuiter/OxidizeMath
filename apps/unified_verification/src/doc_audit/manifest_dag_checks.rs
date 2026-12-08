@@ -2,7 +2,7 @@
 
 use super::manifest_model::PackageManifest;
 use crate::dag_gate::pure01_subrank;
-use oxidize_core::workspace::{ReleaseRole, TierKind};
+use oxidize_traceability::workspace::{ReleaseRole, TierKind};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn is_tooling_pkg(name: &str) -> bool {

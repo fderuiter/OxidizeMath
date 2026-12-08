@@ -5,9 +5,11 @@
 //! `traceability.toml`, `papers/`, or root workspace configs are staged.
 
 use crate::whitelist::VerifySuiteConfig;
-use oxidize_core::ast_visitor::{AstVisitor, is_dedicated_test_path};
-use oxidize_core::traceability::AstCache;
-use oxidize_core::workspace::{ReleaseRole, WorkspacePackageMeta, discover_workspace_packages_std};
+use oxidize_traceability::ast_visitor::{AstVisitor, is_dedicated_test_path};
+use oxidize_traceability::traceability::AstCache;
+use oxidize_traceability::workspace::{
+    ReleaseRole, WorkspacePackageMeta, discover_workspace_packages_std,
+};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;

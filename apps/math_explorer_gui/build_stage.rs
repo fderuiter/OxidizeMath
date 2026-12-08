@@ -2,8 +2,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use epaint_default_fonts::{EMOJI_ICON, HACK_REGULAR, NOTO_EMOJI_REGULAR, UBUNTU_LIGHT};
-use oxidize_core::path_utils;
-use oxidize_core::workspace::find_workspace_root_from;
+use oxidize_traceability::path_utils;
+use oxidize_traceability::workspace::find_workspace_root_from;
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;

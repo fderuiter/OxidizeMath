@@ -248,7 +248,7 @@ fn audit_member_sources(
     ctx: &MemberAuditContext<'_>,
     dep_visitor: &mut DependencyVisitor,
     visited_md: &mut HashSet<PathBuf>,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
     let mut success = true;
     let mut matched_missing_docs_keys = HashSet::new();
@@ -308,7 +308,7 @@ fn audit_single_member(
     member: &str,
     whitelist: &VerificationWhitelist,
     max_fn_lines: usize,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
     let member_dir = lint_policy::resolve_member_dir(member);
@@ -401,13 +401,13 @@ fn report_unused_dependencies(
 }
 
 pub fn run_policy_audit(members: &[&str]) -> bool {
-    let mut cache = oxidize_core::traceability::AstCache::new();
+    let mut cache = oxidize_traceability::traceability::AstCache::new();
     run_policy_audit_with_cache(members, &mut cache)
 }
 
 pub fn run_policy_audit_with_cache(
     members: &[&str],
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
     let mut manifest_cache = crate::manifest_cache::ManifestCache::new();
     run_policy_audit_with_caches(members, cache, &mut manifest_cache)
@@ -424,7 +424,7 @@ fn resolve_active_whitelist_path() -> PathBuf {
 
 pub(crate) fn run_policy_audit_with_caches(
     members: &[&str],
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
     let whitelist_path = resolve_active_whitelist_path();
@@ -433,7 +433,7 @@ pub(crate) fn run_policy_audit_with_caches(
 
 #[cfg(test)]
 pub(crate) fn run_policy_audit_with_whitelist(members: &[&str], whitelist_path: &Path) -> bool {
-    let mut cache = oxidize_core::traceability::AstCache::new();
+    let mut cache = oxidize_traceability::traceability::AstCache::new();
     let mut manifest_cache = crate::manifest_cache::ManifestCache::new();
     run_policy_audit_with_whitelist_and_caches(
         members,
@@ -446,7 +446,7 @@ pub(crate) fn run_policy_audit_with_whitelist(members: &[&str], whitelist_path: 
 pub(crate) fn run_policy_audit_with_whitelist_and_caches(
     members: &[&str],
     whitelist_path: &Path,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
     let whitelist = match crate::whitelist::load_whitelist_strict(None, &[whitelist_path]) {

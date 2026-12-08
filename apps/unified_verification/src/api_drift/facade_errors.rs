@@ -3,7 +3,7 @@ use super::{
     FacadeContext, ParsedSignatureMap, is_any_facade_pkg_file, is_facade_reachable_file,
     is_tier2_engine_file, parse_exported_idents_in_file, split_api_key,
 };
-use oxidize_core::traceability::AstCache;
+use oxidize_traceability::traceability::AstCache;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 

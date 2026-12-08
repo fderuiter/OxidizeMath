@@ -239,8 +239,8 @@ fn collect_gui_and_plot_sources() -> (std::path::PathBuf, Vec<std::path::PathBuf
     let manifest_dir_raw =
         std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set");
     let manifest_dir = std::path::Path::new(&manifest_dir_raw);
-    let workspace_root =
-        oxidize_core::workspace::find_workspace_root_from(manifest_dir).expect("workspace root");
+    let workspace_root = oxidize_traceability::workspace::find_workspace_root_from(manifest_dir)
+        .expect("workspace root");
     let mut files = Vec::new();
     collect_rs_files(&manifest_dir.join("src"), &mut files);
     collect_rs_files(

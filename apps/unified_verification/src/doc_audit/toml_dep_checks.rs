@@ -1,7 +1,7 @@
 //! Static validation of consumer `[dependencies]` TOML blocks referencing `oxidizemath` or `math_explorer`.
 
 use super::manifest_model::WorkspaceManifestModel;
-use oxidize_core::workspace::FacadeRole;
+use oxidize_traceability::workspace::FacadeRole;
 use std::path::Path;
 
 fn expected_domain_for_guide(

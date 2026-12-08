@@ -195,7 +195,7 @@ pub(crate) fn evaluate_opt_out_caps(
             ));
             continue;
         }
-        if oxidize_core::ast_visitor::is_dedicated_test_path(Path::new(&norm_file)) {
+        if oxidize_traceability::ast_visitor::is_dedicated_test_path(Path::new(&norm_file)) {
             continue;
         }
         if !cfg.opt_out_reasons.contains_key(reason) {
@@ -210,7 +210,7 @@ pub(crate) fn evaluate_opt_out_caps(
             .trim_start_matches("./")
             .to_string();
         if *prod_fn_count == 0
-            || oxidize_core::ast_visitor::is_dedicated_test_path(Path::new(&norm_file))
+            || oxidize_traceability::ast_visitor::is_dedicated_test_path(Path::new(&norm_file))
         {
             continue;
         }

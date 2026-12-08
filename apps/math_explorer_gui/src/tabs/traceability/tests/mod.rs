@@ -58,7 +58,7 @@ fn test_traceability_successful_scan_transitions_to_ready() {
         ..TraceabilityTab::default()
     };
 
-    let mut report = oxidize_core::traceability::TraceabilityReport::default();
+    let mut report = oxidize_traceability::traceability::TraceabilityReport::default();
     report.orphaned_papers.push("paper_alpha".to_string());
     tx.send(Ok(report)).unwrap();
 
@@ -315,7 +315,7 @@ fn test_traceability_load_state_rejects_outside_workspace_and_traversal() {
 
     let mut tab = TraceabilityTab::default();
 
-    let canary_path = oxidize_core::path_utils::normalize_path(&canary_dir);
+    let canary_path = oxidize_traceability::path_utils::normalize_path(&canary_dir);
     let payload = format!("{{\"repo_path\":\"{}\"}}", canary_path);
     tab.load_state(&payload);
     assert_eq!(

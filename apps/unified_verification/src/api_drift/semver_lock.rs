@@ -1,7 +1,7 @@
 //! Tier-aware API drift policies and SemVer signature locks for `Certified` modules.
 
 use super::ApiItem;
-use oxidize_core::traceability::{MaturityRegistry, MaturityTier};
+use oxidize_traceability::traceability::{MaturityRegistry, MaturityTier};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;

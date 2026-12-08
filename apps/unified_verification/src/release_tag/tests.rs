@@ -113,8 +113,9 @@ fn test_resolve_effective_tag_handles_branches_prs_tags_and_require_tag() {
 #[test]
 fn test_transient_wix_packager_override_preserves_workspace_version() {
     let root = repo_root_dir();
-    let gui_rel = oxidize_core::workspace::find_package_member_path_std(&root, "math_explorer_gui")
-        .expect("math_explorer_gui member path");
+    let gui_rel =
+        oxidize_traceability::workspace::find_package_member_path_std(&root, "math_explorer_gui")
+            .expect("math_explorer_gui member path");
     let gui_toml = fs::read_to_string(root.join(&gui_rel).join("Cargo.toml"))
         .expect("math_explorer_gui Cargo.toml must be readable");
     let overridden =
@@ -245,8 +246,9 @@ fn setup_mock_package_repo() -> (TempTestDir, String, String) {
     use std::process::Command;
 
     let root = repo_root_dir();
-    let gui_rel = oxidize_core::workspace::find_package_member_path_std(&root, "math_explorer_gui")
-        .expect("math_explorer_gui member path");
+    let gui_rel =
+        oxidize_traceability::workspace::find_package_member_path_std(&root, "math_explorer_gui")
+            .expect("math_explorer_gui member path");
     let gui_manifest = format!("{gui_rel}/Cargo.toml");
     let original_gui = fs::read_to_string(root.join(&gui_manifest)).unwrap();
     let temp = TempTestDir::new("ci_package_wix_exec");

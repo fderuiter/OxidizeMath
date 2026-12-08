@@ -32,7 +32,7 @@ fn scan_untouched_file_for_deps(
     required_deps: &HashSet<String>,
     dep_visitor: &mut DependencyVisitor,
     visited_md: &mut HashSet<PathBuf>,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) {
     if required_deps.is_subset(&dep_visitor.used_deps) {
         return;
@@ -60,7 +60,7 @@ fn audit_staged_file_full(
     dep_visitor: &mut DependencyVisitor,
     visited_md: &mut HashSet<PathBuf>,
     matched_missing_docs_keys: &mut HashSet<String>,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
     let inherited = gui_opt_out::is_math_explorer_gui_src_file(file_path, ctx.package_name)
         .then(|| {
@@ -123,7 +123,7 @@ fn audit_member_sources_scoped(
     required_deps: &HashSet<String>,
     dep_visitor: &mut DependencyVisitor,
     visited_md: &mut HashSet<PathBuf>,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> bool {
     let mut success = true;
     let mut matched_missing_docs_keys = HashSet::new();
@@ -181,7 +181,7 @@ fn audit_single_member_scoped(
     staged_rs_set: &HashSet<String>,
     whitelist: &VerificationWhitelist,
     max_fn_lines: usize,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
     let member_dir = lint_policy::resolve_member_dir(member);
@@ -253,7 +253,7 @@ fn audit_single_member_scoped(
 pub(crate) fn run_staged_policy_audit_with_caches(
     members: &[&str],
     existing_staged: &[String],
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
     manifest_cache: &mut crate::manifest_cache::ManifestCache,
 ) -> bool {
     let resolved = if lint_policy::cwd_is_member_crate_dir() {

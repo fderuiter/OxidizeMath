@@ -5,7 +5,7 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let auto_fix = args.iter().any(|arg| arg == "--auto-fix");
 
-    match oxidize_core::traceability::run_workspace_traceability(auto_fix) {
+    match oxidize_traceability::traceability::run_workspace_traceability(auto_fix) {
         Ok(true) => {}
         Ok(false) => std::process::exit(1),
         Err(err) => {

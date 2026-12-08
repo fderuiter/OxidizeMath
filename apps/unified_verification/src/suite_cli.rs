@@ -83,7 +83,7 @@ pub(crate) fn parse_verify_suite_args(args: &[String]) -> Result<VerifySuiteOpti
 pub(crate) fn run_security_checks_with_hooks(
     member_refs: &[&str],
     auto_fix: bool,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
     manifest_cache: &mut manifest_cache::ManifestCache,
     check_osv: fn() -> bool,
     check_deps_ast: fn() -> bool,
@@ -122,7 +122,7 @@ pub(crate) fn run_security_checks_with_hooks(
 fn run_security_checks(
     member_refs: &[&str],
     auto_fix: bool,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
     manifest_cache: &mut manifest_cache::ManifestCache,
 ) -> Vec<String> {
     let (passed_security, entropy_debt) = run_security_checks_with_hooks(
@@ -144,7 +144,7 @@ pub(crate) fn evaluate_coverage_and_report_with<F>(
     members: &[String],
     entropy_debt: &[String],
     opts: &VerifySuiteOptions,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
     collect_cov: F,
 ) -> Result<bool, String>
 where
@@ -195,7 +195,7 @@ fn run_default_verify_suite_static_gates(
     members: &[String],
     auto_fix: bool,
     update_trust: bool,
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
 ) -> Vec<String> {
     let member_refs: Vec<&str> = members.iter().map(String::as_str).collect();
     let mut manifests = manifest_cache::ManifestCache::new();
@@ -217,12 +217,12 @@ fn run_default_verify_suite_static_gates(
 pub(crate) fn run_verify_suite_with<S, C>(
     opts: VerifySuiteOptions,
     members: &[String],
-    cache: &mut oxidize_core::traceability::AstCache,
+    cache: &mut oxidize_traceability::traceability::AstCache,
     run_static_gates: S,
     collect_cov: C,
 ) -> Result<bool, String>
 where
-    S: FnOnce(&[String], bool, &mut oxidize_core::traceability::AstCache) -> Vec<String>,
+    S: FnOnce(&[String], bool, &mut oxidize_traceability::traceability::AstCache) -> Vec<String>,
     C: FnOnce(report::ReportMode) -> Result<serde_json::Value, String>,
 {
     let entropy_debt = if opts.coverage_only {
@@ -245,7 +245,7 @@ pub(crate) fn verify_suite(args: &[String]) {
 
     let _root_guard = manifest_cache::WorkspaceRootGuard::enter();
     let (_, members) = manifest_cache::discover_workspace();
-    let mut cache = oxidize_core::traceability::AstCache::new();
+    let mut cache = oxidize_traceability::traceability::AstCache::new();
     let update_trust = opts.update_trust;
     let passed = match run_verify_suite_with(
         opts,
