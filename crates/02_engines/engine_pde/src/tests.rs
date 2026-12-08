@@ -354,3 +354,53 @@ fn stencil_and_noise_parameter_guards_reject_invalid_before_dt_zero() {
         })
     );
 }
+
+#[test]
+fn fused_stepper_try_companions_available_in_no_std() {
+    let stepper = FusedStencilStepper::try_new_3d(StepSize(0.5), StepSize(0.5), StepSize(0.5))
+        .expect("positive spacings");
+    let src = [1.0_f64; 8];
+    let mut dst = [0.0_f64; 8];
+    assert_eq!(
+        stepper.try_step_1d_coupled_neumann(8, [&src], [&mut dst], 0.01, 1.0, |_, p, c, n, ops| {
+            [ops.central_diff_2nd(p[0], c[0], n[0])]
+        }),
+        Ok(())
+    );
+    assert_eq!(
+        stepper.try_step_2d_coupled_neumann(
+            (4, 2),
+            [&src],
+            [&mut dst],
+            0.01,
+            1.0,
+            |_, c, l, r, u, d, ops| [ops.central_diff_2nd_2d(c[0], l[0], r[0], u[0], d[0])],
+        ),
+        Ok(())
+    );
+    assert_eq!(
+        stepper.try_step_3d_coupled_neumann(
+            (2, 2, 2),
+            [&src],
+            [&mut dst],
+            0.01,
+            1.0,
+            |_, c, nb, ops| {
+                [ops.central_diff_2nd_3d(
+                    c[0],
+                    [nb.xm[0], nb.xp[0], nb.ym[0], nb.yp[0], nb.zm[0], nb.zp[0]],
+                )]
+            },
+        ),
+        Ok(())
+    );
+    let mut small = [0.0_f64; 4];
+    assert_eq!(
+        stepper.try_step_1d_coupled_neumann(8, [&src], [&mut small], 0.01, 1.0, |_, _, c, _, _| c),
+        Err(PdeError::BufferTooSmall {
+            buffer: "dst",
+            required: 8,
+            actual: 4,
+        })
+    );
+}
