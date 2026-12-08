@@ -17,6 +17,33 @@ canvas {
     height: 100%;
 }
 
+#the_canvas_id:focus-visible:not([data-internal-focus="true"]) {
+    outline: var(--shell-canvas-focus-outline, 2px solid #f59e0b) !important;
+    outline-offset: -2px !important;
+}
+
+#the_canvas_id[data-internal-focus="true"]:focus-visible {
+    outline: none !important;
+}
+
+.accesskit-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 10;
+}
+
+.accesskit-node {
+    position: fixed;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+    background: transparent;
+}
+
 .sr-only {
     position: absolute;
     width: 1px;

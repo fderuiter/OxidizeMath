@@ -1,3 +1,7 @@
+/// AccessKit-to-DOM overlay projection and action-request bridge.
+pub mod dom_overlay;
+#[cfg(target_arch = "wasm32")]
+pub(crate) mod dom_overlay_wasm;
 /// WCAG 2.2 SC 1.4.13 & SC 4.1.3 widget tooltip traits and state helpers.
 pub mod tooltip;
 
@@ -11,13 +15,22 @@ pub use self::tooltip::{
     ACTION_ANNOUNCED_KEY, TOOLTIP_ANNOUNCED_KEY, TOOLTIP_DISMISSED_KEY, TOOLTIP_HOVER_MARGIN,
 };
 
-/// State container modeling WAI-ARIA twin-slot ping-pong live-region alternation.
+/// State container modeling WAI-ARIA twin-slot ping-pong live-region alternation
+/// with separate polite and assertive channels.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TwinSlotLiveRegion {
-    /// Active slot index (`0` or `1`).
+    /// Active slot index (`0` or `1`) of the most recent announcement.
     pub active_slot: usize,
-    /// Text contents of slot `0` and slot `1`.
+    /// Text contents of slot `0` and slot `1` for the most recent announcement.
     pub slots: [String; 2],
+    /// Active polite slot index (`0` or `1`).
+    pub polite_active_slot: usize,
+    /// Text contents of polite slot `0` and polite slot `1`.
+    pub polite_slots: [String; 2],
+    /// Active assertive slot index (`0` or `1`).
+    pub assertive_active_slot: usize,
+    /// Text contents of assertive slot `0` and assertive slot `1`.
+    pub assertive_slots: [String; 2],
 }
 
 impl TwinSlotLiveRegion {
@@ -29,10 +42,28 @@ impl TwinSlotLiveRegion {
 
     /// Alternates to the sibling slot, clears the previous slot, and populates the new active slot.
     pub fn dispatch(&mut self, message: &str) -> usize {
+        self.dispatch_with_priority(message, false)
+    }
+
+    /// Dispatches `message` to either the polite or assertive twin-slot channel while updating
+    /// the unified `active_slot`/`slots` view for callers inspecting the latest announcement.
+    pub fn dispatch_with_priority(&mut self, message: &str, is_assertive: bool) -> usize {
         let next_slot = 1 - self.active_slot;
         self.slots[self.active_slot].clear();
         self.slots[next_slot] = message.to_string();
         self.active_slot = next_slot;
+
+        if is_assertive {
+            let next_a = 1 - self.assertive_active_slot;
+            self.assertive_slots[self.assertive_active_slot].clear();
+            self.assertive_slots[next_a] = message.to_string();
+            self.assertive_active_slot = next_a;
+        } else {
+            let next_p = 1 - self.polite_active_slot;
+            self.polite_slots[self.polite_active_slot].clear();
+            self.polite_slots[next_p] = message.to_string();
+            self.polite_active_slot = next_p;
+        }
         next_slot
     }
 }
@@ -172,6 +203,38 @@ pub fn sync_context_live_messages(ctx: &eframe::egui::Context, clear_keys: bool)
             }
         }
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if !clear_keys {
+        mount_native_accesskit_live_nodes(ctx);
+    }
+}
+
+/// Mounts persistent `Role::Status` (`Live::Polite`) and `Role::Alert` (`Live::Assertive`)
+/// atomic live nodes in the native `AccessKit` tree backed by [`TwinSlotLiveRegion`].
+#[cfg(not(target_arch = "wasm32"))]
+pub fn mount_native_accesskit_live_nodes(ctx: &eframe::egui::Context) {
+    let (polite_slots, assertive_slots) =
+        with_live_region(|r| (r.polite_slots.clone(), r.assertive_slots.clone()));
+    for (idx, text) in polite_slots.iter().enumerate() {
+        let id = eframe::egui::Id::new(("oxidize_accesskit_live_polite", idx));
+        ctx.accesskit_node_builder(id, |builder| {
+            builder.set_role(eframe::egui::accesskit::Role::Status);
+            builder.set_live(eframe::egui::accesskit::Live::Polite);
+            builder.set_live_atomic();
+            builder.set_label(text.as_str());
+            builder.set_value(text.as_str());
+        });
+    }
+    for (idx, text) in assertive_slots.iter().enumerate() {
+        let id = eframe::egui::Id::new(("oxidize_accesskit_live_assertive", idx));
+        ctx.accesskit_node_builder(id, |builder| {
+            builder.set_role(eframe::egui::accesskit::Role::Alert);
+            builder.set_live(eframe::egui::accesskit::Live::Assertive);
+            builder.set_live_atomic();
+            builder.set_label(text.as_str());
+            builder.set_value(text.as_str());
+        });
+    }
 }
 
 thread_local! {
@@ -199,16 +262,16 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
             .push((message.to_string(), priority.to_string()));
     });
 
+    let is_assertive =
+        priority.eq_ignore_ascii_case("assertive") || priority.eq_ignore_ascii_case("alert");
     LIVE_REGION.with(|region| {
         let mut r = region.borrow_mut();
-        let active = r.dispatch(message);
+        let active = r.dispatch_with_priority(message, is_assertive);
         let _ = &r.slots[active];
     });
 
     if let Some(window) = web_sys::window() {
         if let Some(document) = window.document() {
-            let is_assertive = priority.eq_ignore_ascii_case("assertive")
-                || priority.eq_ignore_ascii_case("alert");
             let container_id = if is_assertive {
                 crate::web_shell_contract::DOM_ID_ARIA_LIVE_ASSERTIVE
             } else {
@@ -250,9 +313,11 @@ pub fn announce_status(message: &str) {
 /// Dispatches a `"polite"` or `"assertive"` status message to the thread-local [`TwinSlotLiveRegion`].
 #[cfg(not(target_arch = "wasm32"))]
 pub fn announce_status_with_priority(message: &str, priority: &str) {
+    let is_assertive =
+        priority.eq_ignore_ascii_case("assertive") || priority.eq_ignore_ascii_case("alert");
     LIVE_REGION.with(|region| {
         let mut r = region.borrow_mut();
-        let active = r.dispatch(message);
+        let active = r.dispatch_with_priority(message, is_assertive);
         let _ = &r.slots[active];
     });
     #[cfg(test)]
@@ -260,8 +325,6 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
         a.borrow_mut()
             .push((message.to_string(), priority.to_string()));
     });
-    #[cfg(not(test))]
-    let _ = priority;
 }
 
 /// Returns all recorded `(message, priority)` status announcements for the current test thread.

@@ -262,6 +262,7 @@ fn show_fallback_error_screen(
         let _ = canvas.set_attribute("aria-hidden", "true");
         let _ = canvas.set_attribute("style", "display: none;");
     }
+    crate::accessibility::dom_overlay_wasm::set_overlay_inert(doc, true);
     select_error_category_dom(doc, category, title, message);
     if let Some(error_container) = doc.get_element_by_id(web_shell_contract::DOM_ID_ERROR_CONTAINER)
     {
@@ -367,11 +368,13 @@ pub(crate) fn finish_wasm_startup(
             }
 
             crate::webgl_recovery::install_webgl_recovery(canvas, doc, window, runner);
+            crate::accessibility::dom_overlay_wasm::set_overlay_inert(doc, false);
 
             if let Some(canvas_el) = doc
                 .get_element_by_id(web_shell_contract::DOM_ID_CANVAS)
                 .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
             {
+                let _ = canvas_el.style().remove_property("outline");
                 let _ = canvas_el.focus();
             }
         }

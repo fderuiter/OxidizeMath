@@ -172,6 +172,13 @@
         outline: 2px solid Highlight;
         border-color: Highlight;
     }
+
+    html #the_canvas_id:focus-visible:not([data-internal-focus="true"]),
+    html:not([data-theme]) #the_canvas_id:focus-visible:not([data-internal-focus="true"]),
+    html[data-theme] #the_canvas_id:focus-visible:not([data-internal-focus="true"]) {
+        outline: 2px solid Highlight !important;
+        outline-offset: -2px !important;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
