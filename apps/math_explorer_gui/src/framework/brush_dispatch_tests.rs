@@ -232,9 +232,12 @@ fn test_lbm_fast_drag_radii_forces_signed_vorticity_and_fairing_url() {
     for _ in 0..40 {
         lbm.step(&params);
     }
-    let max_pos = lbm.vorticity_buf.iter().copied().fold(0.0, f64::max);
-    let min_neg = lbm.vorticity_buf.iter().copied().fold(0.0, f64::min);
-    assert!(max_pos > 1e-3 && min_neg < -1e-3);
+    let mut vort = vec![0.0; LBM_WIDTH * LBM_HEIGHT];
+    math_explorer::physics::fluid_dynamics::lattice_boltzmann::compute_vorticity_into(
+        &lbm.solver,
+        &mut vort,
+    );
+    assert!(vort.iter().any(|&v| v > 1e-3) && vort.iter().any(|&v| v < -1e-3));
 
     lbm.high_contrast = true;
     params.insert("field_view".to_string(), 0.0);

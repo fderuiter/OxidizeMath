@@ -1,6 +1,15 @@
+#[path = "algorithms_d2q9.rs"]
+mod step_d2q9;
+#[path = "algorithms_generic.rs"]
+mod step_generic;
+
 use super::model::*;
 use super::state::LatticeState;
+use pure_math::pure_math::analysis::evolution::{EvolutionEngine, EvolutionError};
+use rand::RngCore;
+use std::any::TypeId;
 use std::marker::PhantomData;
+
 impl LatticeBoltzmannD2Q9<BgkCollision> {
     /// Creates a new solver with the given dimensions and relaxation time.
     ///
@@ -64,8 +73,8 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
         self.state.ux.fill(0.0);
         self.state.uy.fill(0.0);
         let eq = L::equilibrium(1.0, 0.0, 0.0);
-        self.state.f.fill(eq);
-        self.state.f_new.fill(eq);
+        self.state.fill_f(eq);
+        self.state.is_finite = true;
         self.state.last_drag_force = 0.0;
         self.state.last_lift_force = 0.0;
         self.state.has_stepped_forces = false;
@@ -74,14 +83,19 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
     /// Sets a rectangular region of velocity (e.g., inlet).
     #[verified_engine::verified]
     pub fn set_inlet(&mut self, x: usize, y: usize, w: usize, h: usize, u_x: f64, u_y: f64) {
-        for j in y..(y + h).min(self.state.height) {
-            for i in x..(x + w).min(self.state.width) {
-                if !self.state.obstacles[(j, i)] {
-                    self.state.ux[(j, i)] = u_x;
-                    self.state.uy[(j, i)] = u_y;
-                    // Reset distributions to equilibrium for the new velocity
-                    // keeping density roughly constant (1.0)
-                    self.state.f[(j, i)] = L::equilibrium(1.0, u_x, u_y);
+        let eq = L::equilibrium(1.0, u_x, u_y);
+        if !u_x.is_finite() || !u_y.is_finite() {
+            self.state.is_finite = false;
+        }
+        let y_end = (y + h).min(self.state.height);
+        let x_end = (x + w).min(self.state.width);
+        for j in y..y_end {
+            for i in x..x_end {
+                let idx = self.state.cell_index(i, j);
+                if !self.state.obstacles[idx] {
+                    self.state.ux[idx] = u_x;
+                    self.state.uy[idx] = u_y;
+                    self.state.set_f(idx, eq);
                 }
             }
         }
@@ -90,17 +104,10 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
     /// Sets an obstacle at (x, y).
     #[verified_engine::verified]
     pub fn set_obstacle(&mut self, x: usize, y: usize, is_obstacle: bool) {
-        if x < self.state.width && y < self.state.height {
-            self.state.obstacles[(y, x)] = is_obstacle;
-            // Reset velocity inside obstacle
-            if is_obstacle {
-                self.state.ux[(y, x)] = 0.0;
-                self.state.uy[(y, x)] = 0.0;
-            }
-        }
+        self.state.set_obstacle_at(x, y, is_obstacle);
     }
 
-    /// Performs one simulation step (Stream -> Collision -> Buffer Swap).
+    /// Performs one simulation step (Fused Pull-Stream & Collision -> Buffer Swap).
     #[verified_engine::verified]
     pub fn step(&mut self) {
         self.step_unswapped();
@@ -109,194 +116,45 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
 
     #[verified_engine::verified]
     fn step_unswapped(&mut self) {
-        self.stream();
-        self.boundary_conditions(); // Apply macroscopic BCs if any
-        self.macroscopic_and_collision();
-    }
-
-    /// Fused Macroscopic + Collision step.
-    ///
-    /// # Performance
-    /// This optimization fuses the macroscopic moment calculation and the collision step
-    /// into a single loop. This reduces memory bandwidth pressure by:
-    /// 1. Reading `f` only once (instead of twice).
-    /// 2. Keeping `rho`, `ux`, `uy` in CPU registers for the collision step, avoiding
-    ///    store-then-load latency for these variables.
-    #[verified_engine::verified]
-    fn macroscopic_and_collision(&mut self) {
-        let cx = L::directions_x();
-        let cy = L::directions_y();
-
-        let collision_model = &self.collision_model;
-
-        // Use zipping for iteration to enable better vectorization and eliminate bounds checks
-        self.state
-            .f_new
-            .iter_mut()
-            .zip(self.state.rho.iter_mut())
-            .zip(self.state.ux.iter_mut())
-            .zip(self.state.uy.iter_mut())
-            .zip(self.state.obstacles.iter())
-            .for_each(|((((f_cell, rho), ux), uy), is_obs)| {
-                if *is_obs {
-                    *ux = 0.0;
-                    *uy = 0.0;
-                    return;
-                }
-
-                let mut local_rho = 0.0;
-                let mut local_jx = 0.0;
-                let mut local_jy = 0.0;
-
-                for k in 0..Q {
-                    let val = f_cell[k];
-                    local_rho += val;
-                    local_jx += val * cx[k] as f64;
-                    local_jy += val * cy[k] as f64;
-                }
-
-                *rho = local_rho;
-
-                let (local_ux, local_uy) = if local_rho > 0.0 {
-                    (local_jx / local_rho, local_jy / local_rho)
-                } else {
-                    (0.0, 0.0)
-                };
-
-                *ux = local_ux;
-                *uy = local_uy;
-
-                collision_model.apply(f_cell, local_rho, local_ux, local_uy);
-            });
-    }
-
-    /// Streaming step: Move particles to neighboring cells.
-    #[allow(clippy::too_many_lines, clippy::cognitive_complexity)]
-    #[verified_engine::verified]
-    fn stream(&mut self) {
-        let width = self.state.width;
-        let height = self.state.height;
-        let required_len = width * height;
-
-        // Security Check: Ensure invariants hold before entering unsafe blocks.
-        assert_eq!(
-            self.state.f.len(),
-            required_len,
-            "LatticeState invariant violated: f.len() != width * height"
-        );
-        assert_eq!(
-            self.state.f_new.len(),
-            required_len,
-            "LatticeState invariant violated: f_new.len() != width * height"
-        );
+        let required_len = self.state.width * self.state.height;
         assert_eq!(
             self.state.obstacles.len(),
             required_len,
             "LatticeState invariant violated: obstacles.len() != width * height"
         );
-
-        let cx = L::directions_x();
-        let cy = L::directions_y();
-        let opp = L::opposite_indices();
-        let mut f_drag = 0.0;
-        let mut f_lift = 0.0;
-
-        // 1. Interior (Hot Path) - Loop Splitting & optimizations
-        if width > 2 && height > 2 {
-            for y in 1..height - 1 {
-                for x in 1..width - 1 {
-                    let is_obstacle = self.state.obstacles[(y, x)];
-                    if is_obstacle {
-                        continue;
-                    }
-
-                    for k in 0..Q {
-                        let prev_y = (y as isize - cy[k] as isize) as usize;
-                        let prev_x = (x as isize - cx[k] as isize) as usize;
-
-                        let source_is_obstacle = self.state.obstacles[(prev_y, prev_x)];
-
-                        if source_is_obstacle {
-                            // Bounce-back and momentum-exchange force onto solid obstacle
-                            let out_k = opp[k];
-                            let bounce_val = self.state.f[(y, x)][out_k];
-                            self.state.f_new[(y, x)][k] = bounce_val;
-                            f_drag += 2.0 * bounce_val * (cx[out_k] as f64);
-                            f_lift += 2.0 * bounce_val * (cy[out_k] as f64);
-                        } else {
-                            // Stream
-                            let stream_val = self.state.f[(prev_y, prev_x)][k];
-                            self.state.f_new[(y, x)][k] = stream_val;
-                        }
-                    }
-                }
-            }
+        if required_len == 0 {
+            return;
+        }
+        for plane in &self.state.f {
+            assert_eq!(
+                plane.len(),
+                required_len,
+                "LatticeState invariant violated: f plane len != width * height"
+            );
+        }
+        for plane in &self.state.f_new {
+            assert_eq!(
+                plane.len(),
+                required_len,
+                "LatticeState invariant violated: f_new plane len != width * height"
+            );
         }
 
-        // 2. Boundary Handling (Slow Path)
-        // Process top/bottom rows and left/right columns
-        let process_boundary_cell = |x: usize, y: usize, state: &mut LatticeState<Q>| {
-            if state.obstacles[(y, x)] {
-                return;
-            }
-
-            for k in 0..Q {
-                let prev_x = x as i32 - cx[k];
-                let prev_y = y as i32 - cy[k];
-
-                if prev_x >= 0 && prev_x < width as i32 && prev_y >= 0 && prev_y < height as i32 {
-                    if state.obstacles[(prev_y as usize, prev_x as usize)] {
-                        state.f_new[(y, x)][k] = state.f[(y, x)][opp[k]];
-                    } else {
-                        state.f_new[(y, x)][k] = state.f[(prev_y as usize, prev_x as usize)][k];
-                    }
-                } else {
-                    // Boundary Logic (Periodic X, Bounce Y)
-                    let mut src_x = prev_x;
-                    let src_y = prev_y;
-
-                    // Periodic X
-                    if src_x < 0 {
-                        src_x += width as i32;
-                    } else if src_x >= width as i32 {
-                        src_x -= width as i32;
-                    }
-
-                    if src_y < 0 || src_y >= height as i32 {
-                        // Wall Bounce
-                        state.f_new[(y, x)][k] = state.f[(y, x)][opp[k]];
-                    } else {
-                        if state.obstacles[(src_y as usize, src_x as usize)] {
-                            state.f_new[(y, x)][k] = state.f[(y, x)][opp[k]];
-                        } else {
-                            state.f_new[(y, x)][k] = state.f[(src_y as usize, src_x as usize)][k];
-                        }
-                    }
-                }
-            }
+        let (f_drag, f_lift, all_finite) = if Q == 9 && TypeId::of::<L>() == TypeId::of::<D2Q9>() {
+            step_d2q9::step_d2q9_fused(&mut self.state, &self.collision_model)
+        } else {
+            step_generic::step_generic_fused(&mut self.state, &self.collision_model)
         };
 
-        // Top & Bottom
-        for y in [0, height - 1] {
-            for x in 0..width {
-                process_boundary_cell(x, y, &mut self.state);
-            }
+        self.state.is_finite = all_finite;
+        if all_finite {
+            self.state.last_drag_force = f_drag;
+            self.state.last_lift_force = f_lift;
+        } else {
+            self.state.last_drag_force = f64::NAN;
+            self.state.last_lift_force = f64::NAN;
         }
-        // Left & Right (excluding corners)
-        for y in 1..height - 1 {
-            for x in [0, width - 1] {
-                process_boundary_cell(x, y, &mut self.state);
-            }
-        }
-        self.state.last_drag_force = f_drag;
-        self.state.last_lift_force = f_lift;
         self.state.has_stepped_forces = true;
-    }
-
-    /// Enforce specific boundary conditions (like driving velocity).
-    #[verified_engine::verified]
-    fn boundary_conditions(&mut self) {
-        // ... (Existing code is commented out, preserving it as is)
     }
 
     // --- Accessors ---
@@ -337,7 +195,7 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
     /// Panics if `x >= width` or `y >= height` due to out-of-bounds flat array indexing.
     #[verified_engine::verified]
     pub fn get_density(&self, x: usize, y: usize) -> f64 {
-        self.state.rho[(y, x)]
+        self.state.rho[self.state.cell_index(x, y)]
     }
 
     /// Retrieves the macroscopic fluid velocity $(u_x, u_y)$ at the specified coordinates.
@@ -370,7 +228,8 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
     /// ```
     #[verified_engine::verified]
     pub fn get_velocity(&self, x: usize, y: usize) -> (f64, f64) {
-        (self.state.ux[(y, x)], self.state.uy[(y, x)])
+        let idx = self.state.cell_index(x, y);
+        (self.state.ux[idx], self.state.uy[idx])
     }
 
     /// Calculates the magnitude of the macroscopic fluid velocity at the specified coordinates.
@@ -391,7 +250,8 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
     /// Panics if `x >= width` or `y >= height` due to out-of-bounds flat array indexing.
     #[verified_engine::verified]
     pub fn get_velocity_magnitude(&self, x: usize, y: usize) -> f64 {
-        (self.state.ux[(y, x)].powi(2) + self.state.uy[(y, x)].powi(2)).sqrt()
+        let idx = self.state.cell_index(x, y);
+        (self.state.ux[idx].powi(2) + self.state.uy[idx].powi(2)).sqrt()
     }
 
     /// Checks if a given cell is marked as an obstacle.
@@ -413,7 +273,7 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
     /// Panics if `x >= width` or `y >= height` due to out-of-bounds flat array indexing.
     #[verified_engine::verified]
     pub fn is_obstacle(&self, x: usize, y: usize) -> bool {
-        self.state.obstacles[(y, x)]
+        self.state.obstacles[self.state.cell_index(x, y)]
     }
 
     /// Clears all obstacles from the lattice.
@@ -433,12 +293,9 @@ impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> LatticeBoltzmann<
     /// ```
     #[verified_engine::verified]
     pub fn clear_obstacles(&mut self) {
-        self.state.obstacles.fill(false);
+        self.state.clear_obstacles_flags();
     }
 }
-
-use pure_math::pure_math::analysis::evolution::{EvolutionEngine, EvolutionError};
-use rand::RngCore;
 
 impl<const Q: usize, L: Lattice2D<Q>, C: CollisionModel<Q, L>> EvolutionEngine<LatticeState<Q>, ()>
     for LatticeBoltzmann<Q, L, C>

@@ -3,9 +3,9 @@
 use super::super::model::{CollisionModel, D2Q9, Lattice2D, LatticeBoltzmannD2Q9};
 use crate::error::FluidError;
 use math_commons::error::MathError;
-use math_commons::math_kernel::types::{Dimension, flatten_2d_index};
+use math_commons::math_kernel::types::Dimension;
 
-/// Fallibly projects column-major [`LatticeBoltzmannD2Q9`] velocities `(ux, uy)` into
+/// Fallibly projects [`LatticeBoltzmannD2Q9`] velocities `(ux, uy)` into
 /// pre-allocated row-major slices (`flatten_2d_index(x, y, width)`) with zero heap allocations.
 ///
 /// Solid obstacle cells write `(0.0, 0.0)` and non-finite entries are sanitized to `0.0`.
@@ -28,17 +28,58 @@ pub fn try_project_velocity_row_major_into<C: CollisionModel<9, D2Q9>>(
             }));
         }
     }
-    for y in 0..height {
-        for x in 0..width {
-            let idx = flatten_2d_index(x, y, width);
-            if solver.state.obstacles[(y, x)] {
-                out_ux[idx] = 0.0;
-                out_uy[idx] = 0.0;
+    if total == 0 {
+        return Ok(());
+    }
+    if solver.state.is_finite {
+        for (y, (((dst_x, dst_y), src_x), (src_y, obs_row))) in out_ux
+            .chunks_exact_mut(width)
+            .zip(out_uy.chunks_exact_mut(width))
+            .zip(solver.state.ux.chunks_exact(width))
+            .zip(
+                solver
+                    .state
+                    .uy
+                    .chunks_exact(width)
+                    .zip(solver.state.obstacles.chunks_exact(width)),
+            )
+            .enumerate()
+        {
+            if !solver.state.row_has_obstacle[y] {
+                dst_x.copy_from_slice(src_x);
+                dst_y.copy_from_slice(src_y);
             } else {
-                let vx = solver.state.ux[(y, x)];
-                let vy = solver.state.uy[(y, x)];
-                out_ux[idx] = if vx.is_finite() { vx } else { 0.0 };
-                out_uy[idx] = if vy.is_finite() { vy } else { 0.0 };
+                for ((((ox, oy), &vx), &vy), &is_obs) in dst_x
+                    .iter_mut()
+                    .zip(dst_y.iter_mut())
+                    .zip(src_x)
+                    .zip(src_y)
+                    .zip(obs_row)
+                {
+                    if is_obs {
+                        *ox = 0.0;
+                        *oy = 0.0;
+                    } else {
+                        *ox = vx;
+                        *oy = vy;
+                    }
+                }
+            }
+        }
+    } else {
+        for ((((ox, oy), &vx), &vy), &is_obs) in out_ux
+            .iter_mut()
+            .zip(out_uy.iter_mut())
+            .zip(&solver.state.ux)
+            .zip(&solver.state.uy)
+            .zip(&solver.state.obstacles)
+        {
+            if is_obs {
+                *ox = 0.0;
+                *oy = 0.0;
+            } else {
+                *ox = if vx.is_finite() { vx } else { 0.0 };
+                *oy = if vy.is_finite() { vy } else { 0.0 };
             }
         }
     }
@@ -46,7 +87,7 @@ pub fn try_project_velocity_row_major_into<C: CollisionModel<9, D2Q9>>(
     Ok(())
 }
 
-/// Projects column-major [`LatticeBoltzmannD2Q9`] velocities `(ux, uy)` into
+/// Projects [`LatticeBoltzmannD2Q9`] velocities `(ux, uy)` into
 /// pre-allocated row-major slices (`flatten_2d_index(x, y, width)`); prefer [`try_project_velocity_row_major_into`].
 #[verified_engine::verified]
 pub fn project_velocity_row_major_into<C: CollisionModel<9, D2Q9>>(
@@ -58,7 +99,7 @@ pub fn project_velocity_row_major_into<C: CollisionModel<9, D2Q9>>(
         .expect("Row-major velocity buffer lengths must equal width * height");
 }
 
-/// Fallibly projects the column-major [`LatticeBoltzmannD2Q9`] obstacle mask into a pre-allocated
+/// Fallibly projects the [`LatticeBoltzmannD2Q9`] obstacle mask into a pre-allocated
 /// row-major `bool` slice (`flatten_2d_index(x, y, width)`) with zero heap allocations.
 #[verified_engine::verified]
 pub fn try_project_obstacles_row_major_into<C: CollisionModel<9, D2Q9>>(
@@ -76,16 +117,12 @@ pub fn try_project_obstacles_row_major_into<C: CollisionModel<9, D2Q9>>(
             actual: Dimension(out_obstacles.len()),
         }));
     }
-    for y in 0..height {
-        for x in 0..width {
-            out_obstacles[flatten_2d_index(x, y, width)] = solver.state.obstacles[(y, x)];
-        }
-    }
+    out_obstacles.copy_from_slice(&solver.state.obstacles);
     debug_assert_eq!(out_obstacles.len(), total);
     Ok(())
 }
 
-/// Projects the column-major [`LatticeBoltzmannD2Q9`] obstacle mask into a pre-allocated
+/// Projects the [`LatticeBoltzmannD2Q9`] obstacle mask into a pre-allocated
 /// row-major `bool` slice (`flatten_2d_index(x, y, width)`); prefer [`try_project_obstacles_row_major_into`].
 #[verified_engine::verified]
 pub fn project_obstacles_row_major_into<C: CollisionModel<9, D2Q9>>(
@@ -116,23 +153,20 @@ pub fn try_sync_obstacles_row_major<C: CollisionModel<9, D2Q9>>(
         }));
     }
     let rest_eq = D2Q9::equilibrium(1.0, 0.0, 0.0);
-    for y in 0..height {
-        for x in 0..width {
-            let is_obs = row_major_obstacles[flatten_2d_index(x, y, width)];
-            let was_obs = solver.state.obstacles[(y, x)];
-            solver.state.obstacles[(y, x)] = is_obs;
-            if is_obs {
-                solver.state.ux[(y, x)] = 0.0;
-                solver.state.uy[(y, x)] = 0.0;
-            } else if was_obs {
-                solver.state.rho[(y, x)] = 1.0;
-                solver.state.ux[(y, x)] = 0.0;
-                solver.state.uy[(y, x)] = 0.0;
-                solver.state.f[(y, x)] = rest_eq;
-                solver.state.f_new[(y, x)] = rest_eq;
-            }
+    for (idx, &is_obs) in row_major_obstacles.iter().enumerate() {
+        let was_obs = solver.state.obstacles[idx];
+        solver.state.obstacles[idx] = is_obs;
+        if is_obs {
+            solver.state.ux[idx] = 0.0;
+            solver.state.uy[idx] = 0.0;
+        } else if was_obs {
+            solver.state.rho[idx] = 1.0;
+            solver.state.ux[idx] = 0.0;
+            solver.state.uy[idx] = 0.0;
+            solver.state.set_f_both(idx, rest_eq);
         }
     }
+    solver.state.refresh_row_obstacles();
     debug_assert_eq!(row_major_obstacles.len(), total);
     Ok(())
 }

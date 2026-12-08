@@ -133,13 +133,15 @@ mod proptest_suite {
 
     #[verified_engine::verified]
     fn total_fluid_mass(s: &LatticeBoltzmannD2Q9<BgkCollision>) -> f64 {
-        s.state
-            .f
-            .iter()
-            .zip(s.state.obstacles.iter())
-            .filter(|&(_, &obs)| !obs)
-            .map(|(cell, _)| cell.iter().sum::<f64>())
-            .sum()
+        let mut sum = 0.0;
+        for (idx, &obs) in s.state.obstacles.iter().enumerate() {
+            if !obs {
+                for plane in &s.state.f {
+                    sum += plane[idx];
+                }
+            }
+        }
+        sum
     }
 
     #[test]
@@ -170,7 +172,8 @@ mod proptest_suite {
 
                 let mut lbm = LatticeBoltzmannD2Q9::new(8, 6, tau);
                 lbm.set_obstacle(3, 2, true);
-                lbm.state.f[(2, 2)] = D2Q9::equilibrium(rho0, ux0, uy0);
+                let idx = lbm.state.cell_index(2, 2);
+                lbm.state.set_f(idx, D2Q9::equilibrium(rho0, ux0, uy0));
                 let initial_mass = total_fluid_mass(&lbm);
                 for _ in 0..8 {
                     lbm.step();

@@ -148,19 +148,8 @@ impl MorphoWindTunnel {
     pub fn is_finite_state(&self) -> bool {
         #[cfg(feature = "physics")]
         {
-            self.solver.state.density().iter().all(|&d| d.is_finite())
-                && self
-                    .solver
-                    .state
-                    .velocity_x()
-                    .iter()
-                    .all(|&u| u.is_finite())
-                && self
-                    .solver
-                    .state
-                    .velocity_y()
-                    .iter()
-                    .all(|&v| v.is_finite())
+            let (f_drag, f_lift) = self.solver.hydrodynamic_forces();
+            f_drag.is_finite() && f_lift.is_finite()
         }
         #[cfg(not(feature = "physics"))]
         {
