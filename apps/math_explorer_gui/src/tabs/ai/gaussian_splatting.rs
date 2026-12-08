@@ -12,8 +12,9 @@ mod ui;
 #[cfg(test)]
 use crate::framework::ProjectionMode;
 use crate::framework::{Camera3D, ExportCapabilities, InteractiveTool, Scene3DBuilder};
+use crate::volumetric_scene::RecycledColorImagePair;
 use eframe::egui;
-use math_explorer::ai::gaussian_splatting::{Gaussian2D, Scene};
+use math_explorer::ai::gaussian_splatting::{Gaussian2D, Scene, SplatRasterWorkspace};
 use nalgebra::Point3;
 #[cfg(test)]
 use scene::evaluate_density_counts_with_thresholds;
@@ -59,6 +60,8 @@ pub struct GaussianSplattingTool {
     pub(super) world_means: Vec<Point3<f64>>,
     pub(super) scene_builder: Scene3DBuilder,
     pub(super) pixel_buffer: Vec<egui::Color32>,
+    pub(super) raster_ws: SplatRasterWorkspace,
+    pub(super) image_pair: RecycledColorImagePair,
     pub(super) texture: Option<egui::TextureHandle>,
     cached_key: Option<RenderCacheKey>,
     pub(super) cached_counts: DensityActionCounts,
@@ -104,6 +107,8 @@ impl Default for GaussianSplattingTool {
             world_means,
             scene_builder: Scene3DBuilder::new(camera),
             pixel_buffer: vec![egui::Color32::TRANSPARENT; SPLAT_GRID_SIZE * SPLAT_GRID_SIZE],
+            raster_ws: SplatRasterWorkspace::new(SPLAT_GRID_SIZE, SPLAT_GRID_SIZE, dual_cap),
+            image_pair: RecycledColorImagePair::new(SPLAT_GRID_SIZE),
             texture: None,
             cached_key: None,
             cached_counts,
@@ -164,6 +169,8 @@ impl GaussianSplattingTool {
             self.splat_centers
                 .reserve(needed - self.splat_centers.capacity());
         }
+        self.raster_ws
+            .ensure_capacity(SPLAT_GRID_SIZE, SPLAT_GRID_SIZE, needed);
         self.sync_density_counts();
         self.cached_key = None;
     }
@@ -219,7 +226,6 @@ impl GaussianSplattingTool {
     }
 
     pub(super) fn refresh_projection_and_raster(&mut self, ctx: &egui::Context) {
-        self.sync_density_counts();
         let key = self.render_key();
         if self.cached_key == Some(key) && self.texture.is_some() {
             return;
@@ -231,26 +237,25 @@ impl GaussianSplattingTool {
         self.lens_telemetry =
             self.project_into(&mut splats, &mut rings, &mut rings_3d, &mut centers);
         let (x_half, y_half) = self.frustum_half_extents;
-        rasterize_splats_into(&splats, x_half, y_half, &mut self.pixel_buffer);
+        rasterize_splats_into(
+            &splats,
+            x_half,
+            y_half,
+            &mut self.raster_ws,
+            &mut self.pixel_buffer,
+        );
         self.projected_splats = splats;
         self.ellipse_rings = rings;
         self.ellipse_rings_3d = rings_3d;
         self.splat_centers = centers;
 
-        let image = egui::ColorImage {
-            size: [SPLAT_GRID_SIZE, SPLAT_GRID_SIZE],
-            source_size: egui::vec2(SPLAT_GRID_SIZE as f32, SPLAT_GRID_SIZE as f32),
-            pixels: self.pixel_buffer.clone(),
-        };
-        if let Some(tex) = &mut self.texture {
-            tex.set(image, egui::TextureOptions::LINEAR);
-        } else {
-            self.texture = Some(ctx.load_texture(
-                "gaussian_splatting_radiance_field",
-                image,
-                egui::TextureOptions::LINEAR,
-            ));
-        }
+        self.image_pair.upload(
+            ctx,
+            "gaussian_splatting_radiance_field",
+            SPLAT_GRID_SIZE,
+            &self.pixel_buffer,
+            &mut self.texture,
+        );
         self.cached_key = Some(key);
     }
 

@@ -386,3 +386,36 @@ fn test_state_bounds_validation_starter_presets_and_finite_state_guard() {
     assert!(!FiniteStateGuard::diverged(&tool));
     assert!(FiniteStateGuard::is_finite_state(&tool));
 }
+
+#[test]
+fn test_volumetric_studio_reuses_arc_color_image_buffers_on_splat_upload() {
+    let ctx = egui::Context::default();
+    let mut tool = VolumetricFieldStudioTool::default();
+    tool.config.render_mode = VolumetricRenderMode::GaussianRadianceCloud;
+    tool.refresh_zero_alloc();
+
+    let ptr0 = std::sync::Arc::as_ptr(&tool.splat_image_pair.buffers[0]);
+    let ptr1 = std::sync::Arc::as_ptr(&tool.splat_image_pair.buffers[1]);
+    let pix0 = tool.splat_image_pair.buffers[0].pixels.as_ptr();
+    let pix1 = tool.splat_image_pair.buffers[1].pixels.as_ptr();
+
+    for _ in 0..4 {
+        tool.splat_dirty = true;
+        let _ = ctx.run(egui::RawInput::default(), |sub_ctx| {
+            tool.upload_splat_texture_if_needed(sub_ctx);
+        });
+        assert!(!tool.splat_dirty);
+        assert!(tool.splat_texture.is_some());
+    }
+
+    assert_eq!(
+        std::sync::Arc::as_ptr(&tool.splat_image_pair.buffers[0]),
+        ptr0
+    );
+    assert_eq!(
+        std::sync::Arc::as_ptr(&tool.splat_image_pair.buffers[1]),
+        ptr1
+    );
+    assert_eq!(tool.splat_image_pair.buffers[0].pixels.as_ptr(), pix0);
+    assert_eq!(tool.splat_image_pair.buffers[1].pixels.as_ptr(), pix1);
+}

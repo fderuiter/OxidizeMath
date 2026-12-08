@@ -12,6 +12,7 @@ use egui_plot::export::{color32_image_to_png, ExportOptions};
 use egui_plot::export_primitives::{
     export_primitives_svg, render_primitives_image, ExportPrimitive,
 };
+use math_explorer::ai::gaussian_splatting::SplatRasterWorkspace;
 use oxidize_core::mesh::{export_splats_to_ply_binary, GaussianSplatPly};
 
 use super::scene::{
@@ -137,8 +138,10 @@ impl GaussianSplattingTool {
         let mut centers = Vec::with_capacity(dual_cap);
         let _ = self.project_into(&mut projected, &mut rings, &mut rings_3d, &mut centers);
         let mut pixels = vec![egui::Color32::TRANSPARENT; SPLAT_GRID_SIZE * SPLAT_GRID_SIZE];
+        let mut raster_ws =
+            SplatRasterWorkspace::new(SPLAT_GRID_SIZE, SPLAT_GRID_SIZE, projected.len().max(1));
         let (x_half, y_half) = self.frustum_half_extents;
-        rasterize_splats_into(&projected, x_half, y_half, &mut pixels);
+        rasterize_splats_into(&projected, x_half, y_half, &mut raster_ws, &mut pixels);
         egui::ColorImage {
             size: [SPLAT_GRID_SIZE, SPLAT_GRID_SIZE],
             source_size: egui::vec2(SPLAT_GRID_SIZE as f32, SPLAT_GRID_SIZE as f32),
@@ -176,8 +179,10 @@ impl GaussianSplattingTool {
         let mut centers = Vec::with_capacity(dual_cap);
         let telemetry = self.project_into(&mut projected, &mut rings, &mut rings_3d, &mut centers);
         let mut pixels = vec![egui::Color32::TRANSPARENT; SPLAT_GRID_SIZE * SPLAT_GRID_SIZE];
+        let mut raster_ws =
+            SplatRasterWorkspace::new(SPLAT_GRID_SIZE, SPLAT_GRID_SIZE, projected.len().max(1));
         let (x_half, y_half) = self.frustum_half_extents;
-        rasterize_splats_into(&projected, x_half, y_half, &mut pixels);
+        rasterize_splats_into(&projected, x_half, y_half, &mut raster_ws, &mut pixels);
         let raster = egui::ColorImage {
             size: [SPLAT_GRID_SIZE, SPLAT_GRID_SIZE],
             source_size: egui::vec2(SPLAT_GRID_SIZE as f32, SPLAT_GRID_SIZE as f32),

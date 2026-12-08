@@ -95,6 +95,10 @@ pub mod backward;
 pub mod optimization;
 /// EWA camera-space and gravitational-lensing covariance projection routines.
 pub mod projection;
+/// Pre-allocated `OwnedByteArena`-backed workspace for 16x16 tiled splat rasterization.
+pub mod raster_workspace;
+/// Zero-allocation 16x16 tiled 2D Gaussian splat rasterizer with Schur scanline recurrence.
+pub mod rasterizer;
 /// Front-to-back alpha compositing and 2D Gaussian evaluation kernels.
 pub mod rendering;
 /// Degree-0 to degree-3 Spherical Harmonics radiance evaluation and view-dependent projection.
@@ -114,6 +118,8 @@ pub use projection::{
     project_lensed_covariance, project_scene_into, project_scene_lensed_into,
     project_scene_lensed_with_pixel_spacing_into, project_scene_with_pixel_spacing_into,
 };
+pub use raster_workspace::{SPLAT_TILE_DIM, SplatRasterGrid, SplatRasterWorkspace};
+pub use rasterizer::rasterize_gaussians_into;
 pub use rendering::{MAX_SPLAT_ALPHA, blend_gaussians_rgba};
 pub use sh::{
     SH_NUM_COEFFS, SphericalHarmonics, project_scene_sh_into,

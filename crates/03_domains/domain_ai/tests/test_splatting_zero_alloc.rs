@@ -1,11 +1,12 @@
 //! Integration tests verifying zero-allocation 3D Gaussian splatting projection and blending.
 use domain_ai::ai::gaussian_splatting::{
-    Gaussian2D, Gaussian3D, Scene,
+    Gaussian2D, Gaussian3D, Scene, SplatRasterGrid, SplatRasterWorkspace,
     optimization::{DensityAction, determine_density_action},
     projection::{
         LensedProjectionOutcome, LensedSplatImageSpec, SplatCameraProjection, project_scene_into,
         project_scene_lensed_into,
     },
+    rasterize_gaussians_into,
     rendering::blend_gaussians,
 };
 use nalgebra::{Matrix2, Matrix4, Point2, Point3, UnitQuaternion, Vector3};
@@ -79,6 +80,8 @@ fn test_project_scene_lensed_into_dual_images_384_splats_zero_alloc() {
     };
     let mut projected = Vec::with_capacity(2 * 384);
     let mut sample_color = Vector3::zeros();
+    let grid = SplatRasterGrid::centered_viewport(96, 96, 2.5, 2.5, [0.0, 0.0]);
+    let mut raster_ws = SplatRasterWorkspace::new(96, 96, 2 * 384);
 
     VerifiedEngine::run_verified(|| {
         project_scene_lensed_into(
@@ -101,10 +104,21 @@ fn test_project_scene_lensed_into_dual_images_384_splats_zero_alloc() {
             &mut projected,
         );
         sample_color = blend_gaussians(&projected, &Point2::new(0.3, 0.0));
+        rasterize_gaussians_into(&projected, grid, &mut raster_ws);
     });
 
     assert_eq!(projected.len(), 768);
     assert!(sample_color.iter().all(|c| c.is_finite() && *c >= 0.0));
+    assert_eq!(raster_ws.rgba_pixels().len(), 96 * 96);
+    for (gx, gy) in [(0, 0), (15, 16), (47, 48), (64, 31), (95, 95)] {
+        let px = grid.origin_x + (gx as f64) * grid.step_x;
+        let py = grid.origin_y + (gy as f64) * grid.step_y;
+        let ref_rgb = blend_gaussians(&projected, &Point2::new(px, py));
+        let got_rgb = raster_ws.pixel_rgb(gx, gy);
+        assert!((got_rgb.x - ref_rgb.x).abs() < 1.0e-7);
+        assert!((got_rgb.y - ref_rgb.y).abs() < 1.0e-7);
+        assert!((got_rgb.z - ref_rgb.z).abs() < 1.0e-7);
+    }
 }
 
 fn build_culling_and_heap_test_scene() -> Scene {
