@@ -350,6 +350,22 @@ impl InteractiveTool for ReplicatorDynamicsTool {
                 .all(|v| v.is_finite() && (0.0..=1.0).contains(v))
     }
 
+    fn state_revision(&self) -> u64 {
+        let cfg = self.export_config();
+        crate::framework::hash_state_revision(&(
+            &cfg.payoff_matrix,
+            &cfg.initial_population,
+            cfg.time_horizon,
+            cfg.dt,
+            &cfg.strategy_names,
+            &cfg.symbolic_payoffs,
+            &cfg.symbolic_params,
+            cfg.topology_source,
+            self.spatial.follow_workspace_graph,
+            &self.spatial.seeded_graph,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         let cfg = self.export_config();
         let frozen_graph = (!self.spatial.follow_workspace_graph)

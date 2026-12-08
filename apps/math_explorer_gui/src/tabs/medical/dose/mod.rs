@@ -334,6 +334,7 @@ impl InteractiveTool for DoseCalculationTool {
         }
         self.prescription_gy.to_bits().hash(&mut h);
         self.oar_limit_gy.to_bits().hash(&mut h);
+        self.opt_state.oar_weight_beta.to_bits().hash(&mut h);
         self.active_challenge.hash(&mut h);
         self.imrt_workspace.custom_contours.hash(&mut h);
         if self.imrt_workspace.custom_contours {
@@ -364,6 +365,10 @@ impl InteractiveTool for DoseCalculationTool {
             oar_limit_gy: self.imrt_mode.then_some(self.oar_limit_gy),
             gating_4d: self.imrt_mode && self.gating_4d_enabled,
             beam_current_ma: include_current.then_some(self.beam_current_ma),
+            oar_weight_beta: (self.imrt_mode
+                && (self.opt_state.oar_weight_beta - super::imrt::IMRT_COST_BETA_OAR).abs()
+                    > 1.0e-9)
+                .then_some(self.opt_state.oar_weight_beta),
             ptv_rle,
             oar_rle,
         };
@@ -393,6 +398,9 @@ impl InteractiveTool for DoseCalculationTool {
             .prescription_gy
             .unwrap_or(CHALLENGE_IMRT_PRESCRIPTION_GY);
         self.oar_limit_gy = loaded.oar_limit_gy.unwrap_or(CHALLENGE_IMRT_OAR_LIMIT_GY);
+        self.opt_state.oar_weight_beta = loaded
+            .oar_weight_beta
+            .unwrap_or(super::imrt::IMRT_COST_BETA_OAR);
         self.imrt_workspace
             .restore_rle_masks(loaded.ptv_rle.as_deref(), loaded.oar_rle.as_deref())?;
         self.refresh_model();

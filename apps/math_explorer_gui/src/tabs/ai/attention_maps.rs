@@ -114,6 +114,9 @@ impl InteractiveTool for AttentionMapsTool {
     fn domain(&self) -> &'static str {
         "ai"
     }
+    fn state_revision(&self) -> u64 {
+        self.preset_state_revision()
+    }
     fn save_state(&self) -> Option<String> {
         self.save_preset_state()
     }

@@ -243,6 +243,17 @@ impl InteractiveTool for MarkowitzFrontierTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         self.collect_observables()
     }
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.risk_free_rate,
+            self.max_asset_weight,
+            &self.asset_names,
+            &self.expected_returns,
+            &self.volatilities,
+            &self.upper_correlations,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         self.save_state_json()
     }

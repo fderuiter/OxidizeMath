@@ -154,6 +154,30 @@ impl InteractiveTool for MarketExecutionTool {
         true
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            (
+                self.budget,
+                self.mode,
+                &self.arb_odds,
+                &self.dutch_odds,
+                &self.dutch_selected,
+                self.dutch_target_profit_mode,
+                self.dutch_target_profit,
+            ),
+            (
+                self.middle_odds_a,
+                self.middle_odds_b,
+                self.middle_hit_prob_pct,
+                self.hedge_orig_stake,
+                self.hedge_orig_odds,
+                self.hedge_live_odds,
+                self.hedge_use_target_floor,
+                self.hedge_target_floor,
+            ),
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&MarketExecutionState {
             budget: self.budget,

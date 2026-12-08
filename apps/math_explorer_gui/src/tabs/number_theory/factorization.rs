@@ -55,6 +55,10 @@ impl InteractiveTool for FactorizationTool {
         "number_theory"
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&self.input_text)
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&FactorizationState {
             input_text: self.input_text.clone(),

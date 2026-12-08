@@ -88,6 +88,7 @@ pub(in crate::framework) fn draw_sandbox_row(
     if edited {
         let next = fw.challenge.challenge_hud.sandbox.formula.clone();
         fw.challenge.challenge_hud.sandbox.set_formula(&next);
+        fw.bump_framework_revision();
         crate::framework::story_hud::eval_sandbox_with_observables(
             fw,
             observables,
@@ -114,6 +115,7 @@ fn apply_hud_banner_action(
             } = fw.challenge.challenge_hud.mode
             {
                 *show_hint = !*show_hint;
+                fw.bump_framework_revision();
             }
         }
         HudBannerAction::ResetChallenge => {
@@ -123,6 +125,7 @@ fn apply_hud_banner_action(
         HudBannerAction::ToggleSandbox => {
             fw.challenge.challenge_hud.sandbox.is_open =
                 !fw.challenge.challenge_hud.sandbox.is_open;
+            fw.bump_framework_revision();
         }
         HudBannerAction::CloseHud => {
             crate::framework::story_hud::clear_challenge_hud(fw);

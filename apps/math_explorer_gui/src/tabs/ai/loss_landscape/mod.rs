@@ -445,19 +445,19 @@ impl InteractiveTool for LossLandscapeTool {
         self.resolve_export_datasets_3d()
     }
 
+    fn state_revision(&self) -> u64 {
+        persistence::state_revision(self)
+    }
     fn save_state(&self) -> Option<String> {
         persistence::save_tool_state(self)
     }
-
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         persistence::try_load_tool_state(self, state)
     }
-
     #[cfg(test)]
     fn as_any(&self) -> Option<&dyn std::any::Any> {
         Some(self)
     }
-
     #[cfg(test)]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
