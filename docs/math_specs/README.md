@@ -1,6 +1,6 @@
 # Canonical Mathematical Specifications
 
-This directory provides canonical 4-part mathematical contracts (governing equations, peer-reviewed bibliography citations, numerical stability bounds, and domains of validity) for public mathematical models, steppers, and solvers across all 14 mathematical and solver crates in OxidizeMath, linked directly to [`papers/references.bib`](../../papers/references.bib) and the LaTeX manuscripts in `papers/`.
+This directory provides canonical 4-part mathematical contracts (governing equations, peer-reviewed bibliography citations, numerical stability bounds, and domains of validity) for public mathematical models, steppers, and solvers across all 15 mathematical and solver crates in OxidizeMath, linked directly to [`papers/references.bib`](../../papers/references.bib) and the LaTeX manuscripts in `papers/`.
 
 ## Crate Specifications
 
@@ -17,11 +17,12 @@ This directory provides canonical 4-part mathematical contracts (governing equat
 - [`domain_climate`](domain_climate.md): Climate-Invariant Encoding and Representation Alignment (`Cera`, `AutoencoderModel`, `PredictorModel`) with Earth Mover's Distance alignment.
 - [`domain_engineering`](domain_engineering.md): Millimeter-wave FMCW radar signal processing, Bluestein Chirp Z-Transform, MIMO/MUSIC estimation, Kalman motion tracking, coupled electrochemical battery degradation, Taylor CNC tool life, and UART frame throughput.
 - [`domain_epidemiology`](domain_epidemiology.md): Deterministic compartmental `SIRModel` / `SEIRModel` systems and heterogeneous `NetworkEpidemicModel` contagion dynamics.
+- [`domain_or`](domain_or.md): Combinatorial vehicle routing (Held-Karp TSP, Clarke-Wright CVRP, Solomon VRPTW), network optimization (Hungarian assignment, CSR min-cost flow, 0-1 knapsack, 1-swap facility location), scheduling (Johnson's rule, CPM, disjunctive job-shop, serial RCPSP), and inventory control (EOQ, `(Q, R)`, Wagner-Whitin, `DiscreteMdp` `(s, S)`, newsvendor, bullwhip effect).
 - [`domain_physics`](domain_physics.md): 1D Crank-Nicolson quantum Cayley propagation, non-equilibrium continuum SPDEs (Allen-Cahn, Cahn-Hilliard, Edwards-Wilkinson, KPZ), BCS superconductivity, D2Q9 Lattice Boltzmann, galactic potentials, nuclear mass models, clinical radiotherapy beam gating, and general relativity geodesics.
 
 ## 4-Part Docstring Contract
 
-Every public mathematical solver, stepper, or model across the 14 mathematical and solver crates satisfies four verifiable docstring sections (inline or via `#[doc = include_str!("...")]`):
+Every public mathematical solver, stepper, or model across the 15 mathematical and solver crates satisfies four verifiable docstring sections (inline or via `#[doc = include_str!("...")]`):
 
 1. **Governing Equation**: Display (`$$...$$`) or inline (`$...$`) LaTeX equation, or compile-time `#[embed_theory("papers/...", label = "...")]` extraction.
 2. **Citation**: Peer-reviewed `DOI` / `arXiv` identifier or relative link to the canonical `docs/math_specs/<crate>.md` specification anchored in [`papers/references.bib`](../../papers/references.bib).

@@ -41,7 +41,7 @@ graph TD
 
 ## Crate Dependency Topology
 
-The following Mermaid diagram shows the primary dependency graph across all 35 workspace crates:
+The following Mermaid diagram shows the primary dependency graph across all 36 workspace crates:
 
 ```mermaid
 graph TD
@@ -69,6 +69,7 @@ graph TD
         Clim[domain_climate]
         Eng[domain_engineering]
         Epi[domain_epidemiology]
+        Or[domain_or]
     end
 
     subgraph Tier_02_Engines["02_engines (#![no_std] Solver Engines)"]
@@ -108,7 +109,7 @@ graph TD
     Plot --> Opt & Commons
     Explorer --> Facade
     WasmSdk --> Commons & Linalg & DiffEq & Pde & Spec & Sym & Scalars & Rng & MathDiag & Engine
-    Facade --> AI & Phys & Bio & App & Clim & Eng & Epi & Pure
+    Facade --> AI & Phys & Bio & App & Clim & Eng & Epi & Or & Pure
     Facade --> Commons & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Scalars & Diag & Meta & Engine & CoreCrate
 
     AI --> DiffEq & Linalg & Opt & Sym & Pure & Commons & CoreCrate & Mem & MathDiag & Engine
@@ -118,6 +119,7 @@ graph TD
     Clim --> Sym & Pure & Commons & CoreCrate & MathDiag & Engine
     Eng --> DiffEq & Opt & Linalg & Spec & Pure & Commons & Mem & MathDiag & Engine
     Epi --> Linalg & Pure & Commons & CoreCrate & MathDiag & Engine
+    Or --> Opt & Pure & Commons & Scalars & Mem & MathDiag & Engine
 
     DiffEq --> Commons & Mem & Rng & MathDiag & Engine
     Pde --> Spec & Commons & Mem & Rng & MathDiag & Engine
@@ -147,7 +149,7 @@ graph TD
 
 ## Workspace Crate Catalog
 
-The workspace contains all 35 member crates declared in `Cargo.toml`:
+The workspace contains all 36 member crates declared in `Cargo.toml`:
 
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
@@ -175,6 +177,7 @@ The workspace contains all 35 member crates declared in `Cargo.toml`:
 | `crates/03_domains/domain_climate` | Climate modeling and CERA framework | [cera_framework](cera_framework.md) |
 | `crates/03_domains/domain_engineering` | FMCW/MUSIC radar, battery degradation, and CNC/UART calculators | [domain_engineering](../../crates/03_domains/domain_engineering/README.md) |
 | `crates/03_domains/domain_epidemiology` | Compartmental disease transmission models | [domain_epidemiology](../../crates/03_domains/domain_epidemiology/README.md) |
+| `crates/03_domains/domain_or` | Combinatorial routing, network flows, scheduling, and stochastic/DP inventory control | [domain_or](../../crates/03_domains/domain_or/README.md) |
 | `crates/03_domains/domain_physics` | Fluid dynamics, quantum, and MRI models | [domain_physics](../../crates/03_domains/domain_physics/README.md) |
 | `crates/04_bindings/egui_plot` | Interactive plotting library | [egui_plot](../../crates/04_bindings/egui_plot/Cargo.toml) |
 | `crates/04_bindings/oxidizemath` | Primary `default = []` library facade unifying engines and domain modules | [oxidizemath](../../crates/04_bindings/oxidizemath/README.md) |

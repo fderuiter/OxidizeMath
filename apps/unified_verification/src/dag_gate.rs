@@ -19,6 +19,7 @@ const SINGLE_DOMAIN_FEATURES: &[&str] = &[
     "climate",
     "engineering",
     "epidemiology",
+    "or",
     "physics",
 ];
 
