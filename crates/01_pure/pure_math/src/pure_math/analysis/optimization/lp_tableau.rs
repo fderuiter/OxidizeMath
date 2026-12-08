@@ -216,25 +216,34 @@ fn select_bland_leaving_row(
     enter_col: usize,
     tol: f64,
 ) -> Option<usize> {
+    let mut min_ratio = f64::INFINITY;
+    let mut found = false;
+    for r in 0..dims.num_constraints {
+        let a_rc = ws.tableau[(r, enter_col)];
+        if a_rc <= tol {
+            continue;
+        }
+        let ratio = ws.tableau[(r, dims.rhs_col)] / a_rc;
+        if !found || ratio < min_ratio {
+            min_ratio = ratio;
+            found = true;
+        }
+    }
+    if !found {
+        return None;
+    }
+    let tie_tol = 16.0 * f64::EPSILON * (1.0 + min_ratio.abs());
     let mut best_row: Option<usize> = None;
-    let mut best_ratio = f64::INFINITY;
     let mut best_basic = usize::MAX;
     for r in 0..dims.num_constraints {
         let a_rc = ws.tableau[(r, enter_col)];
         if a_rc <= tol {
             continue;
         }
-        let rhs = ws.tableau[(r, dims.rhs_col)].max(0.0);
-        let ratio = rhs / a_rc;
-        let basic_var = ws.basis[r];
-        let tie_tol = tol * (1.0 + best_ratio.abs());
-        if best_row.is_none()
-            || ratio < best_ratio - tie_tol
-            || ((ratio - best_ratio).abs() <= tie_tol && basic_var < best_basic)
-        {
+        let ratio = ws.tableau[(r, dims.rhs_col)] / a_rc;
+        if ratio <= min_ratio + tie_tol && ws.basis[r] < best_basic {
+            best_basic = ws.basis[r];
             best_row = Some(r);
-            best_ratio = ratio;
-            best_basic = basic_var;
         }
     }
     best_row
@@ -285,6 +294,45 @@ pub(super) fn run_simplex_pivots(
 }
 
 #[verified_engine::verified]
+pub(super) fn has_positive_basic_artificial(
+    dims: &TableauDims,
+    ws: &SimplexWorkspace,
+    cutoff: f64,
+) -> bool {
+    for r in 0..dims.num_constraints {
+        if ws.basis[r] >= dims.num_real && ws.tableau[(r, dims.rhs_col)] > cutoff {
+            return true;
+        }
+    }
+    false
+}
+
+#[verified_engine::verified]
+fn pivot_preserves_nonneg_rhs(
+    dims: &TableauDims,
+    ws: &SimplexWorkspace,
+    row: usize,
+    col: usize,
+    tol: f64,
+) -> bool {
+    let piv = ws.tableau[(row, col)];
+    if piv <= tol {
+        return false;
+    }
+    let rhs_row = ws.tableau[(row, dims.rhs_col)];
+    for i in 0..dims.num_constraints {
+        if i == row {
+            continue;
+        }
+        let updated = ws.tableau[(i, dims.rhs_col)] - (ws.tableau[(i, col)] / piv) * rhs_row;
+        if updated < -tol {
+            return false;
+        }
+    }
+    true
+}
+
+#[verified_engine::verified]
 pub(super) fn drive_artificials_from_basis(
     dims: &TableauDims,
     ws: &mut SimplexWorkspace,
@@ -294,17 +342,78 @@ pub(super) fn drive_artificials_from_basis(
         if ws.basis[r] < dims.num_real {
             continue;
         }
-        let mut replacement: Option<usize> = None;
-        for c in 0..dims.num_real {
-            if ws.tableau[(r, c)].abs() > tol {
-                replacement = Some(c);
-                break;
+        let rhs = ws.tableau[(r, dims.rhs_col)];
+        if rhs.abs() <= tol {
+            ws.tableau[(r, dims.rhs_col)] = 0.0;
+            let mut best_col: Option<usize> = None;
+            let mut best_mag = tol;
+            for c in 0..dims.num_real {
+                let mag = ws.tableau[(r, c)].abs();
+                if mag > best_mag {
+                    best_mag = mag;
+                    best_col = Some(c);
+                }
+            }
+            if let Some(col) = best_col {
+                pivot_tableau_in_place(dims, ws, r, col);
+            }
+        } else if rhs > tol {
+            let mut best_col: Option<usize> = None;
+            let mut best_piv = tol;
+            for c in 0..dims.num_real {
+                let piv = ws.tableau[(r, c)];
+                if piv > best_piv && pivot_preserves_nonneg_rhs(dims, ws, r, c, tol) {
+                    best_piv = piv;
+                    best_col = Some(c);
+                }
+            }
+            if let Some(col) = best_col {
+                pivot_tableau_in_place(dims, ws, r, col);
             }
         }
-        if let Some(col) = replacement {
-            pivot_tableau_in_place(dims, ws, r, col);
+    }
+}
+
+#[verified_engine::verified]
+pub(super) fn verify_lp_primal_feasibility(
+    lp: &LinearProgram,
+    dims: &TableauDims,
+    ws: &SimplexWorkspace,
+    x_out: &DVector<f64>,
+    tol: f64,
+) -> bool {
+    if !x_out.iter().all(|v| v.is_finite()) {
+        return false;
+    }
+    let x_inf = x_out.iter().fold(0.0_f64, |acc, v| acc.max(v.abs()));
+    let nonneg_tol = 10.0 * tol * (1.0 + x_inf);
+    for r in 0..dims.num_constraints {
+        if ws.tableau[(r, dims.rhs_col)] < -nonneg_tol {
+            return false;
         }
     }
+    if x_out.iter().any(|&v| v < -nonneg_tol) {
+        return false;
+    }
+    for r in 0..lp.b.len() {
+        let mut lhs = 0.0_f64;
+        let mut row_inf = 0.0_f64;
+        for c in 0..lp.c.len() {
+            let a_rc = lp.a[(r, c)];
+            lhs += a_rc * x_out[c];
+            row_inf += a_rc.abs();
+        }
+        let ctol = 100.0 * tol * (1.0 + lp.b[r].abs() + row_inf * x_inf);
+        let ok = match lp.senses[r] {
+            LpConstraintSense::LessEqual => lhs <= lp.b[r] + ctol,
+            LpConstraintSense::GreaterEqual => lhs >= lp.b[r] - ctol,
+            LpConstraintSense::Equal => (lhs - lp.b[r]).abs() <= ctol,
+        };
+        if !ok {
+            return false;
+        }
+    }
+    true
 }
 
 #[verified_engine::verified]
