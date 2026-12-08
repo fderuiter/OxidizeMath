@@ -42,12 +42,12 @@ fn default_tier_specs() -> Vec<TierSpec> {
 
 /// Interactive workbench for prioritized Win Ratio cohort analysis and Weibull power curves.
 pub struct WinRatioWorkbenchTool {
-    cohort_text: String,
+    pub(crate) cohort_text: String,
     pairing_mode: PairingMode,
     active_view: WinRatioView,
     tier_specs: Vec<TierSpec>,
     weibull_cfg: WeibullSimConfig,
-    cohort_eval: Option<CohortEvaluation>,
+    pub(crate) cohort_eval: Option<CohortEvaluation>,
     weibull_eval: Option<WeibullEvaluation>,
     error_message: Option<String>,
     io_channels: FileDialogChannels,
@@ -74,7 +74,8 @@ impl Default for WinRatioWorkbenchTool {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct WinRatioState {
-    cohort_text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cohort_text: Option<String>,
     pairing_mode: PairingMode,
     active_view: WinRatioView,
     tier_specs: Vec<TierSpec>,
@@ -82,6 +83,16 @@ struct WinRatioState {
 }
 
 impl WinRatioWorkbenchTool {
+    fn serialize_state(&self, include_cohort: bool) -> Option<String> {
+        serde_json::to_string(&WinRatioState {
+            cohort_text: include_cohort.then(|| self.cohort_text.clone()),
+            pairing_mode: self.pairing_mode,
+            active_view: self.active_view,
+            tier_specs: self.tier_specs.clone(),
+            weibull_cfg: self.weibull_cfg,
+        })
+        .ok()
+    }
     pub(crate) fn recalculate(&mut self) {
         self.error_message = None;
         match parse_win_ratio_cohort(&self.cohort_text)
@@ -342,15 +353,19 @@ impl InteractiveTool for WinRatioWorkbenchTool {
         self.weibull_cfg.is_valid() && self.tier_specs.iter().all(TierSpec::is_valid)
     }
 
+    fn url_state_revision(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.save_url_state().hash(&mut h);
+        h.finish().max(1)
+    }
+
     fn save_state(&self) -> Option<String> {
-        serde_json::to_string(&WinRatioState {
-            cohort_text: self.cohort_text.clone(),
-            pairing_mode: self.pairing_mode,
-            active_view: self.active_view,
-            tier_specs: self.tier_specs.clone(),
-            weibull_cfg: self.weibull_cfg,
-        })
-        .ok()
+        self.serialize_state(true)
+    }
+
+    fn save_url_state(&self) -> Option<String> {
+        self.serialize_state(false)
     }
 
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
@@ -364,11 +379,14 @@ impl InteractiveTool for WinRatioWorkbenchTool {
         {
             return Err("Win ratio configuration out of valid bounds".into());
         }
-        let cohort = parse_win_ratio_cohort(&parsed.cohort_text)?;
+        let cohort_text = parsed
+            .cohort_text
+            .unwrap_or_else(|| DEFAULT_COHORT_TEXT.to_string());
+        let cohort = parse_win_ratio_cohort(&cohort_text)?;
         let cohort_eval = evaluate_cohort(&cohort, &parsed.tier_specs, parsed.pairing_mode)?;
         let weibull_eval = evaluate_weibull_simulator(&parsed.weibull_cfg)?;
 
-        self.cohort_text = parsed.cohort_text;
+        self.cohort_text = cohort_text;
         self.pairing_mode = parsed.pairing_mode;
         self.active_view = parsed.active_view;
         self.tier_specs = parsed.tier_specs;

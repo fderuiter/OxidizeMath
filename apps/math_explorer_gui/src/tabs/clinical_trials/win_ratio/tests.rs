@@ -15,14 +15,27 @@ fn starter_preset_and_compact_url_state_omit_uploaded_cohort_rows() {
         .expect("sample cohort loads");
     assert!(tool.uploaded_cohort.is_some());
 
-    let saved = tool.save_state().expect("state serializes");
+    let url_saved = tool.save_url_state().expect("URL state serializes");
     assert!(
-        saved.len() < 400 && saved.len() < MAX_DECODED_URL_STATE_BYTES,
-        "State JSON length {} must remain compact",
-        saved.len()
+        url_saved.len() < 400 && url_saved.len() < MAX_DECODED_URL_STATE_BYTES,
+        "URL state JSON length {} must remain compact",
+        url_saved.len()
     );
-    assert!(!saved.contains("sample.csv"));
-    assert!(!saved.contains("fatal_time"));
+    assert!(!url_saved.contains("sample.csv"));
+    assert!(!url_saved.contains("fatal_time"));
+
+    let session_saved = tool.save_state().expect("session state serializes");
+    let mut restored_session = WinRatioStressTesterTool::default();
+    restored_session
+        .try_load_state(&session_saved)
+        .expect("session state restores uploaded cohort");
+    assert_eq!(
+        restored_session
+            .uploaded_cohort
+            .as_ref()
+            .map(|c| c.treatment.len()),
+        Some(8)
+    );
 
     let envelope = tool.export_preset_json().expect("preset envelope exports");
     validate_url_preset_json(&envelope).expect("preset fits within URL_JSON_BOUNDS");

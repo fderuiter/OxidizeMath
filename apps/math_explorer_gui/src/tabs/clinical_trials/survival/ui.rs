@@ -238,6 +238,27 @@ fn render_km_plot(tool: &SurvivalAnalysisTool, ui: &mut egui::Ui) {
                         .color(color)
                         .width(2.2_f32),
                 );
+                if !arm.bootstrap_band.is_empty() {
+                    let band_color = color.gamma_multiply(0.55);
+                    plot_ui.line(
+                        Line::new(
+                            format!("{} 95% CI Lower", arm.name),
+                            PlotPoints::new(arm.build_ci_lower_step_points()),
+                        )
+                        .color(band_color)
+                        .style(LineStyle::Dashed { length: 4.0 })
+                        .width(1.2_f32),
+                    );
+                    plot_ui.line(
+                        Line::new(
+                            format!("{} 95% CI Upper", arm.name),
+                            PlotPoints::new(arm.build_ci_upper_step_points()),
+                        )
+                        .color(band_color)
+                        .style(LineStyle::Dashed { length: 4.0 })
+                        .width(1.2_f32),
+                    );
+                }
                 let censor_pts = arm.build_censor_points();
                 if !censor_pts.is_empty() {
                     plot_ui.points(

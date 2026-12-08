@@ -2,12 +2,14 @@
 // [cite:battery_degradation]
 
 use super::model::{ElectrochemicalAgingModel, MAX_EXPONENT_Z, MIN_EXPONENT_Z};
-use super::types::DepthOfDischarge;
+use super::types::{Cycles, DepthOfDischarge};
 use engine_opt::error::FitError;
-use engine_opt::fit::{levenberg_marquardt_numeric, sum_squared_errors_numeric};
+use engine_opt::fit::levenberg_marquardt_numeric;
 use math_commons::series::PointSeries;
 
 const Z_SPAN: f64 = MAX_EXPONENT_Z - MIN_EXPONENT_Z;
+const MIN_ALPHA_CLAMP: f64 = 1.0;
+const MAX_ALPHA_CLAMP: f64 = 1.0e9;
 
 /// Result of calibrating an [`ElectrochemicalAgingModel`] to lab `(cycles, capacity)` measurements.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -27,11 +29,11 @@ pub struct CalibratedAgingFit {
 }
 
 #[inline]
-fn decode_theta(params: &[f64]) -> Option<(f64, f64)> {
+fn decode_theta_bounded(params: &[f64], ln_n70_min: f64, ln_n70_max: f64) -> Option<(f64, f64)> {
     if params.len() < 2 || !params[0].is_finite() || !params[1].is_finite() {
         return None;
     }
-    let ln_n70 = params[0].clamp(-2.0, 18.0);
+    let ln_n70 = params[0].clamp(ln_n70_min, ln_n70_max);
     let logit_z = params[1].clamp(-20.0, 20.0);
     let n70_eff = ln_n70.exp();
     let z = MIN_EXPONENT_Z + Z_SPAN / (1.0 + (-logit_z).exp());
@@ -39,16 +41,41 @@ fn decode_theta(params: &[f64]) -> Option<(f64, f64)> {
 }
 
 #[inline]
-fn eval_capacity_at(cycles: f64, params: &[f64]) -> Option<f64> {
+fn eval_capacity_bounded(
+    cycles: f64,
+    params: &[f64],
+    ln_n70_min: f64,
+    ln_n70_max: f64,
+) -> Option<f64> {
     if !cycles.is_finite() || cycles < 0.0 {
         return None;
     }
-    let (n70_eff, z) = decode_theta(params)?;
+    let (n70_eff, z) = decode_theta_bounded(params, ln_n70_min, ln_n70_max)?;
     if cycles == 0.0 {
         return Some(1.0);
     }
     let loss = (0.3 * (cycles / n70_eff).powf(z)).clamp(0.0, 1.0);
     Some(1.0 - loss)
+}
+
+fn post_clamp_sse<P: PointSeries + ?Sized>(
+    samples: &P,
+    calibrated: &ElectrochemicalAgingModel,
+    dod: DepthOfDischarge,
+) -> Option<f64> {
+    let mut sse = 0.0_f64;
+    for idx in 0..samples.len() {
+        let [x, y] = samples.point_at(idx);
+        if x.is_finite() && y.is_finite() {
+            let pred = calibrated.capacity(Cycles::new(x).ok()?, dod).as_f64();
+            if !pred.is_finite() {
+                return None;
+            }
+            let residual = y - pred;
+            sse += residual * residual;
+        }
+    }
+    sse.is_finite().then_some(sse)
 }
 
 fn validate_and_summarize_samples<P: PointSeries + ?Sized>(
@@ -120,24 +147,37 @@ pub fn calibrate_electrochemical_model<P: PointSeries + ?Sized>(
     }
     let (sample_count, mean_y, max_cycles) = validate_and_summarize_samples(samples)?;
 
+    let stress = base.arrhenius_factor() * base.c_rate_stress_factor();
+    let dod_factor = raw_d.powf(base.beta()).max(1.0e-12);
+    let n70_min = (MIN_ALPHA_CLAMP * dod_factor / stress).max(1.0e-12);
+    let n70_max = (MAX_ALPHA_CLAMP * dod_factor / stress).max(n70_min);
+    let (ln_n70_min, ln_n70_max) = (n70_min.ln(), n70_max.ln());
+
     let seed_n70 = base.n70(dod).as_f64().clamp(max_cycles * 0.25, 1.0e7);
+    let seed_ln_n70 = seed_n70.max(5.0).ln().clamp(ln_n70_min, ln_n70_max);
     let seed_z = base
         .exponent_z()
         .clamp(MIN_EXPONENT_Z + 0.02, MAX_EXPONENT_Z - 0.02);
     let seed_logit_z = ((seed_z - MIN_EXPONENT_Z) / (MAX_EXPONENT_Z - seed_z)).ln();
-    let initial = [seed_n70.max(5.0).ln(), seed_logit_z];
+    let initial = [seed_ln_n70, seed_logit_z];
 
-    let theta_full = levenberg_marquardt_numeric(samples, &initial, eval_capacity_at)?;
-    let theta_pair = [theta_full[0], theta_full[1]];
-    let (fitted_n70, fitted_z) = decode_theta(&theta_pair).ok_or(FitError::InvalidDomain {
-        reason: "non-finite calibrated battery aging parameters",
+    let theta_full = levenberg_marquardt_numeric(samples, &initial, |x, params| {
+        eval_capacity_bounded(x, params, ln_n70_min, ln_n70_max)
     })?;
-
-    let sse = sum_squared_errors_numeric(samples, &theta_pair, eval_capacity_at).ok_or(
+    let theta_pair = [theta_full[0], theta_full[1]];
+    let (fitted_n70, fitted_z) = decode_theta_bounded(&theta_pair, ln_n70_min, ln_n70_max).ok_or(
         FitError::InvalidDomain {
-            reason: "non-finite calibrated residual sum of squares",
+            reason: "non-finite calibrated battery aging parameters",
         },
     )?;
+
+    let fitted_alpha = (fitted_n70 * stress) / dod_factor;
+    let calibrated = base
+        .with_dod_law(fitted_alpha, base.beta())
+        .with_exponent_z(fitted_z);
+    let sse = post_clamp_sse(samples, &calibrated, dod).ok_or(FitError::InvalidDomain {
+        reason: "non-finite calibrated residual sum of squares",
+    })?;
     let rmse = (sse / sample_count as f64).sqrt();
     let tss = total_sum_of_squares(samples, mean_y);
     let r_squared = if tss > 1.0e-18 {
@@ -147,12 +187,6 @@ pub fn calibrate_electrochemical_model<P: PointSeries + ?Sized>(
     } else {
         0.0
     };
-
-    let stress = base.arrhenius_factor() * base.c_rate_stress_factor();
-    let fitted_alpha = (fitted_n70 * stress) / raw_d.powf(base.beta()).max(1.0e-12);
-    let calibrated = base
-        .with_dod_law(fitted_alpha, base.beta())
-        .with_exponent_z(fitted_z);
 
     Ok(CalibratedAgingFit {
         model: calibrated,

@@ -143,3 +143,33 @@ fn test_slow_ctmc_steady_state_exact_and_multi_sink_none_in_workbench() {
         tool.show(ctx);
     });
 }
+
+#[test]
+fn test_hmm_10x2_integer_csv_retains_all_20_symbols() {
+    let mut tool = MarkovSequenceWorkbenchTool::default();
+    tool.config.mode = MarkovWorkbenchMode::Hmm;
+    let csv = "\
+0,1
+1,2
+2,0
+0,1
+1,0
+2,2
+0,2
+1,1
+2,1
+0,0";
+    let msg = tool.import_file_str(csv).expect("10x2 integer CSV imports");
+    assert!(msg.contains("20"), "Expected 20 observations, got: {msg}");
+    assert_eq!(tool.config.hmm.observations.len(), 20);
+    assert_eq!(
+        tool.config.hmm.observations,
+        vec![0, 1, 1, 2, 2, 0, 0, 1, 1, 0, 2, 2, 0, 2, 1, 1, 2, 1, 0, 0]
+    );
+
+    // Explicit step,observation header still skips the step column.
+    let step_csv = "step,obs\n0,1\n1,2\n2,0\n";
+    tool.import_file_str(step_csv)
+        .expect("step,obs CSV imports");
+    assert_eq!(tool.config.hmm.observations, vec![1, 2, 0]);
+}

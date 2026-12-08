@@ -1,10 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use super::state::{BsmPlotMetric, PortfolioWorkbenchState};
+use super::state::PortfolioWorkbenchState;
 use egui_plot::PlotPoint;
-use math_explorer::pure_math::statistics::black_scholes::{
-    black_scholes_merton, BlackScholesPair, BlackScholesParams, OptionGreeks,
-};
 use math_explorer::pure_math::statistics::copula::{
     Correlation, CorrelationMatrix, GaussianCopula, Probability,
 };
@@ -14,23 +11,26 @@ use math_explorer::pure_math::statistics::kelly::{
     simulated_portfolio_tail_risk_with_rng, unconstrained_covariance_kelly, PortfolioHorizonSpec,
     PortfolioKellySolution, TailRiskMetrics,
 };
-use math_explorer::pure_math::statistics::ou_process::{
-    estimate_ou_params, EulerMaruyama, MomentumType, OuAnalyzer, OuParams, PerformanceStats,
-    TimeStep,
-};
 use math_explorer::rng::OxidizeRng;
+
+pub use super::ou_bsm::{
+    calibrate_ou_from_returns, recompute_bsm, recompute_ou, BsmEngineCache, OuEngineCache,
+};
 
 const FRONTIER_STEPS: usize = 100;
 const COPULA_SWEEP_STEPS: usize = 48;
-const BSM_SWEEP_STEPS: usize = 100;
 const TAIL_MC_PATHS: usize = 8_192;
+const ANNUALIZATION_PERIODS: f64 = 252.0;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ImportedDatasetSummary {
     pub source_name: String,
     pub row_count: usize,
     pub column_names: Vec<String>,
     pub equal_weight_losses: Vec<f64>,
+    #[serde(default)]
+    pub return_rows: Vec<Vec<f64>>,
     pub ou_calibrated: Option<(f64, f64, f64)>,
 }
 
@@ -68,30 +68,6 @@ pub struct CopulaEngineCache {
     pub naive_crash_line: Vec<PlotPoint>,
     pub active_crash_marker: Vec<PlotPoint>,
     pub active_sgp_marker: Vec<PlotPoint>,
-    pub error: Option<String>,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct OuEngineCache {
-    pub forecast_stats: Option<PerformanceStats>,
-    pub momentum: Option<MomentumType>,
-    pub half_life: f64,
-    pub p05_band: Vec<PlotPoint>,
-    pub p50_band: Vec<PlotPoint>,
-    pub p95_band: Vec<PlotPoint>,
-    pub mean_curve: Vec<PlotPoint>,
-    pub eq_line: Vec<PlotPoint>,
-    pub sample_paths: Vec<(String, Vec<PlotPoint>)>,
-    pub error: Option<String>,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct BsmEngineCache {
-    pub pair: Option<BlackScholesPair>,
-    pub call_curve: Vec<PlotPoint>,
-    pub put_curve: Vec<PlotPoint>,
-    pub call_marker: Vec<PlotPoint>,
-    pub put_marker: Vec<PlotPoint>,
     pub error: Option<String>,
 }
 
@@ -223,24 +199,57 @@ fn populate_tail_metrics(
         )
         .ok();
     }
-    populate_empirical_tail(out, state.bankroll, imported);
+    populate_empirical_tail(out, state, imported);
+}
+
+fn daily_portfolio_returns(imp: &ImportedDatasetSummary) -> Vec<f64> {
+    if !imp.return_rows.is_empty() {
+        let cols = imp.return_rows[0].len();
+        if cols > 0 {
+            return imp
+                .return_rows
+                .iter()
+                .map(|row| row.iter().sum::<f64>() / (cols as f64))
+                .collect();
+        }
+    }
+    imp.equal_weight_losses.iter().map(|&l| -l).collect()
 }
 
 fn populate_empirical_tail(
     out: &mut KellyEngineCache,
-    bankroll: f64,
+    state: &PortfolioWorkbenchState,
     imported: Option<&ImportedDatasetSummary>,
 ) {
-    if let Some(imp) = imported {
-        if !imp.equal_weight_losses.is_empty() {
-            let scaled_losses: Vec<f64> = imp
-                .equal_weight_losses
-                .iter()
-                .map(|&l| l * bankroll)
-                .collect();
-            out.empirical_tail = empirical_tail_risk(&scaled_losses).ok();
-        }
+    let Some(imp) = imported else {
+        return;
+    };
+    let daily_returns = daily_portfolio_returns(imp);
+    if daily_returns.is_empty() {
+        return;
     }
+    let n = daily_returns.len() as f64;
+    let mean_p = daily_returns.iter().sum::<f64>() / n;
+    let var_p = if daily_returns.len() > 1 {
+        daily_returns
+            .iter()
+            .map(|&r| (r - mean_p).powi(2))
+            .sum::<f64>()
+            / (n - 1.0)
+    } else {
+        0.0
+    };
+    let horizon_periods = (state.horizon * ANNUALIZATION_PERIODS).max(1e-6);
+    let sqrt_h = horizon_periods.sqrt();
+    let drift_h = (mean_p - 0.5 * var_p) * horizon_periods;
+    let horizon_losses: Vec<f64> = daily_returns
+        .iter()
+        .map(|&r| {
+            let g = (drift_h + (r - mean_p) * sqrt_h).clamp(-50.0, 50.0);
+            state.bankroll * (1.0 - g.exp())
+        })
+        .collect();
+    out.empirical_tail = empirical_tail_risk(&horizon_losses).ok();
 }
 
 pub fn recompute_copula(state: &PortfolioWorkbenchState) -> CopulaEngineCache {
@@ -269,7 +278,7 @@ pub fn recompute_copula(state: &PortfolioWorkbenchState) -> CopulaEngineCache {
     let rho_min = PortfolioWorkbenchState::min_equicorrelation_for(legs);
     let rho_max = 0.95_f64;
     let active_rho = state.rho.clamp(rho_min, rho_max);
-    eval_active_copula_point(&mut out, legs, active_rho, &sgp_u, &crash_u, state.seed);
+    eval_active_copula_point(&mut out, state, legs, active_rho, &sgp_u, &crash_u);
     populate_copula_sweep(
         &mut out, legs, &sgp_u, &crash_u, rho_min, rho_max, state.seed,
     );
@@ -278,25 +287,30 @@ pub fn recompute_copula(state: &PortfolioWorkbenchState) -> CopulaEngineCache {
 
 fn eval_active_copula_point(
     out: &mut CopulaEngineCache,
+    state: &PortfolioWorkbenchState,
     legs: usize,
     active_rho: f64,
     sgp_u: &[Probability],
     crash_u: &[Probability],
-    seed: u64,
 ) {
-    if let Ok(c) = Correlation::new(active_rho) {
-        if let Ok(mat) = CorrelationMatrix::equicorrelated(legs, c) {
-            let copula = GaussianCopula::new(mat);
-            if let Ok(p) = copula.cdf_with_seed(sgp_u, seed, 512) {
-                out.active_sgp_prob = p.value();
-                out.active_sgp_marker
-                    .push(PlotPoint::new(active_rho, p.value()));
-            }
-            if let Ok(p) = copula.cdf_with_seed(crash_u, seed, 512) {
-                out.active_crash_prob = p.value();
-                out.active_crash_marker
-                    .push(PlotPoint::new(active_rho, p.value()));
-            }
+    let active_mat = if !state.corr_upper.is_empty() && state.assets.len() == legs {
+        state.build_portfolio_matrices().ok().map(|(corr, _)| corr)
+    } else {
+        Correlation::new(active_rho)
+            .ok()
+            .and_then(|c| CorrelationMatrix::equicorrelated(legs, c).ok())
+    };
+    if let Some(mat) = active_mat {
+        let copula = GaussianCopula::new(mat);
+        if let Ok(p) = copula.cdf_with_seed(sgp_u, state.seed, 512) {
+            out.active_sgp_prob = p.value();
+            out.active_sgp_marker
+                .push(PlotPoint::new(active_rho, p.value()));
+        }
+        if let Ok(p) = copula.cdf_with_seed(crash_u, state.seed, 512) {
+            out.active_crash_prob = p.value();
+            out.active_crash_marker
+                .push(PlotPoint::new(active_rho, p.value()));
         }
     }
     out.crash_multiplier = if out.naive_crash_prob > 0.0 {
@@ -337,161 +351,6 @@ fn populate_copula_sweep(
         PlotPoint::new(rho_min, out.naive_crash_prob),
         PlotPoint::new(rho_max, out.naive_crash_prob),
     ];
-}
-
-pub fn recompute_ou(
-    state: &PortfolioWorkbenchState,
-    imported: Option<&ImportedDatasetSummary>,
-) -> OuEngineCache {
-    let mut out = OuEngineCache::default();
-    let (mu, theta, sigma) = imported.and_then(|imp| imp.ou_calibrated).unwrap_or((
-        state.ou_mu,
-        state.ou_theta,
-        state.ou_sigma,
-    ));
-
-    let params = match OuParams::from_values(mu, theta, sigma) {
-        Ok(p) => p,
-        Err(e) => {
-            out.error = Some(format!("Invalid OU parameters: {e}"));
-            return out;
-        }
-    };
-    let dt = match TimeStep::new(state.ou_dt) {
-        Ok(d) => d,
-        Err(e) => {
-            out.error = Some(format!("Invalid OU dt: {e}"));
-            return out;
-        }
-    };
-    let analyzer = OuAnalyzer::new(params, dt);
-    out.momentum = Some(analyzer.momentum_type());
-    out.half_life = std::f64::consts::LN_2 / theta.max(1e-6);
-
-    let mut forecast_rng = OxidizeRng::new(state.seed);
-    out.forecast_stats = Some(analyzer.monte_carlo_forecast(
-        state.ou_x0,
-        state.ou_horizon,
-        state.ou_paths,
-        Some(mu),
-        &mut forecast_rng,
-    ));
-
-    populate_ou_cones(
-        &mut out,
-        params,
-        dt,
-        state.ou_x0,
-        state.ou_horizon,
-        state.ou_paths,
-        state.seed,
-    );
-    out
-}
-
-fn populate_ou_cones(
-    out: &mut OuEngineCache,
-    params: OuParams,
-    dt: TimeStep,
-    x0: f64,
-    horizon: f64,
-    n_paths: usize,
-    seed: u64,
-) {
-    let n_steps = ((horizon / dt.value()).ceil() as usize).clamp(4, 1_000);
-    let solver = EulerMaruyama::new(params, dt);
-    let mut rng = OxidizeRng::new(seed).with_stream(3);
-    let paths = solver.simulate_paths(x0, n_steps, n_paths, &mut rng);
-    let mut slice_vals = vec![0.0; n_paths];
-    let mu = params.mu.value();
-    let theta = params.theta.value();
-
-    for step in 0..=n_steps {
-        let t = step as f64 * dt.value();
-        for (p_idx, path) in paths.iter().enumerate() {
-            slice_vals[p_idx] = path[step];
-        }
-        slice_vals.sort_unstable_by(f64::total_cmp);
-        let p05 = slice_vals[((n_paths as f64 * 0.05) as usize).min(n_paths - 1)];
-        let p50 = slice_vals[n_paths / 2];
-        let p95 = slice_vals[((n_paths as f64 * 0.95) as usize).min(n_paths - 1)];
-        let exact_mean = mu + (x0 - mu) * (-theta * t).exp();
-
-        out.p05_band.push(PlotPoint::new(t, p05));
-        out.p50_band.push(PlotPoint::new(t, p50));
-        out.p95_band.push(PlotPoint::new(t, p95));
-        out.mean_curve.push(PlotPoint::new(t, exact_mean));
-    }
-    let t_end = n_steps as f64 * dt.value();
-    out.eq_line = vec![PlotPoint::new(0.0, mu), PlotPoint::new(t_end, mu)];
-    for (idx, path) in paths.iter().take(3).enumerate() {
-        let pts = path
-            .iter()
-            .enumerate()
-            .map(|(s, &v)| PlotPoint::new(s as f64 * dt.value(), v))
-            .collect();
-        out.sample_paths
-            .push((format!("Sample Path {}", idx + 1), pts));
-    }
-}
-
-pub fn recompute_bsm(state: &PortfolioWorkbenchState) -> BsmEngineCache {
-    let mut out = BsmEngineCache::default();
-    let params = match BlackScholesParams::with_dividend_yield(
-        state.bsm_spot,
-        state.bsm_strike,
-        state.risk_free_rate,
-        state.bsm_dividend,
-        state.bsm_vol,
-        state.bsm_expiry,
-    ) {
-        Ok(p) => p,
-        Err(e) => {
-            out.error = Some(format!("Invalid Black-Scholes parameters: {e}"));
-            return out;
-        }
-    };
-    let pair = black_scholes_merton(&params);
-    let extract = |g: &OptionGreeks| match state.bsm_metric {
-        BsmPlotMetric::Prices => g.price,
-        BsmPlotMetric::Delta => g.delta,
-        BsmPlotMetric::Gamma => g.gamma,
-        BsmPlotMetric::Vega => g.vega,
-        BsmPlotMetric::Theta => g.theta,
-        BsmPlotMetric::Rho => g.rho,
-    };
-    out.call_marker
-        .push(PlotPoint::new(state.bsm_spot, extract(&pair.call)));
-    out.put_marker
-        .push(PlotPoint::new(state.bsm_spot, extract(&pair.put)));
-
-    let s_min = (0.45 * state.bsm_strike).max(0.5);
-    let s_max = 1.55 * state.bsm_strike;
-    for i in 0..=BSM_SWEEP_STEPS {
-        let s = s_min + (s_max - s_min) * (i as f64 / BSM_SWEEP_STEPS as f64);
-        if let Ok(sp) = BlackScholesParams::with_dividend_yield(
-            s,
-            state.bsm_strike,
-            state.risk_free_rate,
-            state.bsm_dividend,
-            state.bsm_vol,
-            state.bsm_expiry,
-        ) {
-            let p = black_scholes_merton(&sp);
-            out.call_curve.push(PlotPoint::new(s, extract(&p.call)));
-            out.put_curve.push(PlotPoint::new(s, extract(&p.put)));
-        }
-    }
-    out.pair = Some(pair);
-    out
-}
-
-pub fn calibrate_ou_from_returns(returns: &[f64], dt: f64) -> Option<(f64, f64, f64)> {
-    if returns.len() < 4 {
-        return None;
-    }
-    let est = estimate_ou_params(returns, dt).ok()?;
-    Some((est.mu.value(), est.theta.value(), est.sigma.value()))
 }
 
 // [cite:clinical_trials_statistics]

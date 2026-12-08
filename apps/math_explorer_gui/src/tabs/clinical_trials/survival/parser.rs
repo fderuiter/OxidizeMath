@@ -26,6 +26,12 @@ fn parse_event_flag(line_idx: usize, event_str: &str) -> Result<bool, String> {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ThreeColOrder {
+    ArmTimeEvent,
+    TimeEventArm,
+}
+
 fn is_header_line(parts: &[&str]) -> bool {
     parts.iter().any(|raw| {
         matches!(
@@ -33,6 +39,59 @@ fn is_header_line(parts: &[&str]) -> bool {
             "time" | "duration" | "t" | "survival_time" | "arm" | "group" | "cohort"
         )
     })
+}
+
+fn detect_header_three_col_order(parts: &[&str]) -> Option<ThreeColOrder> {
+    if parts.len() != 3 {
+        return None;
+    }
+    let c0 = parts[0].trim().trim_matches('"').to_ascii_lowercase();
+    let c2 = parts[2].trim().trim_matches('"').to_ascii_lowercase();
+    if matches!(c0.as_str(), "arm" | "group" | "cohort") {
+        Some(ThreeColOrder::ArmTimeEvent)
+    } else if matches!(c2.as_str(), "arm" | "group" | "cohort")
+        || matches!(c0.as_str(), "time" | "duration" | "t" | "survival_time")
+    {
+        Some(ThreeColOrder::TimeEventArm)
+    } else {
+        None
+    }
+}
+
+fn is_binary_code(raw: &str) -> bool {
+    matches!(raw.trim().trim_matches('"'), "0" | "1")
+}
+
+fn infer_three_col_order(rows: &[(usize, Vec<&str>)]) -> Option<ThreeColOrder> {
+    if rows.is_empty() || rows.iter().any(|(_, p)| p.len() != 3) {
+        return None;
+    }
+    let can_ate = rows.iter().all(|(idx, p)| {
+        let p0 = p[0].trim().trim_matches('"');
+        let p1 = p[1].trim().trim_matches('"');
+        let p2 = p[2].trim().trim_matches('"');
+        !p0.is_empty() && p1.parse::<f64>().is_ok() && parse_event_flag(*idx, p2).is_ok()
+    });
+    let can_tea = rows.iter().all(|(idx, p)| {
+        let p0 = p[0].trim().trim_matches('"');
+        let p1 = p[1].trim().trim_matches('"');
+        let p2 = p[2].trim().trim_matches('"');
+        !p2.is_empty() && p0.parse::<f64>().is_ok() && parse_event_flag(*idx, p1).is_ok()
+    });
+    match (can_ate, can_tea) {
+        (true, false) => Some(ThreeColOrder::ArmTimeEvent),
+        (false, true) => Some(ThreeColOrder::TimeEventArm),
+        (true, true) => {
+            let col0_all_binary = rows.iter().all(|(_, p)| is_binary_code(p[0]));
+            let col2_all_binary = rows.iter().all(|(_, p)| is_binary_code(p[2]));
+            if !col0_all_binary && col2_all_binary {
+                Some(ThreeColOrder::TimeEventArm)
+            } else {
+                Some(ThreeColOrder::ArmTimeEvent)
+            }
+        }
+        (false, false) => None,
+    }
 }
 
 fn canonicalize_arm_label(raw: &str) -> String {
@@ -56,6 +115,7 @@ fn parse_survival_row(
     line_idx: usize,
     parts: &[&str],
     allow_three_col: bool,
+    three_col_order: Option<ThreeColOrder>,
 ) -> Result<(String, Observation), String> {
     let (arm_name, time_str, event_str) = match parts.len() {
         2 => (
@@ -63,7 +123,7 @@ fn parse_survival_row(
             parts[0].trim().trim_matches('"'),
             parts[1].trim().trim_matches('"'),
         ),
-        3 if allow_three_col => parse_three_col_fields(line_idx, parts)?,
+        3 if allow_three_col => parse_three_col_fields(line_idx, parts, three_col_order)?,
         _ if allow_three_col => {
             return Err(format!(
                 "Line {}: Expected 'time, event' or 'arm, time, event'",
@@ -93,25 +153,42 @@ fn parse_survival_row(
 fn parse_three_col_fields<'a>(
     line_idx: usize,
     parts: &[&'a str],
+    order: Option<ThreeColOrder>,
 ) -> Result<(String, &'a str, &'a str), String> {
     let p0 = parts[0].trim().trim_matches('"');
     let p1 = parts[1].trim().trim_matches('"');
     let p2 = parts[2].trim().trim_matches('"');
-    if p1.parse::<f64>().is_ok() && parse_event_flag(line_idx, p2).is_ok() {
-        if p0.is_empty() {
-            return Err(format!("Line {}: Arm label cannot be empty", line_idx + 1));
+    match order {
+        Some(ThreeColOrder::ArmTimeEvent) => {
+            if p0.is_empty() {
+                return Err(format!("Line {}: Arm label cannot be empty", line_idx + 1));
+            }
+            Ok((canonicalize_arm_label(p0), p1, p2))
         }
-        Ok((canonicalize_arm_label(p0), p1, p2))
-    } else if p0.parse::<f64>().is_ok() && parse_event_flag(line_idx, p1).is_ok() {
-        if p2.is_empty() {
-            return Err(format!("Line {}: Arm label cannot be empty", line_idx + 1));
+        Some(ThreeColOrder::TimeEventArm) => {
+            if p2.is_empty() {
+                return Err(format!("Line {}: Arm label cannot be empty", line_idx + 1));
+            }
+            Ok((canonicalize_arm_label(p2), p0, p1))
         }
-        Ok((canonicalize_arm_label(p2), p0, p1))
-    } else {
-        Err(format!(
-            "Line {}: Invalid 3-column survival row (expected 'arm, time, event' or 'time, event, arm')",
-            line_idx + 1
-        ))
+        None => {
+            if p1.parse::<f64>().is_ok() && parse_event_flag(line_idx, p2).is_ok() {
+                if p0.is_empty() {
+                    return Err(format!("Line {}: Arm label cannot be empty", line_idx + 1));
+                }
+                Ok((canonicalize_arm_label(p0), p1, p2))
+            } else if p0.parse::<f64>().is_ok() && parse_event_flag(line_idx, p1).is_ok() {
+                if p2.is_empty() {
+                    return Err(format!("Line {}: Arm label cannot be empty", line_idx + 1));
+                }
+                Ok((canonicalize_arm_label(p2), p0, p1))
+            } else {
+                Err(format!(
+                    "Line {}: Invalid 3-column survival row (expected 'arm, time, event' or 'time, event, arm')",
+                    line_idx + 1
+                ))
+            }
+        }
     }
 }
 
@@ -162,7 +239,9 @@ fn parse_block_into(
 ) -> Result<(), String> {
     let cleaned = crate::web_io::strip_utf8_bom(raw_text);
     let mut saw_data_row = false;
+    let mut header_order: Option<ThreeColOrder> = None;
     let (mut seen_two_col, mut seen_three_col) = (false, false);
+    let mut rows: Vec<(usize, Vec<&str>)> = Vec::new();
 
     for (line_idx, raw_line) in cleaned.lines().enumerate() {
         let line = raw_line.trim();
@@ -172,11 +251,12 @@ fn parse_block_into(
         let parts = split_fields(line);
         if !saw_data_row && is_header_line(&parts) {
             saw_data_row = true;
+            header_order = detect_header_three_col_order(&parts);
             continue;
         }
         saw_data_row = true;
 
-        if all_obs.len() >= math_commons::registry::MAX_ITERATIONS {
+        if all_obs.len() + rows.len() >= math_commons::registry::MAX_ITERATIONS {
             return Err(format!(
                 "{err_prefix}Line {}: Maximum of {} observations exceeded",
                 line_idx + 1,
@@ -192,9 +272,19 @@ fn parse_block_into(
                 line_idx + 1
             ));
         }
+        rows.push((line_idx, parts));
+    }
 
-        let (parsed_arm, obs) = parse_survival_row(line_idx, &parts, allow_three_col)
-            .map_err(|e| format!("{err_prefix}{e}"))?;
+    let resolved_order = if allow_three_col && seen_three_col {
+        header_order.or_else(|| infer_three_col_order(&rows))
+    } else {
+        None
+    };
+
+    for (line_idx, parts) in rows {
+        let (parsed_arm, obs) =
+            parse_survival_row(line_idx, &parts, allow_three_col, resolved_order)
+                .map_err(|e| format!("{err_prefix}{e}"))?;
         let target_arm = if allow_three_col {
             parsed_arm
         } else {

@@ -289,13 +289,31 @@ pub fn evaluate_cohort(
     for spec in tier_specs.iter().take(active_tiers) {
         analysis = analysis.add_strategy(spec.to_comparator());
     }
-    let tiers = match pairing {
-        PairingMode::Unmatched => analysis
-            .evaluate_tiers(&cohort.treatment, &cohort.control, &UnmatchedPairing)
-            .map_err(|e| e.to_string())?,
-        PairingMode::Matched => analysis
-            .evaluate_tiers(&cohort.treatment, &cohort.control, &MatchedPairing)
-            .map_err(|e| e.to_string())?,
+    let (tiers, stats) = match pairing {
+        PairingMode::Unmatched => {
+            if let Some((summary, tier_counts)) =
+                analysis.evaluate_unmatched(&cohort.treatment, &cohort.control, 0.05)
+            {
+                let tiers = tier_counts
+                    .into_iter()
+                    .map(|t| TierOutcomeCounts::new(t.wins, t.losses, t.ties_remaining))
+                    .collect();
+                (tiers, Some(summary.as_stats()))
+            } else {
+                let tiers = analysis
+                    .evaluate_tiers(&cohort.treatment, &cohort.control, &UnmatchedPairing)
+                    .map_err(|e| e.to_string())?;
+                (tiers, None)
+            }
+        }
+        PairingMode::Matched => {
+            let tiers = analysis
+                .evaluate_tiers(&cohort.treatment, &cohort.control, &MatchedPairing)
+                .map_err(|e| e.to_string())?;
+            let wins: usize = tiers.iter().map(|t| t.wins).sum();
+            let losses: usize = tiers.iter().map(|t| t.losses).sum();
+            (tiers, calculate_statistics(wins as i32, losses as i32))
+        }
     };
 
     let total_wins: usize = tiers.iter().map(|t| t.wins).sum();
@@ -309,7 +327,6 @@ pub fn evaluate_cohort(
     let sample_wr = calculate_sample_win_ratio(&win_loss_counts);
     let win_proportion =
         calculate_win_proportion(win_loss_counts.n_wins(), win_loss_counts.n_losses());
-    let stats = calculate_statistics(total_wins as i32, total_losses as i32);
 
     Ok(CohortEvaluation {
         tiers,

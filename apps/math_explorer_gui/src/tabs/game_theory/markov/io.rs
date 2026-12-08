@@ -61,37 +61,78 @@ fn is_obs_csv_header(cols: &[&str], symbol_names: &[String]) -> bool {
     )
 }
 
+fn is_index_column_header(raw: &str) -> bool {
+    matches!(
+        raw.trim().trim_matches('"').to_ascii_lowercase().as_str(),
+        "step" | "t" | "time" | "index"
+    )
+}
+
+fn has_sequential_out_of_alphabet_index_col(
+    rows: &[(usize, Vec<&str>)],
+    alphabet_len: usize,
+) -> bool {
+    if rows.len() < 2 || rows.iter().any(|(_, cols)| cols.len() != 2) {
+        return false;
+    }
+    let mut prev: Option<usize> = None;
+    let mut has_out_of_alphabet = false;
+    for (_, cols) in rows {
+        let Ok(step) = cols[0].trim().trim_matches('"').parse::<usize>() else {
+            return false;
+        };
+        if let Some(p) = prev {
+            if step != p.saturating_add(1) {
+                return false;
+            }
+        }
+        prev = Some(step);
+        if step >= alphabet_len {
+            has_out_of_alphabet = true;
+        }
+    }
+    has_out_of_alphabet
+}
+
 fn parse_hmm_observations_csv(raw: &str, symbol_names: &[String]) -> Result<Vec<usize>, String> {
-    let mut out = Vec::new();
+    let mut rows: Vec<(usize, Vec<&str>)> = Vec::new();
+    let mut explicit_index_header = false;
+    let mut checked_header = false;
+
     for (line_idx, raw_line) in raw.lines().enumerate() {
         let line = raw_line.trim();
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
         let cols: Vec<&str> = line.split(',').collect();
-        if line_idx == 0 && is_obs_csv_header(&cols, symbol_names) {
-            continue;
-        }
-        let line_num = line_idx + 1;
-        if cols.len() == 2
-            && cols[0].trim().parse::<usize>().is_ok()
-            && line.contains(',')
-            && raw.lines().count() > 1
-        {
-            let sym = resolve_symbol_token(cols[1], symbol_names)
-                .map_err(|e| format!("Line {line_num}: {e}"))?;
-            out.push(sym);
-        } else {
-            for col in cols {
-                let sym = resolve_symbol_token(col, symbol_names)
-                    .map_err(|e| format!("Line {line_num}: {e}"))?;
-                out.push(sym);
+        if !checked_header {
+            checked_header = true;
+            if is_obs_csv_header(&cols, symbol_names) {
+                explicit_index_header = cols.len() == 2 && is_index_column_header(cols[0]);
+                continue;
             }
         }
-        if out.len() > MAX_OBSERVATION_SEQUENCE_LEN {
-            return Err(format!(
-                "Observation count exceeds cap ({MAX_OBSERVATION_SEQUENCE_LEN})"
-            ));
+        rows.push((line_idx + 1, cols));
+    }
+
+    let skip_col0 = explicit_index_header
+        || has_sequential_out_of_alphabet_index_col(&rows, symbol_names.len());
+    let mut out = Vec::new();
+    for (line_num, cols) in rows {
+        let slice = if skip_col0 && cols.len() == 2 {
+            &cols[1..]
+        } else {
+            &cols[..]
+        };
+        for col in slice {
+            let sym = resolve_symbol_token(col, symbol_names)
+                .map_err(|e| format!("Line {line_num}: {e}"))?;
+            out.push(sym);
+            if out.len() > MAX_OBSERVATION_SEQUENCE_LEN {
+                return Err(format!(
+                    "Observation count exceeds cap ({MAX_OBSERVATION_SEQUENCE_LEN})"
+                ));
+            }
         }
     }
     if out.is_empty() {
