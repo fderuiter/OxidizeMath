@@ -241,7 +241,54 @@
       "signature": "pub fn softmax (_ : & Vector) -> Vector"
     }
   ],
+  "domain_ai:src/ai/gaussian_splatting/backward.rs": [
+    {
+      "signature": "pub fn blend_gaussians_backward (_ : & [Gaussian2D] , _ : & Point2 < f64 > , _ : & Vector3 < f64 > , _ : f64 ,) -> Vec < Gaussian2DGradient >"
+    },
+    {
+      "signature": "pub fn blend_gaussians_backward_into (_ : & [Gaussian2D] , _ : & Point2 < f64 > , _ : & Vector3 < f64 > , _ : f64 , _ : & mut [Gaussian2DGradient] ,)"
+    },
+    {
+      "signature": "pub fn project_splat_backward (_ : & Gaussian3D , _ : & SplatCameraProjection , _ : & Vector2 < f64 > , _ : & Matrix2 < f64 > ,) -> Gaussian3DGradient"
+    },
+    {
+      "signature": "pub fn project_splat_backward_with_pixel_spacing (_ : & Gaussian3D , _ : & SplatCameraProjection , _ : (f64 , f64) , _ : & Vector2 < f64 > , _ : & Matrix2 < f64 > ,) -> Gaussian3DGradient"
+    },
+    {
+      "signature": "pub struct Gaussian2DGradient"
+    },
+    {
+      "signature": "pub struct Gaussian3DGradient"
+    }
+  ],
   "domain_ai:src/ai/gaussian_splatting/mod.rs": [
+    {
+      "signature": "pub use backward :: Gaussian2DGradient"
+    },
+    {
+      "signature": "pub use backward :: Gaussian3DGradient"
+    },
+    {
+      "signature": "pub use backward :: blend_gaussians_backward"
+    },
+    {
+      "signature": "pub use backward :: blend_gaussians_backward_into"
+    },
+    {
+      "signature": "pub use backward :: project_splat_backward"
+    },
+    {
+      "signature": "pub use backward :: project_splat_backward_with_pixel_spacing"
+    },
+    {
+      "signature": "pub use optimization :: DensityControlConfig"
+    },
+    {
+      "signature": "pub use optimization :: DensityControlSummary"
+    },
+    {
+      "signature": "pub use projection :: EWA_LOW_PASS_VARIANCE"
+    },
     {
       "signature": "pub use projection :: LensedProjectionOutcome"
     },
@@ -249,7 +296,16 @@
       "signature": "pub use projection :: LensedSplatImageSpec"
     },
     {
+      "signature": "pub use projection :: NEAR_PLANE_Z"
+    },
+    {
       "signature": "pub use projection :: SplatCameraProjection"
+    },
+    {
+      "signature": "pub use projection :: ewa_low_pass_covariance"
+    },
+    {
+      "signature": "pub use projection :: invert_covariance_2d"
     },
     {
       "signature": "pub use projection :: project_lensed_covariance"
@@ -259,6 +315,30 @@
     },
     {
       "signature": "pub use projection :: project_scene_lensed_into"
+    },
+    {
+      "signature": "pub use projection :: project_scene_lensed_with_pixel_spacing_into"
+    },
+    {
+      "signature": "pub use projection :: project_scene_with_pixel_spacing_into"
+    },
+    {
+      "signature": "pub use rendering :: MAX_SPLAT_ALPHA"
+    },
+    {
+      "signature": "pub use rendering :: blend_gaussians_rgba"
+    },
+    {
+      "signature": "pub use sh :: SH_NUM_COEFFS"
+    },
+    {
+      "signature": "pub use sh :: SphericalHarmonics"
+    },
+    {
+      "signature": "pub use sh :: project_scene_sh_into"
+    },
+    {
+      "signature": "pub use sh :: project_scene_sh_with_pixel_spacing_into"
     },
     {
       "signature": "pub use structs :: Gaussian2D"
@@ -271,6 +351,9 @@
     }
   ],
   "domain_ai:src/ai/gaussian_splatting/optimization.rs": [
+    {
+      "signature": "impl Scene { pub fn apply_density_control (& mut self , _ : & [f64] , _ : Option < & [Vector3 < f64 >] > , _ : & DensityControlConfig ,) -> Result < DensityControlSummary , AIError > }"
+    },
     {
       "signature": "pub const fn splat_tape_capacity (_ : usize) -> TapeCapacity"
     },
@@ -285,11 +368,32 @@
     },
     {
       "signature": "pub fn plan_splat_density_actions_into < W : SolverWorkspace + ? Sized > (_ : & [Gaussian2D] , _ : & [f64] , _ : [f64 ; 2] , _ : [f64 ; 3] , _ : f64 , _ : f64 , _ : f64 , _ : & mut W , _ : & mut [DensityAction] ,) -> Result < f64 , SymbolicError >"
+    },
+    {
+      "signature": "pub struct DensityControlConfig"
+    },
+    {
+      "signature": "pub struct DensityControlSummary"
     }
   ],
   "domain_ai:src/ai/gaussian_splatting/projection.rs": [
     {
+      "signature": "pub const EWA_LOW_PASS_VARIANCE : f64"
+    },
+    {
+      "signature": "pub const MIN_COVARIANCE_DET : f64"
+    },
+    {
+      "signature": "pub const NEAR_PLANE_Z : f64"
+    },
+    {
       "signature": "pub fn compute_jacobian (_ : & Vector3 < f64 > , _ : f64 , _ : f64) -> SMatrix < f64 , 2 , 3 >"
+    },
+    {
+      "signature": "pub fn ewa_low_pass_covariance (_ : f64 , _ : f64) -> Matrix2 < f64 >"
+    },
+    {
+      "signature": "pub fn invert_covariance_2d (_ : & Matrix2 < f64 >) -> Option < Matrix2 < f64 > >"
     },
     {
       "signature": "pub fn project_covariance (_ : & Matrix3 < f64 > , _ : & Matrix4 < f64 > , _ : & SMatrix < f64 , 2 , 3 > ,) -> Matrix2 < f64 >"
@@ -304,6 +408,12 @@
       "signature": "pub fn project_scene_lensed_into < F > (_ : & Scene , _ : & SplatCameraProjection , _ : F , _ : & mut Vec < Gaussian2D > ,) where F : FnMut (usize , & Gaussian3D , & Vector3 < f64 > , Point2 < f64 >) -> LensedProjectionOutcome ,"
     },
     {
+      "signature": "pub fn project_scene_lensed_with_pixel_spacing_into < F > (_ : & Scene , _ : & SplatCameraProjection , _ : (f64 , f64) , _ : F , _ : & mut Vec < Gaussian2D > ,) where F : FnMut (usize , & Gaussian3D , & Vector3 < f64 > , Point2 < f64 >) -> LensedProjectionOutcome ,"
+    },
+    {
+      "signature": "pub fn project_scene_with_pixel_spacing_into (_ : & Scene , _ : & SplatCameraProjection , _ : (f64 , f64) , _ : & mut Vec < Gaussian2D > ,)"
+    },
+    {
       "signature": "pub struct LensedProjectionOutcome"
     },
     {
@@ -315,10 +425,60 @@
   ],
   "domain_ai:src/ai/gaussian_splatting/rendering.rs": [
     {
+      "signature": "pub const MAX_SPLAT_ALPHA : f64"
+    },
+    {
+      "signature": "pub const TRANSMITTANCE_CUTOFF : f64"
+    },
+    {
       "signature": "pub fn blend_gaussians (_ : & [Gaussian2D] , _ : & nalgebra :: Point2 < f64 > ,) -> Vector3 < f64 >"
     },
     {
+      "signature": "pub fn blend_gaussians_rgba (_ : & [Gaussian2D] , _ : & nalgebra :: Point2 < f64 > ,) -> (Vector3 < f64 > , f64)"
+    },
+    {
       "signature": "pub fn evaluate_gaussian_opacity (_ : & Gaussian2D , _ : & nalgebra :: Point2 < f64 >) -> f64"
+    }
+  ],
+  "domain_ai:src/ai/gaussian_splatting/sh.rs": [
+    {
+      "signature": "impl SphericalHarmonics { pub const fn active_coeff_count (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl SphericalHarmonics { pub fn eval_basis (_ : & Vector3 < f64 > , _ : usize) -> [f64 ; SH_NUM_COEFFS] }"
+    },
+    {
+      "signature": "impl SphericalHarmonics { pub fn evaluate (& self , _ : & Vector3 < f64 > , _ : usize) -> Vector3 < f64 > }"
+    },
+    {
+      "signature": "impl SphericalHarmonics { pub fn evaluate_backward (& self , _ : & Vector3 < f64 > , _ : usize , _ : & Vector3 < f64 > ,) -> (Self , Vector3 < f64 >) }"
+    },
+    {
+      "signature": "impl SphericalHarmonics { pub fn from_rgb (_ : Vector3 < f64 >) -> Self }"
+    },
+    {
+      "signature": "pub const SH_C0 : f64"
+    },
+    {
+      "signature": "pub const SH_C1 : f64"
+    },
+    {
+      "signature": "pub const SH_C2 : [f64 ; 5]"
+    },
+    {
+      "signature": "pub const SH_C3 : [f64 ; 7]"
+    },
+    {
+      "signature": "pub const SH_NUM_COEFFS : usize"
+    },
+    {
+      "signature": "pub fn project_scene_sh_into (_ : & Scene , _ : & [SphericalHarmonics] , _ : usize , _ : & SplatCameraProjection , _ : & mut Vec < Gaussian2D > ,)"
+    },
+    {
+      "signature": "pub fn project_scene_sh_with_pixel_spacing_into (_ : & Scene , _ : & [SphericalHarmonics] , _ : usize , _ : & SplatCameraProjection , _ : (f64 , f64) , _ : & mut Vec < Gaussian2D > ,)"
+    },
+    {
+      "signature": "pub struct SphericalHarmonics"
     }
   ],
   "domain_ai:src/ai/gaussian_splatting/structs.rs": [
