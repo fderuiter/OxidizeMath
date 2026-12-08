@@ -2,7 +2,9 @@
 //! Constrained receding-horizon projected nonlinear Model Predictive Control (`MPC`) over `SolverWorkspace`.
 
 use crate::error::OptError;
-use crate::ilqr::{ControlModel, IlqrConfig, QuadraticBoxCost, ilqr_workspace_len, solve_ilqr};
+use crate::ilqr::{
+    ControlModel, IlqrConfig, QuadraticBoxCost, ilqr_workspace_len, solve_ilqr, validate_box_bounds,
+};
 use math_scalars::workspace::ScalarWorkspace;
 
 /// Hard control box bounds $[u_{\min}, u_{\max}]$ and tightened state window $[x_{\min}, x_{\max}]$ for [`solve_mpc`].
@@ -189,7 +191,10 @@ fn validate_mpc_problem(
     nu: usize,
     u0_len: usize,
 ) -> Result<(), OptError> {
-    if prob.q_diag.len() != nx
+    if nx == 0
+        || nu == 0
+        || cfg.horizon == 0
+        || prob.q_diag.len() != nx
         || prob.qf_diag.len() != nx
         || prob.x_ref.len() != nx
         || prob.x_min.len() != nx
@@ -199,25 +204,28 @@ fn validate_mpc_problem(
         || prob.u_min.len() != nu
         || prob.u_max.len() != nu
         || u0_len != nu
-        || cfg.horizon == 0
     {
         return Err(OptError::InvalidDimension);
     }
-    if !prob.state_penalty_weight.is_finite() || !prob.state_margin.is_finite() {
+    if !prob.state_penalty_weight.is_finite()
+        || !prob.state_margin.is_finite()
+        || prob.q_diag.iter().any(|v| !v.is_finite())
+        || prob.qf_diag.iter().any(|v| !v.is_finite())
+        || prob.x_ref.iter().any(|v| !v.is_finite())
+        || prob.r_diag.iter().any(|v| !v.is_finite())
+        || prob.u_ref.iter().any(|v| !v.is_finite())
+    {
         return Err(OptError::NonFiniteInput);
     }
-    if prob.state_penalty_weight < 0.0 || prob.state_margin < 0.0 {
+    validate_box_bounds(nx, Some(prob.x_min), Some(prob.x_max))?;
+    validate_box_bounds(nu, Some(prob.u_min), Some(prob.u_max))?;
+    if prob.state_penalty_weight < 0.0
+        || prob.state_margin < 0.0
+        || prob.q_diag.iter().any(|&v| v < 0.0)
+        || prob.qf_diag.iter().any(|&v| v < 0.0)
+        || prob.r_diag.iter().any(|&v| v <= 0.0)
+    {
         return Err(OptError::InvalidParameter);
-    }
-    for i in 0..nx {
-        if prob.q_diag[i] < 0.0 || prob.qf_diag[i] < 0.0 || prob.x_min[i] > prob.x_max[i] {
-            return Err(OptError::InvalidParameter);
-        }
-    }
-    for j in 0..nu {
-        if prob.r_diag[j] <= 0.0 || prob.u_min[j] > prob.u_max[j] {
-            return Err(OptError::InvalidParameter);
-        }
     }
     debug_assert!(nx >= 1 && nu >= 1);
     debug_assert!(cfg.horizon >= 1);
@@ -236,13 +244,22 @@ fn build_tightened_bounds(
         let lo = x_min[i];
         let hi = x_max[i];
         if lo.is_finite() && hi.is_finite() {
-            let half = 0.5 * (hi - lo);
+            let half = 0.5 * hi - 0.5 * lo;
             let m = margin.min(0.45 * half);
-            lo_out[i] = lo + m;
-            hi_out[i] = hi - m;
+            let (lo_t, hi_t) = (lo + m, hi - m);
+            if !lo_t.is_finite() || !hi_t.is_finite() {
+                return Err(OptError::NumericalInstability);
+            }
+            lo_out[i] = lo_t;
+            hi_out[i] = hi_t;
         } else {
-            lo_out[i] = if lo.is_finite() { lo + margin } else { lo };
-            hi_out[i] = if hi.is_finite() { hi - margin } else { hi };
+            let lo_t = if lo.is_finite() { lo + margin } else { lo };
+            let hi_t = if hi.is_finite() { hi - margin } else { hi };
+            if (lo.is_finite() && !lo_t.is_finite()) || (hi.is_finite() && !hi_t.is_finite()) {
+                return Err(OptError::NumericalInstability);
+            }
+            lo_out[i] = lo_t;
+            hi_out[i] = hi_t;
         }
         debug_assert!(lo_out[i] <= hi_out[i]);
     }

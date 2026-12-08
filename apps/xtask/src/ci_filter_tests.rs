@@ -55,10 +55,18 @@ fn slice_job_block<'a>(ci_yaml: &'a str, job_id: &str, next_job_id: Option<&str>
     }
 }
 
-fn assert_feature_matrix_dynamic(feature_matrix: &str) {
-    assert!(feature_matrix.contains("\n    needs: detect-changes\n"));
+fn assert_feature_matrix_dynamic(feature_matrix_seed: &str, feature_matrix: &str) {
+    assert!(feature_matrix_seed.contains("scope: features-shared"));
+    assert!(feature_matrix_seed.contains("profile: dev"));
+    assert!(feature_matrix_seed.contains("restore-only: \"false\""));
+    assert!(
+        feature_matrix_seed.contains("if: steps.cargo-cache.outputs.target-cache-hit != 'true'")
+    );
+    assert!(feature_matrix.contains("\n    needs: [detect-changes, feature-matrix-seed]\n"));
     assert!(feature_matrix.contains("fromJson(needs.detect-changes.outputs.feature_matrix)"));
-    assert!(feature_matrix.contains("needs.detect-changes.outputs.cache_seed_feature"));
+    assert!(feature_matrix.contains("restore-only: \"true\""));
+    assert!(!feature_matrix.contains("cache_seed_feature"));
+    assert!(!feature_matrix.contains("Seed Shared Feature Cache"));
     for hardcoded_domain in [
         "- pure_math",
         "- applied",
@@ -82,7 +90,9 @@ fn assert_parallel_dag_invariants(ci_yaml: &str) {
     let detect_changes = slice_job_block(ci_yaml, "detect-changes", Some("pre-flight"));
     let preflight = slice_job_block(ci_yaml, "pre-flight", Some("build-and-test"));
     let build_and_test = slice_job_block(ci_yaml, "build-and-test", Some("compile-papers"));
-    let compile_papers = slice_job_block(ci_yaml, "compile-papers", Some("feature-matrix"));
+    let compile_papers = slice_job_block(ci_yaml, "compile-papers", Some("feature-matrix-seed"));
+    let feature_matrix_seed =
+        slice_job_block(ci_yaml, "feature-matrix-seed", Some("feature-matrix"));
     let feature_matrix = slice_job_block(ci_yaml, "feature-matrix", Some("package"));
     let package = slice_job_block(ci_yaml, "package", Some("deploy-pages"));
     let deploy_pages = slice_job_block(ci_yaml, "deploy-pages", Some("publish-release"));
@@ -90,18 +100,19 @@ fn assert_parallel_dag_invariants(ci_yaml: &str) {
 
     assert!(detect_changes.contains("timeout-minutes: 5"));
     assert!(detect_changes.contains("feature_matrix:"));
-    assert!(detect_changes.contains("cache_seed_feature:"));
+    assert!(!detect_changes.contains("cache_seed_feature:"));
 
     for (job_name, block) in [
         ("pre-flight", preflight),
         ("build-and-test", build_and_test),
+        ("feature-matrix-seed", feature_matrix_seed),
     ] {
         assert!(
             !block.contains("\n    needs:"),
             "{job_name} must start immediately without job-level needs"
         );
     }
-    assert_feature_matrix_dynamic(feature_matrix);
+    assert_feature_matrix_dynamic(feature_matrix_seed, feature_matrix);
 
     assert!(!preflight.contains("\n    outputs:"));
     assert!(!ci_yaml.contains("needs.detect-changes.outputs.native_matrix"));

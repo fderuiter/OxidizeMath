@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.server
 import mimetypes
 import threading
+import time
 import urllib.parse
 from pathlib import Path
 
@@ -12,6 +13,10 @@ from playwright.sync_api import Browser, BrowserContext, Page, expect
 from web_test_common import ReusableThreadingTCPServer
 
 from .browser import assert_zero_csp_violations, attach_csp_observer
+from .stream_progress import (
+    STARTUP_TELEMETRY_PROBE_JS,
+    _assert_progress_phases_and_aria,
+)
 
 EXPECTED_PREBOOT_ASSETS = frozenset(
     {
@@ -74,6 +79,21 @@ class _CacheableOriginHandler(http.server.SimpleHTTPRequestHandler):
     origin_hits: list[tuple[str, int]]
     origin_lock: threading.Lock
     revision_state: dict[str, int]
+    throttle_state: dict[str, object]
+
+    def _write_payload(self, clean_path: str, payload: bytes) -> None:
+        throttle_enabled = bool(self.throttle_state.get("enabled"))
+        if not (throttle_enabled and clean_path.endswith(".wasm")):
+            self.wfile.write(payload)
+            return
+        slices = max(1, int(self.throttle_state.get("slices", 10)))
+        delay_s = float(self.throttle_state.get("chunk_delay_s", 0.15))
+        step = max(1, (len(payload) + slices - 1) // slices)
+        for offset in range(0, len(payload), step):
+            self.wfile.write(payload[offset : offset + step])
+            self.wfile.flush()
+            if offset + step < len(payload) and delay_s > 0:
+                time.sleep(delay_s)
 
     def _send_404(self, clean_path: str) -> None:
         with self.origin_lock:
@@ -107,15 +127,17 @@ class _CacheableOriginHandler(http.server.SimpleHTTPRequestHandler):
         payload, content_encoding = _select_encoded_payload(
             clean_path, target, rev, self.headers.get("Accept-Encoding", "")
         )
+        no_store_wasm = bool(self.throttle_state.get("no_store_wasm")) and clean_path.endswith(".wasm")
         enc_tag = content_encoding or "identity"
         etag = f'"{rel_name}-{enc_tag}-v{rev}-{len(payload)}"'
-        if self.headers.get("If-None-Match") == etag:
+        if not no_store_wasm and self.headers.get("If-None-Match") == etag:
             self._send_304(clean_path, etag)
             return
 
         content_type = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
         with self.origin_lock:
             self.origin_hits.append((clean_path, 200))
+        self.protocol_version = "HTTP/1.1"
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         if content_encoding:
@@ -124,11 +146,11 @@ class _CacheableOriginHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("ETag", etag)
-        self.send_header("Cache-Control", "public, max-age=600")
+        self.send_header("Cache-Control", "no-store" if no_store_wasm else "public, max-age=600")
         self.send_header("Content-Security-Policy", self.csp)
         self.end_headers()
         try:
-            self.wfile.write(payload)
+            self._write_payload(clean_path, payload)
         except OSError:
             pass
 
@@ -142,6 +164,7 @@ def _make_cacheable_origin_handler(
     origin_hits: list[tuple[str, int]],
     origin_lock: threading.Lock,
     revision_state: dict[str, int],
+    throttle_state: dict[str, object],
 ) -> type[http.server.SimpleHTTPRequestHandler]:
     return type(
         "BoundCacheableOriginHandler",
@@ -153,6 +176,7 @@ def _make_cacheable_origin_handler(
             "origin_hits": origin_hits,
             "origin_lock": origin_lock,
             "revision_state": revision_state,
+            "throttle_state": throttle_state,
         },
     )
 
@@ -302,6 +326,116 @@ def _verify_warm_navigation_and_hard_refresh(
         )
 
 
+def _evict_wasm_from_shell_cache(page: Page) -> None:
+    page.evaluate(
+        """async () => {
+            const names = await caches.keys();
+            const shellCacheName = names.find((name) => name.startsWith('math-explorer-shell-'));
+            if (!shellCacheName) return;
+            const cache = await caches.open(shellCacheName);
+            const keys = await cache.keys();
+            for (const req of keys) {
+                if (new URL(req.url).pathname.endsWith('.wasm')) {
+                    await cache.delete(req);
+                }
+            }
+        }"""
+    )
+
+
+def _wait_for_valid_wasm_in_shell_cache(page: Page) -> None:
+    page.wait_for_function(
+        """async () => {
+            const names = await caches.keys();
+            const shellCacheName = names.find((name) => name.startsWith('math-explorer-shell-'));
+            if (!shellCacheName) return false;
+            const cache = await caches.open(shellCacheName);
+            const keys = await cache.keys();
+            const wasmReq = keys.find((req) => new URL(req.url).pathname.endsWith('.wasm'));
+            if (!wasmReq) return false;
+            const hit = await cache.match(wasmReq);
+            if (!hit || hit.status !== 200) return false;
+            const bytes = new Uint8Array(await hit.arrayBuffer());
+            return (
+                bytes.length >= 4 &&
+                bytes[0] === 0x00 &&
+                bytes[1] === 0x61 &&
+                bytes[2] === 0x73 &&
+                bytes[3] === 0x6d
+            );
+        }""",
+        timeout=10_000,
+    )
+
+
+def _verify_throttled_repeat_visit_sw_streaming(
+    browser: Browser,
+    cache_url: str,
+    throttle_state: dict[str, object],
+) -> None:
+    throttle_state.update({"enabled": False, "no_store_wasm": True, "slices": 10, "chunk_delay_s": 0.15})
+    context = browser.new_context(viewport={"width": 1280, "height": 800})
+    try:
+        # 1. Cold boot installs & activates sw.js while .wasm uses Cache-Control: no-store
+        seed_page = context.new_page()
+        seed_page.goto(f"{cache_url}/", wait_until="domcontentloaded")
+        expect(seed_page.locator("#loading_indicator")).to_be_hidden(timeout=20_000)
+        seed_page.wait_for_function(
+            """async () => {
+                if (!navigator.serviceWorker) return false;
+                await navigator.serviceWorker.ready;
+                return Boolean(navigator.serviceWorker.controller);
+            }""",
+            timeout=10_000,
+        )
+        _evict_wasm_from_shell_cache(seed_page)
+        seed_page.close()
+
+        # 2. Throttled repeat visit (> stall_timeout_ms=800ms) under active sw.js control
+        throttle_state["enabled"] = True
+        page = context.new_page()
+        csp_violations: list[str] = []
+        console_errors: list[str] = []
+        page_errors: list[str] = []
+        attach_csp_observer(page, csp_violations)
+        page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+        page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+        page.add_init_script(STARTUP_TELEMETRY_PROBE_JS.decode("utf-8"))
+
+        start_s = time.monotonic()
+        page.goto(f"{cache_url}/?stall_timeout_ms=800", wait_until="domcontentloaded")
+        expect(page.locator("#loading_indicator")).to_be_hidden(timeout=20_000)
+        expect(page.locator("#error_container")).to_be_hidden()
+        expect(page.locator("#the_canvas_id")).to_be_focused()
+        elapsed_ms = (time.monotonic() - start_s) * 1000.0
+
+        sw_controlled = page.evaluate("() => Boolean(navigator.serviceWorker && navigator.serviceWorker.controller)")
+        if not sw_controlled:
+            raise AssertionError("[sw_throttled_streaming] Expected active sw.js controller on repeat visit")
+        if elapsed_ms < 800.0:
+            raise AssertionError(
+                f"[sw_throttled_streaming] Expected throttled transfer exceeding 800ms stall_timeout_ms, took {elapsed_ms:.1f}ms"
+            )
+
+        trace = page.evaluate("() => window.__mathExplorerSmokeTrace")
+        bytes_texts: list[str] = trace["bytesTexts"]
+        if len(bytes_texts) < 3:
+            raise AssertionError(
+                f"[sw_throttled_streaming] Expected incremental determinate #loading_bytes updates, got {bytes_texts}"
+            )
+        _assert_progress_phases_and_aria("sw_throttled_streaming", trace)
+        _wait_for_valid_wasm_in_shell_cache(page)
+
+        assert_zero_csp_violations("sw_throttled_streaming", csp_violations)
+        if console_errors:
+            raise AssertionError(f"[sw_throttled_streaming] Console errors: {console_errors}")
+        if page_errors:
+            raise AssertionError(f"[sw_throttled_streaming] Page errors: {page_errors}")
+    finally:
+        throttle_state.update({"enabled": False, "no_store_wasm": False})
+        context.close()
+
+
 def run_parallel_preload_and_sw_http_cache_check(
     browser: Browser,
     dist_dir: Path,
@@ -310,9 +444,10 @@ def run_parallel_preload_and_sw_http_cache_check(
     origin_hits: list[tuple[str, int]] = []
     origin_lock = threading.Lock()
     revision_state = {"rev": 1}
+    throttle_state: dict[str, object] = {"enabled": False, "no_store_wasm": False}
 
     handler_cls = _make_cacheable_origin_handler(
-        dist_dir, csp, origin_hits, origin_lock, revision_state
+        dist_dir, csp, origin_hits, origin_lock, revision_state, throttle_state
     )
     cache_server = ReusableThreadingTCPServer(("127.0.0.1", 0), handler_cls)
     cache_url = f"http://127.0.0.1:{cache_server.server_address[1]}"
@@ -327,8 +462,9 @@ def run_parallel_preload_and_sw_http_cache_check(
         _verify_warm_navigation_and_hard_refresh(
             context, cache_url, origin_hits, origin_lock, revision_state, csp_violations
         )
+        _verify_throttled_repeat_visit_sw_streaming(browser, cache_url, throttle_state)
         print(
-            "[PASS] parallel_preload_and_sw_http_cache: 6 pre-boot requests in 1 wave, HTTP-cached precacheShell, 0 warm 304s, reload/no-cache forwarded"
+            "[PASS] parallel_preload_and_sw_http_cache: pre-boot wave, HTTP-cached precacheShell, 0 warm 304s, reload/no-cache forwarded, throttled SW streaming + ARIA + async cache verified"
         )
     finally:
         context.close()

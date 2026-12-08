@@ -53,11 +53,11 @@ impl<T: Ring + Copy> DenseMatrix<T> {
         Ok(DenseVector::from_vec(out))
     }
 
-    /// Writes $y = A x$ into `out` in-place (panics in debug if dimensions mismatch).
+    /// Writes $y = A x$ into `out` in-place (panics if dimensions mismatch).
     #[inline]
     pub fn mul_to(&self, x: &DenseVector<T>, out: &mut DenseVector<T>) {
-        debug_assert_eq!(self.ncols(), x.len());
-        debug_assert_eq!(self.nrows(), out.len());
+        assert_eq!(self.ncols(), x.len(), "DenseMatrix::mul_to column mismatch");
+        assert_eq!(self.nrows(), out.len(), "DenseMatrix::mul_to row mismatch");
         let m = self.nrows().min(out.len());
         let n = self.ncols().min(x.len());
         let a = self.as_slice();
@@ -107,7 +107,11 @@ impl<T: Ring + Copy> Add<&DenseMatrix<T>> for &DenseMatrix<T> {
     type Output = DenseMatrix<T>;
     #[inline]
     fn add(self, rhs: &DenseMatrix<T>) -> DenseMatrix<T> {
-        debug_assert_eq!(self.shape(), rhs.shape());
+        assert_eq!(
+            self.shape(),
+            rhs.shape(),
+            "DenseMatrix addition shape mismatch"
+        );
         let data = self
             .as_slice()
             .iter()
@@ -115,7 +119,7 @@ impl<T: Ring + Copy> Add<&DenseMatrix<T>> for &DenseMatrix<T> {
             .map(|(&a, &b)| a + b)
             .collect();
         DenseMatrix::try_from_row_vec(self.nrows(), self.ncols(), data)
-            .unwrap_or_else(|_| DenseMatrix::zeros(self.nrows(), self.ncols()))
+            .expect("DenseMatrix addition shape verified")
     }
 }
 
@@ -130,7 +134,11 @@ impl<T: Ring + Copy> Add<DenseMatrix<T>> for DenseMatrix<T> {
 impl<T: AddAssign + Copy> AddAssign<&DenseMatrix<T>> for DenseMatrix<T> {
     #[inline]
     fn add_assign(&mut self, rhs: &DenseMatrix<T>) {
-        debug_assert_eq!(self.shape(), rhs.shape());
+        assert_eq!(
+            self.shape(),
+            rhs.shape(),
+            "DenseMatrix add_assign shape mismatch"
+        );
         for (a, &b) in self.as_mut_slice().iter_mut().zip(rhs.as_slice()) {
             *a += b;
         }
@@ -141,7 +149,11 @@ impl<T: Ring + Copy> Sub<&DenseMatrix<T>> for &DenseMatrix<T> {
     type Output = DenseMatrix<T>;
     #[inline]
     fn sub(self, rhs: &DenseMatrix<T>) -> DenseMatrix<T> {
-        debug_assert_eq!(self.shape(), rhs.shape());
+        assert_eq!(
+            self.shape(),
+            rhs.shape(),
+            "DenseMatrix subtraction shape mismatch"
+        );
         let data = self
             .as_slice()
             .iter()
@@ -149,7 +161,7 @@ impl<T: Ring + Copy> Sub<&DenseMatrix<T>> for &DenseMatrix<T> {
             .map(|(&a, &b)| a - b)
             .collect();
         DenseMatrix::try_from_row_vec(self.nrows(), self.ncols(), data)
-            .unwrap_or_else(|_| DenseMatrix::zeros(self.nrows(), self.ncols()))
+            .expect("DenseMatrix subtraction shape verified")
     }
 }
 
@@ -164,7 +176,11 @@ impl<T: Ring + Copy> Sub<DenseMatrix<T>> for DenseMatrix<T> {
 impl<T: SubAssign + Copy> SubAssign<&DenseMatrix<T>> for DenseMatrix<T> {
     #[inline]
     fn sub_assign(&mut self, rhs: &DenseMatrix<T>) {
-        debug_assert_eq!(self.shape(), rhs.shape());
+        assert_eq!(
+            self.shape(),
+            rhs.shape(),
+            "DenseMatrix sub_assign shape mismatch"
+        );
         for (a, &b) in self.as_mut_slice().iter_mut().zip(rhs.as_slice()) {
             *a -= b;
         }
@@ -232,9 +248,13 @@ impl<T: Ring + Copy> Mul<&DenseMatrix<T>> for &DenseMatrix<T> {
     type Output = DenseMatrix<T>;
     #[inline]
     fn mul(self, rhs: &DenseMatrix<T>) -> DenseMatrix<T> {
-        debug_assert_eq!(self.ncols(), rhs.nrows());
+        assert_eq!(
+            self.ncols(),
+            rhs.nrows(),
+            "DenseMatrix multiplication dimension mismatch"
+        );
         self.try_mul(rhs)
-            .unwrap_or_else(|_| DenseMatrix::zeros(self.nrows(), rhs.ncols()))
+            .expect("DenseMatrix multiplication dimensions verified")
     }
 }
 
@@ -266,9 +286,13 @@ impl<T: Ring + Copy> Mul<&DenseVector<T>> for &DenseMatrix<T> {
     type Output = DenseVector<T>;
     #[inline]
     fn mul(self, rhs: &DenseVector<T>) -> DenseVector<T> {
-        debug_assert_eq!(self.ncols(), rhs.len());
+        assert_eq!(
+            self.ncols(),
+            rhs.len(),
+            "DenseMatrix * DenseVector dimension mismatch"
+        );
         self.try_mat_vec(rhs)
-            .unwrap_or_else(|_| DenseVector::zeros(self.nrows()))
+            .expect("DenseMatrix * DenseVector dimensions verified")
     }
 }
 
@@ -314,7 +338,11 @@ impl<T: Add<Output = T> + Copy> Add<&DenseVector<T>> for &DenseVector<T> {
     type Output = DenseVector<T>;
     #[inline]
     fn add(self, rhs: &DenseVector<T>) -> DenseVector<T> {
-        debug_assert_eq!(self.len(), rhs.len());
+        assert_eq!(
+            self.len(),
+            rhs.len(),
+            "DenseVector addition length mismatch"
+        );
         DenseVector::from_vec(
             self.as_slice()
                 .iter()
@@ -336,7 +364,11 @@ impl<T: Add<Output = T> + Copy> Add<DenseVector<T>> for DenseVector<T> {
 impl<T: AddAssign + Copy> AddAssign<&DenseVector<T>> for DenseVector<T> {
     #[inline]
     fn add_assign(&mut self, rhs: &DenseVector<T>) {
-        debug_assert_eq!(self.len(), rhs.len());
+        assert_eq!(
+            self.len(),
+            rhs.len(),
+            "DenseVector add_assign length mismatch"
+        );
         for (a, &b) in self.as_mut_slice().iter_mut().zip(rhs.as_slice()) {
             *a += b;
         }
@@ -354,7 +386,11 @@ impl<T: Sub<Output = T> + Copy> Sub<&DenseVector<T>> for &DenseVector<T> {
     type Output = DenseVector<T>;
     #[inline]
     fn sub(self, rhs: &DenseVector<T>) -> DenseVector<T> {
-        debug_assert_eq!(self.len(), rhs.len());
+        assert_eq!(
+            self.len(),
+            rhs.len(),
+            "DenseVector subtraction length mismatch"
+        );
         DenseVector::from_vec(
             self.as_slice()
                 .iter()
@@ -376,7 +412,11 @@ impl<T: Sub<Output = T> + Copy> Sub<DenseVector<T>> for DenseVector<T> {
 impl<T: SubAssign + Copy> SubAssign<&DenseVector<T>> for DenseVector<T> {
     #[inline]
     fn sub_assign(&mut self, rhs: &DenseVector<T>) {
-        debug_assert_eq!(self.len(), rhs.len());
+        assert_eq!(
+            self.len(),
+            rhs.len(),
+            "DenseVector sub_assign length mismatch"
+        );
         for (a, &b) in self.as_mut_slice().iter_mut().zip(rhs.as_slice()) {
             *a -= b;
         }

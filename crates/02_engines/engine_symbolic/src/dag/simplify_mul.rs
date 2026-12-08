@@ -211,11 +211,11 @@ impl<'a> ArenaDag<'a> {
         used_b: &mut [bool],
     ) -> Result<Option<NodeId>, SymbolicError> {
         let (base_a, exp_a) = self.base_and_exponent(fac_a);
-        if !self.is_definitely_nonzero(base_a) {
+        if !self.is_definitely_nonzero(fac_a) {
             return Ok(Some(fac_a));
         }
         for j in 0..fb.len() {
-            if used_b[j] {
+            if used_b[j] || !self.is_definitely_nonzero(fb[j]) {
                 continue;
             }
             let (base_b, exp_b) = self.base_and_exponent(fb[j]);

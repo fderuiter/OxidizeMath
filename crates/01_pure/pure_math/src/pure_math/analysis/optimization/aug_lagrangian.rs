@@ -148,6 +148,12 @@ where
         bufs.h_val,
         bufs.jac_h,
     );
+    if !fx.is_finite()
+        || !bufs.g_val.iter().all(|v| v.is_finite())
+        || !bufs.h_val.iter().all(|v| v.is_finite())
+    {
+        return f64::NAN;
+    }
     grad_out.copy_from_slice(bufs.grad_f);
     let mut aug = fx;
     for (i, (&gi, &mui)) in bufs.g_val.iter().zip(bufs.mu.iter()).enumerate() {
@@ -174,9 +180,15 @@ where
 fn max_constraint_violation(g_val: &[f64], h_val: &[f64]) -> f64 {
     let mut viol = 0.0_f64;
     for &g in g_val {
+        if g.is_nan() {
+            return f64::NAN;
+        }
         viol = viol.max(g.max(0.0));
     }
     for &h in h_val {
+        if h.is_nan() {
+            return f64::NAN;
+        }
         viol = viol.max(h.abs());
     }
     viol
@@ -185,10 +197,14 @@ fn max_constraint_violation(g_val: &[f64], h_val: &[f64]) -> f64 {
 #[verified_engine::verified]
 fn update_dual_multipliers(ws: &mut AugmentedLagrangianWorkspace, rho: f64) {
     for (mu, &g) in ws.inequality_multipliers.iter_mut().zip(ws.g_val.iter()) {
-        *mu = (*mu + rho * g).clamp(0.0, 1e8);
+        if g.is_finite() {
+            *mu = (*mu + rho * g).clamp(0.0, 1e8);
+        }
     }
     for (lam, &h) in ws.equality_multipliers.iter_mut().zip(ws.h_val.iter()) {
-        *lam = (*lam + rho * h).clamp(-1e8, 1e8);
+        if h.is_finite() {
+            *lam = (*lam + rho * h).clamp(-1e8, 1e8);
+        }
     }
 }
 
@@ -386,10 +402,14 @@ impl AugmentedLagrangianSolver {
                     converged: true,
                 });
             }
-            if viol > 0.25 * prev_violation && viol > self.config.feasibility_tolerance {
+            if !viol.is_finite()
+                || (viol > 0.25 * prev_violation && viol > self.config.feasibility_tolerance)
+            {
                 rho = (rho * self.config.penalty_growth).min(self.config.max_penalty);
             }
-            prev_violation = viol;
+            if viol.is_finite() {
+                prev_violation = viol;
+            }
         }
 
         let fx = eval_problem(

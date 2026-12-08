@@ -54,7 +54,6 @@ const INSTALLER_PREFIXES: &[&str] = &[
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct CiDetectOutput {
     pub feature_matrix: Vec<String>,
-    pub cache_seed_feature: String,
     pub papers_changed: bool,
     pub installer_changed: bool,
     pub is_prerelease: bool,
@@ -75,9 +74,8 @@ impl CiDetectOutput {
     /// Serializes the full output payload as compact JSON.
     pub(crate) fn to_json(&self) -> String {
         format!(
-            "{{\"feature_matrix\":{},\"cache_seed_feature\":\"{}\",\"papers_changed\":{},\"installer_changed\":{},\"is_prerelease\":{},\"wix_version\":\"{}\"}}",
+            "{{\"feature_matrix\":{},\"papers_changed\":{},\"installer_changed\":{},\"is_prerelease\":{},\"wix_version\":\"{}\"}}",
             self.feature_matrix_json(),
-            escape_json_str(&self.cache_seed_feature),
             self.papers_changed,
             self.installer_changed,
             self.is_prerelease,
@@ -88,9 +86,8 @@ impl CiDetectOutput {
     /// Formats `GITHUB_OUTPUT` key-value lines.
     pub(crate) fn to_github_output(&self) -> String {
         format!(
-            "feature_matrix={}\ncache_seed_feature={}\npapers_changed={}\ninstaller_changed={}\nis_prerelease={}\nwix_version={}\n",
+            "feature_matrix={}\npapers_changed={}\ninstaller_changed={}\nis_prerelease={}\nwix_version={}\n",
             self.feature_matrix_json(),
-            self.cache_seed_feature,
             self.papers_changed,
             self.installer_changed,
             self.is_prerelease,
@@ -290,7 +287,6 @@ pub(crate) fn compute_ci_detect_output(
     if domain_features.is_empty() {
         return Err("No domain facade features discovered from workspace metadata".to_string());
     }
-    let cache_seed_feature = domain_features[0].clone();
     let mut feature_matrix = domain_features;
     feature_matrix.push(String::new());
 
@@ -299,7 +295,6 @@ pub(crate) fn compute_ci_detect_output(
 
     Ok(CiDetectOutput {
         feature_matrix,
-        cache_seed_feature,
         papers_changed,
         installer_changed,
         is_prerelease,
@@ -391,7 +386,7 @@ mod tests {
     }
 
     #[test]
-    fn test_compute_ci_detect_output_discovers_domains_and_seed() {
+    fn test_compute_ci_detect_output_discovers_domains() {
         let ws_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let out = compute_ci_detect_output(&ws_root, Some("push"), None, None)
             .expect("must compute CI detect output");
@@ -402,7 +397,6 @@ mod tests {
             "expected discovered domain features plus core-only empty string"
         );
         assert_eq!(out.feature_matrix.last().map(String::as_str), Some(""));
-        assert_eq!(out.cache_seed_feature, out.feature_matrix[0]);
         assert!(out.to_json().contains("\"feature_matrix\":["));
     }
 }

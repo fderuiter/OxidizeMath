@@ -3,7 +3,7 @@
 
 use super::{
     BoxBounds, ConstrainedSolution, ConstrainedStats, OptimizationError, project_box_slice,
-    projected_gradient_inf_norm,
+    projected_gradient_inf_norm, validate_line_search_params,
 };
 use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
@@ -318,6 +318,7 @@ impl LbfgsBSolver {
                 reason: "L-BFGS-B tolerance and memory must be strictly positive".to_owned(),
             });
         }
+        validate_line_search_params(self.config.armijo_c1, self.config.backtrack_beta)?;
         ws.reset_history();
         project_box_slice(
             x0.as_slice(),

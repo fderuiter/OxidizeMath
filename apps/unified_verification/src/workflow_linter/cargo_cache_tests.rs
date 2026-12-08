@@ -21,24 +21,35 @@ fn test_cargo_cache_action_pins_v5_node24_and_hashes_cargo_toml() {
         .expect("composite action must define runs.steps");
     assert_cargo_cache_inputs_and_env(&yaml, steps);
     assert_cargo_cache_uses_steps(steps);
+    let hit_val = yaml["outputs"]["target-cache-hit"]["value"]
+        .as_str()
+        .expect("cargo-cache action.yml must expose outputs.target-cache-hit");
+    assert!(
+        hit_val.contains("steps.target-cache.outputs.cache-hit"),
+        "target-cache-hit output must derive from target-cache step: {hit_val}"
+    );
+}
+
+fn non_empty_lines(raw: &str) -> Vec<&str> {
+    raw.lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect()
 }
 
 fn assert_cargo_cache_inputs_and_env(yaml: &Value, steps: &[Value]) {
-    let inputs = yaml
-        .get("inputs")
-        .expect("cargo-cache action.yml must define inputs");
+    let inputs = yaml.get("inputs").expect("cargo-cache must define inputs");
     assert!(
         inputs.get("restore-only").is_some(),
-        "cargo-cache action.yml must define a restore-only input"
+        "missing restore-only input"
     );
-    let default_lines: Vec<&str> = inputs["manifest-files"]["default"]
+    let default_raw = inputs["manifest-files"]["default"]
         .as_str()
-        .expect("manifest-files input must define a default")
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .collect();
-    assert_eq!(default_lines, vec!["Cargo.toml", "**/Cargo.toml"]);
+        .expect("manifest-files input must define a default");
+    assert_eq!(
+        non_empty_lines(default_raw),
+        vec!["Cargo.toml", "**/Cargo.toml"]
+    );
 
     let env_map = steps[0]
         .get("env")
@@ -49,21 +60,18 @@ fn assert_cargo_cache_inputs_and_env(yaml: &Value, steps: &[Value]) {
     for pattern in ["'Cargo.lock'", "'**/Cargo.lock'", "'.cargo/config.toml'"] {
         assert!(
             lock_hash_expr.contains(pattern),
-            "LOCK_AND_CONFIG_HASH must hash {pattern}, got: {lock_hash_expr}"
+            "LOCK_AND_CONFIG_HASH must hash {pattern}"
         );
     }
     assert!(
         !lock_hash_expr.contains("Trunk.toml"),
-        "LOCK_AND_CONFIG_HASH must not hash Trunk.toml globally: {lock_hash_expr}"
+        "LOCK_AND_CONFIG_HASH must not hash Trunk.toml"
     );
 
     let manifest_expr = env_map["MANIFEST_FILES_HASH"]
         .as_str()
         .expect("cache-meta step must bind MANIFEST_FILES_HASH in env");
-    assert!(
-        manifest_expr.contains("hashFiles(inputs.manifest-files)"),
-        "MANIFEST_FILES_HASH must hash inputs.manifest-files, got: {manifest_expr}"
-    );
+    assert!(manifest_expr.contains("hashFiles(inputs.manifest-files)"));
 
     let gui_dir = oxidize_traceability::workspace::find_package_member_path_std(
         &crate::manifest_cache::workspace_root_dir(),
@@ -77,7 +85,7 @@ fn assert_cargo_cache_inputs_and_env(yaml: &Value, steps: &[Value]) {
     assert!(
         trunk_expr.contains("inputs.target == 'wasm32-unknown-unknown'")
             && trunk_expr.contains(&trunk_hash),
-        "TRUNK_CONFIG_HASH must hash {gui_dir}/Trunk.toml only for wasm32-unknown-unknown, got: {trunk_expr}"
+        "TRUNK_CONFIG_HASH must hash {gui_dir}/Trunk.toml only for wasm32-unknown-unknown"
     );
 }
 
@@ -85,26 +93,16 @@ fn assert_target_restore_keys_fallback(step: &Value) {
     let restore_keys = step["with"]["restore-keys"]
         .as_str()
         .expect("target cache step must define restore-keys");
-    let prefixes: Vec<&str> = restore_keys
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .collect();
+    let prefixes = non_empty_lines(restore_keys);
     assert_eq!(
         prefixes.len(),
         2,
-        "target cache restore-keys must include compiler-hash and compiler-agnostic fallback prefixes, got: {prefixes:?}"
+        "expected 2 restore-keys, got: {prefixes:?}"
     );
-    assert!(
-        prefixes[0].ends_with("-${{ steps.cache-meta.outputs.compiler-hash }}-"),
-        "primary restore-key must end with compiler-hash prefix, got: {}",
-        prefixes[0]
-    );
+    assert!(prefixes[0].ends_with("-${{ steps.cache-meta.outputs.compiler-hash }}-"));
     assert!(
         prefixes[1].ends_with("-${{ steps.cache-meta.outputs.target }}-")
-            && !prefixes[1].contains("compiler-hash"),
-        "fallback restore-key must omit compiler-hash and end with target prefix, got: {}",
-        prefixes[1]
+            && !prefixes[1].contains("compiler-hash")
     );
 }
 
@@ -126,14 +124,10 @@ fn assert_cargo_cache_uses_steps(steps: &[Value]) {
             ),
             "Unexpected action pin in cargo-cache: {uses_str}"
         );
-        let cache_paths = step
-            .get("with")
-            .and_then(|w| w.get("path"))
-            .and_then(Value::as_str)
-            .unwrap_or_default();
+        let cache_paths = step["with"]["path"].as_str().unwrap_or_default();
         assert!(
             !cache_paths.contains(".cargo/bin"),
-            "cargo-cache must never cache mutable ~/.cargo/bin binaries"
+            "must never cache ~/.cargo/bin"
         );
         if cache_paths.contains("target/") {
             target_step_count += 1;
@@ -146,10 +140,7 @@ fn assert_cargo_cache_uses_steps(steps: &[Value]) {
                 "!target/tmp/",
                 "!target/verification/",
             ] {
-                assert!(
-                    lines.contains(&excluded),
-                    "target cache path must exclude {excluded}, got: {cache_paths}"
-                );
+                assert!(lines.contains(&excluded), "missing exclusion {excluded}");
             }
             assert_target_restore_keys_fallback(step);
         }
@@ -167,32 +158,26 @@ fn test_ci_tool_cache_action_isolates_binaries_outside_cargo_bin() {
     let yaml: Value =
         serde_saphyr::from_str(&content).expect("ci-tool-cache action.yml must be valid YAML");
 
-    let steps = yaml
-        .get("runs")
-        .and_then(|r| r.get("steps"))
-        .and_then(Value::as_array)
+    let steps = yaml["runs"]["steps"]
+        .as_array()
         .expect("ci-tool-cache must define runs.steps");
     let uses_steps: Vec<&Value> = steps.iter().filter(|s| s.get("uses").is_some()).collect();
     assert_eq!(uses_steps.len(), 2, "Expected cache and binstall steps");
     assert_eq!(
-        uses_steps[0].get("uses").and_then(Value::as_str),
+        uses_steps[0]["uses"].as_str(),
         Some("actions/cache@caa296126883cff596d87d8935842f9db880ef25")
     );
-    let tool_cache_path = uses_steps[0]
-        .get("with")
-        .and_then(|w| w.get("path"))
-        .and_then(Value::as_str)
-        .unwrap_or_default();
+    let tool_cache_path = uses_steps[0]["with"]["path"].as_str().unwrap_or_default();
     assert!(
         tool_cache_path.contains(".cache/ci-tools/") && !tool_cache_path.contains(".cargo/bin"),
         "ci-tool-cache must store binaries outside ~/.cargo/bin, got: {tool_cache_path}"
     );
     assert_eq!(
-        uses_steps[1].get("uses").and_then(Value::as_str),
+        uses_steps[1]["uses"].as_str(),
         Some("cargo-bins/cargo-binstall@5885714d0a40a14b2535c6ffc051fd8e49aa9665")
     );
     assert_eq!(
-        uses_steps[1].get("if").and_then(Value::as_str),
+        uses_steps[1]["if"].as_str(),
         Some("steps.tool-cache.outputs.cache-hit != 'true'"),
         "cargo-binstall must be skipped on tool cache hits"
     );
@@ -242,8 +227,8 @@ fn assert_rust_toolchain_pin_parity(root: &Path, ci_yaml: &Value) {
         }
     }
     assert_eq!(
-        toolchain_step_count, 7,
-        "Expected seven dtolnay/rust-toolchain steps across ci.yml Rust jobs"
+        toolchain_step_count, 8,
+        "Expected eight dtolnay/rust-toolchain steps across ci.yml Rust jobs"
     );
 }
 
@@ -256,8 +241,58 @@ fn find_job_cargo_cache_step<'a>(ci_yaml: &'a Value, job: &str) -> &'a Value {
         .unwrap_or_else(|| panic!("{job} must use ./.github/actions/cargo-cache"))
 }
 
+fn assert_feature_matrix_cache_seeding(ci_yaml: &Value) {
+    let seed_cache = find_job_cargo_cache_step(ci_yaml, "feature-matrix-seed");
+    assert_eq!(seed_cache["id"].as_str(), Some("cargo-cache"));
+    assert_eq!(
+        seed_cache["with"]["scope"].as_str(),
+        Some("features-shared")
+    );
+    assert_eq!(seed_cache["with"]["profile"].as_str(), Some("dev"));
+    assert_eq!(seed_cache["with"]["restore-only"].as_str(), Some("false"));
+
+    let seed_steps = ci_yaml["jobs"]["feature-matrix-seed"]["steps"]
+        .as_array()
+        .expect("feature-matrix-seed must define steps");
+    let has_seed_step = seed_steps.iter().any(|s| {
+        s.get("if").and_then(Value::as_str)
+            == Some("steps.cargo-cache.outputs.target-cache-hit != 'true'")
+            && s.get("run").and_then(Value::as_str).is_some_and(|r| {
+                ["xtask", "oxidizemath", "math_explorer", "math_explorer_gui"]
+                    .iter()
+                    .all(|pkg| r.contains(pkg))
+                    && r.contains("--all-features")
+            })
+    });
+    assert!(
+        has_seed_step,
+        "feature-matrix-seed must warm xtask, oxidizemath, math_explorer, and math_explorer_gui on cache miss"
+    );
+
+    let fm_cache = find_job_cargo_cache_step(ci_yaml, "feature-matrix");
+    assert_eq!(fm_cache["with"]["scope"].as_str(), Some("features-shared"));
+    assert_eq!(fm_cache["with"]["profile"].as_str(), Some("dev"));
+    assert_eq!(fm_cache["with"]["restore-only"].as_str(), Some("true"));
+
+    let fm_steps = ci_yaml["jobs"]["feature-matrix"]["steps"]
+        .as_array()
+        .expect("feature-matrix must define steps");
+    assert!(
+        !fm_steps
+            .iter()
+            .any(|s| s.get("name").and_then(Value::as_str) == Some("Seed Shared Feature Cache")),
+        "feature-matrix must not contain an inline Seed Shared Feature Cache step"
+    );
+}
+
 fn assert_ci_cache_scoping_and_seeding(ci_yaml: &Value) {
-    for job in ["pre-flight", "feature-matrix", "package", "publish-release"] {
+    for job in [
+        "pre-flight",
+        "feature-matrix-seed",
+        "feature-matrix",
+        "package",
+        "publish-release",
+    ] {
         let cache_step = find_job_cargo_cache_step(ci_yaml, job);
         assert!(
             cache_step["with"].get("extra-files").is_none(),
@@ -266,10 +301,7 @@ fn assert_ci_cache_scoping_and_seeding(ci_yaml: &Value) {
     }
 
     let papers_cache = find_job_cargo_cache_step(ci_yaml, "compile-papers");
-    assert!(
-        papers_cache["with"].get("extra-files").is_none(),
-        "compile-papers cargo-cache step must not set extra-files"
-    );
+    assert!(papers_cache["with"].get("extra-files").is_none());
     let papers_manifests: Vec<&str> = papers_cache["with"]["manifest-files"]
         .as_str()
         .expect("compile-papers must narrow manifest-files")
@@ -281,28 +313,7 @@ fn assert_ci_cache_scoping_and_seeding(ci_yaml: &Value) {
         papers_manifests,
         vec!["Cargo.toml", "apps/xtask/Cargo.toml"]
     );
-
-    let fm_cache = find_job_cargo_cache_step(ci_yaml, "feature-matrix");
-    assert_eq!(fm_cache["with"]["scope"].as_str(), Some("features-shared"));
-    assert_eq!(
-        fm_cache["with"]["restore-only"].as_str(),
-        Some("${{ matrix.feature != needs.detect-changes.outputs.cache_seed_feature }}")
-    );
-
-    let fm_steps = ci_yaml["jobs"]["feature-matrix"]["steps"]
-        .as_array()
-        .expect("feature-matrix must define steps");
-    let has_all_features_seed = fm_steps.iter().any(|s| {
-        s.get("if").and_then(Value::as_str)
-            == Some("matrix.feature == needs.detect-changes.outputs.cache_seed_feature")
-            && s.get("run")
-                .and_then(Value::as_str)
-                .is_some_and(|r| r.contains("cargo test -p math_explorer --no-run --all-features"))
-    });
-    assert!(
-        has_all_features_seed,
-        "cache seed writer leg in feature-matrix must run `cargo test -p math_explorer --no-run --all-features`"
-    );
+    assert_feature_matrix_cache_seeding(ci_yaml);
 }
 
 #[test]
@@ -312,11 +323,8 @@ fn test_ci_workflow_shares_feature_matrix_cache_and_caches_pinned_tools() {
     let ci_content = fs::read_to_string(root.join(".github/workflows/ci.yml"))
         .expect("ci.yml should be readable");
     let yaml: Value = serde_saphyr::from_str(&ci_content).expect("ci.yml must be valid YAML");
-
     assert_eq!(
-        yaml.get("env")
-            .and_then(|e| e.get("CARGO_INCREMENTAL"))
-            .and_then(Value::as_str),
+        yaml["env"]["CARGO_INCREMENTAL"].as_str(),
         Some("0"),
         "ci.yml must set CARGO_INCREMENTAL: \"0\" globally"
     );
@@ -331,10 +339,7 @@ fn test_ci_workflow_shares_feature_matrix_cache_and_caches_pinned_tools() {
         "tool: cargo-packager",
         "path: ~/.cache/trunk",
     ] {
-        assert!(
-            ci_content.contains(expected),
-            "ci.yml missing expected cached tool entry: {expected}"
-        );
+        assert!(ci_content.contains(expected), "ci.yml missing {expected}");
     }
 }
 
@@ -411,26 +416,21 @@ fn parse_rerun_directives(output_path: &Path) -> HashSet<String> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn assert_gui_build_rerun_directives(
-    ws_root: &Path,
-    gui_rerun: &std::collections::HashSet<String>,
-) {
+fn assert_gui_build_rerun_directives(ws_root: &Path, gui_rerun: &HashSet<String>) {
     let member_dir = |pkg: &str| {
         oxidize_traceability::workspace::find_package_member_path_std(ws_root, pkg)
             .unwrap_or_else(|| pkg.to_string())
     };
-    let gp = std::iter::repeat_n(
-        "..",
-        Path::new(&member_dir("math_explorer_gui"))
-            .components()
-            .count(),
-    )
-    .collect::<Vec<_>>()
-    .join("/");
+    let depth = Path::new(&member_dir("math_explorer_gui"))
+        .components()
+        .count();
+    let gp = std::iter::repeat_n("..", depth)
+        .collect::<Vec<_>>()
+        .join("/");
     for exp in [
-        "build.rs".to_string(),
-        "build_snapshot.rs".to_string(),
-        "src/tabs/mod.rs".to_string(),
+        "build.rs".into(),
+        "build_snapshot.rs".into(),
+        "src/tabs/mod.rs".into(),
         format!("{gp}/traceability.toml"),
         format!("{gp}/papers"),
     ] {

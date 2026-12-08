@@ -12,7 +12,7 @@ use core::ops::{Index, IndexMut};
 ///
 /// Layout matches `engine_linalg::DenseView`: entry `(r, c)` is at `data[mat_idx(r, c, ncols)]`.
 #[derive(Clone, Debug, Default, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct DenseMatrix<T> {
     data: Vec<T>,
     nrows: usize,
@@ -139,15 +139,17 @@ impl<T> DenseMatrix<T> {
         self.row_slice(r).unwrap_or(&[])
     }
 
-    /// Returns column `c` as a [`DenseVector`] (clamped if out of bounds).
+    /// Returns column `c` as a [`DenseVector`] (clamped if out of bounds, or empty when `ncols == 0`).
     #[inline]
     #[must_use]
     pub fn column(&self, c: usize) -> DenseVector<T>
     where
         T: Clone,
     {
-        debug_assert!(c < self.ncols);
-        self.column_vec(c)
+        if self.ncols == 0 {
+            return DenseVector::from_vec(Vec::new());
+        }
+        self.column_vec(c.min(self.ncols - 1))
     }
 
     /// Returns an iterator over all entries in row-major order.
@@ -216,11 +218,11 @@ impl<T: Clone> DenseMatrix<T> {
         })
     }
 
-    /// Constructs an `nrows x ncols` matrix from a row-major slice (debug-asserts length).
+    /// Constructs an `nrows x ncols` matrix from a row-major slice (panics on length mismatch).
     #[inline]
     #[must_use]
     pub fn from_row_slice(nrows: usize, ncols: usize, slice: &[T]) -> Self {
-        debug_assert_eq!(
+        assert_eq!(
             nrows.checked_mul(ncols),
             Some(slice.len()),
             "DenseMatrix::from_row_slice length mismatch"
@@ -251,11 +253,11 @@ impl<T: Clone> DenseMatrix<T> {
         Ok(Self { data, nrows, ncols })
     }
 
-    /// Constructs an `nrows x ncols` matrix from a column-major slice (debug-asserts length).
+    /// Constructs an `nrows x ncols` matrix from a column-major slice (panics on length mismatch).
     #[inline]
     #[must_use]
     pub fn from_column_slice(nrows: usize, ncols: usize, slice: &[T]) -> Self {
-        debug_assert_eq!(
+        assert_eq!(
             nrows.checked_mul(ncols),
             Some(slice.len()),
             "DenseMatrix::from_column_slice length mismatch"
@@ -273,7 +275,7 @@ impl<T: Clone> DenseMatrix<T> {
     #[inline]
     #[must_use]
     pub fn column_vec(&self, c: usize) -> DenseVector<T> {
-        debug_assert!(c < self.ncols, "DenseMatrix::column_vec out of bounds");
+        assert!(c < self.ncols, "DenseMatrix::column_vec out of bounds");
         let mut out = Vec::with_capacity(self.nrows);
         for r in 0..self.nrows {
             out.push(self.data[mat_idx(r, c, self.ncols)].clone());
@@ -285,7 +287,7 @@ impl<T: Clone> DenseMatrix<T> {
     #[inline]
     #[must_use]
     pub fn row_vec(&self, r: usize) -> DenseVector<T> {
-        debug_assert!(r < self.nrows, "DenseMatrix::row_vec out of bounds");
+        assert!(r < self.nrows, "DenseMatrix::row_vec out of bounds");
         let start = mat_idx(r, 0, self.ncols);
         DenseVector::from_slice(&self.data[start..start + self.ncols])
     }
@@ -417,7 +419,11 @@ impl<T: Ring + Copy> DenseMatrix<T> {
     #[inline]
     #[must_use]
     pub fn component_mul(&self, rhs: &Self) -> Self {
-        debug_assert_eq!(self.shape(), rhs.shape());
+        assert_eq!(
+            self.shape(),
+            rhs.shape(),
+            "DenseMatrix::component_mul shape mismatch"
+        );
         Self {
             data: self
                 .data
@@ -444,7 +450,12 @@ impl<T> Index<(usize, usize)> for DenseMatrix<T> {
     type Output = T;
     #[inline]
     fn index(&self, (r, c): (usize, usize)) -> &Self::Output {
-        debug_assert!(r < self.nrows && c < self.ncols);
+        assert!(
+            r < self.nrows && c < self.ncols,
+            "DenseMatrix index ({r}, {c}) out of bounds for shape ({}, {})",
+            self.nrows,
+            self.ncols
+        );
         &self.data[mat_idx(r, c, self.ncols)]
     }
 }
@@ -452,7 +463,12 @@ impl<T> Index<(usize, usize)> for DenseMatrix<T> {
 impl<T> IndexMut<(usize, usize)> for DenseMatrix<T> {
     #[inline]
     fn index_mut(&mut self, (r, c): (usize, usize)) -> &mut Self::Output {
-        debug_assert!(r < self.nrows && c < self.ncols);
+        assert!(
+            r < self.nrows && c < self.ncols,
+            "DenseMatrix index ({r}, {c}) out of bounds for shape ({}, {})",
+            self.nrows,
+            self.ncols
+        );
         &mut self.data[mat_idx(r, c, self.ncols)]
     }
 }

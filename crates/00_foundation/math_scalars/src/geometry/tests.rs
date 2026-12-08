@@ -100,3 +100,88 @@ fn test_geometry_serde_roundtrip() {
     assert_eq!(m, m2);
     assert_eq!(q, q2);
 }
+
+#[test]
+fn test_vec3_scaled_norm_and_try_normalize() {
+    let tiny = Vec3::new(3.0e-200_f64, 4.0e-200, 0.0);
+    assert!((tiny.norm() - 5.0e-200).abs() <= 1e-212);
+    let tiny_u = tiny.try_normalize(0.0).expect("tiny normalizes");
+    assert!((tiny_u.x - 0.6).abs() < 1e-12);
+    assert!((tiny_u.y - 0.8).abs() < 1e-12);
+
+    let huge = Vec3::new(3.0e200_f64, 4.0e200, 0.0);
+    assert!((huge.norm() - 5.0e200).abs() / 5.0e200 < 1e-12);
+    let huge_u = huge.try_normalize(0.0).expect("huge normalizes");
+    assert!((huge_u.x - 0.6).abs() < 1e-12);
+    assert!((huge_u.y - 0.8).abs() < 1e-12);
+
+    assert!(Vec3::new(f64::NAN, 1.0, 0.0).norm().is_nan());
+    assert!(Vec3::new(f64::INFINITY, 1.0, 0.0).norm().is_infinite());
+    assert!(Vec3::new(f64::NEG_INFINITY, 0.0, 0.0).norm().is_infinite());
+
+    assert!(Vec3::zeros().try_normalize(0.0_f64).is_none());
+    assert!(Vec3::new(f64::NAN, 1.0, 0.0).try_normalize(0.0).is_none());
+    assert!(
+        Vec3::new(f64::INFINITY, 1.0, 0.0)
+            .try_normalize(0.0)
+            .is_none()
+    );
+}
+
+#[test]
+fn test_from_axis_angle_degenerate_and_tiny_axes() {
+    let angle = core::f64::consts::FRAC_PI_2;
+    let degenerates = [
+        Vec3::zeros(),
+        Vec3::new(f64::NAN, 0.0, 1.0),
+        Vec3::new(f64::INFINITY, 0.0, 0.0),
+    ];
+    for axis in degenerates {
+        assert_eq!(Mat3::from_axis_angle(axis, angle), Mat3::identity());
+        assert_eq!(Quat::from_axis_angle(axis, angle), Quat::identity());
+    }
+
+    let tiny_z = Vec3::new(0.0_f64, 0.0, 1.0e-200);
+    let r = Mat3::from_axis_angle(tiny_z, angle);
+    let v_mat = r * Vec3::x();
+    assert!(v_mat.x.abs() < 1e-12);
+    assert!((v_mat.y - 1.0).abs() < 1e-12);
+    assert!(v_mat.z.abs() < 1e-12);
+
+    let q = Quat::from_axis_angle(tiny_z, angle);
+    assert!((q.norm() - 1.0).abs() < 1e-12);
+    let v_quat = q.rotate_vector(Vec3::x());
+    assert!(v_quat.x.abs() < 1e-12);
+    assert!((v_quat.y - 1.0).abs() < 1e-12);
+}
+
+#[test]
+fn test_try_inverse_extreme_scales_and_non_finite() {
+    for scale in [1.0e-100_f64, 1.0e100_f64] {
+        let inv_scale = 1.0 / scale;
+
+        let inv2 = Mat2::from_diagonal_element(scale)
+            .try_inverse()
+            .expect("scaled Mat2 invertible");
+        assert!((inv2[(0, 0)] - inv_scale).abs() / inv_scale < 1e-12);
+        assert!((inv2[(1, 1)] - inv_scale).abs() / inv_scale < 1e-12);
+
+        let inv3 = Mat3::from_diagonal_element(scale)
+            .try_inverse()
+            .expect("scaled Mat3 invertible");
+        assert!((inv3[(0, 0)] - inv_scale).abs() / inv_scale < 1e-12);
+        assert!((inv3[(2, 2)] - inv_scale).abs() / inv_scale < 1e-12);
+
+        let inv4 = Mat4::from_diagonal_element(scale)
+            .try_inverse()
+            .expect("scaled Mat4 invertible");
+        assert!((inv4[(0, 0)] - inv_scale).abs() / inv_scale < 1e-12);
+        assert!((inv4[(3, 3)] - inv_scale).abs() / inv_scale < 1e-12);
+    }
+
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0] {
+        assert!(Mat2::from_diagonal_element(bad).try_inverse().is_none());
+        assert!(Mat3::from_diagonal_element(bad).try_inverse().is_none());
+        assert!(Mat4::from_diagonal_element(bad).try_inverse().is_none());
+    }
+}

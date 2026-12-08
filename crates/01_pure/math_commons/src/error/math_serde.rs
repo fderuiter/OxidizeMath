@@ -47,6 +47,7 @@ const KNOWN_NUMERICAL_REASONS: &[&str] = &[
     "Failed to initialize multivariate QMC integrator",
     "Multivariate QMC unit-cube integration failed",
     "Failed to invert (V-U) in Padé approximation",
+    "Padé matrix exponential scaling overflow or non-finite norm",
     "Gillespie CTMC step failed",
     "Failed to create initial distribution",
     "Failed to create emission distribution",

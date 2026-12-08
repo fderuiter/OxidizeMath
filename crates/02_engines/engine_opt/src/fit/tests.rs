@@ -266,3 +266,61 @@ fn test_micro_scale_1e_13_and_shifted_1e16_poly_and_lm() {
     assert!(big_fit.r_squared > 0.999_999);
     assert!((big_fit.eval(base + 8.0) - (base + 16.0)).abs() <= 8.0);
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_curve_fit_new_clamps_and_try_new_rejects_excess_coeff_len() {
+    let coeffs = [1.0, 2.0, 0.5, 0.0, 0.0];
+    let clamped = CurveFit::new(
+        FitModel::Quadratic,
+        coeffs,
+        99,
+        1.0,
+        0.0,
+        2,
+        5,
+        false,
+        false,
+        false,
+    )
+    .with_centered_poly(0.0, 1.0, coeffs);
+    assert_eq!(clamped.coefficients().len(), 5);
+    assert_eq!(
+        clamped.centered_polynomial().map(|(_, _, c)| c.len()),
+        Some(5)
+    );
+    assert!((clamped.eval(2.0) - 7.0).abs() < 1e-12);
+
+    assert_eq!(
+        CurveFit::try_new(
+            FitModel::Quadratic,
+            coeffs,
+            6,
+            1.0,
+            0.0,
+            2,
+            5,
+            false,
+            false,
+            false,
+        ),
+        Err(FitError::InvalidDomain {
+            reason: "CurveFit coeff_len exceeds stack capacity 5",
+        })
+    );
+    let ok_fit = CurveFit::try_new(
+        FitModel::Quadratic,
+        coeffs,
+        3,
+        1.0,
+        0.0,
+        2,
+        5,
+        false,
+        false,
+        false,
+    )
+    .expect("coeff_len <= 5 must succeed");
+    assert_eq!(ok_fit.coefficients(), &[1.0, 2.0, 0.5]);
+    assert!((ok_fit.eval(2.0) - 7.0).abs() < 1e-12);
+}

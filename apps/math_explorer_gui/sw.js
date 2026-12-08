@@ -79,7 +79,9 @@ function isShellAssetPath(relPath) {
     return SHELL_PATH_SET.has(relPath);
 }
 
-async function isCacheableResponse(relPath, response, isNavigate) {
+const WASM_MAGIC_BYTES = [0x00, 0x61, 0x73, 0x6d];
+
+function hasCacheableHeaders(relPath, response, isNavigate) {
     if (!response || !response.ok || response.type === 'opaque') {
         return false;
     }
@@ -88,22 +90,7 @@ async function isCacheableResponse(relPath, response, isNavigate) {
         return contentType.includes('text/html');
     }
     if (/\.wasm$/i.test(relPath)) {
-        if (!contentType.includes('application/wasm')) {
-            return false;
-        }
-        try {
-            const buf = await response.clone().arrayBuffer();
-            const bytes = new Uint8Array(buf);
-            return (
-                bytes.length >= 4 &&
-                bytes[0] === 0x00 &&
-                bytes[1] === 0x61 &&
-                bytes[2] === 0x73 &&
-                bytes[3] === 0x6d
-            );
-        } catch (_err) {
-            return false;
-        }
+        return contentType.includes('application/wasm');
     }
     if (/\.js$/i.test(relPath)) {
         return contentType.includes('javascript') || contentType.includes('ecmascript');
@@ -129,6 +116,74 @@ async function isCacheableResponse(relPath, response, isNavigate) {
     return false;
 }
 
+async function hasValidWasmMagicBytes(response) {
+    if (!response || !response.body || typeof response.body.getReader !== 'function') {
+        return false;
+    }
+    const reader = response.body.getReader();
+    const prefix = [];
+    try {
+        while (prefix.length < WASM_MAGIC_BYTES.length) {
+            const { done, value } = await reader.read();
+            if (done) {
+                break;
+            }
+            if (!value || value.byteLength === 0) {
+                continue;
+            }
+            const bytes =
+                value instanceof Uint8Array
+                    ? value
+                    : new Uint8Array(value.buffer, value.byteOffset || 0, value.byteLength);
+            const needed = WASM_MAGIC_BYTES.length - prefix.length;
+            const count = Math.min(needed, bytes.byteLength);
+            for (let i = 0; i < count; i += 1) {
+                prefix.push(bytes[i]);
+            }
+        }
+        return (
+            prefix.length === WASM_MAGIC_BYTES.length &&
+            prefix[0] === WASM_MAGIC_BYTES[0] &&
+            prefix[1] === WASM_MAGIC_BYTES[1] &&
+            prefix[2] === WASM_MAGIC_BYTES[2] &&
+            prefix[3] === WASM_MAGIC_BYTES[3]
+        );
+    } catch (_err) {
+        return false;
+    } finally {
+        try {
+            // Do not await cancel() on a teed branch: WHATWG ReadableStreamTee
+            // only resolves cancelPromise once all sibling branches cancel.
+            void reader.cancel().catch(() => {});
+        } catch (_cancelErr) {
+            // Ignore stream cancellation errors
+        }
+    }
+}
+
+function cancelResponseBody(response) {
+    if (response && response.body && typeof response.body.cancel === 'function') {
+        try {
+            void response.body.cancel().catch(() => {});
+        } catch (_err) {
+            // Ignore stream cancellation errors
+        }
+    }
+}
+
+async function cacheValidatedResponse(cacheOrPromise, cacheKey, relPath, response) {
+    if (/\.wasm$/i.test(relPath)) {
+        const isValidWasm = await hasValidWasmMagicBytes(response.clone());
+        if (!isValidWasm) {
+            cancelResponseBody(response);
+            return false;
+        }
+    }
+    const cache = await cacheOrPromise;
+    await cache.put(cacheKey, response);
+    return true;
+}
+
 function buildOfflineUnavailableResponse() {
     return new Response('Offline: resource unavailable in Math Explorer app shell cache.', {
         status: 503,
@@ -146,9 +201,11 @@ async function precachePathList(cache, base, paths) {
         const normalized = relPath.replace(/^\.\//, '');
         try {
             const response = await fetch(targetUrl);
-            if (await isCacheableResponse(normalized, response, isShellNavigationPath(normalized))) {
-                await cache.put(targetUrl, response);
+            if (!hasCacheableHeaders(normalized, response, isShellNavigationPath(normalized))) {
+                cancelResponseBody(response);
+                continue;
             }
+            await cacheValidatedResponse(cache, targetUrl, normalized, response);
         } catch (_err) {
             // Best-effort during install; runtime fetch populates cache on online loads
         }
@@ -183,19 +240,39 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-async function handleShellOrNavigateFetch(request, isNavigate, relPath) {
+async function handleShellOrNavigateFetch(event, request, isNavigate, relPath) {
     const cacheKey = isNavigate
         ? indexCacheKey()
         : new URL(request.url).origin + new URL(request.url).pathname;
 
     try {
         const networkResponse = await fetch(request);
-        if (await isCacheableResponse(relPath, networkResponse, isNavigate)) {
+        if (hasCacheableHeaders(relPath, networkResponse, isNavigate)) {
+            let responseForCache = null;
             try {
-                const cache = await caches.open(SHELL_CACHE_NAME);
-                await cache.put(cacheKey, networkResponse.clone());
-            } catch (_cacheErr) {
-                // Storage quota errors must never discard a valid network response
+                responseForCache = networkResponse.clone();
+            } catch (_cloneErr) {
+                responseForCache = null;
+            }
+            if (responseForCache) {
+                const backgroundCacheTask = (async () => {
+                    try {
+                        await cacheValidatedResponse(
+                            caches.open(SHELL_CACHE_NAME),
+                            cacheKey,
+                            relPath,
+                            responseForCache
+                        );
+                    } catch (_cacheErr) {
+                        // Storage quota, validation, or mid-stream abort errors must never
+                        // discard a valid network response, poison SHELL_CACHE_NAME, or
+                        // surface unhandled rejections.
+                        cancelResponseBody(responseForCache);
+                    }
+                })();
+                if (event && typeof event.waitUntil === 'function') {
+                    event.waitUntil(backgroundCacheTask);
+                }
             }
         }
         return networkResponse;
@@ -245,7 +322,7 @@ self.addEventListener('fetch', (event) => {
         isShellNavigationPath(relPath);
 
     if (isShellNavigate || isShellAssetPath(relPath)) {
-        event.respondWith(handleShellOrNavigateFetch(request, isShellNavigate, relPath));
+        event.respondWith(handleShellOrNavigateFetch(event, request, isShellNavigate, relPath));
         return;
     }
 
