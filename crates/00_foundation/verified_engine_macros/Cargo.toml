@@ -2,6 +2,7 @@
 name = "verified_engine_macros"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 
 [package.metadata.oxidize]
 tier = "00_foundation"
@@ -18,9 +19,9 @@ default = []
 runtime-metrics = []
 
 [dependencies]
-proc-macro2 = { workspace = true, features = ["span-locations"] }
+proc-macro2 = { workspace = true }
 quote = { workspace = true }
-syn = { workspace = true, features = ["full", "fold", "visit-mut", "visit"] }
+syn = { workspace = true }
 
 [lib]
 proc-macro = true

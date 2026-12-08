@@ -2,6 +2,7 @@
 name = "markdown_tests"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 publish = false
 
 [package.metadata.oxidize]
@@ -84,7 +85,7 @@ math_explorer = { path = "../math_explorer", features = [
 ] }
 
 nalgebra = { workspace = true }
-serde = { workspace = true, features = ["std", "derive"] }
+serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 

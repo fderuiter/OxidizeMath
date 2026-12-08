@@ -2,7 +2,7 @@
 name = "oxidize-cli"
 version.workspace = true
 edition = "2024"
-license = "AGPL-3.0-or-later"
+license.workspace = true
 
 [package.metadata.oxidize]
 tier = "apps"

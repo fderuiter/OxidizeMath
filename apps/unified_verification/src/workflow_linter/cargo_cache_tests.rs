@@ -324,7 +324,6 @@ fn test_ci_workflow_shares_feature_matrix_cache_and_caches_pinned_tools() {
     assert_ci_cache_scoping_and_seeding(&yaml);
 
     for expected in [
-        "tool: cargo-audit",
         "tool: cargo-llvm-cov",
         "tool: trunk",
         "tool: wasm-bindgen-cli",

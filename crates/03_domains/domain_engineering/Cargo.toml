@@ -2,6 +2,7 @@
 name = "domain_engineering"
 version.workspace = true
 edition = "2024"
+license.workspace = true
 
 [package.metadata.oxidize]
 tier = "03_domains"

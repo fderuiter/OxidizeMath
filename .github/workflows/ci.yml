@@ -112,15 +112,6 @@ jobs:
       - name: Check Unused Dependencies
         run: cargo machete
 
-      - name: Install cargo-audit
-        uses: ./.github/actions/ci-tool-cache
-        with:
-          tool: cargo-audit
-          version: "0.23.0"
-
-      - name: Security Audit
-        run: cargo audit
-
       - name: Run Security and Lockfile Policy Gate
         run: cargo run -p xtask -- check-security
 
@@ -157,13 +148,6 @@ jobs:
           ${{ fromJSON((github.event_name == 'pull_request' || github.event_name == 'merge_group') && '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","name":"Linux Native","artifact_name":"linux_artifact","desktop":false},{"os":"ubuntu-latest","target":"wasm32-unknown-unknown","name":"Web/WASM","artifact_name":"wasm_app","desktop":false}]' || '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu","name":"Linux Native","artifact_name":"linux_artifact","desktop":false},{"os":"ubuntu-latest","target":"wasm32-unknown-unknown","name":"Web/WASM","artifact_name":"wasm_app","desktop":false},{"os":"windows-latest","target":"x86_64-pc-windows-msvc","name":"Windows Native","artifact_name":"windows_installer","desktop":true},{"os":"macos-latest","target":"aarch64-apple-darwin","name":"macOS Native","artifact_name":"macos_app","desktop":true}]') }}
 
     steps:
-      - name: Free Disk Space
-        if: runner.os == 'Linux'
-        run: |
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /usr/local/lib/android
-          sudo rm -rf /opt/ghc
-
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -453,12 +437,6 @@ jobs:
         feature: ${{ fromJson(needs.detect-changes.outputs.feature_matrix) }}
 
     steps:
-      - name: Free Disk Space
-        run: |
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /usr/local/lib/android
-          sudo rm -rf /opt/ghc
-
       - name: Checkout code
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 

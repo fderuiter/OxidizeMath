@@ -2,6 +2,7 @@
 name = "scientific_metadata"
 version.workspace = true
 edition = "2024"
+license.workspace = true
 
 [package.metadata.oxidize]
 tier = "00_foundation"

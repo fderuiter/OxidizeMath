@@ -2,7 +2,7 @@
 name = "oxidizemath"
 version.workspace = true
 edition = "2024"
-license = "AGPL-3.0-or-later"
+license.workspace = true
 
 [package.metadata.oxidize]
 tier = "04_bindings"
@@ -93,7 +93,7 @@ serde = [
 
 [dev-dependencies]
 approx = { workspace = true }
-serde_json = { workspace = true, features = ["float_roundtrip"] }
+serde_json = { workspace = true }
 verified_engine = { path = "../../00_foundation/verified_engine", features = ["runtime-metrics"] }
 
 [lints]

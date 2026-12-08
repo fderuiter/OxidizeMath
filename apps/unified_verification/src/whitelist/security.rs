@@ -14,6 +14,9 @@ pub(crate) struct SecurityConfig {
     /// Maximum number of crate families permitted to resolve to multiple versions in `Cargo.lock`.
     #[serde(default)]
     pub max_duplicate_crate_families: Option<usize>,
+    /// Maximum number of crate families permitted to resolve to multiple versions in the compiled host graph.
+    #[serde(default)]
+    pub max_host_duplicate_crate_families: Option<usize>,
     /// Math crates required to maintain `tests/security_*.rs` numerical boundary suites.
     #[serde(default)]
     pub required_security_crates: Vec<String>,
