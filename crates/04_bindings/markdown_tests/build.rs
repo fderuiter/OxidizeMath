@@ -81,32 +81,100 @@ fn is_already_doctested_crate_readme(md_path: &Path) -> bool {
         && md_path.parent().is_some_and(has_crate_readme_doctest)
 }
 
-fn collect_markdown_tree(dir: &Path, files: &mut Vec<PathBuf>, dirs: &mut Vec<PathBuf>) {
-    if !dir.is_dir() {
-        return;
+const COMPILED_RUSTDOC_MODIFIERS: &[&str] = &[
+    "rust",
+    "no_run",
+    "should_panic",
+    "compile_fail",
+    "edition2015",
+    "edition2018",
+    "edition2021",
+    "edition2024",
+    "allow_fail",
+    "test_harness",
+    "standalone_crate",
+];
+
+fn is_compiled_rustdoc_info(info: &str) -> bool {
+    for tok in info
+        .split(|c: char| c == ',' || c.is_whitespace())
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+    {
+        if tok == "ignore"
+            || tok.starts_with("ignore-")
+            || !COMPILED_RUSTDOC_MODIFIERS.contains(&tok)
+        {
+            return false;
+        }
     }
-    dirs.push(dir.to_path_buf());
+    true
+}
+
+fn has_compiled_rustdoc_fence(markdown: &str) -> bool {
+    let mut active_fence: Option<(char, usize, bool)> = None;
+    for raw_line in markdown.lines() {
+        let trimmed = raw_line.trim_start();
+        if let Some((ch, len, compiled)) = active_fence {
+            let count = trimmed.chars().take_while(|&c| c == ch).count();
+            if count >= len && trimmed[count..].trim().is_empty() {
+                if compiled {
+                    return true;
+                }
+                active_fence = None;
+            }
+            continue;
+        }
+        let Some(ch) = trimmed.chars().next() else {
+            continue;
+        };
+        if ch != '`' && ch != '~' {
+            continue;
+        }
+        let count = trimmed.chars().take_while(|&c| c == ch).count();
+        if count < 3 {
+            continue;
+        }
+        let info = &trimmed[count..];
+        if ch == '`' && info.contains('`') {
+            continue;
+        }
+        active_fence = Some((ch, count, is_compiled_rustdoc_info(info.trim())));
+    }
+    false
+}
+
+fn collect_markdown_tree(dir: &Path, files: &mut Vec<PathBuf>, dirs: &mut Vec<PathBuf>) -> bool {
+    if !dir.is_dir() {
+        return false;
+    }
     let Ok(read_dir) = fs::read_dir(dir) else {
-        return;
+        return false;
     };
     let mut entries: Vec<PathBuf> = read_dir.flatten().map(|e| e.path()).collect();
     entries.sort();
 
+    let mut contains_md = false;
     for path in entries {
         if path.is_dir() {
             let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
                 continue;
             };
-            if !should_skip_dir(name) {
-                collect_markdown_tree(&path, files, dirs);
+            if !should_skip_dir(name) && collect_markdown_tree(&path, files, dirs) {
+                contains_md = true;
             }
         } else if path.is_file()
             && path.extension().and_then(|s| s.to_str()) == Some("md")
             && !is_already_doctested_crate_readme(&path)
         {
+            contains_md = true;
             files.push(path);
         }
     }
+    if contains_md {
+        dirs.push(dir.to_path_buf());
+    }
+    contains_md
 }
 
 fn module_ident_from_ws_rel(ws_rel: &str, used: &mut BTreeSet<String>) -> String {
@@ -185,6 +253,21 @@ fn relative_workspace_root(manifest_dir: &Path, workspace_dir: &Path) -> PathBuf
     rel_root
 }
 
+fn emit_dir_rerun_directives(dirs: &[PathBuf], workspace_dir: &Path, rel_ws_root: &Path) {
+    let mut dir_reruns: Vec<String> = dirs
+        .iter()
+        .filter(|d| d.as_path() != workspace_dir)
+        .filter_map(|d| d.strip_prefix(workspace_dir).ok())
+        .map(|rel| normalize_slash_path(&rel_ws_root.join(rel)))
+        .filter(|s| !s.is_empty())
+        .collect();
+    dir_reruns.sort();
+    dir_reruns.dedup();
+    for dir_path in dir_reruns {
+        println!("cargo:rerun-if-changed={dir_path}");
+    }
+}
+
 fn main() {
     let manifest_dir = PathBuf::from(
         env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set by Cargo"),
@@ -203,20 +286,8 @@ fn main() {
 
     let mut files = Vec::new();
     let mut dirs = Vec::new();
-    collect_markdown_tree(&workspace_dir, &mut files, &mut dirs);
-
-    let mut dir_reruns: Vec<String> = dirs
-        .iter()
-        .filter(|d| d.as_path() != workspace_dir.as_path())
-        .filter_map(|d| d.strip_prefix(&workspace_dir).ok())
-        .map(|rel| normalize_slash_path(&rel_ws_root.join(rel)))
-        .filter(|s| !s.is_empty())
-        .collect();
-    dir_reruns.sort();
-    dir_reruns.dedup();
-    for dir_path in dir_reruns {
-        println!("cargo:rerun-if-changed={dir_path}");
-    }
+    let _ = collect_markdown_tree(&workspace_dir, &mut files, &mut dirs);
+    emit_dir_rerun_directives(&dirs, &workspace_dir, &rel_ws_root);
 
     let mut md_entries: Vec<(String, PathBuf)> = files
         .into_iter()
@@ -233,12 +304,16 @@ fn main() {
     let mut used_idents = BTreeSet::new();
     let mut generated_code = String::new();
     for (ws_rel, abs_path) in md_entries {
+        let bytes = fs::read(&abs_path).expect("Failed to read workspace Markdown file");
+        let text = String::from_utf8_lossy(&bytes);
+        if !has_compiled_rustdoc_fence(&text) {
+            continue;
+        }
         println!(
             "cargo:rerun-if-changed={}",
             normalize_slash_path(&rel_ws_root.join(&ws_rel))
         );
         let staged_path = staged_root.join(&ws_rel);
-        let bytes = fs::read(&abs_path).expect("Failed to read workspace Markdown file");
         write_if_changed(&staged_path, &bytes);
         expected_staged.insert(staged_path);
 
