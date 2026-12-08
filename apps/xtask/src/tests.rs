@@ -203,6 +203,7 @@ fn test_verification_gates() {
         "check-profiles",
         "check-release-tag",
         "check-security",
+        "ci-detect-changes",
         "lint-workflows",
         "check-docs",
         "check-cargo-docs",
@@ -353,10 +354,7 @@ fn test_xtask_check_maturity_rejects_unproven_certified_claims() {
     let _ = fs::remove_dir_all(&temp_dir);
     fs::create_dir_all(&temp_dir).unwrap();
 
-    let cera_bad = base_toml.replace(
-        "cera_framework = \"Experimental\"",
-        "cera_framework = \"Certified\"",
-    );
+    let cera_bad = format!("{base_toml}\n[crates]\ncera_framework = \"Certified\"\n");
     let cera_path = temp_dir.join("cera_certified.toml");
     fs::write(&cera_path, cera_bad).unwrap();
 
@@ -379,10 +377,7 @@ fn test_xtask_check_maturity_rejects_unproven_certified_claims() {
         "xtask check-maturity must fail when cera claims Certified"
     );
 
-    let fav_bad = base_toml.replace(
-        "favoritism = \"Experimental\"",
-        "favoritism = \"Certified\"",
-    );
+    let fav_bad = format!("{base_toml}\n[crates]\nfavoritism = \"Certified\"\n");
     let fav_path = temp_dir.join("favoritism_certified.toml");
     fs::write(&fav_path, fav_bad).unwrap();
 
@@ -437,8 +432,7 @@ fn test_ci_scoped_change_path_filters() {
         .replace("\r\n", "\n");
     let root_toml =
         fs::read_to_string(ws_root.join("Cargo.toml")).expect("failed to read Cargo.toml");
-    let (step, blocks) = crate::ci_filter_tests::extract_detect_changes_step(&ci_yaml);
-    crate::ci_filter_tests::assert_detect_changes_invariants(&ci_yaml, &step);
-    crate::ci_filter_tests::assert_workspace_members_parity(&blocks, &root_toml);
-    crate::ci_filter_tests::assert_scoped_triggers_and_skips(&blocks);
+    crate::ci_filter_tests::assert_detect_changes_invariants(&ci_yaml);
+    crate::ci_filter_tests::assert_workspace_members_parity(&root_toml);
+    crate::ci_filter_tests::assert_scoped_triggers_and_skips();
 }

@@ -1,0 +1,19 @@
+[package]
+name = "workspace_manifest"
+version = "0.1.0"
+edition = "2024"
+
+[package.metadata.oxidize]
+tier = "00_foundation"
+release_role = "internal"
+facade_role = "none"
+traceability = false
+maturity = "Validated"
+wasm_target = true
+theory_verified = false
+security_required = false
+
+[dependencies]
+
+[lints]
+workspace = true

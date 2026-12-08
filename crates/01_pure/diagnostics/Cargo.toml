@@ -8,6 +8,10 @@ tier = "01_pure"
 release_role = "internal"
 facade_role = "foundation"
 traceability = false
+maturity = "Validated"
+wasm_target = true
+theory_verified = false
+security_required = false
 
 [dependencies]
 math_diagnostics = { path = "../../00_foundation/math_diagnostics", features = ["std"] }

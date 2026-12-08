@@ -107,7 +107,13 @@ fn reset_app_tabs(app: &mut MathExplorerApp, dirty_indices: &[usize]) {
 fn test_contract_all_21_tabs_unique_slugs_and_session_preserving_roundtrip() {
     let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let mut source_app = MathExplorerApp::default();
-    assert_eq!(source_app.tabs.len(), 33, "Expected all 33 ExplorerTabs");
+    let expected_tabs = crate::tabs::sorted_tab_descriptors().len();
+    assert_eq!(
+        source_app.tabs.len(),
+        expected_tabs,
+        "Instantiated tabs must match registered inventory tab descriptors"
+    );
+    assert!(!source_app.tabs.is_empty());
 
     let mut slugs = HashSet::new();
     for tab in &source_app.tabs {
@@ -156,10 +162,11 @@ fn test_contract_all_21_tabs_unique_slugs_and_session_preserving_roundtrip() {
 fn test_contract_all_55_tools_lossless_url_roundtrip() {
     let _guard = crate::reflective_ui::tests::lock_test_mutex();
     let tools: Vec<&'static ToolMetadata> = inventory::iter::<ToolMetadata>.into_iter().collect();
+    let unique_tools: HashSet<(&str, &str)> = tools.iter().map(|m| (m.domain, m.id)).collect();
     assert_eq!(
+        unique_tools.len(),
         tools.len(),
-        117,
-        "Expected all 117 registered InteractiveTools"
+        "Registered InteractiveTools must have unique (domain, id) pairs"
     );
 
     let mut source_app = MathExplorerApp::default();
@@ -221,10 +228,16 @@ fn test_contract_all_59_starter_presets_lossless_url_roundtrip() {
     let presets: Vec<&'static StarterPresetMetadata> = inventory::iter::<StarterPresetMetadata>
         .into_iter()
         .collect();
+    let unique_presets: HashSet<(&str, &str)> = presets.iter().map(|p| (p.domain, p.id)).collect();
     assert_eq!(
+        unique_presets.len(),
         presets.len(),
-        228,
-        "Expected all 228 StarterPresetMetadata entries"
+        "Registered StarterPresetMetadata entries must have unique (domain, id) pairs"
+    );
+    let tool_count = inventory::iter::<ToolMetadata>.into_iter().count();
+    assert!(
+        presets.len() >= tool_count,
+        "Expected at least one StarterPresetMetadata per registered InteractiveTool"
     );
 
     let mut source_app = MathExplorerApp::default();

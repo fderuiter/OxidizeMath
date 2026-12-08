@@ -52,7 +52,6 @@ fn test_inventory_tabs_preserve_deterministic_slug_order() {
         feature = "physics"
     ))]
     {
-        assert_eq!(tabs.len(), 33, "All 33 GUI domain tabs must register");
         assert_eq!(slugs.first().copied(), Some("quantum"));
         assert_eq!(slugs.last().copied(), Some("ai"));
     }

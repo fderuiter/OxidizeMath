@@ -13,6 +13,10 @@ tier = "04_bindings"
 release_role = "release"
 facade_role = "none"
 traceability = true
+maturity = "Validated"
+wasm_target = true
+theory_verified = false
+security_required = false
 
 [dependencies]
 engine_diffeq = { path = "../../02_engines/engine_diffeq", default-features = false, features = ["std", "linalg"] }

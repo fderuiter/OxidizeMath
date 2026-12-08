@@ -5,9 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, exit};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-pub mod workspace_wasm {
-    include!(concat!(env!("OUT_DIR"), "/workspace_wasm.rs"));
-}
+pub use workspace_manifest as workspace_wasm;
 
 static VERIFICATION_BUILT: AtomicBool = AtomicBool::new(false);
 

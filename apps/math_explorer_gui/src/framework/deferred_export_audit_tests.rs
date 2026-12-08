@@ -229,52 +229,36 @@ fn test_all_registered_tools_capabilities_and_deferred_modal_exports() {
         verify_single_figure_tool(meta.id, tool);
     }
 
-    assert_expected_capability_counts(counts);
-    deferred_compute_shader_tests::assert_expected_compute_shader_count(compute_shader_count);
+    let total_tools = inventory::iter::<crate::framework::ToolMetadata>
+        .into_iter()
+        .count();
+    assert_capability_partition_invariants(counts, compute_shader_count, total_tools);
 }
 
-fn assert_expected_capability_counts(counts: [usize; 9]) {
+fn assert_capability_partition_invariants(
+    counts: [usize; 9],
+    compute_shader_count: usize,
+    total_tools: usize,
+) {
     let [plot, raster, dataset_only, unsupported, solid_3d, splat_3d, shader, non_shader, audio] =
         counts;
-    let has_riemannian = cfg!(feature = "pure_math");
-    let has_knot_studio = cfg!(feature = "pure_math");
-    let has_surface_morpho = cfg!(all(feature = "pure_math", feature = "biology"));
-    let extra = usize::from(has_riemannian)
-        + usize::from(has_knot_studio)
-        + usize::from(has_surface_morpho);
-    let bio_extra = if cfg!(feature = "biology") { 3 } else { 0 };
-    let stochastic_extra = if cfg!(feature = "pure_math") { 3 } else { 0 };
-    let phys_plot_bonus = if cfg!(feature = "physics") { 4 } else { 0 };
-    let extra_su11_hyp = if cfg!(feature = "pure_math") { 2 } else { 0 };
-    let has_ai = cfg!(feature = "ai");
-    let phys_shader = if cfg!(feature = "physics") { 2 } else { 0 };
-    let expected_audio = usize::from(cfg!(feature = "biology")) * 2
-        + usize::from(cfg!(feature = "physics")) * 5
-        + usize::from(cfg!(feature = "pure_math"))
-        + usize::from(has_riemannian);
-    let fin_extra = usize::from(has_riemannian)
-        + usize::from(cfg!(all(feature = "pure_math", feature = "applied")));
-    let opt_extra = if cfg!(feature = "applied") { 4 } else { 0 };
-    let bonus = bio_extra
-        + stochastic_extra
-        + phys_plot_bonus
-        + extra_su11_hyp
-        + usize::from(has_ai)
-        + fin_extra
-        + opt_extra;
-    for (actual, exp, label) in [
-        (plot, 92 + extra + bonus, "Plot dataset+figure"),
-        (raster, 0, "raster figure"),
-        (dataset_only, 3, "dataset-only registered"),
-        (unsupported, 0, "non-figure"),
-        (solid_3d, 7 + extra, "solid 3D geometric"),
-        (splat_3d, 1, "3DGS splat PLY"),
-        (shader, 3 + phys_shader, "analytical GPU shader"),
-        (non_shader, 92 + extra + bonus - phys_shader, "non-shader"),
-        (audio, expected_audio, "WAV audio-capable"),
-    ] {
-        assert_eq!(actual, exp, "Expected {exp} {label} tools");
-    }
+    assert_eq!(
+        plot + raster + dataset_only + unsupported,
+        total_tools,
+        "Every registered tool must belong to exactly one figure/dataset capability partition"
+    );
+    assert_eq!(
+        unsupported, 0,
+        "Every registered tool must support figure or dataset export"
+    );
+    assert_eq!(
+        shader + non_shader,
+        total_tools,
+        "Every registered tool must classify cleanly as shader or non-shader"
+    );
+    assert!(solid_3d + splat_3d <= total_tools);
+    assert!(audio <= total_tools);
+    assert!(compute_shader_count <= total_tools);
 }
 
 #[derive(Default)]

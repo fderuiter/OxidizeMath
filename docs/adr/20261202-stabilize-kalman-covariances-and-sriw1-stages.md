@@ -22,7 +22,7 @@ Following the promotion of `KalmanFilter`, `FastCvKalman`, and `Sriw1Solver` int
    - Guard `FastCvKalman::predict` and `ConstantVelocityModel` when `!(dt > 0.0 && dt.is_finite())`, scale isotropic process noise by `dt` (`process_var * dt`), and compute the closed-form `2x2` Bucy-Joseph covariance update $A P A^T + K R K^T$ with shared off-diagonals in `FastCvKalman::update`.
 
 3. **Full Multi-Channel Commutative Rößler Stages (`sriw1.rs`, `sriw1/stages.rs`)**:
-   - Extract private stage helpers into `crates/02_engines/engine_diffeq/src/sriw1/stages.rs` to keep every file `<= 500` lines and every function `<= 60` lines without changing [`api_baseline.json`](../../apps/unified_verification/api_baseline.json) or `Sriw1Solver::scratch_len`.
+   - Extract private stage helpers into `crates/02_engines/engine_diffeq/src/sriw1/stages.rs` to keep every file `<= 500` lines and every function `<= 60` lines without changing [`api_baseline.json`](../../apps/unified_verification/api_baseline) or `Sriw1Solver::scratch_len`.
    - Accumulate full multi-channel Itô Laplacian curvature $\frac{1}{2}\sum_k (D^2 g_j)(g_k, g_k) I_{(0, j)}$ alongside odd-symmetrized triple integrals $\frac{1}{6} L_w(L_w g_w) - \frac{1}{2}\Delta t \sum_k L^k(L^k g_w)$ using normalized directional perturbations $\hat{w} = \Delta W / \|\Delta W\|$ (skipping directional perturbations when $\|\Delta W\| = 0$ or `wiener_dim == 0`).
 
 ## Consequences

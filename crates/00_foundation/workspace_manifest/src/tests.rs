@@ -1,0 +1,170 @@
+use super::*;
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::PathBuf;
+
+const GOLDEN_MANIFEST: &str = r#"
+[package]
+name = "domain_demo"
+edition = "2024"
+
+[package.metadata.oxidize]
+tier = "03_domains"
+release_role = "release"
+facade_role = "domain"
+facade_module = "demo"
+traceability = true
+math_contract = true
+maturity = "Certified"
+wasm_target = true
+theory_verified = true
+security_required = true
+
+[dependencies]
+oxidize_core = { path = "../../01_pure/oxidize_core" }
+"#;
+
+fn unique_temp_dir(tag: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("workspace_manifest_{tag}_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create temp dir");
+    dir
+}
+
+#[test]
+fn parses_extended_oxidize_metadata_fields() {
+    let meta = parse_oxidize_metadata_std(GOLDEN_MANIFEST);
+    assert_eq!(meta.tier, Some(TierKind::Domains03));
+    assert_eq!(meta.release_role, Some(ReleaseRole::Release));
+    assert_eq!(meta.facade_role, FacadeRole::Domain);
+    assert_eq!(meta.facade_module.as_deref(), Some("demo"));
+    assert_eq!(meta.traceability, Some(true));
+    assert_eq!(meta.math_contract, Some(true));
+    assert_eq!(meta.maturity, Some(MaturityLevel::Certified));
+    assert_eq!(meta.wasm_target, Some(true));
+    assert_eq!(meta.theory_verified, Some(true));
+    assert_eq!(meta.security_required, Some(true));
+}
+
+#[test]
+fn root_escalation_includes_traceability_and_proofs() {
+    for path in [
+        "Cargo.toml",
+        "Cargo.lock",
+        "traceability.toml",
+        "verification_whitelist.toml",
+        "verification_trust.json",
+        "rust-toolchain.toml",
+        ".cargo/config.toml",
+        "proofs/OxidizeMath/IntervalSoundness.lean",
+    ] {
+        assert!(
+            is_root_escalation_path(path),
+            "expected root escalation for {path}"
+        );
+    }
+    assert!(!is_root_escalation_path(
+        "crates/03_domains/domain_ai/src/lib.rs"
+    ));
+    assert!(!is_root_escalation_path("docs/README.md"));
+}
+
+#[test]
+fn discovers_wasm_crates_from_metadata_and_excludes_host_only() {
+    let root = unique_temp_dir("wasm_meta");
+    fs::write(
+        root.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"crates/lib_ok\", \"apps/host_tool\"]\n[workspace.package]\nversion = \"0.4.0\"\n",
+    )
+    .unwrap();
+    fs::create_dir_all(root.join("crates/lib_ok/src")).unwrap();
+    fs::write(
+        root.join("crates/lib_ok/Cargo.toml"),
+        "[package]\nname = \"lib_ok\"\n[package.metadata.oxidize]\nwasm_target = true\n",
+    )
+    .unwrap();
+    fs::write(root.join("crates/lib_ok/src/lib.rs"), "pub fn f() {}\n").unwrap();
+
+    fs::create_dir_all(root.join("apps/host_tool/src")).unwrap();
+    fs::write(
+        root.join("apps/host_tool/Cargo.toml"),
+        "[package]\nname = \"host_tool\"\n[package.metadata.oxidize]\nwasm_target = false\n",
+    )
+    .unwrap();
+    fs::write(root.join("apps/host_tool/src/main.rs"), "fn main() {}\n").unwrap();
+
+    let specs = discover_wasm_crates(&root).expect("discover wasm crates");
+    assert_eq!(specs.len(), 1);
+    assert_eq!(specs[0].package_name, "lib_ok");
+    assert_eq!(specs[0].target_kind, WasmTestTargetKind::Lib);
+    let invocations = build_wasm_cargo_test_invocations(&specs);
+    assert_eq!(invocations.len(), 1);
+    assert!(invocations[0].contains(&"lib_ok".to_string()));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn parses_deps_and_computes_reverse_dependents() {
+    let known = BTreeSet::from(["alpha".to_string(), "beta".to_string(), "gamma".to_string()]);
+    let (normal, dev) = parse_workspace_deps(
+        "[dependencies]\nalpha = { path = \"../alpha\" }\n[dev-dependencies]\ngamma = { path = \"../gamma\" }\n",
+        "beta",
+        &known,
+    );
+    assert_eq!(normal, vec!["alpha".to_string()]);
+    assert_eq!(dev, vec!["gamma".to_string()]);
+
+    let crates = vec![
+        WorkspaceCrate {
+            dir: "crates/alpha".into(),
+            package_name: "alpha".into(),
+            edition: "2024".into(),
+            has_lib: true,
+            has_bins: false,
+            is_proc_macro: false,
+            is_web: true,
+            metadata: OxidizeMetadata::default(),
+            normal_deps: vec![],
+            dev_deps: vec![],
+        },
+        WorkspaceCrate {
+            dir: "crates/beta".into(),
+            package_name: "beta".into(),
+            edition: "2024".into(),
+            has_lib: true,
+            has_bins: false,
+            is_proc_macro: false,
+            is_web: true,
+            metadata: OxidizeMetadata::default(),
+            normal_deps: vec!["alpha".into()],
+            dev_deps: vec![],
+        },
+        WorkspaceCrate {
+            dir: "crates/gamma".into(),
+            package_name: "gamma".into(),
+            edition: "2024".into(),
+            has_lib: true,
+            has_bins: false,
+            is_proc_macro: false,
+            is_web: false,
+            metadata: OxidizeMetadata::default(),
+            normal_deps: vec![],
+            dev_deps: vec!["beta".into()],
+        },
+    ];
+    let rev = expand_reverse_dependents(&[&crates[0]], &crates);
+    let names: Vec<&str> = rev.iter().map(|c| c.package_name.as_str()).collect();
+    assert_eq!(names, vec!["alpha", "beta", "gamma"]);
+    let closure = compute_dep_closure(&crates, &["beta"], false);
+    assert!(closure.contains("alpha") && closure.contains("beta") && !closure.contains("gamma"));
+}
+
+#[test]
+fn validates_toml_bracket_balance_and_version_parsing() {
+    assert!(validate_toml_bracket_balance("[workspace]\nmembers = [\"a\"]\n").is_ok());
+    assert!(validate_toml_bracket_balance("[workspace]\nmembers = [\"a\"\n").is_err());
+    assert_eq!(
+        parse_workspace_version_std("[workspace.package]\nversion = \"0.4.0\"\n").as_deref(),
+        Some("0.4.0")
+    );
+}
