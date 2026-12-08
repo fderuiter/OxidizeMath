@@ -236,7 +236,7 @@ impl GridWorldTool {
             let mut brush_state = std::mem::take(&mut self.brush_state);
             let (response, stroke) =
                 RasterBrushCanvas::new("grid_world_canvas", gw, gh, "Grid World Visualization")
-                    .role(egui::accesskit::Role::GraphicsDocument)
+                    .role(crate::accessibility::CanvasSemanticRole::GraphicsDocument)
                     .value_summary(&summary)
                     .max_canvas_size(grid_size)
                     .show_custom(ui, &mut brush_state, |painter, rect, palette| {

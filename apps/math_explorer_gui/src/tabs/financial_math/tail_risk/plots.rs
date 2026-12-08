@@ -4,7 +4,6 @@ use super::{TailRiskDrawdownTool, MAX_TAIL_HORIZON};
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
 use crate::app::SemanticPalette;
 use eframe::egui;
-use eframe::egui::accesskit::Role;
 use egui_plot::{ExportPrimitive, HLine, Legend, Line, LineStyle, Plot, PlotPoint, VLine};
 
 fn to_pairs(pts: &[PlotPoint]) -> Vec<[f64; 2]> {
@@ -185,7 +184,7 @@ impl TailRiskDrawdownTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Tail Loss VaR and CVaR Spectrum vs Confidence Level",
             Some(&desc),
         );
@@ -267,7 +266,7 @@ impl TailRiskDrawdownTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Compounded Capital Index and Underwater Drawdown Curve",
             Some(&desc),
         );

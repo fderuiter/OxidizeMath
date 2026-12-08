@@ -180,7 +180,7 @@ pub fn render_visual_meter(ui: &mut egui::Ui, meter: &MeterReading, muted: bool)
     register_canvas_accessibility(
         ui,
         &resp,
-        egui::accesskit::Role::Meter,
+        crate::accessibility::CanvasSemanticRole::Meter,
         &aria_label,
         Some(&status_text),
     );

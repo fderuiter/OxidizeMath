@@ -4,7 +4,6 @@ use super::{ParrondoParadoxTool, ParrondoViewMode};
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
 use crate::app::SemanticPalette;
 use eframe::egui;
-use eframe::egui::accesskit::Role;
 use egui_plot::{Bar, BarChart, Legend, Line, LineStyle, Plot, PlotPoint};
 use math_explorer::pure_math::statistics::markov::parrondo::{
     ParrondoPhaseGridConfig, ParrondoPhasePoint, ParrondoReport,
@@ -168,7 +167,7 @@ impl ParrondoParadoxTool {
         register_canvas_accessibility(
             ui,
             &plot_resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Parrondo Ensemble Wealth Trajectories and Exact Markov Drift",
             Some(&summary),
         );
@@ -202,7 +201,7 @@ impl ParrondoParadoxTool {
         register_canvas_accessibility(
             ui,
             &plot_resp.response,
-            Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Modulo-M Stationary and Empirical Trap Occupancy Bar Chart",
             Some(&summary),
         );

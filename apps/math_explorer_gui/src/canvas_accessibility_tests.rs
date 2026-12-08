@@ -220,3 +220,214 @@ fn test_physics_raster_tools_receive_tab_focus_and_alt_text() {
         "2D Abelian Sandpile Lattice & Recurrent Crystal",
     );
 }
+
+fn verify_registered_tool_canvas_coverage(meta: &crate::framework::ToolMetadata) {
+    let mut tool = (meta.build)();
+    let ctx = Context::default();
+    ctx.enable_accesskit();
+
+    let _ = ctx.run(screen_raw(), |ctx| tool.show(ctx));
+    let out = ctx.run(screen_raw(), |ctx| tool.show(ctx));
+    let update = out
+        .platform_output
+        .accesskit_update
+        .unwrap_or_else(|| panic!("{} ({}) must emit AccessKit update", meta.id, tool.name()));
+
+    let canvas_role_nodes: Vec<_> = update
+        .nodes
+        .iter()
+        .filter(|(_, n)| n.role() == egui::accesskit::Role::Canvas)
+        .collect();
+    assert!(
+        canvas_role_nodes.is_empty(),
+        "Tool '{}' ({}) emitted forbidden Role::Canvas nodes: {}",
+        meta.id,
+        tool.name(),
+        canvas_role_nodes.len()
+    );
+
+    let matching_nodes: Vec<egui::accesskit::NodeId> = update
+        .nodes
+        .iter()
+        .filter_map(|(id, node)| {
+            let is_graphic = matches!(
+                node.role(),
+                egui::accesskit::Role::GraphicsDocument | egui::accesskit::Role::Image
+            );
+            let label = node.label().unwrap_or_default();
+            let supports_focus = node.supports_action(egui::accesskit::Action::Focus);
+            (is_graphic && !label.trim().is_empty() && supports_focus).then_some(*id)
+        })
+        .collect();
+
+    assert!(
+        !matching_nodes.is_empty(),
+        "Tool '{}' ({}) must expose at least one labeled focusable GraphicsDocument/Image node",
+        meta.id,
+        tool.name()
+    );
+
+    let mut reached_via_tab = false;
+    for _ in 0..160 {
+        let tab_out = ctx.run(tab_raw(), |ctx| tool.show(ctx));
+        if let Some(upd) = tab_out.platform_output.accesskit_update {
+            if matching_nodes.contains(&upd.focus) {
+                reached_via_tab = true;
+                break;
+            }
+        }
+    }
+    assert!(
+        reached_via_tab,
+        "Tool '{}' ({}) canvas/image widget must be reachable via Key::Tab traversal",
+        meta.id,
+        tool.name()
+    );
+}
+
+#[test]
+fn test_all_registered_tools_expose_tab_focusable_graphics_canvas_and_zero_role_canvas() {
+    let tools: Vec<&crate::framework::ToolMetadata> =
+        inventory::iter::<crate::framework::ToolMetadata>
+            .into_iter()
+            .collect();
+    #[cfg(all(
+        feature = "pure_math",
+        feature = "applied",
+        feature = "ai",
+        feature = "biology",
+        feature = "climate",
+        feature = "engineering",
+        feature = "epidemiology",
+        feature = "physics"
+    ))]
+    assert!(
+        tools.len() >= 113,
+        "Expected at least 113 registered ToolMetadata entries under full domain features, got {}",
+        tools.len()
+    );
+
+    for meta in tools {
+        verify_registered_tool_canvas_coverage(meta);
+    }
+}
+
+#[cfg(feature = "climate")]
+#[test]
+fn test_cera_cold_start_and_try_load_state_expose_tab_focusable_plot() {
+    let mut tool = crate::tabs::climate::cera::CeraTool::default();
+    assert_tool_canvas_tab_focus_and_accesskit_label(&mut tool, "Interactive Plot");
+
+    tool.try_load_state(
+        r#"{"in_channels":3,"latent_channels":6,"aligned_channels":3,"num_levels":8,"output_size":4}"#,
+    )
+    .expect("CeraTool preset loads cleanly");
+    assert_tool_canvas_tab_focus_and_accesskit_label(&mut tool, "Interactive Plot");
+}
+
+#[cfg(feature = "ai")]
+#[test]
+fn test_tokenization_heatmap_keyboard_navigation_and_live_announcements() {
+    let mut tool = crate::tabs::ai::tokenization::TokenizationTool::default();
+    assert_tool_canvas_tab_focus_and_accesskit_label(&mut tool, "Token Embedding Matrix Heatmap");
+
+    let ctx = Context::default();
+    ctx.enable_accesskit();
+    let _ = ctx.run(screen_raw(), |c| tool.show(c));
+    let out = ctx.run(screen_raw(), |c| tool.show(c));
+    let canvas_node = out
+        .platform_output
+        .accesskit_update
+        .as_ref()
+        .and_then(|u| {
+            u.nodes.iter().find(|(_, n)| {
+                n.role() == egui::accesskit::Role::GraphicsDocument
+                    && n.label() == Some("Token Embedding Matrix Heatmap")
+            })
+        })
+        .expect("Token Embedding Matrix Heatmap node must exist");
+    let canvas_id = canvas_node.0;
+
+    for _ in 0..80 {
+        let tab_out = ctx.run(tab_raw(), |c| tool.show(c));
+        if tab_out
+            .platform_output
+            .accesskit_update
+            .as_ref()
+            .is_some_and(|u| u.focus == canvas_id)
+        {
+            break;
+        }
+    }
+
+    crate::accessibility::clear_test_announcements();
+    let mut right_raw = screen_raw();
+    right_raw.events.push(Event::Key {
+        key: Key::ArrowRight,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::NONE,
+    });
+    let _ = ctx.run(right_raw, |c| tool.show(c));
+    let announced = crate::accessibility::all_announcements();
+    assert!(
+        announced.iter().any(|(msg, _)| msg.contains("Dim 1")),
+        "ArrowRight on TokenizationTool heatmap must announce Dim 1, got: {announced:?}"
+    );
+}
+
+#[cfg(feature = "pure_math")]
+#[test]
+fn test_factorization_and_ualbf_diagrams_expose_tab_focusable_graphics_document() {
+    let mut fact = crate::tabs::number_theory::factorization::FactorizationTool::default();
+    assert_tool_canvas_tab_focus_and_accesskit_label(
+        &mut fact,
+        "Prime Factorization Power Diagram",
+    );
+
+    let mut ualbf = crate::tabs::number_theory::ualbf_widget::UalbfWidget::default();
+    assert_tool_canvas_tab_focus_and_accesskit_label(
+        &mut ualbf,
+        "UALBF Search Bounds & Phase Pipeline Diagram",
+    );
+}
+
+#[cfg(all(
+    not(target_arch = "wasm32"),
+    feature = "ai",
+    feature = "climate",
+    feature = "pure_math"
+))]
+#[test]
+fn test_seeded_plots_and_inline_diagrams_rasterize_cleanly() {
+    let out_dir = std::env::temp_dir();
+    let cases: [(&str, Box<dyn InteractiveTool>); 4] = [
+        (
+            "tokenization_heatmap_dark.png",
+            Box::new(crate::tabs::ai::tokenization::TokenizationTool::default()),
+        ),
+        (
+            "factorization_seeded_42_dark.png",
+            Box::new(crate::tabs::number_theory::factorization::FactorizationTool::default()),
+        ),
+        (
+            "ualbf_diagram_dark.png",
+            Box::new(crate::tabs::number_theory::ualbf_widget::UalbfWidget::default()),
+        ),
+        (
+            "cera_cold_start_plot_dark.png",
+            Box::new(crate::tabs::climate::cera::CeraTool::default()),
+        ),
+    ];
+    for (filename, mut tool) in cases {
+        let path = out_dir.join(filename);
+        crate::test_rasterizer::render_ui_to_png(
+            crate::app::ThemeMode::Dark,
+            [1100, 680],
+            &path,
+            |ui| tool.show_inside(ui),
+        );
+        assert!(path.is_file(), "Expected screenshot at {}", path.display());
+    }
+}

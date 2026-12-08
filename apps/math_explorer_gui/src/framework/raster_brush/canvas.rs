@@ -5,7 +5,7 @@ use super::state::{RasterBrushState, RasterBrushStroke};
 use super::stencils::{generate_brush_cells, BrushStencil};
 use crate::accessibility::{
     announce_live_status, lock_canvas_arrow_keys, paint_canvas_focus_ring,
-    register_canvas_accessibility, AccessibleHoverText,
+    register_canvas_accessibility, AccessibleHoverText, CanvasSemanticRole,
 };
 use crate::app::SemanticPalette;
 use eframe::egui::{self, Color32, Key, Pos2, Rect, Response, Sense, Stroke, StrokeKind, Vec2};
@@ -16,7 +16,7 @@ pub struct RasterBrushCanvas<'a> {
     grid_w: usize,
     grid_h: usize,
     flip_y: bool,
-    role: egui::accesskit::Role,
+    role: CanvasSemanticRole,
     label: &'a str,
     value_summary: Option<&'a str>,
     max_canvas_size: Option<Vec2>,
@@ -31,7 +31,7 @@ impl<'a> RasterBrushCanvas<'a> {
             grid_w,
             grid_h,
             flip_y: false,
-            role: egui::accesskit::Role::Image,
+            role: CanvasSemanticRole::Image,
             label,
             value_summary: None,
             max_canvas_size: None,
@@ -45,9 +45,9 @@ impl<'a> RasterBrushCanvas<'a> {
         self
     }
 
-    /// Overrides the `AccessKit` semantic role (defaults to `Role::Image`).
+    /// Overrides the `AccessKit` semantic role (defaults to [`CanvasSemanticRole::Image`]).
     #[must_use]
-    pub const fn role(mut self, role: egui::accesskit::Role) -> Self {
+    pub const fn role(mut self, role: CanvasSemanticRole) -> Self {
         self.role = role;
         self
     }

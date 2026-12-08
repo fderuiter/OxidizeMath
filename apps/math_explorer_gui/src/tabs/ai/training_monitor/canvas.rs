@@ -277,7 +277,7 @@ impl TrainingMonitorTool {
         register_canvas_accessibility(
             ui,
             &resp.response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "MLP spiral decision boundary canvas",
             Some(&summary),
         );

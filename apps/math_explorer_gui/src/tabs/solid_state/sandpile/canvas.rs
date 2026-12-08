@@ -58,7 +58,7 @@ impl AbelianSandpileStudio {
         crate::accessibility::register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "2D Abelian Sandpile Lattice & Recurrent Crystal",
             Some(&summary),
         );

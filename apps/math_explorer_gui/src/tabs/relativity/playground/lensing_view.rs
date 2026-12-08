@@ -264,7 +264,7 @@ impl GeodesicPlaygroundTool {
         register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::Image,
+            crate::accessibility::CanvasSemanticRole::Image,
             "Relativistic 2D Gravitational Lensing Camera",
             Some(&crit_desc),
         );

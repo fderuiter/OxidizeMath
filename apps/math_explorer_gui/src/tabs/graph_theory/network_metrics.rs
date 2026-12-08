@@ -326,7 +326,7 @@ impl NetworkMetricsTool {
             crate::accessibility::register_canvas_accessibility(
                 ui,
                 &response,
-                egui::accesskit::Role::GraphicsDocument,
+                crate::accessibility::CanvasSemanticRole::GraphicsDocument,
                 label,
                 Some(&summary),
             );

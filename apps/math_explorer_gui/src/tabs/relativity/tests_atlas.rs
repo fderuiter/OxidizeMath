@@ -118,7 +118,7 @@ fn find_atlas_click_pos(out: &egui::FullOutput) -> egui::Pos2 {
         .as_ref()
         .and_then(|u| {
             u.nodes.iter().find_map(|(_, n)| {
-                (n.role() == egui::accesskit::Role::Canvas
+                (n.role() == egui::accesskit::Role::GraphicsDocument
                     && n.label() == Some("2D Parameter Regime Atlas"))
                 .then(|| n.bounds())
                 .flatten()

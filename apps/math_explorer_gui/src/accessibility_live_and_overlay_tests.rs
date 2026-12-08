@@ -114,7 +114,7 @@ fn test_dom_overlay_projects_standard_widgets_and_custom_canvases() {
             register_canvas_accessibility(
                 ui,
                 &resp,
-                egui::accesskit::Role::GraphicsDocument,
+                crate::accessibility::CanvasSemanticRole::GraphicsDocument,
                 "Quantum Wavepacket Canvas",
                 Some("t = 0.00 fs"),
             );

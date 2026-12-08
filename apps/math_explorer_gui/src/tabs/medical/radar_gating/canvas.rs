@@ -11,7 +11,7 @@ use crate::accessibility::{
 };
 use crate::app::theme::SemanticPalette;
 use crate::framework::CalloutManager;
-use eframe::egui::{self, accesskit::Role, Color32, Key, Pos2, Rect, Sense, Stroke, Vec2};
+use eframe::egui::{self, Color32, Key, Pos2, Rect, Sense, Stroke, Vec2};
 use egui_plot::{HLine, Legend, Line, LineStyle, Plot, PlotPoints, VLine};
 
 const ROOM_HALF_WIDTH_M: f32 = 1.25;
@@ -74,7 +74,13 @@ pub fn show_room_canvas(
         limit_cm,
         state.steering_deg
     );
-    register_canvas_accessibility(ui, &response, Role::GraphicsDocument, &a11y_label, None);
+    register_canvas_accessibility(
+        ui,
+        &response,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
+        &a11y_label,
+        None,
+    );
     paint_canvas_focus_ring(ui, &response);
 
     CanvasInteraction {

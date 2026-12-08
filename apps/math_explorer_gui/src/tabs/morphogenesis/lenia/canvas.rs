@@ -84,7 +84,7 @@ impl LeniaTool {
         register_canvas_accessibility(
             ui,
             &response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Lenia Studio Continuous Automaton Canvas",
             Some(&value_summary),
         );

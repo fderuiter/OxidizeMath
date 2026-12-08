@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use egui_plot::{ExportPrimitive, SharedPoints};
+use eframe::egui;
+use egui_plot::{Bar, BarChart, ExportPrimitive, Line, Plot, PlotPoints, SharedPoints};
 use math_explorer::climate::{cera::Cera, config::CeraConfig};
 
 use crate::app::ThemeMode;
@@ -9,7 +10,7 @@ use crate::framework::{ExportCell, ExportTable};
 use super::{CeraTool, TRAIN_BATCH_SIZE};
 
 impl CeraTool {
-    fn preview_or_trained_predictions(&self) -> Option<(Vec<f64>, f64)> {
+    pub(super) fn preview_or_trained_predictions(&self) -> Option<(Vec<f64>, f64)> {
         if self.diverged {
             return None;
         }
@@ -50,6 +51,51 @@ impl CeraTool {
             .sum::<f64>()
             / (preds.len().max(1) as f64);
         Some((preds, mse))
+    }
+
+    pub(super) fn draw_cold_start_preview_plot(&self, ui: &mut egui::Ui) {
+        let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
+        if let Some((preds, mse)) = self.preview_or_trained_predictions() {
+            ui.label(format!(
+                "Baseline Preview (Epoch 0) | Initial MSE: {mse:.4} | {} Output Channels",
+                preds.len()
+            ));
+            let bars: Vec<Bar> = preds
+                .iter()
+                .enumerate()
+                .map(|(i, &val)| {
+                    Bar::new(i as f64, val)
+                        .width(0.6)
+                        .fill(palette.series[i % palette.series.len()])
+                })
+                .collect();
+            let x_end = (preds.len().saturating_sub(1) as f64 + 0.5).max(0.5);
+            let mse_pts = vec![[-0.5, mse], [x_end, mse]];
+            Plot::new("cera_loss_plot")
+                .height(160.0)
+                .x_axis_formatter(|x, _| format!("Ch {:.0}", x.value))
+                .show(ui, |plot_ui| {
+                    plot_ui.bar_chart(BarChart::new("Baseline Channel Predictions", bars));
+                    plot_ui.line(
+                        Line::new("Epoch 0 MSE", PlotPoints::new(mse_pts))
+                            .color(palette.accent)
+                            .width(2.0_f32),
+                    );
+                });
+        } else {
+            Plot::new("cera_loss_plot")
+                .height(160.0)
+                .show(ui, |plot_ui| {
+                    plot_ui.line(
+                        Line::new(
+                            "CERA Baseline",
+                            PlotPoints::new(vec![[0.0, 0.0], [1.0, 0.0]]),
+                        )
+                        .color(palette.graph_edge)
+                        .width(1.5_f32),
+                    );
+                });
+        }
     }
 
     pub(super) fn build_cera_plot_primitives(&self) -> Vec<ExportPrimitive> {

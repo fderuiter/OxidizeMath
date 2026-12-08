@@ -121,7 +121,7 @@ fn register_viewport_accessibility(
     register_canvas_accessibility(
         ui,
         response,
-        egui::accesskit::Role::Canvas,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         "3D Riemannian PDE Manifold Viewport",
         Some(&summary),
     );

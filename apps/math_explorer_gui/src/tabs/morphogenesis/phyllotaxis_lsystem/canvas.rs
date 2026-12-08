@@ -75,7 +75,7 @@ impl PhyllotaxisLSystemTool {
         register_canvas_accessibility(
             ui,
             response,
-            egui::accesskit::Role::GraphicsDocument,
+            crate::accessibility::CanvasSemanticRole::GraphicsDocument,
             "Botanical Phyllotaxis and L-System Morphogenesis Canvas",
             Some(&summary),
         );

@@ -186,7 +186,7 @@ fn update_focus_and_a11y(tool: &mut DoseCalculationTool, ui: &mut egui::Ui, resp
     register_canvas_accessibility(
         ui,
         resp,
-        egui::accesskit::Role::Canvas,
+        crate::accessibility::CanvasSemanticRole::GraphicsDocument,
         "Radiotherapy dose and contouring canvas",
         Some(&summary),
     );
