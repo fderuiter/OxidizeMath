@@ -1,5 +1,5 @@
 #![doc = include_str!("../README.md")]
-// [cite:clinical_trials_statistics]
+// [cite:quantitative_finance]
 
 /// Typed domain errors and umbrella diagnostics for `domain_finance`.
 pub mod error;

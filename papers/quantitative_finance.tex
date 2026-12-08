@@ -1,0 +1,50 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+
+\title{Quantitative Finance: Fourier Option Pricing, Rough Volatility, Affine Term Structures, and Hawkes Order-Book Microstructure}
+\author{Frederick de Ruiter}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We document the mathematical foundations and zero-allocation numerical algorithms implemented in the \texttt{domain\_finance} and \texttt{engine\_diffeq} crates of OxidizeMath, spanning safeguarded rational Halley-Brent implied volatility inversion, positivity-preserving Cox-Ingersoll-Ross (CIR) and Andersen Quadratic-Exponential (QE) variance transitions, hybrid Volterra FFT convolution for rough Bergomi surfaces ($H < 1/2$), Carr-Madan FFT Heston pricing, Hagan SABR asymptotics, affine short-rate term structures, and history-aware Ogata thinning for self-exciting Hawkes order books.
+\end{abstract}
+
+\section{Safeguarded Halley-Brent Implied Volatility Inversion}
+Given an observed European option price $V_{\mathrm{mkt}}$ within no-arbitrage bounds under the Black-Scholes-Merton model, we invert $f(\sigma) = V_{\mathrm{BSM}}(\sigma) - V_{\mathrm{mkt}} = 0$ over a strict bracket $[\sigma_{\min}, \sigma_{\max}] \subset (0, \infty)$. Using Vega $\mathcal{V} = \partial_\sigma V_{\mathrm{BSM}}$ and Volga $\partial_{\sigma}^2 V_{\mathrm{BSM}} = \mathcal{V} d_1 d_2 / \sigma$, the third-order rational Halley step is:
+\begin{equation}
+\sigma_{n+1} = \sigma_n - \frac{f(\sigma_n)}{\mathcal{V}(\sigma_n) - \frac{1}{2} f(\sigma_n)\frac{d_1 d_2}{\sigma_n}}.
+\end{equation}
+Whenever $\mathcal{V} < 10^{-12}$ on deep out-of-the-money wings or a Halley iterate exits $(\sigma_{\mathrm{lo}}, \sigma_{\mathrm{hi}})$, the solver falls back to bracketed Brent/bisection iteration, preventing negative volatility iterates and low-Vega aborts.
+
+\section{Positivity-Preserving CIR and Andersen QE Transitions}
+For the Cox-Ingersoll-Ross square-root diffusion $dv_t = \kappa(\theta - v_t)\,dt + \xi\sqrt{v_t}\,dW_t$, the exact transition law is a scaled non-central chi-square variate:
+\begin{equation}
+v_{t+\Delta t} \mid v_t \;\overset{d}{=}\; c(\Delta t)\,\chi'^2\!\left(d, \lambda(v_t, \Delta t)\right), \qquad
+c = \frac{\xi^2(1 - e^{-\kappa\Delta t})}{4\kappa}, \quad d = \frac{4\kappa\theta}{\xi^2}.
+\end{equation}
+For coupled Heston trajectories, Andersen's Quadratic-Exponential (QE) scheme matches conditional moments $(m, s^2)$ with $\psi = s^2/m^2$: when $\psi \le \psi_c = 1.5$, $v_{t+\Delta t} = a(b + Z)^2 \ge 0$; when $\psi > \psi_c$, $v_{t+\Delta t}$ follows an atomic-exponential law at zero. Both schemes guarantee $v_t \ge 0$ even in Feller-violating regimes ($2\kappa\theta < \xi^2$).
+
+\section{Fourier Heston, SABR, and Hybrid Volterra Rough Volatility}
+Using Albrecher's branch-cut-free Heston characteristic function $\varphi(u)$ and damping factor $\alpha > 0$, Carr-Madan FFT evaluates call prices across a log-strike grid in $O(N \log N)$ via radix-2 in-place FFTs. Under the Rough Bergomi model ($H \in (0, 1/2)$),
+\begin{equation}
+v_t = \xi_0 \exp\!\left(\eta\sqrt{2H}\int_0^t (t-s)^{H-1/2}\,dW_s - \frac{1}{2}\eta^2 t^{2H}\right),
+\end{equation}
+the Bennedsen-Lunde-Pakkanen $\kappa = 1$ hybrid scheme pairs an exact singular lag-1 Gaussian draw with $O(N\log N)$ FFT linear convolution, reproducing the empirical power-law short-expiry skew $|\partial_k \sigma_{\mathrm{IV}}|_{k=0} \propto T^{H - 1/2}$.
+
+\section{Affine Short-Rate Term Structures}
+In affine models $P(t, T) = A(t, T)\exp(-B(t, T) r_t)$ (Vasicek, CIR, and 1-factor Hull-White), closed-form Riccati solutions yield zero-coupon bond prices, spot yields $y(\tau) = -\ln P / \tau$, and instantaneous forward curves $f(t, T) = -\partial_T \ln P(t, T)$ alongside exact Ornstein-Uhlenbeck and CIR short-rate trajectories.
+
+\section{Ogata Thinning and Hawkes Order-Book Microstructure}
+A $d$-dimensional exponential-kernel Hawkes process has conditional intensity
+\begin{equation}
+\lambda_i(t) = \mu_i + \sum_{j=1}^d \sum_{t_k^j < t} \alpha_{ij} e^{-\beta_{ij}(t - t_k^j)},
+\end{equation}
+with univariate stationary rate $\mathbb{E}[\lambda] = \mu / (1 - \alpha/\beta)$ for $\alpha < \beta$. Ogata's modified thinning algorithm decays the recursive excitation matrix $R_{ij}(t+\tau) = R_{ij}(t)e^{-\beta_{ij}\tau}$ over candidate waiting times $\tau \sim \mathrm{Exp}(\bar{\lambda})$, eliminating frozen-propensity bias. Coupled with discrete price-time limit order books, Avellaneda-Stoikov reservation pricing $r(s, q, t) = s - q\gamma\sigma^2(T-t)$, and Almgren-Chriss optimal execution, this provides a unified microstructure workbench.
+
+\end{document}
