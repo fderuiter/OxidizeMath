@@ -1,0 +1,100 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{url}
+\usepackage{graphicx}
+
+\usepackage{accessibility}
+\usepackage{amssymb}
+
+\title{Mathematical Foundations of Actuarial Science, Non-Life Reserving, Ruin Theory, and Extreme Value Copulas in OxidizeMath}
+\author{OxidizeMath Contributors}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Actuarial valuation, loss reserving, collective risk theory, and extreme value modeling require deterministic, numerically stable implementations suitable for regulatory capital audits and embedded computation. This paper documents the mathematical foundations of the \texttt{domain\_actuarial} crate and its cross-domain extensions in \texttt{OxidizeMath}, covering Gompertz--Makeham and Lee--Carter mortality models, continuous Thiele reserve differential equations, Greenwood survival standard errors, Panjer aggregate loss recursions, Pollaczek--Khinchine heavy-tailed ruin probabilities, Mack Chain-Ladder and Bornhuetter--Ferguson reserving, B\"uhlmann--Straub empirical Bayes credibility, Generalized Extreme Value (GEV) and Generalized Pareto (GPD) Solvency~II capital metrics, and tail-dependent Archimedean and elliptical copulas.
+\end{abstract}
+
+\section{Life Contingencies, Mortality Laws, and Thiele Reserves}
+
+\subsection{Gompertz--Makeham Force of Mortality}
+Under the Gompertz--Makeham mortality law, the instantaneous force of mortality at age $x \ge 0$ is
+\begin{equation}
+\mu_x = A + B c^x, \qquad A \ge 0,\; B > 0,\; c > 1.
+\end{equation}
+The closed-form $t$-year survival probability from age $x$ is
+\begin{equation}
+{}_t p_x = \exp\!\left(-A t - \frac{B c^x (c^t - 1)}{\ln c}\right), \qquad q_x = 1 - p_x.
+\end{equation}
+Using the Society of Actuaries Standard Ultimate Life Table (SULT) calibration ($A = 0.00022$, $B = 2.7 \times 10^{-6}$, $c = 1.124$, effective interest $i = 0.05$, discount factor $v = (1+i)^{-1}$), the net single premium for a whole-life assurance on $(x)$ is
+\begin{equation}
+A_x = \sum_{k=0}^{\omega - x - 1} v^{k+1}\,{}_k p_x\,q_{x+k}, \qquad \ddot{a}_x = \sum_{k=0}^{\omega - x - 1} v^k\,{}_k p_x,
+\end{equation}
+and the level annual net premium and $t$-year prospective discrete reserve are $P_x = A_x / \ddot{a}_x$ and ${}_t V_x = A_{x+t} - P_x \ddot{a}_{x+t}$. For a $\$1{,}000{,}000$ policy issued at age $x=35$, $A_{35} = \$96{,}534.59$ and ${}_{20} V_{35} = \$153{,}530.90$.
+
+\subsection{Continuous Thiele Differential Equation}
+For continuous level premium $\bar{P}_x = \bar{A}_x / \bar{a}_x$ and force of interest $\delta = \ln(1+i)$, the prospective continuous reserve $V(t)$ satisfies Thiele's ordinary differential equation:
+\begin{equation}
+\frac{dV(t)}{dt} = \delta V(t) + \bar{P}_x - \mu_{x+t}\bigl(S - V(t)\bigr), \qquad V(0) = 0,
+\end{equation}
+integrated via fourth-order Runge--Kutta (RK4) with zero dynamic heap allocation. Under SULT parameters, ${}_{20}\bar{V}_{35} = \$157{,}728.30$.
+
+\subsection{Lee--Carter Stochastic Mortality and Greenwood Standard Errors}
+The Lee--Carter model decomposes log central death rates across ages $x$ and calendar years $t$ as
+\begin{equation}
+\ln m_{x,t} = \alpha_x + \beta_x \kappa_t + \varepsilon_{x,t}, \qquad \sum_x \beta_x = 1, \quad \sum_t \kappa_t = 0,
+\end{equation}
+solved via rank-1 power iteration on the centered matrix $\ln m_{x,t} - \alpha_x$. For right-censored empirical survival curves $\hat{S}(t) = \prod_{t_i \le t} (1 - d_i / n_i)$, Greenwood's (1926) variance estimator yields
+\begin{equation}
+\widehat{\mathrm{SE}}\bigl(\hat{S}(t)\bigr) = \hat{S}(t) \sqrt{\sum_{t_i \le t} \frac{d_i}{n_i (n_i - d_i)}}.
+\end{equation}
+
+\section{Collective Risk, Panjer Recursion, and Heavy-Tailed Ruin}
+
+\subsection{Panjer $(a, b, 0)$ Aggregate Loss Distribution}
+For compound aggregate claims $S = \sum_{k=1}^{N} X_k$ where $N$ belongs to the Panjer $(a, b, 0)$ family (Poisson, Binomial, or Negative Binomial) and discrete severity has probability mass function $f_j = \mathbb{P}(X = j h)$, the aggregate PMF $g_k = \mathbb{P}(S = k h)$ satisfies
+\begin{equation}
+g_k = \frac{1}{1 - a f_0} \sum_{j=1}^{\min(k, m)} \left(a + \frac{b j}{k}\right) f_j g_{k-j}, \qquad k \ge 1.
+\end{equation}
+Excess-of-loss (XL) reinsurance layers $(L \text{ xs } D)$ and aggregate stop-loss treaties are priced directly from $g_k$ via $\mathbb{E}[\min((S - D)_+, L)]$.
+
+\subsection{Pollaczek--Khinchine Heavy-Tailed Ruin}
+In the Cram\'er--Lundberg surplus process $U(t) = u + (1+\theta)\lambda \mu t - \sum_{k=1}^{N(t)} X_k$ with safety loading $\theta > 0$ and equilibrium integrated tail CDF $F_e(x) = \mu^{-1} \int_0^x \bar{F}(y)\,dy$, the infinite-horizon ruin probability $\psi(u)$ satisfies the renewal equation
+\begin{equation}
+\psi(u) = \frac{1}{1+\theta}\left(\bar{F}_e(u) + \int_0^u \psi(u - y)\,dF_e(y)\right).
+\end{equation}
+For heavy-tailed Pareto Type~II claims ($\alpha = 3.0$, scale $= 2.0$, mean $\mu = 1.0$, $\theta = 0.25$, $u = 76.0$), Lundberg's exponential adjustment coefficient does not exist and exponential approximations understate ruin by three orders of magnitude, whereas deterministic Pollaczek--Khinchine discretization recovers $\psi(u) \approx 0.5100\%$.
+
+\section{Non-Life Reserving and Empirical Bayes Credibility}
+
+\subsection{Mack (1993) Chain-Ladder and Bornhuetter--Ferguson}
+Given cumulative run-off triangle entries $C_{i,j}$, age-to-age development factors and Mack variance parameters are
+\begin{equation}
+\hat{f}_j = \frac{\sum_{i=0}^{n-j-2} C_{i,j+1}}{\sum_{i=0}^{n-j-2} C_{i,j}}, \qquad
+\hat{\sigma}_j^2 = \frac{1}{n-j-2} \sum_{i=0}^{n-j-2} C_{i,j}\left(\frac{C_{i,j+1}}{C_{i,j}} - \hat{f}_j\right)^2.
+\end{equation}
+Bornhuetter--Ferguson blends development factors with a priori expected ultimates $E_i$ via $\widehat{\mathrm{IBNR}}_i^{\text{BF}} = E_i (1 - \mathrm{CDF}_i^{-1})$.
+
+\subsection{B\"uhlmann--Straub Credibility}
+For risk class $i$ with exposure weights $w_{i,j}$, total exposure $w_i = \sum_j w_{i,j}$, weighted mean $\bar{Y}_i$, collective mean $\hat{\mu}$, within-class process variance $\hat{v}$, and between-class structural variance $\hat{a}$, the credibility factor and premium are
+\begin{equation}
+Z_i = \frac{w_i}{w_i + \hat{v}/\hat{a}}, \qquad P_i = Z_i \bar{Y}_i + (1 - Z_i)\hat{\mu}.
+\end{equation}
+
+\section{Extreme Value Theory and Tail-Dependent Copulas}
+
+\subsection{GEV Block Maxima and GPD Peaks-Over-Threshold}
+Block maxima follow the Generalized Extreme Value distribution $H_{\mu,\sigma,\xi}(x) = \exp\!\bigl(-(1 + \xi(x-\mu)/\sigma)^{-1/\xi}\bigr)$, fitted via Hosking's probability-weighted moments. Exceedances $Y = X - u \mid X > u$ follow the Generalized Pareto Distribution $G_{\xi,\beta}(y) = 1 - (1 + \xi y / \beta)^{-1/\xi}$, yielding Solvency~II Value-at-Risk (SCR at $99.5\%$, PML at $99.6\%$) and Expected Shortfall:
+\begin{equation}
+\mathrm{VaR}_p = u + \frac{\beta}{\xi}\left[\left(\frac{1-p}{\zeta_u}\right)^{-\xi} - 1\right], \qquad
+\mathrm{ES}_p = \frac{\mathrm{VaR}_p + \beta - \xi u}{1 - \xi}.
+\end{equation}
+
+\subsection{Archimedean and Elliptical Tail Copulas}
+To quantify joint multi-line catastrophe crash probabilities $P(U_1 \le q, \dots, U_d \le q)$ beyond the zero tail-dependence of Gaussian copulas ($\lambda_L = \lambda_U = 0$), we implement Kendall-$\tau$-matched Clayton ($\lambda_L = 2^{-1/\theta}$), Gumbel ($\lambda_U = 2 - 2^{1/\theta}$), and equicorrelated Student-$t_\nu$ copulas. For $d=4$, $\rho = 0.45$, and $q = 0.005$, Clayton amplifies simultaneous crash probability by $38.81\times$ relative to Gaussian ($9.80 \times 10^{-4}$ vs.\ $2.53 \times 10^{-5}$), while Student-$t_4$ yields $\approx 3.43 \times 10^{-4}$.
+
+\end{document}

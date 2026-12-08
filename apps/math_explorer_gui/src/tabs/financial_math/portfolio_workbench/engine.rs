@@ -279,10 +279,35 @@ pub fn recompute_copula(state: &PortfolioWorkbenchState) -> CopulaEngineCache {
     let rho_max = 0.95_f64;
     let active_rho = state.rho.clamp(rho_min, rho_max);
     eval_active_copula_point(&mut out, state, legs, active_rho, &sgp_u, &crash_u);
-    populate_copula_sweep(
-        &mut out, legs, &sgp_u, &crash_u, rho_min, rho_max, state.seed,
-    );
+    populate_copula_sweep(&mut out, state, legs, &sgp_u, &crash_u, rho_min, rho_max);
     out
+}
+
+fn eval_family_crash(
+    family: super::state::CopulaFamilyOption,
+    legs: usize,
+    rho: f64,
+    q: f64,
+) -> Option<f64> {
+    use math_explorer::finance::copula::{
+        equicorr_crash_probability, kendall_tau_from_gaussian_rho, ClaytonCopula, CopulaFamily,
+        GumbelCopula,
+    };
+    let rho_pos = rho.clamp(0.0, 0.98);
+    let tau = kendall_tau_from_gaussian_rho(rho_pos).clamp(1e-4, 0.95);
+    let copula_family = match family {
+        super::state::CopulaFamilyOption::Gaussian => CopulaFamily::Gaussian,
+        super::state::CopulaFamilyOption::StudentT4 => CopulaFamily::StudentT { nu: 4.0 },
+        super::state::CopulaFamilyOption::Clayton => {
+            let theta = ClaytonCopula::from_kendall_tau(tau).ok()?.theta;
+            CopulaFamily::Clayton { theta }
+        }
+        super::state::CopulaFamilyOption::Gumbel => {
+            let theta = GumbelCopula::from_kendall_tau(tau).ok()?.theta;
+            CopulaFamily::Gumbel { theta }
+        }
+    };
+    equicorr_crash_probability(copula_family, legs, rho_pos, q).ok()
 }
 
 fn eval_active_copula_point(
@@ -307,10 +332,20 @@ fn eval_active_copula_point(
             out.active_sgp_marker
                 .push(PlotPoint::new(active_rho, p.value()));
         }
-        if let Ok(p) = copula.cdf_with_seed(crash_u, state.seed, 512) {
-            out.active_crash_prob = p.value();
-            out.active_crash_marker
-                .push(PlotPoint::new(active_rho, p.value()));
+        if state.copula_family == super::state::CopulaFamilyOption::Gaussian {
+            if let Ok(p) = copula.cdf_with_seed(crash_u, state.seed, 512) {
+                out.active_crash_prob = p.value();
+                out.active_crash_marker
+                    .push(PlotPoint::new(active_rho, p.value()));
+            }
+        }
+    }
+    if state.copula_family != super::state::CopulaFamilyOption::Gaussian {
+        if let Some(p) =
+            eval_family_crash(state.copula_family, legs, active_rho, crash_u[0].value())
+        {
+            out.active_crash_prob = p;
+            out.active_crash_marker.push(PlotPoint::new(active_rho, p));
         }
     }
     out.crash_multiplier = if out.naive_crash_prob > 0.0 {
@@ -322,23 +357,31 @@ fn eval_active_copula_point(
 
 fn populate_copula_sweep(
     out: &mut CopulaEngineCache,
+    state: &PortfolioWorkbenchState,
     legs: usize,
     sgp_u: &[Probability],
     crash_u: &[Probability],
     rho_min: f64,
     rho_max: f64,
-    seed: u64,
 ) {
     for step in 0..=COPULA_SWEEP_STEPS {
         let rho_val = rho_min + (rho_max - rho_min) * (step as f64 / COPULA_SWEEP_STEPS as f64);
         if let Ok(c) = Correlation::new(rho_val) {
             if let Ok(mat) = CorrelationMatrix::equicorrelated(legs, c) {
                 let copula = GaussianCopula::new(mat);
-                if let Ok(ps) = copula.cdf_with_seed(sgp_u, seed, 256) {
+                if let Ok(ps) = copula.cdf_with_seed(sgp_u, state.seed, 256) {
                     out.sgp_curve.push(PlotPoint::new(rho_val, ps.value()));
                 }
-                if let Ok(pc) = copula.cdf_with_seed(crash_u, seed, 256) {
-                    out.crash_curve.push(PlotPoint::new(rho_val, pc.value()));
+                let pc = if state.copula_family == super::state::CopulaFamilyOption::Gaussian {
+                    copula
+                        .cdf_with_seed(crash_u, state.seed, 256)
+                        .ok()
+                        .map(|p| p.value())
+                } else {
+                    eval_family_crash(state.copula_family, legs, rho_val, crash_u[0].value())
+                };
+                if let Some(val) = pc {
+                    out.crash_curve.push(PlotPoint::new(rho_val, val));
                 }
             }
         }

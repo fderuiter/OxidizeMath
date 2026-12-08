@@ -149,8 +149,6 @@ impl OuAnalyzer {
     /// ```
     /// # use pure_math::__doctest_facade as math_explorer;
     /// use math_explorer::pure_math::statistics::ou_process::{OuAnalyzer, OuParams, TimeStep};
-    /// use math_explorer::rand::SeedableRng;
-    /// use math_explorer::rand::rngs::StdRng;
     ///
     /// let params = OuParams::from_values(0.45, 1.0, 0.15).unwrap();
     /// let dt = TimeStep::new(0.01).unwrap();

@@ -247,6 +247,24 @@
       "signature": "pub use qmc :: MAX_INLINE_COPULA_LEGS"
     },
     {
+      "signature": "pub use tail_dependent :: ClaytonCopula"
+    },
+    {
+      "signature": "pub use tail_dependent :: CopulaFamily"
+    },
+    {
+      "signature": "pub use tail_dependent :: GumbelCopula"
+    },
+    {
+      "signature": "pub use tail_dependent :: StudentTCopula"
+    },
+    {
+      "signature": "pub use tail_dependent :: equicorr_crash_probability"
+    },
+    {
+      "signature": "pub use tail_dependent :: kendall_tau_from_gaussian_rho"
+    },
+    {
       "signature": "pub use transforms :: NormalTransform"
     },
     {
@@ -297,6 +315,56 @@
     },
     {
       "signature": "pub struct CopulaQmcWorkspace"
+    }
+  ],
+  "domain_finance:src/finance/copula/tail_dependent.rs": [
+    {
+      "signature": "impl ClaytonCopula { pub fn cdf (& self , _ : & [f64]) -> Result < f64 , CopulaError > }"
+    },
+    {
+      "signature": "impl ClaytonCopula { pub fn from_kendall_tau (_ : f64) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "impl ClaytonCopula { pub fn lower_tail_dependence (& self) -> f64 }"
+    },
+    {
+      "signature": "impl ClaytonCopula { pub fn new (_ : f64) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "impl GumbelCopula { pub fn cdf (& self , _ : & [f64]) -> Result < f64 , CopulaError > }"
+    },
+    {
+      "signature": "impl GumbelCopula { pub fn from_kendall_tau (_ : f64) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "impl GumbelCopula { pub fn new (_ : f64) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "impl GumbelCopula { pub fn upper_tail_dependence (& self) -> f64 }"
+    },
+    {
+      "signature": "impl StudentTCopula { pub fn equicorr_joint_crash (& self , _ : usize , _ : f64) -> Result < f64 , CopulaError > }"
+    },
+    {
+      "signature": "impl StudentTCopula { pub fn new (_ : f64 , _ : f64) -> Result < Self , CopulaError > }"
+    },
+    {
+      "signature": "pub enum CopulaFamily"
+    },
+    {
+      "signature": "pub fn equicorr_crash_probability (_ : CopulaFamily , _ : usize , _ : f64 , _ : f64 ,) -> Result < f64 , CopulaError >"
+    },
+    {
+      "signature": "pub fn kendall_tau_from_gaussian_rho (_ : f64) -> f64"
+    },
+    {
+      "signature": "pub struct ClaytonCopula"
+    },
+    {
+      "signature": "pub struct GumbelCopula"
+    },
+    {
+      "signature": "pub struct StudentTCopula"
     }
   ],
   "domain_finance:src/finance/copula/transforms.rs": [

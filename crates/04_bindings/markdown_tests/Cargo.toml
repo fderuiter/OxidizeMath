@@ -37,6 +37,7 @@ engine_spectral = { path = "../../02_engines/engine_spectral", features = ["std"
 engine_symbolic = { path = "../../02_engines/engine_symbolic", features = ["std", "serde"] }
 math_commons = { path = "../../01_pure/math_commons" }
 pure_math = { path = "../../01_pure/pure_math" }
+domain_actuarial = { path = "../../03_domains/domain_actuarial" }
 domain_ai = { path = "../../03_domains/domain_ai" }
 domain_analytics = { path = "../../03_domains/domain_analytics" }
 domain_physics = { path = "../../03_domains/domain_physics" }
@@ -52,9 +53,10 @@ domain_medicine = { path = "../../03_domains/domain_medicine" }
 domain_or = { path = "../../03_domains/domain_or" }
 oxidizemath = { path = "../oxidizemath", features = [
     "pure_math",
-    "applied",
+    "actuarial",
     "ai",
     "analytics",
+    "applied",
     "biology",
     "climate",
     "cs",
@@ -69,9 +71,10 @@ oxidizemath = { path = "../oxidizemath", features = [
 oxidize_wasm = { path = "../oxidize_wasm" }
 math_explorer = { path = "../math_explorer", features = [
     "pure_math",
-    "applied",
+    "actuarial",
     "ai",
     "analytics",
+    "applied",
     "biology",
     "climate",
     "cs",

@@ -80,6 +80,7 @@ pub mod gaussian;
 mod multivariate;
 pub mod parlay;
 pub mod qmc;
+pub mod tail_dependent;
 pub mod transforms;
 
 pub use bivariate::{RHO_SPLIT, bivariate_copula_cdf, bivariate_normal_cdf};
@@ -93,11 +94,16 @@ pub use parlay::{
     simulate_correlated_parlay_into,
 };
 pub use qmc::{CopulaQmcWorkspace, DEFAULT_COPULA_QMC_PAIRS, MAX_INLINE_COPULA_LEGS};
+pub use tail_dependent::{
+    ClaytonCopula, CopulaFamily, GumbelCopula, StudentTCopula, equicorr_crash_probability,
+    kendall_tau_from_gaussian_rho,
+};
 pub use transforms::{
     NormalTransform, ProbabilityTransform, inverse_standard_normal, standard_normal_cdf,
 };
 
 // [cite:clinical_trials_statistics]
+// [cite:actuarial_mathematics]
 
 pure_math::formal_proof_verification!(
     module = "clinical_trials_statistics",

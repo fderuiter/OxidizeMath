@@ -15,6 +15,9 @@ pub use math_memory::ArenaError;
 pub use math_rng::{QmcError, RngError};
 pub use math_scalars::{CsrError, ScalarError};
 
+#[cfg(feature = "actuarial")]
+pub use domain_actuarial::error::ActuarialError;
+
 #[cfg(feature = "ai")]
 pub use domain_ai::error::{AIError, LoraError};
 
@@ -141,6 +144,10 @@ define_facade_error! {
         ShaderEmit(ShaderEmitError),
         /// Foundational `#![no_std]` symbolic DAG, polynomial, and reverse-AD engine error.
         Symbolic(SymbolicError),
+
+        /// Actuarial science, reserving, ruin theory, and EVT error.
+        #[cfg(feature = "actuarial")]
+        Actuarial(ActuarialError),
 
         /// Artificial intelligence and machine learning error.
         #[cfg(feature = "ai")]

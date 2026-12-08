@@ -21,6 +21,7 @@ doctest_floor_exempt_crates = [
 [doc_verification.min_src_doctests]
 # Ratcheted per-crate executable src/ doctest floors across all 29 non-exempt library crates
 "diagnostics" = 2
+"domain_actuarial" = 1
 "domain_ai" = 8
 "domain_analytics" = 48
 "domain_applied" = 9
@@ -349,7 +350,7 @@ min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 9212
+"gui_tool" = 9232
 "infrastructure" = 47
 "metadata" = 22
 "no_std_engine" = 512
@@ -361,7 +362,7 @@ min_total_density = 0.120
 "engine_linalg" = 201
 "pure_math" = 4
 "scientific_metadata" = 22
-"math_explorer_gui" = 9307
+"math_explorer_gui" = 9327
 
 [verification_debt.file_opt_out_caps]
 "math_explorer_gui:src/tabs/optics_waves/tool.rs" = 2

@@ -62,6 +62,7 @@ depends = [
 [features]
 default = [
     "math_explorer",
+    "actuarial",
     "ai",
     "analytics",
     "applied",
@@ -78,6 +79,7 @@ default = [
     "pure_math",
 ]
 pure_math = ["math_explorer/pure_math"]
+actuarial = ["math_explorer/actuarial", "pure_math"]
 applied = ["math_explorer/applied", "pure_math"]
 ai = ["math_explorer/ai", "pure_math"]
 analytics = ["math_explorer/analytics", "pure_math"]

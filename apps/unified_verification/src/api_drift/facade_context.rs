@@ -19,6 +19,7 @@ const DEFAULT_REACHABLE_PKGS: &[&str] = &[
     "engine_spectral",
     "engine_symbolic",
     "pure_math",
+    "domain_actuarial",
     "domain_ai",
     "domain_analytics",
     "domain_applied",
