@@ -4,31 +4,63 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-fn heading_to_domain_feature(heading_line: &str) -> Option<&'static str> {
-    let lower = heading_line.to_ascii_lowercase();
-    for (needle, feat) in [
-        ("pure math", "pure_math"),
-        ("pure_math", "pure_math"),
-        ("analytics", "analytics"),
-        ("epidemiology", "epidemiology"),
-        ("finance", "finance"),
-        ("medicine", "medicine"),
-        ("climate", "climate"),
-        ("computer science", "cs"),
-        ("biology", "biology"),
-        ("applied", "applied"),
-        ("engineering", "engineering"),
-        ("physics", "physics"),
-    ] {
-        if lower.contains(needle) {
-            return Some(feat);
+fn collect_known_domain_features(
+    model: &WorkspaceManifestModel,
+    cli_pkg_name: &str,
+) -> Vec<String> {
+    let mut feats = BTreeSet::new();
+    for pkg in model.domain_pkgs() {
+        let feat = pkg
+            .metadata
+            .facade_module
+            .clone()
+            .unwrap_or_else(|| pkg.name.trim_start_matches("domain_").to_string());
+        if !feat.is_empty() {
+            feats.insert(feat);
         }
     }
+    if let Some(cli) = model.packages_by_name.get(cli_pkg_name) {
+        for feat in cli.features.keys() {
+            if feat != "default" && !feat.is_empty() {
+                feats.insert(feat.clone());
+            }
+        }
+    }
+    let mut sorted: Vec<String> = feats.into_iter().collect();
+    sorted.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+    sorted
+}
+
+fn extract_flag_feature(heading_line: &str) -> Option<String> {
+    let idx = heading_line.find("--features")?;
+    let rest = heading_line[idx + "--features".len()..].trim_start();
+    let token: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+        .collect();
+    (!token.is_empty()).then_some(token.to_ascii_lowercase())
+}
+
+fn heading_to_domain_feature(heading_line: &str, known_features: &[String]) -> Option<String> {
+    if let Some(flag_feat) = extract_flag_feature(heading_line)
+        && known_features.iter().any(|f| f == &flag_feat)
+    {
+        return Some(flag_feat);
+    }
+    let lower = heading_line.to_ascii_lowercase();
     let words: Vec<&str> = lower
         .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
         .filter(|s| !s.is_empty())
         .collect();
-    words.contains(&"ai").then_some("ai")
+    for feat in known_features {
+        if words.contains(&feat.as_str()) {
+            return Some(feat.clone());
+        }
+        if feat.contains('_') && lower.contains(&feat.replace('_', " ")) {
+            return Some(feat.clone());
+        }
+    }
+    None
 }
 
 /// Validates 1-to-1 parity across CLI `examples/*.rs`, `Cargo.toml` `[[example]]` entries,
@@ -121,13 +153,14 @@ fn check_readme_vs_manifest_examples(
     violations: &mut Vec<String>,
 ) {
     let item_re = Regex::new(r"^-\s+`([a-zA-Z0-9_]+)`\s*:").expect("Valid regex");
-    let mut current_domain: Option<(&'static str, usize)> = None;
-    let mut cataloged: BTreeMap<String, (&'static str, usize)> = BTreeMap::new();
+    let known_features = collect_known_domain_features(model, cli_pkg_name);
+    let mut current_domain: Option<(String, usize)> = None;
+    let mut cataloged: BTreeMap<String, (String, usize)> = BTreeMap::new();
 
     for (idx, line) in content.lines().enumerate() {
         let trimmed = line.trim();
         if trimmed.starts_with("### ") {
-            match heading_to_domain_feature(trimmed) {
+            match heading_to_domain_feature(trimmed, &known_features) {
                 Some(dom) => current_domain = Some((dom, idx + 1)),
                 None => violations.push(format!(
                     "{}:{}: Unrecognized domain heading `{trimmed}` in examples catalog",
@@ -141,7 +174,7 @@ fn check_readme_vs_manifest_examples(
             continue;
         };
         let ex_name = caps.get(1).unwrap().as_str();
-        let Some((section_dom, _)) = current_domain else {
+        let Some((section_dom, _)) = current_domain.as_ref() else {
             violations.push(format!(
                 "{}:{}: Example `{ex_name}` appears outside any `### <Domain>` heading",
                 readme_path.display(),
@@ -150,7 +183,7 @@ fn check_readme_vs_manifest_examples(
             continue;
         };
         if cataloged
-            .insert(ex_name.to_string(), (section_dom, idx + 1))
+            .insert(ex_name.to_string(), (section_dom.clone(), idx + 1))
             .is_some()
         {
             violations.push(format!(
@@ -176,7 +209,7 @@ fn verify_catalog_completeness_and_domains(
     model: &WorkspaceManifestModel,
     cli_pkg_name: &str,
     manifest_examples: &BTreeMap<String, Vec<String>>,
-    cataloged: &BTreeMap<String, (&'static str, usize)>,
+    cataloged: &BTreeMap<String, (String, usize)>,
     violations: &mut Vec<String>,
 ) {
     for (ex_name, (section_dom, line_num)) in cataloged {

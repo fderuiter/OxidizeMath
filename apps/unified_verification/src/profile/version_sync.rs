@@ -31,51 +31,7 @@ fn parse_member_release_role(member: &str, parsed: &Value) -> Option<ReleaseRole
     {
         return Some(role);
     }
-    if is_vendored_egui_plot(member) {
-        return Some(ReleaseRole::Vendored);
-    }
-    let pkg_name = parsed
-        .get("package")
-        .and_then(|p| p.get("name"))
-        .and_then(Value::as_str)
-        .unwrap_or("");
-    if matches!(
-        pkg_name,
-        "oxidizemath"
-            | "oxidize-cli"
-            | "math_explorer"
-            | "math_explorer_gui"
-            | "pure_math"
-            | "math_commons"
-            | "math_rng"
-            | "scientific_metadata"
-            | "engine_linalg"
-            | "engine_opt"
-            | "engine_diffeq"
-            | "engine_pde"
-            | "engine_spectral"
-            | "engine_symbolic"
-    ) || pkg_name.starts_with("domain_")
-    {
-        return Some(ReleaseRole::Release);
-    }
-    if matches!(
-        pkg_name,
-        "math_diagnostics"
-            | "federated_registry"
-            | "diagnostics"
-            | "oxidize_core"
-            | "oxidize_traceability"
-            | "verified_engine"
-            | "verified_engine_macros"
-            | "markdown_tests"
-            | "xtask"
-            | "scientific_verification"
-            | "unified_verification"
-    ) {
-        return Some(ReleaseRole::Internal);
-    }
-    None
+    is_vendored_egui_plot(member).then_some(ReleaseRole::Vendored)
 }
 
 fn any_member_is_release(workspace_members: &[&str], manifest_cache: &mut ManifestCache) -> bool {

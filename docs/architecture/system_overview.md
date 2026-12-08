@@ -43,189 +43,173 @@ graph TD
 
 The following Mermaid diagram shows the primary dependency graph across all workspace crates:
 
+<!-- BEGIN GENERATED: crate-topology -->
 ```mermaid
 graph TD
     subgraph Apps_and_Tooling["apps/ & Developer Tooling"]
-        Xtask[xtask]
-        Verify[unified_verification]
-        Cli["oxidize-cli"]
-        GUI[math_explorer_gui]
+        pkg_math_explorer_gui[math_explorer_gui]
+        pkg_oxidize_cli["oxidize-cli"]
+        pkg_unified_verification[unified_verification]
+        pkg_xtask[xtask]
     end
 
     subgraph Tier_04_Bindings["crates/04_bindings"]
-        Plot[egui_plot]
-        Facade[oxidizemath]
-        WasmSdk[oxidize_wasm]
-        Explorer[math_explorer]
-        SciVerify[scientific_verification]
-        MdTests[markdown_tests]
+        pkg_egui_plot[egui_plot]
+        pkg_markdown_tests[markdown_tests]
+        pkg_math_explorer[math_explorer]
+        pkg_oxidize_wasm[oxidize_wasm]
+        pkg_oxidizemath[oxidizemath]
+        pkg_scientific_verification[scientific_verification]
     end
 
     subgraph Tier_03_Domains["03_domains (Isolated Scientific Domains)"]
-        Act[domain_actuarial]
-        AI[domain_ai]
-        Ana[domain_analytics]
-        Phys[domain_physics]
-        Bio[domain_biology]
-        App[domain_applied]
-        Clim[domain_climate]
-        Cs[domain_cs]
-        Econ[domain_economics]
-        Eng[domain_engineering]
-        Epi[domain_epidemiology]
-        Fin[domain_finance]
-        Med[domain_medicine]
-        Or[domain_or]
+        pkg_domain_actuarial[domain_actuarial]
+        pkg_domain_ai[domain_ai]
+        pkg_domain_analytics[domain_analytics]
+        pkg_domain_applied[domain_applied]
+        pkg_domain_biology[domain_biology]
+        pkg_domain_climate[domain_climate]
+        pkg_domain_cs[domain_cs]
+        pkg_domain_economics[domain_economics]
+        pkg_domain_engineering[domain_engineering]
+        pkg_domain_epidemiology[domain_epidemiology]
+        pkg_domain_finance[domain_finance]
+        pkg_domain_medicine[domain_medicine]
+        pkg_domain_or[domain_or]
+        pkg_domain_physics[domain_physics]
     end
 
     subgraph Tier_02_Engines["02_engines (#![no_std] Solver Engines)"]
-        DiffEq[engine_diffeq]
-        Pde[engine_pde]
-        Opt[engine_opt]
-        Linalg[engine_linalg]
-        Spec[engine_spectral]
-        Sym[engine_symbolic]
+        pkg_engine_diffeq[engine_diffeq]
+        pkg_engine_linalg[engine_linalg]
+        pkg_engine_opt[engine_opt]
+        pkg_engine_pde[engine_pde]
+        pkg_engine_spectral[engine_spectral]
+        pkg_engine_symbolic[engine_symbolic]
     end
 
     subgraph Tier_01_Pure["01_pure (Core Infrastructure & Pure Mathematics)"]
-        Pure[pure_math]
-        Commons[math_commons]
-        Diag[diagnostics]
-        Registry[federated_registry]
-        CoreCrate[oxidize_core]
-        TraceCrate[oxidize_traceability]
+        pkg_diagnostics[diagnostics]
+        pkg_federated_registry[federated_registry]
+        pkg_math_commons[math_commons]
+        pkg_oxidize_core[oxidize_core]
+        pkg_oxidize_traceability[oxidize_traceability]
+        pkg_pure_math[pure_math]
     end
 
     subgraph Tier_00_Foundation["00_foundation (#![no_std] Primitives & Verification)"]
-        MathDiag[math_diagnostics]
-        Mem[math_memory]
-        Scalars[math_scalars]
-        Rng[math_rng]
-        Meta[scientific_metadata]
-        Macros[verified_engine_macros]
-        Engine[verified_engine]
-        WsManifest[workspace_manifest]
+        pkg_math_diagnostics[math_diagnostics]
+        pkg_math_memory[math_memory]
+        pkg_math_rng[math_rng]
+        pkg_math_scalars[math_scalars]
+        pkg_scientific_metadata[scientific_metadata]
+        pkg_verified_engine[verified_engine]
+        pkg_verified_engine_macros[verified_engine_macros]
+        pkg_workspace_manifest[workspace_manifest]
     end
 
-    Xtask -.-> Verify & WsManifest
-    Verify -.-> SciVerify & TraceCrate & WsManifest
-    SciVerify -.-> AI & Phys & Bio & App & Clim & Eng & Epi & Fin & Med & Pure & Pde & Opt & Commons & CoreCrate & TraceCrate & Engine
-    MdTests -.-> Facade & WasmSdk & Explorer & Meta & CoreCrate & TraceCrate & Registry & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Rng & Scalars
+    pkg_math_explorer_gui --> pkg_diagnostics & pkg_egui_plot & pkg_engine_linalg & pkg_engine_opt & pkg_engine_symbolic & pkg_federated_registry & pkg_math_commons & pkg_math_explorer & pkg_oxidize_core & pkg_oxidize_traceability & pkg_scientific_metadata & pkg_verified_engine
+    pkg_oxidize_cli --> pkg_oxidizemath
+    pkg_unified_verification -.-> pkg_oxidize_traceability & pkg_scientific_verification & pkg_verified_engine & pkg_workspace_manifest
+    pkg_xtask -.-> pkg_workspace_manifest
+    pkg_egui_plot --> pkg_engine_opt & pkg_math_commons
+    pkg_markdown_tests -.-> pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_applied & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_spectral & pkg_engine_symbolic & pkg_federated_registry & pkg_math_commons & pkg_math_diagnostics & pkg_math_explorer & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_oxidize_traceability & pkg_oxidize_wasm & pkg_oxidizemath & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine & pkg_verified_engine_macros & pkg_workspace_manifest
+    pkg_math_explorer --> pkg_oxidizemath
+    pkg_oxidize_wasm --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_pde & pkg_engine_spectral & pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_scalars
+    pkg_oxidizemath --> pkg_diagnostics & pkg_domain_actuarial & pkg_domain_ai & pkg_domain_analytics & pkg_domain_applied & pkg_domain_biology & pkg_domain_climate & pkg_domain_cs & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_or & pkg_domain_physics & pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_spectral & pkg_engine_symbolic & pkg_math_commons & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine
+    pkg_scientific_verification -.-> pkg_domain_ai & pkg_domain_biology & pkg_domain_climate & pkg_domain_economics & pkg_domain_engineering & pkg_domain_epidemiology & pkg_domain_finance & pkg_domain_medicine & pkg_domain_physics & pkg_engine_opt & pkg_engine_pde & pkg_math_commons & pkg_oxidize_core & pkg_oxidize_traceability & pkg_pure_math & pkg_verified_engine
+    pkg_domain_actuarial --> pkg_math_diagnostics & pkg_verified_engine
+    pkg_domain_ai --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
+    pkg_domain_analytics --> pkg_engine_linalg & pkg_engine_opt & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
+    pkg_domain_applied --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_math_commons & pkg_math_diagnostics & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
+    pkg_domain_biology --> pkg_engine_linalg & pkg_engine_pde & pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine
+    pkg_domain_climate --> pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
+    pkg_domain_cs --> pkg_engine_linalg & pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
+    pkg_domain_economics --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
+    pkg_domain_engineering --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_pure_math & pkg_verified_engine
+    pkg_domain_epidemiology --> pkg_engine_linalg & pkg_math_commons & pkg_math_diagnostics & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
+    pkg_domain_finance --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
+    pkg_domain_medicine --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_verified_engine
+    pkg_domain_or --> pkg_engine_opt & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_pure_math & pkg_verified_engine
+    pkg_domain_physics --> pkg_engine_diffeq & pkg_engine_linalg & pkg_engine_opt & pkg_engine_pde & pkg_engine_spectral & pkg_engine_symbolic & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_oxidize_core & pkg_pure_math & pkg_scientific_metadata & pkg_verified_engine
+    pkg_engine_diffeq --> pkg_engine_linalg & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_verified_engine
+    pkg_engine_linalg --> pkg_math_memory & pkg_math_scalars
+    pkg_engine_opt --> pkg_engine_linalg & pkg_engine_pde & pkg_math_diagnostics & pkg_math_scalars & pkg_scientific_metadata & pkg_verified_engine
+    pkg_engine_pde --> pkg_engine_spectral & pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_verified_engine
+    pkg_engine_spectral --> pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars & pkg_verified_engine
+    pkg_engine_symbolic --> pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_scalars
+    pkg_diagnostics --> pkg_math_diagnostics
+    pkg_federated_registry --> pkg_diagnostics
+    pkg_math_commons --> pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_verified_engine
+    pkg_oxidize_core --> pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_verified_engine & pkg_workspace_manifest
+    pkg_oxidize_traceability --> pkg_scientific_metadata & pkg_workspace_manifest
+    pkg_pure_math --> pkg_math_commons & pkg_math_diagnostics & pkg_math_memory & pkg_math_rng & pkg_math_scalars & pkg_oxidize_core & pkg_scientific_metadata & pkg_verified_engine
+    pkg_math_memory --> pkg_math_diagnostics
+    pkg_math_rng --> pkg_math_diagnostics & pkg_math_scalars
+    pkg_math_scalars --> pkg_math_diagnostics & pkg_math_memory
+    pkg_verified_engine --> pkg_scientific_metadata & pkg_verified_engine_macros
 
-    Cli --> Facade
-    GUI --> Explorer & Plot & Meta & Registry & Diag & Linalg & Opt & Sym & Commons & CoreCrate & TraceCrate & Engine & Mem
-    Plot --> Opt & Commons
-    Explorer --> Facade
-    WasmSdk --> Commons & Linalg & DiffEq & Pde & Spec & Sym & Scalars & Rng & MathDiag & Engine
-    Facade --> Act
-    Facade --> AI
-    Facade --> Ana
-    Facade --> App
-    Facade --> Bio
-    Facade --> Clim
-    Facade --> Cs
-    Facade --> Econ
-    Facade --> Eng
-    Facade --> Epi
-    Facade --> Fin
-    Facade --> Med
-    Facade --> Or
-    Facade --> Phys
-    Facade --> Pure
-    Facade --> Commons & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Scalars & Diag & Meta & Engine & CoreCrate
-
-    Act --> MathDiag & Engine
-    AI --> DiffEq & Linalg & Opt & Sym & Pure & Commons & CoreCrate & Mem & MathDiag & Engine
-    Ana --> Linalg & Opt & Pure & Commons & CoreCrate & Mem & Rng & Scalars & MathDiag & Engine
-    Phys --> DiffEq & Pde & Opt & Linalg & Spec & Sym & Pure & Commons & CoreCrate & Meta & Mem & MathDiag & Engine
-    Bio --> Pde & Spec & Pure & Commons & CoreCrate & Meta & Mem & MathDiag & Engine
-    App --> DiffEq & Pde & Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
-    Clim --> Sym & Pure & Commons & CoreCrate & MathDiag & Engine
-    Cs --> Linalg & Spec & Pure & Commons & CoreCrate & Scalars & Rng & Mem & MathDiag & Engine
-    Econ --> DiffEq & Pde & Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
-    Eng --> DiffEq & Opt & Linalg & Spec & Pure & Commons & Mem & MathDiag & Engine
-    Epi --> Linalg & Pure & Commons & CoreCrate & MathDiag & Engine
-    Fin --> Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
-    Med --> DiffEq & Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
-    Or --> Opt & Pure & Commons & Scalars & Mem & MathDiag & Engine
-
-    DiffEq --> Commons & Mem & Rng & MathDiag & Engine
-    Pde --> Spec & Commons & Mem & Rng & MathDiag & Engine
-    Opt --> Linalg & Pde & Scalars & Meta & MathDiag & Engine
-    Linalg --> Mem & Scalars & Engine
-    Spec --> Commons & Mem & Scalars & MathDiag & Engine
-    Sym --> Commons & Mem & Scalars & MathDiag
-
-    Pure --> Commons & CoreCrate & Mem & Scalars & Rng & Meta & MathDiag & Engine
-    Commons --> Mem & Scalars & Rng & MathDiag & Engine
-    Registry --> Diag
-    Diag --> MathDiag
-    CoreCrate --> Mem & Scalars & Rng & Engine & WsManifest
-    TraceCrate --> Meta & WsManifest
-    Rng --> Scalars & MathDiag
-    Scalars --> Mem & MathDiag
-    Mem --> MathDiag
-    Engine --> Macros & Meta
-
-    style GUI fill:#cde,stroke:#333
-    style Facade fill:#cde,stroke:#333
-    style WasmSdk fill:#cde,stroke:#333
-    style Explorer fill:#cde,stroke:#333
-    style Engine fill:#fed,stroke:#333
-    style Clim fill:#dfd,stroke:#333
-    style Verify fill:#eee,stroke:#333
+    style pkg_math_explorer fill:#cde,stroke:#333
+    style pkg_math_explorer_gui fill:#cde,stroke:#333
+    style pkg_oxidize_wasm fill:#cde,stroke:#333
+    style pkg_oxidizemath fill:#cde,stroke:#333
+    style pkg_unified_verification fill:#eee,stroke:#333
+    style pkg_verified_engine fill:#fed,stroke:#333
 ```
+<!-- END GENERATED: crate-topology -->
 
 ## Workspace Crate Catalog
 
 The workspace contains all member crates declared in `Cargo.toml`:
 
+<!-- BEGIN GENERATED: crate-catalog -->
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
-| `crates/00_foundation/math_diagnostics` | `#![no_std]` zero-allocation diagnostic visitor contract | [math_diagnostics](../../crates/00_foundation/math_diagnostics/README.md) |
-| `crates/00_foundation/math_memory` | `#![no_std]` `bytemuck`-backed `ByteArena`, `FlagSlice`/`BitSlice`, and `SolverWorkspace` trait | [math_memory](../../crates/00_foundation/math_memory/README.md) |
-| `crates/00_foundation/math_scalars` | `#![no_std]` algebraic scalar traits, `0`-ULP `libm` IEEE-754 kernels, dual numbers, and workspace slices | [math_scalars](../../crates/00_foundation/math_scalars/README.md) |
-| `crates/00_foundation/math_rng` | `#![no_std]` ChaCha8 stream PRNG, generic float/index samplers, and 64D QMC views | [math_rng](../../crates/00_foundation/math_rng/README.md) |
-| `crates/00_foundation/scientific_metadata` | Theory descriptors and citation metadata | [scientific_metadata](../../crates/00_foundation/scientific_metadata/README.md) |
-| `crates/00_foundation/verified_engine_macros` | Attribute macros (`#[theory]`, `#[verified]`, `#[embed_theory]`) | [verified_engine_macros](../../crates/00_foundation/verified_engine_macros/README.md) |
-| `crates/00_foundation/verified_engine` | Zero-allocation runtime and execution tracking | [zero_allocation_runtime](zero_allocation_runtime.md) |
-| `crates/00_foundation/workspace_manifest` | Zero-dependency pure-`std` workspace manifest, metadata, dependency graph, and WASM discovery crate | [workspace_manifest](../../crates/00_foundation/workspace_manifest/README.md) |
-| `crates/01_pure/diagnostics` | Static analysis diagnostics and reporting | [diagnostics](../../crates/01_pure/diagnostics/README.md) |
-| `crates/01_pure/federated_registry` | Distributed model discovery and registration | [federated_registry](../../crates/01_pure/federated_registry/README.md) |
-| `crates/01_pure/oxidize_core` | Deterministic RNG, 3D mesh export, and grid boundary/iteration primitives | [oxidize_core](../../crates/01_pure/oxidize_core/README.md) |
-| `crates/01_pure/oxidize_traceability` | AST analysis, workspace traceability, maturity registry, VFS, and manifest discovery | [oxidize_traceability](../../crates/01_pure/oxidize_traceability/README.md) |
-| `crates/01_pure/math_commons` | Tolerances, constant registries, numeric traits | [math_commons](../../crates/01_pure/math_commons/README.md) |
-| `crates/01_pure/pure_math` | Pure mathematics and numerical algorithms | [pure_math](../../crates/01_pure/pure_math/README.md) |
-| `crates/02_engines/engine_linalg` | `#![no_std]` numerical linear algebra engine | [engine_linalg](../../crates/02_engines/engine_linalg/README.md) |
-| `crates/02_engines/engine_opt` | `#![no_std]` zero-allocation curve-fitting, shooting `iLQR`/`MPC`, Howard `DP`, Mann `MFG`, and Nash equilibrium engine | [engine_opt](../../crates/02_engines/engine_opt/README.md) |
-| `crates/02_engines/engine_diffeq` | `#![no_std]` Itô/Stratonovich SDE and BAOAB Langevin solvers | [engine_diffeq](../../crates/02_engines/engine_diffeq/README.md) |
-| `crates/02_engines/engine_pde` | `#![no_std]` 1D/2D/3D stencils, SPDE steppers, and radix-2 Fourier solvers | [engine_pde](../../crates/02_engines/engine_pde/README.md) |
-| `crates/02_engines/engine_spectral` | `#![no_std]` Bluestein arbitrary-length 1D/2D FFT/RFFT, CZT, STFT, cross-correlation, and Haar/`db4` wavelets | [engine_spectral](../../crates/02_engines/engine_spectral/README.md) |
-| `crates/02_engines/engine_symbolic` | `#![no_std]` hash-consed `ByteArena` DAG, univariate polynomial algebra, and flat Wengert `ReverseTape` AD | [engine_symbolic](../../crates/02_engines/engine_symbolic/README.md) |
-| `crates/03_domains/domain_actuarial` | `#![no_std]` life contingencies, Thiele ODE, Panjer/ruin, Mack Chain-Ladder, credibility, and EVT copulas | [domain_actuarial](../../crates/03_domains/domain_actuarial/README.md) |
-| `crates/03_domains/domain_ai` | Neural networks, transformers, and RL models | [domain_ai](../../crates/03_domains/domain_ai/README.md) |
-| `crates/03_domains/domain_analytics` | Rankings, psychometrics, demography, stylometry, music theory, and sports/market analytics | [domain_analytics](../../crates/03_domains/domain_analytics/README.md) |
-| `crates/03_domains/domain_applied` | Control plants and applied algorithms | [domain_applied](../../crates/03_domains/domain_applied/README.md) |
-| `crates/03_domains/domain_biology` | Neuroscience, morphogenesis, and kinetics | [domain_biology](../../crates/03_domains/domain_biology/README.md) |
-| `crates/03_domains/domain_climate` | Climate modeling and CERA framework | [cera_framework](cera_framework.md) |
-| `crates/03_domains/domain_cs` | 3D geometry/isosurfaces, computer vision, DSP, streaming sketches, distributed systems, post-quantum cryptography, error-correcting & entropy coding, and SAT/SMT/automata/temporal verification | [domain_cs](../../crates/03_domains/domain_cs/README.md) |
-| `crates/03_domains/domain_economics` | Econometrics, time series, DSGE/HANK macroeconomics, game theory, mechanism design, and social choice | [domain_economics](../../crates/03_domains/domain_economics/README.md) |
-| `crates/03_domains/domain_engineering` | FMCW/MUSIC radar, battery degradation, and CNC/UART calculators | [domain_engineering](../../crates/03_domains/domain_engineering/README.md) |
-| `crates/03_domains/domain_epidemiology` | Compartmental disease transmission models | [domain_epidemiology](../../crates/03_domains/domain_epidemiology/README.md) |
-| `crates/03_domains/domain_finance` | Portfolio QP, Kelly criterion, Black-Scholes, copulas, market pricing, Elo, and Glicko-2 | [domain_finance](../../crates/03_domains/domain_finance/README.md) |
-| `crates/03_domains/domain_medicine` | Clinical trials, pharmacokinetics, win ratio, and FreeSurfer neuroimaging | [domain_medicine](../../crates/03_domains/domain_medicine/README.md) |
-| `crates/03_domains/domain_or` | Combinatorial routing, network flows, scheduling, and stochastic/DP inventory control | [domain_or](../../crates/03_domains/domain_or/README.md) |
-| `crates/03_domains/domain_physics` | Fluid dynamics, quantum, and MRI models | [domain_physics](../../crates/03_domains/domain_physics/README.md) |
-| `crates/04_bindings/egui_plot` | Interactive plotting library | [egui_plot](../../crates/04_bindings/egui_plot/Cargo.toml) |
-| `crates/04_bindings/oxidizemath` | Primary `default = []` library facade unifying engines and domain modules | [oxidizemath](../../crates/04_bindings/oxidizemath/README.md) |
-| `crates/04_bindings/oxidize_wasm` | Standalone `wasm-bindgen` JS/TS WebAssembly numerical SDK wrapping Tier 2 engines | [oxidize_wasm](../../crates/04_bindings/oxidize_wasm/README.md) |
-| `crates/04_bindings/math_explorer` | Transitional compatibility facade re-exporting `oxidizemath` | [math_explorer](../../crates/04_bindings/math_explorer/README.md) |
-| `crates/04_bindings/markdown_tests` | Markdown test harness and doctest validation | [markdown_tests](../../crates/04_bindings/markdown_tests/README.md) |
-| `crates/04_bindings/scientific_verification` | 6-tier scientific verification pyramid and proof certificates | [scientific_verification](../../crates/04_bindings/scientific_verification/README.md) |
-| `apps/oxidize-cli` | CLI runner and 32 runnable domain simulation examples | [oxidize-cli](../../apps/oxidize-cli/README.md) |
-| `apps/math_explorer_gui` | Interactive GUI for visualization and simulation | [interactive_tool_walkthrough](interactive_tool_walkthrough.md) |
-| `apps/unified_verification` | Unified verification and compliance gate | [unified_verification](../../apps/unified_verification/README.md) |
-| `apps/xtask` | Build automation, code generation, and linting | [xtask](../../apps/xtask/README.md) |
+| `crates/00_foundation/math_diagnostics` | Zero-allocation `#![no_std]` Tier 0 diagnostic traits and severity contracts for OxidizeMath engines and domain solvers | [math_diagnostics](../../crates/00_foundation/math_diagnostics/README.md) |
+| `crates/00_foundation/math_memory` | Zero-unsafe #![no_std] bytemuck byte arena, boolean views, and unified SolverWorkspace substrate | [math_memory](../../crates/00_foundation/math_memory/README.md) |
+| `crates/00_foundation/math_rng` | Zero-allocation Tier 0 no_std ChaCha8 PRNG streams, generic IEEE-754 samplers, and 64D static-table QMC views. | [math_rng](../../crates/00_foundation/math_rng/README.md) |
+| `crates/00_foundation/math_scalars` | Tier 0 no_std algebraic scalar hierarchy, 0-ULP libm IEEE-754 kernels, dual numbers, and solver workspace primitives. | [math_scalars](../../crates/00_foundation/math_scalars/README.md) |
+| `crates/00_foundation/scientific_metadata` | Standardized `#![no_std]` metadata contracts, maturity tier descriptors, static parameter constraints, and academic citation registries for the OxidizeMath ecosystem | [scientific_metadata](../../crates/00_foundation/scientific_metadata/README.md) |
+| `crates/00_foundation/verified_engine` | Zero-allocation runtime verification, NASA Power of 10 enforcement, and execution complexity tracking | [verified_engine](../../crates/00_foundation/verified_engine/README.md) |
+| `crates/00_foundation/verified_engine_macros` | Static analysis procedural macros enforcing NASA Power of 10 rules and scientific theory metadata | [verified_engine_macros](../../crates/00_foundation/verified_engine_macros/README.md) |
+| `crates/00_foundation/workspace_manifest` | `workspace_manifest` is a Tier 0 (`crates/00_foundation`) pure-`std` crate with zero external dependencies | [workspace_manifest](../../crates/00_foundation/workspace_manifest/README.md) |
+| `crates/01_pure/diagnostics` | High-integrity diagnostic trait, panic-isolated event bus, and thread panic telemetry hooks for the OxidizeMath ecosystem | [diagnostics](../../crates/01_pure/diagnostics/README.md) |
+| `crates/01_pure/federated_registry` | Decentralized telemetry bus, event streaming, and model discovery registry for the OxidizeMath ecosystem | [federated_registry](../../crates/01_pure/federated_registry/README.md) |
+| `crates/01_pure/math_commons` | Standardized mathematical constants, spatial indexing, colormaps, zero-allocation curve solvers, and primitive geometry | [math_commons](../../crates/01_pure/math_commons/README.md) |
+| `crates/01_pure/oxidize_core` | Deterministic random generation, indexed 3D meshes, and spatial boundary and iteration utilities | [oxidize_core](../../crates/01_pure/oxidize_core/README.md) |
+| `crates/01_pure/oxidize_traceability` | AST analysis, workspace traceability scanning, maturity registries, virtual filesystems, and Cargo workspace discovery utilities for OxidizeMath governance and tooling | [oxidize_traceability](../../crates/01_pure/oxidize_traceability/README.md) |
+| `crates/01_pure/pure_math` | Rigorous abstract algebra, number theory, differential geometry, and statistical algorithms | [pure_math](../../crates/01_pure/pure_math/README.md) |
+| `crates/02_engines/engine_diffeq` | `engine_diffeq` is OxidizeMath's Tier 2 `#![no_std]` ordinary, stochastic, and geometric Langevin differential equation solver crate | [engine_diffeq](../../crates/02_engines/engine_diffeq/README.md) |
+| `crates/02_engines/engine_linalg` | Zero-allocation #![no_std] dense and sparse numerical linear algebra engine | [engine_linalg](../../crates/02_engines/engine_linalg/README.md) |
+| `crates/02_engines/engine_opt` | Zero-allocation #![no_std] polynomial and damped Levenberg-Marquardt curve-fitting engine | [engine_opt](../../crates/02_engines/engine_opt/README.md) |
+| `crates/02_engines/engine_pde` | `engine_pde` is OxidizeMath's Tier 2 `#![no_std]` continuum partial differential equation (PDE) and stochastic partial differential equation (SPDE) solver crate | [engine_pde](../../crates/02_engines/engine_pde/README.md) |
+| `crates/02_engines/engine_spectral` | Zero-allocation #![no_std] radix-2, Bluestein arbitrary-length FFT, RFFT, CZT, STFT, and discrete wavelet engine | [engine_spectral](../../crates/02_engines/engine_spectral/README.md) |
+| `crates/02_engines/engine_symbolic` | Zero-allocation #![no_std] arena-backed symbolic DAG, univariate polynomial algebra, and flat Wengert reverse-mode AD tape | [engine_symbolic](../../crates/02_engines/engine_symbolic/README.md) |
+| `crates/03_domains/domain_actuarial` | Zero-allocation #![no_std] actuarial mathematics crate for life contingencies, collective risk, loss reserving, credibility, and extreme value theory | [domain_actuarial](../../crates/03_domains/domain_actuarial/README.md) |
+| `crates/03_domains/domain_ai` | Neural architectures, attention mechanisms, reinforcement learning, and generative modeling | [domain_ai](../../crates/03_domains/domain_ai/README.md) |
+| `crates/03_domains/domain_analytics` | `domain_analytics` is an isolated Tier 3 scientific domain crate (`crates/03_domains/domain_analytics`) with strictly downward dependencies on Tier 0–2 crates (`math_memory`, `math_scalars`, `math_diagnostics`, `scientific_metadata`, `verified_engine`, `math_commons`, `pure_math`, `engine_linalg`, `engine_opt`) and **zero peer `domain_*` dependencies** | [domain_analytics](../../crates/03_domains/domain_analytics/README.md) |
+| `crates/03_domains/domain_applied` | Applied mathematical modeling for closed-loop control plants, instrumented algorithms, and socio-mathematical scoring | [domain_applied](../../crates/03_domains/domain_applied/README.md) |
+| `crates/03_domains/domain_biology` | Computational biology models from molecular kinetics and neural firing to morphogenesis and population evolution | [domain_biology](../../crates/03_domains/domain_biology/README.md) |
+| `crates/03_domains/domain_climate` | Climate modeling, autoencoders, and the Climate-invariant Encoding through Representation Alignment (CERA) framework | [domain_climate](../../crates/03_domains/domain_climate/README.md) |
+| `crates/03_domains/domain_cs` | The `domain_cs` crate provides an isolated Tier 3 Computer Science library depending strictly on Tier 0–2 substrates (`math_diagnostics`, `math_memory`, `math_rng`, `math_scalars`, `verified_engine`, `oxidize_core`, `math_commons`, `pure_math`, `engine_linalg`, `engine_spectral`), with zero sideways peer `domain_*` edges | [domain_cs](../../crates/03_domains/domain_cs/README.md) |
+| `crates/03_domains/domain_economics` | `domain_economics` is the Tier 3 (`03_domains`) economic modeling, econometrics, time series, macroeconomics, game theory, and social choice crate of OxidizeMath | [domain_economics](../../crates/03_domains/domain_economics/README.md) |
+| `crates/03_domains/domain_engineering` | RF/mmWave radar signal processing, coupled electrochemical battery degradation, CNC tool-life prognostics, and serial communication throughput solvers | [domain_engineering](../../crates/03_domains/domain_engineering/README.md) |
+| `crates/03_domains/domain_epidemiology` | Deterministic and stochastic disease transmission modeling across compartmental and network systems | [domain_epidemiology](../../crates/03_domains/domain_epidemiology/README.md) |
+| `crates/03_domains/domain_finance` | Tier 3 vertical domain crate (`crates/03_domains/domain_finance`) providing verified quantitative finance, optimal wagering, derivative pricing, dependence modeling, and competitive rating solvers for OxidizeMath | [domain_finance](../../crates/03_domains/domain_finance/README.md) |
+| `crates/03_domains/domain_medicine` | Tier 3 vertical domain crate (`crates/03_domains/domain_medicine`) providing verified clinical biostatistics, hierarchical endpoint inference, pharmacokinetic compartment modeling, and cortical neuroimaging solvers for OxidizeMath | [domain_medicine](../../crates/03_domains/domain_medicine/README.md) |
+| `crates/03_domains/domain_or` | Combinatorial vehicle routing, network flow optimization, deterministic shop/project scheduling, and stochastic/dynamic-programming inventory control over preallocated `OwnedByteArena` and `ScalarWorkspace` buffers | [domain_or](../../crates/03_domains/domain_or/README.md) |
+| `crates/03_domains/domain_physics` | Multi-scale physical simulation models from quantum states to astrophysical dynamics | [domain_physics](../../crates/03_domains/domain_physics/README.md) |
+| `crates/04_bindings/egui_plot` | Immediate mode plotting for the egui GUI library | [egui_plot](../../crates/04_bindings/egui_plot/README.md) |
+| `crates/04_bindings/markdown_tests` | Workspace-wide markdown test harness validating code blocks across all documentation manuals | [markdown_tests](../../crates/04_bindings/markdown_tests/README.md) |
+| `crates/04_bindings/math_explorer` | Transitional compatibility facade crate re-exporting the primary `oxidizemath` library namespace with identical `default = []` feature flags | [math_explorer](../../crates/04_bindings/math_explorer/README.md) |
+| `crates/04_bindings/oxidize_wasm` | Standalone zero-allocation WebAssembly and TypeScript numerical SDK for OxidizeMath engines | [oxidize_wasm](../../crates/04_bindings/oxidize_wasm/README.md) |
+| `crates/04_bindings/oxidizemath` | Unified public facade crate re-exporting verified mathematical kernels, `#![no_std]` Tier 2 numerical engines, runtime verification primitives, and domain simulation modules | [oxidizemath](../../crates/04_bindings/oxidizemath/README.md) |
+| `crates/04_bindings/scientific_verification` | Host-only 6-tier scientific verification harness, solver convergence engine, and proof-certificate generator for the OxidizeMath workspace | [scientific_verification](../../crates/04_bindings/scientific_verification/README.md) |
+| `apps/math_explorer_gui` | Interactive scientific simulation and mathematical visualization desktop and web GUI | [math_explorer_gui](../../apps/math_explorer_gui/README.md) |
+| `apps/oxidize-cli` | Command-line application and runnable example suite for the `oxidizemath` scientific simulation library | [oxidize-cli](../../apps/oxidize-cli/README.md) |
+| `apps/unified_verification` | Unified verification CLI and quality gate enforcing architecture records, file lengths, and code traceability | [unified_verification](../../apps/unified_verification/README.md) |
+| `apps/xtask` | Workspace automation runner orchestrating pre-commit hooks, batched verification gates, feature-matrix testing, WebAssembly smoke suites, and paper builds | [xtask](../../apps/xtask/README.md) |
+<!-- END GENERATED: crate-catalog -->
 
 ## Related Documentation
 
