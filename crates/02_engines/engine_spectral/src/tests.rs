@@ -2,12 +2,12 @@
 //! Unit tests for radix-2, Bluestein arbitrary-length 1D/2D FFTs, RFFT/IRFFT, and `fftshift`/`ifftshift`.
 
 use crate::{
-    SpectralError, fft_1d_workspace_bytes, fft_2d_workspace_bytes, fftshift_index, ifftshift_index,
-    irfft_2d_workspace_bytes, rfft_1d_workspace_bytes, rfft_2d_workspace_bytes, signed_mode_index,
-    try_fft_1d_inplace, try_fft_1d_interleaved_raw_inplace, try_fft_2d_inplace,
-    try_fft_radix2_inplace, try_fftshift_1d, try_fftshift_2d, try_ifft_1d_inplace,
-    try_ifft_2d_inplace, try_ifftshift_1d, try_ifftshift_2d, try_irfft_1d, try_irfft_2d,
-    try_rfft_1d, try_rfft_2d,
+    SpectralError, fft_1d_max_workspace_bytes, fft_1d_workspace_bytes, fft_2d_workspace_bytes,
+    fftshift_index, ifftshift_index, irfft_2d_workspace_bytes, rfft_1d_workspace_bytes,
+    rfft_2d_workspace_bytes, signed_mode_index, try_fft_1d_inplace,
+    try_fft_1d_interleaved_raw_inplace, try_fft_2d_inplace, try_fft_radix2_inplace,
+    try_fftshift_1d, try_fftshift_2d, try_ifft_1d_inplace, try_ifft_2d_inplace, try_ifftshift_1d,
+    try_ifftshift_2d, try_irfft_1d, try_irfft_2d, try_rfft_1d, try_rfft_2d,
 };
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use math_memory::ByteArena;
@@ -216,5 +216,27 @@ fn diagnostic_and_error_preconditions_report_structured_codes() {
         let json = serde_json::to_string(&err).unwrap();
         let decoded: SpectralError = serde_json::from_str(&json).unwrap();
         assert_eq!(decoded, err);
+    }
+}
+
+#[test]
+fn fft_1d_max_workspace_bytes_covers_all_lengths_up_to_max() {
+    assert_eq!(fft_1d_max_workspace_bytes::<f64>(0), 0);
+    assert_eq!(fft_1d_max_workspace_bytes::<f64>(1), 0);
+    assert_eq!(fft_1d_max_workspace_bytes::<f64>(2), 0);
+    for max_len in 3..=66 {
+        let max_bytes = fft_1d_max_workspace_bytes::<f64>(max_len);
+        if max_len.is_power_of_two() {
+            assert_eq!(max_bytes, fft_1d_workspace_bytes::<f64>(max_len - 1));
+            assert!(max_bytes > 0);
+        } else {
+            assert_eq!(max_bytes, fft_1d_workspace_bytes::<f64>(max_len));
+        }
+        for n in 0..=max_len {
+            assert!(
+                max_bytes >= fft_1d_workspace_bytes::<f64>(n),
+                "max_bytes({max_len})={max_bytes} < exact({n})"
+            );
+        }
     }
 }

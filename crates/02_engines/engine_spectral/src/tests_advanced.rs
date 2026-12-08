@@ -5,9 +5,10 @@
 #[cfg(feature = "std")]
 use crate::try_fft_1d_inplace;
 use crate::{
-    WaveletKind, WindowKind, cross_correlate_padded_len, czt_workspace_bytes, stft_num_frames,
-    stft_workspace_bytes, try_apply_window_inplace, try_cross_correlate_real, try_czt,
-    try_czt_zoom_band, try_dwt_1d, try_estimate_time_delay, try_fill_window, try_idwt_1d, try_stft,
+    SpectralError, WaveletKind, WindowKind, cross_correlate_padded_len, czt_workspace_bytes,
+    kaiser_weight, stft_num_frames, stft_workspace_bytes, try_apply_kaiser_window_inplace,
+    try_apply_window_inplace, try_cross_correlate_real, try_czt, try_czt_zoom_band, try_dwt_1d,
+    try_estimate_time_delay, try_fill_kaiser_window, try_fill_window, try_idwt_1d, try_stft,
     try_stft_power,
 };
 use math_memory::ByteArena;
@@ -241,4 +242,158 @@ fn fast_fourier_transform_and_spectral_analyzer_2d_zero_alloc_hot_loop() {
     }
     assert!(peaks[0].magnitude >= peaks[1].magnitude);
     assert!(modes[0].magnitude > 0.0);
+}
+
+#[test]
+fn kaiser_window_large_beta_and_zero_stable_in_f32_and_f64() {
+    for idx in 0..9 {
+        assert_eq!(kaiser_weight::<f64>(idx, 9, 0.0), 1.0);
+        assert_eq!(kaiser_weight::<f32>(idx, 9, 0.0), 1.0);
+    }
+    assert_eq!(kaiser_weight::<f64>(9, 9, 0.0), 0.0);
+
+    for beta in [14.0_f64, 15.0, 15.5, 100.0, 1000.0] {
+        let mut w = [0.0_f64; 17];
+        try_fill_kaiser_window(beta, &mut w).unwrap();
+        assert!((w[8] - 1.0).abs() < 1.0e-12);
+        for i in 0..17 {
+            assert!(w[i].is_finite() && w[i] >= 0.0 && w[i] <= 1.0 + 1.0e-12);
+            assert!((w[i] - w[16 - i]).abs() < 1.0e-12);
+        }
+    }
+    for beta in [14.0_f32, 50.0, 200.0] {
+        let mut w = [0.0_f32; 17];
+        try_fill_kaiser_window(beta, &mut w).unwrap();
+        assert!((w[8] - 1.0).abs() < 1.0e-5);
+        for i in 0..17 {
+            assert!(w[i].is_finite() && w[i] >= 0.0 && w[i] <= 1.0 + 1.0e-5);
+            assert!((w[i] - w[16 - i]).abs() < 1.0e-5);
+        }
+    }
+    assert!((kaiser_weight::<f64>(3, 17, -14.0) - kaiser_weight::<f64>(3, 17, 14.0)).abs() < 1e-12);
+}
+
+#[test]
+fn kaiser_window_rejects_non_finite_beta_without_mutating() {
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert_eq!(kaiser_weight::<f64>(2, 9, bad), 0.0);
+        let mut sentinel = [42.0_f64; 5];
+        assert_eq!(
+            try_fill_kaiser_window(bad, &mut sentinel),
+            Err(SpectralError::NonFiniteInput)
+        );
+        assert_eq!(sentinel, [42.0_f64; 5]);
+        assert_eq!(
+            try_apply_kaiser_window_inplace(bad, &mut sentinel),
+            Err(SpectralError::NonFiniteInput)
+        );
+        assert_eq!(sentinel, [42.0_f64; 5]);
+    }
+    for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+        assert_eq!(kaiser_weight::<f32>(2, 9, bad), 0.0);
+        let mut sentinel = [7.0_f32; 4];
+        assert_eq!(
+            try_fill_kaiser_window(bad, &mut sentinel),
+            Err(SpectralError::NonFiniteInput)
+        );
+        assert_eq!(sentinel, [7.0_f32; 4]);
+    }
+}
+
+#[test]
+fn time_delay_recovers_low_amplitude_negative_lag_in_f32_and_f64() {
+    let mut arena = [0u8; 16_384];
+    let mut ws = ByteArena::new(&mut arena);
+
+    let mut s1 = [0.0_f64; 64];
+    let mut s2 = [0.0_f64; 64];
+    s1[30] = 1.0e-9;
+    s2[18] = 1.0e-9; // s2 leads s1 by 12 samples -> negative lag -0.12 s at 100 Hz
+    let delay_f64 = try_estimate_time_delay(&s1, &s2, 100.0, true, &mut ws).unwrap();
+    assert!((delay_f64 + 0.12).abs() < 1.0e-12, "got {delay_f64}");
+
+    let mut s1_f32 = [0.0_f32; 64];
+    let mut s2_f32 = [0.0_f32; 64];
+    s1_f32[25] = 1.0e-5;
+    s2_f32[18] = 1.0e-5; // negative lag -7 samples -> -0.07 s at 100 Hz
+    let delay_f32 = try_estimate_time_delay(&s1_f32, &s2_f32, 100.0, true, &mut ws).unwrap();
+    assert!((delay_f32 + 0.07).abs() < 1.0e-6, "got {delay_f32}");
+
+    // Symmetric tie-breaking still deterministically prefers the positive lag.
+    let mut sym1 = [0.0_f64; 32];
+    let mut sym2 = [0.0_f64; 32];
+    sym1[16] = 1.0e-9;
+    sym2[11] = 1.0e-9;
+    sym2[21] = 1.0e-9;
+    let sym_delay = try_estimate_time_delay(&sym1, &sym2, 100.0, false, &mut ws).unwrap();
+    assert!((sym_delay - 0.05).abs() < 1.0e-12, "got {sym_delay}");
+}
+
+#[cfg(feature = "alloc")]
+#[test]
+fn spectral_analyzer_2d_detects_fundamental_modes_on_small_grids_zero_alloc() {
+    use crate::{SpectralAnalyzer2D, SpectralMode2D, SpectralPeak2D};
+    use math_commons::math_kernel::types::flatten_2d_index;
+
+    for (n, target_kx, target_ky) in [(4_usize, 1_isize, 0_isize), (4, 0, 1), (6, 1, 1)] {
+        let mut field = std::vec![0.0_f64; n * n];
+        for y in 0..n {
+            for x in 0..n {
+                let phase = core::f64::consts::TAU
+                    * ((target_kx as f64) * (x as f64) + (target_ky as f64) * (y as f64))
+                    / (n as f64);
+                field[flatten_2d_index(x, y, n)] = phase.cos();
+            }
+        }
+        let mut analyzer = SpectralAnalyzer2D::new(n, n);
+        analyzer.set_hann_window(false);
+        let mut peaks = [SpectralPeak2D::default(); 2];
+        let mut modes = [SpectralMode2D::default(); 2];
+
+        let (p_count, m_count) = {
+            #[cfg(feature = "std")]
+            {
+                use verified_engine::engine::VerifiedEngine;
+                let (counts, _) = VerifiedEngine::run_verified(|| {
+                    analyzer.compute_spectrum(&field);
+                    (
+                        analyzer.top_peaks(&mut peaks),
+                        analyzer.extract_top_modes(&mut modes),
+                    )
+                });
+                counts
+            }
+            #[cfg(not(feature = "std"))]
+            {
+                analyzer.compute_spectrum(&field);
+                (
+                    analyzer.top_peaks(&mut peaks),
+                    analyzer.extract_top_modes(&mut modes),
+                )
+            }
+        };
+        assert!(p_count >= 1, "expected peak for ({target_kx}, {target_ky})");
+        assert!(m_count >= 1, "expected mode for ({target_kx}, {target_ky})");
+        assert_eq!((peaks[0].kx, peaks[0].ky), (target_kx, target_ky));
+        assert_eq!((modes[0].kx, modes[0].ky), (target_kx, target_ky));
+    }
+
+    // Custom DC exclusion radius filters out lower modes while retaining higher modes.
+    let n = 6_usize;
+    let mut field = std::vec![0.0_f64; n * n];
+    for y in 0..n {
+        for x in 0..n {
+            field[flatten_2d_index(x, y, n)] = (core::f64::consts::TAU * (x as f64) / (n as f64))
+                .cos()
+                + 0.5 * (core::f64::consts::TAU * 2.0 * (x as f64) / (n as f64)).cos();
+        }
+    }
+    let mut analyzer = SpectralAnalyzer2D::new(n, n);
+    analyzer.set_hann_window(false);
+    analyzer.set_dc_exclusion_radius_sq(2);
+    analyzer.compute_spectrum(&field);
+    assert_eq!(
+        (analyzer.dominant_peak().kx, analyzer.dominant_peak().ky),
+        (2, 0)
+    );
 }

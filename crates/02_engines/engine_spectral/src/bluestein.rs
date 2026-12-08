@@ -36,6 +36,24 @@ pub fn fft_1d_workspace_bytes<T: RealField>(n: usize) -> usize {
         .saturating_add(align_pad)
 }
 
+/// Worst-case byte capacity required in a [`SolverWorkspace`] for any 1D FFT of length up to `max_len`.
+///
+/// Unlike [`fft_1d_workspace_bytes`], which returns `0` for power-of-two lengths, this helper accounts
+/// for non-power-of-two lengths strictly smaller than `max_len` (such as `max_len - 1` when `max_len`
+/// is a power of two).
+#[must_use]
+#[verified_engine::verified]
+pub fn fft_1d_max_workspace_bytes<T: RealField>(max_len: usize) -> usize {
+    if max_len <= 2 {
+        return 0;
+    }
+    if max_len.is_power_of_two() {
+        fft_1d_workspace_bytes::<T>(max_len - 1)
+    } else {
+        fft_1d_workspace_bytes::<T>(max_len)
+    }
+}
+
 #[inline]
 #[verified_engine::verified]
 fn chirp_unit_factor<T: RealField>(k: usize, n: usize, sign: T) -> (T, T) {
