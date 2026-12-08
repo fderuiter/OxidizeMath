@@ -93,32 +93,58 @@ fn validate_lora_opt_config(
     Ok(keys)
 }
 
-#[verified_engine::verified]
-fn accumulate_weighted_dict_in_place(
-    modules: &[LoraStateDict],
-    keys: &[String],
+/// Merged low-rank LoRA factors $A^* = \sum_i w_i A_i$, $B^* = \sum_i w_i B_i$,
+/// and resulting weight update $\Delta W = B^* A^*$ per Huang et al. (2023) LoraHub.
+#[derive(Debug, Clone)]
+pub struct LowRankComposition {
+    /// Combined low-rank projection matrix $A^* \in \mathbb{R}^{r \times d_{\mathrm{in}}}$.
+    pub a: DMatrix<f64>,
+    /// Combined low-rank expansion matrix $B^* \in \mathbb{R}^{d_{\mathrm{out}} \times r}$.
+    pub b: DMatrix<f64>,
+    /// Materialized merged weight delta $\Delta W = B^* A^* \in \mathbb{R}^{d_{\mathrm{out}} \times d_{\mathrm{in}}}$.
+    pub delta_w: DMatrix<f64>,
+}
+
+/// Composes low-rank LoRA adapter factor pairs $(A_i, B_i)$ via scalar weights $w_i$
+/// per Huang et al. (2023) LoraHub: $A^* = \sum_i w_i A_i$, $B^* = \sum_i w_i B_i$, $\Delta W = B^* A^*$.
+#[verified_engine::verified(alloc_ok = "batch_alloc")]
+pub fn compose_low_rank_adapters(
+    a_matrices: &[DMatrix<f64>],
+    b_matrices: &[DMatrix<f64>],
     weights: &[f64],
-    scratch: &mut LoraStateDict,
-) {
-    for key in keys {
-        if let Some(out_mat) = scratch
-            .iter_mut()
-            .find_map(|(k, v)| (k == key).then_some(v))
-        {
-            out_mat.fill(0.0);
-            let out_slice = out_mat.as_mut_slice();
-            for (mod_i, &wi) in modules.iter().zip(weights.iter()) {
-                if wi == 0.0 {
-                    continue;
-                }
-                if let Some(src) = mod_i.get(key) {
-                    for (dst, &s) in out_slice.iter_mut().zip(src.as_slice().iter()) {
-                        *dst += s * wi;
-                    }
-                }
-            }
-        }
+) -> Result<LowRankComposition, LoraError> {
+    if a_matrices.is_empty() || b_matrices.is_empty() {
+        return Err(LoraError::EmptyEnsemble);
     }
+    if weights.is_empty() {
+        return Err(LoraError::EmptyWeights);
+    }
+    if a_matrices.len() != weights.len() || b_matrices.len() != weights.len() {
+        return Err(LoraError::WeightModuleMismatch);
+    }
+    let a_shape = a_matrices[0].shape();
+    let b_shape = b_matrices[0].shape();
+    if b_shape.1 != a_shape.0 {
+        return Err(LoraError::TensorShapeMismatch);
+    }
+    let mut a_merged = DMatrix::zeros(a_shape.0, a_shape.1);
+    let mut b_merged = DMatrix::zeros(b_shape.0, b_shape.1);
+    for ((a_i, b_i), &w) in a_matrices.iter().zip(b_matrices.iter()).zip(weights.iter()) {
+        if a_i.shape() != a_shape || b_i.shape() != b_shape {
+            return Err(LoraError::TensorShapeMismatch);
+        }
+        if !w.is_finite() {
+            return Err(LoraError::InvalidParameter("weights must be finite"));
+        }
+        a_merged += a_i * w;
+        b_merged += b_i * w;
+    }
+    let delta_w = &b_merged * &a_merged;
+    Ok(LowRankComposition {
+        a: a_merged,
+        b: b_merged,
+        delta_w,
+    })
 }
 
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
@@ -231,9 +257,8 @@ impl<C: CombinationStrategy, O: ObjectiveStrategy> LoraEnsemble<C, O> {
     where
         F: FnMut(&LoraStateDict) -> f64,
     {
-        let keys = validate_lora_opt_config(&self.modules, alpha, config)?;
+        let _keys = validate_lora_opt_config(&self.modules, alpha, config)?;
         let n = self.modules.len();
-        let mut scratch = self.modules[0].clone();
         let mut clamped_w = vec![0.0; n];
         let x0 = DVector::zeros(n);
         let solver = NelderMeadSolver::new(NelderMeadConfig {
@@ -256,13 +281,10 @@ impl<C: CombinationStrategy, O: ObjectiveStrategy> LoraEnsemble<C, O> {
                         box_pen += 1e4 * diff * diff;
                         clamped_w[i] = c;
                     }
-                    accumulate_weighted_dict_in_place(
-                        &self.modules,
-                        &keys,
-                        &clamped_w,
-                        &mut scratch,
-                    );
-                    let raw_loss = task_loss(&scratch);
+                    let Ok(combined) = self.combine(&clamped_w) else {
+                        return f64::INFINITY;
+                    };
+                    let raw_loss = task_loss(&combined);
                     self.evaluate_objective(&clamped_w, raw_loss, alpha) + box_pen
                 },
                 &x0,
@@ -371,109 +393,7 @@ impl<C: CombinationStrategy, O: ObjectiveStrategy> LoraEnsemble<C, O> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use approx::assert_relative_eq;
-
-    fn sample_ensemble() -> (LoraEnsemble, LoraStateDict) {
-        let mut m0 = LoraStateDict::new();
-        m0.insert(
-            "q_proj".to_string(),
-            DMatrix::from_row_slice(2, 2, &[1.0, 0.0, 0.0, 1.0]),
-        );
-        let mut m1 = LoraStateDict::new();
-        m1.insert(
-            "q_proj".to_string(),
-            DMatrix::from_row_slice(2, 2, &[0.0, 1.0, 1.0, 0.0]),
-        );
-        let mut m2 = LoraStateDict::new();
-        m2.insert(
-            "q_proj".to_string(),
-            DMatrix::from_row_slice(2, 2, &[0.5, -0.5, 0.5, -0.5]),
-        );
-
-        // Target = 0.6 * m0 - 0.3 * m1 + 0.0 * m2
-        let mut target = LoraStateDict::new();
-        target.insert(
-            "q_proj".to_string(),
-            DMatrix::from_row_slice(2, 2, &[0.6, -0.3, -0.3, 0.6]),
-        );
-        (LoraEnsemble::new(vec![m0, m1, m2]), target)
-    }
-
-    #[test]
-    fn test_lora_ensemble_nelder_mead_and_fista_recover_sparse_weights() {
-        let (ensemble, target) = sample_ensemble();
-        let cfg = LoraWeightOptConfig::default();
-
-        let fista_res = ensemble
-            .optimize_weights_fista(&target, 0.02, &cfg)
-            .expect("FISTA LoRA weights");
-        assert!(fista_res.converged);
-        assert_relative_eq!(fista_res.weights[2], 0.0, epsilon = 1e-6);
-        assert_relative_eq!(fista_res.weights[0], 0.6 - 0.02 / 6.0, epsilon = 1e-4);
-        assert_relative_eq!(fista_res.weights[1], -0.3 + 0.02 / 6.0, epsilon = 1e-4);
-        let target_mat_fista = target.get("q_proj").unwrap();
-        let comb_mat = fista_res.combined.get("q_proj").unwrap();
-        let expected_obj = ensemble.evaluate_objective(
-            &fista_res.weights,
-            0.5 * (comb_mat - target_mat_fista).norm_squared(),
-            0.02,
-        );
-        assert_relative_eq!(fista_res.objective, expected_obj, epsilon = 1e-10);
-
-        let target_mat = target.get("q_proj").unwrap().clone();
-        let nm_res = ensemble
-            .optimize_weights_nelder_mead(
-                |comb| {
-                    let mat = comb.get("q_proj").unwrap();
-                    0.5 * (mat - &target_mat).norm_squared()
-                },
-                0.03,
-                &cfg,
-            )
-            .expect("Nelder-Mead LoRA weights");
-        assert!(nm_res.converged);
-        assert!(nm_res.weights[2].abs() < 1e-3);
-        assert!((nm_res.weights[0] - 0.595).abs() < 0.02);
-        assert!((nm_res.weights[1] + 0.295).abs() < 0.02);
-    }
-
-    #[test]
-    fn test_lora_fista_projects_bounds_in_loop_and_reports_exact_objective() {
-        let mut m0 = LoraStateDict::new();
-        m0.insert(
-            "q_proj".to_string(),
-            DMatrix::from_row_slice(2, 1, &[1.0, 1.0]),
-        );
-        let mut m1 = LoraStateDict::new();
-        m1.insert(
-            "q_proj".to_string(),
-            DMatrix::from_row_slice(2, 1, &[1.0, 0.5]),
-        );
-        // Target = 0.8 * m0 + 0.2 * m1, but w_max = 0.4 forces m1 to compensate
-        let mut target = LoraStateDict::new();
-        target.insert(
-            "q_proj".to_string(),
-            DMatrix::from_row_slice(2, 1, &[1.0, 0.9]),
-        );
-        let ensemble = LoraEnsemble::new(vec![m0, m1]);
-        let cfg = LoraWeightOptConfig {
-            weight_bounds: [-0.2, 0.4],
-            ..LoraWeightOptConfig::default()
-        };
-        let res = ensemble
-            .optimize_weights_fista(&target, 0.0, &cfg)
-            .expect("bounded FISTA");
-        assert!(res.converged);
-        assert!(res.weights.iter().all(|&w| (-0.2..=0.4).contains(&w)));
-        assert_relative_eq!(res.weights[0], 0.4, epsilon = 1e-5);
-        assert_relative_eq!(res.weights[1], 0.4, epsilon = 1e-5);
-        let diff = res.combined.get("q_proj").unwrap() - target.get("q_proj").unwrap();
-        let expected_obj =
-            ensemble.evaluate_objective(&res.weights, 0.5 * diff.norm_squared(), 0.0);
-        assert_relative_eq!(res.objective, expected_obj, epsilon = 1e-10);
-    }
-}
+#[path = "optimization_tests.rs"]
+mod tests;
 
 // [cite:lorahub]

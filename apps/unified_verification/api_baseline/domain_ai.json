@@ -364,6 +364,9 @@
       "signature": "pub const ROLLOUT_HORIZON : usize"
     },
     {
+      "signature": "pub fn trajectory_log_likelihood (_ : & [f64 ; POLICY_DIM] , _ : & [[f64 ; POLICY_DIM] ; ROLLOUT_HORIZON] , _ : & [f64 ; ROLLOUT_HORIZON] ,) -> f64"
+    },
+    {
       "signature": "pub struct GrpoController"
     },
     {
@@ -393,6 +396,15 @@
       "signature": "pub fn solver_empirical_accuracy (_ : & [String] , _ : & str) -> f64"
     },
     {
+      "signature": "pub fn try_clipped_surrogate_objective (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , AIError >"
+    },
+    {
+      "signature": "pub fn try_clipped_surrogate_objective_log_probs (_ : & [f64] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : f64 , _ : Option < & [f64] > , _ : f64 ,) -> Result < f64 , AIError >"
+    },
+    {
+      "signature": "pub fn unbiased_kl_divergence (_ : f64 , _ : f64) -> f64"
+    },
+    {
       "signature": "pub use super :: metrics :: pairwise_distance_bleu"
     },
     {
@@ -411,6 +423,9 @@
   "domain_ai:src/ai/grpo/metrics.rs": [
     {
       "signature": "pub fn pairwise_distance_bleu (_ : & str , _ : & str) -> f64"
+    },
+    {
+      "signature": "pub fn smoothed_bleu (_ : & str , _ : & str) -> f64"
     }
   ],
   "domain_ai:src/ai/grpo/mod.rs": [
@@ -478,6 +493,12 @@
       "signature": "pub use optimization :: LoraWeightOptResult"
     },
     {
+      "signature": "pub use optimization :: LowRankComposition"
+    },
+    {
+      "signature": "pub use optimization :: compose_low_rank_adapters"
+    },
+    {
       "signature": "pub use types :: LoraStateDict"
     }
   ],
@@ -489,10 +510,16 @@
       "signature": "impl < C : CombinationStrategy , O : ObjectiveStrategy > LoraEnsemble < C , O > { pub fn optimize_weights_nelder_mead < F > (& self , _ : F , _ : f64 , _ : & LoraWeightOptConfig ,) -> Result < LoraWeightOptResult , LoraError > where F : FnMut (& LoraStateDict) -> f64 , }"
     },
     {
+      "signature": "pub fn compose_low_rank_adapters (_ : & [DMatrix < f64 >] , _ : & [DMatrix < f64 >] , _ : & [f64] ,) -> Result < LowRankComposition , LoraError >"
+    },
+    {
       "signature": "pub struct LoraWeightOptConfig"
     },
     {
       "signature": "pub struct LoraWeightOptResult"
+    },
+    {
+      "signature": "pub struct LowRankComposition"
     }
   ],
   "domain_ai:src/ai/lorahub/strategies.rs": [
@@ -1195,6 +1222,21 @@
       "signature": "impl NoiseSchedule { pub fn new (_ : usize) -> Self }"
     },
     {
+      "signature": "impl NoiseSchedule { pub fn try_ddim_reverse_step (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : usize , _ : usize ,) -> Result < DMatrix < f64 > , crate :: error :: AIError > }"
+    },
+    {
+      "signature": "impl NoiseSchedule { pub fn try_ddim_reverse_step_with_rng < R : Rng + ? Sized > (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : usize , _ : usize , _ : f64 , _ : & mut R ,) -> Result < DMatrix < f64 > , crate :: error :: AIError > }"
+    },
+    {
+      "signature": "impl NoiseSchedule { pub fn try_ddpm_reverse_step_with_rng < R : Rng + ? Sized > (& self , _ : & DMatrix < f64 > , _ : & DMatrix < f64 > , _ : usize , _ : & mut R ,) -> Result < DMatrix < f64 > , crate :: error :: AIError > }"
+    },
+    {
+      "signature": "impl NoiseSchedule { pub fn try_get_scales (& self , _ : usize) -> Result < (f64 , f64) , crate :: error :: AIError > }"
+    },
+    {
+      "signature": "impl NoiseSchedule { pub fn try_new (_ : usize) -> Result < Self , crate :: error :: AIError > }"
+    },
+    {
       "signature": "pub fn generate_noise (_ : usize , _ : usize) -> Result < DMatrix < f64 > , crate :: error :: AIError >"
     },
     {
@@ -1211,6 +1253,9 @@
     },
     {
       "signature": "pub fn step_vp_sde_in_place < R : Rng + ? Sized > (_ : & mut DMatrix < f64 > , _ : f64 , _ : f64 , _ : & mut R ,)"
+    },
+    {
+      "signature": "pub fn try_sample_timestep_with_rng < R : Rng + ? Sized > (_ : usize , _ : & mut R ,) -> Result < usize , crate :: error :: AIError >"
     },
     {
       "signature": "pub fn try_step_vp_sde_in_place < R : Rng + ? Sized > (_ : & mut DMatrix < f64 > , _ : f64 , _ : f64 , _ : & mut R ,) -> Result < () , crate :: error :: AIError >"
@@ -1329,6 +1374,9 @@
     },
     {
       "signature": "pub trait DifferentiableNeRF { fn backward (& self , _ : & RayBundle , _ : & DMatrix < f64 >) -> DMatrix < f64 > }"
+    },
+    {
+      "signature": "pub trait DifferentiableNeRF { fn try_backward (& self , _ : & RayBundle , _ : & DMatrix < f64 > ,) -> Result < DMatrix < f64 > , AIError > }"
     },
     {
       "signature": "pub trait Optimizer"
@@ -1502,7 +1550,34 @@
       "signature": "impl LayerNorm { pub fn new (_ : usize) -> Self }"
     },
     {
+      "signature": "impl LayerNorm { pub fn try_forward (& self , _ : & DMatrix < f64 >) -> Result < DMatrix < f64 > , AIError > }"
+    },
+    {
+      "signature": "impl LayerNorm { pub fn try_from_params (_ : f64 , _ : RowDVector < f64 > , _ : RowDVector < f64 > ,) -> Result < Self , AIError > }"
+    },
+    {
+      "signature": "impl RMSNorm { pub const fn epsilon (& self) -> f64 }"
+    },
+    {
+      "signature": "impl RMSNorm { pub const fn gamma (& self) -> & RowDVector < f64 > }"
+    },
+    {
+      "signature": "impl RMSNorm { pub fn forward (& self , _ : & DMatrix < f64 >) -> DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl RMSNorm { pub fn new (_ : usize) -> Self }"
+    },
+    {
+      "signature": "impl RMSNorm { pub fn try_forward (& self , _ : & DMatrix < f64 >) -> Result < DMatrix < f64 > , AIError > }"
+    },
+    {
+      "signature": "impl RMSNorm { pub fn try_from_params (_ : f64 , _ : RowDVector < f64 >) -> Result < Self , AIError > }"
+    },
+    {
       "signature": "pub struct LayerNorm"
+    },
+    {
+      "signature": "pub struct RMSNorm"
     }
   ],
   "domain_ai:src/ai/transformer/mod.rs": [
@@ -1528,7 +1603,13 @@
       "signature": "pub use layer_norm :: LayerNorm"
     },
     {
+      "signature": "pub use layer_norm :: RMSNorm"
+    },
+    {
       "signature": "pub use model :: Transformer"
+    },
+    {
+      "signature": "pub use positional_encoding :: RoPE"
     },
     {
       "signature": "pub use tape_grad :: DecoderLayerTapeHandles"
@@ -1546,6 +1627,12 @@
       "signature": "pub use tape_grad :: record_mha_on_tape"
     },
     {
+      "signature": "pub use tape_grad :: record_mha_on_tape_masked"
+    },
+    {
+      "signature": "pub use tokenization :: BpeTokenizer"
+    },
+    {
       "signature": "pub use traits :: AttentionMechanism"
     },
     {
@@ -1557,12 +1644,42 @@
   ],
   "domain_ai:src/ai/transformer/model.rs": [
     {
+      "signature": "impl < A : AttentionMechanism , F : FeedForwardNetwork , N : NormalizationLayer > Transformer < A , F , N > { pub fn causal_mask (_ : usize) -> DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl < A : AttentionMechanism , F : FeedForwardNetwork , N : NormalizationLayer > Transformer < A , F , N > { pub fn forward (& self , _ : DMatrix < f64 > , _ : DMatrix < f64 > , _ : Option < & DMatrix < f64 > > , _ : Option < & DMatrix < f64 > > , _ : Option < & DMatrix < f64 > > ,) -> DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl Transformer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn new (_ : usize , _ : usize , _ : usize , _ : usize , _ : usize ,) -> Self }"
+    },
+    {
+      "signature": "impl Transformer < MultiHeadAttention , FeedForward , LayerNorm > { pub fn try_new (_ : usize , _ : usize , _ : usize , _ : usize , _ : usize ,) -> Result < Self , AIError > }"
+    },
+    {
       "signature": "pub struct Transformer < A : AttentionMechanism = MultiHeadAttention , F : FeedForwardNetwork = FeedForward , N : NormalizationLayer = LayerNorm , >"
     }
   ],
   "domain_ai:src/ai/transformer/positional_encoding.rs": [
     {
+      "signature": "impl RoPE { pub const fn base (& self) -> f64 }"
+    },
+    {
+      "signature": "impl RoPE { pub const fn dim (& self) -> usize }"
+    },
+    {
+      "signature": "impl RoPE { pub fn apply (& self , _ : & DMatrix < f64 > , _ : usize) -> Result < DMatrix < f64 > , AIError > }"
+    },
+    {
+      "signature": "impl RoPE { pub fn new (_ : usize) -> Self }"
+    },
+    {
+      "signature": "impl RoPE { pub fn try_new (_ : usize , _ : f64) -> Result < Self , AIError > }"
+    },
+    {
       "signature": "pub fn generate_positional_encoding (_ : usize , _ : usize) -> DMatrix < f64 >"
+    },
+    {
+      "signature": "pub struct RoPE"
     }
   ],
   "domain_ai:src/ai/transformer/tape_grad.rs": [
@@ -1577,6 +1694,9 @@
     },
     {
       "signature": "pub fn record_mha_on_tape < 'a , T : RealField > (_ : & mut ReverseTape < 'a , T > , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : usize , _ : usize , _ : usize , _ : usize ,) -> Result < (MhaTapeHandles , TapeSlice) , SymbolicError >"
+    },
+    {
+      "signature": "pub fn record_mha_on_tape_masked < 'a , T : RealField > (_ : & mut ReverseTape < 'a , T > , _ : TapeSlice , _ : TapeSlice , _ : TapeSlice , _ : & [T] , _ : & [T] , _ : & [T] , _ : & [T] , _ : Option < & [T] > , _ : usize , _ : usize , _ : usize , _ : usize ,) -> Result < (MhaTapeHandles , TapeSlice) , SymbolicError >"
     },
     {
       "signature": "pub struct DecoderLayerTapeHandles"
@@ -1605,10 +1725,25 @@
   ],
   "domain_ai:src/ai/transformer/tokenization.rs": [
     {
+      "signature": "impl BpeTokenizer { pub fn from_merges (_ : Vec < (String , String) >) -> Self }"
+    },
+    {
+      "signature": "impl BpeTokenizer { pub fn merges (& self) -> & [(String , String)] }"
+    },
+    {
+      "signature": "impl BpeTokenizer { pub fn tokenize_word (& self , _ : & str) -> Vec < String > }"
+    },
+    {
+      "signature": "impl BpeTokenizer { pub fn train (_ : & str , _ : usize) -> Self }"
+    },
+    {
       "signature": "impl PseudoEmbedding { pub fn embed_sequence (& self , _ : & [String]) -> DMatrix < f64 > }"
     },
     {
       "signature": "impl PseudoEmbedding { pub fn embed_token (& self , _ : & str) -> Vec < f64 > }"
+    },
+    {
+      "signature": "pub struct BpeTokenizer"
     },
     {
       "signature": "pub struct CharTokenizer"
