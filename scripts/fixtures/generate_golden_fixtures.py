@@ -116,46 +116,44 @@ def dec_bessel_j_half_odd(l_ord: int, x: Decimal) -> Decimal:
     return total
 
 
+def _dec_factorial(n: int) -> Decimal:
+    result = Decimal(1)
+    for j in range(1, n + 1):
+        result *= Decimal(j)
+    return result
+
+
+def _dec_harmonic(m_val: int) -> Decimal:
+    total = Decimal(0)
+    for j in range(1, m_val + 1):
+        total += Decimal(1) / Decimal(j)
+    return total
+
+
+def _bessel_y_finite_sum(n: int, half: Decimal) -> Decimal:
+    if n <= 0:
+        return Decimal(0)
+    inv_half = Decimal(1) / half
+    total = Decimal(0)
+    for k in range(n):
+        total += (_dec_factorial(n - k - 1) / _dec_factorial(k)) * (inv_half ** (n - 2 * k))
+    return -(total / PI)
+
+
 def dec_bessel_y_int(n: int, x: Decimal) -> Decimal:
     half = x / Decimal(2)
     ln_half = dec_ln(half)
     j_n = dec_bessel_j_int(n, x)
     s1 = (Decimal(2) / PI) * ln_half * j_n
-
-    # Finite sum
-    s2 = Decimal(0)
-    if n > 0:
-        fact_n_m_1 = Decimal(1)
-        for j in range(1, n):
-            fact_n_m_1 *= Decimal(j)
-        inv_half = Decimal(1) / half
-        for k in range(n):
-            num = Decimal(1)
-            for j in range(1, n - k):
-                num *= Decimal(j)
-            den = Decimal(1)
-            for j in range(1, k + 1):
-                den *= Decimal(j)
-            s2 += (num / den) * (inv_half ** (n - 2 * k))
-        s2 = -(s2 / PI)
-
-    def harmonic(m_val: int) -> Decimal:
-        h = Decimal(0)
-        for j in range(1, m_val + 1):
-            h += Decimal(1) / Decimal(j)
-        return h
+    s2 = _bessel_y_finite_sum(n, half)
 
     neg_q = -(half * half)
-    fact_n = Decimal(1)
-    for j in range(1, n + 1):
-        fact_n *= Decimal(j)
-    pow_term = (half ** n) / fact_n
+    pow_term = (half ** n) / _dec_factorial(n)
     s3 = Decimal(0)
     k = 0
     while True:
-        psi_sum = -Decimal(2) * EULER_GAMMA + harmonic(k) + harmonic(k + n)
-        contrib = pow_term * psi_sum
-        s3 += contrib
+        psi_sum = -Decimal(2) * EULER_GAMMA + _dec_harmonic(k) + _dec_harmonic(k + n)
+        s3 += pow_term * psi_sum
         if k > 10 and abs(pow_term) < Decimal("1e-142"):
             break
         k += 1
@@ -202,58 +200,65 @@ def assoc_laguerre_exact(n: int, alpha: Decimal, x: Decimal) -> Decimal:
     return l_nm1
 
 
-def build_fixtures() -> dict:
-    bessel_j_cases = []
-    for n in [0, 1, 2, 5]:
-        for x_str in ["0.25", "1.5", "5.0", "15.0", "25.0", "40.0", "50.0", "100.0"]:
-            val = dec_bessel_j_int(n, Decimal(x_str))
-            bessel_j_cases.append({"nu": float(n), "x": float(x_str), "expected": float(val)})
+def _build_bessel_j_cases() -> list[dict]:
+    cases = [
+        {"nu": float(n), "x": float(x_str), "expected": float(dec_bessel_j_int(n, Decimal(x_str)))}
+        for n in [0, 1, 2, 5]
+        for x_str in ["0.25", "1.5", "5.0", "15.0", "25.0", "40.0", "50.0", "100.0"]
+    ]
     # Half-integer orders via exact spherical Bessel relation J_{l+1/2}(x) = sqrt(2x/pi) j_l(x)
     for l_ord in [0, 1, 2]:
         for x_str in ["0.5", "5.0", "40.0", "50.0"]:
             xd = Decimal(x_str)
-            jl = dec_bessel_j_half_odd(l_ord, xd)
-            j_half = ((Decimal(2) * xd / PI).sqrt()) * jl
-            bessel_j_cases.append({"nu": l_ord + 0.5, "x": float(x_str), "expected": float(j_half)})
+            j_half = ((Decimal(2) * xd / PI).sqrt()) * dec_bessel_j_half_odd(l_ord, xd)
+            cases.append({"nu": l_ord + 0.5, "x": float(x_str), "expected": float(j_half)})
+    return cases
 
-    bessel_y_cases = []
-    for n in [0, 1, 2]:
-        for x_str in ["0.5", "2.0", "10.0", "25.0", "40.0", "50.0", "100.0"]:
-            val = dec_bessel_y_int(n, Decimal(x_str))
-            bessel_y_cases.append({"nu": float(n), "x": float(x_str), "expected": float(val)})
 
-    spherical_bessel_cases = []
-    for l_ord in [0, 1, 2, 3]:
-        for x_str in ["0.3", "2.5", "12.0", "40.0", "50.0"]:
-            val = dec_bessel_j_half_odd(l_ord, Decimal(x_str))
-            spherical_bessel_cases.append({"l": l_ord, "x": float(x_str), "expected": float(val)})
+def _build_orthogonal_poly_cases() -> tuple[list[dict], list[dict], list[dict]]:
+    legendre_cases = [
+        {"n": n, "x": float(x_str), "expected": float(legendre_exact(n, Decimal(x_str)))}
+        for n in [0, 1, 2, 3, 5, 8]
+        for x_str in ["-0.85", "-0.25", "0.0", "0.4", "0.95"]
+    ]
+    hermite_cases = [
+        {"n": n, "x": float(x_str), "expected": float(hermite_phys_exact(n, Decimal(x_str)))}
+        for n in [0, 1, 2, 4, 6]
+        for x_str in ["-1.5", "0.0", "0.75", "2.25"]
+    ]
+    laguerre_cases = [
+        {
+            "n": n,
+            "alpha": float(alpha_str),
+            "x": float(x_str),
+            "expected": float(assoc_laguerre_exact(n, Decimal(alpha_str), Decimal(x_str))),
+        }
+        for n in [0, 1, 3, 5]
+        for alpha_str in ["0.0", "0.5", "2.0"]
+        for x_str in ["0.2", "1.5", "4.0"]
+    ]
+    return legendre_cases, hermite_cases, laguerre_cases
 
-    legendre_cases = []
-    for n in [0, 1, 2, 3, 5, 8]:
-        for x_str in ["-0.85", "-0.25", "0.0", "0.4", "0.95"]:
-            val = legendre_exact(n, Decimal(x_str))
-            legendre_cases.append({"n": n, "x": float(x_str), "expected": float(val)})
 
-    hermite_cases = []
-    for n in [0, 1, 2, 4, 6]:
-        for x_str in ["-1.5", "0.0", "0.75", "2.25"]:
-            val = hermite_phys_exact(n, Decimal(x_str))
-            hermite_cases.append({"n": n, "x": float(x_str), "expected": float(val)})
-
-    laguerre_cases = []
-    for n in [0, 1, 3, 5]:
-        for alpha_str in ["0.0", "0.5", "2.0"]:
-            for x_str in ["0.2", "1.5", "4.0"]:
-                val = assoc_laguerre_exact(n, Decimal(alpha_str), Decimal(x_str))
-                laguerre_cases.append(
-                    {"n": n, "alpha": float(alpha_str), "x": float(x_str), "expected": float(val)}
-                )
+def build_fixtures() -> dict:
+    bessel_j_cases = _build_bessel_j_cases()
+    bessel_y_cases = [
+        {"nu": float(n), "x": float(x_str), "expected": float(dec_bessel_y_int(n, Decimal(x_str)))}
+        for n in [0, 1, 2]
+        for x_str in ["0.5", "2.0", "10.0", "25.0", "40.0", "50.0", "100.0"]
+    ]
+    spherical_bessel_cases = [
+        {"l": l_ord, "x": float(x_str), "expected": float(dec_bessel_j_half_odd(l_ord, Decimal(x_str)))}
+        for l_ord in [0, 1, 2, 3]
+        for x_str in ["0.3", "2.5", "12.0", "40.0", "50.0"]
+    ]
+    legendre_cases, hermite_cases, laguerre_cases = _build_orthogonal_poly_cases()
 
     gamma_beta_cases = [
         {"fn": "gamma", "a": 0.5, "b": 0.0, "expected": float(PI.sqrt())},
         {"fn": "gamma", "a": 1.5, "b": 0.0, "expected": float(Decimal("0.5") * PI.sqrt())},
         {"fn": "gamma", "a": 5.0, "b": 0.0, "expected": 24.0},
-        {"fn": "gamma", "a": 6.5, "b": 0.0, "expected": float(Decimal("10395") / Decimal("64") * PI.sqrt())},
+        {"fn": "gamma", "a": 6.5, "b": 0.0, "expected": float(Decimal(10395) / Decimal(64) * PI.sqrt())},
         {"fn": "beta", "a": 0.5, "b": 0.5, "expected": float(PI)},
         {"fn": "beta", "a": 2.0, "b": 3.0, "expected": float(Decimal(1) / Decimal(12))},
         {"fn": "beta", "a": 3.5, "b": 1.5, "expected": float(Decimal(5) * PI / Decimal(128))},

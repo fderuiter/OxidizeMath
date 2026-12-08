@@ -160,7 +160,8 @@ where
     let file_len_debt = if opts.coverage_only {
         Vec::new()
     } else {
-        check_file_lengths(members)
+        let targets = crate::utils::default_file_length_targets(members);
+        check_file_lengths(&targets)
     };
 
     let native_cov_pct = if native_lines_total > 0.0 {

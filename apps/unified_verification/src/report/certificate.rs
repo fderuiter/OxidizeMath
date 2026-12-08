@@ -332,8 +332,9 @@ fn collect_optional_static_debt(
     if skip_debt {
         (Vec::new(), Vec::new())
     } else {
+        let targets = crate::utils::default_file_length_targets(members);
         (
-            crate::utils::check_file_lengths(members),
+            crate::utils::check_file_lengths(&targets),
             crate::entropy_guard::check_entropy_with_cache(&[], cache),
         )
     }
