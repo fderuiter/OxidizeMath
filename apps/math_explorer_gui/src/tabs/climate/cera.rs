@@ -276,6 +276,13 @@ impl FiniteStateGuard for CeraTool {
         self.diverged
     }
 
+    fn auto_scale_step_size(&mut self) {
+        self.num_levels = (self.num_levels / 2).max(1);
+        self.diverged = false;
+        self.diagnostic_report = None;
+        self.clear_persisted_model();
+    }
+
     fn clamp_parameters(&mut self) {
         self.in_channels = self.in_channels.clamp(1, MAX_IN_CHANNELS);
         self.latent_channels = self.latent_channels.clamp(1, MAX_LATENT_CHANNELS);
@@ -348,7 +355,19 @@ impl InteractiveTool for CeraTool {
         h.finish().max(1)
     }
     fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
+        (1..=MAX_IN_CHANNELS).contains(&self.in_channels)
+            && (1..=MAX_LATENT_CHANNELS).contains(&self.latent_channels)
+            && (1..=self.latent_channels).contains(&self.aligned_channels)
+            && (1..=MAX_NUM_LEVELS).contains(&self.num_levels)
+            && (1..=MAX_OUTPUT_SIZE).contains(&self.output_size)
+    }
+
+    fn runtime_divergence_status(&self) -> Option<DiagnosticReport> {
+        crate::framework::guard_divergence_status(self)
+    }
+
+    fn apply_runtime_recovery(&mut self, action: RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
 
     fn save_state(&self) -> Option<String> {
@@ -396,25 +415,6 @@ impl InteractiveTool for CeraTool {
     fn show_inside(&mut self, ui: &mut egui::Ui) {
         egui::CentralPanel::default().show_inside(ui, |ui| {
             ui.heading("CERA Climate Representation Alignment");
-            if self.diverged {
-                if let Some(action) = crate::framework::recovery::render_recovery_banner(
-                    ui,
-                    self.diagnostic_report.as_ref(),
-                ) {
-                    match action {
-                        RecoveryAction::AutoScaleStepSize => {
-                            self.num_levels = (self.num_levels / 2).max(1);
-                            self.diverged = false;
-                            self.diagnostic_report = None;
-                            self.clear_persisted_model();
-                        }
-                        RecoveryAction::ClampParameters => FiniteStateGuard::clamp_parameters(self),
-                        RecoveryAction::ResetParameters => self.reset_parameters(),
-                    }
-                }
-                ui.separator();
-            }
-
             self.draw_controls(ui);
             ui.separator();
             if !self.diverged {

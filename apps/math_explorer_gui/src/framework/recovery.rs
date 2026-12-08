@@ -99,6 +99,28 @@ pub trait FiniteStateGuard {
     fn reset_parameters(&mut self) {}
 }
 
+/// Builds a runtime divergence diagnostic report from a `FiniteStateGuard` when diverged.
+pub fn guard_divergence_status<T: FiniteStateGuard + ?Sized>(tool: &T) -> Option<DiagnosticReport> {
+    if let Some(diag) = tool.diagnostic_report() {
+        return Some(diag.clone());
+    }
+    tool.diverged()
+        .then(|| DiagnosticReport::new(0.0, 0, "state", "Non-finite solver state encountered."))
+}
+
+/// Applies a framework `RecoveryAction` to any `FiniteStateGuard` tool.
+pub fn apply_guard_recovery<T: FiniteStateGuard + ?Sized>(
+    tool: &mut T,
+    action: RecoveryAction,
+) -> bool {
+    match action {
+        RecoveryAction::AutoScaleStepSize => tool.auto_scale_step_size(),
+        RecoveryAction::ClampParameters => tool.clamp_parameters(),
+        RecoveryAction::ResetParameters => tool.reset_parameters(),
+    }
+    true
+}
+
 /// Publishes a structured divergence telemetry event to the global registry.
 pub fn emit_divergence_telemetry(
     source: &str,

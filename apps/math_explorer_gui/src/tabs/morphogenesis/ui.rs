@@ -3,11 +3,9 @@
 use super::sculpt::draw_morpho_sculpt_controls;
 use super::MorphogenesisTool;
 use crate::accessibility::AccessibleTheoryHover;
-use crate::async_sim::ui::{
-    render_empty_plot_guidance, render_worker_fault_banner, WorkerFaultAction,
-};
+use crate::async_sim::ui::render_empty_plot_guidance;
 use crate::async_sim::{SimCommand, SimulationRunner};
-use crate::framework::recovery::{FiniteStateGuard, RecoveryAction};
+use crate::framework::recovery::FiniteStateGuard;
 use crate::framework::{
     fork_marker_callout, render_divergence_strip, BrushMode, CounterfactualTransport,
     InteractiveTool, PlaybackAction, PlaybackTransport, PlotBrushController, PlotBrushFrame,
@@ -106,6 +104,7 @@ impl MorphogenesisTool {
                 .changed();
         }
         if changed {
+            self.sync_worker_or_recover(None);
             let _ = self.reseed_if_washed_out_entering_pattern();
         }
         let (_, _, _, combined_cfl) = self.advection_diagnostics();
@@ -147,6 +146,7 @@ impl MorphogenesisTool {
                         .changed();
                 }
                 if changed {
+                    self.sync_worker_or_recover(None);
                     let _ = self.reseed_if_washed_out_entering_pattern();
                 }
                 let (_, _, _, combined_cfl) = self.advection_diagnostics();
@@ -184,31 +184,6 @@ impl MorphogenesisTool {
         });
         super::sculpt::draw_morpho_3d_bridges(self, ui);
         let _ = self.atlas.show_toggle_button(ui);
-    }
-
-    fn draw_fault_and_recovery(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        if let Some(action) = render_worker_fault_banner(
-            ui,
-            self.worker.state(),
-            self.worker.diagnostic_report(),
-            true,
-        ) {
-            match action {
-                WorkerFaultAction::Reset => self.reset(),
-                WorkerFaultAction::ResetParameters => FiniteStateGuard::reset_parameters(self),
-                WorkerFaultAction::Recovery(RecoveryAction::AutoScaleStepSize) => {
-                    FiniteStateGuard::auto_scale_step_size(self);
-                }
-                WorkerFaultAction::Recovery(RecoveryAction::ClampParameters) => {
-                    FiniteStateGuard::clamp_parameters(self);
-                }
-                WorkerFaultAction::Recovery(RecoveryAction::ResetParameters) => {
-                    FiniteStateGuard::reset_parameters(self);
-                }
-            }
-            ctx.request_repaint();
-            ui.separator();
-        }
     }
 
     fn draw_playback_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
@@ -267,7 +242,6 @@ impl MorphogenesisTool {
             ui.heading("Morphogenesis Controls");
             ui.separator();
 
-            self.draw_fault_and_recovery(ui, &ctx);
             self.draw_kinetics_selector(ui);
             ui.separator();
             self.draw_parameter_sliders(ui);

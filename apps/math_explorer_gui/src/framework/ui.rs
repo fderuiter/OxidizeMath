@@ -184,7 +184,7 @@ impl SimulationFramework {
     ) {
         match selected {
             Some(crate::starter_gallery::GallerySelection::Starter(card)) => {
-                let _ = crate::framework::state_guard::rollback::launch_starter_card(self, &card);
+                let _ = self.launch_starter_card(&card);
                 is_open = false;
                 ctx.request_repaint();
             }
@@ -284,9 +284,7 @@ impl SimulationFramework {
                     self.recovery.diagnostic_report.as_ref(),
                     self.recovery.last_valid_snapshot.is_some(),
                 ) {
-                    crate::framework::state_guard::rollback::handle_state_guard_action(
-                        self, action,
-                    );
+                    self.handle_state_guard_action(action);
                     ui.ctx().request_repaint();
                 }
             });
@@ -349,13 +347,19 @@ impl SimulationFramework {
                     crate::framework::story_hud::evaluate_challenge_predicates(self, Some(&ctx));
             }
         } else if let Some(tool) = &mut self.active_tool {
-            // Solver execution halted: keep last valid plot data active in egui_plot
-            if let Some(ref snapshot) = self.recovery.last_valid_snapshot {
-                egui_plot::clear_last_plot_datasets();
-                egui_plot::clear_last_plot_primitives();
-                egui_plot::append_last_plot_shared_datasets(&snapshot.plot_datasets);
-            }
             tool.show_inside(ui);
+            let _ = self.inspect_runtime_state();
+            if self.is_diverged {
+                if let Some(ref snapshot) = self.recovery.last_valid_snapshot {
+                    egui_plot::clear_last_plot_datasets();
+                    egui_plot::clear_last_plot_primitives();
+                    egui_plot::append_last_plot_shared_datasets(&snapshot.plot_datasets);
+                }
+            } else {
+                let _ =
+                    crate::framework::story_hud::evaluate_challenge_predicates(self, Some(&ctx));
+                ctx.request_repaint();
+            }
         }
         crate::framework::plot_persistence::end_plot_scope(self, &ctx);
         if !interactive_input

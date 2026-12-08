@@ -86,9 +86,16 @@ impl MriKSpaceTool {
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .config = self.config.clone();
-        let _ = self
+        let params = Arc::clone(&self.params);
+        if self
             .worker
-            .send_command(SimCommand::Custom(action.to_string()));
+            .sync_or_recover(Some(SimCommand::Custom(action.to_string())), move || {
+                MriKSpaceRunner::new(params)
+            })
+            .unwrap_or(false)
+        {
+            self.fault_notified = false;
+        }
     }
 
     /// Fires a $180^\circ$ Hahn/CPMG spin-echo refocusing pulse across all voxels.
@@ -384,7 +391,19 @@ impl InteractiveTool for MriKSpaceTool {
     }
 
     fn has_finite_parameters(&self) -> bool {
-        self.config.validate().is_ok() && self.worker.state() != SimWorkerState::Faulted
+        self.config.validate().is_ok()
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::async_sim::ui::worker_divergence_status(
+            self.worker.state(),
+            self.worker.diagnostic_report(),
+        )
+    }
+
+    fn apply_runtime_recovery(&mut self, _action: crate::framework::RecoveryAction) -> bool {
+        self.reset();
+        true
     }
 
     fn clamp_parameters(&mut self) -> bool {

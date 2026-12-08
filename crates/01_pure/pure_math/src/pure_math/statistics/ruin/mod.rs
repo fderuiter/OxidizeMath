@@ -21,7 +21,7 @@
 //!
 //! ```rust
 //! # use pure_math::__doctest_facade as math_explorer;
-//! use math_explorer::pure_math::statistics::wager_types::{Odds, UnitInterval, kelly_fraction};
+//! use math_explorer::pure_math::statistics::wager_types::{BankrollFraction, Odds, UnitInterval};
 //! use math_explorer::pure_math::statistics::ruin::{
 //!     BankrollEnsembleWorkspace, ProportionalPortfolioBet, kelly_barrier_risk,
 //! };
@@ -29,7 +29,8 @@
 //!
 //! let p = UnitInterval::new(0.55).unwrap();
 //! let odds = Odds::new(2.0).unwrap();
-//! let full_kelly = kelly_fraction(&p, &odds).unwrap();
+//! // Full Kelly fraction for p = 0.55 at even decimal odds (b = 1.0): f* = p - (1 - p) / b = 0.10
+//! let full_kelly = BankrollFraction::new(0.10).unwrap();
 //!
 //! // Full Kelly has an exact 50% asymptotic bound of hitting a 50% wealth floor:
 //! let barrier = kelly_barrier_risk(&p, &odds, &full_kelly, 0.50).unwrap();
@@ -61,7 +62,7 @@ pub use ensemble::{
     wilson_interval_95, wilson_score_interval,
 };
 
-// [cite:clinical_trials_statistics]
+// [cite:actuarial_mathematics]
 
 #[cfg(test)]
 mod tests;

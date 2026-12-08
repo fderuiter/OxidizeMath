@@ -4,6 +4,28 @@ use math_explorer::pure_math::statistics::copula::{Correlation, CorrelationMatri
 pub const MIN_WORKBENCH_ASSETS: usize = 1;
 pub const MAX_WORKBENCH_ASSETS: usize = 12;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub enum CopulaFamilyOption {
+    #[default]
+    Gaussian,
+    StudentT4,
+    Clayton,
+    Gumbel,
+}
+
+impl CopulaFamilyOption {
+    pub const ALL: [Self; 4] = [Self::Gaussian, Self::StudentT4, Self::Clayton, Self::Gumbel];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Gaussian => "Gaussian (λ=0)",
+            Self::StudentT4 => "Student-t (ν=4)",
+            Self::Clayton => "Clayton (λ_L)",
+            Self::Gumbel => "Gumbel (λ_U)",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum WorkbenchView {
     KellyFrontier,
@@ -114,6 +136,8 @@ pub struct PortfolioWorkbenchState {
     pub horizon: f64,
     pub leverage_cap: f64,
     pub copula_legs: usize,
+    #[serde(default)]
+    pub copula_family: CopulaFamilyOption,
     pub crash_quantile: f64,
     pub ou_mu: f64,
     pub ou_theta: f64,
@@ -147,6 +171,7 @@ impl Default for PortfolioWorkbenchState {
             horizon: 1.0,
             leverage_cap: 1.0,
             copula_legs: 3,
+            copula_family: CopulaFamilyOption::Gaussian,
             crash_quantile: 0.05,
             ou_mu: 0.08,
             ou_theta: 2.20,

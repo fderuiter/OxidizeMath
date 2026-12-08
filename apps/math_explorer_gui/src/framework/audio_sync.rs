@@ -111,7 +111,7 @@ pub(in crate::framework) fn finish_frame_audio_bridge(
     let tool_diverged = fw
         .active_tool
         .as_ref()
-        .is_some_and(|t| !t.has_finite_parameters());
+        .is_some_and(|t| !t.has_finite_parameters() || t.runtime_divergence_status().is_some());
     if fw.is_diverged || tool_diverged {
         fw.session
             .audio_controller

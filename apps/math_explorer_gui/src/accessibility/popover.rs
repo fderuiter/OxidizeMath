@@ -252,6 +252,8 @@ pub fn emit_live_region_accesskit_nodes(ctx: &egui::Context) {
         .order(egui::Order::Background)
         .interactable(false)
         .fixed_pos(egui::Pos2::ZERO)
+        .default_size(egui::Vec2::ZERO)
+        .constrain(false)
         .show(ctx, |ui| {
             emit_single_live_slot(
                 ui,

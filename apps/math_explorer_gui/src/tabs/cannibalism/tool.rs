@@ -372,7 +372,15 @@ impl InteractiveTool for PopulationStructureTool {
     }
 
     fn has_finite_parameters(&self) -> bool {
-        self.is_finite_state()
+        self.config.validate().is_ok()
+    }
+
+    fn runtime_divergence_status(&self) -> Option<DiagnosticReport> {
+        crate::framework::guard_divergence_status(self)
+    }
+
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
 
     fn clamp_parameters(&mut self) -> bool {

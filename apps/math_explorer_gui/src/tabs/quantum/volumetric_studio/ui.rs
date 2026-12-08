@@ -54,6 +54,20 @@ impl VolumetricFieldStudioTool {
             ) {
                 self.draw_playback_bar(ui);
                 ui.separator();
+            } else {
+                let reset_btn = ui
+                    .add_sized(
+                        [ui.available_width(), 28.0],
+                        egui::Button::new("↻ Reset Field"),
+                    )
+                    .accessible_hover_text("Reset field state and re-evaluate the 3D volume");
+                if reset_btn.clicked() {
+                    self.config.running = false;
+                    self.webgpu_runner.reset();
+                    self.engine.reset_simulation(&self.config);
+                    self.refresh_zero_alloc();
+                }
+                ui.separator();
             }
             let mut dirty = self.draw_source_and_model_controls(ui);
             ui.separator();
@@ -149,6 +163,7 @@ impl VolumetricFieldStudioTool {
                     &mut self.config.custom_expr,
                     &mut self.config.custom_params,
                 );
+                ui.small("Edit formula or click Reset Field to re-evaluate");
                 if self.config.custom_expr != prev_expr
                     && self.config.custom_expr == super::ast_field::ORBITAL_4F_XYZ_EXPR
                     && self.config.iso_threshold > 0.06

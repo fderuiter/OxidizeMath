@@ -101,8 +101,6 @@ impl AllocationStrategy for BlockRandomizer {
     /// ```
     /// # use domain_medicine::__doctest_facade as math_explorer;
     /// use math_explorer::applied::clinical_trials::design::{BlockRandomizer, AllocationStrategy, Group};
-    /// use math_explorer::rand::SeedableRng;
-    /// use math_explorer::rand::rngs::StdRng;
     ///
     /// let mut rng = math_explorer::rng::OxidizeRng::default();
     /// let randomizer = BlockRandomizer::new(4).unwrap();

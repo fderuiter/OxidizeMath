@@ -281,6 +281,7 @@ impl MaturityRegistry {
             "domain_economics" => Some("economics"),
             "domain_engineering" => Some("engineering"),
             "domain_epidemiology" => Some("epidemiology"),
+            "domain_actuarial" => Some("actuarial"),
             "domain_or" => Some("or"),
             "domain_climate" => Some("climate"),
             "pure_math" => Some("pure_math"),

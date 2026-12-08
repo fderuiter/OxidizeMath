@@ -1,8 +1,8 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::state::{
-    AssetConfig, BsmPlotMetric, PortfolioWorkbenchState, WorkbenchView, MAX_WORKBENCH_ASSETS,
-    MIN_WORKBENCH_ASSETS,
+    AssetConfig, BsmPlotMetric, CopulaFamilyOption, PortfolioWorkbenchState, WorkbenchView,
+    MAX_WORKBENCH_ASSETS, MIN_WORKBENCH_ASSETS,
 };
 use super::PortfolioCopulaWorkbenchTool;
 use crate::accessibility::AccessibleHoverText;
@@ -290,11 +290,24 @@ impl PortfolioCopulaWorkbenchTool {
 
     fn show_copula_controls(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
-        ui.strong("Gaussian Copula QMC Parameters");
+        ui.strong("Copula Tail-Dependence Parameters");
         egui::Grid::new("pw_copula_grid")
             .num_columns(2)
             .spacing([14.0, 6.0])
             .show(ui, |ui| {
+                ui.label("Copula Family:");
+                ui.horizontal_wrapped(|ui| {
+                    for fam in CopulaFamilyOption::ALL {
+                        changed |= ui
+                            .selectable_value(&mut self.state.copula_family, fam, fam.label())
+                            .accessible_hover_text(
+                                "Select Gaussian or tail-dependent copula family",
+                            )
+                            .changed();
+                    }
+                });
+                ui.end_row();
+
                 ui.label("Parlay / Crash Legs:");
                 if ui
                     .add(egui::Slider::new(

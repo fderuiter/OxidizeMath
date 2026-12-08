@@ -231,14 +231,17 @@ impl VolumetricEngine {
         cfg: &VolumetricStudioConfig,
         advance_time: bool,
     ) {
-        if self.diverged {
-            return;
-        }
         if advance_time {
+            if self.diverged {
+                return;
+            }
             self.advance_source_in_place(cfg);
             if self.diverged {
                 return;
             }
+        } else {
+            self.diverged = false;
+            self.diagnostic_report = None;
         }
         self.populate_voxel_grid_in_place(cfg);
         self.extract_current_grid_zero_alloc(cfg);

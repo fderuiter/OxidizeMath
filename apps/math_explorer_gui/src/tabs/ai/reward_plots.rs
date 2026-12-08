@@ -3,9 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::rl_sculpt::{build_rl_sculpt_payload, RlMazePreset, RlSolverMode};
-use crate::async_sim::ui::{
-    render_empty_plot_guidance, render_worker_fault_banner, WorkerFaultAction,
-};
+use crate::async_sim::ui::render_empty_plot_guidance;
 use crate::async_sim::{SimCommand, SimWorkerState, SimulationController};
 use crate::audio::{render_sonification_panel, SonificationFrame};
 use crate::framework::{InteractiveTool, PlaybackAction, PlaybackTransport};
@@ -64,9 +62,13 @@ impl Default for RewardPlotsTool {
 impl RewardPlotsTool {
     pub(super) fn sync_sculpt_to_worker(&mut self) {
         let payload = build_rl_sculpt_payload(&self.mdp, self.solver_mode);
+        let mdp_clone = self.mdp.clone();
+        let solver = self.solver_mode;
         let _ = self
             .controller
-            .send_command(SimCommand::SyncSculptState(payload));
+            .sync_or_recover(Some(SimCommand::SyncSculptState(payload)), move || {
+                RewardPlotsRunner::from_mdp(mdp_clone, solver)
+            });
         self.revision = self.revision.wrapping_add(1);
     }
 
@@ -107,18 +109,6 @@ impl RewardPlotsTool {
 
     fn draw_training_section(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.heading("Training Controls");
-        if let Some(WorkerFaultAction::Reset | WorkerFaultAction::ResetParameters) =
-            render_worker_fault_banner(
-                ui,
-                self.controller.state(),
-                self.controller.diagnostic_report(),
-                false,
-            )
-        {
-            self.reset();
-            ctx.request_repaint();
-            ui.separator();
-        }
 
         let state = self.controller.state();
         ui.label(format!("Total Episodes: {}", self.episodes_trained));
@@ -300,6 +290,18 @@ impl InteractiveTool for RewardPlotsTool {
     }
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.try_load_preset_state(state)
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::async_sim::ui::worker_divergence_status(
+            self.controller.state(),
+            self.controller.diagnostic_report(),
+        )
+    }
+
+    fn apply_runtime_recovery(&mut self, _action: crate::framework::RecoveryAction) -> bool {
+        self.reset();
+        true
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {

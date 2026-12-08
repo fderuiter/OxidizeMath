@@ -7,7 +7,6 @@ use super::rl_sculpt::{
     solve_bellman_with_policy, RlMazePreset, RlSolverMode,
 };
 use crate::accessibility::AccessibleHoverText;
-use crate::async_sim::ui::{render_worker_fault_banner, WorkerFaultAction};
 use crate::async_sim::{BackgroundWorker, SimCommand, SimWorkerState};
 use crate::audio::{render_sonification_panel, SonificationFrame};
 use crate::framework::{
@@ -174,9 +173,13 @@ impl QTableInspectorTool {
     fn sync_sculpt_to_worker(&mut self) {
         self.refresh_snapshot_bellman();
         let payload = build_rl_sculpt_payload(&self.mdp, self.solver_mode);
+        let mdp_clone = self.mdp.clone();
+        let solver = self.solver_mode;
         let _ = self
             .worker
-            .send_command(SimCommand::SyncSculptState(payload));
+            .sync_or_recover(Some(SimCommand::SyncSculptState(payload)), move || {
+                SculptedQTableRunner::from_mdp(mdp_clone, solver)
+            });
         self.revision = self.revision.wrapping_add(1);
     }
 
@@ -290,18 +293,6 @@ impl QTableInspectorTool {
 
     fn draw_training_transport(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.heading("Training Controls");
-        if let Some(WorkerFaultAction::Reset | WorkerFaultAction::ResetParameters) =
-            render_worker_fault_banner(
-                ui,
-                self.worker.state(),
-                self.worker.diagnostic_report(),
-                false,
-            )
-        {
-            self.reset();
-            ctx.request_repaint();
-            ui.separator();
-        }
 
         let state = self.worker.state();
         ui.label(format!("Episodes Trained: {}", self.episodes_trained));
@@ -398,6 +389,18 @@ impl InteractiveTool for QTableInspectorTool {
     }
     fn try_load_state(&mut self, state: &str) -> Result<(), String> {
         self.try_load_preset_state(state)
+    }
+
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::async_sim::ui::worker_divergence_status(
+            self.worker.state(),
+            self.worker.diagnostic_report(),
+        )
+    }
+
+    fn apply_runtime_recovery(&mut self, _action: crate::framework::RecoveryAction) -> bool {
+        self.reset();
+        true
     }
 
     fn show_inside(&mut self, ui: &mut egui::Ui) {

@@ -178,8 +178,9 @@ impl PortfolioCopulaWorkbenchTool {
     fn show_copula_crash_view(&self, ui: &mut egui::Ui) {
         let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
         ui.heading(format!(
-            "{}-Leg Gaussian Copula Joint Probability & Simultaneous Tail Crash",
-            self.state.copula_legs
+            "{}-Leg {} Copula Joint Probability & Simultaneous Tail Crash",
+            self.state.copula_legs,
+            self.state.copula_family.label()
         ));
         if let Some(ref err) = self.copula_cache.error {
             ui.colored_label(palette.error, err);

@@ -7,11 +7,8 @@ use crate::accessibility::{
     register_canvas_accessibility, AccessibleTheoryHover,
 };
 use crate::app::ThemeMode;
-use crate::async_sim::ui::{
-    render_empty_plot_guidance, render_worker_fault_banner, WorkerFaultAction,
-};
+use crate::async_sim::ui::render_empty_plot_guidance;
 use crate::async_sim::SimCommand;
-use crate::framework::recovery::{FiniteStateGuard, RecoveryAction};
 use crate::framework::{PlaybackAction, PlaybackTransport};
 use eframe::egui::{self, vec2, ColorImage};
 use math_explorer::physics::optics::refraction::OpticsPreset;
@@ -85,36 +82,12 @@ impl OpticsWaveTool {
         self.dirty = false;
     }
 
-    fn draw_fault_and_recovery(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        if let Some(action) = render_worker_fault_banner(
-            ui,
-            self.worker.state(),
-            self.worker.diagnostic_report(),
-            true,
-        ) {
-            match action {
-                WorkerFaultAction::Reset => self.reset(),
-                WorkerFaultAction::ResetParameters => FiniteStateGuard::reset_parameters(self),
-                WorkerFaultAction::Recovery(RecoveryAction::AutoScaleStepSize) => {
-                    FiniteStateGuard::auto_scale_step_size(self);
-                }
-                WorkerFaultAction::Recovery(RecoveryAction::ClampParameters) => {
-                    FiniteStateGuard::clamp_parameters(self);
-                }
-                WorkerFaultAction::Recovery(RecoveryAction::ResetParameters) => {
-                    FiniteStateGuard::reset_parameters(self);
-                }
-            }
-            ctx.request_repaint();
-            ui.separator();
-        }
-    }
-
     fn draw_medium_controls(&mut self, ui: &mut egui::Ui) {
         let mut grid_sz = self.grid_size;
-        let preset_changed = {
+        let (preset_changed, param_changed) = {
             let mut p = self.params.write().unwrap_or_else(|e| e.into_inner());
             let prev_preset = p.preset;
+            let mut changed = false;
             egui::ComboBox::from_label("Optical Preset")
                 .selected_text(p.preset.label())
                 .show_ui(ui, |ui| {
@@ -122,25 +95,38 @@ impl OpticsWaveTool {
                         ui.selectable_value(&mut p.preset, candidate, candidate.label());
                     }
                 });
-            ui.add(egui::Slider::new(&mut p.frequency, 4.0..=24.0).text("Frequency f"));
+            changed |= ui
+                .add(egui::Slider::new(&mut p.frequency, 4.0..=24.0).text("Frequency f"))
+                .changed();
             if p.preset == OpticsPreset::DoubleSlit {
-                ui.add(
-                    egui::Slider::new(&mut p.slit_separation, 0.08..=0.40)
-                        .text("Slit Separation d"),
-                );
-                ui.add(egui::Slider::new(&mut p.aperture_width, 0.015..=0.14).text("Slit Width a"));
+                changed |= ui
+                    .add(
+                        egui::Slider::new(&mut p.slit_separation, 0.08..=0.40)
+                            .text("Slit Separation d"),
+                    )
+                    .changed();
+                changed |= ui
+                    .add(
+                        egui::Slider::new(&mut p.aperture_width, 0.015..=0.14).text("Slit Width a"),
+                    )
+                    .changed();
             } else if p.preset != OpticsPreset::VeselagoLens {
-                ui.add(egui::Slider::new(&mut p.lens_radius, 0.10..=0.34).text("Lens Radius R"));
+                changed |= ui
+                    .add(egui::Slider::new(&mut p.lens_radius, 0.10..=0.34).text("Lens Radius R"))
+                    .changed();
             }
-            ui.add(egui::Slider::new(&mut p.cfl_scale, 0.10..=1.00).text("CFL Step Scale"));
-            p.preset != prev_preset
+            changed |= ui
+                .add(egui::Slider::new(&mut p.cfl_scale, 0.10..=1.00).text("CFL Step Scale"))
+                .changed();
+            (p.preset != prev_preset, changed)
         };
         if ui
             .add(egui::Slider::new(&mut grid_sz, 64..=256).text("FDTD Grid N"))
             .changed()
         {
             self.rebuild_for_grid_size(grid_sz);
-        } else if preset_changed {
+        } else if preset_changed || param_changed {
+            self.sync_worker_or_recover(None);
             self.dirty = true;
         }
     }
@@ -203,7 +189,6 @@ impl OpticsWaveTool {
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.heading("Optics & Waves Controls");
                 ui.separator();
-                self.draw_fault_and_recovery(ui, &ctx);
                 self.draw_medium_controls(ui);
                 ui.separator();
                 self.draw_overlay_and_detector_controls(ui);

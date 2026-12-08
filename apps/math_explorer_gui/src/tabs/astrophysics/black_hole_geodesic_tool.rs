@@ -294,7 +294,25 @@ impl InteractiveTool for BlackHoleGeodesicWorkbench {
         ExportCapabilities::plot()
     }
     fn has_finite_parameters(&self) -> bool {
-        FiniteStateGuard::is_finite_state(self)
+        let c = &self.cfg;
+        [
+            c.probe_b_over_rs,
+            c.launch_x_over_rs,
+            c.fan_half_span_over_rs,
+            c.r0_over_rs,
+            c.l_over_l_isco,
+            c.inward_nudge,
+            c.d_lambda,
+        ]
+        .into_iter()
+        .all(f64::is_finite)
+            && c.d_lambda > 0.0
+    }
+    fn runtime_divergence_status(&self) -> Option<crate::framework::DiagnosticReport> {
+        crate::framework::guard_divergence_status(self)
+    }
+    fn apply_runtime_recovery(&mut self, action: crate::framework::RecoveryAction) -> bool {
+        crate::framework::apply_guard_recovery(self, action)
     }
     fn clamp_parameters(&mut self) -> bool {
         FiniteStateGuard::clamp_parameters(self);

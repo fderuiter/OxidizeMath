@@ -41,7 +41,7 @@ graph TD
 
 ## Crate Dependency Topology
 
-The following Mermaid diagram shows the primary dependency graph across all 43 workspace crates:
+The following Mermaid diagram shows the primary dependency graph across all workspace crates:
 
 ```mermaid
 graph TD
@@ -62,6 +62,7 @@ graph TD
     end
 
     subgraph Tier_03_Domains["03_domains (Isolated Scientific Domains)"]
+        Act[domain_actuarial]
         AI[domain_ai]
         Ana[domain_analytics]
         Phys[domain_physics]
@@ -116,6 +117,7 @@ graph TD
     Plot --> Opt & Commons
     Explorer --> Facade
     WasmSdk --> Commons & Linalg & DiffEq & Pde & Spec & Sym & Scalars & Rng & MathDiag & Engine
+    Facade --> Act
     Facade --> AI
     Facade --> Ana
     Facade --> App
@@ -132,6 +134,7 @@ graph TD
     Facade --> Pure
     Facade --> Commons & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Scalars & Diag & Meta & Engine & CoreCrate
 
+    Act --> MathDiag & Engine
     AI --> DiffEq & Linalg & Opt & Sym & Pure & Commons & CoreCrate & Mem & MathDiag & Engine
     Ana --> Linalg & Opt & Pure & Commons & CoreCrate & Mem & Rng & Scalars & MathDiag & Engine
     Phys --> DiffEq & Pde & Opt & Linalg & Spec & Sym & Pure & Commons & CoreCrate & Meta & Mem & MathDiag & Engine
@@ -175,7 +178,7 @@ graph TD
 
 ## Workspace Crate Catalog
 
-The workspace contains all 43 member crates declared in `Cargo.toml`:
+The workspace contains all member crates declared in `Cargo.toml`:
 
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
@@ -199,6 +202,7 @@ The workspace contains all 43 member crates declared in `Cargo.toml`:
 | `crates/02_engines/engine_pde` | `#![no_std]` 1D/2D/3D stencils, SPDE steppers, and radix-2 Fourier solvers | [engine_pde](../../crates/02_engines/engine_pde/README.md) |
 | `crates/02_engines/engine_spectral` | `#![no_std]` Bluestein arbitrary-length 1D/2D FFT/RFFT, CZT, STFT, cross-correlation, and Haar/`db4` wavelets | [engine_spectral](../../crates/02_engines/engine_spectral/README.md) |
 | `crates/02_engines/engine_symbolic` | `#![no_std]` hash-consed `ByteArena` DAG, univariate polynomial algebra, and flat Wengert `ReverseTape` AD | [engine_symbolic](../../crates/02_engines/engine_symbolic/README.md) |
+| `crates/03_domains/domain_actuarial` | `#![no_std]` life contingencies, Thiele ODE, Panjer/ruin, Mack Chain-Ladder, credibility, and EVT copulas | [domain_actuarial](../../crates/03_domains/domain_actuarial/README.md) |
 | `crates/03_domains/domain_ai` | Neural networks, transformers, and RL models | [domain_ai](../../crates/03_domains/domain_ai/README.md) |
 | `crates/03_domains/domain_analytics` | Rankings, psychometrics, demography, stylometry, music theory, and sports/market analytics | [domain_analytics](../../crates/03_domains/domain_analytics/README.md) |
 | `crates/03_domains/domain_applied` | Control plants and applied algorithms | [domain_applied](../../crates/03_domains/domain_applied/README.md) |
