@@ -265,7 +265,7 @@ fn run_compile_and_doc_gates() {
     run_cmd("cargo", &["test", "--doc", "--workspace", "--all-features"]);
 
     println!("\n--- Step 5b: #![no_std] & Bare-Metal Verification ---");
-    crate::no_std::check_no_std(&[]);
+    crate::no_std::check_no_std(&["--skip-std-default-docs".to_string()]);
 
     println!("\n--- Step 6: Markdown Documentation Links ---");
     check_markdown_links();

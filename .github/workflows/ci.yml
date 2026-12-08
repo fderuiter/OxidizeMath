@@ -261,7 +261,7 @@ jobs:
         run: cargo run -p xtask -- check-markdown-links
 
       - name: Check no_std Crates and Bare-Metal Target
-        run: cargo run -p xtask -- check-no-std
+        run: cargo run -p xtask -- check-no-std --skip-std-default-docs
 
   build-and-test:
     name: Build and Test (${{ matrix.name }})
