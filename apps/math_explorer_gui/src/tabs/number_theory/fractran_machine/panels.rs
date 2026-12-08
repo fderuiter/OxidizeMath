@@ -93,10 +93,12 @@ impl FractranMachineTool {
                 }
             }
             ui.separator();
-            ui.label("N0:");
-            if ui
-                .add(egui::TextEdit::singleline(&mut self.initial_value_input).desired_width(72.0))
-                .changed()
+            if crate::accessibility::labeled_controls::labeled_text_edit(
+                ui,
+                "N0:",
+                egui::TextEdit::singleline(&mut self.initial_value_input).desired_width(72.0),
+            )
+            .changed()
             {
                 self.preset = PresetChoice::Custom;
             }
@@ -109,10 +111,11 @@ impl FractranMachineTool {
             }
         });
         ui.horizontal(|ui| {
-            ui.label("Fractions:");
+            let lbl = ui.label("Fractions:");
             let width = ui.available_width().max(180.0);
             if ui
                 .add(egui::TextEdit::singleline(&mut self.fractions_input).desired_width(width))
+                .labelled_by(lbl.id)
                 .changed()
             {
                 self.preset = PresetChoice::Custom;

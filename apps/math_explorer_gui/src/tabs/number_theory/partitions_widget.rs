@@ -184,13 +184,21 @@ impl InteractiveTool for PartitionsWidget {
                     if !self.coeffs.is_empty() {
                         ui.separator();
                         ui.label("Calculated Coefficients:");
-                        egui::ScrollArea::vertical()
-                            .max_height(300.0)
-                            .show(ui, |ui| {
-                                for (n, coeff) in self.coeffs.iter().enumerate() {
-                                    ui.label(format!("n = {}: {}", n, coeff));
-                                }
-                            });
+                        let scroll_out =
+                            egui::ScrollArea::vertical()
+                                .max_height(300.0)
+                                .show(ui, |ui| {
+                                    for (n, coeff) in self.coeffs.iter().enumerate() {
+                                        ui.label(format!("n = {}: {}", n, coeff));
+                                    }
+                                });
+                        crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                            ui.ctx(),
+                            scroll_out.id,
+                            "Calculated coefficients",
+                            true,
+                            false,
+                        );
                     }
                 });
 

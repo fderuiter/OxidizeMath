@@ -16,7 +16,7 @@ use egui_plot::{Legend, Line, Plot};
 impl BankrollGrowthTool {
     pub(super) fn render_workspace(&mut self, ui: &mut egui::Ui) {
         egui::CentralPanel::default().show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.heading("Parameters");
                 let mut changed = self.render_parameter_sliders(ui);
                 changed |= self.render_model_and_drawdown_sliders(ui);
@@ -43,6 +43,13 @@ impl BankrollGrowthTool {
                     }
                 }
             });
+            crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                ui.ctx(),
+                scroll_out.id,
+                "Bankroll growth workspace",
+                true,
+                false,
+            );
         });
     }
 

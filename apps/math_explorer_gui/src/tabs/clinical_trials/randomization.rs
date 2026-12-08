@@ -226,39 +226,34 @@ impl RandomizationTool {
     }
 
     fn render_parameter_inputs(&mut self, ui: &mut egui::Ui) -> bool {
+        use crate::accessibility::{labeled_drag_value as ldv, labeled_text_edit as lte};
         let mut changed = false;
         ui.horizontal(|ui| {
-            ui.label("RNG Seed:");
-            changed |= ui
-                .add(egui::DragValue::new(&mut self.seed).speed(1.0))
-                .changed();
+            changed |= ldv(
+                ui,
+                "RNG Seed:",
+                egui::DragValue::new(&mut self.seed).speed(1.0),
+            )
+            .changed();
             ui.label(format!("(#{})", self.seed_counter));
         });
         if self.randomization_type != RandomizationType::Stratified {
             ui.horizontal(|ui| {
-                ui.label("Subjects (N):");
-                changed |= ui
-                    .add(egui::DragValue::new(&mut self.n_subjects).range(1..=1000))
-                    .changed();
+                let dv = egui::DragValue::new(&mut self.n_subjects).range(1..=1000);
+                changed |= ldv(ui, "Subjects (N):", dv).changed();
             });
         }
         if self.randomization_type != RandomizationType::Simple {
             ui.horizontal(|ui| {
-                ui.label("Block Size (even):");
-                changed |= ui
-                    .add(egui::DragValue::new(&mut self.block_size).range(2..=100))
-                    .changed();
+                let dv = egui::DragValue::new(&mut self.block_size).range(2..=100);
+                changed |= ldv(ui, "Block Size (even):", dv).changed();
             });
         }
         if self.randomization_type == RandomizationType::Stratified {
-            ui.label("Strata ('Name:Count, ...'):");
-            changed |= ui
-                .add(
-                    egui::TextEdit::multiline(&mut self.strata_spec)
-                        .desired_width(f32::INFINITY)
-                        .desired_rows(3),
-                )
-                .changed();
+            let te = egui::TextEdit::multiline(&mut self.strata_spec)
+                .desired_width(f32::INFINITY)
+                .desired_rows(3);
+            changed |= lte(ui, "Strata ('Name:Count, ...'):", te).changed();
         }
         changed
     }

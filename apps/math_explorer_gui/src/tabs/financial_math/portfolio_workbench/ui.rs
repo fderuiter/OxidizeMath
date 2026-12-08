@@ -7,12 +7,19 @@ use egui_plot::{Legend, Line, LineStyle, MarkerShape, Plot, Points};
 
 impl PortfolioCopulaWorkbenchTool {
     pub(super) fn show_main_workbench(&self, ui: &mut egui::Ui) {
-        egui::ScrollArea::vertical().show(ui, |ui| match self.state.view {
+        let scroll = egui::ScrollArea::vertical().show(ui, |ui| match self.state.view {
             WorkbenchView::KellyFrontier => self.show_kelly_frontier_view(ui),
             WorkbenchView::CopulaTailCrash => self.show_copula_crash_view(ui),
             WorkbenchView::OuMeanReversion => self.show_ou_cone_view(ui),
             WorkbenchView::BlackScholesGreeks => self.show_bsm_greeks_view(ui),
         });
+        crate::accessibility::register_scroll_area_a11y(
+            ui.ctx(),
+            scroll.id,
+            "Portfolio workbench main view",
+            true,
+            false,
+        );
     }
 
     fn show_kelly_frontier_view(&self, ui: &mut egui::Ui) {

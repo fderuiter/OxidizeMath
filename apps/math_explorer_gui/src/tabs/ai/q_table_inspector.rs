@@ -302,8 +302,8 @@ impl QTableInspectorTool {
         }
 
         ui.horizontal(|ui| {
-            ui.label("Solver:");
-            egui::ComboBox::from_id_salt("q_table_solver")
+            let solver_label = ui.label("Solver:");
+            let solver_combo = egui::ComboBox::from_id_salt("q_table_solver")
                 .selected_text(self.solver_mode.label())
                 .show_ui(ui, |ui| {
                     for mode in [RlSolverMode::TabularQ, RlSolverMode::PolicyGradient] {
@@ -315,6 +315,7 @@ impl QTableInspectorTool {
                         }
                     }
                 });
+            solver_combo.response.labelled_by(solver_label.id);
         });
 
         let canvas_focused = self

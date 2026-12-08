@@ -18,7 +18,7 @@ impl BetSizeCalculatorTool {
     pub(super) fn render_calculator(&mut self, ui: &mut egui::Ui) {
         self.poll_save_channel(ui.ctx());
         egui::CentralPanel::default().show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.heading("Kelly Criterion Multi-State, Portfolio, Solvency & CLV Calculator");
                 ui.label(
                     "Exact convex solvers, synchronized four-format odds conversions, growth curves g(f), solvency bounds, and CLV.",
@@ -46,6 +46,13 @@ impl BetSizeCalculatorTool {
                 ui.separator();
                 self.show_growth_curve_plot(ui);
             });
+            crate::accessibility::register_scroll_area_a11y(
+                ui.ctx(),
+                scroll.id,
+                "Bet size calculator",
+                true,
+                false,
+            );
         });
     }
 
@@ -127,7 +134,7 @@ impl BetSizeCalculatorTool {
             .num_columns(2)
             .spacing([32.0, 8.0])
             .show(ui, |ui| {
-                ui.label("Win Probability (%):");
+                let prob_lbl = ui.label("Win Probability (%):");
                 changed |= ui
                     .add(
                         bounded_drag_value(
@@ -137,6 +144,7 @@ impl BetSizeCalculatorTool {
                         )
                         .suffix("%"),
                     )
+                    .labelled_by(prob_lbl.id)
                     .accessible_hover_text(
                         "Estimated probability of winning the wager (0% to 100%)",
                     )
@@ -176,12 +184,13 @@ impl BetSizeCalculatorTool {
     }
 
     fn render_bankroll_row_in_grid(&mut self, ui: &mut egui::Ui) -> bool {
-        ui.label("Total Bankroll ($):");
+        let bank_lbl = ui.label("Total Bankroll ($):");
         let mut changed = ui
             .add(
                 bounded_drag_value(&mut self.bankroll, BANKROLL_MIN..=BANKROLL_MAX, 10.0)
                     .prefix("$"),
             )
+            .labelled_by(bank_lbl.id)
             .accessible_hover_text("Available bankroll capital in dollars")
             .changed();
         ui.end_row();
@@ -189,7 +198,11 @@ impl BetSizeCalculatorTool {
         if self.mode == BetSizingMode::Binary {
             ui.label("Drawdown Wealth Floor (% W₀):");
             changed |= ui
-                .add(egui::Slider::new(&mut self.drawdown_floor_pct, 5.0..=95.0).suffix("%"))
+                .add(
+                    egui::Slider::new(&mut self.drawdown_floor_pct, 5.0..=95.0)
+                        .suffix("%")
+                        .text("Floor % W₀"),
+                )
                 .accessible_hover_text(
                     "Wealth floor percentage used for proportional-Kelly barrier solvency bounds",
                 )
@@ -229,23 +242,27 @@ impl BetSizeCalculatorTool {
 
     fn render_fractional_editor(&mut self, ui: &mut egui::Ui) -> bool {
         ui.horizontal(|ui| {
-            let mut c = ui
-                .add(bounded_drag_value(
+            let mut c = crate::accessibility::attach_accessible_label(
+                ui.add(bounded_drag_value(
                     &mut self.fractional_numerator,
                     FRACTIONAL_MIN..=FRACTIONAL_MAX,
                     1.0,
-                ))
-                .accessible_hover_text("Fractional profit numerator")
-                .changed();
+                )),
+                "Fractional Odds Numerator",
+            )
+            .accessible_hover_text("Fractional profit numerator")
+            .changed();
             ui.label("/");
-            c |= ui
-                .add(bounded_drag_value(
+            c |= crate::accessibility::attach_accessible_label(
+                ui.add(bounded_drag_value(
                     &mut self.fractional_denominator,
                     FRACTIONAL_MIN..=FRACTIONAL_MAX,
                     1.0,
-                ))
-                .accessible_hover_text("Fractional stake denominator")
-                .changed();
+                )),
+                "Fractional Odds Denominator",
+            )
+            .accessible_hover_text("Fractional stake denominator")
+            .changed();
             c
         })
         .inner
@@ -253,41 +270,47 @@ impl BetSizeCalculatorTool {
 
     fn show_odds_value_editor(&mut self, ui: &mut egui::Ui) -> bool {
         let changed = match self.odds_format {
-            OddsFormat::Decimal => ui
-                .add(bounded_drag_value(
+            OddsFormat::Decimal => crate::accessibility::attach_accessible_label(
+                ui.add(bounded_drag_value(
                     &mut self.decimal_odds,
                     DECIMAL_ODDS_MIN..=DECIMAL_ODDS_MAX,
                     0.01,
-                ))
-                .accessible_hover_text("Decimal payout including returned stake (2.0 = even money)")
-                .changed(),
+                )),
+                "Placed Decimal Odds",
+            )
+            .accessible_hover_text("Decimal payout including returned stake (2.0 = even money)")
+            .changed(),
             OddsFormat::American => {
                 let prev = self.american_odds;
-                let edited = ui
-                    .add(bounded_drag_value(
+                let edited = crate::accessibility::attach_accessible_label(
+                    ui.add(bounded_drag_value(
                         &mut self.american_odds,
                         AMERICAN_ODDS_MIN..=AMERICAN_ODDS_MAX,
                         1.0,
-                    ))
-                    .accessible_hover_text("American moneyline odds (>= +100 or <= -100)")
-                    .changed();
+                    )),
+                    "Placed American Odds",
+                )
+                .accessible_hover_text("American moneyline odds (>= +100 or <= -100)")
+                .changed();
                 if edited {
                     self.american_odds = skip_american_dead_zone(prev, self.american_odds);
                 }
                 edited
             }
             OddsFormat::Fractional => self.render_fractional_editor(ui),
-            OddsFormat::ImpliedProbability => ui
-                .add(
+            OddsFormat::ImpliedProbability => crate::accessibility::attach_accessible_label(
+                ui.add(
                     bounded_drag_value(
                         &mut self.implied_probability_input,
                         IMPLIED_PROB_MIN..=IMPLIED_PROB_MAX,
                         0.1,
                     )
                     .suffix("%"),
-                )
-                .accessible_hover_text("Bookmaker implied win probability (0.1% to 99.0%)")
-                .changed(),
+                ),
+                "Placed Implied Probability (%)",
+            )
+            .accessible_hover_text("Bookmaker implied win probability (0.1% to 99.0%)")
+            .changed(),
         };
         if changed {
             if let Ok(odds) = self.resolve_active_odds() {
@@ -300,7 +323,7 @@ impl BetSizeCalculatorTool {
     fn render_push_inputs(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
         ui.horizontal_wrapped(|ui| {
-            ui.label("Win (%):");
+            let win_lbl = ui.label("Win (%):");
             changed |= ui
                 .add(
                     bounded_drag_value(
@@ -310,12 +333,14 @@ impl BetSizeCalculatorTool {
                     )
                     .suffix("%"),
                 )
+                .labelled_by(win_lbl.id)
                 .changed();
-            ui.label("Push (%):");
+            let push_lbl = ui.label("Push (%):");
             changed |= ui
                 .add(
                     bounded_drag_value(&mut self.push_probability_pct, 0.0..=99.9, 0.1).suffix("%"),
                 )
+                .labelled_by(push_lbl.id)
                 .changed();
             let loss_pct = 100.0 - self.probability_input - self.push_probability_pct;
             ui.label(format!("Implied Loss: {loss_pct:.2}%"));
@@ -333,11 +358,12 @@ impl BetSizeCalculatorTool {
                 ("Half Loss:", &mut self.ql_half_loss_pct),
                 ("Full Loss:", &mut self.ql_full_loss_pct),
             ] {
-                ui.label(lbl);
+                let lbl_resp = ui.label(lbl);
                 changed |= ui
                     .add(
                         bounded_drag_value(val, PROBABILITY_MIN..=PROBABILITY_MAX, 0.1).suffix("%"),
                     )
+                    .labelled_by(lbl_resp.id)
                     .changed();
             }
         });
@@ -347,12 +373,11 @@ impl BetSizeCalculatorTool {
     fn render_market_inputs(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
         ui.horizontal(|ui| {
-            ui.label("Outcomes (N):");
             changed |= ui
-                .add(egui::Slider::new(
-                    &mut self.market_outcome_count,
-                    2..=UI_MAX_MARKET_ROWS,
-                ))
+                .add(
+                    egui::Slider::new(&mut self.market_outcome_count, 2..=UI_MAX_MARKET_ROWS)
+                        .text("Outcomes (N)"),
+                )
                 .changed();
         });
         egui::Grid::new("market_outcome_inputs")
@@ -365,23 +390,27 @@ impl BetSizeCalculatorTool {
                 ui.end_row();
                 for idx in 0..self.market_outcome_count {
                     ui.label(format!("Outcome #{}", idx + 1));
-                    changed |= ui
-                        .add(
+                    changed |= crate::accessibility::attach_accessible_label(
+                        ui.add(
                             bounded_drag_value(
                                 &mut self.market_rows[idx].probability_pct,
                                 PROBABILITY_MIN..=PROBABILITY_MAX,
                                 0.1,
                             )
                             .suffix("%"),
-                        )
-                        .changed();
-                    changed |= ui
-                        .add(bounded_drag_value(
+                        ),
+                        format!("Outcome #{} True Probability (%)", idx + 1),
+                    )
+                    .changed();
+                    changed |= crate::accessibility::attach_accessible_label(
+                        ui.add(bounded_drag_value(
                             &mut self.market_rows[idx].decimal_odds,
                             DECIMAL_ODDS_MIN..=DECIMAL_ODDS_MAX,
                             0.05,
-                        ))
-                        .changed();
+                        )),
+                        format!("Outcome #{} Decimal Odds", idx + 1),
+                    )
+                    .changed();
                     ui.end_row();
                 }
             });
@@ -396,29 +425,32 @@ impl BetSizeCalculatorTool {
             "128-Node Laplace Quadrature"
         };
         ui.horizontal_wrapped(|ui| {
-            ui.label("Simultaneous Games (K):");
             changed |= ui
-                .add(egui::Slider::new(&mut self.slate_count, 1..=64))
+                .add(
+                    egui::Slider::new(&mut self.slate_count, 1..=64).text("Simultaneous Games (K)"),
+                )
                 .changed();
             ui.label(format!("({solver_badge})"));
         });
         ui.horizontal_wrapped(|ui| {
-            ui.label("Per-Game Win (%):");
+            let win_lbl = ui.label("Per-Game Win (%):");
             changed |= ui
                 .add(bounded_drag_value(&mut self.slate_win_pct, 0.1..=99.9, 0.1).suffix("%"))
+                .labelled_by(win_lbl.id)
                 .changed();
-            ui.label("Push (%):");
+            let push_lbl = ui.label("Push (%):");
             changed |= ui
                 .add(bounded_drag_value(&mut self.slate_push_pct, 0.0..=95.0, 0.1).suffix("%"))
+                .labelled_by(push_lbl.id)
                 .changed();
-            ui.label("Net Odds (b):");
-            changed |= ui
-                .add(bounded_drag_value(
-                    &mut self.slate_net_odds,
-                    0.05..=20.0,
-                    0.05,
-                ))
-                .changed();
+            changed |= crate::accessibility::labeled_bounded_drag_value(
+                ui,
+                "Net Odds (b):",
+                &mut self.slate_net_odds,
+                0.05..=20.0,
+                0.05,
+            )
+            .changed();
         });
         changed
     }

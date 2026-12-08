@@ -9,7 +9,7 @@ use math_explorer::math_kernel::types::flatten_2d_index;
 use math_explorer::pure_math::analysis::pde::wave_2d::apply_biconvex_lens;
 
 use super::{ChladniWaveTankState, ChladniWaveTankTool, GRID_SIZE, REFRACTIVE_MAX, REFRACTIVE_MIN};
-use crate::framework::{bounded_drag_value, MathExpressionInputBar};
+use crate::framework::MathExpressionInputBar;
 
 pub(crate) const MAX_REFRACTIVE_EXPR_BYTES: usize = 256;
 pub(crate) const MAX_REFRACTIVE_PARAMS: usize = 6;
@@ -247,13 +247,14 @@ impl ChladniWaveTankTool {
     pub(super) fn draw_refractive_controls(&mut self, ui: &mut egui::Ui) -> bool {
         let mut mask_changed = false;
         let prev_mode = self.state.refractive_mode;
-        egui::ComboBox::from_id_salt("chladni_refractive_mode")
+        let combo = egui::ComboBox::from_id_salt("chladni_refractive_mode")
             .selected_text(self.state.refractive_mode.label())
             .show_ui(ui, |ui| {
                 for mode in [RefractiveMode::Biconvex, RefractiveMode::Formula] {
                     ui.selectable_value(&mut self.state.refractive_mode, mode, mode.label());
                 }
             });
+        crate::accessibility::attach_accessible_label(combo.response, "Refractive Lens Mode");
         if self.state.refractive_mode != prev_mode {
             if self.state.refractive_mode == RefractiveMode::Formula {
                 self.refractive.sync_from_state(&self.state);
@@ -264,14 +265,14 @@ impl ChladniWaveTankTool {
         match self.state.refractive_mode {
             RefractiveMode::Biconvex => {
                 ui.horizontal(|ui| {
-                    ui.label("Refractive n:");
-                    mask_changed |= ui
-                        .add(bounded_drag_value(
-                            &mut self.state.refractive_index,
-                            REFRACTIVE_MIN..=REFRACTIVE_MAX,
-                            0.05,
-                        ))
-                        .changed();
+                    mask_changed |= crate::accessibility::labeled_bounded_drag_value(
+                        ui,
+                        "Refractive n:",
+                        &mut self.state.refractive_index,
+                        REFRACTIVE_MIN..=REFRACTIVE_MAX,
+                        0.05,
+                    )
+                    .changed();
                 });
             }
             RefractiveMode::Formula => {

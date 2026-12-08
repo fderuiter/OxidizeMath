@@ -29,17 +29,21 @@ pub(super) fn render_presets(
     }
     let mut selected_preset = None;
     ui.horizontal(|ui| {
-        ui.label("Presets:");
-        egui::ComboBox::from_id_salt(ui.id().with("math_presets"))
-            .selected_text("Select Preset...")
-            .show_ui(ui, |ui| {
+        let combo = egui::ComboBox::from_id_salt(ui.id().with("math_presets"))
+            .selected_text("Select Preset...");
+        let _ = crate::accessibility::labeled_controls::labeled_combo_box(
+            ui,
+            "Presets:",
+            combo,
+            |ui| {
                 for (name, expr_str) in presets {
                     if ui.button(*name).clicked() {
                         selected_preset = Some(*expr_str);
                         ui.close();
                     }
                 }
-            });
+            },
+        );
     });
     ui.add_space(4.0);
     selected_preset

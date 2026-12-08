@@ -102,7 +102,7 @@ fn render_courant_and_metrics(tool: &PopulationStructureTool, ui: &mut egui::Ui)
 }
 
 fn render_view_selector(tool: &mut PopulationStructureTool, ui: &mut egui::Ui) {
-    ui.label("Viewport Mode");
+    let mode_label = ui.label("Viewport Mode");
     let modes = [
         PopulationViewMode::Dashboard,
         PopulationViewMode::LexisHeatmap,
@@ -110,13 +110,14 @@ fn render_view_selector(tool: &mut PopulationStructureTool, ui: &mut egui::Ui) {
         PopulationViewMode::PhasePortrait,
         PopulationViewMode::OdeComparison,
     ];
-    egui::ComboBox::from_id_salt("cannibalism_view_mode")
+    let combo = egui::ComboBox::from_id_salt("cannibalism_view_mode")
         .selected_text(tool.config.view_mode.label())
         .show_ui(ui, |ui| {
             for mode in modes {
                 ui.selectable_value(&mut tool.config.view_mode, mode, mode.label());
             }
         });
+    combo.response.labelled_by(mode_label.id);
 }
 
 fn render_grid_sliders(tool: &mut PopulationStructureTool, ui: &mut egui::Ui) -> bool {

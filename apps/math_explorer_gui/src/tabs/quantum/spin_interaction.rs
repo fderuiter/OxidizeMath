@@ -232,24 +232,24 @@ impl SpinVisualizer {
         let mut theta_deg = theta.to_degrees();
         let mut phi_deg = phi.to_degrees();
         ui.horizontal(|ui| {
-            ui.label("θ₀");
-            let tc = ui
-                .add(
-                    egui::DragValue::new(&mut theta_deg)
-                        .range(0.0..=180.0)
-                        .speed(1.0)
-                        .suffix("°"),
-                )
-                .changed();
-            ui.label("φ₀");
-            let pc = ui
-                .add(
-                    egui::DragValue::new(&mut phi_deg)
-                        .range(-180.0..=180.0)
-                        .speed(1.0)
-                        .suffix("°"),
-                )
-                .changed();
+            let tc = crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "θ₀",
+                egui::DragValue::new(&mut theta_deg)
+                    .range(0.0..=180.0)
+                    .speed(1.0)
+                    .suffix("°"),
+            )
+            .changed();
+            let pc = crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "φ₀",
+                egui::DragValue::new(&mut phi_deg)
+                    .range(-180.0..=180.0)
+                    .speed(1.0)
+                    .suffix("°"),
+            )
+            .changed();
             if tc || pc {
                 self.set_initial_bloch_angles(theta_deg.to_radians(), phi_deg.to_radians());
             }

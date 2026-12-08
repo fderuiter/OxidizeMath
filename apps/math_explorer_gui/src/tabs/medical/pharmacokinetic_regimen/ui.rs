@@ -24,9 +24,16 @@ impl PharmacokineticRegimenTool {
         crate::framework::PaneSidePanel::left(panel_id)
             .default_width(340.0_f32)
             .show_inside(parent_ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
+                let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                     changed |= self.render_side_controls(ui);
                 });
+                crate::accessibility::register_scroll_area_a11y(
+                    ui.ctx(),
+                    scroll.id,
+                    "Pharmacokinetic regimen controls",
+                    true,
+                    false,
+                );
             });
 
         if changed {
@@ -320,22 +327,26 @@ impl PharmacokineticRegimenTool {
         let mut remove = false;
         ui.horizontal(|ui| {
             ui.monospace(format!("#{:02}", idx + 1));
-            *changed |= ui
-                .add(
+            *changed |= crate::accessibility::attach_accessible_label(
+                ui.add(
                     egui::DragValue::new(&mut ev.t)
                         .speed(0.5)
                         .range(0.0..=768.0)
                         .suffix(" h"),
-                )
-                .changed();
-            *changed |= ui
-                .add(
+                ),
+                format!("Dose {} time (hours)", idx + 1),
+            )
+            .changed();
+            *changed |= crate::accessibility::attach_accessible_label(
+                ui.add(
                     egui::DragValue::new(&mut ev.d)
                         .speed(5.0)
                         .range(0.0..=5000.0)
                         .suffix(" mg"),
-                )
-                .changed();
+                ),
+                format!("Dose {} amount (mg)", idx + 1),
+            )
+            .changed();
             *changed |= ui.checkbox(&mut ev.xr, "XR").changed();
             if ui
                 .add_enabled(can_delete, egui::Button::new("✕"))

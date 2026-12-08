@@ -34,23 +34,29 @@ fn american_to_decimal(am: f64) -> f64 {
     }
 }
 
-fn edit_odds_value(ui: &mut egui::Ui, dec: &mut f64, fmt: QuoteFormat) {
+fn edit_odds_value(ui: &mut egui::Ui, dec: &mut f64, fmt: QuoteFormat, label: &str) {
     match fmt {
         QuoteFormat::Decimal => {
-            ui.add(
-                egui::DragValue::new(dec)
-                    .speed(0.02)
-                    .range(1.01..=1000.0)
-                    .fixed_decimals(2),
+            crate::accessibility::attach_accessible_label(
+                ui.add(
+                    egui::DragValue::new(dec)
+                        .speed(0.02)
+                        .range(1.01..=1000.0)
+                        .fixed_decimals(2),
+                ),
+                label,
             );
         }
         QuoteFormat::American => {
             let mut am = decimal_to_american(*dec);
-            let resp = ui.add(
-                egui::DragValue::new(&mut am)
-                    .speed(5.0)
-                    .range(-10_000.0..=10_000.0)
-                    .fixed_decimals(0),
+            let resp = crate::accessibility::attach_accessible_label(
+                ui.add(
+                    egui::DragValue::new(&mut am)
+                        .speed(5.0)
+                        .range(-10_000.0..=10_000.0)
+                        .fixed_decimals(0),
+                ),
+                label,
             );
             if resp.changed() && !(-99.9..100.0).contains(&am) {
                 *dec = american_to_decimal(am).clamp(1.01, 1000.0);
@@ -62,13 +68,20 @@ fn edit_odds_value(ui: &mut egui::Ui, dec: &mut f64, fmt: QuoteFormat) {
 pub(super) fn render_devig_tool(tool: &mut MarketDeviggingTool, ui: &mut egui::Ui) {
     let palette = SemanticPalette::from_visuals(ui.visuals());
     egui::CentralPanel::default().show_inside(ui, |ui| {
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             render_header_controls(tool, ui);
             ui.separator();
             render_quote_grid(tool, ui);
             ui.separator();
             render_devig_results(tool, ui, &palette);
         });
+        crate::accessibility::register_scroll_area_a11y(
+            ui.ctx(),
+            scroll.id,
+            "Market devigging workspace",
+            true,
+            false,
+        );
     });
 }
 
@@ -131,10 +144,12 @@ fn render_quote_grid(tool: &mut MarketDeviggingTool, ui: &mut egui::Ui) {
             tool.decimal_quotes.push(6.0);
         }
         ui.separator();
-        ui.label("Target Outcome:");
-        egui::ComboBox::from_id_salt("devig_target_outcome")
-            .selected_text(format!("Outcome #{}", tool.target_outcome + 1))
-            .show_ui(ui, |ui| {
+        crate::accessibility::labeled_combo_box(
+            ui,
+            "Target Outcome:",
+            egui::ComboBox::from_id_salt("devig_target_outcome")
+                .selected_text(format!("Outcome #{}", tool.target_outcome + 1)),
+            |ui| {
                 for idx in 0..tool.decimal_quotes.len() {
                     ui.selectable_value(
                         &mut tool.target_outcome,
@@ -142,11 +157,18 @@ fn render_quote_grid(tool: &mut MarketDeviggingTool, ui: &mut egui::Ui) {
                         format!("Outcome #{}", idx + 1),
                     );
                 }
-            });
+            },
+        );
         ui.label("Soft Offered Odds:");
-        edit_odds_value(ui, &mut tool.offered_decimal_odds, tool.quote_format);
-        ui.label("Bankroll ($):");
-        ui.add(
+        edit_odds_value(
+            ui,
+            &mut tool.offered_decimal_odds,
+            tool.quote_format,
+            "Soft Offered Odds",
+        );
+        crate::accessibility::labeled_drag_value(
+            ui,
+            "Bankroll ($):",
             egui::DragValue::new(&mut tool.bankroll)
                 .speed(25.0)
                 .range(1.0..=1_000_000.0)
@@ -157,7 +179,8 @@ fn render_quote_grid(tool: &mut MarketDeviggingTool, ui: &mut egui::Ui) {
         for idx in 0..tool.decimal_quotes.len() {
             ui.group(|ui| {
                 ui.label(format!("#{}", idx + 1));
-                edit_odds_value(ui, &mut tool.decimal_quotes[idx], tool.quote_format);
+                let lbl = format!("Outcome #{} Sharp Odds", idx + 1);
+                edit_odds_value(ui, &mut tool.decimal_quotes[idx], tool.quote_format, &lbl);
             });
         }
     });

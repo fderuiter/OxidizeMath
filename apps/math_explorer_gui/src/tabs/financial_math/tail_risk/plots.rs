@@ -13,26 +13,50 @@ fn to_pairs(pts: &[PlotPoint]) -> Vec<[f64; 2]> {
 
 impl TailRiskDrawdownTool {
     pub(super) fn render_workspace(&mut self, ui: &mut egui::Ui) {
-        egui::SidePanel::left("tail_risk_controls")
+        let panel_id = egui::Id::new("tail_risk_controls");
+        let side_out = egui::SidePanel::left(panel_id)
             .resizable(true)
             .default_width(275.0)
             .show_inside(ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
+                let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                     if self.render_controls(ui) {
                         self.recompute();
                     }
                 });
+                crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                    ui.ctx(),
+                    scroll_out.id,
+                    "Tail risk controls",
+                    true,
+                    false,
+                );
             });
+        crate::accessibility::labeled_controls::register_panel_resize_splitter(
+            ui.ctx(),
+            panel_id,
+            "Tail risk controls panel resize handle",
+            egui::accesskit::Orientation::Vertical,
+            side_out.response.rect.width(),
+            160.0,
+            520.0,
+        );
 
         egui::CentralPanel::default().show_inside(ui, |ui| {
             let palette = SemanticPalette::from_visuals(ui.visuals());
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                 self.render_summary_banner(ui, &palette);
                 ui.add_space(6.0);
                 self.render_tail_spectrum_plot(ui, &palette);
                 ui.add_space(8.0);
                 self.render_wealth_underwater_plot(ui, &palette);
             });
+            crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                ui.ctx(),
+                scroll_out.id,
+                "Tail risk workspace",
+                true,
+                false,
+            );
         });
     }
 
@@ -45,42 +69,55 @@ impl TailRiskDrawdownTool {
         changed |= self.render_regime_presets(ui);
         ui.separator();
 
-        ui.label("Confidence Level (α):");
         changed |= ui
-            .add(egui::Slider::new(&mut self.confidence_level, 0.55..=0.99))
+            .add(
+                egui::Slider::new(&mut self.confidence_level, 0.55..=0.99)
+                    .text("Confidence Level (α)"),
+            )
             .changed();
-        ui.label("Annualized Volatility (σ):");
         changed |= ui
-            .add(egui::Slider::new(&mut self.annual_volatility, 0.05..=0.80))
+            .add(
+                egui::Slider::new(&mut self.annual_volatility, 0.05..=0.80)
+                    .text("Annualized Volatility (σ)"),
+            )
             .changed();
-        ui.label("Annualized Drift (μ):");
         changed |= ui
-            .add(egui::Slider::new(&mut self.annual_drift, -0.30..=0.50))
+            .add(
+                egui::Slider::new(&mut self.annual_drift, -0.30..=0.50)
+                    .text("Annualized Drift (μ)"),
+            )
             .changed();
-        ui.label("Downside Shock Probability:");
         changed |= ui
-            .add(egui::Slider::new(&mut self.tail_shock_prob, 0.0..=0.30))
+            .add(
+                egui::Slider::new(&mut self.tail_shock_prob, 0.0..=0.30)
+                    .text("Downside Shock Probability"),
+            )
             .changed();
-        ui.label("Downside Shock Magnitude:");
         changed |= ui
-            .add(egui::Slider::new(&mut self.tail_shock_scale, 0.0..=0.35))
+            .add(
+                egui::Slider::new(&mut self.tail_shock_scale, 0.0..=0.35)
+                    .text("Downside Shock Magnitude"),
+            )
             .changed();
-        ui.label("Annual Risk-Free Rate (r_f):");
         changed |= ui
-            .add(egui::Slider::new(&mut self.risk_free_rate, 0.0..=0.15))
+            .add(
+                egui::Slider::new(&mut self.risk_free_rate, 0.0..=0.15)
+                    .text("Annual Risk-Free Rate (r_f)"),
+            )
             .changed();
-        ui.label("Horizon (Trading Periods):");
         changed |= ui
-            .add(egui::Slider::new(
-                &mut self.horizon_periods,
-                30..=MAX_TAIL_HORIZON,
-            ))
+            .add(
+                egui::Slider::new(&mut self.horizon_periods, 30..=MAX_TAIL_HORIZON)
+                    .text("Horizon (Trading Periods)"),
+            )
             .changed();
         ui.horizontal(|ui| {
-            ui.label("RNG Seed:");
-            changed |= ui
-                .add(egui::DragValue::new(&mut self.seed).speed(1))
-                .changed();
+            changed |= crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "RNG Seed:",
+                egui::DragValue::new(&mut self.seed).speed(1),
+            )
+            .changed();
         });
         changed
     }

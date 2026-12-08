@@ -227,7 +227,7 @@ impl IsingModelTool {
     fn draw_brush_controls(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let in_challenge = self.active_challenge.is_some();
         let max_r = if in_challenge { 10 } else { 25 };
-        ui.label("Spin & Boundary Brush");
+        let brush_label = ui.label("Spin & Boundary Brush");
         if in_challenge {
             self.brush_state.stencil = crate::framework::BrushStencil::Circle;
             self.brush_state.symmetry = crate::framework::SymmetryMode::None;
@@ -238,7 +238,7 @@ impl IsingModelTool {
                 self.brush_mode = IsingBrushMode::SpinUp;
             }
         }
-        egui::ComboBox::from_id_salt("ising_brush_mode")
+        let brush_combo = egui::ComboBox::from_id_salt("ising_brush_mode")
             .selected_text(self.brush_mode.label())
             .show_ui(ui, |ui| {
                 for mode in IsingBrushMode::ALL {
@@ -250,6 +250,7 @@ impl IsingModelTool {
                     ui.selectable_value(&mut self.brush_mode, mode, mode.label());
                 }
             });
+        brush_combo.response.labelled_by(brush_label.id);
         draw_brush_palette_controls(ui, "ising", &mut self.brush_state, max_r);
         self.sync_brush_fields_from_palette();
         ui.horizontal_wrapped(|ui| {

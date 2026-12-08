@@ -147,18 +147,20 @@ pub fn render_t_test_card(
     let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
     ui.group(|ui| {
         ui.strong("Independent Two-Sample t-Test (TTestIndependent)");
-        ui.label("Treatment Values:");
+        let treat_lbl = ui.label("Treatment Values:");
         changed |= ui
             .add(
                 egui::TextEdit::singleline(&mut cards.treatment_samples)
                     .desired_width(f32::INFINITY),
             )
+            .labelled_by(treat_lbl.id)
             .changed();
-        ui.label("Control Values:");
+        let ctrl_lbl = ui.label("Control Values:");
         changed |= ui
             .add(
                 egui::TextEdit::singleline(&mut cards.control_samples).desired_width(f32::INFINITY),
             )
+            .labelled_by(ctrl_lbl.id)
             .changed();
         match &eval.t_test {
             Ok(res) => {
@@ -204,20 +206,28 @@ pub fn render_contingency_and_risk_card(
                 ui.label("No Event");
                 ui.end_row();
                 ui.label("Treatment");
-                changed |= ui
-                    .add(egui::DragValue::new(&mut cards.treatment_event).range(0..=100_000))
-                    .changed();
-                changed |= ui
-                    .add(egui::DragValue::new(&mut cards.treatment_no_event).range(0..=100_000))
-                    .changed();
+                changed |= crate::accessibility::attach_accessible_label(
+                    ui.add(egui::DragValue::new(&mut cards.treatment_event).range(0..=100_000)),
+                    "Treatment Event Count",
+                )
+                .changed();
+                changed |= crate::accessibility::attach_accessible_label(
+                    ui.add(egui::DragValue::new(&mut cards.treatment_no_event).range(0..=100_000)),
+                    "Treatment No Event Count",
+                )
+                .changed();
                 ui.end_row();
                 ui.label("Control");
-                changed |= ui
-                    .add(egui::DragValue::new(&mut cards.control_event).range(0..=100_000))
-                    .changed();
-                changed |= ui
-                    .add(egui::DragValue::new(&mut cards.control_no_event).range(0..=100_000))
-                    .changed();
+                changed |= crate::accessibility::attach_accessible_label(
+                    ui.add(egui::DragValue::new(&mut cards.control_event).range(0..=100_000)),
+                    "Control Event Count",
+                )
+                .changed();
+                changed |= crate::accessibility::attach_accessible_label(
+                    ui.add(egui::DragValue::new(&mut cards.control_no_event).range(0..=100_000)),
+                    "Control No Event Count",
+                )
+                .changed();
                 ui.end_row();
             });
         render_contingency_metrics(ui, eval);

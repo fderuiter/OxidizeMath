@@ -46,9 +46,9 @@ impl MyersonAuctionTool {
     fn render_distribution_controls(&mut self, ui: &mut egui::Ui) -> bool {
         let env_locked = self.is_env_locked();
         let mut changed = false;
-        ui.strong("Valuation Distribution F(v)");
+        let dist_label = ui.strong("Valuation Distribution F(v)");
         ui.add_enabled_ui(!env_locked, |ui| {
-            egui::ComboBox::from_id_salt("myerson_dist_selector")
+            let combo = egui::ComboBox::from_id_salt("myerson_dist_selector")
                 .selected_text(self.distribution.label())
                 .show_ui(ui, |ui| {
                     for kind in [
@@ -64,6 +64,7 @@ impl MyersonAuctionTool {
                         }
                     }
                 });
+            combo.response.labelled_by(dist_label.id);
             match self.distribution {
                 AuctionDistributionKind::Uniform => {
                     changed |= ui

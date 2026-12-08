@@ -437,15 +437,25 @@ impl MathExpressionInputBar {
                 }
 
                 ui.horizontal(|ui| {
-                    if !self.default_lhs.is_empty() && !self.raw_text.contains('=') {
-                        ui.label(format!("{} =", self.default_lhs));
-                    }
+                    let lhs_label_id =
+                        if !self.default_lhs.is_empty() && !self.raw_text.contains('=') {
+                            Some(ui.label(format!("{} =", self.default_lhs)).id)
+                        } else {
+                            None
+                        };
                     let res = ui.add(
                         egui::TextEdit::singleline(&mut self.raw_text)
                             .char_limit(MAX_EXPR_BYTES)
                             .hint_text("Enter mathematical expression...")
                             .desired_width((ui.available_width() - 8.0).max(48.0)),
                     );
+                    let res = match lhs_label_id {
+                        Some(id) => res.labelled_by(id),
+                        None => crate::accessibility::labeled_controls::attach_accessible_label(
+                            res,
+                            "Mathematical expression",
+                        ),
+                    };
                     if res.changed() {
                         self.reparse();
                         changed = true;

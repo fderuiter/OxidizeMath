@@ -40,17 +40,15 @@ impl LeniaTool {
     fn draw_side_controls(&mut self, ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(ui, "lenia_studio_controls");
         crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.heading("Lenia Studio");
-                ui.separator();
-                self.draw_playback_and_species(ui);
-                ui.separator();
-                self.draw_kernel_and_growth_sliders(ui);
-                ui.separator();
-                self.draw_rule_sandboxes(ui);
-                ui.separator();
-                self.draw_brush_and_grid_controls(ui);
-            });
+            ui.heading("Lenia Studio");
+            ui.separator();
+            self.draw_playback_and_species(ui);
+            ui.separator();
+            self.draw_kernel_and_growth_sliders(ui);
+            ui.separator();
+            self.draw_rule_sandboxes(ui);
+            ui.separator();
+            self.draw_brush_and_grid_controls(ui);
         });
     }
 

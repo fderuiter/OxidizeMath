@@ -16,7 +16,7 @@ use math_explorer::pure_math::statistics::market_pricing::{
 pub(super) fn render_execution_tool(tool: &mut MarketExecutionTool, ui: &mut egui::Ui) {
     let palette = SemanticPalette::from_visuals(ui.visuals());
     egui::CentralPanel::default().show_inside(ui, |ui| {
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             render_mode_selector(tool, ui);
             ui.separator();
             match tool.mode {
@@ -26,6 +26,13 @@ pub(super) fn render_execution_tool(tool: &mut MarketExecutionTool, ui: &mut egu
                 ExecutionCalculatorMode::Hedge => render_hedge_panel(tool, ui, &palette),
             }
         });
+        crate::accessibility::register_scroll_area_a11y(
+            ui.ctx(),
+            scroll.id,
+            "Market execution workspace",
+            true,
+            false,
+        );
     });
 }
 
@@ -108,8 +115,9 @@ fn render_arbitrage_panel(
 
 fn render_arbitrage_controls(tool: &mut MarketExecutionTool, ui: &mut egui::Ui) {
     ui.horizontal_wrapped(|ui| {
-        ui.label("Total Budget ($):");
-        ui.add(
+        crate::accessibility::labeled_drag_value(
+            ui,
+            "Total Budget ($):",
             egui::DragValue::new(&mut tool.budget)
                 .speed(25.0)
                 .range(1.0..=1_000_000.0)
@@ -129,8 +137,9 @@ fn render_arbitrage_controls(tool: &mut MarketExecutionTool, ui: &mut egui::Ui) 
     ui.horizontal_wrapped(|ui| {
         for (i, q) in tool.arb_odds.iter_mut().enumerate() {
             ui.group(|ui| {
-                ui.label(format!("Leg #{} Best Odds", i + 1));
-                ui.add(
+                crate::accessibility::labeled_drag_value(
+                    ui,
+                    format!("Leg #{} Best Odds", i + 1),
                     egui::DragValue::new(q)
                         .speed(0.01)
                         .range(1.01..=1000.0)
@@ -175,16 +184,18 @@ fn render_dutching_panel(
             "Size for Target Profit (instead of Fixed Budget)",
         );
         if tool.dutch_target_profit_mode {
-            ui.label("Target Profit ($):");
-            ui.add(
+            crate::accessibility::labeled_drag_value(
+                ui,
+                "Target Profit ($):",
                 egui::DragValue::new(&mut tool.dutch_target_profit)
                     .speed(5.0)
                     .range(1.0..=1_000_000.0)
                     .prefix("$"),
             );
         } else {
-            ui.label("Fixed Budget ($):");
-            ui.add(
+            crate::accessibility::labeled_drag_value(
+                ui,
+                "Fixed Budget ($):",
                 egui::DragValue::new(&mut tool.budget)
                     .speed(5.0)
                     .range(1.0..=1_000_000.0)
@@ -204,11 +215,14 @@ fn render_dutching_panel(
         for i in 0..tool.dutch_odds.len() {
             ui.group(|ui| {
                 ui.checkbox(&mut tool.dutch_selected[i], format!("Contender #{}", i + 1));
-                ui.add(
-                    egui::DragValue::new(&mut tool.dutch_odds[i])
-                        .speed(0.05)
-                        .range(1.01..=1000.0)
-                        .fixed_decimals(2),
+                crate::accessibility::attach_accessible_label(
+                    ui.add(
+                        egui::DragValue::new(&mut tool.dutch_odds[i])
+                            .speed(0.05)
+                            .range(1.01..=1000.0)
+                            .fixed_decimals(2),
+                    ),
+                    format!("Contender #{} Odds", i + 1),
                 );
             });
         }

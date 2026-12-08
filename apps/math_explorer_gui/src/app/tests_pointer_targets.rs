@@ -193,7 +193,10 @@ fn test_dual_and_quad_split_sashes_and_headers_meet_24px_zero_overlap_across_the
             let _ = run(&ctx, &mut app);
             let out = run(&ctx, &mut app);
 
-            let splitters = ak_nodes_by_roles(&out, &[Role::Splitter]);
+            let splitters: Vec<_> = ak_nodes_by_roles(&out, &[Role::Splitter])
+                .into_iter()
+                .filter(|(_, label, _)| label.contains("split divider"))
+                .collect();
             let buttons = ak_nodes_by_roles(&out, &[Role::Button]);
             let expected_splitters = if layout == ViewportLayout::QuadGrid {
                 2

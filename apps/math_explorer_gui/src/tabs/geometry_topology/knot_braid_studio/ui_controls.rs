@@ -16,7 +16,7 @@ impl KnotBraidStudioTool {
         crate::framework::PaneSidePanel::left(panel_id)
             .default_width(335.0)
             .show_inside(parent_ui, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
+                let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                     ui.heading("Knot, Braid & Skein Studio");
                     ui.separator();
                     self.draw_family_selector(ui);
@@ -29,19 +29,27 @@ impl KnotBraidStudioTool {
                     ui.separator();
                     self.draw_view_and_tube_controls(ui);
                 });
+                crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                    ui.ctx(),
+                    scroll_out.id,
+                    "Knot and braid studio controls",
+                    true,
+                    false,
+                );
             });
     }
 
     fn draw_family_selector(&mut self, ui: &mut egui::Ui) {
-        ui.label("Select Knot / Link Family:");
+        let fam_label = ui.label("Select Knot / Link Family:");
         let prev = self.family;
-        egui::ComboBox::from_id_salt("knot_studio_family_combo")
+        let fam_combo = egui::ComboBox::from_id_salt("knot_studio_family_combo")
             .selected_text(self.family.label())
             .show_ui(ui, |ui| {
                 for fam in StudioFamily::ALL {
                     ui.selectable_value(&mut self.family, fam, fam.label());
                 }
             });
+        fam_combo.response.labelled_by(fam_label.id);
         if self.family != prev {
             self.reidemeister_ops.clear();
             self.status_feedback = None;

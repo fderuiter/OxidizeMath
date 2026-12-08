@@ -168,9 +168,11 @@ impl FactorizationTool {
 
     fn render_input_row(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.label("Number:");
-            let response =
-                ui.add(egui::TextEdit::singleline(&mut self.input_text).hint_text("e.g. 42"));
+            let response = crate::accessibility::labeled_controls::labeled_text_edit(
+                ui,
+                "Number:",
+                egui::TextEdit::singleline(&mut self.input_text).hint_text("e.g. 42"),
+            );
             egui_plot::commands::CommandRegistryData::register(
                 ui.ctx(),
                 "Analyze Factorization",

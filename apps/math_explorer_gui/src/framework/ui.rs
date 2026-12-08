@@ -27,7 +27,10 @@ impl SimulationFramework {
         ui.horizontal(|ui| {
             let text_edit = egui::TextEdit::singleline(&mut self.session.search_query)
                 .hint_text("🔍 Filter tools...");
-            let response = ui.add(text_edit);
+            let response = crate::accessibility::labeled_controls::attach_accessible_label(
+                ui.add(text_edit),
+                "Filter tools",
+            );
             if !self.session.search_query.is_empty()
                 && ui
                     .button("❌")

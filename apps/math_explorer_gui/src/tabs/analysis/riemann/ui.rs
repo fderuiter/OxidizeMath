@@ -9,8 +9,8 @@ use egui_plot::{Line, Plot, PlotPoints, Polygon};
 impl RiemannIntegrationTool {
     fn draw_preset_combo(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
-        ui.label("Function:");
-        egui::ComboBox::from_id_salt("function_preset")
+        let fn_label = ui.label("Function:");
+        let fn_combo = egui::ComboBox::from_id_salt("function_preset")
             .selected_text(self.preset.name())
             .show_ui(ui, |ui| {
                 for (candidate, default_bounds) in [
@@ -29,14 +29,15 @@ impl RiemannIntegrationTool {
                     }
                 }
             });
+        fn_combo.response.labelled_by(fn_label.id);
         changed
     }
 
     fn draw_quadrature_controls(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
         ui.add_space(8.0);
-        ui.label("Quadrature Rule:");
-        egui::ComboBox::from_id_salt("riemann_quadrature_method")
+        let quad_label = ui.label("Quadrature Rule:");
+        let quad_combo = egui::ComboBox::from_id_salt("riemann_quadrature_method")
             .selected_text(self.quadrature_method.name())
             .show_ui(ui, |ui| {
                 for method in [
@@ -51,6 +52,7 @@ impl RiemannIntegrationTool {
                     }
                 }
             });
+        quad_combo.response.labelled_by(quad_label.id);
 
         ui.add_space(6.0);
         let partition_label = match self.quadrature_method {
@@ -100,21 +102,25 @@ impl RiemannIntegrationTool {
             let mut min_changed = false;
             let mut max_changed = false;
             ui.horizontal(|ui| {
-                min_changed = ui
-                    .add(bounded_drag_value(
+                min_changed = crate::accessibility::labeled_controls::attach_accessible_label(
+                    ui.add(bounded_drag_value(
                         &mut self.min_x,
                         RIEMANN_X_MIN_BOUND..=RIEMANN_X_MAX_BOUND,
                         0.1,
-                    ))
-                    .changed();
+                    )),
+                    "Integration interval minimum",
+                )
+                .changed();
                 ui.label("to");
-                max_changed = ui
-                    .add(bounded_drag_value(
+                max_changed = crate::accessibility::labeled_controls::attach_accessible_label(
+                    ui.add(bounded_drag_value(
                         &mut self.max_x,
                         RIEMANN_X_MIN_BOUND..=RIEMANN_X_MAX_BOUND,
                         0.1,
-                    ))
-                    .changed();
+                    )),
+                    "Integration interval maximum",
+                )
+                .changed();
             });
             enforce_ordered_drag_range(
                 &mut self.min_x,

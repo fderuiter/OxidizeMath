@@ -55,9 +55,9 @@ impl AbelianSandpileStudio {
     }
 
     fn draw_preset_and_transport_controls(&mut self, ui: &mut egui::Ui) {
-        ui.label("Starter Preset:");
+        let preset_label = ui.label("Starter Preset:");
         let mut selected = self.state.preset;
-        egui::ComboBox::from_id_salt("sandpile_preset_selector")
+        let preset_combo = egui::ComboBox::from_id_salt("sandpile_preset_selector")
             .selected_text(selected.label())
             .show_ui(ui, |ui| {
                 for p in [
@@ -68,6 +68,7 @@ impl AbelianSandpileStudio {
                     ui.selectable_value(&mut selected, p, p.label());
                 }
             });
+        preset_combo.response.labelled_by(preset_label.id);
         if selected != self.state.preset {
             self.apply_preset(selected);
         }
@@ -95,12 +96,12 @@ impl AbelianSandpileStudio {
         let mut changed = false;
 
         ui.horizontal(|ui| {
-            ui.label("Grid N×N:");
             let prev_n = self.state.grid_size;
             let slider = egui::Slider::new(
                 &mut self.state.grid_size,
                 MIN_SANDPILE_DIM..=MAX_SANDPILE_DIM,
             )
+            .text("Grid N×N")
             .clamping(egui::SliderClamping::Always);
             if ui.add(slider).changed() && self.state.grid_size != prev_n {
                 self.state.cursor_x = self.state.grid_size / 2;
@@ -120,10 +121,10 @@ impl AbelianSandpileStudio {
         });
 
         ui.horizontal(|ui| {
-            ui.label("Drops/Frame:");
             changed |= ui
                 .add(
                     egui::Slider::new(&mut self.state.drops_per_frame, 1..=64)
+                        .text("Drops/Frame")
                         .clamping(egui::SliderClamping::Always),
                 )
                 .changed();
@@ -147,7 +148,7 @@ impl AbelianSandpileStudio {
     fn draw_brush_selector(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
         let prev_brush = self.state.brush;
-        egui::ComboBox::from_id_salt("sandpile_brush")
+        let brush_inner = egui::ComboBox::from_id_salt("sandpile_brush")
             .selected_text(self.state.brush.label())
             .show_ui(ui, |ui| {
                 for b in [
@@ -158,13 +159,17 @@ impl AbelianSandpileStudio {
                     ui.selectable_value(&mut self.state.brush, b, b.label());
                 }
             });
+        let _ = crate::accessibility::labeled_controls::attach_accessible_label(
+            brush_inner.response,
+            "Sandpile brush",
+        );
         changed |= self.state.brush != prev_brush;
 
         ui.horizontal(|ui| {
-            ui.label("Brush Grains:");
             changed |= ui
                 .add(
                     egui::Slider::new(&mut self.state.brush_grains, 1..=16)
+                        .text("Brush Grains")
                         .clamping(egui::SliderClamping::Always),
                 )
                 .changed();
@@ -175,7 +180,7 @@ impl AbelianSandpileStudio {
     fn draw_view_and_observable_selectors(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
         let prev_view = self.state.view_mode;
-        egui::ComboBox::from_id_salt("sandpile_view_mode")
+        let view_inner = egui::ComboBox::from_id_salt("sandpile_view_mode")
             .selected_text(self.state.view_mode.label())
             .show_ui(ui, |ui| {
                 for m in [
@@ -185,10 +190,14 @@ impl AbelianSandpileStudio {
                     ui.selectable_value(&mut self.state.view_mode, m, m.label());
                 }
             });
+        let _ = crate::accessibility::labeled_controls::attach_accessible_label(
+            view_inner.response,
+            "Sandpile view mode",
+        );
         changed |= self.state.view_mode != prev_view;
 
         let prev_cmap = self.state.colormap;
-        egui::ComboBox::from_id_salt("sandpile_colormap")
+        let cmap_inner = egui::ComboBox::from_id_salt("sandpile_colormap")
             .selected_text(self.state.colormap.label())
             .show_ui(ui, |ui| {
                 for c in [
@@ -199,10 +208,14 @@ impl AbelianSandpileStudio {
                     ui.selectable_value(&mut self.state.colormap, c, c.label());
                 }
             });
+        let _ = crate::accessibility::labeled_controls::attach_accessible_label(
+            cmap_inner.response,
+            "Sandpile colormap",
+        );
         changed |= self.state.colormap != prev_cmap;
 
         let prev_obs = self.state.observable;
-        egui::ComboBox::from_id_salt("sandpile_observable")
+        let obs_inner = egui::ComboBox::from_id_salt("sandpile_observable")
             .selected_text(format!("Fit Observable: {:?}", self.state.observable))
             .show_ui(ui, |ui| {
                 for o in [
@@ -213,6 +226,10 @@ impl AbelianSandpileStudio {
                     ui.selectable_value(&mut self.state.observable, o, format!("{o:?}"));
                 }
             });
+        let _ = crate::accessibility::labeled_controls::attach_accessible_label(
+            obs_inner.response,
+            "Fit observable",
+        );
         changed |= self.state.observable != prev_obs;
         changed |= ui
             .checkbox(
