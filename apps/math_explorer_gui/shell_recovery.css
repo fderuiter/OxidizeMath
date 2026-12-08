@@ -1,0 +1,327 @@
+/* Error boundary, WebGL restoration overlay, Safe Mode banner, and delayed CSS fallback. */
+#webgl_recovery_overlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--shell-overlay-bg);
+    backdrop-filter: blur(6px);
+    color: var(--shell-fg);
+    z-index: 1500;
+    padding: 24px;
+    box-sizing: border-box;
+    text-align: center;
+    user-select: none;
+}
+
+#webgl_recovery_overlay[hidden] {
+    display: none !important;
+}
+
+#webgl_recovery_overlay .action-buttons {
+    max-width: 560px;
+    margin-top: 8px;
+}
+
+#error_container {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--shell-error-backdrop);
+    backdrop-filter: blur(8px);
+    color: var(--shell-fg);
+    z-index: 2000;
+    padding: 24px;
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+
+.error-card {
+    background-color: var(--shell-card-bg);
+    border: var(--shell-card-border);
+    border-radius: 12px;
+    padding: 32px;
+    max-width: 680px;
+    width: 100%;
+    box-shadow: var(--shell-card-shadow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.error-icon-wrapper {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background-color: var(--shell-error-icon-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    color: var(--shell-error-icon-fg);
+    font-size: 28px;
+    line-height: 1;
+}
+
+.error-title {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0 0 12px 0;
+    background-color: var(--shell-error-title-bg);
+    color: var(--shell-error-title-fg);
+}
+
+.error-message {
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--shell-error-msg-fg);
+    margin: 0 0 24px 0;
+}
+
+.instructions-card {
+    background-color: var(--shell-instructions-bg);
+    border: var(--shell-instructions-border);
+    border-radius: 8px;
+    padding: 20px;
+    text-align: left;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 24px;
+}
+
+#error_recovery_steps {
+    display: none;
+}
+
+#error_container[data-error-category="network"] #error_recovery_steps,
+#error_container[data-error-category="compile"] #error_recovery_steps,
+#error_container[data-error-category="runtime"] #error_recovery_steps,
+#error_container[data-error-category="timeout"] #error_recovery_steps,
+#error_container[data-error-category="isolation"] #error_recovery_steps {
+    display: block;
+}
+
+#error_container:not([data-error-category="webgl"]) #webgl_instructions {
+    display: none;
+}
+
+.instructions-card h2 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--shell-instructions-h2-fg);
+    margin: 0 0 14px 0;
+}
+
+.recovery-list {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 0.9rem;
+    color: var(--shell-recovery-list-fg);
+    line-height: 1.6;
+}
+
+.browser-grid {
+    display: grid;
+    gap: 16px;
+}
+
+.browser-item h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--shell-browser-h3-fg);
+    margin: 0 0 6px 0;
+}
+
+.browser-item ol {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 0.875rem;
+    color: var(--shell-browser-ol-fg);
+    line-height: 1.5;
+}
+
+.browser-item ol li strong {
+    color: var(--shell-browser-strong-fg);
+}
+
+.additional-info {
+    margin-top: 14px;
+    font-size: 0.85rem;
+    color: var(--shell-browser-ol-fg);
+    line-height: 1.4;
+    border-top: 1px solid var(--shell-additional-border);
+    padding-top: 12px;
+}
+
+.additional-info a {
+    color: var(--shell-link-fg);
+    text-decoration: underline;
+}
+
+.additional-info a:focus-visible {
+    outline: var(--shell-focus-outline);
+    outline-offset: 2px;
+}
+
+.action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    width: 100%;
+}
+
+.reload-btn {
+    background-color: var(--shell-reload-bg);
+    color: var(--shell-reload-fg);
+    border: var(--shell-reload-border);
+    border-radius: 6px;
+    padding: 10px 24px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.reload-btn:hover {
+    background-color: var(--shell-reload-hover-bg);
+    outline: var(--shell-reload-hover-outline);
+    border-color: var(--shell-reload-hover-border);
+}
+
+.reload-btn:focus-visible {
+    outline: var(--shell-focus-outline);
+    outline-offset: 2px;
+    border-color: var(--shell-focus-border-color);
+}
+
+.secondary-btn {
+    background-color: var(--shell-secondary-bg);
+    color: var(--shell-secondary-fg);
+    border: var(--shell-secondary-border);
+    border-radius: 6px;
+    padding: 10px 20px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.secondary-btn[hidden] {
+    display: none !important;
+}
+
+.secondary-btn:hover {
+    background-color: var(--shell-secondary-hover-bg);
+    border-color: var(--shell-secondary-hover-border);
+    outline: var(--shell-secondary-hover-outline);
+}
+
+.secondary-btn:focus-visible {
+    outline: var(--shell-focus-outline);
+    outline-offset: 2px;
+    border-color: var(--shell-focus-border-color);
+}
+
+.error-details {
+    margin-top: 16px;
+    padding: 10px;
+    background-color: var(--shell-details-bg);
+    border: var(--shell-details-border);
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.8rem;
+    color: var(--shell-details-fg);
+    width: 100%;
+    box-sizing: border-box;
+    word-break: break-all;
+    text-align: left;
+}
+
+#safe_mode_banner {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    max-width: min(440px, calc(100vw - 32px));
+    background-color: var(--shell-safe-bg);
+    border: var(--shell-safe-border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: var(--shell-safe-shadow);
+    color: var(--shell-fg);
+    z-index: 1200;
+    box-sizing: border-box;
+}
+
+#safe_mode_banner[hidden] {
+    display: none !important;
+}
+
+.safe-mode-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--shell-safe-title-fg);
+    margin: 0 0 6px 0;
+}
+
+.safe-mode-message {
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--shell-safe-msg-fg);
+    margin: 0 0 10px 0;
+}
+
+.safe-mode-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.safe-mode-actions .secondary-btn {
+    padding: 6px 12px;
+    font-size: 0.82rem;
+}
+
+@keyframes preboot-fallback-reveal {
+    from {
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+    }
+    to {
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+@keyframes preboot-fallback-hide {
+    from {
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+    }
+    to {
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+html:not([data-boot-initialized]) #error_container {
+    display: flex;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    animation: preboot-fallback-reveal 0.01s linear 2s forwards;
+}
+
+html:not([data-boot-initialized]) #loading_indicator {
+    animation: preboot-fallback-hide 0.01s linear 2s forwards;
+}

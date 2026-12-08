@@ -1,18 +1,21 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
 const INDEX_HTML: &str = include_str!("../index.html");
-const ERROR_CATALOG_JS: &str = include_str!("../error_catalog.js");
-const BOOTSTRAP_FALLBACK_JS: &str = include_str!("../bootstrap_fallback.js");
-const BOOTSTRAP_ENTRY_JS: &str = include_str!("../bootstrap.js");
+const SHELL_BASE_CSS: &str = include_str!("../shell_base.css");
+const SHELL_RECOVERY_CSS: &str = include_str!("../shell_recovery.css");
+const SHELL_A11Y_CSS: &str = include_str!("../shell_a11y.css");
 const RELOAD_JS: &str = concat!(
     include_str!("../shell_storage.js"),
-    "\n",
-    include_str!("../error_catalog.js"),
     "\n",
     include_str!("../webgl_recovery_ui.js"),
     "\n",
     include_str!("../reload.js"),
 );
+const BOOTSTRAP_ENTRY_JS: &str = include_str!("../bootstrap.js");
 const BOOTSTRAP_JS: &str = concat!(
     include_str!("../bootstrap_fallback.js"),
     "\n",
@@ -30,8 +33,211 @@ const MAIN_RS: &str = concat!(
 const WEBGL_RECOVERY_RS: &str = include_str!("webgl_recovery.rs");
 const WEBGL_RECOVERY_BRIDGE_RS: &str = include_str!("webgl_recovery/bridge.rs");
 const APP_MOD_RS: &str = include_str!("app/mod.rs");
-const FINALIZE_WEB_DIST_SH: &str = include_str!("../../../scripts/finalize_web_dist.sh");
-const COMPRESS_DIST_SH: &str = include_str!("../../../scripts/compress_dist.sh");
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(Path::parent)
+        .expect("workspace root must be two levels above CARGO_MANIFEST_DIR")
+        .to_path_buf()
+}
+
+#[test]
+fn test_web_shell_contract_node_runtime_suite() {
+    let script = repo_root().join("scripts/test_web_shell_contract.mjs");
+    let contract_js = Path::new(env!("OUT_DIR")).join("shell_contract_data.js");
+    assert!(
+        contract_js.exists(),
+        "build.rs must emit OUT_DIR/shell_contract_data.js"
+    );
+
+    let output = Command::new("node")
+        .arg(&script)
+        .arg(&contract_js)
+        .output()
+        .expect("node must be available to run scripts/test_web_shell_contract.mjs");
+    assert!(
+        output.status.success(),
+        "Node.js contract suite failed:\nstdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn test_rust_runtime_trap_classifier_matches_all_14_contract_tokens() {
+    use crate::wasm_startup::is_runtime_trap_message;
+    use crate::web_shell_contract::RUNTIME_TRAP_TOKENS;
+
+    assert_eq!(
+        RUNTIME_TRAP_TOKENS.len(),
+        14,
+        "web_shell_contract.json must define exactly 14 runtime trap tokens"
+    );
+    for token in RUNTIME_TRAP_TOKENS {
+        let sample = format!("WASM failure: {} at line 42", token.to_uppercase());
+        assert!(
+            is_runtime_trap_message(&sample),
+            "Rust is_runtime_trap_message must match contract token '{token}'"
+        );
+    }
+    for non_trap in [
+        "",
+        "WebGL2 context unavailable",
+        "Failed to fetch ./math_explorer_gui_bg.wasm",
+        "SharedArrayBuffer is not defined",
+    ] {
+        assert!(
+            !is_runtime_trap_message(non_trap),
+            "Rust is_runtime_trap_message must not misclassify '{non_trap}'"
+        );
+    }
+}
+
+#[test]
+fn test_rust_theme_mode_tokens_match_web_shell_contract() {
+    use crate::app::theme::ThemeMode;
+    use crate::web_shell_contract as contract;
+
+    let cases = [
+        (
+            ThemeMode::Dark,
+            contract::THEME_DARK_DATA_THEME,
+            contract::THEME_DARK_COLOR_SCHEME,
+            contract::THEME_DARK_COLOR_HEX,
+        ),
+        (
+            ThemeMode::Light,
+            contract::THEME_LIGHT_DATA_THEME,
+            contract::THEME_LIGHT_COLOR_SCHEME,
+            contract::THEME_LIGHT_COLOR_HEX,
+        ),
+        (
+            ThemeMode::HighContrast,
+            contract::THEME_HIGH_CONTRAST_DATA_THEME,
+            contract::THEME_HIGH_CONTRAST_COLOR_SCHEME,
+            contract::THEME_HIGH_CONTRAST_COLOR_HEX,
+        ),
+    ];
+    for (mode, data_theme, scheme, hex) in cases {
+        assert_eq!(mode.data_theme(), data_theme);
+        assert_eq!(mode.color_scheme(), scheme);
+        assert_eq!(mode.theme_color_hex(), hex);
+        assert_eq!(ThemeMode::from_token(data_theme), Some(mode));
+    }
+}
+
+fn prepare_finalize_fixture(base: &Path) -> (PathBuf, PathBuf) {
+    let gui_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let src_dir = base.join("in");
+    let out_dir = base.join("out");
+    fs::create_dir_all(&src_dir).unwrap();
+    for file in [
+        "index.html",
+        "shell_themes.css",
+        "shell_base.css",
+        "shell_recovery.css",
+        "shell_a11y.css",
+        "shell_storage.js",
+        "error_catalog.js",
+        "webgl_recovery_ui.js",
+        "reload.js",
+        "bootstrap_fallback.js",
+        "bootstrap_stream.js",
+        "bootstrap.js",
+        "initializer.js",
+        "sw.js",
+    ] {
+        fs::copy(gui_dir.join(file), src_dir.join(file)).unwrap();
+    }
+    fs::copy(
+        Path::new(env!("OUT_DIR")).join("shell_contract_data.js"),
+        src_dir.join("shell_contract_data.js"),
+    )
+    .unwrap();
+    fs::write(
+        src_dir.join("math_explorer_gui_bg.wasm"),
+        b"\0asm\x01\0\0\0test_wasm_payload_bytes",
+    )
+    .unwrap();
+    (src_dir, out_dir)
+}
+
+fn run_finalize_script(src_dir: &Path, out_dir: &Path, stub_bin: &Path) -> String {
+    let _ = fs::remove_dir_all(out_dir);
+    fs::create_dir_all(out_dir).unwrap();
+    for entry in fs::read_dir(src_dir).unwrap() {
+        let entry = entry.unwrap();
+        fs::copy(entry.path(), out_dir.join(entry.file_name())).unwrap();
+    }
+    let script = repo_root().join("scripts/finalize_web_dist.sh");
+    let orig_path = std::env::var("PATH").unwrap_or_default();
+    let path_env = format!("{}:{orig_path}", stub_bin.display());
+    let output = Command::new("bash")
+        .arg(&script)
+        .arg(out_dir)
+        .env("PATH", path_env)
+        .output()
+        .expect("bash must run finalize_web_dist.sh");
+    assert!(
+        output.status.success(),
+        "finalize_web_dist.sh failed:\nstdout:\n{}\nstderr:\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    fs::read_to_string(out_dir.join("sw.js")).expect("staged sw.js must exist")
+}
+
+#[test]
+fn test_finalize_web_dist_stamps_deterministic_shell_digest_and_invalidates_on_change() {
+    let tmp = std::env::temp_dir().join(format!("finalize_digest_test_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&tmp);
+    let stub_bin = tmp.join("bin");
+    fs::create_dir_all(&stub_bin).unwrap();
+    let brotli_stub = stub_bin.join("brotli");
+    fs::write(
+        &brotli_stub,
+        "#!/usr/bin/env bash\nfor a in \"$@\"; do [[ \"$a\" == -* ]] || f=\"$a\"; done\ncp \"$f\" \"$f.br\"\n",
+    )
+    .unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&brotli_stub, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+
+    let (src_dir, out_dir) = prepare_finalize_fixture(&tmp);
+    let sw_first = run_finalize_script(&src_dir, &out_dir, &stub_bin);
+    let sw_second = run_finalize_script(&src_dir, &out_dir, &stub_bin);
+    assert_eq!(sw_first, sw_second, "shell digest must be deterministic");
+    assert!(
+        !sw_first.contains("'math-explorer-shell-v1'"),
+        "finalize_web_dist.sh must replace placeholder cache name with content hash"
+    );
+    assert!(
+        sw_first.contains("const SHELL_CACHE_NAME = 'math-explorer-shell-"),
+        "sw.js must contain stamped SHELL_CACHE_NAME"
+    );
+
+    let boot_js = fs::read_to_string(out_dir.join("bootstrap.js")).unwrap();
+    assert!(!boot_js.contains("const WASM_SOURCE_SIZE = 0;"));
+    assert!(!boot_js.contains("const WASM_BROTLI_SIZE = 0;"));
+    assert!(!boot_js.contains("const WASM_GZIP_SIZE = 0;"));
+    assert!(out_dir.join("shell_contract_data.js").exists());
+
+    let css_path = src_dir.join("shell_base.css");
+    let updated_css = format!(
+        "{}\n/* cache bust probe */\n",
+        fs::read_to_string(&css_path).unwrap()
+    );
+    fs::write(&css_path, updated_css).unwrap();
+    let sw_changed = run_finalize_script(&src_dir, &out_dir, &stub_bin);
+    assert_ne!(
+        sw_first, sw_changed,
+        "modifying a shell CSS file must produce a new SHA-256 SHELL_CACHE_NAME"
+    );
+    let _ = fs::remove_dir_all(&tmp);
+}
 
 #[test]
 fn test_service_worker_caches_shell_only_and_returns_valid_offline_responses() {
@@ -42,6 +248,11 @@ fn test_service_worker_caches_shell_only_and_returns_valid_offline_responses() {
     for shell_entry in [
         "'./'",
         "'./index.html'",
+        "'./shell_themes.css'",
+        "'./shell_base.css'",
+        "'./shell_recovery.css'",
+        "'./shell_a11y.css'",
+        "'./shell_contract_data.js'",
         "'./reload.js'",
         "'./bootstrap.js'",
         "'./initializer.js'",
@@ -73,7 +284,7 @@ fn test_service_worker_caches_shell_only_and_returns_valid_offline_responses() {
 }
 
 #[test]
-fn test_reload_button_form_and_delayed_css_fallback_in_index_html() {
+fn test_reload_button_form_and_delayed_css_fallback_in_shell_assets() {
     assert!(
         INDEX_HTML.contains("<form class=\"action-buttons\" method=\"get\" action=\"\">"),
         "index.html must wrap #webgl_reload_button in a same-origin GET <form>"
@@ -84,59 +295,19 @@ fn test_reload_button_form_and_delayed_css_fallback_in_index_html() {
         "#webgl_reload_button must be type=\"submit\" inside the reload form"
     );
     assert!(
-        INDEX_HTML.contains("html:not([data-boot-initialized]) #error_container")
-            && INDEX_HTML.contains("html:not([data-boot-initialized]) #loading_indicator"),
-        "index.html must include delayed pure-CSS fallback rules when startup JS fails to initialize"
+        SHELL_RECOVERY_CSS.contains("html:not([data-boot-initialized]) #error_container")
+            && SHELL_RECOVERY_CSS.contains("html:not([data-boot-initialized]) #loading_indicator"),
+        "shell_recovery.css must include delayed pure-CSS fallback rules"
     );
     assert!(
-        INDEX_HTML
+        SHELL_RECOVERY_CSS
             .contains("#error_container[data-error-category=\"isolation\"] #error_recovery_steps"),
-        "index.html must display #error_recovery_steps for data-error-category=\"isolation\""
+        "shell_recovery.css must display #error_recovery_steps for data-error-category=\"isolation\""
     );
 }
 
 #[test]
-fn test_reload_precedes_bootstrap_and_exposes_abort_and_split_timeouts() {
-    let reload_pos = INDEX_HTML
-        .find("<script src=\"reload.js\" defer></script>")
-        .expect("reload.js deferred script tag must exist");
-    let bootstrap_pos = INDEX_HTML
-        .find("<script type=\"module\" src=\"bootstrap.js\" defer></script>")
-        .expect("bootstrap.js deferred module script tag must exist");
-    assert!(
-        reload_pos < bootstrap_pos,
-        "reload.js must appear before bootstrap.js in index.html"
-    );
-
-    for contract in [
-        "DEFAULT_STALL_TIMEOUT_MS = 12000",
-        "DEFAULT_COMPILE_TIMEOUT_MS = 45000",
-        "stall_timeout_ms",
-        "compile_timeout_ms",
-        "new AbortController()",
-        "isBootFailed",
-        "enterPhase",
-        "WebAssembly.RuntimeError",
-        "RangeError",
-        "ReferenceError",
-        "TypeError",
-        "sharedarraybuffer",
-        "isolation:",
-    ] {
-        assert!(
-            RELOAD_JS.contains(contract),
-            "reload.js must define startup coordination contract: {contract}"
-        );
-    }
-
-    assert!(
-        INITIALIZER_JS.contains("enterPhase('compile'"),
-        "initializer.js must transition the watchdog to the compile phase once all WASM bytes arrive"
-    );
-}
-
-#[test]
-fn test_bootstrap_dynamic_import_abort_signal_and_fallback_reload_bindings() {
+fn test_bootstrap_dynamic_import_abort_signal_and_wasm_stream_guards() {
     for forbidden_serial in [
         "import createInitializer from",
         "await import(INITIALIZER_PATH)",
@@ -158,22 +329,21 @@ fn test_bootstrap_dynamic_import_abort_signal_and_fallback_reload_bindings() {
         );
     }
     for contract in [
-        "import(INITIALIZER_PATH)",
-        "import(MODULE_PATH)",
+        "WASM_MAGIC_BYTES = [0x00, 0x61, 0x73, 0x6d]",
         "fetchWasmWithProgress(WASM_PATH, hooksProxy, signal, recordStreamError)",
         "await Promise.all([",
-        "createStartupProgressProxy",
-        "attachAssetPath(",
-        "fetchInit.signal = signal",
-        "reader.cancel",
-        "isBootAborted(signal)",
-        "bindFallbackReloadButton",
+        "hooks?.cancelPendingAnnouncements?.()",
     ] {
         assert!(
             BOOTSTRAP_JS.contains(contract),
-            "bootstrap.js must include parallel startup and recovery contract: {contract}"
+            "bootstrap.js must include startup and stream contract: {contract}"
         );
     }
+    assert!(
+        INITIALIZER_JS.contains("enterPhase('compile'")
+            && INITIALIZER_JS.contains("POLITE_MILESTONES = [25, 50, 75]"),
+        "initializer.js must enter compile phase and pace polite ARIA milestones"
+    );
     assert!(
         MAIN_RS.contains("bind_fallback_reload_listener")
             && MAIN_RS.contains("runner.destroy()")
@@ -183,160 +353,30 @@ fn test_bootstrap_dynamic_import_abort_signal_and_fallback_reload_bindings() {
 }
 
 #[test]
-fn test_finalize_web_dist_stamps_compressed_sizes_before_compressing_bootstrap() {
-    assert!(
-        COMPRESS_DIST_SH.contains("\"${@:2}\"") && COMPRESS_DIST_SH.contains("EXTS="),
-        "compress_dist.sh must accept optional extension filters for staged compression passes"
-    );
-
-    let wasm_compress_pos = FINALIZE_WEB_DIST_SH
-        .find("compress_dist.sh\" \"$STAGING_DIR\" wasm")
-        .expect("finalize_web_dist.sh must compress .wasm before stamping bootstrap.js");
-    let stamp_source_pos = FINALIZE_WEB_DIST_SH
-        .find("const WASM_SOURCE_SIZE = ")
-        .expect("finalize_web_dist.sh must stamp WASM_SOURCE_SIZE");
-    let stamp_brotli_pos = FINALIZE_WEB_DIST_SH
-        .find("const WASM_BROTLI_SIZE = ")
-        .expect("finalize_web_dist.sh must stamp WASM_BROTLI_SIZE");
-    let stamp_gzip_pos = FINALIZE_WEB_DIST_SH
-        .find("const WASM_GZIP_SIZE = ")
-        .expect("finalize_web_dist.sh must stamp WASM_GZIP_SIZE");
-    let js_compress_pos = FINALIZE_WEB_DIST_SH
-        .find("compress_dist.sh\" \"$STAGING_DIR\" js html css svg webmanifest json")
-        .expect("finalize_web_dist.sh must compress bootstrap.js after stamping sizes");
-
-    assert!(
-        wasm_compress_pos < stamp_source_pos
-            && stamp_source_pos < stamp_brotli_pos
-            && stamp_brotli_pos < stamp_gzip_pos
-            && stamp_gzip_pos < js_compress_pos,
-        "finalize_web_dist.sh must compress .wasm first, stamp all three sizes, then compress JS assets"
-    );
-}
-
-#[test]
-fn test_bootstrap_guards_wasm_stream_header_length_and_wire_byte_counters() {
-    for contract in [
-        "WASM_MAGIC_BYTES = [0x00, 0x61, 0x73, 0x6d]",
-        "normalizeContentType",
-        "isAllowedWasmContentType",
-        "content-type",
-        "application/wasm",
-        "application/octet-stream",
-        "response.body.cancel",
-        "lacks \\\\0asm binary header",
-        "evaluateStreamCompletion",
-        "resolveWireByteTotal",
-        "scaleInFlightWireProgress",
-        "reconcileCompletedWireTotal",
-        "encodedBodySize",
-        "content-encoding",
-        "content-length",
-        "WASM_BROTLI_SIZE",
-        "WASM_GZIP_SIZE",
-    ] {
-        assert!(
-            BOOTSTRAP_JS.contains(contract),
-            "bootstrap.js must enforce stream validation and wire-byte progress contract: {contract}"
-        );
-    }
-}
-
-#[test]
-fn test_initializer_paces_polite_aria_buckets_and_clears_on_failure() {
-    for contract in [
-        "POLITE_MILESTONES = [25, 50, 75]",
-        "window.setTimeout(drainNextPoliteAnnouncement",
-        "window.clearTimeout(politeTimerId)",
-        "enqueueCrossedMilestones(100)",
-        "enqueueCrossedMilestones(pct)",
-        "cancelPendingAnnouncements",
-        "clearPendingPoliteAnnouncements",
-        "signal.addEventListener('abort', clearPendingPoliteAnnouncements",
-    ] {
-        assert!(
-            INITIALIZER_JS.contains(contract),
-            "initializer.js must pace 25/50/75% polite updates and clear pending announcements: {contract}"
-        );
-    }
-    assert!(
-        BOOTSTRAP_JS.contains("hooks?.cancelPendingAnnouncements?.()"),
-        "bootstrap.js must clear pending polite announcements when startup aborts or fails"
-    );
-}
-
-#[test]
-fn test_truncation_precedes_compile_error_and_internal_error_maps_to_compile() {
-    for (name, script) in [
-        ("error_catalog.js", ERROR_CATALOG_JS),
-        ("bootstrap_fallback.js", BOOTSTRAP_FALLBACK_JS),
-    ] {
-        let trunc_check = script
-            .find("STREAM_TRUNCATION_PATTERN.test(")
-            .unwrap_or_else(|| panic!("{name} must test STREAM_TRUNCATION_PATTERN"));
-        let mime_check = script
-            .find("NON_WASM_RESPONSE_PATTERN.test(")
-            .unwrap_or_else(|| panic!("{name} must test NON_WASM_RESPONSE_PATTERN"));
-        let compile_err_check = script
-            .find("WebAssembly.CompileError")
-            .unwrap_or_else(|| panic!("{name} must check WebAssembly.CompileError"));
-        assert!(
-            trunc_check < compile_err_check && mime_check < compile_err_check,
-            "{name} must classify stream truncation and non-WASM responses as network before WebAssembly.CompileError"
-        );
-
-        for token in [
-            "InternalError",
-            "out of memory",
-            "too much recursion",
-            "allocation size overflow",
-        ] {
-            assert!(
-                script.contains(token),
-                "{name} must route Firefox InternalError token '{token}' to compile recovery"
-            );
-        }
-    }
-}
-
-#[test]
-fn test_indeterminate_and_compile_progress_styles_across_themes_and_reduced_motion() {
+fn test_indeterminate_and_compile_progress_styles_in_external_css() {
     for selector in [
         "@keyframes loading-progress-sweep",
         ".loading-progress:indeterminate::-webkit-progress-bar",
         ".loading-progress:indeterminate::-moz-progress-bar",
         ".loading-progress[data-phase=\"compile\"]::-webkit-progress-bar",
         ".loading-progress[data-phase=\"compile\"]::-moz-progress-bar",
-        "html:not([data-theme]) .loading-progress[data-phase=\"compile\"]",
-        "html[data-theme=\"dark\"] .loading-progress[data-phase=\"compile\"]",
-        "html[data-theme=\"light\"] .loading-progress[data-phase=\"compile\"]",
-        "html[data-theme=\"high-contrast\"] .loading-progress[data-phase=\"compile\"]",
     ] {
         assert!(
-            INDEX_HTML.contains(selector),
-            "index.html must define startup progress selector: {selector}"
+            SHELL_BASE_CSS.contains(selector),
+            "shell_base.css must define startup progress selector: {selector}"
         );
     }
-
-    let dark_theme_start = INDEX_HTML
-        .find("html[data-theme=\"dark\"]")
-        .expect("dark data-theme block must exist");
-    let forced_start = INDEX_HTML
+    let forced_start = SHELL_A11Y_CSS
         .find("@media (forced-colors: active)")
-        .expect("forced-colors block must exist");
-    let reduced_motion_start = INDEX_HTML
+        .expect("forced-colors block must exist in shell_a11y.css");
+    let reduced_motion_start = SHELL_A11Y_CSS
         .find("@media (prefers-reduced-motion: reduce)")
-        .expect("prefers-reduced-motion block must exist");
+        .expect("prefers-reduced-motion block must exist in shell_a11y.css");
     assert!(
-        dark_theme_start < forced_start && forced_start < reduced_motion_start,
-        "@media (forced-colors: active) must follow html[data-theme] blocks and precede reduced-motion"
+        forced_start < reduced_motion_start,
+        "@media (forced-colors: active) must precede reduced-motion in shell_a11y.css"
     );
-    assert!(
-        INDEX_HTML[forced_start..reduced_motion_start]
-            .contains("html[data-theme] .loading-progress[data-phase=\"compile\"]"),
-        "forced-colors block must style html[data-theme] .loading-progress[data-phase=\"compile\"]"
-    );
-    let reduced_motion_css = &INDEX_HTML[reduced_motion_start..];
+    let reduced_motion_css = &SHELL_A11Y_CSS[reduced_motion_start..];
     assert!(
         reduced_motion_css.contains("background-position: 50% 0 !important;")
             && reduced_motion_css.contains("background-image: none !important;"),
@@ -345,25 +385,7 @@ fn test_indeterminate_and_compile_progress_styles_across_themes_and_reduced_moti
 }
 
 #[test]
-fn test_initializer_tags_and_clears_compile_phase_on_loading_progress() {
-    for contract in [
-        "function setIndeterminateProgress(progressEl, stageLabel, phase)",
-        "progressEl.setAttribute('data-phase', phase)",
-        "progressEl.removeAttribute('data-phase')",
-        "setIndeterminateProgress(progressEl, 'Starting WebAssembly download')",
-        "setIndeterminateProgress(progressEl, statusCopy)",
-        "setIndeterminateProgress(progressEl, 'Compiling WebAssembly module', 'compile')",
-        "setIndeterminateProgress(progressEl, 'Initializing WebGL and graphics engine', 'compile')",
-    ] {
-        assert!(
-            INITIALIZER_JS.contains(contract),
-            "initializer.js must manage #loading_progress data-phase across stages: {contract}"
-        );
-    }
-}
-
-#[test]
-fn test_recovery_screen_download_workspace_envelope_button_and_blob_export() {
+fn test_recovery_download_and_webgl_in_place_recovery_contracts() {
     let error_start = INDEX_HTML
         .find("id=\"error_container\"")
         .expect("#error_container must exist");
@@ -371,63 +393,29 @@ fn test_recovery_screen_download_workspace_envelope_button_and_blob_export() {
         .find("id=\"webgl_recovery_overlay\"")
         .expect("#webgl_recovery_overlay must exist");
     let error_section = &INDEX_HTML[error_start..overlay_start];
-
     assert!(
         error_section.contains(
             "<button type=\"button\" id=\"download_workspace_button\" class=\"secondary-btn\" hidden>"
         ),
         "#error_container must include hidden type=\"button\" #download_workspace_button"
     );
-
-    for contract in [
-        "setSavedWorkspaceEnvelope",
-        "downloadSavedWorkspace",
-        "data-storage-blocked",
-        "new Blob([payload], { type: 'application/json' })",
-        "URL.createObjectURL(blob)",
-        "URL.revokeObjectURL(objectUrl)",
-        "math-explorer-recovery.mws",
-    ] {
-        assert!(
-            RELOAD_JS.contains(contract),
-            "reload.js must support saved workspace envelope download via {contract}"
-        );
-    }
-}
-
-#[test]
-fn test_webgl_in_place_recovery_and_timeout_fallback_contracts() {
     for js_contract in [
-        "DEFAULT_WEBGL_RESTORE_TIMEOUT_MS",
-        "webgl_restore_timeout_ms",
-        "addEventListener('webglcontextlost'",
-        "event.preventDefault()",
-        "addEventListener('webglcontextrestored'",
         "beginWebglContextRecovery",
         "completeWebglContextRecovery",
         "failWebglContextRecovery",
         "registerWebglRecoveryHandlers",
-        "WEBGL_CONTEXT_LOST_COPY",
-        "announce(cfg.alert, 'assertive')",
-        "reloadBtn.focus()",
     ] {
         assert!(
             RELOAD_JS.contains(js_contract),
-            "reload.js must implement WebGL recovery & timeout fallback contract: {js_contract}"
+            "reload.js must implement WebGL recovery contract: {js_contract}"
         );
     }
-
     for rust_contract in [
         "\"webglcontextlost\"",
         "\"webglcontextrestored\"",
-        "event.prevent_default()",
         "capture_recovery_snapshot()",
         "restore_recovery_snapshot(",
-        "runner.destroy()",
         "eframe::WebRunner::new()",
-        "beginWebglContextRecovery",
-        "completeWebglContextRecovery",
-        "failWebglContextRecovery",
     ] {
         assert!(
             WEBGL_RECOVERY_RS.contains(rust_contract)
@@ -435,9 +423,8 @@ fn test_webgl_in_place_recovery_and_timeout_fallback_contracts() {
             "webgl_recovery module must implement WebRunner lifecycle contract: {rust_contract}"
         );
     }
-
     assert!(
         APP_MOD_RS.contains("fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any>"),
-        "MathExplorerApp must implement eframe::App::as_any_mut on wasm32 for WebRunner::app_mut"
+        "MathExplorerApp must implement eframe::App::as_any_mut on wasm32"
     );
 }

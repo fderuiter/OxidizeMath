@@ -2,16 +2,24 @@
 // Safe Mode recovery banner, .mws export helpers, and app-shell Service Worker registration.
 'use strict';
 {
-    const BOOT_SENTINEL_KEY = 'math_explorer_boot_sentinel';
-    const QUARANTINE_APP_KEY = 'math_explorer_quarantined_app';
-    const SAFE_MODE_KEY = 'math_explorer_safe_mode';
-    const DEFAULT_RECOVERY_FILENAME = 'math-explorer-recovery.mws';
-    const DEFAULT_QUARANTINE_FILENAME = 'math-explorer-quarantined-workspace.mws';
-
+    const CONTRACT = (typeof window !== 'undefined' && window.__mathExplorerContract) || {};
+    const SK = CONTRACT.storage_keys || {};
+    const APP_STORAGE_KEY = SK.app || 'app';
+    const BOOT_SENTINEL_KEY = SK.boot_sentinel || 'math_explorer_boot_sentinel';
+    const QUARANTINE_APP_KEY = SK.quarantined_app || 'math_explorer_quarantined_app';
+    const SAFE_MODE_KEY = SK.safe_mode || 'math_explorer_safe_mode';
+    const DEFAULT_RECOVERY_FILENAME = SK.default_recovery_filename || 'math-explorer-recovery.mws';
+    const DEFAULT_QUARANTINE_FILENAME =
+        SK.default_quarantine_filename || 'math-explorer-quarantined-workspace.mws';
+    const CT = CONTRACT.themes || {};
+    const themeTok = (k, scheme, hex) => ({
+        colorScheme: (CT[k] && CT[k].color_scheme) || scheme,
+        themeColor: (CT[k] && CT[k].theme_color) || hex,
+    });
     const SHELL_THEME_TOKENS = {
-        dark: { colorScheme: 'dark', themeColor: '#121214' },
-        light: { colorScheme: 'light', themeColor: '#f8f8f8' },
-        'high-contrast': { colorScheme: 'dark', themeColor: '#000000' },
+        dark: themeTok('dark', 'dark', '#121214'),
+        light: themeTok('light', 'light', '#f8f8f8'),
+        'high-contrast': themeTok('high_contrast', 'dark', '#000000'),
     };
 
     let swRegistered = false;
@@ -81,7 +89,7 @@
             if (!window.localStorage) {
                 return null;
             }
-            const raw = window.localStorage.getItem('app');
+            const raw = window.localStorage.getItem(APP_STORAGE_KEY);
             if (!raw) {
                 return null;
             }
@@ -218,7 +226,7 @@
         let existingQuarantine = '';
         try {
             if (window.localStorage) {
-                rawApp = window.localStorage.getItem('app') || '';
+                rawApp = window.localStorage.getItem(APP_STORAGE_KEY) || '';
                 existingQuarantine = window.localStorage.getItem(QUARANTINE_APP_KEY) || '';
             }
         } catch (_err) {
@@ -238,7 +246,7 @@
                 if (hasFreshApp) {
                     window.localStorage.setItem(QUARANTINE_APP_KEY, rawApp);
                 }
-                window.localStorage.removeItem('app');
+                window.localStorage.removeItem(APP_STORAGE_KEY);
                 window.localStorage.removeItem(BOOT_SENTINEL_KEY);
                 if (persistForReload) {
                     window.localStorage.setItem(SAFE_MODE_KEY, JSON.stringify(state));
@@ -300,7 +308,7 @@
             if (!window.localStorage) {
                 return { payload: '', isQuarantined: false };
             }
-            const activeRaw = window.localStorage.getItem('app');
+            const activeRaw = window.localStorage.getItem(APP_STORAGE_KEY);
             if (typeof activeRaw === 'string' && activeRaw.trim().length > 0) {
                 return { payload: activeRaw, isQuarantined: false };
             }

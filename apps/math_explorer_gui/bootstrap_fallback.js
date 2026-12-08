@@ -1,65 +1,25 @@
 // Standalone fallback recovery renderer for bootstrap.js when reload.js is unavailable.
 'use strict';
 {
-    const FALLBACK_CATEGORY_COPY = {
-        network: {
-            title: 'Network Error Loading Math Explorer',
-            message:
-                'Math Explorer could not finish downloading its WebAssembly application files. Your connection may have been interrupted or the server returned an error.',
-            heading: 'Recovery Steps',
-            steps: [
-                'Check your internet connection and verify that firewalls, proxies, or content blockers allow .js and .wasm requests.',
-                'Select Reload Page below (or perform a hard refresh) to retry downloading the application.',
-                'If the server is temporarily unavailable, wait a moment and reload.',
-            ],
-        },
-        compile: {
-            title: 'WebAssembly Startup Error',
-            message:
-                'Your browser downloaded the application bundle, but failed to compile, instantiate, or start the WebAssembly module.',
-            heading: 'Recovery Steps',
-            steps: [
-                'Select Reload Page or perform a hard refresh to bypass stale or corrupted cached files.',
-                'Ensure you are using a current browser release with WebAssembly enabled.',
-                'Verify that browser extensions or enterprise policies do not block WebAssembly execution.',
-            ],
-        },
-        runtime: {
-            title: 'Application Runtime Error',
-            message:
-                'Math Explorer encountered an unexpected runtime error or WebAssembly panic and halted safely to protect your session.',
-            heading: 'Recovery Steps',
-            steps: [
-                'Select Reload Page below to restart the simulation engine.',
-                'Select Reset Workspace & Reload to quarantine saved local state if the crash repeats.',
-            ],
-        },
-        isolation: {
-            title: 'Browser Isolation & Shared Memory Unavailable',
-            message:
-                'Math Explorer encountered an operation requiring SharedArrayBuffer or browser isolation that is unavailable in this context.',
-            heading: 'Recovery Steps',
-            steps: [
-                'Open Math Explorer over HTTPS or localhost in a standard browser window.',
-                'Allow site data and standard WebAssembly memory features, then select Reload Page.',
-            ],
-        },
-        timeout: {
-            title: 'Startup Timed Out',
-            message:
-                'Loading Math Explorer timed out before startup could complete. Select Reload Page to retry.',
-            heading: 'Recovery Steps',
-            steps: [
-                'Confirm your network connection is active and select Reload Page below to retry cleanly.',
-            ],
-        },
-        webgl: {
-            title: 'WebGL Initialization Failed',
-            message:
-                'Math Explorer requires WebGL and hardware acceleration to render interactive simulations.',
-            heading: 'Enable Hardware Acceleration & WebGL',
-            steps: [],
-        },
+    const CONTRACT =
+        (typeof window !== 'undefined' && window.__mathExplorerContract) || {};
+    const DEFAULT_CATEGORY = CONTRACT.default_category || 'network';
+    const DOM_IDS = CONTRACT.dom_ids || {};
+
+    function escapeRegex(text) {
+        return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    const FALLBACK_DEFAULT_COPY = {
+        title: 'Network Error Loading Math Explorer',
+        message:
+            'Math Explorer could not finish downloading its WebAssembly application files. Your connection may have been interrupted or the server returned an error.',
+        heading: 'Recovery Steps',
+        steps: [
+            'Check your internet connection and verify that firewalls, proxies, or content blockers allow .js and .wasm requests.',
+            'Select Reload Page below (or perform a hard refresh) to retry downloading the application.',
+            'If the server is temporarily unavailable, wait a moment and reload.',
+        ],
     };
 
     const STREAM_TRUNCATION_PATTERN =
@@ -71,8 +31,30 @@
     const FIREFOX_INTERNAL_ERROR_PATTERN =
         /internalerror|out of memory|too much recursion|allocation size overflow/i;
 
-    const RUNTIME_TRAP_PATTERN =
-        /webassembly\.runtimeerror|runtimeerror|unreachable|panicked at|thread panicked|index out of bounds|memory access out of bounds/i;
+    const RUNTIME_TRAP_PATTERN = new RegExp(
+        (Array.isArray(CONTRACT.runtime_trap_tokens) && CONTRACT.runtime_trap_tokens.length > 0
+            ? CONTRACT.runtime_trap_tokens
+            : [
+                  'webassembly.runtimeerror',
+                  'runtimeerror',
+                  'unreachable',
+                  'panicked at',
+                  'thread panicked',
+                  'index out of bounds',
+                  'integer overflow',
+                  'attempt to divide by zero',
+                  'unwrap()` on an',
+                  'memory access out of bounds',
+                  'call_indirect to a null',
+                  'indirect call signature mismatch',
+                  'stack overflow',
+                  'maximum call stack size exceeded',
+              ]
+        )
+            .map(escapeRegex)
+            .join('|'),
+        'i',
+    );
 
     function markBootInitialized() {
         const root = document.documentElement;
@@ -83,7 +65,7 @@
 
     function bindFallbackReloadButton() {
         const reloadButton =
-            document.getElementById('webgl_reload_button') ||
+            document.getElementById(DOM_IDS.reload_button || 'webgl_reload_button') ||
             document.querySelector('.reload-btn');
         if (reloadButton && !reloadButton.dataset.reloadBound) {
             reloadButton.dataset.reloadBound = 'true';
@@ -98,7 +80,9 @@
     }
 
     function bindFallbackResetButton() {
-        const resetBtn = document.getElementById('reset_workspace_button');
+        const resetBtn = document.getElementById(
+            DOM_IDS.reset_workspace_button || 'reset_workspace_button',
+        );
         if (resetBtn && !resetBtn.dataset.resetBound) {
             resetBtn.dataset.resetBound = 'true';
             resetBtn.addEventListener('click', (event) => {
@@ -116,6 +100,10 @@
     }
 
     function formatError(err) {
+        const errorsApi = window.__mathExplorerErrors;
+        if (errorsApi && typeof errorsApi.formatReason === 'function') {
+            return errorsApi.formatReason(err) || 'Unknown initialization error.';
+        }
         if (!err) {
             return 'Unknown initialization error.';
         }
@@ -145,6 +133,10 @@
     }
 
     function lookupResourceHttpStatus(assetPath) {
+        const errorsApi = window.__mathExplorerErrors;
+        if (errorsApi && typeof errorsApi.getFailedResourceStatus === 'function') {
+            return errorsApi.getFailedResourceStatus(assetPath);
+        }
         const boot = window.__mathExplorerBoot;
         if (boot && typeof boot.findFailedStartupResource === 'function') {
             const entry = boot.findFailedStartupResource(assetPath);
@@ -209,45 +201,66 @@
     }
 
     function classifyFallbackCategory(err, detailText, assetPath) {
-        if (/timeout|timed out|stalled/i.test(detailText)) {
+        const errorsApi = window.__mathExplorerErrors;
+        if (errorsApi && typeof errorsApi.classifyError === 'function') {
+            return errorsApi.classifyError(err || detailText, assetPath, {});
+        }
+        const text = detailText || formatError(err);
+        if (/timeout|timed out|stalled/i.test(text)) {
             return 'timeout';
         }
         if (lookupResourceHttpStatus(assetPath) >= 400) {
             return 'network';
         }
         if (
-            STREAM_TRUNCATION_PATTERN.test(detailText) ||
-            NON_WASM_RESPONSE_PATTERN.test(detailText) ||
-            /http\s+[45]\d\d|status code is not ok|failed to fetch|networkerror|network error|load failed|dynamically imported module|importing a module script failed|failed to load startup|aborted|aborterror|err_aborted|err_failed|err_connection|err_internet|err_content_length_mismatch/i.test(
-                detailText,
+            STREAM_TRUNCATION_PATTERN.test(text) ||
+            NON_WASM_RESPONSE_PATTERN.test(text) ||
+            /http\s+[45]\d\d|status code is not ok|failed to fetch|networkerror|network error|load failed|dynamically imported module|importing a module script failed|failed to load module|failed to load required startup|failed to load startup|aborted|aborterror|err_aborted|err_failed|err_connection|err_internet|err_content_length_mismatch/i.test(
+                text,
             )
         ) {
             return 'network';
         }
-        if (/webgl|hardware acceleration|rendering context/i.test(detailText)) {
+        if (/webgl|hardware acceleration|rendering context/i.test(text)) {
             return 'webgl';
         }
-        if (/sharedarraybuffer|cross-origin isolat|crossoriginisolated/i.test(detailText)) {
+        if (/sharedarraybuffer|cross-origin isolat|crossoriginisolated|atomics\.wait/i.test(text)) {
             return 'isolation';
         }
         if (
             (typeof WebAssembly !== 'undefined' && err instanceof WebAssembly.RuntimeError) ||
-            RUNTIME_TRAP_PATTERN.test(detailText)
+            (err && typeof err === 'object' && err.name === 'RuntimeError') ||
+            RUNTIME_TRAP_PATTERN.test(text)
         ) {
             return 'runtime';
         }
         if (
-            isFirefoxInternalError(err, detailText) ||
+            isFirefoxInternalError(err, text) ||
             (typeof WebAssembly !== 'undefined' &&
                 (err instanceof WebAssembly.CompileError || err instanceof WebAssembly.LinkError)) ||
             err instanceof SyntaxError ||
             err instanceof RangeError ||
             err instanceof ReferenceError ||
-            err instanceof TypeError
+            err instanceof TypeError ||
+            /compileerror|linkerror|magic word|magic number|webassembly\.instantiate|webassembly\.compile|integrity|content security policy|rangeerror|referenceerror|typeerror|wasm/i.test(
+                text,
+            )
         ) {
             return 'compile';
         }
-        return 'compile';
+        return DEFAULT_CATEGORY;
+    }
+
+    function selectFallbackCopy(category, detailText) {
+        const errorsApi = window.__mathExplorerErrors;
+        if (errorsApi && typeof errorsApi.selectCategoryConfig === 'function') {
+            return errorsApi.selectCategoryConfig(category, detailText || '', {});
+        }
+        const categories =
+            CONTRACT.error_categories && typeof CONTRACT.error_categories === 'object'
+                ? CONTRACT.error_categories
+                : {};
+        return categories[category] || categories[DEFAULT_CATEGORY] || FALLBACK_DEFAULT_COPY;
     }
 
     function hideBootSurfaceForFallback() {
@@ -261,12 +274,12 @@
         } catch (_) {
             window.wasmBindings = undefined;
         }
-        const loading = document.getElementById('loading_indicator');
+        const loading = document.getElementById(DOM_IDS.loading_indicator || 'loading_indicator');
         if (loading) {
             loading.setAttribute('aria-busy', 'false');
             loading.remove();
         }
-        const canvas = document.getElementById('the_canvas_id');
+        const canvas = document.getElementById(DOM_IDS.canvas || 'the_canvas_id');
         if (canvas) {
             canvas.setAttribute('style', 'display: none;');
         }
@@ -274,7 +287,9 @@
 
     function populateFallbackDom(category, copy, detailText) {
         hideBootSurfaceForFallback();
-        const errorContainer = document.getElementById('error_container');
+        const errorContainer = document.getElementById(
+            DOM_IDS.error_container || 'error_container',
+        );
         if (errorContainer) {
             errorContainer.setAttribute('role', 'region');
             errorContainer.removeAttribute('aria-live');
@@ -282,28 +297,36 @@
             errorContainer.setAttribute('data-error-active', 'true');
             errorContainer.setAttribute('style', 'display: flex;');
         }
-        const assertiveSlot0 = document.getElementById('aria-live-assertive-slot-0');
-        const assertiveSlot1 = document.getElementById('aria-live-assertive-slot-1');
+        const assertiveSlot0 = document.getElementById(
+            DOM_IDS.aria_live_assertive_slot_0 || 'aria-live-assertive-slot-0',
+        );
+        const assertiveSlot1 = document.getElementById(
+            DOM_IDS.aria_live_assertive_slot_1 || 'aria-live-assertive-slot-1',
+        );
         if (assertiveSlot1) {
             assertiveSlot1.textContent = '';
         }
         if (assertiveSlot0) {
             assertiveSlot0.textContent = `${copy.title}. ${copy.message}`;
         }
-        const titleEl = document.getElementById('error_title');
+        const titleEl = document.getElementById(DOM_IDS.error_title || 'error_title');
         if (titleEl) {
             titleEl.textContent = copy.title;
         }
-        const messageEl = document.getElementById('error_message');
+        const messageEl = document.getElementById(DOM_IDS.error_message || 'error_message');
         if (messageEl) {
             messageEl.textContent = copy.message;
         }
         if (category !== 'webgl') {
-            const headingEl = document.getElementById('error_recovery_heading');
+            const headingEl = document.getElementById(
+                DOM_IDS.error_recovery_heading || 'error_recovery_heading',
+            );
             if (headingEl) {
                 headingEl.textContent = copy.heading;
             }
-            const listEl = document.getElementById('error_recovery_list');
+            const listEl = document.getElementById(
+                DOM_IDS.error_recovery_list || 'error_recovery_list',
+            );
             if (listEl && Array.isArray(copy.steps)) {
                 while (listEl.firstChild) {
                     listEl.removeChild(listEl.firstChild);
@@ -315,7 +338,7 @@
                 }
             }
         }
-        const detailsEl = document.getElementById('error_details');
+        const detailsEl = document.getElementById(DOM_IDS.error_details || 'error_details');
         if (detailsEl && detailText) {
             detailsEl.textContent = detailText;
             detailsEl.setAttribute('style', 'display: block;');
@@ -333,7 +356,7 @@
         if (category !== 'runtime') {
             window.__mathExplorerShell?.clearBootSentinel?.();
         }
-        const copy = FALLBACK_CATEGORY_COPY[category] || FALLBACK_CATEGORY_COPY.compile;
+        const copy = selectFallbackCopy(category, detailText);
         const apply = () => populateFallbackDom(category, copy, detailText);
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', apply, { once: true });
@@ -350,6 +373,8 @@
         assetBaseName: assetBaseName,
         lookupResourceHttpStatus: lookupResourceHttpStatus,
         enrichAssetError: enrichAssetError,
+        classifyFallbackCategory: classifyFallbackCategory,
+        selectFallbackCopy: selectFallbackCopy,
         showBootstrapRecovery: showBootstrapRecovery,
     };
 }

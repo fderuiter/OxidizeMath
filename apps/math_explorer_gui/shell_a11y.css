@@ -1,0 +1,271 @@
+/* Accessibility overrides for forced-colors (Windows High Contrast) and reduced motion. */
+@media (forced-colors: active) {
+    html,
+    html body,
+    html #loading_indicator,
+    html:not([data-theme]),
+    html:not([data-theme]) body,
+    html:not([data-theme]) #loading_indicator,
+    html[data-theme],
+    html[data-theme] body,
+    html[data-theme] #loading_indicator {
+        color-scheme: light dark;
+        background-color: Canvas;
+        color: CanvasText;
+    }
+
+    html .brand-mark,
+    html:not([data-theme]) .brand-mark,
+    html[data-theme] .brand-mark {
+        forced-color-adjust: none;
+    }
+
+    html .brand-badge,
+    html:not([data-theme]) .brand-badge,
+    html[data-theme] .brand-badge {
+        fill: Canvas;
+        stroke: CanvasText;
+    }
+
+    html .brand-axes,
+    html:not([data-theme]) .brand-axes,
+    html[data-theme] .brand-axes {
+        stroke: GrayText;
+        stroke-opacity: 1;
+    }
+
+    html .brand-wave,
+    html:not([data-theme]) .brand-wave,
+    html[data-theme] .brand-wave {
+        stroke: Highlight;
+    }
+
+    html .brand-node,
+    html:not([data-theme]) .brand-node,
+    html[data-theme] .brand-node {
+        fill: Highlight;
+    }
+
+    html .spinner,
+    html:not([data-theme]) .spinner,
+    html[data-theme] .spinner {
+        forced-color-adjust: none;
+        border-color: GrayText;
+        border-top-color: Highlight;
+    }
+
+    html .loading-subtitle,
+    html:not([data-theme]) .loading-subtitle,
+    html[data-theme] .loading-subtitle,
+    html .loading-bytes,
+    html:not([data-theme]) .loading-bytes,
+    html[data-theme] .loading-bytes {
+        color: CanvasText;
+    }
+
+    html .loading-progress,
+    html:not([data-theme]) .loading-progress,
+    html[data-theme] .loading-progress {
+        forced-color-adjust: none;
+        border-color: CanvasText;
+        background-color: Canvas;
+        accent-color: Highlight;
+    }
+
+    html .loading-progress::-webkit-progress-bar,
+    html:not([data-theme]) .loading-progress::-webkit-progress-bar,
+    html[data-theme] .loading-progress::-webkit-progress-bar {
+        background-color: Canvas;
+    }
+
+    html .loading-progress::-webkit-progress-value,
+    html:not([data-theme]) .loading-progress::-webkit-progress-value,
+    html[data-theme] .loading-progress::-webkit-progress-value {
+        background-color: Highlight;
+    }
+
+    html .loading-progress::-moz-progress-bar,
+    html:not([data-theme]) .loading-progress::-moz-progress-bar,
+    html[data-theme] .loading-progress::-moz-progress-bar {
+        background-color: Highlight;
+    }
+
+    html .loading-progress:indeterminate,
+    html:not([data-theme]) .loading-progress:indeterminate,
+    html[data-theme] .loading-progress:indeterminate {
+        background-color: Canvas;
+        background-image: linear-gradient(90deg, transparent 28%, Highlight 42%, Highlight 58%, transparent 72%);
+    }
+
+    html .loading-progress:indeterminate::-webkit-progress-bar,
+    html:not([data-theme]) .loading-progress:indeterminate::-webkit-progress-bar,
+    html[data-theme] .loading-progress:indeterminate::-webkit-progress-bar {
+        background-color: Canvas;
+        background-image: linear-gradient(90deg, transparent 28%, Highlight 42%, Highlight 58%, transparent 72%);
+    }
+
+    html .loading-progress:indeterminate::-moz-progress-bar,
+    html:not([data-theme]) .loading-progress:indeterminate::-moz-progress-bar,
+    html[data-theme] .loading-progress:indeterminate::-moz-progress-bar {
+        background-color: Canvas;
+        background-image: linear-gradient(90deg, transparent 28%, Highlight 42%, Highlight 58%, transparent 72%);
+    }
+
+    html .loading-progress[data-phase="compile"],
+    html:not([data-theme]) .loading-progress[data-phase="compile"],
+    html[data-theme] .loading-progress[data-phase="compile"] {
+        border-color: CanvasText;
+        background-color: Highlight;
+        background-image: linear-gradient(90deg, transparent 28%, HighlightText 46%, HighlightText 54%, transparent 72%);
+    }
+
+    html .loading-progress[data-phase="compile"]::-webkit-progress-bar,
+    html:not([data-theme]) .loading-progress[data-phase="compile"]::-webkit-progress-bar,
+    html[data-theme] .loading-progress[data-phase="compile"]::-webkit-progress-bar {
+        background-color: Highlight;
+        background-image: linear-gradient(90deg, transparent 28%, HighlightText 46%, HighlightText 54%, transparent 72%);
+    }
+
+    html .loading-progress[data-phase="compile"]::-moz-progress-bar,
+    html:not([data-theme]) .loading-progress[data-phase="compile"]::-moz-progress-bar,
+    html[data-theme] .loading-progress[data-phase="compile"]::-moz-progress-bar {
+        background-color: Highlight;
+        background-image: linear-gradient(90deg, transparent 28%, HighlightText 46%, HighlightText 54%, transparent 72%);
+    }
+
+    html #error_container,
+    html:not([data-theme]) #error_container,
+    html[data-theme] #error_container,
+    html #webgl_recovery_overlay,
+    html:not([data-theme]) #webgl_recovery_overlay,
+    html[data-theme] #webgl_recovery_overlay,
+    html #safe_mode_banner,
+    html:not([data-theme]) #safe_mode_banner,
+    html[data-theme] #safe_mode_banner {
+        background-color: Canvas;
+        color: CanvasText;
+    }
+
+    html .reload-btn,
+    html:not([data-theme]) .reload-btn,
+    html[data-theme] .reload-btn,
+    html .secondary-btn,
+    html:not([data-theme]) .secondary-btn,
+    html[data-theme] .secondary-btn {
+        background-color: ButtonFace;
+        color: ButtonText;
+        border: 2px solid ButtonText;
+    }
+
+    html .reload-btn:hover,
+    html:not([data-theme]) .reload-btn:hover,
+    html[data-theme] .reload-btn:hover,
+    html .reload-btn:focus-visible,
+    html:not([data-theme]) .reload-btn:focus-visible,
+    html[data-theme] .reload-btn:focus-visible,
+    html .secondary-btn:hover,
+    html:not([data-theme]) .secondary-btn:hover,
+    html[data-theme] .secondary-btn:hover,
+    html .secondary-btn:focus-visible,
+    html:not([data-theme]) .secondary-btn:focus-visible,
+    html[data-theme] .secondary-btn:focus-visible {
+        outline: 2px solid Highlight;
+        border-color: Highlight;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner,
+    html[data-theme="dark"] .spinner {
+        animation: none !important;
+        border-color: #60a5fa;
+        background-color: rgba(96, 165, 250, 0.16);
+    }
+
+    html[data-theme="light"] .spinner {
+        animation: none !important;
+        border-color: #2563eb;
+        background-color: rgba(37, 99, 235, 0.12);
+    }
+
+    html[data-theme="high-contrast"] .spinner {
+        animation: none !important;
+        border-color: #ffff00;
+        background-color: transparent;
+    }
+
+    .loading-progress,
+    .reload-btn,
+    .secondary-btn {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .loading-progress::-webkit-progress-value {
+        transition: none !important;
+    }
+
+    .loading-progress::-moz-progress-bar {
+        transition: none !important;
+    }
+
+    .loading-progress:indeterminate {
+        animation: none !important;
+        transition: none !important;
+        background-position: 50% 0 !important;
+    }
+
+    .loading-progress:indeterminate::-webkit-progress-bar {
+        animation: none !important;
+        transition: none !important;
+        background-position: 50% 0 !important;
+    }
+
+    .loading-progress:indeterminate::-moz-progress-bar {
+        animation: none !important;
+        transition: none !important;
+        background-position: 50% 0 !important;
+    }
+
+    .loading-progress[data-phase="compile"] {
+        animation: none !important;
+        transition: none !important;
+        background-image: none !important;
+    }
+
+    .loading-progress[data-phase="compile"]::-webkit-progress-bar {
+        animation: none !important;
+        transition: none !important;
+        background-image: none !important;
+    }
+
+    .loading-progress[data-phase="compile"]::-moz-progress-bar {
+        animation: none !important;
+        transition: none !important;
+        background-image: none !important;
+    }
+}
+
+@media (prefers-color-scheme: light) and (prefers-reduced-motion: reduce) {
+    html:not([data-theme]) .spinner {
+        border-color: #2563eb;
+        background-color: rgba(37, 99, 235, 0.12);
+    }
+}
+
+@media (prefers-contrast: more) and (prefers-reduced-motion: reduce) {
+    html:not([data-theme]) .spinner {
+        border-color: #ffff00;
+        background-color: transparent;
+    }
+}
+
+@media (forced-colors: active) and (prefers-reduced-motion: reduce) {
+    html .spinner,
+    html:not([data-theme]) .spinner,
+    html[data-theme] .spinner {
+        animation: none !important;
+        border-color: Highlight;
+        background-color: transparent;
+    }
+}

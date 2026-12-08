@@ -50,64 +50,64 @@ static POLITE_SLOT_TOGGLE: std::sync::atomic::AtomicBool =
 static ASSERTIVE_SLOT_TOGGLE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+#[cfg(target_arch = "wasm32")]
+fn ensure_live_region_container(
+    document: &web_sys::Document,
+    body: &web_sys::HtmlElement,
+    container_id: &str,
+    role: &str,
+    live: &str,
+    slot0_id: &str,
+    slot1_id: &str,
+) {
+    if document.get_element_by_id(container_id).is_some() {
+        return;
+    }
+    let Ok(container) = document.create_element("div") else {
+        return;
+    };
+    container.set_id(container_id);
+    let _ = container.set_attribute("role", role);
+    let _ = container.set_attribute("aria-live", live);
+    let _ = container.set_attribute("aria-atomic", "true");
+    let _ = container.set_attribute("class", "sr-only");
+    let _ = container.set_attribute(
+        "style",
+        "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;",
+    );
+    for slot_id in [slot0_id, slot1_id] {
+        if let Ok(slot) = document.create_element("span") {
+            slot.set_id(slot_id);
+            let _ = container.append_child(&slot);
+        }
+    }
+    let _ = body.append_child(&container);
+}
+
 /// Initializes the WAI-ARIA polite and assertive live-region DOM containers on WebAssembly targets.
 #[cfg(target_arch = "wasm32")]
 pub fn init_accessibility_bridge() {
-    if let Some(window) = web_sys::window() {
-        if let Some(document) = window.document() {
-            if let Some(body) = document.body() {
-                // Technique ARIA22: Polite container with role="status", aria-live="polite", and aria-atomic="true"
-                if document.get_element_by_id("aria-live-polite").is_none() {
-                    if let Ok(container) = document.create_element("div") {
-                        container.set_id("aria-live-polite");
-                        let _ = container.set_attribute("role", "status");
-                        let _ = container.set_attribute("aria-live", "polite");
-                        let _ = container.set_attribute("aria-atomic", "true");
-                        let _ = container.set_attribute("class", "sr-only");
-                        let _ = container.set_attribute(
-                            "style",
-                            "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;",
-                        );
-
-                        if let Ok(slot0) = document.create_element("span") {
-                            slot0.set_id("aria-live-polite-slot-0");
-                            let _ = container.append_child(&slot0);
-                        }
-                        if let Ok(slot1) = document.create_element("span") {
-                            slot1.set_id("aria-live-polite-slot-1");
-                            let _ = container.append_child(&slot1);
-                        }
-
-                        let _ = body.append_child(&container);
-                    }
-                }
-
-                // Technique ARIA19: Assertive container with role="alert", aria-live="assertive", and aria-atomic="true"
-                if document.get_element_by_id("aria-live-assertive").is_none() {
-                    if let Ok(container) = document.create_element("div") {
-                        container.set_id("aria-live-assertive");
-                        let _ = container.set_attribute("role", "alert");
-                        let _ = container.set_attribute("aria-live", "assertive");
-                        let _ = container.set_attribute("aria-atomic", "true");
-                        let _ = container.set_attribute("class", "sr-only");
-                        let _ = container.set_attribute(
-                            "style",
-                            "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;",
-                        );
-
-                        if let Ok(slot0) = document.create_element("span") {
-                            slot0.set_id("aria-live-assertive-slot-0");
-                            let _ = container.append_child(&slot0);
-                        }
-                        if let Ok(slot1) = document.create_element("span") {
-                            slot1.set_id("aria-live-assertive-slot-1");
-                            let _ = container.append_child(&slot1);
-                        }
-
-                        let _ = body.append_child(&container);
-                    }
-                }
-            }
+    use crate::web_shell_contract as wsc;
+    if let Some(document) = web_sys::window().and_then(|w| w.document()) {
+        if let Some(body) = document.body() {
+            ensure_live_region_container(
+                &document,
+                &body,
+                wsc::DOM_ID_ARIA_LIVE_POLITE,
+                "status",
+                "polite",
+                wsc::DOM_ID_ARIA_LIVE_POLITE_SLOT_0,
+                wsc::DOM_ID_ARIA_LIVE_POLITE_SLOT_1,
+            );
+            ensure_live_region_container(
+                &document,
+                &body,
+                wsc::DOM_ID_ARIA_LIVE_ASSERTIVE,
+                "alert",
+                "assertive",
+                wsc::DOM_ID_ARIA_LIVE_ASSERTIVE_SLOT_0,
+                wsc::DOM_ID_ARIA_LIVE_ASSERTIVE_SLOT_1,
+            );
         }
     }
     ensure_plot_live_bridge();
@@ -210,9 +210,9 @@ pub fn announce_status_with_priority(message: &str, priority: &str) {
             let is_assertive = priority.eq_ignore_ascii_case("assertive")
                 || priority.eq_ignore_ascii_case("alert");
             let container_id = if is_assertive {
-                "aria-live-assertive"
+                crate::web_shell_contract::DOM_ID_ARIA_LIVE_ASSERTIVE
             } else {
-                "aria-live-polite"
+                crate::web_shell_contract::DOM_ID_ARIA_LIVE_POLITE
             };
 
             if document.get_element_by_id(container_id).is_none() {
