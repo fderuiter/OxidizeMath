@@ -5,7 +5,7 @@ use std::f64::consts::FRAC_PI_2;
 
 use math_commons::ast::CompiledExpr;
 use math_commons::constants::C;
-use nalgebra::SVector;
+use math_scalars::StaticVec as SVector;
 use pure_math::pure_math::analysis::ode::ArrayState;
 
 use super::custom_metric::MIN_REGULAR_LAPSE;

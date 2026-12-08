@@ -2,7 +2,7 @@
 
 use eframe::egui;
 use egui_plot::LineStyle;
-use nalgebra::Point3;
+use engine_linalg::nalgebra::Point3;
 
 use super::scene_batch::LabelPrimitive3D;
 use super::Scene3DBuilder;

@@ -1,5 +1,5 @@
 // [cite:pure_math]
-use nalgebra::DVector;
+use math_scalars::DenseVector as DVector;
 use thiserror::Error;
 
 /// Errors returned by game-theoretic equilibrium, simplex, and mean-field evolutionary solvers.

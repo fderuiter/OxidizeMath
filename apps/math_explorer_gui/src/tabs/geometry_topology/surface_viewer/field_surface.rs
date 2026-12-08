@@ -7,8 +7,8 @@ use crate::app::dataflow_bus::{
     poll_pane_landmarks, poll_pane_scalar_field, LandmarkCloud3DPayload, ScalarField2DPayload,
 };
 use eframe::egui;
+use engine_linalg::Point3;
 use math_explorer::pure_math::differential_geometry::surface::ParametricSurface;
-use nalgebra::Point3;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 

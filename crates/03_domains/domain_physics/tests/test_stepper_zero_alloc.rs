@@ -12,7 +12,7 @@ use domain_physics::physics::fluid_dynamics::types::{
     FlowState, FluidProperties, SpatialGradients,
 };
 use domain_physics::physics::mri::bloch::BlochSimulator;
-use nalgebra::{Matrix3, Vector2, Vector3};
+use engine_linalg::nalgebra::{Matrix3, Vector2, Vector3};
 use pure_math::pure_math::analysis::ode::{RungeKutta4, TimeStepper};
 use verified_engine::engine::VerifiedEngine;
 

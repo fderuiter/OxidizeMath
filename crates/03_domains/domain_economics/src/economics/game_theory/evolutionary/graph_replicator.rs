@@ -6,7 +6,7 @@
 
 use super::FitnessStrategy;
 use crate::error::GameTheoryError;
-use engine_linalg::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use verified_engine::Theory;
 
 /// Minimum clamped active degree above `2.0` used in the Ohtsuki-Nowak denominator $(k - 2)$

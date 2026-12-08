@@ -1,7 +1,7 @@
 //! This module implements the loss functions for the CERA framework.
 
 use crate::error::ClimateError;
-use nalgebra::{Dyn, Matrix, Storage};
+use engine_linalg::nalgebra::{Dyn, Matrix, Storage};
 
 /// Pre-allocated sorting scratch buffers for zero-allocation 1D Earth Mover's Distance (`W_1`).
 #[derive(Debug, Clone)]
@@ -262,7 +262,7 @@ pub fn ensemble_crps_loss<S: Storage<f32, Dyn, Dyn>>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nalgebra::DMatrix;
+    use engine_linalg::nalgebra::DMatrix;
 
     #[test]
     #[verified_engine::verified]
@@ -308,8 +308,8 @@ mod tests {
 pure_math::mms_convergence_verification!(
     module = "climate",
     test = {
-        let z1 = nalgebra::DMatrix::from_column_slice(2, 1, &[0.0_f32, 1.0]);
-        let z2 = nalgebra::DMatrix::from_column_slice(2, 1, &[1.0_f32, 2.0]);
+        let z1 = engine_linalg::nalgebra::DMatrix::from_column_slice(2, 1, &[0.0_f32, 1.0]);
+        let z2 = engine_linalg::nalgebra::DMatrix::from_column_slice(2, 1, &[1.0_f32, 2.0]);
         let emd_same = earth_movers_distance(&z1, &z1);
         let emd_shift = earth_movers_distance(&z1, &z2);
         assert!(emd_same.abs() < 1e-6);

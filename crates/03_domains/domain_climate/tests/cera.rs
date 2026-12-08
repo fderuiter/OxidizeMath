@@ -1,7 +1,7 @@
 //! Integration tests for cera.
 use domain_climate::climate::cera::{Cera, CeraConfig};
 use domain_climate::climate::training::CeraTrainer;
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 use rand::Rng;
 
 const IN_CHANNELS: usize = 2;

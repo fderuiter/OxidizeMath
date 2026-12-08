@@ -5,7 +5,7 @@ use domain_epidemiology::epidemiology::matrix_dynamics::{
     calculate_r0_from_flat_matrices, calculate_r0_matrix,
 };
 use domain_epidemiology::epidemiology::networks::{NetworkEpidemicModel, NodeState};
-use nalgebra::DMatrix;
+use engine_linalg::DenseMatrix;
 use oxidize_core::rng::OxidizeRng;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
@@ -24,7 +24,7 @@ fn security_checked_mul_overflow_and_shape_mismatch_rejected() {
 #[verified_engine::verified]
 fn security_zero_and_unit_dimension_guards() {
     assert!(calculate_r0_from_flat_matrices(0, &[], &[]).is_err());
-    let empty = DMatrix::<f64>::zeros(0, 0);
+    let empty = DenseMatrix::<f64>::zeros(0, 0);
     assert!(calculate_r0_matrix(&empty, &empty).is_err());
 
     let r0_unit = calculate_r0_from_flat_matrices(1, &[0.6], &[0.2]).expect("1x1 R0");

@@ -2,7 +2,7 @@
 //! preallocated zero-allocation workspaces for [`L1RegularizedLeastSquares`].
 
 use super::OptimizationError;
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 #[path = "proximal_kernels.rs"]
 mod proximal_kernels;

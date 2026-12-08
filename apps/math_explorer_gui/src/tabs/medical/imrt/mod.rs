@@ -12,7 +12,7 @@ use contours::{
     compute_isodose_dice, decode_bool_mask_rle, encode_bool_mask_rle, mask_centroid_cm,
     paint_contour_stroke, rebuild_indices_from_masks, reset_circular_contours, RleMaskRuns,
 };
-use math_explorer::nalgebra::DVector;
+use engine_linalg::DenseVector as DVector;
 pub use math_explorer::physics::medical::imrt_plan::voxel_coord_cm;
 use math_explorer::physics::medical::imrt_plan::{
     one_step_imrt_weight_hint, populate_imrt_beams_and_cost, summarize_imrt_dose, ImrtPlanParams,

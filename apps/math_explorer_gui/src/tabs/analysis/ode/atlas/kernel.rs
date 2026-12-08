@@ -3,13 +3,13 @@
 use super::OdeAtlasRegime;
 use crate::async_sim::atlas::AtlasCell;
 use crate::framework::math_input::MAX_SYNTHESIZED_PARAMS;
+use engine_linalg::nalgebra::DMatrix;
+use engine_linalg::nalgebra_ops::eigen;
 use math_commons::ast::CompiledExpr;
-use math_explorer::pure_math::algebra::linear_algebra::eigen;
 use math_explorer::pure_math::analysis::ode::{
     ArrayState, Euler, GaussLegendre4, Heun, ImplicitMidpoint, IntegrationMethod, OdeModel,
     OdeSystem, RungeKutta4, Solver, TimeStepper,
 };
-use nalgebra::DMatrix;
 
 const ATLAS_EVAL_STEPS: usize = 80;
 

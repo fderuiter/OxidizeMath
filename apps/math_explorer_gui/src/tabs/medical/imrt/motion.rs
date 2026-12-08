@@ -4,8 +4,8 @@
 use super::contours::compute_isodose_dice;
 use super::{IMRT_OAR_CENTER, IMRT_VOXEL_COUNT};
 use crate::tabs::medical::link_bus::GatingTelemetry;
+use engine_linalg::DenseVector as DVector;
 use math_explorer::engine_diffeq::FastCvKalman;
-use math_explorer::nalgebra::DVector;
 use math_explorer::physics::medical::accelerator::beam_loading_energy;
 use math_explorer::physics::medical::evaluation::{
     pearson_correlation, root_mean_square_error, spatial_accuracy_error,

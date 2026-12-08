@@ -15,10 +15,10 @@ use super::tape_grad_layers::{
     slice_head_cols_row_major,
 };
 use super::{DecoderLayer, FeedForward, LayerNorm, MultiHeadAttention, Transformer};
+use engine_linalg::nalgebra::DMatrix;
 use engine_symbolic::{ReverseTape, SymbolicError, TapeCapacity, TapeSlice};
 use math_memory::SolverWorkspace;
 use math_scalars::RealField;
-use nalgebra::DMatrix;
 
 /// Recorded [`TapeSlice`] parameter handles for one [`MultiHeadAttention`] block.
 #[derive(Clone, Copy, Debug)]

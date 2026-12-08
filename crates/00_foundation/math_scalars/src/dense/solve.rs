@@ -1,0 +1,209 @@
+// [cite:math_scalars]
+//! Utility mutators and direct dense linear solvers (`try_inverse`, `solve_linear`)
+//! for [`DenseMatrix`] and [`DenseVector`].
+
+use super::{DenseMatrix, DenseVector};
+use crate::traits::{RealField, Ring};
+
+impl<T: Copy> DenseMatrix<T> {
+    /// Overwrites every entry of the matrix with `val`.
+    #[inline]
+    pub fn fill(&mut self, val: T) {
+        self.as_mut_slice().fill(val);
+    }
+
+    /// Copies all elements from `other` into `self` (must have identical shape).
+    #[inline]
+    pub fn copy_from(&mut self, other: &Self) {
+        assert_eq!(
+            self.nrows(),
+            other.nrows(),
+            "DenseMatrix::copy_from nrows mismatch"
+        );
+        assert_eq!(
+            self.ncols(),
+            other.ncols(),
+            "DenseMatrix::copy_from ncols mismatch"
+        );
+        self.as_mut_slice().copy_from_slice(other.as_slice());
+    }
+}
+
+impl<T: Copy> DenseVector<T> {
+    /// Overwrites every entry of the vector with `val`.
+    #[inline]
+    pub fn fill(&mut self, val: T) {
+        self.as_mut_slice().fill(val);
+    }
+
+    /// Copies all elements from `other` into `self` (must have identical length).
+    #[inline]
+    pub fn copy_from(&mut self, other: &Self) {
+        assert_eq!(
+            self.len(),
+            other.len(),
+            "DenseVector::copy_from length mismatch"
+        );
+        self.as_mut_slice().copy_from_slice(other.as_slice());
+    }
+
+    /// Returns a contiguous sub-vector slice `self[start..start + len]` as an owned [`DenseVector`].
+    #[inline]
+    #[must_use]
+    pub fn rows(&self, start: usize, len: usize) -> Self {
+        Self::from_slice(&self.as_slice()[start..start + len])
+    }
+}
+
+impl<T: Ring + Copy> DenseMatrix<T> {
+    /// Computes the dot product of row `row` with `rhs`.
+    #[inline]
+    #[must_use]
+    pub fn row_dot(&self, row: usize, rhs: &DenseVector<T>) -> T {
+        assert_eq!(
+            self.ncols(),
+            rhs.len(),
+            "DenseMatrix::row_dot dimension mismatch"
+        );
+        let mut acc = T::zero();
+        for c in 0..self.ncols() {
+            acc += self[(row, c)] * rhs[c];
+        }
+        acc
+    }
+
+    /// Computes $A^T v$ without allocating a transposed matrix.
+    #[must_use]
+    pub fn tr_mul(&self, rhs: &DenseVector<T>) -> DenseVector<T> {
+        assert_eq!(
+            self.nrows(),
+            rhs.len(),
+            "DenseMatrix::tr_mul dimension mismatch"
+        );
+        let mut out = DenseVector::zeros(self.ncols());
+        for r in 0..self.nrows() {
+            let rv = rhs[r];
+            for c in 0..self.ncols() {
+                out[c] += self[(r, c)] * rv;
+            }
+        }
+        out
+    }
+}
+
+fn find_pivot_row<T: RealField + Copy>(a: &DenseMatrix<T>, col: usize) -> (usize, T) {
+    let n = a.nrows();
+    let mut pivot_row = col;
+    let mut max_val = a[(col, col)].abs();
+    for r in (col + 1)..n {
+        let v = a[(r, col)].abs();
+        if v > max_val {
+            max_val = v;
+            pivot_row = r;
+        }
+    }
+    (pivot_row, max_val)
+}
+
+fn swap_matrix_rows<T: Copy>(m: &mut DenseMatrix<T>, r1: usize, r2: usize) {
+    if r1 == r2 {
+        return;
+    }
+    let ncols = m.ncols();
+    for c in 0..ncols {
+        let tmp = m[(r1, c)];
+        m[(r1, c)] = m[(r2, c)];
+        m[(r2, c)] = tmp;
+    }
+}
+
+impl<T: RealField + Copy> DenseMatrix<T> {
+    /// Solves the square linear system $A x = b$ via Gaussian elimination with partial pivoting.
+    ///
+    /// Returns `None` if $A$ is non-square, empty, dimension-mismatched, or numerically singular.
+    #[must_use]
+    pub fn solve_linear(&self, rhs: &DenseVector<T>) -> Option<DenseVector<T>> {
+        let n = self.nrows();
+        if n == 0 || n != self.ncols() || rhs.len() != n {
+            return None;
+        }
+        let mut a = self.clone();
+        let mut b = rhs.clone();
+        let eps = T::from_f64(1e-15);
+
+        for col in 0..n {
+            let (pivot_row, max_val) = find_pivot_row(&a, col);
+            if !max_val.is_finite() || max_val <= eps {
+                return None;
+            }
+            if pivot_row != col {
+                swap_matrix_rows(&mut a, col, pivot_row);
+                let tmp = b[col];
+                b[col] = b[pivot_row];
+                b[pivot_row] = tmp;
+            }
+            let pivot = a[(col, col)];
+            for r in (col + 1)..n {
+                let factor = a[(r, col)] / pivot;
+                a[(r, col)] = T::zero();
+                for c in (col + 1)..n {
+                    let av = a[(col, c)];
+                    a[(r, c)] -= factor * av;
+                }
+                let bv = b[col];
+                b[r] -= factor * bv;
+            }
+        }
+
+        let mut x = DenseVector::zeros(n);
+        for i in (0..n).rev() {
+            let mut sum = b[i];
+            for j in (i + 1)..n {
+                sum -= a[(i, j)] * x[j];
+            }
+            x[i] = sum / a[(i, i)];
+        }
+        Some(x)
+    }
+
+    /// Computes the inverse of a square matrix via Gauss-Jordan elimination with partial pivoting.
+    ///
+    /// Returns `None` if `self` is non-square, empty, or numerically singular.
+    #[must_use]
+    pub fn try_inverse(&self) -> Option<Self> {
+        let n = self.nrows();
+        if n == 0 || n != self.ncols() {
+            return None;
+        }
+        let mut a = self.clone();
+        let mut inv = Self::identity(n, n);
+        let eps = T::from_f64(1e-15);
+
+        for col in 0..n {
+            let (pivot_row, max_val) = find_pivot_row(&a, col);
+            if !max_val.is_finite() || max_val <= eps {
+                return None;
+            }
+            swap_matrix_rows(&mut a, col, pivot_row);
+            swap_matrix_rows(&mut inv, col, pivot_row);
+            let pivot = a[(col, col)];
+            for c in 0..n {
+                a[(col, c)] /= pivot;
+                inv[(col, c)] /= pivot;
+            }
+            for r in 0..n {
+                if r == col {
+                    continue;
+                }
+                let factor = a[(r, col)];
+                for c in 0..n {
+                    let av = a[(col, c)];
+                    let iv = inv[(col, c)];
+                    a[(r, c)] -= factor * av;
+                    inv[(r, c)] -= factor * iv;
+                }
+            }
+        }
+        Some(inv)
+    }
+}

@@ -2,7 +2,7 @@
 use super::strategies::MatrixPayoff;
 use super::traits::{FitnessStrategy, GameTheoryError};
 use crate::pure_math::analysis::ode::{OdeSystem, RungeKutta4, Solver};
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Continuous-time evolutionary game ODE system governed by **Replicator Dynamics**.
 ///

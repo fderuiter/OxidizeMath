@@ -1,6 +1,6 @@
 //! Inverse Planning Optimization and Multi-Objective Clinical Pareto Trade-Off Solvers.
 
-use nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use pure_math::pure_math::analysis::optimization::{
     BoxBounds, LbfgsBConfig, LbfgsBSolver, LbfgsBWorkspace, OptimizationError, ParetoWorkspace,
     extract_pareto_frontier_indices_into,
@@ -142,8 +142,8 @@ pub fn update_weights(
     gradient: &DVector<f64>,
     eta: f64,
 ) -> DVector<f64> {
-    let raw_update = current_weights - (gradient * eta);
-    raw_update.map(|w| if w < 0.0 { 0.0 } else { w })
+    let raw_update = current_weights - &(gradient * eta);
+    raw_update.map(|&w| if w < 0.0 { 0.0 } else { w })
 }
 
 #[verified_engine::verified]

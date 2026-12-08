@@ -10,6 +10,7 @@ use crate::cs::cryptography::keccak::KeccakSponge;
 use crate::error::CryptoError;
 use pure_math::pure_math::algebra::polynomial::ntt_mul_negacyclic_in_place;
 
+use super::ct_ops::{ct_abs_i64, ct_ge_i64};
 use super::ml_dsa_poly::{
     add_q, centered_inf_norm, decompose, expand_poly_a, pack_polys, sample_bounded_eta,
     sample_in_ball, sample_mask_y, sub_q, unpack_polys,
@@ -223,7 +224,8 @@ fn check_sign_bounds(
     prod: &mut [u64],
 ) -> Result<bool, CryptoError> {
     assert!(z.len() == l * ML_DSA_N && w.len() == k * ML_DSA_N, "dims");
-    let mut ok = true;
+    let mut reject_mask = 0_u64;
+    let z_bound = gamma1 - beta;
     for i in 0..l {
         let s1_i = &s1[i * ML_DSA_N..(i + 1) * ML_DSA_N];
         ntt_mul_negacyclic_in_place(c_poly, s1_i, ML_DSA_Q, ML_DSA_PSI, sa, sb, prod).map_err(
@@ -236,14 +238,10 @@ fn check_sign_bounds(
             let idx = math_scalars::flatten_2d_index(j, i, ML_DSA_N);
             let val = add_q(y[idx], p);
             z[idx] = val;
-            if centered_inf_norm(val) >= gamma1 - beta {
-                ok = false;
-            }
+            reject_mask |= ct_ge_i64(centered_inf_norm(val), z_bound);
         }
     }
-    if !ok {
-        return Ok(false);
-    }
+    let r0_bound = gamma2 - beta;
     for i in 0..k {
         let s2_i = &s2[i * ML_DSA_N..(i + 1) * ML_DSA_N];
         ntt_mul_negacyclic_in_place(c_poly, s2_i, ML_DSA_Q, ML_DSA_PSI, sa, sb, prod).map_err(
@@ -256,12 +254,10 @@ fn check_sign_bounds(
             let idx = math_scalars::flatten_2d_index(j, i, ML_DSA_N);
             let w_minus = sub_q(w[idx], p);
             let (_, r0) = decompose(w_minus, gamma2);
-            if r0.abs() >= gamma2 - beta {
-                return Ok(false);
-            }
+            reject_mask |= ct_ge_i64(ct_abs_i64(r0), r0_bound);
         }
     }
-    Ok(true)
+    Ok(reject_mask == 0)
 }
 
 /// Signs `message` deterministically using ML-DSA with bounded rejection sampling and zero heap allocations.
@@ -309,8 +305,8 @@ pub fn ml_dsa_sign_in_place(
 
     let s1_end = 96 + 4 * l * ML_DSA_N;
     let s2_end = s1_end + 4 * k * ML_DSA_N;
-    unpack_polys(&sk[96..s1_end], s1);
-    unpack_polys(&sk[s1_end..s2_end], s2);
+    unpack_polys(&sk[96..s1_end], s1)?;
+    unpack_polys(&sk[s1_end..s2_end], s2)?;
 
     let mut rho_pp_sp = KeccakSponge::new_shake256();
     rho_pp_sp.absorb(&k_seed);
@@ -392,8 +388,8 @@ pub fn ml_dsa_verify_in_place(
     let sb = cur.alloc_slice::<u64>(ML_DSA_N)?;
     let prod = cur.alloc_slice::<u64>(ML_DSA_N)?;
 
-    unpack_polys(&pk[32..], t);
-    unpack_polys(&sig[32..], z);
+    unpack_polys(&pk[32..], t)?;
+    unpack_polys(&sig[32..], z)?;
     for &coeff in z.iter() {
         if centered_inf_norm(coeff) >= gamma1 - beta {
             return Err(CryptoError::VerificationFailed {

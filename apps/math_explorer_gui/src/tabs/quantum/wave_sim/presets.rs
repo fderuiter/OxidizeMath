@@ -1,6 +1,6 @@
 use super::runner::WaveData;
+use engine_linalg::nalgebra::DVector;
 use math_commons::ast::{parse_equation, Expr};
-use nalgebra::DVector;
 use scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 

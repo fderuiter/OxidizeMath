@@ -7,11 +7,11 @@ use crate::framework::recovery::{DiagnosticReport, FiniteStateGuard, RecoveryAct
 use crate::framework::InteractiveTool;
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints};
+use engine_linalg::nalgebra::DMatrix;
 use math_explorer::climate::{
     autoencoder::Autoencoder, cera::Cera, config::CeraConfig, predictor::Predictor,
     training::CeraTrainer,
 };
-use nalgebra::DMatrix;
 use rand::Rng;
 
 const MAX_IN_CHANNELS: usize = 10;

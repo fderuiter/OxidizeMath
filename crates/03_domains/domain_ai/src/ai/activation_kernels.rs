@@ -3,8 +3,8 @@
 //! Provides fundamental scalar mathematical activation kernels and their derivatives
 //! used across both matrix operations (in `activations`) and vector operations (in `deep_learning_theory::calculus`).
 
-use nalgebra::storage::{RawStorage, RawStorageMut};
-use nalgebra::{DVector, Dim, Matrix, RealField};
+use engine_linalg::nalgebra::storage::{RawStorage, RawStorageMut};
+use engine_linalg::nalgebra::{DVector, Dim, Matrix, RealField};
 use std::f64::consts::PI;
 
 /// Elemental Rectified Linear Unit (ReLU) scalar kernel: f(x) = max(0, x).

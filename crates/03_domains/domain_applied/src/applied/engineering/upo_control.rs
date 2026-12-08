@@ -5,7 +5,7 @@
 
 use crate::applied::algorithms::kalman::{FastEkf, LorenzKalmanModel, lorenz_rhs_and_jac};
 pub use engine_diffeq::control::{PlantStepOutput, positive_control_fraction, quantize_bin};
-use nalgebra::Vector3;
+use engine_linalg::Vec3;
 use oxidize_core::rng::{OxidizeRng, sample_standard_normal_f64};
 use pure_math::pure_math::analysis::ode::{OdeSystem, RungeKutta4, Solver};
 
@@ -49,9 +49,9 @@ struct LorenzFlowRhs {
     beta: f64,
 }
 
-impl OdeSystem<Vector3<f64>> for LorenzFlowRhs {
-    fn derivative(&self, _t: f64, state: &Vector3<f64>) -> Vector3<f64> {
-        Vector3::new(
+impl OdeSystem<Vec3<f64>> for LorenzFlowRhs {
+    fn derivative(&self, _t: f64, state: &Vec3<f64>) -> Vec3<f64> {
+        Vec3::new(
             self.sigma * (state.y - state.x),
             state.x * (self.rho - state.z) - state.y,
             state.x * state.y - self.beta * state.z,
@@ -79,7 +79,7 @@ pub fn precompute_viswanath_upo(
         rho: LORENZ_RHO0,
         beta: LORENZ_BETA,
     };
-    let mut state = Vector3::new(-13.763_610_682_134_2, -19.578_751_942_451_8, 27.0);
+    let mut state = Vec3::new(-13.763_610_682_134_2, -19.578_751_942_451_8, 27.0);
     let mut solver = RungeKutta4::new(&state);
     let mut pts = [[0.0; 3]; LORENZ_UPO_STEPS];
     let mut vel = [[0.0; 3]; LORENZ_UPO_STEPS];
@@ -180,8 +180,8 @@ pub fn observe_and_score_upo_step(
     ekf: &mut FastEkf<3>,
     upo_points: &[[f64; 3]; LORENZ_UPO_STEPS],
     upo_vel: &[[f64; 3]; LORENZ_UPO_STEPS],
-    controlled_vec: Vector3<f64>,
-    uncontrolled_vec: Vector3<f64>,
+    controlled_vec: Vec3<f64>,
+    uncontrolled_vec: Vec3<f64>,
     time: f64,
     delta_rho: f64,
     u_max: f64,
@@ -258,7 +258,7 @@ mod tests {
     fn test_upo_reference_and_ekf_step_zero_alloc() {
         let cfg = UpoControlConfig::default();
         let (pts, vel) = precompute_viswanath_upo(cfg.dt);
-        let init = Vector3::new(pts[0][0] + 0.55, pts[0][1] - 0.75, pts[0][2] + 0.45);
+        let init = Vec3::new(pts[0][0] + 0.55, pts[0][1] - 0.75, pts[0][2] + 0.45);
         let model = LorenzKalmanModel {
             sigma: LORENZ_SIGMA,
             rho_eff: LORENZ_RHO0,

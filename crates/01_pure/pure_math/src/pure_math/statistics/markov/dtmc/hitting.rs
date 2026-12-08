@@ -2,7 +2,7 @@
 
 use super::{MarkovChain, Result};
 use crate::error::MarkovError;
-use nalgebra::{DMatrix, DVector, RealField};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector, RealField};
 use num_traits::ToPrimitive;
 use std::collections::VecDeque;
 
@@ -53,8 +53,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
 
         let rhs = DVector::from_element(m, T::one());
         let solved = lhs
-            .qr()
-            .solve(&rhs)
+            .solve_linear(&rhs)
             .ok_or_else(|| MarkovError::SingularMatrix {
                 context: "Cannot solve (I - P_UU) for mean hitting times".to_string(),
             })?;
@@ -89,7 +88,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn targets_reachable_from_all(&self, is_target: &[bool]) -> bool {
         let n = self.num_states();
-        let eps = T::from_f64(1e-15).unwrap();
+        let eps = T::from_f64(1e-15);
         let mut can_reach = is_target.to_vec();
         let mut queue: VecDeque<usize> = (0..n).filter(|&s| is_target[s]).collect();
 

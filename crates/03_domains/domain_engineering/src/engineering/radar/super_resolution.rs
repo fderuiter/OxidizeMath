@@ -7,11 +7,11 @@
 
 use crate::error::RadarError;
 use engine_linalg::{
-    LinalgError, LinalgWorkspace, hermitian_eigen_jacobi, hermitian_eigen_workspace_len, mat_idx,
+    DenseMatrix, LinalgError, LinalgWorkspace, hermitian_eigen_jacobi,
+    hermitian_eigen_workspace_len, mat_idx,
 };
 use engine_spectral::{czt_workspace_bytes, try_czt};
 use math_memory::OwnedByteArena;
-use nalgebra::{DMatrix, DVector};
 use num_complex::Complex;
 use std::f64::consts::PI;
 use std::sync::OnceLock;
@@ -228,12 +228,12 @@ impl MusicEstimator {
             c,
         };
         if let Some(subspace) = self.cached_subspace.get() {
-            debug_assert!(subspace.basis.ncols() <= self.samples_per_chirp / 2);
+            debug_assert!(subspace.basis_t.nrows() <= self.samples_per_chirp / 2);
             return Ok(subspace.evaluate_range_sweep(&params));
         }
 
         let subspace = self.extract_compact_subspace()?;
-        debug_assert!(subspace.basis.ncols() <= self.samples_per_chirp / 2);
+        debug_assert!(subspace.basis_t.nrows() <= self.samples_per_chirp / 2);
         let spectrum = subspace.evaluate_range_sweep(&params);
         let _ = self.cached_subspace.set(subspace);
         Ok(spectrum)
@@ -284,15 +284,16 @@ impl MusicEstimator {
             0..num_noise_vectors
         };
 
-        let mut basis = DMatrix::<Complex<f64>>::zeros(n, eig_range.len());
+        let mut basis_t =
+            DenseMatrix::<Complex<f64>>::from_element(eig_range.len(), n, Complex::new(0.0, 0.0));
         for (col_idx, eig_idx) in eig_range.enumerate() {
             for r in 0..n {
-                basis[(r, col_idx)] = eigvecs[mat_idx(r, eig_idx, n)];
+                basis_t[(col_idx, r)] = eigvecs[mat_idx(r, eig_idx, n)];
             }
         }
 
         Ok(CompactSubspace {
-            basis,
+            basis_t,
             use_signal_complement,
         })
     }
@@ -322,9 +323,10 @@ fn accumulate_hermitian_outer(sum: &mut [Complex<f64>], vec: &[Complex<f64>], si
     }
 }
 
-/// Compact column-major orthonormal eigenvector basis of shape $N \times \min(P, N - P)$.
+/// Compact transposed orthonormal eigenvector basis of shape $\min(P, N - P) \times N$
+/// so each basis vector is stored contiguously as a row slice of length $N$.
 struct CompactSubspace {
-    basis: DMatrix<Complex<f64>>,
+    basis_t: DenseMatrix<Complex<f64>>,
     use_signal_complement: bool,
 }
 
@@ -341,7 +343,7 @@ impl CompactSubspace {
     /// Evaluates $P(R) = (d(R) + 10^{-12})^{-1}$ across the uniform range grid.
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn evaluate_range_sweep(&self, params: &RangeSweepParams) -> Vec<(f64, f64)> {
-        let n = self.basis.nrows();
+        let n = self.basis_t.ncols();
         debug_assert!(n > 0 && params.step_range > 0.0);
 
         let steps = ((params.end_range - params.start_range) / params.step_range).round() as usize;
@@ -368,7 +370,7 @@ impl CompactSubspace {
         num_bins: usize,
         constant_factor: f64,
     ) -> Option<Vec<(f64, f64)>> {
-        let n = self.basis.nrows();
+        let n = self.basis_t.ncols();
         let ws_bytes = czt_workspace_bytes::<f64>(n, num_bins);
         if ws_bytes == usize::MAX {
             return None;
@@ -381,9 +383,9 @@ impl CompactSubspace {
 
         let mut proj_norm_sq = vec![0.0_f64; num_bins];
         let mut col_czt = vec![Complex::new(0.0, 0.0); num_bins];
-        for col_idx in 0..self.basis.ncols() {
-            let col = self.basis.column(col_idx);
-            try_czt(col.as_slice(), a_start, w_step, &mut col_czt, &mut arena).ok()?;
+        for col_idx in 0..self.basis_t.nrows() {
+            let col = self.basis_t.row_slice(col_idx)?;
+            try_czt(col, a_start, w_step, &mut col_czt, &mut arena).ok()?;
             for (acc, val) in proj_norm_sq.iter_mut().zip(col_czt.iter()) {
                 *acc += val.norm_sqr();
             }
@@ -413,10 +415,10 @@ impl CompactSubspace {
         steps: usize,
         constant_factor: f64,
     ) -> Vec<(f64, f64)> {
-        let n = self.basis.nrows();
+        let n = self.basis_t.ncols();
         let n_f64 = n as f64;
         let mut spectrum = Vec::with_capacity(steps + 1);
-        let mut a_vec = DVector::from_element(n, Complex::new(0.0, 0.0));
+        let mut a_vec = vec![Complex::new(0.0, 0.0); n];
         let mut r = params.start_range;
 
         for _ in 0..=steps {
@@ -427,8 +429,16 @@ impl CompactSubspace {
                 a_vec[k] = a_vec[k - 1] * step_phasor;
             }
             let mut proj_norm_sq = 0.0;
-            for col in self.basis.column_iter() {
-                proj_norm_sq += col.dotc(&a_vec).norm_sqr();
+            for col_idx in 0..self.basis_t.nrows() {
+                let Some(col) = self.basis_t.row_slice(col_idx) else {
+                    continue;
+                };
+                let dot: Complex<f64> = col
+                    .iter()
+                    .zip(a_vec.iter())
+                    .map(|(&c, &a)| c.conj() * a)
+                    .sum();
+                proj_norm_sq += dot.norm_sqr();
             }
             let den = if self.use_signal_complement {
                 (n_f64 - proj_norm_sq).max(0.0)

@@ -174,7 +174,7 @@
       "signature": "impl CannibalismModel { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64) -> Self }"
     },
     {
-      "signature": "impl CannibalismModel { pub fn step_rk4 (& self , _ : f64 , _ : & Vector2 < f64 > , _ : f64) -> Vector2 < f64 > }"
+      "signature": "impl CannibalismModel { pub fn step_rk4 (& self , _ : f64 , _ : & Vec2 < f64 > , _ : f64) -> Vec2 < f64 > }"
     },
     {
       "signature": "pub struct CannibalismModel"
@@ -2051,9 +2051,6 @@
     },
     {
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
     },
     {
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"

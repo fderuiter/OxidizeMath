@@ -8,10 +8,10 @@ use super::presets::{
     GRID_X_MAX, GRID_X_MIN, SIGMA_MAX, SIGMA_MIN,
 };
 use crate::framework::recovery::DiagnosticReport;
+use engine_linalg::nalgebra::DVector;
 use math_commons::ast::Expr;
 use math_explorer::physics::quantum::{gaussian_wavepacket_into, CrankNicolson1D, QuantumState};
 use math_explorer::registry::MAX_GRID_SIZE;
-use nalgebra::DVector;
 use num_complex::Complex;
 use std::sync::{Arc, RwLock};
 

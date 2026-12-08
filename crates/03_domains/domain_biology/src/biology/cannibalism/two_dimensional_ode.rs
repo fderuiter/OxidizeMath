@@ -4,7 +4,7 @@
 // dC/dt = K(N) * N - mu_C(N, C) * C
 
 use super::death_rate::sanitize_density;
-use nalgebra::Vector2;
+use engine_linalg::Vec2;
 use pure_math::pure_math::analysis::ode::{OdeSystem, RungeKutta4, Solver};
 
 /// Two-compartment ordinary differential equation model for normal ($N$) and cannibalistic ($C$) cohorts.
@@ -54,14 +54,14 @@ impl CannibalismModel {
 
     /// Advances `(N(t), C(t))` by one 4th-order [`RungeKutta4`] step with non-negative population clamping.
     #[verified_engine::verified]
-    pub fn step_rk4(&self, t: f64, state: &Vector2<f64>, dt: f64) -> Vector2<f64> {
-        let mut clamped = Vector2::new(sanitize_density(state[0]), sanitize_density(state[1]));
+    pub fn step_rk4(&self, t: f64, state: &Vec2<f64>, dt: f64) -> Vec2<f64> {
+        let mut clamped = Vec2::new(sanitize_density(state[0]), sanitize_density(state[1]));
         if !dt.is_finite() || dt <= 0.0 || (clamped[0] == 0.0 && clamped[1] == 0.0) {
             return clamped;
         }
         let mut rk4 = RungeKutta4::new(&clamped);
         rk4.step(self, t, &mut clamped, dt);
-        Vector2::new(sanitize_density(clamped[0]), sanitize_density(clamped[1]))
+        Vec2::new(sanitize_density(clamped[0]), sanitize_density(clamped[1]))
     }
 }
 
@@ -70,15 +70,15 @@ impl CannibalismModel {
 /// State vector components:
 /// - index 0: Normal population ($N$)
 /// - index 1: Cannibal population ($C$)
-impl OdeSystem<Vector2<f64>> for CannibalismModel {
+impl OdeSystem<Vec2<f64>> for CannibalismModel {
     #[verified_engine::verified]
-    fn derivative(&self, _t: f64, state: &Vector2<f64>) -> Vector2<f64> {
+    fn derivative(&self, _t: f64, state: &Vec2<f64>) -> Vec2<f64> {
         let n = state[0];
         let c = state[1];
 
         let dndt = self.beta_n * n + self.beta_c * c - self.k_n * n - self.phi_n_c - self.mu_n * n;
         let dcdt = self.k_n * n - self.mu_c * c;
 
-        Vector2::new(dndt, dcdt)
+        Vec2::new(dndt, dcdt)
     }
 }

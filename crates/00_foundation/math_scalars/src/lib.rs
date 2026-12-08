@@ -28,6 +28,9 @@ pub mod boundary;
 pub mod complex;
 /// `#![no_std]` CSR slice validation, degree reduction, and optional `alloc` edge-coalescing builders.
 pub mod csr;
+/// `alloc`-gated owned dynamic dense containers [`DenseMatrix`] and [`DenseVector`].
+#[cfg(feature = "alloc")]
+pub mod dense;
 /// Forward-mode dual number [`Dual`] for exact first-order automatic differentiation.
 ///
 /// # Example
@@ -43,6 +46,8 @@ pub mod csr;
 pub mod dual;
 /// Stack-allocated `#![no_std]` [`ScalarError`] diagnostics.
 pub mod error;
+/// `#![no_std]` stack-allocated 2D/3D/4D geometry primitives ([`Vec2`], [`Vec3`], [`Vec4`], [`Point2`], [`Point3`], [`Mat2`], [`Mat3`], [`Mat4`], [`Quat`]).
+pub mod geometry;
 /// `0`-ULP `libm`-backed IEEE-754 kernels (`f32`, `f64`) and primitive integer [`Ring`] impls.
 pub mod ieee;
 /// Stack-allocated `#![no_std]` [`LinalgError`], [`LinearAlgebraError`], and [`mat_idx`].
@@ -88,8 +93,13 @@ pub use csr::{
 };
 #[cfg(feature = "alloc")]
 pub use csr::{CsrGraph, build_undirected_csr_last_wins, coalesce_directed_csr_sum};
+#[cfg(feature = "alloc")]
+pub use dense::{DenseMatrix, DenseVector};
 pub use dual::Dual;
 pub use error::ScalarError;
+pub use geometry::{
+    Mat2, Mat3, Mat4, Point2, Point3, Quat, StaticMat, StaticVec, Vec2, Vec3, Vec4,
+};
 pub use ieee::{hypot_f32, hypot_f64, sqrt_f32, sqrt_f64};
 pub use linalg_error::{LinalgError, LinearAlgebraError, mat_idx};
 pub use moments::WeightedMoments;

@@ -1,5 +1,5 @@
 use crate::physics::quantum::types::{QuantumOperator, QuantumState};
-use nalgebra::{DMatrix, DVector};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 use num_complex::Complex;
 use std::f64::consts::{PI, TAU};
 

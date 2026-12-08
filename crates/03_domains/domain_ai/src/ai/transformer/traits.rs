@@ -1,4 +1,4 @@
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 
 /// Abstract interface for an Attention Mechanism.
 pub trait AttentionMechanism {

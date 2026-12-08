@@ -1,9 +1,9 @@
 use crate::physics::quantum::types::{QuantumOperator, QuantumState};
+use engine_linalg::nalgebra::DMatrix;
 use engine_spectral::{
     SpectralError, fft_1d_workspace_bytes, try_fft_1d_inplace, try_ifft_1d_inplace,
 };
 use math_memory::{OwnedByteArena, SolverWorkspace};
-use nalgebra::DMatrix;
 use num_complex::Complex;
 
 /// Applies the unitary Quantum Fourier Transform (QFT) in-place to `state` in $\mathcal{O}(N \log N)$

@@ -6,7 +6,7 @@
 use super::clip_polygon_le;
 use crate::framework::{CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool};
 use eframe::egui;
-use math_explorer::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use math_explorer::pure_math::analysis::optimization::{QpConfig, QpStatus, QuadraticProgram};
 use serde::{Deserialize, Serialize};
 

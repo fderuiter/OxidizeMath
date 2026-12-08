@@ -1,4 +1,4 @@
-use nalgebra::{DVector, RealField};
+use engine_linalg::nalgebra::{DVector, RealField};
 
 // Re-export the core trait and constrained/proximal solvers from pure_math
 pub use pure_math::pure_math::analysis::optimization::{

@@ -1,6 +1,6 @@
 use super::coordinates::OrthogonalCoordinateSystem;
 use super::operators::divergence;
-use nalgebra::Vector3;
+use math_scalars::Vec3 as Vector3;
 
 /// A rectangular domain in the coordinate space defined by min and max bounds.
 pub struct Domain {

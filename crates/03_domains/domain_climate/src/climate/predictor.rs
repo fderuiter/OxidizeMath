@@ -2,7 +2,7 @@
 
 use crate::climate::autoencoder::{ConvLayer, leaky_relu};
 pub use crate::climate::workspace::PredictorWorkspace;
-use nalgebra::{DMatrix, Dyn, Matrix, Storage};
+use engine_linalg::nalgebra::{DMatrix, Dyn, Matrix, Storage};
 
 #[path = "predictor_tape.rs"]
 mod predictor_tape;
@@ -95,7 +95,7 @@ impl PredictorModel for Predictor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nalgebra::DMatrix;
+    use engine_linalg::nalgebra::DMatrix;
     use pure_math::pure_math::analysis::optimization::SGD;
     use rand::Rng;
 
@@ -121,7 +121,7 @@ mod tests {
     #[test]
     #[verified_engine::verified]
     fn test_predictor_update_weights_with_optimizer() {
-        use nalgebra::DVector;
+        use engine_linalg::DenseVector as DVector;
         use pure_math::pure_math::analysis::optimization::Trainable;
         let input_size = 10;
         let output_size = 5;

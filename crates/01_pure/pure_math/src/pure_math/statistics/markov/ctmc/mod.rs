@@ -10,7 +10,7 @@
 use crate::error::MarkovError;
 /// Type alias `Result` used across this module.
 pub type Result<T> = std::result::Result<T, MarkovError>;
-use nalgebra::{DMatrix, DVector, RealField};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector, RealField};
 use num_traits::ToPrimitive;
 
 mod serde_impl;
@@ -33,9 +33,9 @@ pub mod steady_state;
 /// ```rust
 /// # use pure_math::__doctest_facade as math_explorer;
 /// use math_explorer::pure_math::statistics::markov::ctmc::ContinuousMarkovChain;
-/// use math_explorer::nalgebra::DMatrix;
+/// use math_explorer::math_scalars::DenseMatrix;
 ///
-/// let generator = DMatrix::from_row_slice(2, 2, &[
+/// let generator = DenseMatrix::from_row_slice(2, 2, &[
 ///     -2.0,  2.0,
 ///      3.0, -3.0,
 /// ]);
@@ -106,10 +106,7 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
     pub fn transition_probabilities(&self, t: T) -> Result<DMatrix<T>> {
         if !t.is_finite() || t < T::zero() {
             return Err(MarkovError::InvalidState {
-                reason: format!(
-                    "Time t must be non-negative and finite, got {}",
-                    t.to_f64().unwrap_or(f64::NAN)
-                ),
+                reason: format!("Time t must be non-negative and finite, got {}", t.to_f64()),
             });
         }
 
@@ -132,7 +129,7 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
             0
         };
 
-        let scale = T::from_f64(2.0).unwrap().powi(s);
+        let scale = T::from_f64(2.0).powi(s);
         let a_scaled = a / scale;
 
         let a2 = &a_scaled * &a_scaled;
@@ -140,18 +137,18 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
         let a6 = &a2 * &a4;
 
         let c0 = T::one();
-        let c1 = T::from_f64(0.5).unwrap();
-        let c2 = T::from_f64(1.0 / 9.0).unwrap();
-        let c3 = T::from_f64(1.0 / 72.0).unwrap();
-        let c4 = T::from_f64(1.0 / 1008.0).unwrap();
-        let c5 = T::from_f64(1.0 / 30240.0).unwrap();
-        let c6 = T::from_f64(1.0 / 1814400.0).unwrap();
+        let c1 = T::from_f64(0.5);
+        let c2 = T::from_f64(1.0 / 9.0);
+        let c3 = T::from_f64(1.0 / 72.0);
+        let c4 = T::from_f64(1.0 / 1008.0);
+        let c5 = T::from_f64(1.0 / 30240.0);
+        let c6 = T::from_f64(1.0 / 1814400.0);
 
         let id = DMatrix::identity(n, n);
         let u = &a_scaled * (&a6 * c6 + &a4 * c4 + &a2 * c2 + &id * c0);
         let v = &a6 * c5 + &a4 * c3 + &a2 * c1 + &id * c0;
 
-        let lhs = v.clone() - &u;
+        let lhs = &v - &u;
         let rhs = v + u;
 
         let r = lhs.try_inverse().ok_or(MarkovError::Math(
@@ -174,7 +171,7 @@ impl<T: RealField + Copy + ToPrimitive> ContinuousMarkovChain<T> {
             let col_sum: f64 = a
                 .column(j)
                 .iter()
-                .fold(0.0, |acc, &x| acc + x.to_f64().unwrap_or(0.0).abs());
+                .fold(0.0, |acc, &x| acc + x.to_f64().abs());
             max_sum = max_sum.max(col_sum);
         }
         max_sum

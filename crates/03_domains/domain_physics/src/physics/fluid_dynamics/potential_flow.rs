@@ -9,7 +9,7 @@
 //! * Velocity: $\mathbf{V} = \nabla \phi$
 //! * Cauchy-Riemann: $u = \frac{\partial \phi}{\partial x} = \frac{\partial \psi}{\partial y}$, $v = \frac{\partial \phi}{\partial y} = -\frac{\partial \psi}{\partial x}$
 
-use nalgebra::Vector2;
+use engine_linalg::nalgebra::Vector2;
 use std::f64::consts::PI;
 
 /// A fundamental element of a 2D potential flow field.

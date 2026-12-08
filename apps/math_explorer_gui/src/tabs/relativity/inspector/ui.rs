@@ -7,7 +7,7 @@ use crate::app::SemanticPalette;
 use crate::framework::{scoped_panel_id, PaneSidePanel};
 use eframe::egui;
 use egui_plot::{Line, Plot, PlotPoints, Points};
-use math_explorer::nalgebra::SVector;
+use engine_linalg::StaticVec as SVector;
 use math_explorer::physics::high_energy::{
     KerrEquatorialMetric, MorrisThorneWormhole, SchwarzschildBlackHole,
 };

@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use super::*;
-use nalgebra::Point3;
+use engine_linalg::nalgebra::Point3;
 
 #[cfg(any(feature = "physics", feature = "pure_math"))]
 fn interior_intersection(

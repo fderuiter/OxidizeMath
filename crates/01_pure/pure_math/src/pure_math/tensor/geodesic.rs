@@ -4,7 +4,7 @@
 //! [`ArrayState`] state vectors (`ArrayState<4>` for 2D, `ArrayState<6>` for 3D, and
 //! `ArrayState<8>` for 4D spacetimes).
 
-use nalgebra::SVector;
+use math_scalars::StaticVec as SVector;
 
 use crate::pure_math::analysis::ode::{ArrayState, OdeSystem, RungeKutta4, VectorOperations};
 
@@ -88,7 +88,7 @@ pub enum GeodesicStepStatus {
 ///
 /// ```
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::nalgebra::SVector;
+/// use math_explorer::math_scalars::StaticVec;
 /// use math_explorer::pure_math::analysis::ode::{ArrayState, RungeKutta4};
 /// use math_explorer::pure_math::tensor::{
 ///     GeodesicState, GeodesicStepStatus, GeodesicSystem, TwoSphereMetric,
@@ -97,8 +97,8 @@ pub enum GeodesicStepStatus {
 /// let sphere = TwoSphereMetric::new(1.0).unwrap();
 /// let system = GeodesicSystem::new(sphere);
 /// let mut state = ArrayState::<4>::from_pos_vel(
-///     &SVector::<f64, 2>::new(std::f64::consts::FRAC_PI_2, 0.0),
-///     &SVector::<f64, 2>::new(0.0, 1.0),
+///     &StaticVec::<f64, 2>::new(std::f64::consts::FRAC_PI_2, 0.0),
+///     &StaticVec::<f64, 2>::new(0.0, 1.0),
 /// );
 /// let mut solver = RungeKutta4::new(&state);
 /// let status = system.step_rk4(&mut solver, 0.0, &mut state, 0.01);

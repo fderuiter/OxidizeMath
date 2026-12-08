@@ -2,10 +2,10 @@
 use super::calculus::relu;
 use super::linear_algebra::{DenseLayer, Vector};
 use crate::ai::optimization::{Optimizer, ParamType};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 use engine_symbolic::{ReverseTape, SymbolicError, TapeCapacity, TapeSlice, tape_workspace_bytes};
 use math_memory::{OwnedByteArena, SolverWorkspace};
 use math_scalars::RealField;
-use nalgebra::{DMatrix, DVector};
 
 pub use pure_math::pure_math::analysis::optimization::Trainable;
 
@@ -225,20 +225,22 @@ impl Trainable for TwoLayerMLP {
         Some(self.layer1.weights.ncols())
     }
 
-    fn forward(&self, x: &Vector) -> Vector {
+    fn forward(&self, x: &engine_linalg::DenseVector<f64>) -> engine_linalg::DenseVector<f64> {
         if x.len() != self.layer1.weights.ncols() {
-            return Vector::zeros(self.layer2.weights.nrows());
+            return engine_linalg::DenseVector::zeros(self.layer2.weights.nrows());
         }
-        let z1 = self.layer1.forward(x);
+        let x_na = Vector::from_column_slice(x.as_slice());
+        let z1 = self.layer1.forward(&x_na);
         let a1 = relu(&z1);
-        self.layer2.forward(&a1)
+        let out = self.layer2.forward(&a1);
+        engine_linalg::DenseVector::from_slice(out.as_slice())
     }
 
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     fn backward_update(
         &mut self,
-        x: &Vector,
-        loss_grad: &Vector,
+        x: &engine_linalg::DenseVector<f64>,
+        loss_grad: &engine_linalg::DenseVector<f64>,
         optimizer: &mut dyn Optimizer<f64>,
     ) -> Result<(), crate::ai::optimization::OptimizationError> {
         let cap = self.tape_capacity();
@@ -271,10 +273,30 @@ impl Trainable for TwoLayerMLP {
             },
         )?;
 
-        optimizer.update_matrix((2, ParamType::Weight), &mut self.layer2.weights, &d_w2)?;
-        optimizer.update_vector((2, ParamType::Bias), &mut self.layer2.bias, &d_b2)?;
-        optimizer.update_matrix((1, ParamType::Weight), &mut self.layer1.weights, &d_w1)?;
-        optimizer.update_vector((1, ParamType::Bias), &mut self.layer1.bias, &d_b1)?;
+        optimizer.update_slice(
+            (2, ParamType::Weight),
+            (r2, c2),
+            self.layer2.weights.as_mut_slice(),
+            d_w2.as_slice(),
+        )?;
+        optimizer.update_slice(
+            (2, ParamType::Bias),
+            (r2, 1),
+            self.layer2.bias.as_mut_slice(),
+            d_b2.as_slice(),
+        )?;
+        optimizer.update_slice(
+            (1, ParamType::Weight),
+            (r1, c1),
+            self.layer1.weights.as_mut_slice(),
+            d_w1.as_slice(),
+        )?;
+        optimizer.update_slice(
+            (1, ParamType::Bias),
+            (r1, 1),
+            self.layer1.bias.as_mut_slice(),
+            d_b1.as_slice(),
+        )?;
         Ok(())
     }
 }
@@ -311,8 +333,8 @@ mod tests {
         });
         assert_eq!(metrics.heap_allocations, 0);
 
-        let x_vec = DVector::from_column_slice(&x);
-        let seed_vec = DVector::from_column_slice(&seed);
+        let x_vec = engine_linalg::DenseVector::from_slice(&x);
+        let seed_vec = engine_linalg::DenseVector::from_slice(&seed);
         let eps = 1e-6_f64;
         for (idx, &ad) in d_w1.iter().enumerate() {
             let orig = mlp.layer1.weights.as_slice()[idx];

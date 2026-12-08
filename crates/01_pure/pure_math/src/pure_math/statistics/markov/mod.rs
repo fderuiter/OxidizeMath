@@ -102,10 +102,10 @@
 //! ```rust
 //! # use pure_math::__doctest_facade as math_explorer;
 //! use math_explorer::pure_math::statistics::markov::dtmc::{MarkovChain, StateType};
-//! use math_explorer::nalgebra::{DMatrix, DVector};
+//! use math_explorer::math_scalars::{DenseMatrix, DenseVector};
 //!
 //! // States: offense, advantage, score, turnover
-//! let transitions = DMatrix::from_row_slice(4, 4, &[
+//! let transitions = DenseMatrix::from_row_slice(4, 4, &[
 //!     0.5, 0.3, 0.1, 0.1,  // Offense
 //!     0.2, 0.4, 0.3, 0.1,  // Advantage
 //!     0.0, 0.0, 1.0, 0.0,  // Score (absorbing)
@@ -122,7 +122,7 @@
 //! let chain = MarkovChain::new(transitions, states).unwrap();
 //!
 //! // Rewards: +2 for score, 0 for turnover
-//! let rewards = DVector::from_vec(vec![2.0, 0.0]);
+//! let rewards = DenseVector::from_vec(vec![2.0, 0.0]);
 //! let epv = chain.expected_possession_value(&rewards).unwrap();
 //!
 //! println!("EPV from offense: {:.3}", epv[0]);
@@ -133,7 +133,7 @@
 //! ```rust
 //! # use pure_math::__doctest_facade as math_explorer;
 //! use math_explorer::pure_math::statistics::markov::tensor::{TransitionTensor, TimeIndex};
-//! use math_explorer::nalgebra::DMatrix;
+//! use math_explorer::math_scalars::DenseMatrix;
 //!
 //! let mut tensor = TransitionTensor::new(
 //!     3,
@@ -142,7 +142,7 @@
 //! );
 //!
 //! // Patient offense at full shot clock
-//! let p_24 = DMatrix::from_row_slice(3, 3, &[
+//! let p_24 = DenseMatrix::from_row_slice(3, 3, &[
 //!     0.85, 0.10, 0.05,
 //!     0.0, 1.0, 0.0,
 //!     0.0, 0.0, 1.0,
@@ -150,7 +150,7 @@
 //! tensor.add_time_slice(TimeIndex::new(24.0).unwrap(), p_24).unwrap();
 //!
 //! // Urgent offense near expiration
-//! let p_3 = DMatrix::from_row_slice(3, 3, &[
+//! let p_3 = DenseMatrix::from_row_slice(3, 3, &[
 //!     0.30, 0.60, 0.10,
 //!     0.0, 1.0, 0.0,
 //!     0.0, 0.0, 1.0,
@@ -165,19 +165,19 @@
 //! ```rust
 //! # use pure_math::__doctest_facade as math_explorer;
 //! use math_explorer::pure_math::statistics::markov::hmm::HiddenMarkovModel;
-//! use math_explorer::nalgebra::{DMatrix, DVector};
+//! use math_explorer::math_scalars::{DenseMatrix, DenseVector};
 //!
 //! // Hidden states: Cold (0), Hot (1)
 //! // Observations: Miss (0), Make (1)
 //!
-//! let initial = DVector::from_vec(vec![0.5, 0.5]);
+//! let initial = DenseVector::from_vec(vec![0.5, 0.5]);
 //!
-//! let transitions = DMatrix::from_row_slice(2, 2, &[
+//! let transitions = DenseMatrix::from_row_slice(2, 2, &[
 //!     0.7, 0.3,  // Cold → Cold/Hot
 //!     0.4, 0.6,  // Hot → Cold/Hot
 //! ]);
 //!
-//! let emissions = DMatrix::from_row_slice(2, 2, &[
+//! let emissions = DenseMatrix::from_row_slice(2, 2, &[
 //!     0.7, 0.3,  // Cold: 30% shooting
 //!     0.2, 0.8,  // Hot: 80% shooting
 //! ]);
@@ -202,14 +202,14 @@
 //! ```rust
 //! # use pure_math::__doctest_facade as math_explorer;
 //! use math_explorer::pure_math::statistics::markov::hmm::HiddenMarkovModel;
-//! use math_explorer::nalgebra::{DMatrix, DVector};
+//! use math_explorer::math_scalars::{DenseMatrix, DenseVector};
 //!
 //! // Hidden states: Bull (0), Bear (1), Sideways (2)
 //! // Observations: Large Up (0), Small Up (1), Flat (2), Small Down (3), Large Down (4)
 //!
-//! let initial = DVector::from_vec(vec![0.33, 0.33, 0.34]);
+//! let initial = DenseVector::from_vec(vec![0.33, 0.33, 0.34]);
 //!
-//! let transitions = DMatrix::from_row_slice(3, 3, &[
+//! let transitions = DenseMatrix::from_row_slice(3, 3, &[
 //!     0.7, 0.2, 0.1,  // Bull persistence
 //!     0.2, 0.7, 0.1,  // Bear persistence
 //!     0.2, 0.2, 0.6,  // Sideways
@@ -218,7 +218,7 @@
 //! // Bull: mostly up moves
 //! // Bear: mostly down moves
 //! // Sideways: centered distribution
-//! let emissions = DMatrix::from_row_slice(3, 5, &[
+//! let emissions = DenseMatrix::from_row_slice(3, 5, &[
 //!     0.3, 0.3, 0.2, 0.1, 0.1,  // Bull
 //!     0.1, 0.1, 0.2, 0.3, 0.3,  // Bear
 //!     0.15, 0.2, 0.3, 0.2, 0.15, // Sideways
@@ -232,7 +232,7 @@
 //! ```rust
 //! # use pure_math::__doctest_facade as math_explorer;
 //! use math_explorer::pure_math::statistics::markov::ctmc::ContinuousMarkovChain;
-//! use math_explorer::nalgebra::DMatrix;
+//! use math_explorer::math_scalars::DenseMatrix;
 //!
 //! // M/M/1 queue: arrival rate λ = 2, service rate μ = 3
 //! // States: number of customers in system (0, 1, 2, 3, ...)
@@ -241,7 +241,7 @@
 //! let lambda = 2.0;
 //! let mu = 3.0;
 //!
-//! let generator = DMatrix::from_row_slice(5, 5, &[
+//! let generator = DenseMatrix::from_row_slice(5, 5, &[
 //!     -lambda, lambda, 0.0, 0.0, 0.0,
 //!     mu, -(lambda + mu), lambda, 0.0, 0.0,
 //!     0.0, mu, -(lambda + mu), lambda, 0.0,

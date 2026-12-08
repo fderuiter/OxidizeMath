@@ -24,8 +24,8 @@ pub mod __doctest_facade {
     pub use crate::applied;
     pub use ::pure_math::__doctest_facade::{
         ast, bootstrap, constants, diagnostics, math_kernel, math_types, mesh, monte_carlo,
-        nalgebra, num_complex, petgraph, poi, primitives, pure_math, qmc, rand, registry, rng,
-        series, wigner,
+        num_complex, petgraph, poi, primitives, pure_math, qmc, rand, registry, rng, series,
+        wigner,
     };
     pub use engine_opt;
     pub use engine_opt::fit;

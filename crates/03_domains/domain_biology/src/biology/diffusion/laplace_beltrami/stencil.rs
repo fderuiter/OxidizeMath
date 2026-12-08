@@ -1,8 +1,8 @@
 // [cite:graph_parameters_rust]
 //! Precomputed divergence-form Laplace-Beltrami 9-point stencils and Riemannian metric diagnostics.
 
+use engine_linalg::Mat2;
 use math_commons::math_kernel::types::flatten_2d_index;
-use nalgebra::Matrix2;
 use pure_math::pure_math::differential_geometry::buckled_flow::{
     SurfaceTopology, detect_twisted_seam_map,
 };
@@ -220,7 +220,7 @@ fn build_cell_metrics<S: ParametricSurface + ?Sized>(
     };
 
     let (e, f, g) = surface.first_fundamental_form(u, eval_v);
-    let g_cov = Matrix2::new(e, f, f, g);
+    let g_cov = Mat2::new(e, f, f, g);
     let anisotropy = principal_anisotropy(&g_cov);
     let gauss_k = sanitize_scalar(surface.gaussian_curvature(u, eval_v), 0.0);
     let w_u = neumann_axis_weight(ctx.topology, i, ctx.nu);
@@ -362,7 +362,7 @@ fn contravariant_v_flux_density<S: ParametricSurface + ?Sized>(
     )
 }
 
-fn principal_anisotropy(g_mat: &Matrix2<f64>) -> f64 {
+fn principal_anisotropy(g_mat: &Mat2<f64>) -> f64 {
     let e = g_mat[(0, 0)];
     let f = g_mat[(0, 1)];
     let g = g_mat[(1, 1)];

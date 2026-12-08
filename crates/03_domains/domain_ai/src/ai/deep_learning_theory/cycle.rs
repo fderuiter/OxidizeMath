@@ -410,7 +410,9 @@ impl<M: Trainable<f64>> TrainingLoop<M> {
         }
 
         // --- 1. Forward Pass (Linear Algebra) ---
-        let z = self.model.forward(x);
+        let x_dense = engine_linalg::DenseVector::from_slice(x.as_slice());
+        let z_dense = self.model.forward(&x_dense);
+        let z = Vector::from_column_slice(z_dense.as_slice());
         if z.len() != y_true.len() {
             return Err(OptimizationError::DimensionMismatch {
                 expected: y_true.len(),
@@ -436,15 +438,18 @@ impl<M: Trainable<f64>> TrainingLoop<M> {
 
         // --- 3. Backward Pass (Calculus) ---
         let loss_grad = cross_entropy_softmax_prime(&z, y_true);
+        let loss_grad_dense = engine_linalg::DenseVector::from_slice(loss_grad.as_slice());
         self.model
-            .backward_update(x, &loss_grad, &mut *self.optimizer)?;
+            .backward_update(&x_dense, &loss_grad_dense, &mut *self.optimizer)?;
 
         Ok(loss)
     }
 
     /// Predicts class probabilities for a given input (`sigmoid` for 1D outputs, `softmax` for multiclass).
     pub fn predict(&self, x: &Vector) -> Vector {
-        let z = self.model.forward(x);
+        let x_dense = engine_linalg::DenseVector::from_slice(x.as_slice());
+        let z_dense = self.model.forward(&x_dense);
+        let z = Vector::from_column_slice(z_dense.as_slice());
         if z.len() == 1 {
             Vector::from_element(1, sigmoid(z[0]))
         } else {

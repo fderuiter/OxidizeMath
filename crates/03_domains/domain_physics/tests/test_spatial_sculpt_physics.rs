@@ -14,7 +14,7 @@ use domain_physics::physics::quantum::{
     sigma_y, sigma_z, state_norm_squared, time_evolution_operator,
     time_evolution_operator_2x2_into, transmission_probability,
 };
-use nalgebra::{DMatrix, DVector};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 use num_complex::Complex;
 use std::sync::Mutex;
 use verified_engine::allocator::VerifiedAllocator;

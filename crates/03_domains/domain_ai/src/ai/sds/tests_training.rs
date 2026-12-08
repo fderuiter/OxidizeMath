@@ -1,7 +1,7 @@
 use crate::ai::sds::training::{AdamOptimizer, Optimizer, SgdOptimizer};
 use approx::assert_relative_eq;
+use engine_linalg::nalgebra::DMatrix;
 use math_commons::primitives::{PositiveFloat, UnitInterval};
-use nalgebra::DMatrix;
 
 #[test]
 #[verified_engine::verified]
@@ -88,8 +88,9 @@ fn test_sds_adam_matches_pure_math_adam_and_shares_shape_checks() {
 
     for step_idx in 1..=5 {
         sds_params = sds_adam.step(&sds_params, &grads).unwrap();
+        let shape = core_params.shape();
         core_adam
-            .update_matrix((), &mut core_params, &grads)
+            .update_slice((), shape, core_params.as_mut_slice(), grads.as_slice())
             .unwrap();
         assert_eq!(sds_adam.t, step_idx);
         assert_eq!(sds_params, core_params);
@@ -116,7 +117,7 @@ fn eval_nerf_midpoint_loss(
     let mut loss = 0.0;
     for (ri, ray) in bundle.rays.iter().enumerate() {
         let mut trans = 1.0_f64;
-        let mut acc = nalgebra::Vector3::zeros();
+        let mut acc = engine_linalg::nalgebra::Vector3::zeros();
         for i in 0..s {
             let t = nerf.t_near + ((i as f64) + 0.5) * dt;
             let pos = ray.origin + ray.direction * t;
@@ -137,9 +138,9 @@ fn eval_nerf_midpoint_loss(
 fn differentiable_nerf_reverse_tape_gradient_parity_and_zero_alloc() {
     use crate::ai::sds::rendering::{Ray, RayBundle};
     use crate::ai::sds::training::{DifferentiableNeRF, VolumetricRadianceNeRF};
+    use engine_linalg::nalgebra::Vector3;
     use engine_symbolic::tape_workspace_bytes;
     use math_memory::OwnedByteArena;
-    use nalgebra::Vector3;
     use verified_engine::engine::VerifiedEngine;
 
     let mut nerf = VolumetricRadianceNeRF::new(4, 0.5, 2.5, 6, 17);
@@ -202,7 +203,7 @@ fn differentiable_nerf_reverse_tape_gradient_parity_and_zero_alloc() {
 fn nerf_wide_hidden_query_not_truncated_at_64() {
     use crate::ai::sds::rendering::NeRFModel;
     use crate::ai::sds::training::VolumetricRadianceNeRF;
-    use nalgebra::Vector3;
+    use engine_linalg::nalgebra::Vector3;
 
     let wide = VolumetricRadianceNeRF::new(72, 0.5, 2.0, 2, 31);
     let pos = Vector3::new(0.1, -0.2, 0.3);
@@ -225,9 +226,9 @@ fn nerf_wide_hidden_query_not_truncated_at_64() {
 fn nerf_chunked_backward_over_256_rays_and_try_backward() {
     use crate::ai::sds::rendering::{Ray, RayBundle};
     use crate::ai::sds::training::VolumetricRadianceNeRF;
+    use engine_linalg::nalgebra::Vector3;
     use engine_symbolic::{SymbolicError, tape_workspace_bytes};
     use math_memory::OwnedByteArena;
-    use nalgebra::Vector3;
     use verified_engine::engine::VerifiedEngine;
 
     let nerf = VolumetricRadianceNeRF::new(4, 0.5, 2.0, 2, 19);
@@ -276,7 +277,7 @@ fn nerf_chunked_backward_over_256_rays_and_try_backward() {
 fn nerf_chunked_backward_512_rays_trait_try_backward_and_fd_parity() {
     use crate::ai::sds::rendering::{Ray, RayBundle};
     use crate::ai::sds::training::{DifferentiableNeRF, VolumetricRadianceNeRF};
-    use nalgebra::Vector3;
+    use engine_linalg::nalgebra::Vector3;
 
     let mut nerf = VolumetricRadianceNeRF::new(4, 0.5, 2.0, 2, 29);
     let rays: Vec<Ray> = (0..512)

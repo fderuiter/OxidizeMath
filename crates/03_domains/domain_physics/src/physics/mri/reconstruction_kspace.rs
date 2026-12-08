@@ -2,9 +2,9 @@
 //! and spatial error evaluators.
 
 use super::{Fft2dWorkspace, simulate_signal_2d};
+use engine_linalg::nalgebra::DMatrix;
 use engine_spectral::ifftshift_index;
 use math_commons::math_kernel::types::flatten_2d_index;
-use nalgebra::DMatrix;
 use num_complex::Complex;
 
 /// Cached forward 2D FFT spectrum of a square spatial phantom.

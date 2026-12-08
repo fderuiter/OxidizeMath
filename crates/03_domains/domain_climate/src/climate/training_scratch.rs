@@ -8,7 +8,7 @@ use crate::climate::training::{
     compute_reconstruction_gradients_into,
 };
 use crate::error::ClimateError;
-use nalgebra::{DMatrix, Dyn, Matrix, Storage};
+use engine_linalg::nalgebra::{DMatrix, Dyn, Matrix, Storage};
 use pure_math::pure_math::analysis::optimization::ModelOptimizer as Optimizer;
 
 impl<'a, O: Optimizer<f32>> CeraTrainer<'a, Autoencoder, Predictor, O> {
@@ -205,7 +205,7 @@ mod tests {
         EmdWorkspace, earth_movers_distance, try_earth_movers_distance_with_workspace,
     };
     use crate::climate::training::{CeraTrainer, CeraTrainerWorkspace};
-    use nalgebra::{DMatrix, DVector};
+    use engine_linalg::nalgebra::{DMatrix, DVector};
     use pure_math::pure_math::analysis::optimization::{SGD, Trainable};
     use verified_engine::engine::VerifiedEngine;
 
@@ -224,8 +224,10 @@ mod tests {
         let grad_vec = DVector::from_vec(vec![0.05_f32, -0.1]);
 
         let (ref_lat, ref_rec) = ae_ref.forward(&input);
+        let x_dense = engine_linalg::DenseVector::from_vec(x_vec.as_slice().to_vec());
+        let grad_dense = engine_linalg::DenseVector::from_vec(grad_vec.as_slice().to_vec());
         ae_ref
-            .backward_update(&x_vec, &grad_vec, &mut sgd_ref)
+            .backward_update(&x_dense, &grad_dense, &mut sgd_ref)
             .expect("ref backward");
 
         let mut emd_ws = EmdWorkspace::new(8);

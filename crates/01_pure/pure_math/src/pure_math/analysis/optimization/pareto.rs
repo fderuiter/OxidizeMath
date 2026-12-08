@@ -6,7 +6,7 @@ use super::constrained::{
     AugmentedLagrangianConfig, AugmentedLagrangianSolver, AugmentedLagrangianWorkspace, BoxBounds,
     LbfgsBConfig, LbfgsBSolver, LbfgsBWorkspace,
 };
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Candidate decision vector paired with its multi-objective cost vector $\mathbf{f}(\mathbf{x}) \in \mathbb{R}^M$.
 #[derive(Debug, Clone, PartialEq)]

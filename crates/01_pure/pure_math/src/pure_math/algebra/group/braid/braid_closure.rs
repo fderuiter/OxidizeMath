@@ -4,7 +4,7 @@
 
 use super::BraidWord;
 use crate::pure_math::algebra::traits::Semigroup;
-use nalgebra::Point3;
+use math_scalars::Point3;
 use std::f64::consts::{PI, TAU};
 use std::fmt;
 

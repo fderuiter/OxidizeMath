@@ -5,7 +5,7 @@
 
 use crate::framework::{CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool};
 use eframe::egui;
-use math_explorer::nalgebra::DVector;
+use engine_linalg::DenseVector as DVector;
 use math_explorer::pure_math::analysis::optimization::{
     AugmentedLagrangianConfig, AugmentedLagrangianSolver, BoxBounds, LbfgsBConfig, LbfgsBSolver,
     NelderMeadConfig, NelderMeadSolver, ProjectedGradientConfig, ProjectedGradientSolver,

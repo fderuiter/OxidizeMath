@@ -1,8 +1,8 @@
 use crate::ai::transformer::traits::NormalizationLayer;
 use crate::error::AIError;
+use engine_linalg::nalgebra::{DMatrix, RowDVector};
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
-use nalgebra::{DMatrix, RowDVector};
 
 /// Layer Normalization (Ba, Kiros, and Hinton, 2016) using population variance.
 pub struct LayerNorm {

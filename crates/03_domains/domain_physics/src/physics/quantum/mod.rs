@@ -142,7 +142,8 @@ pure_math::property_invariant_verification!(
     test = {
         let h = construct_two_state_eigen_hamiltonian(1.0, 2.5, 0.3);
         let u = time_evolution_operator(&h, 0.2, 1.0);
-        let diff = &u.matrix.adjoint() * &u.matrix - nalgebra::DMatrix::identity(2, 2);
+        let diff =
+            &u.matrix.adjoint() * &u.matrix - engine_linalg::nalgebra::DMatrix::identity(2, 2);
         assert!(diff.norm() < 1e-12);
     }
 );
@@ -158,7 +159,7 @@ pure_math::formal_proof_verification!(
     ],
     test = {
         let h = construct_two_state_eigen_hamiltonian(-0.5, 1.5, 0.25);
-        let psi0 = QuantumState::new(nalgebra::DVector::from_vec(vec![
+        let psi0 = QuantumState::new(engine_linalg::nalgebra::DVector::from_vec(vec![
             num_complex::Complex::new(0.6, 0.0),
             num_complex::Complex::new(0.0, 0.8),
         ]));

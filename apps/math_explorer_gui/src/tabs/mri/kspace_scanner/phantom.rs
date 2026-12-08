@@ -2,10 +2,10 @@
 
 use super::state::{MriKSpaceScannerState, PhantomSource};
 use super::{KSPACE_DIM, KSPACE_LEN};
+use engine_linalg::nalgebra::Vector3;
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::physics::mri::bloch::BlochSimulator;
 use math_explorer::pure_math::analysis::ode::TimeStepper;
-use nalgebra::Vector3;
 
 #[derive(Clone, Copy)]
 struct EllipseSpec {

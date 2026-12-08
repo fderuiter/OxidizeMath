@@ -6,7 +6,7 @@ use super::PortfolioCopulaWorkbenchTool;
 use crate::accessibility::{announce_live_assertive_status, announce_live_status};
 use crate::web_io::{spawn_open_file_dialog, strip_utf8_bom, OpenDialogConfig};
 use eframe::egui;
-use math_explorer::nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 use math_explorer::pure_math::statistics::copula::CorrelationMatrix;
 use std::sync::mpsc::channel;
 

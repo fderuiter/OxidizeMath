@@ -11,7 +11,7 @@ mod tests {
         solver::FluidParticleSystem,
         types::{FlowState, FluidProperties, SpatialGradients},
     };
-    use nalgebra::{Matrix3, Vector3};
+    use engine_linalg::nalgebra::{Matrix3, Vector3};
     use pure_math::pure_math::analysis::ode::{Euler as OdeEuler, SolverExt};
 
     #[test]
@@ -305,7 +305,7 @@ mod tests {
             Doublet, FlowElement, PotentialFlowField, UniformFlow,
         };
         use crate::physics::fluid_dynamics::solver::PotentialTracerSystem;
-        use nalgebra::Vector2;
+        use engine_linalg::nalgebra::Vector2;
         use pure_math::pure_math::analysis::ode::TimeStepper;
         use std::f64::consts::PI;
 

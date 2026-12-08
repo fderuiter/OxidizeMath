@@ -1,5 +1,5 @@
 use crate::error::MarkovError;
-use nalgebra::RealField;
+use math_scalars::RealField;
 use num_traits::ToPrimitive;
 
 /// A time index for non-stationary transition matrices.
@@ -17,10 +17,7 @@ impl<T: RealField + Copy + ToPrimitive> TimeIndex<T> {
     pub fn new(time: T) -> Result<Self, MarkovError> {
         if !time.is_finite() {
             return Err(MarkovError::InvalidState {
-                reason: format!(
-                    "Time must be finite, got {}",
-                    time.to_f64().unwrap_or(f64::NAN)
-                ),
+                reason: format!("Time must be finite, got {}", time.to_f64()),
             });
         }
         Ok(TimeIndex { time })

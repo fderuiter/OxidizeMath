@@ -8,10 +8,10 @@ use crate::framework::{
 };
 use eframe::egui;
 use egui_plot::MarkerShape;
+use engine_linalg::nalgebra::Point3;
 use math_explorer::physics::solid_state::lattice::{
     BodyCenteredCubic, CrystalSystem, FaceCenteredCubic, SimpleCubic, UnitCell,
 };
-use nalgebra::Point3;
 use oxidize_core::mesh::{ColoredMesh, Mesh};
 
 /// Supported cubic Bravais crystal systems in [`CrystalViewer`].

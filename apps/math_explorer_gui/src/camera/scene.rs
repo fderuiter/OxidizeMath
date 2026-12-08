@@ -9,7 +9,7 @@ mod scene_decor;
 
 use eframe::egui;
 use egui_plot::{LineStyle, MarkerShape, Plot3DSeries, Plot3DSeriesSidecar, PlotUi};
-use nalgebra::Point3;
+use engine_linalg::nalgebra::Point3;
 
 use super::Camera3D;
 use scene_batch::{

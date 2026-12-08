@@ -221,12 +221,12 @@ fn ai_facade_exports_adam_and_ai_error_without_internal_crate_imports() {
         Adam, GenericAdam, GenericOptimizer, ParamType, mean_squared_error,
     };
     use oxidizemath::diagnostics::{Diagnostic, Severity};
-    use oxidizemath::prelude::{AIError, DMatrix, DVector, Error, PositiveFloat};
+    use oxidizemath::prelude::{AIError, DVector, DenseMatrix, Error, PositiveFloat};
 
     let lr = PositiveFloat::new(0.01).expect("valid learning rate");
     let mut opt: Adam<f64> = Adam::new(lr.value()).expect("valid Adam");
-    let mut weights = DMatrix::from_element(2, 2, 1.0_f64);
-    let grads = DMatrix::from_element(2, 2, 0.1_f64);
+    let mut weights = DenseMatrix::from_element(2, 2, 1.0_f64);
+    let grads = DenseMatrix::from_element(2, 2, 0.1_f64);
     opt.update_matrix((0, ParamType::Weight), &mut weights, &grads)
         .expect("valid Adam update");
     assert!(weights[(0, 0)] < 1.0);

@@ -7,12 +7,12 @@ use crate::framework::{
 };
 use eframe::egui;
 use egui::{Color32, ColorImage};
+use engine_linalg::Vec2;
 use math_commons::math_kernel::colormap::{heatmap_color, heatmap_color_high_contrast};
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::biology::cannibalism::{
     CannibalismModel, JuvenileAdultSolver, McKendrickSolver,
 };
-use nalgebra::Vector2;
 use scientific_metadata::theory::TheoryDescribable;
 use std::collections::VecDeque;
 use std::hash::Hasher;
@@ -43,7 +43,7 @@ pub struct PopulationStructureTool {
     /// Lumped two-compartment cannibal-normal ODE model for side-by-side comparison.
     pub ode_model: CannibalismModel,
     /// Current `[C(t), N(t)]` state vector of the lumped 2D ODE model.
-    pub ode_state: Vector2<f64>,
+    pub ode_state: Vec2<f64>,
     /// Whether continuous playback is paused.
     pub paused: bool,
     /// Monotonic count of completed simulation steps since last reset.
@@ -78,7 +78,7 @@ impl Default for PopulationStructureTool {
             mvf_solver,
             ja_solver,
             ode_model,
-            ode_state: Vector2::new(7.5, 3.2),
+            ode_state: Vec2::new(7.5, 3.2),
             paused: true,
             step_index: 0,
             lexis_columns: VecDeque::with_capacity(LEXIS_TIME_COLS),
@@ -129,7 +129,7 @@ impl PopulationStructureTool {
         self.ja_solver
             .set_initial_state(4.5, |a| 5.5 * (-0.5 * ((a - center) / width).powi(2)).exp());
         self.ode_model = build_ode_model(&cfg);
-        self.ode_state = Vector2::new(7.5, 3.2);
+        self.ode_state = Vec2::new(7.5, 3.2);
         self.step_index = 0;
         self.diagnostic = None;
         self.lexis_columns.clear();

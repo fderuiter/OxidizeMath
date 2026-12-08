@@ -5,7 +5,7 @@ use domain_ai::ai::gaussian_splatting::{
     optimization::{DensityAction, determine_density_action},
     project_scene_into, project_splat_backward,
 };
-use nalgebra::{Matrix2, Point2, Point3, Quaternion, UnitQuaternion, Vector3};
+use engine_linalg::nalgebra::{Matrix2, Point2, Point3, Quaternion, UnitQuaternion, Vector3};
 
 fn assert_fd_close(analytical: f64, numerical: f64, label: &str) {
     let denom = analytical.abs().max(numerical.abs()).max(1.0);
