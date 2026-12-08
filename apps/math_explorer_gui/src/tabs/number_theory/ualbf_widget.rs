@@ -54,6 +54,14 @@ impl InteractiveTool for UalbfWidget {
         "number_theory"
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.limit_p,
+            self.max_exponent,
+            self.stop_threshold_log,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&UalbfState {
             limit_p: self.limit_p,

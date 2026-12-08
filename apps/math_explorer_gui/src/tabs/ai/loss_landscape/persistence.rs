@@ -70,7 +70,7 @@ pub(super) struct LossLandscapeState {
 }
 
 #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
-pub(super) fn save_tool_state(tool: &LossLandscapeTool) -> Option<String> {
+fn build_tool_state(tool: &LossLandscapeTool) -> LossLandscapeState {
     let is_custom = tool.predictor_mode == PredictorMode::Custom;
     let custom_expr = (is_custom || tool.math_input.raw_text != DEFAULT_LOSS_EXPR)
         .then(|| tool.math_input.raw_text.clone());
@@ -81,7 +81,7 @@ pub(super) fn save_tool_state(tool: &LossLandscapeTool) -> Option<String> {
     };
     let is_formula_target = tool.target_mode == TargetDataMode::Formula;
     let is_table_target = tool.target_mode == TargetDataMode::Table;
-    serde_json::to_string(&LossLandscapeState {
+    LossLandscapeState {
         w_min: tool.w_min,
         w_max: tool.w_max,
         b_min: tool.b_min,
@@ -110,8 +110,17 @@ pub(super) fn save_tool_state(tool: &LossLandscapeTool) -> Option<String> {
         sculpt_sigma: tool.sculpt_sigma,
         sculpt_bumps: tool.sculpt_bumps.clone(),
         box_barrier: tool.box_barrier,
-    })
-    .ok()
+    }
+}
+
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+pub(super) fn state_revision(tool: &LossLandscapeTool) -> u64 {
+    crate::framework::hash_state_revision(&build_tool_state(tool))
+}
+
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
+pub(super) fn save_tool_state(tool: &LossLandscapeTool) -> Option<String> {
+    serde_json::to_string(&build_tool_state(tool)).ok()
 }
 
 pub(super) fn try_load_tool_state(tool: &mut LossLandscapeTool, state: &str) -> Result<(), String> {

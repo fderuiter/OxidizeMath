@@ -93,6 +93,10 @@ impl InteractiveTool for ClebschGordanTool {
         "quantum"
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(self.j1, self.m1, self.j2, self.m2, self.j, self.m))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&ClebschGordanState {
             j1: self.j1,

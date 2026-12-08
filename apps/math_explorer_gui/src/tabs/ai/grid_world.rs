@@ -124,7 +124,7 @@ impl Default for GridWorldTool {
             is_playing: false,
             playback_speed: 5.0,
             last_tick: crate::web_io::PlatformInstant::now(),
-            revision: 0,
+            revision: 1,
         }
     }
 }
@@ -355,7 +355,7 @@ impl InteractiveTool for GridWorldTool {
         self.brush_state.focused_id
     }
     fn state_revision(&self) -> u64 {
-        self.revision
+        self.revision.max(1)
     }
     fn on_brush(&mut self, ctx: &InteractionContext) {
         let Some(stroke) = ctx.brush_stroke else {

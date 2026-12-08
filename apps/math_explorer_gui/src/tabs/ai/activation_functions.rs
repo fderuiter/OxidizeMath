@@ -185,6 +185,17 @@ impl InteractiveTool for ActivationFunctionsTool {
             && (2..=10_000).contains(&self.points)
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.selected_function,
+            self.x_min,
+            self.x_max,
+            self.points,
+            &self.math_input.raw_text,
+            self.math_input.params_map(),
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         let is_custom = self.selected_function == ActivationFunction::Custom;
         let custom_expr = (is_custom || self.math_input.raw_text != DEFAULT_ACTIVATION_EXPR)

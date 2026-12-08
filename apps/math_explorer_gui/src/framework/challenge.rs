@@ -167,12 +167,14 @@ pub(in crate::framework) fn commit_challenge_instance(
         ));
     }
 
-    if fw.session.selected_tool_index != Some(target_idx) {
+    let switching_tool = fw.session.selected_tool_index != Some(target_idx);
+    if switching_tool {
         if let Some((old_name, old_json)) = fw.serialized_active_tool() {
             fw.persistence
                 .saved_tool_states
                 .insert(old_name.to_string(), old_json.to_string());
         }
+        fw.session.atlas_host.reset_for_tool_switch();
     }
     scientific_metadata::citation_registry::CitationRegistry::register(
         candidate.name().to_string(),
@@ -188,7 +190,11 @@ pub(in crate::framework) fn commit_challenge_instance(
     candidate.set_suspended(fw.session.suspended);
     fw.challenge.active_challenge = Some(meta);
     fw.session.selected_tool_index = Some(target_idx);
+    if switching_tool {
+        fw.session.atlas_host.activate_for_tool(candidate.as_ref());
+    }
     fw.active_tool = Some(candidate);
+    fw.bump_framework_revision();
     crate::framework::plot_persistence::promote_legacy_plot_keys_for_active_tool(fw);
     fw.persistence.preset_dialog.toast_error = None;
     crate::framework::plot_persistence::reset_active_tool_manual_bounds(fw);
