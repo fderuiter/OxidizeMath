@@ -223,38 +223,49 @@ pub(crate) fn split_real_2x2_qz<T: Scalar>(
     let t12 = t_mat[mat_idx(l, l + 1, n)];
     let t22 = t_mat[mat_idx(l + 1, l + 1, n)];
 
-    if t11 == T::ZERO || t22 == T::ZERO {
+    let scale_s = s11.abs().max(s12.abs()).max(s21.abs()).max(s22.abs());
+    let scale_t = t11.abs().max(t12.abs()).max(t22.abs());
+    if scale_s == T::ZERO
+        || scale_t == T::ZERO
+        || t11.abs() <= scale_t * T::EPSILON
+        || t22.abs() <= scale_t * T::EPSILON
+    {
         return;
     }
-    // Characteristic equation of S T^{-1}: (s11/t11 - lam)(s22/t22 - lam) - (s21/t11)((s12 - s11*t12/t11)/t22) = 0
-    let a11 = s11 / t11;
-    let a22 = s22 / t22;
-    let a21 = s21 / t11;
-    let a12 = (s12 - a11 * t12) / t22;
+    let (s11s, s12s, s21s, s22s) = (s11 / scale_s, s12 / scale_s, s21 / scale_s, s22 / scale_s);
+    let (t11s, t12s, t22s) = (t11 / scale_t, t12 / scale_t, t22 / scale_t);
+    let a11 = s11s / t11s;
+    let a21 = s21s / t11s;
+    let a12 = (s12s - a11 * t12s) / t22s;
+    let a22 = (s22s - a21 * t12s) / t22s;
     let half_diff = T::HALF * (a11 - a22);
-    let disc = half_diff * half_diff + a12 * a21;
-    if disc < T::ZERO {
-        return;
-    }
-    let root = disc.sqrt();
+    let d_scale = half_diff.abs().max(a12.abs()).max(a21.abs());
+    let root = if d_scale == T::ZERO {
+        T::ZERO
+    } else {
+        let hd = half_diff / d_scale;
+        let disc = hd * hd + (a12 / d_scale) * (a21 / d_scale);
+        if disc < T::ZERO {
+            return;
+        }
+        d_scale * disc.sqrt()
+    };
     let lam = T::HALF * (a11 + a22) + if half_diff >= T::ZERO { root } else { -root };
 
-    // First column of (S - lam * T) gives the right rotation, or find nullvector of (S - lam*T).
-    let m11 = s11 - lam * t11;
-    let m12 = s12 - lam * t12;
-    let m21 = s21;
-    let m22 = s22 - lam * t22;
-    let (v1, v2) = if m11.abs() + m12.abs() >= m21.abs() + m22.abs() {
+    let m11 = s11s - lam * t11s;
+    let m12 = s12s - lam * t12s;
+    let m22 = s22s - lam * t22s;
+    let (v1, v2) = if m11.abs() + m12.abs() >= s21s.abs() + m22.abs() {
         (-m12, m11)
     } else {
-        (-m22, m21)
+        (-m22, s21s)
     };
     let (cz, sz) = givens(v1, v2);
     rot_right(s_mat, t_mat, z_orth, n, (l, l + 1), n, (cz, sz));
 
-    let (cq, sq) = if t_mat[mat_idx(l, l, n)].abs() + t_mat[mat_idx(l + 1, l, n)].abs()
-        >= s_mat[mat_idx(l, l, n)].abs() + s_mat[mat_idx(l + 1, l, n)].abs()
-    {
+    let t_col = (t_mat[mat_idx(l, l, n)].abs() + t_mat[mat_idx(l + 1, l, n)].abs()) / scale_t;
+    let s_col = (s_mat[mat_idx(l, l, n)].abs() + s_mat[mat_idx(l + 1, l, n)].abs()) / scale_s;
+    let (cq, sq) = if t_col >= s_col {
         givens(t_mat[mat_idx(l, l, n)], t_mat[mat_idx(l + 1, l, n)])
     } else {
         givens(s_mat[mat_idx(l, l, n)], s_mat[mat_idx(l + 1, l, n)])
@@ -262,6 +273,31 @@ pub(crate) fn split_real_2x2_qz<T: Scalar>(
     rot_left(s_mat, t_mat, q_orth, n, (l, l + 1), 0, (cq, sq));
     s_mat[mat_idx(l + 1, l, n)] = T::ZERO;
     t_mat[mat_idx(l + 1, l, n)] = T::ZERO;
+}
+
+fn local_bulge_scales<T: Scalar>(s_mat: &[T], t_mat: &[T], n: usize, l: usize, m: usize) -> (T, T) {
+    let s_vals = [
+        s_mat[mat_idx(m - 1, m - 1, n)],
+        s_mat[mat_idx(m - 1, m, n)],
+        s_mat[mat_idx(m, m - 1, n)],
+        s_mat[mat_idx(m, m, n)],
+        s_mat[mat_idx(l, l, n)],
+        s_mat[mat_idx(l, l + 1, n)],
+        s_mat[mat_idx(l + 1, l, n)],
+        s_mat[mat_idx(l + 1, l + 1, n)],
+        s_mat[mat_idx(l + 2, l + 1, n)],
+    ];
+    let t_vals = [
+        t_mat[mat_idx(m - 1, m - 1, n)],
+        t_mat[mat_idx(m - 1, m, n)],
+        t_mat[mat_idx(m, m, n)],
+        t_mat[mat_idx(l, l, n)],
+        t_mat[mat_idx(l, l + 1, n)],
+        t_mat[mat_idx(l + 1, l + 1, n)],
+    ];
+    let scale_s = s_vals.into_iter().fold(T::ZERO, |acc, v| acc.max(v.abs()));
+    let scale_t = t_vals.into_iter().fold(T::ZERO, |acc, v| acc.max(v.abs()));
+    (scale_s, scale_t)
 }
 
 /// Computes the initial 3-element bulge vector `(x, y, z)` for implicit double-shift QZ.
@@ -273,32 +309,37 @@ fn double_shift_bulge<T: Scalar>(
     m: usize,
     stall: usize,
 ) -> (T, T, T) {
-    let (tr, det) = if stall > 0 && stall.is_multiple_of(10) {
-        let w = T::from_f64(0.75) * s_mat[mat_idx(m, m - 1, n)].abs();
-        (T::TWO * w, w * w)
+    let (scale_s, scale_t) = local_bulge_scales(s_mat, t_mat, n, l, m);
+    if scale_s == T::ZERO || scale_t == T::ZERO {
+        return (T::ONE, T::ZERO, T::ZERO);
+    }
+
+    let (a11, a12, a21, a22) = if stall > 0 && stall.is_multiple_of(10) {
+        let center = (s_mat[mat_idx(m, m, n)] / scale_s) / (t_mat[mat_idx(m, m, n)] / scale_t);
+        let u = (s_mat[mat_idx(m, m - 1, n)].abs() / scale_s)
+            / (t_mat[mat_idx(m - 1, m - 1, n)].abs() / scale_t);
+        let shift = center + T::from_f64(0.75) * u;
+        (shift, -T::from_f64(0.4375) * u, u, shift)
     } else {
-        let s11 = s_mat[mat_idx(m - 1, m - 1, n)];
-        let s12 = s_mat[mat_idx(m - 1, m, n)];
-        let s21 = s_mat[mat_idx(m, m - 1, n)];
-        let s22 = s_mat[mat_idx(m, m, n)];
-        let t11 = t_mat[mat_idx(m - 1, m - 1, n)];
-        let t12 = t_mat[mat_idx(m - 1, m, n)];
-        let t22 = t_mat[mat_idx(m, m, n)];
-        let a11 = s11 / t11;
-        let a22 = s22 / t22;
-        let a21 = s21 / t11;
-        let a12 = (s12 - a11 * t12) / t22;
-        (a11 + a22, a11 * a22 - a12 * a21)
+        let t11 = t_mat[mat_idx(m - 1, m - 1, n)] / scale_t;
+        let t12 = t_mat[mat_idx(m - 1, m, n)] / scale_t;
+        let t22 = t_mat[mat_idx(m, m, n)] / scale_t;
+        let a11 = (s_mat[mat_idx(m - 1, m - 1, n)] / scale_s) / t11;
+        let a21 = (s_mat[mat_idx(m, m - 1, n)] / scale_s) / t11;
+        let a12 = (s_mat[mat_idx(m - 1, m, n)] / scale_s - a11 * t12) / t22;
+        let a22 = (s_mat[mat_idx(m, m, n)] / scale_s - a21 * t12) / t22;
+        (a11, a12, a21, a22)
     };
-    let h11 = s_mat[mat_idx(l, l, n)] / t_mat[mat_idx(l, l, n)];
-    let h21 = s_mat[mat_idx(l + 1, l, n)] / t_mat[mat_idx(l, l, n)];
-    let h12 = (s_mat[mat_idx(l, l + 1, n)] - h11 * t_mat[mat_idx(l, l + 1, n)])
-        / t_mat[mat_idx(l + 1, l + 1, n)];
-    let h22 = (s_mat[mat_idx(l + 1, l + 1, n)] - h21 * t_mat[mat_idx(l, l + 1, n)])
-        / t_mat[mat_idx(l + 1, l + 1, n)];
-    let h32 = s_mat[mat_idx(l + 2, l + 1, n)] / t_mat[mat_idx(l + 1, l + 1, n)];
-    let x = h11 * h11 + h12 * h21 - tr * h11 + det;
-    let y = h21 * (h11 + h22 - tr);
+    let tt11 = t_mat[mat_idx(l, l, n)] / scale_t;
+    let tt12 = t_mat[mat_idx(l, l + 1, n)] / scale_t;
+    let tt22 = t_mat[mat_idx(l + 1, l + 1, n)] / scale_t;
+    let h11 = (s_mat[mat_idx(l, l, n)] / scale_s) / tt11;
+    let h21 = (s_mat[mat_idx(l + 1, l, n)] / scale_s) / tt11;
+    let h12 = (s_mat[mat_idx(l, l + 1, n)] / scale_s - h11 * tt12) / tt22;
+    let h22 = (s_mat[mat_idx(l + 1, l + 1, n)] / scale_s - h21 * tt12) / tt22;
+    let h32 = (s_mat[mat_idx(l + 2, l + 1, n)] / scale_s) / tt22;
+    let x = (h11 - a11) * (h11 - a22) - a12 * a21 + h12 * h21;
+    let y = h21 * ((h11 - a11) + (h22 - a22));
     let z = h21 * h32;
     (x, y, z)
 }
