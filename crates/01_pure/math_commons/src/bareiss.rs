@@ -146,6 +146,10 @@ impl BareissRing<IntBareissError> for i128 {
         if *rhs == 0 {
             return Err(IntBareissError::InvalidDivision);
         }
+        let rem = self.checked_rem(*rhs).ok_or(IntBareissError::Overflow)?;
+        if rem != 0 {
+            return Err(IntBareissError::InvalidDivision);
+        }
         self.checked_div(*rhs).ok_or(IntBareissError::Overflow)
     }
 
@@ -181,5 +185,24 @@ mod tests {
             bareiss_determinant_in_place(&mut swapped, 2).expect("row swap"),
             -15
         );
+    }
+
+    #[test]
+    fn test_i128_try_exact_div_rejects_non_exact_zero_and_overflow() {
+        assert_eq!(
+            7_i128.try_exact_div(&2),
+            Err(IntBareissError::InvalidDivision)
+        );
+        assert_eq!(
+            (-7_i128).try_exact_div(&2),
+            Err(IntBareissError::InvalidDivision)
+        );
+        assert_eq!(
+            7_i128.try_exact_div(&0),
+            Err(IntBareissError::InvalidDivision)
+        );
+        assert_eq!(i128::MIN.try_exact_div(&-1), Err(IntBareissError::Overflow));
+        assert_eq!(12_i128.try_exact_div(&-3), Ok(-4));
+        assert_eq!(0_i128.try_exact_div(&5), Ok(0));
     }
 }
