@@ -99,6 +99,7 @@ impl AdiParabolicStepper {
                 actual: u.len(),
             });
         }
+        assert!(width >= 2 && height >= 2 && u.len() >= cells);
         validate_parabolic_params(dx, diffusivity, dt)?;
         if !(dy > 0.0 && dy.is_finite()) {
             return Err(PdeError::InvalidParameter { parameter: "dy" });

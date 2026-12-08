@@ -74,6 +74,7 @@ pub(super) fn extract_flows_and_cut_capacity(
             cut_cap += cap;
         }
     }
+    assert!(cut_cap >= 0.0);
     cut_cap
 }
 
@@ -112,5 +113,6 @@ pub(super) fn validate_in_place_buffers(
             actual: out_source_side.len(),
         });
     }
+    assert!(source != sink && source < scratch.num_nodes && sink < scratch.num_nodes);
     Ok(())
 }

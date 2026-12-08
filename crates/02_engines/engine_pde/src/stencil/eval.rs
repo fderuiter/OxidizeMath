@@ -19,6 +19,7 @@ impl StencilOperators {
         bc: GridBoundary<T>,
     ) -> Result<T, PdeError> {
         check_1d(u, n, x)?;
+        assert!(x < n && u.len() >= n);
         if bc.is_dirichlet() && (x == 0 || x + 1 == n) {
             return Ok(T::ZERO);
         }
@@ -40,6 +41,7 @@ impl StencilOperators {
         bc: GridBoundary<T>,
     ) -> Result<T, PdeError> {
         check_2d(u, width, height, x, y)?;
+        assert!(x < width && y < height);
         if bc.is_dirichlet() && (x == 0 || x + 1 == width || y == 0 || y + 1 == height) {
             return Ok(T::ZERO);
         }
@@ -65,6 +67,7 @@ impl StencilOperators {
         bc: GridBoundary<T>,
     ) -> Result<T, PdeError> {
         check_3d(u, width, height, depth, x, y, z)?;
+        assert!(x < width && y < height && z < depth);
         if bc.is_dirichlet()
             && (x == 0 || x + 1 == width || y == 0 || y + 1 == height || z == 0 || z + 1 == depth)
         {
@@ -88,6 +91,7 @@ impl StencilOperators {
         bc: GridBoundary<T>,
     ) -> Result<T, PdeError> {
         check_1d(u, n, x)?;
+        assert!(x < n && u.len() >= n);
         let inv_dx = T::from_f64(self.inv_dx);
         let inv_two_dx = T::from_f64(self.inv_two_dx);
         if let GridBoundary::Dirichlet(val) = bc {
@@ -112,6 +116,7 @@ impl StencilOperators {
         bc: GridBoundary<T>,
     ) -> Result<(T, T), PdeError> {
         check_2d(u, width, height, x, y)?;
+        assert!(x < width && y < height);
         let inv_dx = T::from_f64(self.inv_dx);
         let inv_two_dx = T::from_f64(self.inv_two_dx);
         let inv_dy = T::from_f64(self.inv_dy);
@@ -145,6 +150,7 @@ impl StencilOperators {
         bc: GridBoundary<T>,
     ) -> Result<(T, T, T), PdeError> {
         check_3d(u, width, height, depth, x, y, z)?;
+        assert!(x < width && y < height && z < depth);
         let inv_dx = T::from_f64(self.inv_dx);
         let inv_two_dx = T::from_f64(self.inv_two_dx);
         let inv_dy = T::from_f64(self.inv_dy);
@@ -182,6 +188,7 @@ impl StencilOperators {
         bc: GridBoundary<T>,
     ) -> Result<T, PdeError> {
         check_1d(u, n, x)?;
+        assert!(x < n && u.len() >= n);
         let (prev, curr, next) = match bc {
             GridBoundary::Dirichlet(val) => dirichlet_ghost_1d(u, n, x, val),
             _ => bc.sample_1d(u, n, x),
@@ -209,6 +216,7 @@ impl StencilOperators {
         bc: GridBoundary<T>,
     ) -> Result<T, PdeError> {
         check_2d(u, width, height, x, y)?;
+        assert!(x < width && y < height);
         let (curr, left, right, up, down) = match bc {
             GridBoundary::Dirichlet(val) => dirichlet_ghost_2d(u, width, height, x, y, val),
             _ => bc.sample_2d(u, width, height, x, y),
@@ -245,6 +253,7 @@ impl StencilOperators {
         bc: GridBoundary<T>,
     ) -> Result<T, PdeError> {
         check_3d(u, width, height, depth, x, y, z)?;
+        assert!(x < width && y < height && z < depth);
         let (curr, nb) = match bc {
             GridBoundary::Dirichlet(val) => {
                 dirichlet_ghost_3d(u, width, height, depth, x, y, z, val)

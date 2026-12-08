@@ -24,6 +24,7 @@ pub(super) fn reconstruct_augmenting_path(
     }
     rev_nodes.reverse();
     rev_edges.reverse();
+    assert_eq!(rev_nodes.len(), rev_edges.len() + 1);
     (rev_nodes, rev_edges)
 }
 
@@ -46,6 +47,7 @@ pub(super) fn collect_cut_edges(scratch: &EdmondsKarpScratch, source_side: &[boo
         }
         e += 1;
     }
+    assert!(cut_edges.len() <= scratch.num_edges);
     cut_edges
 }
 
