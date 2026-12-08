@@ -30,6 +30,48 @@ pub trait VectorOperations:
         self.scale_add(other, scale);
     }
 
+    /// Fused RK4 stage-1 initialization:
+    /// `self = y_n + k * acc_scale` and `stage_out = y_n + k * stage_scale`.
+    ///
+    /// Reads `y_n` and `k` once to populate both the RK4 accumulator and the
+    /// next stage state in a single memory sweep.
+    ///
+    /// # Default Implementation
+    /// Calls `copy_from_scaled` twice. Override for single-pass performance.
+    #[verified_engine::verified]
+    fn rk4_stage1_init(
+        &mut self,
+        y_n: &Self,
+        k: &Self,
+        acc_scale: f64,
+        stage_out: &mut Self,
+        stage_scale: f64,
+    ) {
+        self.copy_from_scaled(y_n, k, acc_scale);
+        stage_out.copy_from_scaled(y_n, k, stage_scale);
+    }
+
+    /// Fused RK4 intermediate stage accumulation and next-stage preparation:
+    /// `self += k * acc_scale` and `stage_out = y_n + k * stage_scale`.
+    ///
+    /// Accumulates the current stage derivative into `self` while forming the
+    /// next stage evaluation point in a single memory sweep.
+    ///
+    /// # Default Implementation
+    /// Calls `scale_add` then `copy_from_scaled`. Override for single-pass performance.
+    #[verified_engine::verified]
+    fn rk4_stage_accum_prepare(
+        &mut self,
+        y_n: &Self,
+        k: &Self,
+        acc_scale: f64,
+        stage_out: &mut Self,
+        stage_scale: f64,
+    ) {
+        self.scale_add(k, acc_scale);
+        stage_out.copy_from_scaled(y_n, k, stage_scale);
+    }
+
     /// Returns a contiguous `f64` view of this state vector when supported.
     #[verified_engine::verified]
     fn as_f64_slice(&self) -> Option<&[f64]> {
@@ -90,6 +132,21 @@ pub trait Solver<State: VectorOperations> {
     fn step<S>(&mut self, system: &S, t: f64, state: &mut State, dt: f64)
     where
         S: OdeSystem<State> + ?Sized;
+
+    /// Advances `state` by one time step `dt`, writing the result into `next_state`
+    /// without mutating `state`.
+    ///
+    /// # Default Implementation
+    /// Copies `state` into `next_state` and calls [`Solver::step`]. Override to avoid
+    /// the extra pre-copy when stepping between distinct buffers.
+    #[verified_engine::verified]
+    fn step_from<S>(&mut self, system: &S, t: f64, state: &State, next_state: &mut State, dt: f64)
+    where
+        S: OdeSystem<State> + ?Sized,
+    {
+        next_state.copy_from(state);
+        self.step(system, t, next_state, dt);
+    }
 }
 
 /// Extension trait for `Solver` providing derived computational methods.

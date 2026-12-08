@@ -2,7 +2,7 @@
 //!
 //! **Maturity Tier:** `[CERT] Certified` — verified zero-allocation time-stepping contract and SemVer signature lock.
 
-use super::stepper::TimeStepper;
+use super::stepper::{SplitTimeStepper, TimeStepper};
 use super::traits::{OdeSystem, Solver, VectorOperations};
 use verified_engine::Theory;
 
@@ -116,6 +116,26 @@ where
         self.solver
             .step(&self.dynamics, self.t, &mut self.state, dt);
         self.t += dt;
+    }
+
+    #[verified_engine::verified]
+    fn step_with<OtherS: Solver<State>>(&mut self, solver: &mut OtherS, dt: f64) {
+        solver.step(&self.dynamics, self.t, &mut self.state, dt);
+        self.t += dt;
+    }
+}
+
+impl<State, Dynamics, S> SplitTimeStepper<State> for OdeModel<State, Dynamics, S>
+where
+    State: VectorOperations,
+    Dynamics: OdeSystem<State>,
+    S: Solver<State>,
+{
+    type Dynamics = Dynamics;
+
+    #[verified_engine::verified]
+    fn split_dynamics_and_state(&mut self) -> (&Self::Dynamics, &mut State) {
+        (&self.dynamics, &mut self.state)
     }
 }
 

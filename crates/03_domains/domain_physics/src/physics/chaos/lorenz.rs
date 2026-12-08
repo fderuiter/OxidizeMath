@@ -141,6 +141,24 @@ impl TimeStepper<Vector3<f64>> for LorenzSystem {
     fn get_state_mut(&mut self) -> &mut Vector3<f64> {
         &mut self.state.vec
     }
+
+    #[verified_engine::verified]
+    fn step(&mut self, dt: f64) {
+        let t = self.current_time();
+        let mut state = self.state.vec;
+        pure_math::pure_math::analysis::ode::rk4_step_copy(self, t, &mut state, dt);
+        self.state.vec = state;
+        self.advance_time(dt);
+    }
+
+    #[verified_engine::verified]
+    fn step_with<S: Solver<Vector3<f64>>>(&mut self, solver: &mut S, dt: f64) {
+        let t = self.current_time();
+        let mut state = self.state.vec;
+        solver.step(self, t, &mut state, dt);
+        self.state.vec = state;
+        self.advance_time(dt);
+    }
 }
 
 impl LorenzSystem {
