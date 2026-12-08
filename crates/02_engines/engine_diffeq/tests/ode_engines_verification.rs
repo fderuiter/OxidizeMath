@@ -2,9 +2,9 @@
 //! Convergence-order, L-stability, Hermite interpolation, and zero-allocation verification for ODE engines.
 
 use engine_diffeq::{
-    Dopri5Stepper, EulerStepper, GaussLegendre4Stepper, HeunStepper, ImplicitMidpointStepper,
-    OdeJacobian, OdeSystem, OwnedByteArena, Rk4Stepper, ScalarWorkspace, Sdirk2Stepper,
-    try_hermite_interpolate,
+    DiffeqError, Dopri5Stepper, EulerStepper, GaussLegendre4Stepper, HeunStepper,
+    ImplicitMidpointStepper, OdeJacobian, OdeSystem, OwnedByteArena, Rk4Stepper, ScalarWorkspace,
+    Sdirk2Stepper, try_hermite_interpolate,
 };
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
@@ -164,4 +164,164 @@ fn test_ode_engines_zero_heap_allocations_under_verified_allocator() {
         metrics.heap_allocations, 0,
         "ODE engines must perform zero heap allocations"
     );
+}
+
+struct ConstantRhs;
+
+impl OdeSystem<f64> for ConstantRhs {
+    fn state_dim(&self) -> usize {
+        1
+    }
+    fn rhs(&self, _t: f64, _y: &[f64], out: &mut [f64]) {
+        out[0] = 1.0;
+    }
+}
+
+impl OdeJacobian<f64> for ConstantRhs {
+    fn jacobian(&self, _t: f64, _y: &[f64], out_jac: &mut [f64]) {
+        out_jac[0] = 0.0;
+    }
+}
+
+struct NonFiniteRhs(f64);
+
+impl OdeSystem<f64> for NonFiniteRhs {
+    fn state_dim(&self) -> usize {
+        1
+    }
+    fn rhs(&self, _t: f64, _y: &[f64], out: &mut [f64]) {
+        out[0] = self.0;
+    }
+}
+
+impl OdeJacobian<f64> for NonFiniteRhs {
+    fn jacobian(&self, _t: f64, _y: &[f64], out_jac: &mut [f64]) {
+        out_jac[0] = 0.0;
+    }
+}
+
+struct DecoupledDecayF32 {
+    dim: usize,
+}
+
+impl OdeSystem<f32> for DecoupledDecayF32 {
+    fn state_dim(&self) -> usize {
+        self.dim
+    }
+    fn rhs(&self, _t: f32, y: &[f32], out: &mut [f32]) {
+        for i in 0..self.dim {
+            out[i] = -((i + 1) as f32) * y[i];
+        }
+    }
+}
+
+impl OdeJacobian<f32> for DecoupledDecayF32 {
+    fn jacobian(&self, _t: f32, _y: &[f32], out_jac: &mut [f32]) {
+        out_jac.fill(0.0);
+        for i in 0..self.dim {
+            out_jac[i * self.dim + i] = -((i + 1) as f32);
+        }
+    }
+}
+
+#[test]
+fn test_implicit_steppers_reject_non_finite_newton_states() {
+    let sdirk = Sdirk2Stepper::try_new(1e-10_f64, 8).unwrap();
+    let im = ImplicitMidpointStepper::try_new(1e-10_f64, 8).unwrap();
+    let gl = GaussLegendre4Stepper::try_new(1e-10_f64, 8).unwrap();
+    let mut scratch = [0.0_f64; 128];
+
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        for use_const in [false, true] {
+            let mut y = [bad];
+            let orig_bits = y[0].to_bits();
+            let mut ws = ScalarWorkspace::new(&mut scratch);
+            let res_sdirk = if use_const {
+                sdirk.try_step_with_jacobian(&ConstantRhs, 0.0, 0.05, &mut y, &mut ws)
+            } else {
+                sdirk.try_step(&LinearDecay(1.0), 0.0, 0.05, &mut y, &mut ws)
+            };
+            assert!(matches!(
+                res_sdirk,
+                Err(DiffeqError::ConvergenceFailed { .. })
+            ));
+            assert_eq!(y[0].to_bits(), orig_bits);
+
+            let res_im = if use_const {
+                im.try_step_with_jacobian(&ConstantRhs, 0.0, 0.05, &mut y, &mut ws)
+            } else {
+                im.try_step(&LinearDecay(1.0), 0.0, 0.05, &mut y, &mut ws)
+            };
+            assert!(matches!(res_im, Err(DiffeqError::ConvergenceFailed { .. })));
+            assert_eq!(y[0].to_bits(), orig_bits);
+
+            let res_gl = if use_const {
+                gl.try_step(&ConstantRhs, 0.0, 0.05, &mut y, &mut ws)
+            } else {
+                gl.try_step(&LinearDecay(1.0), 0.0, 0.05, &mut y, &mut ws)
+            };
+            assert!(matches!(res_gl, Err(DiffeqError::ConvergenceFailed { .. })));
+            assert_eq!(y[0].to_bits(), orig_bits);
+        }
+
+        let rhs_sys = NonFiniteRhs(bad);
+        let mut y = [1.0_f64];
+        let mut ws = ScalarWorkspace::new(&mut scratch);
+        assert!(matches!(
+            sdirk.try_step_with_jacobian(&rhs_sys, 0.0, 0.05, &mut y, &mut ws),
+            Err(DiffeqError::ConvergenceFailed { .. })
+        ));
+        assert_eq!(y[0].to_bits(), 1.0_f64.to_bits());
+        assert!(matches!(
+            im.try_step_with_jacobian(&rhs_sys, 0.0, 0.05, &mut y, &mut ws),
+            Err(DiffeqError::ConvergenceFailed { .. })
+        ));
+        assert_eq!(y[0].to_bits(), 1.0_f64.to_bits());
+        assert!(matches!(
+            gl.try_step(&rhs_sys, 0.0, 0.05, &mut y, &mut ws),
+            Err(DiffeqError::ConvergenceFailed { .. })
+        ));
+        assert_eq!(y[0].to_bits(), 1.0_f64.to_bits());
+    }
+}
+
+#[test]
+fn test_implicit_steppers_f32_exact_scratch_len_dimensions_1_to_5() {
+    let sdirk = Sdirk2Stepper::try_new(1e-5_f32, 12).unwrap();
+    let im = ImplicitMidpointStepper::try_new(1e-5_f32, 12).unwrap();
+    let gl = GaussLegendre4Stepper::try_new(1e-5_f32, 12).unwrap();
+    let dt = 0.02_f32;
+
+    for d in 1..=5 {
+        let sys = DecoupledDecayF32 { dim: d };
+        let sdirk_len = Sdirk2Stepper::<f32>::scratch_len(d);
+        let im_len = ImplicitMidpointStepper::<f32>::scratch_len(d);
+        let gl_len = GaussLegendre4Stepper::<f32>::scratch_len(d);
+
+        for offset in [0_usize, 1] {
+            let mut sdirk_buf = vec![0.0_f32; sdirk_len + offset];
+            let mut im_buf = vec![0.0_f32; im_len + offset];
+            let mut gl_buf = vec![0.0_f32; gl_len + offset];
+
+            let mut y_sdirk = vec![1.0_f32; d];
+            let mut y_im = vec![1.0_f32; d];
+            let mut y_gl = vec![1.0_f32; d];
+
+            let mut ws_sdirk = ScalarWorkspace::new(&mut sdirk_buf[offset..offset + sdirk_len]);
+            sdirk
+                .try_step(&sys, 0.0, dt, &mut y_sdirk, &mut ws_sdirk)
+                .unwrap();
+            let mut ws_im = ScalarWorkspace::new(&mut im_buf[offset..offset + im_len]);
+            im.try_step(&sys, 0.0, dt, &mut y_im, &mut ws_im).unwrap();
+            let mut ws_gl = ScalarWorkspace::new(&mut gl_buf[offset..offset + gl_len]);
+            gl.try_step(&sys, 0.0, dt, &mut y_gl, &mut ws_gl).unwrap();
+
+            for i in 0..d {
+                let exact = (-((i + 1) as f32) * dt).exp();
+                assert!((y_sdirk[i] - exact).abs() < 1e-3);
+                assert!((y_im[i] - exact).abs() < 1e-3);
+                assert!((y_gl[i] - exact).abs() < 1e-4);
+            }
+        }
+    }
 }

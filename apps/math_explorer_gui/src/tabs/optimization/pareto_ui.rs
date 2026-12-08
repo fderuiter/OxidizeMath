@@ -53,14 +53,22 @@ impl ParetoWorkbenchTool {
         changed |= ui
             .add(egui::Slider::new(&mut self.state.sweep_samples, 5..=25).text("Sweep Grid N"))
             .changed();
-        ui.add(
-            egui::Slider::new(&mut self.state.highlight_fraction, 0.0..=1.0)
-                .text("Inspect Trade-Off t"),
-        );
-        ui.checkbox(
-            &mut self.state.show_candidate_cloud,
-            "Show Dominated Cloud & Frontier",
-        );
+        let mut view_changed = false;
+        view_changed |= ui
+            .add(
+                egui::Slider::new(&mut self.state.highlight_fraction, 0.0..=1.0)
+                    .text("Inspect Trade-Off t"),
+            )
+            .changed();
+        view_changed |= ui
+            .checkbox(
+                &mut self.state.show_candidate_cloud,
+                "Show Dominated Cloud & Frontier",
+            )
+            .changed();
+        if view_changed {
+            self.revision = self.revision.wrapping_add(1);
+        }
         changed
     }
 

@@ -4,7 +4,9 @@
 
 use crate::boundary::BoundaryCondition;
 use crate::error::{PdeError, carve_f64};
-use crate::poisson_kernels::{project_zero_mean, run_cg_loop, solve_spectral_2d};
+use crate::poisson_kernels::{
+    CgWeighting, project_zero_mean, run_cg_loop, solve_spectral_2d, trapezoidal_axis_weight,
+};
 use crate::stencil::StencilOperators;
 use math_commons::math_kernel::types::{StepSize, flatten_2d_index, flatten_3d_index};
 use math_memory::SolverWorkspace;
@@ -248,14 +250,25 @@ fn apply_neg_laplacian_2d(
     bc: BoundaryCondition,
 ) {
     let dirichlet_pin = bc.is_dirichlet();
+    let sym_neumann = bc == BoundaryCondition::SymmetricNeumann;
     for y in 0..h {
+        let wy = if sym_neumann {
+            trapezoidal_axis_weight(y, h)
+        } else {
+            1.0
+        };
         for x in 0..w {
             let idx = flatten_2d_index(x, y, w);
             if dirichlet_pin && (x == 0 || x + 1 == w || y == 0 || y + 1 == h) {
                 out[idx] = 0.0;
             } else {
                 let (c, l, r, up, dn) = bc.sample_2d(u, w, h, x, y);
-                out[idx] = -ops.central_diff_2nd_2d(c, l, r, up, dn);
+                let val = -ops.central_diff_2nd_2d(c, l, r, up, dn);
+                out[idx] = if sym_neumann {
+                    val * (wy * trapezoidal_axis_weight(x, w))
+                } else {
+                    val
+                };
             }
         }
     }
@@ -273,8 +286,19 @@ fn apply_neg_laplacian_3d(
     bc: BoundaryCondition,
 ) {
     let dirichlet_pin = bc.is_dirichlet();
+    let sym_neumann = bc == BoundaryCondition::SymmetricNeumann;
     for z in 0..d {
+        let wz = if sym_neumann {
+            trapezoidal_axis_weight(z, d)
+        } else {
+            1.0
+        };
         for y in 0..h {
+            let wyz = if sym_neumann {
+                wz * trapezoidal_axis_weight(y, h)
+            } else {
+                1.0
+            };
             for x in 0..w {
                 let idx = flatten_3d_index(x, y, z, w, h);
                 if dirichlet_pin
@@ -283,7 +307,12 @@ fn apply_neg_laplacian_3d(
                     out[idx] = 0.0;
                 } else {
                     let (c, nb) = bc.sample_3d(u, w, h, d, x, y, z);
-                    out[idx] = -ops.central_diff_2nd_3d(c, nb);
+                    let val = -ops.central_diff_2nd_3d(c, nb);
+                    out[idx] = if sym_neumann {
+                        val * (wyz * trapezoidal_axis_weight(x, w))
+                    } else {
+                        val
+                    };
                 }
             }
         }
@@ -329,8 +358,17 @@ fn solve_cg_2d(
         }
     }
     let singular = dirichlet_val.is_none();
+    let weighting = if bc == BoundaryCondition::SymmetricNeumann {
+        CgWeighting::Trapezoidal2D {
+            width: w,
+            height: h,
+        }
+    } else {
+        CgWeighting::Uniform
+    };
     if singular {
-        project_zero_mean(b);
+        weighting.project_weighted_zero_mean(b);
+        weighting.scale_in_place(b);
         project_zero_mean(&mut u[..cells]);
     }
     let homogeneous_bc = if dirichlet_val.is_some() {
@@ -346,6 +384,7 @@ fn solve_cg_2d(
         p,
         ap,
         singular,
+        weighting,
         tol,
         max_iters,
         |src, dst| apply_neg_laplacian_2d(ops, src, dst, w, h, homogeneous_bc),
@@ -394,8 +433,18 @@ fn solve_cg_3d(
         }
     }
     let singular = dirichlet_val.is_none();
+    let weighting = if bc == BoundaryCondition::SymmetricNeumann {
+        CgWeighting::Trapezoidal3D {
+            width: w,
+            height: h,
+            depth: d,
+        }
+    } else {
+        CgWeighting::Uniform
+    };
     if singular {
-        project_zero_mean(b);
+        weighting.project_weighted_zero_mean(b);
+        weighting.scale_in_place(b);
         project_zero_mean(&mut u[..cells]);
     }
     let homogeneous_bc = if dirichlet_val.is_some() {
@@ -411,6 +460,7 @@ fn solve_cg_3d(
         p,
         ap,
         singular,
+        weighting,
         tol,
         max_iters,
         |src, dst| apply_neg_laplacian_3d(ops, src, dst, w, h, d, homogeneous_bc),

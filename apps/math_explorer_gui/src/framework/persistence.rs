@@ -464,6 +464,7 @@ impl SimulationFramework {
             new_tool.name().to_string(),
             new_tool.theory().theory_citation(),
         );
+        self.session.atlas_host.activate_for_tool(new_tool.as_ref());
         self.active_tool = Some(new_tool);
         crate::framework::plot_persistence::promote_legacy_plot_keys_for_active_tool(self);
     }

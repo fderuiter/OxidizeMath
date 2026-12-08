@@ -267,7 +267,8 @@ fn test_morphogenesis_fault_halts_repaints_and_recovers() {
 #[test]
 fn test_morphogenesis_all_controls_update_state_revision_and_legacy_compatibility() {
     let mut tab = MorphogenesisTab::default();
-    assert_eq!(morpho_state(&tab).state, Some(SimWorkerState::Ready));
+    assert_eq!(morpho_state(&tab).state, None);
+    assert_eq!(morpho_tool(&tab).worker.state(), SimWorkerState::Ready);
     let mut prev_rev = tab.state_revision();
     assert!(prev_rev > 0);
 
@@ -285,27 +286,28 @@ fn test_morphogenesis_all_controls_update_state_revision_and_legacy_compatibilit
     }
 
     let saved = tab.save_state().expect("save_state should succeed");
-    assert!(!saved.contains("\"paused\""));
+    assert!(!saved.contains("\"paused\"") && !saved.contains("\"state\""));
     let mut restored = MorphogenesisTab::default();
     restored.load_state(&saved);
     assert_eq!(morpho_state(&restored), morpho_state(&tab));
-    assert_eq!(morpho_state(&restored).state, Some(SimWorkerState::Ready));
+    assert_eq!(morpho_tool(&restored).worker.state(), SimWorkerState::Ready);
 
     let ctx = egui::Context::default();
     render_tab_frame(&ctx, &mut tab);
-    assert_eq!(morpho_state(&tab).state, Some(SimWorkerState::Running));
-    let saved_running = tab.save_state().expect("save_state should succeed");
-    restored.load_state(&saved_running);
-    assert_eq!(morpho_state(&restored).state, Some(SimWorkerState::Running));
-
+    assert_eq!(morpho_tool(&tab).worker.state(), SimWorkerState::Running);
+    let rev_running = tab.state_revision();
+    for cmd in [SimCommand::Pause, SimCommand::Start] {
+        let _ = morpho_tool_mut(&mut tab).worker.send_command(cmd);
+        render_tab_frame(&ctx, &mut tab);
+        assert_eq!(tab.state_revision(), rev_running);
+    }
     restored.load_state(r#"{"dt":0.02,"paused":true,"show_starter_gallery":true}"#);
     assert!(!restored.framework.show_starter_gallery);
     assert_eq!(morpho_tool(&restored).params.read().unwrap().dt, 0.02);
-    assert_eq!(morpho_state(&restored).state, Some(SimWorkerState::Ready));
-
+    assert_eq!(morpho_tool(&restored).worker.state(), SimWorkerState::Ready);
     restored.load_state(r#"{"dt":0.08,"paused":false,"show_starter_gallery":false}"#);
     assert_eq!(morpho_tool(&restored).params.read().unwrap().dt, 0.08);
-    assert_eq!(morpho_state(&restored).state, Some(SimWorkerState::Running));
+    assert!(morpho_tool(&restored).worker.state().is_running());
 }
 
 fn assert_tab_png_export(tab: &mut MorphogenesisTab) {
@@ -468,10 +470,10 @@ fn test_morphogenesis_defers_start_until_render_and_faults_on_divergence() {
     let ctx = egui::Context::default();
     let mut tab = MorphogenesisTab::default();
     let mut tool = MorphogenesisTool::default();
-    assert_eq!(morpho_state(&tab).state, Some(SimWorkerState::Ready));
+    assert_eq!(morpho_tool(&tab).worker.state(), SimWorkerState::Ready);
     assert_eq!(tool.worker.state(), SimWorkerState::Ready);
     thread::sleep(Duration::from_millis(40));
-    assert_eq!(morpho_state(&tab).state, Some(SimWorkerState::Ready));
+    assert_eq!(morpho_tool(&tab).worker.state(), SimWorkerState::Ready);
     assert_eq!(tool.worker.state(), SimWorkerState::Ready);
     render_tab_frame(&ctx, &mut tab);
     let _ = render_tool_frame(&ctx, &mut tool);
@@ -483,14 +485,14 @@ fn test_morphogenesis_defers_start_until_render_and_faults_on_divergence() {
     for _ in 0..400 {
         render_tab_frame(&ctx, &mut tab);
         let _ = render_tool_frame(&ctx, &mut tool);
-        if morpho_state(&tab).state == Some(SimWorkerState::Faulted)
+        if morpho_tool(&tab).worker.state() == SimWorkerState::Faulted
             && tool.worker.state() == SimWorkerState::Faulted
         {
             break;
         }
         thread::sleep(Duration::from_millis(10));
     }
-    assert_eq!(morpho_state(&tab).state, Some(SimWorkerState::Faulted));
+    assert_eq!(morpho_tool(&tab).worker.state(), SimWorkerState::Faulted);
     assert_eq!(tool.worker.state(), SimWorkerState::Faulted);
     assert!(tool.worker.diagnostic_report().is_some());
 }

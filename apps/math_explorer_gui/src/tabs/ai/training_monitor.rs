@@ -326,6 +326,16 @@ impl InteractiveTool for TrainingMonitorTool {
         "ai"
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.learning_rate,
+            self.hidden_dim,
+            self.optimizer_choice,
+            self.weight_init,
+            self.is_training,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         serde_json::to_string(&TrainingMonitorState {
             learning_rate: self.learning_rate,

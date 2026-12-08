@@ -39,6 +39,8 @@ mod export_preset_ui;
 mod export_queue;
 #[cfg(test)]
 mod persistence_extras_tests;
+#[cfg(test)]
+mod state_revision_audit_tests;
 mod substates;
 #[cfg(all(test, feature = "physics"))]
 pub(crate) use export_queue::deferred_export_tests;
@@ -123,6 +125,7 @@ mod state_bounds_tests;
 pub mod state_guard;
 #[cfg(test)]
 mod state_guard_tests;
+pub mod state_hash;
 pub mod story_hud;
 pub(crate) mod theory_links;
 #[cfg(test)]
@@ -166,6 +169,7 @@ pub use side_panel::{
 pub use spatial_brush::*;
 pub use state_bounds::*;
 pub use state_guard::*;
+pub use state_hash::hash_state_revision;
 pub use story_hud::*;
 pub use trace_overlay::*;
 

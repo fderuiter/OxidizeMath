@@ -198,6 +198,16 @@ fn invert_information(info: &DMatrix<f64>) -> DMatrix<f64> {
     reg.try_inverse().unwrap_or_else(|| DMatrix::identity(d, d))
 }
 
+fn validate_fit_params(max_iter: usize, tol: f64) -> Result<(), ZipError> {
+    if max_iter == 0 || !tol.is_finite() || tol <= 0.0 {
+        return Err(ZipError::ConvergenceFailed {
+            iterations: 0,
+            reason: "max_iter must be >= 1 and tol must be finite and positive".to_string(),
+        });
+    }
+    Ok(())
+}
+
 impl ZipRegression {
     /// Fits covariate ZIP regression parameters $(\hat{\beta}, \hat{\alpha})$ via the EM algorithm
     /// of Lambert (1992).
@@ -205,12 +215,7 @@ impl ZipRegression {
         let p = self.x_matrix().ncols();
         let q = self.z_matrix().ncols();
         let n = self.counts().len();
-        if max_iter == 0 || !tol.is_finite() || tol <= 0.0 {
-            return Err(ZipError::ConvergenceFailed {
-                iterations: 0,
-                reason: "max_iter must be >= 1 and tol must be finite and positive".to_string(),
-            });
-        }
+        validate_fit_params(max_iter, tol)?;
         let mut beta = DVector::zeros(p);
         let mut alpha = DVector::zeros(q);
         let mean_y = self.counts().iter().map(|c| c.as_f64()).sum::<f64>() / (n as f64);
@@ -279,7 +284,9 @@ impl ZipRegression {
     /// Fits covariate ZIP regression parameters $(\hat{\beta}, \hat{\alpha})$ via EM warm-start
     /// followed by damped Newton-Raphson / Fisher scoring on the observed log-likelihood.
     pub fn fit_mle(&self, max_iter: usize, tol: f64) -> Result<ZipFitResult, ZipError> {
-        let em = self.fit_em(max_iter.clamp(10, 50), (tol * 10.0).max(1e-6))?;
+        validate_fit_params(max_iter, tol)?;
+        let em_tol = (tol * 10.0).clamp(1e-6, f64::MAX);
+        let em = self.fit_em(max_iter.clamp(10, 50), em_tol)?;
         let mut beta = em.beta;
         let mut alpha = em.alpha;
         let mut ll = em.log_likelihood;
@@ -412,5 +419,35 @@ mod tests {
         assert!((mle.beta[1] - 0.5).abs() < 2e-2, "beta1={}", mle.beta[1]);
         assert!((mle.alpha[0] + 0.6).abs() < 2e-2, "alpha0={}", mle.alpha[0]);
         assert!((mle.alpha[1] - 0.7).abs() < 2e-2, "alpha1={}", mle.alpha[1]);
+    }
+
+    #[test]
+    fn test_fit_mle_validates_inputs_and_handles_large_finite_tol() {
+        let counts = vec![Count::new(0), Count::new(1), Count::new(0), Count::new(2)];
+        let x = DMatrix::from_element(4, 1, 1.0);
+        let z = DMatrix::from_element(4, 1, 1.0);
+        let model = ZipRegression::new(counts, x, z).unwrap();
+
+        assert!(matches!(
+            model.fit_mle(0, 1e-6),
+            Err(ZipError::ConvergenceFailed { iterations: 0, .. })
+        ));
+        assert!(matches!(
+            model.fit_mle(10, 0.0),
+            Err(ZipError::ConvergenceFailed { iterations: 0, .. })
+        ));
+        assert!(matches!(
+            model.fit_mle(10, -1e-6),
+            Err(ZipError::ConvergenceFailed { iterations: 0, .. })
+        ));
+        assert!(matches!(
+            model.fit_mle(10, f64::NAN),
+            Err(ZipError::ConvergenceFailed { iterations: 0, .. })
+        ));
+        assert!(matches!(
+            model.fit_mle(10, f64::INFINITY),
+            Err(ZipError::ConvergenceFailed { iterations: 0, .. })
+        ));
+        assert!(model.fit_mle(10, f64::MAX).is_ok());
     }
 }

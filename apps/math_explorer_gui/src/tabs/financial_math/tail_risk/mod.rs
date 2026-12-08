@@ -228,6 +228,19 @@ impl InteractiveTool for TailRiskDrawdownTool {
     fn observables(&self) -> Vec<(&'static str, f64)> {
         self.collect_observables()
     }
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(
+            self.annual_volatility,
+            self.annual_drift,
+            self.tail_shock_prob,
+            self.tail_shock_scale,
+            self.confidence_level,
+            self.risk_free_rate,
+            self.horizon_periods,
+            self.seed,
+        ))
+    }
+
     fn save_state(&self) -> Option<String> {
         self.save_state_json()
     }

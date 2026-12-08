@@ -388,6 +388,11 @@ impl InteractiveTool for BetSizeCalculatorTool {
         self.build_export_primitives()
     }
 
+    fn state_revision(&self) -> u64 {
+        let include_imp = self.odds_format == OddsFormat::ImpliedProbability;
+        crate::framework::hash_state_revision(&self.to_serializable_state(include_imp))
+    }
+
     fn save_state(&self) -> Option<String> {
         let include_imp = self.odds_format == OddsFormat::ImpliedProbability;
         serde_json::to_string(&self.to_serializable_state(include_imp)).ok()

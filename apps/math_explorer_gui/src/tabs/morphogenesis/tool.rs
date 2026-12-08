@@ -282,13 +282,10 @@ impl InteractiveTool for MorphogenesisTool {
         self.width.hash(&mut h);
         self.height.hash(&mut h);
         self.is_forked().hash(&mut h);
-        self.local_runner.step_count.hash(&mut h);
         self.mask_rle
             .read()
             .unwrap_or_else(|e| e.into_inner())
             .hash(&mut h);
-        std::mem::discriminant(&self.worker.state()).hash(&mut h);
-        self.pending_initial_start.hash(&mut h);
         self.atlas.is_visible().hash(&mut h);
         self.atlas.axis_keys().hash(&mut h);
         h.finish().max(1)
@@ -339,9 +336,9 @@ impl InteractiveTool for MorphogenesisTool {
             kinetics_mode: ks.mode,
             f: ks.f,
             k: ks.k,
-            state: Some(self.worker.state()),
+            state: None,
             paused: None,
-            pending_initial_start: self.pending_initial_start,
+            pending_initial_start: false,
             fork,
             mask_rle,
             kinetics_mask_rle,
@@ -372,10 +369,12 @@ impl InteractiveTool for MorphogenesisTool {
                 .set_axis_keys(&parsed.atlas_axes[0], &parsed.atlas_axes[1])?;
         }
         self.atlas.set_visible(parsed.atlas_visible);
-        let defer_unrendered_preset =
-            !self.has_rendered && parsed.state.is_none() && parsed.paused.is_none();
-        let (target_state, pending) = if defer_unrendered_preset {
-            (SimWorkerState::Ready, true)
+        let (target_state, pending) = if parsed.state.is_none() && parsed.paused.is_none() {
+            if !self.has_rendered {
+                (SimWorkerState::Ready, true)
+            } else {
+                (self.worker.state(), false)
+            }
         } else {
             (parsed.resolve_target_state(), parsed.pending_initial_start)
         };

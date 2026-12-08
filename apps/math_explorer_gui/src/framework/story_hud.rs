@@ -275,12 +275,14 @@ pub(in crate::framework) fn clear_challenge_hud(fw: &mut SimulationFramework) {
     if let Some(tool) = &mut fw.active_tool {
         tool.sync_callouts(&[]);
     }
+    fw.bump_framework_revision();
 }
 
 /// Opens the interactive AST Sandbox banner initialized with `formula`.
 pub(in crate::framework) fn open_ast_sandbox(fw: &mut SimulationFramework, formula: &str) {
     fw.challenge.challenge_hud.sandbox.is_open = true;
     fw.challenge.challenge_hud.sandbox.set_formula(formula);
+    fw.bump_framework_revision();
 }
 
 /// Resets solved challenge latch and re-applies HUD callout pins after parameter reset.

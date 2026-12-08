@@ -359,12 +359,7 @@ impl InteractiveTool for SurfaceMorphogenesisTool {
     }
 
     fn state_revision(&self) -> u64 {
-        let mut h = std::collections::hash_map::DefaultHasher::new();
-        self.url_state_revision().hash(&mut h);
-        if let Some(eng) = self.engine.as_ref() {
-            eng.step_count.hash(&mut h);
-        }
-        h.finish().max(1)
+        self.url_state_revision()
     }
 
     fn state_bounds(&self) -> crate::framework::state_bounds::ToolStateBounds {

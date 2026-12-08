@@ -194,6 +194,14 @@ pub fn ntt_mul_negacyclic_in_place(
     if a.len() != n || b.len() != n || scratch_a.len() != n || scratch_b.len() != n {
         return Err(NumberTheoryError::ModuloError);
     }
+    if n == 0 || !n.is_power_of_two() || n > MAX_NTT_LEN {
+        return Err(NumberTheoryError::ModuloError);
+    }
+    if q <= 2 {
+        return Err(NumberTheoryError::InvalidPrimeModulus {
+            modulus: i64::try_from(q).unwrap_or(i64::MAX),
+        });
+    }
     let omega = ((u128::from(psi % q) * u128::from(psi % q)) % u128::from(q)) as u64;
     let _ = validate_ntt_params(n, q, omega)?;
     if ct_mod_pow_u64(psi % q, n as u64, q) != q - 1 {

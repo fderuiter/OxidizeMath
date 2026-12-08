@@ -3,7 +3,7 @@
 
 use crate::boundary::BoundaryCondition;
 use crate::error::{PdeError, carve_f64};
-use crate::poisson_kernels::run_cg_loop;
+use crate::poisson_kernels::{CgWeighting, run_cg_loop, trapezoidal_axis_weight};
 use crate::stencil::StencilOperators;
 use math_commons::math_kernel::types::{StepSize, flatten_2d_index};
 use math_memory::{ByteCursor, SolverWorkspace};
@@ -171,6 +171,12 @@ impl CrankNicolsonStepper {
                 }
             }
         }
+        let weighting = if bc == BoundaryCondition::SymmetricNeumann {
+            CgWeighting::Trapezoidal2D { width, height }
+        } else {
+            CgWeighting::Uniform
+        };
+        weighting.scale_in_place(b);
         let hom_bc = if dirichlet_val.is_some() {
             BoundaryCondition::Dirichlet(0.0)
         } else {
@@ -184,6 +190,7 @@ impl CrankNicolsonStepper {
             p,
             ap,
             false,
+            weighting,
             self.tol,
             self.max_iters,
             |src, dst| apply_cn_lhs_2d(&ops, src, dst, width, height, half_d_dt, hom_bc),
@@ -223,14 +230,25 @@ fn apply_cn_lhs_2d(
     bc: BoundaryCondition,
 ) {
     let dirichlet_pin = bc.is_dirichlet();
+    let sym_neumann = bc == BoundaryCondition::SymmetricNeumann;
     for y in 0..h {
+        let wy = if sym_neumann {
+            trapezoidal_axis_weight(y, h)
+        } else {
+            1.0
+        };
         for x in 0..w {
             let idx = flatten_2d_index(x, y, w);
             if dirichlet_pin && (x == 0 || x + 1 == w || y == 0 || y + 1 == h) {
                 out[idx] = u[idx];
             } else {
                 let (c, l, r, up, dn) = bc.sample_2d(u, w, h, x, y);
-                out[idx] = c - half_d_dt * ops.central_diff_2nd_2d(c, l, r, up, dn);
+                let val = c - half_d_dt * ops.central_diff_2nd_2d(c, l, r, up, dn);
+                out[idx] = if sym_neumann {
+                    val * (wy * trapezoidal_axis_weight(x, w))
+                } else {
+                    val
+                };
             }
         }
     }

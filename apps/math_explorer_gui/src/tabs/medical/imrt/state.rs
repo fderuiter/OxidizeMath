@@ -97,6 +97,9 @@ pub struct DoseState {
     /// LINAC pulse gun current `I_b` in milliamps (`[0, 400]`) feeding `beam_loading_energy`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub beam_current_ma: Option<f64>,
+    /// Optional OAR quadratic penalty weight `beta_OAR` (`[0, 1000]`) for L-BFGS-B IMRT planning.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub oar_weight_beta: Option<f64>,
     /// Optional custom sculpted PTV mask encoded via `encode_rle_mask` (`[val, run]` pairs).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ptv_rle: Option<Vec<[u32; 2]>>,
@@ -158,6 +161,11 @@ impl DoseState {
                 return Err("beam_current_ma out of [0, 400]".to_string());
             }
         }
+        if let Some(beta_oar) = self.oar_weight_beta {
+            if !beta_oar.is_finite() || !(0.0..=1000.0).contains(&beta_oar) {
+                return Err("oar_weight_beta out of [0, 1000]".to_string());
+            }
+        }
         Ok(())
     }
 
@@ -191,6 +199,7 @@ fn generate_imrt_challenge_baseline() -> String {
         oar_limit_gy: Some(CHALLENGE_IMRT_OAR_LIMIT_GY),
         gating_4d: false,
         beam_current_ma: None,
+        oar_weight_beta: None,
         ptv_rle: None,
         oar_rle: None,
     })

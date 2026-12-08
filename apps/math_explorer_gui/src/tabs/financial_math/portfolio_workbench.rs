@@ -152,6 +152,10 @@ impl InteractiveTool for PortfolioCopulaWorkbenchTool {
         true
     }
 
+    fn state_revision(&self) -> u64 {
+        crate::framework::hash_state_revision(&(&self.state, self.imported.as_ref()))
+    }
+
     fn save_state(&self) -> Option<String> {
         #[derive(serde::Serialize)]
         struct PersistedState<'a> {

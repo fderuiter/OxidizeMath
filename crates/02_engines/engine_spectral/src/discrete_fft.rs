@@ -4,7 +4,9 @@
 
 use alloc::vec::Vec;
 
-use crate::bluestein::{fft_1d_workspace_bytes, try_fft_1d_inplace, try_ifft_1d_inplace};
+use crate::bluestein::{
+    fft_1d_max_workspace_bytes, fft_1d_workspace_bytes, try_fft_1d_inplace, try_ifft_1d_inplace,
+};
 use crate::error::SpectralError;
 use math_commons::transforms::{SpectralTransform, TransformError};
 use math_memory::{OwnedByteArena, SolverWorkspace};
@@ -73,7 +75,10 @@ impl FastFourierTransform {
     /// Preallocates internal scratch arena for transforms of length up to `max_len`.
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn ensure_capacity(&mut self, max_len: usize) -> Result<(), TransformError> {
-        self.ensure_scratch(max_len)
+        let req = fft_1d_max_workspace_bytes::<f64>(max_len);
+        self.arena
+            .try_ensure_capacity(req)
+            .map_err(|_| TransformError::InvalidDimension)
     }
 
     /// Computes the forward 1D FFT of `input` into caller-owned `output` with **zero heap allocations**
@@ -234,6 +239,32 @@ mod tests {
         assert_eq!(allocs, 0, "forward_in_place must perform 0 heap allocs");
         for (got, exp) in buf.iter().zip(expected.iter()) {
             assert!((got - exp).norm() < 1.0e-11);
+        }
+    }
+
+    #[test]
+    fn with_capacity_power_of_two_preallocates_for_odd_forward_and_inverse_into() {
+        let mut fft = FastFourierTransform::with_capacity(64);
+        for n in [17_usize, 63_usize] {
+            let signal: Vec<Complex64> = (0..n)
+                .map(|k| {
+                    let t = (k as f64) / (n as f64);
+                    Complex64::new((TAU * 2.0 * t).cos(), 0.5 * (TAU * 5.0 * t).sin())
+                })
+                .collect();
+            let mut spec = alloc::vec![Complex64::new(0.0, 0.0); n];
+            let mut recon = alloc::vec![Complex64::new(0.0, 0.0); n];
+
+            verified_engine::allocator::reset_thread_alloc_stats();
+            fft.forward_into(&signal, &mut spec)
+                .expect("forward_into odd len after pow2 with_capacity");
+            fft.inverse_into(&spec, &mut recon)
+                .expect("inverse_into odd len after pow2 with_capacity");
+            let (allocs, _) = verified_engine::allocator::thread_alloc_stats();
+            assert_eq!(allocs, 0, "preallocated odd-length FFT must not allocate");
+            for (got, exp) in recon.iter().zip(signal.iter()) {
+                assert!((got - exp).norm() < 1.0e-11);
+            }
         }
     }
 }

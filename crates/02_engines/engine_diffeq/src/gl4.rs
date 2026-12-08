@@ -2,7 +2,7 @@
 //! `#![no_std]` zero-allocation 2-stage 4th-order Newton-converged symplectic Gauss-Legendre (`GL4`) stepper.
 
 use crate::error::{DiffeqError, carve_real as carve_scalars};
-use crate::ode_implicit::{inf_norm, validate_implicit_args};
+use crate::ode_implicit::{inf_norm, pivot_scratch_scalars, validate_implicit_args};
 use crate::system::{OdeSystem, StepOutcome, try_finite_difference_jacobian};
 use engine_linalg::{lu_factor_in_place, lu_solve_factored, mat_idx};
 use math_memory::{ByteCursor, SolverWorkspace};
@@ -69,10 +69,10 @@ impl<T: Scalar> GaussLegendre4Stepper<T> {
         })
     }
 
-    /// Minimum [`SolverWorkspace`] scalar capacity (`6 * d * d + 16 * d`).
+    /// Minimum [`SolverWorkspace`] scalar capacity including alignment-aware `usize` pivot storage.
     #[inline]
     pub const fn scratch_len(state_dim: usize) -> usize {
-        6 * state_dim * state_dim + 16 * state_dim
+        6 * state_dim * state_dim + 13 * state_dim + pivot_scratch_scalars::<T>(2 * state_dim)
     }
 
     /// Advances `y` by `dt` using coupled $2d \times 2d$ Newton iteration with zero heap allocations.
@@ -92,8 +92,15 @@ impl<T: Scalar> GaussLegendre4Stepper<T> {
         let (k1, k2, evals) = self.solve_gl4_stages(system, t, dt, &y[..d], &mut cur)?;
         let half_dt = T::HALF * dt;
         for i in 0..d {
-            y[i] += half_dt * (k1[i] + k2[i]);
+            let next = y[i] + half_dt * (k1[i] + k2[i]);
+            if !next.is_finite() {
+                return Err(DiffeqError::ConvergenceFailed {
+                    iterations: self.max_iters,
+                });
+            }
+            k1[i] = next;
         }
+        y[..d].copy_from_slice(k1);
         Ok(StepOutcome {
             dt_used: dt,
             dt_next: dt,
@@ -145,8 +152,19 @@ impl<T: Scalar> GaussLegendre4Stepper<T> {
                 res[i] = k1[i] - f1[i];
                 res[d + i] = k2[i] - f2[i];
             }
-            let scale = T::ONE + inf_norm(k1).max(inf_norm(k2));
-            if inf_norm(res) <= self.tol * scale {
+            let y_stage_norm = inf_norm(y1).max(inf_norm(y2));
+            let k_norm = inf_norm(k1).max(inf_norm(k2));
+            let res_norm = inf_norm(res);
+            let scale = T::ONE + k_norm;
+            let threshold = self.tol * scale;
+            if !y_stage_norm.is_finite()
+                || !k_norm.is_finite()
+                || !res_norm.is_finite()
+                || !threshold.is_finite()
+            {
+                return Err(DiffeqError::ConvergenceFailed { iterations: iter });
+            }
+            if res_norm <= threshold {
                 return Ok((k1, k2, 2 * iter + 1));
             }
             try_finite_difference_jacobian(system, t1, y1, j1, &mut fd_ws)?;
@@ -163,7 +181,12 @@ impl<T: Scalar> GaussLegendre4Stepper<T> {
                 k1[i] += delta[i];
                 k2[i] += delta[d + i];
             }
-            if inf_norm(delta) <= self.tol * scale {
+            let delta_norm = inf_norm(delta);
+            let updated_k_norm = inf_norm(k1).max(inf_norm(k2));
+            if !delta_norm.is_finite() || !updated_k_norm.is_finite() {
+                return Err(DiffeqError::ConvergenceFailed { iterations: iter });
+            }
+            if delta_norm <= threshold {
                 return Ok((k1, k2, 2 * iter + 1));
             }
         }
