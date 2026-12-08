@@ -99,8 +99,6 @@ impl EulerMaruyama {
     /// use math_explorer::pure_math::statistics::ou_process::{
     ///     EulerMaruyama, OuParams, TimeStep
     /// };
-    /// use math_explorer::rand::SeedableRng;
-    /// use math_explorer::rand::rngs::StdRng;
     ///
     /// let params = OuParams::from_values(0.5, 1.0, 0.3).unwrap();
     /// let dt = TimeStep::new(0.01).unwrap();
@@ -139,8 +137,6 @@ impl EulerMaruyama {
     /// use math_explorer::pure_math::statistics::ou_process::{
     ///     EulerMaruyama, OuParams, TimeStep
     /// };
-    /// use math_explorer::rand::SeedableRng;
-    /// use math_explorer::rand::rngs::StdRng;
     ///
     /// let params = OuParams::from_values(0.5, 1.0, 0.3).unwrap();
     /// let dt = TimeStep::new(0.01).unwrap();
@@ -184,8 +180,6 @@ impl EulerMaruyama {
     /// use math_explorer::pure_math::statistics::ou_process::{
     ///     EulerMaruyama, OuParams, TimeStep
     /// };
-    /// use math_explorer::rand::SeedableRng;
-    /// use math_explorer::rand::rngs::StdRng;
     ///
     /// let params = OuParams::from_values(0.5, 1.0, 0.3).unwrap();
     /// let dt = TimeStep::new(0.01).unwrap();
