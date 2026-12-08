@@ -111,7 +111,7 @@ fn test_workspace_whitelist_and_default_scan_paths_parity() {
     assert!(
         allowlist
             .iter()
-            .any(|p| p == "unified_verification:api_baseline.json")
+            .any(|p| p == "unified_verification:api_baseline/")
     );
 
     let violations = check_entropy(&[]);

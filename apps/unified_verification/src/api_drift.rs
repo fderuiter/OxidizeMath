@@ -25,18 +25,22 @@ pub struct ApiItem {
     pub deprecation_expires: Option<String>,
 }
 
-pub(crate) fn resolve_baseline_path(workspace_root: &Path) -> PathBuf {
+pub(crate) fn resolve_baseline_shards_dir(workspace_root: &Path) -> PathBuf {
     if let Some(uv_dir) = oxidize_core::workspace::find_package_member_path_std(
         workspace_root,
         "unified_verification",
     ) {
-        return workspace_root.join(uv_dir).join("api_baseline.json");
+        return workspace_root.join(uv_dir).join(storage::SHARDS_DIR_NAME);
     }
-    let apps_candidate = workspace_root.join("apps/unified_verification/api_baseline.json");
-    if apps_candidate.is_file() {
+    let apps_candidate = workspace_root
+        .join("apps/unified_verification")
+        .join(storage::SHARDS_DIR_NAME);
+    if apps_candidate.is_dir() {
         return apps_candidate;
     }
-    workspace_root.join("crates/unified_verification/api_baseline.json")
+    workspace_root
+        .join("crates/unified_verification")
+        .join(storage::SHARDS_DIR_NAME)
 }
 
 fn collect_crate_roots_fallback(workspace_root: &Path) -> Vec<PathBuf> {
@@ -143,8 +147,8 @@ pub fn regenerate_baseline_in_dir(
     allow_breaking_override: bool,
 ) -> Result<(), Vec<String>> {
     let apis = extract_apis_in_dir(workspace_root);
-    let baseline_path = resolve_baseline_path(workspace_root);
-    let baseline_apis = storage::load_baseline_lenient(&baseline_path);
+    let shards_dir = resolve_baseline_shards_dir(workspace_root);
+    let baseline_apis = storage::load_baseline_shards_lenient(&shards_dir);
     let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
     semver_lock::check_regenerate_baseline_semver_lock(
         workspace_root,
@@ -153,7 +157,7 @@ pub fn regenerate_baseline_in_dir(
         &today,
         allow_breaking_override,
     )?;
-    storage::write_sharded_baseline(&baseline_path, &apis)?;
+    storage::write_sharded_baseline(&shards_dir, &apis)?;
     println!("API baseline regenerated successfully.");
     Ok(())
 }
@@ -336,7 +340,7 @@ pub(crate) fn collect_api_drift_messages_with_registry(
     if changed {
         out.push("Public API drift detected!".to_string());
         out.push(
-            "  Hint: If this public API change is intentional, run `cargo run -p xtask -- regenerate-baseline` to update `api_baseline.json` and add a corresponding Architecture Decision Record in `docs/adr/` per `AGENTS.md` (breaking `Certified` changes require a workspace SemVer bump in `Cargo.toml`)."
+            "  Hint: If this public API change is intentional, run `cargo run -p xtask -- regenerate-baseline` to update `api_baseline/` shards and add a corresponding Architecture Decision Record in `docs/adr/` per `AGENTS.md` (breaking `Certified` changes require a workspace SemVer bump in `Cargo.toml`)."
                 .to_string(),
         );
         return (false, out);
@@ -375,7 +379,14 @@ pub fn check_api_drift_with_cache(cache: &mut AstCache) -> bool {
             println!("  - {v}");
         }
     }
-    let baseline_apis = match storage::load_baseline_strict(&resolve_baseline_path(&root)) {
+    let expected_crates: std::collections::BTreeSet<String> = current_apis
+        .keys()
+        .map(|k| storage::shard_key_for_entry(k))
+        .collect();
+    let baseline_apis = match storage::load_baseline_shards_strict(
+        &resolve_baseline_shards_dir(&root),
+        &expected_crates,
+    ) {
         Ok(map) => map,
         Err(errors) => {
             println!("API baseline storage check failed:");

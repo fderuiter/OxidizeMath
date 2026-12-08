@@ -18,17 +18,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, exit};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct WorkspaceCrate {
-    pub dir: String,
-    pub package_name: String,
-    pub edition: String,
-    pub has_lib: bool,
-    pub has_bins: bool,
-    pub is_web: bool,
-    pub normal_deps: Vec<String>,
-    pub dev_deps: Vec<String>,
-}
+pub(crate) use workspace_manifest::WorkspaceCrate;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct StagedLintPlan {

@@ -5,8 +5,9 @@ mod proof_gate;
 
 use super::AstCache;
 use super::analysis::extract_citations_with_lines;
-use super::maturity::{EXPECTED_WORKSPACE_CRATES, MaturityRegistry};
+use super::maturity::MaturityRegistry;
 use crate::ast_visitor::AstVisitor;
+use crate::workspace::{ReleaseRole, TierKind};
 use scientific_metadata::theory::MaturityTier;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -155,13 +156,30 @@ pub fn discover_maturity_scan_files(workspace_root: &Path) -> Vec<PathBuf> {
     files
 }
 
-fn check_registry_completeness(registry: &MaturityRegistry, violations: &mut Vec<String>) {
+fn requires_crate_maturity(pkg: &crate::workspace::WorkspacePackageMeta) -> bool {
+    if pkg.effective_tier() == Some(TierKind::Apps)
+        || pkg.effective_release_role() == Some(ReleaseRole::Vendored)
+    {
+        return false;
+    }
+    !(pkg.effective_tier() == Some(TierKind::Bindings04)
+        && pkg.effective_release_role() == Some(ReleaseRole::Internal))
+}
+
+fn check_registry_completeness(
+    workspace_root: &Path,
+    registry: &MaturityRegistry,
+    violations: &mut Vec<String>,
+) {
     violations.extend(registry.invalid_entries.iter().cloned());
-    for &expected_crate in EXPECTED_WORKSPACE_CRATES {
-        if !registry.crates.contains_key(expected_crate) {
-            violations.push(format!(
-                "Missing `[crates].{expected_crate}` maturity entry in `traceability.toml`."
-            ));
+    if let Ok(packages) = crate::workspace::discover_workspace_packages(workspace_root) {
+        for pkg in packages {
+            if requires_crate_maturity(&pkg) && !registry.crates.contains_key(&pkg.package_name) {
+                violations.push(format!(
+                    "Missing `[package.metadata.oxidize].maturity` entry in `{}/Cargo.toml` for crate `{}`.",
+                    pkg.member_path, pkg.package_name
+                ));
+            }
         }
     }
     for link_mod in registry.links.keys() {
@@ -421,7 +439,7 @@ pub fn evaluate_maturity_with_registry_and_cache(
         registry,
         ..MaturityGateReport::default()
     };
-    check_registry_completeness(&report.registry, &mut report.violations);
+    check_registry_completeness(workspace_root, &report.registry, &mut report.violations);
 
     let proof_catalog = proof_gate::WorkspaceProofCatalog::load(workspace_root);
     let files = discover_maturity_scan_files(workspace_root);
@@ -449,21 +467,14 @@ pub fn evaluate_maturity_with_registry_and_cache(
     }
     alloc_tracker.apply_verified_proofs(&mut report.crate_evidence, &mut report.module_evidence);
 
-    for (crate_name, &tier) in &registry_snapshot.crates {
-        let ev = report
-            .crate_evidence
-            .get(crate_name)
-            .cloned()
-            .unwrap_or_default();
-        verify_target_qualification("crate", crate_name, tier, &ev, &mut report.violations);
+    let empty = Default::default();
+    for (name, &tier) in &registry_snapshot.crates {
+        let ev = report.crate_evidence.get(name).unwrap_or(&empty);
+        verify_target_qualification("crate", name, tier, ev, &mut report.violations);
     }
-    for (mod_name, &tier) in &registry_snapshot.modules {
-        let ev = report
-            .module_evidence
-            .get(mod_name)
-            .cloned()
-            .unwrap_or_default();
-        verify_target_qualification("module", mod_name, tier, &ev, &mut report.violations);
+    for (name, &tier) in &registry_snapshot.modules {
+        let ev = report.module_evidence.get(name).unwrap_or(&empty);
+        verify_target_qualification("module", name, tier, ev, &mut report.violations);
     }
     report
 }

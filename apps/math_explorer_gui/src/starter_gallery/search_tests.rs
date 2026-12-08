@@ -170,16 +170,16 @@ fn test_all_28_tab_slugs_map_to_matching_academic_domains_and_titles() {
     );
 
     let tabs = crate::tabs::instantiate_tabs();
-    let expected_tabs = 1
-        + usize::from(cfg!(feature = "ai"))
-        + usize::from(cfg!(feature = "applied")) * 6
-        + usize::from(cfg!(feature = "engineering"))
-        + usize::from(cfg!(feature = "biology")) * 3
-        + usize::from(cfg!(feature = "climate"))
-        + usize::from(cfg!(feature = "epidemiology"))
-        + usize::from(cfg!(feature = "physics")) * 10
-        + usize::from(cfg!(feature = "pure_math")) * 9;
-    assert_eq!(tabs.len(), expected_tabs);
+    let expected_descriptors = crate::tabs::sorted_tab_descriptors();
+    assert_eq!(
+        tabs.len(),
+        expected_descriptors.len(),
+        "Instantiated tabs must match registered inventory tab descriptors"
+    );
+    assert!(
+        tabs.iter().any(|t| t.url_slug() == "traceability"),
+        "Traceability tab must always be instantiated"
+    );
     for tab in &tabs {
         let slug = tab.url_slug();
         if slug == "traceability" {

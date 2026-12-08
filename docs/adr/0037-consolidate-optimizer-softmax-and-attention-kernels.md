@@ -15,7 +15,7 @@ Five modules across `pure_math` and `domain_ai` maintained parallel copies of co
 
 ## Decision
 
-We consolidated all four kernel families behind existing public facades without changing any exported types, struct fields, or method signatures in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json):
+We consolidated all four kernel families behind existing public facades without changing any exported types, struct fields, or method signatures in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline):
 
 1. **Shared Zero-Allocation `Adam` and `SGD` Slice Kernels**:
    - Extracted private `sgd_step_slice` and `adam_step_slices` helpers in [`crates/pure_math/src/pure_math/analysis/optimization.rs`](../../crates/01_pure/pure_math/src/pure_math/analysis/optimization.rs) to mutate `DMatrix` and `DVector` slices in place.
@@ -32,4 +32,4 @@ We consolidated all four kernel families behind existing public facades without 
 
 - **Zero Post-Init Heap Allocations**: Pre-initialized `Adam` and `SGD` matrix and vector updates execute with zero dynamic heap allocations under `VerifiedAllocator` and `VerifiedEngine::run_verified` per the [Zero-Allocation Runtime Guide](../architecture/zero_allocation_runtime.md).
 - **Uniform Numerical Stability**: Every vector and matrix `softmax` path returns deterministic zero outputs for empty or `NaN` inputs and matches within `TOLERANCE_FAST`.
-- **Zero Public API Drift**: Preserves 100% of public signatures in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json).
+- **Zero Public API Drift**: Preserves 100% of public signatures in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline).

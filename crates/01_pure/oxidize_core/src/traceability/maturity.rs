@@ -6,6 +6,8 @@ use std::path::Path;
 
 const EMBEDDED_TRACEABILITY_TOML: &str =
     include_str!(concat!(env!("OUT_DIR"), "/traceability.toml"));
+const EMBEDDED_CRATE_MATURITIES_TOML: &str =
+    include_str!(concat!(env!("OUT_DIR"), "/crate_maturities.toml"));
 const SKIP_PATH_SEGMENTS: &[&str] = &[
     "crates",
     "apps",
@@ -21,40 +23,7 @@ const SKIP_PATH_SEGMENTS: &[&str] = &[
     "physics",
 ];
 
-/// Expected library and mathematical crates that must declare an explicit tier under `[crates]`.
-pub const EXPECTED_WORKSPACE_CRATES: &[&str] = &[
-    "diagnostics",
-    "domain_ai",
-    "domain_applied",
-    "domain_biology",
-    "domain_climate",
-    "domain_engineering",
-    "domain_epidemiology",
-    "domain_or",
-    "domain_physics",
-    "engine_diffeq",
-    "engine_linalg",
-    "engine_opt",
-    "engine_pde",
-    "engine_spectral",
-    "engine_symbolic",
-    "federated_registry",
-    "math_commons",
-    "math_diagnostics",
-    "math_explorer",
-    "math_memory",
-    "math_rng",
-    "math_scalars",
-    "oxidize_core",
-    "oxidize_wasm",
-    "oxidizemath",
-    "pure_math",
-    "scientific_metadata",
-    "verified_engine",
-    "verified_engine_macros",
-];
-
-/// Parsed representation of `[semver_lock]`, `[links]`, `[crates]`, and `[modules]` in `traceability.toml`.
+/// Parsed representation of `[semver_lock]`, `[links]`, `[modules]`, and crate maturity tiers.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MaturityRegistry {
     /// Workspace SemVer version recorded when `[modules]` / `[crates]` `Certified` signatures were locked.
@@ -69,44 +38,16 @@ pub struct MaturityRegistry {
     pub invalid_entries: Vec<String>,
 }
 
-fn strip_comment(line: &str) -> &str {
-    let mut in_double = false;
-    let mut in_single = false;
-    let mut escaped = false;
-    for (idx, ch) in line.char_indices() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if ch == '\\' && in_double {
-            escaped = true;
-            continue;
-        }
-        if ch == '"' && !in_single {
-            in_double = !in_double;
-        } else if ch == '\'' && !in_double {
-            in_single = !in_single;
-        } else if ch == '#' && !in_double && !in_single {
-            return &line[..idx];
-        }
-    }
-    line
-}
-
-fn unquote(raw: &str) -> Option<&str> {
-    let trimmed = raw.trim();
-    if trimmed.len() >= 2
-        && ((trimmed.starts_with('"') && trimmed.ends_with('"'))
-            || (trimmed.starts_with('\'') && trimmed.ends_with('\'')))
-    {
-        Some(&trimmed[1..trimmed.len() - 1])
-    } else {
-        None
-    }
-}
-
 fn clean_key(raw: &str) -> &str {
-    unquote(raw).unwrap_or_else(|| raw.trim())
+    workspace_manifest::unquote_str_slice(raw).unwrap_or_else(|| raw.trim())
+}
+
+fn maturity_level_to_tier(level: workspace_manifest::MaturityLevel) -> MaturityTier {
+    match level {
+        workspace_manifest::MaturityLevel::Experimental => MaturityTier::Experimental,
+        workspace_manifest::MaturityLevel::Validated => MaturityTier::Validated,
+        workspace_manifest::MaturityLevel::Certified => MaturityTier::Certified,
+    }
 }
 
 impl MaturityRegistry {
@@ -115,7 +56,7 @@ impl MaturityRegistry {
         let mut reg = Self::default();
         let mut section = "";
         for (idx, raw_line) in content.lines().enumerate() {
-            let line = strip_comment(raw_line).trim();
+            let line = workspace_manifest::strip_toml_comment(raw_line).trim();
             if line.is_empty() {
                 continue;
             }
@@ -127,7 +68,7 @@ impl MaturityRegistry {
                 continue;
             };
             let key = clean_key(raw_k).to_string();
-            let Some(val) = unquote(raw_v) else {
+            let Some(val) = workspace_manifest::unquote_str_slice(raw_v) else {
                 if matches!(section, "crates" | "modules") {
                     reg.invalid_entries.push(format!(
                         "line {}: `[{}].{}` must be a quoted tier string",
@@ -173,28 +114,53 @@ impl MaturityRegistry {
         reg
     }
 
-    /// Returns the compile-time embedded workspace [`MaturityRegistry`].
-    pub fn embedded() -> Self {
-        Self::parse_toml_str(EMBEDDED_TRACEABILITY_TOML)
+    /// Populates crate-level maturity tiers from `[package.metadata.oxidize].maturity` across `workspace_root`.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn populate_crates_from_workspace(&mut self, workspace_root: &Path) {
+        if let Ok(packages) = workspace_manifest::discover_workspace_packages_std(workspace_root) {
+            for pkg in packages {
+                if let Some(level) = pkg.metadata.maturity {
+                    self.crates
+                        .entry(pkg.package_name)
+                        .or_insert_with(|| maturity_level_to_tier(level));
+                }
+            }
+        }
     }
 
-    /// Loads `traceability.toml` from `workspace_root` on native targets, or falls back to embedded TOML.
+    /// Returns the compile-time embedded workspace [`MaturityRegistry`].
+    pub fn embedded() -> Self {
+        let mut reg = Self::parse_toml_str(EMBEDDED_TRACEABILITY_TOML);
+        let staged_crates = Self::parse_toml_str(EMBEDDED_CRATE_MATURITIES_TOML);
+        for (crate_name, tier) in staged_crates.crates {
+            reg.crates.entry(crate_name).or_insert(tier);
+        }
+        reg
+    }
+
+    /// Loads `traceability.toml` and crate metadata from `workspace_root` on native targets, or falls back to embedded TOML.
     pub fn load_or_embedded(workspace_root: Option<&Path>) -> Self {
         #[cfg(not(target_arch = "wasm32"))]
         {
             if let Some(root) = workspace_root {
                 let candidate = root.join("traceability.toml");
                 if let Ok(text) = std::fs::read_to_string(candidate) {
-                    return Self::parse_toml_str(&text);
+                    let mut reg = Self::parse_toml_str(&text);
+                    reg.populate_crates_from_workspace(root);
+                    return reg;
                 }
             }
             if let Ok(text) = std::fs::read_to_string("traceability.toml") {
-                return Self::parse_toml_str(&text);
+                let mut reg = Self::parse_toml_str(&text);
+                reg.populate_crates_from_workspace(Path::new("."));
+                return reg;
             }
             if let Some(root) = crate::workspace::find_workspace_root()
                 && let Ok(text) = std::fs::read_to_string(root.join("traceability.toml"))
             {
-                return Self::parse_toml_str(&text);
+                let mut reg = Self::parse_toml_str(&text);
+                reg.populate_crates_from_workspace(&root);
+                return reg;
             }
         }
         #[cfg(target_arch = "wasm32")]

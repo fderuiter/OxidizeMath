@@ -19,6 +19,9 @@ release_role = "release"
 facade_role = "none"
 traceability = true
 traceability_subdir = "src/tabs"
+wasm_target = true
+theory_verified = false
+security_required = false
 
 [package.metadata.packager]
 product-name = "Math Explorer"

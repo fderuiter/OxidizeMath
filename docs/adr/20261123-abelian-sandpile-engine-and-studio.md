@@ -20,4 +20,4 @@ Accepted (extends [ADR 0040](0040-dual-backend-web-audio-sonification.md), [ADR 
 
 ## Consequences
 - **Positive**: Bridges self-organized critical statistical mechanics and abstract finite Abelian group theory in a single zero-allocation, zero-dependency implementation verified under `VerifiedAllocator` on both native and `wasm32-unknown-unknown` targets.
-- **Neutral**: Updates exact federated `ToolMetadata` (`76 -> 77`) and `StarterPresetMetadata` (`109 -> 112`) contract assertions in `math_explorer_gui` and records the new `pure_math` and `domain_physics` public exports in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json).
+- **Neutral**: Updates exact federated `ToolMetadata` (`76 -> 77`) and `StarterPresetMetadata` (`109 -> 112`) contract assertions in `math_explorer_gui` and records the new `pure_math` and `domain_physics` public exports in [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline).

@@ -10,6 +10,10 @@ facade_role = "domain"
 facade_module = "pure_math"
 traceability = true
 math_contract = true
+maturity = "Certified"
+wasm_target = true
+theory_verified = true
+security_required = true
 
 [features]
 default = []

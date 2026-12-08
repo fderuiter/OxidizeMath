@@ -28,7 +28,7 @@ At the same time, existing public callers and `crates/unified_verification/api_b
    - Upgrade `LifetimeEstimatorTool` to `ExportCapabilities::plot()` (updating [`deferred_export_audit_tests.rs`](../../apps/math_explorer_gui/src/framework/deferred_export_audit_tests.rs)), add a `1..=8` commute/fast-charge/storage segment builder fitting within `URL_JSON_BOUNDS`, plot coupled SOH trajectories, and export `.json` cell cards plus formula-safe yearly `.csv` warranty schedules (`80%` and `70%` milestones).
 4. **Traceability and Public API Baseline Alignment**:
    - Align `// [cite:battery_degradation]` across `domain_applied`, `math_explorer`, and `math_explorer_gui` and map `battery_degradation = "self_calibration_paper.tex"` in [`traceability.toml`](../../traceability.toml).
-   - Regenerate [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline.json) via `cargo run -p xtask -- regenerate-baseline`.
+   - Regenerate [`crates/unified_verification/api_baseline.json`](../../apps/unified_verification/api_baseline) via `cargo run -p xtask -- regenerate-baseline`.
 
 ## Consequences
 
