@@ -96,7 +96,7 @@ fn test_mri_t2_intervention_zero_alloc_and_twin_exports() {
     let tool = MriTool::default();
     let mut runner = crate::tabs::mri::MriRunner::new(
         std::sync::Arc::clone(&tool.params),
-        nalgebra::Vector3::new(1.0, 0.0, 0.0),
+        engine_linalg::nalgebra::Vector3::new(1.0, 0.0, 0.0),
         1.0,
     );
     runner.step_once();

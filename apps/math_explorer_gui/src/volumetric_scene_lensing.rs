@@ -5,6 +5,7 @@
 // [cite:dwarf_galaxy_empirical_dependencies]
 
 use crate::camera::Camera3D;
+use engine_linalg::nalgebra::{Point2, Vector2, Vector3};
 use math_explorer::ai::gaussian_splatting::projection::{
     project_scene_lensed_into, LensedProjectionOutcome, LensedSplatImageSpec, SplatCameraProjection,
 };
@@ -15,7 +16,6 @@ use math_explorer::physics::astrophysics::{
     tangential_critical_radius_kpc, validate_christoffel_radial_connection, HaloProfile,
 };
 use math_explorer::physics::high_energy::general_relativity::SchwarzschildBlackHole;
-use nalgebra::{Point2, Vector2, Vector3};
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -368,7 +368,7 @@ pub(crate) fn evaluate_lens_mode_outcome(
         SplatLensMode::Off => LensedProjectionOutcome {
             primary: Some(LensedSplatImageSpec {
                 mean: beta_pt,
-                lens_jacobian: nalgebra::Matrix2::identity(),
+                lens_jacobian: engine_linalg::nalgebra::Matrix2::identity(),
                 radiance_weight: 1.0,
                 opacity_weight: 1.0,
             }),

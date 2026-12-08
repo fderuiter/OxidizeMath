@@ -1,5 +1,5 @@
 use super::types::{ContravariantVector, CovariantVector, TensorError};
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// A trait representing a metric tensor field $g_{ij}(x)$.
 pub trait Metric {

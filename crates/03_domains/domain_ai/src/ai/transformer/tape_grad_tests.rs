@@ -3,9 +3,9 @@
 
 use super::*;
 use crate::ai::transformer::{Decoder, Encoder, EncoderLayer};
+use engine_linalg::nalgebra::RowDVector;
 use engine_symbolic::tape_workspace_bytes;
 use math_memory::OwnedByteArena;
-use nalgebra::RowDVector;
 use rand::Rng;
 use verified_engine::engine::VerifiedEngine;
 

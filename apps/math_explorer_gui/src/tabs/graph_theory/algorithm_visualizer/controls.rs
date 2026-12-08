@@ -188,8 +188,8 @@ impl AlgorithmVisualizerTool {
             .start_node
             .map_or_else(|| "None".to_string(), |id| format!("Node {id}"));
         ui.horizontal(|ui| {
-            ui.label("Start Node:");
-            egui::ComboBox::from_id_salt("algorithm_visualizer_start_node")
+            let start_label = ui.label("Start Node:");
+            let combo = egui::ComboBox::from_id_salt("algorithm_visualizer_start_node")
                 .selected_text(start_text)
                 .show_ui(ui, |ui| {
                     for &id in &node_ids {
@@ -214,6 +214,7 @@ impl AlgorithmVisualizerTool {
                         }
                     }
                 });
+            combo.response.labelled_by(start_label.id);
         });
         if self.selected_algorithm == Algorithm::MaxFlowMinCut {
             self.render_sink_selector(ui, &node_ids);
@@ -224,8 +225,8 @@ impl AlgorithmVisualizerTool {
         let cur_sink = self.effective_sink_node(self.start_node);
         let sink_text = cur_sink.map_or_else(|| "None".to_string(), |id| format!("Node {id}"));
         ui.horizontal(|ui| {
-            ui.label("Sink Node:");
-            egui::ComboBox::from_id_salt("algorithm_visualizer_sink_node")
+            let sink_label = ui.label("Sink Node:");
+            let combo = egui::ComboBox::from_id_salt("algorithm_visualizer_sink_node")
                 .selected_text(sink_text)
                 .show_ui(ui, |ui| {
                     for &id in node_ids {
@@ -242,6 +243,7 @@ impl AlgorithmVisualizerTool {
                         }
                     }
                 });
+            combo.response.labelled_by(sink_label.id);
         });
     }
 

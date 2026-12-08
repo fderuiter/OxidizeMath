@@ -5,9 +5,10 @@
 //! # Model
 //! $$ z = c_0 + c_1 x + c_2 y + c_3 xy + c_4 x^2 + c_5 y^2 $$
 
-use engine_linalg::{SolverWorkspace, svd_ops_workspace_len, svd_solve_least_squares};
+use engine_linalg::{
+    DenseVector, Point3, SolverWorkspace, svd_ops_workspace_len, svd_solve_least_squares,
+};
 use math_memory::{ArenaLayout, OwnedByteArena};
-use nalgebra::{DVector, Point3};
 
 /// Computes the byte capacity required for zero-allocation [`BiQuadraticSurface::fit_with_workspace`].
 #[must_use]
@@ -29,7 +30,7 @@ pub fn radar_surface_workspace_bytes(num_points: usize) -> usize {
 #[derive(Debug, Clone)]
 pub struct BiQuadraticSurface {
     /// Coefficients $[c_0, c_1, c_2, c_3, c_4, c_5]$.
-    pub coefficients: DVector<f64>,
+    pub coefficients: DenseVector<f64>,
 }
 
 impl BiQuadraticSurface {
@@ -37,7 +38,7 @@ impl BiQuadraticSurface {
     #[must_use]
     pub fn zeros() -> Self {
         Self {
-            coefficients: DVector::zeros(6),
+            coefficients: DenseVector::zeros(6),
         }
     }
 
@@ -101,7 +102,7 @@ impl BiQuadraticSurface {
         let mut arena = OwnedByteArena::with_capacity(radar_surface_workspace_bytes(points.len()));
         let coeffs = Self::fit_with_workspace(points, &mut arena)?;
         Some(Self {
-            coefficients: DVector::from_column_slice(&coeffs),
+            coefficients: DenseVector::from_slice(&coeffs),
         })
     }
 
@@ -181,7 +182,10 @@ impl BiQuadraticSurface {
 /// $$ V_{resp}(t) = \frac{1}{\text{Area}} \iint_{ROI} Z_{mesh}(x,y,t) dx dy $$
 #[verified_engine::verified]
 pub fn weighted_average_height(vertices: &[Point3<f64>]) -> f64 {
-    pure_math::pure_math::differential_geometry::mean_vertex_height(vertices)
+    if vertices.is_empty() {
+        return 0.0;
+    }
+    vertices.iter().map(|p| p.z).sum::<f64>() / (vertices.len() as f64)
 }
 
 #[cfg(test)]

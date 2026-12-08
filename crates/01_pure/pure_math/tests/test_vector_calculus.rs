@@ -1,5 +1,5 @@
 //! Integration tests for test vector calculus.
-use nalgebra::Vector3;
+use math_scalars::Vec3 as Vector3;
 use pure_math::pure_math::vector_calculus::coordinates::{Cartesian, Cylindrical, Spherical};
 use pure_math::pure_math::vector_calculus::operators::{curl, divergence, gradient, laplacian};
 use pure_math::pure_math::vector_calculus::theorems::{Domain, verify_divergence_theorem};

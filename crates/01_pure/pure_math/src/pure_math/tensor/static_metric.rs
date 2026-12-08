@@ -1,10 +1,10 @@
 //! Stack-allocated metric tensors and zero-heap-allocation Christoffel symbols.
 //!
 //! Provides [`StaticMetric`] and [`static_christoffel_symbols`] backed by fixed-size
-//! `nalgebra` [`SVector`] and [`SMatrix`] types so geodesic solvers can run inside
+//! `nalgebra` [`StaticVec`] and [`StaticMat`] types so geodesic solvers can run inside
 //! allocation-locked WebAssembly and verification loops.
 
-use nalgebra::{SMatrix, SVector};
+use math_scalars::{StaticMat as SMatrix, StaticVec as SVector};
 
 use super::types::TensorError;
 
@@ -19,11 +19,11 @@ use super::types::TensorError;
 ///
 /// ```
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::nalgebra::SVector;
+/// use math_explorer::math_scalars::StaticVec;
 /// use math_explorer::pure_math::tensor::{StaticMetric, TwoSphereMetric};
 ///
 /// let sphere = TwoSphereMetric::new(1.0).unwrap();
-/// let point = SVector::<f64, 2>::new(std::f64::consts::FRAC_PI_3, 0.4);
+/// let point = StaticVec::<f64, 2>::new(std::f64::consts::FRAC_PI_3, 0.4);
 /// let g = sphere.metric_at(&point).unwrap();
 /// assert!((g[(0, 0)] - 1.0).abs() < 1e-12);
 /// assert!((g[(1, 1)] - 0.75).abs() < 1e-12);
@@ -34,20 +34,17 @@ pub trait StaticMetric<const N: usize> {
     /// # Errors
     /// Returns [`TensorError::SingularMetric`] if `point` lies on a coordinate or curvature
     /// singularity or produces non-finite entries.
-    fn metric_at(&self, point: &SVector<f64, N>) -> Result<SMatrix<f64, N, N>, TensorError>;
+    fn metric_at(&self, point: &SVector<f64, N>) -> Result<SMatrix<f64, N>, TensorError>;
 
     /// Evaluates the contravariant inverse metric $g^{\mu\nu}(x)$ at `point`.
     ///
-    /// Defaults to fixed-size `SMatrix::try_inverse` and can be overridden with closed-form
+    /// Defaults to fixed-size `StaticMat::try_inverse` and can be overridden with closed-form
     /// expressions for diagonal or block-diagonal metrics.
     ///
     /// # Errors
     /// Returns [`TensorError::SingularMetric`] if $g_{\mu\nu}(x)$ is non-invertible.
     #[verified_engine::verified]
-    fn inverse_metric_at(
-        &self,
-        point: &SVector<f64, N>,
-    ) -> Result<SMatrix<f64, N, N>, TensorError> {
+    fn inverse_metric_at(&self, point: &SVector<f64, N>) -> Result<SMatrix<f64, N>, TensorError> {
         let g = self.metric_at(point)?;
         if !g.iter().all(|v| v.is_finite()) {
             return Err(TensorError::SingularMetric);
@@ -65,10 +62,7 @@ pub trait StaticMetric<const N: usize> {
     /// Returns [`TensorError::SingularMetric`] if the metric or its finite-difference stencil
     /// encounters a singular point.
     #[verified_engine::verified]
-    fn christoffel_at(
-        &self,
-        point: &SVector<f64, N>,
-    ) -> Result<[SMatrix<f64, N, N>; N], TensorError>
+    fn christoffel_at(&self, point: &SVector<f64, N>) -> Result<[SMatrix<f64, N>; N], TensorError>
     where
         Self: Sized,
     {
@@ -120,7 +114,7 @@ pub struct StaticRiemannianMetric<F, const N: usize> {
 
 impl<F, const N: usize> StaticRiemannianMetric<F, N>
 where
-    F: Fn(&SVector<f64, N>) -> Result<SMatrix<f64, N, N>, TensorError>,
+    F: Fn(&SVector<f64, N>) -> Result<SMatrix<f64, N>, TensorError>,
 {
     /// Wraps a stack-allocated metric evaluation closure.
     #[verified_engine::verified]
@@ -131,10 +125,10 @@ where
 
 impl<F, const N: usize> StaticMetric<N> for StaticRiemannianMetric<F, N>
 where
-    F: Fn(&SVector<f64, N>) -> Result<SMatrix<f64, N, N>, TensorError>,
+    F: Fn(&SVector<f64, N>) -> Result<SMatrix<f64, N>, TensorError>,
 {
     #[verified_engine::verified]
-    fn metric_at(&self, point: &SVector<f64, N>) -> Result<SMatrix<f64, N, N>, TensorError> {
+    fn metric_at(&self, point: &SVector<f64, N>) -> Result<SMatrix<f64, N>, TensorError> {
         (self.metric_fn)(point)
     }
 }
@@ -164,13 +158,13 @@ impl TwoSphereMetric {
 
 impl StaticMetric<2> for TwoSphereMetric {
     #[verified_engine::verified]
-    fn metric_at(&self, point: &SVector<f64, 2>) -> Result<SMatrix<f64, 2, 2>, TensorError> {
+    fn metric_at(&self, point: &SVector<f64, 2>) -> Result<SMatrix<f64, 2>, TensorError> {
         if !self.radius.is_finite() || self.radius <= 0.0 || !point.iter().all(|v| v.is_finite()) {
             return Err(TensorError::SingularMetric);
         }
         let sin_theta = point[0].sin();
         let r2 = self.radius * self.radius;
-        Ok(SMatrix::<f64, 2, 2>::new(
+        Ok(SMatrix::<f64, 2>::new(
             r2,
             0.0,
             0.0,
@@ -179,10 +173,7 @@ impl StaticMetric<2> for TwoSphereMetric {
     }
 
     #[verified_engine::verified]
-    fn inverse_metric_at(
-        &self,
-        point: &SVector<f64, 2>,
-    ) -> Result<SMatrix<f64, 2, 2>, TensorError> {
+    fn inverse_metric_at(&self, point: &SVector<f64, 2>) -> Result<SMatrix<f64, 2>, TensorError> {
         if !self.radius.is_finite() || self.radius <= 0.0 || !point.iter().all(|v| v.is_finite()) {
             return Err(TensorError::SingularMetric);
         }
@@ -191,7 +182,7 @@ impl StaticMetric<2> for TwoSphereMetric {
             return Err(TensorError::SingularMetric);
         }
         let inv_r2 = 1.0 / (self.radius * self.radius);
-        Ok(SMatrix::<f64, 2, 2>::new(
+        Ok(SMatrix::<f64, 2>::new(
             inv_r2,
             0.0,
             0.0,
@@ -200,10 +191,7 @@ impl StaticMetric<2> for TwoSphereMetric {
     }
 
     #[verified_engine::verified]
-    fn christoffel_at(
-        &self,
-        point: &SVector<f64, 2>,
-    ) -> Result<[SMatrix<f64, 2, 2>; 2], TensorError> {
+    fn christoffel_at(&self, point: &SVector<f64, 2>) -> Result<[SMatrix<f64, 2>; 2], TensorError> {
         if !self.radius.is_finite() || self.radius <= 0.0 || !point.iter().all(|v| v.is_finite()) {
             return Err(TensorError::SingularMetric);
         }
@@ -212,8 +200,8 @@ impl StaticMetric<2> for TwoSphereMetric {
             return Err(TensorError::SingularMetric);
         }
         let cot_theta = cos_theta / sin_theta;
-        let gamma_theta = SMatrix::<f64, 2, 2>::new(0.0, 0.0, 0.0, -sin_theta * cos_theta);
-        let gamma_phi = SMatrix::<f64, 2, 2>::new(0.0, cot_theta, cot_theta, 0.0);
+        let gamma_theta = SMatrix::<f64, 2>::new(0.0, 0.0, 0.0, -sin_theta * cos_theta);
+        let gamma_phi = SMatrix::<f64, 2>::new(0.0, cot_theta, cot_theta, 0.0);
         Ok([gamma_theta, gamma_phi])
     }
 
@@ -233,8 +221,8 @@ impl StaticMetric<2> for TwoSphereMetric {
 fn compute_metric_partials<M: StaticMetric<N> + ?Sized, const N: usize>(
     metric: &M,
     point: &SVector<f64, N>,
-) -> Result<[SMatrix<f64, N, N>; N], TensorError> {
-    let mut partials = [SMatrix::<f64, N, N>::zeros(); N];
+) -> Result<[SMatrix<f64, N>; N], TensorError> {
+    let mut partials = [SMatrix::<f64, N>::zeros(); N];
     for (sigma, slot) in partials.iter_mut().enumerate() {
         let h = 1e-5 * point[sigma].abs().max(1.0);
         let mut x_plus = *point;
@@ -253,7 +241,7 @@ fn compute_metric_partials<M: StaticMetric<N> + ?Sized, const N: usize>(
 }
 
 /// Computes Christoffel symbols $\Gamma^\mu_{\alpha\beta}(x)$ via second-order central
-/// differences using exclusively stack-allocated [`SVector`] and [`SMatrix`] buffers.
+/// differences using exclusively stack-allocated [`StaticVec`] and [`StaticMat`] buffers.
 ///
 /// Formula:
 /// $$\Gamma^\mu_{\alpha\beta} = \frac{1}{2} g^{\mu\nu} \left(
@@ -268,13 +256,13 @@ fn compute_metric_partials<M: StaticMetric<N> + ?Sized, const N: usize>(
 ///
 /// ```
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::nalgebra::SVector;
+/// use math_explorer::math_scalars::StaticVec;
 /// use math_explorer::pure_math::tensor::{
 ///     StaticMetric, TwoSphereMetric, static_christoffel_symbols,
 /// };
 ///
 /// let sphere = TwoSphereMetric::new(2.0).unwrap();
-/// let pt = SVector::<f64, 2>::new(0.9, 1.2);
+/// let pt = StaticVec::<f64, 2>::new(0.9, 1.2);
 /// let exact = sphere.christoffel_at(&pt).unwrap();
 /// let approx = static_christoffel_symbols(&sphere, &pt).unwrap();
 /// assert!((exact[0][(1, 1)] - approx[0][(1, 1)]).abs() < 1e-8);
@@ -283,13 +271,13 @@ fn compute_metric_partials<M: StaticMetric<N> + ?Sized, const N: usize>(
 pub fn static_christoffel_symbols<M: StaticMetric<N> + ?Sized, const N: usize>(
     metric: &M,
     point: &SVector<f64, N>,
-) -> Result<[SMatrix<f64, N, N>; N], TensorError> {
+) -> Result<[SMatrix<f64, N>; N], TensorError> {
     if !point.iter().all(|v| v.is_finite()) {
         return Err(TensorError::SingularMetric);
     }
     let g_inv = metric.inverse_metric_at(point)?;
     let dg = compute_metric_partials(metric, point)?;
-    let mut gamma = [SMatrix::<f64, N, N>::zeros(); N];
+    let mut gamma = [SMatrix::<f64, N>::zeros(); N];
 
     for mu in 0..N {
         for alpha in 0..N {

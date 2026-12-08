@@ -212,7 +212,7 @@ pub(crate) fn lock_horizontal_arrows_for_tab(ctx: &Context, id: Id) {
 
 /// Renders a keyboard-focusable `Role::Tab` button with `aria-selected` state,
 /// horizontal arrow key locking for `TabList` roving, and a `>= 3:1` focus ring.
-pub(crate) fn focusable_tab_button(ui: &mut Ui, selected: bool, label: &str) -> Response {
+pub fn focusable_tab_button(ui: &mut Ui, selected: bool, label: &str) -> Response {
     let visual_job = crate::latex::parse_plot_label_to_layout_job(
         label,
         egui::TextStyle::Button,
@@ -294,7 +294,7 @@ pub(crate) fn status_message_label(ui: &mut Ui, msg: &str, is_err: bool) -> Resp
 }
 
 /// Handles `ArrowLeft`/`ArrowRight` roving selection across a rendered `Role::TabList`.
-pub(crate) fn step_tablist_on_arrow_keys(ui: &Ui, tab_responses: &[Response]) -> Option<usize> {
+pub fn step_tablist_on_arrow_keys(ui: &Ui, tab_responses: &[Response]) -> Option<usize> {
     let n = tab_responses.len();
     if n < 2 {
         return None;
@@ -323,7 +323,7 @@ pub(crate) fn step_tablist_on_arrow_keys(ui: &Ui, tab_responses: &[Response]) ->
     Some(next)
 }
 
-pub(crate) fn set_accesskit_bounds(ctx: &Context, id: Id, rect: Rect) {
+pub fn set_accesskit_bounds(ctx: &Context, id: Id, rect: Rect) {
     ctx.accesskit_node_builder(id, |builder| {
         builder.set_bounds(egui::accesskit::Rect {
             x0: f64::from(rect.min.x),
@@ -615,17 +615,20 @@ pub(crate) fn show_critical_point_tooltip(
     anchor_pos: Pos2,
     poi: &crate::poi::CriticalPoint,
     announce_on_open: bool,
-    include_pin_hint: bool,
+    keyboard_focused: bool,
 ) {
     let x_str = crate::format::format_readout_value(poi.point[0], 6, 4);
     let y_str = crate::format::format_readout_value(poi.point[1], 6, 4);
-    let mut body_lines = vec![
+    let pin_hint = if keyboard_focused {
+        "Press Enter to pin callout"
+    } else {
+        "Click marker to pin callout"
+    };
+    let body_lines = vec![
         (format!("x = {x_str}"), true),
         (format!("y = {y_str}"), true),
+        (pin_hint.to_owned(), false),
     ];
-    if include_pin_hint {
-        body_lines.push(("Click marker to pin callout".to_owned(), false));
-    }
     show_snapped_point_tooltip(
         plot_area_response,
         SnappedTooltipArgs {

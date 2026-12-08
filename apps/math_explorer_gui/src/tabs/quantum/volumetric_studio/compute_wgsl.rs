@@ -237,7 +237,7 @@ pub fn draw_gpu_shader_preview_section(
                 );
                 if let Ok(ref full_wgsl) = wgsl_res {
                     if ui
-                        .small_button("Copy WGSL")
+                        .add(egui::Button::new("Copy WGSL").min_size(egui::vec2(24.0, 24.0)))
                         .accessible_hover_text("Copy active WGSL shader source to clipboard")
                         .clicked()
                     {

@@ -148,8 +148,8 @@ impl RewardPlotsTool {
     fn draw_topology_section(&mut self, ui: &mut egui::Ui) {
         ui.heading("Solver & Maze Topology");
         ui.horizontal(|ui| {
-            ui.label("Solver:");
-            egui::ComboBox::from_id_salt("reward_plots_solver")
+            let solver_label = ui.label("Solver:");
+            let solver_combo = egui::ComboBox::from_id_salt("reward_plots_solver")
                 .selected_text(self.solver_mode.label())
                 .show_ui(ui, |ui| {
                     for mode in [RlSolverMode::TabularQ, RlSolverMode::PolicyGradient] {
@@ -161,10 +161,11 @@ impl RewardPlotsTool {
                         }
                     }
                 });
+            solver_combo.response.labelled_by(solver_label.id);
         });
         ui.horizontal(|ui| {
-            ui.label("Maze:");
-            egui::ComboBox::from_id_salt("reward_plots_maze")
+            let maze_label = ui.label("Maze:");
+            let maze_combo = egui::ComboBox::from_id_salt("reward_plots_maze")
                 .selected_text(self.maze_preset.label())
                 .show_ui(ui, |ui| {
                     for preset in RlMazePreset::ALL {
@@ -178,6 +179,7 @@ impl RewardPlotsTool {
                         }
                     }
                 });
+            maze_combo.response.labelled_by(maze_label.id);
         });
         let mut changed = ui
             .add(egui::Slider::new(&mut self.mdp.wind_slip_prob, 0.0..=0.8).text("Wind Slip p"))

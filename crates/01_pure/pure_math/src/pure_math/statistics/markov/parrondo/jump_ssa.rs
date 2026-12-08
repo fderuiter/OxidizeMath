@@ -4,7 +4,7 @@ use super::Result;
 use crate::pure_math::analysis::stochastic::{StochasticError, StochasticSystem};
 use crate::pure_math::statistics::markov::dtmc::{MarkovChain, StateType};
 use crate::pure_math::statistics::markov::tensor::{TimeIndex, TransitionTensor};
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 use oxidize_core::rng::OxidizeRng;
 use rand::Rng;
 use serde::{Deserialize, Serialize};

@@ -264,7 +264,7 @@ fn render_play_button(
         state.playing,
         &button_label,
     );
-    let play_btn_resp = ui.button(button_text);
+    let play_btn_resp = ui.add(egui::Button::new(button_text).min_size(egui::vec2(24.0, 24.0)));
     play_btn_resp.widget_info({
         let play_info = play_info.clone();
         move || play_info.clone()
@@ -302,11 +302,12 @@ fn render_core_slider(
     let incoming_clamped = !value.is_finite() || (*value - prev_finite).abs() > f64::EPSILON;
     *value = prev_finite;
 
+    ui.spacing_mut().interact_size.y = ui.spacing().interact_size.y.max(24.0);
     let avail = ui.available_width();
-    if avail.is_finite() && avail < 160.0 {
+    if avail.is_finite() && avail < 176.0 {
         let default_w = ui.spacing().slider_width;
-        if default_w > 38.0 {
-            ui.spacing_mut().slider_width = (avail - 52.0).clamp(38.0, default_w);
+        if default_w > 32.0 {
+            ui.spacing_mut().slider_width = (avail - 64.0).clamp(32.0, default_w);
         }
     }
 

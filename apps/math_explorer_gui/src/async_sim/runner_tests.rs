@@ -218,9 +218,9 @@ fn test_ising_runner_offload() {
 #[test]
 fn test_mri_runner_offload() {
     use crate::tabs::mri::{MriRunner, MriSharedParams, MriSnapshot};
+    use engine_linalg::nalgebra::Vector3;
     use math_explorer::physics::mri::bloch::BlochSimulator;
     use math_explorer::pure_math::analysis::ode::RungeKutta4;
-    use nalgebra::Vector3;
     use std::collections::VecDeque;
 
     let initial_m = Vector3::new(1.0, 0.0, 0.0);
@@ -277,10 +277,10 @@ fn test_physics_and_chaos_runners_step_once() {
     };
     use crate::tabs::mri::{MriRunner, MriSharedParams};
     use crate::tabs::solid_state::ising::{IsingRunner, IsingSharedParams};
+    use engine_linalg::nalgebra::Vector3;
     use math_explorer::physics::mri::bloch::BlochSimulator;
     use math_explorer::physics::stat_mech::ising::SpinLattice;
     use math_explorer::pure_math::analysis::ode::RungeKutta4;
-    use nalgebra::Vector3;
     use std::collections::VecDeque;
 
     let mut ising = IsingRunner {

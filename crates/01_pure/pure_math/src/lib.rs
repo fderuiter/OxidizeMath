@@ -35,6 +35,11 @@ pub mod __doctest_facade {
         pub use diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
         pub use math_commons::primitives::{NonNegativeFloat, PositiveFloat, UnitInterval};
         pub use math_commons::series::{PointSeries, Sample2D};
+        pub use math_scalars::{
+            DenseMatrix, DenseVector, Mat2, Mat3, Mat4, Point2, Point3, Quat, StaticMat, StaticVec,
+            Vec2, Vec3, Vec4,
+        };
+        #[cfg(feature = "nalgebra")]
         pub use nalgebra::{self, DMatrix, DVector};
         pub use oxidize_core::mesh::{Mesh, Point3D};
         pub use oxidize_core::rng::OxidizeRng;
@@ -50,6 +55,7 @@ pub mod __doctest_facade {
     };
     pub use math_memory;
     pub use math_scalars;
+    #[cfg(feature = "nalgebra")]
     pub use nalgebra;
     pub use num_complex;
     pub use oxidize_core::{mesh, rng};

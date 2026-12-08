@@ -1,6 +1,6 @@
 // [cite:pure_math]
 use super::traits::{FitnessStrategy, GameTheoryError};
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Linear bimatrix/symmetric game fitness landscape $\mathbf{f}(\mathbf{x}) = \mathbf{A}\mathbf{x}$.
 ///
@@ -12,7 +12,7 @@ use nalgebra::{DMatrix, DVector};
 /// [`docs/math_specs/pure_math.md`](../../../../../../../docs/math_specs/pure_math.md).
 ///
 /// # Stability
-/// Uses `DMatrix::mul_to` in-place matrix-vector multiplication with zero dynamic heap allocation.
+/// Uses `DenseMatrix::mul_to` in-place matrix-vector multiplication with zero dynamic heap allocation.
 ///
 /// # Domain of Validity
 /// Square payoff matrix $\mathbf{A} \in \mathbb{R}^{n \times n}$ with conformable state/output vectors of length $n$.

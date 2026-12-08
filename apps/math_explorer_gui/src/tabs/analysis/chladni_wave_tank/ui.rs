@@ -9,6 +9,10 @@ use math_explorer::pure_math::analysis::pde::wave_2d::{
 };
 
 use super::*;
+use crate::accessibility::{
+    attach_accessible_label, labeled_bounded_drag_value, labeled_combo_box,
+    register_scroll_area_a11y,
+};
 use crate::framework::bounded_drag_value;
 use crate::reflective_ui::render_copyable_metric;
 
@@ -17,7 +21,7 @@ impl ChladniWaveTankTool {
         self.register_shortcuts(parent_ui.ctx());
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "chladni_wave_tank_controls");
         crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.heading("Wave Tank & Plate");
                 ui.separator();
                 self.draw_preset_and_transport_controls(ui);
@@ -39,6 +43,7 @@ impl ChladniWaveTankTool {
                 ui.separator();
                 self.draw_visual_and_metric_readouts(ui);
             });
+            register_scroll_area_a11y(ui.ctx(), scroll.id, "Wave tank controls", true, false);
         });
     }
 
@@ -54,20 +59,19 @@ impl ChladniWaveTankTool {
     }
 
     fn draw_preset_and_transport_controls(&mut self, ui: &mut egui::Ui) {
-        ui.label("Starter Preset:");
         let mut selected = self.state.preset;
-        egui::ComboBox::from_id_salt("chladni_preset_selector")
-            .selected_text(selected.label())
-            .show_ui(ui, |ui| {
-                for p in [
-                    TankPreset::SquareChladniPlate,
-                    TankPreset::CircularDrumhead,
-                    TankPreset::DoubleSlitInterference,
-                    TankPreset::AcousticLens,
-                ] {
-                    ui.selectable_value(&mut selected, p, p.label());
-                }
-            });
+        let combo =
+            egui::ComboBox::from_id_salt("chladni_preset_selector").selected_text(selected.label());
+        labeled_combo_box(ui, "Starter Preset:", combo, |ui| {
+            for p in [
+                TankPreset::SquareChladniPlate,
+                TankPreset::CircularDrumhead,
+                TankPreset::DoubleSlitInterference,
+                TankPreset::AcousticLens,
+            ] {
+                ui.selectable_value(&mut selected, p, p.label());
+            }
+        });
         if selected != self.state.preset && self.playback.active_challenge.is_none() {
             self.apply_preset(selected);
         }
@@ -114,41 +118,39 @@ impl ChladniWaveTankTool {
     fn draw_medium_and_clamp_controls(&mut self, ui: &mut egui::Ui) {
         let mut mask_dirty = false;
         let mut domain_dirty = false;
-        ui.label("Governing PDE:");
         let prev_med = self.state.medium;
-        egui::ComboBox::from_id_salt("chladni_medium")
-            .selected_text(match self.state.medium {
+        let med_combo =
+            egui::ComboBox::from_id_salt("chladni_medium").selected_text(match self.state.medium {
                 Wave2DMedium::AcousticWave => "2D Hyperbolic Wave",
                 Wave2DMedium::BiharmonicPlate => "Kirchhoff-Love Biharmonic Plate",
-            })
-            .show_ui(ui, |ui| {
-                ui.selectable_value(
-                    &mut self.state.medium,
-                    Wave2DMedium::BiharmonicPlate,
-                    "Kirchhoff-Love Biharmonic Plate",
-                );
-                ui.selectable_value(
-                    &mut self.state.medium,
-                    Wave2DMedium::AcousticWave,
-                    "2D Hyperbolic Wave",
-                );
             });
+        labeled_combo_box(ui, "Governing PDE:", med_combo, |ui| {
+            ui.selectable_value(
+                &mut self.state.medium,
+                Wave2DMedium::BiharmonicPlate,
+                "Kirchhoff-Love Biharmonic Plate",
+            );
+            ui.selectable_value(
+                &mut self.state.medium,
+                Wave2DMedium::AcousticWave,
+                "2D Hyperbolic Wave",
+            );
+        });
         mask_dirty |= self.state.medium != prev_med;
 
-        ui.label("Perimeter Boundary:");
         let prev_bnd = self.state.boundary;
-        egui::ComboBox::from_id_salt("chladni_boundary")
-            .selected_text(format!("{:?}", self.state.boundary))
-            .show_ui(ui, |ui| {
-                for b in [
-                    BoundaryMode2D::Dirichlet,
-                    BoundaryMode2D::Neumann,
-                    BoundaryMode2D::Clamped,
-                    BoundaryMode2D::Sponge,
-                ] {
-                    ui.selectable_value(&mut self.state.boundary, b, format!("{b:?}"));
-                }
-            });
+        let bnd_combo = egui::ComboBox::from_id_salt("chladni_boundary")
+            .selected_text(format!("{:?}", self.state.boundary));
+        labeled_combo_box(ui, "Perimeter Boundary:", bnd_combo, |ui| {
+            for b in [
+                BoundaryMode2D::Dirichlet,
+                BoundaryMode2D::Neumann,
+                BoundaryMode2D::Clamped,
+                BoundaryMode2D::Sponge,
+            ] {
+                ui.selectable_value(&mut self.state.boundary, b, format!("{b:?}"));
+            }
+        });
         domain_dirty |= self.state.boundary != prev_bnd;
 
         mask_dirty |= self.draw_clamp_selector(ui);
@@ -171,22 +173,25 @@ impl ChladniWaveTankTool {
 
     fn draw_clamp_selector(&mut self, ui: &mut egui::Ui) -> bool {
         let mut mask_dirty = false;
-        ui.label("Plate Nodal Clamps:");
         let prev_clamp = self.state.clamp_layout;
-        egui::ComboBox::from_id_salt("chladni_clamps")
-            .selected_text(self.state.clamp_layout.label())
-            .show_ui(ui, |ui| {
-                for c in [
-                    ClampLayout::None,
-                    ClampLayout::CenterPin,
-                    ClampLayout::QuadSymmetry,
-                    ClampLayout::EdgeMidpoints,
-                ] {
-                    ui.selectable_value(&mut self.state.clamp_layout, c, c.label());
-                }
-            });
+        let combo = egui::ComboBox::from_id_salt("chladni_clamps")
+            .selected_text(self.state.clamp_layout.label());
+        labeled_combo_box(ui, "Plate Nodal Clamps:", combo, |ui| {
+            for c in [
+                ClampLayout::None,
+                ClampLayout::CenterPin,
+                ClampLayout::QuadSymmetry,
+                ClampLayout::EdgeMidpoints,
+            ] {
+                ui.selectable_value(&mut self.state.clamp_layout, c, c.label());
+            }
+        });
         mask_dirty |= self.state.clamp_layout != prev_clamp;
-        if !self.state.custom_clamps.is_empty() && ui.small_button("Clear Custom Pins").clicked() {
+        if !self.state.custom_clamps.is_empty()
+            && ui
+                .add(egui::Button::new("Clear Custom Pins").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+        {
             self.state.custom_clamps.clear();
             mask_dirty = true;
         }
@@ -196,44 +201,44 @@ impl ChladniWaveTankTool {
     fn draw_pde_parameter_drags(&mut self, ui: &mut egui::Ui) -> bool {
         let mut param_changed = false;
         ui.horizontal(|ui| {
-            ui.label("Wave Speed c:");
-            param_changed |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.wave_speed,
-                    SPEED_MIN..=SPEED_MAX,
-                    0.05,
-                ))
-                .changed();
+            param_changed |= labeled_bounded_drag_value(
+                ui,
+                "Wave Speed c:",
+                &mut self.state.wave_speed,
+                SPEED_MIN..=SPEED_MAX,
+                0.05,
+            )
+            .changed();
         });
         ui.horizontal(|ui| {
-            ui.label("Plate Stiffness D:");
-            param_changed |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.plate_stiffness,
-                    STIFFNESS_MIN..=STIFFNESS_MAX,
-                    1.0e-5,
-                ))
-                .changed();
+            param_changed |= labeled_bounded_drag_value(
+                ui,
+                "Plate Stiffness D:",
+                &mut self.state.plate_stiffness,
+                STIFFNESS_MIN..=STIFFNESS_MAX,
+                1.0e-5,
+            )
+            .changed();
         });
         ui.horizontal(|ui| {
-            ui.label("Damping γ:");
-            param_changed |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.damping,
-                    DAMPING_MIN..=DAMPING_MAX,
-                    0.01,
-                ))
-                .changed();
+            param_changed |= labeled_bounded_drag_value(
+                ui,
+                "Damping γ:",
+                &mut self.state.damping,
+                DAMPING_MIN..=DAMPING_MAX,
+                0.01,
+            )
+            .changed();
         });
         ui.horizontal(|ui| {
-            ui.label("Step Δt:");
-            param_changed |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.time_step,
-                    DT_MIN..=DT_MAX,
-                    0.002,
-                ))
-                .changed();
+            param_changed |= labeled_bounded_drag_value(
+                ui,
+                "Step Δt:",
+                &mut self.state.time_step,
+                DT_MIN..=DT_MAX,
+                0.002,
+            )
+            .changed();
         });
         param_changed
     }
@@ -249,7 +254,7 @@ impl ChladniWaveTankTool {
                 .changed();
         });
         ui.horizontal(|ui| {
-            ui.label("Freq (Hz):");
+            let freq_lbl = ui.label("Freq (Hz):");
             changed |= ui
                 .add(
                     bounded_drag_value(
@@ -259,15 +264,16 @@ impl ChladniWaveTankTool {
                     )
                     .fixed_decimals(3),
                 )
+                .labelled_by(freq_lbl.id)
                 .changed();
-            ui.label("Amp:");
-            changed |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.driver_amplitude,
-                    AMP_MIN..=AMP_MAX,
-                    0.5,
-                ))
-                .changed();
+            changed |= labeled_bounded_drag_value(
+                ui,
+                "Amp:",
+                &mut self.state.driver_amplitude,
+                AMP_MIN..=AMP_MAX,
+                0.5,
+            )
+            .changed();
         });
         changed |= draw_unit_pair_drags(
             ui,
@@ -275,7 +281,10 @@ impl ChladniWaveTankTool {
             &mut self.state.driver_x,
             &mut self.state.driver_y,
         );
-        if ui.small_button("🎯 Lock Mode").clicked() {
+        if ui
+            .add(egui::Button::new("🎯 Lock Mode").min_size(egui::vec2(24.0, 24.0)))
+            .clicked()
+        {
             let ctx = ui.ctx().clone();
             let _ = self.snap_to_nearest_eigenmode(Some(&ctx));
         }
@@ -317,14 +326,14 @@ impl ChladniWaveTankTool {
                 .add(egui::Slider::new(&mut self.state.slit_width, 1..=8).text("Slit Width"))
                 .changed();
             ui.horizontal(|ui| {
-                ui.label("Slit Sep d:");
-                mask_changed |= ui
-                    .add(bounded_drag_value(
-                        &mut self.state.slit_separation,
-                        SLIT_SEP_MIN..=SLIT_SEP_MAX,
-                        0.5,
-                    ))
-                    .changed();
+                mask_changed |= labeled_bounded_drag_value(
+                    ui,
+                    "Slit Sep d:",
+                    &mut self.state.slit_separation,
+                    SLIT_SEP_MIN..=SLIT_SEP_MAX,
+                    0.5,
+                )
+                .changed();
             });
         }
         if self.state.lens_enabled {
@@ -349,7 +358,7 @@ impl ChladniWaveTankTool {
 
     fn draw_visual_and_metric_readouts(&mut self, ui: &mut egui::Ui) {
         let mut vis_changed = false;
-        egui::ComboBox::from_id_salt("chladni_colormap")
+        let cm_resp = egui::ComboBox::from_id_salt("chladni_colormap")
             .selected_text(self.state.colormap.label())
             .show_ui(ui, |ui| {
                 for cm in [
@@ -362,6 +371,7 @@ impl ChladniWaveTankTool {
                         .changed();
                 }
             });
+        attach_accessible_label(cm_resp.response, "Wave Colormap");
         ui.horizontal(|ui| {
             vis_changed |= ui
                 .checkbox(&mut self.state.show_nodal_contours, "Nodal Contours")
@@ -371,7 +381,10 @@ impl ChladniWaveTankTool {
                 .changed();
         });
         ui.horizontal(|ui| {
-            if ui.small_button("Reseed Sand").clicked() {
+            if ui
+                .add(egui::Button::new("Reseed Sand").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+            {
                 self.state.rng_seed = self.state.rng_seed.wrapping_add(1);
                 self.sand.reseed(
                     self.state.rng_seed,
@@ -393,7 +406,7 @@ impl ChladniWaveTankTool {
 
     fn draw_secondary_plot_selector(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
-        egui::ComboBox::from_id_salt("chladni_sec_plot")
+        let resp = egui::ComboBox::from_id_salt("chladni_sec_plot")
             .selected_text(match self.state.secondary_plot {
                 SecondaryPlotMode::DetectorCrossSection => "Detector I(y)",
                 SecondaryPlotMode::RadialFftSpectrum => "2D FFT Spectrum",
@@ -425,6 +438,7 @@ impl ChladniWaveTankTool {
                         .changed();
                 }
             });
+        attach_accessible_label(resp.response, "Secondary Plot Mode");
         changed
     }
 
@@ -475,8 +489,16 @@ fn draw_unit_pair_drags(ui: &mut egui::Ui, label: &str, x: &mut f64, y: &mut f64
     let mut changed = false;
     ui.horizontal(|ui| {
         ui.label(label);
-        changed |= ui.add(bounded_drag_value(x, 0.0..=1.0, 0.01)).changed();
-        changed |= ui.add(bounded_drag_value(y, 0.0..=1.0, 0.01)).changed();
+        changed |= attach_accessible_label(
+            ui.add(bounded_drag_value(x, 0.0..=1.0, 0.01)),
+            format!("{label} X"),
+        )
+        .changed();
+        changed |= attach_accessible_label(
+            ui.add(bounded_drag_value(y, 0.0..=1.0, 0.01)),
+            format!("{label} Y"),
+        )
+        .changed();
     });
     changed
 }

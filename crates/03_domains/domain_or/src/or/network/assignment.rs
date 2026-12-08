@@ -57,7 +57,41 @@ struct HungarianState<'a> {
 }
 
 #[verified_engine::verified]
-fn hungarian_augment_row(row: usize, cols: usize, costs: &[f64], st: &mut HungarianState<'_>) {
+fn hungarian_update_potentials(
+    cols: usize,
+    delta: f64,
+    st: &mut HungarianState<'_>,
+) -> Result<(), NetworkFlowError> {
+    for j in 0..=cols {
+        if st.used[j] != 0 {
+            st.u[st.p[j]] += delta;
+            st.v[j] -= delta;
+            if !st.u[st.p[j]].is_finite() || !st.v[j].is_finite() {
+                return Err(NetworkFlowError::InvalidParameter {
+                    name: "costs",
+                    value: delta,
+                });
+            }
+        } else {
+            st.minv[j] -= delta;
+            if !st.minv[j].is_finite() {
+                return Err(NetworkFlowError::InvalidParameter {
+                    name: "costs",
+                    value: st.minv[j],
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+#[verified_engine::verified]
+fn hungarian_augment_row(
+    row: usize,
+    cols: usize,
+    costs: &[f64],
+    st: &mut HungarianState<'_>,
+) -> Result<(), NetworkFlowError> {
     st.p[0] = row;
     let mut j0 = 0usize;
     st.minv.fill(f64::INFINITY);
@@ -72,6 +106,12 @@ fn hungarian_augment_row(row: usize, cols: usize, costs: &[f64], st: &mut Hungar
                 continue;
             }
             let cur = costs[(i0 - 1) * cols + (j - 1)] - st.u[i0] - st.v[j];
+            if !cur.is_finite() {
+                return Err(NetworkFlowError::InvalidParameter {
+                    name: "costs",
+                    value: cur,
+                });
+            }
             if cur < st.minv[j] {
                 st.minv[j] = cur;
                 st.way[j] = j0;
@@ -81,14 +121,13 @@ fn hungarian_augment_row(row: usize, cols: usize, costs: &[f64], st: &mut Hungar
                 j1 = j;
             }
         }
-        for j in 0..=cols {
-            if st.used[j] != 0 {
-                st.u[st.p[j]] += delta;
-                st.v[j] -= delta;
-            } else {
-                st.minv[j] -= delta;
-            }
+        if !delta.is_finite() || j1 == 0 {
+            return Err(NetworkFlowError::InvalidParameter {
+                name: "costs",
+                value: delta,
+            });
         }
+        hungarian_update_potentials(cols, delta, st)?;
         j0 = j1;
         if st.p[j0] == 0 {
             break;
@@ -102,6 +141,7 @@ fn hungarian_augment_row(row: usize, cols: usize, costs: &[f64], st: &mut Hungar
             break;
         }
     }
+    Ok(())
 }
 
 /// Solves the minimum-cost linear assignment problem via the $O(n^2 m)$ Hungarian algorithm in `scratch`.
@@ -139,7 +179,7 @@ pub fn solve_hungarian_assignment_in_place(
     };
 
     for row in 1..=rows {
-        hungarian_augment_row(row, cols, costs, &mut st);
+        hungarian_augment_row(row, cols, costs, &mut st)?;
     }
     let mut total_cost = 0.0;
     for (j, &row_1based) in st.p.iter().enumerate().take(cols + 1).skip(1) {

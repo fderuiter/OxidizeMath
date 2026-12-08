@@ -2,7 +2,7 @@
 
 use super::MarkovChain;
 use math_memory::{ArenaLayout, ArenaRegion, FlagRegion, OwnedByteArena};
-use nalgebra::RealField;
+use math_scalars::RealField;
 use num_traits::ToPrimitive;
 
 const UNVISITED: usize = usize::MAX;
@@ -181,9 +181,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
         &self,
     ) -> core::result::Result<Vec<CommunicatingClass>, math_commons::error::MathError> {
         let n = self.num_states();
-        let eps = T::from_f64(1e-15).ok_or(math_commons::error::MathError::ConversionError {
-            reason: "Failed to convert Tarjan tolerance 1e-15 to scalar type",
-        })?;
+        let eps = T::from_f64(1e-15);
         let mut ws = TarjanWorkspace::new(n);
 
         for start in 0..n {

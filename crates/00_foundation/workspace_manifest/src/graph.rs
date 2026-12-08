@@ -1,5 +1,9 @@
 //! Pure-`std` workspace dependency graph, closure computation, and shared root-escalation rules.
 
+pub use crate::config_diff::{
+    ConfigDiffScope, classify_staged_config_diff, classify_traceability_diff,
+    classify_whitelist_diff,
+};
 use crate::metadata::{OxidizeMetadata, parse_oxidize_metadata_std};
 use crate::toml_lite::{
     is_proc_macro_manifest, parse_package_edition_std, parse_package_name_std,

@@ -9,7 +9,7 @@ use super::state::{
 };
 use super::RadarGatingTool;
 use crate::app::theme::SemanticPalette;
-use crate::framework::{bounded_drag_value, PaneSidePanel, PlaybackAction, PlaybackTransport};
+use crate::framework::{PaneSidePanel, PlaybackAction, PlaybackTransport};
 use eframe::egui::{self, Color32, RichText};
 use math_explorer::physics::medical::radar_gating::BeamState;
 
@@ -25,9 +25,16 @@ pub fn show_tool_inside(tool: &mut RadarGatingTool, ui: &mut egui::Ui) {
     PaneSidePanel::left(panel_id)
         .default_width(305.0)
         .show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                 render_side_controls(tool, ui);
             });
+            crate::accessibility::register_scroll_area_a11y(
+                ui.ctx(),
+                scroll.id,
+                "Radar gating controls",
+                true,
+                false,
+            );
         });
 
     egui::CentralPanel::default().show_inside(ui, |ui| {
@@ -193,8 +200,7 @@ fn drag_f64_row(
     speed: f64,
 ) -> bool {
     ui.horizontal(|ui| {
-        ui.label(label);
-        ui.add(bounded_drag_value(value, range, speed)).changed()
+        crate::accessibility::labeled_bounded_drag_value(ui, label, value, range, speed).changed()
     })
     .inner
 }
@@ -210,12 +216,13 @@ fn drag_usize_row(
     let mut val_f = *value as f64;
     let edited = ui
         .horizontal(|ui| {
-            ui.label(label);
-            ui.add(bounded_drag_value(
+            crate::accessibility::labeled_bounded_drag_value(
+                ui,
+                label,
                 &mut val_f,
                 min as f64..=max as f64,
                 speed,
-            ))
+            )
             .changed()
         })
         .inner;

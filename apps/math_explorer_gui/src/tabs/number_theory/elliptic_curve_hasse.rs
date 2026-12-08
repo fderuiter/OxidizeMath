@@ -332,13 +332,15 @@ impl EllipticCurvePlayground {
                 self.step_prime(-1);
             }
             let mut p_edit = self.p;
-            if ui
-                .add(
+            if crate::accessibility::labeled_controls::attach_accessible_label(
+                ui.add(
                     egui::DragValue::new(&mut p_edit)
                         .range(MIN_PLAYGROUND_PRIME..=MAX_PLAYGROUND_PRIME),
-                )
-                .accessible_hover_text("Prime modulus p in 5..=997")
-                .changed()
+                ),
+                "Prime modulus p",
+            )
+            .accessible_hover_text("Prime modulus p in 5..=997")
+            .changed()
             {
                 self.p = self.snap_nearest_prime(p_edit);
                 self.recompute_all();

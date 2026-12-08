@@ -370,7 +370,7 @@ impl InteractiveTool for RotationCurveExplorer {
         }
         let panel_id = crate::framework::scoped_panel_id(ui, "rotation_curve_controls");
         crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                 let baryons_before = self.current_baryons();
                 self.render_tillaboev_readouts(ui, &baryons_before);
                 ui.separator();
@@ -380,6 +380,13 @@ impl InteractiveTool for RotationCurveExplorer {
                 ui.separator();
                 self.render_sensitivity_and_snapshots(ui);
             });
+            crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                ui.ctx(),
+                scroll_out.id,
+                "Rotation curve controls",
+                true,
+                false,
+            );
         });
 
         egui::CentralPanel::default().show_inside(ui, |ui| {
@@ -387,10 +394,17 @@ impl InteractiveTool for RotationCurveExplorer {
             ui.label("Compare Keplerian baryonic falloff against cored (Burkert) and cuspy (NFW) dark-matter halos.");
             self.sync_rotation_callouts();
             if self.cfg.relativity.enabled {
-                egui::ScrollArea::vertical().show(ui, |ui| {
+                let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                     self.render_curve_plot(ui);
                     self.render_relativity_plot(ui);
                 });
+                crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                    ui.ctx(),
+                    scroll_out.id,
+                    "Rotation curve plots",
+                    true,
+                    false,
+                );
             } else {
                 self.render_curve_plot(ui);
             }

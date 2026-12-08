@@ -4,11 +4,11 @@
 
 use super::mesh_gen::{cortical_shell_point_and_thickness, ManifoldGeometry};
 use super::state::{FreeSurferOverlayKind, ManifoldKind, RiemannianStudioConfig};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 use math_explorer::medicine::freesurfer::{
     bayesian_classification, cortical_thickness, cortical_thickness_batch, estimate_beta,
     evolve_surface, external_energy, internal_energy, t_statistic, Surface,
 };
-use nalgebra::{DMatrix, DVector};
 
 /// Cached FreeSurfer morphometry and multi-subject GLM maps across the active 3D manifold.
 pub struct FreeSurferMorphometryState {

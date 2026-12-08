@@ -375,6 +375,8 @@ pub(crate) fn finish_wasm_startup(
                 .get_element_by_id(web_shell_contract::DOM_ID_CANVAS)
                 .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
             {
+                let _ = canvas_el.remove_attribute("inert");
+                let _ = canvas_el.remove_attribute("aria-hidden");
                 let _ = canvas_el.style().remove_property("outline");
                 let _ = canvas_el.focus();
             }

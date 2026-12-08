@@ -11,9 +11,9 @@ use super::kspace_types::{
 use crate::async_sim::{SimCommand, SimulationRunner, StateSnapshot};
 use crate::framework::recovery::DiagnosticReport;
 use eframe::egui::Color32;
+use engine_linalg::nalgebra::Vector3;
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::physics::mri::proton;
-use nalgebra::Vector3;
 use num_complex::Complex;
 use std::f64::consts::PI;
 use std::sync::Arc;

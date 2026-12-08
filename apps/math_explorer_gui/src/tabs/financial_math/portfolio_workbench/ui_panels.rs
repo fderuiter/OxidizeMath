@@ -10,7 +10,7 @@ use eframe::egui;
 
 impl PortfolioCopulaWorkbenchTool {
     pub(super) fn show_controls_panel(&mut self, ui: &mut egui::Ui) {
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
             ui.heading("Portfolio & Copula Risk");
             ui.label("Multi-asset Kelly, QMC Gaussian copula, OU cones & BSM Greeks.");
             ui.separator();
@@ -34,6 +34,13 @@ impl PortfolioCopulaWorkbenchTool {
                 self.recalculate_all();
             }
         });
+        crate::accessibility::register_scroll_area_a11y(
+            ui.ctx(),
+            scroll.id,
+            "Portfolio controls",
+            true,
+            false,
+        );
     }
 
     fn show_view_selector(&mut self, ui: &mut egui::Ui) -> bool {
@@ -142,7 +149,7 @@ impl PortfolioCopulaWorkbenchTool {
                 changed |= self.show_bankroll_and_rate_rows(ui);
                 ui.label("Equicorrelation ρ:");
                 let rho_edited = ui
-                    .add(egui::Slider::new(&mut self.state.rho, min_rho..=0.95))
+                    .add(egui::Slider::new(&mut self.state.rho, min_rho..=0.95).text("ρ"))
                     .accessible_hover_text("Pairwise correlation across assets and copula legs")
                     .changed();
                 if rho_edited {
@@ -157,7 +164,7 @@ impl PortfolioCopulaWorkbenchTool {
 
     fn show_bankroll_and_rate_rows(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
-        ui.label("Bankroll ($):");
+        let bank_lbl = ui.label("Bankroll ($):");
         changed |= ui
             .add(
                 egui::DragValue::new(&mut self.state.bankroll)
@@ -165,17 +172,19 @@ impl PortfolioCopulaWorkbenchTool {
                     .range(1.0..=10_000_000.0)
                     .prefix("$"),
             )
+            .labelled_by(bank_lbl.id)
             .accessible_hover_text("Portfolio capital for VaR and CVaR sizing")
             .changed();
         ui.end_row();
 
-        ui.label("Risk-Free Rate r:");
+        let rf_lbl = ui.label("Risk-Free Rate r:");
         changed |= ui
             .add(
                 egui::DragValue::new(&mut self.state.risk_free_rate)
                     .speed(0.002)
                     .range(-0.20..=0.50),
             )
+            .labelled_by(rf_lbl.id)
             .accessible_hover_text("Annualized continuously compounded risk-free rate")
             .changed();
         ui.end_row();
@@ -186,21 +195,25 @@ impl PortfolioCopulaWorkbenchTool {
         let mut changed = false;
         ui.label("Horizon T / Seed:");
         ui.horizontal(|ui| {
-            changed |= ui
-                .add(
+            changed |= crate::accessibility::attach_accessible_label(
+                ui.add(
                     egui::DragValue::new(&mut self.state.horizon)
                         .speed(0.05)
                         .range(0.05..=25.0)
                         .suffix(" yr"),
-                )
-                .changed();
-            changed |= ui
-                .add(
+                ),
+                "Horizon T (years)",
+            )
+            .changed();
+            changed |= crate::accessibility::attach_accessible_label(
+                ui.add(
                     egui::DragValue::new(&mut self.state.seed)
                         .speed(1.0)
                         .range(0..=1_000_000),
-                )
-                .changed();
+                ),
+                "RNG Seed",
+            )
+            .changed();
         });
         ui.end_row();
         changed
@@ -210,13 +223,14 @@ impl PortfolioCopulaWorkbenchTool {
         let mut changed = false;
         let mut count = self.state.assets.len();
         ui.horizontal(|ui| {
-            ui.strong("Assets (N):");
+            let assets_lbl = ui.strong("Assets (N):");
             if ui
                 .add(
                     egui::DragValue::new(&mut count)
                         .speed(0.2)
                         .range(MIN_WORKBENCH_ASSETS..=MAX_WORKBENCH_ASSETS),
                 )
+                .labelled_by(assets_lbl.id)
                 .accessible_hover_text("Number of correlated portfolio legs (1..=12)")
                 .changed()
             {
@@ -234,7 +248,7 @@ impl PortfolioCopulaWorkbenchTool {
                 }
                 changed = true;
             }
-            ui.label("Long Cap:");
+            let cap_lbl = ui.label("Long Cap:");
             changed |= ui
                 .add(
                     egui::DragValue::new(&mut self.state.leverage_cap)
@@ -242,6 +256,7 @@ impl PortfolioCopulaWorkbenchTool {
                         .range(0.10..=10.0)
                         .suffix("x"),
                 )
+                .labelled_by(cap_lbl.id)
                 .accessible_hover_text("Gross weight cap for projected-gradient long-only Kelly")
                 .changed();
         });
@@ -261,27 +276,33 @@ impl PortfolioCopulaWorkbenchTool {
                 ui.end_row();
                 for asset in &mut self.state.assets {
                     ui.label(&asset.label);
-                    changed |= ui
-                        .add(
+                    changed |= crate::accessibility::attach_accessible_label(
+                        ui.add(
                             egui::DragValue::new(&mut asset.mu)
                                 .speed(0.005)
                                 .range(-0.95..=2.50),
-                        )
-                        .changed();
-                    changed |= ui
-                        .add(
+                        ),
+                        format!("{} Expected Return μ", asset.label),
+                    )
+                    .changed();
+                    changed |= crate::accessibility::attach_accessible_label(
+                        ui.add(
                             egui::DragValue::new(&mut asset.sigma)
                                 .speed(0.005)
                                 .range(0.01..=2.50),
-                        )
-                        .changed();
-                    changed |= ui
-                        .add(
+                        ),
+                        format!("{} Volatility σ", asset.label),
+                    )
+                    .changed();
+                    changed |= crate::accessibility::attach_accessible_label(
+                        ui.add(
                             egui::DragValue::new(&mut asset.marginal_u)
                                 .speed(0.01)
                                 .range(0.01..=0.99),
-                        )
-                        .changed();
+                        ),
+                        format!("{} Marginal u_sgp", asset.label),
+                    )
+                    .changed();
                     ui.end_row();
                 }
             });
@@ -310,10 +331,10 @@ impl PortfolioCopulaWorkbenchTool {
 
                 ui.label("Parlay / Crash Legs:");
                 if ui
-                    .add(egui::Slider::new(
-                        &mut self.state.copula_legs,
-                        2..=MAX_WORKBENCH_ASSETS,
-                    ))
+                    .add(
+                        egui::Slider::new(&mut self.state.copula_legs, 2..=MAX_WORKBENCH_ASSETS)
+                            .text("Legs"),
+                    )
                     .accessible_hover_text("Number of correlated legs (2..=12) integrated via QMC")
                     .changed()
                 {
@@ -329,10 +350,7 @@ impl PortfolioCopulaWorkbenchTool {
 
                 ui.label("Tail Crash Quantile u:");
                 changed |= ui
-                    .add(egui::Slider::new(
-                        &mut self.state.crash_quantile,
-                        0.005..=0.35,
-                    ))
+                    .add(egui::Slider::new(&mut self.state.crash_quantile, 0.005..=0.35).text("u"))
                     .accessible_hover_text(
                         "Marginal crash threshold u (e.g., 0.05 = 5% tail event)",
                     )
@@ -352,30 +370,30 @@ impl PortfolioCopulaWorkbenchTool {
                 ui.label("Equilibrium μ / Start X₀:");
                 changed |= Self::drag_f64_pair(
                     ui,
-                    (&mut self.state.ou_mu, 0.01, -5.0..=5.0),
-                    (&mut self.state.ou_x0, 0.01, -5.0..=5.0),
+                    ("Equilibrium μ", &mut self.state.ou_mu, 0.01, -5.0..=5.0),
+                    ("Start X₀", &mut self.state.ou_x0, 0.01, -5.0..=5.0),
                 );
                 ui.end_row();
 
                 ui.label("Reversion θ / Vol σ:");
                 changed |= Self::drag_f64_pair(
                     ui,
-                    (&mut self.state.ou_theta, 0.05, 0.05..=20.0),
-                    (&mut self.state.ou_sigma, 0.01, 0.01..=5.0),
+                    ("Reversion θ", &mut self.state.ou_theta, 0.05, 0.05..=20.0),
+                    ("Vol σ", &mut self.state.ou_sigma, 0.01, 0.01..=5.0),
                 );
                 ui.end_row();
 
                 ui.label("Step dt / Horizon:");
                 changed |= Self::drag_f64_pair(
                     ui,
-                    (&mut self.state.ou_dt, 0.002, 0.002..=0.25),
-                    (&mut self.state.ou_horizon, 0.1, 0.10..=20.0),
+                    ("Step dt", &mut self.state.ou_dt, 0.002, 0.002..=0.25),
+                    ("Horizon", &mut self.state.ou_horizon, 0.1, 0.10..=20.0),
                 );
                 ui.end_row();
 
                 ui.label("MC Paths:");
                 changed |= ui
-                    .add(egui::Slider::new(&mut self.state.ou_paths, 32..=1_024))
+                    .add(egui::Slider::new(&mut self.state.ou_paths, 32..=1_024).text("Paths"))
                     .changed();
                 ui.end_row();
             });
@@ -399,26 +417,27 @@ impl PortfolioCopulaWorkbenchTool {
                 ui.label("Spot S / Strike K:");
                 changed |= Self::drag_f64_pair(
                     ui,
-                    (&mut self.state.bsm_spot, 0.5, 1.0..=10_000.0),
-                    (&mut self.state.bsm_strike, 0.5, 1.0..=10_000.0),
+                    ("Spot S", &mut self.state.bsm_spot, 0.5, 1.0..=10_000.0),
+                    ("Strike K", &mut self.state.bsm_strike, 0.5, 1.0..=10_000.0),
                 );
                 ui.end_row();
 
                 ui.label("Volatility σ / Expiry T:");
                 changed |= Self::drag_f64_pair(
                     ui,
-                    (&mut self.state.bsm_vol, 0.01, 0.01..=3.0),
-                    (&mut self.state.bsm_expiry, 0.05, 0.02..=20.0),
+                    ("Volatility σ", &mut self.state.bsm_vol, 0.01, 0.01..=3.0),
+                    ("Expiry T", &mut self.state.bsm_expiry, 0.05, 0.02..=20.0),
                 );
                 ui.end_row();
 
-                ui.label("Dividend Yield q:");
+                let div_lbl = ui.label("Dividend Yield q:");
                 changed |= ui
                     .add(
                         egui::DragValue::new(&mut self.state.bsm_dividend)
                             .speed(0.002)
                             .range(0.0..=0.50),
                     )
+                    .labelled_by(div_lbl.id)
                     .changed();
                 ui.end_row();
             });
@@ -427,16 +446,20 @@ impl PortfolioCopulaWorkbenchTool {
 
     fn drag_f64_pair(
         ui: &mut egui::Ui,
-        left: (&mut f64, f64, std::ops::RangeInclusive<f64>),
-        right: (&mut f64, f64, std::ops::RangeInclusive<f64>),
+        left: (&str, &mut f64, f64, std::ops::RangeInclusive<f64>),
+        right: (&str, &mut f64, f64, std::ops::RangeInclusive<f64>),
     ) -> bool {
         ui.horizontal(|ui| {
-            let c1 = ui
-                .add(egui::DragValue::new(left.0).speed(left.1).range(left.2))
-                .changed();
-            let c2 = ui
-                .add(egui::DragValue::new(right.0).speed(right.1).range(right.2))
-                .changed();
+            let c1 = crate::accessibility::attach_accessible_label(
+                ui.add(egui::DragValue::new(left.1).speed(left.2).range(left.3)),
+                left.0,
+            )
+            .changed();
+            let c2 = crate::accessibility::attach_accessible_label(
+                ui.add(egui::DragValue::new(right.1).speed(right.2).range(right.3)),
+                right.0,
+            )
+            .changed();
             c1 | c2
         })
         .inner

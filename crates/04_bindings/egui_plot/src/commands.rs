@@ -323,6 +323,128 @@ impl CommandRegistryData {
         }
         None
     }
+
+    /// Registers 2D plot callout keyboard commands in `CMD_REGISTRY` when 2D analysis is enabled.
+    pub fn register_callout_commands(ctx: &Context, has_critical_points: bool, has_callouts: bool) {
+        if has_critical_points {
+            Self::register(
+                ctx,
+                "Pin Critical Point",
+                "Pin the focused critical point as a persistent callout",
+                CommandTrigger::Key(Key::Enter),
+                false,
+                "Plot Accessibility",
+            );
+        }
+        Self::register(
+            ctx,
+            "Add Callout",
+            "Open the Add Callout modal at the focused point or viewport center",
+            CommandTrigger::Key(Key::C),
+            false,
+            "Plot Accessibility",
+        );
+        if has_callouts {
+            Self::register(
+                ctx,
+                "Next Callout",
+                "Focus the next saved callout on the plot",
+                CommandTrigger::Shortcut(Modifiers::ALT, Key::ArrowDown),
+                false,
+                "Plot Accessibility",
+            );
+            Self::register(
+                ctx,
+                "Previous Callout",
+                "Focus the previous saved callout on the plot",
+                CommandTrigger::Shortcut(Modifiers::ALT, Key::ArrowUp),
+                false,
+                "Plot Accessibility",
+            );
+            Self::register(
+                ctx,
+                "Edit Callout",
+                "Edit the active saved callout label and offset",
+                CommandTrigger::Key(Key::E),
+                false,
+                "Plot Accessibility",
+            );
+            Self::register(
+                ctx,
+                "Delete Callout",
+                "Delete the active saved callout from the plot",
+                CommandTrigger::Key(Key::Delete),
+                false,
+                "Plot Accessibility",
+            );
+            Self::register(
+                ctx,
+                "Clear All Callouts",
+                "Remove all saved callouts from the plot",
+                CommandTrigger::Shortcut(Modifiers::SHIFT, Key::Delete),
+                false,
+                "Plot Accessibility",
+            );
+        }
+    }
+
+    /// Checks a registered `"Plot Accessibility"` single-key command without allowing modifier collisions.
+    pub(crate) fn check_unmodified_a11y_key(ctx: &Context, ui: &Ui, name: &str, key: Key) -> bool {
+        if Self::take_dispatched(ctx, name, "Plot Accessibility") {
+            return true;
+        }
+        let no_mods = ui.input(|i| {
+            !i.modifiers.alt && !i.modifiers.ctrl && !i.modifiers.command && !i.modifiers.shift
+        });
+        if no_mods && ui.input(|i| i.key_pressed(key)) {
+            crate::emit_plot_live_message(ctx, format!("Action executed: {name}"), false);
+            return true;
+        }
+        false
+    }
+
+    /// Checks `Alt+ArrowDown` (`Some(1)`) or `Alt+ArrowUp` (`Some(-1)`) saved callout cycling.
+    pub(crate) fn check_callout_navigation_step(ctx: &Context, ui: &Ui) -> Option<isize> {
+        if Self::register_and_check(
+            ctx,
+            "Next Callout",
+            "Focus the next saved callout on the plot",
+            CommandTrigger::Shortcut(Modifiers::ALT, Key::ArrowDown),
+            false,
+            "Plot Accessibility",
+            Some(ui),
+            None,
+        ) {
+            return Some(1);
+        }
+        if Self::register_and_check(
+            ctx,
+            "Previous Callout",
+            "Focus the previous saved callout on the plot",
+            CommandTrigger::Shortcut(Modifiers::ALT, Key::ArrowUp),
+            false,
+            "Plot Accessibility",
+            Some(ui),
+            None,
+        ) {
+            return Some(-1);
+        }
+        None
+    }
+
+    /// Checks `Shift+Delete` or dispatched `"Clear All Callouts"` on a focused plot.
+    pub(crate) fn check_clear_all_callouts(ctx: &Context, ui: &Ui) -> bool {
+        Self::register_and_check(
+            ctx,
+            "Clear All Callouts",
+            "Remove all saved callouts from the plot",
+            CommandTrigger::Shortcut(Modifiers::SHIFT, Key::Delete),
+            false,
+            "Plot Accessibility",
+            Some(ui),
+            None,
+        )
+    }
 }
 
 #[cfg(test)]

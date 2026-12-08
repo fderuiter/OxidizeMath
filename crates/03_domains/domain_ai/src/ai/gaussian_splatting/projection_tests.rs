@@ -1,5 +1,5 @@
 use super::*;
-use nalgebra::{Point3, UnitQuaternion};
+use engine_linalg::nalgebra::{Point3, UnitQuaternion};
 
 #[test]
 #[verified_engine::verified]

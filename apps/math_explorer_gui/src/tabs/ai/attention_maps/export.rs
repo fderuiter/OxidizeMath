@@ -1,5 +1,5 @@
 use crate::framework::{ExportCell, ExportTable};
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 
 use super::AttentionMapsTool;
 

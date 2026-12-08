@@ -49,33 +49,29 @@ impl WaveSimulatorTool {
         let ctx = parent_ui.ctx().clone();
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "Wave Simulator_controls");
         crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            egui::ScrollArea::vertical()
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    ui.heading("Wave Simulator");
-                    ui.separator();
-                    self.draw_status_and_transport(ui, &ctx);
-                    ui.separator();
-                    self.draw_preset_and_sandbox(ui, &ctx);
-                    ui.separator();
-                    self.draw_wavepacket_and_barrier_sliders(ui, &ctx);
-                    ui.separator();
-                    let locked = self.is_challenge_locked();
-                    ui.add_enabled_ui(!locked, |ui| self.draw_sculpt_controls(ui, &ctx));
-                    ui.separator();
-                    let is_paused = !matches!(
-                        self.worker.state(),
-                        SimWorkerState::Running | SimWorkerState::Stepping
-                    );
-                    crate::audio::render_sonification_panel(
-                        ui,
-                        "wave_sim",
-                        &self.latest_sonification,
-                        is_paused,
-                    );
-                    ui.separator();
-                    self.draw_tunneling_readouts(ui);
-                });
+            ui.heading("Wave Simulator");
+            ui.separator();
+            self.draw_status_and_transport(ui, &ctx);
+            ui.separator();
+            self.draw_preset_and_sandbox(ui, &ctx);
+            ui.separator();
+            self.draw_wavepacket_and_barrier_sliders(ui, &ctx);
+            ui.separator();
+            let locked = self.is_challenge_locked();
+            ui.add_enabled_ui(!locked, |ui| self.draw_sculpt_controls(ui, &ctx));
+            ui.separator();
+            let is_paused = !matches!(
+                self.worker.state(),
+                SimWorkerState::Running | SimWorkerState::Stepping
+            );
+            crate::audio::render_sonification_panel(
+                ui,
+                "wave_sim",
+                &self.latest_sonification,
+                is_paused,
+            );
+            ui.separator();
+            self.draw_tunneling_readouts(ui);
         });
     }
 

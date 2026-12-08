@@ -1,10 +1,9 @@
 use crate::error::EpidemiologyError;
 use engine_linalg::scalar::Complex;
 use engine_linalg::{
-    LinalgError, LinalgWorkspace, lu_inverse, lu_inverse_workspace_len, mat_idx, mat_mul,
+    DenseMatrix, LinalgError, LinalgWorkspace, lu_inverse, lu_inverse_workspace_len, mat_mul,
     real_eigenvalues_francis, real_eigenvalues_workspace_len,
 };
-use nalgebra::DMatrix;
 
 fn validate_flat_r0_inputs(
     n: usize,
@@ -50,8 +49,8 @@ fn validate_flat_r0_inputs(
 /// * `Err(EpidemiologyError)`: `EpidemiologyError::Math` if dimensions mismatch or `EpidemiologyError::SingularTransitionMatrix` if $V$ is singular.
 #[verified_engine::verified(alloc_ok = "eigenvalue_solver")]
 pub fn calculate_r0_matrix(
-    f_mat: &DMatrix<f64>,
-    v_mat: &DMatrix<f64>,
+    f_mat: &DenseMatrix<f64>,
+    v_mat: &DenseMatrix<f64>,
 ) -> Result<f64, EpidemiologyError> {
     if f_mat.nrows() == 0
         || f_mat.nrows() != f_mat.ncols()
@@ -65,16 +64,7 @@ pub fn calculate_r0_matrix(
             },
         ));
     }
-    let n = f_mat.nrows();
-    let mut f_flat = vec![0.0_f64; n * n];
-    let mut v_flat = vec![0.0_f64; n * n];
-    for r in 0..n {
-        for c in 0..n {
-            f_flat[mat_idx(r, c, n)] = f_mat[(r, c)];
-            v_flat[mat_idx(r, c, n)] = v_mat[(r, c)];
-        }
-    }
-    calculate_r0_from_flat_matrices(n, &f_flat, &v_flat)
+    calculate_r0_from_flat_matrices(f_mat.nrows(), f_mat.as_slice(), v_mat.as_slice())
 }
 
 /// Computes the next-generation spectral radius $R_0 = \rho(F V^{-1})$ from row-major `n * n` slices.
@@ -120,8 +110,8 @@ mod tests {
     fn test_matrix_r0_scalar_equivalence() {
         let beta = 2.0;
         let gamma = 1.0;
-        let f = DMatrix::from_vec(1, 1, vec![beta]);
-        let v = DMatrix::from_vec(1, 1, vec![gamma]);
+        let f = DenseMatrix::from_row_slice(1, 1, &[beta]);
+        let v = DenseMatrix::from_row_slice(1, 1, &[gamma]);
         let r0_matrix = calculate_r0_matrix(&f, &v).unwrap();
         let r0_scalar = compartmental::basic_reproduction_number(beta, gamma);
         assert!((r0_matrix - r0_scalar).abs() < math_commons::registry::TOLERANCE_FAST);

@@ -10,13 +10,15 @@ use crate::markdown_links::{
     check_markdown_links_for_files_in_dir_with_edited_adrs,
     check_markdown_links_in_dir_with_edited_adrs, is_adr_record_path, normalize_rel_path,
 };
+#[cfg(test)]
+use graph::is_root_config_escalation;
 pub(crate) use graph::load_workspace_crates;
 #[cfg(test)]
 pub(crate) use graph::parse_workspace_members;
-use graph::{is_root_config_escalation, is_whitelist_debt_only_staged};
+use graph::{classify_staged_root_configs, expand_reverse_dependents};
 pub use push::lint_push;
 use snapshot::{GitSnapshotEnv, sync_index_snapshot};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, exit};
@@ -210,7 +212,15 @@ pub(crate) fn build_staged_plan(
     existing_staged: &[String],
     crates: &[WorkspaceCrate],
 ) -> StagedLintPlan {
-    build_staged_plan_with_whitelist_mode(all_staged, existing_staged, crates, None, false)
+    let full = all_staged.iter().any(|p| is_root_config_escalation(p));
+    build_staged_plan_with_config_scope(
+        all_staged,
+        existing_staged,
+        crates,
+        None,
+        full,
+        &BTreeSet::new(),
+    )
 }
 
 #[cfg(test)]
@@ -220,26 +230,55 @@ pub(crate) fn build_staged_plan_in_dir(
     crates: &[WorkspaceCrate],
     base_dir: Option<&Path>,
 ) -> StagedLintPlan {
-    build_staged_plan_with_whitelist_mode(all_staged, existing_staged, crates, base_dir, false)
+    let full = all_staged.iter().any(|p| is_root_config_escalation(p));
+    build_staged_plan_with_config_scope(
+        all_staged,
+        existing_staged,
+        crates,
+        base_dir,
+        full,
+        &BTreeSet::new(),
+    )
 }
 
-pub(crate) fn build_staged_plan_with_whitelist_mode(
+fn select_crates_with_config_scope<'a>(
+    all_staged: &[String],
+    crates: &'a [WorkspaceCrate],
+    config_scoped_packages: &BTreeSet<String>,
+) -> Vec<&'a WorkspaceCrate> {
+    let mut selected_names: BTreeSet<String> = select_direct_touched_crates(all_staged, crates)
+        .into_iter()
+        .map(|c| c.package_name.clone())
+        .collect();
+    if !config_scoped_packages.is_empty() {
+        let config_direct: Vec<&WorkspaceCrate> = crates
+            .iter()
+            .filter(|c| config_scoped_packages.contains(&c.package_name))
+            .collect();
+        for affected in expand_reverse_dependents(&config_direct, crates) {
+            selected_names.insert(affected.package_name.clone());
+        }
+    }
+    crates
+        .iter()
+        .filter(|c| selected_names.contains(&c.package_name))
+        .collect()
+}
+
+pub(crate) fn build_staged_plan_with_config_scope(
     all_staged: &[String],
     existing_staged: &[String],
     crates: &[WorkspaceCrate],
     base_dir: Option<&Path>,
-    whitelist_debt_only: bool,
+    full_workspace: bool,
+    config_scoped_packages: &BTreeSet<String>,
 ) -> StagedLintPlan {
-    let full_workspace = all_staged.iter().any(|p| {
-        !(p == "verification_whitelist.toml" && whitelist_debt_only) && is_root_config_escalation(p)
-    });
     let rustfmt_by_edition = collect_rustfmt_by_edition(existing_staged, crates);
     let markdown_files: Vec<PathBuf> = existing_staged
         .iter()
         .filter(|p| p.ends_with(".md"))
         .map(PathBuf::from)
         .collect();
-
     let existing_set: HashSet<&str> = existing_staged.iter().map(String::as_str).collect();
     let has_deleted_or_renamed = all_staged
         .iter()
@@ -258,15 +297,19 @@ pub(crate) fn build_staged_plan_with_whitelist_mode(
         };
     }
 
-    let direct_crates = select_direct_touched_crates(all_staged, crates);
-    let host_clippy_packages: Vec<String> = direct_crates
+    let selected_crates =
+        select_crates_with_config_scope(all_staged, crates, config_scoped_packages);
+    let host_clippy_packages: Vec<String> = selected_crates
         .iter()
         .map(|c| c.package_name.clone())
         .collect();
     let host_clippy_args = build_host_clippy_args(&host_clippy_packages);
-    let touched_web: Vec<&WorkspaceCrate> = direct_crates
+    let touched_web: Vec<&WorkspaceCrate> = selected_crates
         .into_iter()
-        .filter(|c| crate_touches_wasm32_sources(c, all_staged, base_dir))
+        .filter(|c| {
+            crate_touches_wasm32_sources(c, all_staged, base_dir)
+                || (c.is_web && !config_scoped_packages.is_empty())
+        })
         .collect();
 
     StagedLintPlan {
@@ -372,16 +415,15 @@ fn prepare_snapshot_and_plan(
             .filter(|p| snapshot_dir.join(p).is_file())
             .collect();
     let crates = load_workspace_crates(&snapshot_dir);
-    let whitelist_debt_only = all_staged
-        .iter()
-        .any(|p| p == "verification_whitelist.toml")
-        && is_whitelist_debt_only_staged(repo_root, &snapshot_dir);
-    let mut plan = build_staged_plan_with_whitelist_mode(
+    let (full_workspace, config_scoped_packages) =
+        classify_staged_root_configs(repo_root, &snapshot_dir, all_staged, &crates);
+    let mut plan = build_staged_plan_with_config_scope(
         all_staged,
         &existing_staged,
         &crates,
         Some(&snapshot_dir),
-        whitelist_debt_only,
+        full_workspace,
+        &config_scoped_packages,
     );
     if !git_staged_paths_in(repo_root, &["-M", "--diff-filter=DR"]).is_empty() {
         plan.scan_all_markdown = true;

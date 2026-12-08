@@ -236,7 +236,8 @@ fn render_virtualized_series_combo(
         .selected_text(selected_job)
         .width(240.0)
         .show_ui(ui, |ui| {
-            let row_h = ui.spacing().interact_size.y.max(18.0);
+            let row_h = ui.spacing().interact_size.y.max(24.0);
+            ui.spacing_mut().interact_size.y = row_h;
             let fg = ui.visuals().text_color();
             egui::ScrollArea::vertical().max_height(240.0).show_rows(
                 ui,
@@ -317,7 +318,7 @@ pub(crate) fn render_series_selector_bar(
         let prev_resp = crate::a11y::focusable_action_button(
             ui,
             count > 1,
-            egui::Button::new("◀").small(),
+            egui::Button::new("◀").min_size(egui::vec2(24.0, 24.0)),
             Some("Previous series"),
         );
         if prev_resp.clicked() {
@@ -337,7 +338,7 @@ pub(crate) fn render_series_selector_bar(
         let next_resp = crate::a11y::focusable_action_button(
             ui,
             count > 1,
-            egui::Button::new("▶").small(),
+            egui::Button::new("▶").min_size(egui::vec2(24.0, 24.0)),
             Some("Next series"),
         );
         if next_resp.clicked() {

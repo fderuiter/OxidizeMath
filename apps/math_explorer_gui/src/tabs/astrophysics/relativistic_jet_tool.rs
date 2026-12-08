@@ -339,7 +339,7 @@ impl InteractiveTool for RelativisticJetBeamingLab {
         }
         let panel_id = crate::framework::scoped_panel_id(ui, "relativistic_jet_controls");
         crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                 self.render_observables_readouts(ui);
                 ui.separator();
                 if self.render_controls(ui) {
@@ -348,6 +348,13 @@ impl InteractiveTool for RelativisticJetBeamingLab {
                 ui.separator();
                 self.render_sensitivity_and_snapshots(ui);
             });
+            crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                ui.ctx(),
+                scroll_out.id,
+                "Relativistic jet controls",
+                true,
+                false,
+            );
         });
 
         egui::CentralPanel::default().show_inside(ui, |ui| {

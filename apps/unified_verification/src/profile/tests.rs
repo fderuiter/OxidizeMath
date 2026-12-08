@@ -169,22 +169,22 @@ fn seed_synthetic_version_workspace() {
     write_synthetic_readme("0.4.0", "0.4.0");
     fs::write(
         "math_explorer/Cargo.toml",
-        "[package]\nname = \"math_explorer\"\nversion.workspace = true\n\n[lints]\nworkspace = true\n",
+        "[package]\nname = \"math_explorer\"\nversion.workspace = true\n\n[package.metadata.oxidize]\nrelease_role = \"release\"\n\n[lints]\nworkspace = true\n",
     )
     .unwrap();
     fs::write(
         "math_explorer_gui/Cargo.toml",
-        "[package]\nname = \"math_explorer_gui\"\nversion.workspace = true\n\n[package.metadata.packager]\nproduct-name = \"Math Explorer\"\n\n[lints]\nworkspace = true\n",
+        "[package]\nname = \"math_explorer_gui\"\nversion.workspace = true\n\n[package.metadata.oxidize]\nrelease_role = \"release\"\n\n[package.metadata.packager]\nproduct-name = \"Math Explorer\"\n\n[lints]\nworkspace = true\n",
     )
     .unwrap();
     fs::write(
         "crates/pure_math/Cargo.toml",
-        "[package]\nname = \"pure_math\"\nversion.workspace = true\n\n[lints]\nworkspace = true\n",
+        "[package]\nname = \"pure_math\"\nversion.workspace = true\n\n[package.metadata.oxidize]\nrelease_role = \"release\"\n\n[lints]\nworkspace = true\n",
     )
     .unwrap();
     fs::write(
         "crates/oxidize_core/Cargo.toml",
-        "[package]\nname = \"oxidize_core\"\nversion = \"0.1.0\"\n\n[lints]\nworkspace = true\n",
+        "[package]\nname = \"oxidize_core\"\nversion = \"0.1.0\"\n\n[package.metadata.oxidize]\nrelease_role = \"internal\"\n\n[lints]\nworkspace = true\n",
     )
     .unwrap();
     fs::write(

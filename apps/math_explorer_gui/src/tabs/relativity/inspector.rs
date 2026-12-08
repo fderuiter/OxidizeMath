@@ -9,7 +9,7 @@ use crate::framework::{
     CalloutManager, CalloutSpec, ExportCapabilities, InteractiveTool, ToolMetadata, ToolStateBounds,
 };
 use eframe::egui;
-use math_explorer::nalgebra::SVector;
+use engine_linalg::StaticVec as SVector;
 use math_explorer::physics::high_energy::{
     KerrEquatorialMetric, MorrisThorneWormhole, SchwarzschildBlackHole,
 };

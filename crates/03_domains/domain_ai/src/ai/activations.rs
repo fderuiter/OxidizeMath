@@ -1,6 +1,6 @@
 // Implementation of various activation functions.
 pub(crate) use crate::ai::activation_kernels as kernel;
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 
 /// Applies the Rectified Linear Unit (ReLU) activation function element-wise, in-place.
 /// ReLU(x) = max(0, x)
@@ -215,7 +215,7 @@ mod tests {
     #[verified_engine::verified]
     fn test_matrix_vector_relu_numerical_equivalence() {
         use crate::ai::deep_learning_theory::calculus;
-        use nalgebra::DVector;
+        use engine_linalg::nalgebra::DVector;
 
         let values = vec![-10.0, -2.5, -0.0, 0.0, 0.001, 1.0, 42.5, -100.0];
         let mut matrix = DMatrix::from_row_slice(2, 4, &values);
@@ -236,7 +236,7 @@ mod tests {
     #[verified_engine::verified]
     fn test_matrix_vector_softmax_equivalence_and_trailing_nan() {
         use crate::ai::deep_learning_theory::probability;
-        use nalgebra::DVector;
+        use engine_linalg::nalgebra::DVector;
 
         let row0 = [-1.5, 0.25, 2.0, 4.5];
         let row1 = [1.0, f64::NAN, 2.0, 3.0];

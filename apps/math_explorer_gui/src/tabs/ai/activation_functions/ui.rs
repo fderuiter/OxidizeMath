@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::*;
-use crate::framework::{bounded_drag_value, enforce_ordered_drag_range};
+use crate::framework::enforce_ordered_drag_range;
 use crate::reflective_ui::render_formula_with_export;
 use eframe::egui;
 
@@ -37,24 +37,24 @@ impl ActivationFunctionsTool {
         let mut min_changed = false;
         let mut max_changed = false;
         ui.horizontal(|ui| {
-            ui.label("X Min:");
-            min_changed = ui
-                .add(bounded_drag_value(
-                    &mut self.x_min,
-                    ACTIVATION_X_MIN_BOUND..=ACTIVATION_X_MAX_BOUND,
-                    0.1,
-                ))
-                .changed();
+            min_changed = crate::accessibility::labeled_controls::labeled_bounded_drag_value(
+                ui,
+                "X Min:",
+                &mut self.x_min,
+                ACTIVATION_X_MIN_BOUND..=ACTIVATION_X_MAX_BOUND,
+                0.1,
+            )
+            .changed();
         });
         ui.horizontal(|ui| {
-            ui.label("X Max:");
-            max_changed = ui
-                .add(bounded_drag_value(
-                    &mut self.x_max,
-                    ACTIVATION_X_MIN_BOUND..=ACTIVATION_X_MAX_BOUND,
-                    0.1,
-                ))
-                .changed();
+            max_changed = crate::accessibility::labeled_controls::labeled_bounded_drag_value(
+                ui,
+                "X Max:",
+                &mut self.x_max,
+                ACTIVATION_X_MIN_BOUND..=ACTIVATION_X_MAX_BOUND,
+                0.1,
+            )
+            .changed();
         });
         enforce_ordered_drag_range(
             &mut self.x_min,

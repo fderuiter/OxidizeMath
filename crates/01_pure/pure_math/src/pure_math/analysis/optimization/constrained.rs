@@ -2,7 +2,7 @@
 //! [`ProjectedGradientSolver`], [`LbfgsBSolver`], and [`AugmentedLagrangianSolver`].
 
 use super::OptimizationError;
-use nalgebra::DVector;
+use math_scalars::DenseVector as DVector;
 
 #[path = "aug_lagrangian.rs"]
 mod aug_lagrangian;

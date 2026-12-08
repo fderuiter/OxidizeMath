@@ -247,10 +247,12 @@ fn render_aspect_ratio_combo(
     aspect: &mut AspectRatioOption,
 ) {
     ui.horizontal(|ui| {
-        ui.label("Aspect Ratio:");
-        egui::ComboBox::from_id_salt(scope_id.with("export_aspect"))
-            .selected_text(aspect_ratio_label(*aspect))
-            .show_ui(ui, |ui| {
+        let _ = crate::a11y_controls::labeled_combo_box(
+            ui,
+            scope_id.with("export_aspect"),
+            "Aspect Ratio:",
+            aspect_ratio_label(*aspect),
+            |ui| {
                 for candidate in [
                     AspectRatioOption::SixteenNine,
                     AspectRatioOption::FourThree,
@@ -259,7 +261,8 @@ fn render_aspect_ratio_combo(
                 ] {
                     ui.selectable_value(aspect, candidate, aspect_ratio_label(candidate));
                 }
-            });
+            },
+        );
     });
 }
 
@@ -277,21 +280,14 @@ fn render_modal_settings(
 
     render_aspect_ratio_combo(ui, scope_id, &mut bindings.options.aspect_ratio);
 
-    ui.horizontal(|ui| {
-        ui.label("Line Thickness:");
-        ui.add(egui::Slider::new(
-            &mut bindings.options.line_thickness,
-            0.5..=10.0,
-        ));
-    });
+    ui.add(
+        egui::Slider::new(&mut bindings.options.line_thickness, 0.5..=10.0).text("Line Thickness"),
+    );
 
-    ui.horizontal(|ui| {
-        ui.label("Background Opacity:");
-        ui.add(egui::Slider::new(
-            &mut bindings.options.background_opacity,
-            0.0..=1.0,
-        ));
-    });
+    ui.add(
+        egui::Slider::new(&mut bindings.options.background_opacity, 0.0..=1.0)
+            .text("Background Opacity"),
+    );
 
     ui.horizontal(|ui| {
         ui.label("Background Color:");
@@ -305,17 +301,13 @@ fn render_modal_settings(
         egui::Color32::WHITE
     };
 
-    ui.horizontal(|ui| {
-        ui.label("GIF FPS:");
-        ui.add(egui::Slider::new(bindings.gif_fps, 1..=60));
-    });
+    ui.add(egui::Slider::new(bindings.gif_fps, 1..=60).text("GIF FPS"));
 
-    ui.horizontal(|ui| {
-        ui.label("GIF Frame Steps:");
-        ui.add(
-            egui::Slider::new(bindings.gif_frames, 5..=60).clamping(egui::SliderClamping::Edits),
-        );
-    });
+    ui.add(
+        egui::Slider::new(bindings.gif_frames, 5..=60)
+            .clamping(egui::SliderClamping::Edits)
+            .text("GIF Frame Steps"),
+    );
 }
 
 fn render_dimension_and_status(

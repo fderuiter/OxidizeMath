@@ -46,9 +46,10 @@ fn draw_top_left_nav_pill(
 ) -> bool {
     let mut reset_clicked = false;
     let pos = rect.left_top() + egui::vec2(12.0, 12.0);
-    egui::Area::new(ui.id().with("vol_hud_top_left"))
+    let area_resp = egui::Area::new(ui.id().with("vol_hud_top_left"))
         .order(egui::Order::Foreground)
         .fixed_pos(pos)
+        .movable(false)
         .constrain_to(rect)
         .show(ui.ctx(), |ui| {
             hud_pill_frame(ui, palette).show(ui, |ui| {
@@ -66,7 +67,7 @@ fn draw_top_left_nav_pill(
                     }
                     ui.separator();
                     if ui
-                        .small_button("Recenter")
+                        .add(egui::Button::new("Recenter").min_size(egui::vec2(24.0, 24.0)))
                         .accessible_hover_text("Reset 3D camera orbit, pan, and zoom (R)")
                         .clicked()
                     {
@@ -76,7 +77,23 @@ fn draw_top_left_nav_pill(
                 });
             });
         });
+    ui.ctx().accesskit_node_builder(area_resp.response.id, |b| {
+        b.set_role(egui::accesskit::Role::Region);
+        b.set_label("3D viewport navigation toolbar");
+        b.remove_action(egui::accesskit::Action::Focus);
+    });
     reset_clicked
+}
+
+fn bounds_display_text(tool: &VolumetricFieldStudioTool) -> String {
+    if tool.config.source == FieldSourceMode::CustomImplicit {
+        format!(
+            "[{:.1}, {:+.1}]³",
+            tool.config.x_bounds[0], tool.config.x_bounds[1]
+        )
+    } else {
+        "[-2.5, +2.5]³".to_string()
+    }
 }
 
 fn draw_top_right_bounds_and_projection(
@@ -86,23 +103,17 @@ fn draw_top_right_bounds_and_projection(
     palette: &SemanticPalette,
 ) -> bool {
     let mut proj_toggled = false;
-    let bounds_text = if tool.config.source == FieldSourceMode::CustomImplicit {
-        format!(
-            "[{:.1}, {:+.1}]³",
-            tool.config.x_bounds[0], tool.config.x_bounds[1]
-        )
-    } else {
-        "[-2.5, +2.5]³".to_string()
-    };
+    let bounds_text = bounds_display_text(tool);
     let proj_label = match tool.config.camera.projection {
         ProjectionMode::Perspective => "45° PERSPECTIVE",
         ProjectionMode::Parallel => "PARALLEL ORTHO",
     };
     let anchor = rect.right_top() + egui::vec2(-12.0, 12.0);
-    egui::Area::new(ui.id().with("vol_hud_top_right"))
+    let area_resp = egui::Area::new(ui.id().with("vol_hud_top_right"))
         .order(egui::Order::Foreground)
         .pivot(egui::Align2::RIGHT_TOP)
         .fixed_pos(anchor)
+        .movable(false)
         .constrain_to(rect)
         .show(ui.ctx(), |ui| {
             ui.horizontal(|ui| {
@@ -126,7 +137,12 @@ fn draw_top_right_bounds_and_projection(
                                 .color(palette.muted_text),
                         );
                         if ui
-                            .small_button(egui::RichText::new(proj_label).monospace().size(10.5))
+                            .add(
+                                egui::Button::new(
+                                    egui::RichText::new(proj_label).monospace().size(10.5),
+                                )
+                                .min_size(egui::vec2(24.0, 24.0)),
+                            )
                             .accessible_hover_text(
                                 "Toggle 3D camera projection (Perspective / Parallel)",
                             )
@@ -139,6 +155,11 @@ fn draw_top_right_bounds_and_projection(
                 });
             });
         });
+    ui.ctx().accesskit_node_builder(area_resp.response.id, |b| {
+        b.set_role(egui::accesskit::Role::Region);
+        b.set_label("3D viewport bounds and projection overlay");
+        b.remove_action(egui::accesskit::Action::Focus);
+    });
     proj_toggled
 }
 

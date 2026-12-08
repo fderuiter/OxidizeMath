@@ -4,9 +4,9 @@ use crate::async_sim::{
     TimeTravelCheckpoint,
 };
 use crate::framework::recovery::DiagnosticReport;
+use engine_linalg::nalgebra::Vector3;
 use math_explorer::physics::mri::bloch::BlochSimulator;
 use math_explorer::pure_math::analysis::ode::RungeKutta4;
-use nalgebra::Vector3;
 use oxidize_core::rng::OxidizeRng;
 use std::collections::VecDeque;
 use std::sync::Arc;

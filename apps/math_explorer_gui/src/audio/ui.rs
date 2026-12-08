@@ -40,8 +40,8 @@ pub fn render_sonification_panel(
 
         ui.horizontal_wrapped(|ui| {
             let mut vol_pct = (effective_vol * 100.0).round();
-            ui.label("Gain:");
             let slider = egui::Slider::new(&mut vol_pct, 0.0..=100.0)
+                .text("Gain")
                 .suffix("%")
                 .fixed_decimals(0);
             if ui
@@ -147,10 +147,10 @@ fn render_timbre_selector(
 ) {
     let active_label = current_override.map_or("Auto (Domain)", WaveformPreset::label);
     ui.horizontal(|ui| {
-        ui.label("Timbre:");
-        egui::ComboBox::from_id_salt("sonification_timbre_preset")
-            .selected_text(active_label)
-            .show_ui(ui, |ui| {
+        let combo =
+            egui::ComboBox::from_id_salt("sonification_timbre_preset").selected_text(active_label);
+        let _ =
+            crate::accessibility::labeled_controls::labeled_combo_box(ui, "Timbre:", combo, |ui| {
                 let auto_text = format!("Auto ({})", default_preset.label());
                 if ui
                     .selectable_label(current_override.is_none(), auto_text)

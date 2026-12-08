@@ -2,7 +2,7 @@
 //! backtracking, and proximal-gradient stopping kernels for [`super::L1RegularizedLeastSquares`].
 
 use super::{OptimizationError, ProximalConfig, ProximalWorkspace, soft_threshold};
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 #[verified_engine::verified]
 pub(super) fn compute_ax_minus_y_and_grad(
@@ -17,9 +17,8 @@ pub(super) fn compute_ax_minus_y_and_grad(
     }
     for (c, &xc) in x.iter().enumerate() {
         if xc != 0.0 {
-            let col = a.column(c);
             for (r, res) in residual.iter_mut().enumerate() {
-                *res += col[r] * xc;
+                *res += a[(r, c)] * xc;
             }
         }
     }
@@ -28,10 +27,9 @@ pub(super) fn compute_ax_minus_y_and_grad(
         l2_sq += res * res;
     }
     for (c, g) in grad.iter_mut().enumerate() {
-        let col = a.column(c);
         let mut acc = 0.0;
         for (r, &res) in residual.iter().enumerate() {
-            acc += col[r] * res;
+            acc += a[(r, c)] * res;
         }
         *g = acc;
     }
@@ -50,9 +48,8 @@ pub(super) fn evaluate_smooth_lsq(
     }
     for (c, &xc) in x.iter().enumerate() {
         if xc != 0.0 {
-            let col = a.column(c);
             for (r, res) in residual.iter_mut().enumerate() {
-                *res += col[r] * xc;
+                *res += a[(r, c)] * xc;
             }
         }
     }
@@ -69,17 +66,15 @@ fn power_iterate_gram(a: &DMatrix<f64>, ws: &mut ProximalWorkspace, iters: usize
         for c in 0..ncols {
             let vc = ws.power_v[c];
             if vc != 0.0 {
-                let col = a.column(c);
                 for r in 0..nrows {
-                    ws.residual[r] += col[r] * vc;
+                    ws.residual[r] += a[(r, c)] * vc;
                 }
             }
         }
         for c in 0..ncols {
-            let col = a.column(c);
             let mut acc = 0.0;
             for r in 0..nrows {
-                acc += col[r] * ws.residual[r];
+                acc += a[(r, c)] * ws.residual[r];
             }
             ws.grad[c] = acc;
         }
@@ -118,8 +113,7 @@ pub(super) fn estimate_lipschitz_bound(a: &DMatrix<f64>, ws: &mut ProximalWorksp
     let mut max_col = 0usize;
     let mut max_col_sq = -1.0_f64;
     for c in 0..ncols {
-        let col = a.column(c);
-        let col_sq: f64 = col.iter().map(|v| v * v).sum();
+        let col_sq: f64 = (0..nrows).map(|r| a[(r, c)] * a[(r, c)]).sum();
         if col_sq > max_col_sq {
             max_col_sq = col_sq;
             max_col = c;

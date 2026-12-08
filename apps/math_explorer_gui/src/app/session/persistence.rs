@@ -441,7 +441,10 @@ impl WorkspaceSessionManager {
                     (palette.success, "ℹ️")
                 };
                 ui.label(egui::RichText::new(format!("{} {}", icon, msg)).color(color));
-                if ui.small_button("✖").clicked() {
+                if ui
+                    .add(egui::Button::new("✖").min_size(egui::vec2(24.0, 24.0)))
+                    .clicked()
+                {
                     dismiss = true;
                 }
             });

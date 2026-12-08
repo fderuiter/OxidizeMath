@@ -1,6 +1,6 @@
 use engine_diffeq::{EulerMaruyamaSolver, SdeSystem, StochasticCalculus};
+use engine_linalg::nalgebra::DMatrix;
 use math_commons::math_kernel::types::{ScalarWorkspace, fill_standard_normal};
-use nalgebra::DMatrix;
 use rand::Rng;
 
 struct VariancePreservingPixelSde {

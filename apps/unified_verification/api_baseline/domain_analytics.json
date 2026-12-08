@@ -1951,9 +1951,6 @@
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: monte_carlo }"
     },
     {
-      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
-    },
-    {
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
     },
     {

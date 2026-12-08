@@ -7,6 +7,7 @@
 use super::surfaces::SurfaceEvaluator;
 use crate::app::SemanticPalette;
 use eframe::egui::Color32;
+use engine_linalg::Vec2 as Vector2;
 use math_explorer::applied::game_theory::mean_field::physics::{Hamiltonian, QuadraticHamiltonian};
 #[cfg(feature = "physics")]
 use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState, LorenzSystem};
@@ -17,7 +18,6 @@ use math_explorer::pure_math::analysis::momentum_dynamics::{
     MIN_TEMPERATURE,
 };
 use math_explorer::pure_math::analysis::optimization::{Adam, AdamState2D, SGD};
-use nalgebra::Vector2;
 use oxidize_core::rng::OxidizeRng;
 
 pub const MAX_TRAIL_POINTS: usize = 160;

@@ -21,19 +21,27 @@ fn edit_initial_player(ui: &mut egui::Ui, initial: &mut GlickoPlayer) -> bool {
     let mut r0 = initial.rating.value();
     let mut rd0 = initial.rating_deviation.value();
     let mut sig0 = initial.volatility.value();
-    let chg = ui
-        .add(
+    let chg = crate::accessibility::labeled_controls::attach_accessible_label(
+        ui.add(
             egui::DragValue::new(&mut r0)
                 .speed(5.0)
                 .range(100.0..=4000.0),
+        ),
+        "Initial rating",
+    )
+    .changed()
+        | crate::accessibility::labeled_controls::attach_accessible_label(
+            ui.add(egui::DragValue::new(&mut rd0).speed(2.0).range(1.0..=600.0)),
+            "Initial rating deviation",
         )
         .changed()
-        | ui.add(egui::DragValue::new(&mut rd0).speed(2.0).range(1.0..=600.0))
-            .changed()
-        | ui.add(
-            egui::DragValue::new(&mut sig0)
-                .speed(0.002)
-                .range(0.001..=1.5),
+        | crate::accessibility::labeled_controls::attach_accessible_label(
+            ui.add(
+                egui::DragValue::new(&mut sig0)
+                    .speed(0.002)
+                    .range(0.001..=1.5),
+            ),
+            "Initial volatility",
         )
         .changed();
     if let (true, Ok(r), Ok(d), Ok(v)) = (
@@ -96,19 +104,21 @@ impl Glicko2TournamentTool {
             }
         });
         ui.horizontal(|ui| {
-            ui.label("Rounds:");
-            if ui
-                .add(
-                    egui::DragValue::new(&mut self.target_rounds).range(1..=MAX_TOURNAMENT_PERIODS),
-                )
-                .changed()
+            if crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "Rounds:",
+                egui::DragValue::new(&mut self.target_rounds).range(1..=MAX_TOURNAMENT_PERIODS),
+            )
+            .changed()
             {
                 self.bump_revision();
             }
-            ui.label("Seed:");
-            if ui
-                .add(egui::DragValue::new(&mut self.rng_seed).range(0..=9_999_999))
-                .changed()
+            if crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "Seed:",
+                egui::DragValue::new(&mut self.rng_seed).range(0..=9_999_999),
+            )
+            .changed()
             {
                 self.bump_revision();
             }
@@ -212,14 +222,16 @@ impl Glicko2TournamentTool {
         }
     }
 
-    fn show_roster_editor(&mut self, ui: &mut egui::Ui) {
-        ui.separator();
-        ui.heading(format!(
-            "Roster ({}/{MAX_TOURNAMENT_PLAYERS})",
-            self.competitors.len()
-        ));
+    fn show_add_competitor_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut self.new_player_name).desired_width(120.0));
+            let _ = crate::accessibility::labeled_controls::attach_accessible_label(
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.new_player_name)
+                        .desired_width(120.0)
+                        .hint_text("Competitor name"),
+                ),
+                "New competitor name",
+            );
             if ui
                 .add_enabled(
                     self.competitors.len() < MAX_TOURNAMENT_PLAYERS,
@@ -231,6 +243,15 @@ impl Glicko2TournamentTool {
                 let _ = self.add_competitor();
             }
         });
+    }
+
+    fn show_roster_editor(&mut self, ui: &mut egui::Ui) {
+        ui.separator();
+        ui.heading(format!(
+            "Roster ({}/{MAX_TOURNAMENT_PLAYERS})",
+            self.competitors.len()
+        ));
+        self.show_add_competitor_bar(ui);
 
         let can_remove = self.competitors.len() > 2;
         let (mut remove_idx, mut rebuild, mut refresh_pairings) = (None, false, false);
@@ -244,16 +265,18 @@ impl Glicko2TournamentTool {
                 for (idx, comp) in self.competitors.iter_mut().enumerate() {
                     ui.label(&comp.name);
                     rebuild |= edit_initial_player(ui, &mut comp.initial);
-                    if ui
-                        .checkbox(&mut comp.inactive, "")
-                        .accessible_hover_text("Sit out upcoming periods (inflates RD)")
-                        .changed()
+                    if crate::accessibility::labeled_controls::attach_accessible_label(
+                        ui.checkbox(&mut comp.inactive, ""),
+                        format!("{} idle", comp.name),
+                    )
+                    .accessible_hover_text("Sit out upcoming periods (inflates RD)")
+                    .changed()
                     {
                         refresh_pairings = true;
                     }
                     if can_remove
                         && ui
-                            .small_button("✖")
+                            .add(egui::Button::new("✖").min_size(egui::vec2(24.0, 24.0)))
                             .accessible_hover_text("Remove competitor")
                             .clicked()
                     {
@@ -283,7 +306,7 @@ impl Glicko2TournamentTool {
 
     pub(super) fn show_bottom_dock(&mut self, parent_ui: &mut egui::Ui) {
         let dock_id = crate::framework::scoped_panel_id(parent_ui, "glicko2_bottom_dock");
-        egui::TopBottomPanel::bottom(dock_id)
+        let dock_out = egui::TopBottomPanel::bottom(dock_id)
             .resizable(true)
             .min_height(185.0)
             .show_inside(parent_ui, |ui| {
@@ -305,12 +328,28 @@ impl Glicko2TournamentTool {
                     );
                 });
                 ui.separator();
-                egui::ScrollArea::both().show(ui, |ui| match self.bottom_tab {
+                let scroll_out = egui::ScrollArea::both().show(ui, |ui| match self.bottom_tab {
                     BottomViewTab::Standings => self.show_standings_table(ui),
                     BottomViewTab::NextPairings => self.show_pairings_table(ui),
                     BottomViewTab::WinMatrixTable => self.show_win_matrix_table(ui),
                 });
+                crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                    ui.ctx(),
+                    scroll_out.id,
+                    "Glicko-2 standings table",
+                    true,
+                    true,
+                );
             });
+        crate::accessibility::labeled_controls::register_panel_resize_splitter(
+            parent_ui.ctx(),
+            dock_id,
+            "Glicko-2 bottom dock resize handle",
+            egui::accesskit::Orientation::Horizontal,
+            dock_out.response.rect.height(),
+            185.0,
+            600.0,
+        );
     }
 
     fn show_standings_table(&self, ui: &mut egui::Ui) {

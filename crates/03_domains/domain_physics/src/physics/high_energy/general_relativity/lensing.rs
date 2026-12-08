@@ -9,7 +9,7 @@
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
-use nalgebra::SVector;
+use math_scalars::StaticVec as SVector;
 use pure_math::pure_math::analysis::ode::{ArrayState, RungeKutta4};
 use pure_math::pure_math::tensor::{GeodesicState, GeodesicStepStatus, GeodesicSystem};
 

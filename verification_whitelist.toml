@@ -350,8 +350,8 @@ min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 9792
-"infrastructure" = 66
+"gui_tool" = 9926
+"infrastructure" = 116
 "metadata" = 22
 "no_std_engine" = 512
 "tests" = 60
@@ -362,7 +362,7 @@ min_total_density = 0.120
 "engine_linalg" = 201
 "pure_math" = 4
 "scientific_metadata" = 22
-"math_explorer_gui" = 9915
+"math_explorer_gui" = 10099
 
 [verification_debt.file_opt_out_caps]
 "math_explorer_gui:src/tabs/optics_waves/tool.rs" = 2

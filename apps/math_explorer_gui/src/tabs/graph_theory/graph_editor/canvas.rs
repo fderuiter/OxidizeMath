@@ -3,7 +3,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::{EditorMode, GraphEditorTool};
-use crate::framework::bounded_drag_value;
 use eframe::egui::{self, Pos2};
 
 impl GraphEditorTool {
@@ -20,8 +19,13 @@ impl GraphEditorTool {
         });
 
         ui.horizontal_wrapped(|ui| {
-            ui.label("Weight |w|:");
-            let _ = ui.add(bounded_drag_value(&mut self.brush_weight, 0.1..=10.0, 0.1));
+            let _ = crate::accessibility::labeled_controls::labeled_bounded_drag_value(
+                ui,
+                "Weight |w|:",
+                &mut self.brush_weight,
+                0.1..=10.0,
+                0.1,
+            );
             if self.mode == EditorMode::HubStamp {
                 ui.separator();
                 ui.add(egui::Slider::new(&mut self.hub_spokes, 3..=8).text("Spokes"));

@@ -5,8 +5,8 @@ use domain_engineering::engineering::radar::surface::{
     BiQuadraticSurface, radar_surface_workspace_bytes,
 };
 use domain_engineering::engineering::radar::tracking::{ConstantVelocityModel, TrackingFilter};
+use engine_linalg::Point3;
 use math_memory::OwnedByteArena;
-use nalgebra::Point3;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 
@@ -55,7 +55,7 @@ fn security_zero_and_unit_resolution_guards_prevent_nan_division() {
         .try_generate_mesh((-2.0, 2.0), (-3.0, 3.0), 1)
         .expect("resolution 1");
     assert_eq!(single.len(), 1);
-    assert!(single[0].coords.iter().all(|v| v.is_finite()));
+    assert!(single[0].coords.as_slice().iter().all(|v| v.is_finite()));
     assert!((single[0].x - (-2.0)).abs() < 1e-12);
     assert!((single[0].y - (-3.0)).abs() < 1e-12);
 

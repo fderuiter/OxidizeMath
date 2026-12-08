@@ -347,9 +347,6 @@
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
     },
     {
-      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
-    },
-    {
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"
     },
     {

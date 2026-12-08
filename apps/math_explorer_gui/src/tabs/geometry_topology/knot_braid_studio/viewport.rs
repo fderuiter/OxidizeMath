@@ -65,8 +65,11 @@ impl KnotBraidStudioTool {
                 continue;
             }
             let mut closed = Vec::with_capacity(comp.len() + 1);
-            closed.extend_from_slice(comp);
-            closed.push(comp[0]);
+            closed.extend(
+                comp.iter()
+                    .map(|p| engine_linalg::nalgebra::Point3::new(p.x, p.y, p.z)),
+            );
+            closed.push(closed[0]);
             let color = palette.series_color(comp_idx);
             self.scene_builder.add_polyline(
                 format!("Component {}", comp_idx + 1),
@@ -117,17 +120,20 @@ impl KnotBraidStudioTool {
         {
             let step = (pts.len() / 10).max(4);
             for (pt, f) in pts.iter().zip(frames.iter()).step_by(step) {
+                let p0 = engine_linalg::nalgebra::Point3::new(pt.x, pt.y, pt.z);
+                let pu = pt + f.normal_u * scale;
+                let pv = pt + f.normal_v * scale;
                 self.scene_builder.add_segment(
                     "Bishop U",
-                    *pt,
-                    pt + f.normal_u * scale,
+                    p0,
+                    engine_linalg::nalgebra::Point3::new(pu.x, pu.y, pu.z),
                     Stroke::new(1.8_f32, palette.axis_x),
                     false,
                 );
                 self.scene_builder.add_segment(
                     "Bishop V",
-                    *pt,
-                    pt + f.normal_v * scale,
+                    p0,
+                    engine_linalg::nalgebra::Point3::new(pv.x, pv.y, pv.z),
                     Stroke::new(1.8_f32, palette.axis_y),
                     false,
                 );
@@ -168,10 +174,16 @@ impl KnotBraidStudioTool {
         let colors = diagram_theme_colors(ui.visuals());
         ui.horizontal(|ui| {
             ui.strong("2D Planar Diagram (Under-Crossing Gaps)");
-            if ui.small_button("Next Crossing").clicked() {
+            if ui
+                .add(egui::Button::new("Next Crossing").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+            {
                 let _ = self.handle_diagram_key(egui::Key::ArrowRight);
             }
-            if ui.small_button("Next Arc").clicked() {
+            if ui
+                .add(egui::Button::new("Next Arc").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+            {
                 let _ = self.handle_diagram_key(egui::Key::S);
             }
         });

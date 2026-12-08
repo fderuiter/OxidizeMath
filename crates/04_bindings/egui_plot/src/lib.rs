@@ -10,7 +10,9 @@
 )]
 
 pub mod a11y;
+pub mod a11y_controls;
 mod axis;
+mod callout_interaction;
 pub mod commands;
 pub mod csv_import;
 mod data_table;
@@ -26,6 +28,7 @@ mod items;
 mod latex;
 mod legend;
 mod memory;
+mod modal_a11y;
 mod modal_lifecycle;
 mod plot_overlays;
 mod plot_ui;
@@ -1362,25 +1365,26 @@ impl<'a> Plot<'a> {
         let x_axis_responses = x_axis_widgets
             .iter()
             .map(|widget| {
-                let axis_response = ui.allocate_rect(widget.rect, Sense::drag());
-                if allow_axis_zoom_drag.x {
-                    axis_response.on_hover_cursor(CursorIcon::ResizeHorizontal)
-                } else {
-                    axis_response
-                }
+                a11y_controls::allocate_plot_axis_response(
+                    ui,
+                    widget.rect,
+                    allow_axis_zoom_drag.x,
+                    true,
+                    widget.hints.label.text(),
+                )
             })
             .collect::<Vec<_>>();
 
         let y_axis_responses = y_axis_widgets
             .iter()
             .map(|widget| {
-                let axis_response = ui.allocate_rect(widget.rect, Sense::drag());
-
-                if allow_axis_zoom_drag.y {
-                    axis_response.on_hover_cursor(CursorIcon::ResizeVertical)
-                } else {
-                    axis_response
-                }
+                a11y_controls::allocate_plot_axis_response(
+                    ui,
+                    widget.rect,
+                    allow_axis_zoom_drag.y,
+                    false,
+                    widget.hints.label.text(),
+                )
             })
             .collect::<Vec<_>>();
 
@@ -2111,6 +2115,15 @@ impl<'a> Plot<'a> {
         if !critical_points.is_empty() {
             commands::CommandRegistryData::register_poi_navigation(ui.ctx());
         }
+        if allow_2d_analysis {
+            commands::CommandRegistryData::register_callout_commands(
+                ui.ctx(),
+                !critical_points.is_empty(),
+                !mem.callouts.is_empty(),
+            );
+        } else {
+            access_state.focused_callout = None;
+        }
         let has_a11y_dispatch =
             commands::CommandRegistryData::has_pending_dispatch(ui.ctx(), "Plot Accessibility");
         if has_a11y_dispatch {
@@ -2134,15 +2147,25 @@ impl<'a> Plot<'a> {
                     &critical_points,
                     &mut access_state,
                 );
+                callout_interaction::handle_focused_plot_callout_keys(
+                    ui,
+                    &critical_points,
+                    lazy_accessible_datasets.as_deref(),
+                    &mut mem,
+                    &mut access_state,
+                );
             }
             if let Some(ref ds) = lazy_accessible_datasets {
                 handle_focused_plot_dataset_keys(ui, ds, sidecar_3d.as_ref(), &mut access_state);
             }
-        } else if access_state
-            .focused_poi
-            .is_some_and(|idx| idx >= critical_points.len())
-        {
-            access_state.focused_poi = None;
+        } else {
+            if access_state
+                .focused_poi
+                .is_some_and(|idx| idx >= critical_points.len())
+            {
+                access_state.focused_poi = None;
+            }
+            callout_interaction::clamp_focused_callout(&mut access_state, mem.callouts.len());
         }
         let focused_point = if response.has_focus() && access_state.focused_poi.is_none() {
             lazy_accessible_datasets.as_ref().and_then(|ds| {
@@ -2190,6 +2213,18 @@ impl<'a> Plot<'a> {
             hovered_poi_idx,
         } = prepared.ui(ui, &response);
         if response.has_focus() {
+            if allow_2d_analysis
+                && let Some(callout) = access_state
+                    .focused_callout
+                    .and_then(|idx| mem.callouts.get(idx))
+            {
+                callout_interaction::paint_focused_callout_highlight(
+                    ui,
+                    plot_rect,
+                    &mem.transform,
+                    callout,
+                );
+            }
             let focus_stroke = a11y::focus_ring_stroke(ui.visuals(), ui.visuals().extreme_bg_color);
             ui.painter()
                 .with_clip_rect(plot_rect)
@@ -2603,9 +2638,10 @@ impl<'a> Plot<'a> {
                     CanvasCallout {
                         target_point: access_state.new_callout_point,
                         label_offset: access_state.new_callout_offset,
-                        text: label,
+                        text: label.clone(),
                     },
                 );
+                emit_plot_live_message(ui.ctx(), format!("Added callout: {label}"), false);
                 ui.ctx().request_repaint();
             }
         }
@@ -2650,6 +2686,10 @@ impl<'a> Plot<'a> {
                         );
                         if frame_ctx.just_opened {
                             text_edit_res.request_focus();
+                        } else if text_edit_res.lost_focus()
+                            && ui.ctx().input(|i| i.key_pressed(egui::Key::Enter))
+                        {
+                            update_confirmed = true;
                         }
 
                         if access_state.edit_callout_text.chars().count() > 128 {
@@ -2703,11 +2743,21 @@ impl<'a> Plot<'a> {
                     } else {
                         access_state.edit_callout_text.clone()
                     };
-                    mem.callouts[idx].label = new_label;
+                    mem.callouts[idx].label = new_label.clone();
                     mem.callouts[idx].offset = access_state.edit_callout_offset;
+                    emit_plot_live_message(
+                        ui.ctx(),
+                        format!("Updated callout: {new_label}"),
+                        false,
+                    );
                 }
                 if delete_requested {
-                    mem.callouts.remove(idx);
+                    callout_interaction::remove_callout_at(
+                        ui.ctx(),
+                        idx,
+                        &mut mem,
+                        &mut access_state,
+                    );
                 }
             }
         }
@@ -2762,29 +2812,14 @@ impl<'a> Plot<'a> {
         {
             let mut clicked_idx = None;
             for (idx, callout) in mem.callouts.iter().enumerate().rev() {
-                let galley = ui.painter().layout_no_wrap(
-                    if callout.label.is_empty() {
-                        let x_str = format::format_readout_value(callout.point[0], 2, 4);
-                        let y_str = format::format_readout_value(callout.point[1], 2, 4);
-                        format!("({x_str}, {y_str})")
-                    } else {
-                        callout.label.clone()
-                    },
-                    egui::TextStyle::Small.resolve(ui.style()),
-                    egui::Color32::WHITE,
-                );
-                let padding = egui::Vec2::new(6.0, 4.0);
-                let frame_size = galley.size() + 2.0 * padding;
-                let target_pos = transform
-                    .position_from_point(&PlotPoint::new(callout.point[0], callout.point[1]));
-                let anchor_pos = target_pos + egui::Vec2::new(callout.offset[0], callout.offset[1]);
-                let frame_rect = egui::Align2::CENTER_CENTER.anchor_size(anchor_pos, frame_size);
+                let frame_rect = callout_interaction::callout_badge_rect(ui, &transform, callout);
                 if frame_rect.expand(4.0).contains(click_pos) {
                     clicked_idx = Some(idx);
                     break;
                 }
             }
             if let Some(idx) = clicked_idx {
+                access_state.focused_callout = Some(idx);
                 access_state.editing_callout_idx = Some(idx);
                 access_state.edit_callout_text = mem.callouts[idx].label.clone();
                 access_state.edit_callout_offset = mem.callouts[idx].offset;
@@ -2864,7 +2899,11 @@ impl<'a> Plot<'a> {
 
                 if !mem.callouts.is_empty() {
                     if ui.button("Clear All Callouts").clicked() {
-                        mem.callouts.clear();
+                        callout_interaction::clear_all_callouts(
+                            ui.ctx(),
+                            &mut mem,
+                            &mut access_state,
+                        );
                         ui.close();
                     }
                     ui.menu_button("Delete Callout", |ui| {
@@ -2881,7 +2920,12 @@ impl<'a> Plot<'a> {
                             }
                         }
                         if let Some(i) = to_remove {
-                            mem.callouts.remove(i);
+                            callout_interaction::remove_callout_at(
+                                ui.ctx(),
+                                i,
+                                &mut mem,
+                                &mut access_state,
+                            );
                         }
                     });
                 }
@@ -6914,6 +6958,7 @@ pub(crate) struct AccessState {
     pub(crate) focused_item: usize,
     pub(crate) focused_point: usize,
     pub(crate) focused_poi: Option<usize>,
+    pub(crate) focused_callout: Option<usize>,
     pub(crate) fit_model: Option<FitType>,
     pub(crate) fit_log_mode: bool,
     pub(crate) show_fit_residuals: bool,
@@ -6952,6 +6997,7 @@ impl Default for AccessState {
             focused_item: 0,
             focused_point: 0,
             focused_poi: None,
+            focused_callout: None,
             fit_model: None,
             fit_log_mode: false,
             show_fit_residuals: false,
@@ -6986,10 +7032,14 @@ impl Default for AccessState {
 #[cfg(test)]
 mod ambient_link_tests;
 #[cfg(test)]
+mod callout_keyboard_tests;
+#[cfg(test)]
 mod docked_header_and_fit_tests;
 #[cfg(test)]
 mod memo_tests;
 #[cfg(test)]
 mod modal_lifecycle_tests;
+#[cfg(test)]
+mod pointer_target_tests;
 #[cfg(test)]
 mod snapshot_tests;

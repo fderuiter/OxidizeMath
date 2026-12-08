@@ -8,7 +8,7 @@ use crate::climate::autoencoder::{Autoencoder, AutoencoderModel};
 use crate::climate::predictor::{Predictor, PredictorModel};
 pub use crate::climate::workspace::CeraWorkspace;
 use crate::error::ClimateError;
-use nalgebra::{DMatrix, Dyn, Matrix, Storage};
+use engine_linalg::nalgebra::{DMatrix, Dyn, Matrix, Storage};
 // Re-export CeraConfig for backward compatibility (or convenience)
 pub use crate::climate::config::CeraConfig;
 use verified_engine::Theory;
@@ -367,7 +367,7 @@ impl<A: AutoencoderModel, P: PredictorModel> Cera<A, P> {
 mod tests {
     use super::*;
     use crate::climate::training::CeraTrainer;
-    use nalgebra::DMatrix; // Import Trainer
+    use engine_linalg::nalgebra::DMatrix; // Import Trainer
     use rand::Rng;
 
     // Helper constant for tests

@@ -1,7 +1,7 @@
 //! Integration tests for test transformer architecture.
 use domain_ai::ai::transformer::traits::NormalizationLayer;
 use domain_ai::ai::transformer::{EncoderLayer, FeedForward, MultiHeadAttention};
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 
 /// A mock normalization layer that does nothing (Identity).
 struct IdentityNorm;

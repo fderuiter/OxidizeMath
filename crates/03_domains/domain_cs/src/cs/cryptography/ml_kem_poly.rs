@@ -1,7 +1,12 @@
 // [cite:cs]
 //! NIST FIPS 203 ML-KEM polynomial ring $\mathbb{Z}_{3329}[X]/(X^{256}+1)$ primitives.
 
+use super::ct_ops::{
+    ct_add_mod_u16, ct_barrett_reduce_3329, ct_div_3329, ct_sub_mod_u16,
+    decode_canonical_12bit_pair,
+};
 use crate::cs::cryptography::keccak::KeccakSponge;
+use crate::error::CryptoError;
 use pure_math::pure_math::algebra::fields::ct_mod_pow_u64;
 
 /// ML-KEM prime modulus $q = 3329 = 2^8 \cdot 13 + 1$.
@@ -50,24 +55,18 @@ fn gamma_base(i: usize) -> u32 {
 /// Modular addition in $\mathbb{Z}_{3329}$.
 #[inline]
 pub(crate) fn add_q(a: u16, b: u16) -> u16 {
-    let s = u32::from(a) + u32::from(b);
-    let q = u32::from(ML_KEM_Q);
-    (if s >= q { s - q } else { s }) as u16
+    ct_add_mod_u16(a, b, ML_KEM_Q)
 }
 
 /// Modular subtraction in $\mathbb{Z}_{3329}$.
 #[inline]
 pub(crate) fn sub_q(a: u16, b: u16) -> u16 {
-    let q = u32::from(ML_KEM_Q);
-    let a32 = u32::from(a);
-    let b32 = u32::from(b);
-    (if a32 >= b32 { a32 - b32 } else { a32 + q - b32 }) as u16
+    ct_sub_mod_u16(a, b, ML_KEM_Q)
 }
 
 /// NIST FIPS 203 Algorithm 9 (`NTT`) in place over a 256-coefficient polynomial.
 #[verified_engine::verified]
 pub(crate) fn ntt_in_place(f: &mut [u16; ML_KEM_N]) {
-    let q = u32::from(ML_KEM_Q);
     let mut k = 1_usize;
     let mut len = 128_usize;
     while len >= 2 {
@@ -76,12 +75,10 @@ pub(crate) fn ntt_in_place(f: &mut [u16; ML_KEM_N]) {
             let zeta = zeta_pow_bitrev(k);
             k += 1;
             for j in start..(start + len) {
-                let t = (zeta * u32::from(f[j + len])) % q;
-                let fj = u32::from(f[j]);
-                let sub = if fj >= t { fj - t } else { fj + q - t };
-                let add = fj + t;
-                f[j + len] = sub as u16;
-                f[j] = (if add >= q { add - q } else { add }) as u16;
+                let t = ct_barrett_reduce_3329(zeta * u32::from(f[j + len]));
+                let fj = f[j];
+                f[j + len] = sub_q(fj, t);
+                f[j] = add_q(fj, t);
             }
             start += 2 * len;
         }
@@ -94,7 +91,6 @@ pub(crate) fn ntt_in_place(f: &mut [u16; ML_KEM_N]) {
 /// NIST FIPS 203 Algorithm 10 (`NTT^-1`) in place over a 256-coefficient polynomial.
 #[verified_engine::verified]
 pub(crate) fn intt_in_place(f: &mut [u16; ML_KEM_N]) {
-    let q = u32::from(ML_KEM_Q);
     let mut k = 127_usize;
     let mut len = 2_usize;
     while len <= 128 {
@@ -103,23 +99,18 @@ pub(crate) fn intt_in_place(f: &mut [u16; ML_KEM_N]) {
             let zeta = zeta_pow_bitrev(k);
             k -= 1;
             for j in start..(start + len) {
-                let t = u32::from(f[j]);
-                let fj_len = u32::from(f[j + len]);
-                let sum = t + fj_len;
-                f[j] = (if sum >= q { sum - q } else { sum }) as u16;
-                let diff = if fj_len >= t {
-                    fj_len - t
-                } else {
-                    fj_len + q - t
-                };
-                f[j + len] = ((diff * zeta) % q) as u16;
+                let t = f[j];
+                let fj_len = f[j + len];
+                f[j] = add_q(t, fj_len);
+                let diff = sub_q(fj_len, t);
+                f[j + len] = ct_barrett_reduce_3329(u32::from(diff) * zeta);
             }
             start += 2 * len;
         }
         len <<= 1;
     }
     for coeff in f.iter_mut() {
-        *coeff = ((u32::from(*coeff) * INV_128_MOD_Q) % q) as u16;
+        *coeff = ct_barrett_reduce_3329(u32::from(*coeff) * INV_128_MOD_Q);
     }
     assert!(k == 0, "INTT unwinds all 127 twiddle factors");
     assert!(len == 256, "INTT finishes full width");
@@ -128,17 +119,15 @@ pub(crate) fn intt_in_place(f: &mut [u16; ML_KEM_N]) {
 /// NIST FIPS 203 Algorithm 11 & 12 (`MultiplyNTTs` + `BaseCaseMultiply`).
 #[verified_engine::verified]
 pub(crate) fn multiply_ntts(f: &[u16; ML_KEM_N], g: &[u16; ML_KEM_N], out: &mut [u16; ML_KEM_N]) {
-    let q = u32::from(ML_KEM_Q);
     for i in 0..128 {
         let a0 = u32::from(f[2 * i]);
         let a1 = u32::from(f[2 * i + 1]);
         let b0 = u32::from(g[2 * i]);
         let b1 = u32::from(g[2 * i + 1]);
         let gamma = gamma_base(i);
-        let c0 = (a0 * b0 + ((a1 * b1) % q) * gamma) % q;
-        let c1 = (a0 * b1 + a1 * b0) % q;
-        out[2 * i] = c0 as u16;
-        out[2 * i + 1] = c1 as u16;
+        let a1b1 = u32::from(ct_barrett_reduce_3329(a1 * b1));
+        out[2 * i] = ct_barrett_reduce_3329(a0 * b0 + a1b1 * gamma);
+        out[2 * i + 1] = ct_barrett_reduce_3329(a0 * b1 + a1 * b0);
     }
     assert!(out.len() == ML_KEM_N, "NTT product has 256 coefficients");
     assert!(out[0] < ML_KEM_Q, "coefficients reduced mod q");
@@ -156,7 +145,7 @@ pub(crate) fn mac_ntts(acc: &mut [u16; ML_KEM_N], a: &[u16; ML_KEM_N], b: &[u16;
     assert!(acc[0] < ML_KEM_Q, "accumulated residue < q");
 }
 
-/// NIST FIPS 203 `Compress_d(x) = round((2^d / q) * x) mod 2^d`.
+/// NIST FIPS 203 `Compress_d(x) = round((2^d / q) * x) mod 2^d` using constant-time Barrett division.
 #[inline]
 #[verified_engine::verified]
 pub(crate) fn compress_d(x: u16, d: u32) -> u16 {
@@ -164,9 +153,8 @@ pub(crate) fn compress_d(x: u16, d: u32) -> u16 {
         (1..=11).contains(&d),
         "compress bit width d must be in 1..=11"
     );
-    let q = u64::from(ML_KEM_Q);
-    let num = (u64::from(x) << d) + (q / 2);
-    let val = ((num / q) & ((1_u64 << d) - 1)) as u16;
+    let num = (u64::from(x) << d) + u64::from(ML_KEM_Q >> 1);
+    let val = (ct_div_3329(num) & ((1_u64 << d) - 1)) as u16;
     assert!(val < (1_u16 << d), "compressed value fits in d bits");
     val
 }
@@ -205,10 +193,31 @@ pub(crate) fn byte_encode_d(f: &[u16; ML_KEM_N], d: usize, out: &mut [u8]) {
 }
 
 /// NIST FIPS 203 Algorithm 6 (`ByteDecode_d`) for $d \in \{1, 4, 5, 10, 11, 12\}$.
+///
+/// Rejects any 12-bit coefficient $\ge 3329$ with [`CryptoError::InvalidParameter`].
 #[verified_engine::verified]
-pub(crate) fn byte_decode_d(bytes: &[u8], d: usize, out: &mut [u16; ML_KEM_N]) {
+pub(crate) fn byte_decode_d(
+    bytes: &[u8],
+    d: usize,
+    out: &mut [u16; ML_KEM_N],
+) -> Result<(), CryptoError> {
     assert!(bytes.len() == 32 * d, "input byte length must be 32 * d");
     assert!((1..=12).contains(&d), "bit width d must be in 1..=12");
+    if d == 12 {
+        for (i, chunk) in bytes.as_chunks::<3>().0.iter().enumerate() {
+            let Some((c0, c1)) =
+                decode_canonical_12bit_pair(chunk[0], chunk[1], chunk[2], ML_KEM_Q)
+            else {
+                return Err(CryptoError::InvalidParameter {
+                    name: "byte_decode_12",
+                    reason: "12-bit coefficient >= 3329",
+                });
+            };
+            out[2 * i] = c0;
+            out[2 * i + 1] = c1;
+        }
+        return Ok(());
+    }
     let mut bit_pos = 0_usize;
     for slot in out.iter_mut() {
         let mut val = 0_u16;
@@ -217,9 +226,26 @@ pub(crate) fn byte_decode_d(bytes: &[u8], d: usize, out: &mut [u16; ML_KEM_N]) {
             val |= bit << b;
             bit_pos += 1;
         }
-        *slot = if d == 12 { val % ML_KEM_Q } else { val };
+        *slot = val;
     }
     assert!(bit_pos == ML_KEM_N * d, "decoded exact bit count");
+    Ok(())
+}
+
+/// Validates FIPS 203 Section 7.2 encapsulation key modulus bounds (`c < 3329` for all $256 k$ coeffs).
+#[verified_engine::verified]
+pub(crate) fn validate_encaps_key_modulus(ek: &[u8], k: usize) -> Result<(), CryptoError> {
+    let encoded_len = 384 * k;
+    assert!(ek.len() >= encoded_len, "encapsulation key prefix");
+    for chunk in ek[..encoded_len].as_chunks::<3>().0 {
+        if decode_canonical_12bit_pair(chunk[0], chunk[1], chunk[2], ML_KEM_Q).is_none() {
+            return Err(CryptoError::InvalidParameter {
+                name: "ek",
+                reason: "encapsulation key contains 12-bit coefficient >= 3329",
+            });
+        }
+    }
+    Ok(())
 }
 
 /// NIST FIPS 203 Algorithm 7 (`SampleNTT`) from SHAKE128(rho || j || i).

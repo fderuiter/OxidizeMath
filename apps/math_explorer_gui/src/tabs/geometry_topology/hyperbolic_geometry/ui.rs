@@ -72,8 +72,8 @@ impl HyperbolicGeometryTool {
     }
 
     fn render_chart_layout_selector(&mut self, ui: &mut egui::Ui) {
-        ui.label(egui::RichText::new("Conformal Chart View").strong());
-        egui::ComboBox::from_id_salt("hyperbolic_chart_layout")
+        let chart_label = ui.label(egui::RichText::new("Conformal Chart View").strong());
+        let chart_combo = egui::ComboBox::from_id_salt("hyperbolic_chart_layout")
             .selected_text(match self.state.chart_layout {
                 ChartLayout::DualSynchronized => "Dual Synchronized (D + H)",
                 ChartLayout::PoincareDiskOnly => "Poincaré Disk D Only",
@@ -106,6 +106,7 @@ impl HyperbolicGeometryTool {
                     self.bump_revision();
                 }
             });
+        chart_combo.response.labelled_by(chart_label.id);
 
         if self.state.chart_layout != ChartLayout::PoincareDiskOnly
             && ui
@@ -120,9 +121,9 @@ impl HyperbolicGeometryTool {
     }
 
     fn render_tiling_controls(&mut self, ui: &mut egui::Ui) {
-        ui.label(egui::RichText::new("Coxeter Tiling {p, q}").strong());
+        let tiling_label = ui.label(egui::RichText::new("Coxeter Tiling {p, q}").strong());
         let mut rebuild = false;
-        egui::ComboBox::from_id_salt("hyperbolic_tiling_preset")
+        let tiling_combo = egui::ComboBox::from_id_salt("hyperbolic_tiling_preset")
             .selected_text(tiling_preset_label(self.state.tiling_preset))
             .show_ui(ui, |ui| {
                 for preset in [
@@ -143,6 +144,7 @@ impl HyperbolicGeometryTool {
                         .changed();
                 }
             });
+        tiling_combo.response.labelled_by(tiling_label.id);
 
         if self.state.tiling_preset == TilingPreset::CustomSchlafli {
             rebuild |= self.render_custom_schlafli_sliders(ui);
@@ -210,9 +212,9 @@ impl HyperbolicGeometryTool {
     }
 
     fn render_billiard_controls(&mut self, ui: &mut egui::Ui) {
-        ui.label(egui::RichText::new("Geodesic Twin-Ray Billiards").strong());
+        let billiard_label = ui.label(egui::RichText::new("Geodesic Twin-Ray Billiards").strong());
         let mut reconfigure = false;
-        egui::ComboBox::from_id_salt("hyperbolic_billiard_preset")
+        let billiard_combo = egui::ComboBox::from_id_salt("hyperbolic_billiard_preset")
             .selected_text(billiard_preset_label(self.state.billiard_preset))
             .show_ui(ui, |ui| {
                 for preset in [
@@ -230,6 +232,7 @@ impl HyperbolicGeometryTool {
                         .changed();
                 }
             });
+        billiard_combo.response.labelled_by(billiard_label.id);
 
         reconfigure |= ui
             .add(
@@ -239,10 +242,12 @@ impl HyperbolicGeometryTool {
             .changed();
 
         ui.horizontal(|ui| {
-            ui.label("RNG Seed:");
-            reconfigure |= ui
-                .add(egui::DragValue::new(&mut self.state.billiard_seed).range(0..=999_999))
-                .changed();
+            reconfigure |= crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "RNG Seed:",
+                egui::DragValue::new(&mut self.state.billiard_seed).range(0..=999_999),
+            )
+            .changed();
         });
 
         if reconfigure {

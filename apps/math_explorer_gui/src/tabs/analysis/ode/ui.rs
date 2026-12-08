@@ -1,6 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::OdeSolverTool;
+use crate::accessibility::{attach_accessible_label, labeled_drag_value};
 use crate::framework::TraceSeries;
 use crate::presets::OdePreset;
 use crate::reflective_ui::AnimatedSlider;
@@ -88,7 +89,7 @@ fn render_preset_selector(tool: &mut OdeSolverTool, ui: &mut egui::Ui) -> bool {
     ui.separator();
 
     let prev_preset = tool.params.preset;
-    egui::ComboBox::from_id_salt("ode_preset")
+    let combo = egui::ComboBox::from_id_salt("ode_preset")
         .selected_text(tool.params.preset.name())
         .show_ui(ui, |ui| {
             for p in OdePreset::ALL {
@@ -100,6 +101,7 @@ fn render_preset_selector(tool: &mut OdeSolverTool, ui: &mut egui::Ui) -> bool {
                 }
             }
         });
+    attach_accessible_label(combo.response, "ODE system preset");
     if tool.params.preset != prev_preset
         && matches!(
             tool.params.preset,
@@ -277,17 +279,13 @@ fn render_initial_condition_inputs(tool: &mut OdeSolverTool, ui: &mut egui::Ui) 
         "y(0):".to_string()
     };
     ui.horizontal(|ui| {
-        ui.label(first_lbl);
-        changed |= ui
-            .add(egui::DragValue::new(&mut tool.params.ic_y0).speed(0.1))
-            .changed();
+        let dv = egui::DragValue::new(&mut tool.params.ic_y0).speed(0.1);
+        changed |= labeled_drag_value(ui, first_lbl, dv).changed();
     });
     if tool.has_second_state() {
         ui.horizontal(|ui| {
-            ui.label(format!("{py_lbl}(0):"));
-            changed |= ui
-                .add(egui::DragValue::new(&mut tool.params.ic_v0).speed(0.1))
-                .changed();
+            let dv = egui::DragValue::new(&mut tool.params.ic_v0).speed(0.1);
+            changed |= labeled_drag_value(ui, format!("{py_lbl}(0):"), dv).changed();
         });
     }
     changed
@@ -298,8 +296,8 @@ fn render_solver_settings_controls(tool: &mut OdeSolverTool, ui: &mut egui::Ui) 
     ui.add_space(10.0);
     ui.heading("Solver Settings");
     ui.horizontal(|ui| {
-        ui.label("Solver Algorithm:");
-        egui::ComboBox::from_id_salt("ode_solver_method")
+        let lbl = ui.label("Solver Algorithm:");
+        let combo = egui::ComboBox::from_id_salt("ode_solver_method")
             .selected_text(tool.params.method.name())
             .show_ui(ui, |ui| {
                 for m in IntegrationMethod::ALL {
@@ -311,6 +309,7 @@ fn render_solver_settings_controls(tool: &mut OdeSolverTool, ui: &mut egui::Ui) 
                     }
                 }
             });
+        combo.response.labelled_by(lbl.id);
     });
     changed |= ui
         .checkbox(
@@ -321,24 +320,16 @@ fn render_solver_settings_controls(tool: &mut OdeSolverTool, ui: &mut egui::Ui) 
 
     let min_dt = (tool.params.total_time.max(0.1) / crate::presets::MAX_ODE_STEPS as f64).max(1e-6);
     ui.horizontal(|ui| {
-        ui.label("dt (Step Size):");
-        changed |= ui
-            .add(
-                egui::DragValue::new(&mut tool.params.dt)
-                    .speed(0.01)
-                    .range(min_dt..=1.0),
-            )
-            .changed();
+        let dv = egui::DragValue::new(&mut tool.params.dt)
+            .speed(0.01)
+            .range(min_dt..=1.0);
+        changed |= labeled_drag_value(ui, "dt (Step Size):", dv).changed();
     });
     ui.horizontal(|ui| {
-        ui.label("Total Time:");
-        changed |= ui
-            .add(
-                egui::DragValue::new(&mut tool.params.total_time)
-                    .speed(1.0)
-                    .range(1.0..=100.0),
-            )
-            .changed();
+        let dv = egui::DragValue::new(&mut tool.params.total_time)
+            .speed(1.0)
+            .range(1.0..=100.0);
+        changed |= labeled_drag_value(ui, "Total Time:", dv).changed();
     });
 
     ui.add_space(5.0);

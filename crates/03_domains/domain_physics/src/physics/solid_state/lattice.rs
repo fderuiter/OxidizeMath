@@ -1,4 +1,4 @@
-use nalgebra::Vector3;
+use engine_linalg::nalgebra::Vector3;
 
 /// Strategy trait for generating crystal unit cells.
 pub trait CrystalSystem {

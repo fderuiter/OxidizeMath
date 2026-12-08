@@ -10,6 +10,7 @@ impl ReplicatorDynamicsTool {
     fn show_payoff_grid(&mut self, ui: &mut egui::Ui) {
         let rows = self.payoff_matrix.nrows();
         let cols = self.payoff_matrix.ncols();
+        let mut changed = false;
         egui::Grid::new("payoff_grid").striped(true).show(ui, |ui| {
             ui.label("");
             for j in 0..cols {
@@ -22,28 +23,37 @@ impl ReplicatorDynamicsTool {
             ui.end_row();
 
             for i in 0..rows {
-                ui.label(
-                    self.strategy_names
-                        .get(i)
-                        .map_or("?", std::string::String::as_str),
-                );
+                let row_name = self
+                    .strategy_names
+                    .get(i)
+                    .map_or("?", std::string::String::as_str);
+                ui.label(row_name);
                 for j in 0..cols {
+                    let col_name = self
+                        .strategy_names
+                        .get(j)
+                        .map_or("?", std::string::String::as_str);
                     if self.symbolic_mode {
                         ui.label(format!("{:.2}", self.payoff_matrix[(i, j)]));
-                    } else if ui
-                        .add(
+                    } else if crate::accessibility::attach_accessible_label(
+                        ui.add(
                             egui::DragValue::new(&mut self.payoff_matrix[(i, j)])
                                 .speed(0.1)
                                 .range(-1e4..=1e4),
-                        )
-                        .changed()
+                        ),
+                        format!("Payoff {row_name} vs {col_name}"),
+                    )
+                    .changed()
                     {
-                        self.recompute_trajectory_preserving_playback();
+                        changed = true;
                     }
                 }
                 ui.end_row();
             }
         });
+        if changed {
+            self.recompute_trajectory_preserving_playback();
+        }
     }
 
     fn show_symbolic_payoff_controls(&mut self, ui: &mut egui::Ui) {
@@ -161,17 +171,11 @@ impl ReplicatorDynamicsTool {
     fn show_population_and_sim_controls(&mut self, ui: &mut egui::Ui) {
         ui.heading("Initial Population");
         for i in 0..self.initial_population.len() {
-            ui.horizontal(|ui| {
-                ui.label(
-                    self.strategy_names
-                        .get(i)
-                        .map_or("?", std::string::String::as_str),
-                );
-                ui.add(egui::Slider::new(
-                    &mut self.initial_population[i],
-                    0.0..=1.0,
-                ));
-            });
+            let strat_name = self
+                .strategy_names
+                .get(i)
+                .map_or("?", std::string::String::as_str);
+            ui.add(egui::Slider::new(&mut self.initial_population[i], 0.0..=1.0).text(strat_name));
         }
 
         ui.separator();
@@ -275,7 +279,7 @@ impl ReplicatorDynamicsTool {
 
     pub(super) fn show_bottom_panel(&mut self, parent_ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "replicator_bottom_panel");
-        egui::TopBottomPanel::bottom(panel_id)
+        let panel_out = egui::TopBottomPanel::bottom(panel_id)
             .resizable(true)
             .min_height(200.0)
             .show_inside(parent_ui, |ui| {
@@ -301,8 +305,9 @@ impl ReplicatorDynamicsTool {
                         egui::Slider::new(&mut self.playback_time, 0.0..=self.time_horizon)
                             .text("Time"),
                     );
-                    ui.label("Speed:");
-                    ui.add(
+                    crate::accessibility::labeled_controls::labeled_drag_value(
+                        ui,
+                        "Speed:",
                         egui::DragValue::new(&mut self.playback_speed)
                             .speed(0.1)
                             .range(0.1..=10.0),
@@ -311,6 +316,15 @@ impl ReplicatorDynamicsTool {
 
                 self.show_population_bar_chart(ui);
             });
+        crate::accessibility::labeled_controls::register_panel_resize_splitter(
+            parent_ui.ctx(),
+            panel_id,
+            "Population distribution panel resize handle",
+            egui::accesskit::Orientation::Horizontal,
+            panel_out.response.rect.height(),
+            200.0,
+            600.0,
+        );
     }
 
     fn show_population_bar_chart(&self, ui: &mut egui::Ui) {

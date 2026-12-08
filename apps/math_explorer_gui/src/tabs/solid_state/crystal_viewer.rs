@@ -8,10 +8,10 @@ use crate::framework::{
 };
 use eframe::egui;
 use egui_plot::MarkerShape;
+use engine_linalg::nalgebra::Point3;
 use math_explorer::physics::solid_state::lattice::{
     BodyCenteredCubic, CrystalSystem, FaceCenteredCubic, SimpleCubic, UnitCell,
 };
-use nalgebra::Point3;
 use oxidize_core::mesh::{ColoredMesh, Mesh};
 
 /// Supported cubic Bravais crystal systems in [`CrystalViewer`].
@@ -135,8 +135,8 @@ impl CrystalViewer {
             ui.heading("Crystal Lattice");
             ui.separator();
 
-            ui.label("Crystal System");
-            egui::ComboBox::from_id_salt("crystal_system_combo")
+            let label = ui.label("Crystal System");
+            let combo = egui::ComboBox::from_id_salt("crystal_system_combo")
                 .selected_text(self.system.label())
                 .show_ui(ui, |ui| {
                     for variant in [
@@ -147,6 +147,7 @@ impl CrystalViewer {
                         ui.selectable_value(&mut self.system, variant, variant.label());
                     }
                 });
+            combo.response.labelled_by(label.id);
 
             ui.add(
                 egui::Slider::new(&mut self.lattice_constant, 0.5..=5.0)

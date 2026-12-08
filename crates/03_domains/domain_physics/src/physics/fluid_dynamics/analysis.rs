@@ -2,7 +2,7 @@
 
 use super::potential_flow::{FlowElement, PotentialFlowField};
 use super::types::{FlowState, FluidProperties};
-use nalgebra::Vector2;
+use engine_linalg::nalgebra::Vector2;
 
 /// Calculates the Reynolds Number ($Re$).
 ///

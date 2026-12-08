@@ -4,7 +4,7 @@
 //! like `RungeKutta4` to integrate them numerically.
 //!
 //! The design relies on the `VectorOperations` trait to allow the solvers to work
-//! with any vector-like type (e.g., `Vec<f64>`, `nalgebra::Vector3<f64>`, etc.),
+//! with any vector-like type (e.g., `Vec<f64>`, `math_scalars::Vec3<f64>`, etc.),
 //! avoiding heap allocations when fixed-size arrays are sufficient.
 
 pub mod implicit_midpoint;
@@ -14,7 +14,9 @@ mod implicit_newton_gl4;
 pub mod macros;
 /// Submodule providing `model` types, traits, and algorithms.
 pub mod model;
+#[cfg(feature = "nalgebra")]
 mod nalgebra_state;
+mod native_state;
 /// Submodule providing `solvers` types, traits, and algorithms.
 pub mod solvers;
 /// Submodule providing `state` types, traits, and algorithms.

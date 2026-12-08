@@ -439,7 +439,7 @@ impl InteractiveTool for GalacticOrbitSimulator {
         }
         let panel_id = crate::framework::scoped_panel_id(ui, "galactic_orbits_controls");
         crate::framework::PaneSidePanel::left(panel_id).show_inside(ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            let scroll_out = egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.heading("Playback & Invariants");
                 self.render_transport_and_metrics(ui);
                 ui.separator();
@@ -447,6 +447,13 @@ impl InteractiveTool for GalacticOrbitSimulator {
                     self.rebuild_system(8);
                 }
             });
+            crate::accessibility::labeled_controls::register_scroll_area_a11y(
+                ui.ctx(),
+                scroll_out.id,
+                "Galactic orbit controls",
+                true,
+                false,
+            );
         });
 
         egui::CentralPanel::default().show_inside(ui, |ui| {

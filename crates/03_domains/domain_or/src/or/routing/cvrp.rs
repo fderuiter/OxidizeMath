@@ -228,8 +228,8 @@ fn populate_savings_pairs(
     let mut p = 0usize;
     for i in 1..n {
         for j in (i + 1)..n {
-            let s1 = dist[i] + dist[j * n] - dist[flatten_2d_index(j, i, n)];
-            let s2 = dist[j] + dist[i * n] - dist[flatten_2d_index(i, j, n)];
+            let s1 = dist[i * n] + dist[j] - dist[flatten_2d_index(j, i, n)];
+            let s2 = dist[j * n] + dist[i] - dist[flatten_2d_index(i, j, n)];
             savings_val[p] = if s1 >= s2 { s1 } else { s2 };
             savings_u[p] = if s1 >= s2 { i as u32 } else { j as u32 };
             savings_v[p] = if s1 >= s2 { j as u32 } else { i as u32 };

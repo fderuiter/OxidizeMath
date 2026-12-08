@@ -9,7 +9,7 @@ use domain_ai::ai::gaussian_splatting::{
     rasterize_gaussians_into,
     rendering::blend_gaussians,
 };
-use nalgebra::{Matrix2, Matrix4, Point2, Point3, UnitQuaternion, Vector3};
+use engine_linalg::nalgebra::{Matrix2, Matrix4, Point2, Point3, UnitQuaternion, Vector3};
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 

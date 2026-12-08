@@ -1,6 +1,6 @@
 //! Nonlinear [`KalmanSystem`] observers and analytical ODE Jacobians for Lorenz, SEIR, and ADME PK plants.
 
-use nalgebra::{DMatrix, DVector};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 
 use super::KalmanSystem;
 use super::ekf::{MIN_COV_DIAG, MIN_MEASUREMENT_VARIANCE, rk4_step_with_jacobian};

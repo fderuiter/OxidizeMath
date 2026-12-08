@@ -338,7 +338,10 @@ fn draw_xyz_bounds_editor(ui: &mut egui::Ui, cfg: &mut VolumetricStudioConfig) -
         *bounds = [lo, hi];
         changed |= *bounds != prev;
     }
-    if ui.small_button("Reset Domain [-π, π]³").clicked() {
+    if ui
+        .add(egui::Button::new("Reset Domain [-π, π]³").min_size(egui::vec2(24.0, 24.0)))
+        .clicked()
+    {
         cfg.x_bounds = DEFAULT_IMPLICIT_BOUNDS;
         cfg.y_bounds = DEFAULT_IMPLICIT_BOUNDS;
         cfg.z_bounds = DEFAULT_IMPLICIT_BOUNDS;

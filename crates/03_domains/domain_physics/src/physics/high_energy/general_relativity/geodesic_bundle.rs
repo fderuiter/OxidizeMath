@@ -2,7 +2,7 @@
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
-use nalgebra::Vector4;
+use math_scalars::Vec4 as Vector4;
 use pure_math::pure_math::tensor::GeodesicStepStatus;
 
 use crate::error::HighEnergyError;

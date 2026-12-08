@@ -4,7 +4,7 @@
 use super::model::HiddenMarkovModel;
 use crate::error::MarkovError;
 use crate::pure_math::statistics::markov::validation::{matrix_to_rows, rows_to_matrix};
-use nalgebra::{DVector, RealField};
+use math_scalars::{DenseVector as DVector, RealField};
 use num_traits::ToPrimitive;
 use serde::ser::SerializeStruct;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};

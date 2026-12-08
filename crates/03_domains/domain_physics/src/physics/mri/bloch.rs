@@ -1,7 +1,7 @@
 //! Classical Dynamics Simulator using Bloch Equations.
 
 use super::proton;
-use nalgebra::Vector3;
+use engine_linalg::nalgebra::Vector3;
 use pure_math::pure_math::analysis::ode::{OdeSystem, Solver, TimeStepper, rk4_step_copy};
 
 /// Classical Dynamics Simulator using Bloch Equations.

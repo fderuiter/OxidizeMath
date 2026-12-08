@@ -7,11 +7,11 @@ use super::analysis::bernoulli_constant;
 use super::conservation::{Euler as InviscidEuler, MomentumEquation};
 use super::potential_flow::{FlowElement, PotentialFlowField};
 use super::types::{FlowState, FluidProperties, SpatialGradients};
+use engine_linalg::nalgebra::{Matrix3, Vector2, Vector3};
 use engine_pde::{
     BoundaryCondition, PdeError, PoissonMethod, PoissonReport, PoissonSolver, SolverWorkspace,
 };
 use math_commons::math_kernel::types::flatten_2d_index;
-use nalgebra::{Matrix3, Vector2, Vector3};
 use pure_math::pure_math::analysis::ode::{OdeSystem, Solver, TimeStepper, rk4_step_copy};
 
 /// A Lagrangian particle in a flow field.
@@ -80,7 +80,7 @@ impl<'a, M: MomentumEquation> FluidParticleSystem<'a, M> {
     ///     FlowState, FluidProperties, SpatialGradients,
     /// };
     /// use engine_pde::{BoundaryCondition, OwnedByteArena, PoissonSolver};
-    /// use nalgebra::{Matrix3, Vector3};
+    /// use engine_linalg::nalgebra::{Matrix3, Vector3};
     ///
     /// let props = FluidProperties::water();
     /// let mut sys = FluidParticleSystem::new(

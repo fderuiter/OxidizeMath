@@ -182,7 +182,7 @@
       "signature": "pub fn calculate_r0_from_flat_matrices (_ : usize , _ : & [f64] , _ : & [f64] ,) -> Result < f64 , EpidemiologyError >"
     },
     {
-      "signature": "pub fn calculate_r0_matrix (_ : & DMatrix < f64 > , _ : & DMatrix < f64 > ,) -> Result < f64 , EpidemiologyError >"
+      "signature": "pub fn calculate_r0_matrix (_ : & DenseMatrix < f64 > , _ : & DenseMatrix < f64 > ,) -> Result < f64 , EpidemiologyError >"
     }
   ],
   "domain_epidemiology:src/epidemiology/mod.rs": [
@@ -401,9 +401,6 @@
     },
     {
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: mesh }"
-    },
-    {
-      "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: nalgebra }"
     },
     {
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: num_complex }"

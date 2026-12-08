@@ -57,10 +57,12 @@ impl ParrondoParadoxTool {
             .add(egui::Slider::new(&mut self.state.walkers, 32..=2048).text("Walkers"))
             .changed();
         ui.horizontal(|ui| {
-            ui.label("RNG Seed:");
-            changed |= ui
-                .add(egui::DragValue::new(&mut self.state.seed).speed(1.0))
-                .changed();
+            changed |= crate::accessibility::labeled_controls::labeled_drag_value(
+                ui,
+                "RNG Seed:",
+                egui::DragValue::new(&mut self.state.seed).speed(1.0),
+            )
+            .changed();
         });
 
         ui.separator();
@@ -98,7 +100,7 @@ impl ParrondoParadoxTool {
 
     fn render_schedule_selector(&mut self, ui: &mut egui::Ui) -> bool {
         let mut changed = false;
-        egui::ComboBox::from_id_salt("parrondo_focus_schedule")
+        let combo = egui::ComboBox::from_id_salt("parrondo_focus_schedule")
             .selected_text(match self.state.focus_schedule {
                 ParrondoSchedule::PureA => "Pure Game A",
                 ParrondoSchedule::PureB => "Pure Game B",
@@ -117,6 +119,10 @@ impl ParrondoParadoxTool {
                         .changed();
                 }
             });
+        crate::accessibility::labeled_controls::attach_accessible_label(
+            combo.response,
+            "Stationary slope overlay schedule",
+        );
         changed
     }
 

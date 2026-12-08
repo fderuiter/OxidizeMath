@@ -80,6 +80,24 @@ pub(crate) fn collect_rs_files_filtered<P: AsRef<Path>>(
 
 pub const FILE_LENGTH_WARN_LINES: usize = 450;
 pub const FILE_LENGTH_MAX_LINES: usize = 500;
+pub const FILE_LENGTH_EXTENSIONS: &[&str] = &["rs", "js", "mjs", "html", "css", "py", "sh"];
+pub const FILE_LENGTH_EXCLUDED_DIRS: &[&str] =
+    &["target", "egui_plot", "dist", "node_modules", "__pycache__"];
+
+pub fn is_file_length_tracked_path(path: &str) -> bool {
+    Path::new(path)
+        .extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|ext| FILE_LENGTH_EXTENSIONS.contains(&ext))
+}
+
+pub fn default_file_length_targets(members: &[String]) -> Vec<String> {
+    let mut targets = members.to_vec();
+    if !targets.iter().any(|t| t == "scripts") {
+        targets.push("scripts".to_string());
+    }
+    targets
+}
 
 pub fn check_file_lengths_with_warnings(
     members: &[String],
@@ -88,11 +106,9 @@ pub fn check_file_lengths_with_warnings(
     let mut exceeding = Vec::new();
     let mut warnings = Vec::new();
 
-    for path in collect_files_by_extensions(
-        members,
-        &["rs", "js", "html", "css"],
-        &["target", "egui_plot", "dist", "node_modules"],
-    ) {
+    for path in
+        collect_files_by_extensions(members, FILE_LENGTH_EXTENSIONS, FILE_LENGTH_EXCLUDED_DIRS)
+    {
         if let Ok(content) = fs::read_to_string(&path) {
             let lines = content.lines().count();
             if lines > FILE_LENGTH_MAX_LINES {
@@ -292,5 +308,40 @@ mod tests {
         assert_eq!(violations.len(), 2, "Violations: {:?}", violations);
         assert!(violations.iter().any(|v| v.contains("too_long.html")));
         assert!(violations.iter().any(|v| v.contains("too_long.css")));
+    }
+
+    #[test]
+    fn test_check_file_lengths_enforces_py_sh_mjs_and_ignores_pycache() {
+        let dir = test_utils::TempTestDir::new("test_script_lengths");
+        let long_py = "x = 1\n".repeat(501);
+        let long_sh = "echo ok\n".repeat(501);
+        let long_mjs = "const x = 1;\n".repeat(501);
+        fs::write(dir.join("too_long.py"), &long_py).unwrap();
+        fs::write(dir.join("too_long.sh"), &long_sh).unwrap();
+        fs::write(dir.join("too_long.mjs"), &long_mjs).unwrap();
+        fs::create_dir_all(dir.join("__pycache__")).unwrap();
+        fs::write(dir.join("__pycache__/cached.py"), &long_py).unwrap();
+
+        let members = vec![dir.to_string_lossy().to_string()];
+        let violations = check_file_lengths(&members);
+        assert_eq!(violations.len(), 3, "Violations: {:?}", violations);
+        assert!(violations.iter().any(|v| v.contains("too_long.py")));
+        assert!(violations.iter().any(|v| v.contains("too_long.sh")));
+        assert!(violations.iter().any(|v| v.contains("too_long.mjs")));
+        assert!(!violations.iter().any(|v| v.contains("__pycache__")));
+    }
+
+    #[test]
+    fn test_check_file_lengths_with_warnings_warns_at_450_for_scripts() {
+        let dir = test_utils::TempTestDir::new("test_script_warn_lengths");
+        fs::write(dir.join("approaching.py"), "x = 1\n".repeat(450)).unwrap();
+        fs::write(dir.join("short.sh"), "echo ok\n".repeat(100)).unwrap();
+
+        let targets = vec![dir.to_string_lossy().to_string()];
+        let (violations, warnings) =
+            check_file_lengths_with_warnings(&targets, FILE_LENGTH_WARN_LINES);
+        assert!(violations.is_empty(), "Violations: {:?}", violations);
+        assert_eq!(warnings.len(), 1, "Warnings: {:?}", warnings);
+        assert!(warnings[0].contains("approaching.py"));
     }
 }

@@ -1,9 +1,9 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::sash::{
-    apply_accesskit_actions, apply_keyboard_adjustments, quad_horizontal_sash_id,
-    quad_vertical_sash_id, register_axis_splitter_accessibility, SashFrameState, MAX_SPLIT_RATIO,
-    MIN_SPLIT_RATIO,
+    apply_accesskit_actions, apply_keyboard_adjustments, is_sash_modal_open,
+    quad_horizontal_sash_id, quad_vertical_sash_id, register_axis_splitter_accessibility,
+    resolve_sash_hit_rect, SashFrameState, MAX_SPLIT_RATIO, MIN_SPLIT_RATIO,
 };
 use crate::app::MathExplorerApp;
 use eframe::egui;
@@ -28,6 +28,7 @@ fn announce_quad_axis_ratio(ctx: &egui::Context, axis_label: &str, ratio: f32) {
 }
 
 struct QuadAxisSpec {
+    grip_rect: egui::Rect,
     label: &'static str,
     announce_prefix: &'static str,
     orientation: egui::accesskit::Orientation,
@@ -35,28 +36,97 @@ struct QuadAxisSpec {
     drag_changed: bool,
 }
 
+/// Minimum WCAG 2.5.8 interactive grip diameter for viewport split sashes.
+pub(super) const SASH_GRIP_SIZE: f32 = 24.0;
+
+/// Computes the 24.0x24.0px interactive grip handle rect for a dual split sash without
+/// overlapping neighboring pane header controls.
+pub(super) fn sash_grip_rect(
+    divider_rect: egui::Rect,
+    total_rect: egui::Rect,
+    is_vertical_bar: bool,
+) -> egui::Rect {
+    let center = if is_vertical_bar {
+        divider_rect.center()
+    } else {
+        egui::pos2(divider_rect.center().x, divider_rect.center().y - 6.0)
+    };
+    egui::Rect::from_center_size(center, egui::vec2(SASH_GRIP_SIZE, SASH_GRIP_SIZE))
+        .intersect(total_rect)
+}
+
+/// Paints a 24.0x24.0px rounded pill grip handle with three subtle orientation dots.
+pub(super) fn paint_sash_grip_pill(
+    painter: &egui::Painter,
+    grip_rect: egui::Rect,
+    is_vertical_bar: bool,
+    fill: egui::Color32,
+    stroke_color: egui::Color32,
+    dot_color: egui::Color32,
+) {
+    let radius = (grip_rect.width().min(grip_rect.height()) * 0.5).max(4.0);
+    painter.rect(
+        grip_rect,
+        egui::CornerRadius::same(radius.round() as u8),
+        fill,
+        egui::Stroke::new(1.0_f32, stroke_color),
+        egui::StrokeKind::Inside,
+    );
+    let c = grip_rect.center();
+    for offset in [-4.0_f32, 0.0, 4.0] {
+        let pos = if is_vertical_bar {
+            c + egui::vec2(0.0, offset)
+        } else {
+            c + egui::vec2(offset, 0.0)
+        };
+        painter.circle_filled(pos, 1.3_f32, dot_color);
+    }
+}
+
+/// Computes non-overlapping 24.0x24.0px interactive grip rects for the `QuadGrid` vertical and
+/// horizontal split sashes.
+pub(super) fn quad_sash_grip_rects(
+    vert_rect: egui::Rect,
+    horiz_rect: egui::Rect,
+    total_rect: egui::Rect,
+) -> (egui::Rect, egui::Rect) {
+    let hub = vert_rect.intersect(horiz_rect).center();
+    let vert_center = egui::pos2(vert_rect.center().x, vert_rect.min.y + 12.0);
+    let horiz_center = egui::pos2(
+        (hub.x + horiz_rect.max.x) * 0.5,
+        horiz_rect.center().y - 6.0,
+    );
+    let grip_size = egui::vec2(SASH_GRIP_SIZE, SASH_GRIP_SIZE);
+    (
+        egui::Rect::from_center_size(vert_center, grip_size).intersect(total_rect),
+        egui::Rect::from_center_size(horiz_center, grip_size).intersect(total_rect),
+    )
+}
+
 fn begin_or_end_quad_drag(
     app: &mut MathExplorerApp,
     ctx: &egui::Context,
     vert_resp: &egui::Response,
     horiz_resp: &egui::Response,
-    vert_rect: egui::Rect,
-    horiz_rect: egui::Rect,
+    tracks: (egui::Rect, egui::Rect),
+    grips: (egui::Rect, egui::Rect),
     modal_open: bool,
 ) -> ((bool, bool), (bool, bool)) {
+    let (vert_rect, horiz_rect) = tracks;
+    let (vert_grip, horiz_grip) = grips;
     let hover_pos = (!modal_open)
         .then(|| ctx.input(|i| i.pointer.hover_pos()))
         .flatten();
-    let intersection = vert_rect.intersect(horiz_rect).expand(4.0);
+    let intersection = vert_rect.intersect(horiz_rect).expand(9.0);
     let in_intersection = hover_pos.is_some_and(|p| intersection.contains(p));
     let vert_hovered = !modal_open
         && (in_intersection
             || vert_resp.hovered()
-            || hover_pos.is_some_and(|p| vert_rect.contains(p)));
+            || hover_pos.is_some_and(|p| vert_rect.contains(p) || vert_grip.contains(p)));
     let horiz_hovered = !modal_open
         && (in_intersection
             || horiz_resp.hovered()
-            || hover_pos.is_some_and(|p| horiz_rect.contains(p)));
+            || hover_pos.is_some_and(|p| horiz_rect.contains(p) || horiz_grip.contains(p)));
 
     let was_dragging = app.layout.dragging_quad_axes;
     let start_key = vert_resp.id.with("quad_drag_start");
@@ -182,7 +252,14 @@ fn process_axis_keyboard_and_a11y(
         ctx.request_repaint();
     }
 
-    register_axis_splitter_accessibility(ui, sash_resp, spec.label, *ratio, spec.orientation);
+    register_axis_splitter_accessibility(
+        ui,
+        sash_resp,
+        spec.grip_rect,
+        spec.label,
+        *ratio,
+        spec.orientation,
+    );
 }
 
 /// Allocates and processes pointer, keyboard, and AccessKit interactions for both `QuadGrid` sashes.
@@ -195,21 +272,20 @@ pub(super) fn interact_quad_sashes(
     horiz_rect: egui::Rect,
 ) -> QuadSashFrameState {
     let sense = egui::Sense::click_and_drag();
-    let mut vert_resp = ui.interact(vert_rect, quad_vertical_sash_id(), sense);
-    let mut horiz_resp = ui.interact(horiz_rect, quad_horizontal_sash_id(), sense);
-    let modal_open = app.chrome.command_palette.is_open
-        || app.show_starter_gallery
-        || app.chrome.show_help_menu
-        || egui::Popup::is_any_open(ctx)
-        || ctx.memory(|m| m.top_modal_layer().is_some());
+    let (vert_grip, horiz_grip) = quad_sash_grip_rects(vert_rect, horiz_rect, total_rect);
+    let v_hit = resolve_sash_hit_rect(ctx, vert_rect, vert_grip);
+    let h_hit = resolve_sash_hit_rect(ctx, horiz_rect, horiz_grip);
+    let mut vert_resp = ui.interact(v_hit, quad_vertical_sash_id(), sense);
+    let mut horiz_resp = ui.interact(h_hit, quad_horizontal_sash_id(), sense);
+    let modal_open = is_sash_modal_open(app, ctx);
 
     let (hovered, was_dragging) = begin_or_end_quad_drag(
         app,
         ctx,
         &vert_resp,
         &horiz_resp,
-        vert_rect,
-        horiz_rect,
+        (vert_rect, horiz_rect),
+        (vert_grip, horiz_grip),
         modal_open,
     );
     let start_key = vert_resp.id.with("quad_drag_start");
@@ -217,6 +293,7 @@ pub(super) fn interact_quad_sashes(
         apply_quad_drag_delta_and_cursor(app, ctx, start_key, total_rect, hovered, was_dragging);
 
     let v_spec = QuadAxisSpec {
+        grip_rect: vert_grip,
         label: "Quad grid vertical split divider",
         announce_prefix: "Quad vertical split ratio",
         orientation: egui::accesskit::Orientation::Vertical,
@@ -232,6 +309,7 @@ pub(super) fn interact_quad_sashes(
     );
 
     let h_spec = QuadAxisSpec {
+        grip_rect: horiz_grip,
         label: "Quad grid horizontal split divider",
         announce_prefix: "Quad horizontal split ratio",
         orientation: egui::accesskit::Orientation::Horizontal,
@@ -262,6 +340,7 @@ fn paint_single_quad_bar(
     ui: &mut egui::Ui,
     total_rect: egui::Rect,
     bar_rect: egui::Rect,
+    grip_rect: egui::Rect,
     is_vertical_bar: bool,
     is_dragging: bool,
     state: &SashFrameState,
@@ -276,28 +355,29 @@ fn paint_single_quad_bar(
     };
     ui.painter().rect_filled(bar_rect, 0.0, fill);
 
-    let center = bar_rect.center();
+    let grip_fill = if is_dragging {
+        palette.accent
+    } else if state.is_hovered || state.has_focus {
+        palette.graph_edge
+    } else {
+        ui.visuals().widgets.inactive.bg_fill
+    };
     let handle_color = if is_dragging || state.is_hovered || state.has_focus {
-        crate::app::contrasting_text_color(fill)
+        crate::app::contrasting_text_color(grip_fill)
     } else {
         palette.muted_text
     };
-    let (p1, p2) = if is_vertical_bar {
-        (
-            center - egui::vec2(0.0, 16.0),
-            center + egui::vec2(0.0, 16.0),
-        )
-    } else {
-        (
-            center - egui::vec2(16.0, 0.0),
-            center + egui::vec2(16.0, 0.0),
-        )
-    };
-    ui.painter()
-        .line_segment([p1, p2], egui::Stroke::new(2.0_f32, handle_color));
+    paint_sash_grip_pill(
+        ui.painter(),
+        grip_rect,
+        is_vertical_bar,
+        grip_fill,
+        palette.graph_edge,
+        handle_color,
+    );
 
     if state.has_focus {
-        let focus_rect = bar_rect.expand(1.5).intersect(total_rect);
+        let focus_rect = grip_rect.expand(1.5).intersect(total_rect);
         crate::app::paint_focus_outline(ui.painter(), ui.visuals(), focus_rect);
     }
 }
@@ -311,10 +391,12 @@ pub(super) fn paint_quad_sashes(
     dragging_axes: (bool, bool),
     state: &QuadSashFrameState,
 ) {
+    let (vert_grip, horiz_grip) = quad_sash_grip_rects(vert_rect, horiz_rect, total_rect);
     paint_single_quad_bar(
         ui,
         total_rect,
         vert_rect,
+        vert_grip,
         true,
         dragging_axes.0,
         &state.vertical,
@@ -323,6 +405,7 @@ pub(super) fn paint_quad_sashes(
         ui,
         total_rect,
         horiz_rect,
+        horiz_grip,
         false,
         dragging_axes.1,
         &state.horizontal,

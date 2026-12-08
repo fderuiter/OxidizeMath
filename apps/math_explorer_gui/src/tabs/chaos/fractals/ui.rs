@@ -53,7 +53,17 @@ impl FractalViewer {
                 .prefix("Re: ");
             let im_drag = bounded_drag_value(&mut self.julia_c.im, COORD_MIN..=COORD_MAX, 0.01)
                 .prefix("Im: ");
-            if ui.add(re_drag).changed() | ui.add(im_drag).changed() {
+            let re_chg = crate::accessibility::labeled_controls::attach_accessible_label(
+                ui.add(re_drag),
+                "Julia constant real part",
+            )
+            .changed();
+            let im_chg = crate::accessibility::labeled_controls::attach_accessible_label(
+                ui.add(im_drag),
+                "Julia constant imaginary part",
+            )
+            .changed();
+            if re_chg | im_chg {
                 self.mark_dirty();
             }
             if ui.button("← Back to Mandelbrot Atlas").clicked() {
@@ -98,14 +108,14 @@ impl FractalViewer {
 
     fn draw_coloring_controls(&mut self, ui: &mut egui::Ui) {
         ui.separator();
-        ui.label("Coloring & Palette:");
+        let palette_label = ui.label("Coloring & Palette:");
         if ui
             .checkbox(&mut self.smooth_coloring, "Smooth escape renormalization")
             .changed()
         {
             self.mark_dirty();
         }
-        egui::ComboBox::from_id_salt("fractal_shader_palette")
+        let palette_combo = egui::ComboBox::from_id_salt("fractal_shader_palette")
             .selected_text(self.palette.label())
             .show_ui(ui, |ui| {
                 for candidate in ShaderPalette::ALL {
@@ -117,6 +127,7 @@ impl FractalViewer {
                     }
                 }
             });
+        palette_combo.response.labelled_by(palette_label.id);
     }
 
     fn draw_view_controls(&mut self, ui: &mut egui::Ui) {
@@ -141,7 +152,17 @@ impl FractalViewer {
             bounded_drag_value(&mut self.center.re, COORD_MIN..=COORD_MAX, speed).prefix("Re: ");
         let im_drag =
             bounded_drag_value(&mut self.center.im, COORD_MIN..=COORD_MAX, speed).prefix("Im: ");
-        if ui.add(re_drag).changed() | ui.add(im_drag).changed() {
+        let re_chg = crate::accessibility::labeled_controls::attach_accessible_label(
+            ui.add(re_drag),
+            "View center real coordinate",
+        )
+        .changed();
+        let im_chg = crate::accessibility::labeled_controls::attach_accessible_label(
+            ui.add(im_drag),
+            "View center imaginary coordinate",
+        )
+        .changed();
+        if re_chg | im_chg {
             self.sync_active_plane_view();
             self.mark_dirty();
         }

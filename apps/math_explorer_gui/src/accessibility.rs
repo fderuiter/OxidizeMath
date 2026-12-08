@@ -6,6 +6,8 @@ pub mod canvas;
 pub mod dom_overlay;
 #[cfg(target_arch = "wasm32")]
 pub(crate) mod dom_overlay_wasm;
+/// Shared typed labeled control builders and panel/scrollbar AccessKit helpers.
+pub mod labeled_controls;
 /// `Accessibility & Speech` popover UI and top-bar trigger controls.
 pub mod popover;
 /// Opt-in, gain-linked speech synthesis controller with live-alert ducking.
@@ -21,6 +23,11 @@ use eframe::egui::WidgetText;
 pub use self::canvas::{
     lock_canvas_arrow_keys, paint_canvas_focus_ring, register_application_widget_accessibility,
     register_canvas_accessibility, CanvasSemanticRole,
+};
+pub use self::labeled_controls::{
+    attach_accessible_label, labeled_bounded_drag_value, labeled_combo_box, labeled_drag_angle,
+    labeled_drag_value, labeled_text_edit, register_panel_resize_splitter,
+    register_scroll_area_a11y,
 };
 pub use self::tooltip::{
     dismiss_widget_tooltip, is_action_announcement_active, is_tooltip_dismissed,

@@ -5,7 +5,7 @@ use crate::climate::cera::{Cera, validate_cera_config};
 use crate::climate::loss::EmdWorkspace;
 use crate::climate::predictor::Predictor;
 use crate::error::ClimateError;
-use nalgebra::{DMatrix, DVector};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 
 /// Pre-allocated gradient buffers for [`ConvLayer::backward_update_into`].
 #[derive(Debug, Clone)]

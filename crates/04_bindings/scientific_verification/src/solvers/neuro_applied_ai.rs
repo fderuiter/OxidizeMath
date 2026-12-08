@@ -172,9 +172,13 @@ fn certify_juvenile_adult(hs_c: &[f64; 3]) -> SolverCertificate {
 }
 
 fn certify_games_and_mdp() -> Result<Vec<SolverCertificate>, String> {
-    let rep = ReplicatorDynamics::new(DMatrix::from_row_slice(2, 2, &[1.0, 1.0, 0.0, 0.0]))
-        .map_err(|e| format!("{e:?}"))?;
-    let x_init = DVector::from_vec(vec![0.25, 0.75]);
+    let rep = ReplicatorDynamics::new(engine_linalg::DenseMatrix::from_row_slice(
+        2,
+        2,
+        &[1.0, 1.0, 0.0, 0.0],
+    ))
+    .map_err(|e| format!("{e:?}"))?;
+    let x_init = engine_linalg::DenseVector::from_vec(vec![0.25, 0.75]);
     let exact_rep = 0.25 * 1.0_f64.exp() / (0.75 + 0.25 * 1.0_f64.exp());
     let hs_rep = [1.0 / 8.0, 1.0 / 16.0, 1.0 / 32.0];
     let err_rep = [8usize, 16, 32].map(|n| {

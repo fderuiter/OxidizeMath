@@ -168,9 +168,11 @@ impl FactorizationTool {
 
     fn render_input_row(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.label("Number:");
-            let response =
-                ui.add(egui::TextEdit::singleline(&mut self.input_text).hint_text("e.g. 42"));
+            let response = crate::accessibility::labeled_controls::labeled_text_edit(
+                ui,
+                "Number:",
+                egui::TextEdit::singleline(&mut self.input_text).hint_text("e.g. 42"),
+            );
             egui_plot::commands::CommandRegistryData::register(
                 ui.ctx(),
                 "Analyze Factorization",
@@ -217,7 +219,7 @@ impl FactorizationTool {
                 ("210 (2×3×5×7)", "210"),
             ] {
                 if ui
-                    .small_button(label)
+                    .add(egui::Button::new(label).min_size(egui::vec2(24.0, 24.0)))
                     .accessible_hover_text(format!("Factorize {n_str} into a prime harmonic chord"))
                     .clicked()
                 {

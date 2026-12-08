@@ -13,6 +13,10 @@ use math_explorer::physics::optics::{
 
 use super::presets::{OpticsColormap, RayBenchSceneChoice, RaySecondaryPlot};
 use super::ray_bench_tool::{CausticsRayBenchTool, BENCH_EXTENT};
+use crate::accessibility::{
+    attach_accessible_label, labeled_bounded_drag_value as lbdv, labeled_combo_box,
+    register_scroll_area_a11y,
+};
 use crate::app::{palette::DARK_PALETTE, SemanticPalette};
 use crate::framework::bounded_drag_value;
 use crate::reflective_ui::render_copyable_metric;
@@ -21,7 +25,7 @@ impl CausticsRayBenchTool {
     pub(super) fn draw_controls_panel(&mut self, parent_ui: &mut egui::Ui) {
         let panel_id = crate::framework::scoped_panel_id(parent_ui, "optics_ray_bench_controls");
         crate::framework::PaneSidePanel::left(panel_id).show_inside(parent_ui, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+            let scroll = egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.heading("Optical Bench Controls");
                 ui.separator();
                 let mut dirty = self.draw_scene_and_medium_selectors(ui);
@@ -36,16 +40,19 @@ impl CausticsRayBenchTool {
                 ui.separator();
                 self.draw_optical_readouts(ui);
             });
+            register_scroll_area_a11y(ui.ctx(), scroll.id, "Optical bench controls", true, false);
         });
     }
 
     fn draw_scene_and_medium_selectors(&mut self, ui: &mut egui::Ui) -> bool {
         let mut dirty = false;
-        ui.label("Optical Bench Scene:");
         let prev_scene = self.state.scene;
-        egui::ComboBox::from_id_salt("optics_bench_scene")
-            .selected_text(self.state.scene.label())
-            .show_ui(ui, |ui| {
+        labeled_combo_box(
+            ui,
+            "Optical Bench Scene:",
+            egui::ComboBox::from_id_salt("optics_bench_scene")
+                .selected_text(self.state.scene.label()),
+            |ui| {
                 for sc in [
                     RayBenchSceneChoice::CoffeeCupNephroid,
                     RayBenchSceneChoice::SphericalBiconvexLens,
@@ -58,14 +65,17 @@ impl CausticsRayBenchTool {
                 ] {
                     ui.selectable_value(&mut self.state.scene, sc, sc.label());
                 }
-            });
+            },
+        );
         dirty |= self.state.scene != prev_scene;
 
-        ui.label("Glass Dispersion Catalog:");
         let prev_glass = self.state.glass;
-        egui::ComboBox::from_id_salt("optics_glass_material")
-            .selected_text(self.state.glass.label())
-            .show_ui(ui, |ui| {
+        labeled_combo_box(
+            ui,
+            "Glass Dispersion Catalog:",
+            egui::ComboBox::from_id_salt("optics_glass_material")
+                .selected_text(self.state.glass.label()),
+            |ui| {
                 for g in [
                     GlassMaterial::Bk7Crown,
                     GlassMaterial::Sf11Flint,
@@ -75,14 +85,17 @@ impl CausticsRayBenchTool {
                 ] {
                     ui.selectable_value(&mut self.state.glass, g, g.label());
                 }
-            });
+            },
+        );
         dirty |= self.state.glass != prev_glass;
 
-        ui.label("Polarization State:");
         let prev_pol = self.state.polarization;
-        egui::ComboBox::from_id_salt("optics_polarization")
-            .selected_text(self.state.polarization.label())
-            .show_ui(ui, |ui| {
+        labeled_combo_box(
+            ui,
+            "Polarization State:",
+            egui::ComboBox::from_id_salt("optics_polarization")
+                .selected_text(self.state.polarization.label()),
+            |ui| {
                 for p in [
                     PolarizationMode::Unpolarized,
                     PolarizationMode::SPolarized,
@@ -90,7 +103,8 @@ impl CausticsRayBenchTool {
                 ] {
                     ui.selectable_value(&mut self.state.polarization, p, p.label());
                 }
-            });
+            },
+        );
         dirty | (self.state.polarization != prev_pol)
     }
 
@@ -101,53 +115,45 @@ impl CausticsRayBenchTool {
     fn draw_beam_launch_drags(&mut self, ui: &mut egui::Ui) -> bool {
         let mut dirty = false;
         ui.horizontal(|ui| {
-            ui.label("Rays:");
-            dirty |= ui
-                .add(egui::DragValue::new(&mut self.state.ray_count).range(3..=61))
-                .changed();
-            ui.label("Aperture:");
-            dirty |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.beam_half_width,
-                    0.02..=2.2,
-                    0.02,
-                ))
-                .changed();
+            dirty |= crate::accessibility::labeled_drag_value(
+                ui,
+                "Rays:",
+                egui::DragValue::new(&mut self.state.ray_count).range(3..=61),
+            )
+            .changed();
+            dirty |= crate::accessibility::labeled_bounded_drag_value(
+                ui,
+                "Aperture:",
+                &mut self.state.beam_half_width,
+                0.02..=2.2,
+                0.02,
+            )
+            .changed();
         });
         ui.horizontal(|ui| {
             ui.label("Source (x, y):");
-            dirty |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.source_x,
-                    -2.5..=-0.3,
-                    0.02,
-                ))
-                .changed();
-            dirty |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.source_y,
-                    -1.6..=1.6,
-                    0.02,
-                ))
-                .changed();
+            let sx = bounded_drag_value(&mut self.state.source_x, -2.5..=-0.3, 0.02);
+            dirty |= attach_accessible_label(ui.add(sx), "Source X").changed();
+            let sy = bounded_drag_value(&mut self.state.source_y, -1.6..=1.6, 0.02);
+            dirty |= attach_accessible_label(ui.add(sy), "Source Y").changed();
         });
         ui.horizontal(|ui| {
-            ui.label("Angle θ₀ (rad):");
-            dirty |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.launch_angle_rad,
-                    -1.2..=1.2,
-                    0.01,
-                ))
-                .changed();
-            ui.label("λ (nm):");
-            dirty |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.wavelength_nm,
-                    380.0..=720.0,
-                    2.0,
-                ))
-                .changed();
+            dirty |= lbdv(
+                ui,
+                "Angle θ₀ (rad):",
+                &mut self.state.launch_angle_rad,
+                -1.2..=1.2,
+                0.01,
+            )
+            .changed();
+            dirty |= lbdv(
+                ui,
+                "λ (nm):",
+                &mut self.state.wavelength_nm,
+                380.0..=720.0,
+                2.0,
+            )
+            .changed();
         });
         dirty
     }
@@ -155,45 +161,45 @@ impl CausticsRayBenchTool {
     fn draw_element_geometry_drags(&mut self, ui: &mut egui::Ui) -> bool {
         let mut dirty = false;
         ui.horizontal(|ui| {
-            ui.label("Scale R:");
-            dirty |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.element_scale,
-                    0.4..=2.4,
-                    0.02,
-                ))
-                .changed();
-            ui.label("Detector x:");
-            dirty |= ui
-                .add(bounded_drag_value(
-                    &mut self.state.detector_x,
-                    -2.2..=2.4,
-                    0.02,
-                ))
-                .changed();
+            dirty |= lbdv(
+                ui,
+                "Scale R:",
+                &mut self.state.element_scale,
+                0.4..=2.4,
+                0.02,
+            )
+            .changed();
+            dirty |= lbdv(
+                ui,
+                "Detector x:",
+                &mut self.state.detector_x,
+                -2.2..=2.4,
+                0.02,
+            )
+            .changed();
         });
         if self.state.scene == RayBenchSceneChoice::DispersivePrism {
             ui.horizontal(|ui| {
-                ui.label("Prism Apex (°):");
-                dirty |= ui
-                    .add(bounded_drag_value(
-                        &mut self.state.prism_apex_deg,
-                        25.0..=75.0,
-                        0.5,
-                    ))
-                    .changed();
+                dirty |= lbdv(
+                    ui,
+                    "Prism Apex (°):",
+                    &mut self.state.prism_apex_deg,
+                    25.0..=75.0,
+                    0.5,
+                )
+                .changed();
             });
         }
         if self.state.scene == RayBenchSceneChoice::PlanarFresnelInterface {
             ui.horizontal(|ui| {
-                ui.label("Transmitted n₂:");
-                dirty |= ui
-                    .add(bounded_drag_value(
-                        &mut self.state.interface_n2,
-                        1.0..=2.5,
-                        0.01,
-                    ))
-                    .changed();
+                dirty |= lbdv(
+                    ui,
+                    "Transmitted n₂:",
+                    &mut self.state.interface_n2,
+                    1.0..=2.5,
+                    0.01,
+                )
+                .changed();
             });
         }
         dirty
@@ -213,11 +219,13 @@ impl CausticsRayBenchTool {
                 "Show Caustic Envelope",
             )
             .changed();
-        ui.label("Colormap:");
         let prev_cm = self.state.colormap;
-        egui::ComboBox::from_id_salt("optics_bench_colormap")
-            .selected_text(self.state.colormap.label())
-            .show_ui(ui, |ui| {
+        labeled_combo_box(
+            ui,
+            "Colormap:",
+            egui::ComboBox::from_id_salt("optics_bench_colormap")
+                .selected_text(self.state.colormap.label()),
+            |ui| {
                 for cm in [
                     OpticsColormap::PerceptualThermal,
                     OpticsColormap::SpectralDispersion,
@@ -225,21 +233,25 @@ impl CausticsRayBenchTool {
                 ] {
                     ui.selectable_value(&mut self.state.colormap, cm, cm.label());
                 }
-            });
+            },
+        );
         dirty |= self.state.colormap != prev_cm;
 
-        ui.label("Secondary Plot:");
         let prev_sp = self.state.secondary_plot;
-        egui::ComboBox::from_id_salt("optics_secondary_plot")
-            .selected_text(self.state.secondary_plot.label())
-            .show_ui(ui, |ui| {
+        labeled_combo_box(
+            ui,
+            "Secondary Plot:",
+            egui::ComboBox::from_id_salt("optics_secondary_plot")
+                .selected_text(self.state.secondary_plot.label()),
+            |ui| {
                 for sp in [
                     RaySecondaryPlot::FresnelPolarization,
                     RaySecondaryPlot::DetectorCausticHistogram,
                 ] {
                     ui.selectable_value(&mut self.state.secondary_plot, sp, sp.label());
                 }
-            });
+            },
+        );
         dirty | (self.state.secondary_plot != prev_sp)
     }
 

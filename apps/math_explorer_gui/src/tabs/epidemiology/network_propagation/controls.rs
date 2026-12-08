@@ -176,10 +176,12 @@ impl NetworkPropagationTool {
         ui.horizontal(|ui| {
             ui.label("Seed:");
             let mut seed = self.seed;
-            if ui
-                .add_enabled(!locked, egui::DragValue::new(&mut seed).speed(1.0))
-                .accessible_hover_text("Deterministic network topology seed")
-                .changed()
+            if crate::accessibility::labeled_controls::attach_accessible_label(
+                ui.add_enabled(!locked, egui::DragValue::new(&mut seed).speed(1.0)),
+                "Network topology seed",
+            )
+            .accessible_hover_text("Deterministic network topology seed")
+            .changed()
             {
                 self.set_seed_and_reset(seed);
             }

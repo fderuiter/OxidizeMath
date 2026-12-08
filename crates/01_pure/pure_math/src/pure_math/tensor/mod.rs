@@ -11,19 +11,19 @@
 //! ```rust
 //! # use pure_math::__doctest_facade as math_explorer;
 //! use math_explorer::pure_math::tensor::{christoffel_symbols, RiemannianMetric};
-//! use math_explorer::nalgebra::{DMatrix, DVector};
+//! use math_explorer::math_scalars::{DenseMatrix, DenseVector};
 //!
 //! // 1. Define the Metric for a Sphere (Radius = 1.0)
 //! // g_theta_theta = 1, g_phi_phi = sin^2(theta)
-//! let metric = RiemannianMetric::new(|p: &DVector<f64>| {
+//! let metric = RiemannianMetric::new(|p: &DenseVector<f64>| {
 //!     let theta = p[0];
 //!     let g11 = 1.0;
 //!     let g22 = theta.sin().powi(2);
-//!     DMatrix::from_vec(2, 2, vec![g11, 0.0, 0.0, g22])
+//!     DenseMatrix::from_vec(2, 2, vec![g11, 0.0, 0.0, g22])
 //! });
 //!
 //! // 2. Define a point (theta = 45 degrees, phi = 0)
-//! let point = DVector::from_vec(vec![std::f64::consts::FRAC_PI_4, 0.0]);
+//! let point = DenseVector::from_vec(vec![std::f64::consts::FRAC_PI_4, 0.0]);
 //!
 //! // 3. Compute Symbols
 //! let gammas = christoffel_symbols(&metric, &point).expect("Singular metric");

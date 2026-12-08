@@ -9,7 +9,7 @@ use crate::tabs::{
     quantum::spin_viz::SpinVisualizer,
     solid_state::crystal_viewer::CrystalViewer,
 };
-use nalgebra::Point3;
+use engine_linalg::nalgebra::Point3;
 
 fn run_tool_and_capture_3d(tool: &mut dyn InteractiveTool) -> Vec<(String, Vec<[f64; 3]>)> {
     let ctx = egui::Context::default();

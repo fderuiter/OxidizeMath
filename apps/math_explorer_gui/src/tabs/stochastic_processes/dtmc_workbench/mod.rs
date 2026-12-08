@@ -9,7 +9,7 @@ use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
 use crate::web_io::PlatformInstant;
 use eframe::egui;
 use egui_plot::PlotPoint;
-use math_explorer::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use math_explorer::pure_math::statistics::markov::{
     CommunicatingClass, MarkovChain, StateType, TimeIndex, TransitionTensor,
 };

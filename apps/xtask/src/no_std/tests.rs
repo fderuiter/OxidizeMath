@@ -2,7 +2,8 @@
 //! unification-safe batching, CLI flags, and CI parity.
 
 use super::discover::{
-    BARE_METAL_TARGET, LeakPolicy, discover_no_std_crates, feature_legs_for_crate,
+    BARE_METAL_TARGET, LeakPolicy, declares_no_std_attribute, discover_no_std_crates,
+    feature_legs_for_crate,
 };
 use super::graph::{
     FeatureFingerprint, audit_normal_graph, find_feature_leaks, parse_feature_fingerprint,
@@ -22,34 +23,36 @@ fn workspace_root() -> std::path::PathBuf {
 fn discovers_all_workspace_no_std_crates_and_feature_capabilities() {
     let ws_root = workspace_root();
     let crates = discover_no_std_crates(&ws_root).expect("discover workspace #![no_std] crates");
-    let names: Vec<&str> = crates.iter().map(|c| c.package_name.as_str()).collect();
+    let names: std::collections::BTreeSet<&str> =
+        crates.iter().map(|c| c.package_name.as_str()).collect();
+    assert!(!names.is_empty(), "Expected at least one #![no_std] crate");
 
-    for expected in [
-        "math_diagnostics",
-        "math_memory",
-        "math_rng",
-        "math_scalars",
-        "scientific_metadata",
-        "verified_engine",
-        "engine_linalg",
-        "engine_opt",
-        "math_commons",
-        "engine_diffeq",
-        "engine_pde",
-        "engine_spectral",
-        "engine_symbolic",
-    ] {
-        assert!(
-            names.contains(&expected),
-            "Expected `{expected}` to be discovered, got {names:?}"
-        );
+    let ws_crates = workspace_manifest::load_workspace_crates(&ws_root);
+    let mut expected_no_std = std::collections::BTreeSet::new();
+    for ws_crate in &ws_crates {
+        let lib_rs = ws_root.join(&ws_crate.dir).join("src/lib.rs");
+        let is_no_std_lib = !ws_crate.is_proc_macro
+            && fs::read_to_string(&lib_rs)
+                .map(|src| declares_no_std_attribute(&src))
+                .unwrap_or(false);
+        if is_no_std_lib {
+            expected_no_std.insert(ws_crate.package_name.as_str());
+        } else {
+            assert!(
+                !names.contains(ws_crate.package_name.as_str()),
+                "Did not expect std/proc-macro/bin crate `{}` in #![no_std] set",
+                ws_crate.package_name
+            );
+        }
+        if ws_crate.metadata.facade_role == workspace_manifest::FacadeRole::Engine {
+            assert!(
+                names.contains(ws_crate.package_name.as_str()),
+                "Expected engine crate `{}` to be discovered as #![no_std]",
+                ws_crate.package_name
+            );
+        }
     }
-    for excluded in ["oxidize_core", "pure_math", "domain_physics", "xtask"] {
-        assert!(
-            !names.contains(&excluded),
-            "Did not expect std crate `{excluded}` in #![no_std] set"
-        );
-    }
+    assert_eq!(names, expected_no_std);
 
     let rng = crates
         .iter()
@@ -197,9 +200,10 @@ fn verifies_graph_rules_for_all_discovered_non_std_workspace_legs() {
             .unwrap_or_else(|e| panic!("Expected clean non-std leg: {e}"));
         }
     }
+    let min_expected_legs = crates.len().saturating_mul(2);
     assert!(
-        non_std_leg_count >= 42,
-        "Expected at least 42 audited non-std crate-legs, got {non_std_leg_count}"
+        non_std_leg_count >= min_expected_legs,
+        "Expected at least {min_expected_legs} audited non-std crate-legs, got {non_std_leg_count}"
     );
 }
 

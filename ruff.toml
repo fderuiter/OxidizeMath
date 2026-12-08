@@ -1,0 +1,6 @@
+[lint]
+select = ["E", "F", "W", "C90", "I", "UP", "B"]
+ignore = ["E501"]
+
+[lint.mccabe]
+max-complexity = 10

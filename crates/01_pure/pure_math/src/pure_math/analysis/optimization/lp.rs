@@ -2,7 +2,7 @@
 //! dual shadow prices, active constraint identification, and preallocated workspaces.
 
 use super::OptimizationError;
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 #[path = "lp_tableau.rs"]
 mod lp_tableau;
@@ -227,14 +227,14 @@ impl SimplexWorkspace {
 ///
 /// ```
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::nalgebra::{DMatrix, DVector};
+/// use math_explorer::math_scalars::{DenseMatrix, DenseVector};
 /// use math_explorer::pure_math::analysis::optimization::{
 ///     LinearProgram, LpStatus, SimplexConfig, SimplexSolver,
 /// };
 ///
-/// let c = DVector::from_vec(vec![-3.0, -2.0]);
-/// let a = DMatrix::from_row_slice(2, 2, &[1.0, 1.0, 2.0, 1.0]);
-/// let b = DVector::from_vec(vec![4.0, 6.0]);
+/// let c = DenseVector::from_vec(vec![-3.0, -2.0]);
+/// let a = DenseMatrix::from_row_slice(2, 2, &[1.0, 1.0, 2.0, 1.0]);
+/// let b = DenseVector::from_vec(vec![4.0, 6.0]);
 /// let lp = LinearProgram::standard_le(c, a, b).unwrap();
 /// let sol = SimplexSolver::new(SimplexConfig::default()).solve(&lp).unwrap();
 /// assert_eq!(sol.status, LpStatus::Optimal);

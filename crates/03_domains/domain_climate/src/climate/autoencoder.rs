@@ -6,7 +6,7 @@ pub use crate::climate::workspace::{
     AutoencoderBackwardWorkspace, AutoencoderWorkspace, ConvBackwardWorkspace, DecoderWorkspace,
     EncoderWorkspace,
 };
-use nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
+use engine_linalg::nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
 use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, ParamType};
 
 #[path = "autoencoder_tape.rs"]
@@ -133,8 +133,18 @@ impl ConvLayer {
         grad_b /= n_samples as f32;
 
         if grad_w.iter().all(|v| v.is_finite()) && grad_b.iter().all(|v| v.is_finite()) {
-            optimizer.update_matrix((layer_idx, ParamType::Weight), &mut self.kernel, &grad_w)?;
-            optimizer.update_vector((layer_idx, ParamType::Bias), &mut self.bias, &grad_b)?;
+            optimizer.update_slice(
+                (layer_idx, ParamType::Weight),
+                self.kernel.shape(),
+                self.kernel.as_mut_slice(),
+                grad_w.as_slice(),
+            )?;
+            optimizer.update_slice(
+                (layer_idx, ParamType::Bias),
+                (self.bias.len(), 1),
+                self.bias.as_mut_slice(),
+                grad_b.as_slice(),
+            )?;
         }
 
         Ok(grad_input)
@@ -287,7 +297,7 @@ impl AutoencoderModel for Autoencoder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nalgebra::DMatrix;
+    use engine_linalg::nalgebra::DMatrix;
 
     #[test]
     #[verified_engine::verified]
@@ -335,8 +345,8 @@ mod tests {
         let initial_bias_0 = autoencoder.encoder.layers[0].bias.clone();
         let initial_decoder_kernel_2 = autoencoder.decoder.layers[2].kernel.clone();
 
-        let x = nalgebra::DVector::from_vec(vec![1.0, -0.5]);
-        let loss_grad = nalgebra::DVector::from_vec(vec![0.1, -0.2]);
+        let x = engine_linalg::DenseVector::from_vec(vec![1.0, -0.5]);
+        let loss_grad = engine_linalg::DenseVector::from_vec(vec![0.1, -0.2]);
         let mut optimizer = SGD::new(0.01);
 
         let result = autoencoder.backward_update(&x, &loss_grad, &mut optimizer);

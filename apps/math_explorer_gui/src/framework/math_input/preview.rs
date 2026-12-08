@@ -29,17 +29,21 @@ pub(super) fn render_presets(
     }
     let mut selected_preset = None;
     ui.horizontal(|ui| {
-        ui.label("Presets:");
-        egui::ComboBox::from_id_salt(ui.id().with("math_presets"))
-            .selected_text("Select Preset...")
-            .show_ui(ui, |ui| {
+        let combo = egui::ComboBox::from_id_salt(ui.id().with("math_presets"))
+            .selected_text("Select Preset...");
+        let _ = crate::accessibility::labeled_controls::labeled_combo_box(
+            ui,
+            "Presets:",
+            combo,
+            |ui| {
                 for (name, expr_str) in presets {
                     if ui.button(*name).clicked() {
                         selected_preset = Some(*expr_str);
                         ui.close();
                     }
                 }
-            });
+            },
+        );
     });
     ui.add_space(4.0);
     selected_preset
@@ -134,14 +138,14 @@ fn render_expr_export_actions(
 ) {
     let axis_refs: Vec<&str> = axes.iter().map(String::as_str).collect();
     if ui
-        .small_button("📋 LaTeX")
+        .add(egui::Button::new("📋 LaTeX").min_size(egui::vec2(24.0, 24.0)))
         .accessible_hover_text("Copy calibrated LaTeX expression to clipboard")
         .clicked()
     {
         copy_expr_snippet(ui, calibrated_latex, "Copied LaTeX expression to clipboard");
     }
     if ui
-        .small_button("📋 Rust")
+        .add(egui::Button::new("📋 Rust").min_size(egui::vec2(24.0, 24.0)))
         .accessible_hover_text("Copy Rust f64 expression to clipboard")
         .clicked()
     {
@@ -155,7 +159,7 @@ fn render_expr_export_actions(
         }
     }
     if ui
-        .small_button("📋 Python")
+        .add(egui::Button::new("📋 Python").min_size(egui::vec2(24.0, 24.0)))
         .accessible_hover_text("Copy Python numpy expression to clipboard")
         .clicked()
     {
@@ -169,7 +173,7 @@ fn render_expr_export_actions(
         }
     }
     if ui
-        .small_button("💾 .tex")
+        .add(egui::Button::new("💾 .tex").min_size(egui::vec2(24.0, 24.0)))
         .accessible_hover_text("Save LaTeX expression to .tex file")
         .clicked()
     {

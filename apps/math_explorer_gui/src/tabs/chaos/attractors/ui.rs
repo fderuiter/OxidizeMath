@@ -10,7 +10,7 @@ use crate::framework::{
 };
 use eframe::egui::{self, Color32, CornerRadius, Stroke, Vec2};
 use egui_plot::{Callout, PlotPoint};
-use nalgebra::Vector3;
+use engine_linalg::nalgebra::Vector3;
 
 impl AttractorPlotter {
     pub(super) fn draw_side_panel(&mut self, parent_ui: &mut egui::Ui, ctx: &egui::Context) {

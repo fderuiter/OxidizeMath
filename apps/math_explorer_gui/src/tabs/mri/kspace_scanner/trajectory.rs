@@ -2,11 +2,11 @@
 
 use super::state::{KSpaceMaskFilter, KSpaceTrajectory, MriKSpaceScannerState};
 use super::{DEFAULT_FOV_METERS, KSPACE_CENTER, KSPACE_DIM, KSPACE_LEN};
+use engine_linalg::nalgebra::Vector3;
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::physics::chaos::lorenz::{LorenzBuilder, LorenzState};
 use math_explorer::physics::mri::proton::GYROMAGNETIC_RATIO;
 use math_explorer::physics::mri::scanner::{accumulated_phase, k_space_coordinate};
-use nalgebra::Vector3;
 use oxidize_core::rng::OxidizeRng;
 use rand::Rng;
 use std::f64::consts::PI;

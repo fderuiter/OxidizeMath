@@ -127,7 +127,7 @@ impl ChladniWaveTankTool {
                 BrushMode::PotentialWell => "Slow GRIN Lens",
                 _ => "Erase",
             };
-            egui::ComboBox::from_id_salt("chladni_brush_role")
+            let combo = egui::ComboBox::from_id_salt("chladni_brush_role")
                 .selected_text(format!("Brush: {role_label}"))
                 .show_ui(ui, |ui| {
                     for (mode, label) in [
@@ -140,11 +140,16 @@ impl ChladniWaveTankTool {
                         ui.selectable_value(&mut self.sculpt.brush_kit.mode, mode, label);
                     }
                 });
+            crate::accessibility::attach_accessible_label(combo.response, "Sculpt Brush Mode");
             ui.add(
                 egui::Slider::new(&mut self.sculpt.brush_kit.radius, 1.0..=12.0).text("Brush R"),
             );
         }
-        if !self.state.sculpt_rle.is_empty() && ui.small_button("Clear Sculpt").clicked() {
+        if !self.state.sculpt_rle.is_empty()
+            && ui
+                .add(egui::Button::new("Clear Sculpt").min_size(egui::vec2(24.0, 24.0)))
+                .clicked()
+        {
             self.clear_sculpt_mask();
         }
     }

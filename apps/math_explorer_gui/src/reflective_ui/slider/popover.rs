@@ -2,7 +2,7 @@
 
 use super::state::{AnimatedSliderSettings, AnimatedSliderState, SweepMode};
 use crate::accessibility::{announce_live_status, AccessibleHoverText};
-use crate::framework::{bounded_drag_value, enforce_ordered_drag_range};
+use crate::framework::enforce_ordered_drag_range;
 use eframe::egui;
 
 const POPOVER_WIDTH: f32 = 172.0;
@@ -85,7 +85,7 @@ pub(super) fn render_settings_popover(
         was_open || settings.has_overrides(),
         &gear_label,
     );
-    let gear_resp = ui.add(egui::Button::new("⚙").small());
+    let gear_resp = ui.add(egui::Button::new("⚙").min_size(egui::vec2(24.0, 24.0)));
     gear_resp.widget_info({
         let gear_info = gear_info.clone();
         move || gear_info.clone()
@@ -132,7 +132,7 @@ fn render_popover_contents(
     ui.separator();
     ui.horizontal(|ui| {
         if ui
-            .small_button("Reset defaults")
+            .add(egui::Button::new("Reset defaults").min_size(egui::vec2(24.0, 24.0)))
             .accessible_hover_text("Reset slider bounds, step, speed, and sweep mode")
             .clicked()
         {
@@ -166,26 +166,26 @@ fn render_bounds_rows(
     let mut min_changed = false;
     let mut max_changed = false;
     ui.horizontal(|ui| {
-        ui.label("Min:");
-        min_changed = ui
-            .add(bounded_drag_value(
-                &mut min_val,
-                ctx_cfg.hard_min..=ctx_cfg.hard_max,
-                drag_speed,
-            ))
-            .accessible_hover_text("Minimum soft slider bound")
-            .changed();
+        min_changed = crate::accessibility::labeled_controls::labeled_bounded_drag_value(
+            ui,
+            "Min:",
+            &mut min_val,
+            ctx_cfg.hard_min..=ctx_cfg.hard_max,
+            drag_speed,
+        )
+        .accessible_hover_text("Minimum soft slider bound")
+        .changed();
     });
     ui.horizontal(|ui| {
-        ui.label("Max:");
-        max_changed = ui
-            .add(bounded_drag_value(
-                &mut max_val,
-                ctx_cfg.hard_min..=ctx_cfg.hard_max,
-                drag_speed,
-            ))
-            .accessible_hover_text("Maximum soft slider bound")
-            .changed();
+        max_changed = crate::accessibility::labeled_controls::labeled_bounded_drag_value(
+            ui,
+            "Max:",
+            &mut max_val,
+            ctx_cfg.hard_min..=ctx_cfg.hard_max,
+            drag_speed,
+        )
+        .accessible_hover_text("Maximum soft slider bound")
+        .changed();
     });
 
     if min_changed || max_changed {
@@ -226,15 +226,15 @@ fn render_step_and_speed_rows(
     let mut edited = false;
 
     ui.horizontal(|ui| {
-        ui.label("Step:");
-        if ui
-            .add(bounded_drag_value(
-                &mut step_val,
-                0.0..=span,
-                (span / 100.0).max(0.001),
-            ))
-            .accessible_hover_text("Slider increment step (0 for continuous)")
-            .changed()
+        if crate::accessibility::labeled_controls::labeled_bounded_drag_value(
+            ui,
+            "Step:",
+            &mut step_val,
+            0.0..=span,
+            (span / 100.0).max(0.001),
+        )
+        .accessible_hover_text("Slider increment step (0 for continuous)")
+        .changed()
         {
             settings.step = Some(step_val.max(0.0));
             announce_live_status(
@@ -247,15 +247,15 @@ fn render_step_and_speed_rows(
 
     let max_speed = (span * 20.0).max(100.0);
     ui.horizontal(|ui| {
-        ui.label("Speed:");
-        if ui
-            .add(bounded_drag_value(
-                &mut speed_val,
-                1e-4..=max_speed,
-                (span / 20.0).max(0.01),
-            ))
-            .accessible_hover_text("Animation sweep speed in units per second")
-            .changed()
+        if crate::accessibility::labeled_controls::labeled_bounded_drag_value(
+            ui,
+            "Speed:",
+            &mut speed_val,
+            1e-4..=max_speed,
+            (span / 20.0).max(0.01),
+        )
+        .accessible_hover_text("Animation sweep speed in units per second")
+        .changed()
         {
             settings.speed = Some(speed_val.max(1e-4));
             announce_live_status(
@@ -275,11 +275,11 @@ fn render_sweep_mode_row(
 ) -> bool {
     let mut changed = false;
     ui.horizontal(|ui| {
-        ui.label("Repeat:");
-        egui::ComboBox::from_id_salt(ctx_cfg.id.with("sweep_mode_combo"))
+        let combo = egui::ComboBox::from_id_salt(ctx_cfg.id.with("sweep_mode_combo"))
             .width(104.0)
-            .selected_text(state.sweep_mode.label())
-            .show_ui(ui, |ui| {
+            .selected_text(state.sweep_mode.label());
+        let _ =
+            crate::accessibility::labeled_controls::labeled_combo_box(ui, "Repeat:", combo, |ui| {
                 for mode in SweepMode::ALL {
                     let selected = state.sweep_mode == mode;
                     if ui.selectable_label(selected, mode.label()).clicked() && !selected {
