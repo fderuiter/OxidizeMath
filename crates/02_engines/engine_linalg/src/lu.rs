@@ -4,7 +4,10 @@
 //! LU decomposition with partial pivoting, linear system solvers, determinant, and matrix inverse.
 
 use crate::scalar::Scalar;
-use crate::types::{LinalgError, SolverWorkspace, carve_scalars, check_all_finite, mat_idx};
+use crate::types::{
+    LinalgError, SolverWorkspace, carve_scalars, check_all_finite, check_permutation_bounds,
+    mat_idx,
+};
 
 /// Workspace scalar capacity required by [`lu_solve`] for an `n x n` matrix.
 /// `[cite:engine_linalg]`
@@ -127,6 +130,7 @@ pub fn lu_solve_factored<T: Scalar>(
         return Err(LinalgError::DimensionMismatch);
     }
     check_all_finite(b)?;
+    check_permutation_bounds(pivots, n)?;
 
     for i in 0..n {
         let mut sum = b[pivots[i]];
@@ -180,6 +184,7 @@ pub fn lu_solve_transpose_factored<T: Scalar>(
         return Err(LinalgError::DimensionMismatch);
     }
     check_all_finite(b)?;
+    check_permutation_bounds(pivots, n)?;
 
     for i in 0..n {
         let mut sum = b[i];

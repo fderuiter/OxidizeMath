@@ -395,3 +395,100 @@ fn test_krylov_solvers_extreme_scales_1e_10_and_1e160() {
         }
     });
 }
+
+#[test]
+fn test_symmetric_eigen_jacobi_asymmetry_and_zero_sweeps() {
+    let mut vals = [0.0_f64; 2];
+    let mut vecs = [0.0_f64; 4];
+    let mut scratch = [0.0_f64; 16];
+
+    let asym = [1.0_f64, 2.0, 0.0, 1.0];
+    assert_eq!(
+        symmetric_eigen_jacobi(
+            &asym,
+            2,
+            &mut vals,
+            &mut vecs,
+            32,
+            &mut LinalgWorkspace::new(&mut scratch),
+        ),
+        Err(LinalgError::InvalidInput)
+    );
+
+    let diag = [3.0_f64, 0.0, 0.0, -2.0];
+    symmetric_eigen_jacobi(
+        &diag,
+        2,
+        &mut vals,
+        &mut vecs,
+        0,
+        &mut LinalgWorkspace::new(&mut scratch),
+    )
+    .expect("diagonal matrix should converge with zero sweeps");
+    assert_eq!(vals, [3.0, -2.0]);
+    assert_eq!(vecs, [1.0, 0.0, 0.0, 1.0]);
+
+    let sym_off = [2.0_f64, 1.0, 1.0, 2.0];
+    assert_eq!(
+        symmetric_eigen_jacobi(
+            &sym_off,
+            2,
+            &mut vals,
+            &mut vecs,
+            0,
+            &mut LinalgWorkspace::new(&mut scratch),
+        ),
+        Err(LinalgError::NonConvergence)
+    );
+
+    let mut empty_vals = [0.0_f64; 0];
+    let mut empty_vecs = [0.0_f64; 0];
+    symmetric_eigen_jacobi(
+        &[],
+        0,
+        &mut empty_vals,
+        &mut empty_vecs,
+        0,
+        &mut LinalgWorkspace::new(&mut scratch),
+    )
+    .expect("0x0 symmetric eigen");
+}
+
+#[test]
+fn test_factored_lu_and_qr_reject_out_of_bounds_permutations() {
+    let lu = [2.0_f64, 1.0, 0.0, 3.0];
+    let b = [1.0_f64, 2.0];
+    let mut x = [0.0_f64; 2];
+    let mut work = [0.0_f64; 2];
+    let bad_perm = [0_usize, 2];
+
+    assert_eq!(
+        lu_solve_factored(&lu, 2, &bad_perm, &b, &mut x),
+        Err(LinalgError::InvalidInput)
+    );
+    assert_eq!(
+        lu_solve_transpose_factored(&lu, 2, &bad_perm, &b, &mut x, &mut work),
+        Err(LinalgError::InvalidInput)
+    );
+    assert_eq!(
+        qr_solve_r_pivoted(&lu, (2, 2), 2, &bad_perm, &b, &mut x, &mut work),
+        Err(LinalgError::InvalidInput)
+    );
+    assert_eq!(
+        qr_solve_rt_permuted(&lu, 2, 2, 2, &bad_perm, &b, &mut work),
+        Err(LinalgError::InvalidInput)
+    );
+
+    let mut empty_x = [0.0_f64; 0];
+    let mut empty_work = [0.0_f64; 0];
+    lu_solve_factored::<f64>(&[], 0, &[], &[], &mut empty_x).expect("empty lu_solve_factored");
+    lu_solve_transpose_factored::<f64>(&[], 0, &[], &[], &mut empty_x, &mut empty_work)
+        .expect("empty lu_solve_transpose_factored");
+    qr_solve_r_pivoted::<f64>(&[], (0, 0), 0, &[], &[], &mut empty_x, &mut empty_work)
+        .expect("empty qr_solve_r_pivoted");
+    assert_eq!(
+        qr_solve_rt_permuted::<f64>(&[], 0, 0, 0, &[], &[], &mut empty_work)
+            .expect("empty qr_solve_rt_permuted"),
+        0.0
+    );
+}

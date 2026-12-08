@@ -84,6 +84,26 @@ fn jacobi_sym_sweep<T: Scalar>(work: &mut [T], eigvecs: &mut [T], n: usize, tol:
     max_off
 }
 
+fn validate_symmetric_and_scale<T: Scalar>(a: &[T], n: usize) -> Result<(T, T), LinalgError> {
+    let mut scale = T::ZERO;
+    for &v in a {
+        scale = scale.max(v.abs());
+    }
+    let sym_tol = T::DEFAULT_TOL_SCALE * T::EPSILON * scale.max(T::ONE);
+    let mut max_off = T::ZERO;
+    for i in 0..n {
+        for j in (i + 1)..n {
+            let aij = a[mat_idx(i, j, n)];
+            let aji = a[mat_idx(j, i, n)];
+            if (aij - aji).abs() > sym_tol {
+                return Err(LinalgError::InvalidInput);
+            }
+            max_off = max_off.max(aij.abs());
+        }
+    }
+    Ok((scale, max_off))
+}
+
 /// Computes all eigenvalues and orthonormal eigenvectors of a symmetric `n x n` matrix via cyclic Jacobi rotations.
 /// `[cite:advanced_linear_algebra]`
 pub fn symmetric_eigen_jacobi<T: Scalar>(
@@ -98,6 +118,7 @@ pub fn symmetric_eigen_jacobi<T: Scalar>(
         return Err(LinalgError::DimensionMismatch);
     }
     check_all_finite(a)?;
+    let (scale, max_off) = validate_symmetric_and_scale(a, n)?;
     let mut sub = ws.reborrow();
     let mut cur = sub.cursor();
     let work = carve_scalars::<T>(&mut cur, symmetric_eigen_workspace_len(n))?;
@@ -114,17 +135,15 @@ pub fn symmetric_eigen_jacobi<T: Scalar>(
         return Ok(());
     }
 
-    let mut scale = T::ZERO;
-    for &v in work.iter() {
-        scale = scale.max(v.abs());
-    }
     let tol = T::DEFAULT_TOL_SCALE * T::EPSILON * scale.max(T::MIN_POSITIVE);
 
-    let mut converged = false;
-    for _ in 0..max_sweeps {
-        if jacobi_sym_sweep(work, eigvecs, n, tol) <= tol {
-            converged = true;
-            break;
+    let mut converged = max_off <= tol;
+    if !converged {
+        for _ in 0..max_sweeps {
+            if jacobi_sym_sweep(work, eigvecs, n, tol) <= tol {
+                converged = true;
+                break;
+            }
         }
     }
     if !converged {

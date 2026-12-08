@@ -64,7 +64,11 @@ pub fn lu_determinant_dense<T: Scalar>(a: &DenseMatrix<T>) -> Result<T, LinalgEr
     }
     let mut lu = a.as_slice().to_vec();
     let mut pivots = vec![0_usize; n];
-    let parity = lu_factor_in_place(&mut lu, n, &mut pivots, T::EPSILON)?;
+    let parity = match lu_factor_in_place(&mut lu, n, &mut pivots, T::ZERO) {
+        Ok(parity) => parity,
+        Err(LinalgError::SingularMatrix) => return Ok(T::ZERO),
+        Err(err) => return Err(err),
+    };
     lu_determinant(&lu, n, parity)
 }
 

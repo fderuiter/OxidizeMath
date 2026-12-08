@@ -22,6 +22,17 @@ pub fn check_all_finite<T: Scalar>(slice: &[T]) -> Result<(), LinalgError> {
     Ok(())
 }
 
+/// Validates that every permutation index in `perm` is strictly less than `n`.
+#[inline]
+pub(crate) fn check_permutation_bounds(perm: &[usize], n: usize) -> Result<(), LinalgError> {
+    for &idx in perm {
+        if idx >= n {
+            return Err(LinalgError::InvalidInput);
+        }
+    }
+    Ok(())
+}
+
 /// Carves `count` zeroed scalar `T` elements from `cur`, mapping byte exhaustion to scalar counts.
 #[inline]
 pub(crate) fn carve_scalars<'a, T: Scalar>(
