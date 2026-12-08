@@ -1,3 +1,5 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+
 /// Typed `AccessKit` semantic roles and focus helpers for custom visualization canvases.
 pub mod canvas;
 /// AccessKit-to-DOM overlay projection and action-request bridge.

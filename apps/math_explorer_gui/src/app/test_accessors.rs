@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "tests"))]
 //! Test-only [`MathExplorerApp`] accessors gated on the domain features that exercise them.
 
 use super::dataflow_bus::PanePipelineDag;

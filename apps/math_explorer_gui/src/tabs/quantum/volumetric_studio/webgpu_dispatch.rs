@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! Uniform packing, conditional seed/basis staging, resident `WebGpuComputeDispatcher` submission
 //! helpers, and nearest-neighbor downsampling across all four [`FieldSourceMode`] kernels.
 
@@ -61,6 +60,7 @@ pub(super) fn pack_volume_ast_uniform_bytes(dim: usize) -> [u8; 48] {
 }
 
 /// Interleaves `u` and `v` scalar slices into `dst` (`[u0, v0, u1, v1, ...]`) without reallocating.
+#[verified_engine::verified]
 pub(super) fn interleave_uv_into(u: &[f32], v: &[f32], dst: &mut [f32]) {
     let n = u.len().min(v.len()).min(dst.len() / 2);
     for i in 0..n {

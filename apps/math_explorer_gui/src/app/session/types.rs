@@ -23,6 +23,7 @@ pub enum SessionLifecycleState {
 
 impl SessionLifecycleState {
     /// Returns a plain-language description of the current lifecycle state for user-facing messages.
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn user_label(&self) -> &'static str {
         match self {
             Self::Idle => "idle",

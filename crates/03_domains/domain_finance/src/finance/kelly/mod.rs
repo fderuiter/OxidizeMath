@@ -140,7 +140,8 @@ pub use portfolio::{
 };
 pub use pure_math::pure_math::statistics::{ruin, validation};
 pub use push::{
-    PushOutcome, PushWager, push_expected_growth_rate, push_expected_value, push_kelly_fraction,
+    PushOutcome, PushWager, homogeneous_slate_growth_rate, push_expected_growth_rate,
+    push_expected_value, push_kelly_fraction,
 };
 pub use quarter_line::{
     QuarterLineOutcome, QuarterLineWager, quarter_line_expected_growth_rate,

@@ -1,5 +1,6 @@
 //! UI controls, tail-quantile spectrum plot, underwater drawdown plot, and exports for [`super::TailRiskDrawdownTool`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{TailRiskDrawdownTool, MAX_TAIL_HORIZON};
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
 use crate::app::SemanticPalette;

@@ -34,6 +34,7 @@ pub struct SpectralSnapshot {
 }
 
 impl Default for SpectralSnapshot {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         Self {
             coarse_fft: Vec::new(),
@@ -316,39 +317,7 @@ fn compute_music_profile(
 
 /// Counts local maxima exceeding `min_height` separated by valleys at least `min_prominence` deep.
 pub fn count_prominent_peaks(curve: &[[f64; 2]], min_height: f64, min_prominence: f64) -> usize {
-    if curve.len() < 3 {
-        return 0;
-    }
-    let mut candidates: Vec<(usize, f64)> = Vec::new();
-    for i in 1..(curve.len() - 1) {
-        let y = curve[i][1];
-        if y >= min_height && y >= curve[i - 1][1] && y > curve[i + 1][1] {
-            candidates.push((i, y));
-        }
-    }
-    if candidates.len() <= 1 {
-        return candidates.len();
-    }
-    let mut kept: Vec<(usize, f64)> = Vec::new();
-    for (idx, height) in candidates {
-        if let Some(&(prev_idx, prev_h)) = kept.last() {
-            let valley = curve[prev_idx..=idx]
-                .iter()
-                .map(|pt| pt[1])
-                .fold(f64::INFINITY, f64::min);
-            let ref_peak = prev_h.min(height);
-            if ref_peak - valley < min_prominence {
-                if height > prev_h {
-                    if let Some(last) = kept.last_mut() {
-                        *last = (idx, height);
-                    }
-                }
-                continue;
-            }
-        }
-        kept.push((idx, height));
-    }
-    kept.len()
+    math_commons::poi::count_prominent_peaks(curve, min_height, min_prominence)
 }
 
 // [cite:mmwave_radiotherapy_setup]

@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Lazy one-time indexing of simulation tool starter presets and theory summaries for search.
 
 use crate::framework::ToolMetadata;
@@ -15,6 +13,7 @@ pub(super) struct ToolSearchCorpus {
 
 static TOOL_CORPUS_INDEX: OnceLock<HashMap<&'static str, ToolSearchCorpus>> = OnceLock::new();
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn domains_match(preset_domain: &str, tool_domain: &str) -> bool {
     crate::tab_metadata::domains_equivalent(preset_domain, tool_domain)
 }

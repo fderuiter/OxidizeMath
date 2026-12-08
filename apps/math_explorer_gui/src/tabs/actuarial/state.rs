@@ -1,3 +1,5 @@
+#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
+
 use serde::{Deserialize, Serialize};
 
 /// Maximum permitted CSV/JSON import payload size (2 MiB).

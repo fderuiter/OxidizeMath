@@ -9,6 +9,7 @@ pub struct PresetHarmonicBank {
 }
 
 impl Default for PresetHarmonicBank {
+    #[verified_engine::verified]
     fn default() -> Self {
         Self::new()
     }

@@ -172,3 +172,58 @@ pub fn push_kelly_fraction(wager: &PushWager) -> Result<BankrollFraction, KellyE
     let f_star = (ev / (b * action_prob)).min(1.0);
     BankrollFraction::new(f_star)
 }
+
+/// Computes the exact expected logarithmic growth rate of a homogeneous `k`-game simultaneous
+/// push-wager slate where each game receives bankroll stake fraction `game_f`.
+///
+/// ## Mathematical Formulation
+/// Evaluates the trinomial expectation over $(n_w, n_p, n_l)$ with $n_w + n_p + n_l = k$:
+/// $$g(f) = \sum_{n_w + n_p + n_l = k} \frac{k!}{n_w! n_p! n_l!} p_w^{n_w} p_p^{n_p} p_l^{n_l} \ln\!\big(1 + f(n_w b - n_l)\big),$$
+/// computing $\ln(n!) = \ln\Gamma(n + 1)$ via [`pure_math::pure_math::special_functions::gamma_beta::ln_gamma`].
+///
+/// ## Complexity
+/// - **Time**: $\mathcal{O}(k^2)$ trinomial states.
+/// - **Space**: $\mathcal{O}(1)$ stack memory (zero heap allocations).
+///
+/// ## Error Bounds & Conditioning
+/// Evaluates multinomial probabilities in log-space to avoid factorial overflow; returns `-20.0`
+/// if any positive-probability outcome reaches non-positive wealth.
+#[must_use]
+#[verified_engine::verified]
+pub fn homogeneous_slate_growth_rate(wager: &PushWager, k: usize, game_f: f64) -> f64 {
+    use pure_math::pure_math::special_functions::gamma_beta::ln_gamma;
+    if game_f <= 0.0 {
+        return 0.0;
+    }
+    let (pw, pp, pl) = (wager.p_win(), wager.p_push(), wager.p_loss());
+    let net_b = wager.odds().net_profit_multiplier();
+    let lnf_k = ln_gamma((k + 1) as f64);
+    let mut sum = 0.0;
+    for nw in 0..=k {
+        if nw > 0 && pw <= 0.0 {
+            continue;
+        }
+        for np in 0..=(k - nw) {
+            let nl = k - nw - np;
+            if (np > 0 && pp <= 0.0) || (nl > 0 && pl <= 0.0) {
+                continue;
+            }
+            let ln_c = lnf_k
+                - ln_gamma((nw + 1) as f64)
+                - ln_gamma((np + 1) as f64)
+                - ln_gamma((nl + 1) as f64);
+            let ln_p = (if nw > 0 { (nw as f64) * pw.ln() } else { 0.0 })
+                + (if np > 0 { (np as f64) * pp.ln() } else { 0.0 })
+                + (if nl > 0 { (nl as f64) * pl.ln() } else { 0.0 });
+            let prob = (ln_c + ln_p).exp();
+            let wealth = 1.0 + game_f * ((nw as f64) * net_b - (nl as f64));
+            if wealth <= 0.0 && prob > 0.0 {
+                return -20.0;
+            }
+            if prob > 0.0 {
+                sum += prob * wealth.ln();
+            }
+        }
+    }
+    if sum.is_finite() { sum } else { -20.0 }
+}

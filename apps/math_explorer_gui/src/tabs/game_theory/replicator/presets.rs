@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::symbolic::{
     build_dynamic_symbolic_grid, build_static_symbolic_grid, compile_symbolic_exprs,
 };
@@ -31,6 +29,7 @@ const PRESET_SYMBOLIC_HAWK_DOVE: &str = r#"{
   }
 }"#;
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(super) fn default_hawk_dove_params() -> BTreeMap<String, f64> {
     let mut map = BTreeMap::new();
     map.insert("c".to_string(), 4.0);

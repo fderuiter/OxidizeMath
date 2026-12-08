@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! Guided `PresetStoryMetadata` tours and `GoalChallengeMetadata` AST target cards for `QuantumTab`.
 // [cite:quantum_mechanics]
 
@@ -14,6 +13,7 @@ use super::volumetric_studio::presets::{
 use crate::framework::CalloutSpec;
 use crate::starter_gallery::{GoalChallengeMetadata, PresetStoryMetadata, StoryStep};
 
+#[verified_engine::verified]
 const fn pin(
     tag: &'static str,
     target_point: [f64; 2],

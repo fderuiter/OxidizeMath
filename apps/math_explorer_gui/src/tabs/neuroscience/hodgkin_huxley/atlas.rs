@@ -9,7 +9,7 @@ use eframe::egui;
 use math_explorer::biology::neuroscience::{
     HodgkinHuxleyModel, HodgkinHuxleyParameters, HodgkinHuxleyState,
 };
-use math_explorer::pure_math::analysis::ode::OdeSystem;
+use math_explorer::pure_math::analysis::ode::{RungeKutta4, SolverExt};
 use scientific_metadata::theory::ParameterConstraint;
 use std::collections::HashMap;
 
@@ -155,16 +155,20 @@ impl RegimeCartographer for HodgkinHuxleyCartographer {
             m: 0.05,
             h: 0.6,
         };
+        let mut solver = RungeKutta4::new(&state);
         let mut peak_v = state.v;
         let mut spikes = 0u32;
         let mut armed = true;
 
-        for _ in 0..HH_ATLAS_STEPS {
-            let d = model.derivative(0.0, &state);
-            state.v += HH_ATLAS_DT * d.v;
-            state.n = (state.n + HH_ATLAS_DT * d.n).clamp(0.0, 1.0);
-            state.m = (state.m + HH_ATLAS_DT * d.m).clamp(0.0, 1.0);
-            state.h = (state.h + HH_ATLAS_DT * d.h).clamp(0.0, 1.0);
+        for step in 0..HH_ATLAS_STEPS {
+            let t = (step as f64) * HH_ATLAS_DT;
+            let next = solver.solve(&model, t, &state, HH_ATLAS_DT);
+            state = HodgkinHuxleyState {
+                v: next.v,
+                n: next.n.clamp(0.0, 1.0),
+                m: next.m.clamp(0.0, 1.0),
+                h: next.h.clamp(0.0, 1.0),
+            };
             if !state.v.is_finite() {
                 break;
             }
@@ -282,5 +286,63 @@ impl scientific_metadata::theory::TheoryDescribable for HodgkinHuxleyUnified {
 
     fn theory_parameters(&self) -> HashMap<String, ParameterConstraint> {
         Self::parameters()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hodgkin_huxley_cartographer_matches_rk4_across_all_676_cells() {
+        let cartographer =
+            HodgkinHuxleyCartographer::from_params(&HashMap::new(), ("i_ext", "g_na"));
+        let grid = 26usize;
+        let mut evaluated = 0usize;
+        for iy in 0..grid {
+            let g_na = 60.0 + (iy as f64) * (120.0 / ((grid - 1) as f64));
+            for ix in 0..grid {
+                let i_ext = (ix as f64) * (25.0 / ((grid - 1) as f64));
+                let cell = cartographer.evaluate_cell(i_ext, g_na);
+                let params = HodgkinHuxleyParameters {
+                    g_na,
+                    ..Default::default()
+                };
+                let model = HodgkinHuxleyModel::new(params, i_ext);
+                let mut st = HodgkinHuxleyState {
+                    v: -65.0,
+                    n: 0.32,
+                    m: 0.05,
+                    h: 0.6,
+                };
+                let mut rk4 = RungeKutta4::new(&st);
+                let mut peak = st.v;
+                let mut spikes = 0u32;
+                let mut armed = true;
+                for step in 0..HH_ATLAS_STEPS {
+                    let next = rk4.solve(&model, (step as f64) * HH_ATLAS_DT, &st, HH_ATLAS_DT);
+                    st = HodgkinHuxleyState {
+                        v: next.v,
+                        n: next.n.clamp(0.0, 1.0),
+                        m: next.m.clamp(0.0, 1.0),
+                        h: next.h.clamp(0.0, 1.0),
+                    };
+                    if !st.v.is_finite() {
+                        break;
+                    }
+                    peak = peak.max(st.v);
+                    if armed && st.v >= 0.0 {
+                        spikes += 1;
+                        armed = false;
+                    } else if !armed && st.v < -20.0 {
+                        armed = true;
+                    }
+                }
+                assert_eq!(cell.primary, f64::from(spikes));
+                assert!((cell.secondary - peak).abs() < 1.0e-12);
+                evaluated += 1;
+            }
+        }
+        assert_eq!(evaluated, 676);
     }
 }

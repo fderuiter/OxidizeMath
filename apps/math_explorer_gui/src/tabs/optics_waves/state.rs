@@ -1,9 +1,8 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::async_sim::SimWorkerState;
 use math_explorer::physics::optics::refraction::OpticsPreset;
 use serde::{Deserialize, Serialize};
 
+#[verified_engine::verified]
 pub(crate) fn default_grid_size() -> usize {
     128
 }

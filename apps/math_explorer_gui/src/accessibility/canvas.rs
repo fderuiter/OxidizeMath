@@ -1,4 +1,5 @@
 //! Typed `AccessKit` semantic roles and focus helpers for custom visualization canvases.
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use eframe::egui;
 

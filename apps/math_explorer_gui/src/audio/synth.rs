@@ -24,6 +24,7 @@ struct VoiceDspState {
 }
 
 impl Default for VoiceDspState {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         Self {
             carrier_phase: 0.0,

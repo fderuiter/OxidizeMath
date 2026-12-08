@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::kspace_phantom::{build_preset_mask_into, PhantomEngine};
 use super::kspace_types::{
     KSpaceMaskPreset, MriKSpaceSharedParams, MriKSpaceToolState, PhantomPreset, ISOCHROMAT_COUNT,
@@ -71,6 +69,7 @@ pub struct MriKSpaceRunner {
 
 impl MriKSpaceRunner {
     /// Constructs a pre-allocated 2D MRI k-space runner ready for zero-allocation stepping.
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn new(params: Arc<std::sync::RwLock<MriKSpaceSharedParams>>) -> Self {
         let cfg = params
             .read()

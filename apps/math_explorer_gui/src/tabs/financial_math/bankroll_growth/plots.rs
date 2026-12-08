@@ -1,5 +1,6 @@
 //! Dataset and figure export builders for [`super::BankrollGrowthTool`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::super::bankroll_ensemble::BankrollLabMode;
 use super::BankrollGrowthTool;
 use eframe::egui;

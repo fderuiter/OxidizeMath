@@ -1,7 +1,5 @@
 //! Structured `.csv` and `.json` protocol takeaway formatters and `web_io` save helpers.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use std::fmt::Write as _;
 use std::sync::mpsc::Sender;
 
@@ -43,6 +41,7 @@ pub struct ProtocolExportContext<'a> {
 /// Formats a complete composite win-ratio protocol report as CSV containing summary parameters,
 /// hierarchical tier waterfall breakdown, and Power-by-`N` sweep rows.
 #[must_use]
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub fn format_protocol_csv(ctx: &ProtocolExportContext<'_>) -> String {
     let mut out = String::with_capacity(2048);
     let source = ctx

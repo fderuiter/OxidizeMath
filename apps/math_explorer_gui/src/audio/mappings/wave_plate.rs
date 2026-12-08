@@ -18,6 +18,7 @@ const QUIESCENT_MAGNITUDE_FLOOR: f64 = 1.0e-6;
 /// Maps up to six 2D Fourier [`SpectralMode2D`] peaks, Kirchhoff-Love / acoustic dispersion,
 /// Young double-slit detector fringes, and mallet strike impulses into a [`SonificationFrame`].
 #[must_use]
+#[verified_engine::verified]
 pub fn chladni_wave_tank_frame(
     modes: &[SpectralMode2D],
     params: &Wave2DParams,

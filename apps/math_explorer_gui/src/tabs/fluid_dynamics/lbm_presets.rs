@@ -1,7 +1,5 @@
 //! Theory metadata and Starter Gallery presets for [`super::lattice_boltzmann::LbmUnified`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::lattice_boltzmann::{LbmUnified, LBM_HEIGHT, LBM_WIDTH};
 use super::lbm_fairing::{LBM_CELL_COUNT, LBM_CORE_RADIUS, LBM_CORE_X, LBM_CORE_Y, LBM_INLET_COLS};
 use crate::async_sim::unified::{UnifiedModel, UnifiedSimTool};
@@ -48,6 +46,7 @@ pub(super) fn stamp_disk_into_fairing_mask(
     any_changed
 }
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(super) fn lbm_parameters() -> HashMap<String, ParameterConstraint> {
     let c = |min, max, step| ParameterConstraint { min, max, step };
     HashMap::from([

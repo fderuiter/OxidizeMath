@@ -1,3 +1,5 @@
+#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
+
 use super::engine::ActuarialCache;
 use super::state::ActuarialState;
 #[cfg(test)]

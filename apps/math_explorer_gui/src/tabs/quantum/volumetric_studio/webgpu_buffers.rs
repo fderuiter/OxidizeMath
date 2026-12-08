@@ -76,6 +76,7 @@ impl WebGpuAdapterStatus {
 
 /// Probes `navigator.gpu` availability on `wasm32` without requiring unstable `web-sys` flags.
 #[must_use]
+#[verified_engine::verified]
 pub fn probe_webgpu_adapter_status() -> WebGpuAdapterStatus {
     #[cfg(target_arch = "wasm32")]
     {

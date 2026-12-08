@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 #[path = "cera_export.rs"]
 mod export;
 

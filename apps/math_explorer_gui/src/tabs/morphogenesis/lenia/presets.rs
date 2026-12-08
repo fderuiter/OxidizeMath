@@ -1,7 +1,5 @@
 //! Species preset metadata, [`TheoryDescribable`] metadata, and Starter Gallery cards for [`super::LeniaTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::framework::MAX_SYNTHESIZED_PARAMS;
 use math_commons::ast::{parse_equation, CompiledExpr};
 use math_explorer::biology::lenia::{
@@ -63,6 +61,7 @@ pub struct LeniaToolState {
 
 impl LeniaToolState {
     /// Enforces `URL_JSON_BOUNDS`-compatible domain limits (`grid_size` in `32..=256`, `rings` in `1..=4`).
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn validate(&self) -> Result<(), String> {
         let scalar_bounds = [
             ("radius", self.radius, MIN_KERNEL_RADIUS, MAX_KERNEL_RADIUS),

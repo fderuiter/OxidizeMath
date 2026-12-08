@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::*;
 use crate::framework::shader_foundry::{
     bind_complex_shader_params, validate_complex_shader_vars, ShaderUniformDefaults,
@@ -20,6 +18,7 @@ const fn is_true(v: &bool) -> bool {
     *v
 }
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn default_palette_slug() -> String {
     ShaderPalette::CyclicCosine.as_slug().to_string()
 }

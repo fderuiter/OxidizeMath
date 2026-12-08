@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub use super::palette::SemanticPalette;
 use eframe::egui;
 

@@ -1,9 +1,8 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::theory_index::corpus_for_tool;
 use std::borrow::Cow;
 
 /// Formats a snake_case domain identifier into a user-facing domain title.
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub fn format_domain_title(domain: &str) -> Cow<'static, str> {
     let trimmed = domain.trim();
     crate::tab_metadata::tab_name_by_slug(trimmed)

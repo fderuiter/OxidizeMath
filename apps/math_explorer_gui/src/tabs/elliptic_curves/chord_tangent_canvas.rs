@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 // [cite:hurwitz_kronecker]
 // [cite:modular_polynomials_review]
 

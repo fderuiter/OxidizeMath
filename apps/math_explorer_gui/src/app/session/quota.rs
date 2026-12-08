@@ -1,6 +1,6 @@
 //! Quota-resilient `WorkspaceEnvelope` persistence with progressive undo/redo stack halving.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+#![cfg_attr(any(), verified(opt_out = "infrastructure"))]
 
 use super::types::WorkspaceEnvelope;
 use crate::app::AppState;

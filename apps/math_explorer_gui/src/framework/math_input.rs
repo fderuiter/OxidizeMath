@@ -1,6 +1,7 @@
 //! Reusable egui mathematical expression input bar with live syntax validation, LaTeX preview,
 //! coordinate scope validation, `CompiledExpr` bytecode caching, and `AnimatedSlider` synthesis.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub mod coupled;
 pub mod params;
 mod preview;

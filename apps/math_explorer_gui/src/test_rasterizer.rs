@@ -1,5 +1,6 @@
 //! Headless software `egui` triangle rasterizer for offscreen PNG visual verification in host tests.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::app::theme::ThemeMode;
 use eframe::egui::{self, Color32, ColorImage, Pos2, Rect, TextureId};
 use math_commons::math_kernel::types::flatten_2d_index;

@@ -1,5 +1,6 @@
 //! Accessible high-contrast sonification toolbar and peak `dBFS` / dominant `Hz` visual meter.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use eframe::egui;
 
 use super::frame::{

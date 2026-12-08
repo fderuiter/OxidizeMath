@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Thin UI trajectory orchestration delegating 4D, wormhole, custom-lapse, and `PhotonFan`
 //! RK4 integration to `math_explorer::physics::high_energy`.
 
@@ -26,6 +24,7 @@ pub(super) const fn to_geodesic_kind(mode: GeodesicMode) -> GeodesicKind {
 }
 
 impl GeodesicPlaygroundTool {
+    #[verified_engine::verified]
     pub(super) fn launch_spec(&self) -> WorldlineLaunchSpec {
         WorldlineLaunchSpec {
             kind: to_geodesic_kind(self.state.mode),

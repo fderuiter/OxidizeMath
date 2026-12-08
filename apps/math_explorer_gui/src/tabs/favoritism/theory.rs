@@ -6,6 +6,7 @@ use std::collections::HashMap;
 pub struct FavoritismTheory;
 
 impl TheoryDescribable for FavoritismTheory {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn theory_description(&self) -> String {
         "Unified Favoritism Theory (UFT) aggregates proximity integration, exponential contact decay, \
          practical and emotional gift valuations, weighted personality traits, and crisis-intervention \

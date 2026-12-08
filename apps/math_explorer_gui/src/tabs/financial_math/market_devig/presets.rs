@@ -1,7 +1,5 @@
 //! Starter Gallery presets for [`super::MarketDeviggingTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::starter_gallery::StarterPresetMetadata;
 
 const PRESET_LONGSHOT_BIAS_JSON: &str = r#"{

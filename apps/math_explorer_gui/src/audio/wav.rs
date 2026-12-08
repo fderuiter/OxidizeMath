@@ -49,6 +49,7 @@ pub fn write_wav_header(sample_rate: u32, num_stereo_frames: u32) -> [u8; WAV_HE
 
 /// Encodes interleaved stereo `[-1.0, 1.0]` samples into a 44-byte RIFF `WAVE` PCM16 byte buffer.
 #[must_use]
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub fn encode_wav_stereo_pcm16(sample_rate: u32, interleaved_stereo: &[f32]) -> Vec<u8> {
     let frame_count = interleaved_stereo.len() / 2;
     let sample_count = frame_count * 2;

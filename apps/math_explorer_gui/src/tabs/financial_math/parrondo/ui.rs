@@ -1,5 +1,6 @@
 //! Side-panel controls, Kelly `NoEdge` diagnostics, and responsive workspace layout.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{
     KellyEdgeBadge, ParrondoParadoxTool, ParrondoViewMode, ALLOWED_MODULI, MAX_STEPS, MAX_WALKERS,
     MIN_STEPS, MIN_WALKERS,

@@ -9,6 +9,7 @@ pub const RING_PENTATONIC_HZ: [f32; 5] = [220.0, 247.5, 275.0, 330.0, 366.666_7]
 
 /// Maps Hodgkin-Huxley membrane voltage (`mV`) and gating variables (`m, h, n`) to FM pitch and spike clicks.
 #[must_use]
+#[verified_engine::verified]
 pub fn hodgkin_huxley_frame(
     v_mv: f64,
     prev_v_mv: f64,

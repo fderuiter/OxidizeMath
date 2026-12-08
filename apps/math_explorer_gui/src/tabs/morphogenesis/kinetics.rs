@@ -1,8 +1,6 @@
 //! Reaction kinetics adapters, shared worker parameter state, and deterministic noise helpers
 //! for [`super::MorphogenesisTool`] and [`super::runner::MorphogenesisKineticsRunner`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::presets::MorphogenesisKineticsMode;
 use math_explorer::biology::diffusion::SpatialDiffusion;
 use math_explorer::biology::morphogenesis::{
@@ -11,6 +9,7 @@ use math_explorer::biology::morphogenesis::{
 };
 use oxidize_core::rng::{sample_closed_open, OxidizeRng};
 
+#[verified_engine::verified]
 pub(crate) fn apply_uniform_noise<K: ReactionKinetics<2>, D: SpatialDiffusion<2>>(
     system: &mut TuringSystem<2, K, D>,
     count: usize,

@@ -5,6 +5,7 @@
 //! into open Shadow DOM via [`a11y_dom::ShadowDomA11yAdapter`], and maintains full parity with
 //! IME, clipboard, touch, pointer, wheel, `localStorage`, and WebGL context recovery flows.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 mod a11y_dom;
 mod events;
 mod input;

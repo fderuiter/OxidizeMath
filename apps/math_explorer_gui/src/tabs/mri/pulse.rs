@@ -1,7 +1,5 @@
 //! Preallocated rotating-frame RF pulse sequence evaluator and MRI inverse challenges.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::framework::{CalloutManager, ChallengeEvaluation, ChallengeMetadata};
 use math_explorer::physics::mri::bloch::{rotating_frame_effective_field, BlochSimulator};
 use math_explorer::physics::mri::proton;
@@ -47,6 +45,7 @@ pub enum MriPulseMode {
 impl MriPulseMode {
     /// Returns true when in default continuous forward mode.
     #[must_use]
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn is_continuous(self) -> bool {
         matches!(self, Self::ContinuousField)
     }

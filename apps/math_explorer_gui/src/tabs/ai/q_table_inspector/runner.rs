@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::async_sim::{SimCommand, SimulationRunner, StateSnapshot};
 use crate::audio::{mappings::rl_td_surprise_frame, SonificationFrame};
 use crate::tabs::ai::rl_sculpt::{
@@ -33,6 +31,7 @@ pub struct QTableSnapshot {
 }
 
 #[inline]
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(crate) fn episode_step_budget(mdp: &SculptedGridMdp) -> usize {
     ((mdp.width as usize) * (mdp.height as usize) * 4).max(100)
 }

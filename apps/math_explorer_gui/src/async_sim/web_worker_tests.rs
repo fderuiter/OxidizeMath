@@ -1,6 +1,7 @@
 //! Host and headless Chromium (`wasm32`) tests for [`super::VolumetricWorkerBridge`].
 
 use super::*;
+use math_commons::math_kernel::types::flatten_3d_index;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::JsCast;
 #[cfg(target_arch = "wasm32")]

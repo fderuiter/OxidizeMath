@@ -1,5 +1,6 @@
 //! Serialization state, Kelly edge badges, theory metadata, exports, and starter presets for Parrondo's Paradox.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::ParrondoParadoxTool;
 use crate::app::SemanticPalette;
 use crate::framework::{StarterPresetMetadata, ToolMetadata};

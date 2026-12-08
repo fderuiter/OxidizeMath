@@ -96,6 +96,7 @@ pub struct MonteCarloComputeSpec {
     pub payoff: MonteCarloPayoffKind,
 }
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 fn check_wgsl_budget(src: String) -> Result<String, String> {
     if src.len() > MAX_GLSL_OUTPUT_BYTES {
         return Err(ShaderEmitError::OutputLimitExceeded(MAX_GLSL_OUTPUT_BYTES).to_string());

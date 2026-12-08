@@ -9,7 +9,10 @@ use super::{
 use crate::framework::{StarterPresetMetadata, ToolMetadata};
 use eframe::egui;
 use egui_plot::{ExportPrimitive, PlotPoint};
-use math_explorer::pure_math::statistics::monte_carlo::{normal_cdf_fast, normal_inv_cdf_fast};
+use math_explorer::pure_math::statistics::monte_carlo::{
+    evaluate_benchmark_control, evaluate_benchmark_iid, evaluate_benchmark_snis,
+    MonteCarloBenchmarkKind,
+};
 use scientific_metadata::theory::TheoryDescribable;
 use serde::{Deserialize, Serialize};
 
@@ -52,30 +55,25 @@ impl WorkbenchBenchmark {
         }
     }
 
+    #[must_use]
+    const fn to_kind(self) -> MonteCarloBenchmarkKind {
+        match self {
+            Self::SmoothSeparable3D => MonteCarloBenchmarkKind::SmoothSeparable3D,
+            Self::DiscountedBasketCall4D => MonteCarloBenchmarkKind::DiscountedBasketCall4D,
+            Self::SkewedWealthReturn => MonteCarloBenchmarkKind::SkewedWealthReturn,
+        }
+    }
+
     /// Exact expectation $\mathbb{E}[f(U)]$ used for RMSE convergence curves.
     #[must_use]
     pub fn exact_value(self) -> f64 {
-        match self {
-            Self::SmoothSeparable3D => (std::f64::consts::E - 1.0).powi(3),
-            Self::SkewedWealthReturn => 1.0,
-            Self::DiscountedBasketCall4D => {
-                let (s0, strike, rate, sigma) = (100.0_f64, 100.0_f64, 0.05_f64, 0.30_f64);
-                let sigma_g = 0.5 * sigma;
-                let fwd_g = s0 * (rate - 0.5 * sigma * sigma + 0.5 * sigma_g * sigma_g).exp();
-                let d1 = ((fwd_g / strike).ln() + 0.5 * sigma_g * sigma_g) / sigma_g;
-                let d2 = d1 - sigma_g;
-                (-rate).exp() * (fwd_g * normal_cdf_fast(d1) - strike * normal_cdf_fast(d2))
-            }
-        }
+        self.to_kind().exact_value()
     }
 
     /// Known expectation $\mu_g = \mathbb{E}[g(U)]$ of the benchmark's control variate.
     #[must_use]
     pub const fn control_mean(self) -> f64 {
-        match self {
-            Self::SmoothSeparable3D => 1.5,
-            Self::DiscountedBasketCall4D | Self::SkewedWealthReturn => 0.0,
-        }
+        self.to_kind().control_mean()
     }
 }
 
@@ -168,84 +166,15 @@ impl WorkbenchState {
 }
 
 pub(super) fn evaluate_iid(bench: WorkbenchBenchmark, u: &[f64]) -> f64 {
-    match bench {
-        WorkbenchBenchmark::SmoothSeparable3D => u.iter().take(3).map(|&x| x.exp()).product(),
-        WorkbenchBenchmark::SkewedWealthReturn => {
-            let z = normal_inv_cdf_fast(u[0].clamp(1e-12, 1.0 - 1e-12));
-            let sigma = 1.15;
-            (sigma * z - 0.5 * sigma * sigma).exp()
-        }
-        WorkbenchBenchmark::DiscountedBasketCall4D => {
-            let (s0, strike, rate, sigma) = (100.0_f64, 100.0_f64, 0.05_f64, 0.30_f64);
-            let drift = rate - 0.5 * sigma * sigma;
-            let mut sum_z = 0.0;
-            for &uj in u.iter().take(4) {
-                sum_z += normal_inv_cdf_fast(uj.clamp(1e-12, 1.0 - 1e-12));
-            }
-            let geo_spot = s0 * (drift + 0.25 * sigma * sum_z).exp();
-            (-rate).exp() * (geo_spot - strike).max(0.0)
-        }
-    }
+    evaluate_benchmark_iid(bench.to_kind(), u)
 }
 
 pub(super) fn evaluate_control(bench: WorkbenchBenchmark, u: &[f64]) -> (f64, f64) {
-    let fx = evaluate_iid(bench, u);
-    let gx = match bench {
-        WorkbenchBenchmark::SmoothSeparable3D => u.iter().take(3).sum(),
-        WorkbenchBenchmark::SkewedWealthReturn => {
-            normal_inv_cdf_fast(u[0].clamp(1e-12, 1.0 - 1e-12))
-        }
-        WorkbenchBenchmark::DiscountedBasketCall4D => {
-            0.25 * u
-                .iter()
-                .take(4)
-                .map(|&uj| normal_inv_cdf_fast(uj.clamp(1e-12, 1.0 - 1e-12)))
-                .sum::<f64>()
-        }
-    };
-    (fx, gx)
+    evaluate_benchmark_control(bench.to_kind(), u)
 }
 
 pub(super) fn evaluate_snis(bench: WorkbenchBenchmark, u: &[f64], tilt: f64) -> (f64, f64) {
-    match bench {
-        WorkbenchBenchmark::SmoothSeparable3D => {
-            if tilt.abs() < 1e-6 {
-                return (evaluate_iid(bench, u), 1.0);
-            }
-            let exp_m1 = tilt.exp() - 1.0;
-            let mut x = [0.0_f64; 3];
-            let mut sum_x = 0.0;
-            for (dst, &uj) in x.iter_mut().zip(u.iter().take(3)) {
-                let xi = (1.0 + uj * exp_m1).ln() / tilt;
-                *dst = xi;
-                sum_x += xi;
-            }
-            let unnorm_weight = (-tilt * sum_x).exp();
-            (sum_x.exp(), unnorm_weight)
-        }
-        WorkbenchBenchmark::SkewedWealthReturn => {
-            let z_prop = normal_inv_cdf_fast(u[0].clamp(1e-12, 1.0 - 1e-12)) + tilt;
-            let sigma = 1.15;
-            let fx = (sigma * z_prop - 0.5 * sigma * sigma).exp();
-            let weight = (-tilt * z_prop + 0.5 * tilt * tilt).exp();
-            (fx, weight)
-        }
-        WorkbenchBenchmark::DiscountedBasketCall4D => {
-            let (s0, strike, rate, sigma) = (100.0_f64, 100.0_f64, 0.05_f64, 0.30_f64);
-            let drift = rate - 0.5 * sigma * sigma;
-            let shift = 0.5 * tilt;
-            let mut sum_z = 0.0;
-            let mut log_w = 0.0;
-            for &uj in u.iter().take(4) {
-                let zj = normal_inv_cdf_fast(uj.clamp(1e-12, 1.0 - 1e-12)) + shift;
-                sum_z += zj;
-                log_w += -shift * zj + 0.5 * shift * shift;
-            }
-            let geo_spot = s0 * (drift + 0.25 * sigma * sum_z).exp();
-            let fx = (-rate).exp() * (geo_spot - strike).max(0.0);
-            (fx, log_w.exp())
-        }
-    }
+    evaluate_benchmark_snis(bench.to_kind(), u, tilt)
 }
 
 impl TheoryDescribable for MonteCarloWorkbenchTool {

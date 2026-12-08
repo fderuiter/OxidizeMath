@@ -1,5 +1,6 @@
 //! Plot rendering for [`super::ParrondoParadoxTool`].
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::{ParrondoParadoxTool, ParrondoViewMode};
 use crate::accessibility::{paint_canvas_focus_ring, register_canvas_accessibility};
 use crate::app::SemanticPalette;

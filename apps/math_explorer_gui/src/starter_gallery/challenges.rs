@@ -55,6 +55,7 @@ pub struct ChallengeMetadata {
 }
 
 impl PartialEq for ChallengeMetadata {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id && self.domain == other.domain && self.tool_name == other.tool_name
     }

@@ -1,7 +1,5 @@
 //! Bounded JSON state serialization, URL share state validation, and Starter Gallery cards.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{
     ComparatorView, HamiltonianChaosLab, HamiltonianModelKind, SymplecticSolverChoice, MAX_ORBITS,
 };
@@ -60,6 +58,7 @@ const fn model_cursor_limits(model: HamiltonianModelKind) -> [f64; 4] {
 
 impl HamiltonianChaosLab {
     /// Re-evaluates existing orbit seeds on a newly adjusted energy shell.
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn rebuild_existing_seeds(&mut self) {
         let saved_seeds: Vec<[f64; 2]> = self.orbits.iter().map(|s| s.seed_qp).collect();
         self.clear_orbits();

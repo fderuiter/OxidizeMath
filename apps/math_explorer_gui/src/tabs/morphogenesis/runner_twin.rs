@@ -1,7 +1,5 @@
 //! Constructors and counterfactual shadow twin controls for [`super::runner::MorphogenesisKineticsRunner`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::advection::{MorphoWindTunnel, MorphogenesisAdvectionState};
 use super::counterfactual::{active_morphogen_slice, MorphogenesisTwinState};
 use super::runner::{
@@ -24,6 +22,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 /// Clones a 2D masked `TuringSystem` (pre-allocating `state`, `next_state`, and `CellMask2D`).
+#[verified_engine::verified]
 pub(super) fn clone_turing_system(
     src: &TuringSystem<2, MorphogenesisKineticsAdapter, MaskedFiniteDifference2D>,
     width: usize,

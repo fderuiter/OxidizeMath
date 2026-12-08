@@ -1,7 +1,5 @@
 //! Counterfactual shadow twin and Hahn `180°` spin-echo refocusing for [`super::tool::MriTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::runner::MriRunner;
 use crate::framework::{
     l2_distance_3d, mri_transverse_echo_gain, sanitize_perturbation_delta, DivergenceSnapshot,
@@ -63,6 +61,7 @@ pub struct MriSpinEchoEnsemble {
 impl MriSpinEchoEnsemble {
     /// Seeds a 9-isochromat fan around `base_m` at echo time `tau = fork_time` and applies a `180°` pulse to `spins_b`.
     #[must_use]
+    #[verified_engine::verified]
     pub fn from_mid_decay(base_m: Vector3<f64>, fork_time: f64) -> Self {
         let m_xy = base_m.x.hypot(base_m.y);
         let base_phase = base_m.y.atan2(base_m.x);

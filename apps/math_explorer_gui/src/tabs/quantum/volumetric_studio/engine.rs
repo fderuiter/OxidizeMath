@@ -1,4 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 //! Pre-allocated 3D volumetric PDE, quantum eigenstate, `MarchingCubes`, and `Gaussian3D` engine.
 // [cite:quantum_mechanics]
 // [cite:isosurface_extraction]
@@ -76,6 +75,7 @@ pub struct VolumetricEngine {
 
 impl VolumetricEngine {
     /// Allocates all 3D voxel, PDE, implicit CAD/AST, `MarchingCubes`, and `Gaussian3D` buffers up front.
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn new(cfg: &VolumetricStudioConfig) -> Self {
         let dim = cfg
             .grid_resolution

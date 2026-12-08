@@ -1,6 +1,7 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
+
 #[path = "tokenization_canvas.rs"]
 mod canvas;
-
 use crate::accessibility::AccessibleHoverText;
 use crate::framework::{ExportCapabilities, ExportCell, ExportTable, InteractiveTool};
 use eframe::egui;

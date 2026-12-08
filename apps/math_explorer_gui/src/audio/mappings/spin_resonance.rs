@@ -19,6 +19,7 @@ pub const HAHN_ECHO_SPIN_COUNT: usize = 9;
 /// Maps static magnetic field strength $|B_0|$ (Tesla) monotonically onto an audible heterodyne Larmor carrier (`Hz`).
 #[inline]
 #[must_use]
+#[verified_engine::verified]
 pub fn larmor_carrier_hz(b0_tesla: f64) -> f32 {
     if !b0_tesla.is_finite() {
         return 220.0;

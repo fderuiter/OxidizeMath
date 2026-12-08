@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use super::*;
 use std::path::PathBuf;
 use std::sync::Arc;

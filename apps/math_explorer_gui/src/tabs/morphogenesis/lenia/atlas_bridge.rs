@@ -1,8 +1,6 @@
 //! Analytical / bisected $G(0) = 0$ contour locus builders and `FrameworkAtlasHost` bridge
 //! helpers for [`super::atlas::LeniaCartographer`] and [`super::LeniaTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::atlas::{
     gaussian_vacuum_boundary_slope, LeniaCartographer, LeniaRegime, WASHOUT_MASS_THRESHOLD,
 };
@@ -10,6 +8,7 @@ use super::LeniaTool;
 use crate::async_sim::atlas::{AtlasTeleportEvent, RegimeCartographer};
 use crate::framework::recovery::FiniteStateGuard;
 use math_explorer::biology::lenia::{CompiledGrowthRule, MAX_KERNEL_RADIUS, MIN_KERNEL_RADIUS};
+use math_explorer::pure_math::analysis::roots::{Bisection, RootFinder};
 use std::hash::{Hash, Hasher};
 
 /// Strict extinction mass floor used for automatic slider re-seeding.
@@ -69,6 +68,7 @@ impl LeniaCartographer {
         }
     }
 
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn bisect_custom_zero_mu(
         &self,
         rule: &CompiledGrowthRule,
@@ -80,22 +80,18 @@ impl LeniaCartographer {
             let (buf, len) = self.stack_growth_params(rule, mu, sigma);
             rule.evaluate_with_params(0.0, &buf[..len])
         };
-        let (mut lo, mut hi) = (lo_bound, hi_bound);
-        let (mut flo, fhi) = (eval_g0(lo), eval_g0(hi));
-        if flo.signum() == fhi.signum() && flo.abs() > 1e-6 && fhi.abs() > 1e-6 {
+        let (flo, fhi) = (eval_g0(lo_bound), eval_g0(hi_bound));
+        if flo.abs() <= 1e-6 {
+            return Some(lo_bound);
+        }
+        if fhi.abs() <= 1e-6 {
+            return Some(hi_bound);
+        }
+        if flo.signum() == fhi.signum() {
             return None;
         }
-        for _ in 0..36 {
-            let mid = 0.5 * (lo + hi);
-            let fm = eval_g0(mid);
-            if fm == 0.0 || (flo > 0.0 && fm < 0.0) || (flo < 0.0 && fm > 0.0) {
-                hi = mid;
-            } else {
-                lo = mid;
-                flo = fm;
-            }
-        }
-        Some(0.5 * (lo + hi))
+        let solver = Bisection::new(64, 1e-12);
+        solver.find_root(eval_g0, lo_bound, hi_bound).ok()
     }
 
     pub(super) fn custom_bisected_contour(

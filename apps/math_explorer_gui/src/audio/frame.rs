@@ -97,6 +97,7 @@ pub struct HarmonicWeights {
 }
 
 impl Default for HarmonicWeights {
+    #[verified_engine::verified]
     fn default() -> Self {
         Self::pure_sine()
     }

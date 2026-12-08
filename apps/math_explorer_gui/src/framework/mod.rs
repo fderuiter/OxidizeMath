@@ -1,3 +1,4 @@
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 pub mod atlas_host;
 mod audio_sync;
 pub mod brush_codec;

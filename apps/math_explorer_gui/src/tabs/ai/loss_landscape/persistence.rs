@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 //! Compact JSON and URL-shareable preset serialization and validation for [`LossLandscapeTool`].
 
 use super::arena::ArenaConfig;
@@ -71,6 +69,7 @@ pub(super) struct LossLandscapeState {
     box_barrier: BoxBarrierConfig,
 }
 
+#[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
 pub(super) fn save_tool_state(tool: &LossLandscapeTool) -> Option<String> {
     let is_custom = tool.predictor_mode == PredictorMode::Custom;
     let custom_expr = (is_custom || tool.math_input.raw_text != DEFAULT_LOSS_EXPR)

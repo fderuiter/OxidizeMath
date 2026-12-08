@@ -103,6 +103,7 @@ pub const PRESET_FREESURFER_GLM_CONTRAST_JSON: &str = r#"{
 
 /// Maps a [`RiemannianPresetTarget`] deep-link target to its `< 1 KiB` JSON preset envelope.
 #[must_use]
+#[verified_engine::verified]
 pub const fn preset_json_for_target(target: RiemannianPresetTarget) -> &'static str {
     match target {
         RiemannianPresetTarget::SphericalTuringMitosis => PRESET_SPHERICAL_TURING_MITOSIS_JSON,

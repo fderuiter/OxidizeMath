@@ -2,16 +2,16 @@
 //! and single-pane standalone Kalman gating stepper.
 
 use super::contours::compute_isodose_dice;
-use super::{
-    voxel_coord_cm, IMRT_GRID_DIM, IMRT_OAR_CENTER, IMRT_PHANTOM_SIZE_CM, IMRT_VOXEL_COUNT,
-};
+use super::{IMRT_OAR_CENTER, IMRT_VOXEL_COUNT};
 use crate::tabs::medical::link_bus::GatingTelemetry;
-use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::engine_diffeq::FastCvKalman;
 use math_explorer::nalgebra::DVector;
 use math_explorer::physics::medical::accelerator::beam_loading_energy;
 use math_explorer::physics::medical::evaluation::{
     pearson_correlation, root_mean_square_error, spatial_accuracy_error,
+};
+use math_explorer::physics::medical::imrt_plan::{
+    step_shifted_imrt_voxels, summarize_imrt_dose, Imrt4dStepParams,
 };
 use math_explorer::physics::medical::optical_motion::simulation::cosine_respiratory_curve;
 use math_explorer::physics::medical::radar_gating::{BeamState, GatingLogic};
@@ -31,6 +31,7 @@ const STANDALONE_RANGE_MM: f64 = 700.0;
 
 /// Computes verified `accelerator::beam_loading_energy` (MeV) and TG-51 calibrated fluence scale.
 #[must_use]
+#[verified_engine::verified]
 pub fn linac_energy_and_fluence_scale(beam_current_ma: f64) -> (f64, f64) {
     let clamped_ma = if beam_current_ma.is_finite() {
         beam_current_ma.clamp(0.0, 400.0)
@@ -105,30 +106,6 @@ impl Default for Imrt4dTracker {
     }
 }
 
-/// Bilinearly samples a `64 x 64` room-fixed dose grid at `(x_cm, y_cm)` with zero allocations.
-#[inline]
-#[must_use]
-pub fn sample_static_dose_bilinear(static_dose: &[f64], x_cm: f64, y_cm: f64) -> f64 {
-    let step = IMRT_PHANTOM_SIZE_CM / IMRT_GRID_DIM as f64;
-    let max_f = (IMRT_GRID_DIM - 1) as f64;
-    let fx = (((x_cm + 0.5 * IMRT_PHANTOM_SIZE_CM) / step) - 0.5).clamp(0.0, max_f);
-    let fy = (((y_cm + 0.5 * IMRT_PHANTOM_SIZE_CM) / step) - 0.5).clamp(0.0, max_f);
-    let x0 = fx.floor() as usize;
-    let y0 = fy.floor() as usize;
-    let x1 = (x0 + 1).min(IMRT_GRID_DIM - 1);
-    let y1 = (y0 + 1).min(IMRT_GRID_DIM - 1);
-    let tx = fx - (x0 as f64);
-    let ty = fy - (y0 as f64);
-
-    let d00 = static_dose[flatten_2d_index(x0, y0, IMRT_GRID_DIM)];
-    let d10 = static_dose[flatten_2d_index(x1, y0, IMRT_GRID_DIM)];
-    let d01 = static_dose[flatten_2d_index(x0, y1, IMRT_GRID_DIM)];
-    let d11 = static_dose[flatten_2d_index(x1, y1, IMRT_GRID_DIM)];
-    let bottom = d00 + tx * (d10 - d00);
-    let top = d01 + tx * (d11 - d01);
-    bottom + ty * (top - bottom)
-}
-
 /// Bundles mutable workspace buffers updated on each 4D respiratory step.
 pub struct DoseAccumBuffers<'a> {
     /// Room-fixed static planned dose vector.
@@ -188,15 +165,17 @@ pub fn accumulate_4d_step_in_place(
         0.0
     };
 
-    step_shifted_voxels(
+    step_shifted_imrt_voxels(
         bufs.static_dose,
         bufs.gated_dose.as_mut_slice(),
         bufs.ungated_dose.as_mut_slice(),
-        shift_cm,
-        scale,
-        beam_on,
-        inv_g,
-        inv_u,
+        Imrt4dStepParams {
+            shift_cm,
+            fluence_scale: scale,
+            beam_on,
+            inv_g,
+            inv_u,
+        },
     );
     refresh_4d_tracker_summaries(tracker, bufs, prescription_gy, beam_on);
 }
@@ -207,13 +186,13 @@ fn refresh_4d_tracker_summaries(
     prescription_gy: f64,
     beam_on: bool,
 ) {
-    let (u_mean, u_oar) = summarize_dose_slice(
+    let u_metrics = summarize_imrt_dose(
         bufs.ungated_dose.as_slice(),
         bufs.tumor_indices,
         bufs.organ_indices,
     );
-    tracker.ungated_ptv_mean_gy = u_mean;
-    tracker.ungated_oar_max_gy = u_oar;
+    tracker.ungated_ptv_mean_gy = u_metrics.tumor_mean_gy;
+    tracker.ungated_oar_max_gy = u_metrics.oar_max_gy;
     tracker.ungated_dice = compute_isodose_dice(
         bufs.ungated_dose.as_slice(),
         bufs.ptv_mask,
@@ -221,13 +200,13 @@ fn refresh_4d_tracker_summaries(
         prescription_gy,
     );
     if beam_on {
-        let (g_mean, g_oar) = summarize_dose_slice(
+        let g_metrics = summarize_imrt_dose(
             bufs.gated_dose.as_slice(),
             bufs.tumor_indices,
             bufs.organ_indices,
         );
-        tracker.gated_ptv_mean_gy = g_mean;
-        tracker.gated_oar_max_gy = g_oar;
+        tracker.gated_ptv_mean_gy = g_metrics.tumor_mean_gy;
+        tracker.gated_oar_max_gy = g_metrics.oar_max_gy;
         tracker.gated_dice = compute_isodose_dice(
             bufs.gated_dose.as_slice(),
             bufs.ptv_mask,
@@ -235,61 +214,6 @@ fn refresh_4d_tracker_summaries(
             prescription_gy,
         );
     }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn step_shifted_voxels(
-    static_dose: &[f64],
-    gated: &mut [f64],
-    ungated: &mut [f64],
-    shift_cm: f64,
-    fluence_scale: f64,
-    beam_on: bool,
-    inv_g: f64,
-    inv_u: f64,
-) {
-    for y in 0..IMRT_GRID_DIM {
-        let y_room = voxel_coord_cm(y);
-        for x in 0..IMRT_GRID_DIM {
-            let x_room = voxel_coord_cm(x) - shift_cm;
-            let inst = fluence_scale * sample_static_dose_bilinear(static_dose, x_room, y_room);
-            let idx = flatten_2d_index(x, y, IMRT_GRID_DIM);
-            ungated[idx] += (inst - ungated[idx]) * inv_u;
-            if beam_on {
-                gated[idx] += (inst - gated[idx]) * inv_g;
-            }
-        }
-    }
-}
-
-fn summarize_dose_slice(
-    dose: &[f64],
-    tumor_indices: &[usize],
-    organ_indices: &[usize],
-) -> (f64, (f64, [f64; 2])) {
-    let mut t_sum = 0.0;
-    for &idx in tumor_indices {
-        t_sum += dose[idx];
-    }
-    let t_mean = if tumor_indices.is_empty() {
-        0.0
-    } else {
-        t_sum / (tumor_indices.len() as f64)
-    };
-    let mut oar_max = (0.0_f64, IMRT_OAR_CENTER);
-    for &idx in organ_indices {
-        let d = dose[idx];
-        if d > oar_max.0 {
-            oar_max = (
-                d,
-                [
-                    voxel_coord_cm(idx % IMRT_GRID_DIM),
-                    voxel_coord_cm(idx / IMRT_GRID_DIM),
-                ],
-            );
-        }
-    }
-    (t_mean, oar_max)
 }
 
 /// Embedded single-pane 4D respiratory Kalman + Schmitt-gating generator for `DoseCalculationTool`

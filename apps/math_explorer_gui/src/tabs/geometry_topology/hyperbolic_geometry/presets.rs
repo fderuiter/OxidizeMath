@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::{HyperbolicGeometryTool, LabMode};
 use crate::framework::ToolMetadata;
 use crate::starter_gallery::StarterPresetMetadata;
@@ -18,6 +16,7 @@ inventory::submit! {
 }
 
 impl scientific_metadata::theory::TheoryDescribable for HyperbolicGeometryTool {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn theory_description(&self) -> String {
         match self.state.mode {
             LabMode::TilingExplorer => {

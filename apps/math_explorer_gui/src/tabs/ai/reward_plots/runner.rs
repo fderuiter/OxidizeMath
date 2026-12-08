@@ -1,7 +1,5 @@
 //! Background episodic RL simulation runner for [`super::RewardPlotsTool`].
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::async_sim::{SimCommand, SimulationRunner, StateSnapshot};
 use crate::audio::{mappings::rl_td_surprise_frame, SonificationFrame};
 use crate::tabs::ai::rl_sculpt::{
@@ -40,6 +38,7 @@ pub struct RewardPlotsRunner {
 }
 
 impl Default for RewardPlotsRunner {
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     fn default() -> Self {
         Self::new()
     }

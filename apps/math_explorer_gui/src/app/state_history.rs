@@ -1,5 +1,3 @@
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use super::pane_slots::MAX_SECONDARY_PANES;
 use super::state::{AppState, SplitLayoutMode};
 use super::theme::ThemeMode;
@@ -33,6 +31,7 @@ pub(crate) struct AppStateFingerprint {
 }
 
 impl AppStateFingerprint {
+    #[verified_engine::verified]
     pub(crate) fn same_history_as(&self, other: &Self) -> bool {
         self.history == other.history
     }

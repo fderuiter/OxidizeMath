@@ -7,6 +7,8 @@
 //! symplectic planar disk and Paczyński-Wiita relativistic orbits (`orbits`,
 //! `paczynski_wiita`), and planar 3-body gravitational choreographies (`nbody`).
 
+/// Relativistic Shakura-Sunyaev accretion disk splat specs and Keplerian beaming weights.
+pub mod accretion_disk;
 pub mod galaxies;
 pub mod halo_lensing;
 pub mod lensing;
@@ -15,6 +17,11 @@ pub mod orbits;
 mod orbits_slingshot;
 pub mod paczynski_wiita;
 pub mod rotation_curves;
+
+pub use accretion_disk::{
+    ACCRETION_WORLD_RS, AccretionSplatSpec, build_relativistic_accretion_disk_specs,
+    compute_splat_beaming_weight,
+};
 
 pub use galaxies::{
     GalaxyModel, GeneralIrregular, Magnitude, Mpc, Redshift, SolarMassLog, TypeCode10,

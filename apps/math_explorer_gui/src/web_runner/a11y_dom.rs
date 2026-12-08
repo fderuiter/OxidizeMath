@@ -1,5 +1,6 @@
 //! Open Shadow DOM mirror for incremental `accesskit_consumer` diffs and action routing.
 
+#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 use crate::accessibility::speech;
 use crate::accessibility::tree_adapter::{
     translate_shadow_event, AccessKitTreeAdapter, DomPatch, ProjectedNode, ShadowDomEvent,

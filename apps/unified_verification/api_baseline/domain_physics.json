@@ -152,6 +152,20 @@
       "signature": "pub mod prelude { pub use crate :: physics :: * }"
     }
   ],
+  "domain_physics:src/physics/astrophysics/accretion_disk.rs": [
+    {
+      "signature": "pub const ACCRETION_WORLD_RS : f64"
+    },
+    {
+      "signature": "pub fn build_relativistic_accretion_disk_specs () -> Vec < AccretionSplatSpec >"
+    },
+    {
+      "signature": "pub fn compute_splat_beaming_weight (_ : & SchwarzschildBlackHole , _ : [f64 ; 3] , _ : [f64 ; 3] , _ : f64 , _ : f64 ,) -> f64"
+    },
+    {
+      "signature": "pub struct AccretionSplatSpec"
+    }
+  ],
   "domain_physics:src/physics/astrophysics/galaxies.rs": [
     {
       "signature": "impl Magnitude { pub fn as_f64 (& self) -> f64 }"
@@ -258,6 +272,18 @@
     }
   ],
   "domain_physics:src/physics/astrophysics/mod.rs": [
+    {
+      "signature": "pub use accretion_disk :: ACCRETION_WORLD_RS"
+    },
+    {
+      "signature": "pub use accretion_disk :: AccretionSplatSpec"
+    },
+    {
+      "signature": "pub use accretion_disk :: build_relativistic_accretion_disk_specs"
+    },
+    {
+      "signature": "pub use accretion_disk :: compute_splat_beaming_weight"
+    },
     {
       "signature": "pub use galaxies :: GalaxyModel"
     },
@@ -648,6 +674,35 @@
       "signature": "pub struct VelocityDecomposition"
     }
   ],
+  "domain_physics:src/physics/chaos/compiled_fractal.rs": [
+    {
+      "signature": "impl CompiledFractalKernel { pub fn classify_c_plane_point (& self , _ : Complex < f64 > , _ : Option < f64 > , _ : u32 ,) -> (u8 , f64 , f64) }"
+    },
+    {
+      "signature": "impl CompiledFractalKernel { pub fn escape_time (& self , _ : Complex < f64 > , _ : Complex < f64 > , _ : u32) -> u32 }"
+    },
+    {
+      "signature": "impl CompiledFractalKernel { pub fn from_compiled (_ : CompiledExpr , _ : & [f64]) -> Self }"
+    },
+    {
+      "signature": "impl CompiledFractalKernel { pub fn quadratic () -> Self }"
+    },
+    {
+      "signature": "impl CompiledFractalKernel { pub fn smooth_escape_time (& self , _ : Complex < f64 > , _ : Complex < f64 > , _ : u32) -> f64 }"
+    },
+    {
+      "signature": "impl CompiledFractalKernel { pub fn trace_critical_orbit (& self , _ : Complex < f64 > , _ : & mut [Complex < f64 >]) -> usize }"
+    },
+    {
+      "signature": "impl CompiledFractalKernel { pub fn try_quadratic () -> Result < Self , crate :: error :: ChaosError > }"
+    },
+    {
+      "signature": "pub const MAX_FRACTAL_PARAMS : usize"
+    },
+    {
+      "signature": "pub struct CompiledFractalKernel"
+    }
+  ],
   "domain_physics:src/physics/chaos/double_pendulum.rs": [
     {
       "signature": "impl DoublePendulum { pub fn angular_velocities (& self , _ : & ArrayState < 4 >) -> (f64 , f64) }"
@@ -793,6 +848,12 @@
     }
   ],
   "domain_physics:src/physics/chaos/mod.rs": [
+    {
+      "signature": "pub use compiled_fractal :: CompiledFractalKernel"
+    },
+    {
+      "signature": "pub use compiled_fractal :: MAX_FRACTAL_PARAMS"
+    },
     {
       "signature": "pub use double_pendulum :: DoublePendulum"
     },
@@ -2197,6 +2258,56 @@
   "domain_physics:src/physics/medical/imaging.rs": [
     {
       "signature": "pub fn tracking_error (_ : f64 , _ : f64) -> f64"
+    }
+  ],
+  "domain_physics:src/physics/medical/imrt_plan.rs": [
+    {
+      "signature": "pub const IMRT_BEAM_COUNT : usize"
+    },
+    {
+      "signature": "pub const IMRT_COST_ALPHA : f64"
+    },
+    {
+      "signature": "pub const IMRT_COST_BETA_OAR : f64"
+    },
+    {
+      "signature": "pub const IMRT_GRID_DIM : usize"
+    },
+    {
+      "signature": "pub const IMRT_OAR_CENTER : [f64 ; 2]"
+    },
+    {
+      "signature": "pub const IMRT_PHANTOM_SIZE_CM : f64"
+    },
+    {
+      "signature": "pub const IMRT_VOXEL_COUNT : usize"
+    },
+    {
+      "signature": "pub fn one_step_imrt_weight_hint (_ : & [[f64 ; IMRT_VOXEL_COUNT] ; IMRT_BEAM_COUNT] , _ : & [f64] , _ : & [usize] , _ : & [usize] , _ : & ImrtPlanParams ,) -> [f64 ; IMRT_BEAM_COUNT]"
+    },
+    {
+      "signature": "pub fn populate_imrt_beams_and_cost (_ : & ImrtPlanParams , _ : & [usize] , _ : & [usize] , _ : & mut [[f64 ; IMRT_VOXEL_COUNT] ; IMRT_BEAM_COUNT] , _ : & mut DVector < f64 > ,) -> f64"
+    },
+    {
+      "signature": "pub fn sample_static_dose_bilinear (_ : & [f64] , _ : f64 , _ : f64) -> f64"
+    },
+    {
+      "signature": "pub fn step_shifted_imrt_voxels (_ : & [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : Imrt4dStepParams ,)"
+    },
+    {
+      "signature": "pub fn summarize_imrt_dose (_ : & [f64] , _ : & [usize] , _ : & [usize] ,) -> ImrtDoseMetrics"
+    },
+    {
+      "signature": "pub fn voxel_coord_cm (_ : usize) -> f64"
+    },
+    {
+      "signature": "pub struct Imrt4dStepParams"
+    },
+    {
+      "signature": "pub struct ImrtDoseMetrics"
+    },
+    {
+      "signature": "pub struct ImrtPlanParams"
     }
   ],
   "domain_physics:src/physics/medical/mod.rs": [

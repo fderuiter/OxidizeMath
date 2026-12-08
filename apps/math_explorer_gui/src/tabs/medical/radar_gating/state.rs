@@ -1,7 +1,5 @@
 //! Serializable configuration state and `ToolStateBounds` invariants for `RadarGatingTool`.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::framework::ToolStateBounds;
 
 /// Hard upper bound on ADC samples per FMCW chirp to guarantee 60 FPS and URL budget compliance.
@@ -31,6 +29,7 @@ pub struct ScattererPoint {
 
 impl ScattererPoint {
     /// Euclidean slant range $R = \sqrt{x^2 + y^2}$ in meters.
+    #[verified_engine::verified(alloc_ok = "GUI state and presentation plumbing")]
     pub fn range_m(&self) -> f64 {
         self.x_m.hypot(self.y_m)
     }

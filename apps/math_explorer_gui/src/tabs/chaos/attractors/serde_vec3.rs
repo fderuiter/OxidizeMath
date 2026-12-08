@@ -7,6 +7,7 @@ use std::fmt;
 struct F64Def(f64);
 
 impl serde::Serialize for F64Def {
+    #[verified_engine::verified]
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,

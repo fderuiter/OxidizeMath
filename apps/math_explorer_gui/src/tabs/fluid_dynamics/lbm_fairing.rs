@@ -1,7 +1,5 @@
 //! Preallocated Lattice Boltzmann fairing drag evaluator, obstacle stamps, and `lbm_low_drag_fairing` challenge.
 
-#![cfg_attr(any(), verified(opt_out = "gui_tool"))]
-
 use crate::framework::{ChallengeEvaluation, ChallengeMetadata};
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::physics::fluid_dynamics::lattice_boltzmann::{
@@ -79,6 +77,7 @@ impl FairingStamp {
 
     /// Parses a worker custom command back into a [`FairingStamp`].
     #[must_use]
+    #[verified_engine::verified]
     pub fn from_command(action: &str) -> Option<Self> {
         match action {
             "Stamp: Bluff Cylinder" => Some(Self::BluffCylinder),
