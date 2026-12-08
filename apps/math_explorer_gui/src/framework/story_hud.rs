@@ -13,16 +13,8 @@ use std::hash::{Hash, Hasher};
 #[path = "story_hud/banner.rs"]
 pub(super) mod banner;
 
-/// Returns `true` when the enclosing [`SimulationFramework`] currently has an active inverse or AST goal challenge.
-#[must_use]
-pub fn is_challenge_mode_active(ui: &egui::Ui) -> bool {
-    ui.ctx()
-        .data(|d| d.get_temp::<bool>(egui::Id::new("FRAMEWORK_CHALLENGE_ACTIVE")))
-        .unwrap_or(false)
-}
-
-/// Maximum relational clauses permitted in a single compiled goal predicate.
-pub const MAX_GOAL_CLAUSES: usize = 16;
+pub(in crate::framework) use banner::flush_hud_announcements;
+pub use banner::is_challenge_mode_active;
 
 /// Relational comparison operator evaluated between two `math_commons::ast::CompiledExpr` programs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,6 +44,10 @@ impl ComparisonOp {
             }
     }
 }
+
+/// Maximum relational clauses permitted in a single compiled goal predicate.
+pub const MAX_GOAL_CLAUSES: usize = 16;
+
 #[derive(Clone, Debug)]
 struct CompiledGoalClause {
     lhs: CompiledExpr,
@@ -59,53 +55,11 @@ struct CompiledGoalClause {
     rhs: CompiledExpr,
 }
 
-fn eval_compiled_side(
-    compiled: &CompiledExpr,
-    observables: &[(&'static str, f64)],
-) -> Result<f64, String> {
-    let vars = compiled.var_names();
-    let mut vals = [0.0_f64; MAX_EVAL_DEPTH];
-    if vars.len() > vals.len() {
-        return Err("Predicate exceeds maximum variable slots".to_string());
-    }
-    for (idx, var_name) in vars.iter().enumerate() {
-        let found = observables
-            .iter()
-            .find(|&&(obs, _)| obs == var_name)
-            .or_else(|| {
-                observables
-                    .iter()
-                    .find(|&&(obs, _)| obs.eq_ignore_ascii_case(var_name))
-            });
-        let Some(&(_, val)) = found else {
-            return Err(format!("Unknown variable '{var_name}'"));
-        };
-        vals[idx] = val;
-    }
-    Ok(compiled.eval_slice(&vals[..vars.len()]))
-}
-
 /// Conjunction of compiled AST comparison clauses evaluated against finite tool observables.
 #[derive(Clone, Debug)]
 pub struct CompiledGoalPredicate {
     raw: String,
     clauses: Vec<CompiledGoalClause>,
-}
-
-fn split_comparison_operator(clause: &str) -> (ComparisonOp, &str, &str) {
-    for (token, op) in [
-        (">=", ComparisonOp::Ge),
-        ("<=", ComparisonOp::Le),
-        ("==", ComparisonOp::ApproxEq),
-        (">", ComparisonOp::Gt),
-        ("<", ComparisonOp::Lt),
-        ("=", ComparisonOp::ApproxEq),
-    ] {
-        if let Some((lhs, rhs)) = clause.split_once(token) {
-            return (op, lhs.trim(), rhs.trim());
-        }
-    }
-    (ComparisonOp::Gt, clause.trim(), "0.0")
 }
 
 impl CompiledGoalPredicate {
@@ -385,13 +339,11 @@ pub(in crate::framework) fn launch_challenge(
         tool.sync_callouts(challenge.callouts);
     }
     let initial_state = fw.active_tool.as_ref().and_then(|t| t.export_url_state());
-    fw.challenge
-        .challenge_hud
-        .sandbox
-        .set_formula(challenge.predicate_expr);
-    fw.challenge.challenge_hud.last_announced_story = None;
-    fw.challenge.challenge_hud.announced_challenge_win = None;
-    fw.challenge.challenge_hud.mode = ChallengeHudMode::Challenge {
+    let hud = &mut fw.challenge.challenge_hud;
+    hud.sandbox.set_formula(challenge.predicate_expr);
+    hud.last_announced_story = None;
+    hud.announced_challenge_win = None;
+    hud.mode = ChallengeHudMode::Challenge {
         challenge,
         compiled,
         initial_state,
@@ -430,31 +382,29 @@ pub(in crate::framework) fn evaluate_challenge_predicates(
     if fw.challenge.challenge_hud.sandbox.is_open {
         eval_sandbox_with_observables(fw, &observables, ctx);
     }
+    let hud = &mut fw.challenge.challenge_hud;
     let ChallengeHudMode::Challenge {
         challenge,
         ref compiled,
         ref mut currently_satisfied,
         ref mut solved,
         ..
-    } = fw.challenge.challenge_hud.mode
+    } = hud.mode
     else {
         return None;
     };
     let satisfied = compiled
         .as_ref()
         .ok()
-        .and_then(|p| {
-            p.eval_observables(&observables, &mut fw.challenge.challenge_hud.vars_scratch)
-                .ok()
-        })
+        .and_then(|p| p.eval_observables(&observables, &mut hud.vars_scratch).ok())
         .unwrap_or(false);
     *currently_satisfied = satisfied;
     if satisfied {
         *solved = true;
         if let Some(egui_ctx) = ctx {
-            if fw.challenge.challenge_hud.announced_challenge_win != Some(challenge.id) {
+            if hud.announced_challenge_win != Some(challenge.id) {
                 crate::accessibility::announce_live_status(egui_ctx, challenge.win_message);
-                fw.challenge.challenge_hud.announced_challenge_win = Some(challenge.id);
+                hud.announced_challenge_win = Some(challenge.id);
             }
         }
     }
@@ -466,51 +416,62 @@ pub(in crate::framework) fn eval_sandbox_with_observables(
     observables: &[(&'static str, f64)],
     ctx: Option<&egui::Context>,
 ) {
-    let eval_res = match &fw.challenge.challenge_hud.sandbox.compiled {
-        Ok(pred) => {
-            pred.eval_observables(observables, &mut fw.challenge.challenge_hud.vars_scratch)
-        }
+    let hud = &mut fw.challenge.challenge_hud;
+    let eval_res = match &hud.sandbox.compiled {
+        Ok(pred) => pred.eval_observables(observables, &mut hud.vars_scratch),
         Err(err) => Err(err.clone()),
     };
     let now_true = matches!(eval_res, Ok(true));
-    if now_true && !fw.challenge.challenge_hud.sandbox.announced_satisfied {
+    if now_true && !hud.sandbox.announced_satisfied {
         if let Some(egui_ctx) = ctx {
-            let msg = format!(
-                "Sandbox AST goal satisfied: {}",
-                fw.challenge.challenge_hud.sandbox.formula
-            );
+            let msg = format!("Sandbox AST goal satisfied: {}", hud.sandbox.formula);
             crate::accessibility::announce_live_status(egui_ctx, msg);
-            fw.challenge.challenge_hud.sandbox.announced_satisfied = true;
+            hud.sandbox.announced_satisfied = true;
         }
     } else if !now_true {
-        fw.challenge.challenge_hud.sandbox.announced_satisfied = false;
+        hud.sandbox.announced_satisfied = false;
     }
-    fw.challenge.challenge_hud.sandbox.last_eval = eval_res;
+    hud.sandbox.last_eval = eval_res;
 }
 
-/// Dispatches polite ARIA live announcements for newly entered story steps or solved AST challenges.
-pub(in crate::framework) fn flush_hud_announcements(
-    fw: &mut SimulationFramework,
-    ctx: &egui::Context,
-) {
-    if let ChallengeHudMode::Story {
-        story, step_index, ..
-    } = fw.challenge.challenge_hud.mode
-    {
-        if fw.challenge.challenge_hud.last_announced_story != Some((story.id, step_index)) {
-            if let Some(step) = story.steps.get(step_index) {
-                let msg = format!(
-                    "Guided story {}, step {} of {}: {}. {}",
-                    story.title,
-                    step_index + 1,
-                    story.steps.len(),
-                    step.title,
-                    step.narrative
-                );
-                crate::accessibility::announce_live_status(ctx, msg);
-                fw.challenge.challenge_hud.last_announced_story = Some((story.id, step_index));
-            }
+fn eval_compiled_side(
+    compiled: &CompiledExpr,
+    observables: &[(&'static str, f64)],
+) -> Result<f64, String> {
+    let vars = compiled.var_names();
+    let mut vals = [0.0_f64; MAX_EVAL_DEPTH];
+    if vars.len() > vals.len() {
+        return Err("Predicate exceeds maximum variable slots".to_string());
+    }
+    for (idx, var_name) in vars.iter().enumerate() {
+        let found = observables
+            .iter()
+            .find(|&&(obs, _)| obs == var_name)
+            .or_else(|| {
+                observables
+                    .iter()
+                    .find(|&&(obs, _)| obs.eq_ignore_ascii_case(var_name))
+            });
+        let Some(&(_, val)) = found else {
+            return Err(format!("Unknown variable '{var_name}'"));
+        };
+        vals[idx] = val;
+    }
+    Ok(compiled.eval_slice(&vals[..vars.len()]))
+}
+
+fn split_comparison_operator(clause: &str) -> (ComparisonOp, &str, &str) {
+    for (token, op) in [
+        (">=", ComparisonOp::Ge),
+        ("<=", ComparisonOp::Le),
+        ("==", ComparisonOp::ApproxEq),
+        (">", ComparisonOp::Gt),
+        ("<", ComparisonOp::Lt),
+        ("=", ComparisonOp::ApproxEq),
+    ] {
+        if let Some((lhs, rhs)) = clause.split_once(token) {
+            return (op, lhs.trim(), rhs.trim());
         }
     }
-    let _ = evaluate_challenge_predicates(fw, Some(ctx));
+    (ComparisonOp::Gt, clause.trim(), "0.0")
 }

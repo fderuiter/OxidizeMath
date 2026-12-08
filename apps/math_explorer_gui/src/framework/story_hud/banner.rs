@@ -8,6 +8,42 @@ use crate::framework::{scoped_panel_id, SimulationFramework};
 use crate::starter_gallery::{GoalChallengeMetadata, PresetStoryMetadata};
 use eframe::egui;
 
+/// Returns `true` when the enclosing [`SimulationFramework`] currently has an active inverse or AST goal challenge.
+#[must_use]
+pub fn is_challenge_mode_active(ui: &egui::Ui) -> bool {
+    ui.ctx()
+        .data(|d| d.get_temp::<bool>(egui::Id::new("FRAMEWORK_CHALLENGE_ACTIVE")))
+        .unwrap_or(false)
+}
+
+/// Dispatches polite ARIA live announcements for newly entered story steps or solved AST challenges.
+pub(in crate::framework) fn flush_hud_announcements(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+) {
+    let hud = &mut fw.challenge.challenge_hud;
+    if let ChallengeHudMode::Story {
+        story, step_index, ..
+    } = hud.mode
+    {
+        if hud.last_announced_story != Some((story.id, step_index)) {
+            if let Some(step) = story.steps.get(step_index) {
+                let msg = format!(
+                    "Guided story {}, step {} of {}: {}. {}",
+                    story.title,
+                    step_index + 1,
+                    story.steps.len(),
+                    step.title,
+                    step.narrative
+                );
+                crate::accessibility::announce_live_status(ctx, msg);
+                hud.last_announced_story = Some((story.id, step_index));
+            }
+        }
+    }
+    let _ = super::evaluate_challenge_predicates(fw, Some(ctx));
+}
+
 enum HudBannerAction {
     None,
     StepStory(usize),

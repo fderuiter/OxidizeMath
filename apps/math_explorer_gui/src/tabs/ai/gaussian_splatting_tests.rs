@@ -372,9 +372,12 @@ fn test_opaque_dark_splat_retains_alpha_and_perspective_culls_behind_camera() {
     use math_explorer::ai::gaussian_splatting::Gaussian3D;
     use nalgebra::{UnitQuaternion, Vector3};
 
-    let mut tool = GaussianSplattingTool::default();
-    tool.camera = Camera3D::new(0.0, 0.0, 1.0).with_perspective_distance(5.0);
-    tool.camera.projection = ProjectionMode::Perspective;
+    let mut camera = Camera3D::new(0.0, 0.0, 1.0).with_perspective_distance(5.0);
+    camera.projection = ProjectionMode::Perspective;
+    let mut tool = GaussianSplattingTool {
+        camera,
+        ..Default::default()
+    };
     tool.scene = Scene {
         gaussians: vec![
             // Opaque dark splat at origin (in front of camera at dist=5.0)

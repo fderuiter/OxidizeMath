@@ -2,9 +2,11 @@ pub mod certificate;
 mod coverage;
 mod dashboard;
 pub mod trust;
+mod types;
 
 pub use coverage::{collect_llvm_cov_json, parse_coverage};
 pub(crate) use dashboard::{print_dashboard, print_gate_failures};
+pub use types::{DebtSources, FileMetrics, GateEvaluation, IntegrityReport, ReportMode};
 
 use crate::pyramid_cli::PyramidTelemetry;
 use crate::whitelist::{
@@ -13,80 +15,9 @@ use crate::whitelist::{
 };
 use oxidize_traceability::ast_visitor::{AstVisitor, is_dedicated_test_path};
 use oxidize_traceability::traceability::AstCache;
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use syn::visit::Visit;
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ReportMode {
-    #[default]
-    Check,
-    Write,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct IntegrityReport {
-    pub native_execution_coverage_pct: f64,
-    pub wasm_path_coverage_pct: f64,
-    pub total_assertion_density: f64,
-    pub verified_modules_density: f64,
-    pub unverified_modules_density: f64,
-    pub total_production_assertion_density: f64,
-    pub verified_production_assertion_density: f64,
-    pub test_assertion_density: f64,
-    pub passed: bool,
-    #[serde(default)]
-    pub certified_solvers: usize,
-    #[serde(default)]
-    pub max_interval_width: f64,
-    #[serde(default)]
-    pub tier_counts: BTreeMap<String, usize>,
-    #[serde(default)]
-    pub interval_bounds: BTreeMap<String, [f64; 2]>,
-    #[serde(default)]
-    pub lean4_proof_digests: BTreeMap<String, String>,
-    #[serde(default)]
-    pub lean4_proof_bindings:
-        BTreeMap<String, oxidize_traceability::traceability::LeanProofBinding>,
-}
-
-#[derive(Clone, Debug, Default)]
-pub struct FileMetrics {
-    pub wasm_paths: usize,
-    pub wasm_covered: usize,
-    pub total_funcs: f64,
-    pub total_asserts: f64,
-    pub verified_funcs: f64,
-    pub verified_asserts: f64,
-    pub unverified_funcs: f64,
-    pub unverified_asserts: f64,
-    pub prod_funcs: f64,
-    pub prod_asserts: f64,
-    pub verified_prod_funcs: f64,
-    pub verified_prod_asserts: f64,
-    pub test_funcs: f64,
-    pub test_asserts: f64,
-    pub opt_outs: Vec<(String, String)>,
-    pub opted_out_prod_funcs: Vec<(String, String, usize)>,
-    pub legacy_funcs: Vec<(String, String)>,
-}
-
-pub struct DebtSources<'a> {
-    pub unverified_crates: &'a [String],
-    pub file_length_debt: &'a [String],
-    pub entropy_debt: &'a [String],
-    pub extra_debt: &'a [String],
-}
-
-pub struct GateEvaluation {
-    pub report: IntegrityReport,
-    pub unauthorized_debt: Vec<String>,
-    pub gate_errors: Vec<String>,
-    pub authorized_opt_outs: usize,
-    pub authorized_unverified_crates: usize,
-}
 
 pub(crate) fn load_suite_and_debt_configs_strict(
     explicit_whitelist: Option<&Path>,
@@ -364,6 +295,8 @@ pub(crate) fn evaluate_integrity_gates_with_pyramid(
     config: &VerifySuiteConfig,
     pyramid_res: Result<PyramidTelemetry, Vec<String>>,
 ) -> GateEvaluation {
+    let (unauthorized_debt, authorized_opt_outs, authorized_unverified_crates) =
+        collect_debt_violations(m, debt, config);
     let mut report = IntegrityReport {
         native_execution_coverage_pct: native_cov_pct,
         wasm_path_coverage_pct: wasm_cov_pct,
@@ -384,17 +317,23 @@ pub(crate) fn evaluate_integrity_gates_with_pyramid(
         lean4_proof_digests: BTreeMap::new(),
         lean4_proof_bindings: BTreeMap::new(),
     };
-
-    let (unauthorized_debt, authorized_opt_outs, authorized_unverified_crates) =
-        collect_debt_violations(m, debt, config);
     let mut gate_errors = build_gate_errors(&report, config);
     let pyramid = validate_pyramid_summary(pyramid_res, &mut gate_errors);
-    report.certified_solvers = pyramid.certified_solvers;
-    report.max_interval_width = pyramid.max_interval_width;
-    report.tier_counts = pyramid.tier_counts;
-    report.interval_bounds = pyramid.interval_bounds;
-    report.lean4_proof_digests = pyramid.lean4_proof_digests;
-    report.lean4_proof_bindings = pyramid.lean4_proof_bindings;
+    (
+        report.certified_solvers,
+        report.max_interval_width,
+        report.tier_counts,
+        report.interval_bounds,
+        report.lean4_proof_digests,
+        report.lean4_proof_bindings,
+    ) = (
+        pyramid.certified_solvers,
+        pyramid.max_interval_width,
+        pyramid.tier_counts,
+        pyramid.interval_bounds,
+        pyramid.lean4_proof_digests,
+        pyramid.lean4_proof_bindings,
+    );
     report.passed = gate_errors.is_empty() && unauthorized_debt.is_empty();
 
     GateEvaluation {

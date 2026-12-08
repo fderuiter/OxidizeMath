@@ -4,6 +4,9 @@ use super::StateSnapshot;
 use crate::framework::recovery::*;
 use crate::framework::SimulationFramework;
 
+const EXACT_RESTORE_MSG: &str =
+    "Restored exact pre-divergence parameter configuration and plot data";
+
 pub(in crate::framework) fn try_restore_snapshot_or_clamped(
     fw: &mut SimulationFramework,
     state_str: &str,
@@ -11,10 +14,7 @@ pub(in crate::framework) fn try_restore_snapshot_or_clamped(
     let base_ref = fw.persistence.baseline_tool_state.as_deref();
     let tool = fw.active_tool.as_mut()?;
     if tool.try_load_recovery_state(state_str).is_ok() && tool.has_finite_parameters() {
-        return Some((
-            "Restored exact pre-divergence parameter configuration and plot data",
-            false,
-        ));
+        return Some((EXACT_RESTORE_MSG, false));
     }
     let constraints = tool.theory().theory_parameters();
     let clamped = crate::framework::clamp::clamp_state_json(state_str, base_ref, &constraints)?;
@@ -32,10 +32,7 @@ pub(in crate::framework) fn restore_verified_recovery_state(
     snapshot_state: Option<&str>,
 ) -> (&'static str, bool) {
     if fw.active_tool.is_none() {
-        return (
-            "Restored exact pre-divergence parameter configuration and plot data",
-            false,
-        );
+        return (EXACT_RESTORE_MSG, false);
     }
     if let Some(state_str) = snapshot_state {
         if let Some(outcome) = try_restore_snapshot_or_clamped(fw, state_str) {
@@ -46,10 +43,7 @@ pub(in crate::framework) fn restore_verified_recovery_state(
         .as_ref()
         .is_some_and(|t| t.has_finite_parameters())
     {
-        return (
-            "Restored exact pre-divergence parameter configuration and plot data",
-            false,
-        );
+        return (EXACT_RESTORE_MSG, false);
     }
 
     let base_clone = fw.persistence.baseline_tool_state.clone();
@@ -367,6 +361,13 @@ pub(in crate::framework) fn sync_active_baseline(fw: &mut SimulationFramework) {
 }
 
 /// Rebuilds a clean target tool instance for a starter card and synchronizes baseline/reset snapshots.
+fn record_launch_err(fw: &mut SimulationFramework, msg: String) -> Result<(), String> {
+    fw.persistence
+        .preset_dialog
+        .record_import_error(msg.clone());
+    Err(msg)
+}
+
 pub(in crate::framework) fn apply_starter_card(
     fw: &mut SimulationFramework,
     card_title: &str,
@@ -380,13 +381,12 @@ pub(in crate::framework) fn apply_starter_card(
                 .iter()
                 .position(|t| t.id == target_name || t.display_name == target_name)
             else {
-                let err = format!(
-                    "Starter preset '{card_title}' targets unavailable tool '{target_name}'"
+                return record_launch_err(
+                    fw,
+                    format!(
+                        "Starter preset '{card_title}' targets unavailable tool '{target_name}'"
+                    ),
                 );
-                fw.persistence
-                    .preset_dialog
-                    .record_import_error(err.clone());
-                return Err(err);
             };
             Some(idx)
         }
@@ -398,18 +398,13 @@ pub(in crate::framework) fn apply_starter_card(
         activate_starter_card_tool(fw, idx, card_title, preset_json)?;
     } else if let Some(json_str) = preset_json {
         let Some(tool) = &mut fw.active_tool else {
-            let err = format!("No active tool available to launch '{card_title}'");
-            fw.persistence
-                .preset_dialog
-                .record_import_error(err.clone());
-            return Err(err);
+            return record_launch_err(
+                fw,
+                format!("No active tool available to launch '{card_title}'"),
+            );
         };
         if let Err(err) = tool.import_preset_json(json_str) {
-            let msg = format!("Failed to launch '{card_title}': {err}");
-            fw.persistence
-                .preset_dialog
-                .record_import_error(msg.clone());
-            return Err(msg);
+            return record_launch_err(fw, format!("Failed to launch '{card_title}': {err}"));
         }
         fw.challenge.active_challenge = None;
         fw.challenge.challenge_was_passed = false;
@@ -433,11 +428,7 @@ pub(in crate::framework) fn activate_starter_card_tool(
     new_tool.set_suspended(fw.session.suspended);
     if let Some(json_str) = preset_json {
         if let Err(err) = new_tool.import_preset_json(json_str) {
-            let msg = format!("Failed to launch '{card_title}': {err}");
-            fw.persistence
-                .preset_dialog
-                .record_import_error(msg.clone());
-            return Err(msg);
+            return record_launch_err(fw, format!("Failed to launch '{card_title}': {err}"));
         }
     }
     if fw.session.selected_tool_index != Some(idx) {

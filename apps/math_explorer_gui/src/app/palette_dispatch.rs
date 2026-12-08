@@ -413,52 +413,26 @@ impl MathExplorerApp {
             CommandRegistryData::dispatch(ctx, name, context);
             return;
         }
-        match action {
-            A::DispatchedCommand { name, context } => {
-                CommandRegistryData::dispatch(ctx, name, context);
-            }
-            A::PlotFitLinear => {
-                dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::SetFit(Some(FitType::Linear)))
-            }
-            A::PlotFitQuadratic => dispatch_plot_ui_action(
-                ctx,
-                DispatchedPlotUiAction::SetFit(Some(FitType::Quadratic)),
-            ),
-            A::PlotFitCubic => {
-                dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::SetFit(Some(FitType::Cubic)))
-            }
-            A::PlotFitExponential => dispatch_plot_ui_action(
-                ctx,
-                DispatchedPlotUiAction::SetFit(Some(FitType::Exponential)),
-            ),
-            A::PlotFitPowerLaw => dispatch_plot_ui_action(
-                ctx,
-                DispatchedPlotUiAction::SetFit(Some(FitType::PowerLaw)),
-            ),
-            A::PlotFitLogarithmic => dispatch_plot_ui_action(
-                ctx,
-                DispatchedPlotUiAction::SetFit(Some(FitType::Logarithmic)),
-            ),
-            A::PlotFitLogistic => dispatch_plot_ui_action(
-                ctx,
-                DispatchedPlotUiAction::SetFit(Some(FitType::Logistic)),
-            ),
-            A::PlotFitSinusoidal => dispatch_plot_ui_action(
-                ctx,
-                DispatchedPlotUiAction::SetFit(Some(FitType::Sinusoidal)),
-            ),
-            A::PlotClearFit => dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::SetFit(None)),
-            A::PlotToggleFitResiduals => {
-                dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::ToggleFitResiduals)
-            }
-            A::PlotToggleDataTable => {
-                dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::ToggleDataTable)
-            }
-            A::PlotOpenSettings => {
-                dispatch_plot_ui_action(ctx, DispatchedPlotUiAction::OpenPlotSettings)
-            }
-            _ => {}
+        if let A::DispatchedCommand { name, context } = action {
+            CommandRegistryData::dispatch(ctx, name, context);
+            return;
         }
+        let ui_action = match action {
+            A::PlotFitLinear => DispatchedPlotUiAction::SetFit(Some(FitType::Linear)),
+            A::PlotFitQuadratic => DispatchedPlotUiAction::SetFit(Some(FitType::Quadratic)),
+            A::PlotFitCubic => DispatchedPlotUiAction::SetFit(Some(FitType::Cubic)),
+            A::PlotFitExponential => DispatchedPlotUiAction::SetFit(Some(FitType::Exponential)),
+            A::PlotFitPowerLaw => DispatchedPlotUiAction::SetFit(Some(FitType::PowerLaw)),
+            A::PlotFitLogarithmic => DispatchedPlotUiAction::SetFit(Some(FitType::Logarithmic)),
+            A::PlotFitLogistic => DispatchedPlotUiAction::SetFit(Some(FitType::Logistic)),
+            A::PlotFitSinusoidal => DispatchedPlotUiAction::SetFit(Some(FitType::Sinusoidal)),
+            A::PlotClearFit => DispatchedPlotUiAction::SetFit(None),
+            A::PlotToggleFitResiduals => DispatchedPlotUiAction::ToggleFitResiduals,
+            A::PlotToggleDataTable => DispatchedPlotUiAction::ToggleDataTable,
+            A::PlotOpenSettings => DispatchedPlotUiAction::OpenPlotSettings,
+            _ => return,
+        };
+        dispatch_plot_ui_action(ctx, ui_action);
     }
 }
 

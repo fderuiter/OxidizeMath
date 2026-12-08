@@ -1,5 +1,5 @@
 // [cite:or]
-//! Operations Research submodules and reusable [`OrScratch`] arena workspace.
+//! Operations Research submodules and reusable [`OrScratch`](crate::or::OrScratch) arena workspace.
 
 use math_memory::{ArenaError, ByteArena, ByteCursor, OwnedByteArena, SolverWorkspace};
 
