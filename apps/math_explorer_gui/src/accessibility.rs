@@ -25,9 +25,9 @@ pub use self::canvas::{
     register_canvas_accessibility, CanvasSemanticRole,
 };
 pub use self::labeled_controls::{
-    attach_accessible_label, labeled_bounded_drag_value, labeled_combo_box, labeled_drag_angle,
-    labeled_drag_value, labeled_text_edit, register_panel_resize_splitter,
-    register_scroll_area_a11y,
+    attach_accessible_alert, attach_accessible_label, labeled_bounded_drag_value,
+    labeled_combo_box, labeled_drag_angle, labeled_drag_value, labeled_text_edit,
+    register_panel_resize_splitter, register_scroll_area_a11y,
 };
 pub use self::tooltip::{
     dismiss_widget_tooltip, is_action_announcement_active, is_tooltip_dismissed,

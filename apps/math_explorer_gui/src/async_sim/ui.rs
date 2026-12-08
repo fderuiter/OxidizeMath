@@ -17,6 +17,51 @@ pub enum WorkerFaultAction {
     Recovery(RecoveryAction),
 }
 
+fn build_fault_alert_text(headline: &str, detail: Option<&str>) -> String {
+    match detail {
+        Some(info) if !info.is_empty() => format!("{headline} {info}"),
+        _ => headline.to_string(),
+    }
+}
+
+fn render_fault_reset_buttons(
+    ui: &mut egui::Ui,
+    dedup_id: egui::Id,
+    offer_reset_parameters: bool,
+) -> Option<WorkerFaultAction> {
+    let mut chosen = None;
+    ui.horizontal_wrapped(|ui| {
+        if ui
+            .button("↻ Reset")
+            .accessible_hover_text(
+                "Reset simulation state or respawn a disconnected background worker",
+            )
+            .clicked()
+        {
+            ui.ctx().data_mut(|d| d.remove_temp::<String>(dedup_id));
+            crate::accessibility::announce_live_status(
+                ui.ctx(),
+                "Simulation worker reset; restoring ready state.",
+            );
+            chosen = Some(WorkerFaultAction::Reset);
+        }
+        if offer_reset_parameters
+            && ui
+                .button("↻ Reset Parameters")
+                .accessible_hover_text("Restore default baseline parameters and reset simulation")
+                .clicked()
+        {
+            ui.ctx().data_mut(|d| d.remove_temp::<String>(dedup_id));
+            crate::accessibility::announce_live_status(
+                ui.ctx(),
+                "Baseline parameters restored and simulation worker reset.",
+            );
+            chosen = Some(WorkerFaultAction::ResetParameters);
+        }
+    });
+    chosen
+}
+
 fn render_fault_frame(
     ui: &mut egui::Ui,
     headline: &str,
@@ -24,6 +69,7 @@ fn render_fault_frame(
     offer_reset_parameters: bool,
 ) -> Option<WorkerFaultAction> {
     let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
+    let alert_text = build_fault_alert_text(headline, detail);
     let mut chosen = None;
     egui::Frame::new()
         .fill(palette.error_banner_bg)
@@ -32,38 +78,29 @@ fn render_fault_frame(
         .inner_margin(egui::Margin::same(10))
         .show(ui, |ui| {
             ui.vertical(|ui| {
-                ui.label(
+                let headline_resp = ui.label(
                     egui::RichText::new(headline)
                         .color(palette.error)
                         .strong()
                         .size(13.0),
                 );
+                let dedup_id = headline_resp.id.with("fault_alert_announced");
+                let _ = crate::accessibility::attach_accessible_alert(
+                    headline_resp,
+                    alert_text.as_str(),
+                );
+                let prev = ui.ctx().data(|d| d.get_temp::<String>(dedup_id));
+                if prev.as_deref() != Some(alert_text.as_str()) {
+                    crate::accessibility::announce_live_assertive_status(ui.ctx(), &alert_text);
+                    ui.ctx()
+                        .data_mut(|d| d.insert_temp(dedup_id, alert_text.clone()));
+                }
                 if let Some(info) = detail {
                     ui.add_space(4.0);
                     ui.label(egui::RichText::new(info).monospace().color(palette.warning));
                 }
                 ui.add_space(6.0);
-                ui.horizontal_wrapped(|ui| {
-                    if ui
-                        .button("↻ Reset")
-                        .accessible_hover_text(
-                            "Reset simulation state or respawn a disconnected background worker",
-                        )
-                        .clicked()
-                    {
-                        chosen = Some(WorkerFaultAction::Reset);
-                    }
-                    if offer_reset_parameters
-                        && ui
-                            .button("↻ Reset Parameters")
-                            .accessible_hover_text(
-                                "Restore default baseline parameters and reset simulation",
-                            )
-                            .clicked()
-                    {
-                        chosen = Some(WorkerFaultAction::ResetParameters);
-                    }
-                });
+                chosen = render_fault_reset_buttons(ui, dedup_id, offer_reset_parameters);
             });
         });
     chosen
@@ -198,6 +235,151 @@ mod tests {
             assert!(contrast_ratio(detail, palette.error_banner_bg) >= 4.5);
             assert!(contrast_ratio(guidance, palette.surface_fill) >= 4.5);
             assert!(contrast_ratio(palette.error_banner_stroke, palette.error_banner_bg) >= 3.0);
+        }
+    }
+
+    fn test_screen_input(events: Vec<egui::Event>) -> egui::RawInput {
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1000.0, 600.0),
+            )),
+            events,
+            ..Default::default()
+        }
+    }
+
+    fn find_alert_node(
+        out: &egui::FullOutput,
+        needle: &str,
+    ) -> Option<(egui::accesskit::Role, egui::accesskit::Live, bool, String)> {
+        let ak = out.platform_output.accesskit_update.as_ref()?;
+        for (_, node) in &ak.nodes {
+            let label = node.label().unwrap_or_default();
+            if node.role() == egui::accesskit::Role::Alert && label.contains(needle) {
+                return Some((
+                    node.role(),
+                    node.live().unwrap_or(egui::accesskit::Live::Off),
+                    node.is_live_atomic(),
+                    label.to_string(),
+                ));
+            }
+        }
+        None
+    }
+
+    fn find_button_center(out: &egui::FullOutput, label_exact: &str) -> Option<egui::Pos2> {
+        let ak = out.platform_output.accesskit_update.as_ref()?;
+        for (_, node) in &ak.nodes {
+            if node.role() == egui::accesskit::Role::Button
+                && node.label().unwrap_or_default() == label_exact
+            {
+                if let Some(bounds) = node.bounds() {
+                    return Some(egui::pos2(
+                        ((bounds.x0 + bounds.x1) * 0.5) as f32,
+                        ((bounds.y0 + bounds.y1) * 0.5) as f32,
+                    ));
+                }
+            }
+        }
+        None
+    }
+
+    fn click_events(pos: egui::Pos2) -> Vec<egui::Event> {
+        vec![
+            egui::Event::PointerMoved(pos),
+            egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            },
+            egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            },
+        ]
+    }
+
+    #[test]
+    fn test_worker_and_custom_fault_banners_expose_accesskit_alert_and_dedup() {
+        crate::accessibility::clear_test_announcements();
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+
+        let out1 = ctx.run(test_screen_input(Vec::new()), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let _ = render_worker_fault_banner(ui, SimWorkerState::Faulted, None, false);
+            });
+        });
+        let (role, live, atomic, label) =
+            find_alert_node(&out1, "Simulation Worker Faulted").expect("worker fault alert");
+        assert_eq!(role, egui::accesskit::Role::Alert);
+        assert_eq!(live, egui::accesskit::Live::Assertive);
+        assert!(atomic);
+        assert!(label.contains("Click Reset"));
+        assert_eq!(crate::accessibility::all_announcements().len(), 1);
+        assert_eq!(crate::accessibility::all_announcements()[0].1, "assertive");
+
+        // Second frame with identical fault emits zero duplicate alerts.
+        let _ = ctx.run(test_screen_input(Vec::new()), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let _ = render_worker_fault_banner(ui, SimWorkerState::Faulted, None, false);
+            });
+        });
+        assert_eq!(crate::accessibility::all_announcements().len(), 1);
+
+        // Custom fault banner also exposes Role::Alert, Live::Assertive, live_atomic.
+        let ctx_custom = egui::Context::default();
+        ctx_custom.enable_accesskit();
+        let out_custom = ctx_custom.run(test_screen_input(Vec::new()), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let _ = render_custom_fault_banner(
+                    ui,
+                    "Custom Worker Fault",
+                    Some("Channel closed unexpectedly"),
+                    true,
+                );
+            });
+        });
+        let (role, live, atomic, label) =
+            find_alert_node(&out_custom, "Custom Worker Fault").expect("custom fault alert");
+        assert_eq!(role, egui::accesskit::Role::Alert);
+        assert_eq!(live, egui::accesskit::Live::Assertive);
+        assert!(atomic);
+        assert!(label.contains("Channel closed unexpectedly"));
+    }
+
+    #[test]
+    fn test_fault_banner_reset_buttons_emit_polite_recovery_announcements() {
+        for (needle, expected_action) in [
+            ("↻ Reset", WorkerFaultAction::Reset),
+            ("↻ Reset Parameters", WorkerFaultAction::ResetParameters),
+        ] {
+            let ctx = egui::Context::default();
+            ctx.enable_accesskit();
+            let out = ctx.run(test_screen_input(Vec::new()), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    let _ = render_custom_fault_banner(ui, "Worker Halted", Some("Detail"), true);
+                });
+            });
+            let center = find_button_center(&out, needle)
+                .unwrap_or_else(|| panic!("expected button {needle}"));
+
+            crate::accessibility::clear_test_announcements();
+            let mut action = None;
+            let _ = ctx.run(test_screen_input(click_events(center)), |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    action = render_custom_fault_banner(ui, "Worker Halted", Some("Detail"), true);
+                });
+            });
+            assert_eq!(action, Some(expected_action));
+            let msgs = crate::accessibility::all_announcements();
+            assert_eq!(msgs.len(), 1);
+            assert_eq!(msgs[0].1, "polite");
+            assert!(msgs[0].0.to_lowercase().contains("reset"));
         }
     }
 }

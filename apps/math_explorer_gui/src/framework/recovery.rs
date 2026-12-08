@@ -251,6 +251,23 @@ pub fn render_recovery_banner(
     }
 }
 
+fn build_state_guard_alert_text(
+    headline: &str,
+    report: Option<&DiagnosticReport>,
+    diagnostic_context: Option<&str>,
+) -> String {
+    match (report, diagnostic_context) {
+        (Some(diag), Some(ctx_text)) if !diag.message.is_empty() => {
+            format!(
+                "{headline} Diagnostic Context: {ctx_text}. {}",
+                diag.message
+            )
+        }
+        (_, Some(ctx_text)) => format!("{headline} Diagnostic Context: {ctx_text}"),
+        _ => headline.to_string(),
+    }
+}
+
 /// Renders the interactive diagnostic recovery banner supporting Step-Back rollback.
 pub fn render_state_guard_banner(
     ui: &mut egui::Ui,
@@ -260,6 +277,15 @@ pub fn render_state_guard_banner(
     let mut chosen_action = None;
     let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
 
+    let headline = "⚠️ Solver Divergence Warning: Non-finite state detected (NaN or Inf). Integration terminated.";
+    let diagnostic_context = report.map(|diag| {
+        format!(
+            "t_diverged: {:.4}s  |  Step: {}  |  Variable: {}",
+            diag.t_diverged, diag.step_index, diag.variable
+        )
+    });
+    let alert_text = build_state_guard_alert_text(headline, report, diagnostic_context.as_deref());
+
     egui::Frame::new()
         .fill(palette.error_banner_bg)
         .stroke(egui::Stroke::new(1.5_f32, palette.error_banner_stroke))
@@ -268,15 +294,19 @@ pub fn render_state_guard_banner(
         .show(ui, |ui| {
             ui.vertical(|ui| {
                 ui.horizontal(|ui| {
-                    ui.label(
-                        egui::RichText::new("⚠️ Solver Divergence Warning: Non-finite state detected (NaN or Inf). Integration terminated.")
+                    let headline_resp = ui.label(
+                        egui::RichText::new(headline)
                             .color(palette.error)
                             .strong()
                             .size(13.0),
                     );
+                    let _ = crate::accessibility::attach_accessible_alert(
+                        headline_resp,
+                        alert_text.as_str(),
+                    );
                 });
 
-                if let Some(diag) = report {
+                if let Some(ctx_text) = diagnostic_context.as_deref() {
                     ui.add_space(4.0);
                     ui.horizontal_wrapped(|ui| {
                         ui.label(
@@ -285,12 +315,9 @@ pub fn render_state_guard_banner(
                                 .color(palette.muted_text),
                         );
                         ui.label(
-                            egui::RichText::new(format!(
-                                "t_diverged: {:.4}s  |  Step: {}  |  Variable: {}",
-                                diag.t_diverged, diag.step_index, diag.variable
-                            ))
-                            .monospace()
-                            .color(palette.warning),
+                            egui::RichText::new(ctx_text)
+                                .monospace()
+                                .color(palette.warning),
                         );
                     });
                 }

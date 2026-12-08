@@ -288,6 +288,11 @@ impl SimulationFramework {
                     self.recovery.last_valid_snapshot.is_some(),
                 ) {
                     self.handle_state_guard_action(action);
+                    super::recovery_alerts::announce_recovery_action(
+                        &ctx,
+                        action,
+                        &mut self.recovery.last_announced_fault,
+                    );
                     ui.ctx().request_repaint();
                 }
             });
@@ -336,34 +341,7 @@ impl SimulationFramework {
         crate::framework::theory_portal::show_theory_portal(self, ui, id_source);
         crate::framework::atlas_host::show_framework_atlas_panel(self, ui, id_source);
         crate::framework::plot_persistence::begin_plot_scope(self, &ctx);
-        if !self.is_diverged {
-            self.cache_valid_snapshot();
-            if let Some(tool) = &mut self.active_tool {
-                tool.show_inside(ui);
-            }
-            let _ = self.inspect_runtime_state();
-            if self.is_diverged {
-                crate::audio::notify_solver_diverged();
-                ctx.request_repaint();
-            } else {
-                let _ =
-                    crate::framework::story_hud::evaluate_challenge_predicates(self, Some(&ctx));
-            }
-        } else if let Some(tool) = &mut self.active_tool {
-            tool.show_inside(ui);
-            let _ = self.inspect_runtime_state();
-            if self.is_diverged {
-                if let Some(ref snapshot) = self.recovery.last_valid_snapshot {
-                    egui_plot::clear_last_plot_datasets();
-                    egui_plot::clear_last_plot_primitives();
-                    egui_plot::append_last_plot_shared_datasets(&snapshot.plot_datasets);
-                }
-            } else {
-                let _ =
-                    crate::framework::story_hud::evaluate_challenge_predicates(self, Some(&ctx));
-                ctx.request_repaint();
-            }
-        }
+        super::recovery_alerts::run_active_tool_with_state_guard(self, ui, &ctx);
         crate::framework::plot_persistence::end_plot_scope(self, &ctx);
         if !interactive_input
             && crate::reflective_ui::slider::live_sweep_mutation_count(&ctx) > sweep_mut_before
