@@ -116,12 +116,12 @@ fn earliest_resource_feasible_time(
         return earliest;
     }
     let mut t = earliest;
-    while t + duration <= horizon {
+    while t.checked_add(duration).is_some_and(|end| end <= horizon) {
         let mut ok = true;
         for dt in 0..duration {
             let row = (t + dt) * num_res;
             for k in 0..num_res {
-                if usage[row + k] + demands[k] > capacities[k] {
+                if usage[row + k] > capacities[k] - demands[k] {
                     ok = false;
                     break;
                 }
@@ -136,6 +136,28 @@ fn earliest_resource_feasible_time(
         t += 1;
     }
     t
+}
+
+#[verified_engine::verified]
+fn record_rcpsp_usage(
+    start: usize,
+    finish: usize,
+    num_res: usize,
+    demands: &[usize],
+    usage: &mut [usize],
+) -> Result<(), SchedulingError> {
+    for t in start..finish {
+        let row = t * num_res;
+        for k in 0..num_res {
+            usage[row + k] = usage[row + k].checked_add(demands[k]).ok_or(
+                SchedulingError::DimensionMismatch {
+                    expected: usize::MAX,
+                    actual: usage[row + k],
+                },
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// Computes a feasible RCPSP schedule via the Serial Schedule Generation Scheme (SSGS) in `scratch`.
@@ -172,7 +194,15 @@ pub fn solve_rcpsp_serial_in_place(
     )?;
     let n = durations.len();
     let r = resource_capacities.len();
-    let horizon: usize = durations.iter().copied().sum::<usize>().max(1);
+    let horizon = durations
+        .iter()
+        .copied()
+        .try_fold(0usize, usize::checked_add)
+        .ok_or(SchedulingError::DimensionMismatch {
+            expected: usize::MAX,
+            actual: n,
+        })?
+        .max(1);
     let usage_len = horizon
         .checked_mul(r)
         .ok_or(SchedulingError::DimensionMismatch {
@@ -212,16 +242,16 @@ pub fn solve_rcpsp_serial_in_place(
             usage,
         );
         starts_out[u] = start;
-        let finish = start + dur;
+        let finish = start
+            .checked_add(dur)
+            .ok_or(SchedulingError::DimensionMismatch {
+                expected: usize::MAX,
+                actual: start,
+            })?;
         if finish > makespan {
             makespan = finish;
         }
-        for t in start..finish {
-            let row = t * r;
-            for k in 0..r {
-                usage[row + k] += dem[k];
-            }
-        }
+        record_rcpsp_usage(start, finish, r, dem, usage)?;
         for &v in &csr_to[head_offsets[u]..head_offsets[u + 1]] {
             if finish > earliest_pred[v] {
                 earliest_pred[v] = finish;
