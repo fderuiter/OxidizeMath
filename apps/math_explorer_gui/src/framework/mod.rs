@@ -103,6 +103,9 @@ mod plot_persistence_session_tests;
 mod plot_persistence_tests;
 pub mod raster_brush;
 pub mod recovery;
+mod recovery_alerts;
+#[cfg(test)]
+mod recovery_alerts_tests;
 #[cfg(all(test, feature = "physics", feature = "biology", feature = "ai"))]
 mod recovery_centralization_tests;
 #[cfg(test)]

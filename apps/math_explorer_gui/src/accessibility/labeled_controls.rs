@@ -72,6 +72,23 @@ pub fn attach_accessible_label(
     response
 }
 
+/// Tags a banner alert widget with AccessKit `Role::Alert`, `Live::Assertive`, `live_atomic`,
+/// and complete alert text in both `label` and `value`.
+pub fn attach_accessible_alert(
+    response: egui::Response,
+    alert_text: impl Into<String>,
+) -> egui::Response {
+    let owned = alert_text.into();
+    response.ctx.accesskit_node_builder(response.id, |builder| {
+        builder.set_role(egui::accesskit::Role::Alert);
+        builder.set_live(egui::accesskit::Live::Assertive);
+        builder.set_live_atomic();
+        builder.set_label(owned.clone());
+        builder.set_value(owned);
+    });
+    response
+}
+
 /// Exposes `Role::Splitter` metadata on an `egui::SidePanel` or `egui::TopBottomPanel` resize handle.
 pub fn register_panel_resize_splitter(
     ctx: &egui::Context,

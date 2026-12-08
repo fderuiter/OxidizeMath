@@ -366,11 +366,11 @@ pub fn notify_playback_reset() {
     });
 }
 
-/// Suspends audio within `<= 30 ms` and announces politely on numerical solver divergence.
+/// Suspends audio within `<= 30 ms` on numerical solver divergence, announcing politely only when audio was active.
 pub fn notify_solver_diverged() {
     AUDIO_CONTROLLER.with(|cell| {
         cell.borrow_mut()
-            .suspend_with_reason(MuteReason::SolverDiverged, true);
+            .suspend_with_reason(MuteReason::SolverDiverged, false);
     });
 }
 

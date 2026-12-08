@@ -61,6 +61,7 @@ pub(in crate::framework) struct FrameworkRecoveryState {
     pub(in crate::framework) current_valid_plot_datasets: Vec<(String, egui_plot::SharedPoints)>,
     pub(in crate::framework) current_valid_plot_datasets_3d: Vec<(String, Vec<[f64; 3]>)>,
     pub(in crate::framework) diagnostic_report: Option<DiagnosticReport>,
+    pub(in crate::framework) last_announced_fault: Option<String>,
     pub(in crate::framework) step_counter: usize,
     pub(in crate::framework) branch_engine: CounterfactualBranchEngine,
 }
