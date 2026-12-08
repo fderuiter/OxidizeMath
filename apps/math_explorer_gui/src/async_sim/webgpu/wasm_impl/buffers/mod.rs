@@ -140,6 +140,18 @@ impl SharedGpuCore {
         self.u8_scratch_48.copy_from(bytes);
         queue.write_buffer(dst, 0.0, &self.u8_scratch_48).ok()
     }
+
+    fn destroy_all(&self) {
+        let _ = self.step_uniform_buf.destroy();
+        let _ = self.extract_uniform_buf.destroy();
+        for buf in &self.pulse_uniform_bufs {
+            let _ = buf.destroy();
+        }
+        let _ = self.dummy_input_buf.destroy();
+        let _ = self.extract_buf.destroy();
+        let _ = self.staging_pair[0].destroy();
+        let _ = self.staging_pair[1].destroy();
+    }
 }
 
 struct PingPongTuringGpu {
@@ -218,6 +230,28 @@ impl ResidentGpuWorkspace {
         self.quantum
             .as_ref()
             .is_none_or(|q| q.basis_key != basis_key || q.dim != dim)
+    }
+
+    pub(super) fn destroy_all(&mut self) {
+        if let Some(turing) = self.turing.take() {
+            let _ = turing.uv_pair[0].destroy();
+            let _ = turing.uv_pair[1].destroy();
+        }
+        if let Some(quantum) = self.quantum.take() {
+            let _ = quantum.basis_buf.destroy();
+        }
+        if let Some(scalar) = self.scalar.take() {
+            let _ = scalar.field_buf.destroy();
+        }
+        if let Some(generic) = self.generic.take() {
+            let _ = generic.uniform_buf.destroy();
+            let _ = generic.input_buf.destroy();
+            let _ = generic.output_buf.destroy();
+        }
+        if let Some(core) = self.core.take() {
+            core.destroy_all();
+        }
+        self.pipeline_cache = None;
     }
 
     fn ensure_core_and_pipeline(
