@@ -53,6 +53,7 @@ html[data-theme="dark"] {
     --shell-secondary-hover-border: #64748b;
     --shell-secondary-hover-outline: none;
     --shell-focus-outline: 2px solid #60a5fa;
+    --shell-canvas-focus-outline: 2px solid #f59e0b;
     --shell-focus-border-color: currentColor;
     --shell-details-bg: #0c0c0e;
     --shell-details-border: 1px solid #262630;
@@ -109,6 +110,7 @@ html[data-theme="dark"] {
         --shell-secondary-border: 1px solid #94a3b8;
         --shell-secondary-hover-bg: #e2e8f0;
         --shell-secondary-hover-border: #64748b;
+        --shell-canvas-focus-outline: 2px solid #0048ba;
         --shell-details-bg: #fef2f2;
         --shell-details-border: 1px solid #fecaca;
         --shell-details-fg: #991b1b;
@@ -176,6 +178,7 @@ html[data-theme="dark"] {
         --shell-secondary-hover-border: #ffff00;
         --shell-secondary-hover-outline: 2px solid #ffff00;
         --shell-focus-outline: 2px solid #ffff00;
+        --shell-canvas-focus-outline: 2px solid #ffff00;
         --shell-focus-border-color: #ffff00;
         --shell-details-bg: #000000;
         --shell-details-border: 2px solid #ffffff;
@@ -232,6 +235,7 @@ html[data-theme="light"] {
     --shell-secondary-border: 1px solid #94a3b8;
     --shell-secondary-hover-bg: #e2e8f0;
     --shell-secondary-hover-border: #64748b;
+    --shell-canvas-focus-outline: 2px solid #0048ba;
     --shell-details-bg: #fef2f2;
     --shell-details-border: 1px solid #fecaca;
     --shell-details-fg: #991b1b;
@@ -297,6 +301,7 @@ html[data-theme="high-contrast"] {
     --shell-secondary-hover-border: #ffff00;
     --shell-secondary-hover-outline: 2px solid #ffff00;
     --shell-focus-outline: 2px solid #ffff00;
+    --shell-canvas-focus-outline: 2px solid #ffff00;
     --shell-focus-border-color: #ffff00;
     --shell-details-bg: #000000;
     --shell-details-border: 2px solid #ffffff;
