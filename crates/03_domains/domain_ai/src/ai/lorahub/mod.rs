@@ -10,7 +10,9 @@ pub mod strategies;
 pub mod types;
 
 pub use ensemble::LoraEnsemble;
-pub use optimization::{LoraWeightOptConfig, LoraWeightOptResult};
+pub use optimization::{
+    LoraWeightOptConfig, LoraWeightOptResult, LowRankComposition, compose_low_rank_adapters,
+};
 pub use types::LoraStateDict;
 
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
