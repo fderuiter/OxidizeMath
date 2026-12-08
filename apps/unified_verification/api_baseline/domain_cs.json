@@ -429,6 +429,155 @@
       "signature": "pub use super :: ed25519 :: ed25519_verify"
     }
   ],
+  "domain_cs:src/cs/dsp/biquad.rs": [
+    {
+      "signature": "impl BiquadFilter { pub fn bandpass (_ : f64 , _ : f64 , _ : f64) -> Result < Self , DspError > }"
+    },
+    {
+      "signature": "impl BiquadFilter { pub fn frequency_response (& self , _ : f64 , _ : f64) -> Complex64 }"
+    },
+    {
+      "signature": "impl BiquadFilter { pub fn from_coeffs (_ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , DspError > }"
+    },
+    {
+      "signature": "impl BiquadFilter { pub fn high_shelf (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , DspError > }"
+    },
+    {
+      "signature": "impl BiquadFilter { pub fn highpass (_ : f64 , _ : f64 , _ : f64) -> Result < Self , DspError > }"
+    },
+    {
+      "signature": "impl BiquadFilter { pub fn low_shelf (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , DspError > }"
+    },
+    {
+      "signature": "impl BiquadFilter { pub fn lowpass (_ : f64 , _ : f64 , _ : f64) -> Result < Self , DspError > }"
+    },
+    {
+      "signature": "impl BiquadFilter { pub fn notch (_ : f64 , _ : f64 , _ : f64) -> Result < Self , DspError > }"
+    },
+    {
+      "signature": "impl BiquadFilter { pub fn peaking_eq (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < Self , DspError > }"
+    },
+    {
+      "signature": "impl BiquadFilter { pub fn process_into (& mut self , _ : & [f64] , _ : & mut [f64]) -> Result < () , DspError > }"
+    },
+    {
+      "signature": "impl BiquadFilter { pub fn process_sample (& mut self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl BiquadFilter { pub fn reset (& mut self) }"
+    },
+    {
+      "signature": "impl ButterworthIir { pub fn frequency_response (& self , _ : f64 , _ : f64) -> Complex64 }"
+    },
+    {
+      "signature": "impl ButterworthIir { pub fn lowpass (_ : usize , _ : f64 , _ : f64) -> Result < Self , DspError > }"
+    },
+    {
+      "signature": "impl ButterworthIir { pub fn process_into (& mut self , _ : & [f64] , _ : & mut [f64]) -> Result < () , DspError > }"
+    },
+    {
+      "signature": "impl ButterworthIir { pub fn reset (& mut self) }"
+    },
+    {
+      "signature": "pub struct BiquadFilter"
+    },
+    {
+      "signature": "pub struct ButterworthIir"
+    }
+  ],
+  "domain_cs:src/cs/dsp/fir_lpc.rs": [
+    {
+      "signature": "impl FirFilter { pub fn convolve_into (& self , _ : & [f64] , _ : & mut [f64]) -> Result < () , DspError > }"
+    },
+    {
+      "signature": "impl FirFilter { pub fn lowpass_windowed_sinc (_ : usize , _ : f64 , _ : f64 , _ : WindowKind ,) -> Result < Self , DspError > }"
+    },
+    {
+      "signature": "impl FirFilter { pub fn taps (& self) -> & [f64] }"
+    },
+    {
+      "signature": "pub fn autocorrelation_into (_ : & [f64] , _ : & mut [f64]) -> Result < () , DspError >"
+    },
+    {
+      "signature": "pub fn levinson_durbin_into (_ : & [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < LpcResult , DspError >"
+    },
+    {
+      "signature": "pub fn lpc_is_stable (_ : & [f64]) -> bool"
+    },
+    {
+      "signature": "pub fn lpc_predict_into (_ : & [f64] , _ : & [f64] , _ : & mut [f64]) -> Result < () , DspError >"
+    },
+    {
+      "signature": "pub struct FirFilter"
+    },
+    {
+      "signature": "pub struct LpcResult"
+    }
+  ],
+  "domain_cs:src/cs/dsp/mod.rs": [
+    {
+      "signature": "pub use biquad :: BiquadFilter"
+    },
+    {
+      "signature": "pub use biquad :: ButterworthIir"
+    },
+    {
+      "signature": "pub use fir_lpc :: FirFilter"
+    },
+    {
+      "signature": "pub use fir_lpc :: LpcResult"
+    },
+    {
+      "signature": "pub use fir_lpc :: autocorrelation_into"
+    },
+    {
+      "signature": "pub use fir_lpc :: levinson_durbin_into"
+    },
+    {
+      "signature": "pub use fir_lpc :: lpc_is_stable"
+    },
+    {
+      "signature": "pub use fir_lpc :: lpc_predict_into"
+    },
+    {
+      "signature": "pub use stft :: MelFilterbank"
+    },
+    {
+      "signature": "pub use stft :: StftWorkspace"
+    }
+  ],
+  "domain_cs:src/cs/dsp/stft.rs": [
+    {
+      "signature": "impl MelFilterbank { pub fn mfcc_into (& self , _ : & [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < () , DspError > }"
+    },
+    {
+      "signature": "impl MelFilterbank { pub fn new (_ : f64 , _ : usize , _ : usize , _ : f64 , _ : f64 ,) -> Result < Self , DspError > }"
+    },
+    {
+      "signature": "impl StftWorkspace { pub const fn num_bins (& self) -> usize }"
+    },
+    {
+      "signature": "impl StftWorkspace { pub fn istft_into (& mut self , _ : & [Complex64] , _ : usize , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < usize , DspError > }"
+    },
+    {
+      "signature": "impl StftWorkspace { pub fn new (_ : usize , _ : usize , _ : WindowKind) -> Result < Self , DspError > }"
+    },
+    {
+      "signature": "impl StftWorkspace { pub fn num_frames (& self , _ : usize) -> Result < usize , DspError > }"
+    },
+    {
+      "signature": "impl StftWorkspace { pub fn power_spectrogram_into (& mut self , _ : & [f64] , _ : & mut [f64] ,) -> Result < usize , DspError > }"
+    },
+    {
+      "signature": "impl StftWorkspace { pub fn stft_into (& mut self , _ : & [f64] , _ : & mut [Complex64] ,) -> Result < usize , DspError > }"
+    },
+    {
+      "signature": "pub struct MelFilterbank"
+    },
+    {
+      "signature": "pub struct StftWorkspace"
+    }
+  ],
   "domain_cs:src/cs/formal_verification/automata.rs": [
     {
       "signature": "pub const NFA_EPSILON : u16"
@@ -577,12 +726,267 @@
       "signature": "pub struct LtlCheckResult"
     }
   ],
+  "domain_cs:src/cs/geometry/isosurface/capped.rs": [
+    {
+      "signature": "pub fn extract_capped_isosurface (_ : & VoxelGrid , _ : f32 , _ : bool , _ : Option < CutPlaneCap > ,) -> Result < Mesh , IsosurfaceError >"
+    },
+    {
+      "signature": "pub fn extract_capped_isosurface_into (_ : & VoxelGrid , _ : f32 , _ : bool , _ : Option < CutPlaneCap > , _ : & mut VoxelGrid , _ : & mut IsosurfaceWorkspace , _ : & mut Mesh ,) -> Result < () , IsosurfaceError >"
+    },
+    {
+      "signature": "pub struct CappedBoxBounds"
+    },
+    {
+      "signature": "pub struct CutPlaneCap"
+    }
+  ],
+  "domain_cs:src/cs/geometry/isosurface/gradients.rs": [
+    {
+      "signature": "impl CentralDifferenceEstimator { pub fn world_normal_and_magnitude (& self , _ : & VoxelGrid , _ : usize , _ : usize , _ : usize ,) -> (Point3D , f32) }"
+    },
+    {
+      "signature": "pub struct CentralDifferenceEstimator"
+    },
+    {
+      "signature": "pub trait GradientEstimator"
+    },
+    {
+      "signature": "pub trait GradientEstimator { fn gradient (& self , _ : & VoxelGrid , _ : usize , _ : usize , _ : usize) -> Point3D }"
+    },
+    {
+      "signature": "pub trait GradientEstimator { fn gradient_fast (& self , _ : & [f32] , _ : usize , _ : usize , _ : usize) -> Point3D }"
+    }
+  ],
+  "domain_cs:src/cs/geometry/isosurface/marching_cubes.rs": [
+    {
+      "signature": "impl < 'a , G : GradientEstimator > MarchingCubes < 'a , G > { pub fn extract (& self , _ : f32) -> Result < Mesh , IsosurfaceError > }"
+    },
+    {
+      "signature": "impl < 'a , G : GradientEstimator > MarchingCubes < 'a , G > { pub fn new (_ : & 'a VoxelGrid , _ : G) -> Self }"
+    },
+    {
+      "signature": "pub fn extract_isosurface (_ : & VoxelGrid , _ : f32) -> Result < Mesh , IsosurfaceError >"
+    },
+    {
+      "signature": "pub struct MarchingCubes < 'a , G : GradientEstimator >"
+    }
+  ],
+  "domain_cs:src/cs/geometry/isosurface/mod.rs": [
+    {
+      "signature": "pub use capped :: CappedBoxBounds"
+    },
+    {
+      "signature": "pub use capped :: CutPlaneCap"
+    },
+    {
+      "signature": "pub use capped :: extract_capped_isosurface"
+    },
+    {
+      "signature": "pub use capped :: extract_capped_isosurface_into"
+    },
+    {
+      "signature": "pub use gradients :: CentralDifferenceEstimator"
+    },
+    {
+      "signature": "pub use gradients :: GradientEstimator"
+    },
+    {
+      "signature": "pub use marching_cubes :: MarchingCubes"
+    },
+    {
+      "signature": "pub use marching_cubes :: extract_isosurface"
+    },
+    {
+      "signature": "pub use solid_closure :: CuttingPlane"
+    },
+    {
+      "signature": "pub use solid_closure :: SolidClosureConfig"
+    },
+    {
+      "signature": "pub use solid_closure :: SolidPolarity"
+    },
+    {
+      "signature": "pub use solid_closure :: extract_solid_isosurface"
+    },
+    {
+      "signature": "pub use solid_closure :: extract_solid_isosurface_into"
+    },
+    {
+      "signature": "pub use types :: Mesh"
+    },
+    {
+      "signature": "pub use types :: Point3D"
+    },
+    {
+      "signature": "pub use types :: VoxelGrid"
+    },
+    {
+      "signature": "pub use types :: VoxelGridError"
+    },
+    {
+      "signature": "pub use workspace :: IsosurfaceWorkspace"
+    },
+    {
+      "signature": "pub use workspace :: extract_isosurface_into"
+    }
+  ],
+  "domain_cs:src/cs/geometry/isosurface/solid_closure.rs": [
+    {
+      "signature": "impl < 'a , G : GradientEstimator > MarchingCubes < 'a , G > { pub fn extract_solid (& self , _ : f32 , _ : SolidClosureConfig ,) -> Result < Mesh , IsosurfaceError > }"
+    },
+    {
+      "signature": "impl < 'a , G : GradientEstimator > MarchingCubes < 'a , G > { pub fn extract_solid_into (& self , _ : f32 , _ : SolidClosureConfig , _ : & mut IsosurfaceWorkspace , _ : & mut Mesh ,) -> Result < () , IsosurfaceError > }"
+    },
+    {
+      "signature": "impl SolidClosureConfig { pub const fn sublevel () -> Self }"
+    },
+    {
+      "signature": "impl SolidClosureConfig { pub const fn superlevel () -> Self }"
+    },
+    {
+      "signature": "impl SolidClosureConfig { pub const fn with_cutting_plane (self , _ : Option < CuttingPlane >) -> Self }"
+    },
+    {
+      "signature": "pub enum SolidPolarity"
+    },
+    {
+      "signature": "pub fn extract_solid_isosurface (_ : & VoxelGrid , _ : f32 , _ : SolidClosureConfig ,) -> Result < Mesh , IsosurfaceError >"
+    },
+    {
+      "signature": "pub fn extract_solid_isosurface_into (_ : & VoxelGrid , _ : f32 , _ : SolidClosureConfig , _ : & mut IsosurfaceWorkspace , _ : & mut Mesh ,) -> Result < () , IsosurfaceError >"
+    },
+    {
+      "signature": "pub struct CuttingPlane"
+    },
+    {
+      "signature": "pub struct SolidClosureConfig"
+    }
+  ],
+  "domain_cs:src/cs/geometry/isosurface/tables.rs": [
+    {
+      "signature": "pub const CUBE_EDGE_FLAGS : [u16 ; 256]"
+    },
+    {
+      "signature": "pub const EDGE_CONNECTION : [[usize ; 2] ; 12]"
+    },
+    {
+      "signature": "pub const TRIANGLE_CONNECTION_TABLE : [[i8 ; 16] ; 256]"
+    },
+    {
+      "signature": "pub const VERTEX_OFFSET : [[usize ; 3] ; 8]"
+    }
+  ],
+  "domain_cs:src/cs/geometry/isosurface/types.rs": [
+    {
+      "signature": "impl VoxelGrid { pub fn builder () -> VoxelGridBuilder }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn data (& self) -> & [f32] }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn data_mut (& mut self) -> & mut [f32] }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn depth (& self) -> usize }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn get (& self , _ : usize , _ : usize , _ : usize) -> f32 }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn height (& self) -> usize }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn origin (& self) -> & Point3D }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn reconfigure_in_place (& mut self , _ : (usize , usize , usize) , _ : Point3D , _ : Point3D ,) -> Result < () , VoxelGridError > }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn set (& mut self , _ : usize , _ : usize , _ : usize , _ : f32) }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn set_origin (& mut self , _ : Point3D) }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn set_voxel_size (& mut self , _ : Point3D) -> Result < () , VoxelGridError > }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn voxel_size (& self) -> & Point3D }"
+    },
+    {
+      "signature": "impl VoxelGrid { pub fn width (& self) -> usize }"
+    },
+    {
+      "signature": "impl VoxelGridBuilder { pub fn build (self) -> Result < VoxelGrid , VoxelGridError > }"
+    },
+    {
+      "signature": "impl VoxelGridBuilder { pub fn data (self , _ : Vec < f32 >) -> Self }"
+    },
+    {
+      "signature": "impl VoxelGridBuilder { pub fn dimensions (self , _ : usize , _ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl VoxelGridBuilder { pub fn new () -> Self }"
+    },
+    {
+      "signature": "impl VoxelGridBuilder { pub fn origin (self , _ : Point3D) -> Self }"
+    },
+    {
+      "signature": "impl VoxelGridBuilder { pub fn voxel_size (self , _ : Point3D) -> Self }"
+    },
+    {
+      "signature": "pub enum VoxelGridError"
+    },
+    {
+      "signature": "pub struct VoxelGrid"
+    },
+    {
+      "signature": "pub struct VoxelGridBuilder"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: Mesh"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: Point3D"
+    }
+  ],
+  "domain_cs:src/cs/geometry/isosurface/workspace.rs": [
+    {
+      "signature": "impl < 'a , G : GradientEstimator > MarchingCubes < 'a , G > { pub fn extract_into (& self , _ : f32 , _ : & mut IsosurfaceWorkspace , _ : & mut Mesh ,) -> Result < () , IsosurfaceError > }"
+    },
+    {
+      "signature": "impl IsosurfaceWorkspace { pub fn new_lazy (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl IsosurfaceWorkspace { pub fn with_locked_capacity (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "impl IsosurfaceWorkspace { pub fn with_max_dimensions (_ : usize , _ : usize) -> Self }"
+    },
+    {
+      "signature": "pub fn extract_isosurface_into (_ : & VoxelGrid , _ : f32 , _ : & mut IsosurfaceWorkspace , _ : & mut Mesh ,) -> Result < () , IsosurfaceError >"
+    },
+    {
+      "signature": "pub struct IsosurfaceWorkspace"
+    }
+  ],
+  "domain_cs:src/cs/geometry/mod.rs": [
+    {
+      "signature": "pub use oxidize_core :: mesh :: BvhQueryStats"
+    },
+    {
+      "signature": "pub use oxidize_core :: mesh :: FlatBvh"
+    }
+  ],
   "domain_cs:src/cs/mod.rs": [
     {
       "signature": "impl CsScratch { pub const fn byte_capacity (& self) -> usize }"
     },
     {
       "signature": "impl CsScratch { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl CsScratch { pub fn arena_mut (& mut self) -> & mut OwnedByteArena }"
     },
     {
       "signature": "impl CsScratch { pub fn as_arena (& mut self) -> ByteArena < '_ > }"
@@ -609,6 +1013,413 @@
       "signature": "pub use crate :: error"
     }
   ],
+  "domain_cs:src/cs/streaming/filters.rs": [
+    {
+      "signature": "impl BloomFilter { pub fn contains_u64 (& self , _ : u64) -> bool }"
+    },
+    {
+      "signature": "impl BloomFilter { pub fn insert_u64 (& mut self , _ : u64) }"
+    },
+    {
+      "signature": "impl BloomFilter { pub fn new (_ : usize , _ : usize) -> Result < Self , StreamingError > }"
+    },
+    {
+      "signature": "impl BloomFilter { pub fn with_fpr (_ : usize , _ : f64) -> Result < Self , StreamingError > }"
+    },
+    {
+      "signature": "impl XorFilter { pub fn build_from_keys (_ : & [u64]) -> Result < Self , StreamingError > }"
+    },
+    {
+      "signature": "impl XorFilter { pub fn contains_u64 (& self , _ : u64) -> bool }"
+    },
+    {
+      "signature": "pub struct BloomFilter"
+    },
+    {
+      "signature": "pub struct XorFilter"
+    }
+  ],
+  "domain_cs:src/cs/streaming/hll_cms.rs": [
+    {
+      "signature": "impl CountMinSketch { pub fn estimate_u64 (& self , _ : u64) -> u64 }"
+    },
+    {
+      "signature": "impl CountMinSketch { pub fn merge (& mut self , _ : & Self) -> Result < () , StreamingError > }"
+    },
+    {
+      "signature": "impl CountMinSketch { pub fn new (_ : usize , _ : usize) -> Result < Self , StreamingError > }"
+    },
+    {
+      "signature": "impl CountMinSketch { pub fn update_u64 (& mut self , _ : u64 , _ : u64) }"
+    },
+    {
+      "signature": "impl CountMinSketch { pub fn with_seed (_ : usize , _ : usize , _ : u64) -> Result < Self , StreamingError > }"
+    },
+    {
+      "signature": "impl HyperLogLog { pub const fn num_registers (& self) -> usize }"
+    },
+    {
+      "signature": "impl HyperLogLog { pub fn estimate (& self) -> f64 }"
+    },
+    {
+      "signature": "impl HyperLogLog { pub fn insert_bytes (& mut self , _ : & [u8]) }"
+    },
+    {
+      "signature": "impl HyperLogLog { pub fn insert_u64 (& mut self , _ : u64) }"
+    },
+    {
+      "signature": "impl HyperLogLog { pub fn merge (& mut self , _ : & Self) -> Result < () , StreamingError > }"
+    },
+    {
+      "signature": "impl HyperLogLog { pub fn new (_ : u8) -> Result < Self , StreamingError > }"
+    },
+    {
+      "signature": "impl HyperLogLog { pub fn with_seed (_ : u8 , _ : u64) -> Result < Self , StreamingError > }"
+    },
+    {
+      "signature": "pub struct CountMinSketch"
+    },
+    {
+      "signature": "pub struct HyperLogLog"
+    }
+  ],
+  "domain_cs:src/cs/streaming/mod.rs": [
+    {
+      "signature": "pub use filters :: BloomFilter"
+    },
+    {
+      "signature": "pub use filters :: XorFilter"
+    },
+    {
+      "signature": "pub use hll_cms :: CountMinSketch"
+    },
+    {
+      "signature": "pub use hll_cms :: HyperLogLog"
+    },
+    {
+      "signature": "pub use quantiles :: KllSketch"
+    },
+    {
+      "signature": "pub use quantiles :: TDigest"
+    }
+  ],
+  "domain_cs:src/cs/streaming/quantiles.rs": [
+    {
+      "signature": "impl KllSketch { pub const fn k (& self) -> usize }"
+    },
+    {
+      "signature": "impl KllSketch { pub fn new (_ : usize) -> Result < Self , StreamingError > }"
+    },
+    {
+      "signature": "impl KllSketch { pub fn quantile_into (& self , _ : f64 , _ : & mut [(f64 , u64)]) -> Result < f64 , StreamingError > }"
+    },
+    {
+      "signature": "impl KllSketch { pub fn total_buffered (& self) -> usize }"
+    },
+    {
+      "signature": "impl KllSketch { pub fn update (& mut self , _ : f64) -> Result < () , StreamingError > }"
+    },
+    {
+      "signature": "impl TDigest { pub const fn total_weight (& self) -> f64 }"
+    },
+    {
+      "signature": "impl TDigest { pub fn add (& mut self , _ : f64 , _ : f64) -> Result < () , StreamingError > }"
+    },
+    {
+      "signature": "impl TDigest { pub fn compress (& mut self) }"
+    },
+    {
+      "signature": "impl TDigest { pub fn new (_ : f64) -> Result < Self , StreamingError > }"
+    },
+    {
+      "signature": "impl TDigest { pub fn quantile (& mut self , _ : f64) -> Result < f64 , StreamingError > }"
+    },
+    {
+      "signature": "pub struct KllSketch"
+    },
+    {
+      "signature": "pub struct TDigest"
+    }
+  ],
+  "domain_cs:src/cs/systems/jackson.rs": [
+    {
+      "signature": "impl ClosedJacksonNetwork { pub fn from_routing (_ : Vec < f64 > , _ : Vec < f64 >) -> Result < Self , SystemsError > }"
+    },
+    {
+      "signature": "impl ClosedJacksonNetwork { pub fn from_visit_ratios (_ : Vec < f64 > , _ : Vec < f64 > ,) -> Result < Self , SystemsError > }"
+    },
+    {
+      "signature": "impl ClosedJacksonNetwork { pub fn solve_mva (& self , _ : usize) -> Result < ClosedJacksonSolution , SystemsError > }"
+    },
+    {
+      "signature": "impl ClosedJacksonNetwork { pub fn solve_mva_into (& self , _ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < f64 , SystemsError > }"
+    },
+    {
+      "signature": "impl ClosedJacksonNetwork { pub fn visit_ratios (& self) -> & [f64] }"
+    },
+    {
+      "signature": "impl OpenJacksonNetwork { pub const fn num_stations (& self) -> usize }"
+    },
+    {
+      "signature": "impl OpenJacksonNetwork { pub fn new (_ : Vec < f64 > , _ : Vec < f64 > , _ : Vec < f64 > ,) -> Result < Self , SystemsError > }"
+    },
+    {
+      "signature": "impl OpenJacksonNetwork { pub fn required_scratch_bytes (_ : usize) -> usize }"
+    },
+    {
+      "signature": "impl OpenJacksonNetwork { pub fn solve (& self) -> Result < OpenJacksonSolution , SystemsError > }"
+    },
+    {
+      "signature": "impl OpenJacksonNetwork { pub fn solve_into (& self , _ : & mut CsScratch , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < (f64 , f64) , SystemsError > }"
+    },
+    {
+      "signature": "pub struct ClosedJacksonNetwork"
+    },
+    {
+      "signature": "pub struct ClosedJacksonSolution"
+    },
+    {
+      "signature": "pub struct OpenJacksonNetwork"
+    },
+    {
+      "signature": "pub struct OpenJacksonSolution"
+    }
+  ],
+  "domain_cs:src/cs/systems/mod.rs": [
+    {
+      "signature": "pub use jackson :: ClosedJacksonNetwork"
+    },
+    {
+      "signature": "pub use jackson :: ClosedJacksonSolution"
+    },
+    {
+      "signature": "pub use jackson :: OpenJacksonNetwork"
+    },
+    {
+      "signature": "pub use jackson :: OpenJacksonSolution"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: statistics :: queueing :: ErlangBTrunk"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: statistics :: queueing :: Mg1Queue"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: statistics :: queueing :: MmcQueue"
+    },
+    {
+      "signature": "pub use pure_math :: pure_math :: statistics :: queueing :: QueueingError"
+    },
+    {
+      "signature": "pub use quorum :: QuorumSystem"
+    },
+    {
+      "signature": "pub use vector_clock :: CausalOrder"
+    },
+    {
+      "signature": "pub use vector_clock :: VectorClock"
+    }
+  ],
+  "domain_cs:src/cs/systems/quorum.rs": [
+    {
+      "signature": "impl QuorumSystem { pub const fn num_nodes (& self) -> usize }"
+    },
+    {
+      "signature": "impl QuorumSystem { pub fn availability (& self , _ : f64) -> Result < f64 , SystemsError > }"
+    },
+    {
+      "signature": "impl QuorumSystem { pub fn grid (_ : usize , _ : usize) -> Result < Self , SystemsError > }"
+    },
+    {
+      "signature": "impl QuorumSystem { pub fn has_intersection_property (& self) -> bool }"
+    },
+    {
+      "signature": "impl QuorumSystem { pub fn is_minimal (& self) -> bool }"
+    },
+    {
+      "signature": "impl QuorumSystem { pub fn majority (_ : usize) -> Result < Self , SystemsError > }"
+    },
+    {
+      "signature": "impl QuorumSystem { pub fn majority_availability (_ : usize , _ : f64) -> Result < f64 , SystemsError > }"
+    },
+    {
+      "signature": "impl QuorumSystem { pub fn new (_ : usize , _ : Vec < u64 >) -> Result < Self , SystemsError > }"
+    },
+    {
+      "signature": "impl QuorumSystem { pub fn quorums (& self) -> & [u64] }"
+    },
+    {
+      "signature": "impl QuorumSystem { pub fn read_write_intersects (_ : usize , _ : usize , _ : usize ,) -> Result < bool , SystemsError > }"
+    },
+    {
+      "signature": "pub struct QuorumSystem"
+    }
+  ],
+  "domain_cs:src/cs/systems/vector_clock.rs": [
+    {
+      "signature": "impl < const N : usize > VectorClock < N > { pub const fn entries (& self) -> & [u64 ; N] }"
+    },
+    {
+      "signature": "impl < const N : usize > VectorClock < N > { pub const fn from_entries (_ : [u64 ; N]) -> Self }"
+    },
+    {
+      "signature": "impl < const N : usize > VectorClock < N > { pub const fn new () -> Self }"
+    },
+    {
+      "signature": "impl < const N : usize > VectorClock < N > { pub fn compare (& self , _ : & Self) -> CausalOrder }"
+    },
+    {
+      "signature": "impl < const N : usize > VectorClock < N > { pub fn happens_before (& self , _ : & Self) -> bool }"
+    },
+    {
+      "signature": "impl < const N : usize > VectorClock < N > { pub fn is_concurrent (& self , _ : & Self) -> bool }"
+    },
+    {
+      "signature": "impl < const N : usize > VectorClock < N > { pub fn merge (& mut self , _ : & Self) }"
+    },
+    {
+      "signature": "impl < const N : usize > VectorClock < N > { pub fn tick (& mut self , _ : usize) -> Result < u64 , SystemsError > }"
+    },
+    {
+      "signature": "pub enum CausalOrder"
+    },
+    {
+      "signature": "pub struct VectorClock < const N : usize >"
+    }
+  ],
+  "domain_cs:src/cs/vision/camera.rs": [
+    {
+      "signature": "impl PinholeCamera { pub const fn intrinsic_matrix (& self) -> [f64 ; 9] }"
+    },
+    {
+      "signature": "impl PinholeCamera { pub fn new (_ : f64 , _ : f64 , _ : f64 , _ : f64) -> Result < Self , VisionError > }"
+    },
+    {
+      "signature": "impl PinholeCamera { pub fn project (& self , _ : & [f64 ; 3]) -> Result < [f64 ; 2] , VisionError > }"
+    },
+    {
+      "signature": "impl PinholeCamera { pub fn unproject (& self , _ : & [f64 ; 2]) -> [f64 ; 3] }"
+    },
+    {
+      "signature": "pub fn calibrate_pinhole_dlt_into (_ : & [[f64 ; 3]] , _ : & [[f64 ; 2]] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < CameraCalibration , VisionError >"
+    },
+    {
+      "signature": "pub struct CameraCalibration"
+    },
+    {
+      "signature": "pub struct PinholeCamera"
+    }
+  ],
+  "domain_cs:src/cs/vision/epipolar.rs": [
+    {
+      "signature": "pub fn decompose_essential_into (_ : & [f64 ; 9] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < EssentialDecomposition , VisionError >"
+    },
+    {
+      "signature": "pub fn essential_from_fundamental (_ : & [f64 ; 9] , _ : & [f64 ; 9] , _ : & [f64 ; 9]) -> [f64 ; 9]"
+    },
+    {
+      "signature": "pub fn estimate_fundamental_8pt_into (_ : & [[f64 ; 2]] , _ : & [[f64 ; 2]] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < [f64 ; 9] , VisionError >"
+    },
+    {
+      "signature": "pub fn estimate_homography_dlt_into (_ : & [[f64 ; 2]] , _ : & [[f64 ; 2]] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < [f64 ; 9] , VisionError >"
+    },
+    {
+      "signature": "pub fn estimate_homography_ransac_into (_ : & [[f64 ; 2]] , _ : & [[f64 ; 2]] , _ : HomographyRansacConfig , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < HomographyResult , VisionError >"
+    },
+    {
+      "signature": "pub fn triangulate_point_dlt_into (_ : & [f64 ; 12] , _ : & [f64 ; 12] , _ : & [f64 ; 2] , _ : & [f64 ; 2] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < [f64 ; 3] , VisionError >"
+    },
+    {
+      "signature": "pub fn triangulate_points_into (_ : & [f64 ; 12] , _ : & [f64 ; 12] , _ : & [[f64 ; 2]] , _ : & [[f64 ; 2]] , _ : & mut [[f64 ; 3]] , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < usize , VisionError >"
+    },
+    {
+      "signature": "pub struct HomographyRansacConfig"
+    },
+    {
+      "signature": "pub struct HomographyResult"
+    },
+    {
+      "signature": "pub type EssentialDecomposition = ([f64 ; 9] , [f64 ; 9] , [f64 ; 3])"
+    }
+  ],
+  "domain_cs:src/cs/vision/icp.rs": [
+    {
+      "signature": "pub fn icp_point_to_plane_into (_ : & [[f64 ; 3]] , _ : & FlatBvh , _ : & [[f64 ; 3]] , _ : RigidTransform3D , _ : IcpConfig , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < IcpResult , VisionError >"
+    },
+    {
+      "signature": "pub struct IcpConfig"
+    },
+    {
+      "signature": "pub struct IcpResult"
+    }
+  ],
+  "domain_cs:src/cs/vision/mod.rs": [
+    {
+      "signature": "pub use camera :: CameraCalibration"
+    },
+    {
+      "signature": "pub use camera :: PinholeCamera"
+    },
+    {
+      "signature": "pub use camera :: calibrate_pinhole_dlt_into"
+    },
+    {
+      "signature": "pub use epipolar :: HomographyRansacConfig"
+    },
+    {
+      "signature": "pub use epipolar :: HomographyResult"
+    },
+    {
+      "signature": "pub use epipolar :: decompose_essential_into"
+    },
+    {
+      "signature": "pub use epipolar :: essential_from_fundamental"
+    },
+    {
+      "signature": "pub use epipolar :: estimate_fundamental_8pt_into"
+    },
+    {
+      "signature": "pub use epipolar :: estimate_homography_dlt_into"
+    },
+    {
+      "signature": "pub use epipolar :: estimate_homography_ransac_into"
+    },
+    {
+      "signature": "pub use epipolar :: triangulate_point_dlt_into"
+    },
+    {
+      "signature": "pub use epipolar :: triangulate_points_into"
+    },
+    {
+      "signature": "pub use icp :: IcpConfig"
+    },
+    {
+      "signature": "pub use icp :: IcpResult"
+    },
+    {
+      "signature": "pub use icp :: icp_point_to_plane_into"
+    },
+    {
+      "signature": "pub use registration :: RigidTransform3D"
+    },
+    {
+      "signature": "pub use registration :: kabsch_umeyama_into"
+    }
+  ],
+  "domain_cs:src/cs/vision/registration.rs": [
+    {
+      "signature": "impl RigidTransform3D { pub const fn identity () -> Self }"
+    },
+    {
+      "signature": "impl RigidTransform3D { pub fn transform_point (& self , _ : & [f64 ; 3]) -> [f64 ; 3] }"
+    },
+    {
+      "signature": "pub fn kabsch_umeyama_into (_ : & [[f64 ; 3]] , _ : & [[f64 ; 3]] , _ : bool , _ : & mut (impl SolverWorkspace + ? Sized) ,) -> Result < RigidTransform3D , VisionError >"
+    },
+    {
+      "signature": "pub struct RigidTransform3D"
+    }
+  ],
   "domain_cs:src/error.rs": [
     {
       "signature": "pub enum CodingError"
@@ -617,7 +1428,25 @@
       "signature": "pub enum CryptoError"
     },
     {
+      "signature": "pub enum DspError"
+    },
+    {
       "signature": "pub enum FormalVerificationError"
+    },
+    {
+      "signature": "pub enum IsosurfaceError"
+    },
+    {
+      "signature": "pub enum StreamingError"
+    },
+    {
+      "signature": "pub enum SystemsError"
+    },
+    {
+      "signature": "pub enum VisionError"
+    },
+    {
+      "signature": "pub use crate :: cs :: geometry :: isosurface :: types :: VoxelGridError"
     },
     {
       "signature": "pub use umbrella :: CsDomainError"
@@ -636,6 +1465,12 @@
       "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: * } }"
     },
     {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use engine_linalg :: LinalgError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use engine_spectral :: SpectralError } }"
+    },
+    {
       "signature": "pub mod __doctest_facade { pub mod error { pub use pure_math :: __doctest_facade :: error :: * } }"
     },
     {
@@ -652,6 +1487,12 @@
     },
     {
       "signature": "pub mod __doctest_facade { pub use crate :: cs }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use engine_linalg }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use engine_spectral }"
     },
     {
       "signature": "pub mod __doctest_facade { pub use pure_math :: __doctest_facade :: ast }"

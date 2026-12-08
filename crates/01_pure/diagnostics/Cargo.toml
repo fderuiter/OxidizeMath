@@ -2,6 +2,7 @@
 name = "diagnostics"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 
 [package.metadata.oxidize]
 tier = "01_pure"

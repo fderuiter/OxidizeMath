@@ -368,8 +368,7 @@ impl<const N: usize, S: Solver<TuringState<N>>> TuringSolverStrategy<N>
         dynamics: &TuringDynamics<N, K, D>,
         dt: f64,
     ) {
-        next_state.copy_from(state);
-        self.solver.step(dynamics, t, next_state, dt);
+        self.solver.step_from(dynamics, t, state, next_state, dt);
         self.time = t + dt;
     }
 }

@@ -5,8 +5,8 @@
 //! `traceability.toml`, `papers/`, or root workspace configs are staged.
 
 use crate::whitelist::VerifySuiteConfig;
-use oxidize_traceability::ast_visitor::{AstVisitor, is_dedicated_test_path};
-use oxidize_traceability::traceability::AstCache;
+use oxidize_traceability::ast_visitor::is_dedicated_test_path;
+use oxidize_traceability::traceability::{AstCache, FileAstSummary};
 use oxidize_traceability::workspace::{
     ReleaseRole, WorkspacePackageMeta, discover_workspace_packages_std,
 };
@@ -50,29 +50,6 @@ fn is_first_party_rs_path(rel: &str, packages: &[WorkspacePackageMeta]) -> bool 
             && pkg.effective_release_role() != Some(ReleaseRole::Vendored)
             && rel.starts_with(&format!("{}/", pkg.member_path))
     })
-}
-
-fn extract_citations_with_lines(content: &str) -> Vec<(String, usize)> {
-    let mut cites = Vec::new();
-    let mut search_idx = 0;
-    while let Some(start) = content[search_idx..].find("[cite:") {
-        let tag_start = search_idx + start;
-        let real_start = tag_start + 6;
-        let Some(end) = content[real_start..].find(']') else {
-            break;
-        };
-        let paper_name = content[real_start..real_start + end].to_string();
-        if paper_name.chars().any(|c| c.is_ascii_alphanumeric())
-            && paper_name
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.' || c == '-')
-        {
-            let line = content[..tag_start].bytes().filter(|&b| b == b'\n').count() + 1;
-            cites.push((paper_name, line));
-        }
-        search_idx = real_start + end + 1;
-    }
-    cites
 }
 
 struct RegistrySnapshot {
@@ -128,21 +105,23 @@ fn load_registry_snapshot(workspace_root: &Path) -> Result<Option<RegistrySnapsh
     }))
 }
 
-fn collect_visitor_traceability_errors(
+fn collect_summary_traceability_errors(
     rel: &str,
-    visitor: AstVisitor,
+    summary: &FileAstSummary,
+    valid_cites: &[String],
+    has_inherited_opt_out: bool,
     registered_modules: &HashSet<String>,
     errors: &mut Vec<String>,
 ) {
-    if visitor.has_vacuous_bypass && rel.contains("domain_ai") {
-        let line = visitor.vacuous_bypass_line.unwrap_or(1);
+    if summary.has_vacuous_bypass && rel.contains("domain_ai") {
+        let line = summary.vacuous_bypass_line.unwrap_or(1);
         errors.push(format!(
             "[!] Vacuous bypass detected in AI module at {rel}:{line}"
         ));
     }
-    for (module, tier) in &visitor.module_tiers {
+    for (module, tier) in &summary.module_tiers {
         if rel.contains("pure_math") && tier != "Deterministic" {
-            let line = visitor.module_spans.get(module).copied().unwrap_or(1);
+            let line = summary.module_spans.get(module).copied().unwrap_or(1);
             errors.push(format!(
                 "[!] Invalid verification tier `{tier}` for `{module}` at {rel}:{line}"
             ));
@@ -150,9 +129,9 @@ fn collect_visitor_traceability_errors(
     }
     let is_mod_entry = rel.ends_with("mod.rs") || rel.contains("/tabs/") || rel.ends_with("lib.rs");
     if is_mod_entry {
-        for module in &visitor.verified_modules {
+        for module in valid_cites.iter().chain(&summary.verified_modules) {
             if !registered_modules.contains(module) {
-                let line = visitor.module_spans.get(module).copied().unwrap_or(1);
+                let line = summary.module_spans.get(module).copied().unwrap_or(1);
                 errors.push(format!(
                     "   [!] UNLINKED module `{module}` at {rel}:{line}\n       Hint: Register `{module} = \"<paper>.tex\"` under `[links]` in `traceability.toml`."
                 ));
@@ -162,14 +141,22 @@ fn collect_visitor_traceability_errors(
     if is_dedicated_test_path(Path::new(rel)) {
         return;
     }
-    let unopted_funcs = visitor.total_funcs.saturating_sub(visitor.opted_out_funcs);
+    let effective_opted_out = summary.opted_out || has_inherited_opt_out;
+    let opted_out_funcs = if has_inherited_opt_out {
+        summary.opted_out_funcs + summary.unscoped_unverified_funcs
+    } else {
+        summary.opted_out_funcs
+    };
+    let unopted_funcs = summary.total_funcs.saturating_sub(opted_out_funcs);
     if unopted_funcs > 0
-        && visitor.verified_funcs == 0
-        && visitor.verified_modules.is_empty()
-        && !visitor.opted_out
+        && summary.verified_funcs == 0
+        && summary.verified_modules.is_empty()
+        && valid_cites.is_empty()
+        && !effective_opted_out
     {
-        let (fn_name, line) = visitor
+        let (fn_name, line) = summary
             .first_unverified_fn
+            .clone()
             .unwrap_or_else(|| ("<unknown>".to_string(), 1));
         errors.push(format!(
             "[!] Unverified module {rel}:{line} (fn `{fn_name}`) missing `#[verified]` / `theory_verification!` or opt-out."
@@ -186,10 +173,12 @@ fn check_single_staged_rs_file(
 ) -> Vec<String> {
     let mut errors = Vec::new();
     let path = Path::new(rel);
-    let Some(entry) = cache.get_or_load_fs(path) else {
+    let Some(citations) = cache
+        .get_or_load_summary_fs(path)
+        .map(|s| s.citations.clone())
+    else {
         return errors;
     };
-    let citations = extract_citations_with_lines(&entry.content);
     let mut valid_cites = Vec::new();
     for (cite, line) in citations {
         if registered_modules.contains(&cite) {
@@ -210,14 +199,17 @@ fn check_single_staged_rs_file(
     } else {
         crate::opt_out_scope::resolve_inherited_opt_out(path, verify_suite, cache)
     };
-    let Some(ast) = cache.get_or_load_fs(path).and_then(|e| e.ast.as_ref()) else {
+    let Some(summary) = cache.get_or_load_summary_fs(path).filter(|s| s.parsed_ok) else {
         return errors;
     };
-
-    let mut visitor = AstVisitor::with_scope(is_dedicated_test, inherited_opt_out);
-    visitor.verified_modules.extend(valid_cites);
-    syn::visit::Visit::visit_file(&mut visitor, ast);
-    collect_visitor_traceability_errors(rel, visitor, registered_modules, &mut errors);
+    collect_summary_traceability_errors(
+        rel,
+        summary,
+        &valid_cites,
+        inherited_opt_out.is_some(),
+        registered_modules,
+        &mut errors,
+    );
     errors
 }
 

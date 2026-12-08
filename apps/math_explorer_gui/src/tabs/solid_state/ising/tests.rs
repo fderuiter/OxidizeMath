@@ -192,7 +192,7 @@ fn test_ising_poisoned_lock_recovery() {
     let snap = runner.get_snapshot();
     assert_eq!(snap.width, 20);
     assert_eq!(snap.height, 20);
-    assert_eq!(snap.custom_data.len(), 2);
+    assert_eq!(snap.custom_data.len(), 5);
 
     runner.process_command(SimCommand::SetSpeed(350));
     assert_eq!(

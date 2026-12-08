@@ -10,8 +10,8 @@ pub use accretion_preset::{build_relativistic_accretion_disk_scene, ACCRETION_WO
 
 use super::{extract_voxel_splats_into, VolumetricSplatWorkspace, MAX_DYNAMIC_SPLATS};
 use math_explorer::ai::gaussian_splatting::{Gaussian3D, Scene};
-use math_explorer::applied::isosurface::{Point3D, VoxelGrid};
 use math_explorer::biology::morphogenesis::{DiffusionCoeff, SchnakenbergKinetics, TuringSystem};
+use math_explorer::cs::geometry::isosurface::{Point3D, VoxelGrid};
 use math_explorer::math_kernel::types::{flatten_2d_index, flatten_3d_index, Dimension, StepSize};
 use math_explorer::physics::quantum::{
     HydrogenicSuperposition3D, OrbitalQuantumNumbers, QuantumFieldObservable,

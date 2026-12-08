@@ -22,14 +22,15 @@ doctest_floor_exempt_crates = [
 # Ratcheted per-crate executable src/ doctest floors across all 29 non-exempt library crates
 "diagnostics" = 2
 "domain_ai" = 8
-"domain_applied" = 16
+"domain_analytics" = 48
+"domain_applied" = 9
 "domain_biology" = 12
 "domain_climate" = 5
-"domain_cs" = 1
+"domain_cs" = 6
 "domain_economics" = 9
 "domain_engineering" = 3
 "domain_epidemiology" = 6
-"domain_finance" = 45
+"domain_finance" = 27
 "domain_medicine" = 9
 "domain_or" = 1
 "domain_physics" = 54
@@ -49,7 +50,7 @@ doctest_floor_exempt_crates = [
 "oxidize_traceability" = 2
 "oxidize_wasm" = 5
 "oxidizemath" = 3
-"pure_math" = 174
+"pure_math" = 170
 "scientific_metadata" = 9
 "scientific_verification" = 2
 "verified_engine" = 5
@@ -348,7 +349,7 @@ min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 10534
+"gui_tool" = 9212
 "infrastructure" = 47
 "metadata" = 22
 "no_std_engine" = 512
@@ -360,7 +361,7 @@ min_total_density = 0.120
 "engine_linalg" = 201
 "pure_math" = 4
 "scientific_metadata" = 22
-"math_explorer_gui" = 10601
+"math_explorer_gui" = 9307
 
 [verification_debt.file_opt_out_caps]
 "math_explorer_gui:src/tabs/optics_waves/tool.rs" = 2
@@ -417,7 +418,8 @@ allowed_licenses = [
     "Unlicense",
     "Zlib",
 ]
-max_duplicate_crate_families = 38
+max_duplicate_crate_families = 36
+max_host_duplicate_crate_families = 12
 
 [[security.ignored_advisories]]
 id = "RUSTSEC-2024-0436"

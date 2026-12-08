@@ -2,7 +2,7 @@
 name = "math_explorer"
 version.workspace = true
 edition = "2024"
-license = "AGPL-3.0-or-later"
+license.workspace = true
 
 [package.metadata.oxidize]
 tier = "04_bindings"
@@ -22,6 +22,7 @@ default = []
 pure_math = ["oxidizemath/pure_math"]
 applied = ["pure_math", "oxidizemath/applied"]
 ai = ["pure_math", "oxidizemath/ai"]
+analytics = ["pure_math", "oxidizemath/analytics"]
 biology = ["pure_math", "oxidizemath/biology"]
 climate = ["pure_math", "oxidizemath/climate"]
 cs = ["pure_math", "oxidizemath/cs"]

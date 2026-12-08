@@ -16,7 +16,7 @@ use math_explorer::ai::gaussian_splatting::{
     projection::{project_scene_with_pixel_spacing_into, SplatCameraProjection},
     rasterize_gaussians_into, Gaussian2D, Gaussian3D, Scene, SplatRasterGrid, SplatRasterWorkspace,
 };
-use math_explorer::applied::isosurface::{CentralDifferenceEstimator, Point3D, VoxelGrid};
+use math_explorer::cs::geometry::isosurface::{CentralDifferenceEstimator, Point3D, VoxelGrid};
 use nalgebra::{Matrix2, Point2, Point3, UnitQuaternion, Vector3};
 use std::sync::Arc;
 

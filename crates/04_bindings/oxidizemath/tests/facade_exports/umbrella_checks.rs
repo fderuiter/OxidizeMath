@@ -155,6 +155,17 @@ fn verify_physics_leaves(bus: &DiagnosticBus) -> Vec<Error> {
 pub fn verify_domain_leaves(bus: &DiagnosticBus) -> Vec<Error> {
     let mut leaves = vec![
         check_leaf(error::AIError::OptimizationDivergence, bus),
+        check_leaf(
+            error::DemographyError::NonPositiveReproduction { r0: 0.0 },
+            bus,
+        ),
+        check_leaf(error::MusicTheoryError::Overflow, bus),
+        check_leaf(error::PsychometricsError::InvalidThresholds, bus),
+        check_leaf(
+            error::RankingError::InsufficientCompetitors { count: 1 },
+            bus,
+        ),
+        check_leaf(error::StylometryError::EmptyInput { reason: "empty" }, bus),
         check_leaf(error::BatteryError::NegativeCycles(-5.0), bus),
         check_leaf(error::ClinicalTrialError::ZeroTotalCount, bus),
         check_leaf(
@@ -196,7 +207,7 @@ fn verify_six_umbrellas(bus: &DiagnosticBus) -> usize {
     let umbrellas: [Error; 6] = [
         error::MathCommonsError::from(sample_math()).into(),
         error::PureMathError::from(error::KellyError::InvalidOdds { value: 0.5 }).into(),
-        error::AppliedError::from(error::VoxelGridError::InvalidDimensions).into(),
+        error::AppliedError::from(error::KalmanError::MatrixInversionError).into(),
         error::BiologyError::from(error::KineticsError::InvalidParameters).into(),
         error::EpidemiologyDomainError::from(error::NetworkModelError::InvalidNodeCount).into(),
         error::PhysicsError::from(error::NuclearError::VolumeZero).into(),
@@ -307,6 +318,12 @@ macro_rules! assert_prelude_reexports {
 fn verify_prelude_domain_leaves() {
     assert_prelude_reexports!(
         AIError,
+        AnalyticsError,
+        DemographyError,
+        MusicTheoryError,
+        PsychometricsError,
+        RankingError,
+        StylometryError,
         ClimateError,
         BotanicalError,
         HodgkinHuxleyError,

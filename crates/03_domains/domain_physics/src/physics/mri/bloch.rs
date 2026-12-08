@@ -2,7 +2,7 @@
 
 use super::proton;
 use nalgebra::Vector3;
-use pure_math::pure_math::analysis::ode::{OdeSystem, TimeStepper};
+use pure_math::pure_math::analysis::ode::{OdeSystem, Solver, TimeStepper, rk4_step_copy};
 
 /// Classical Dynamics Simulator using Bloch Equations.
 pub struct BlochSimulator {
@@ -55,6 +55,24 @@ impl TimeStepper<Vector3<f64>> for BlochSimulator {
     #[verified_engine::verified]
     fn get_state_mut(&mut self) -> &mut Vector3<f64> {
         &mut self.magnetization
+    }
+
+    #[verified_engine::verified]
+    fn step(&mut self, dt: f64) {
+        let t = self.current_time();
+        let mut state = self.magnetization;
+        rk4_step_copy(self, t, &mut state, dt);
+        self.magnetization = state;
+        self.advance_time(dt);
+    }
+
+    #[verified_engine::verified]
+    fn step_with<S: Solver<Vector3<f64>>>(&mut self, solver: &mut S, dt: f64) {
+        let t = self.current_time();
+        let mut state = self.magnetization;
+        solver.step(self, t, &mut state, dt);
+        self.magnetization = state;
+        self.advance_time(dt);
     }
 }
 

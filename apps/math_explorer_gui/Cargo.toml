@@ -5,7 +5,7 @@ edition = "2021"
 authors = ["Frederick de Ruiter <127706008+fderuiter@users.noreply.github.com>"]
 description = "Interactive scientific simulation and mathematical visualization desktop and web GUI"
 homepage = "https://github.com/fderuiter/OxidizeMath"
-license = "AGPL-3.0-or-later"
+license.workspace = true
 build = "build.rs"
 
 [[bin]]
@@ -60,10 +60,27 @@ depends = [
 ]
 
 [features]
-default = ["math_explorer", "ai", "applied", "biology", "climate", "cs", "economics", "engineering", "epidemiology", "finance", "medicine", "or", "physics", "pure_math"]
+default = [
+    "math_explorer",
+    "ai",
+    "analytics",
+    "applied",
+    "biology",
+    "climate",
+    "cs",
+    "economics",
+    "engineering",
+    "epidemiology",
+    "finance",
+    "medicine",
+    "or",
+    "physics",
+    "pure_math",
+]
 pure_math = ["math_explorer/pure_math"]
 applied = ["math_explorer/applied", "pure_math"]
 ai = ["math_explorer/ai", "pure_math"]
+analytics = ["math_explorer/analytics", "pure_math"]
 biology = ["math_explorer/biology", "pure_math"]
 climate = ["math_explorer/climate", "pure_math"]
 cs = ["math_explorer/cs", "pure_math"]
@@ -79,7 +96,7 @@ physics = ["math_explorer/physics", "pure_math"]
 accesskit_consumer = { workspace = true }
 federated_registry = { path = "../../crates/01_pure/federated_registry" }
 eframe = { workspace = true }
-egui_plot = { version = "0.34.1", features = ["serde"] }
+egui_plot = { workspace = true, features = ["serde"] }
 nalgebra = { workspace = true }
 oxidize_core = { path = "../../crates/01_pure/oxidize_core" }
 oxidize_traceability = { path = "../../crates/01_pure/oxidize_traceability" }
@@ -95,10 +112,10 @@ num-complex = { workspace = true }
 rand = { workspace = true }
 petgraph = { workspace = true }
 inventory = { workspace = true }
-serde = { workspace = true, features = ["std", "derive"] }
-serde_json = { workspace = true, features = ["float_roundtrip"] }
+serde = { workspace = true, features = ["std"] }
+serde_json = { workspace = true }
 chrono = { workspace = true }
-flate2 = { version = "1.1.9", default-features = false, features = ["rust_backend"] }
+flate2 = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 eframe = { workspace = true, default-features = true }
@@ -131,29 +148,21 @@ web-sys = { workspace = true, features = [
     "CompositionEvent",
     "CssStyleDeclaration",
     "DataTransfer",
-    "Document",
     "DomRect",
     "DynamicsCompressorNode",
-    "Element",
-    "ErrorEvent",
     "Event",
     "EventInit",
     "EventTarget",
     "FocusEvent",
     "GainNode",
-    "History",
-    "HtmlCanvasElement",
     "HtmlCollection",
-    "HtmlElement",
     "HtmlInputElement",
     "InputEvent",
     "KeyboardEvent",
-    "Location",
     "MediaQueryList",
     "MessageEvent",
     "MouseEvent",
     "Navigator",
-    "Node",
     "NodeList",
     "OscillatorNode",
     "OscillatorType",
@@ -179,7 +188,6 @@ web-sys = { workspace = true, features = [
     "WebGl2RenderingContext",
     "WebGlRenderingContext",
     "WheelEvent",
-    "Window",
     "Worker",
     "WorkerOptions",
     "WorkerType",

@@ -166,26 +166,53 @@ pub(super) fn revalidate_repo_path(raw: &str, _user_picked: bool) -> Option<Stri
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-struct RootedVfs {
+pub(super) struct RootedVfs {
     root: PathBuf,
     fallback_registry: Option<PathBuf>,
+    verified_dirs: std::cell::RefCell<std::collections::HashSet<PathBuf>>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 impl RootedVfs {
-    fn new(root: &Path) -> Result<Self, std::io::Error> {
+    pub(super) fn new(root: &Path) -> Result<Self, std::io::Error> {
         let canonical = root.canonicalize()?;
         let fallback_registry = canonical_workspace_root()
             .filter(|ws| canonical.starts_with(ws) && canonical != *ws)
             .map(|ws| ws.join("traceability.toml"))
             .filter(|p| p.is_file());
+        let mut verified_dirs = std::collections::HashSet::new();
+        verified_dirs.insert(canonical.clone());
         Ok(Self {
             root: canonical,
             fallback_registry,
+            verified_dirs: std::cell::RefCell::new(verified_dirs),
         })
     }
 
-    fn resolve_confined(&self, rel: &str) -> Result<PathBuf, std::io::Error> {
+    fn verify_ancestors_non_symlink(&self, path: &Path) -> Result<bool, std::io::Error> {
+        let mut unverified = Vec::new();
+        let mut cur = path.parent();
+        while let Some(dir) = cur {
+            if self.verified_dirs.borrow().contains(dir) {
+                break;
+            }
+            if !dir.starts_with(&self.root) {
+                return Ok(false);
+            }
+            unverified.push(dir.to_path_buf());
+            cur = dir.parent();
+        }
+        for dir in unverified.into_iter().rev() {
+            let meta = std::fs::symlink_metadata(&dir)?;
+            if meta.file_type().is_symlink() || !meta.is_dir() {
+                return Ok(false);
+            }
+            self.verified_dirs.borrow_mut().insert(dir);
+        }
+        Ok(true)
+    }
+
+    pub(super) fn resolve_confined(&self, rel: &str) -> Result<PathBuf, std::io::Error> {
         if has_traversal_sequence(rel) {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
@@ -193,11 +220,17 @@ impl RootedVfs {
             ));
         }
         let clean = rel.trim_start_matches("./").trim_start_matches(['/', '\\']);
-        let joined = if clean.is_empty() {
-            self.root.clone()
-        } else {
-            join_relative_segments(&self.root, clean)
-        };
+        if clean.is_empty() {
+            return Ok(self.root.clone());
+        }
+        let joined = join_relative_segments(&self.root, clean);
+        let meta = std::fs::symlink_metadata(&joined)?;
+        if !meta.file_type().is_symlink() && self.verify_ancestors_non_symlink(&joined)? {
+            if meta.is_dir() {
+                self.verified_dirs.borrow_mut().insert(joined.clone());
+            }
+            return Ok(joined);
+        }
         let canonical = joined.canonicalize()?;
         if !canonical.starts_with(&self.root) {
             return Err(std::io::Error::new(

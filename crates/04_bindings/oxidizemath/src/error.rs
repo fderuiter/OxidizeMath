@@ -18,8 +18,14 @@ pub use math_scalars::{CsrError, ScalarError};
 #[cfg(feature = "ai")]
 pub use domain_ai::error::{AIError, LoraError};
 
+#[cfg(feature = "analytics")]
+pub use domain_analytics::error::{
+    AnalyticsError, DemographyError, EloError, Glicko2Error, MarketPricingError, MatchModelError,
+    MusicTheoryError, PsychometricsError, RankingError, StylometryError,
+};
+
 #[cfg(feature = "applied")]
-pub use domain_applied::error::{AppliedError, IsosurfaceError, VoxelGridError};
+pub use domain_applied::error::AppliedError;
 
 #[cfg(feature = "biology")]
 pub use domain_biology::error::{
@@ -29,7 +35,10 @@ pub use domain_biology::error::{
 #[cfg(feature = "climate")]
 pub use domain_climate::error::ClimateError;
 #[cfg(feature = "cs")]
-pub use domain_cs::error::{CodingError, CryptoError, CsDomainError, FormalVerificationError};
+pub use domain_cs::error::{
+    CodingError, CryptoError, CsDomainError, DspError, FormalVerificationError, IsosurfaceError,
+    StreamingError, SystemsError, VisionError, VoxelGridError,
+};
 #[cfg(feature = "economics")]
 pub use domain_economics::error::{
     EconometricsError, EconomicsError, MacroeconomicsError, SocialChoiceError, TimeSeriesError,
@@ -46,9 +55,8 @@ pub use domain_epidemiology::error::{
 
 #[cfg(feature = "finance")]
 pub use domain_finance::error::{
-    CopulaError, EloError, FinanceError, Glicko2Error, ImpliedVolError, MarketPricingError,
-    MicrostructureError, OptionPricingError, PortfolioError, RoughVolError, VolSurfaceError,
-    YieldCurveError,
+    CopulaError, FinanceError, ImpliedVolError, MicrostructureError, OptionPricingError,
+    PortfolioError, RoughVolError, VolSurfaceError, YieldCurveError,
 };
 
 #[cfg(feature = "medicine")]
@@ -71,10 +79,9 @@ pub use domain_physics::error::{
 pub use pure_math::error::{
     AmbsError, AnalysisError, BraidError, EllipticCurveError, EvolutionError, FractranError,
     GameTheoryError, GraphTheoryError, HyperbolicError, KellyError, KnotError, LaurentError,
-    LinearAlgebraError, MarkovError, MatchModelError, MonteCarloError, NumberTheoryError,
-    OptimizationError, OuError, PoissonError, PureMathError, QueueingError, RiskError,
-    StochasticError, Su11HyperbolicError, TdaError, TensorError, TransformError, WardropError,
-    ZipError,
+    LinearAlgebraError, MarkovError, MonteCarloError, NumberTheoryError, OptimizationError,
+    OuError, PoissonError, PureMathError, QueueingError, RiskError, StochasticError,
+    Su11HyperbolicError, TdaError, TensorError, TransformError, WardropError, ZipError,
 };
 
 /// Unified result alias defaulting to [`Error`] across active `math_explorer` features.
@@ -142,6 +149,37 @@ define_facade_error! {
         #[cfg(feature = "ai")]
         Lora(LoraError),
 
+        /// Scientific analytics crate umbrella error.
+        #[cfg(feature = "analytics")]
+        Analytics(AnalyticsError),
+        /// Demography (Leslie/Lefkovitch, Euler-Lotka, Lee-Carter) error.
+        #[cfg(feature = "analytics")]
+        Demography(DemographyError),
+        /// Sports Elo rating error.
+        #[cfg(feature = "analytics")]
+        Elo(EloError),
+        /// Glicko-2 rating error.
+        #[cfg(feature = "analytics")]
+        Glicko2(Glicko2Error),
+        /// Market pricing, devigging, and cross-book execution error.
+        #[cfg(feature = "analytics")]
+        MarketPricing(MarketPricingError),
+        /// Calibrated 2D score-grid match model error.
+        #[cfg(feature = "analytics")]
+        MatchModel(MatchModelError),
+        /// Mathematical music theory error.
+        #[cfg(feature = "analytics")]
+        MusicTheory(MusicTheoryError),
+        /// Psychometrics (IRT, GRM, CAT, reliability) error.
+        #[cfg(feature = "analytics")]
+        Psychometrics(PsychometricsError),
+        /// Multi-competitor ranking (Plackett-Luce, Bradley-Terry) error.
+        #[cfg(feature = "analytics")]
+        Ranking(RankingError),
+        /// Quantitative stylometry error.
+        #[cfg(feature = "analytics")]
+        Stylometry(StylometryError),
+
         /// Applied mathematics crate umbrella error.
         #[cfg(feature = "applied")]
         Applied(AppliedError),
@@ -154,11 +192,36 @@ define_facade_error! {
         /// CNC manufacturing and UART serial calculator error.
         #[cfg(feature = "engineering")]
         Hardware(HardwareError),
+
+        /// Computer Science domain crate umbrella error.
+        #[cfg(feature = "cs")]
+        CsDomain(CsDomainError),
+        /// Post-quantum cryptography, signature, or bilinear pairing error.
+        #[cfg(feature = "cs")]
+        Crypto(CryptoError),
+        /// Channel error-correction or entropy coding error.
+        #[cfg(feature = "cs")]
+        Coding(CodingError),
+        /// Digital signal processing error.
+        #[cfg(feature = "cs")]
+        Dsp(DspError),
+        /// SAT, SMT, automata, or temporal model-checking error.
+        #[cfg(feature = "cs")]
+        FormalVerification(FormalVerificationError),
         /// Isosurface extraction error.
-        #[cfg(feature = "applied")]
+        #[cfg(feature = "cs")]
         Isosurface(IsosurfaceError),
+        /// Sublinear streaming sketch or filter error.
+        #[cfg(feature = "cs")]
+        Streaming(StreamingError),
+        /// Distributed systems or queueing network error.
+        #[cfg(feature = "cs")]
+        Systems(SystemsError),
+        /// Computer vision registration or epipolar geometry error.
+        #[cfg(feature = "cs")]
+        Vision(VisionError),
         /// Volumetric voxel grid construction error.
-        #[cfg(feature = "applied")]
+        #[cfg(feature = "cs")]
         VoxelGrid(VoxelGridError),
 
         /// Quantitative finance crate umbrella error.
@@ -167,15 +230,6 @@ define_facade_error! {
         /// Copula modeling error.
         #[cfg(feature = "finance")]
         Copula(CopulaError),
-        /// Sports Elo rating error.
-        #[cfg(feature = "finance")]
-        Elo(EloError),
-        /// Glicko-2 rating error.
-        #[cfg(feature = "finance")]
-        Glicko2(Glicko2Error),
-        /// Market pricing, devigging, and cross-book execution error.
-        #[cfg(feature = "finance")]
-        MarketPricing(MarketPricingError),
         /// Black-Scholes-Merton option pricing error.
         #[cfg(feature = "finance")]
         OptionPricing(OptionPricingError),
@@ -231,19 +285,6 @@ define_facade_error! {
         #[cfg(feature = "climate")]
         Climate(ClimateError),
 
-        /// Computer Science crate umbrella error.
-        #[cfg(feature = "cs")]
-        CsDomain(CsDomainError),
-        /// Post-quantum cryptography, signature, or bilinear pairing error.
-        #[cfg(feature = "cs")]
-        Crypto(CryptoError),
-        /// Channel error-correction or entropy coding error.
-        #[cfg(feature = "cs")]
-        Coding(CodingError),
-        /// SAT, SMT, automata, or temporal model-checking error.
-        #[cfg(feature = "cs")]
-        FormalVerification(FormalVerificationError),
-
         /// Computational economics crate umbrella error.
         #[cfg(feature = "economics")]
         Economics(EconomicsError),
@@ -259,7 +300,6 @@ define_facade_error! {
         /// Social choice (voting, matching, Shapley) error.
         #[cfg(feature = "economics")]
         SocialChoice(SocialChoiceError),
-
         /// Epidemiology crate umbrella error.
         #[cfg(feature = "epidemiology")]
         EpidemiologyDomain(EpidemiologyDomainError),
@@ -377,9 +417,6 @@ define_facade_error! {
         /// Markov process error.
         #[cfg(feature = "pure_math")]
         Markov(MarkovError),
-        /// Calibrated 2D score-grid match model error.
-        #[cfg(feature = "pure_math")]
-        MatchModel(MatchModelError),
         /// Monte Carlo, quasi-Monte Carlo, and bootstrap estimation error.
         #[cfg(feature = "pure_math")]
         MonteCarlo(MonteCarloError),

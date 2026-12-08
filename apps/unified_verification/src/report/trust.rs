@@ -1,6 +1,6 @@
 use crate::pyramid_cli::PyramidTelemetry;
 #[cfg(not(target_arch = "wasm32"))]
-use oxidize_traceability::ast_visitor::AstVisitor;
+use oxidize_traceability::ast_visitor::FormalProofMacroBinding;
 use oxidize_traceability::traceability::{AstCache, LeanProofBinding};
 #[cfg(not(target_arch = "wasm32"))]
 use oxidize_traceability::traceability::{
@@ -197,14 +197,12 @@ pub fn verify_pyramid_against_trust(
 #[cfg(not(target_arch = "wasm32"))]
 fn record_file_proof_bindings(
     rel: &str,
-    ast: &syn::File,
+    bindings: &[FormalProofMacroBinding],
     proof_theorems: &BTreeMap<String, Vec<String>>,
     modules_by_proof: &mut BTreeMap<String, BTreeSet<String>>,
     theorems_by_proof: &mut BTreeMap<String, BTreeSet<String>>,
 ) -> Result<(), String> {
-    let mut visitor = AstVisitor::new();
-    syn::visit::Visit::visit_file(&mut visitor, ast);
-    for fb in visitor.formal_proof_bindings {
+    for fb in bindings {
         let Some(declared_thms) = proof_theorems.get(&fb.proof) else {
             return Err(format!(
                 "{rel}:{}: `formal_proof_verification!` for `{}` references unknown Lean proof `{}`",
@@ -217,8 +215,8 @@ fn record_file_proof_bindings(
                 fb.line, fb.module, fb.proof
             ));
         }
-        for thm in fb.theorems {
-            if !declared_thms.contains(&thm) {
+        for thm in &fb.theorems {
+            if !declared_thms.contains(thm) {
                 return Err(format!(
                     "{rel}:{}: theorem `{thm}` bound by `{}` was not found in `proofs/OxidizeMath/{}`",
                     fb.line, fb.module, fb.proof
@@ -227,12 +225,12 @@ fn record_file_proof_bindings(
             theorems_by_proof
                 .entry(fb.proof.clone())
                 .or_default()
-                .insert(thm);
+                .insert(thm.clone());
         }
         modules_by_proof
-            .entry(fb.proof)
+            .entry(fb.proof.clone())
             .or_default()
-            .insert(fb.module);
+            .insert(fb.module.clone());
     }
     Ok(())
 }
@@ -247,7 +245,9 @@ fn collect_static_rust_proof_bindings(
     let mut modules_by_proof: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut theorems_by_proof: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
-    for path in discover_maturity_scan_files(workspace_root) {
+    let scan_files = discover_maturity_scan_files(workspace_root);
+    cache.summarize_files_fs(&scan_files);
+    for path in scan_files {
         let rel = path
             .strip_prefix(workspace_root)
             .unwrap_or(path.as_path())
@@ -256,10 +256,10 @@ fn collect_static_rust_proof_bindings(
         if rel.contains("/tests/") {
             continue;
         }
-        if let Some(ast) = cache.get_or_load_fs(&path).and_then(|e| e.ast.as_ref()) {
+        if let Some(summary) = cache.get_or_load_summary_fs(&path).filter(|s| s.parsed_ok) {
             record_file_proof_bindings(
                 &rel,
-                ast,
+                &summary.formal_proof_bindings,
                 proof_theorems,
                 &mut modules_by_proof,
                 &mut theorems_by_proof,

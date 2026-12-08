@@ -62,6 +62,10 @@ pub struct GraphSpinSystem {
     pub(super) row_ptr: Vec<usize>,
     pub(super) col_idx: Vec<usize>,
     pub(super) weights: Vec<f64>,
+    pub(super) local_fields: Vec<f64>,
+    pub(super) coop_weight_sum: Vec<f64>,
+    pub(super) pos_weight_sum: Vec<f64>,
+    pub(super) is_symmetric: bool,
     pub(super) rng: OxidizeRng,
 }
 
@@ -109,6 +113,8 @@ impl GraphSpinSystem {
             .map(|_| if rng.gen_bool(0.5) { 1 } else { -1 })
             .collect();
         let (row_ptr, col_idx, weights, num_edges) = build_csr(num_nodes, edges);
+        let (local_fields, coop_weight_sum, pos_weight_sum) =
+            Self::build_cached_fields(num_nodes, &spins, &row_ptr, &col_idx, &weights);
         Self {
             n_nodes: num_nodes,
             num_edges,
@@ -116,6 +122,10 @@ impl GraphSpinSystem {
             row_ptr,
             col_idx,
             weights,
+            local_fields,
+            coop_weight_sum,
+            pos_weight_sum,
+            is_symmetric: true,
             rng,
         }
     }
@@ -129,12 +139,14 @@ impl GraphSpinSystem {
         seed: Option<u64>,
     ) -> Self {
         let num_nodes = spins.len();
-        let normalized_spins = spins
+        let normalized_spins: Vec<i8> = spins
             .into_iter()
             .map(|s| if s >= 0 { 1 } else { -1 })
             .collect();
         let rng = seed.map_or_else(OxidizeRng::default, OxidizeRng::new);
         let (row_ptr, col_idx, weights, num_edges) = build_csr(num_nodes, edges);
+        let (local_fields, coop_weight_sum, pos_weight_sum) =
+            Self::build_cached_fields(num_nodes, &normalized_spins, &row_ptr, &col_idx, &weights);
         Self {
             n_nodes: num_nodes,
             num_edges,
@@ -142,6 +154,10 @@ impl GraphSpinSystem {
             row_ptr,
             col_idx,
             weights,
+            local_fields,
+            coop_weight_sum,
+            pos_weight_sum,
+            is_symmetric: true,
             rng,
         }
     }
@@ -160,6 +176,7 @@ impl GraphSpinSystem {
     ) -> Result<Self, MathError> {
         validate_csr_inputs(n_nodes, &row_ptr, &col_idx, &weights)?;
         let num_edges = count_csr_undirected_edges(n_nodes, &row_ptr, &col_idx);
+        let is_symmetric = Self::check_csr_symmetric(n_nodes, &row_ptr, &col_idx, &weights);
         let mut rng = match seed {
             Some(s) => OxidizeRng::from_seed(s),
             None => OxidizeRng::default(),
@@ -168,6 +185,8 @@ impl GraphSpinSystem {
         for _ in 0..n_nodes {
             spins.push(if rng.r#gen::<bool>() { 1 } else { -1 });
         }
+        let (local_fields, coop_weight_sum, pos_weight_sum) =
+            Self::build_cached_fields(n_nodes, &spins, &row_ptr, &col_idx, &weights);
         Ok(Self {
             n_nodes,
             num_edges,
@@ -175,6 +194,10 @@ impl GraphSpinSystem {
             row_ptr,
             col_idx,
             weights,
+            local_fields,
+            coop_weight_sum,
+            pos_weight_sum,
+            is_symmetric,
             rng,
         })
     }
@@ -261,7 +284,14 @@ impl GraphSpinSystem {
     #[verified_engine::verified]
     pub fn set_spin(&mut self, node: usize, spin: i8) {
         if node < self.spins.len() {
-            self.spins[node] = if spin >= 0 { 1 } else { -1 };
+            let target = if spin >= 0 { 1 } else { -1 };
+            let old = self.spins[node];
+            if old != target {
+                self.spins[node] = target;
+                if self.is_symmetric {
+                    self.scatter_spin_flip(node, old);
+                }
+            }
         }
     }
 
@@ -270,7 +300,11 @@ impl GraphSpinSystem {
     #[verified_engine::verified]
     pub fn flip_spin(&mut self, node: usize) {
         if node < self.spins.len() {
-            self.spins[node] = -self.spins[node];
+            let old = self.spins[node];
+            self.spins[node] = old.wrapping_neg();
+            if self.is_symmetric {
+                self.scatter_spin_flip(node, old);
+            }
         }
     }
 
@@ -279,6 +313,7 @@ impl GraphSpinSystem {
     pub fn set_all_spins(&mut self, spin: i8) {
         let target = if spin >= 0 { 1 } else { -1 };
         self.spins.fill(target);
+        self.recompute_cached_fields();
     }
 
     /// Randomizes all node spins uniformly in `{-1, +1}` without heap allocation.
@@ -287,6 +322,7 @@ impl GraphSpinSystem {
         for s in &mut self.spins {
             *s = if self.rng.r#gen::<bool>() { 1 } else { -1 };
         }
+        self.recompute_cached_fields();
     }
 
     /// Re-seeds the internal deterministic [`OxidizeRng`].
@@ -338,7 +374,12 @@ impl GraphSpinSystem {
         let mut zeeman = 0.0_f64;
         for i in 0..self.n_nodes {
             let s_i = f64::from(self.spins[i]);
-            interaction += -0.5 * j_coupling * s_i * self.weighted_neighbor_sum(i);
+            let nbr_sum = if self.is_symmetric {
+                self.local_fields[i]
+            } else {
+                self.weighted_neighbor_sum(i)
+            };
+            interaction += -0.5 * j_coupling * s_i * nbr_sum;
             zeeman += -h_field * s_i;
         }
         interaction + zeeman

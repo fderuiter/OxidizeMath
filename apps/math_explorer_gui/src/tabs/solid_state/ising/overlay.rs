@@ -135,6 +135,14 @@ impl IsingModelTool {
         fallback_m: f64,
         fallback_e: f64,
     ) -> (f64, f64, f64, f64) {
+        if snapshot.custom_data.len() >= 4 {
+            return (
+                snapshot.custom_data[0],
+                snapshot.custom_data[1],
+                snapshot.custom_data[2],
+                snapshot.custom_data[3],
+            );
+        }
         let (m, e) = if snapshot.custom_data.len() >= 2 {
             (snapshot.custom_data[0], snapshot.custom_data[1])
         } else {
@@ -342,13 +350,20 @@ impl IsingModelTool {
         if self.pixels.len() != num_pixels {
             self.pixels.resize(num_pixels, egui::Color32::BLACK);
         }
-        let palette = crate::app::SemanticPalette::from_visuals(&ctx.style().visuals);
-        if let Some(spins) = snapshot
+        let current_theme = crate::app::ThemeMode::from_visuals(&ctx.style().visuals);
+        let matches_theme = snapshot
+            .custom_data
+            .get(4)
+            .is_some_and(|&code| code == super::runner::theme_mode_code(current_theme));
+        if matches_theme && snap_pixels.len() == num_pixels {
+            self.pixels.copy_from_slice(&snap_pixels);
+        } else if let Some(spins) = snapshot
             .structured_data
             .as_ref()
             .and_then(|d| d.downcast_ref::<Vec<i8>>())
             .filter(|s| s.len() == num_pixels)
         {
+            let palette = current_theme.palette();
             for (dst, &s) in self.pixels.iter_mut().zip(spins.iter()) {
                 *dst = ising_spin_color(s, &palette);
             }

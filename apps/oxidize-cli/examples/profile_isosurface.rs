@@ -3,7 +3,7 @@
 //! This example benchmarks the isosurface extraction process.
 #![cfg_attr(not(target_arch = "wasm32"), allow(clippy::disallowed_methods))]
 
-use oxidizemath::applied::isosurface::{Point3D, VoxelGrid, extract_isosurface};
+use oxidizemath::cs::geometry::isosurface::{Point3D, VoxelGrid, extract_isosurface};
 use std::time::Instant;
 
 fn run_micro_benchmark(smoke: bool) {

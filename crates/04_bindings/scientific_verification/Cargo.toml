@@ -2,6 +2,7 @@
 name = "scientific_verification"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 publish = false
 
 [package.metadata.oxidize]
@@ -31,14 +32,14 @@ num-complex = { workspace = true }
 oxidize_core = { path = "../../01_pure/oxidize_core" }
 oxidize_traceability = { path = "../../01_pure/oxidize_traceability" }
 pure_math = { path = "../../01_pure/pure_math" }
-serde = { workspace = true, features = ["std", "derive"] }
+serde = { workspace = true, features = ["std"] }
 serde_json = { workspace = true }
 verified_engine = { path = "../../00_foundation/verified_engine", features = ["runtime-metrics"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 oxidize_traceability = { path = "../../01_pure/oxidize_traceability", features = ["ast-analysis"] }
 proptest = { workspace = true }
-syn = { workspace = true, features = ["full", "visit"] }
+syn = { workspace = true }
 
 [lints]
 workspace = true

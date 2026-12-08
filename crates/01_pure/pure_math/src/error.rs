@@ -218,7 +218,6 @@ pub enum KellyError {
 }
 
 mod helpers;
-mod sports;
 mod stochastic;
 mod submodule_diagnostics;
 mod umbrella;
@@ -244,7 +243,6 @@ pub use crate::pure_math::{
     tensor::types::TensorError,
 };
 pub use math_scalars::{LinalgError, LinearAlgebraError, ScalarError};
-pub use sports::MatchModelError;
 pub use stochastic::{MarkovError, OuError, TdaError, ZipError};
 pub use umbrella::PureMathError;
 
