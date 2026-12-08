@@ -53,8 +53,8 @@ impl BoundaryCondition {
                 (u[xm], curr, u[xp])
             }
             Self::Dirichlet(val) => {
-                let prev = if x > 0 { u[x - 1] } else { val };
-                let next = if x + 1 < n { u[x + 1] } else { val };
+                let prev = if x > 1 { u[x - 1] } else { val };
+                let next = if x + 2 < n { u[x + 1] } else { val };
                 let center = if x == 0 || x + 1 == n { val } else { curr };
                 (prev, center, next)
             }
@@ -128,25 +128,24 @@ impl BoundaryCondition {
                 )
             }
             Self::Dirichlet(val) => {
-                let on_edge = x == 0 || x + 1 == width || y == 0 || y + 1 == height;
-                let center = if on_edge { val } else { curr };
+                let center = dirichlet_cell_2d(u, width, height, x, y, val);
                 let left = if x > 0 {
-                    u[flatten_2d_index(x - 1, y, width)]
+                    dirichlet_cell_2d(u, width, height, x - 1, y, val)
                 } else {
                     val
                 };
                 let right = if x + 1 < width {
-                    u[flatten_2d_index(x + 1, y, width)]
+                    dirichlet_cell_2d(u, width, height, x + 1, y, val)
                 } else {
                     val
                 };
                 let up = if y > 0 {
-                    u[flatten_2d_index(x, y - 1, width)]
+                    dirichlet_cell_2d(u, width, height, x, y - 1, val)
                 } else {
                     val
                 };
                 let down = if y + 1 < height {
-                    u[flatten_2d_index(x, y + 1, width)]
+                    dirichlet_cell_2d(u, width, height, x, y + 1, val)
                 } else {
                     val
                 };
@@ -174,36 +173,34 @@ impl BoundaryCondition {
         debug_assert!(u.len() >= width * height * depth);
         let curr = u[flatten_3d_index(x, y, z, width, height)];
         if let Self::Dirichlet(val) = self {
-            let on_edge =
-                x == 0 || x + 1 == width || y == 0 || y + 1 == height || z == 0 || z + 1 == depth;
-            let c = if on_edge { val } else { curr };
+            let c = dirichlet_cell_3d(u, width, height, depth, x, y, z, val);
             let xm = if x > 0 {
-                u[flatten_3d_index(x - 1, y, z, width, height)]
+                dirichlet_cell_3d(u, width, height, depth, x - 1, y, z, val)
             } else {
                 val
             };
             let xp = if x + 1 < width {
-                u[flatten_3d_index(x + 1, y, z, width, height)]
+                dirichlet_cell_3d(u, width, height, depth, x + 1, y, z, val)
             } else {
                 val
             };
             let ym = if y > 0 {
-                u[flatten_3d_index(x, y - 1, z, width, height)]
+                dirichlet_cell_3d(u, width, height, depth, x, y - 1, z, val)
             } else {
                 val
             };
             let yp = if y + 1 < height {
-                u[flatten_3d_index(x, y + 1, z, width, height)]
+                dirichlet_cell_3d(u, width, height, depth, x, y + 1, z, val)
             } else {
                 val
             };
             let zm = if z > 0 {
-                u[flatten_3d_index(x, y, z - 1, width, height)]
+                dirichlet_cell_3d(u, width, height, depth, x, y, z - 1, val)
             } else {
                 val
             };
             let zp = if z + 1 < depth {
-                u[flatten_3d_index(x, y, z + 1, width, height)]
+                dirichlet_cell_3d(u, width, height, depth, x, y, z + 1, val)
             } else {
                 val
             };
@@ -224,6 +221,34 @@ impl BoundaryCondition {
                 u[flatten_3d_index(x, y, zp_i, width, height)],
             ],
         )
+    }
+}
+
+#[inline]
+fn dirichlet_cell_2d(u: &[f64], width: usize, height: usize, x: usize, y: usize, val: f64) -> f64 {
+    if x == 0 || x + 1 == width || y == 0 || y + 1 == height {
+        val
+    } else {
+        u[flatten_2d_index(x, y, width)]
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+#[inline]
+fn dirichlet_cell_3d(
+    u: &[f64],
+    width: usize,
+    height: usize,
+    depth: usize,
+    x: usize,
+    y: usize,
+    z: usize,
+    val: f64,
+) -> f64 {
+    if x == 0 || x + 1 == width || y == 0 || y + 1 == height || z == 0 || z + 1 == depth {
+        val
+    } else {
+        u[flatten_3d_index(x, y, z, width, height)]
     }
 }
 

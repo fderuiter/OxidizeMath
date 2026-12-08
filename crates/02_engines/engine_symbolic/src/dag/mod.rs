@@ -7,6 +7,7 @@ pub mod bridge;
 #[cfg(feature = "alloc")]
 mod bridge_helpers;
 pub mod diff;
+mod domain;
 pub mod node;
 pub mod simplify;
 mod simplify_mul;

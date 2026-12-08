@@ -1,11 +1,36 @@
 // [cite:engine_symbolic]
-//! Internal symbol-table and operator-mapping helpers for [`super::bridge`].
+//! Internal symbol-table, error-mapping, and CSE bytecode lowering helpers for [`super::bridge`].
 
-use super::node::DagFunc1;
+use super::arena_dag::ArenaDag;
+use super::node::{DagFunc1, DagFunc2, DagOp, MAX_DAG_DEPTH, NodeId};
 use crate::error::SymbolicError;
 use alloc::string::{String, ToString};
+use alloc::vec;
 use alloc::vec::Vec;
-use math_commons::ast::Func;
+use math_commons::ast::{
+    BinaryOp, CompiledExpr, EvalError, Func, Instruction, MAX_COMPILED_INSTRUCTIONS,
+    MAX_EVAL_DEPTH, UnaryOp,
+};
+
+pub(super) fn map_eval_error(err: EvalError) -> SymbolicError {
+    match err {
+        EvalError::InstructionLimitExceeded(max) | EvalError::OutputLimitExceeded(max) => {
+            SymbolicError::CapacityExceeded {
+                required: max.saturating_add(1),
+                capacity: max,
+            }
+        }
+        EvalError::RecursionLimitExceeded(limit) => SymbolicError::DepthLimitExceeded { limit },
+        EvalError::WrongArgumentCount {
+            expected, found, ..
+        } => SymbolicError::DimensionMismatch {
+            expected,
+            actual: found,
+        },
+        EvalError::UnknownVariable(_) => SymbolicError::UnknownVariable { var_id: u16::MAX },
+        EvalError::DomainError(_) => SymbolicError::UnsupportedOperation { op: "eval_domain" },
+    }
+}
 
 pub(super) fn resolve_or_insert_var(
     var_names: &mut Vec<String>,
@@ -81,4 +106,124 @@ pub(super) const fn unmap_func1(func: DagFunc1) -> Func {
         DagFunc1::Step => Func::Step,
         DagFunc1::Rect => Func::Rect,
     }
+}
+
+pub(super) const fn unmap_func2(func: DagFunc2) -> Func {
+    match func {
+        DagFunc2::Min => Func::Min,
+        DagFunc2::Max => Func::Max,
+        DagFunc2::Atan2 => Func::Atan2,
+    }
+}
+
+enum EmitFrame {
+    Visit { id: NodeId, depth: usize },
+    Emit(NodeId),
+}
+
+fn count_dag_refs(dag: &ArenaDag<'_>, root: NodeId) -> Vec<u32> {
+    let mut refs = vec![0_u32; dag.len];
+    let mut visited = vec![false; dag.len];
+    let mut stack = vec![root];
+    while let Some(id) = stack.pop() {
+        if visited[id.index()] {
+            continue;
+        }
+        visited[id.index()] = true;
+        for child in dag.node_children(id).into_iter().flatten() {
+            refs[child.index()] = refs[child.index()].saturating_add(1);
+            if !visited[child.index()] {
+                stack.push(child);
+            }
+        }
+    }
+    refs
+}
+
+fn node_instruction(op: DagOp) -> Instruction {
+    match op {
+        DagOp::Const(v) => Instruction::PushConst(v),
+        DagOp::Var(slot) => Instruction::LoadVar(slot),
+        DagOp::ImagUnit => Instruction::PushImagUnit,
+        DagOp::Neg(_) => Instruction::Unary(UnaryOp::Neg),
+        DagOp::Add(_, _) => Instruction::Binary(BinaryOp::Add),
+        DagOp::Sub(_, _) => Instruction::Binary(BinaryOp::Sub),
+        DagOp::Mul(_, _) => Instruction::Binary(BinaryOp::Mul),
+        DagOp::Div(_, _) => Instruction::Binary(BinaryOp::Div),
+        DagOp::Pow(_, _) => Instruction::Binary(BinaryOp::Pow),
+        DagOp::Func1(f, _) => Instruction::Call(unmap_func1(f)),
+        DagOp::Func2(f, _, _) => Instruction::Call(unmap_func2(f)),
+        DagOp::Clamp(_, _, _) => Instruction::Call(Func::Clamp),
+    }
+}
+
+pub(super) fn lower_dag_to_compiled_expr(
+    dag: &ArenaDag<'_>,
+    root: NodeId,
+    var_names: Vec<String>,
+    axis_count: usize,
+) -> Result<CompiledExpr, SymbolicError> {
+    if root.index() >= dag.len {
+        return Err(SymbolicError::InvalidIndex {
+            index: root.index(),
+            len: dag.len,
+        });
+    }
+    let refs = count_dag_refs(dag, root);
+    let mut locals: Vec<Option<u16>> = vec![None; dag.len];
+    let mut next_local = 0_u16;
+    let mut insts = Vec::with_capacity(32);
+    let mut work = vec![EmitFrame::Visit { id: root, depth: 0 }];
+
+    while let Some(frame) = work.pop() {
+        match frame {
+            EmitFrame::Visit { id, depth } => {
+                if let Some(slot) = locals[id.index()] {
+                    push_checked_inst(&mut insts, Instruction::LoadLocal(slot))?;
+                    continue;
+                }
+                if depth >= MAX_DAG_DEPTH {
+                    return Err(SymbolicError::DepthLimitExceeded {
+                        limit: MAX_DAG_DEPTH,
+                    });
+                }
+                work.push(EmitFrame::Emit(id));
+                let children = dag.node_children(id);
+                for child in children.into_iter().rev().flatten() {
+                    work.push(EmitFrame::Visit {
+                        id: child,
+                        depth: depth + 1,
+                    });
+                }
+            }
+            EmitFrame::Emit(id) => {
+                let op = dag.decode_unchecked(id.index());
+                push_checked_inst(&mut insts, node_instruction(op))?;
+                let is_leaf = matches!(op, DagOp::Const(_) | DagOp::Var(_) | DagOp::ImagUnit);
+                if !is_leaf
+                    && refs[id.index()] > 1
+                    && locals[id.index()].is_none()
+                    && usize::from(next_local) < MAX_EVAL_DEPTH
+                {
+                    let slot = next_local;
+                    next_local += 1;
+                    locals[id.index()] = Some(slot);
+                    push_checked_inst(&mut insts, Instruction::TeeLocal(slot))?;
+                }
+            }
+        }
+    }
+    CompiledExpr::from_instructions(insts, var_names, axis_count).map_err(map_eval_error)
+}
+
+#[inline]
+fn push_checked_inst(insts: &mut Vec<Instruction>, inst: Instruction) -> Result<(), SymbolicError> {
+    if insts.len() >= MAX_COMPILED_INSTRUCTIONS {
+        return Err(SymbolicError::CapacityExceeded {
+            required: insts.len() + 1,
+            capacity: MAX_COMPILED_INSTRUCTIONS,
+        });
+    }
+    insts.push(inst);
+    Ok(())
 }

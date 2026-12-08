@@ -76,6 +76,21 @@
       "signature": "pub use domain_epidemiology :: error :: NetworkModelError"
     },
     {
+      "signature": "pub use domain_or :: error :: InventoryError"
+    },
+    {
+      "signature": "pub use domain_or :: error :: NetworkFlowError"
+    },
+    {
+      "signature": "pub use domain_or :: error :: OrDomainError"
+    },
+    {
+      "signature": "pub use domain_or :: error :: RoutingError"
+    },
+    {
+      "signature": "pub use domain_or :: error :: SchedulingError"
+    },
+    {
       "signature": "pub use domain_physics :: error :: ChaosError"
     },
     {
@@ -439,6 +454,9 @@
     },
     {
       "signature": "pub use domain_epidemiology :: epidemiology"
+    },
+    {
+      "signature": "pub use domain_or :: or"
     },
     {
       "signature": "pub use engine_diffeq"

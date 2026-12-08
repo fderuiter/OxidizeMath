@@ -30,6 +30,12 @@ impl SemiImplicitFourierStepper {
         let n = h.len();
         check_radix2_min4("n", n)?;
         check_non_neg("nu", nu)?;
+        if !lambda.is_finite() {
+            return Err(PdeError::InvalidParameter {
+                parameter: "lambda",
+            });
+        }
+        check_non_neg("intensity", noise_intensity)?;
         check_non_neg("dt", dt)?;
         if dt == 0.0 {
             return Ok(());
@@ -120,6 +126,12 @@ impl SemiImplicitFourierStepper {
             });
         }
         check_non_neg("nu", nu)?;
+        if !lambda.is_finite() {
+            return Err(PdeError::InvalidParameter {
+                parameter: "lambda",
+            });
+        }
+        check_non_neg("intensity", noise_intensity)?;
         check_non_neg("dt", dt)?;
         if dt == 0.0 {
             return Ok(());

@@ -23,15 +23,19 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
         }
         let out = self.alloc_vars(n)?;
         let so = out.start as usize;
-        let mut sum = T::ZERO;
-        for i in 0..n {
-            let ev = (self.values[sz + i] - max_val).exp();
-            self.values[so + i] = ev;
-            sum += ev;
-        }
-        let inv_sum = T::ONE / sum;
-        for i in 0..n {
-            self.values[so + i] *= inv_sum;
+        if max_val == T::NEG_INFINITY {
+            self.values[so..so + n].fill(T::ZERO);
+        } else {
+            let mut sum = T::ZERO;
+            for i in 0..n {
+                let ev = (self.values[sz + i] - max_val).exp();
+                self.values[so + i] = ev;
+                sum += ev;
+            }
+            let inv_sum = T::ONE / sum;
+            for i in 0..n {
+                self.values[so + i] *= inv_sum;
+            }
         }
         self.push_op(OP_SOFTMAX, out.start, logits.start, n as u32, 0)?;
         Ok(out)

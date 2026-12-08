@@ -134,14 +134,16 @@ pub fn poly_div_rem_into<T: RealField>(
     }
     quotient_out[..q_cap].fill(T::ZERO);
 
-    let scale = poly_max_norm(&dividend[..a_len]).max(poly_max_norm(&divisor[..b_len]));
-    let eff_tol = tol.max(T::EPSILON * T::from_usize(a_len.max(4)) * scale);
     let lead_b = divisor[b_len - 1];
     let deg_b = b_len - 1;
+    let lead_tol = tol.max(T::EPSILON * T::from_usize(a_len.max(4)) * lead_b.abs());
 
     for k in (0..q_cap).rev() {
         let top = remainder_out[k + deg_b];
-        if top.abs() <= eff_tol {
+        let pivot_scale =
+            pivot_contrib_scale(dividend, divisor, quotient_out, k, deg_b, q_cap, b_len);
+        let pivot_tol = tol.max(T::EPSILON * T::from_usize(a_len.max(4)) * pivot_scale);
+        if top.abs() <= pivot_tol {
             remainder_out[k + deg_b] = T::ZERO;
             continue;
         }
@@ -153,7 +155,99 @@ pub fn poly_div_rem_into<T: RealField>(
         }
     }
 
-    let q_len = poly_effective_len(&quotient_out[..q_cap], eff_tol);
-    let r_len = poly_effective_len(&remainder_out[..deg_b], eff_tol);
+    let eps_n = T::EPSILON * T::from_usize(a_len.max(4));
+    for (m, rem_m) in remainder_out.iter_mut().enumerate().take(deg_b) {
+        let contrib = rem_contrib_scale(dividend, divisor, quotient_out, m, q_cap, deg_b);
+        let coeff_tol = tol.max(eps_n * contrib);
+        if rem_m.abs() <= coeff_tol {
+            *rem_m = T::ZERO;
+        }
+    }
+
+    let q_len = poly_effective_len(&quotient_out[..q_cap], lead_tol);
+    let r_len = poly_effective_len(&remainder_out[..deg_b], T::ZERO);
     Ok((q_len, r_len))
+}
+
+fn pivot_contrib_scale<T: RealField>(
+    dividend: &[T],
+    divisor: &[T],
+    quotient: &[T],
+    k: usize,
+    deg_b: usize,
+    q_cap: usize,
+    b_len: usize,
+) -> T {
+    let idx = k + deg_b;
+    let mut scale = dividend[idx].abs();
+    let k_hi = q_cap.min(idx + 1);
+    for (q_idx, &q_val) in quotient.iter().enumerate().take(k_hi).skip(k + 1) {
+        let d_idx = idx - q_idx;
+        if d_idx < b_len {
+            scale += (q_val * divisor[d_idx]).abs();
+        }
+    }
+    scale
+}
+
+fn rem_contrib_scale<T: RealField>(
+    dividend: &[T],
+    divisor: &[T],
+    quotient: &[T],
+    m: usize,
+    q_cap: usize,
+    deg_b: usize,
+) -> T {
+    let mut scale = dividend[m].abs();
+    let k_hi = q_cap.min(m + 1);
+    for (q_idx, &q_val) in quotient.iter().enumerate().take(k_hi) {
+        let d_idx = m - q_idx;
+        if d_idx < deg_b {
+            scale += (q_val * divisor[d_idx]).abs();
+        }
+    }
+    scale
+}
+
+/// Computes a power-of-two coordinate shift $e$ so that $p(2^e y)$ has $O(1)$ root scale.
+pub(crate) fn poly_root_scale_exp<T: RealField>(coeffs: &[T]) -> i32 {
+    let n = coeffs.len();
+    if n <= 1 {
+        return 0;
+    }
+    let d = n - 1;
+    let lead = coeffs[d].abs();
+    if lead <= T::MIN_POSITIVE {
+        return 0;
+    }
+    let mut found = false;
+    let mut max_log2 = T::NEG_INFINITY;
+    for (k, &c) in coeffs[..d].iter().enumerate() {
+        let mag = c.abs();
+        if mag > T::MIN_POSITIVE {
+            let ratio_log2 = (mag / lead).log2() / T::from_usize(d - k);
+            if !found || ratio_log2 > max_log2 {
+                max_log2 = ratio_log2;
+                found = true;
+            }
+        }
+    }
+    if !found || !max_log2.is_finite() {
+        return 0;
+    }
+    let max_total_exp = if T::EPSILON.to_f64() < 1e-12 { 240 } else { 48 };
+    let limit = (max_total_exp / (d as i32).max(1)).max(1);
+    let rounded = max_log2.round().to_f64() as i32;
+    rounded.clamp(-limit, limit)
+}
+
+/// Scales polynomial coefficients in place for $x = 2^{\text{shift\_exp}} y$ via exact [`RealField::ldexp`].
+pub(crate) fn poly_scale_coords_in_place<T: RealField>(coeffs: &mut [T], shift_exp: i32) {
+    if shift_exp == 0 {
+        return;
+    }
+    for (k, c) in coeffs.iter_mut().enumerate() {
+        let exp = (k as i32).saturating_mul(shift_exp);
+        *c = c.ldexp(exp);
+    }
 }

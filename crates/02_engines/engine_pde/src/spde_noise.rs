@@ -1,6 +1,8 @@
 // [cite:engine_pde]
 use crate::boundary::BoundaryCondition;
 use crate::error::{PdeError, carve_f64};
+use crate::fourier_stepper::check_non_neg;
+use crate::spde_stencil::helpers::validate_boundary;
 use math_commons::math_kernel::types::{Scalar, fill_standard_normal, flatten_2d_index};
 use math_memory::SolverWorkspace;
 use rand_core::RngCore;
@@ -91,12 +93,9 @@ pub fn try_inject_additive_noise_1d<R: RngCore + ?Sized>(
 ) -> Result<(), PdeError> {
     let n = field.len();
     validate_noise_1d_params(dx, dt)?;
-    if !intensity.is_finite() {
-        return Err(PdeError::InvalidParameter {
-            parameter: "intensity",
-        });
-    }
-    if n == 0 || intensity <= 0.0 || dt <= 0.0 {
+    check_non_neg("intensity", intensity)?;
+    validate_boundary(bc)?;
+    if n == 0 || intensity == 0.0 || dt == 0.0 {
         return Ok(());
     }
     let scale = <f64 as Scalar>::sqrt(2.0 * intensity * dt / dx);
@@ -154,12 +153,9 @@ pub fn try_inject_additive_noise_2d<R: RngCore + ?Sized>(
     rng: &mut R,
 ) -> Result<(), PdeError> {
     let total = validate_noise_2d_params(field.len(), width, height, dx, dy, dt)?;
-    if !intensity.is_finite() {
-        return Err(PdeError::InvalidParameter {
-            parameter: "intensity",
-        });
-    }
-    if total == 0 || intensity <= 0.0 || dt <= 0.0 {
+    check_non_neg("intensity", intensity)?;
+    validate_boundary(bc)?;
+    if total == 0 || intensity == 0.0 || dt == 0.0 {
         return Ok(());
     }
     let scale = <f64 as Scalar>::sqrt(2.0 * intensity * dt / (dx * dy));
@@ -223,12 +219,9 @@ pub fn try_inject_conserved_flux_noise_1d<R: RngCore + ?Sized>(
 ) -> Result<(), PdeError> {
     let n = field.len();
     validate_noise_1d_params(dx, dt)?;
-    if !mobility_temp.is_finite() {
-        return Err(PdeError::InvalidParameter {
-            parameter: "mobility_temp",
-        });
-    }
-    if n < 2 || mobility_temp <= 0.0 || dt <= 0.0 {
+    check_non_neg("mobility_temp", mobility_temp)?;
+    validate_boundary(bc)?;
+    if n < 2 || mobility_temp == 0.0 || dt == 0.0 {
         return Ok(());
     }
     let flux_scale = <f64 as Scalar>::sqrt(2.0 * mobility_temp * dt / dx) / dx;
@@ -301,12 +294,9 @@ pub fn try_inject_conserved_flux_noise_2d<R: RngCore + ?Sized>(
     rng: &mut R,
 ) -> Result<(), PdeError> {
     let total = validate_noise_2d_params(field.len(), width, height, dx, dy, dt)?;
-    if !mobility_temp.is_finite() {
-        return Err(PdeError::InvalidParameter {
-            parameter: "mobility_temp",
-        });
-    }
-    if width < 2 || height < 2 || mobility_temp <= 0.0 || dt <= 0.0 {
+    check_non_neg("mobility_temp", mobility_temp)?;
+    validate_boundary(bc)?;
+    if width < 2 || height < 2 || mobility_temp == 0.0 || dt == 0.0 {
         return Ok(());
     }
     let amp = <f64 as Scalar>::sqrt(2.0 * mobility_temp * dt / (dx * dy));

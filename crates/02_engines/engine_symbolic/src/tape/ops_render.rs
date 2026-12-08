@@ -41,7 +41,8 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
         for (i, &delta) in deltas.iter().enumerate() {
             self.meta_t[t_off + s + i] = trans;
             let sigma = self.values[sd + i];
-            let exp_neg = (-sigma * delta).exp();
+            let tau = (sigma * delta).max(T::ZERO);
+            let exp_neg = (-tau).exp();
             let alpha = T::ONE - exp_neg;
             let weight = trans * alpha;
             rgb[0] += weight * self.values[sc + i * 3];
@@ -88,7 +89,9 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
             let delta = self.meta_t[t_off + i];
             let t_i = self.meta_t[t_off + s + i];
             let sigma = self.values[sd + i];
-            let exp_neg = (-sigma * delta).exp();
+            let raw_tau = sigma * delta;
+            let tau = raw_tau.max(T::ZERO);
+            let exp_neg = (-tau).exp();
             let t_next = t_i * exp_neg;
             let weight = t_i * (T::ONE - exp_neg);
 
@@ -100,9 +103,11 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
             self.adjoints[sc + i * 3 + 1] += weight * gc1;
             self.adjoints[sc + i * 3 + 2] += weight * gc2;
 
-            let dot_ci = gc0 * c0 + gc1 * c1 + gc2 * c2;
-            let dot_suf = gc0 * suffix[0] + gc1 * suffix[1] + gc2 * suffix[2];
-            self.adjoints[sd + i] += delta * (t_next * dot_ci - dot_suf);
+            if raw_tau > T::ZERO {
+                let dot_ci = gc0 * c0 + gc1 * c1 + gc2 * c2;
+                let dot_suf = gc0 * suffix[0] + gc1 * suffix[1] + gc2 * suffix[2];
+                self.adjoints[sd + i] += delta * (t_next * dot_ci - dot_suf);
+            }
 
             suffix[0] += weight * c0;
             suffix[1] += weight * c1;
@@ -202,9 +207,11 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
         let b = self.values[scon + i * 3 + 1];
         let c = self.values[scon + i * 3 + 2];
         let power = a * dx * dx + T::TWO * b * dx * dy + c * dy * dy;
+        let max_alpha = <T as ComplexField>::from_f64(0.99);
         if power >= min_pow && power <= T::ZERO {
             let e = power.exp();
-            (e, self.values[sop + i] * e)
+            let alpha = (self.values[sop + i] * e).max(T::ZERO).min(max_alpha);
+            (e, alpha)
         } else {
             (T::ZERO, T::ZERO)
         }
@@ -224,6 +231,7 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
         let gc0 = self.adjoints[out];
         let gc1 = self.adjoints[out + 1];
         let gc2 = self.adjoints[out + 2];
+        let max_alpha = <T as ComplexField>::from_f64(0.99);
         let mut adj_t = T::ZERO;
 
         for i in (0..active).rev() {
@@ -243,7 +251,8 @@ impl<'a, T: RealField> ReverseTape<'a, T> {
             let d_alpha = t_i * (dot_c - adj_t);
             adj_t = alpha * dot_c + (T::ONE - alpha) * adj_t;
 
-            if ev > T::ZERO {
+            let raw_alpha = self.values[sop + i] * ev;
+            if ev > T::ZERO && raw_alpha > T::ZERO && raw_alpha < max_alpha {
                 self.adjoints[sop + i] += d_alpha * ev;
                 let d_pow = d_alpha * alpha;
                 let dx = px - self.values[sm + i * 2];
