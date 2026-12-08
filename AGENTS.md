@@ -151,7 +151,7 @@ cargo run -p xtask -- test-features physics
 cargo run -p xtask -- test-features core-only
 ```
 
-In CI, all nine `feature-matrix` legs share a single `features-shared` Linux `dev` cache: the `climate` leg runs `cargo test -p math_explorer --no-run --all-features` to seed all `math_explorer` domain features (including `domain_biology`, `domain_engineering`, `domain_epidemiology`, and `domain_physics`) and writes the shared `target/` archive, while the remaining eight legs pass `restore-only: true` (`actions/cache/restore`) to [.github/actions/cargo-cache/action.yml](.github/actions/cargo-cache/action.yml).
+In CI, a dedicated `feature-matrix-seed` job warms and saves the shared `features-shared` Linux `dev` cache when `target-cache-hit != 'true'` (building `xtask`, `oxidizemath`, `math_explorer`, and `math_explorer_gui` with `--all-features`), and all `feature-matrix` legs wait on `feature-matrix-seed` and pass `restore-only: "true"` (`actions/cache/restore`) to [.github/actions/cargo-cache/action.yml](.github/actions/cargo-cache/action.yml).
 
 ## 4. Local WebAssembly (`Web/WASM`) & Pages Bundle Checks
 
