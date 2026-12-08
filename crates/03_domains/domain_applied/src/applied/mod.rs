@@ -6,7 +6,6 @@
 //! ## Domains
 //!
 //! - **Control & Engineering**: `engineering`.
-//! - **Scientific Visualization**: `isosurface`.
 //! - **Social Science (Satire)**: `favoritism`.
 //! - **Game Theory & Mechanism Design**: `game_theory`.
 //! - **General Algorithms**: `algorithms`.
@@ -20,9 +19,6 @@ pub mod favoritism;
 
 /// Applied Game Theory, including Mean Field Games and Evolutionary Dynamics.
 pub mod game_theory;
-
-/// Algorithms for extracting surfaces from volumetric data, such as Marching Cubes.
-pub mod isosurface;
 
 /// General purpose algorithms, including Sorting and other utility structures.
 pub mod algorithms;

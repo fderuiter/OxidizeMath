@@ -425,6 +425,10 @@ fn simulate_birth_death_into(
     written
 }
 
+#[path = "queueing_extended.rs"]
+mod queueing_extended;
+pub use queueing_extended::{ErlangBTrunk, Mg1Queue};
+
 #[cfg(test)]
 mod tests {
     use super::*;

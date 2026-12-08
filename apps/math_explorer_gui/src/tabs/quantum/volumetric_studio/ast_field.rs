@@ -8,7 +8,7 @@ use super::state::{clamp_finite, VolumetricStudioConfig, STUDIO_VIEWPORT_EXTENT}
 use crate::framework::math_input::{MathExpressionInputBar, MAX_SYNTHESIZED_PARAMS};
 use eframe::egui;
 use math_commons::ast::{parse_equation, CompiledExpr};
-use math_explorer::applied::isosurface::VoxelGrid;
+use math_explorer::cs::geometry::isosurface::VoxelGrid;
 use math_explorer::math_kernel::types::flatten_3d_index;
 use std::collections::BTreeMap;
 

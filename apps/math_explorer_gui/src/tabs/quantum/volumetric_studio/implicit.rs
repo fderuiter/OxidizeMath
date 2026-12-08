@@ -13,7 +13,7 @@ use crate::framework::math_input::MAX_SYNTHESIZED_PARAMS;
 use crate::framework::{bounded_drag_value, enforce_ordered_drag_range, MathExpressionInputBar};
 use eframe::egui;
 use math_commons::ast::{parse, parse_equation, BinaryOp, CompiledExpr, Expr};
-use math_explorer::applied::isosurface::VoxelGrid;
+use math_explorer::cs::geometry::isosurface::VoxelGrid;
 
 const MAX_IMPLICIT_SCALAR: f64 = 1.0e4;
 

@@ -9,4 +9,4 @@ DOI: 10.1002/9781118625651; [`docs/math_specs/pure_math.md`](../pure_math.md).
 Evaluates $a^k / k!$ recurrences incrementally from term $k = 0$ to avoid factorial overflow at large server counts $c$, enforcing ergodicity via $\rho = \lambda / (c\mu) < 1$ (`QueueingError::UnstableQueue`).
 
 # Domain of Validity
-Requires finite rates $\lambda > 0$, $\mu > 0$, server count $c \ge 1$ (`QueueingError::InvalidServerCount`), and sub-unity utilization $\lambda < c\mu$.
+Requires finite rates $\lambda > 0$, $\mu > 0$, server count $c \ge 1$ (`QueueingError::InvalidServerCount`), and sub-unity utilization $\lambda < c\mu$. For overloaded finite-loss trunks ($a \ge c$), use `ErlangBTrunk`; for non-exponential single-server service-time variance ($C_s^2 \ne 1$), use `Mg1Queue`.

@@ -33,12 +33,6 @@
       "signature": "pub use domain_applied :: error :: AppliedError"
     },
     {
-      "signature": "pub use domain_applied :: error :: IsosurfaceError"
-    },
-    {
-      "signature": "pub use domain_applied :: error :: VoxelGridError"
-    },
-    {
       "signature": "pub use domain_biology :: error :: BiologyError"
     },
     {
@@ -55,6 +49,27 @@
     },
     {
       "signature": "pub use domain_climate :: error :: ClimateError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: CsDomainError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: DspError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: IsosurfaceError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: StreamingError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: SystemsError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: VisionError"
+    },
+    {
+      "signature": "pub use domain_cs :: error :: VoxelGridError"
     },
     {
       "signature": "pub use domain_engineering :: error :: BatteryError"
@@ -359,10 +374,10 @@
       "signature": "pub mod applied { pub use domain_applied :: applied :: game_theory }"
     },
     {
-      "signature": "pub mod applied { pub use domain_applied :: applied :: isosurface }"
+      "signature": "pub mod applied { pub use domain_biology :: biology :: cannibalism }"
     },
     {
-      "signature": "pub mod applied { pub use domain_biology :: biology :: cannibalism }"
+      "signature": "pub mod applied { pub use domain_cs :: cs :: geometry :: isosurface }"
     },
     {
       "signature": "pub mod applied { pub use domain_engineering :: engineering :: battery_degradation }"
@@ -474,6 +489,9 @@
     },
     {
       "signature": "pub use domain_climate :: climate"
+    },
+    {
+      "signature": "pub use domain_cs :: cs"
     },
     {
       "signature": "pub use domain_engineering :: engineering"

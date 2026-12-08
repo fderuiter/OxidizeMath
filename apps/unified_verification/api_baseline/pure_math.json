@@ -7460,6 +7460,12 @@
     },
     {
       "signature": "pub struct QueueMetrics"
+    },
+    {
+      "signature": "pub use queueing_extended :: ErlangBTrunk"
+    },
+    {
+      "signature": "pub use queueing_extended :: Mg1Queue"
     }
   ],
   "pure_math:src/pure_math/statistics/regression.rs": [

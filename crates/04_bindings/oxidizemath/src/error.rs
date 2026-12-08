@@ -19,7 +19,7 @@ pub use math_scalars::{CsrError, ScalarError};
 pub use domain_ai::error::{AIError, LoraError};
 
 #[cfg(feature = "applied")]
-pub use domain_applied::error::{AppliedError, IsosurfaceError, VoxelGridError};
+pub use domain_applied::error::AppliedError;
 
 #[cfg(feature = "biology")]
 pub use domain_biology::error::{
@@ -28,6 +28,12 @@ pub use domain_biology::error::{
 
 #[cfg(feature = "climate")]
 pub use domain_climate::error::ClimateError;
+
+#[cfg(feature = "cs")]
+pub use domain_cs::error::{
+    CsDomainError, DspError, IsosurfaceError, StreamingError, SystemsError, VisionError,
+    VoxelGridError,
+};
 #[cfg(feature = "engineering")]
 pub use domain_engineering::error::{
     BatteryError, EngineeringDomainError, HardwareError, RadarError,
@@ -147,11 +153,27 @@ define_facade_error! {
         /// CNC manufacturing and UART serial calculator error.
         #[cfg(feature = "engineering")]
         Hardware(HardwareError),
+
+        /// Computer Science domain crate umbrella error.
+        #[cfg(feature = "cs")]
+        CsDomain(CsDomainError),
+        /// Digital signal processing error.
+        #[cfg(feature = "cs")]
+        Dsp(DspError),
         /// Isosurface extraction error.
-        #[cfg(feature = "applied")]
+        #[cfg(feature = "cs")]
         Isosurface(IsosurfaceError),
+        /// Sublinear streaming sketch or filter error.
+        #[cfg(feature = "cs")]
+        Streaming(StreamingError),
+        /// Distributed systems or queueing network error.
+        #[cfg(feature = "cs")]
+        Systems(SystemsError),
+        /// Computer vision registration or epipolar geometry error.
+        #[cfg(feature = "cs")]
+        Vision(VisionError),
         /// Volumetric voxel grid construction error.
-        #[cfg(feature = "applied")]
+        #[cfg(feature = "cs")]
         VoxelGrid(VoxelGridError),
 
         /// Quantitative finance crate umbrella error.

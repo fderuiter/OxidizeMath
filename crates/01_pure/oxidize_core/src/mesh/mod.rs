@@ -1,3 +1,5 @@
+/// Iterative SAH Bounding Volume Hierarchy (`FlatBvh`) over `OwnedByteArena`.
+pub mod bvh;
 /// Wavefront OBJ mesh exporter and shared geometry validation helpers.
 pub mod export;
 /// Stanford PLY ASCII/binary mesh exporter.
@@ -15,6 +17,7 @@ pub mod thickness;
 /// Core 3D point, indexed triangle mesh, and vertex-color types.
 pub mod types;
 
+pub use bvh::*;
 pub use export::*;
 pub use export_ply::*;
 pub use export_splat_ply::*;

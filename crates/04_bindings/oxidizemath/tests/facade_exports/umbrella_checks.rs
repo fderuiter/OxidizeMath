@@ -196,7 +196,7 @@ fn verify_six_umbrellas(bus: &DiagnosticBus) -> usize {
     let umbrellas: [Error; 6] = [
         error::MathCommonsError::from(sample_math()).into(),
         error::PureMathError::from(error::KellyError::InvalidOdds { value: 0.5 }).into(),
-        error::AppliedError::from(error::VoxelGridError::InvalidDimensions).into(),
+        error::AppliedError::from(error::KalmanError::MatrixInversionError).into(),
         error::BiologyError::from(error::KineticsError::InvalidParameters).into(),
         error::EpidemiologyDomainError::from(error::NetworkModelError::InvalidNodeCount).into(),
         error::PhysicsError::from(error::NuclearError::VolumeZero).into(),

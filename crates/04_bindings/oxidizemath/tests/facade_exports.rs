@@ -30,6 +30,10 @@ mod physics_checks;
 #[path = "facade_exports/kelly_checks.rs"]
 mod kelly_checks;
 
+#[cfg(feature = "cs")]
+#[path = "facade_exports/cs_checks.rs"]
+mod cs_checks;
+
 fn assert_core_error_and_prelude_exports() {
     use oxidizemath::diagnostics::{Diagnostic, DiagnosticBus, Severity};
     use oxidizemath::error::{
@@ -276,12 +280,9 @@ fn ai_facade_exports_adam_and_ai_error_without_internal_crate_imports() {
 #[cfg(feature = "applied")]
 #[test]
 fn applied_facade_exports_errors_and_umbrella() {
-    use oxidizemath::applied::error as inner_error;
     use oxidizemath::applied::game_theory::mechanism_design::{ContinuousCDF, Distribution};
     use oxidizemath::diagnostics::{Diagnostic, Severity};
-    use oxidizemath::error::{
-        AppliedError, Error, GameTheoryError, IsosurfaceError, KalmanError, VoxelGridError,
-    };
+    use oxidizemath::error::{AppliedError, Error, GameTheoryError, KalmanError};
 
     let dist =
         oxidizemath::applied::game_theory::mechanism_design::distribution::Uniform::new(0.0, 1.0)
@@ -289,16 +290,19 @@ fn applied_facade_exports_errors_and_umbrella() {
     assert!((dist.cdf(0.5) - 0.5).abs() < 1e-12);
     assert!((dist.mean().unwrap() - 0.5).abs() < 1e-12);
 
-    let umbrella = AppliedError::from(VoxelGridError::InvalidDimensions);
+    let umbrella = AppliedError::from(KalmanError::MatrixInversionError);
     let _facade: Error = umbrella.into();
     let severities = [
         GameTheoryError::NonSquarePayoffMatrix { rows: 2, cols: 3 }.severity(),
-        IsosurfaceError::InvalidGrid("too small".to_string()).severity(),
         KalmanError::MatrixInversionError.severity(),
-        VoxelGridError::DataSizeMismatch.severity(),
-        inner_error::VoxelGridError::InvalidDimensions.severity(),
     ];
     assert!(severities.iter().all(|s| *s == Severity::Error));
+}
+
+#[cfg(feature = "cs")]
+#[test]
+fn cs_facade_exports_errors_and_solvers() {
+    cs_checks::assert_cs_facade_exports();
 }
 
 #[cfg(feature = "finance")]

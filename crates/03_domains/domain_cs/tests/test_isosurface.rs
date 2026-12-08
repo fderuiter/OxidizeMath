@@ -1,7 +1,7 @@
 //! Integration tests for test isosurface.
 #[cfg(test)]
 mod tests {
-    use domain_applied::applied::isosurface::{
+    use domain_cs::cs::geometry::isosurface::{
         CutPlaneCap, Mesh, Point3D, SolidClosureConfig, VoxelGrid, extract_capped_isosurface,
         extract_isosurface, extract_solid_isosurface,
     };

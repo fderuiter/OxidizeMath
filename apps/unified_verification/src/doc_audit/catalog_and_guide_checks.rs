@@ -13,6 +13,7 @@ fn heading_to_domain_feature(heading_line: &str) -> Option<&'static str> {
         ("finance", "finance"),
         ("medicine", "medicine"),
         ("climate", "climate"),
+        ("computer science", "cs"),
         ("biology", "biology"),
         ("applied", "applied"),
         ("engineering", "engineering"),

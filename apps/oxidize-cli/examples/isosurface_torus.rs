@@ -1,5 +1,5 @@
 //! Example target for isosurface torus.
-use oxidizemath::applied::isosurface::{Point3D, VoxelGrid, extract_isosurface};
+use oxidizemath::cs::geometry::isosurface::{Point3D, VoxelGrid, extract_isosurface};
 use std::fmt;
 use std::fs::File;
 use std::io::Write;
