@@ -3,8 +3,9 @@ use super::{
     WorkspaceCrate, build_host_clippy_args, build_wasm_clippy_args, select_direct_touched_crates,
 };
 use crate::gates::{
-    HOST_CLIPPY_ARGS, WASM_CLIPPY_ARGS, branch_records_base_sha_in_dir, run_cmd_in_path,
-    run_verification, run_verification_with_args, run_verification_with_env, workspace_root,
+    CARGO_DOC_ARGS, HOST_CLIPPY_ARGS, WASM_CLIPPY_ARGS, branch_records_base_sha_in_dir,
+    run_cmd_in_dir_with_env, run_verification, run_verification_with_args,
+    run_verification_with_env, workspace_root,
 };
 use std::collections::BTreeSet;
 use std::io::{IsTerminal, Read};
@@ -27,6 +28,7 @@ pub(crate) struct PushLintPlan {
     pub wasm_clippy_args: Option<Vec<String>>,
     pub doctest_packages: Vec<String>,
     pub doctest_args: Option<Vec<String>>,
+    pub rustdoc_args: Option<Vec<String>>,
     pub run_markdown_doctest_policy: bool,
     pub run_full_traceability: bool,
 }
@@ -40,6 +42,20 @@ fn build_doctest_args(packages: &[String]) -> Option<Vec<String>> {
         args.push("-p".to_string());
         args.push(pkg.clone());
     }
+    args.push("--all-features".to_string());
+    Some(args)
+}
+
+fn build_rustdoc_args(packages: &[String]) -> Option<Vec<String>> {
+    if packages.is_empty() {
+        return None;
+    }
+    let mut args = vec!["doc".to_string()];
+    for pkg in packages {
+        args.push("-p".to_string());
+        args.push(pkg.clone());
+    }
+    args.push("--no-deps".to_string());
     args.push("--all-features".to_string());
     Some(args)
 }
@@ -214,6 +230,7 @@ pub(crate) fn build_push_plan(changed_paths: &[String], crates: &[WorkspaceCrate
             wasm_clippy_args: Some(WASM_CLIPPY_ARGS.iter().map(|s| (*s).to_string()).collect()),
             doctest_packages,
             doctest_args,
+            rustdoc_args: Some(CARGO_DOC_ARGS.iter().map(|s| (*s).to_string()).collect()),
             run_markdown_doctest_policy: true,
             run_full_traceability: true,
         };
@@ -228,6 +245,7 @@ pub(crate) fn build_push_plan(changed_paths: &[String], crates: &[WorkspaceCrate
         .map(|c| c.package_name.clone())
         .collect();
     let host_clippy_args = build_host_clippy_args(&host_clippy_packages);
+    let rustdoc_args = build_rustdoc_args(&host_clippy_packages);
     let touched_web: Vec<&WorkspaceCrate> =
         affected_crates.into_iter().filter(|c| c.is_web).collect();
     let run_markdown_doctest_policy = changed_paths.iter().any(|p| p.ends_with(".md"));
@@ -239,6 +257,7 @@ pub(crate) fn build_push_plan(changed_paths: &[String], crates: &[WorkspaceCrate
         wasm_clippy_args: build_wasm_clippy_args(&touched_web),
         doctest_packages,
         doctest_args,
+        rustdoc_args,
         run_markdown_doctest_policy,
         run_full_traceability: true,
     }
@@ -257,12 +276,45 @@ fn read_hook_updates() -> Vec<PushRefUpdate> {
     parse_pre_push_stdin(&buf)
 }
 
-fn run_optional_cargo_step(banner: &str, args: Option<&[String]>, repo_root: &Path) {
+fn run_optional_cargo_step_with_env(
+    banner: &str,
+    args: Option<&[String]>,
+    repo_root: &Path,
+    envs: &[(&str, &str)],
+) {
     if let Some(cmd_args) = args {
         println!("\n--- {banner} ---");
         let refs: Vec<&str> = cmd_args.iter().map(String::as_str).collect();
-        run_cmd_in_path("cargo", &refs, repo_root);
+        run_cmd_in_dir_with_env("cargo", &refs, repo_root, envs);
     }
+}
+
+fn run_optional_cargo_step(banner: &str, args: Option<&[String]>, repo_root: &Path) {
+    run_optional_cargo_step_with_env(banner, args, repo_root, &[]);
+}
+
+fn run_push_cargo_gates(plan: &PushLintPlan, repo_root: &Path) {
+    run_optional_cargo_step(
+        "Pre-Push Reverse-Dependent Clippy Lints (Host)",
+        plan.host_clippy_args.as_deref(),
+        repo_root,
+    );
+    run_optional_cargo_step(
+        "Pre-Push Reverse-Dependent Clippy Lints (WebAssembly)",
+        plan.wasm_clippy_args.as_deref(),
+        repo_root,
+    );
+    run_optional_cargo_step_with_env(
+        "Pre-Push Scoped Rustdoc Verification",
+        plan.rustdoc_args.as_deref(),
+        repo_root,
+        &[("RUSTDOCFLAGS", "-D warnings")],
+    );
+    run_optional_cargo_step(
+        "Pre-Push Scoped Library Doctests",
+        plan.doctest_args.as_deref(),
+        repo_root,
+    );
 }
 
 fn run_full_traceability_gates(repo_root: &Path) {
@@ -307,22 +359,7 @@ pub fn lint_push(args: &[String]) {
 
     let crates = load_workspace_crates(&repo_root);
     let plan = build_push_plan(&changed_paths, &crates);
-
-    run_optional_cargo_step(
-        "Pre-Push Reverse-Dependent Clippy Lints (Host)",
-        plan.host_clippy_args.as_deref(),
-        &repo_root,
-    );
-    run_optional_cargo_step(
-        "Pre-Push Reverse-Dependent Clippy Lints (WebAssembly)",
-        plan.wasm_clippy_args.as_deref(),
-        &repo_root,
-    );
-    run_optional_cargo_step(
-        "Pre-Push Scoped Library Doctests",
-        plan.doctest_args.as_deref(),
-        &repo_root,
-    );
+    run_push_cargo_gates(&plan, &repo_root);
 
     if plan.run_markdown_doctest_policy {
         println!("\n--- Pre-Push Workspace Markdown Doctest Policy Audit ---");

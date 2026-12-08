@@ -32,6 +32,7 @@ mod sculpt_codec;
 mod sim;
 mod sonification;
 mod ui;
+mod ui_readouts;
 
 pub(crate) use refractive::RefractiveMode;
 
