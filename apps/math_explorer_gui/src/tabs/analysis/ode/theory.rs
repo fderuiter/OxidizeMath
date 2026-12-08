@@ -372,12 +372,14 @@ impl super::OdeSolverTool {
     pub(crate) fn reset_parameters(&mut self) {
         super::recovery::reset_parameters(self);
     }
+    #[cfg(test)]
     pub(crate) fn view_mode(&self) -> super::phase::PlotViewMode {
         super::phase::view_mode(self)
     }
     pub(crate) fn set_view_mode(&mut self, mode: super::phase::PlotViewMode) {
         super::phase::set_view_mode(self, mode);
     }
+    #[cfg(test)]
     pub(crate) fn t_slice(&self) -> f64 {
         super::phase::t_slice(self)
     }
@@ -437,6 +439,7 @@ impl super::OdeSolverTool {
     pub(crate) fn build_code_artifact(&self) -> Option<crate::framework::CodeArtifact> {
         super::code_export::build_code_artifact(self)
     }
+    #[cfg(test)]
     pub(crate) fn apply_poincare_point(&mut self, tau: f64, delta: f64) {
         super::poincare_map::apply_poincare_point(self, tau, delta);
     }

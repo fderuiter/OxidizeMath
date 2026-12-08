@@ -404,6 +404,7 @@ impl SimulationFramework {
         super::url_share::export_workspace_url_preset_json(self)
     }
 
+    #[cfg(test)]
     pub fn export_share_url_params(
         &self,
         tab_slug: &str,
@@ -418,10 +419,12 @@ impl SimulationFramework {
         super::url_share::export_workspace_share_url_params(self, tab_slug)
     }
 
+    #[cfg(test)]
     pub fn encode_share_fragment_for_tab(&self, tab_slug: &str) -> Result<String, String> {
         super::url_share::encode_share_fragment_for_tab(self, tab_slug)
     }
 
+    #[cfg(test)]
     pub fn encode_share_url(&self) -> Result<String, String> {
         super::url_share::encode_share_url(self)
     }

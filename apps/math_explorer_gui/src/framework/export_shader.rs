@@ -368,7 +368,7 @@ pub(in crate::framework) fn dispatch_clipboard_text_request(
 }
 
 pub(in crate::framework) fn write_system_text_clipboard(
-    _fw: &SimulationFramework,
+    fw: &SimulationFramework,
     label: &'static str,
     noun: &'static str,
     content: &str,
@@ -376,7 +376,7 @@ pub(in crate::framework) fn write_system_text_clipboard(
 ) -> Result<(), String> {
     #[cfg(test)]
     {
-        let _ = (label, noun, content, ctx);
+        let _ = (fw, label, noun, content, ctx);
         Ok(())
     }
     #[cfg(not(test))]
