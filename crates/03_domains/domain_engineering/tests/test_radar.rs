@@ -12,8 +12,8 @@ use domain_engineering::engineering::{
     },
 };
 use domain_engineering::error::{HardwareError, RadarError};
+use engine_linalg::Point3;
 use math_memory::OwnedByteArena;
-use nalgebra::Point3;
 use verified_engine::allocator::VerifiedAllocator;
 use verified_engine::engine::VerifiedEngine;
 

@@ -2,7 +2,7 @@
 #[cfg(test)]
 mod tests {
     use domain_biology::biology::cannibalism::two_dimensional_ode::CannibalismModel;
-    use nalgebra::Vector2;
+    use engine_linalg::Vec2;
     use pure_math::pure_math::analysis::ode::OdeSystem;
 
     #[test]
@@ -18,7 +18,7 @@ mod tests {
         let mu_c = 0.4;
 
         let model = CannibalismModel::new(beta_n, beta_c, k_n, phi_n_c, mu_n, mu_c);
-        let state = Vector2::new(n, c);
+        let state = Vec2::new(n, c);
 
         // Time t is unused in this autonomous system
         let derivative = model.derivative(0.0, &state);
@@ -91,13 +91,13 @@ mod tests {
     #[verified_engine::verified]
     fn test_cannibalism_model_rk4_stepping_clamps_non_negative() {
         let model = CannibalismModel::new(0.4, 0.15, 0.08, 2.0, 0.25, 0.3);
-        let mut state = Vector2::new(40.0, 8.0);
+        let mut state = Vec2::new(40.0, 8.0);
         for step in 0..100 {
             state = model.step_rk4(step as f64 * 0.1, &state, 0.1);
             assert!(state[0].is_finite() && state[0] >= 0.0);
             assert!(state[1].is_finite() && state[1] >= 0.0);
         }
-        let depleted = model.step_rk4(0.0, &Vector2::new(0.0, 0.0), 0.5);
-        assert_eq!(depleted, Vector2::new(0.0, 0.0));
+        let depleted = model.step_rk4(0.0, &Vec2::new(0.0, 0.0), 0.5);
+        assert_eq!(depleted, Vec2::new(0.0, 0.0));
     }
 }

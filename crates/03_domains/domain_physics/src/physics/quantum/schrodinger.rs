@@ -15,8 +15,8 @@
 
 use crate::physics::quantum::QuantumError;
 use crate::physics::quantum::types::{QuantumOperator, QuantumState};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 use math_commons::error::MathError;
-use nalgebra::{DMatrix, DVector};
 use num_complex::Complex;
 
 #[verified_engine::verified]
@@ -138,17 +138,32 @@ fn accumulate_eigenmode_upper(
 #[verified_engine::verified(alloc_ok = "batch_alloc")]
 fn real_symmetric_propagator(real_h: DMatrix<f64>, omega: f64) -> Option<QuantumOperator> {
     let n = real_h.nrows();
-    let eig = nalgebra::SymmetricEigen::new(real_h);
-    let evals = eig.eigenvalues.as_slice();
-    let q_slice = eig.eigenvectors.as_slice();
-    if evals.iter().any(|v| !v.is_finite()) || q_slice.iter().any(|v| !v.is_finite()) {
+    let mut evals = vec![0.0_f64; n];
+    let mut eigvecs = vec![0.0_f64; n.checked_mul(n)?];
+    let mut scratch = vec![0.0_f64; engine_linalg::symmetric_eigen_workspace_len(n)];
+    let mut ws = engine_linalg::LinalgWorkspace::new(&mut scratch);
+    let max_sweeps = 100usize.max(10usize.saturating_mul(n));
+    engine_linalg::symmetric_eigen_jacobi(
+        real_h.as_slice(),
+        n,
+        &mut evals,
+        &mut eigvecs,
+        max_sweeps,
+        &mut ws,
+    )
+    .ok()?;
+    if evals.iter().any(|v| !v.is_finite()) || eigvecs.iter().any(|v| !v.is_finite()) {
         return None;
     }
     let mut u_matrix = DMatrix::<Complex<f64>>::zeros(n, n);
     let u_slice = u_matrix.as_mut_slice();
-    for (&lambda, q_col) in evals.iter().zip(q_slice.chunks_exact(n)) {
+    let mut q_col = vec![0.0_f64; n];
+    for (k, &lambda) in evals.iter().enumerate() {
+        for (r, slot) in q_col.iter_mut().enumerate() {
+            *slot = eigvecs[engine_linalg::mat_idx(r, k, n)];
+        }
         let (sin_t, cos_t) = (omega * lambda).sin_cos();
-        accumulate_eigenmode_upper(u_slice, q_col, cos_t, sin_t, n);
+        accumulate_eigenmode_upper(u_slice, &q_col, cos_t, sin_t, n);
     }
     for c in 0..n {
         for r in 0..c {

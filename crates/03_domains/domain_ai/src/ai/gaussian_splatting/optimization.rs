@@ -3,12 +3,12 @@
 
 use super::structs::{Gaussian2D, Gaussian3D, Scene};
 use crate::error::AIError;
+use engine_linalg::nalgebra::{Point3, Vector3};
 use engine_symbolic::{ReverseTape, SymbolicError, TapeCapacity};
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::Dimension;
 use math_memory::SolverWorkspace;
 use math_scalars::{ComplexField, RealField};
-use nalgebra::{Point3, Vector3};
 
 /// Adaptive density-control operation selected for a 3D Gaussian primitive during optimization.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -382,9 +382,9 @@ pub fn plan_splat_density_actions_into<W: SolverWorkspace + ?Sized>(
 mod tests {
     use super::*;
     use crate::ai::gaussian_splatting::rendering::blend_gaussians;
+    use engine_linalg::nalgebra::{Matrix2, Point2, Vector3};
     use engine_symbolic::tape_workspace_bytes;
     use math_memory::OwnedByteArena;
-    use nalgebra::{Matrix2, Point2, Vector3};
     use verified_engine::engine::VerifiedEngine;
 
     #[test]

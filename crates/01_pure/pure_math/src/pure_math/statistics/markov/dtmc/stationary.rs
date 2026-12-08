@@ -5,7 +5,7 @@ use crate::error::MarkovError;
 use math_commons::error::MathError;
 use math_commons::math_kernel::types::{Dimension, flatten_2d_index};
 use math_commons::stochastic::StochasticWorkspace;
-use nalgebra::{DVector, RealField};
+use math_scalars::{DenseVector as DVector, RealField};
 use num_traits::ToPrimitive;
 
 impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
@@ -39,9 +39,9 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
     /// ```rust
     /// # use pure_math::__doctest_facade as math_explorer;
     /// use math_explorer::pure_math::statistics::markov::dtmc::{MarkovChain, StateType};
-    /// use math_explorer::nalgebra::DMatrix;
+    /// use math_explorer::math_scalars::DenseMatrix;
     ///
-    /// let transition_matrix = DMatrix::from_row_slice(2, 2, &[
+    /// let transition_matrix = DenseMatrix::from_row_slice(2, 2, &[
     ///     0.8, 0.2,
     ///     0.4, 0.6,
     /// ]);
@@ -76,9 +76,10 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
             let staged = ws.operator_staging_mut(n);
             for r in 0..n {
                 for c in 0..n {
-                    let Some(v) = self.transition_matrix[(r, c)].to_f64() else {
+                    let v = self.transition_matrix[(r, c)].to_f64();
+                    if !v.is_finite() {
                         return false;
-                    };
+                    }
                     staged[flatten_2d_index(c, r, n)] = v;
                 }
             }
@@ -87,9 +88,10 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
             return false;
         };
         for (i, &val) in pi_f64.iter().enumerate() {
-            let Some(cast) = T::from_f64(val) else {
+            let cast = T::from_f64(val);
+            if !cast.is_finite() {
                 return false;
-            };
+            }
             out[i] = cast;
         }
         true
@@ -160,7 +162,7 @@ impl<T: RealField + Copy + ToPrimitive> MarkovChain<T> {
         let mut sum = 0.0_f64;
         let tol_hi = math_commons::registry::TOLERANCE_HIGH;
         for i in 0..n {
-            let val = initial[i].to_f64().unwrap_or(f64::NAN);
+            let val = initial[i].to_f64();
             if !val.is_finite() || val < -tol_hi || val > 1.0 + tol_hi {
                 return Err(MarkovError::InvalidProbability { value: val });
             }

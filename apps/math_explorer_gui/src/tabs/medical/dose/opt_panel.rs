@@ -13,7 +13,7 @@ use crate::tabs::medical::imrt::{
 };
 use eframe::egui::{self, RichText};
 use egui_plot::{Legend, Line, MarkerShape, Plot, PlotPoints, Points};
-use math_explorer::nalgebra::{DMatrix, DVector};
+use engine_linalg::{DenseMatrix as DMatrix, DenseVector as DVector};
 use math_explorer::physics::medical::optimization::{
     solve_imrt_weights, sweep_imrt_pareto_frontier, ImrtOptConfig, ImrtParetoPoint, ImrtProblem,
 };

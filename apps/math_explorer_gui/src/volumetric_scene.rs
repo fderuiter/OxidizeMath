@@ -11,6 +11,7 @@ pub mod presets;
 
 use crate::camera::Camera3D;
 use eframe::egui;
+use engine_linalg::nalgebra::{Matrix2, Point2, UnitQuaternion, Vector3};
 use math_commons::geometry::covariance_ellipse_ring_points;
 pub use math_explorer::ai::gaussian_splatting::volumetric::VolumeCutFilter;
 use math_explorer::ai::gaussian_splatting::{
@@ -25,7 +26,6 @@ use math_explorer::ai::gaussian_splatting::{
     Gaussian2D, Scene, SplatRasterGrid, SplatRasterWorkspace,
 };
 use math_explorer::cs::geometry::isosurface::{Point3D, VoxelGrid};
-use nalgebra::{Matrix2, Point2, UnitQuaternion, Vector3};
 use std::sync::Arc;
 
 /// Raster resolution for real-time CPU/WASM Gaussian splat alpha compositing.

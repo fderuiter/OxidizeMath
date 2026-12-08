@@ -45,6 +45,11 @@ impl TextAgent {
         })
     }
 
+    /// Returns a reference to the hidden IME `<input>` element.
+    pub(crate) fn input_element(&self) -> &HtmlInputElement {
+        &self.input
+    }
+
     /// Returns `true` when the hidden IME `<input>` currently holds DOM focus.
     pub(crate) fn has_focus(&self) -> bool {
         web_sys::window()
@@ -59,6 +64,10 @@ impl TextAgent {
         ime: Option<egui::output::IMEOutput>,
         canvas: &web_sys::HtmlCanvasElement,
     ) {
+        if is_shadow_text_control_focused(canvas) {
+            self.prev_ime.set(None);
+            return;
+        }
         if self.prev_ime.get() == ime {
             return;
         }
@@ -77,12 +86,6 @@ impl TextAgent {
         }
     }
 
-    /// Returns a reference to the hidden `<input>` element for WASM unit tests.
-    #[cfg(test)]
-    pub(crate) fn input_element(&self) -> &HtmlInputElement {
-        &self.input
-    }
-
     /// Unsubscribes all listeners and removes the hidden `<input>` from the DOM.
     pub(crate) fn destroy(&mut self) {
         for handle in self.listeners.drain(..) {
@@ -90,6 +93,23 @@ impl TextAgent {
         }
         self.input.remove();
     }
+}
+
+fn is_shadow_text_control_focused(canvas: &web_sys::HtmlCanvasElement) -> bool {
+    let shadow_root = canvas
+        .parent_element()
+        .and_then(|parent| parent.shadow_root())
+        .or_else(|| {
+            web_sys::window()
+                .and_then(|w| w.document())
+                .and_then(|d| d.get_element_by_id("canvas_host"))
+                .and_then(|host| host.shadow_root())
+        });
+    let Some(active) = shadow_root.and_then(|sr| sr.active_element()) else {
+        return false;
+    };
+    let tag = active.tag_name();
+    tag.eq_ignore_ascii_case("input") || tag.eq_ignore_ascii_case("textarea")
 }
 
 fn style_hidden_input(input: &HtmlInputElement) -> Result<(), JsValue> {

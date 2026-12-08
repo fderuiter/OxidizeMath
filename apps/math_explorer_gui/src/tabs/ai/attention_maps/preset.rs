@@ -1,7 +1,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use super::AttentionMapsTool;
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 
 pub(super) fn render_attention_raster(
     weights: &DMatrix<f64>,

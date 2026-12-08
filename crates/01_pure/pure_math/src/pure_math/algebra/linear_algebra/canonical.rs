@@ -15,7 +15,8 @@
 //! *   A linear operator $T$ has a unique block diagonal representation $M = \text{diag}(C_1, \dots, C_r)$, where each $C_i$ is a **companion matrix** associated with specific polynomials (elementary divisors or invariant factors).
 //! *   A companion matrix for a polynomial $f(t) = t^n + a_{n-1}t^{n-1} + \dots + a_0$ has $1$s on the sub-diagonal and the negative coefficients of $f(t)$ in the last column.
 
-use nalgebra::{Complex, DMatrix};
+use math_scalars::DenseMatrix;
+use num_complex::Complex;
 
 /// Represents a Jordan Block.
 pub struct JordanBlock {
@@ -39,7 +40,7 @@ impl JordanBlock {
     /// ```
     /// # use pure_math::__doctest_facade as math_explorer;
     /// use math_explorer::pure_math::algebra::linear_algebra::canonical::JordanBlock;
-    /// use math_explorer::nalgebra::Complex;
+    /// use math_explorer::num_complex::Complex;
     ///
     /// let block = JordanBlock::new(Complex::new(2.0, 0.0), 3);
     /// let mat = block.to_matrix();
@@ -49,8 +50,8 @@ impl JordanBlock {
     /// assert_eq!(mat[(1, 0)], Complex::new(0.0, 0.0));
     /// ```
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    pub fn to_matrix(&self) -> DMatrix<Complex<f64>> {
-        let mut matrix = DMatrix::from_element(self.size, self.size, Complex::new(0.0, 0.0));
+    pub fn to_matrix(&self) -> DenseMatrix<Complex<f64>> {
+        let mut matrix = DenseMatrix::from_element(self.size, self.size, Complex::new(0.0, 0.0));
         for i in 0..self.size {
             matrix[(i, i)] = self.eigenvalue;
             if i + 1 < self.size {
@@ -101,9 +102,9 @@ impl CompanionMatrix {
     /// assert_eq!(mat[(1, 0)], 1.0);
     /// ```
     #[verified_engine::verified(alloc_ok = "batch_alloc")]
-    pub fn to_matrix(&self) -> DMatrix<f64> {
+    pub fn to_matrix(&self) -> DenseMatrix<f64> {
         let n = self.coeffs.len();
-        let mut matrix = DMatrix::zeros(n, n);
+        let mut matrix = DenseMatrix::zeros(n, n);
 
         for i in 0..n {
             // Last column gets -a_i
@@ -121,7 +122,7 @@ impl CompanionMatrix {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nalgebra::Complex;
+    use num_complex::Complex;
 
     #[test]
     #[verified_engine::verified]

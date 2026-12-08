@@ -2,7 +2,7 @@
 //! Phase I artificial basis cleanup, and primal/dual extraction for [`super::SimplexSolver`].
 
 use super::{LinearProgram, LpConstraintSense, LpPivotStep, OptimizationError, SimplexWorkspace};
-use nalgebra::DVector;
+use math_scalars::DenseVector as DVector;
 
 #[derive(Clone, Copy)]
 pub(super) struct TableauDims {

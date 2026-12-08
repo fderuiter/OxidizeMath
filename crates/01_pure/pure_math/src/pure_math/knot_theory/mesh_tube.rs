@@ -52,7 +52,7 @@ pub fn build_link_tubular_mesh(
 #[verified_engine::verified]
 fn append_component_torus(
     mesh: &mut Mesh,
-    points: &[nalgebra::Point3<f64>],
+    points: &[math_scalars::Point3<f64>],
     tube_radius: f64,
     radial_segments: usize,
 ) -> Result<(), KnotError> {

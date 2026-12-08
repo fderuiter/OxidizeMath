@@ -4,7 +4,7 @@ use super::ensemble::LoraEnsemble;
 use super::strategies::{CombinationStrategy, ObjectiveStrategy};
 use super::types::LoraStateDict;
 use crate::error::LoraError;
-use nalgebra::{DMatrix, DVector};
+use engine_linalg::nalgebra::{DMatrix, DVector};
 use pure_math::pure_math::analysis::optimization::{
     NelderMeadConfig, NelderMeadSolver, NelderMeadWorkspace, soft_threshold,
 };
@@ -268,7 +268,8 @@ impl<C: CombinationStrategy, O: ObjectiveStrategy> LoraEnsemble<C, O> {
             ..NelderMeadConfig::default()
         });
         let mut ws = NelderMeadWorkspace::new(n);
-        let mut x_out = DVector::zeros(n);
+        let x0_dense = engine_linalg::DenseVector::from_slice(x0.as_slice());
+        let mut x_out = engine_linalg::DenseVector::zeros(n);
         let [w_min, w_max] = config.weight_bounds;
 
         let stats = solver
@@ -287,7 +288,7 @@ impl<C: CombinationStrategy, O: ObjectiveStrategy> LoraEnsemble<C, O> {
                     let raw_loss = task_loss(&combined);
                     self.evaluate_objective(&clamped_w, raw_loss, alpha) + box_pen
                 },
-                &x0,
+                &x0_dense,
                 &mut ws,
                 &mut x_out,
             )

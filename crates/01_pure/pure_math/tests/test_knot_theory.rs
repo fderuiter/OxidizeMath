@@ -1,7 +1,7 @@
 //! Integration, topological invariance, mesh manifold, and zero-allocation verification tests
 //! for `LaurentPolynomial`, `BraidWord`, and `pure_math::knot_theory`.
 
-use nalgebra::Point3;
+use math_scalars::Point3;
 use pure_math::pure_math::algebra::traits::Ring;
 use pure_math::pure_math::algebra::{BraidWord, LaurentPolynomial};
 use pure_math::pure_math::knot_theory::{

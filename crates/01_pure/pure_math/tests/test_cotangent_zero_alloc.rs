@@ -1,7 +1,7 @@
 //! Integration tests verifying zero-allocation hot-path stepping under `VerifiedAllocator`
 //! for `CotangentLaplacian` and `MeanCurvatureFlow` across 100 steps.
 
-use nalgebra::Point3;
+use math_scalars::Point3;
 use pure_math::pure_math::differential_geometry::CotangentLaplacian;
 use pure_math::pure_math::differential_geometry::mean_curvature_flow::{
     DiscreteSurface, MeanCurvatureFlow,

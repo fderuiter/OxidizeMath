@@ -52,15 +52,18 @@ verified_engine = { path = "../../00_foundation/verified_engine" }
 [features]
 default = []
 runtime-metrics = ["verified_engine/runtime-metrics"]
+nalgebra = [
+    "dep:nalgebra",
+    "engine_diffeq/nalgebra",
+    "engine_linalg/nalgebra",
+    "pure_math?/nalgebra",
+]
 pure_math = [
     "dep:pure_math",
-    "dep:nalgebra",
     "dep:num-complex",
     "dep:oxidize_core",
     "dep:petgraph",
     "dep:rand",
-    "engine_diffeq/nalgebra",
-    "engine_linalg/nalgebra",
 ]
 actuarial = ["pure_math", "dep:domain_actuarial"]
 applied = ["pure_math", "dep:domain_applied"]

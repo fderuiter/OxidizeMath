@@ -19,8 +19,8 @@ fn test_zero_alloc_1000_steps_spin_resonance_mappings_and_pcm_synth() {
     let mut synth = OfflinePcmSynthesizer::new(44_100, 64);
     let _ = synth.set_muted_from_user_gesture(false);
     let offsets = [-42.0, -31.5, -21.0, -10.5, 0.0, 10.5, 21.0, 31.5, 42.0];
-    let probe = [nalgebra::Vector3::new(0.7, 0.3, 0.4); 8];
-    let hahn = [nalgebra::Vector3::new(0.8, 0.2, 0.1); 9];
+    let probe = [engine_linalg::nalgebra::Vector3::new(0.7, 0.3, 0.4); 8];
+    let hahn = [engine_linalg::nalgebra::Vector3::new(0.8, 0.2, 0.1); 9];
 
     let (peak, _metrics) = VerifiedEngine::run_verified(|| {
         let mut max_abs = 0.0_f32;
@@ -28,8 +28,8 @@ fn test_zero_alloc_1000_steps_spin_resonance_mappings_and_pcm_synth() {
             let ph = (step as f64) * 0.04;
             let frame = match step % 4 {
                 0 => bloch_fid_frame(
-                    nalgebra::Vector3::new(ph.cos(), ph.sin(), 0.2),
-                    nalgebra::Vector3::new(1e-5, 0.0, 1.5),
+                    engine_linalg::nalgebra::Vector3::new(ph.cos(), ph.sin(), 0.2),
+                    engine_linalg::nalgebra::Vector3::new(1e-5, 0.0, 1.5),
                     1.0,
                 ),
                 1 => hahn_echo_isochromat_frame(&hahn, &offsets, 1.5, 1.0),
@@ -54,13 +54,13 @@ fn test_rustfft_larmor_scaling_dephasing_decay_and_echo_recovery() {
     let _ = synth.set_muted_from_user_gesture(false);
 
     let f_low = bloch_fid_frame(
-        nalgebra::Vector3::new(1.0, 0.0, 0.0),
-        nalgebra::Vector3::new(0.0, 0.0, 0.5),
+        engine_linalg::nalgebra::Vector3::new(1.0, 0.0, 0.0),
+        engine_linalg::nalgebra::Vector3::new(0.0, 0.0, 0.5),
         1.0,
     );
     let f_high = bloch_fid_frame(
-        nalgebra::Vector3::new(1.0, 0.0, 0.0),
-        nalgebra::Vector3::new(0.0, 0.0, 2.5),
+        engine_linalg::nalgebra::Vector3::new(1.0, 0.0, 0.0),
+        engine_linalg::nalgebra::Vector3::new(0.0, 0.0, 2.5),
         1.0,
     );
     assert!(f_high.voices[0].freq_hz > f_low.voices[0].freq_hz + 250.0);
@@ -78,11 +78,11 @@ fn test_rustfft_larmor_scaling_dephasing_decay_and_echo_recovery() {
 
     // Hahn 9-isochromat destructive T2* dephasing mid-interval vs coherent recovery at t = TE
     let offsets = [-42.0, -31.5, -21.0, -10.5, 0.0, 10.5, 21.0, 31.5, 42.0];
-    let dephased_spins: [nalgebra::Vector3<f64>; 9] = std::array::from_fn(|i| {
+    let dephased_spins: [engine_linalg::nalgebra::Vector3<f64>; 9] = std::array::from_fn(|i| {
         let th = std::f64::consts::TAU * offsets[i] * 0.012;
-        nalgebra::Vector3::new(0.85 * th.cos(), 0.85 * th.sin(), 0.1)
+        engine_linalg::nalgebra::Vector3::new(0.85 * th.cos(), 0.85 * th.sin(), 0.1)
     });
-    let refocused_spins = [nalgebra::Vector3::new(-0.78, 0.0, 0.15); 9];
+    let refocused_spins = [engine_linalg::nalgebra::Vector3::new(-0.78, 0.0, 0.15); 9];
 
     let mid_frame = hahn_echo_isochromat_frame(&dephased_spins, &offsets, 1.5, 1.0);
     let echo_frame = hahn_echo_isochromat_frame(&refocused_spins, &offsets, 1.5, 1.0);

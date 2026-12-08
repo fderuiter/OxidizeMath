@@ -93,7 +93,7 @@ pub use three_body::ThreeBodyChoreography;
 mod tests {
     use super::*;
     use approx::assert_relative_eq;
-    use nalgebra as na;
+    use engine_linalg::nalgebra as na;
     use scientific_metadata::theory::TheoryDescribable;
 
     #[test]

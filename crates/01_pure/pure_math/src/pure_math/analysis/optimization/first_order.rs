@@ -1,7 +1,7 @@
 //! First-order stochastic and adaptive gradient optimizers ([`SGD`], [`Adam`], [`Optimizer`]).
 
 use super::OptimizationError;
-use nalgebra::{DMatrix, DVector, RealField, Vector2};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector, RealField, Vec2 as Vector2};
 use std::collections::HashMap;
 
 #[path = "first_order_impls.rs"]
@@ -24,6 +24,20 @@ pub trait Optimizer<T: RealField + Copy, Key = u64> {
         param: &mut DVector<T>,
         grad: &DVector<T>,
     ) -> Result<(), OptimizationError>;
+    /// Updates a flat parameter slice of `shape` in-place using `grad`.
+    fn update_slice(
+        &mut self,
+        key: Key,
+        shape: (usize, usize),
+        param: &mut [T],
+        grad: &[T],
+    ) -> Result<(), OptimizationError> {
+        let mut mat = DMatrix::from_row_slice(shape.0, shape.1, param);
+        let grad_mat = DMatrix::from_row_slice(shape.0, shape.1, grad);
+        self.update_matrix(key, &mut mat, &grad_mat)?;
+        param.copy_from_slice(mat.as_slice());
+        Ok(())
+    }
 }
 
 #[doc = include_str!("../../../../../../../docs/math_specs/snippets/opt_sgd.md")]
@@ -107,9 +121,9 @@ where
         validate_positive_lr(lr)?;
         Ok(Self {
             learning_rate: lr,
-            beta1: T::from_f64(0.9).ok_or(OptimizationError::ConversionError)?,
-            beta2: T::from_f64(0.999).ok_or(OptimizationError::ConversionError)?,
-            epsilon: T::from_f64(1e-8).ok_or(OptimizationError::ConversionError)?,
+            beta1: T::from_f64(0.9),
+            beta2: T::from_f64(0.999),
+            epsilon: T::from_f64(1e-8),
             states: HashMap::new(),
         })
     }
@@ -140,7 +154,7 @@ pub trait ModelOptimizer<T: RealField + Copy>: Optimizer<T, (usize, ParamType)> 
 impl<T: RealField + Copy, O> ModelOptimizer<T> for O where O: Optimizer<T, (usize, ParamType)> {}
 
 /// Defines a Trainable Model that can perform forward passes and handle backpropagation.
-pub trait Trainable<T: nalgebra::RealField + Copy = f64> {
+pub trait Trainable<T: math_scalars::RealField + Copy = f64> {
     /// Returns the expected input feature dimension when known statically or from layer weights.
     #[inline]
     fn input_dim(&self) -> Option<usize> {
@@ -149,14 +163,14 @@ pub trait Trainable<T: nalgebra::RealField + Copy = f64> {
 
     /// Performs a forward pass through the network and returns pre-softmax logits.
     #[verified_engine::verified]
-    fn forward(&self, x: &nalgebra::DVector<T>) -> nalgebra::DVector<T>;
+    fn forward(&self, x: &math_scalars::DenseVector<T>) -> math_scalars::DenseVector<T>;
 
     /// Performs the backward pass and updates parameters via `optimizer`.
     #[verified_engine::verified]
     fn backward_update(
         &mut self,
-        x: &nalgebra::DVector<T>,
-        loss_grad: &nalgebra::DVector<T>,
+        x: &math_scalars::DenseVector<T>,
+        loss_grad: &math_scalars::DenseVector<T>,
         optimizer: &mut dyn ModelOptimizer<T>,
     ) -> Result<(), OptimizationError>;
 }

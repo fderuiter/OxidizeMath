@@ -3,7 +3,7 @@
 //! Implements the core Partial Differential Equations (PDEs) of Fluid Dynamics.
 
 use super::types::{FlowState, FluidProperties, SpatialGradients};
-use nalgebra::Vector3;
+use engine_linalg::nalgebra::Vector3;
 
 /// Calculates the Material Derivative ($D/Dt$) of a scalar property.
 ///
@@ -32,7 +32,7 @@ pub fn material_derivative_scalar(
 pub fn material_derivative_vector(
     local_change: Vector3<f64>,
     velocity: Vector3<f64>,
-    gradient_tensor: &nalgebra::Matrix3<f64>,
+    gradient_tensor: &engine_linalg::nalgebra::Matrix3<f64>,
 ) -> Vector3<f64> {
     // (\mathbf{u} \cdot \nabla) \mathbf{A} corresponds to Jacobian * velocity vector
     // J = [ dA_x/dx  dA_x/dy  dA_x/dz ]

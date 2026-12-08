@@ -134,7 +134,7 @@ stochastic_signature_verification!(
     stochastic_test = {
         let seq_len = 10;
         let d_model = 512;
-        let x = nalgebra::DMatrix::<f64>::from_fn(seq_len, d_model, |r, c| (r + c) as f64 * 0.1);
+        let x = engine_linalg::nalgebra::DMatrix::<f64>::from_fn(seq_len, d_model, |r, c| (r + c) as f64 * 0.1);
         let ffn = transformer::FeedForward::new(d_model, 2048);
         let output = ffn.forward(&x);
 

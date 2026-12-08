@@ -1,10 +1,10 @@
 //! Preallocated rotating-frame RF pulse sequence evaluator and MRI inverse challenges.
 
 use crate::framework::{CalloutManager, ChallengeEvaluation, ChallengeMetadata};
+use engine_linalg::nalgebra::Vector3;
 use math_explorer::physics::mri::bloch::{rotating_frame_effective_field, BlochSimulator};
 use math_explorer::physics::mri::proton;
 use math_explorer::pure_math::analysis::ode::{RungeKutta4, Solver};
-use nalgebra::Vector3;
 use serde::{Deserialize, Serialize};
 
 /// Number of trajectory points in the preallocated pulse buffer (`0..=200`).

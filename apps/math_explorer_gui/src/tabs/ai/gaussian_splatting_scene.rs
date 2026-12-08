@@ -16,6 +16,7 @@ pub use crate::volumetric_scene::{
 use crate::framework::{Camera3D, ProjectionMode};
 use crate::volumetric_scene::lensing::{compute_splat_beaming_weight, evaluate_lens_mode_outcome};
 use eframe::egui;
+use engine_linalg::nalgebra::{Matrix2x3, Point2, Point3, Vector2, Vector3};
 use math_explorer::ai::gaussian_splatting::{
     optimization::{determine_density_action, DensityAction},
     projection, Gaussian2D, Gaussian3D, Scene,
@@ -25,7 +26,6 @@ use math_explorer::physics::astrophysics::{
     tangential_critical_radius_kpc, validate_christoffel_radial_connection, HaloProfile,
 };
 use math_explorer::physics::high_energy::general_relativity::SchwarzschildBlackHole;
-use nalgebra::{Matrix2x3, Point2, Point3, Vector2, Vector3};
 
 pub(super) type ProjectedSplatRing = (
     [[f64; 2]; ELLIPSE_POINTS],
@@ -135,7 +135,7 @@ pub(super) fn project_single_splat(
     base: &Gaussian3D,
     scale_factor: f64,
     dist: f64,
-    view_matrix: &nalgebra::Matrix4<f64>,
+    view_matrix: &engine_linalg::nalgebra::Matrix4<f64>,
     want_ring: bool,
 ) -> Option<(Gaussian2D, Option<ProjectedSplatRing>)> {
     let camera = &tool.camera;

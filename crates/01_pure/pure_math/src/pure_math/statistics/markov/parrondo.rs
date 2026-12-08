@@ -20,7 +20,7 @@
 
 use crate::error::MarkovError;
 use math_commons::stochastic::StochasticWorkspace;
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 use serde::{Deserialize, Serialize};
 
 mod ensemble;
@@ -431,7 +431,7 @@ pub fn solve_parrondo_ratchet(
     let pi_mix = solve_stationary_exact(&mut ws, &p_mix)?;
     let pi_schedule = solve_stationary_exact(&mut ws, &p_schedule)?;
     let gain_vec_a = DVector::from_element(m, 2.0 * params.p_a() - 1.0);
-    let gain_vec_b = DVector::from_fn(m, |s, _| {
+    let gain_vec_b = DVector::from_fn(m, |s| {
         2.0 * params.win_probability(ParrondoGame::GameB, s) - 1.0
     });
     let gain_vec_mix = (&gain_vec_a + &gain_vec_b) * 0.5;

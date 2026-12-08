@@ -38,8 +38,8 @@ pub mod __doctest_facade {
     pub use crate::or;
     pub use ::pure_math::__doctest_facade::{
         ast, bootstrap, constants, diagnostics, math_kernel, math_memory, math_scalars, math_types,
-        mesh, monte_carlo, nalgebra, num_complex, petgraph, poi, primitives, pure_math, qmc, rand,
-        registry, rng, series, wigner,
+        mesh, monte_carlo, num_complex, petgraph, poi, primitives, pure_math, qmc, rand, registry,
+        rng, series, wigner,
     };
     pub use engine_opt;
 }

@@ -4,12 +4,12 @@
 
 use super::super::custom_surface::CustomSurfaceSandbox;
 use super::state::{ManifoldKind, RiemannianStudioConfig, MAX_MANIFOLD_VERTICES};
+use engine_linalg::Point3;
 use math_explorer::pure_math::differential_geometry::mean_curvature_flow::DiscreteSurface;
 use math_explorer::pure_math::differential_geometry::surface::{
     KleinBottle, ParametricSurface, Sphere, SurfaceAnalysis, Torus,
 };
 use math_explorer::pure_math::differential_geometry::CotangentLaplacian;
-use nalgebra::Point3;
 use std::f64::consts::{PI, TAU};
 
 /// Indexed 3D manifold geometry paired with its CSR cotangent Laplace-Beltrami operator.

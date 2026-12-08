@@ -1,4 +1,4 @@
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 use std::collections::HashMap;
 
 /// Represents a LoRA state dictionary as a map from tensor names to matrices.

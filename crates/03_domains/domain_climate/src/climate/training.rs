@@ -6,7 +6,7 @@ use crate::climate::loss::{cera_loss, earth_movers_distance, mse_loss};
 use crate::climate::predictor::PredictorModel;
 pub use crate::climate::workspace::CeraTrainerWorkspace;
 use crate::error::ClimateError;
-use nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
+use engine_linalg::nalgebra::{DMatrix, DVector, Dyn, Matrix, Storage};
 use pure_math::pure_math::analysis::optimization::{ModelOptimizer as Optimizer, SGD, Trainable};
 
 /// A trainer for the CERA model.
@@ -246,17 +246,19 @@ impl<
         pred_loss_grad: &DVector<f32>,
     ) -> Result<(), pure_math::pure_math::analysis::optimization::OptimizationError> {
         if ae_input.iter().all(|v| v.is_finite()) && ae_loss_grad.iter().all(|v| v.is_finite()) {
+            let ae_in = engine_linalg::DenseVector::from_slice(ae_input.as_slice());
+            let ae_lg = engine_linalg::DenseVector::from_slice(ae_loss_grad.as_slice());
             self.model
                 .autoencoder
-                .backward_update(ae_input, ae_loss_grad, &mut self.optimizer)?;
+                .backward_update(&ae_in, &ae_lg, &mut self.optimizer)?;
         }
         if pred_input.iter().all(|v| v.is_finite()) && pred_loss_grad.iter().all(|v| v.is_finite())
         {
-            self.model.predictor.backward_update(
-                pred_input,
-                pred_loss_grad,
-                &mut self.optimizer,
-            )?;
+            let pred_in = engine_linalg::DenseVector::from_slice(pred_input.as_slice());
+            let pred_lg = engine_linalg::DenseVector::from_slice(pred_loss_grad.as_slice());
+            self.model
+                .predictor
+                .backward_update(&pred_in, &pred_lg, &mut self.optimizer)?;
         }
         Ok(())
     }
@@ -385,7 +387,7 @@ impl<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nalgebra::DMatrix;
+    use engine_linalg::nalgebra::DMatrix;
 
     #[test]
     #[verified_engine::verified]

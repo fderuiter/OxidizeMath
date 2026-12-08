@@ -24,6 +24,8 @@ extern crate alloc;
 /// assert!((x[1] - 1.0).abs() < 1e-12);
 /// ```
 pub mod cholesky;
+#[cfg(feature = "alloc")]
+pub mod dense_ops;
 pub mod eigen_hermitian;
 pub mod krylov;
 /// Partial-pivoting LU factorization, determinant, solve, and inverse routines.
@@ -46,6 +48,8 @@ pub mod krylov;
 pub mod lu;
 #[cfg(feature = "nalgebra")]
 pub use nalgebra;
+#[cfg(feature = "nalgebra")]
+pub mod nalgebra_interop;
 #[cfg(feature = "nalgebra")]
 pub mod nalgebra_ops;
 /// Matrix norms (`norm_l1`, `norm_linf`, `norm_frobenius`, `norm_spectral`) and condition numbers.
@@ -79,11 +83,22 @@ pub use cholesky::{
     cholesky_factor, cholesky_semidefinite, cholesky_semidefinite_workspace_len, cholesky_solve,
     cholesky_solve_factored, cholesky_workspace_len,
 };
+#[cfg(feature = "alloc")]
+pub use dense_ops::{
+    cholesky_factor_dense, cholesky_solve_dense, least_squares_dense, lu_determinant_dense,
+    lu_inverse_dense, pseudoinverse_dense, real_eigenvalues_dense, solve_linear_system_dense,
+    svd_dense, symmetric_eigen_dense, tikhonov_solve_dense,
+};
 pub use eigen_hermitian::{hermitian_eigen_jacobi, hermitian_eigen_workspace_len};
 pub use krylov::{KrylovReport, cg_solve, cg_workspace_len, gmres_solve, gmres_workspace_len};
 pub use lu::{
     lu_determinant, lu_factor_in_place, lu_inverse, lu_inverse_workspace_len, lu_solve,
     lu_solve_factored, lu_solve_transpose_factored, lu_workspace_len,
+};
+#[cfg(feature = "alloc")]
+pub use math_scalars::{DenseMatrix, DenseVector};
+pub use math_scalars::{
+    Mat2, Mat3, Mat4, Point2, Point3, Quat, StaticMat, StaticVec, Vec2, Vec3, Vec4,
 };
 pub use norms::{
     cond_l1, cond_l1_workspace_len, cond_spectral, norm_frobenius, norm_l1, norm_linf,
@@ -134,6 +149,8 @@ mod serde_tests;
 mod tests;
 #[cfg(test)]
 mod tests_conditioning;
+#[cfg(test)]
+mod tests_dense_ops;
 #[cfg(test)]
 mod tests_eigen_schur;
 #[cfg(test)]

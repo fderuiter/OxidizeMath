@@ -55,17 +55,44 @@ pub(crate) fn ensure_overlay_container(doc: &web_sys::Document) -> Option<web_sy
     Some(container)
 }
 
-/// Synchronizes `inert` and `aria-hidden` on `#accesskit_dom_overlay` with `#the_canvas_id`.
-pub(crate) fn set_overlay_inert(doc: &web_sys::Document, inert: bool) {
-    let Some(container) = doc.get_element_by_id(DOM_ID_ACCESSKIT_OVERLAY) else {
-        return;
-    };
+fn toggle_element_inert(el: &web_sys::Element, inert: bool) {
     if inert {
-        let _ = container.set_attribute("inert", "");
-        let _ = container.set_attribute("aria-hidden", "true");
+        let _ = el.set_attribute("inert", "");
+        let _ = el.set_attribute("aria-hidden", "true");
     } else {
-        let _ = container.remove_attribute("inert");
-        let _ = container.remove_attribute("aria-hidden");
+        let _ = el.remove_attribute("inert");
+        let _ = el.remove_attribute("aria-hidden");
+    }
+}
+
+/// Synchronizes `inert` and `aria-hidden` on `#accesskit_dom_overlay`, `#canvas_host`,
+/// and `#a11y_tree_root` inside its shadow root alongside `#the_canvas_id`.
+pub(crate) fn set_overlay_inert(doc: &web_sys::Document, inert: bool) {
+    if let Some(container) = doc.get_element_by_id(DOM_ID_ACCESSKIT_OVERLAY) {
+        toggle_element_inert(&container, inert);
+    }
+    if let Some(host) = doc.get_element_by_id("canvas_host") {
+        toggle_element_inert(&host, inert);
+        if let Some(shadow) = host.shadow_root() {
+            if let Some(tree_root) = shadow.get_element_by_id("a11y_tree_root") {
+                toggle_element_inert(&tree_root, inert);
+            }
+            if inert {
+                if let Some(active) = shadow
+                    .active_element()
+                    .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
+                {
+                    let _ = active.blur();
+                }
+            }
+        }
+        if inert {
+            if let Ok(html_host) = host.dyn_into::<web_sys::HtmlElement>() {
+                if doc.active_element().as_ref() == Some(html_host.as_ref()) {
+                    let _ = html_host.blur();
+                }
+            }
+        }
     }
 }
 

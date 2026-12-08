@@ -1,6 +1,6 @@
 //! Fractal Dimension (Correlation Dimension) and Generation
 
-use nalgebra::Vector3;
+use engine_linalg::nalgebra::Vector3;
 use num_complex::Complex;
 
 /// Squared escape radius ($R^2 = 16^2 = 256$) used for smooth Douady-Hubbard escape renormalization.

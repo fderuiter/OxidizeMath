@@ -5,7 +5,7 @@ use super::{
     BoxBounds, LbfgsBConfig, LbfgsBSolver, LbfgsBWorkspace, OptimizationError, project_box_slice,
     projected_gradient_inf_norm,
 };
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 /// Configuration for [`AugmentedLagrangianSolver`].
 #[derive(Debug, Clone, Copy, PartialEq)]

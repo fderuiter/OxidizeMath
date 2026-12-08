@@ -7,6 +7,9 @@
 
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 mod a11y_dom;
+mod a11y_dom_events;
+#[cfg(all(test, target_arch = "wasm32"))]
+mod a11y_dom_wasm_tests;
 mod events;
 mod input;
 mod painter;
@@ -177,7 +180,8 @@ impl RunnerCore {
 
     fn handle_platform_output(&mut self, output: egui::PlatformOutput) {
         if let Some(update) = output.accesskit_update {
-            self.a11y_dom.apply_update(update);
+            self.a11y_dom
+                .apply_update(update, self.egui_ctx.zoom_factor());
         }
         self.text_agent.update_ime(output.ime, &self.canvas);
         apply_cursor_icon(&self.canvas, output.cursor_icon);
@@ -235,7 +239,11 @@ impl WebRunner {
         let app = app_creator(&cc);
 
         let text_agent = text_agent::TextAgent::attach(&self.core, canvas.get_root_node())?;
-        let a11y_dom = a11y_dom::ShadowDomA11yAdapter::attach(&canvas, &self.core)?;
+        let a11y_dom = a11y_dom::ShadowDomA11yAdapter::attach(
+            &canvas,
+            Some(text_agent.input_element().clone()),
+            &self.core,
+        )?;
 
         install_repaint_hook(&self.core, &egui_ctx);
 

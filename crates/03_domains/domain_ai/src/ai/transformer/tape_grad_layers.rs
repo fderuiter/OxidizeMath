@@ -204,7 +204,7 @@ pub(super) fn record_layer_norm_rows<'a, T: RealField>(
 ) -> Result<((TapeSlice, TapeSlice), TapeSlice), SymbolicError> {
     let g_s = tape.push_inputs(gamma)?;
     let b_s = tape.push_inputs(beta)?;
-    // nalgebra::Matrix::variance() divides by len() (population variance 1/d).
+    // engine_linalg::nalgebra::Matrix::variance() divides by len() (population variance 1/d).
     let first = tape.layer_norm(
         TapeSlice {
             start: x_rm.start,

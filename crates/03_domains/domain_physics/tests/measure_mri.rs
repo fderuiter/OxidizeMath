@@ -3,7 +3,7 @@ use domain_physics::physics::mri::phantom::fill_shepp_logan_grid;
 use domain_physics::physics::mri::reconstruction::{
     Fft2dWorkspace, fftshift_2d_into, ifftshift_2d_into, inverse_dft_2d, simulate_signal_2d,
 };
-use nalgebra::DMatrix;
+use engine_linalg::nalgebra::DMatrix;
 use num_complex::Complex;
 use std::f64::consts::PI;
 #[cfg(not(target_arch = "wasm32"))]
@@ -295,8 +295,10 @@ fn test_fft2d_workspace_zero_allocation_64_and_128() {
 fn test_mri_128x128_pass_sub_millisecond() {
     let size = 128;
     let total = size * size;
-    let mut bloch =
-        domain_physics::physics::mri::bloch::BlochSimulator::new(nalgebra::Vector3::zeros(), 1.0);
+    let mut bloch = domain_physics::physics::mri::bloch::BlochSimulator::new(
+        engine_linalg::nalgebra::Vector3::zeros(),
+        1.0,
+    );
     let mut rho = vec![0.0; total];
     let mut t1 = vec![1.0; total];
     let mut t2 = vec![0.1; total];
@@ -304,7 +306,7 @@ fn test_mri_128x128_pass_sub_millisecond() {
     let exp_t1: Vec<f64> = t1.iter().map(|&v| (-0.002 / v.max(1e-4)).exp()).collect();
     let exp_t2: Vec<f64> = t2.iter().map(|&v| (-0.002 / v.max(1e-4)).exp()).collect();
     let delta_b0 = vec![0.0; total];
-    let mut spins = vec![[nalgebra::Vector3::new(0.0, 0.8, 0.2); 3]; total];
+    let mut spins = vec![[engine_linalg::nalgebra::Vector3::new(0.0, 0.8, 0.2); 3]; total];
     let mut trans = DMatrix::zeros(size, size);
     let mut out_kspace = vec![Complex::new(0.0, 0.0); total];
     let mut recon_mag = vec![0.0; total];

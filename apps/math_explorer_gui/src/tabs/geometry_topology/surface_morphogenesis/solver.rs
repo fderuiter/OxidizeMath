@@ -9,6 +9,7 @@ use crate::tabs::geometry_topology::export_utils::{
     has_direct_periodic_seams, has_klein_seam_topology, has_polar_singularities,
     is_standard_tau_domain,
 };
+use engine_linalg::Point3;
 use math_commons::math_kernel::types::{flatten_2d_index, Dimension};
 use math_explorer::biology::diffusion::LaplaceBeltramiDiffusion2D;
 use math_explorer::biology::morphogenesis::reaction::{GrayScottKinetics, SchnakenbergKinetics};
@@ -17,7 +18,6 @@ use math_explorer::pure_math::differential_geometry::buckled_flow::{
     BuckledSurfaceFlow, SurfaceTopology,
 };
 use math_explorer::pure_math::differential_geometry::surface::ParametricSurface;
-use nalgebra::Point3;
 use std::f64::consts::{PI, TAU};
 
 pub(super) enum KineticsRunner {

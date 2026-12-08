@@ -11,24 +11,24 @@
 //!
 //! ```rust
 //! # use pure_math::__doctest_facade as math_explorer;
-//! use math_explorer::nalgebra::Vector2;
+//! use math_explorer::math_scalars::Vec2;
 //! use math_explorer::pure_math::analysis::evolution::EvolutionEngine;
 //! use math_explorer::pure_math::analysis::momentum_dynamics::{
 //!     HamiltonianLeapfrog2D, PhasePoint2D,
 //! };
 //! use math_explorer::rng::OxidizeRng;
 //!
-//! let mut state = PhasePoint2D::new(Vector2::new(1.0, 0.0), Vector2::new(0.0, 1.0));
+//! let mut state = PhasePoint2D::new(Vec2::new(1.0, 0.0), Vec2::new(0.0, 1.0));
 //! let mut solver = HamiltonianLeapfrog2D::new(1.0, 0.0);
 //! let mut rng = OxidizeRng::new(42);
-//! let mut grad_fn = |q: Vector2<f64>| q;
+//! let mut grad_fn = |q: Vec2<f64>| q;
 //! solver.step(&mut state, &mut grad_fn, &mut rng, 0.01).unwrap();
 //! assert!((state.q.norm_squared() + state.p.norm_squared() - 2.0).abs() < 1e-4);
 //! ```
 
 use super::evolution::{EvolutionEngine, EvolutionError};
 use math_commons::math_kernel::types::sample_standard_normal_pair;
-use nalgebra::Vector2;
+use math_scalars::Vec2 as Vector2;
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
 

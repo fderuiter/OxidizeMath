@@ -89,7 +89,7 @@ pub use reconstruction::Fft2dWorkspace;
 mod tests {
     use super::*;
     use approx::assert_relative_eq;
-    use nalgebra::Vector3;
+    use engine_linalg::nalgebra::Vector3;
     use pure_math::pure_math::analysis::ode::TimeStepper;
     use std::f64::consts::PI;
 

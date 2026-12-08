@@ -15,7 +15,7 @@ use crate::tabs::geometry_topology::custom_surface::SurfaceType;
 use crate::tabs::geometry_topology::export_utils::{MAX_WALL_THICKNESS, MIN_WALL_THICKNESS};
 use eframe::egui;
 use egui_plot::{MarkerShape, PlotPoints, Points};
-use nalgebra::Point3;
+use engine_linalg::Point3;
 
 impl SurfaceMorphogenesisTool {
     pub(super) fn draw_side_panel(&mut self, parent_ui: &mut egui::Ui) {

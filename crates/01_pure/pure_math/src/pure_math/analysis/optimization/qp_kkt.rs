@@ -2,7 +2,7 @@
 //! evaluation for [`super::QuadraticProgram`].
 
 use super::{QpWorkspace, QuadraticProgram};
-use nalgebra::{DMatrix, DVector};
+use math_scalars::{DenseMatrix as DMatrix, DenseVector as DVector};
 
 #[verified_engine::verified]
 fn kkt_matrix_inf_norm(a: &DMatrix<f64>, dim: usize) -> f64 {

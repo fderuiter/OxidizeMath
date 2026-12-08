@@ -148,6 +148,32 @@ impl EdwardsPoint {
     }
 
     #[verified_engine::verified]
+    fn is_on_curve(
+        ctx: &MontgomeryContext<4>,
+        d: MontgomeryLimbs<4>,
+        x_raw: [u64; 4],
+        y_raw: [u64; 4],
+    ) -> bool {
+        let x = ctx.to_montgomery(x_raw);
+        let y = ctx.to_montgomery(y_raw);
+        let x2 = ctx.mul(x, x);
+        let y2 = ctx.mul(y, y);
+        let lhs = ctx.sub(y2, x2);
+        let rhs = ctx.add(ctx.one(), ctx.mul(d, ctx.mul(x2, y2)));
+        assert!(d.ct_is_zero() == 0, "edwards d != 0");
+        lhs.ct_eq(&rhs) == 1
+    }
+
+    #[verified_engine::verified]
+    fn is_small_order(&self, ctx: &MontgomeryContext<4>, d: MontgomeryLimbs<4>) -> bool {
+        let a2 = Self::add(ctx, d, self, self);
+        let a4 = Self::add(ctx, d, &a2, &a2);
+        let a8 = Self::add(ctx, d, &a4, &a4);
+        assert!(a8.x.limbs.len() == 4, "edwards 4 limbs");
+        (a8.x.ct_is_zero() & a8.y.ct_eq(&a8.z)) == 1
+    }
+
+    #[verified_engine::verified]
     fn to_affine(&self, ctx: &MontgomeryContext<4>) -> Option<([u64; 4], [u64; 4])> {
         let z_inv = ctx.ct_inverse(self.z)?;
         let ax = ctx.from_montgomery(ctx.mul(self.x, z_inv));
@@ -264,6 +290,44 @@ pub fn ed25519_sign(
     })
 }
 
+#[verified_engine::verified]
+fn validate_ed25519_verify_inputs(
+    p_ctx: &MontgomeryContext<4>,
+    d: MontgomeryLimbs<4>,
+    public_key: &Ed25519PublicKey,
+    sig: &Ed25519Signature,
+) -> Result<(EdwardsPoint, EdwardsPoint), CryptoError> {
+    if !limbs_lt(&public_key.x, &ED25519_P) || !limbs_lt(&public_key.y, &ED25519_P) {
+        return Err(CryptoError::VerificationFailed {
+            reason: "public key coordinate >= p",
+        });
+    }
+    if !limbs_lt(&sig.rx, &ED25519_P) || !limbs_lt(&sig.ry, &ED25519_P) {
+        return Err(CryptoError::VerificationFailed {
+            reason: "signature R coordinate >= p",
+        });
+    }
+    if !EdwardsPoint::is_on_curve(p_ctx, d, public_key.x, public_key.y) {
+        return Err(CryptoError::VerificationFailed {
+            reason: "public key not on Ed25519 curve",
+        });
+    }
+    if !EdwardsPoint::is_on_curve(p_ctx, d, sig.rx, sig.ry) {
+        return Err(CryptoError::VerificationFailed {
+            reason: "signature R not on Ed25519 curve",
+        });
+    }
+    let a_pt = EdwardsPoint::from_affine(p_ctx, public_key.x, public_key.y);
+    if a_pt.is_small_order(p_ctx, d) {
+        return Err(CryptoError::VerificationFailed {
+            reason: "public key has small order",
+        });
+    }
+    let r_pt = EdwardsPoint::from_affine(p_ctx, sig.rx, sig.ry);
+    assert!(ED25519_P[0] & 1 == 1, "Ed25519 prime is odd");
+    Ok((a_pt, r_pt))
+}
+
 /// Verifies an Ed25519 EdDSA signature $\[S\]B == R + \[H(R, A, M)\]A$ with constant-time arithmetic.
 ///
 /// # Errors
@@ -280,9 +344,8 @@ pub fn ed25519_verify(
         });
     }
     let (p_ctx, l_ctx, d) = ed25519_contexts()?;
+    let (a_pt, r_pt) = validate_ed25519_verify_inputs(&p_ctx, d, public_key, sig)?;
     let b = EdwardsPoint::from_affine(&p_ctx, ED25519_BX, ED25519_BY);
-    let a_pt = EdwardsPoint::from_affine(&p_ctx, public_key.x, public_key.y);
-    let r_pt = EdwardsPoint::from_affine(&p_ctx, sig.rx, sig.ry);
     let h_raw = l_ctx.from_montgomery(ed25519_challenge(
         &sig.rx, &sig.ry, public_key, message, &l_ctx,
     ));

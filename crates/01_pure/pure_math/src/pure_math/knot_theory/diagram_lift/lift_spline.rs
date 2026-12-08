@@ -6,7 +6,7 @@ use super::lift_tiers::compute_segment_z_tiers;
 use crate::pure_math::knot_theory::KnotError;
 use crate::pure_math::knot_theory::curves::ClosedLink3D;
 use crate::pure_math::knot_theory::diagram::{Endpoint, PlanarDiagram};
-use nalgebra::{Point3, Vector3};
+use math_scalars::{Point3, Vec3 as Vector3};
 use std::f64::consts::TAU;
 
 const SCALE_XY: f64 = 1.85;

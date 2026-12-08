@@ -5,7 +5,7 @@
 
 use super::dose::kernel::{DoseKernel, ExponentialKernel};
 use super::optimization::calculate_cost;
-use engine_linalg::nalgebra::DVector;
+use engine_linalg::DenseVector as DVector;
 use math_commons::math_kernel::types::flatten_2d_index;
 
 /// IMRT phantom grid dimension (`64 x 64 = 4,096` voxels).
