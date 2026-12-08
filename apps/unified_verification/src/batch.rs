@@ -126,7 +126,8 @@ pub(crate) fn run_batch_static_with_caches(
     }
 
     println!("\n--- Static Gate 3: File Length Constraints ---");
-    if !print_debt_items(crate::utils::check_file_lengths(&members)) {
+    let length_targets = crate::utils::default_file_length_targets(&members);
+    if !print_debt_items(crate::utils::check_file_lengths(&length_targets)) {
         passed = false;
     }
 
@@ -306,16 +307,11 @@ fn run_staged_profile_and_length_gates(
     }
 
     let length_targets: Vec<String> = if escalate {
-        workspace_members.to_vec()
+        crate::utils::default_file_length_targets(workspace_members)
     } else {
         existing_staged
             .iter()
-            .filter(|p| {
-                p.ends_with(".rs")
-                    || p.ends_with(".js")
-                    || p.ends_with(".html")
-                    || p.ends_with(".css")
-            })
+            .filter(|p| crate::utils::is_file_length_tracked_path(p))
             .cloned()
             .collect()
     };
@@ -487,5 +483,7 @@ pub fn run_batch_staged() -> bool {
     run_batch_staged_for_paths(&all_staged, &existing_staged, &members, &mut cache)
 }
 
+#[cfg(test)]
+mod script_length_tests;
 #[cfg(test)]
 mod tests;

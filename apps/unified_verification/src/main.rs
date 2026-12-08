@@ -74,7 +74,8 @@ fn run_check_entropy_cli(args: &[String]) {
 
 fn run_check_file_lengths_cli(args: &[String]) {
     let targets = if args.is_empty() {
-        oxidize_traceability::workspace::get_workspace_members().1
+        let members = oxidize_traceability::workspace::get_workspace_members().1;
+        utils::default_file_length_targets(&members)
     } else {
         args.to_vec()
     };
