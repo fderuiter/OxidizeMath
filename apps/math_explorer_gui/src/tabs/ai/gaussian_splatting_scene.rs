@@ -18,7 +18,7 @@ use crate::volumetric_scene::lensing::{compute_splat_beaming_weight, evaluate_le
 use eframe::egui;
 use math_explorer::ai::gaussian_splatting::{
     optimization::{determine_density_action, DensityAction},
-    projection, rendering, Gaussian2D, Gaussian3D, Scene,
+    projection, Gaussian2D, Gaussian3D, Scene,
 };
 use math_explorer::constants::SOLAR_MASS;
 use math_explorer::physics::astrophysics::{
@@ -343,40 +343,6 @@ fn populate_tool_ellipse_rings(
             let color = splat_stroke_color(&splat.color, splat.opacity);
             out_rings.push((ring_2d, color));
             out_rings_3d.push((ring_3d, color));
-        }
-    }
-}
-
-pub(super) fn rasterize_splats_into(
-    splats: &[Gaussian2D],
-    x_half: f64,
-    y_half: f64,
-    pixels: &mut [egui::Color32],
-) {
-    let safe_x_half = if x_half.is_finite() && x_half > 0.1 {
-        x_half
-    } else {
-        VIEWPORT_HALF_EXTENT
-    };
-    let safe_y_half = if y_half.is_finite() && y_half > 0.1 {
-        y_half
-    } else {
-        VIEWPORT_HALF_EXTENT
-    };
-    let span_x = 2.0 * safe_x_half;
-    let span_y = 2.0 * safe_y_half;
-    let inv_dim = 1.0 / (SPLAT_GRID_SIZE as f64);
-    let (rows, _) = pixels.as_chunks_mut::<SPLAT_GRID_SIZE>();
-    for (row_idx, row_pixels) in rows.iter_mut().enumerate() {
-        let y = safe_y_half - span_y * ((row_idx as f64 + 0.5) * inv_dim);
-        for (col_idx, pixel) in row_pixels.iter_mut().enumerate() {
-            let x = -safe_x_half + span_x * ((col_idx as f64 + 0.5) * inv_dim);
-            let (rgb, accum_alpha) = rendering::blend_gaussians_rgba(splats, &Point2::new(x, y));
-            let r = (rgb.x as f32).clamp(0.0, 1.0);
-            let g = (rgb.y as f32).clamp(0.0, 1.0);
-            let b = (rgb.z as f32).clamp(0.0, 1.0);
-            let alpha = (accum_alpha as f32).clamp(0.0, 1.0).max(r).max(g).max(b);
-            *pixel = egui::Color32::from(egui::Rgba::from_rgba_premultiplied(r, g, b, alpha));
         }
     }
 }

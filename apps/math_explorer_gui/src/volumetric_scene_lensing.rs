@@ -20,7 +20,7 @@ use nalgebra::{Point2, Vector2, Vector3};
 use serde::{Deserialize, Serialize};
 
 use super::{
-    covariance_ellipse_ring, presets::ACCRETION_WORLD_RS, rasterize_splats_with_pan_into,
+    covariance_ellipse_ring, presets::ACCRETION_WORLD_RS, rasterize_splats_with_workspace_into,
     splat_stroke_color, VolumetricSplatWorkspace,
 };
 
@@ -308,10 +308,11 @@ pub fn project_and_rasterize_lensed_workspace(
     );
 
     populate_ellipse_overlays(ws, max_rings);
-    rasterize_splats_with_pan_into(
+    rasterize_splats_with_workspace_into(
         &ws.projected_splats,
-        viewport_half_extent,
+        [viewport_half_extent; 2],
         pan,
+        &mut ws.raster_ws,
         &mut ws.pixel_buffer,
     );
 

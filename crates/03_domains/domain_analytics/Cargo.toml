@@ -2,6 +2,7 @@
 name = "domain_analytics"
 version.workspace = true
 edition = "2024"
+license.workspace = true
 
 [package.metadata.oxidize]
 tier = "03_domains"
@@ -25,7 +26,7 @@ math_scalars = { path = "../../00_foundation/math_scalars" }
 oxidize_core = { path = "../../01_pure/oxidize_core" }
 pure_math = { path = "../../01_pure/pure_math" }
 rand = { workspace = true }
-serde = { workspace = true, features = ["std", "derive"] }
+serde = { workspace = true, features = ["std"] }
 thiserror = { workspace = true }
 verified_engine = { version = "0.1.0", path = "../../00_foundation/verified_engine" }
 

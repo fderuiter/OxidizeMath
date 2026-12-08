@@ -1,7 +1,8 @@
 //! Example target for bench gaussian.
 #![cfg_attr(not(target_arch = "wasm32"), allow(clippy::disallowed_methods))]
-use oxidizemath::ai::gaussian_splatting::rendering::blend_gaussians;
-use oxidizemath::ai::gaussian_splatting::structs::Gaussian2D;
+use oxidizemath::ai::gaussian_splatting::{
+    Gaussian2D, SplatRasterGrid, SplatRasterWorkspace, rasterize_gaussians_into,
+};
 use oxidizemath::nalgebra::{Matrix2, Point2, Vector3};
 use std::time::Instant;
 
@@ -13,7 +14,7 @@ fn main() {
     } else {
         (100, 100, 100, 100)
     };
-    let mut gaussians = Vec::new();
+    let mut gaussians = Vec::with_capacity(num_gaussians);
 
     // Create gaussians
     // We use identity covariance for simplicity as it's invertible.
@@ -27,16 +28,26 @@ fn main() {
         });
     }
 
+    let grid = SplatRasterGrid {
+        width,
+        height,
+        origin_x: 0.0,
+        origin_y: 0.0,
+        step_x: 0.1,
+        step_y: 0.1,
+    };
+    let mut workspace = SplatRasterWorkspace::new(width, height, num_gaussians);
+
     let start = Instant::now();
 
-    let mut black_hole = Vector3::zeros();
+    let mut black_hole: Vector3<f64> = Vector3::zeros();
 
     for _ in 0..frames {
-        for y in 0..height {
-            for x in 0..width {
-                let p = Point2::new(x as f64 / 10.0, y as f64 / 10.0);
-                black_hole += blend_gaussians(&gaussians, &p);
-            }
+        rasterize_gaussians_into(&gaussians, grid, &mut workspace);
+        for px in workspace.rgba_pixels() {
+            black_hole.x += px[0];
+            black_hole.y += px[1];
+            black_hole.z += px[2];
         }
     }
 

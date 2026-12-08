@@ -26,7 +26,18 @@ const VIEWPORT_HELPER: &str =
 impl VolumetricFieldStudioTool {
     pub(super) fn draw_viewport(&mut self, parent_ui: &mut egui::Ui) {
         egui::CentralPanel::default().show_inside(parent_ui, |ui| {
-            self.upload_splat_texture_if_needed(ui.ctx());
+            if self.config.render_mode.uses_splats()
+                && (self.splat_dirty || self.splat_texture.is_none())
+            {
+                self.splat_image_pair.upload(
+                    ui.ctx(),
+                    "volumetric_field_studio_radiance",
+                    SPLAT_GRID_SIZE,
+                    &self.engine.splat_ws.pixel_buffer,
+                    &mut self.splat_texture,
+                );
+                self.splat_dirty = false;
+            }
             let palette = crate::app::SemanticPalette::from_visuals(ui.visuals());
             let tex_id = if self.config.render_mode.uses_splats() {
                 self.splat_texture.as_ref().map(egui::TextureHandle::id)
@@ -64,30 +75,6 @@ impl VolumetricFieldStudioTool {
             }
             response.accessible_theory_hover(self);
         });
-    }
-
-    fn upload_splat_texture_if_needed(&mut self, ctx: &egui::Context) {
-        if !self.config.render_mode.uses_splats() {
-            return;
-        }
-        if !self.splat_dirty && self.splat_texture.is_some() {
-            return;
-        }
-        let image = egui::ColorImage {
-            size: [SPLAT_GRID_SIZE, SPLAT_GRID_SIZE],
-            source_size: egui::vec2(SPLAT_GRID_SIZE as f32, SPLAT_GRID_SIZE as f32),
-            pixels: self.engine.splat_ws.pixel_buffer.clone(),
-        };
-        if let Some(tex) = &mut self.splat_texture {
-            tex.set(image, egui::TextureOptions::LINEAR);
-        } else {
-            self.splat_texture = Some(ctx.load_texture(
-                "volumetric_field_studio_radiance",
-                image,
-                egui::TextureOptions::LINEAR,
-            ));
-        }
-        self.splat_dirty = false;
     }
 
     fn draw_plot_contents<'p>(

@@ -14,10 +14,11 @@ use eframe::egui;
 use math_explorer::ai::gaussian_splatting::{
     optimization::{determine_density_action, DensityAction},
     projection::{project_scene_with_pixel_spacing_into, SplatCameraProjection},
-    rendering, Gaussian2D, Gaussian3D, Scene,
+    rasterize_gaussians_into, Gaussian2D, Gaussian3D, Scene, SplatRasterGrid, SplatRasterWorkspace,
 };
 use math_explorer::cs::geometry::isosurface::{CentralDifferenceEstimator, Point3D, VoxelGrid};
 use nalgebra::{Matrix2, Point2, Point3, UnitQuaternion, Vector3};
+use std::sync::Arc;
 
 /// Raster resolution for real-time CPU/WASM Gaussian splat alpha compositing.
 pub const SPLAT_GRID_SIZE: usize = 72;
@@ -71,6 +72,8 @@ pub struct VolumetricSplatWorkspace {
     pub splat_centers: Vec<[f64; 2]>,
     /// Pre-allocated RGBA raster buffer (`SPLAT_GRID_SIZE * SPLAT_GRID_SIZE`).
     pub pixel_buffer: Vec<egui::Color32>,
+    /// Pre-allocated single-arena 16x16 CSR tile rasterization workspace.
+    pub raster_ws: SplatRasterWorkspace,
     /// Latest adaptive density control summary counts.
     pub density_counts: DensityActionCounts,
 }
@@ -89,6 +92,7 @@ impl VolumetricSplatWorkspace {
             ellipse_rings: Vec::with_capacity(dual_cap),
             splat_centers: Vec::with_capacity(dual_cap),
             pixel_buffer: vec![egui::Color32::TRANSPARENT; SPLAT_GRID_SIZE * SPLAT_GRID_SIZE],
+            raster_ws: SplatRasterWorkspace::new(SPLAT_GRID_SIZE, SPLAT_GRID_SIZE, dual_cap),
             density_counts: DensityActionCounts::default(),
         }
     }
@@ -269,9 +273,11 @@ pub fn project_and_rasterize_workspace(
             ));
         }
     }
-    rasterize_splats_into(
+    rasterize_splats_with_workspace_into(
         &ws.projected_splats,
-        viewport_half_extent,
+        [viewport_half_extent; 2],
+        [0.0, 0.0],
+        &mut ws.raster_ws,
         &mut ws.pixel_buffer,
     );
 }
@@ -314,40 +320,93 @@ pub fn splat_stroke_color(rgb: &Vector3<f64>, opacity: f64) -> egui::Color32 {
     egui::Color32::from(egui::Rgba::from_rgba_premultiplied(r, g, b, a))
 }
 
-/// Rasterizes depth-sorted 2D Gaussians into `pixels` (`grid_dim x grid_dim`, inferred from length).
-pub fn rasterize_splats_into(
-    splats: &[Gaussian2D],
-    viewport_half_extent: f64,
-    pixels: &mut [egui::Color32],
-) {
-    rasterize_splats_with_pan_into(splats, viewport_half_extent, [0.0, 0.0], pixels);
+/// Double-buffered `Arc<egui::ColorImage>` pair recycled via `Arc::make_mut` during texture uploads.
+pub struct RecycledColorImagePair {
+    /// Ping-pong `ColorImage` slots reused without cloning pixel vectors in steady state.
+    pub buffers: [Arc<egui::ColorImage>; 2],
+    /// Index of the next preferred slot (`0` or `1`).
+    pub active_slot: usize,
 }
 
-/// Rasterizes depth-sorted 2D Gaussians into `pixels` shifted by 2D viewport `pan` offsets.
-pub fn rasterize_splats_with_pan_into(
+impl RecycledColorImagePair {
+    /// Pre-allocates two transparent `grid_size × grid_size` `ColorImage` slots.
+    #[must_use]
+    pub fn new(grid_size: usize) -> Self {
+        let make = || {
+            Arc::new(egui::ColorImage {
+                size: [grid_size, grid_size],
+                source_size: egui::vec2(grid_size as f32, grid_size as f32),
+                pixels: vec![egui::Color32::TRANSPARENT; grid_size * grid_size],
+            })
+        };
+        Self {
+            buffers: [make(), make()],
+            active_slot: 0,
+        }
+    }
+
+    /// Copies `src_pixels` into an unshared `Arc<egui::ColorImage>` slot and uploads it to `texture`.
+    pub fn upload(
+        &mut self,
+        ctx: &egui::Context,
+        name: &str,
+        grid_size: usize,
+        src_pixels: &[egui::Color32],
+        texture: &mut Option<egui::TextureHandle>,
+    ) {
+        let slot = if Arc::strong_count(&self.buffers[self.active_slot]) == 1 {
+            self.active_slot
+        } else {
+            self.active_slot ^ 1
+        };
+        let img = Arc::make_mut(&mut self.buffers[slot]);
+        img.size = [grid_size, grid_size];
+        img.source_size = egui::vec2(grid_size as f32, grid_size as f32);
+        if img.pixels.len() == src_pixels.len() {
+            img.pixels.copy_from_slice(src_pixels);
+        } else {
+            img.pixels.clear();
+            img.pixels.extend_from_slice(src_pixels);
+        }
+        let image_data = egui::ImageData::Color(Arc::clone(&self.buffers[slot]));
+        if let Some(tex) = texture {
+            tex.set(image_data, egui::TextureOptions::LINEAR);
+        } else {
+            *texture = Some(ctx.load_texture(name, image_data, egui::TextureOptions::LINEAR));
+        }
+        self.active_slot = slot ^ 1;
+    }
+}
+
+/// Rasterizes depth-sorted 2D Gaussians into `pixels` using a pre-allocated [`SplatRasterWorkspace`].
+pub fn rasterize_splats_with_workspace_into(
     splats: &[Gaussian2D],
-    viewport_half_extent: f64,
+    half_extents: [f64; 2],
     pan: [f64; 2],
+    raster_ws: &mut SplatRasterWorkspace,
     pixels: &mut [egui::Color32],
 ) {
     let grid_dim = (pixels.len() as f64).sqrt() as usize;
     if grid_dim == 0 || grid_dim * grid_dim != pixels.len() {
         return;
     }
-    let span = 2.0 * viewport_half_extent;
-    let inv_dim = 1.0 / (grid_dim as f64);
-    for row_idx in 0..grid_dim {
-        let y = pan[1] + viewport_half_extent - span * ((row_idx as f64 + 0.5) * inv_dim);
-        let row_base = row_idx * grid_dim;
-        for col_idx in 0..grid_dim {
-            let x = pan[0] - viewport_half_extent + span * ((col_idx as f64 + 0.5) * inv_dim);
-            let (rgb, accum_alpha) = rendering::blend_gaussians_rgba(splats, &Point2::new(x, y));
-            let r = (rgb.x as f32).clamp(0.0, 1.0);
-            let g = (rgb.y as f32).clamp(0.0, 1.0);
-            let b = (rgb.z as f32).clamp(0.0, 1.0);
-            let alpha = (accum_alpha as f32).clamp(0.0, 1.0).max(r).max(g).max(b);
-            pixels[row_base + col_idx] =
-                egui::Color32::from(egui::Rgba::from_rgba_premultiplied(r, g, b, alpha));
-        }
+    let safe_x = if half_extents[0].is_finite() && half_extents[0] > 0.1 {
+        half_extents[0]
+    } else {
+        4.5
+    };
+    let safe_y = if half_extents[1].is_finite() && half_extents[1] > 0.1 {
+        half_extents[1]
+    } else {
+        4.5
+    };
+    let grid = SplatRasterGrid::centered_viewport(grid_dim, grid_dim, safe_x, safe_y, pan);
+    rasterize_gaussians_into(splats, grid, raster_ws);
+    for (dst, src) in pixels.iter_mut().zip(raster_ws.rgba_pixels().iter()) {
+        let r = (src[0] as f32).clamp(0.0, 1.0);
+        let g = (src[1] as f32).clamp(0.0, 1.0);
+        let b = (src[2] as f32).clamp(0.0, 1.0);
+        let alpha = (src[3] as f32).clamp(0.0, 1.0).max(r).max(g).max(b);
+        *dst = egui::Color32::from(egui::Rgba::from_rgba_premultiplied(r, g, b, alpha));
     }
 }
