@@ -7,7 +7,7 @@ pub mod beam_profiling;
 pub mod dose;
 pub mod imrt;
 pub mod link_bus;
-#[cfg(feature = "applied")]
+#[cfg(feature = "medicine")]
 pub mod pharmacokinetic_regimen;
 #[cfg(feature = "engineering")]
 pub mod radar_gating;
@@ -61,6 +61,10 @@ impl ExplorerTab for MedicalTab {
 inventory::submit! {
     TabDescriptor {
         id: "medical",
+        display_name: "Medical Physics",
+        academic_domain: crate::app::AcademicDomain::Physics,
+        legacy_aliases: &[],
+        module_tokens: &["medical"],
         order: 15,
         build: || Box::new(MedicalTab::default()),
     }

@@ -6,11 +6,11 @@
 use crate::reflective_ui::render_copyable_metric;
 use eframe::egui;
 use egui_plot::{HLine, Legend, Line, Plot, PlotPoints, Points};
-use math_explorer::applied::clinical_trials::analysis::{calculate_risk_metrics, RiskMetrics};
-use math_explorer::applied::clinical_trials::hypothesis_testing::{
+use math_explorer::medicine::clinical_trials::analysis::{calculate_risk_metrics, RiskMetrics};
+use math_explorer::medicine::clinical_trials::hypothesis_testing::{
     ChiSquare2x2, HypothesisTest, TTestIndependent, TestResult,
 };
-use math_explorer::applied::clinical_trials::types::{ContingencyTable, GroupData};
+use math_explorer::medicine::clinical_trials::types::{ContingencyTable, GroupData};
 
 const DEFAULT_TREATMENT_SAMPLES: &str = "12.4, 14.1, 13.8, 15.2, 14.6, 13.9";
 const DEFAULT_CONTROL_SAMPLES: &str = "10.2, 11.5, 10.8, 9.9, 11.1, 10.6";

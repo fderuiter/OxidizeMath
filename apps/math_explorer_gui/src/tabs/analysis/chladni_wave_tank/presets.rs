@@ -428,6 +428,9 @@ inventory::submit! {
         display_name: "Wave Tank & 2D Chladni Plate",
         domain: "analysis",
         tags: &["pde", "chladni", "waves", "diffraction", "fft", "sonification", "phonons"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(ChladniWaveTankTool::default()),
     }
 }

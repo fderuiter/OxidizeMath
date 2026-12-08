@@ -1,3 +1,7 @@
+mod adr_scope;
+
+use adr_scope::{discover_edited_adr_paths, is_historical_adr_checked_target};
+pub(crate) use adr_scope::{is_adr_record_path, normalize_rel_path};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -29,18 +33,30 @@ pub(crate) fn check_markdown_links() {
 }
 
 pub(crate) fn check_markdown_links_in_dir(root: &Path) {
+    let edited_adrs = discover_edited_adr_paths(root);
+    check_markdown_links_in_dir_with_edited_adrs(root, &edited_adrs);
+}
+
+pub(crate) fn check_markdown_links_in_dir_with_edited_adrs(
+    root: &Path,
+    edited_adrs: &HashSet<String>,
+) {
     println!("=== Checking Markdown & Docstring Documentation Links ===");
     let mut files = Vec::new();
     collect_md_files(root, &mut files);
     collect_rs_files(root, &mut files);
-    check_markdown_links_for_files_in_dir(root, &files);
+    check_markdown_links_for_files_in_dir_with_edited_adrs(root, &files, edited_adrs);
 }
 
-pub(crate) fn check_markdown_links_for_files_in_dir(root: &Path, files: &[PathBuf]) {
+pub(crate) fn check_markdown_links_for_files_in_dir_with_edited_adrs(
+    root: &Path,
+    files: &[PathBuf],
+    edited_adrs: &HashSet<String>,
+) {
     if files.is_empty() {
         return;
     }
-    let broken = find_broken_links_in_dir(root, files);
+    let broken = find_broken_links_in_dir_with_edited_adrs(root, files, edited_adrs);
     if !broken.is_empty() {
         eprintln!("Found {} broken documentation link(s):", broken.len());
         for (f, l) in &broken {
@@ -54,7 +70,17 @@ pub(crate) fn check_markdown_links_for_files_in_dir(root: &Path, files: &[PathBu
     );
 }
 
+#[cfg(test)]
 pub(crate) fn find_broken_links_in_dir(root: &Path, files: &[PathBuf]) -> Vec<(String, String)> {
+    let edited_adrs = discover_edited_adr_paths(root);
+    find_broken_links_in_dir_with_edited_adrs(root, files, &edited_adrs)
+}
+
+pub(crate) fn find_broken_links_in_dir_with_edited_adrs(
+    root: &Path,
+    files: &[PathBuf],
+    edited_adrs: &HashSet<String>,
+) -> Vec<(String, String)> {
     let bib_keys = load_bibtex_keys(&root.join("papers/references.bib"));
     let mut broken = Vec::new();
 
@@ -68,11 +94,13 @@ pub(crate) fn find_broken_links_in_dir(root: &Path, files: &[PathBuf]) -> Vec<(S
             continue;
         };
         let parent = full_file.parent().unwrap_or(root);
-        let display_path = full_file
-            .strip_prefix(root)
-            .unwrap_or(file.as_path())
-            .display()
-            .to_string();
+        let display_path = normalize_rel_path(
+            &full_file
+                .strip_prefix(root)
+                .unwrap_or(file.as_path())
+                .display()
+                .to_string(),
+        );
         let is_rs = full_file.extension().and_then(|e| e.to_str()) == Some("rs");
         if is_rs {
             check_rs_file_links(
@@ -84,6 +112,8 @@ pub(crate) fn find_broken_links_in_dir(root: &Path, files: &[PathBuf]) -> Vec<(S
                 &mut broken,
             );
         } else {
+            let historical_adr_only =
+                is_adr_record_path(&display_path) && !edited_adrs.contains(&display_path);
             let links = extract_md_links(&content);
             validate_targets(
                 root,
@@ -91,6 +121,7 @@ pub(crate) fn find_broken_links_in_dir(root: &Path, files: &[PathBuf]) -> Vec<(S
                 &display_path,
                 &links,
                 false,
+                historical_adr_only,
                 bib_keys.as_ref(),
                 &mut broken,
             );
@@ -115,16 +146,27 @@ fn check_rs_file_links(
     let doc_markdown = extract_rs_doc_comments(content);
     if !doc_markdown.is_empty() {
         let links = extract_md_links(&doc_markdown);
-        validate_targets(root, parent, display_path, &links, true, bib_keys, broken);
+        validate_targets(
+            root,
+            parent,
+            display_path,
+            &links,
+            true,
+            false,
+            bib_keys,
+            broken,
+        );
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn validate_targets(
     root: &Path,
     parent: &Path,
     display_path: &str,
     links: &[String],
     rs_file_filter: bool,
+    historical_adr_only: bool,
     bib_keys: Option<&HashSet<String>>,
     broken: &mut Vec<(String, String)>,
 ) {
@@ -138,6 +180,9 @@ fn validate_targets(
             None => (target, None),
         };
         if path_part.is_empty() || (rs_file_filter && !looks_like_relative_file_path(path_part)) {
+            continue;
+        }
+        if historical_adr_only && !is_historical_adr_checked_target(path_part) {
             continue;
         }
         let rel_dest = parent.join(path_part);

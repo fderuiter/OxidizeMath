@@ -81,6 +81,10 @@ impl ExplorerTab for EllipticCurvesTab {
 inventory::submit! {
     TabDescriptor {
         id: "elliptic_curves",
+        display_name: "Elliptic Curves",
+        academic_domain: crate::app::AcademicDomain::PureMath,
+        legacy_aliases: &[],
+        module_tokens: &["modular_polynomials_review", "hurwitz_kronecker"],
         order: 26,
         build: || Box::new(EllipticCurvesTab::default()),
     }

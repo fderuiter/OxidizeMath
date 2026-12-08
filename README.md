@@ -1,7 +1,7 @@
 # Math Explorer
 
 ![CI/CD](https://github.com/fderuiter/OxidizeMath/actions/workflows/ci.yml/badge.svg)
-![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)
+![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)
 ![License](https://img.shields.io/badge/license-AGPL-blue.svg)
 ![Coverage](https://img.shields.io/badge/coverage-%E2%89%A575%25_floor-brightgreen.svg)
 
@@ -162,10 +162,10 @@ To selectively compile domains (e.g., `physics` and `ai`), update your `Cargo.to
 
 ```toml
 [dependencies]
-oxidizemath = { version = "0.4.0", features = ["physics", "ai"] }
+oxidizemath = { version = "0.5.0", features = ["physics", "ai"] }
 ```
 
-Available feature flags include: `ai`, `applied`, `biology`, `climate`, `engineering`, `epidemiology`, `or`, `physics`, and `pure_math`.
+Available feature flags include: `ai`, `applied`, `biology`, `climate`, `engineering`, `epidemiology`, `finance`, `medicine`, `or`, `physics`, and `pure_math`.
 
 
 ---
@@ -174,7 +174,7 @@ Available feature flags include: `ai`, `applied`, `biology`, `climate`, `enginee
 
 For detailed system architecture, runtime constraints, and simulation guides, explore the [Centralized Architecture Guide Suite](docs/architecture/README.md):
 
-*   **[System Overview & Crate Topology](docs/architecture/system_overview.md):** 5-layer system design, crate dependency graphs, and catalog of all 38 crates.
+*   **[System Overview & Crate Topology](docs/architecture/system_overview.md):** 5-layer system design, crate dependency graphs, and catalog of all 40 crates.
 *   **[CERA Framework Guide](docs/architecture/cera_framework.md):** Climate-invariant encoding, representation alignment pipelines, and Earth Mover's Distance loss.
 *   **[Zero-Allocation Runtime Guide](docs/architecture/zero_allocation_runtime.md):** NASA Power of 10 Rule 3 enforcement, `VerifiedAllocator`, and `VerifiedEngine` runtime metrics.
 *   **[Interactive Tool Walkthrough](docs/architecture/interactive_tool_walkthrough.md):** Contributor onboarding tutorial to build and register interactive simulation tabs.

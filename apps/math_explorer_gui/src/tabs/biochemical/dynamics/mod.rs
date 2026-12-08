@@ -403,6 +403,9 @@ inventory::submit! {
             "reaction-diffusion",
             "allosteric",
         ],
+        legacy_aliases: &[],
+        module_tokens: &["computational_biology", "biology"],
+        default_priority: 0,
         build: || Box::new(BiochemicalDynamicsTool::default()),
     }
 }

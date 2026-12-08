@@ -294,6 +294,9 @@ inventory::submit! {
         display_name: "Factorization Tool",
         domain: "number_theory",
         tags: &["prime", "miller-rabin", "trial division", "primality", "arithmetic"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(FactorizationTool::default()),
     }
 }

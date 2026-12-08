@@ -9,11 +9,11 @@ use crate::web_io::{
     spawn_open_file_dialog, spawn_save_as_file_dialog, strip_utf8_bom, OpenDialogConfig,
     SaveAsDialogConfig,
 };
-use math_explorer::applied::win_ratio::pair_comparison::{
+use math_explorer::medicine::win_ratio::pair_comparison::{
     calculate_statistics, HigherIsBetter, LowerIsBetter, MatchedPairing, OutcomeComparator,
     ThresholdComparator, TierOutcomeCounts, UnmatchedPairing, WinRatioAnalysis, WinRatioStats,
 };
-use math_explorer::applied::win_ratio::sample_win_ratio::{
+use math_explorer::medicine::win_ratio::sample_win_ratio::{
     calculate_sample_win_ratio, calculate_win_proportion, WinLossCounts,
 };
 

@@ -1,28 +1,18 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-#[path = "algorithm_visualizer/bus_sync.rs"]
-mod bus_sync;
-
 use super::shared_topology::CompactTopologyState;
 use crate::app::data_bus::SharedGraph;
 use crate::app::{SharedSimulationBus, TopologySource};
 use crate::framework::InteractiveTool;
-use eframe::egui;
-use eframe::egui::Pos2;
+use eframe::egui::{self, Pos2};
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_explorer::pure_math::graph_theory::graph::Graph;
 use petgraph::graph::NodeIndex;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-fn default_true() -> bool {
-    true
-}
-
-const fn is_true(value: &bool) -> bool {
-    *value
-}
-
+#[path = "algorithm_visualizer/bus_sync.rs"]
+mod bus_sync;
 #[path = "algorithm_visualizer/canvas.rs"]
 mod canvas;
 #[path = "algorithm_visualizer/controls.rs"]
@@ -31,6 +21,13 @@ mod controls;
 mod io_export;
 #[path = "algorithm_visualizer/solvers.rs"]
 mod solvers;
+
+fn default_true() -> bool {
+    true
+}
+const fn is_true(value: &bool) -> bool {
+    *value
+}
 
 pub use io_export::visualizer_state_json_from_shared;
 pub(crate) use solvers::FlowVisualizationData;
@@ -483,13 +480,15 @@ impl InteractiveTool for AlgorithmVisualizerTool {
 }
 
 // [cite:graph_parameters_rust]
-
 inventory::submit! {
     crate::framework::ToolMetadata {
         id: "AlgorithmVisualizerTool",
         display_name: "Algorithm Visualizer",
         domain: "graph_theory",
         tags: &["dijkstra", "bfs", "dfs", "max-flow", "min-cut", "mst", "kruskal", "algorithm"],
+        legacy_aliases: &[],
+        module_tokens: &["dijkstra"],
+        default_priority: 1,
         build: || Box::new(AlgorithmVisualizerTool::default()),
     }
 }

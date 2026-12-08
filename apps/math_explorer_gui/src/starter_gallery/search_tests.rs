@@ -48,6 +48,9 @@ static SYNTHETIC_TOOL_WITHOUT_PRESET: ToolMetadata = ToolMetadata {
     display_name: "Synthetic Fallback Solver",
     domain: "analysis",
     tags: &["synthetic", "fallback"],
+    legacy_aliases: &[],
+    module_tokens: &[],
+    default_priority: 1,
     build: build_dummy_tool,
 };
 

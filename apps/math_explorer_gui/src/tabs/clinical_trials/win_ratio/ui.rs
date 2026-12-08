@@ -6,8 +6,8 @@ use std::sync::mpsc;
 
 use eframe::egui;
 use egui_plot::{Bar, BarChart, HLine, Legend, Line, Plot, PlotPoints, Points};
-use math_explorer::applied::clinical_trials::survival_analysis::TimePoint;
-use math_explorer::applied::win_ratio::power_sweep::{
+use math_explorer::medicine::clinical_trials::survival_analysis::TimePoint;
+use math_explorer::medicine::win_ratio::power_sweep::{
     MAX_ARM_SIZE, MAX_SWEEP_REPLICATES, MAX_SWEEP_STEPS,
 };
 

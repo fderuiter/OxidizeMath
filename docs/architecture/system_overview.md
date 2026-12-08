@@ -41,7 +41,7 @@ graph TD
 
 ## Crate Dependency Topology
 
-The following Mermaid diagram shows the primary dependency graph across all 38 workspace crates:
+The following Mermaid diagram shows the primary dependency graph across all 40 workspace crates:
 
 ```mermaid
 graph TD
@@ -69,6 +69,8 @@ graph TD
         Clim[domain_climate]
         Eng[domain_engineering]
         Epi[domain_epidemiology]
+        Fin[domain_finance]
+        Med[domain_medicine]
         Or[domain_or]
     end
 
@@ -103,7 +105,7 @@ graph TD
 
     Xtask -.-> Verify & WsManifest
     Verify -.-> SciVerify & TraceCrate & WsManifest
-    SciVerify -.-> AI & Phys & Bio & App & Clim & Eng & Epi & Pure & Pde & Opt & Commons & CoreCrate & TraceCrate & Engine
+    SciVerify -.-> AI & Phys & Bio & App & Clim & Eng & Epi & Fin & Med & Pure & Pde & Opt & Commons & CoreCrate & TraceCrate & Engine
     MdTests -.-> Facade & WasmSdk & Explorer & Meta & CoreCrate & TraceCrate & Registry & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Rng & Scalars
 
     Cli --> Facade
@@ -111,7 +113,7 @@ graph TD
     Plot --> Opt & Commons
     Explorer --> Facade
     WasmSdk --> Commons & Linalg & DiffEq & Pde & Spec & Sym & Scalars & Rng & MathDiag & Engine
-    Facade --> AI & Phys & Bio & App & Clim & Eng & Epi & Or & Pure
+    Facade --> AI & Phys & Bio & App & Clim & Eng & Epi & Fin & Med & Or & Pure
     Facade --> Commons & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Scalars & Diag & Meta & Engine & CoreCrate
 
     AI --> DiffEq & Linalg & Opt & Sym & Pure & Commons & CoreCrate & Mem & MathDiag & Engine
@@ -121,6 +123,8 @@ graph TD
     Clim --> Sym & Pure & Commons & CoreCrate & MathDiag & Engine
     Eng --> DiffEq & Opt & Linalg & Spec & Pure & Commons & Mem & MathDiag & Engine
     Epi --> Linalg & Pure & Commons & CoreCrate & MathDiag & Engine
+    Fin --> Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
+    Med --> DiffEq & Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
     Or --> Opt & Pure & Commons & Scalars & Mem & MathDiag & Engine
 
     DiffEq --> Commons & Mem & Rng & MathDiag & Engine
@@ -152,7 +156,7 @@ graph TD
 
 ## Workspace Crate Catalog
 
-The workspace contains all 38 member crates declared in `Cargo.toml`:
+The workspace contains all 40 member crates declared in `Cargo.toml`:
 
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
@@ -182,6 +186,8 @@ The workspace contains all 38 member crates declared in `Cargo.toml`:
 | `crates/03_domains/domain_climate` | Climate modeling and CERA framework | [cera_framework](cera_framework.md) |
 | `crates/03_domains/domain_engineering` | FMCW/MUSIC radar, battery degradation, and CNC/UART calculators | [domain_engineering](../../crates/03_domains/domain_engineering/README.md) |
 | `crates/03_domains/domain_epidemiology` | Compartmental disease transmission models | [domain_epidemiology](../../crates/03_domains/domain_epidemiology/README.md) |
+| `crates/03_domains/domain_finance` | Portfolio QP, Kelly criterion, Black-Scholes, copulas, market pricing, Elo, and Glicko-2 | [domain_finance](../../crates/03_domains/domain_finance/README.md) |
+| `crates/03_domains/domain_medicine` | Clinical trials, pharmacokinetics, win ratio, and FreeSurfer neuroimaging | [domain_medicine](../../crates/03_domains/domain_medicine/README.md) |
 | `crates/03_domains/domain_or` | Combinatorial routing, network flows, scheduling, and stochastic/DP inventory control | [domain_or](../../crates/03_domains/domain_or/README.md) |
 | `crates/03_domains/domain_physics` | Fluid dynamics, quantum, and MRI models | [domain_physics](../../crates/03_domains/domain_physics/README.md) |
 | `crates/04_bindings/egui_plot` | Interactive plotting library | [egui_plot](../../crates/04_bindings/egui_plot/Cargo.toml) |

@@ -63,6 +63,10 @@ impl ExplorerTab for FluidDynamicsTab {
 inventory::submit! {
     TabDescriptor {
         id: "fluid_dynamics",
+        display_name: "Fluid Dynamics",
+        academic_domain: crate::app::AcademicDomain::Physics,
+        legacy_aliases: &[],
+        module_tokens: &["fluid_dynamics"],
         order: 12,
         build: || Box::new(FluidDynamicsTab::default()),
     }

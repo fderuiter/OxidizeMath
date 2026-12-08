@@ -469,6 +469,9 @@ inventory::submit! {
         display_name: "Weierstrass Curve Playground",
         domain: "elliptic_curves",
         tags: &["elliptic-curves", "weierstrass", "finite-fields", "cryptography", "torus"],
+        legacy_aliases: &[],
+        module_tokens: &["modular_polynomials_review", "hurwitz_kronecker"],
+        default_priority: 0,
         build: || Box::new(WeierstrassPlaygroundTool::default()),
     }
 }

@@ -23,8 +23,13 @@ extern crate alloc;
 /// assert!(BaoabLangevinSolver::<f64>::scratch_len(3) >= 3);
 /// ```
 pub mod baoab;
+/// Shared `#![no_std]` closed-loop plant telemetry and actuation-shaping primitives.
+pub mod control;
 /// Zero-allocation embedded 5(4) Dormand-Prince (`DOPRI5`) adaptive ODE stepper.
 pub mod dopri5;
+/// Zero-allocation `#![no_std]` stack Extended Kalman Filter (`FastEkf`) and RK4 variational tangent integrator.
+#[cfg(feature = "linalg")]
+pub mod ekf;
 /// Stack-allocated `#![no_std]` error types for differential equation solvers.
 pub mod error;
 /// Multivariate Itô and Stratonovich Euler-Maruyama / Euler-Heun SDE solver.
@@ -65,6 +70,8 @@ pub mod system;
 
 pub use baoab::{BaoabLangevinSolver, BaoabParams};
 pub use dopri5::Dopri5Stepper;
+#[cfg(feature = "linalg")]
+pub use ekf::{FastEkf, MIN_COV_DIAG, MIN_MEASUREMENT_VARIANCE, rk4_step_with_jacobian};
 pub use error::{DiffeqError, KalmanError};
 pub use euler_maruyama::EulerMaruyamaSolver;
 pub use fast_cv::FastCvKalman;

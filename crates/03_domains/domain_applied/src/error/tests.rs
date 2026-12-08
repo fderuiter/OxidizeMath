@@ -15,9 +15,6 @@ fn sample_math_err() -> MathError {
 #[test]
 #[verified_engine::verified]
 fn test_applied_leaf_wrappers_preserve_source_chain() {
-    let pk = PharmacokineticsError::from(AnalysisError::ConvergenceError(0.5));
-    assert!(pk.source().is_some());
-
     let kalman = KalmanError::from(sample_math_err());
     assert!(kalman.source().is_some());
 
@@ -29,18 +26,9 @@ fn test_applied_leaf_wrappers_preserve_source_chain() {
 #[verified_engine::verified]
 fn test_applied_umbrella_variants_preserve_source_and_diagnostics() {
     let cases: Vec<AppliedError> = vec![
-        ClinicalTrialError::ZeroTotalCount.into(),
-        EngineeringError::InvalidParameter {
-            name: "bits".to_string(),
-            value: 0.0,
-        }
-        .into(),
         GameTheoryError::NonSquarePayoffMatrix { rows: 2, cols: 3 }.into(),
         IsosurfaceError::from(sample_math_err()).into(),
         KalmanError::MatrixInversionError.into(),
-        LoraError::EmptyEnsemble.into(),
-        PharmacokineticsError::from(AnalysisError::ConvergenceError(1.0)).into(),
-        PortfolioError::NotPositiveDefinite.into(),
         VoxelGridError::InvalidDimensions.into(),
         sample_math_err().into(),
         engine_pde::SpectralError::EmptyInput.into(),

@@ -5,6 +5,7 @@
 //! grids via fraction-free Bareiss Gaussian elimination, alongside stack-resident
 //! toppling, Creutz identity, and Dhar burning kernels for [`super::SandpileElement`].
 
+use math_commons::bareiss::{IntBareissError, bareiss_determinant_in_place as bareiss_ring_det};
 use math_commons::math_kernel::types::flatten_2d_index;
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use thiserror::Error;
@@ -117,7 +118,11 @@ pub fn kirchhoff_determinant_bareiss(width: usize, height: usize) -> Result<i128
 
     let mut mat = [[0_i128; MAX_BAREISS_CELLS]; MAX_BAREISS_CELLS];
     populate_reduced_laplacian(width, height, &mut mat);
-    bareiss_determinant_in_place(&mut mat, n)
+    bareiss_ring_det(&mut mat, n).map_err(|err| match err {
+        IntBareissError::Overflow | IntBareissError::InvalidDivision => {
+            SandpileError::ArithmeticOverflow
+        }
+    })
 }
 
 fn populate_reduced_laplacian(
@@ -143,47 +148,6 @@ fn populate_reduced_laplacian(
             }
         }
     }
-}
-
-fn bareiss_determinant_in_place(
-    mat: &mut [[i128; MAX_BAREISS_CELLS]; MAX_BAREISS_CELLS],
-    n: usize,
-) -> Result<i128, SandpileError> {
-    let mut sign = 1_i128;
-    let mut prev_pivot = 1_i128;
-
-    for k in 0..n {
-        if mat[k][k] == 0 {
-            let Some(swap_row) = ((k + 1)..n).find(|&r| mat[r][k] != 0) else {
-                return Ok(0);
-            };
-            mat.swap(k, swap_row);
-            sign = -sign;
-        }
-        let (upper, lower) = mat[..n].split_at_mut(k + 1);
-        let pivot_row = &upper[k];
-        let pivot = pivot_row[k];
-        for row_i in lower {
-            let row_k_factor = row_i[k];
-            for (cell, &pivot_col_val) in row_i[(k + 1)..n].iter_mut().zip(&pivot_row[(k + 1)..n]) {
-                let lhs = cell
-                    .checked_mul(pivot)
-                    .ok_or(SandpileError::ArithmeticOverflow)?;
-                let rhs = row_k_factor
-                    .checked_mul(pivot_col_val)
-                    .ok_or(SandpileError::ArithmeticOverflow)?;
-                let diff = lhs
-                    .checked_sub(rhs)
-                    .ok_or(SandpileError::ArithmeticOverflow)?;
-                *cell = diff / prev_pivot;
-            }
-            row_i[k] = 0;
-        }
-        prev_pivot = pivot;
-    }
-
-    sign.checked_mul(mat[n - 1][n - 1])
-        .ok_or(SandpileError::ArithmeticOverflow)
 }
 
 /// Stabilizes a compile-time `W x H` sandpile array in place and returns total topples.

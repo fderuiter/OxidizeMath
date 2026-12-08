@@ -12,7 +12,7 @@ When you submit a PR, you aren't just merging code; you are merging knowledge. E
 
 Before implementing new features or making structural changes, review our centralized architecture documentation:
 
-- [System Overview & Crate Topology](docs/architecture/system_overview.md): System layers and crate dependencies across all 38 crates.
+- [System Overview & Crate Topology](docs/architecture/system_overview.md): System layers and crate dependencies across all 40 crates.
 - [CERA Framework Guide](docs/architecture/cera_framework.md): Climate-invariant encoding, representation alignment, and modeling pipelines.
 - [Zero-Allocation Runtime Guide](docs/architecture/zero_allocation_runtime.md): NASA Power of 10 Rule 3 enforcement and `VerifiedEngine` runtime rules.
 - [Interactive Tool Walkthrough](docs/architecture/interactive_tool_walkthrough.md): Step-by-step tutorial to implement and register simulation tabs.
@@ -101,7 +101,7 @@ This command builds `unified_verification` once with Cargo's development profile
 1. **Formatting**: `cargo fmt --all -- --check`
 2. **Batched Static & Single-Pass AST Verification** (`unified_verification batch-static`):
    - **Cargo Profile & Lint Inheritance Verification** (`check-profiles`): enforces workspace `[profile.release]` (`opt-level = 3`, `overflow-checks = true`) and `[profile.wasm-release]` (`inherits = "release"`, `opt-level = "z"`), rejects member `[profile.release]`, `[profile.wasm-release]`, `[profile.dev]`, and `[profile.test]` overrides, and requires `[lints] workspace = true` in first-party member manifests.
-   - **Architectural Decision Records** (`verify-records`): discovers ADRs directly from `docs/adr/` without requiring edits to `docs/adr/README.md`, enforcing `docs/adr/YYYYMMDD-slug.md` naming with valid calendar dates and unique `<slug>` identifiers for new ADRs (rejecting newly added 4-digit `NNNN-slug.md` files while keeping legacy `NNNN-slug.md` prefixes frozen and checking historical collisions against `[adr_verification]` in `verification_whitelist.toml`), `# ` and `## Status` headings outside code fences, and active (`--diff-filter=ACMR`) ADR updates whenever staged or branch edits modify code in `crates/` or `math_explorer/`.
+   - **Architectural Decision Records** (`verify-records`): discovers ADRs directly from `docs/adr/` without requiring edits to `docs/adr/README.md`, enforcing `docs/adr/YYYYMMDD-slug.md` naming with valid calendar dates and unique `<slug>` identifiers for new ADRs (rejecting newly added 4-digit `NNNN-slug.md` files while keeping legacy `NNNN-slug.md` prefixes frozen and checking historical collisions against `[adr_verification]` in `verification_whitelist.toml`), `# ` and `## Status` headings outside code fences, and active (`--diff-filter=ACMR`) ADR updates when staged or branch diffs add `> 5` non-comment, non-blank production Rust lines in `src/*.rs` across `crates/` (excluding `unified_verification`, `markdown_tests`, and vendored `egui_plot`), `math_explorer/`, or `apps/math_explorer_gui/` (excluding `#[cfg(test)]` items, `tests/`, `benches/`, `*_tests.rs`, and prose/READMEs) or modify `api_baseline*`, `traceability.toml`, or runtime `Cargo.toml` tables.
    - **File Length Constraints** (`check-file-lengths`): enforces the 500-line ceiling per source file.
    - **CI Workflows** (`lint-workflows`): validates GitHub Actions workflows, local reusable workflows, and `.github/actions` composite actions for read-only permissions, concurrency controls, job timeouts, commit-pinned actions, and safe `run` expressions.
    - **Crate Documentation Audit** (`check-docs`): verifies README files and entrypoint docs.
@@ -114,7 +114,7 @@ This command builds `unified_verification` once with Cargo's development profile
    ```
 4. **Documentation**: `cargo doc --workspace --no-deps --all-features` (with warnings treated as errors)
 5. **Documentation Tests**: `cargo test --doc --workspace --all-features`
-6. **Markdown Links**: `cargo run -p xtask -- check-markdown-links` (validates all internal relative markdown links)
+6. **Markdown Links**: `cargo run -p xtask -- check-markdown-links` (validates internal relative links in active guides, `.rs` docstrings, and edited ADRs, while restricting unchanged historical `docs/adr/*.md` records to sibling `docs/adr/` and `papers/references.bib` targets)
 7. **Dependency Vulnerabilities**: `cargo run -p xtask -- check-vulnerabilities` (scans dependencies against OSV advisories)
 8. **6-Tier Scientific Verification Pyramid**: `cargo run -p xtask -- verify-pyramid` (certifies all 55 numerical solvers via MMS convergence, property sweeps, golden fixtures, stochastic moments, outward-rounded interval enclosures, and `sorry`-free Lean 4 proof digests)
 

@@ -71,6 +71,10 @@ impl ExplorerTab for AlgorithmicInfoTab {
 inventory::submit! {
     TabDescriptor {
         id: "algorithmic_information",
+        display_name: "Algorithmic Information",
+        academic_domain: crate::app::AcademicDomain::PureMath,
+        legacy_aliases: &[],
+        module_tokens: &["algorithmic_information_rust", "algorithms"],
         order: 25,
         build: || Box::new(AlgorithmicInfoTab::default()),
     }

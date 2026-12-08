@@ -27,4 +27,4 @@ Accepted
 
 - **Positive**: `oxidize_core` has zero `syn`/`proc-macro2`/`toml`/`futures` dependencies and no build script. Editing `traceability.toml` triggers zero host recompilations of `oxidize_core` or downstream mathematical crates.
 - **Positive**: WebAssembly builds still embed `traceability.toml` and `crate_maturities.toml` into `oxidize_traceability` so offline `MaturityRegistry::embedded()` lookups and `wasm32` browser tests continue to pass.
-- **Neutral**: Workspace member count advances from `37` to `38` crates, and sharded API baselines are updated to split `oxidize_core.json` and `oxidize_traceability.json`.
+- **Neutral**: Workspace member count advances from `39` to `40` crates, and sharded API baselines are updated to split `oxidize_core.json` and `oxidize_traceability.json`.

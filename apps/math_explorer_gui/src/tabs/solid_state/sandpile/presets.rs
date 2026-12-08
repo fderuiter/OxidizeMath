@@ -183,6 +183,9 @@ inventory::submit! {
         display_name: "Abelian Sandpile Studio",
         domain: "solid_state",
         tags: &["sandpile", "self-organized-criticality", "abelian-group", "fractals", "avalanches"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(AbelianSandpileStudio::default()),
     }
 }

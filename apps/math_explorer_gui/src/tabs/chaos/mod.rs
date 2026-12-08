@@ -72,6 +72,10 @@ impl ExplorerTab for ChaosTab {
 inventory::submit! {
     TabDescriptor {
         id: "chaos",
+        display_name: "Chaos Theory",
+        academic_domain: crate::app::AcademicDomain::Physics,
+        legacy_aliases: &[],
+        module_tokens: &["chaos"],
         order: 13,
         build: || Box::new(ChaosTab::default()),
     }

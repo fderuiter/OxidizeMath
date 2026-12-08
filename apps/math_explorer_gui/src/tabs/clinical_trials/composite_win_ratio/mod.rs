@@ -22,8 +22,8 @@ use cohort::{
 };
 use eframe::egui;
 use engine::WinRatioEvaluation;
-use math_explorer::applied::clinical_trials::types::GroupData;
-use math_explorer::applied::win_ratio::pair_comparison::{
+use math_explorer::medicine::clinical_trials::types::GroupData;
+use math_explorer::medicine::win_ratio::pair_comparison::{
     OutcomeComparator, UnmatchedScratch, WinRatioAnalysis,
 };
 
@@ -446,6 +446,9 @@ inventory::submit! {
             "bmi",
             "rct",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(WinRatioTool::default()),
     }
 }

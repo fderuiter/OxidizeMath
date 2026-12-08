@@ -362,6 +362,9 @@ inventory::submit! {
         display_name: "BCS Superconductivity",
         domain: "solid_state",
         tags: &["superconductivity", "bcs", "bogoliubov", "nis-tunneling", "frohlich"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(BcsSuperconductivityTool::default()),
     }
 }

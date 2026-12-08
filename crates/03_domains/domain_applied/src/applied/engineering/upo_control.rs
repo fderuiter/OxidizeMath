@@ -4,6 +4,7 @@
 //! and `LorenzKalmanModel` over `RungeKutta4`.
 
 use crate::applied::algorithms::kalman::{FastEkf, LorenzKalmanModel, lorenz_rhs_and_jac};
+pub use engine_diffeq::control::{PlantStepOutput, positive_control_fraction, quantize_bin};
 use nalgebra::Vector3;
 use oxidize_core::rng::{OxidizeRng, sample_standard_normal_f64};
 use pure_math::pure_math::analysis::ode::{OdeSystem, RungeKutta4, Solver};
@@ -16,37 +17,6 @@ pub const LORENZ_SIGMA: f64 = 10.0;
 pub const LORENZ_RHO0: f64 = 28.0;
 /// Canonical geometric aspect ratio $\beta = 8/3$ for the Viswanath UPO.
 pub const LORENZ_BETA: f64 = 8.0 / 3.0;
-
-/// Telemetry returned by a single zero-allocation closed-loop plant + EKF step.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct PlantStepOutput {
-    /// Elapsed plant simulation time.
-    pub time: f64,
-    /// Primary scalar output of the uncontrolled open-loop twin.
-    pub uncontrolled_primary: f64,
-    /// True primary scalar state of the controlled plant.
-    pub controlled_primary: f64,
-    /// Noisy scalar sensor measurement fed into the EKF.
-    pub noisy_measurement: f64,
-    /// EKF posterior primary estimate $\hat{y}$.
-    pub ekf_primary: f64,
-    /// EKF posterior `1-sigma` uncertainty on the primary state.
-    pub ekf_primary_std: f64,
-    /// True hidden/latent secondary coordinate for phase-portrait & verification diagnostics.
-    pub true_latent: f64,
-    /// EKF posterior hidden/latent coordinate estimate.
-    pub ekf_latent: f64,
-    /// EKF posterior `1-sigma` uncertainty on the latent coordinate.
-    pub ekf_latent_std: f64,
-    /// Applied physical control actuation (`Δρ`, throttle `u`, or oral dose `D`).
-    pub actuation: f64,
-    /// Scalar EKF measurement innovation $z_k - h(\hat{x}_{k|k-1})$.
-    pub innovation: f64,
-    /// Dense scalar step reward for GRPO / Q-learning.
-    pub reward: f64,
-    /// Tracking error metric (orbit tube distance, infected fraction, or `[MEC, MTC]` violation).
-    pub tracking_metric: f64,
-}
 
 /// Noise and actuation parameters for one OGY Lorenz UPO control step.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -87,47 +57,6 @@ impl OdeSystem<Vector3<f64>> for LorenzFlowRhs {
             state.x * state.y - self.beta * state.z,
         )
     }
-}
-
-/// Smoothly maps a normalized policy command `raw_action` in `[-1.0, 1.0]` to a unilateral actuation fraction in `[0.0, 1.0]`.
-///
-/// # Examples
-/// ```
-/// # use domain_applied::__doctest_facade as math_explorer;
-/// use math_explorer::applied::engineering::positive_control_fraction;
-///
-/// let frac = positive_control_fraction(0.8);
-/// assert!(frac > 0.5 && frac <= 1.0);
-/// ```
-#[must_use]
-#[verified_engine::verified]
-pub fn positive_control_fraction(raw_action: f64) -> f64 {
-    let x = raw_action.clamp(-1.0, 1.0);
-    let out = 1.0 / (1.0 + (-3.2 * x + 1.4).exp());
-    debug_assert!((0.0..=1.0).contains(&out));
-    out
-}
-
-/// Quantizes `val` linearly over `[min, max]` into `0..bins`.
-///
-/// # Examples
-/// ```
-/// # use domain_applied::__doctest_facade as math_explorer;
-/// use math_explorer::applied::engineering::quantize_bin;
-///
-/// assert_eq!(quantize_bin(0.0, -1.0, 1.0, 8), 4);
-/// ```
-#[must_use]
-#[verified_engine::verified]
-pub fn quantize_bin(val: f64, min: f64, max: f64, bins: usize) -> usize {
-    if bins == 0 {
-        return 0;
-    }
-    let span = (max - min).max(1.0e-9);
-    let norm = ((val - min) / span).clamp(0.0, 0.999_999);
-    let idx = (norm * bins as f64) as usize;
-    debug_assert!(idx < bins);
-    idx.min(bins - 1)
 }
 
 /// Precomputes the `156`-point Viswanath period-1 AB unstable periodic orbit and tangent velocities via [`RungeKutta4`].

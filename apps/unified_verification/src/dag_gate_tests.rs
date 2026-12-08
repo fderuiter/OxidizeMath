@@ -384,3 +384,58 @@ fn test_oxidize_traceability_build_script_gates_traceability_toml_to_wasm32() {
     let reg = oxidize_traceability::traceability::MaturityRegistry::load_or_embedded(Some(&tmp));
     assert!(reg.invalid_entries.is_empty());
 }
+
+#[test]
+fn test_rejects_new_direct_nalgebra_rustfft_and_statrs_in_domains_and_apps() {
+    let tmp = TempTestDir::new("dag_gate_dep_policy");
+    write_root_workspace(
+        &tmp,
+        &[
+            "crates/03_domains/domain_finance",
+            "crates/03_domains/domain_medicine",
+            "apps/oxidize-cli",
+        ],
+    );
+    write_crate(
+        &tmp,
+        "crates/03_domains/domain_finance",
+        "domain_finance",
+        "03_domains",
+        "[dependencies]\nnalgebra = \"0.34\"\nrustfft = \"6.2\"",
+    );
+    write_crate(
+        &tmp,
+        "crates/03_domains/domain_medicine",
+        "domain_medicine",
+        "03_domains",
+        "[dependencies]\nstatrs = \"0.18\"",
+    );
+    write_crate(
+        &tmp,
+        "apps/oxidize-cli",
+        "oxidize-cli",
+        "apps",
+        "[dev-dependencies]\nnalgebra = \"0.34\"",
+    );
+
+    let violations = collect_dag_violations(&tmp);
+    assert_eq!(violations.len(), 4, "Got: {violations:?}");
+    assert!(violations.iter().any(|v| {
+        v.contains("domain_finance") && v.contains("new direct `nalgebra` dependency")
+    }));
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("domain_finance") && v.contains("directly on `rustfft`"))
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("domain_medicine") && v.contains("directly on `statrs`"))
+    );
+    assert!(
+        violations
+            .iter()
+            .any(|v| v.contains("oxidize-cli") && v.contains("new direct `nalgebra` dependency"))
+    );
+}

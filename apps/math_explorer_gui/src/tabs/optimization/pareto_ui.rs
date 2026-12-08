@@ -236,6 +236,9 @@ inventory::submit! {
         display_name: "Multi-Objective Pareto Frontier",
         domain: "optimization",
         tags: &["pareto", "multi_objective", "epsilon_constraint", "scalarization"],
+        legacy_aliases: &[],
+        module_tokens: &["pure_math"],
+        default_priority: 1,
         build: || Box::new(ParetoWorkbenchTool::default()),
     }
 }

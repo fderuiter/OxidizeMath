@@ -1,9 +1,8 @@
 use super::{
-    AmbsError, AnalysisError, BraidError, CopulaError, EllipticCurveError, EloError,
-    EvolutionError, FractranError, GameTheoryError, Glicko2Error, GraphTheoryError,
-    HyperbolicError, KellyError, KnotError, LaurentError, LinearAlgebraError, MarketPricingError,
-    MarkovError, MatchModelError, MonteCarloError, NumberTheoryError, OptimizationError,
-    OptionPricingError, OuError, PoissonError, QueueingError, RiskError, StochasticError,
+    AmbsError, AnalysisError, BraidError, EllipticCurveError, EvolutionError, FractranError,
+    GameTheoryError, GraphTheoryError, HyperbolicError, KellyError, KnotError, LaurentError,
+    LinearAlgebraError, MarkovError, MatchModelError, MonteCarloError, NumberTheoryError,
+    OptimizationError, OuError, PoissonError, QueueingError, RiskError, StochasticError,
     Su11HyperbolicError, TdaError, TensorError, TransformError, WardropError, ZipError,
 };
 use math_commons::error::{
@@ -18,24 +17,12 @@ use thiserror::Error;
 #[non_exhaustive]
 #[derive(Debug, Error)]
 pub enum PureMathError {
-    /// Copula modeling error.
-    #[error("{0}")]
-    Copula(#[from] CopulaError),
-    /// Sports Elo rating error.
-    #[error("{0}")]
-    Elo(#[from] EloError),
     /// Evolutionary and game-theoretic solver error.
     #[error("{0}")]
     GameTheory(#[from] GameTheoryError),
-    /// Glicko-2 rating error.
-    #[error("{0}")]
-    Glicko2(#[from] Glicko2Error),
     /// Kelly criterion error.
     #[error("{0}")]
     Kelly(#[from] KellyError),
-    /// Market pricing, devigging, and cross-book execution error.
-    #[error("{0}")]
-    MarketPricing(#[from] MarketPricingError),
     /// Markov process error.
     #[error("{0}")]
     Markov(#[from] MarkovError),
@@ -48,9 +35,6 @@ pub enum PureMathError {
     /// Number theory error.
     #[error("{0}")]
     NumberTheory(#[from] NumberTheoryError),
-    /// Black-Scholes-Merton option pricing error.
-    #[error("{0}")]
-    OptionPricing(#[from] OptionPricingError),
     /// Ornstein-Uhlenbeck process error.
     #[error("{0}")]
     Ou(#[from] OuError),
@@ -191,12 +175,8 @@ impl PureMathError {
     #[verified_engine::verified]
     fn as_diagnostic(&self) -> &dyn Diagnostic {
         match self {
-            Self::Copula(err) => err,
-            Self::Elo(err) => err,
             Self::GameTheory(err) => err,
-            Self::Glicko2(err) => err,
             Self::Kelly(err) => err,
-            Self::MarketPricing(err) => err,
             Self::Markov(err) => err,
             Self::MatchModel(err) => err,
             Self::NumberTheory(err) => err,
@@ -221,7 +201,6 @@ impl PureMathError {
             Self::LinearAlgebra(err) => err,
             Self::MonteCarlo(err) => err,
             Self::Optimization(err) => err,
-            Self::OptionPricing(err) => err,
             Self::Stochastic(err) => err,
             Self::Tensor(err) => err,
             Self::Transform(err) => err,

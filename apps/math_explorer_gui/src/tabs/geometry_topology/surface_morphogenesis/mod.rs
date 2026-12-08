@@ -407,6 +407,9 @@ inventory::submit! {
         display_name: "Surface Morphogenesis",
         domain: "geometry_topology",
         tags: &["morphogenesis", "laplace-beltrami", "turing", "buckling", "3d"],
+        legacy_aliases: &[],
+        module_tokens: &["computational_biology", "pure_math"],
+        default_priority: 1,
         build: || Box::new(SurfaceMorphogenesisTool::default()),
     }
 }

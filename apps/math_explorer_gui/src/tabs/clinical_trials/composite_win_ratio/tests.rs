@@ -6,7 +6,7 @@ use super::*;
 use crate::framework::{InteractiveTool, ToolMetadata};
 use cohort::{ComparatorKind, PairingMode, WinRatioPlotMode};
 use math_commons::registry::{MAX_ITERATIONS, TOLERANCE_FAST};
-use math_explorer::applied::win_ratio::bmi::calculate_bmi;
+use math_explorer::medicine::win_ratio::bmi::calculate_bmi;
 
 #[test]
 fn test_composite_hierarchy_unmatched_matched_and_equal_length_guard() {
@@ -348,7 +348,7 @@ Control,100,1,40";
 fn test_win_ratio_workbench_unmatched_u_stat_parity() {
     use crate::tabs::clinical_trials::win_ratio_io::parse_win_ratio_cohort;
     use crate::tabs::clinical_trials::win_ratio_workbench::WinRatioWorkbenchTool;
-    use math_explorer::applied::win_ratio::pair_comparison::{
+    use math_explorer::medicine::win_ratio::pair_comparison::{
         HigherIsBetter, LowerIsBetter, ThresholdComparator, WinRatioAnalysis,
     };
 

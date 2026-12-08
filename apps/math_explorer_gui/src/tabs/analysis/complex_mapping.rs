@@ -412,6 +412,9 @@ inventory::submit! {
         display_name: "Complex Mapping",
         domain: "analysis",
         tags: &["conformal", "holomorphic", "cauchy-riemann", "complex plane", "domain coloring"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(ComplexMappingTool::default()),
     }
 }

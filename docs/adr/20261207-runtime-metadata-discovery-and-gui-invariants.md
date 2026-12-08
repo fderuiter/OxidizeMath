@@ -8,7 +8,7 @@ Accepted
 
 Despite [ADR 0001](0001-dynamic-workspace-discovery.md) and [ADR 20261125](20261125-metadata-driven-tier-migration.md), adding a new workspace crate or interactive GUI tool still forced lockstep edits across central rosters, duplicate TOML parsers, CI workflows, and hardcoded GUI count assertions:
 
-- `traceability.toml` (`[crates]`), `verification_whitelist.toml` (`unverified_modules`, `exempt_crates`, `required_security_crates`), and `crates/01_pure/oxidize_traceability/src/traceability/maturity.rs` (`EXPECTED_WORKSPACE_CRATES`) duplicated per-crate metadata already owned by member `Cargo.toml` manifests.
+- `traceability.toml` (`[crates]`), `verification_whitelist.toml` (`unverified_modules`, `exempt_crates`, `required_security_crates`), and `crates/01_pure/oxidize_core/src/traceability/maturity.rs` (`EXPECTED_WORKSPACE_CRATES`) duplicated per-crate metadata already owned by member `Cargo.toml` manifests.
 - `apps/unified_verification/api_baseline.json` serialized a central roster of shard filenames, causing merge conflicts whenever two branches added crates.
 - Seven overlapping manifest/TOML parsers existed across `oxidize_core`, `apps/xtask`, and `apps/unified_verification`, with diverging host-only exclusion lists (`HOST_ONLY_WORKSPACE_PACKAGES` vs `HOST_ONLY_WORKSPACE_CRATES`) and diverging root escalation path rules (`apps/xtask/src/staged/graph.rs` vs `apps/unified_verification/src/batch.rs`).
 - `.github/workflows/ci.yml` hardcoded the domain feature matrix, cache-seed feature, Lean 4 `elan` setup (including Windows `cygpath`), and four copies of `SHA256SUMS` verification.

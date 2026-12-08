@@ -251,3 +251,24 @@ pub(crate) fn read_target_file(
             .or_else(|| fs::read_to_string(repo_dir.join(rel_path)).ok()),
     }
 }
+
+pub(crate) fn read_base_file(
+    repo_dir: &Path,
+    source: &DiffSource,
+    rel_path: &str,
+) -> Option<String> {
+    match source {
+        DiffSource::Staged => git_stdout(repo_dir, &["show", &format!("HEAD:{rel_path}")]),
+        DiffSource::CachedBase(base) => {
+            git_stdout(repo_dir, &["show", &format!("{base}:{rel_path}")])
+        }
+        DiffSource::Range { base, head } => {
+            let merge_base = git_stdout(repo_dir, &["merge-base", base, head])
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty());
+            let base_ref = merge_base.as_deref().unwrap_or(base.as_str());
+            git_stdout(repo_dir, &["show", &format!("{base_ref}:{rel_path}")])
+        }
+        DiffSource::Head => git_stdout(repo_dir, &["show", &format!("HEAD~1:{rel_path}")]),
+    }
+}

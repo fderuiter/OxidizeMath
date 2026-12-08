@@ -90,7 +90,7 @@ impl PdeRegime {
     /// Regimes available under the active Cargo feature set.
     #[must_use]
     pub fn available_regimes() -> &'static [Self] {
-        #[cfg(all(feature = "biology", feature = "applied"))]
+        #[cfg(all(feature = "biology", feature = "medicine"))]
         {
             &[
                 Self::HeatBeltrami,
@@ -101,7 +101,7 @@ impl PdeRegime {
                 Self::FreeSurferMorphometryGlm,
             ]
         }
-        #[cfg(all(not(feature = "biology"), feature = "applied"))]
+        #[cfg(all(not(feature = "biology"), feature = "medicine"))]
         {
             &[
                 Self::HeatBeltrami,
@@ -109,7 +109,7 @@ impl PdeRegime {
                 Self::FreeSurferMorphometryGlm,
             ]
         }
-        #[cfg(all(feature = "biology", not(feature = "applied")))]
+        #[cfg(all(feature = "biology", not(feature = "medicine")))]
         {
             &[
                 Self::HeatBeltrami,
@@ -119,7 +119,7 @@ impl PdeRegime {
                 Self::CorticalHodgkinHuxley,
             ]
         }
-        #[cfg(all(not(feature = "biology"), not(feature = "applied")))]
+        #[cfg(all(not(feature = "biology"), not(feature = "medicine")))]
         {
             &[Self::HeatBeltrami, Self::MeanCurvatureSmoothing]
         }
@@ -141,11 +141,11 @@ impl PdeRegime {
                 }
             }
             Self::FreeSurferMorphometryGlm => {
-                #[cfg(feature = "applied")]
+                #[cfg(feature = "medicine")]
                 {
                     self
                 }
-                #[cfg(not(feature = "applied"))]
+                #[cfg(not(feature = "medicine"))]
                 {
                     Self::HeatBeltrami
                 }
@@ -181,7 +181,7 @@ pub enum FreeSurferOverlayKind {
     BayesianTissueClass,
 }
 
-#[cfg(feature = "applied")]
+#[cfg(feature = "medicine")]
 impl FreeSurferOverlayKind {
     /// All selectable FreeSurfer overlays.
     pub const ALL: [Self; 4] = [

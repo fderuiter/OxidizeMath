@@ -431,6 +431,9 @@ inventory::submit! {
         display_name: "CERA Model",
         domain: "climate",
         tags: &["cera", "climate", "earth mover", "autoencoder", "alignment"],
+        legacy_aliases: &[],
+        module_tokens: &["cera_framework"],
+        default_priority: 1,
         build: || Box::new(CeraTool::default()),
     }
 }

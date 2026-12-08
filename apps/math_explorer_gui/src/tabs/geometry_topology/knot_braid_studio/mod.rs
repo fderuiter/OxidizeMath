@@ -358,6 +358,9 @@ inventory::submit! {
         display_name: "Knot, Braid & Skein Studio",
         domain: "geometry_topology",
         tags: &["knot", "braid", "topology", "jones", "alexander"],
+        legacy_aliases: &[],
+        module_tokens: &["knot_braid_topology", "knot_theory"],
+        default_priority: 1,
         build: || Box::new(KnotBraidStudioTool::default()),
     }
 }

@@ -10,6 +10,7 @@ pub mod calibration_workbench;
     feature = "ai",
     feature = "applied",
     feature = "epidemiology",
+    feature = "medicine",
     feature = "physics"
 ))]
 pub mod closed_loop_control;
@@ -78,6 +79,10 @@ impl ExplorerTab for AiTab {
 inventory::submit! {
     TabDescriptor {
         id: "ai",
+        display_name: "Artificial Intelligence",
+        academic_domain: crate::app::AcademicDomain::Ai,
+        legacy_aliases: &[],
+        module_tokens: &["ai"],
         order: 60,
         build: || Box::new(AiTab::default()),
     }

@@ -14,13 +14,13 @@ pub mod astrophysics;
 pub mod battery_degradation;
 #[cfg(feature = "biology")]
 pub mod biochemical;
-#[cfg(feature = "applied")]
+#[cfg(feature = "biology")]
 pub mod cannibalism;
 #[cfg(feature = "physics")]
 pub mod chaos;
 #[cfg(feature = "climate")]
 pub mod climate;
-#[cfg(feature = "applied")]
+#[cfg(feature = "medicine")]
 pub mod clinical_trials;
 #[cfg(feature = "pure_math")]
 pub mod elliptic_curves;
@@ -28,7 +28,7 @@ pub mod elliptic_curves;
 pub mod epidemiology;
 #[cfg(feature = "applied")]
 pub mod favoritism;
-#[cfg(feature = "pure_math")]
+#[cfg(feature = "finance")]
 pub mod financial_math;
 #[cfg(feature = "physics")]
 pub mod fluid_dynamics;
@@ -73,6 +73,14 @@ pub mod traceability;
 pub struct TabDescriptor {
     /// Canonical module and URL slug used as a deterministic secondary sort key.
     pub id: &'static str,
+    /// Human-readable tab title displayed in navigation and command palette.
+    pub display_name: &'static str,
+    /// Top-level academic domain grouping for navigation and gallery filters.
+    pub academic_domain: crate::app::AcademicDomain,
+    /// Historical URL or workspace domain aliases resolving to this canonical tab `id`.
+    pub legacy_aliases: &'static [&'static str],
+    /// Traceability module tokens linking this tab to `traceability.toml` papers and maturity tiers.
+    pub module_tokens: &'static [&'static str],
     /// Primary navigation bar sort priority (lower numbers appear first; default `100`).
     pub order: i32,
     /// Constructor returning a boxed default instance of the tab.
@@ -161,6 +169,10 @@ pub fn instantiate_tab(index: usize) -> Option<Box<dyn ExplorerTab>> {
 /// inventory::submit! {
 ///     TabDescriptor {
 ///         id: "my_domain",
+///         display_name: "Physics",
+///         academic_domain: crate::app::AcademicDomain::Physics,
+///         legacy_aliases: &[],
+///         module_tokens: &["domain_physics"],
 ///         order: 100,
 ///         build: || Box::new(MyDomainTab::default()),
 ///     }
@@ -199,7 +211,8 @@ pub trait ExplorerTab {
 
     /// Academic domain category of the tab for top navigation bar grouping.
     fn academic_domain(&self) -> &'static str {
-        crate::tab_metadata::default_academic_domain(self.name())
+        crate::tab_metadata::academic_domain_by_name(self.name())
+            .map_or("Applied Math", |d| d.name())
     }
 
     /// Activates a tool within this tab by name.
@@ -253,7 +266,7 @@ pub trait ExplorerTab {
 
     /// Canonical URL slug identifying this tab in `#tab=<slug>` share links.
     fn url_slug(&self) -> &'static str {
-        crate::tab_metadata::default_url_slug(self.name())
+        crate::tab_metadata::tab_slug_by_name(self.name()).unwrap_or("simulation")
     }
 
     /// Active `InteractiveTool` identifier for `#tool=<id>` share links (`None` for single-view tabs).

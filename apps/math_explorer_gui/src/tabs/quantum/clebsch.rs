@@ -299,6 +299,9 @@ inventory::submit! {
         display_name: "Clebsch-Gordan",
         domain: "quantum",
         tags: &["angular momentum", "spin coupling", "wigner", "su2", "bra-ket"],
+        legacy_aliases: &[],
+        module_tokens: &["tensors"],
+        default_priority: 1,
         build: || Box::new(ClebschGordanTool::default()),
     }
 }

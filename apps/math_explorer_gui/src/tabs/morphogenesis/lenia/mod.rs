@@ -257,7 +257,7 @@ impl InteractiveTool for LeniaTool {
     }
 
     fn domain(&self) -> &'static str {
-        "biology"
+        "morphogenesis"
     }
 
     fn theory(&self) -> &dyn TheoryDescribable {
@@ -439,7 +439,7 @@ inventory::submit! {
     crate::framework::ToolMetadata {
         id: "LeniaTool",
         display_name: "Lenia Studio",
-        domain: "biology",
+        domain: "morphogenesis",
         tags: &[
             "lenia",
             "cellular-automata",
@@ -450,6 +450,9 @@ inventory::submit! {
             "scutium",
             "fft",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(LeniaTool::default()),
     }
 }

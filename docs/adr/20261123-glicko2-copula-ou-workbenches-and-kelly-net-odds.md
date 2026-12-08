@@ -28,7 +28,7 @@ Updated GUI inventory totals:
 ```
 
 4. **Ignore Rustdoc Examples in `oxidize_core::ast_visitor` and Remove `Verification_Certificate.json` Test Race**:
-   - Guard `AstVisitor::inspect_fn_attr` in [`crates/oxidize_core/src/ast_visitor.rs`](../../crates/01_pure/oxidize_traceability/src/ast_visitor.rs) so `#[doc = "..."]` attributes extract `[cite:...]` tags without misclassifying rustdoc code blocks mentioning `#[verified]` or `embed_theory` (such as procedural macro docs in `verified_engine_macros`) as unlinked verified modules in `traceability_manifest.json`, and remove the unlocked `Verification_Certificate.json` deletion in [`crates/unified_verification/src/report/tests.rs`](../../apps/unified_verification/src/report/tests.rs).
+   - Guard `AstVisitor::inspect_fn_attr` in [`crates/oxidize_core/src/ast_visitor.rs`](../../crates/01_pure/oxidize_core/src/ast_visitor.rs) so `#[doc = "..."]` attributes extract `[cite:...]` tags without misclassifying rustdoc code blocks mentioning `#[verified]` or `embed_theory` (such as procedural macro docs in `verified_engine_macros`) as unlinked verified modules in `traceability_manifest.json`, and remove the unlocked `Verification_Certificate.json` deletion in [`crates/unified_verification/src/report/tests.rs`](../../apps/unified_verification/src/report/tests.rs).
 
 ## Consequences
 - **Positive**: Users can analyze simultaneous Glicko-2 tournaments, bivariate tail dependence, mean-reverting OU trajectories, and accurate net-odds Kelly compounding directly in the browser with full PNG, SVG, CSV, JSON, Markdown, and `#tab=...` URL share support.

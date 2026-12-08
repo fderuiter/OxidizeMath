@@ -64,6 +64,10 @@ impl ExplorerTab for NumberTheoryTab {
 inventory::submit! {
     TabDescriptor {
         id: "number_theory",
+        display_name: "Number Theory",
+        academic_domain: crate::app::AcademicDomain::PureMath,
+        legacy_aliases: &[],
+        module_tokens: &["pure_math", "math_commons"],
         order: 21,
         build: || Box::new(NumberTheoryTab::default()),
     }

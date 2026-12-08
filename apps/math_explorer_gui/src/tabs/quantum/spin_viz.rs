@@ -344,6 +344,9 @@ inventory::submit! {
         display_name: "Spin Dynamics (Bloch Sphere)",
         domain: "quantum",
         tags: &["bloch sphere", "qubit", "zeeman", "larmor", "precession", "pauli"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(SpinVisualizer::default()),
     }
 }

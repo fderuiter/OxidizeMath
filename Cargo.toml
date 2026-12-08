@@ -26,6 +26,8 @@ members = [
     "crates/03_domains/domain_climate",
     "crates/03_domains/domain_engineering",
     "crates/03_domains/domain_epidemiology",
+    "crates/03_domains/domain_finance",
+    "crates/03_domains/domain_medicine",
     "crates/03_domains/domain_or",
     "crates/03_domains/domain_physics",
     "crates/04_bindings/egui_plot",
@@ -42,7 +44,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.4.0"
+version = "0.5.0"
 
 [workspace.lints.rust]
 missing_docs = "warn"
@@ -87,7 +89,6 @@ rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] 
 serde = { version = "1.0.228", default-features = false, features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["raw_value"] }
 serde-saphyr = "2.1.1"
-statrs = { version = "0.18.0", default-features = false, features = ["rand"] }
 syn = { version = "2.0.117", features = ["full", "fold", "visit-mut", "visit"] }
 thiserror = "2.0.18"
 toml = "1.1.2"

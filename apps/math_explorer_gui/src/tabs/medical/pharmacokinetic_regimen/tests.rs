@@ -1,10 +1,10 @@
 //! Unit and URL-state contract tests for [`super::PharmacokineticRegimenTool`].
-#![cfg(feature = "applied")]
+#![cfg(feature = "medicine")]
 #![cfg_attr(any(), verified(opt_out = "tests"))]
 
 use egui_plot::export::ExportOptions;
 use egui_plot::export_primitives::{export_primitives_svg, render_primitives_image};
-use math_explorer::applied::pharmacokinetics::{t_max, MAX_REGIMEN_EVENTS};
+use math_explorer::medicine::pharmacokinetics::{t_max, MAX_REGIMEN_EVENTS};
 
 use crate::framework::{InteractiveTool, StarterPresetMetadata};
 use crate::url_state::{

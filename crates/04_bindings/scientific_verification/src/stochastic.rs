@@ -1,7 +1,7 @@
-use oxidize_core::rng::OxidizeRng;
-use pure_math::pure_math::statistics::copula::{
+use domain_finance::finance::copula::{
     Correlation, CorrelationMatrix, Probability, simulate_correlated_parlay,
 };
+use oxidize_core::rng::OxidizeRng;
 use pure_math::pure_math::statistics::ou_process::{
     EulerMaruyama, ExactOuSolver, OuParams, TimeStep,
 };

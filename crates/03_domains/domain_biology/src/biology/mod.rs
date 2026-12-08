@@ -62,6 +62,9 @@
 //! - **Population**: [`evolution`] - Evolutionary game theory (Hawk-Dove).
 //! - **Generic**: [`reaction_diffusion`] - Generic N-species reaction-diffusion framework.
 
+/// Population dynamics models focusing on intraspecific predation (Cannibalism).
+pub mod cannibalism;
+
 /// Michaelis-Menten and Hill enzyme kinetics.
 pub mod kinetics;
 

@@ -10,6 +10,9 @@ inventory::submit! {
         display_name: "Hyperbolic Geometry",
         domain: "geometry_topology",
         tags: &["hyperbolic", "poincare disk", "mobius", "tiling", "billiards"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(HyperbolicGeometryTool::default()),
     }
 }
