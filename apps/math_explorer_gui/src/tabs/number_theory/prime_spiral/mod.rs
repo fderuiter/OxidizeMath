@@ -401,6 +401,9 @@ inventory::submit! {
             "polyrhythm",
             "sonification",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(PrimeSpiralWidget::default()),
     }
 }

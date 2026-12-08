@@ -58,6 +58,10 @@ impl ExplorerTab for NeuroscienceTab {
 inventory::submit! {
     TabDescriptor {
         id: "neuroscience",
+        display_name: "Neuroscience",
+        academic_domain: crate::app::AcademicDomain::Biology,
+        legacy_aliases: &[],
+        module_tokens: &[],
         order: 41,
         build: || Box::new(NeuroscienceTab::default()),
     }

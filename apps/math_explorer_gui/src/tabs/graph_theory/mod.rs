@@ -103,6 +103,10 @@ impl ExplorerTab for GraphTheoryTab {
 inventory::submit! {
     TabDescriptor {
         id: "graph_theory",
+        display_name: "Graph Theory",
+        academic_domain: crate::app::AcademicDomain::PureMath,
+        legacy_aliases: &[],
+        module_tokens: &["dijkstra", "graph_parameters_rust"],
         order: 23,
         build: || Box::new(GraphTheoryTab::default()),
     }

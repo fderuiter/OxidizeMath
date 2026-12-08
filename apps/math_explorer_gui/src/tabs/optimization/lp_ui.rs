@@ -388,6 +388,9 @@ inventory::submit! {
         display_name: "Linear Programming (Simplex)",
         domain: "optimization",
         tags: &["linear_programming", "simplex", "duality", "shadow_prices"],
+        legacy_aliases: &[],
+        module_tokens: &["pure_math"],
+        default_priority: 1,
         build: || Box::new(LpSimplexTool::default()),
     }
 }

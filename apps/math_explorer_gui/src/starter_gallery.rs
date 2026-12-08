@@ -142,7 +142,7 @@ pub const PRESET_TURING_SPOTS: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
     "title": "Turing Morphogenesis Simulation - Spots",
-    "domain": "biology",
+    "domain": "morphogenesis",
     "timestamp": "2026-11-14T00:00:00Z"
   },
   "config": {
@@ -161,7 +161,7 @@ pub const PRESET_TURING_STRIPES: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
     "title": "Turing Morphogenesis Simulation - Stripes",
-    "domain": "biology",
+    "domain": "morphogenesis",
     "timestamp": "2026-11-14T00:00:00Z"
   },
   "config": {

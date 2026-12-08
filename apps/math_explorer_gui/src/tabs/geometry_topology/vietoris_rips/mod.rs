@@ -421,6 +421,9 @@ inventory::submit! {
         display_name: "Vietoris-Rips Complex",
         domain: "geometry_topology",
         tags: &["tda", "persistent homology", "barcode", "betti", "takens", "lorenz"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(VietorisRipsTool::default()),
     }
 }

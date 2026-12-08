@@ -425,6 +425,9 @@ inventory::submit! {
             "nonparametric",
             "biostatistics",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(SurvivalAnalysisTool::default()),
     }
 }

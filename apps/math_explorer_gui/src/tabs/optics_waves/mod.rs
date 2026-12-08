@@ -100,6 +100,10 @@ impl ExplorerTab for OpticsWaveTab {
 inventory::submit! {
     TabDescriptor {
         id: "optics_waves",
+        display_name: "Optics & Waves",
+        academic_domain: crate::app::AcademicDomain::Physics,
+        legacy_aliases: &[],
+        module_tokens: &["domain_physics"],
         order: 18,
         build: || Box::new(OpticsWaveTab::default()),
     }

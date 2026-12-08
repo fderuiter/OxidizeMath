@@ -66,6 +66,10 @@ impl ExplorerTab for ClinicalTrialsTab {
 inventory::submit! {
     TabDescriptor {
         id: "clinical_trials",
+        display_name: "Clinical Trials",
+        academic_domain: crate::app::AcademicDomain::AppliedMath,
+        legacy_aliases: &[],
+        module_tokens: &["clinical_trials"],
         order: 31,
         build: || Box::new(ClinicalTrialsTab::default()),
     }

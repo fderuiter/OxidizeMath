@@ -368,6 +368,9 @@ inventory::submit! {
             "weibull",
             "biostatistics",
         ],
+        legacy_aliases: &[],
+        module_tokens: &["win_ratio"],
+        default_priority: 1,
         build: || Box::new(WinRatioStressTesterTool::default()),
     }
 }

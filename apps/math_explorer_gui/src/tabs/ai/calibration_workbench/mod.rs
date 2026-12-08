@@ -143,6 +143,9 @@ inventory::submit! {
         display_name: "Calibration Workbench",
         domain: "ai",
         tags: &["calibration", "brier", "ece", "roc", "crps"],
+        legacy_aliases: &[],
+        module_tokens: &["calibration", "supervised_calibration", "self_calibration_paper"],
+        default_priority: 1,
         build: || Box::new(CalibrationWorkbenchTool::default()),
     }
 }

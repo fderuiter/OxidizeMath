@@ -355,6 +355,9 @@ inventory::submit! {
             "rct",
             "clinical-trials",
         ],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(SampleSizeCalculatorTool::default()),
     }
 }

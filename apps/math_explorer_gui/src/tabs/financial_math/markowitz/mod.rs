@@ -265,6 +265,9 @@ inventory::submit! {
         display_name: "Markowitz Efficient Frontier",
         domain: "financial_math",
         tags: &["markowitz", "portfolio", "frontier", "sharpe", "qp"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 1,
         build: || Box::new(MarkowitzFrontierTool::default()),
     }
 }

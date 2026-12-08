@@ -8,6 +8,9 @@ inventory::submit! {
         display_name: "SIR Model",
         domain: "epidemiology",
         tags: &["sir", "seir", "kermack-mckendrick", "compartmental", "r0", "epidemic"],
+        legacy_aliases: &[],
+        module_tokens: &[],
+        default_priority: 0,
         build: || Box::new(SirTool::default()),
     }
 }

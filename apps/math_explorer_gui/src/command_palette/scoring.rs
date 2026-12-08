@@ -5,43 +5,9 @@ use std::borrow::Cow;
 
 /// Formats a snake_case domain identifier into a user-facing domain title.
 pub fn format_domain_title(domain: &str) -> Cow<'static, str> {
-    match domain.trim() {
-        "ai" => Cow::Borrowed("Artificial Intelligence"),
-        "algorithmic_information" => Cow::Borrowed("Algorithmic Information"),
-        "analysis" => Cow::Borrowed("Analysis & Calculus"),
-        "astrophysics" => Cow::Borrowed("Astrophysics"),
-        "battery_degradation" => Cow::Borrowed("Battery Degradation"),
-        "biochemical" => Cow::Borrowed("Biochemical Dynamics"),
-        "biology" => Cow::Borrowed("Biology"),
-        "cannibalism" => Cow::Borrowed("Population Structure"),
-        "chaos" => Cow::Borrowed("Chaos Theory"),
-        "climate" => Cow::Borrowed("Climate"),
-        "clinical_trials" => Cow::Borrowed("Clinical Trials"),
-        "elliptic_curves" => Cow::Borrowed("Elliptic Curves"),
-        "epidemiology" => Cow::Borrowed("Epidemiology"),
-        "favoritism" => Cow::Borrowed("Favoritism"),
-        "financial_math" => Cow::Borrowed("Financial Math"),
-        "fluid_dynamics" => Cow::Borrowed("Fluid Dynamics"),
-        "game_theory" => Cow::Borrowed("Game Theory"),
-        "geometry_topology" => Cow::Borrowed("Geometry & Topology"),
-        "graph_theory" => Cow::Borrowed("Graph Theory"),
-        "hyperbolic_geometry" => Cow::Borrowed("Hyperbolic Geometry"),
-        "medical" => Cow::Borrowed("Medical Physics"),
-        "morphogenesis" => Cow::Borrowed("Morphogenesis"),
-        "mri" => Cow::Borrowed("MRI Physics"),
-        "neuroscience" => Cow::Borrowed("Neuroscience"),
-        "number_theory" => Cow::Borrowed("Number Theory"),
-        "optics" => Cow::Borrowed("Optics & Caustics"),
-        "optics_waves" => Cow::Borrowed("Optics & Waves"),
-        "paradox_lab" => Cow::Borrowed("Paradox Lab"),
-        "quantum" => Cow::Borrowed("Quantum Mechanics"),
-        "relativity" => Cow::Borrowed("General Relativity"),
-        "solid_state" => Cow::Borrowed("Solid State Physics"),
-        "stochastic_processes" => Cow::Borrowed("Stochastic Processes"),
-        "traceability" => Cow::Borrowed("Traceability Portal"),
-        other => crate::tab_metadata::tab_name_by_slug(other)
-            .map_or_else(|| Cow::Owned(title_case_identifier(other)), Cow::Borrowed),
-    }
+    let trimmed = domain.trim();
+    crate::tab_metadata::tab_name_by_slug(trimmed)
+        .map_or_else(|| Cow::Owned(title_case_identifier(trimmed)), Cow::Borrowed)
 }
 
 fn title_case_identifier(raw: &str) -> String {

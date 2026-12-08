@@ -364,6 +364,9 @@ inventory::submit! {
         display_name: "FRACTRAN Machine",
         domain: "number_theory",
         tags: &["fractran", "minsky", "primes", "register-machine"],
+        legacy_aliases: &[],
+        module_tokens: &["algorithmic_information_rust"],
+        default_priority: 1,
         build: || Box::new(FractranMachineTool::default()),
     }
 }

@@ -55,6 +55,10 @@ impl ExplorerTab for EpidemiologyTab {
 inventory::submit! {
     TabDescriptor {
         id: "epidemiology",
+        display_name: "Epidemiology",
+        academic_domain: crate::app::AcademicDomain::Biology,
+        legacy_aliases: &[],
+        module_tokens: &["epidemiology"],
         order: 42,
         build: || Box::new(EpidemiologyTab::default()),
     }

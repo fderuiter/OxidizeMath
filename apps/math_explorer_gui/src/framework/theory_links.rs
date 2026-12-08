@@ -55,78 +55,24 @@ pub(crate) fn tool_module_tokens(tool_id: &str) -> Vec<String> {
             }
         }
     }
-    let explicit: &[&str] = match tool_id.trim() {
-        "AttentionMapsTool" | "TokenizationTool" => &["attention_is_all_you_need_rust"],
-        "CalibrationWorkbenchTool" => &[
-            "calibration",
-            "supervised_calibration",
-            "self_calibration_paper",
-        ],
-        "ClosedLoopControlTool" => &["grpo"],
-        "CeraTool" => &["cera_framework"],
-        "TurbulenceTool" => &["generative_turbulence"],
-        "PartitionsWidget" => &["partitions_implementation"],
-        "UalbfWidget" => &["ualbf_quasiperfect", "quasiperfect_alcf"],
-        "EllipticCurvePlayground" | "WeierstrassPlaygroundTool" | "ModularInvariantsTool" => {
-            &["modular_polynomials_review", "hurwitz_kronecker"]
-        }
-        "RadarGatingTool" => &["mmwave_radiotherapy_setup"],
-        "PharmacokineticRegimenTool" => &["pharmacokinetics"],
-        "CausticsRayBenchTool" | "FraunhoferDiffractionTool" | "OpticsWaveTool" => {
-            &["geometric_optics_and_caustics", "optics"]
-        }
-        "FractranMachineTool" | "AlgorithmicFractranTool" | "AlgorithmicComplexityTool" => {
-            &["algorithmic_information_rust"]
-        }
-        "WinRatioWorkbenchTool" | "WinRatioStressTesterTool" | "WinRatioTool" => &["win_ratio"],
-        "AlgorithmVisualizerTool" | "GraphEditorTool" => &["dijkstra"],
-        "NetworkMetricsTool" => &["graph_parameters_rust"],
-        "VolumetricFieldStudioTool" => &["isosurface_extraction", "gaussian_splatting"],
-        "GeodesicPlaygroundTool"
-        | "ChristoffelInspectorTool"
-        | "BlackHoleGeodesicWorkbench"
-        | "RelativisticJetBeamingLab" => &["general_relativity_geodesics", "general_relativity"],
-        "GalacticOrbitSimulator" | "RotationCurveExplorer" => {
-            &["dwarf_galaxy_empirical_dependencies", "engine_diffeq"]
-        }
-        "AttractorPlotter" => &["chaos_theory", "chaos"],
-        "PopulationStructureTool" => &["cannibalism"],
-        "ClebschGordanTool" => &["tensors"],
-        "CorticalMorphometryTool" | "RiemannianPdeStudio" => &["freesurfer"],
-        "KnotBraidStudio" => &["knot_braid_topology", "knot_theory"],
-        "PhyllotaxisLSystemTool"
-        | "BiochemicalDynamicsTool"
-        | "EvolutionaryBiologyTool"
-        | "HodgkinHuxleyTool"
-        | "SpikeAnalysisTool" => &["computational_biology", "biology"],
-        "SurfaceMorphogenesisTool" => &["computational_biology", "pure_math"],
-        _ => &[],
-    };
-    tokens.extend(explicit.iter().map(|s| (*s).to_string()));
+    if let Some(meta) = crate::tab_metadata::tool_descriptor_by_id(tool_id) {
+        tokens.extend(meta.module_tokens.iter().map(|s| (*s).to_string()));
+    }
     tokens
 }
 
 pub(crate) fn domain_module_tokens(domain: &str) -> Vec<String> {
-    let clean = domain.trim().to_ascii_lowercase();
+    let canonical = crate::tab_metadata::resolve_canonical_slug(domain);
+    let clean = canonical.trim().to_ascii_lowercase();
     let mut tokens = Vec::new();
     if !clean.is_empty() {
-        tokens.push(clean.clone());
+        tokens.push(clean);
     }
-    let aliases: &[&str] = match clean.as_str() {
-        "algorithmic_information" => &["algorithmic_information_rust", "algorithms"],
-        "elliptic_curves" => &["modular_polynomials_review", "hurwitz_kronecker"],
-        "graph_theory" => &["dijkstra", "graph_parameters_rust"],
-        "analysis" | "geometry_topology" | "number_theory" => &["pure_math", "math_commons"],
-        "financial_math" | "stochastic_processes" | "hyperbolic_geometry" => &["engine_diffeq"],
-        "biology" | "biochemical" => &["biology", "computational_biology"],
-        "optics" => &["geometric_optics_and_caustics", "optics"],
-        "optics_waves" => &["domain_physics"],
-        "solid_state" => &["stat_mech"],
-        "paradox_lab" => &["paradox_lab", "game_theory"],
-        "relativity" => &["general_relativity_geodesics", "general_relativity"],
-        _ => &[],
-    };
-    tokens.extend(aliases.iter().map(|s| (*s).to_string()));
+    tokens.extend(
+        crate::tab_metadata::tab_module_tokens(domain)
+            .iter()
+            .map(|s| (*s).to_string()),
+    );
     tokens
 }
 

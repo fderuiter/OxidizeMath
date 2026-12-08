@@ -9,7 +9,7 @@ pub const PRESET_GRAY_SCOTT_MITOSIS: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
     "title": "Turing Morphogenesis - Gray-Scott Mitosis",
-    "domain": "biology",
+    "domain": "morphogenesis",
     "timestamp": "2026-11-14T00:00:00Z"
   },
   "config": {
@@ -31,7 +31,7 @@ pub const PRESET_GRAY_SCOTT_CORAL: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
     "title": "Turing Morphogenesis - Gray-Scott Coral",
-    "domain": "biology",
+    "domain": "morphogenesis",
     "timestamp": "2026-11-24T00:00:00Z"
   },
   "config": {
@@ -53,7 +53,7 @@ pub const PRESET_GRAY_SCOTT_SOLITONS: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
     "title": "Turing Morphogenesis - Gray-Scott Solitons",
-    "domain": "biology",
+    "domain": "morphogenesis",
     "timestamp": "2026-11-24T00:00:00Z"
   },
   "config": {
@@ -86,7 +86,7 @@ fn generate_hybrid_turing_mask_preset() -> &'static str {
                 "metadata": {
                     "schema_version": "1.0",
                     "title": "Turing Spot-Stripe Mask",
-                    "domain": "biology",
+                    "domain": "morphogenesis",
                     "timestamp": "2026-11-21T00:00:00Z"
                 },
                 "config": {
@@ -112,7 +112,7 @@ inventory::submit! {
         description: "∂u/∂t = D_u∇²u + a - u + u²v: Activator-inhibitor reaction-diffusion generating spot morphology.",
         category: "Reaction-Diffusion",
         icon: "🐆",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("MorphogenesisTool"),
         preset_generator: || crate::starter_gallery::PRESET_TURING_SPOTS,
     }
@@ -125,7 +125,7 @@ inventory::submit! {
         description: "∂v/∂t = D_v∇²v + b - u²v: Differential diffusion instability yielding labyrinthine stripe patterns.",
         category: "Morphogenesis",
         icon: "🦓",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("MorphogenesisTool"),
         preset_generator: || crate::starter_gallery::PRESET_TURING_STRIPES,
     }
@@ -138,7 +138,7 @@ inventory::submit! {
         description: "Spatially heterogeneous Schnakenberg (a, b) RLE reaction mask transitioning spots into labyrinthine stripes.",
         category: "Morphogenesis",
         icon: "🎭",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("MorphogenesisTool"),
         preset_generator: generate_hybrid_turing_mask_preset,
     }
@@ -151,7 +151,7 @@ inventory::submit! {
         description: "Counterfactual Schnakenberg twin forked at step 60 lowering D_v from 40 to 18 with |u_B - u_A| difference heatmap.",
         category: "Counterfactual Biology",
         icon: "⑂",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("MorphogenesisTool"),
         preset_generator: || crate::starter_gallery::PRESET_MORPHOGENESIS_INHIBITOR_FORK,
     }
@@ -164,7 +164,7 @@ inventory::submit! {
         description: "∂v/∂t = D_v∇²v + uv² - (f+k)v: Autocatalytic spot division and self-replicating wavefronts.",
         category: "Reaction-Diffusion",
         icon: "🦠",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("MorphogenesisTool"),
         preset_generator: || PRESET_GRAY_SCOTT_MITOSIS,
     }
@@ -177,7 +177,7 @@ inventory::submit! {
         description: "∂v/∂t = D_v∇²v + uv² - (f+k)v: Dendritic coral labyrinth growth at f = 0.0545, k = 0.0620.",
         category: "Morphogenesis",
         icon: "🪸",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("MorphogenesisTool"),
         preset_generator: || PRESET_GRAY_SCOTT_CORAL,
     }
@@ -190,7 +190,7 @@ inventory::submit! {
         description: "∂u/∂t = D_u∇²u - uv² + f(1-u): Localized self-sustaining excitable soliton pulses at f = 0.030, k = 0.060.",
         category: "Reaction-Diffusion",
         icon: "🫧",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("MorphogenesisTool"),
         preset_generator: || PRESET_GRAY_SCOTT_SOLITONS,
     }
@@ -201,7 +201,7 @@ pub const PRESET_VORTEX_WAKE_MORPHOGENESIS: &str = r#"{
   "metadata": {
     "schema_version": "1.0",
     "title": "Vortex Wake Morphogenesis",
-    "domain": "biology",
+    "domain": "morphogenesis",
     "timestamp": "2026-11-23T00:00:00Z"
   },
   "config": {
@@ -229,7 +229,7 @@ inventory::submit! {
         description: "∂v/∂t + ∇·(uv) = D_v∇²v + R(u,v): Kármán vortex shedding behind a sculpted cylinder braiding Gray-Scott spots.",
         category: "Multiphysics",
         icon: "🌀",
-        domain: "biology",
+        domain: "morphogenesis",
         tool_name: Some("MorphogenesisTool"),
         preset_generator: || PRESET_VORTEX_WAKE_MORPHOGENESIS,
     }
