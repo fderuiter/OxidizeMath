@@ -213,188 +213,217 @@ fn spawn_framework_gif_job(
     })
 }
 
-impl SimulationFramework {
-    /// Returns `(completed_frames, total_frames)` while an asynchronous or incremental GIF export is active.
-    pub(crate) fn active_gif_progress(&self) -> Option<(usize, usize)> {
-        self.gif_job.as_ref().map(|job| (job.completed, job.total))
-    }
+/// Returns `(completed_frames, total_frames)` while an asynchronous or incremental GIF export is active.
+pub(in crate::framework) fn active_gif_progress(
+    fw: &SimulationFramework,
+) -> Option<(usize, usize)> {
+    fw.export
+        .gif_job
+        .as_ref()
+        .map(|job| (job.completed, job.total))
+}
 
-    /// Aborts any active GIF export job, freeing buffers and preventing stale downloads or status banners.
-    pub(crate) fn cancel_active_gif_export(&mut self, user_initiated: bool) -> bool {
-        self.export_queue.remove_format(ExportFormat::Gif);
-        let Some(job) = self.gif_job.take() else {
-            return false;
-        };
-        drop(job);
-        if user_initiated {
-            self.set_export_status(ExportStatusSeverity::Warning, "GIF export canceled.");
-        } else {
-            self.export_status_message = None;
-            self.export_queue.status = None;
-        }
-        true
+/// Aborts any active GIF export job, freeing buffers and preventing stale downloads or status banners.
+pub(in crate::framework) fn cancel_active_gif_export(
+    fw: &mut SimulationFramework,
+    user_initiated: bool,
+) -> bool {
+    fw.export_queue.remove_format(ExportFormat::Gif);
+    let Some(job) = fw.export.gif_job.take() else {
+        return false;
+    };
+    drop(job);
+    if user_initiated {
+        fw.set_export_status(ExportStatusSeverity::Warning, "GIF export canceled.");
+    } else {
+        fw.export_status_message = None;
+        fw.export_queue.status = None;
     }
+    true
+}
 
-    pub(super) fn start_gif_export(&mut self, ctx: Option<&egui::Context>) {
-        if self.gif_job.is_some() {
-            return;
-        }
-        let Some(tool_name) = self.ensure_figure_exportable() else {
-            return;
-        };
-        let filename = Self::build_export_filename(&tool_name, ExportFormat::Gif);
-        let fallback = self.export_datasets_with_fallback();
-        let (frames, fps, opts) = (
-            self.export_gif_frames as usize,
-            self.export_gif_fps,
-            self.export_options.clone(),
-        );
-        let tool = self
-            .active_tool
-            .as_mut()
-            .expect("verified active tool")
-            .as_mut();
-        let payload = match sample_tool_gif_payload(tool, &fallback, &opts, frames) {
-            Ok(payload) => payload,
-            Err(err) => {
-                self.set_export_status(
-                    ExportStatusSeverity::Error,
-                    format!("GIF export failed: {err}"),
-                );
-                return;
-            }
-        };
-        let cursor = GifFrameCursor::new(payload, opts);
-        match spawn_framework_gif_job(filename, cursor, fps, ctx) {
-            Ok(job) => {
-                let total = job.total;
-                self.gif_job = Some(job);
-                self.set_gif_progress_status(0, total, true);
-                if let Some(c) = ctx {
-                    c.request_repaint();
-                }
-            }
-            Err(err) => {
-                self.set_export_status(
-                    ExportStatusSeverity::Error,
-                    format!("GIF export failed: {err}"),
-                );
-            }
-        }
+pub(in crate::framework) fn start_gif_export(
+    fw: &mut SimulationFramework,
+    ctx: Option<&egui::Context>,
+) {
+    if fw.export.gif_job.is_some() {
+        return;
     }
-
-    fn set_gif_progress_status(&mut self, completed: usize, total: usize, announce: bool) {
-        let msg = format!("Encoding GIF frame {completed}/{total}...");
-        if announce {
-            crate::accessibility::announce_status_with_priority(
-                &msg,
-                ExportStatusSeverity::Success.aria_priority(),
-            );
-        }
-        self.export_status_severity = ExportStatusSeverity::Success;
-        self.export_status_message = Some(msg.clone());
-        self.export_queue.status = Some(ActionBarExportStatus {
-            message: msg,
-            is_error: false,
-            expires_at_time: None,
-        });
-    }
-
-    pub(crate) fn poll_active_gif_export(&mut self, ctx: &egui::Context) {
-        #[cfg(not(target_arch = "wasm32"))]
-        self.poll_desktop_gif_export(ctx);
-        #[cfg(target_arch = "wasm32")]
-        self.step_wasm_gif_export(ctx);
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
-    fn poll_desktop_gif_export(&mut self, ctx: &egui::Context) {
-        let Some(job) = self.gif_job.as_mut() else {
-            return;
-        };
-        let mut progress_update = None;
-        let mut finished = None;
-        loop {
-            match job.rx.try_recv() {
-                Ok(GifWorkerEvent::Progress { completed, total }) => {
-                    job.completed = completed;
-                    job.total = total;
-                    progress_update = Some((completed, total));
-                }
-                Ok(GifWorkerEvent::Finished(res)) => {
-                    finished = Some(res);
-                    break;
-                }
-                Err(mpsc::TryRecvError::Empty) => break,
-                Err(mpsc::TryRecvError::Disconnected) => {
-                    finished = Some(Err("GIF worker disconnected unexpectedly".to_string()));
-                    break;
-                }
-            }
-        }
-        if let Some(result) = finished {
-            let done_job = self.gif_job.take().expect("active GIF job");
-            self.finish_gif_export_result(&done_job.filename, result);
-            ctx.request_repaint();
-            return;
-        }
-        if let Some((completed, total)) = progress_update {
-            self.set_gif_progress_status(completed, total, false);
-        }
-        ctx.request_repaint();
-    }
-
-    #[cfg(target_arch = "wasm32")]
-    fn step_wasm_gif_export(&mut self, ctx: &egui::Context) {
-        let Some(job) = self.gif_job.as_mut() else {
-            return;
-        };
-        let _elapsed = job.started_at.elapsed();
-        if let Some(frame_res) = job.cursor.render_next_frame() {
-            let step_err = match (frame_res, job.encoder.as_mut()) {
-                (Ok(img), Some(enc)) => enc.encode_color_image(img).err(),
-                (Err(err), _) => Some(err),
-                (Ok(_), None) => Some("GIF encoder already finalized".to_string()),
-            };
-            if let Some(err) = step_err {
-                let done_job = self.gif_job.take().expect("active GIF job");
-                self.finish_gif_export_result(&done_job.filename, Err(err));
-                ctx.request_repaint();
-                return;
-            }
-            job.completed = job.cursor.next_index;
-        }
-        if job.cursor.is_finished() {
-            let mut done_job = self.gif_job.take().expect("active GIF job");
-            let res = done_job
-                .encoder
-                .take()
-                .ok_or_else(|| "GIF encoder missing".to_string())
-                .and_then(StreamingGifEncoder::finish);
-            self.finish_gif_export_result(&done_job.filename, res);
-            ctx.request_repaint();
-            return;
-        }
-        let (completed, total) = (job.completed, job.total);
-        self.set_gif_progress_status(completed, total, false);
-        ctx.request_repaint();
-    }
-
-    fn finish_gif_export_result(&mut self, filename: &str, result: Result<Vec<u8>, String>) {
-        match result {
-            Ok(bytes) => self.complete_file_export(
-                ExportFormat::Gif,
-                filename,
-                &bytes,
-                None,
-                "GIF animation",
-                "GIF export failed",
-            ),
-            Err(err) => self.set_export_status(
+    let Some(tool_name) = crate::framework::export_figure::ensure_figure_exportable(fw) else {
+        return;
+    };
+    let filename =
+        crate::framework::export_persistence::build_export_filename(&tool_name, ExportFormat::Gif);
+    let fallback = crate::framework::export_dataset::export_datasets_with_fallback(fw);
+    let (frames, fps, opts) = (
+        fw.export_gif_frames as usize,
+        fw.export.export_gif_fps,
+        fw.export_options.clone(),
+    );
+    let tool = fw
+        .active_tool
+        .as_mut()
+        .expect("verified active tool")
+        .as_mut();
+    let payload = match sample_tool_gif_payload(tool, &fallback, &opts, frames) {
+        Ok(payload) => payload,
+        Err(err) => {
+            fw.set_export_status(
                 ExportStatusSeverity::Error,
                 format!("GIF export failed: {err}"),
-            ),
+            );
+            return;
         }
+    };
+    let cursor = GifFrameCursor::new(payload, opts);
+    match spawn_framework_gif_job(filename, cursor, fps, ctx) {
+        Ok(job) => {
+            let total = job.total;
+            fw.export.gif_job = Some(job);
+            set_gif_progress_status(fw, 0, total, true);
+            if let Some(c) = ctx {
+                c.request_repaint();
+            }
+        }
+        Err(err) => {
+            fw.set_export_status(
+                ExportStatusSeverity::Error,
+                format!("GIF export failed: {err}"),
+            );
+        }
+    }
+}
+
+pub(in crate::framework) fn set_gif_progress_status(
+    fw: &mut SimulationFramework,
+    completed: usize,
+    total: usize,
+    announce: bool,
+) {
+    let msg = format!("Encoding GIF frame {completed}/{total}...");
+    if announce {
+        crate::accessibility::announce_status_with_priority(
+            &msg,
+            ExportStatusSeverity::Success.aria_priority(),
+        );
+    }
+    fw.export_status_severity = ExportStatusSeverity::Success;
+    fw.export_status_message = Some(msg.clone());
+    fw.export_queue.status = Some(ActionBarExportStatus {
+        message: msg,
+        is_error: false,
+        expires_at_time: None,
+    });
+}
+
+pub(in crate::framework) fn poll_active_gif_export(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+) {
+    #[cfg(not(target_arch = "wasm32"))]
+    poll_desktop_gif_export(fw, ctx);
+    #[cfg(target_arch = "wasm32")]
+    step_wasm_gif_export(fw, ctx);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(in crate::framework) fn poll_desktop_gif_export(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+) {
+    let Some(job) = fw.export.gif_job.as_mut() else {
+        return;
+    };
+    let mut progress_update = None;
+    let mut finished = None;
+    loop {
+        match job.rx.try_recv() {
+            Ok(GifWorkerEvent::Progress { completed, total }) => {
+                job.completed = completed;
+                job.total = total;
+                progress_update = Some((completed, total));
+            }
+            Ok(GifWorkerEvent::Finished(res)) => {
+                finished = Some(res);
+                break;
+            }
+            Err(mpsc::TryRecvError::Empty) => break,
+            Err(mpsc::TryRecvError::Disconnected) => {
+                finished = Some(Err("GIF worker disconnected unexpectedly".to_string()));
+                break;
+            }
+        }
+    }
+    if let Some(result) = finished {
+        let done_job = fw.export.gif_job.take().expect("active GIF job");
+        finish_gif_export_result(fw, &done_job.filename, result);
+        ctx.request_repaint();
+        return;
+    }
+    if let Some((completed, total)) = progress_update {
+        set_gif_progress_status(fw, completed, total, false);
+    }
+    ctx.request_repaint();
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(in crate::framework) fn step_wasm_gif_export(
+    fw: &mut SimulationFramework,
+    ctx: &egui::Context,
+) {
+    let Some(job) = fw.export.gif_job.as_mut() else {
+        return;
+    };
+    let _elapsed = job.started_at.elapsed();
+    if let Some(frame_res) = job.cursor.render_next_frame() {
+        let step_err = match (frame_res, job.encoder.as_mut()) {
+            (Ok(img), Some(enc)) => enc.encode_color_image(img).err(),
+            (Err(err), _) => Some(err),
+            (Ok(_), None) => Some("GIF encoder already finalized".to_string()),
+        };
+        if let Some(err) = step_err {
+            let done_job = fw.export.gif_job.take().expect("active GIF job");
+            finish_gif_export_result(fw, &done_job.filename, Err(err));
+            ctx.request_repaint();
+            return;
+        }
+        job.completed = job.cursor.next_index;
+    }
+    if job.cursor.is_finished() {
+        let mut done_job = fw.export.gif_job.take().expect("active GIF job");
+        let res = done_job
+            .encoder
+            .take()
+            .ok_or_else(|| "GIF encoder missing".to_string())
+            .and_then(StreamingGifEncoder::finish);
+        finish_gif_export_result(fw, &done_job.filename, res);
+        ctx.request_repaint();
+        return;
+    }
+    let (completed, total) = (job.completed, job.total);
+    set_gif_progress_status(fw, completed, total, false);
+    ctx.request_repaint();
+}
+
+pub(in crate::framework) fn finish_gif_export_result(
+    fw: &mut SimulationFramework,
+    filename: &str,
+    result: Result<Vec<u8>, String>,
+) {
+    match result {
+        Ok(bytes) => crate::framework::export_persistence::complete_file_export(
+            fw,
+            ExportFormat::Gif,
+            filename,
+            &bytes,
+            None,
+            "GIF animation",
+            "GIF export failed",
+        ),
+        Err(err) => fw.set_export_status(
+            ExportStatusSeverity::Error,
+            format!("GIF export failed: {err}"),
+        ),
     }
 }
 

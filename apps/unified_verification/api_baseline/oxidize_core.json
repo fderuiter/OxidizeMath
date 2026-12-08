@@ -4,7 +4,13 @@
       "signature": "impl AstVisitor { pub fn new () -> Self }"
     },
     {
+      "signature": "impl AstVisitor { pub fn with_scope (_ : bool , _ : Option < String >) -> Self }"
+    },
+    {
       "signature": "impl AstVisitor { pub fn with_test_scope (_ : bool) -> Self }"
+    },
+    {
+      "signature": "pub fn file_level_opt_out_reason (_ : & syn :: File) -> Option < String >"
     },
     {
       "signature": "pub fn is_dedicated_test_path (_ : & Path) -> bool"

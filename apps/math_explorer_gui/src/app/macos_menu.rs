@@ -136,8 +136,8 @@ fn handle_file_event(app: &mut MathExplorerApp, ctx: &egui::Context, id: &str) -
 fn handle_palette_theme_event(app: &mut MathExplorerApp, ctx: &egui::Context, id: &str) -> bool {
     match id {
         "cmd_palette" => {
-            app.command_palette.toggle();
-            let status_msg = if app.command_palette.is_open {
+            app.chrome.command_palette.toggle();
+            let status_msg = if app.chrome.command_palette.is_open {
                 "Command palette opened"
             } else {
                 "Command palette closed"
@@ -145,7 +145,7 @@ fn handle_palette_theme_event(app: &mut MathExplorerApp, ctx: &egui::Context, id
             crate::accessibility::announce_live_status(ctx, status_msg);
         }
         "starter_gallery" => app.open_starter_gallery(ctx),
-        "help_commands" => app.show_help_menu = !app.show_help_menu,
+        "help_commands" => app.chrome.show_help_menu = !app.chrome.show_help_menu,
         "theme_dark" => {
             app.theme = ThemeMode::Dark;
             app.theme.apply_to_context(ctx);
@@ -159,7 +159,7 @@ fn handle_palette_theme_event(app: &mut MathExplorerApp, ctx: &egui::Context, id
             app.theme.apply_to_context(ctx);
         }
         "view_toggle_diagnostics" => {
-            app.show_diagnostics_panel = !app.show_diagnostics_panel;
+            app.diagnostics.show_diagnostics_panel = !app.diagnostics.show_diagnostics_panel;
         }
         _ => return false,
     }
@@ -220,19 +220,19 @@ mod tests {
         ] {
             assert!(handle_view_layout_event(&mut app, &ctx, menu_id));
             assert_eq!(app.viewport_layout, expected_layout);
-            assert_eq!(app.split_layout_mode, expected_split_mode);
+            assert_eq!(app.layout.split_layout_mode, expected_split_mode);
         }
 
         if app.tabs.len() > 1 {
             app.selected_tab = 0;
-            app.secondary_tab = 1;
-            app.pane_tabs[0] = 0;
-            app.pane_tabs[1] = 1;
+            app.layout.secondary_tab = 1;
+            app.layout.pane_tabs[0] = 0;
+            app.layout.pane_tabs[1] = 1;
             assert!(handle_view_layout_event(&mut app, &ctx, "layout_swap"));
             assert_eq!(app.selected_tab, 1);
-            assert_eq!(app.secondary_tab, 0);
-            assert_eq!(app.pane_tabs[0], 1);
-            assert_eq!(app.pane_tabs[1], 0);
+            assert_eq!(app.layout.secondary_tab, 0);
+            assert_eq!(app.layout.pane_tabs[0], 1);
+            assert_eq!(app.layout.pane_tabs[1], 0);
         } else {
             assert!(handle_view_layout_event(&mut app, &ctx, "layout_swap"));
         }
@@ -256,19 +256,19 @@ mod tests {
             &ctx,
             "compare_link_axes"
         ));
-        assert!(app.compare_sync.link_axes);
+        assert!(app.layout.compare_sync.link_axes);
         assert!(handle_view_layout_event(
             &mut app,
             &ctx,
             "compare_link_cursors"
         ));
-        assert!(app.compare_sync.link_cursors);
+        assert!(app.layout.compare_sync.link_cursors);
         assert!(handle_view_layout_event(
             &mut app,
             &ctx,
             "compare_sync_playback"
         ));
-        assert!(app.compare_sync.sync_playback);
+        assert!(app.layout.compare_sync.sync_playback);
     }
 
     #[test]
@@ -277,7 +277,7 @@ mod tests {
         let mut app = MathExplorerApp::default();
         app.set_layout(ViewportLayout::SplitHorizontal);
         let initial_primary = app.selected_tab;
-        let initial_secondary = app.secondary_tab;
+        let initial_secondary = app.layout.secondary_tab;
 
         for legacy_id in [
             "view_split_single",
@@ -292,7 +292,7 @@ mod tests {
             );
             assert_eq!(app.viewport_layout, ViewportLayout::SplitHorizontal);
             assert_eq!(app.selected_tab, initial_primary);
-            assert_eq!(app.secondary_tab, initial_secondary);
+            assert_eq!(app.layout.secondary_tab, initial_secondary);
         }
     }
 
@@ -307,12 +307,12 @@ mod tests {
                 app.set_pane_tab(p, p % app.tabs.len());
             }
         }
-        let baseline = app.pane_tabs.clone();
+        let baseline = app.layout.pane_tabs.clone();
         assert!(handle_view_layout_event(&mut app, &ctx, "layout_swap_0_2"));
-        assert_eq!(app.pane_tabs[0], baseline[2]);
-        assert_eq!(app.pane_tabs[2], baseline[0]);
+        assert_eq!(app.layout.pane_tabs[0], baseline[2]);
+        assert_eq!(app.layout.pane_tabs[2], baseline[0]);
         assert!(handle_view_layout_event(&mut app, &ctx, "layout_swap_0_2"));
-        assert_eq!(app.pane_tabs, baseline);
+        assert_eq!(app.layout.pane_tabs, baseline);
 
         assert!(handle_view_layout_event(&mut app, &ctx, "layout_rotate_cw"));
         assert!(handle_view_layout_event(
@@ -320,7 +320,7 @@ mod tests {
             &ctx,
             "layout_rotate_ccw"
         ));
-        assert_eq!(app.pane_tabs, baseline);
+        assert_eq!(app.layout.pane_tabs, baseline);
 
         app.focus_pane(0);
         assert!(handle_focus_pane_event(&mut app, &ctx, "focus_pane_next"));

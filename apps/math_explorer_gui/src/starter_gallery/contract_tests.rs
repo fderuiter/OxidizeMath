@@ -78,16 +78,19 @@ fn test_all_57_starter_cards_launch_and_sync_framework_state() {
                     preset.id, preset.domain, tool_name, e
                 )
             });
-        assert!(framework.preset_dialog.toast_error.is_none());
+        assert!(framework.preset_dialog_mut().toast_error.is_none());
         let active = framework.active_tool.as_ref().expect("active tool set");
         let state = active
             .save_state()
             .expect("active tool must serialize state");
-        assert_eq!(framework.saved_tool_states.get(active.name()), Some(&state));
-        assert_eq!(framework.baseline_tool_state.as_ref(), Some(&state));
+        assert_eq!(
+            framework.saved_tool_states().get(active.name()),
+            Some(&state)
+        );
+        assert_eq!(framework.baseline_tool_state().as_ref(), Some(&state));
         assert_eq!(
             framework
-                .last_valid_snapshot
+                .last_valid_snapshot()
                 .as_ref()
                 .and_then(|s| s.tool_state.as_ref()),
             Some(&state)
@@ -195,7 +198,7 @@ fn test_failed_card_launch_surfaces_toast_and_preset_serialization_telemetry() {
     );
     assert!(res.is_err());
     assert!(framework
-        .preset_dialog
+        .preset_dialog()
         .toast_error
         .as_deref()
         .is_some_and(|m| m.contains("Broken Harmonic")));
@@ -220,7 +223,7 @@ fn test_failed_card_launch_surfaces_toast_and_preset_serialization_telemetry() {
         )
         .is_err());
     assert!(morph_fw
-        .preset_dialog
+        .preset_dialog()
         .toast_error
         .as_deref()
         .is_some_and(|m| m.contains("Broken Spots")));

@@ -60,7 +60,7 @@ fn build_layout_submenu(app: &MathExplorerApp) -> Submenu {
 }
 
 fn append_compare_sync_items(layout_menu: &Submenu, app: &MathExplorerApp) {
-    let sync = app.compare_sync;
+    let sync = app.layout.compare_sync;
     for (id, label, checked) in [
         ("compare_link_axes", "Link Plot Axes", sync.link_axes),
         (
@@ -160,7 +160,7 @@ pub(super) fn build_view_menu(app: &MathExplorerApp) -> Submenu {
         MenuId::new("view_toggle_diagnostics"),
         "Issues & Diagnostics Panel",
         true,
-        app.show_diagnostics_panel,
+        app.diagnostics.show_diagnostics_panel,
         None,
     );
     view_menu.append(&diag_item).unwrap();
@@ -188,15 +188,17 @@ pub(super) fn handle_view_layout_event(
         "layout_swap_2_3" => app.swap_pane_pair(2, 3),
         "layout_rotate_cw" => app.rotate_panes_clockwise(),
         "layout_rotate_ccw" => app.rotate_panes_counter_clockwise(),
-        "compare_link_axes" => app.set_link_plot_axes(Some(ctx), !app.compare_sync.link_axes),
+        "compare_link_axes" => {
+            app.set_link_plot_axes(Some(ctx), !app.layout.compare_sync.link_axes)
+        }
         "compare_link_cursors" => {
-            app.set_link_plot_cursors(Some(ctx), !app.compare_sync.link_cursors);
+            app.set_link_plot_cursors(Some(ctx), !app.layout.compare_sync.link_cursors);
         }
         "compare_sync_playback" => {
-            app.set_sync_playback(Some(ctx), !app.compare_sync.sync_playback);
+            app.set_sync_playback(Some(ctx), !app.layout.compare_sync.sync_playback);
         }
         "compare_link_topology" => {
-            app.set_link_topology(Some(ctx), !app.compare_sync.link_topology);
+            app.set_link_topology(Some(ctx), !app.layout.compare_sync.link_topology);
         }
         _ => return false,
     }

@@ -96,7 +96,7 @@ fn test_toolbar_reset_button_click_restores_baseline_and_requests_repaint() {
     framework.select_tool(ode_idx);
 
     let baseline = framework
-        .baseline_tool_state
+        .baseline_tool_state()
         .clone()
         .expect("ODE tool must provide baseline_tool_state");
     let modified = mutate_dt_in_state(&baseline, 0.25);
@@ -155,7 +155,7 @@ fn test_reset_parameters_synchronizes_saved_states_across_tool_switches() {
     framework.select_tool(ode_idx);
 
     let tool_name = framework.active_tool.as_ref().unwrap().name().to_string();
-    let baseline = framework.baseline_tool_state.clone().unwrap();
+    let baseline = framework.baseline_tool_state().clone().unwrap();
     let modified = mutate_dt_in_state(&baseline, 0.35);
 
     // Case 1: Modify -> Reset -> Switch away -> Switch back preserves baseline
@@ -165,12 +165,15 @@ fn test_reset_parameters_synchronizes_saved_states_across_tool_switches() {
         .unwrap()
         .load_state(&modified);
     framework
-        .saved_tool_states
+        .saved_tool_states_mut()
         .insert(tool_name.clone(), modified.clone());
     framework.cache_valid_snapshot();
 
     framework.reset_parameters();
-    assert_eq!(framework.saved_tool_states.get(&tool_name), Some(&baseline));
+    assert_eq!(
+        framework.saved_tool_states().get(&tool_name),
+        Some(&baseline)
+    );
     assert_eq!(
         framework
             .last_valid_snapshot()
@@ -213,7 +216,7 @@ fn test_reset_parameters_rebuilds_from_factory_when_baseline_missing() {
     framework.select_tool(ode_idx);
 
     let factory_baseline = framework
-        .baseline_tool_state
+        .baseline_tool_state()
         .clone()
         .expect("factory baseline expected");
     let modified = mutate_dt_in_state(&factory_baseline, 0.4);
@@ -224,12 +227,12 @@ fn test_reset_parameters_rebuilds_from_factory_when_baseline_missing() {
         .load_state(&modified);
 
     // Simulate missing baseline state and active plot buffers
-    framework.baseline_tool_state = None;
+    *framework.baseline_tool_state_mut() = None;
     egui_plot::append_last_plot_datasets(&[(
         "Stale Series".to_string(),
         vec![[0.0, 1.0], [1.0, 2.0]],
     )]);
-    framework.current_valid_plot_datasets = vec![(
+    *framework.current_valid_plot_datasets_mut() = vec![(
         "Stale Series".to_string(),
         egui_plot::SharedPoints::from(vec![[0.0, 1.0], [1.0, 2.0]]),
     )];
@@ -241,7 +244,10 @@ fn test_reset_parameters_rebuilds_from_factory_when_baseline_missing() {
         Some(factory_baseline.clone()),
         "Missing baseline must rebuild active tool from ToolMetadata factory"
     );
-    assert_eq!(framework.baseline_tool_state, Some(factory_baseline));
+    assert_eq!(
+        framework.baseline_tool_state().as_ref(),
+        Some(&factory_baseline)
+    );
     assert!(egui_plot::get_last_plot_datasets().is_empty());
-    assert!(framework.current_valid_plot_datasets.is_empty());
+    assert!(framework.current_valid_plot_datasets_mut().is_empty());
 }

@@ -398,7 +398,14 @@ pub fn collect_workspace_ast_metrics_with_cache(
     let (resolved_dirs, _) = resolve_workspace_scan_paths();
     let all_dirs: Vec<&str> = resolved_dirs.iter().map(String::as_str).collect();
     let mut active_files = std::collections::HashSet::new();
-    futures::executor::block_on(engine.gather_active_files(&all_dirs, &mut active_files, cache))?;
+    let mut inherited_opt_outs = std::collections::HashMap::new();
+    futures::executor::block_on(engine.gather_active_files(
+        &all_dirs,
+        &mut active_files,
+        &mut inherited_opt_outs,
+        &[],
+        cache,
+    ))?;
     let mut sorted_files: Vec<String> = active_files.into_iter().collect();
     sorted_files.sort();
 

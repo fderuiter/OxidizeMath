@@ -245,8 +245,9 @@ pub(super) fn render_single_pane_viewport(
                 );
             });
             compare_sync::clear_single_pane_sync_context(ctx);
-            app.sim_bus
-                .install_in_context(ctx, app.compare_sync.link_topology);
+            app.buses
+                .sim_bus
+                .install_in_context(ctx, app.layout.compare_sync.link_topology);
 
             let mut pane_ui = build_pane_region_ui(ui, 0, total_rect, "Main Viewport");
             let should_focus = pending_focus == Some(0);
@@ -317,14 +318,14 @@ fn resolve_sashes_and_rects(
     total_rect: egui::Rect,
 ) -> FrameSashOutcome {
     if app.viewport_layout == ViewportLayout::QuadGrid {
-        let prev = app.quad_split_ratios;
+        let prev = app.layout.quad_split_ratios;
         let (mut rects, mut vd, mut hd) = calculate_quad_pane_rects_with_ratios(total_rect, prev);
         let qs = quad_sash::interact_quad_sashes(app, ctx, ui, total_rect, vd, hd);
-        if (app.quad_split_ratios.0 - prev.0).abs() > 1e-6
-            || (app.quad_split_ratios.1 - prev.1).abs() > 1e-6
+        if (app.layout.quad_split_ratios.0 - prev.0).abs() > 1e-6
+            || (app.layout.quad_split_ratios.1 - prev.1).abs() > 1e-6
         {
             (rects, vd, hd) =
-                calculate_quad_pane_rects_with_ratios(total_rect, app.quad_split_ratios);
+                calculate_quad_pane_rects_with_ratios(total_rect, app.layout.quad_split_ratios);
         }
         return FrameSashOutcome {
             pane_rects: rects,
@@ -404,12 +405,19 @@ pub fn render_multi_pane_manager(
                 total_rect,
                 div,
                 app.viewport_layout,
-                app.is_dragging_divider,
+                app.layout.is_dragging_divider,
                 &st,
             );
         }
         if let Some((vd, hd, qs)) = outcome.quad_sashes {
-            quad_sash::paint_quad_sashes(ui, total_rect, vd, hd, app.dragging_quad_axes, &qs);
+            quad_sash::paint_quad_sashes(
+                ui,
+                total_rect,
+                vd,
+                hd,
+                app.layout.dragging_quad_axes,
+                &qs,
+            );
         }
     });
     crate::starter_gallery::flush_deferred_starter_galleries(app, ctx);

@@ -108,7 +108,7 @@ fn relativity_atlas_teleports_and_roundtrips_url_state() {
     assert!(tab.select_tool_by_name("GeodesicPlaygroundTool"));
     let fw = tab.framework_mut().unwrap();
     fw.cache_valid_snapshot();
-    assert!(fw.last_valid_snapshot.as_ref().unwrap().memory_size() <= MAX_SNAPSHOT_BYTES);
+    assert!(fw.last_valid_snapshot().as_ref().unwrap().memory_size() <= MAX_SNAPSHOT_BYTES);
 }
 
 fn find_atlas_click_pos(out: &egui::FullOutput) -> egui::Pos2 {

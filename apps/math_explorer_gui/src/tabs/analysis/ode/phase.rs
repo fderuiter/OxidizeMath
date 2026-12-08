@@ -4,7 +4,7 @@
 //! for [`OdeSolverTool`].
 
 #[path = "phase/canvas_seeding.rs"]
-mod canvas_seeding;
+pub(super) mod canvas_seeding;
 
 use super::systems::CustomOdeSpec;
 use super::OdeSolverTool;
@@ -133,294 +133,299 @@ fn project_snapshot_to_phase_orbit(snapshot: &TraceSnapshot) -> Option<Arc<Vec<P
     ))
 }
 
-impl OdeSolverTool {
-    /// Returns the active [`PlotViewMode`].
-    #[cfg(test)]
-    #[inline]
-    #[must_use]
-    pub const fn view_mode(&self) -> PlotViewMode {
-        self.view_mode
-    }
+/// Returns the active [`PlotViewMode`].
+#[cfg(test)]
+#[inline]
+#[must_use]
+pub const fn view_mode(tool: &OdeSolverTool) -> PlotViewMode {
+    tool.phase.view_mode
+}
 
-    /// Switches [`PlotViewMode`] (`TimeSeries` or `PhasePortrait`), exits twin `phase_plane_mode`
-    /// if active so the selected projection takes effect immediately, and refreshes callouts.
-    pub fn set_view_mode(&mut self, mode: PlotViewMode) {
-        if self.view_mode != mode || self.phase_plane_mode {
-            self.view_mode = mode;
-            self.phase_plane_mode = false;
-            self.bump_revision();
-            self.update_callouts();
-        }
+/// Switches [`PlotViewMode`] (`TimeSeries` or `PhasePortrait`), exits twin `phase_plane_mode`
+/// if active so the selected projection takes effect immediately, and refreshes callouts.
+pub fn set_view_mode(tool: &mut OdeSolverTool, mode: PlotViewMode) {
+    if tool.phase.view_mode != mode || tool.phase.phase_plane_mode {
+        tool.phase.view_mode = mode;
+        tool.phase.phase_plane_mode = false;
+        tool.bump_revision();
+        tool.update_callouts();
     }
+}
 
-    /// Returns the instantaneous time slice `t_slice` used to evaluate non-autonomous quivers.
-    #[cfg(test)]
-    #[inline]
-    #[must_use]
-    pub const fn t_slice(&self) -> f64 {
-        self.t_slice
+/// Returns the instantaneous time slice `t_slice` used to evaluate non-autonomous quivers.
+#[cfg(test)]
+#[inline]
+#[must_use]
+pub const fn t_slice(tool: &OdeSolverTool) -> f64 {
+    tool.phase.t_slice
+}
+
+/// Sets and clamps `t_slice` into `[0.0, total_time]`.
+pub fn set_t_slice(tool: &mut OdeSolverTool, t_slice: f64) {
+    let hi = if tool.params.total_time.is_finite() && tool.params.total_time > 0.0 {
+        tool.params.total_time
+    } else {
+        10.0
+    };
+    let clamped = if t_slice.is_finite() {
+        t_slice.clamp(0.0, hi)
+    } else {
+        0.0
+    };
+    if tool.phase.t_slice.to_bits() != clamped.to_bits() {
+        tool.phase.t_slice = clamped;
+        tool.bump_revision();
     }
+}
 
-    /// Sets and clamps `t_slice` into `[0.0, total_time]`.
-    pub fn set_t_slice(&mut self, t_slice: f64) {
-        let hi = if self.total_time.is_finite() && self.total_time > 0.0 {
-            self.total_time
+/// Returns `true` when rendering a 2-state `(y, v)` phase portrait.
+#[inline]
+#[must_use]
+pub fn is_2d_phase_portrait(tool: &OdeSolverTool) -> bool {
+    !tool.is_phase_plane_active()
+        && matches!(tool.phase.view_mode, PlotViewMode::PhasePortrait)
+        && tool.has_second_state()
+}
+
+pub(crate) fn phase_window_bounds(tool: &OdeSolverTool) -> ((f64, f64), (f64, f64)) {
+    if tool.has_second_state() {
+        let yb = series_bounds_with_seed(&tool.y_series, tool.params.ic_y0, 2.5);
+        let vb = series_bounds_with_seed(&tool.v_series, tool.params.ic_v0, 2.5);
+        (yb, vb)
+    } else {
+        let t_hi = if tool.params.total_time.is_finite() && tool.params.total_time > 0.0 {
+            tool.params.total_time
         } else {
             10.0
         };
-        let clamped = if t_slice.is_finite() {
-            t_slice.clamp(0.0, hi)
-        } else {
-            0.0
-        };
-        if self.t_slice.to_bits() != clamped.to_bits() {
-            self.t_slice = clamped;
-            self.bump_revision();
-        }
+        let yb = series_bounds_with_seed(&tool.y_series, tool.params.ic_y0, 2.0);
+        ((0.0, t_hi), yb)
     }
+}
 
-    /// Returns `true` when rendering a 2-state `(y, v)` phase portrait.
-    #[inline]
-    #[must_use]
-    pub fn is_2d_phase_portrait(&self) -> bool {
-        !self.is_phase_plane_active()
-            && matches!(self.view_mode, PlotViewMode::PhasePortrait)
-            && self.has_second_state()
-    }
-
-    pub(crate) fn phase_window_bounds(&self) -> ((f64, f64), (f64, f64)) {
-        if self.has_second_state() {
-            let yb = series_bounds_with_seed(&self.y_series, self.ic_y0, 2.5);
-            let vb = series_bounds_with_seed(&self.v_series, self.ic_v0, 2.5);
-            (yb, vb)
-        } else {
-            let t_hi = if self.total_time.is_finite() && self.total_time > 0.0 {
-                self.total_time
-            } else {
-                10.0
-            };
-            let yb = series_bounds_with_seed(&self.y_series, self.ic_y0, 2.0);
-            ((0.0, t_hi), yb)
-        }
-    }
-
-    /// Evaluates the instantaneous vector-field derivative at `(x, y)` for `self.t_slice`.
-    #[must_use]
-    pub fn evaluate_field_vector(
-        &self,
-        x: f64,
-        y: f64,
-        custom_spec: Option<&CustomOdeSpec>,
-    ) -> [f64; 2] {
-        if self.has_second_state() {
-            let t = self.t_slice;
-            match self.preset {
-                OdePreset::HarmonicOscillator => [y, -self.param_k * x],
-                OdePreset::LinearSystem2D => [
-                    self.matrix_a[0][0] * x + self.matrix_a[0][1] * y,
-                    self.matrix_a[1][0] * x + self.matrix_a[1][1] * y,
-                ],
-                OdePreset::PlanarCustom => self.eval_planar_rhs_at(t, x, y, custom_spec),
-                OdePreset::Custom => {
-                    if let Some(CustomOdeSpec::Coupled {
-                        dy,
-                        dv,
-                        params,
-                        param_len,
-                    }) = custom_spec
-                    {
-                        let p = &params[..*param_len];
-                        [dy.eval_3d(t, x, y, p), dv.eval_3d(t, x, y, p)]
-                    } else {
-                        [0.0, 0.0]
-                    }
+/// Evaluates the instantaneous vector-field derivative at `(x, y)` for `tool.phase.t_slice`.
+#[must_use]
+pub fn evaluate_field_vector(
+    tool: &OdeSolverTool,
+    x: f64,
+    y: f64,
+    custom_spec: Option<&CustomOdeSpec>,
+) -> [f64; 2] {
+    if tool.has_second_state() {
+        let t = tool.phase.t_slice;
+        match tool.params.preset {
+            OdePreset::HarmonicOscillator => [y, -tool.params.param_k * x],
+            OdePreset::LinearSystem2D => [
+                tool.params.matrix_a[0][0] * x + tool.params.matrix_a[0][1] * y,
+                tool.params.matrix_a[1][0] * x + tool.params.matrix_a[1][1] * y,
+            ],
+            OdePreset::PlanarCustom => tool.eval_planar_rhs_at(t, x, y, custom_spec),
+            OdePreset::Custom => {
+                if let Some(CustomOdeSpec::Coupled {
+                    dy,
+                    dv,
+                    params,
+                    param_len,
+                }) = custom_spec
+                {
+                    let p = &params[..*param_len];
+                    [dy.eval_3d(t, x, y, p), dv.eval_3d(t, x, y, p)]
+                } else {
+                    [0.0, 0.0]
                 }
-                _ => [0.0, 0.0],
             }
-        } else {
-            let slope = match self.preset {
-                OdePreset::Exponential => self.param_k * y,
-                OdePreset::LogisticGrowth => self.param_r * y * (1.0 - y / self.param_cap_k),
-                OdePreset::Custom => {
-                    if let Some(CustomOdeSpec::Scalar {
-                        expr,
-                        params,
-                        param_len,
-                    }) = custom_spec
-                    {
-                        expr.eval_2d(x, y, &params[..*param_len])
-                    } else {
-                        0.0
-                    }
-                }
-                _ => 0.0,
-            };
-            [1.0, slope]
+            _ => [0.0, 0.0],
         }
+    } else {
+        let slope = match tool.params.preset {
+            OdePreset::Exponential => tool.params.param_k * y,
+            OdePreset::LogisticGrowth => {
+                tool.params.param_r * y * (1.0 - y / tool.params.param_cap_k)
+            }
+            OdePreset::Custom => {
+                if let Some(CustomOdeSpec::Scalar {
+                    expr,
+                    params,
+                    param_len,
+                }) = custom_spec
+                {
+                    expr.eval_2d(x, y, &params[..*param_len])
+                } else {
+                    0.0
+                }
+            }
+            _ => 0.0,
+        };
+        [1.0, slope]
     }
+}
 
-    fn compute_quiver_signature(&self, x_bounds: (f64, f64), y_bounds: (f64, f64)) -> u64 {
-        let mut h = std::collections::hash_map::DefaultHasher::new();
-        (self.preset as u8).hash(&mut h);
-        self.custom_coupled.hash(&mut h);
-        for v in [
-            self.t_slice,
-            self.param_k,
-            self.param_r,
-            self.param_cap_k,
-            x_bounds.0,
-            x_bounds.1,
-            y_bounds.0,
-            y_bounds.1,
-        ] {
+fn compute_quiver_signature(
+    tool: &OdeSolverTool,
+    x_bounds: (f64, f64),
+    y_bounds: (f64, f64),
+) -> u64 {
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (tool.params.preset as u8).hash(&mut h);
+    tool.custom.custom_coupled.hash(&mut h);
+    for v in [
+        tool.phase.t_slice,
+        tool.params.param_k,
+        tool.params.param_r,
+        tool.params.param_cap_k,
+        x_bounds.0,
+        x_bounds.1,
+        y_bounds.0,
+        y_bounds.1,
+    ] {
+        v.to_bits().hash(&mut h);
+    }
+    for val in tool.params.matrix_a.iter().flatten() {
+        val.to_bits().hash(&mut h);
+    }
+    if tool.params.preset == OdePreset::PlanarCustom {
+        tool.custom.planar_x_input.raw_text.hash(&mut h);
+        tool.custom.planar_y_input.raw_text.hash(&mut h);
+        tool.custom.planar_bank.param_names().hash(&mut h);
+        for &v in tool.custom.planar_bank.param_slice() {
             v.to_bits().hash(&mut h);
         }
-        for val in self.matrix_a.iter().flatten() {
-            val.to_bits().hash(&mut h);
-        }
-        if self.preset == OdePreset::PlanarCustom {
-            self.planar_x_input.raw_text.hash(&mut h);
-            self.planar_y_input.raw_text.hash(&mut h);
-            self.planar_bank.param_names().hash(&mut h);
-            for &v in self.planar_bank.param_slice() {
+    }
+    if tool.params.preset == OdePreset::Custom {
+        if tool.custom.custom_coupled {
+            tool.custom.coupled_bank.raw_text(0).hash(&mut h);
+            tool.custom.coupled_bank.raw_text(1).hash(&mut h);
+            for &v in tool.custom.coupled_bank.param_slice() {
+                v.to_bits().hash(&mut h);
+            }
+        } else {
+            tool.custom.math_input.raw_text.hash(&mut h);
+            for &v in tool.custom.math_input.param_slice() {
                 v.to_bits().hash(&mut h);
             }
         }
-        if self.preset == OdePreset::Custom {
-            if self.custom_coupled {
-                self.coupled_bank.raw_text(0).hash(&mut h);
-                self.coupled_bank.raw_text(1).hash(&mut h);
-                for &v in self.coupled_bank.param_slice() {
-                    v.to_bits().hash(&mut h);
-                }
-            } else {
-                self.math_input.raw_text.hash(&mut h);
-                for &v in self.math_input.param_slice() {
-                    v.to_bits().hash(&mut h);
-                }
-            }
-        }
-        h.finish().max(1)
     }
+    h.finish().max(1)
+}
 
-    /// Returns shared `(origins, tips)` quiver vectors for the active phase portrait or slope field.
-    pub fn quiver_vectors(&mut self) -> (Arc<Vec<PlotPoint>>, Arc<Vec<PlotPoint>>) {
-        let (xb, yb) = self.phase_window_bounds();
-        let sig = self.compute_quiver_signature(xb, yb);
-        if self.quiver_cache.signature == sig {
-            return (
-                Arc::clone(&self.quiver_cache.origins),
-                Arc::clone(&self.quiver_cache.tips),
-            );
-        }
-        let spec = self.build_custom_ode_spec();
-        let (origins, tips) = if self.has_second_state() {
-            self.build_2d_phase_quiver(xb, yb, spec.as_ref())
-        } else {
-            self.build_1d_slope_quiver(xb, yb, spec.as_ref())
-        };
-        self.quiver_cache = QuiverCache {
-            signature: sig,
-            origins: Arc::new(origins),
-            tips: Arc::new(tips),
-        };
-        (
-            Arc::clone(&self.quiver_cache.origins),
-            Arc::clone(&self.quiver_cache.tips),
-        )
+/// Returns shared `(origins, tips)` quiver vectors for the active phase portrait or slope field.
+pub fn quiver_vectors(tool: &mut OdeSolverTool) -> (Arc<Vec<PlotPoint>>, Arc<Vec<PlotPoint>>) {
+    let (xb, yb) = phase_window_bounds(tool);
+    let sig = compute_quiver_signature(tool, xb, yb);
+    if tool.phase.quiver_cache.signature == sig {
+        return (
+            Arc::clone(&tool.phase.quiver_cache.origins),
+            Arc::clone(&tool.phase.quiver_cache.tips),
+        );
     }
+    let spec = tool.build_custom_ode_spec();
+    let (origins, tips) = if tool.has_second_state() {
+        build_2d_phase_quiver(tool, xb, yb, spec.as_ref())
+    } else {
+        build_1d_slope_quiver(tool, xb, yb, spec.as_ref())
+    };
+    tool.phase.quiver_cache = QuiverCache {
+        signature: sig,
+        origins: Arc::new(origins),
+        tips: Arc::new(tips),
+    };
+    (
+        Arc::clone(&tool.phase.quiver_cache.origins),
+        Arc::clone(&tool.phase.quiver_cache.tips),
+    )
+}
 
-    fn build_2d_phase_quiver(
-        &self,
-        xb: (f64, f64),
-        yb: (f64, f64),
-        spec: Option<&CustomOdeSpec>,
-    ) -> (Vec<PlotPoint>, Vec<PlotPoint>) {
-        let cell_w = (xb.1 - xb.0) / (QUIVER_GRID_2D as f64);
-        let cell_h = (yb.1 - yb.0) / (QUIVER_GRID_2D as f64);
-        let cap = QUIVER_GRID_2D * QUIVER_GRID_2D;
-        let mut origins = Vec::with_capacity(cap);
-        let mut tips = Vec::with_capacity(cap);
-        for row in 0..QUIVER_GRID_2D {
-            let v = yb.0 + ((row as f64) + 0.5) * cell_h;
-            for col in 0..QUIVER_GRID_2D {
-                let y = xb.0 + ((col as f64) + 0.5) * cell_w;
-                let [dy, dv] = self.evaluate_field_vector(y, v, spec);
-                push_normalized_arrow(&mut origins, &mut tips, (y, v), (dy, dv), (cell_w, cell_h));
-            }
+fn build_2d_phase_quiver(
+    tool: &OdeSolverTool,
+    xb: (f64, f64),
+    yb: (f64, f64),
+    spec: Option<&CustomOdeSpec>,
+) -> (Vec<PlotPoint>, Vec<PlotPoint>) {
+    let cell_w = (xb.1 - xb.0) / (QUIVER_GRID_2D as f64);
+    let cell_h = (yb.1 - yb.0) / (QUIVER_GRID_2D as f64);
+    let cap = QUIVER_GRID_2D * QUIVER_GRID_2D;
+    let mut origins = Vec::with_capacity(cap);
+    let mut tips = Vec::with_capacity(cap);
+    for row in 0..QUIVER_GRID_2D {
+        let v = yb.0 + ((row as f64) + 0.5) * cell_h;
+        for col in 0..QUIVER_GRID_2D {
+            let y = xb.0 + ((col as f64) + 0.5) * cell_w;
+            let [dy, dv] = evaluate_field_vector(tool, y, v, spec);
+            push_normalized_arrow(&mut origins, &mut tips, (y, v), (dy, dv), (cell_w, cell_h));
         }
-        (origins, tips)
     }
+    (origins, tips)
+}
 
-    fn build_1d_slope_quiver(
-        &self,
-        xb: (f64, f64),
-        yb: (f64, f64),
-        spec: Option<&CustomOdeSpec>,
-    ) -> (Vec<PlotPoint>, Vec<PlotPoint>) {
-        let cell_w = (xb.1 - xb.0) / (SLOPE_COLS_1D as f64);
-        let cell_h = (yb.1 - yb.0) / (SLOPE_ROWS_1D as f64);
-        let cap = (SLOPE_COLS_1D + 1) * SLOPE_ROWS_1D;
-        let mut origins = Vec::with_capacity(cap);
-        let mut tips = Vec::with_capacity(cap);
-        let slice_t = self.t_slice.clamp(xb.0, xb.1);
-        for row in 0..SLOPE_ROWS_1D {
-            let y = yb.0 + ((row as f64) + 0.5) * cell_h;
-            let [dt_s, dy_s] = self.evaluate_field_vector(slice_t, y, spec);
+fn build_1d_slope_quiver(
+    tool: &OdeSolverTool,
+    xb: (f64, f64),
+    yb: (f64, f64),
+    spec: Option<&CustomOdeSpec>,
+) -> (Vec<PlotPoint>, Vec<PlotPoint>) {
+    let cell_w = (xb.1 - xb.0) / (SLOPE_COLS_1D as f64);
+    let cell_h = (yb.1 - yb.0) / (SLOPE_ROWS_1D as f64);
+    let cap = (SLOPE_COLS_1D + 1) * SLOPE_ROWS_1D;
+    let mut origins = Vec::with_capacity(cap);
+    let mut tips = Vec::with_capacity(cap);
+    let slice_t = tool.phase.t_slice.clamp(xb.0, xb.1);
+    for row in 0..SLOPE_ROWS_1D {
+        let y = yb.0 + ((row as f64) + 0.5) * cell_h;
+        let [dt_s, dy_s] = evaluate_field_vector(tool, slice_t, y, spec);
+        push_normalized_arrow(
+            &mut origins,
+            &mut tips,
+            (slice_t, y),
+            (dt_s, dy_s),
+            (cell_w, cell_h),
+        );
+        for col in 0..SLOPE_COLS_1D {
+            let t = xb.0 + ((col as f64) + 0.5) * cell_w;
+            let [dt_g, dy_g] = evaluate_field_vector(tool, t, y, spec);
             push_normalized_arrow(
                 &mut origins,
                 &mut tips,
-                (slice_t, y),
-                (dt_s, dy_s),
+                (t, y),
+                (dt_g, dy_g),
                 (cell_w, cell_h),
             );
-            for col in 0..SLOPE_COLS_1D {
-                let t = xb.0 + ((col as f64) + 0.5) * cell_w;
-                let [dt_g, dy_g] = self.evaluate_field_vector(t, y, spec);
-                push_normalized_arrow(
-                    &mut origins,
-                    &mut tips,
-                    (t, y),
-                    (dt_g, dy_g),
-                    (cell_w, cell_h),
-                );
-            }
         }
-        (origins, tips)
     }
+    (origins, tips)
+}
 
-    /// Projects active multi-solver `comparison_manager` snapshots onto decimated 2D `(y, v)` orbits.
-    #[must_use]
-    pub fn projected_comparison_orbits(&self) -> Vec<(String, Arc<Vec<PlotPoint>>)> {
-        self.comparison_manager
-            .snapshots()
-            .iter()
-            .filter(|s| s.visible)
-            .filter_map(|s| {
-                let pts = project_snapshot_to_phase_orbit(s)?;
-                Some((s.display_label(), pts))
-            })
-            .collect()
-    }
+/// Projects active multi-solver `comparison_manager` snapshots onto decimated 2D `(y, v)` orbits.
+#[must_use]
+pub fn projected_comparison_orbits(tool: &OdeSolverTool) -> Vec<(String, Arc<Vec<PlotPoint>>)> {
+    tool.analysis
+        .comparison_manager
+        .snapshots()
+        .iter()
+        .filter(|s| s.visible)
+        .filter_map(|s| {
+            let pts = project_snapshot_to_phase_orbit(s)?;
+            Some((s.display_label(), pts))
+        })
+        .collect()
+}
 
-    /// Projects visible `snapshot_manager` history and pinned traces onto decimated 2D `(y, v)` orbits.
-    #[must_use]
-    pub fn projected_snapshot_orbits(&self) -> Vec<(String, Arc<Vec<PlotPoint>>, bool)> {
-        let mut out = Vec::new();
-        for run in self.snapshot_manager.history_runs() {
-            if run.visible {
-                if let Some(pts) = project_snapshot_to_phase_orbit(run) {
-                    out.push((run.display_label(), pts, true));
-                }
+/// Projects visible `snapshot_manager` history and pinned traces onto decimated 2D `(y, v)` orbits.
+#[must_use]
+pub fn projected_snapshot_orbits(tool: &OdeSolverTool) -> Vec<(String, Arc<Vec<PlotPoint>>, bool)> {
+    let mut out = Vec::new();
+    for run in tool.snapshot_manager.history_runs() {
+        if run.visible {
+            if let Some(pts) = project_snapshot_to_phase_orbit(run) {
+                out.push((run.display_label(), pts, true));
             }
         }
-        for snap in self.snapshot_manager.snapshots() {
-            if snap.visible {
-                if let Some(pts) = project_snapshot_to_phase_orbit(snap) {
-                    out.push((snap.display_label(), pts, false));
-                }
-            }
-        }
-        out
     }
+    for snap in tool.snapshot_manager.snapshots() {
+        if snap.visible {
+            if let Some(pts) = project_snapshot_to_phase_orbit(snap) {
+                out.push((snap.display_label(), pts, false));
+            }
+        }
+    }
+    out
 }

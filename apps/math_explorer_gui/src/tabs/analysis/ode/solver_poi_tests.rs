@@ -4,14 +4,15 @@ use super::*;
 
 #[test]
 fn test_harmonic_equilibrium_root_dt_025_and_nonlinear_preset_fits() {
-    let mut osc = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        param_k: 1.0,
-        ic_y0: 1.0,
-        ic_v0: 0.0,
-        dt: 0.25,
-        total_time: 10.0,
-        ..Default::default()
+    let mut osc = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::HarmonicOscillator;
+        __ode.params.param_k = 1.0;
+        __ode.params.ic_y0 = 1.0;
+        __ode.params.ic_v0 = 0.0;
+        __ode.params.dt = 0.25;
+        __ode.params.total_time = 10.0;
+        __ode
     };
     osc.recalculate();
     let root_t = annotations::harmonic_equilibrium_root(&osc).expect("harmonic root");
@@ -32,14 +33,15 @@ fn test_harmonic_equilibrium_root_dt_025_and_nonlinear_preset_fits() {
             .expect("sinusoidal fit");
     assert!(sin_fit.r_squared >= 0.99);
 
-    let mut log_tool = OdeSolverTool {
-        preset: OdePreset::LogisticGrowth,
-        param_r: 0.8,
-        param_cap_k: 12.0,
-        ic_y0: 0.5,
-        dt: 0.1,
-        total_time: 12.0,
-        ..Default::default()
+    let mut log_tool = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::LogisticGrowth;
+        __ode.params.param_r = 0.8;
+        __ode.params.param_cap_k = 12.0;
+        __ode.params.ic_y0 = 0.5;
+        __ode.params.dt = 0.1;
+        __ode.params.total_time = 12.0;
+        __ode
     };
     log_tool.recalculate();
     let log_series = (&log_tool.time_series[..], &log_tool.y_series[..]);
@@ -62,14 +64,15 @@ fn test_harmonic_equilibrium_root_dt_025_and_nonlinear_preset_fits() {
 
 #[test]
 fn test_export_promoted_curve_solver_fits_png() {
-    let mut osc = OdeSolverTool {
-        preset: OdePreset::HarmonicOscillator,
-        param_k: 1.0,
-        ic_y0: 1.0,
-        ic_v0: 0.0,
-        dt: 0.25,
-        total_time: 10.0,
-        ..Default::default()
+    let mut osc = {
+        let mut __ode = OdeSolverTool::default();
+        __ode.params.preset = OdePreset::HarmonicOscillator;
+        __ode.params.param_k = 1.0;
+        __ode.params.ic_y0 = 1.0;
+        __ode.params.ic_v0 = 0.0;
+        __ode.params.dt = 0.25;
+        __ode.params.total_time = 10.0;
+        __ode
     };
     osc.recalculate();
     let series = (&osc.time_series[..], &osc.y_series[..]);

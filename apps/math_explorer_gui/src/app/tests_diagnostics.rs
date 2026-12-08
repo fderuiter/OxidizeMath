@@ -71,7 +71,7 @@ fn test_diagnostics_panel_shortcut_toggle() {
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
 
-    assert!(!app.show_diagnostics_panel);
+    assert!(!app.diagnostics.show_diagnostics_panel);
 
     // Initial render
     let _ = ctx.run(egui::RawInput::default(), |ctx| {
@@ -99,7 +99,7 @@ fn test_diagnostics_panel_shortcut_toggle() {
         app.update(ctx, &mut frame);
     });
 
-    assert!(app.show_diagnostics_panel);
+    assert!(app.diagnostics.show_diagnostics_panel);
 
     // Trigger toggle shortcut again to restore
     let raw_input_again = egui::RawInput {
@@ -116,7 +116,7 @@ fn test_diagnostics_panel_shortcut_toggle() {
         app.update(ctx, &mut frame);
     });
 
-    assert!(!app.show_diagnostics_panel);
+    assert!(!app.diagnostics.show_diagnostics_panel);
 }
 
 fn find_text_pos(shapes: &[egui::epaint::ClippedShape], target: &str) -> Option<egui::Pos2> {
@@ -234,7 +234,7 @@ fn test_telemetry_persisted_even_when_diagnostics_hidden() {
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
 
-    app.show_diagnostics_panel = false;
+    app.diagnostics.show_diagnostics_panel = false;
 
     global_registry().emit(TelemetryEvent {
         source: "DiagnosticsTest".to_string(),
@@ -249,7 +249,8 @@ fn test_telemetry_persisted_even_when_diagnostics_hidden() {
     });
 
     assert!(
-        app.diagnostic_events
+        app.diagnostics
+            .diagnostic_events
             .iter()
             .any(|e| e.message == "Test failure notice"),
         "Telemetry event must be recorded even when panel is hidden"
@@ -265,7 +266,7 @@ fn test_viewport_space_reclamation_when_diagnostics_hidden() {
     let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1000.0, 800.0));
 
     // When panel is shown
-    app.show_diagnostics_panel = true;
+    app.diagnostics.show_diagnostics_panel = true;
     let mut central_height_shown = 0.0;
     let _ = ctx.run(
         egui::RawInput {
@@ -279,7 +280,7 @@ fn test_viewport_space_reclamation_when_diagnostics_hidden() {
     );
 
     // When panel is hidden
-    app.show_diagnostics_panel = false;
+    app.diagnostics.show_diagnostics_panel = false;
     let mut central_height_hidden = 0.0;
     let _ = ctx.run(
         egui::RawInput {
@@ -322,10 +323,10 @@ fn test_viewport_space_reclamation_when_diagnostics_hidden() {
 #[test]
 fn test_view_menu_toggle_diagnostics_panel() {
     let mut app = MathExplorerApp::default();
-    assert!(!app.show_diagnostics_panel);
+    assert!(!app.diagnostics.show_diagnostics_panel);
 
-    app.show_diagnostics_panel = true;
-    assert!(app.show_diagnostics_panel);
+    app.diagnostics.show_diagnostics_panel = true;
+    assert!(app.diagnostics.show_diagnostics_panel);
 
     let state = app.get_app_state();
     assert!(state.show_diagnostics_panel);
@@ -341,7 +342,7 @@ fn test_view_menu_toggle_diagnostics_panel() {
         tab_states: std::collections::HashMap::new(),
         ..Default::default()
     });
-    assert!(!app.show_diagnostics_panel);
+    assert!(!app.diagnostics.show_diagnostics_panel);
 }
 
 #[test]
@@ -406,7 +407,7 @@ fn test_auto_open_diagnostics_panel_on_error_events() {
     let mut app = MathExplorerApp::default();
     let mut frame = eframe::Frame::_new_kittest();
 
-    assert!(!app.show_diagnostics_panel);
+    assert!(!app.diagnostics.show_diagnostics_panel);
 
     let mut emit_and_update = |app: &mut MathExplorerApp, sev: Severity| {
         global_registry().emit(TelemetryEvent {
@@ -422,17 +423,17 @@ fn test_auto_open_diagnostics_panel_on_error_events() {
     };
 
     emit_and_update(&mut app, Severity::Info);
-    assert!(!app.show_diagnostics_panel);
+    assert!(!app.diagnostics.show_diagnostics_panel);
 
     emit_and_update(&mut app, Severity::Warning);
-    assert!(!app.show_diagnostics_panel);
+    assert!(!app.diagnostics.show_diagnostics_panel);
 
     emit_and_update(&mut app, Severity::Error);
-    assert!(app.show_diagnostics_panel);
+    assert!(app.diagnostics.show_diagnostics_panel);
 
-    app.show_diagnostics_panel = false;
-    assert!(!app.show_diagnostics_panel);
+    app.diagnostics.show_diagnostics_panel = false;
+    assert!(!app.diagnostics.show_diagnostics_panel);
 
     emit_and_update(&mut app, Severity::Fatal);
-    assert!(app.show_diagnostics_panel);
+    assert!(app.diagnostics.show_diagnostics_panel);
 }

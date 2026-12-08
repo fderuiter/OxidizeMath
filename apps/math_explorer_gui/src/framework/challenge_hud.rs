@@ -15,54 +15,56 @@ enum HudAction {
     ExitChallenge,
 }
 
-impl SimulationFramework {
-    pub(super) fn show_challenge_hud(&mut self, ui: &mut egui::Ui, id_source: &str) {
-        let Some(meta) = self.active_challenge else {
-            return;
-        };
-        let eval = self
-            .active_tool
-            .as_ref()
-            .and_then(|tool| tool.evaluate_challenge())
-            .unwrap_or_else(|| {
-                ChallengeEvaluation::new(0.0, false, "Residual", 0.0, "Evaluating challenge state")
-            });
-
-        let ctx = ui.ctx().clone();
-        if eval.passed && !self.challenge_was_passed {
-            self.challenge_was_passed = true;
-            crate::accessibility::announce_live_status(
-                &ctx,
-                format!(
-                    "Challenge passed: {}! Score {:.1} out of 100.",
-                    meta.title, eval.score
-                ),
-            );
-        } else if !eval.passed && self.challenge_was_passed {
-            self.challenge_was_passed = false;
-        }
-
-        let hud_id = scoped_panel_id(ui, format!("{id_source}_challenge_hud"));
-        let mut triggered_action = None;
-        egui::TopBottomPanel::top(hud_id).show_inside(ui, |ui| {
-            triggered_action = render_hud_panel_contents(ui, meta, &eval);
+pub(in crate::framework) fn show_challenge_hud(
+    fw: &mut SimulationFramework,
+    ui: &mut egui::Ui,
+    id_source: &str,
+) {
+    let Some(meta) = fw.challenge.active_challenge else {
+        return;
+    };
+    let eval = fw
+        .active_tool
+        .as_ref()
+        .and_then(|tool| tool.evaluate_challenge())
+        .unwrap_or_else(|| {
+            ChallengeEvaluation::new(0.0, false, "Residual", 0.0, "Evaluating challenge state")
         });
 
-        match triggered_action {
-            Some(HudAction::ResetBaseline) => {
-                let _ = self.reset_active_challenge_baseline(Some(&ctx));
-                ctx.request_repaint();
-            }
-            Some(HudAction::CopyShareLink) => {
-                self.copy_active_share_link(&ctx);
-                ctx.request_repaint();
-            }
-            Some(HudAction::ExitChallenge) => {
-                self.exit_active_challenge(Some(&ctx));
-                ctx.request_repaint();
-            }
-            None => {}
+    let ctx = ui.ctx().clone();
+    if eval.passed && !fw.challenge.challenge_was_passed {
+        fw.challenge.challenge_was_passed = true;
+        crate::accessibility::announce_live_status(
+            &ctx,
+            format!(
+                "Challenge passed: {}! Score {:.1} out of 100.",
+                meta.title, eval.score
+            ),
+        );
+    } else if !eval.passed && fw.challenge.challenge_was_passed {
+        fw.challenge.challenge_was_passed = false;
+    }
+
+    let hud_id = scoped_panel_id(ui, format!("{id_source}_challenge_hud"));
+    let mut triggered_action = None;
+    egui::TopBottomPanel::top(hud_id).show_inside(ui, |ui| {
+        triggered_action = render_hud_panel_contents(ui, meta, &eval);
+    });
+
+    match triggered_action {
+        Some(HudAction::ResetBaseline) => {
+            let _ = crate::framework::challenge::reset_active_challenge_baseline(fw, Some(&ctx));
+            ctx.request_repaint();
         }
+        Some(HudAction::CopyShareLink) => {
+            crate::framework::url_share::copy_active_share_link(fw, &ctx);
+            ctx.request_repaint();
+        }
+        Some(HudAction::ExitChallenge) => {
+            crate::framework::challenge::exit_active_challenge(fw, Some(&ctx));
+            ctx.request_repaint();
+        }
+        None => {}
     }
 }
 

@@ -30,11 +30,12 @@ fn setup_split_app_with_overlay(
     {
         let fw = app.tabs[fw_tab_idx].framework_mut().unwrap();
         let tool_name = fw.active_tool.as_ref().unwrap().name().to_string();
-        fw.saved_plot_states
+        fw.persistence
+            .saved_plot_states
             .entry(tool_name)
             .or_default()
             .insert("primary_plot".to_string(), snap_primary.clone());
-        fw.bump_plot_sync_generation();
+        crate::framework::plot_persistence::bump_plot_sync_generation(fw);
         fw.bump_framework_revision();
     }
     mgr.track_frame_changes(ctx, &app);
@@ -60,6 +61,7 @@ fn test_app_mws_and_json_autosave_roundtrip() {
         mws_app.tabs[fw_tab_idx]
             .framework()
             .unwrap()
+            .persistence
             .saved_plot_states
             .values()
             .next()
@@ -75,6 +77,7 @@ fn test_app_mws_and_json_autosave_roundtrip() {
         autosave_app.tabs[fw_tab_idx]
             .framework()
             .unwrap()
+            .persistence
             .saved_plot_states
             .values()
             .next()
@@ -106,6 +109,7 @@ fn test_app_undo_redo_and_webgl_recovery_roundtrip() {
         recovered_app.tabs[fw_tab_idx]
             .framework()
             .unwrap()
+            .persistence
             .saved_plot_states
             .values()
             .next()
@@ -117,6 +121,7 @@ fn test_app_undo_redo_and_webgl_recovery_roundtrip() {
     assert!(app.tabs[fw_tab_idx]
         .framework()
         .unwrap()
+        .persistence
         .saved_plot_states
         .is_empty());
 
@@ -125,6 +130,7 @@ fn test_app_undo_redo_and_webgl_recovery_roundtrip() {
         app.tabs[fw_tab_idx]
             .framework()
             .unwrap()
+            .persistence
             .saved_plot_states
             .values()
             .next()
@@ -192,7 +198,7 @@ fn test_export_restored_session_overlay_figure() {
 
     let restored = restored_app.tabs[fw_tab_idx]
         .framework()
-        .and_then(|fw| fw.saved_plot_states.values().next())
+        .and_then(|fw| fw.persistence.saved_plot_states.values().next())
         .and_then(|m| m.get("primary_plot"))
         .expect("restored primary_plot snapshot");
     assert_eq!(restored, &expected);

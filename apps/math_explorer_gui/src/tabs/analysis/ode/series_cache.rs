@@ -125,145 +125,140 @@ impl OdeSeriesCache {
     }
 }
 
-impl super::OdeSolverTool {
-    pub(crate) fn sync_series_cache(&mut self) {
-        let series_matched =
-            self.series_cache
-                .matches_series(&self.time_series, &self.y_series, &self.v_series);
-        if !self.series_cache.matches_all(
-            &self.time_series,
-            &self.y_series,
-            &self.v_series,
-            self.total_time,
-            self.ic_y0,
-            self.ic_v0,
-        ) {
-            self.series_cache.rebuild(
-                &self.time_series,
-                &self.y_series,
-                &self.v_series,
-                self.total_time,
-                self.ic_y0,
-                self.ic_v0,
-            );
-            if !series_matched {
-                let cap = crate::framework::MAX_DISPLAY_POLYLINE_POINTS;
-                self.display_y = crate::framework::decimate_xy_series_minmax(
-                    &self.time_series,
-                    &self.y_series,
-                    cap,
-                );
-                self.display_v = crate::framework::decimate_xy_series_minmax(
-                    &self.time_series,
-                    &self.v_series,
-                    cap,
-                );
-                self.display_phase = crate::framework::decimate_xy_series_minmax(
-                    &self.y_series,
-                    &self.v_series,
-                    cap,
-                );
-            }
-        }
-    }
-
-    pub(crate) fn collect_full_xy_pairs(&self) -> (Vec<[f64; 2]>, Vec<[f64; 2]>) {
-        if self
+pub(crate) fn sync_series_cache(tool: &mut super::OdeSolverTool) {
+    let series_matched =
+        tool.display
             .series_cache
-            .matches_series(&self.time_series, &self.y_series, &self.v_series)
-        {
-            let (py, pv) = self.series_cache.shared_points();
-            return (py.to_vec(), pv.to_vec());
+            .matches_series(&tool.time_series, &tool.y_series, &tool.v_series);
+    if !tool.display.series_cache.matches_all(
+        &tool.time_series,
+        &tool.y_series,
+        &tool.v_series,
+        tool.params.total_time,
+        tool.params.ic_y0,
+        tool.params.ic_v0,
+    ) {
+        tool.display.series_cache.rebuild(
+            &tool.time_series,
+            &tool.y_series,
+            &tool.v_series,
+            tool.params.total_time,
+            tool.params.ic_y0,
+            tool.params.ic_v0,
+        );
+        if !series_matched {
+            let cap = crate::framework::MAX_DISPLAY_POLYLINE_POINTS;
+            tool.display.display_y =
+                crate::framework::decimate_xy_series_minmax(&tool.time_series, &tool.y_series, cap);
+            tool.display.display_v =
+                crate::framework::decimate_xy_series_minmax(&tool.time_series, &tool.v_series, cap);
+            tool.display.display_phase =
+                crate::framework::decimate_xy_series_minmax(&tool.y_series, &tool.v_series, cap);
         }
-        let mut plot_points_y = Vec::with_capacity(self.time_series.len());
-        let mut plot_points_v = if self.v_series.is_empty() {
-            Vec::new()
-        } else {
-            Vec::with_capacity(self.v_series.len())
-        };
-        for (i, &t) in self.time_series.iter().enumerate() {
-            if let Some(&y) = self.y_series.get(i) {
-                plot_points_y.push([t, y]);
-            }
-            if let Some(&v) = self.v_series.get(i) {
-                plot_points_v.push([t, v]);
-            }
-        }
-        (plot_points_y, plot_points_v)
     }
+}
 
-    pub(crate) fn build_current_trace_series(&self) -> Vec<crate::framework::TraceSeries> {
-        let (t1_lbl, t2_lbl, _, _) = self.active_state_labels();
-        let (py, pv) =
-            if self
-                .series_cache
-                .matches_series(&self.time_series, &self.y_series, &self.v_series)
-            {
-                self.series_cache.shared_points()
-            } else {
-                let (y, v) = self.collect_full_xy_pairs();
-                (y.into(), v.into())
-            };
-        let mut series = vec![crate::framework::TraceSeries::new(t1_lbl, py)];
-        if self.has_second_state() && !pv.is_empty() {
-            series.push(crate::framework::TraceSeries::new(t2_lbl, pv));
-        }
-        series
+pub(crate) fn collect_full_xy_pairs(tool: &super::OdeSolverTool) -> (Vec<[f64; 2]>, Vec<[f64; 2]>) {
+    if tool
+        .display
+        .series_cache
+        .matches_series(&tool.time_series, &tool.y_series, &tool.v_series)
+    {
+        let (py, pv) = tool.display.series_cache.shared_points();
+        return (py.to_vec(), pv.to_vec());
     }
+    let mut plot_points_y = Vec::with_capacity(tool.time_series.len());
+    let mut plot_points_v = if tool.v_series.is_empty() {
+        Vec::new()
+    } else {
+        Vec::with_capacity(tool.v_series.len())
+    };
+    for (i, &t) in tool.time_series.iter().enumerate() {
+        if let Some(&y) = tool.y_series.get(i) {
+            plot_points_y.push([t, y]);
+        }
+        if let Some(&v) = tool.v_series.get(i) {
+            plot_points_v.push([t, v]);
+        }
+    }
+    (plot_points_y, plot_points_v)
+}
 
-    pub(crate) fn build_full_export_datasets(&self) -> Vec<(String, Vec<[f64; 2]>)> {
-        let (t1_lbl, t2_lbl, px_lbl, py_lbl) = self.active_state_labels();
-        let mut datasets = Vec::new();
-        if self.comparison_mode && !self.comparison_manager.is_empty() {
-            datasets.extend(self.comparison_manager.export_datasets());
-        } else if self.is_phase_plane_active() {
-            let phase_pts: Vec<[f64; 2]> = self
+pub(crate) fn build_current_trace_series(
+    tool: &super::OdeSolverTool,
+) -> Vec<crate::framework::TraceSeries> {
+    let (t1_lbl, t2_lbl, _, _) = tool.active_state_labels();
+    let (py, pv) = if tool.display.series_cache.matches_series(
+        &tool.time_series,
+        &tool.y_series,
+        &tool.v_series,
+    ) {
+        tool.display.series_cache.shared_points()
+    } else {
+        let (y, v) = collect_full_xy_pairs(tool);
+        (y.into(), v.into())
+    };
+    let mut series = vec![crate::framework::TraceSeries::new(t1_lbl, py)];
+    if tool.has_second_state() && !pv.is_empty() {
+        series.push(crate::framework::TraceSeries::new(t2_lbl, pv));
+    }
+    series
+}
+
+pub(crate) fn build_full_export_datasets(
+    tool: &super::OdeSolverTool,
+) -> Vec<(String, Vec<[f64; 2]>)> {
+    let (t1_lbl, t2_lbl, px_lbl, py_lbl) = tool.active_state_labels();
+    let mut datasets = Vec::new();
+    if tool.analysis.comparison_mode && !tool.analysis.comparison_manager.is_empty() {
+        datasets.extend(tool.analysis.comparison_manager.export_datasets());
+    } else if tool.is_phase_plane_active() {
+        let phase_pts: Vec<[f64; 2]> = tool
+            .y_series
+            .iter()
+            .copied()
+            .zip(tool.v_series.iter().copied())
+            .map(|(x, y)| [x, y])
+            .collect();
+        datasets.push((format!("Primary ({px_lbl}, {py_lbl})"), phase_pts));
+        for (idx, traj) in tool.phase.seeded_trajectories.iter().enumerate() {
+            let pts: Vec<[f64; 2]> = traj
                 .y_series
                 .iter()
                 .copied()
-                .zip(self.v_series.iter().copied())
+                .zip(traj.v_series.iter().copied())
+                .filter(|(x, y)| x.is_finite() && y.is_finite())
                 .map(|(x, y)| [x, y])
                 .collect();
-            datasets.push((format!("Primary ({px_lbl}, {py_lbl})"), phase_pts));
-            for (idx, traj) in self.seeded_trajectories.iter().enumerate() {
-                let pts: Vec<[f64; 2]> = traj
-                    .y_series
-                    .iter()
-                    .copied()
-                    .zip(traj.v_series.iter().copied())
-                    .filter(|(x, y)| x.is_finite() && y.is_finite())
-                    .map(|(x, y)| [x, y])
-                    .collect();
-                if let Some(&ic) = pts.first() {
-                    datasets.push((
-                        format!("Orbit {} ({:.2}, {:.2})", idx + 1, ic[0], ic[1]),
-                        pts,
-                    ));
-                }
-            }
-        } else {
-            let (plot_points_y, plot_points_v) = self.collect_full_xy_pairs();
-            datasets.push((t1_lbl.to_string(), plot_points_y));
-            if self.has_second_state() && !plot_points_v.is_empty() {
-                datasets.push((t2_lbl.to_string(), plot_points_v));
-            }
-            if self.is_2d_phase_portrait() && !self.v_series.is_empty() {
-                let phase_pts: Vec<[f64; 2]> = self
-                    .y_series
-                    .iter()
-                    .copied()
-                    .zip(self.v_series.iter().copied())
-                    .map(|(y, v)| [y, v])
-                    .collect();
-                datasets.push(("Phase Orbit (y, v)".to_string(), phase_pts));
+            if let Some(&ic) = pts.first() {
+                datasets.push((
+                    format!("Orbit {} ({:.2}, {:.2})", idx + 1, ic[0], ic[1]),
+                    pts,
+                ));
             }
         }
-        datasets.extend(self.snapshot_manager.export_datasets());
-        for (name, pts) in egui_plot::get_last_plot_datasets() {
-            if !datasets.iter().any(|(existing, _)| existing == &name) {
-                datasets.push((name, pts));
-            }
+    } else {
+        let (plot_points_y, plot_points_v) = collect_full_xy_pairs(tool);
+        datasets.push((t1_lbl.to_string(), plot_points_y));
+        if tool.has_second_state() && !plot_points_v.is_empty() {
+            datasets.push((t2_lbl.to_string(), plot_points_v));
         }
-        datasets
+        if tool.is_2d_phase_portrait() && !tool.v_series.is_empty() {
+            let phase_pts: Vec<[f64; 2]> = tool
+                .y_series
+                .iter()
+                .copied()
+                .zip(tool.v_series.iter().copied())
+                .map(|(y, v)| [y, v])
+                .collect();
+            datasets.push(("Phase Orbit (y, v)".to_string(), phase_pts));
+        }
     }
+    datasets.extend(tool.snapshot_manager.export_datasets());
+    for (name, pts) in egui_plot::get_last_plot_datasets() {
+        if !datasets.iter().any(|(existing, _)| existing == &name) {
+            datasets.push((name, pts));
+        }
+    }
+    datasets
 }

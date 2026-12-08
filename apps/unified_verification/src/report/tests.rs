@@ -40,6 +40,7 @@ pub(super) fn baseline_metrics() -> FileMetrics {
         test_funcs: 4.0,
         test_asserts: 7.0,
         opt_outs: Vec::new(),
+        opted_out_prod_funcs: Vec::new(),
         legacy_funcs: Vec::new(),
     }
 }

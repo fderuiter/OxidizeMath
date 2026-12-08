@@ -11,12 +11,12 @@ impl MathExplorerApp {
 
     /// Sets the assigned tab index for a specific pane.
     pub fn set_pane_tab(&mut self, pane_idx: usize, tab_idx: usize) {
-        if pane_idx < self.pane_tabs.len() && tab_idx < self.tabs.len() {
-            self.pane_tabs[pane_idx] = tab_idx;
+        if pane_idx < self.layout.pane_tabs.len() && tab_idx < self.tabs.len() {
+            self.layout.pane_tabs[pane_idx] = tab_idx;
             if pane_idx == 0 {
                 self.selected_tab = tab_idx;
             } else if pane_idx == 1 {
-                self.secondary_tab = tab_idx;
+                self.layout.secondary_tab = tab_idx;
             }
             self.on_pane_tab_assigned(pane_idx, tab_idx);
             self.sync_viewport_visibility();
@@ -28,11 +28,11 @@ impl MathExplorerApp {
         self.seed_uninitialized_panes_on_initial_split(layout);
         self.viewport_layout = layout;
         self.sync_layout();
-        if !self.pane_tabs.is_empty() {
-            self.pane_tabs[0] = self.selected_tab;
+        if !self.layout.pane_tabs.is_empty() {
+            self.layout.pane_tabs[0] = self.selected_tab;
         }
-        if layout != ViewportLayout::Single && self.pane_tabs.len() > 1 {
-            self.pane_tabs[1] = self.secondary_tab;
+        if layout != ViewportLayout::Single && self.layout.pane_tabs.len() > 1 {
+            self.layout.pane_tabs[1] = self.layout.secondary_tab;
         }
         self.prune_inactive_pane_slots(layout.pane_count());
         self.sync_viewport_visibility();
@@ -40,7 +40,7 @@ impl MathExplorerApp {
 
     /// Synchronizes legacy `split_layout_mode` with current `viewport_layout`.
     pub fn sync_layout(&mut self) {
-        self.split_layout_mode = match self.viewport_layout {
+        self.layout.split_layout_mode = match self.viewport_layout {
             ViewportLayout::Single => SplitLayoutMode::Single,
             ViewportLayout::SplitHorizontal => SplitLayoutMode::Horizontal,
             ViewportLayout::SplitVertical => SplitLayoutMode::Vertical,
@@ -55,9 +55,9 @@ impl MathExplorerApp {
         }
         self.clear_active_pane_caches();
         self.ensure_four_pane_tabs();
-        self.pane_tabs[0] = self.selected_tab;
+        self.layout.pane_tabs[0] = self.selected_tab;
         if self.viewport_layout != ViewportLayout::QuadGrid {
-            self.pane_tabs[1] = self.secondary_tab;
+            self.layout.pane_tabs[1] = self.layout.secondary_tab;
         }
 
         let (lo, hi) = if pane_a < pane_b {
@@ -66,19 +66,19 @@ impl MathExplorerApp {
             (pane_b, pane_a)
         };
 
-        self.pane_tabs.swap(lo, hi);
-        self.selected_tab = self.pane_tabs[0];
-        self.secondary_tab = self.pane_tabs[1];
+        self.layout.pane_tabs.swap(lo, hi);
+        self.selected_tab = self.layout.pane_tabs[0];
+        self.layout.secondary_tab = self.layout.pane_tabs[1];
         self.pending_focus_prune = true;
 
         if lo == 0 {
             self.swap_primary_and_secondary_slot_states(hi);
         } else {
             self.tab_state_cache.clear();
-            self.pane_slots.swap_secondary_slots(lo, hi);
+            self.layout.pane_slots.swap_secondary_slots(lo, hi);
         }
-        self.pipeline_dag.swap_panes(lo, hi);
-        self.dataflow_bus.swap_panes(lo, hi);
+        self.buses.pipeline_dag.swap_panes(lo, hi);
+        self.buses.dataflow_bus.swap_panes(lo, hi);
         self.sync_viewport_visibility();
     }
 
@@ -87,9 +87,10 @@ impl MathExplorerApp {
         if let Some(tab) = self.pane_tab(pane_idx) {
             return tab.active_tool_id().map(str::to_string);
         }
-        let tab_idx = self.pane_tabs.get(pane_idx).copied()?;
+        let tab_idx = self.layout.pane_tabs.get(pane_idx).copied()?;
         let template_tab = self.tabs.get(tab_idx)?;
         if let Some(saved) = self
+            .layout
             .pane_slots
             .slot(pane_idx)
             .and_then(|s| s.saved_states.get(template_tab.name()))
@@ -113,8 +114,8 @@ impl MathExplorerApp {
     pub fn prune_incompatible_pipeline_links(&mut self) {
         let count = self.viewport_layout.pane_count();
         if count <= 1 {
-            self.pipeline_dag.clear();
-            self.dataflow_bus.prune_inactive(1);
+            self.buses.pipeline_dag.clear();
+            self.buses.dataflow_bus.prune_inactive(1);
             return;
         }
         let tool_ids: [Option<String>; 4] = std::array::from_fn(|idx| {
@@ -122,7 +123,8 @@ impl MathExplorerApp {
                 .then(|| self.pane_active_tool_id(idx))
                 .flatten()
         });
-        self.pipeline_dag
+        self.buses
+            .pipeline_dag
             .prune_incompatible(count, |idx| tool_ids.get(idx).and_then(Option::as_deref));
     }
 
@@ -143,7 +145,11 @@ impl MathExplorerApp {
             Self::announce_pipeline_error(ctx, DagLinkError::SelfLoop);
             return Err(DagLinkError::SelfLoop);
         }
-        if self.pipeline_dag.would_create_cycle(from_pane, to_pane) {
+        if self
+            .buses
+            .pipeline_dag
+            .would_create_cycle(from_pane, to_pane)
+        {
             Self::announce_pipeline_error(ctx, DagLinkError::CycleDetected);
             return Err(DagLinkError::CycleDetected);
         }
@@ -153,7 +159,7 @@ impl MathExplorerApp {
             Self::announce_pipeline_error(ctx, DagLinkError::IncompatibleStream);
             return Err(DagLinkError::IncompatibleStream);
         };
-        if let Err(err) = self.pipeline_dag.connect(from_pane, to_pane, kind) {
+        if let Err(err) = self.buses.pipeline_dag.connect(from_pane, to_pane, kind) {
             Self::announce_pipeline_error(ctx, err);
             return Err(err);
         }
@@ -180,7 +186,7 @@ impl MathExplorerApp {
         ctx: Option<&egui::Context>,
         to_pane: usize,
     ) -> bool {
-        let Some(removed) = self.pipeline_dag.disconnect_target(to_pane) else {
+        let Some(removed) = self.buses.pipeline_dag.disconnect_target(to_pane) else {
             return false;
         };
         let labels = self.viewport_layout.pane_labels();
@@ -261,20 +267,24 @@ impl MathExplorerApp {
     }
 
     fn ensure_four_pane_tabs(&mut self) {
-        while self.pane_tabs.len() < 4 {
-            let fallback = self.pane_tabs.len().min(self.tabs.len().saturating_sub(1));
-            self.pane_tabs.push(fallback);
+        while self.layout.pane_tabs.len() < 4 {
+            let fallback = self
+                .layout
+                .pane_tabs
+                .len()
+                .min(self.tabs.len().saturating_sub(1));
+            self.layout.pane_tabs.push(fallback);
         }
     }
 
     /// Exchanges runtime tab states between Pane 0 and secondary `sec_pane` (`1..=3`) after index swap.
     pub(super) fn swap_primary_and_secondary_slot_states(&mut self, sec_pane: usize) {
         self.tab_state_cache.clear();
-        if let Some(slot) = self.pane_slots.slot_mut(sec_pane) {
+        if let Some(slot) = self.layout.pane_slots.slot_mut(sec_pane) {
             slot.initialized = true;
         }
         let new_p0 = self.selected_tab;
-        let Some(new_sec) = self.pane_tabs.get(sec_pane).copied() else {
+        let Some(new_sec) = self.layout.pane_tabs.get(sec_pane).copied() else {
             return;
         };
         if new_p0 >= self.tabs.len() || new_sec >= self.tabs.len() {
@@ -286,7 +296,7 @@ impl MathExplorerApp {
         }
         if new_p0 == new_sec {
             let sec_suspended = sec_pane >= self.effective_viewport_layout().pane_count();
-            if let Some(slot) = self.pane_slots.slot_mut(sec_pane) {
+            if let Some(slot) = self.layout.pane_slots.slot_mut(sec_pane) {
                 if let Some(sec_tab) = slot.ensure_tab(new_p0, sec_suspended) {
                     std::mem::swap(&mut self.tabs[new_p0], sec_tab);
                 }
@@ -302,7 +312,7 @@ impl MathExplorerApp {
         let sec_name = self.tabs[new_sec].name().to_string();
         let s_old_p0 = self.tabs[new_sec].save_state();
         let mut s_old_sec = None;
-        if let Some(slot) = self.pane_slots.slot_mut(sec_pane) {
+        if let Some(slot) = self.layout.pane_slots.slot_mut(sec_pane) {
             s_old_sec = slot.saved_states.get(&p0_name).cloned();
             if let Some(s0) = s_old_p0 {
                 slot.saved_states.insert(sec_name, s0.into());
@@ -320,6 +330,7 @@ impl MathExplorerApp {
 
     fn swap_distinct_slot_instances(&mut self, sec_pane: usize, new_p0: usize, new_sec: usize) {
         let old_slot = self
+            .layout
             .pane_slots
             .slot_mut(sec_pane)
             .and_then(|s| s.active.take());
@@ -330,7 +341,7 @@ impl MathExplorerApp {
         if idx == new_p0 {
             self.tabs[new_p0] = box_sec;
         } else {
-            if let Some(slot) = self.pane_slots.slot_mut(sec_pane) {
+            if let Some(slot) = self.layout.pane_slots.slot_mut(sec_pane) {
                 if let Some(st) = box_sec.save_state() {
                     slot.saved_states
                         .insert(box_sec.name().to_string(), st.into());
@@ -348,7 +359,7 @@ impl MathExplorerApp {
                 fresh_primary.load_state(&s);
             }
             let live_old_p0 = std::mem::replace(&mut self.tabs[new_sec], fresh_primary);
-            if let Some(slot) = self.pane_slots.slot_mut(sec_pane) {
+            if let Some(slot) = self.layout.pane_slots.slot_mut(sec_pane) {
                 slot.active = Some((new_sec, live_old_p0));
                 slot.snapshot_active();
             }

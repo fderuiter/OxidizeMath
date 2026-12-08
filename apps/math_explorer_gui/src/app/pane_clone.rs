@@ -16,20 +16,24 @@ impl MathExplorerApp {
         };
 
         self.clear_active_pane_caches();
-        while self.pane_tabs.len() < 4 {
-            let next_idx = self.pane_tabs.len().min(self.tabs.len().saturating_sub(1));
-            self.pane_tabs.push(next_idx);
+        while self.layout.pane_tabs.len() < 4 {
+            let next_idx = self
+                .layout
+                .pane_tabs
+                .len()
+                .min(self.tabs.len().saturating_sub(1));
+            self.layout.pane_tabs.push(next_idx);
         }
-        self.pane_tabs[dst_pane] = src_tab_idx;
+        self.layout.pane_tabs[dst_pane] = src_tab_idx;
         if dst_pane == 0 {
             self.selected_tab = src_tab_idx;
         } else if dst_pane == 1 {
-            self.secondary_tab = src_tab_idx;
+            self.layout.secondary_tab = src_tab_idx;
         }
 
         self.apply_cloned_state_to_pane(dst_pane, src_tab_idx, &tab_name, saved_json.as_ref());
-        self.pipeline_dag.on_clone_pane(src_pane, dst_pane);
-        self.dataflow_bus.clear_pane(dst_pane);
+        self.buses.pipeline_dag.on_clone_pane(src_pane, dst_pane);
+        self.buses.dataflow_bus.clear_pane(dst_pane);
         self.prune_incompatible_pipeline_links();
         self.tab_state_cache.invalidate_tab(&tab_name);
         self.clear_active_pane_caches();
@@ -44,14 +48,14 @@ impl MathExplorerApp {
         let src_tab_idx = if src_pane == 0 {
             self.active_primary_tab_index()
         } else {
-            self.pane_tabs.get(src_pane).copied()?
+            self.layout.pane_tabs.get(src_pane).copied()?
         };
         let primary_tab = self.tabs.get(src_tab_idx)?;
         let tab_name = primary_tab.name().to_string();
 
         let saved_json = if src_pane == 0 {
             primary_tab.save_state().map(SharedTabJson::from)
-        } else if let Some(slot) = self.pane_slots.slot(src_pane) {
+        } else if let Some(slot) = self.layout.pane_slots.slot(src_pane) {
             if let Some((active_idx, ref active_tab)) = slot.active {
                 if active_idx == src_tab_idx {
                     active_tab.save_state().map(SharedTabJson::from)
@@ -89,7 +93,7 @@ impl MathExplorerApp {
         }
 
         let is_active_pane = dst_pane < self.effective_viewport_layout().pane_count();
-        let Some(slot) = self.pane_slots.slot_mut(dst_pane) else {
+        let Some(slot) = self.layout.pane_slots.slot_mut(dst_pane) else {
             return;
         };
         slot.initialized = true;
@@ -126,8 +130,8 @@ impl MathExplorerApp {
             ViewportLayout::Single => {
                 self.viewport_layout = ViewportLayout::SplitHorizontal;
                 self.sync_layout();
-                if !self.pane_tabs.is_empty() {
-                    self.pane_tabs[0] = self.selected_tab;
+                if !self.layout.pane_tabs.is_empty() {
+                    self.layout.pane_tabs[0] = self.selected_tab;
                 }
                 (0, 1)
             }
@@ -171,7 +175,7 @@ impl MathExplorerApp {
         let labels = self.viewport_layout.pane_labels();
         let src_lbl = labels.get(src_pane).copied().unwrap_or("Source Pane");
         let dst_lbl = labels.get(dst_pane).copied().unwrap_or("Target Pane");
-        let tab_idx = self.pane_tabs.get(dst_pane).copied().unwrap_or(0);
+        let tab_idx = self.layout.pane_tabs.get(dst_pane).copied().unwrap_or(0);
         let tab_name = self.tabs.get(tab_idx).map_or("module", |t| t.name());
         let msg = format!("Duplicated {tab_name} from {src_lbl} to {dst_lbl}");
         crate::accessibility::announce_live_status(c, msg);
@@ -188,7 +192,7 @@ impl MathExplorerApp {
             return;
         }
         let secondary_explicitly_preassigned =
-            self.secondary_tab != self.pane_tabs.get(1).copied().unwrap_or(1);
+            self.layout.secondary_tab != self.layout.pane_tabs.get(1).copied().unwrap_or(1);
         let Some((src_tab_idx, tab_name, saved_json)) = self.snapshot_pane_for_clone(0) else {
             return;
         };
@@ -196,25 +200,26 @@ impl MathExplorerApp {
         let mut cloned_any = false;
         for pane_idx in 1..pane_count {
             if pane_idx == 1 && secondary_explicitly_preassigned {
-                if let Some(slot) = self.pane_slots.slot_mut(1) {
+                if let Some(slot) = self.layout.pane_slots.slot_mut(1) {
                     slot.initialized = true;
                 }
                 continue;
             }
             let already_init = self
+                .layout
                 .pane_slots
                 .slot(pane_idx)
                 .is_some_and(|s| s.initialized);
             if already_init {
                 continue;
             }
-            if pane_idx < self.pane_tabs.len() {
-                self.pane_tabs[pane_idx] = src_tab_idx;
+            if pane_idx < self.layout.pane_tabs.len() {
+                self.layout.pane_tabs[pane_idx] = src_tab_idx;
             }
             if pane_idx == 1 {
-                self.secondary_tab = src_tab_idx;
+                self.layout.secondary_tab = src_tab_idx;
             }
-            if let Some(slot) = self.pane_slots.slot_mut(pane_idx) {
+            if let Some(slot) = self.layout.pane_slots.slot_mut(pane_idx) {
                 slot.initialized = true;
                 if let Some(ref json) = saved_json {
                     slot.saved_states.insert(tab_name.clone(), json.clone());

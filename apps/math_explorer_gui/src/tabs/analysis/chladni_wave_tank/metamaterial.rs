@@ -182,18 +182,19 @@ impl ChladniWaveTankTool {
                             r,
                             (GRID_SIZE, GRID_SIZE),
                             |gx, gy| {
-                                self.sculpt_mask[flatten_2d_index(gx, gy, GRID_SIZE)] = role;
+                                self.sculpt.sculpt_mask[flatten_2d_index(gx, gy, GRID_SIZE)] = role;
                             },
                         );
                     }
                 }
             }
         }
-        self.state.sculpt_rle = encode_bounded_sculpt_rle(&self.sculpt_mask, GRID_SIZE, GRID_SIZE);
+        self.state.sculpt_rle =
+            encode_bounded_sculpt_rle(&self.sculpt.sculpt_mask, GRID_SIZE, GRID_SIZE);
         self.rebuild_masks();
         self.solver.reset_detector();
-        self.analysis_dirty = true;
-        self.state_rev = self.state_rev.wrapping_add(1);
+        self.playback.analysis_dirty = true;
+        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
     }
 
     /// Quantizes the active 2D AST refractive formula into `sculpt_rle` for URL sharing.
@@ -208,14 +209,15 @@ impl ChladniWaveTankTool {
                 let xn = (x as f64) / denom;
                 let n_val = compiled.eval_2d(xn, yn, &[]);
                 let role = AcousticCellRole::from_refractive_index(n_val);
-                self.sculpt_mask[flatten_2d_index(x, y, GRID_SIZE)] = role as u8;
+                self.sculpt.sculpt_mask[flatten_2d_index(x, y, GRID_SIZE)] = role as u8;
             }
         }
-        self.state.sculpt_rle = encode_bounded_sculpt_rle(&self.sculpt_mask, GRID_SIZE, GRID_SIZE);
+        self.state.sculpt_rle =
+            encode_bounded_sculpt_rle(&self.sculpt.sculpt_mask, GRID_SIZE, GRID_SIZE);
         self.rebuild_masks();
         self.solver.reset_detector();
-        self.analysis_dirty = true;
-        self.state_rev = self.state_rev.wrapping_add(1);
+        self.playback.analysis_dirty = true;
+        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
     }
 
     pub(super) fn draw_physics_metamaterial_controls(&mut self, ui: &mut egui::Ui) {
@@ -321,8 +323,9 @@ impl ChladniWaveTankTool {
         PlotPoints<'static>,
         PlotPoints<'static>,
     ) {
-        let max_k = self.radial_spectrum.len().max(2);
+        let max_k = self.spectral.radial_spectrum.len().max(2);
         let peak_s = self
+            .spectral
             .radial_spectrum
             .iter()
             .skip(1)
@@ -351,6 +354,7 @@ impl ChladniWaveTankTool {
             })
             .collect();
         let fft_pts: PlotPoints = self
+            .spectral
             .radial_spectrum
             .iter()
             .enumerate()
@@ -389,13 +393,13 @@ impl ChladniWaveTankTool {
                         .color(palette.series_color(2))
                         .width(1.6_f32),
                 );
-                if self.dominant_peak.k_radial > 0.0 {
+                if self.spectral.dominant_peak.k_radial > 0.0 {
                     plot_ui.vline(
-                        VLine::new("Dominant |k|", self.dominant_peak.k_radial)
+                        VLine::new("Dominant |k|", self.spectral.dominant_peak.k_radial)
                             .color(palette.warning),
                     );
                 }
-                self.callout_manager.render_on_plot(plot_ui);
+                self.render.callout_manager.render_on_plot(plot_ui);
             });
     }
 }

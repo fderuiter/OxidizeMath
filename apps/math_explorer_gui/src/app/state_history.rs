@@ -67,10 +67,10 @@ impl AppStateFingerprint {
 }
 
 fn hash_app_chrome_fields(app: &MathExplorerApp, hasher: &mut impl Hasher) {
-    app.show_info.hash(hasher);
-    app.show_warnings.hash(hasher);
-    app.show_errors.hash(hasher);
-    app.show_diagnostics_panel.hash(hasher);
+    app.diagnostics.show_info.hash(hasher);
+    app.diagnostics.show_warnings.hash(hasher);
+    app.diagnostics.show_errors.hash(hasher);
+    app.diagnostics.show_diagnostics_panel.hash(hasher);
     app.show_starter_gallery.hash(hasher);
     let theme_disc: u8 = match app.theme {
         ThemeMode::Dark => 0,
@@ -88,23 +88,23 @@ fn build_history_fingerprint(
 ) -> HistoryFingerprint {
     let mut pane_tabs = [0_usize; 4];
     for (i, slot) in pane_tabs.iter_mut().enumerate() {
-        *slot = app.pane_tabs.get(i).copied().unwrap_or(i);
+        *slot = app.layout.pane_tabs.get(i).copied().unwrap_or(i);
     }
     pane_tabs[0] = app.selected_tab;
     if app.viewport_layout != ViewportLayout::QuadGrid {
-        pane_tabs[1] = app.secondary_tab;
+        pane_tabs[1] = app.layout.secondary_tab;
     }
     let mut pipe_hasher = std::collections::hash_map::DefaultHasher::new();
     let active_links = if app.viewport_layout == ViewportLayout::Single {
         &[][..]
     } else {
-        app.pipeline_dag.links()
+        app.buses.pipeline_dag.links()
     };
     active_links.hash(&mut pipe_hasher);
     HistoryFingerprint {
         selected_tab: app.selected_tab,
-        secondary_tab: app.secondary_tab,
-        split_mode_discriminant: match app.split_layout_mode {
+        secondary_tab: app.layout.secondary_tab,
+        split_mode_discriminant: match app.layout.split_layout_mode {
             SplitLayoutMode::Single => 0,
             SplitLayoutMode::Horizontal => 1,
             SplitLayoutMode::Vertical => 2,
@@ -115,19 +115,22 @@ fn build_history_fingerprint(
             ViewportLayout::SplitVertical => 2,
             ViewportLayout::QuadGrid => 3,
         },
-        compare_sync_bits: u8::from(app.compare_sync.link_axes)
-            | (u8::from(app.compare_sync.link_cursors) << 1)
-            | (u8::from(app.compare_sync.sync_playback) << 2)
-            | (u8::from(app.compare_sync.link_topology) << 3),
+        compare_sync_bits: u8::from(app.layout.compare_sync.link_axes)
+            | (u8::from(app.layout.compare_sync.link_cursors) << 1)
+            | (u8::from(app.layout.compare_sync.sync_playback) << 2)
+            | (u8::from(app.layout.compare_sync.link_topology) << 3),
         split_ratio_bits: app.split_ratio.clamp(0.20, 0.80).to_bits(),
         quad_split_ratio_bits: (
-            app.quad_split_ratios.0.clamp(0.20, 0.80).to_bits(),
-            app.quad_split_ratios.1.clamp(0.20, 0.80).to_bits(),
+            app.layout.quad_split_ratios.0.clamp(0.20, 0.80).to_bits(),
+            app.layout.quad_split_ratios.1.clamp(0.20, 0.80).to_bits(),
         ),
         pane_tabs,
         primary_history_hash,
         secondary_history_hash,
-        bus_revisions: (app.data_bus.graph_revision(), app.data_bus.trace_revision()),
+        bus_revisions: (
+            app.buses.data_bus.graph_revision(),
+            app.buses.data_bus.trace_revision(),
+        ),
         pipeline_links_hash: pipe_hasher.finish(),
     }
 }
@@ -192,10 +195,10 @@ impl LiveChromeSnapshot {
             ))
         });
         Self {
-            show_info: app.show_info,
-            show_warnings: app.show_warnings,
-            show_errors: app.show_errors,
-            show_diagnostics_panel: app.show_diagnostics_panel,
+            show_info: app.diagnostics.show_info,
+            show_warnings: app.diagnostics.show_warnings,
+            show_errors: app.diagnostics.show_errors,
+            show_diagnostics_panel: app.diagnostics.show_diagnostics_panel,
             show_starter_gallery: app.show_starter_gallery,
             theme: app.theme,
             viewport_layout: app.viewport_layout,
@@ -206,10 +209,10 @@ impl LiveChromeSnapshot {
     }
 
     fn restore(self, app: &mut MathExplorerApp) {
-        app.show_info = self.show_info;
-        app.show_warnings = self.show_warnings;
-        app.show_errors = self.show_errors;
-        app.show_diagnostics_panel = self.show_diagnostics_panel;
+        app.diagnostics.show_info = self.show_info;
+        app.diagnostics.show_warnings = self.show_warnings;
+        app.diagnostics.show_errors = self.show_errors;
+        app.diagnostics.show_diagnostics_panel = self.show_diagnostics_panel;
         app.show_starter_gallery = self.show_starter_gallery;
         app.theme = self.theme;
         if app.viewport_layout == ViewportLayout::Single {

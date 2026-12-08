@@ -87,7 +87,10 @@ impl ChladniWaveTankTool {
             crate::audio::notify_solver_diverged();
             return;
         }
-        self.audio.mode_count = self.fft.extract_top_modes(&mut self.audio.top_modes);
+        self.audio.mode_count = self
+            .spectral
+            .fft
+            .extract_top_modes(&mut self.audio.top_modes);
         let base_len = if self.solver.dx() >= 0.5 {
             1.0
         } else {
@@ -102,8 +105,8 @@ impl ChladniWaveTankTool {
         let pin_scale = 1.0 + 0.035 * (total_pins as f64);
         let domain_len = base_len / pin_scale.sqrt();
         let mut frame = chladni_plate_frame(
-            &self.modal_peaks[..self.active_peak_count],
-            self.latest_probe,
+            &self.spectral.modal_peaks[..self.spectral.active_peak_count],
+            self.spectral.latest_probe,
             self.state.medium,
             self.state.driver_frequency,
             self.state.wave_speed,
@@ -126,7 +129,7 @@ impl ChladniWaveTankTool {
                 &self.audio.top_modes[..self.audio.mode_count],
                 &params,
                 domain_len,
-                &self.detector_buf,
+                &self.spectral.detector_buf,
                 impulse,
             );
         }
@@ -137,7 +140,7 @@ impl ChladniWaveTankTool {
             ui,
             SONIFICATION_TOOL_ID,
             &self.audio.latest_frame,
-            self.paused,
+            self.playback.paused,
         );
         if self.audio.pending_impulse > 0.0 {
             self.audio.pending_impulse = 0.0;

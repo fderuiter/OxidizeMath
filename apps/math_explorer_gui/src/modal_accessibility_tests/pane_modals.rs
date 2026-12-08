@@ -406,7 +406,7 @@ fn test_covered_data_table_ignores_arrows_and_copy_in_full_app() {
     assert!(has_rendered_text(&out_row2, "Row 2/"));
 
     // Cover Data Table with CommandPalette and verify Data Table ignores ArrowDown and Copy
-    app.command_palette.open();
+    app.command_palette_mut().open();
     let _ = run_app(&ctx, &mut app, Vec::new());
     let out_cov = run_app(
         &ctx,
@@ -418,6 +418,6 @@ fn test_covered_data_table_ignores_arrows_and_copy_in_full_app() {
 
     // Escape closes CommandPalette first while keeping Data Table open on Row 2
     let out_after = run_app(&ctx, &mut app, vec![key_evt(Key::Escape, Modifiers::NONE)]);
-    assert!(!app.command_palette.is_open);
+    assert!(!app.command_palette_mut().is_open);
     assert!(has_rendered_text(&out_after, "Row 2/"));
 }

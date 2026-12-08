@@ -17,11 +17,11 @@ use std::hash::{Hash, Hasher};
 
 impl MathExplorerApp {
     pub(super) fn compute_pipeline_links_hash(&self, layout: ViewportLayout) -> u64 {
-        if layout == ViewportLayout::Single || self.pipeline_dag.is_empty() {
+        if layout == ViewportLayout::Single || self.buses.pipeline_dag.is_empty() {
             return 0;
         }
         let mut h = std::collections::hash_map::DefaultHasher::new();
-        self.pipeline_dag.links().hash(&mut h);
+        self.buses.pipeline_dag.links().hash(&mut h);
         h.finish().max(1)
     }
 
@@ -31,7 +31,7 @@ impl MathExplorerApp {
         focused_pane: usize,
         panes: &[ShareUrlParams],
     ) -> Option<Result<String, String>> {
-        if layout == ViewportLayout::Single || self.pipeline_dag.is_empty() {
+        if layout == ViewportLayout::Single || self.buses.pipeline_dag.is_empty() {
             return None;
         }
         let default_ratios = match layout {
@@ -39,15 +39,17 @@ impl MathExplorerApp {
                 (self.split_ratio - 0.5).abs() < 1e-6
             }
             ViewportLayout::QuadGrid => {
-                (self.quad_split_ratios.0 - 0.5).abs() < 1e-6
-                    && (self.quad_split_ratios.1 - 0.5).abs() < 1e-6
+                (self.layout.quad_split_ratios.0 - 0.5).abs() < 1e-6
+                    && (self.layout.quad_split_ratios.1 - 0.5).abs() < 1e-6
             }
             ViewportLayout::Single => false,
         };
         let has_hud_params = panes
             .iter()
             .any(|p| p.preset.is_some() || p.challenge.is_some() || p.step.is_some());
-        if !default_ratios || self.compare_sync != ComparisonSyncConfig::default() || has_hud_params
+        if !default_ratios
+            || self.layout.compare_sync != ComparisonSyncConfig::default()
+            || has_hud_params
         {
             return None;
         }
@@ -73,7 +75,7 @@ impl MathExplorerApp {
             layout,
             focused_pane,
             panes: pipe_panes,
-            links: self.pipeline_dag.links().to_vec(),
+            links: self.buses.pipeline_dag.links().to_vec(),
         };
         match encode_pipeline_share_fragment(&focused.tab, focused.tool.as_deref(), env) {
             Ok(frag) if frag.len() <= MAX_DECODED_URL_STATE_BYTES => Some(Ok(frag)),

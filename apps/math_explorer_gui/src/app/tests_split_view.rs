@@ -38,8 +38,8 @@ fn test_backward_compatibility_deserialization() {
     let mut app = MathExplorerApp::default();
     app.load_state_from_json(old_json);
 
-    assert_eq!(app.split_layout_mode, SplitLayoutMode::Single);
-    assert_eq!(app.secondary_tab, 1);
+    assert_eq!(app.layout.split_layout_mode, SplitLayoutMode::Single);
+    assert_eq!(app.layout.secondary_tab, 1);
     assert!((app.split_ratio - 0.5).abs() < 1e-4);
 }
 
@@ -48,15 +48,15 @@ fn test_swap_panes() {
     let mut app = MathExplorerApp::default();
     if app.tabs.len() > 1 {
         app.selected_tab = 0;
-        app.secondary_tab = 1;
+        app.layout.secondary_tab = 1;
 
         app.swap_panes();
         assert_eq!(app.selected_tab, 1);
-        assert_eq!(app.secondary_tab, 0);
+        assert_eq!(app.layout.secondary_tab, 0);
 
         app.swap_panes();
         assert_eq!(app.selected_tab, 0);
-        assert_eq!(app.secondary_tab, 1);
+        assert_eq!(app.layout.secondary_tab, 1);
     }
 }
 
@@ -108,8 +108,8 @@ fn test_split_view_session_save_and_restore() {
     let mut app1 = MathExplorerApp::default();
     if app1.tabs.len() > 2 {
         app1.selected_tab = 1;
-        app1.secondary_tab = 2;
-        app1.split_layout_mode = SplitLayoutMode::Horizontal;
+        app1.layout.secondary_tab = 2;
+        app1.layout.split_layout_mode = SplitLayoutMode::Horizontal;
         app1.split_ratio = 0.65;
 
         let json = app1.save_state_to_json();
@@ -117,9 +117,9 @@ fn test_split_view_session_save_and_restore() {
         let mut app2 = MathExplorerApp::default();
         app2.load_state_from_json(&json);
 
-        assert_eq!(app2.split_layout_mode, SplitLayoutMode::Horizontal);
+        assert_eq!(app2.layout.split_layout_mode, SplitLayoutMode::Horizontal);
         assert_eq!(app2.selected_tab, 1);
-        assert_eq!(app2.secondary_tab, 2);
+        assert_eq!(app2.layout.secondary_tab, 2);
         assert!((app2.split_ratio - 0.65).abs() < 1e-4);
     }
 }
@@ -135,7 +135,7 @@ fn test_split_view_undo_redo_persistence() {
         app.session_manager.track_state_changes(&ctx, initial_state);
 
         // Change layout mode and split ratio
-        app.split_layout_mode = SplitLayoutMode::Vertical;
+        app.layout.split_layout_mode = SplitLayoutMode::Vertical;
         app.split_ratio = 0.35;
         let modified_state = app.get_app_state();
         app.session_manager
@@ -144,13 +144,13 @@ fn test_split_view_undo_redo_persistence() {
         // Undo layout change
         assert!(app.session_manager.can_undo());
         app.undo();
-        assert_eq!(app.split_layout_mode, SplitLayoutMode::Single);
+        assert_eq!(app.layout.split_layout_mode, SplitLayoutMode::Single);
         assert!((app.split_ratio - 0.50).abs() < 1e-4);
 
         // Redo layout change
         assert!(app.session_manager.can_redo());
         app.redo();
-        assert_eq!(app.split_layout_mode, SplitLayoutMode::Vertical);
+        assert_eq!(app.layout.split_layout_mode, SplitLayoutMode::Vertical);
         assert!((app.split_ratio - 0.35).abs() < 1e-4);
     }
 }
@@ -163,9 +163,9 @@ fn test_dual_pane_rendering_horizontal() {
     let mut frame = eframe::Frame::_new_kittest();
 
     if app.tabs.len() > 1 {
-        app.split_layout_mode = SplitLayoutMode::Horizontal;
+        app.layout.split_layout_mode = SplitLayoutMode::Horizontal;
         app.selected_tab = 0;
-        app.secondary_tab = 1;
+        app.layout.secondary_tab = 1;
         app.split_ratio = 0.5;
 
         let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1200.0, 800.0));
@@ -194,9 +194,9 @@ fn test_dual_pane_rendering_vertical() {
     let mut frame = eframe::Frame::_new_kittest();
 
     if app.tabs.len() > 1 {
-        app.split_layout_mode = SplitLayoutMode::Vertical;
+        app.layout.split_layout_mode = SplitLayoutMode::Vertical;
         app.selected_tab = 0;
-        app.secondary_tab = 1;
+        app.layout.secondary_tab = 1;
         app.split_ratio = 0.4;
 
         let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1200.0, 800.0));
@@ -307,7 +307,8 @@ fn test_same_domain_network_propagation_steps_once_per_pane_per_frame() {
     for (pane, expected_beta) in [(0, 0.85), (1, 0.05)] {
         let fw = app.pane_tab(pane).unwrap().framework().unwrap();
         assert_eq!(
-            fw.step_counter, 5,
+            fw.step_counter(),
+            5,
             "Pane {pane} framework must step once per frame"
         );
         let tool = fw.active_tool.as_ref().unwrap();

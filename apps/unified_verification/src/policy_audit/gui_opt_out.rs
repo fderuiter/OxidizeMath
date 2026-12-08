@@ -188,10 +188,22 @@ impl<'ast> Visit<'ast> for UiImportDetector {
 }
 
 /// Rejects `opt_out = "gui_tool"` on headless files inside `math_explorer_gui/src/` that lack UI imports.
+#[cfg(test)]
 pub(crate) fn audit_headless_gui_opt_out(
     ast: &syn::File,
     file_path: &str,
     package_name: Option<&str>,
+) -> bool {
+    audit_headless_gui_opt_out_with_inherited(ast, file_path, package_name, None)
+}
+
+/// Rejects explicit or inherited `opt_out = "gui_tool"` on headless files inside
+/// `math_explorer_gui/src/` that lack UI imports.
+pub(crate) fn audit_headless_gui_opt_out_with_inherited(
+    ast: &syn::File,
+    file_path: &str,
+    package_name: Option<&str>,
+    inherited_opt_out: Option<&str>,
 ) -> bool {
     if !is_math_explorer_gui_src_file(file_path, package_name) {
         return true;
@@ -200,8 +212,16 @@ pub(crate) fn audit_headless_gui_opt_out(
         first_gui_tool_line: None,
     };
     finder.visit_file(ast);
-    let Some(line) = finder.first_gui_tool_line else {
-        return true;
+    let line = match finder.first_gui_tool_line {
+        Some(line) => line,
+        None if inherited_opt_out == Some("gui_tool")
+            && !oxidize_core::ast_visitor::is_dedicated_test_path(std::path::Path::new(
+                file_path,
+            )) =>
+        {
+            1
+        }
+        None => return true,
     };
 
     let mut detector = UiImportDetector {

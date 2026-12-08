@@ -252,46 +252,44 @@ fn audit_member_sources(
 ) -> bool {
     let mut success = true;
     let mut matched_missing_docs_keys = HashSet::new();
+    let verify_suite = ctx.whitelist.verify_suite.clone().unwrap_or_default();
     for path in crate::utils::collect_rs_files_filtered(&[ctx.member_dir], &["target"]) {
         let file_path = crate::whitelist::lossy_slash_path(&path);
-        if let Some(ast) = cache.get_or_load_fs(&path).and_then(|e| e.ast.as_ref()) {
-            if !dep_visitor.all_deps_matched() {
-                dep_visitor.visit_file(ast);
-            }
-            if !dep_visitor.all_deps_matched() {
-                doctests::audit_rs_doctests(ast, &path, ctx.member_dir, visited_md, dep_visitor);
-            }
-
-            let mut dc_visitor = DeadCodeVisitor::new(&file_path, &ctx.whitelist.dead_code);
-            dc_visitor.visit_file(ast);
-            if dc_visitor.has_unauthorized {
-                success = false;
-            }
-
-            if !gui_opt_out::audit_headless_gui_opt_out(ast, &file_path, ctx.package_name) {
-                success = false;
-            }
-
-            if ctx.check_missing_docs
-                && !missing_docs::audit_file_missing_docs(
-                    ast,
-                    &file_path,
-                    ctx.reject_item_level_missing_docs,
-                    ctx.whitelist,
-                    &mut matched_missing_docs_keys,
-                )
-            {
-                success = false;
-            }
-
-            if ctx.check_clippy_bypasses {
-                let mut clippy_visitor =
-                    lint_policy::ClippyBypassVisitor::new(file_path, ctx.max_fn_lines);
-                clippy_visitor.visit_file(ast);
-                if clippy_visitor.has_unauthorized {
-                    success = false;
-                }
-            }
+        let inherited = gui_opt_out::is_math_explorer_gui_src_file(&file_path, ctx.package_name)
+            .then(|| crate::opt_out_scope::resolve_inherited_opt_out(&path, &verify_suite, cache))
+            .flatten();
+        let Some(ast) = cache.get_or_load_fs(&path).and_then(|e| e.ast.as_ref()) else {
+            continue;
+        };
+        if !dep_visitor.all_deps_matched() {
+            dep_visitor.visit_file(ast);
+        }
+        if !dep_visitor.all_deps_matched() {
+            doctests::audit_rs_doctests(ast, &path, ctx.member_dir, visited_md, dep_visitor);
+        }
+        let mut dc_visitor = DeadCodeVisitor::new(&file_path, &ctx.whitelist.dead_code);
+        dc_visitor.visit_file(ast);
+        success &= !dc_visitor.has_unauthorized;
+        success &= gui_opt_out::audit_headless_gui_opt_out_with_inherited(
+            ast,
+            &file_path,
+            ctx.package_name,
+            inherited.as_deref(),
+        );
+        if ctx.check_missing_docs {
+            success &= missing_docs::audit_file_missing_docs(
+                ast,
+                &file_path,
+                ctx.reject_item_level_missing_docs,
+                ctx.whitelist,
+                &mut matched_missing_docs_keys,
+            );
+        }
+        if ctx.check_clippy_bypasses {
+            let mut clippy_visitor =
+                lint_policy::ClippyBypassVisitor::new(file_path, ctx.max_fn_lines);
+            clippy_visitor.visit_file(ast);
+            success &= !clippy_visitor.has_unauthorized;
         }
     }
     if ctx.check_missing_docs

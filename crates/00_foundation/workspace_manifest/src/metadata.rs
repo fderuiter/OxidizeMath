@@ -357,11 +357,14 @@ pub fn parse_oxidize_metadata_std(manifest_content: &str) -> OxidizeMetadata {
 /// Discovers all workspace member packages and their `[package.metadata.oxidize]` declarations using only `std`.
 pub fn discover_workspace_packages_std(
     workspace_root: &Path,
-) -> Result<Vec<WorkspacePackageMeta>, String> {
+) -> Result<Vec<WorkspacePackageMeta>, crate::WorkspaceError> {
     let root_manifest = workspace_root.join("Cargo.toml");
-    let root_toml = fs::read_to_string(&root_manifest)
-        .map_err(|e| format!("Failed to read {}: {e}", root_manifest.display()))?;
-    let members = parse_workspace_members_std(&root_toml).map_err(|e| e.to_string())?;
+    let root_toml =
+        fs::read_to_string(&root_manifest).map_err(|e| crate::WorkspaceError::ManifestIo {
+            path: root_manifest.display().to_string(),
+            reason: e.to_string(),
+        })?;
+    let members = parse_workspace_members_std(&root_toml)?;
     let patched = parse_patched_crates_std(&root_toml);
     let mut pkgs = Vec::with_capacity(members.len());
     for member in members {
@@ -371,10 +374,17 @@ pub fn discover_workspace_packages_std(
             .trim_end_matches('/')
             .to_string();
         let manifest_path = workspace_root.join(&norm_member).join("Cargo.toml");
-        let manifest = fs::read_to_string(&manifest_path)
-            .map_err(|e| format!("Failed to read {}: {e}", manifest_path.display()))?;
-        let package_name = parse_package_name_std(&manifest)
-            .ok_or_else(|| format!("Missing package.name in {}", manifest_path.display()))?;
+        let manifest =
+            fs::read_to_string(&manifest_path).map_err(|e| crate::WorkspaceError::ManifestIo {
+                path: manifest_path.display().to_string(),
+                reason: e.to_string(),
+            })?;
+        let package_name = parse_package_name_std(&manifest).ok_or_else(|| {
+            crate::WorkspaceError::MissingPackageField {
+                path: manifest_path.display().to_string(),
+                field: "package.name",
+            }
+        })?;
         let metadata = parse_oxidize_metadata_std(&manifest);
         let is_vendored_patch = patched.iter().any(|p| p == &package_name);
         pkgs.push(WorkspacePackageMeta {

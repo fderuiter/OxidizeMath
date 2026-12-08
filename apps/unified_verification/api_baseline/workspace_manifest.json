@@ -190,7 +190,7 @@
       "signature": "pub enum TierKind"
     },
     {
-      "signature": "pub fn discover_workspace_packages_std (_ : & Path ,) -> Result < Vec < WorkspacePackageMeta > , String >"
+      "signature": "pub fn discover_workspace_packages_std (_ : & Path ,) -> Result < Vec < WorkspacePackageMeta > , crate :: WorkspaceError >"
     },
     {
       "signature": "pub fn parse_oxidize_metadata_std (_ : & str) -> OxidizeMetadata"

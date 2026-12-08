@@ -90,8 +90,8 @@ pub fn select_tab(app: &mut MathExplorerApp, ctx: &egui::Context, tab_idx: usize
         let target_pane = app.active_focused_pane();
         if target_pane == 0 {
             app.selected_tab = tab_idx;
-            if !app.pane_tabs.is_empty() {
-                app.pane_tabs[0] = tab_idx;
+            if !app.layout.pane_tabs.is_empty() {
+                app.layout.pane_tabs[0] = tab_idx;
             }
             app.sync_viewport_visibility();
         } else {
@@ -103,11 +103,12 @@ pub fn select_tab(app: &mut MathExplorerApp, ctx: &egui::Context, tab_idx: usize
 
 /// Polls cross-domain handoff triggers (e.g., `AttractorPlotter -> VietorisRipsTool`, `RiemannianPdeStudio`, and elliptic torus handoffs).
 pub fn poll_cross_tab_tool_handoffs(app: &mut MathExplorerApp, ctx: &egui::Context) {
-    app.sim_bus
-        .install_in_context(ctx, app.compare_sync.link_topology);
+    app.buses
+        .sim_bus
+        .install_in_context(ctx, app.layout.compare_sync.link_topology);
     #[cfg(feature = "pure_math")]
     {
-        if app.sim_bus.take_open_vietoris_rips_request()
+        if app.buses.sim_bus.take_open_vietoris_rips_request()
             || crate::tabs::geometry_topology::vietoris_rips::handoff::take_open_vietoris_rips_request(
                 ctx,
             )
@@ -201,12 +202,7 @@ fn apply_elliptic_torus_handoff(
                 }
             }
         }
-        if let Some(active) = &fw.active_tool {
-            if let Some(saved) = active.save_state() {
-                fw.saved_tool_states
-                    .insert(active.name().to_string(), saved);
-            }
-        }
+        fw.sync_active_tool_saved_state();
     }
 }
 
@@ -214,8 +210,8 @@ fn apply_elliptic_torus_handoff(
 pub fn select_primary_tab(app: &mut MathExplorerApp, ctx: &egui::Context, tab_idx: usize) {
     if tab_idx < app.tabs.len() {
         app.selected_tab = tab_idx;
-        if !app.pane_tabs.is_empty() {
-            app.pane_tabs[0] = tab_idx;
+        if !app.layout.pane_tabs.is_empty() {
+            app.layout.pane_tabs[0] = tab_idx;
         }
         app.sync_viewport_visibility();
         announce_tab_switch(ctx, app.tabs[tab_idx].name());
@@ -234,7 +230,7 @@ pub fn select_pane_tab(
     pane_idx: usize,
     tab_idx: usize,
 ) {
-    if pane_idx < app.pane_tabs.len() && tab_idx < app.tabs.len() {
+    if pane_idx < app.layout.pane_tabs.len() && tab_idx < app.tabs.len() {
         app.set_pane_tab(pane_idx, tab_idx);
         let tab_name = app.tabs[tab_idx].name();
         let pane_label = app

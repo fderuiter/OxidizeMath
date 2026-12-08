@@ -85,7 +85,7 @@ fn test_export_action_bar_1024x768_split_and_quad_no_clipping_and_wrapped_toast(
         for p in 0..layout.pane_count() {
             app.set_pane_tab(p, analysis_idx);
             let fw = app.pane_tab_mut(p).unwrap().framework_mut().unwrap();
-            fw.preset_dialog.toast_info = Some(toast.to_string());
+            fw.preset_dialog_mut().toast_info = Some(toast.to_string());
         }
 
         let out = run_frame_1024(&ctx, &mut app, Vec::new());
@@ -303,7 +303,7 @@ fn verify_pane_starter_gallery_roundtrip(
         .unwrap()
         .framework_mut()
         .expect("SimulationFramework-backed tab");
-    fw.baseline_tool_state = Some("__before_gallery_launch__".to_string());
+    *fw.baseline_tool_state_mut() = Some("__before_gallery_launch__".to_string());
 
     let out_idle = run_frame_1024(ctx, app, Vec::new());
     let open_btn = find_button_in_rect(&out_idle, "Starter Gallery", pane_region)
@@ -340,8 +340,8 @@ fn verify_pane_starter_gallery_roundtrip(
     assert_eq!(app.pane_tab(other_pane).unwrap().save_state(), other_before);
     let fw_after = app.pane_tab(source_pane).unwrap().framework().unwrap();
     assert!(
-        fw_after.baseline_tool_state.as_deref() != Some("__before_gallery_launch__")
-            && fw_after.preset_dialog.toast_error.is_none(),
+        fw_after.baseline_tool_state().as_deref() != Some("__before_gallery_launch__")
+            && fw_after.preset_dialog().toast_error.is_none(),
         "Starter preset should load cleanly into source pane {source_pane}"
     );
     let out_closed = run_frame_1024(ctx, app, Vec::new());
@@ -376,7 +376,7 @@ fn test_quad_starter_gallery_hoists_to_root_clamps_close_button_and_loads_into_s
         .unwrap();
 
     app.set_layout(ViewportLayout::QuadGrid);
-    app.quad_split_ratios = (0.30, 0.30);
+    app.layout.quad_split_ratios = (0.30, 0.30);
     for (p, idx) in [analysis_idx, chaos_idx, morph_idx, epi_idx]
         .into_iter()
         .enumerate()
@@ -400,18 +400,18 @@ fn test_quad_starter_gallery_hoists_to_root_clamps_close_button_and_loads_into_s
 
 fn assert_quad_swap_and_rotation_ops(app: &mut MathExplorerApp) {
     app.focus_pane(0);
-    let baseline = app.pane_tabs.clone();
+    let baseline = app.layout.pane_tabs.clone();
     for (a, b) in [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)] {
         app.swap_pane_pair(a, b);
         app.swap_pane_pair(a, b);
-        assert_eq!(app.pane_tabs, baseline);
+        assert_eq!(app.layout.pane_tabs, baseline);
     }
     let expected_cw = vec![baseline[2], baseline[0], baseline[3], baseline[1]];
     app.rotate_panes_clockwise();
-    assert_eq!(app.pane_tabs, expected_cw);
+    assert_eq!(app.layout.pane_tabs, expected_cw);
     assert_eq!(app.focused_pane, 1);
     app.rotate_panes_counter_clockwise();
-    assert_eq!(app.pane_tabs, baseline);
+    assert_eq!(app.layout.pane_tabs, baseline);
     assert_eq!(app.focused_pane, 0);
 }
 
@@ -450,7 +450,7 @@ fn test_quad_grid_2d_splitters_serde_and_four_pane_swap_and_rotate() {
             modifiers: egui::Modifiers::NONE,
         }],
     );
-    assert!((app.quad_split_ratios.0 - 0.55).abs() < 1e-4);
+    assert!((app.layout.quad_split_ratios.0 - 0.55).abs() < 1e-4);
 
     ctx.memory_mut(|m| m.request_focus(quad_horizontal_sash_id()));
     let _ = run_frame_1024(
@@ -464,13 +464,13 @@ fn test_quad_grid_2d_splitters_serde_and_four_pane_swap_and_rotate() {
             modifiers: egui::Modifiers::SHIFT,
         }],
     );
-    assert!((app.quad_split_ratios.1 - 0.51).abs() < 1e-4);
+    assert!((app.layout.quad_split_ratios.1 - 0.51).abs() < 1e-4);
 
     let saved = app.save_state_to_json();
     let mut restored = MathExplorerApp::default();
     restored.load_state_from_json(&saved);
-    assert!((restored.quad_split_ratios.0 - 0.55).abs() < 1e-4);
-    assert!((restored.quad_split_ratios.1 - 0.51).abs() < 1e-4);
+    assert!((restored.layout.quad_split_ratios.0 - 0.55).abs() < 1e-4);
+    assert!((restored.layout.quad_split_ratios.1 - 0.51).abs() < 1e-4);
 
     let mut legacy_val = serde_json::to_value(app.get_app_state()).unwrap();
     legacy_val

@@ -155,39 +155,55 @@ pub(crate) struct ChladniWaveTankState {
     pub refractive_params: BTreeMap<String, f64>,
 }
 
+pub(super) struct ChladniSculptState {
+    pub(super) sculpt_mask: Vec<u8>,
+    pub(super) brush_kit: SpatialBrushKit,
+    pub(super) last_brush_grid_pos: Option<[f64; 2]>,
+    pub(super) pickup_drag_mode: bool,
+}
+
+pub(super) struct ChladniSpectralState {
+    pub(super) fft: SpectralAnalyzer2D,
+    pub(super) contours: MarchingSquares2D,
+    pub(super) detector_buf: Vec<f64>,
+    pub(super) radial_spectrum: Vec<f64>,
+    pub(super) radial_counts: Vec<usize>,
+    pub(super) modal_peaks: [SpectralPeak2D; 8],
+    pub(super) active_peak_count: usize,
+    pub(super) dominant_peak: SpectralPeak2D,
+    pub(super) latest_probe: WaveProbeSample,
+}
+
+pub(super) struct ChladniRenderState {
+    pub(super) rgba_pixels: Vec<egui::Color32>,
+    pub(super) texture: Option<egui::TextureHandle>,
+    pub(super) callout_manager: CalloutManager,
+}
+
+pub(super) struct ChladniPlaybackState {
+    pub(super) paused: bool,
+    pub(super) steps_per_frame: usize,
+    pub(super) last_step_ms: f64,
+    pub(super) last_substeps: usize,
+    pub(super) state_rev: u64,
+    pub(super) analysis_dirty: bool,
+    pub(super) active_challenge: Option<&'static str>,
+}
+
 pub struct ChladniWaveTankTool {
-    pub(crate) state: ChladniWaveTankState,
-    pub(crate) active_mode: (usize, usize),
-    pub(crate) refractive: refractive::RefractiveSandbox,
-    pub(crate) callout_manager: CalloutManager,
-    pub(crate) sculpt_mask: Vec<u8>,
-    pub(crate) brush_kit: SpatialBrushKit,
-    pub(crate) last_brush_grid_pos: Option<[f64; 2]>,
-    pub(crate) pickup_drag_mode: bool,
-    pub(crate) audio: sonification::ChladniSonificationState,
-    pub(crate) solver: Wave2DSolver,
-    pub(crate) sand: ChladniSandSystem,
-    pub(crate) fft: SpectralAnalyzer2D,
-    pub(crate) contours: MarchingSquares2D,
-    pub(crate) detector_buf: Vec<f64>,
-    pub(crate) radial_spectrum: Vec<f64>,
-    pub(crate) radial_counts: Vec<usize>,
-    pub(crate) modal_peaks: [SpectralPeak2D; 8],
-    pub(crate) active_peak_count: usize,
-    pub(crate) dominant_peak: SpectralPeak2D,
-    pub(crate) latest_probe: WaveProbeSample,
+    state: ChladniWaveTankState,
+    active_mode: (usize, usize),
+    refractive: refractive::RefractiveSandbox,
+    audio: sonification::ChladniSonificationState,
+    solver: Wave2DSolver,
+    sand: ChladniSandSystem,
     #[cfg(feature = "physics")]
-    pub(crate) metamaterial: metamaterial::MetamaterialWorkbench,
-    pub(crate) rgba_pixels: Vec<egui::Color32>,
-    pub(crate) texture: Option<egui::TextureHandle>,
-    pub(crate) paused: bool,
-    pub(crate) steps_per_frame: usize,
-    pub(crate) last_step_ms: f64,
-    pub(crate) last_substeps: usize,
-    pub(crate) state_rev: u64,
-    pub(crate) analysis_dirty: bool,
-    pub(crate) atlas: ParameterAtlasController,
-    pub(crate) active_challenge: Option<&'static str>,
+    metamaterial: metamaterial::MetamaterialWorkbench,
+    atlas: ParameterAtlasController,
+    sculpt: ChladniSculptState,
+    spectral: ChladniSpectralState,
+    render: ChladniRenderState,
+    playback: ChladniPlaybackState,
 }
 
 impl Default for ChladniWaveTankTool {
@@ -206,35 +222,43 @@ impl Default for ChladniWaveTankTool {
             state,
             active_mode,
             refractive: refractive::RefractiveSandbox::new(),
-            callout_manager: CalloutManager::new(),
-            sculpt_mask: vec![0_u8; GRID_SIZE * GRID_SIZE],
-            brush_kit: sculpt::default_chladni_brush_kit(),
-            last_brush_grid_pos: None,
-            pickup_drag_mode: false,
             audio: sonification::ChladniSonificationState::default(),
             solver,
             sand,
-            fft: SpectralAnalyzer2D::new(GRID_SIZE, GRID_SIZE),
-            contours: MarchingSquares2D::new(8_192),
-            detector_buf: vec![0.0; GRID_SIZE],
-            radial_spectrum: vec![0.0; GRID_SIZE / 2],
-            radial_counts: vec![0; GRID_SIZE / 2],
-            modal_peaks: [SpectralPeak2D::default(); 8],
-            active_peak_count: 0,
-            dominant_peak: SpectralPeak2D::default(),
-            latest_probe: WaveProbeSample::default(),
             #[cfg(feature = "physics")]
             metamaterial: metamaterial::MetamaterialWorkbench::default(),
-            rgba_pixels: vec![egui::Color32::BLACK; GRID_SIZE * GRID_SIZE],
-            texture: None,
-            paused: false,
-            steps_per_frame: 2,
-            last_step_ms: 0.0,
-            last_substeps: 1,
-            state_rev: 1,
-            analysis_dirty: true,
             atlas: ParameterAtlasController::new(atlas::CHLADNI_ATLAS_AXIS_PAIRS.to_vec()),
-            active_challenge: None,
+            sculpt: ChladniSculptState {
+                sculpt_mask: vec![0_u8; GRID_SIZE * GRID_SIZE],
+                brush_kit: sculpt::default_chladni_brush_kit(),
+                last_brush_grid_pos: None,
+                pickup_drag_mode: false,
+            },
+            spectral: ChladniSpectralState {
+                fft: SpectralAnalyzer2D::new(GRID_SIZE, GRID_SIZE),
+                contours: MarchingSquares2D::new(8_192),
+                detector_buf: vec![0.0; GRID_SIZE],
+                radial_spectrum: vec![0.0; GRID_SIZE / 2],
+                radial_counts: vec![0; GRID_SIZE / 2],
+                modal_peaks: [SpectralPeak2D::default(); 8],
+                active_peak_count: 0,
+                dominant_peak: SpectralPeak2D::default(),
+                latest_probe: WaveProbeSample::default(),
+            },
+            render: ChladniRenderState {
+                rgba_pixels: vec![egui::Color32::BLACK; GRID_SIZE * GRID_SIZE],
+                texture: None,
+                callout_manager: CalloutManager::new(),
+            },
+            playback: ChladniPlaybackState {
+                paused: false,
+                steps_per_frame: 2,
+                last_step_ms: 0.0,
+                last_substeps: 1,
+                state_rev: 1,
+                analysis_dirty: true,
+                active_challenge: None,
+            },
         };
         tool.rebuild_domain_and_warmup(0);
         tool
@@ -255,12 +279,12 @@ impl InteractiveTool for ChladniWaveTankTool {
     }
 
     fn state_revision(&self) -> u64 {
-        self.state_rev
+        self.playback.state_rev
     }
 
     fn on_brush(&mut self, ctx: &InteractionContext) {
         if let Some(stroke) = ctx.brush_stroke {
-            if self.active_challenge.is_none() {
+            if self.playback.active_challenge.is_none() {
                 self.apply_sculpt_stroke(stroke);
             }
         }
@@ -276,7 +300,7 @@ impl InteractiveTool for ChladniWaveTankTool {
 
     fn clamp_parameters(&mut self) -> bool {
         presets::clamp_state_fields(&mut self.state);
-        self.state_rev = self.state_rev.wrapping_add(1);
+        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
         crate::audio::notify_solver_diverged();
         true
     }
@@ -295,12 +319,12 @@ impl InteractiveTool for ChladniWaveTankTool {
         self.atlas
             .set_axis_keys(&parsed.atlas_axes[0], &parsed.atlas_axes[1])?;
         self.atlas.set_visible(parsed.atlas_visible);
-        sculpt::decode_sculpt_rle_into(&parsed.sculpt_rle, &mut self.sculpt_mask);
+        sculpt::decode_sculpt_rle_into(&parsed.sculpt_rle, &mut self.sculpt.sculpt_mask);
         self.state = parsed;
         self.enforce_chladni_challenge_locks();
         self.active_mode = eigenmodes::default_mode_for_preset(self.state.preset);
         self.refractive.sync_from_state(&self.state);
-        self.state_rev = self.state_rev.wrapping_add(1);
+        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
         self.rebuild_domain_and_warmup(0);
         Ok(())
     }
@@ -310,7 +334,7 @@ impl InteractiveTool for ChladniWaveTankTool {
     }
 
     fn active_challenge_id(&self) -> Option<&'static str> {
-        self.active_challenge
+        self.playback.active_challenge
     }
 
     fn evaluate_challenge(&self) -> Option<ChallengeEvaluation> {
@@ -322,7 +346,7 @@ impl InteractiveTool for ChladniWaveTankTool {
     }
 
     fn sync_callouts(&mut self, callouts: &[CalloutSpec]) {
-        self.callout_manager.sync_specs(callouts);
+        self.render.callout_manager.sync_specs(callouts);
     }
 
     fn export_capabilities(&self) -> ExportCapabilities {
@@ -361,13 +385,13 @@ impl InteractiveTool for ChladniWaveTankTool {
     }
 
     fn show_inside(&mut self, parent_ui: &mut egui::Ui) {
-        if !self.paused {
-            for _ in 0..self.steps_per_frame {
+        if !self.playback.paused {
+            for _ in 0..self.playback.steps_per_frame {
                 self.advance_physics_step();
             }
             self.refresh_analysis_outputs();
             parent_ui.ctx().request_repaint();
-        } else if self.analysis_dirty {
+        } else if self.playback.analysis_dirty {
             self.refresh_analysis_outputs();
         }
         self.draw_controls_panel(parent_ui);

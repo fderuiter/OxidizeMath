@@ -338,24 +338,19 @@ min_total_density = 0.120
 
 [verification_debt.opt_out_reasons]
 "Legacy missing assertions" = 1
-"gui_tool" = 690
-"infrastructure" = 2
-"metadata" = 2
-"no_std_engine" = 32
-"tests" = 249
+"gui_tool" = 10534
+"infrastructure" = 47
+"metadata" = 22
+"no_std_engine" = 512
+"tests" = 51
 
 [verification_debt.crate_opt_out_caps]
-"math_memory" = 7
-"math_rng" = 14
-"engine_linalg" = 15
-"domain_biology" = 1
-"domain_epidemiology" = 1
-"domain_physics" = 2
-"math_commons" = 2
-"pure_math" = 12
-"scientific_metadata" = 2
-"egui_plot" = 1
-"math_explorer_gui" = 919
+"math_memory" = 152
+"math_rng" = 159
+"engine_linalg" = 201
+"pure_math" = 4
+"scientific_metadata" = 22
+"math_explorer_gui" = 10601
 
 [verification_debt.file_opt_out_caps]
 "math_explorer_gui:src/tabs/optics_waves/tool.rs" = 2

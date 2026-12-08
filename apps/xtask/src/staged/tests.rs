@@ -323,7 +323,6 @@ const EXPECTED_WEB_CRATES: &[&str] = &[
     "pure_math",
     "scientific_metadata",
     "verified_engine",
-    "verified_engine_macros",
     "workspace_manifest",
 ];
 
@@ -348,6 +347,7 @@ fn test_load_real_workspace_discovers_all_web_and_host_crates() {
         "oxidize-cli",
         "scientific_verification",
         "unified_verification",
+        "verified_engine_macros",
         "xtask",
     ] {
         assert!(

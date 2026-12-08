@@ -49,7 +49,7 @@ impl ChladniWaveTankTool {
             self.state.driver_x,
             self.state.driver_y,
             self.state.driver_frequency,
-            self.dominant_peak.k_radial
+            self.spectral.dominant_peak.k_radial
         );
         crate::accessibility::register_canvas_accessibility(
             ui,
@@ -60,13 +60,13 @@ impl ChladniWaveTankTool {
         );
         crate::accessibility::lock_canvas_arrow_keys(ui, &response);
 
-        if self.brush_kit.is_sculpting() {
+        if self.sculpt.brush_kit.is_sculpting() {
             self.handle_sculpt_canvas_input(ui, &response, rect);
         } else {
             self.handle_canvas_input(ui, &response, rect);
         }
 
-        if let Some(tex) = &self.texture {
+        if let Some(tex) = &self.render.texture {
             let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
             painter.image(tex.id(), rect, uv, Color32::WHITE);
         }
@@ -101,7 +101,7 @@ impl ChladniWaveTankTool {
             if dx != 0.0 || dy != 0.0 {
                 self.state.driver_x = (self.state.driver_x + dx).clamp(0.02, 0.98);
                 self.state.driver_y = (self.state.driver_y + dy).clamp(0.02, 0.98);
-                self.state_rev = self.state_rev.wrapping_add(1);
+                self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
                 crate::accessibility::announce_live_status(
                     &ctx,
                     format!(
@@ -142,18 +142,18 @@ impl ChladniWaveTankTool {
         let nx = (((pos.x - rect.left()) / rect.width()) as f64).clamp(0.02, 0.98);
         let ny = ((1.0 - (pos.y - rect.top()) / rect.height()) as f64).clamp(0.02, 0.98);
         let (shift, alt) = ctx.input(|i| (i.modifiers.shift, i.modifiers.alt));
-        if self.pickup_drag_mode || alt {
+        if self.sculpt.pickup_drag_mode || alt {
             self.state.pickup_x = nx;
             self.state.pickup_y = ny;
-            self.analysis_dirty = true;
+            self.playback.analysis_dirty = true;
         } else if shift
             && response.clicked()
             && self.state.custom_clamps.len() < sonification::MAX_CUSTOM_CLAMPS
-            && self.active_challenge.is_none()
+            && self.playback.active_challenge.is_none()
         {
             self.state.custom_clamps.push([nx, ny]);
             self.rebuild_masks();
-            self.analysis_dirty = true;
+            self.playback.analysis_dirty = true;
         } else {
             self.state.driver_x = nx;
             self.state.driver_y = ny;
@@ -161,7 +161,7 @@ impl ChladniWaveTankTool {
                 self.trigger_mallet_pulse(nx, ny, 0.04, 0.65, 0.85);
             }
         }
-        self.state_rev = self.state_rev.wrapping_add(1);
+        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
     }
 
     fn paint_canvas_overlays(&self, painter: &egui::Painter, rect: Rect, palette: SemanticPalette) {
@@ -177,7 +177,7 @@ impl ChladniWaveTankTool {
 
         if self.state.show_nodal_contours {
             let stroke = Stroke::new(1.35_f32, palette.node_stroke.gamma_multiply(0.88));
-            for &[p0, p1] in self.contours.segments() {
+            for &[p0, p1] in self.spectral.contours.segments() {
                 painter.line_segment(
                     [cell_to_screen(p0[0], p0[1]), cell_to_screen(p1[0], p1[1])],
                     stroke,
@@ -236,12 +236,14 @@ impl ChladniWaveTankTool {
             self.state.detector_x
         ));
         let peak_i = self
+            .spectral
             .detector_buf
             .iter()
             .copied()
             .filter(|v| v.is_finite())
             .fold(0.0_f64, f64::max);
         let pts: PlotPoints = self
+            .spectral
             .detector_buf
             .iter()
             .enumerate()
@@ -256,7 +258,7 @@ impl ChladniWaveTankTool {
                         .width(2.0_f32),
                 );
                 self.overlay_young_reference(plot_ui, palette, peak_i);
-                self.callout_manager.render_on_plot(plot_ui);
+                self.render.callout_manager.render_on_plot(plot_ui);
             });
     }
 
@@ -303,6 +305,7 @@ impl ChladniWaveTankTool {
         let dom_len = self.domain_physical_length();
         let max_k = (GRID_SIZE / 2) as f64;
         let pts: PlotPoints = self
+            .spectral
             .radial_spectrum
             .iter()
             .enumerate()
@@ -318,9 +321,9 @@ impl ChladniWaveTankTool {
                         .color(palette.series_color(0))
                         .width(2.0_f32),
                 );
-                if self.dominant_peak.k_radial > 0.0 {
+                if self.spectral.dominant_peak.k_radial > 0.0 {
                     plot_ui.vline(
-                        VLine::new("Dominant |k|", self.dominant_peak.k_radial)
+                        VLine::new("Dominant |k|", self.spectral.dominant_peak.k_radial)
                             .color(palette.series_color(1)),
                     );
                 }
@@ -334,7 +337,7 @@ impl ChladniWaveTankTool {
                         );
                     }
                 }
-                self.callout_manager.render_on_plot(plot_ui);
+                self.render.callout_manager.render_on_plot(plot_ui);
                 ptr_k = plot_ui.pointer_coordinate().map(|c| c.x);
             });
         let hovered_mode = ptr_k.and_then(|kx| {
@@ -377,16 +380,20 @@ impl ChladniWaveTankTool {
     }
 
     fn upload_wave_texture(&mut self, ctx: &egui::Context) {
-        populate_field_pixels(&self.solver, self.state.colormap, &mut self.rgba_pixels);
+        populate_field_pixels(
+            &self.solver,
+            self.state.colormap,
+            &mut self.render.rgba_pixels,
+        );
         let image = ColorImage {
             size: [GRID_SIZE, GRID_SIZE],
-            pixels: self.rgba_pixels.clone(),
+            pixels: self.render.rgba_pixels.clone(),
             ..Default::default()
         };
-        if let Some(tex) = &mut self.texture {
+        if let Some(tex) = &mut self.render.texture {
             tex.set(image, TextureOptions::LINEAR);
         } else {
-            self.texture =
+            self.render.texture =
                 Some(ctx.load_texture("chladni_wave_tank_tex", image, TextureOptions::LINEAR));
         }
     }

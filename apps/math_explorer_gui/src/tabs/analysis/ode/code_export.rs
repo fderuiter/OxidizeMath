@@ -37,182 +37,188 @@ struct CoupledOdeExportSpec<'a> {
     comment: &'a str,
 }
 
-impl OdeSolverTool {
-    pub(super) fn active_param_map(&self) -> HashMap<String, f64> {
-        if self.preset == OdePreset::PlanarCustom {
-            let mut params: HashMap<String, f64> =
-                self.planar_bank.params_map().into_iter().collect();
-            let (dx, _, vals, len) = self.planar_bank.snapshot_compiled_and_params(
-                &self.planar_x_input,
-                &self.planar_y_input,
-                [self.param_k, self.param_r, self.param_cap_k],
-                self.synced_legacy_params,
-            );
-            for (name, &val) in dx.param_names().iter().take(len).zip(&vals[..len]) {
-                params.insert(name.clone(), val);
-            }
-            return params;
-        }
-        let mut params: HashMap<String, f64> = self.math_input.params_map().into_iter().collect();
-        if self.preset != OdePreset::Custom
-            || self.param_k.to_bits() != self.synced_legacy_params[0].to_bits()
-            || !params.contains_key("k")
-        {
-            params.insert("k".to_string(), self.param_k);
-        }
-        if self.preset != OdePreset::Custom
-            || self.param_r.to_bits() != self.synced_legacy_params[1].to_bits()
-            || !params.contains_key("r")
-        {
-            params.insert("r".to_string(), self.param_r);
-        }
-        if self.preset != OdePreset::Custom
-            || self.param_cap_k.to_bits() != self.synced_legacy_params[2].to_bits()
-            || !params.contains_key("cap_k")
-        {
-            params.insert("cap_k".to_string(), self.param_cap_k);
-        }
-        if self.preset != OdePreset::Custom || !params.contains_key("K") {
-            params.insert("K".to_string(), self.param_cap_k);
-        }
-        params
-    }
-
-    pub(super) fn build_code_artifact(&self) -> Option<CodeArtifact> {
-        if !self.has_finite_parameters() {
-            return None;
-        }
-        let steps = crate::presets::checked_ode_step_count(self.dt, self.total_time)?;
-        let params = self.active_param_map();
-
-        match self.preset {
-            OdePreset::Custom if self.custom_coupled => self.build_coupled_custom_artifact(steps),
-            OdePreset::Custom => {
-                let expr = self.math_input.expr()?;
-                let sym = expr.to_latex();
-                build_scalar_ode_artifact(&ScalarOdeSpec {
-                    expr,
-                    symbolic_rhs: &sym,
-                    params: &params,
-                    y0: self.ic_y0,
-                    dt: self.dt,
-                    total_time: self.total_time,
-                    steps,
-                })
-            }
-            OdePreset::Exponential => {
-                let (_, expr) = parse_equation("k * y").ok()?;
-                build_scalar_ode_artifact(&ScalarOdeSpec {
-                    expr: &expr,
-                    symbolic_rhs: r"k \cdot y",
-                    params: &params,
-                    y0: self.ic_y0,
-                    dt: self.dt,
-                    total_time: self.total_time,
-                    steps,
-                })
-            }
-            OdePreset::LogisticGrowth => {
-                let (_, expr) = parse_equation("r * y * (1 - y / cap_k)").ok()?;
-                build_scalar_ode_artifact(&ScalarOdeSpec {
-                    expr: &expr,
-                    symbolic_rhs: r"r \cdot y \cdot \left(1 - \frac{y}{K}\right)",
-                    params: &params,
-                    y0: self.ic_y0,
-                    dt: self.dt,
-                    total_time: self.total_time,
-                    steps,
-                })
-            }
-            OdePreset::HarmonicOscillator => build_harmonic_ode_artifact(
-                self.param_k,
-                [self.ic_y0, self.ic_v0],
-                self.dt,
-                self.total_time,
-                steps,
-            ),
-            OdePreset::LinearSystem2D => build_linear_2d_ode_artifact(
-                self.matrix_a,
-                [self.ic_y0, self.ic_v0],
-                self.dt,
-                self.total_time,
-                steps,
-            ),
-            OdePreset::PlanarCustom => self.build_planar_custom_artifact(&params, steps),
-        }
-    }
-
-    fn build_planar_custom_artifact(
-        &self,
-        params: &HashMap<String, f64>,
-        steps: usize,
-    ) -> Option<CodeArtifact> {
-        if !self
-            .planar_bank
-            .is_valid(&self.planar_x_input, &self.planar_y_input)
-        {
-            return None;
-        }
-        let dx_expr = self.planar_x_input.expr()?;
-        let dy_expr = self.planar_y_input.expr()?;
-        let vars = ["t", "x", "y"];
-        let dx_fn = dx_expr.to_rust_fn("dx_rhs", &vars, params).ok()?;
-        let dy_fn = dy_expr.to_rust_fn("dy_rhs", &vars, params).ok()?;
-        let rust_rhs_defs = format!(
-            "{dx_fn}\n\n{dy_fn}\n\n\
-             pub fn rhs(t: f64, state: [f64; 2]) -> [f64; 2] {{\n\
-             \x20   [dx_rhs(t, state[0], state[1]), dy_rhs(t, state[0], state[1])]\n\
-             }}"
+pub(super) fn active_param_map(tool: &OdeSolverTool) -> HashMap<String, f64> {
+    if tool.params.preset == OdePreset::PlanarCustom {
+        let mut params: HashMap<String, f64> =
+            tool.custom.planar_bank.params_map().into_iter().collect();
+        let (dx, _, vals, len) = tool.custom.planar_bank.snapshot_compiled_and_params(
+            &tool.custom.planar_x_input,
+            &tool.custom.planar_y_input,
+            [
+                tool.params.param_k,
+                tool.params.param_r,
+                tool.params.param_cap_k,
+            ],
+            tool.params.synced_legacy_params,
         );
-        build_coupled_2d_artifact(&CoupledOdeExportSpec {
-            lhs_vars: ("x", "y"),
-            dy_sym: dx_expr.to_latex(),
-            dv_sym: dy_expr.to_latex(),
-            dy_cal: dx_expr.to_latex_with_params(params).ok()?,
-            dv_cal: dy_expr.to_latex_with_params(params).ok()?,
-            rust_rhs_defs,
-            py_dy: dx_expr.to_python_expr_with_vars(&vars, params).ok()?,
-            py_dv: dy_expr.to_python_expr_with_vars(&vars, params).ok()?,
-            init: [self.ic_y0, self.ic_v0],
-            dt: self.dt,
-            total_time: self.total_time,
-            steps,
-            comment: "Planar 2D AST",
-        })
-    }
-
-    fn build_coupled_custom_artifact(&self, steps: usize) -> Option<CodeArtifact> {
-        if !self.coupled_bank.is_valid() {
-            return None;
+        for (name, &val) in dx.param_names().iter().take(len).zip(&vals[..len]) {
+            params.insert(name.clone(), val);
         }
-        let dy_expr = self.coupled_bank.bars().first()?.expr()?;
-        let dv_expr = self.coupled_bank.bars().get(1)?.expr()?;
-        let params: HashMap<String, f64> = self.coupled_bank.params_map().into_iter().collect();
-        let vars = ["t", "y", "v"];
-        let dy_fn = dy_expr.to_rust_fn("dy_rhs", &vars, &params).ok()?;
-        let dv_fn = dv_expr.to_rust_fn("dv_rhs", &vars, &params).ok()?;
-        let rust_rhs_defs = format!(
-            "{dy_fn}\n\n{dv_fn}\n\n\
-             pub fn rhs(t: f64, state: [f64; 2]) -> [f64; 2] {{\n\
-             \x20   [dy_rhs(t, state[0], state[1]), dv_rhs(t, state[0], state[1])]\n\
-             }}"
-        );
-        build_coupled_2d_artifact(&CoupledOdeExportSpec {
-            lhs_vars: ("y", "v"),
-            dy_sym: dy_expr.to_latex(),
-            dv_sym: dv_expr.to_latex(),
-            dy_cal: dy_expr.to_latex_with_params(&params).ok()?,
-            dv_cal: dv_expr.to_latex_with_params(&params).ok()?,
-            rust_rhs_defs,
-            py_dy: dy_expr.to_python_expr_with_vars(&vars, &params).ok()?,
-            py_dv: dv_expr.to_python_expr_with_vars(&vars, &params).ok()?,
-            init: [self.ic_y0, self.ic_v0],
-            dt: self.dt,
-            total_time: self.total_time,
-            steps,
-            comment: "Coupled 2-state",
-        })
+        return params;
     }
+    let mut params: HashMap<String, f64> =
+        tool.custom.math_input.params_map().into_iter().collect();
+    if tool.params.preset != OdePreset::Custom
+        || tool.params.param_k.to_bits() != tool.params.synced_legacy_params[0].to_bits()
+        || !params.contains_key("k")
+    {
+        params.insert("k".to_string(), tool.params.param_k);
+    }
+    if tool.params.preset != OdePreset::Custom
+        || tool.params.param_r.to_bits() != tool.params.synced_legacy_params[1].to_bits()
+        || !params.contains_key("r")
+    {
+        params.insert("r".to_string(), tool.params.param_r);
+    }
+    if tool.params.preset != OdePreset::Custom
+        || tool.params.param_cap_k.to_bits() != tool.params.synced_legacy_params[2].to_bits()
+        || !params.contains_key("cap_k")
+    {
+        params.insert("cap_k".to_string(), tool.params.param_cap_k);
+    }
+    if tool.params.preset != OdePreset::Custom || !params.contains_key("K") {
+        params.insert("K".to_string(), tool.params.param_cap_k);
+    }
+    params
+}
+
+pub(super) fn build_code_artifact(tool: &OdeSolverTool) -> Option<CodeArtifact> {
+    if !tool.has_finite_parameters() {
+        return None;
+    }
+    let steps = crate::presets::checked_ode_step_count(tool.params.dt, tool.params.total_time)?;
+    let params = active_param_map(tool);
+
+    match tool.params.preset {
+        OdePreset::Custom if tool.custom.custom_coupled => {
+            build_coupled_custom_artifact(tool, steps)
+        }
+        OdePreset::Custom => {
+            let expr = tool.custom.math_input.expr()?;
+            let sym = expr.to_latex();
+            build_scalar_ode_artifact(&ScalarOdeSpec {
+                expr,
+                symbolic_rhs: &sym,
+                params: &params,
+                y0: tool.params.ic_y0,
+                dt: tool.params.dt,
+                total_time: tool.params.total_time,
+                steps,
+            })
+        }
+        OdePreset::Exponential => {
+            let (_, expr) = parse_equation("k * y").ok()?;
+            build_scalar_ode_artifact(&ScalarOdeSpec {
+                expr: &expr,
+                symbolic_rhs: r"k \cdot y",
+                params: &params,
+                y0: tool.params.ic_y0,
+                dt: tool.params.dt,
+                total_time: tool.params.total_time,
+                steps,
+            })
+        }
+        OdePreset::LogisticGrowth => {
+            let (_, expr) = parse_equation("r * y * (1 - y / cap_k)").ok()?;
+            build_scalar_ode_artifact(&ScalarOdeSpec {
+                expr: &expr,
+                symbolic_rhs: r"r \cdot y \cdot \left(1 - \frac{y}{K}\right)",
+                params: &params,
+                y0: tool.params.ic_y0,
+                dt: tool.params.dt,
+                total_time: tool.params.total_time,
+                steps,
+            })
+        }
+        OdePreset::HarmonicOscillator => build_harmonic_ode_artifact(
+            tool.params.param_k,
+            [tool.params.ic_y0, tool.params.ic_v0],
+            tool.params.dt,
+            tool.params.total_time,
+            steps,
+        ),
+        OdePreset::LinearSystem2D => build_linear_2d_ode_artifact(
+            tool.params.matrix_a,
+            [tool.params.ic_y0, tool.params.ic_v0],
+            tool.params.dt,
+            tool.params.total_time,
+            steps,
+        ),
+        OdePreset::PlanarCustom => build_planar_custom_artifact(tool, &params, steps),
+    }
+}
+
+fn build_planar_custom_artifact(
+    tool: &OdeSolverTool,
+    params: &HashMap<String, f64>,
+    steps: usize,
+) -> Option<CodeArtifact> {
+    if !tool
+        .custom
+        .planar_bank
+        .is_valid(&tool.custom.planar_x_input, &tool.custom.planar_y_input)
+    {
+        return None;
+    }
+    let dx_expr = tool.custom.planar_x_input.expr()?;
+    let dy_expr = tool.custom.planar_y_input.expr()?;
+    let vars = ["t", "x", "y"];
+    let dx_fn = dx_expr.to_rust_fn("dx_rhs", &vars, params).ok()?;
+    let dy_fn = dy_expr.to_rust_fn("dy_rhs", &vars, params).ok()?;
+    let rust_rhs_defs = format!(
+        "{dx_fn}\n\n{dy_fn}\n\n\
+         pub fn rhs(t: f64, state: [f64; 2]) -> [f64; 2] {{\n\
+         \x20   [dx_rhs(t, state[0], state[1]), dy_rhs(t, state[0], state[1])]\n\
+         }}"
+    );
+    build_coupled_2d_artifact(&CoupledOdeExportSpec {
+        lhs_vars: ("x", "y"),
+        dy_sym: dx_expr.to_latex(),
+        dv_sym: dy_expr.to_latex(),
+        dy_cal: dx_expr.to_latex_with_params(params).ok()?,
+        dv_cal: dy_expr.to_latex_with_params(params).ok()?,
+        rust_rhs_defs,
+        py_dy: dx_expr.to_python_expr_with_vars(&vars, params).ok()?,
+        py_dv: dy_expr.to_python_expr_with_vars(&vars, params).ok()?,
+        init: [tool.params.ic_y0, tool.params.ic_v0],
+        dt: tool.params.dt,
+        total_time: tool.params.total_time,
+        steps,
+        comment: "Planar 2D AST",
+    })
+}
+
+fn build_coupled_custom_artifact(tool: &OdeSolverTool, steps: usize) -> Option<CodeArtifact> {
+    if !tool.custom.coupled_bank.is_valid() {
+        return None;
+    }
+    let dy_expr = tool.custom.coupled_bank.bars().first()?.expr()?;
+    let dv_expr = tool.custom.coupled_bank.bars().get(1)?.expr()?;
+    let params: HashMap<String, f64> = tool.custom.coupled_bank.params_map().into_iter().collect();
+    let vars = ["t", "y", "v"];
+    let dy_fn = dy_expr.to_rust_fn("dy_rhs", &vars, &params).ok()?;
+    let dv_fn = dv_expr.to_rust_fn("dv_rhs", &vars, &params).ok()?;
+    let rust_rhs_defs = format!(
+        "{dy_fn}\n\n{dv_fn}\n\n\
+         pub fn rhs(t: f64, state: [f64; 2]) -> [f64; 2] {{\n\
+         \x20   [dy_rhs(t, state[0], state[1]), dv_rhs(t, state[0], state[1])]\n\
+         }}"
+    );
+    build_coupled_2d_artifact(&CoupledOdeExportSpec {
+        lhs_vars: ("y", "v"),
+        dy_sym: dy_expr.to_latex(),
+        dv_sym: dv_expr.to_latex(),
+        dy_cal: dy_expr.to_latex_with_params(&params).ok()?,
+        dv_cal: dv_expr.to_latex_with_params(&params).ok()?,
+        rust_rhs_defs,
+        py_dy: dy_expr.to_python_expr_with_vars(&vars, &params).ok()?,
+        py_dv: dv_expr.to_python_expr_with_vars(&vars, &params).ok()?,
+        init: [tool.params.ic_y0, tool.params.ic_v0],
+        dt: tool.params.dt,
+        total_time: tool.params.total_time,
+        steps,
+        comment: "Coupled 2-state",
+    })
 }
 
 fn build_scalar_ode_artifact(spec: &ScalarOdeSpec<'_>) -> Option<CodeArtifact> {

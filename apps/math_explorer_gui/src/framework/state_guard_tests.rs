@@ -89,7 +89,7 @@ fn test_simulation_framework_step_back_rollback_restores_parameters_and_plot() {
     )];
     egui_plot::clear_last_plot_datasets();
     egui_plot::append_last_plot_datasets(&pre_divergence_data);
-    framework.current_valid_plot_datasets = vec![(
+    framework.recovery.current_valid_plot_datasets = vec![(
         "Trajectory".to_string(),
         egui_plot::SharedPoints::from(pre_divergence_data[0].1.as_slice()),
     )];
@@ -189,20 +189,21 @@ fn test_simulation_framework_preserves_view_and_selection_during_rollback() {
     let mut framework = SimulationFramework::new("fluid_dynamics");
 
     framework.show_theory_portal = true;
-    framework.search_query = "turbulence".to_string();
-    let original_idx = framework.selected_tool_index;
+    framework.session.search_query = "turbulence".to_string();
+    let original_idx = framework.session.selected_tool_index;
 
     // Diverge
     framework.is_diverged = true;
-    framework.diagnostic_report = Some(DiagnosticReport::new(0.0, 1, "test", "Divergence"));
+    framework.recovery.diagnostic_report =
+        Some(DiagnosticReport::new(0.0, 1, "test", "Divergence"));
 
     // Rollback
     framework.rollback_step_back();
 
     // Verify active tool selection and user view settings preserved
-    assert_eq!(framework.selected_tool_index, original_idx);
+    assert_eq!(framework.session.selected_tool_index, original_idx);
     assert!(framework.show_theory_portal);
-    assert_eq!(framework.search_query, "turbulence");
+    assert_eq!(framework.session.search_query, "turbulence");
 }
 
 #[test]
@@ -235,7 +236,7 @@ fn test_simulation_framework_performance_benchmarks() {
     );
 
     // Benchmark 2: Step-back state restoration latency (< 16 ms constraint)
-    framework.current_valid_plot_datasets = large_datasets
+    framework.recovery.current_valid_plot_datasets = large_datasets
         .into_iter()
         .map(|(n, p)| (n, egui_plot::SharedPoints::from(p)))
         .collect();
@@ -243,7 +244,7 @@ fn test_simulation_framework_performance_benchmarks() {
 
     // Trigger divergence
     framework.is_diverged = true;
-    framework.diagnostic_report = Some(DiagnosticReport::new(0.0, 0, "var", "err"));
+    framework.recovery.diagnostic_report = Some(DiagnosticReport::new(0.0, 0, "var", "err"));
 
     let restore_start = crate::web_io::PlatformInstant::now();
     let restored = framework.rollback_step_back();
@@ -316,6 +317,7 @@ fn test_simulation_framework_reset_synchronizes_snapshot_for_step_back() {
     let mut framework = SimulationFramework::new("analysis");
     assert!(framework.select_tool_by_name("OdeSolverTool"));
     let baseline = framework
+        .persistence
         .baseline_tool_state
         .clone()
         .expect("baseline state expected");
@@ -330,7 +332,7 @@ fn test_simulation_framework_reset_synchronizes_snapshot_for_step_back() {
         .unwrap()
         .load_state(&modified);
     egui_plot::append_last_plot_datasets(&[("Modified Run".to_string(), vec![[0.0, 5.0]])]);
-    framework.current_valid_plot_datasets = vec![(
+    framework.recovery.current_valid_plot_datasets = vec![(
         "Modified Run".to_string(),
         egui_plot::SharedPoints::from(vec![[0.0, 5.0]]),
     )];
@@ -340,7 +342,7 @@ fn test_simulation_framework_reset_synchronizes_snapshot_for_step_back() {
     framework.reset_parameters();
 
     assert!(egui_plot::get_last_plot_datasets().is_empty());
-    assert!(framework.current_valid_plot_datasets.is_empty());
+    assert!(framework.recovery.current_valid_plot_datasets.is_empty());
     let snap = framework
         .last_valid_snapshot()
         .expect("last_valid_snapshot must remain populated after reset");
@@ -392,7 +394,7 @@ fn test_starter_card_launch_updates_baseline_and_snapshot_for_reset() {
     let preset_state = active_saved_state(&fw);
     assert_ne!(preset_state, factory_state);
     assert_eq!(
-        fw.baseline_tool_state.as_deref(),
+        fw.persistence.baseline_tool_state.as_deref(),
         Some(preset_state.as_str())
     );
     assert_eq!(
@@ -416,7 +418,7 @@ fn test_starter_card_launch_updates_baseline_and_snapshot_for_reset() {
 #[test]
 fn test_apply_starter_card_malformed_surfaces_toast_and_telemetry_warning() {
     let mut framework = SimulationFramework::new("analysis");
-    assert!(framework.preset_dialog.toast_error.is_none());
+    assert!(framework.persistence.preset_dialog.toast_error.is_none());
 
     let _guard = crate::reflective_ui::tests::TEST_MUTEX
         .lock()
@@ -431,6 +433,7 @@ fn test_apply_starter_card_malformed_surfaces_toast_and_telemetry_warning() {
             )
             .expect_err("Malformed JSON must return Err");
         let toast = framework
+            .persistence
             .preset_dialog
             .toast_error
             .clone()
@@ -470,12 +473,12 @@ fn test_starter_card_launch_isolates_cross_pane_plot_datasets_and_syncs_owner() 
 
     // NetworkPropagationTool uses default egui_plot export_datasets(), so foreign pane data must
     // neither leak into its snapshot/cache nor be wiped from egui_plot's global buffer.
-    assert!(fw.current_valid_plot_datasets.is_empty());
+    assert!(fw.recovery.current_valid_plot_datasets.is_empty());
     assert!(fw
         .last_valid_snapshot()
         .is_some_and(|s| s.plot_datasets.is_empty()));
     assert_eq!(
-        fw.sync_state.datasets_owner_tool,
+        fw.session.sync_state.datasets_owner_tool,
         Some("Network Propagation")
     );
     assert_eq!(egui_plot::get_last_plot_datasets(), foreign_plot);

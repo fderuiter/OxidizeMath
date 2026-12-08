@@ -240,8 +240,8 @@ impl ChladniWaveTankTool {
         self.refractive.sync_to_state(&mut self.state);
         self.rebuild_masks();
         self.solver.reset_detector();
-        self.state_rev = self.state_rev.wrapping_add(1);
-        self.analysis_dirty = true;
+        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
+        self.playback.analysis_dirty = true;
     }
 
     pub(super) fn draw_refractive_controls(&mut self, ui: &mut egui::Ui) -> bool {
@@ -288,7 +288,7 @@ impl ChladniWaveTankTool {
         let sand_energy = self
             .sand
             .mean_normalized_energy(self.solver.energy_field(), GRID_SIZE);
-        let (focal_gain, focal_fwhm) = detector_focal_metrics(&self.detector_buf);
+        let (focal_gain, focal_fwhm) = detector_focal_metrics(&self.spectral.detector_buf);
         let cfl = self
             .solver
             .effective_courant(&self.pde_params(), self.state.time_step);
@@ -297,7 +297,7 @@ impl ChladniWaveTankTool {
             ("focal_gain", focal_gain),
             ("focal_fwhm", focal_fwhm),
             ("effective_courant", cfl),
-            ("dominant_k", self.dominant_peak.k_radial),
+            ("dominant_k", self.spectral.dominant_peak.k_radial),
             ("driver_frequency", self.state.driver_frequency),
             ("custom_pin_count", self.state.custom_clamps.len() as f64),
         ]

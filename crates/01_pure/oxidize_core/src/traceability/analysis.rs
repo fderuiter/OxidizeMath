@@ -329,12 +329,21 @@ pub(super) fn analyze_parsed_ast(
     is_module: bool,
     final_citations: &[String],
     registered_modules: &HashSet<String>,
+    inherited_opt_out: Option<String>,
     report: &mut TraceabilityReport,
 ) {
     let Some(ast) = ast else {
         return;
     };
-    let mut visitor = crate::ast_visitor::AstVisitor::new();
+    let is_dedicated_test = crate::ast_visitor::is_dedicated_test_path(std::path::Path::new(file));
+    let mut visitor = crate::ast_visitor::AstVisitor::with_scope(
+        is_dedicated_test,
+        if is_dedicated_test {
+            None
+        } else {
+            inherited_opt_out
+        },
+    );
     visitor.verified_modules.extend(final_citations.to_vec());
     syn::visit::Visit::visit_file(&mut visitor, ast);
 
@@ -411,6 +420,29 @@ fn record_visitor_semantic_status(
 }
 
 #[cfg(feature = "ast-analysis")]
+fn record_unverified_module_violation(
+    file: &str,
+    visitor: &crate::ast_visitor::AstVisitor,
+    report: &mut TraceabilityReport,
+) {
+    let unopted_funcs = visitor.total_funcs.saturating_sub(visitor.opted_out_funcs);
+    if crate::ast_visitor::is_dedicated_test_path(std::path::Path::new(file))
+        || unopted_funcs == 0
+        || visitor.verified_funcs > 0
+        || !visitor.verified_modules.is_empty()
+        || visitor.opted_out
+    {
+        return;
+    }
+    report.unverified_modules.push(file.to_string());
+    if let Some((fn_name, line)) = &visitor.first_unverified_fn {
+        report
+            .unverified_module_spans
+            .insert(file.to_string(), (fn_name.clone(), *line));
+    }
+}
+
+#[cfg(feature = "ast-analysis")]
 fn record_visitor_violations(
     file: &str,
     is_module: bool,
@@ -424,18 +456,16 @@ fn record_visitor_violations(
             report.vacuous_bypass_spans.insert(file.to_string(), line);
         }
     }
+    let tiers = &report.module_maturity_tiers;
     for (module, tier) in &visitor.module_tiers {
-        let is_certified = report
-            .module_maturity_tiers
-            .get(module)
-            .is_some_and(|m| m == "Certified");
-        if (file.contains("pure_math") || is_certified) && tier != "Deterministic" {
+        let cert = tiers.get(module).is_some_and(|m| m == "Certified");
+        if (file.contains("pure_math") || cert) && tier != "Deterministic" {
             let line = visitor.module_spans.get(module).copied().unwrap_or(0);
             let loc = format_path_line(file, line);
             report
                 .invalid_tiers
                 .push(format!("{module} at {loc} used tier {tier}"));
-            if is_certified {
+            if cert {
                 report.maturity_violations.push(format!(
                     "Certified module `{module}` at {loc} must use deterministic `theory_verification!`"
                 ));
@@ -443,11 +473,7 @@ fn record_visitor_violations(
         }
     }
     for (module, line) in &visitor.vacuous_deterministic_modules {
-        if report
-            .module_maturity_tiers
-            .get(module)
-            .is_some_and(|m| m == "Certified")
-        {
+        if tiers.get(module).is_some_and(|m| m == "Certified") {
             let loc = format_path_line(file, *line);
             report.maturity_violations.push(format!(
                 "Certified module `{module}` at {loc} has vacuous `theory_verification!` (`test = {{}}`)"
@@ -465,17 +491,5 @@ fn record_visitor_violations(
             }
         }
     }
-    let unopted_funcs = visitor.total_funcs.saturating_sub(visitor.opted_out_funcs);
-    if unopted_funcs > 0
-        && visitor.verified_funcs == 0
-        && visitor.verified_modules.is_empty()
-        && !visitor.opted_out
-    {
-        report.unverified_modules.push(file.to_string());
-        if let Some((fn_name, line)) = &visitor.first_unverified_fn {
-            report
-                .unverified_module_spans
-                .insert(file.to_string(), (fn_name.clone(), *line));
-        }
-    }
+    record_unverified_module_violation(file, visitor, report);
 }

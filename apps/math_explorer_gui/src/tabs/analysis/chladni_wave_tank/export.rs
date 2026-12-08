@@ -27,7 +27,14 @@ impl ChladniWaveTankTool {
     pub(super) fn build_export_primitives(&self) -> Vec<ExportPrimitive> {
         let mut prims = Vec::new();
         if self.state.show_nodal_contours {
-            for (i, &[p0, p1]) in self.contours.segments().iter().take(1_500).enumerate() {
+            for (i, &[p0, p1]) in self
+                .spectral
+                .contours
+                .segments()
+                .iter()
+                .take(1_500)
+                .enumerate()
+            {
                 if p0[0].is_finite() && p0[1].is_finite() && p1[0].is_finite() && p1[1].is_finite()
                 {
                     let name = if i == 0 { "Nodal Contours" } else { "" }.into();
@@ -97,11 +104,11 @@ impl ChladniWaveTankTool {
         vec![
             (
                 "detector_intensity".into(),
-                finite_pairs(&self.detector_buf),
+                finite_pairs(&self.spectral.detector_buf),
             ),
             (
                 "radial_fft_spectrum".into(),
-                finite_pairs(&self.radial_spectrum),
+                finite_pairs(&self.spectral.radial_spectrum),
             ),
             ("centerline_wave_profile".into(), wave_slice),
         ]

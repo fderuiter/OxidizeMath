@@ -144,8 +144,8 @@ impl ChladniWaveTankTool {
             self.state.line_source = false;
         }
         self.solver.clear_wave_state();
-        self.analysis_dirty = true;
-        self.state_rev = self.state_rev.wrapping_add(1);
+        self.playback.analysis_dirty = true;
+        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
         let msg = format!(
             "Locked eigenmode ({}, {}) at {:.3} Hz, antinode ({:.2}, {:.2})",
             mode.m, mode.n, self.state.driver_frequency, self.state.driver_x, self.state.driver_y
@@ -215,8 +215,8 @@ impl ChladniWaveTankTool {
             }
         }
         self.solver.reset_detector();
-        self.analysis_dirty = true;
-        self.state_rev = self.state_rev.wrapping_add(1);
+        self.playback.analysis_dirty = true;
+        self.playback.state_rev = self.playback.state_rev.wrapping_add(1);
     }
 
     pub(super) fn render_chladni_atlas_panel(&mut self, ui: &mut egui::Ui) {
