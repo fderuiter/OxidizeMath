@@ -208,7 +208,8 @@ fn spawn_runner_restart(
                 canvas,
                 eframe::WebOptions::default(),
                 Box::new(move |cc| {
-                    cc.egui_ctx.options_mut(|o| o.screen_reader = true);
+                    cc.egui_ctx.options_mut(|o| o.screen_reader = false);
+                    accessibility::dom_overlay::install_accesskit_dom_overlay(&cc.egui_ctx);
                     let mut app = MathExplorerApp::new(cc);
                     if let Some(ref snap) = snapshot {
                         app.restore_recovery_snapshot(snap, &cc.egui_ctx);

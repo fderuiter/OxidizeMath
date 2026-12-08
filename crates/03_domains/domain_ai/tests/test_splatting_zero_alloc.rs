@@ -106,3 +106,75 @@ fn test_project_scene_lensed_into_dual_images_384_splats_zero_alloc() {
     assert_eq!(projected.len(), 768);
     assert!(sample_color.iter().all(|c| c.is_finite() && *c >= 0.0));
 }
+
+fn build_culling_and_heap_test_scene() -> Scene {
+    let make = |z: f64, scale: f64, opacity: f64, color: [f64; 3]| Gaussian3D {
+        mean: Point3::new(0.0, 0.0, z),
+        scale: Vector3::new(scale, scale, scale),
+        rotation: UnitQuaternion::identity(),
+        opacity,
+        color: Vector3::new(color[0], color[1], color[2]),
+    };
+    Scene {
+        gaussians: vec![
+            make(-2.0, 0.2, 0.9, [1.0, 0.0, 0.0]), // behind camera -> culled
+            make(0.15, 0.2, 0.9, [1.0, 0.0, 0.0]), // inside near plane <= 0.2 -> culled
+            make(8.0, 1e-4, 1.5, [0.2, 0.4, 0.8]), // sub-pixel splat stabilized by 0.3 EWA
+            make(2.0, 1e-4, 1.5, [0.9, 0.1, 0.1]), // opacity > 1.0 -> clamped to 0.99
+            make(5.0, 1e-4, 0.6, [0.1, 0.8, 0.2]),
+            make(1.0, 1e-4, 0.8, [0.4, 0.4, 0.9]),
+        ],
+    }
+}
+
+#[test]
+fn test_near_plane_culling_max_heap_eviction_ewa_and_alpha_clamp_zero_alloc() {
+    use domain_ai::ai::gaussian_splatting::{
+        Gaussian2DGradient, MAX_SPLAT_ALPHA, SphericalHarmonics, blend_gaussians_backward_into,
+        blend_gaussians_rgba, project_scene_sh_into, rendering::evaluate_gaussian_opacity,
+    };
+
+    let scene = build_culling_and_heap_test_scene();
+    let cam = SplatCameraProjection {
+        view_matrix: Matrix4::identity(),
+        focal: (100.0, 100.0),
+        scale_multiplier: 1.0,
+    };
+    let sh_coeffs: Vec<SphericalHarmonics> = scene
+        .gaussians
+        .iter()
+        .map(|g| SphericalHarmonics::from_rgb(g.color))
+        .collect();
+
+    // Capacity = 2: max-heap must evict farther splats (5.0, 8.0) and keep closest (1.0, 2.0)
+    let mut projected = Vec::with_capacity(2);
+    let mut grads = [Gaussian2DGradient::default(); 2];
+    let mut rgba = (Vector3::zeros(), 0.0);
+    let mut subpixel_alpha = 0.0;
+    let mut clamped_alpha = 0.0;
+
+    VerifiedEngine::run_verified(|| {
+        project_scene_sh_into(&scene, &sh_coeffs, 3, &cam, &mut projected);
+        rgba = blend_gaussians_rgba(&projected, &Point2::new(0.0, 0.0));
+        subpixel_alpha = evaluate_gaussian_opacity(&projected[0], &Point2::new(0.5, 0.0));
+        clamped_alpha = evaluate_gaussian_opacity(&projected[1], &Point2::new(0.0, 0.0));
+        blend_gaussians_backward_into(
+            &projected,
+            &Point2::new(0.2, -0.1),
+            &Vector3::new(0.3, -0.5, 0.2),
+            0.1,
+            &mut grads,
+        );
+    });
+
+    assert_eq!(projected.len(), 2);
+    assert!((projected[0].depth - 1.0).abs() < 1e-12);
+    assert!((projected[1].depth - 2.0).abs() < 1e-12);
+    assert!(
+        subpixel_alpha > 0.1,
+        "0.3 EWA dilation must keep sub-pixel splats continuous"
+    );
+    assert!((clamped_alpha - MAX_SPLAT_ALPHA).abs() < 1e-12);
+    assert!(rgba.1 > 0.9 && rgba.1 <= 1.0);
+    assert!(grads.iter().all(|g| g.d_mean.iter().all(|v| v.is_finite())));
+}

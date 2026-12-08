@@ -4,6 +4,7 @@ use crate::ai::activations::relu;
 use crate::ai::transformer::traits::FeedForwardNetwork;
 use crate::ai::utils::AddRowVector;
 use nalgebra::{DMatrix, RowDVector};
+use oxidize_core::rng::{OxidizeRng, sample_standard_normal_f64};
 
 /// A Position-wise Feed-Forward Network (FFN) as described in "Attention Is All You Need".
 ///
@@ -21,21 +22,42 @@ pub struct FeedForward {
     pub b2: RowDVector<f64>,
 }
 
+fn scaled_normal_matrix(rows: usize, cols: usize, scale: f64, stream: u64) -> DMatrix<f64> {
+    if rows == 0 || cols == 0 {
+        return DMatrix::zeros(rows, cols);
+    }
+    let mut rng = OxidizeRng::default().split_stream(stream);
+    DMatrix::from_fn(rows, cols, |_, _| {
+        sample_standard_normal_f64(&mut rng) * scale
+    })
+}
+
 impl FeedForward {
-    /// Creates a new `FeedForward` network.
+    /// Creates a new `FeedForward` network with deterministic He/Xavier initialization.
     ///
-    /// In a real model, the weights would be initialized randomly. Here, they are
-    /// initialized as zeros for simplicity.
+    /// Uses He scaling $\sqrt{2 / d_{\text{model}}}$ for the ReLU-activated first layer `w1`
+    /// and Xavier scaling $\sqrt{2 / (d_{\text{ff}} + d_{\text{model}})}$ for the linear projection `w2`,
+    /// with zero-initialized biases `b1` and `b2`.
     ///
     /// # Arguments
     /// * `d_model`: The input and output dimension of the network.
     /// * `d_ff`: The inner-layer dimension.
     #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn new(d_model: usize, d_ff: usize) -> Self {
+        let he_scale = if d_model > 0 {
+            (2.0 / (d_model as f64)).sqrt()
+        } else {
+            0.0
+        };
+        let xavier_scale = if d_ff + d_model > 0 {
+            (2.0 / ((d_ff + d_model) as f64)).sqrt()
+        } else {
+            0.0
+        };
         Self {
-            w1: DMatrix::zeros(d_model, d_ff),
+            w1: scaled_normal_matrix(d_model, d_ff, he_scale, 0xFF00_0001),
             b1: RowDVector::zeros(d_ff),
-            w2: DMatrix::zeros(d_ff, d_model),
+            w2: scaled_normal_matrix(d_ff, d_model, xavier_scale, 0xFF00_0002),
             b2: RowDVector::zeros(d_model),
         }
     }
@@ -88,5 +110,22 @@ mod tests {
 
         assert_eq!(output.nrows(), seq_len);
         assert_eq!(output.ncols(), d_model);
+    }
+
+    #[test]
+    #[verified_engine::verified]
+    fn test_feed_forward_he_xavier_init_deterministic_and_nonzero() {
+        let ffn1 = FeedForward::new(16, 32);
+        let ffn2 = FeedForward::new(16, 32);
+
+        assert_eq!(ffn1.w1, ffn2.w1);
+        assert_eq!(ffn1.w2, ffn2.w2);
+        assert!(ffn1.w1.norm() > 0.0);
+        assert!(ffn1.w2.norm() > 0.0);
+
+        let x = DMatrix::from_fn(4, 16, |r, c| ((r * 16 + c) as f64 + 1.0) * 0.1);
+        let out = ffn1.forward(&x);
+        assert!(out.iter().all(|v| v.is_finite()));
+        assert!(out.norm() > 0.0);
     }
 }

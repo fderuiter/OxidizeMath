@@ -41,7 +41,7 @@ graph TD
 
 ## Crate Dependency Topology
 
-The following Mermaid diagram shows the primary dependency graph across all 41 workspace crates:
+The following Mermaid diagram shows the primary dependency graph across all 42 workspace crates:
 
 ```mermaid
 graph TD
@@ -67,6 +67,7 @@ graph TD
         Bio[domain_biology]
         App[domain_applied]
         Clim[domain_climate]
+        Cs[domain_cs]
         Econ[domain_economics]
         Eng[domain_engineering]
         Epi[domain_epidemiology]
@@ -114,7 +115,7 @@ graph TD
     Plot --> Opt & Commons
     Explorer --> Facade
     WasmSdk --> Commons & Linalg & DiffEq & Pde & Spec & Sym & Scalars & Rng & MathDiag & Engine
-    Facade --> AI & Phys & Bio & App & Clim & Econ & Eng & Epi & Fin & Med & Or & Pure
+    Facade --> AI & Phys & Bio & App & Clim & Cs & Econ & Eng & Epi & Fin & Med & Or & Pure
     Facade --> Commons & Linalg & Opt & DiffEq & Pde & Spec & Sym & Mem & Scalars & Diag & Meta & Engine & CoreCrate
 
     AI --> DiffEq & Linalg & Opt & Sym & Pure & Commons & CoreCrate & Mem & MathDiag & Engine
@@ -122,6 +123,7 @@ graph TD
     Bio --> Pde & Spec & Pure & Commons & CoreCrate & Meta & Mem & MathDiag & Engine
     App --> DiffEq & Pde & Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
     Clim --> Sym & Pure & Commons & CoreCrate & MathDiag & Engine
+    Cs --> Pure & Meta & Mem & Rng & Scalars & MathDiag & Engine
     Econ --> DiffEq & Pde & Opt & Linalg & Pure & Commons & CoreCrate & Scalars & Mem & MathDiag & Engine
     Eng --> DiffEq & Opt & Linalg & Spec & Pure & Commons & Mem & MathDiag & Engine
     Epi --> Linalg & Pure & Commons & CoreCrate & MathDiag & Engine
@@ -158,7 +160,7 @@ graph TD
 
 ## Workspace Crate Catalog
 
-The workspace contains all 41 member crates declared in `Cargo.toml`:
+The workspace contains all 42 member crates declared in `Cargo.toml`:
 
 | Crate Directory | Primary Role | Documentation Reference |
 | :--- | :--- | :--- |
@@ -186,6 +188,7 @@ The workspace contains all 41 member crates declared in `Cargo.toml`:
 | `crates/03_domains/domain_applied` | Clinical trials, portfolio QP, mean-field games, isosurfaces | [domain_applied](../../crates/03_domains/domain_applied/README.md) |
 | `crates/03_domains/domain_biology` | Neuroscience, morphogenesis, and kinetics | [domain_biology](../../crates/03_domains/domain_biology/README.md) |
 | `crates/03_domains/domain_climate` | Climate modeling and CERA framework | [cera_framework](cera_framework.md) |
+| `crates/03_domains/domain_cs` | Post-quantum cryptography, error-correcting & entropy coding, and SAT/SMT/automata/temporal verification | [domain_cs](../../crates/03_domains/domain_cs/README.md) |
 | `crates/03_domains/domain_economics` | Econometrics, time series, DSGE/HANK macroeconomics, game theory, mechanism design, and social choice | [domain_economics](../../crates/03_domains/domain_economics/README.md) |
 | `crates/03_domains/domain_engineering` | FMCW/MUSIC radar, battery degradation, and CNC/UART calculators | [domain_engineering](../../crates/03_domains/domain_engineering/README.md) |
 | `crates/03_domains/domain_epidemiology` | Compartmental disease transmission models | [domain_epidemiology](../../crates/03_domains/domain_epidemiology/README.md) |

@@ -187,3 +187,65 @@ fn test_antiferromagnetic_staggered_magnetization() {
         "Antiferromagnetic J = -1 lattice must develop checkerboard order, got {stag_ratio:.3}"
     );
 }
+
+#[test]
+#[verified_engine::verified]
+fn test_1x8_ring_canonical_energy_and_zero_temp_quench_agreement() {
+    let j = 1.0;
+    let temp = 1.5 * j / KB;
+    let exact_ring_mean = -8.0 * j
+        - 8.0 * j * ((j / 1.5).tanh() + (j / 1.5).tanh().powi(7))
+            / (1.0 + (j / 1.5).tanh().powi(8));
+    assert!((exact_ring_mean - (-12.780_46)).abs() < 1e-3);
+
+    let mut lat_evolve = SpinLattice::new(1, 8, Some(101));
+    lat_evolve.evolve(10_000, temp, j, 0.0);
+    let mut sum_evolve = 0.0;
+    let samples = 4_000usize;
+    for _ in 0..samples {
+        lat_evolve.evolve(16, temp, j, 0.0);
+        sum_evolve += lat_evolve.hamiltonian(j, 0.0);
+    }
+    let mean_evolve = sum_evolve / (samples as f64);
+    assert!(
+        (mean_evolve - exact_ring_mean).abs() < 0.25,
+        "1x8 evolve mean {mean_evolve:.3} vs exact {exact_ring_mean:.3}"
+    );
+
+    let mut lat_step = SpinLattice::new(1, 8, Some(202));
+    for _ in 0..10_000 {
+        lat_step.metropolis_step(temp, j, 0.0);
+    }
+    let mut sum_step = 0.0;
+    for _ in 0..samples {
+        for _ in 0..16 {
+            lat_step.metropolis_step(temp, j, 0.0);
+        }
+        sum_step += lat_step.hamiltonian(j, 0.0);
+    }
+    let mean_step = sum_step / (samples as f64);
+    assert!(
+        (mean_step - exact_ring_mean).abs() < 0.25,
+        "1x8 metropolis_step mean {mean_step:.3} vs exact {exact_ring_mean:.3}"
+    );
+
+    // Zero-temperature quench agreement on 1x8 ring with identical initial state & seed
+    let mut q_evolve = SpinLattice::new(1, 8, Some(77));
+    let mut q_step = SpinLattice::new(1, 8, Some(77));
+    q_evolve.evolve(400, 0.0, j, 0.0);
+    for _ in 0..400 {
+        q_step.metropolis_step(0.0, j, 0.0);
+    }
+    assert_eq!(q_evolve.spins(), q_step.spins());
+
+    // Empty and 1x1 lattices must never panic
+    let mut empty = SpinLattice::new(0, 0, Some(1));
+    empty.metropolis_step(temp, j, 0.0);
+    empty.evolve(10, temp, j, 0.0);
+    assert_eq!(empty.hamiltonian(j, 0.0), 0.0);
+
+    let mut single = SpinLattice::new(1, 1, Some(1));
+    single.set(0, 0, -1);
+    single.evolve(20, 0.0, j, 1.0);
+    assert_eq!(single.get(0, 0), 1);
+}

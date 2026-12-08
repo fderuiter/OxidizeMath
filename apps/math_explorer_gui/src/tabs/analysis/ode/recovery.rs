@@ -118,12 +118,12 @@ fn are_seeded_orbits_finite(tool: &OdeSolverTool) -> bool {
         })
 }
 
-/// Checks whether an [`OdeSolverTool`] is in a completely finite numerical state.
-pub(super) fn is_finite_ode_state(tool: &OdeSolverTool) -> bool {
-    let params_finite = match tool.params.preset {
-        OdePreset::Exponential => tool.params.param_k.is_finite(),
+fn preset_params_finite(tool: &OdeSolverTool) -> bool {
+    let p = &tool.params;
+    match p.preset {
+        OdePreset::Exponential => p.param_k.is_finite(),
         OdePreset::Custom if tool.custom.custom_coupled => {
-            tool.params.ic_v0.is_finite()
+            p.ic_v0.is_finite()
                 && tool
                     .custom
                     .coupled_bank
@@ -132,9 +132,9 @@ pub(super) fn is_finite_ode_state(tool: &OdeSolverTool) -> bool {
                     .all(|v| v.is_finite())
         }
         OdePreset::Custom => {
-            tool.params.param_k.is_finite()
-                && tool.params.param_r.is_finite()
-                && tool.params.param_cap_k.is_finite()
+            p.param_k.is_finite()
+                && p.param_r.is_finite()
+                && p.param_cap_k.is_finite()
                 && tool
                     .custom
                     .math_input
@@ -142,21 +142,16 @@ pub(super) fn is_finite_ode_state(tool: &OdeSolverTool) -> bool {
                     .iter()
                     .all(|v| v.is_finite())
         }
-        OdePreset::HarmonicOscillator => {
-            tool.params.param_k.is_finite() && tool.params.ic_v0.is_finite()
-        }
-        OdePreset::LogisticGrowth => {
-            tool.params.param_r.is_finite() && tool.params.param_cap_k.is_finite()
-        }
+        OdePreset::HarmonicOscillator => p.param_k.is_finite() && p.ic_v0.is_finite(),
+        OdePreset::LogisticGrowth => p.param_r.is_finite() && p.param_cap_k.is_finite(),
         OdePreset::LinearSystem2D => {
-            tool.params.ic_v0.is_finite()
-                && tool.params.matrix_a.iter().flatten().all(|v| v.is_finite())
+            p.ic_v0.is_finite() && p.matrix_a.iter().flatten().all(|v| v.is_finite())
         }
         OdePreset::PlanarCustom => {
-            tool.params.param_k.is_finite()
-                && tool.params.param_r.is_finite()
-                && tool.params.param_cap_k.is_finite()
-                && tool.params.ic_v0.is_finite()
+            p.param_k.is_finite()
+                && p.param_r.is_finite()
+                && p.param_cap_k.is_finite()
+                && p.ic_v0.is_finite()
                 && tool
                     .custom
                     .planar_bank
@@ -164,13 +159,17 @@ pub(super) fn is_finite_ode_state(tool: &OdeSolverTool) -> bool {
                     .iter()
                     .all(|v| v.is_finite())
         }
-    };
+    }
+}
+
+/// Checks whether an [`OdeSolverTool`] is in a completely finite numerical state.
+pub(super) fn is_finite_ode_state(tool: &OdeSolverTool) -> bool {
     if tool.analysis.diverged
         || !tool.params.dt.is_finite()
         || !tool.params.total_time.is_finite()
         || !tool.params.ic_y0.is_finite()
         || !tool.phase.t_slice.is_finite()
-        || !params_finite
+        || !preset_params_finite(tool)
         || !are_seeded_orbits_finite(tool)
     {
         return false;

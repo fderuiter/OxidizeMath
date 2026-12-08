@@ -205,6 +205,9 @@
       "signature": "pub trait AdvectedSpatialDiffusion < const N : usize > : SpatialDiffusion < N >"
     },
     {
+      "signature": "pub trait AdvectedSpatialDiffusion < const N : usize > { fn explicit_advected_substep_plan (& self , _ : f64 , _ : [f64 ; N] , _ : & [f64] , _ : & [f64] ,) -> (usize , f64) }"
+    },
+    {
       "signature": "pub trait AdvectedSpatialDiffusion < const N : usize > { fn step_advected_fused < K : ReactionKinetics < N > > (& self , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : & [f64] , _ : & [f64] , _ : f64 , _ : [f64 ; N] , _ : & K ,) }"
     }
   ],
@@ -424,6 +427,9 @@
       "signature": "pub trait SpatialDiffusion < const N : usize > { fn apply (& self , _ : [& [f64] ; N] , _ : [& mut [f64] ; N] , _ : [f64 ; N]) }"
     },
     {
+      "signature": "pub trait SpatialDiffusion < const N : usize > { fn explicit_substep_plan (& self , _ : f64 , _ : [f64 ; N]) -> (usize , f64) }"
+    },
+    {
       "signature": "pub trait SpatialDiffusion < const N : usize > { fn map_diffusion < F > (& self , _ : [& [f64] ; N] , _ : [f64 ; N] , _ : F) where F : FnMut (usize , [f64 ; N] , [f64 ; N]) }"
     },
     {
@@ -621,10 +627,16 @@
       "signature": "pub const PROBE_CELLS : usize"
     },
     {
+      "signature": "pub const PROBE_CELLS_64 : usize"
+    },
+    {
       "signature": "pub const PROBE_DOWNSAMPLE : f64"
     },
     {
       "signature": "pub const PROBE_SIDE : usize"
+    },
+    {
+      "signature": "pub const PROBE_SIDE_64 : usize"
     },
     {
       "signature": "pub const PROBE_STEPS : usize"
@@ -639,16 +651,34 @@
       "signature": "pub fn evaluate_lenia_probe_32_preseeded (_ : & LeniaProbeSpec < '_ > , _ : & [f64 ; PROBE_CELLS] , _ : f64 , _ : Option < & [Complex < f64 > ; PROBE_CELLS] > ,) -> LeniaProbeSummary"
     },
     {
+      "signature": "pub fn evaluate_lenia_probe_64 (_ : & LeniaProbeSpec < '_ >) -> LeniaProbeSummary"
+    },
+    {
+      "signature": "pub fn evaluate_lenia_probe_64_preseeded (_ : & LeniaProbeSpec < '_ > , _ : & [f64 ; PROBE_CELLS_64] , _ : f64 , _ : Option < & [Complex < f64 > ; PROBE_CELLS_64] > ,) -> LeniaProbeSummary"
+    },
+    {
       "signature": "pub fn fft_2d_forward_32 (_ : & mut [Complex < f64 > ; PROBE_CELLS])"
+    },
+    {
+      "signature": "pub fn fft_2d_forward_64 (_ : & mut [Complex < f64 > ; PROBE_CELLS_64])"
     },
     {
       "signature": "pub fn fft_2d_inverse_32 (_ : & mut [Complex < f64 > ; PROBE_CELLS])"
     },
     {
+      "signature": "pub fn fft_2d_inverse_64 (_ : & mut [Complex < f64 > ; PROBE_CELLS_64])"
+    },
+    {
       "signature": "pub fn precompute_probe_kernel_hat_32 (_ : & LeniaProbeSpec < '_ > , _ : & mut [Complex < f64 > ; PROBE_CELLS] ,)"
     },
     {
+      "signature": "pub fn precompute_probe_kernel_hat_64 (_ : & LeniaProbeSpec < '_ > , _ : & mut [Complex < f64 > ; PROBE_CELLS_64] ,)"
+    },
+    {
       "signature": "pub fn seed_probe_species_32 (_ : LeniaSpecies , _ : f64 , _ : & mut [f64 ; PROBE_CELLS] ,) -> f64"
+    },
+    {
+      "signature": "pub fn seed_probe_species_64 (_ : LeniaSpecies , _ : f64 , _ : & mut [f64 ; PROBE_CELLS_64] ,) -> f64"
     },
     {
       "signature": "pub struct LeniaProbeSpec < 'a >"
@@ -796,10 +826,16 @@
       "signature": "pub use fft_probe :: PROBE_CELLS"
     },
     {
+      "signature": "pub use fft_probe :: PROBE_CELLS_64"
+    },
+    {
       "signature": "pub use fft_probe :: PROBE_DOWNSAMPLE"
     },
     {
       "signature": "pub use fft_probe :: PROBE_SIDE"
+    },
+    {
+      "signature": "pub use fft_probe :: PROBE_SIDE_64"
     },
     {
       "signature": "pub use fft_probe :: PROBE_STEPS"
@@ -811,16 +847,34 @@
       "signature": "pub use fft_probe :: evaluate_lenia_probe_32_preseeded"
     },
     {
+      "signature": "pub use fft_probe :: evaluate_lenia_probe_64"
+    },
+    {
+      "signature": "pub use fft_probe :: evaluate_lenia_probe_64_preseeded"
+    },
+    {
       "signature": "pub use fft_probe :: fft_2d_forward_32"
+    },
+    {
+      "signature": "pub use fft_probe :: fft_2d_forward_64"
     },
     {
       "signature": "pub use fft_probe :: fft_2d_inverse_32"
     },
     {
+      "signature": "pub use fft_probe :: fft_2d_inverse_64"
+    },
+    {
       "signature": "pub use fft_probe :: precompute_probe_kernel_hat_32"
     },
     {
+      "signature": "pub use fft_probe :: precompute_probe_kernel_hat_64"
+    },
+    {
       "signature": "pub use fft_probe :: seed_probe_species_32"
+    },
+    {
+      "signature": "pub use fft_probe :: seed_probe_species_64"
     },
     {
       "signature": "pub use kernel :: CompiledGrowthRule"

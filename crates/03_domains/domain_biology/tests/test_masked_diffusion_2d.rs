@@ -164,3 +164,54 @@ fn test_pin_cell_mask_persists_after_turing_dynamics_standard_solver_updates() {
     assert_eq!((system.u()[sk], system.v()[sk]), (0.0, 0.0));
     assert_eq!((system.u()[wl], system.v()[wl]), (0.0, 0.0));
 }
+
+struct ConservativeExchangeKinetics(f64);
+
+impl domain_biology::biology::morphogenesis::ReactionKinetics<2> for ConservativeExchangeKinetics {
+    fn reaction(&self, c: [f64; 2]) -> [f64; 2] {
+        let flux = self.0 * (c[0] - c[1]);
+        [-flux, flux]
+    }
+}
+
+#[test]
+fn test_masked_step_fused_conserves_coupled_u_plus_v_mass_over_200_steps() {
+    let (w, h) = (20, 16);
+    let n = w * h;
+    let mut masked =
+        FiniteDifference2D::new(Dimension(w), Dimension(h), StepSize(1.0), StepSize(1.0))
+            .with_mask();
+    for y in 0..h {
+        masked.mask.set(w / 2, y, ReactionCellRole::ZeroFluxWall);
+    }
+    let mut sys = TuringSystem::new_with_kinetics(
+        Dimension(n),
+        DiffusionCoeff(1.0),
+        DiffusionCoeff(50.0),
+        ConservativeExchangeKinetics(0.5),
+        masked,
+    );
+    for y in 0..h {
+        for x in 0..w {
+            if x == w / 2 {
+                continue;
+            }
+            let idx = flatten_2d_index(x, y, w);
+            sys.u_mut()[idx] = if x < w / 2 { 1.4 } else { 0.3 };
+            sys.v_mut()[idx] = if y < h / 2 { 0.6 } else { 1.1 };
+        }
+    }
+    let mass0: f64 = sys.u().iter().chain(sys.v().iter()).sum();
+    let ((), metrics) = VerifiedEngine::run_verified(|| {
+        for _ in 0..200 {
+            sys.step(0.01);
+        }
+    });
+    assert!(metrics.function_calls > 0);
+    let mass1: f64 = sys.u().iter().chain(sys.v().iter()).sum();
+    let rel_drift = (mass1 - mass0).abs() / mass0;
+    assert!(
+        rel_drift < 1e-12,
+        "Masked conservative step_fused drifted by rel={rel_drift} ({mass0} -> {mass1})"
+    );
+}

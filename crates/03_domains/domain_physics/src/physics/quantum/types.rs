@@ -64,7 +64,6 @@ impl TheoryDescribable for QuantumState {
 
 impl QuantumState {
     /// Returns the |0> spin state (spin up along Z)
-    #[verified_engine::verified(alloc_ok = "batch_alloc")]
     pub fn spin_zero() -> Self {
         let zero = Complex::new(0.0, 0.0);
         let one = Complex::new(1.0, 0.0);
@@ -93,7 +92,6 @@ impl QuantumState {
     /// |\psi'\rangle = \frac{|\psi\rangle}{\sqrt{\langle\psi|\psi\rangle}}
     ///
     /// Returns a new QuantumState.
-    #[verified_engine::verified]
     pub fn normalize(&self) -> Self {
         let norm = self.norm();
         if norm == 0.0 {
@@ -142,7 +140,6 @@ impl QuantumState {
     ///
     /// For a discrete state vector, this returns a vector of real probabilities
     /// corresponding to each basis state: P_i = |\psi_i|^2.
-    #[verified_engine::verified]
     pub fn probability_density(&self) -> DVector<f64> {
         self.vector.map(|c| c.norm_sqr())
     }
@@ -223,35 +220,130 @@ impl QuantumOperator {
         Self { matrix }
     }
 
-    /// Checks if the operator is Hermitian (Self-adjoint).
+    /// Checks if the operator is Hermitian (Self-adjoint) with zero heap allocations.
     ///
     /// \hat{A} = \hat{A}^\dagger
     #[verified_engine::verified]
     pub fn is_hermitian(&self, tolerance: f64) -> bool {
-        let adjoint = self.matrix.adjoint();
-        // Using a reference avoids an unnecessary heap allocation of the intermediate matrix
-        (&self.matrix - adjoint).norm() < tolerance
+        let n = self.matrix.nrows();
+        if n != self.matrix.ncols() || !tolerance.is_finite() {
+            return false;
+        }
+        let mut diff_norm_sq = 0.0_f64;
+        for c in 0..n {
+            for r in 0..n {
+                let diff = self.matrix[(r, c)] - self.matrix[(c, r)].conj();
+                diff_norm_sq += diff.norm_sqr();
+            }
+        }
+        diff_norm_sq.sqrt() < tolerance
     }
 
-    /// Calculates the expectation value of the operator for a given state.
+    /// Fallibly calculates the expectation value $\langle \psi | \hat{A} | \psi \rangle$ with zero heap allocations.
+    ///
+    /// # Errors
+    /// Returns [`crate::physics::quantum::QuantumError::DimensionMismatch`] if `self.matrix` is not
+    /// square with dimension matching `state.vector.len()`.
+    #[verified_engine::verified]
+    pub fn try_expectation_value(
+        &self,
+        state: &QuantumState,
+    ) -> Result<Complex<f64>, crate::physics::quantum::QuantumError> {
+        use crate::physics::quantum::QuantumError;
+        let n = state.vector.len();
+        if self.matrix.nrows() != n {
+            return Err(QuantumError::DimensionMismatch {
+                context: "expectation_value_rows",
+                expected: n,
+                actual: self.matrix.nrows(),
+            });
+        }
+        if self.matrix.ncols() != n {
+            return Err(QuantumError::DimensionMismatch {
+                context: "expectation_value_cols",
+                expected: n,
+                actual: self.matrix.ncols(),
+            });
+        }
+        let psi = state.vector.as_slice();
+        let mat = self.matrix.as_slice();
+        let mut acc = Complex::new(0.0, 0.0);
+        for (c, &psi_c) in psi.iter().enumerate() {
+            let col = &mat[c * n..(c + 1) * n];
+            let mut col_sum = Complex::new(0.0, 0.0);
+            for (&psi_r, &a_rc) in psi.iter().zip(col.iter()) {
+                col_sum += psi_r.conj() * a_rc;
+            }
+            acc += col_sum * psi_c;
+        }
+        Ok(acc)
+    }
+
+    /// Calculates the expectation value of the operator for a given state with zero heap allocations;
+    /// prefer [`Self::try_expectation_value`].
     ///
     /// \langle \hat{A} \rangle = \langle \psi | \hat{A} | \psi \rangle
     #[verified_engine::verified]
     pub fn expectation_value(&self, state: &QuantumState) -> Complex<f64> {
-        // <psi| (A |psi>)
-        let bra = state.vector.adjoint();
-        let ket_transformed = &self.matrix * &state.vector;
-        (bra * ket_transformed)[(0, 0)]
+        self.try_expectation_value(state)
+            .expect("Operator dimensions must match state dimension")
     }
 
     /// Calculates the commutator with another operator.
     ///
     /// [\hat{A}, \hat{B}] = \hat{A}\hat{B} - \hat{B}\hat{A}
-    #[verified_engine::verified]
     pub fn commutator(&self, other: &QuantumOperator) -> QuantumOperator {
         let ab = &self.matrix * &other.matrix;
         let ba = &other.matrix * &self.matrix;
         QuantumOperator { matrix: ab - ba }
+    }
+
+    /// Writes the commutator $[\hat{A}, \hat{B}] = \hat{A}\hat{B} - \hat{B}\hat{A}$ into `out`
+    /// without heap allocations.
+    ///
+    /// # Errors
+    /// Returns [`crate::physics::quantum::QuantumError::DimensionMismatch`] if `self`, `other`,
+    /// or `out` are not square matrices of identical dimension.
+    #[verified_engine::verified]
+    pub fn commutator_into(
+        &self,
+        other: &QuantumOperator,
+        out: &mut QuantumOperator,
+    ) -> Result<(), crate::physics::quantum::QuantumError> {
+        use crate::physics::quantum::QuantumError;
+        let n = self.matrix.nrows();
+        if self.matrix.ncols() != n {
+            return Err(QuantumError::DimensionMismatch {
+                context: "commutator_into_lhs_square",
+                expected: n,
+                actual: self.matrix.ncols(),
+            });
+        }
+        if other.matrix.nrows() != n || other.matrix.ncols() != n {
+            return Err(QuantumError::DimensionMismatch {
+                context: "commutator_into_rhs_shape",
+                expected: n,
+                actual: other.matrix.nrows().max(other.matrix.ncols()),
+            });
+        }
+        if out.matrix.nrows() != n || out.matrix.ncols() != n {
+            return Err(QuantumError::DimensionMismatch {
+                context: "commutator_into_out_shape",
+                expected: n,
+                actual: out.matrix.nrows().max(out.matrix.ncols()),
+            });
+        }
+        for c in 0..n {
+            for r in 0..n {
+                let mut sum = Complex::new(0.0, 0.0);
+                for k in 0..n {
+                    sum += self.matrix[(r, k)] * other.matrix[(k, c)]
+                        - other.matrix[(r, k)] * self.matrix[(k, c)];
+                }
+                out.matrix[(r, c)] = sum;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -290,5 +382,36 @@ mod tests {
         assert!(spin_modes[0].re > 0.5);
         assert_eq!(spin_modes[2], Complex::new(0.0, 0.0));
         assert_eq!(spin_modes[3], Complex::new(0.0, 0.0));
+    }
+
+    #[test]
+    fn test_operator_hermitian_expectation_commutator_into_zero_allocations() {
+        use crate::physics::quantum::spin::{sigma_x, sigma_y, sigma_z};
+        use verified_engine::engine::VerifiedEngine;
+
+        let sx = sigma_x();
+        let sy = sigma_y();
+        let sz = sigma_z();
+        let psi = QuantumState::spin_zero();
+        let mut comm = QuantumOperator::new(DMatrix::zeros(2, 2));
+
+        let _guard = crate::VERIFIED_ALLOC_TEST_MUTEX
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let ((is_h, exp_z, ok_c), metrics) = VerifiedEngine::run_verified(|| {
+            let h = sx.is_hermitian(1e-12);
+            let ez = sz.expectation_value(&psi);
+            let res = sx.commutator_into(&sy, &mut comm);
+            (h, ez, res.is_ok())
+        });
+        drop(_guard);
+
+        assert!(is_h);
+        assert!((exp_z - Complex::new(1.0, 0.0)).norm() < 1e-12);
+        assert!(ok_c);
+        // [sigma_x, sigma_y] = 2i * sigma_z
+        let expected = &sz.matrix * Complex::new(0.0, 2.0);
+        assert!((&comm.matrix - &expected).norm() < 1e-12);
+        assert!(metrics.function_calls >= 3);
     }
 }

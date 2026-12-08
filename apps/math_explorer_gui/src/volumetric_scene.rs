@@ -13,7 +13,7 @@ use crate::camera::Camera3D;
 use eframe::egui;
 use math_explorer::ai::gaussian_splatting::{
     optimization::{determine_density_action, DensityAction},
-    projection::{project_scene_into, SplatCameraProjection},
+    projection::{project_scene_with_pixel_spacing_into, SplatCameraProjection},
     rendering, Gaussian2D, Gaussian3D, Scene,
 };
 use math_explorer::applied::isosurface::{CentralDifferenceEstimator, Point3D, VoxelGrid};
@@ -245,7 +245,13 @@ pub fn project_and_rasterize_workspace(
         focal: (focal, focal),
         scale_multiplier,
     };
-    project_scene_into(&ws.scene, &proj, &mut ws.projected_splats);
+    let pixel_size = (2.0 * viewport_half_extent) / (SPLAT_GRID_SIZE as f64);
+    project_scene_with_pixel_spacing_into(
+        &ws.scene,
+        &proj,
+        (pixel_size, pixel_size),
+        &mut ws.projected_splats,
+    );
     ws.ellipse_rings.clear();
     ws.splat_centers.clear();
     let ring_limit = max_rings
@@ -335,11 +341,11 @@ pub fn rasterize_splats_with_pan_into(
         let row_base = row_idx * grid_dim;
         for col_idx in 0..grid_dim {
             let x = pan[0] - viewport_half_extent + span * ((col_idx as f64 + 0.5) * inv_dim);
-            let rgb = rendering::blend_gaussians(splats, &Point2::new(x, y));
+            let (rgb, accum_alpha) = rendering::blend_gaussians_rgba(splats, &Point2::new(x, y));
             let r = (rgb.x as f32).clamp(0.0, 1.0);
             let g = (rgb.y as f32).clamp(0.0, 1.0);
             let b = (rgb.z as f32).clamp(0.0, 1.0);
-            let alpha = r.max(g).max(b);
+            let alpha = (accum_alpha as f32).clamp(0.0, 1.0).max(r).max(g).max(b);
             pixels[row_base + col_idx] =
                 egui::Color32::from(egui::Rgba::from_rgba_premultiplied(r, g, b, alpha));
         }
