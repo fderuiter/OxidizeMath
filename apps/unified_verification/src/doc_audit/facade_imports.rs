@@ -11,6 +11,7 @@ pub(super) const FALLBACK_DOMAIN_NAMES: &[&str] = &[
     "domain_biology",
     "domain_climate",
     "domain_cs",
+    "domain_economics",
     "domain_engineering",
     "domain_epidemiology",
     "domain_finance",

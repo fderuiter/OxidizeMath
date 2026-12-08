@@ -114,6 +114,155 @@ pub fn low_rank_approximation(matrix: &DMatrix<f64>, k: usize) -> DMatrix<f64> {
         .unwrap_or_else(|_| DMatrix::zeros(matrix.nrows(), matrix.ncols()))
 }
 
+/// Output of a generalized real Schur (`QZ`) decomposition $A = Q S Z^T$, $B = Q T Z^T$.
+#[derive(Debug, Clone)]
+pub struct QzSchurResult {
+    /// Quasi-upper-triangular factor $S$.
+    pub s: DMatrix<f64>,
+    /// Upper-triangular factor $T$.
+    pub t: DMatrix<f64>,
+    /// Left orthogonal factor $Q$.
+    pub q: DMatrix<f64>,
+    /// Right orthogonal factor $Z$.
+    pub z: DMatrix<f64>,
+    /// Generalized eigenvalues $(\alpha_i, \beta_i)$ with $\lambda_i = \alpha_i / \beta_i$.
+    pub eigenvalues: alloc::vec::Vec<crate::GeneralizedEigenvalue<f64>>,
+    /// Count of stable eigenvalues ($|\lambda| \le 1 + \mathrm{tol}$) when reordered.
+    pub n_stable: usize,
+}
+
+/// Returns conservative byte capacity required by [`qz_schur_with_workspace`] for an `n x n` pencil.
+#[must_use]
+pub fn qz_decomposition_workspace_bytes(n: usize) -> usize {
+    let nn = n.saturating_mul(n);
+    let mut layout = ArenaLayout::new();
+    let _ = layout.reserve::<f64>(
+        nn.saturating_mul(6)
+            .saturating_add(crate::qz_schur_workspace_len(n)),
+    );
+    layout.padded_bytes_for_unaligned()
+}
+
+fn copy_row_major_to_dmatrix(src: &[f64], out: &mut DMatrix<f64>) {
+    let (m, n) = out.shape();
+    for r in 0..m {
+        for c in 0..n {
+            out[(r, c)] = src[mat_idx(r, c, n)];
+        }
+    }
+}
+
+/// Computes the generalized real Schur (`QZ`) decomposition of `(a, b)` into caller-owned matrices
+/// using `workspace`, optionally reordering discrete-time stable eigenvalues ($|\lambda| \le 1 + \mathrm{tol}$)
+/// into the top-left block.
+#[allow(clippy::too_many_arguments)]
+pub fn qz_schur_with_workspace(
+    a: &DMatrix<f64>,
+    b: &DMatrix<f64>,
+    s_out: &mut DMatrix<f64>,
+    t_out: &mut DMatrix<f64>,
+    q_out: &mut DMatrix<f64>,
+    z_out: &mut DMatrix<f64>,
+    eigvals: &mut [crate::GeneralizedEigenvalue<f64>],
+    reorder_stable_tol: Option<f64>,
+    workspace: &mut (impl SolverWorkspace + ?Sized),
+) -> Result<usize, LinearAlgebraError> {
+    let n = a.nrows();
+    if a.ncols() != n
+        || b.shape() != (n, n)
+        || s_out.shape() != (n, n)
+        || t_out.shape() != (n, n)
+        || q_out.shape() != (n, n)
+        || z_out.shape() != (n, n)
+        || eigvals.len() != n
+    {
+        return Err(LinearAlgebraError::DimensionMismatch);
+    }
+    let nn = n * n;
+    let mut cur = workspace.cursor();
+    let a_row = cur.alloc_slice::<f64>(nn).map_err(LinalgError::from)?;
+    let b_row = cur.alloc_slice::<f64>(nn).map_err(LinalgError::from)?;
+    let s_row = cur.alloc_slice::<f64>(nn).map_err(LinalgError::from)?;
+    let t_row = cur.alloc_slice::<f64>(nn).map_err(LinalgError::from)?;
+    let q_row = cur.alloc_slice::<f64>(nn).map_err(LinalgError::from)?;
+    let z_row = cur.alloc_slice::<f64>(nn).map_err(LinalgError::from)?;
+    copy_dmatrix_to_row_major_slice(a, a_row);
+    copy_dmatrix_to_row_major_slice(b, b_row);
+    let mut sub = cur.into_arena();
+    crate::qz_schur(
+        a_row,
+        b_row,
+        n,
+        s_row,
+        t_row,
+        Some(q_row),
+        Some(z_row),
+        eigvals,
+        &mut sub,
+    )?;
+    let n_stable = if let Some(tol) = reorder_stable_tol {
+        crate::qz_reorder_stable(
+            s_row,
+            t_row,
+            Some(q_row),
+            Some(z_row),
+            n,
+            tol,
+            eigvals,
+            &mut sub,
+        )?
+    } else {
+        0
+    };
+    copy_row_major_to_dmatrix(s_row, s_out);
+    copy_row_major_to_dmatrix(t_row, t_out);
+    copy_row_major_to_dmatrix(q_row, q_out);
+    copy_row_major_to_dmatrix(z_row, z_out);
+    Ok(n_stable)
+}
+
+/// Convenience wrapper computing the generalized real Schur (`QZ`) decomposition of `(a, b)`,
+/// optionally reordering stable eigenvalues ($|\lambda| \le 1 + \mathrm{tol}$) to the top-left.
+pub fn qz_schur(
+    a: &DMatrix<f64>,
+    b: &DMatrix<f64>,
+    reorder_stable_tol: Option<f64>,
+) -> Result<QzSchurResult, LinearAlgebraError> {
+    let n = a.nrows();
+    let mut s = DMatrix::zeros(n, n);
+    let mut t = DMatrix::zeros(n, n);
+    let mut q = DMatrix::zeros(n, n);
+    let mut z = DMatrix::zeros(n, n);
+    let mut eigenvalues = alloc::vec![
+        crate::GeneralizedEigenvalue {
+            alpha_re: 0.0,
+            alpha_im: 0.0,
+            beta: 1.0,
+        };
+        n
+    ];
+    let mut ws = OwnedByteArena::with_capacity(qz_decomposition_workspace_bytes(n));
+    let n_stable = qz_schur_with_workspace(
+        a,
+        b,
+        &mut s,
+        &mut t,
+        &mut q,
+        &mut z,
+        &mut eigenvalues,
+        reorder_stable_tol,
+        &mut ws,
+    )?;
+    Ok(QzSchurResult {
+        s,
+        t,
+        q,
+        z,
+        eigenvalues,
+        n_stable,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

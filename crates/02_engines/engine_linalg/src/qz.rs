@@ -1,0 +1,390 @@
+// [cite:engine_linalg]
+// [cite:advanced_linear_algebra]
+//! `#![no_std]` generalized real Schur (`QZ`) decomposition ($A = Q S Z^T$, $B = Q T Z^T$)
+//! and generalized eigenvalue reordering for regular and singular matrix pencils $(A, B)$.
+
+use crate::qz_reorder::swap_adjacent_qz_blocks;
+use crate::qz_steps::{
+    deflate_infinite_eigenvalue, qz_double_shift_step, reduce_hessenberg_triangular, scrub_qz,
+    split_real_2x2_qz,
+};
+use crate::scalar::Scalar;
+use crate::types::{LinalgError, SolverWorkspace, check_all_finite, mat_idx};
+
+/// Generalized eigenvalue $\lambda = (\alpha_{\mathrm{re}} + i\,\alpha_{\mathrm{im}}) / \beta$
+/// of a real matrix pencil $(A, B)$. When $\beta = 0$, the eigenvalue is infinite ($\lambda = \infty$).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GeneralizedEigenvalue<T: Scalar> {
+    /// Real part of numerator $\alpha$.
+    pub alpha_re: T,
+    /// Imaginary part of numerator $\alpha$.
+    pub alpha_im: T,
+    /// Real denominator $\beta \ge 0$ (`0` denotes an infinite eigenvalue).
+    pub beta: T,
+}
+
+impl<T: Scalar> GeneralizedEigenvalue<T> {
+    /// Returns the finite modulus $|\alpha| / |\beta|$, or `None` when $\beta = 0$ (infinite eigenvalue).
+    #[inline]
+    #[must_use]
+    pub fn modulus(&self) -> Option<T> {
+        if self.beta.abs() <= T::EPSILON * T::from_f64(1e-2) {
+            None
+        } else {
+            Some(self.alpha_re.hypot(self.alpha_im) / self.beta.abs())
+        }
+    }
+
+    /// Returns `true` if $|\lambda| \le 1 + \mathrm{tol}$ (discrete-time stable eigenvalue).
+    #[inline]
+    #[must_use]
+    pub fn is_stable(&self, tol: T) -> bool {
+        let abs_b = self.beta.abs();
+        if abs_b <= tol {
+            return false;
+        }
+        let abs_a = self.alpha_re.hypot(self.alpha_im);
+        abs_a <= abs_b * (T::ONE + tol)
+    }
+}
+
+/// Workspace scalar (`T`) element count required by [`qz_schur`] for an `n x n` matrix pencil.
+#[inline]
+#[must_use]
+pub const fn qz_schur_workspace_len(n: usize) -> usize {
+    n
+}
+
+/// Workspace scalar (`T`) element count required by [`qz_reorder_by`] / [`qz_reorder_stable`].
+#[inline]
+#[must_use]
+pub const fn qz_reorder_workspace_len(_n: usize) -> usize {
+    0
+}
+
+fn init_identity<T: Scalar>(mat: &mut [T], n: usize) {
+    mat.fill(T::ZERO);
+    for i in 0..n {
+        mat[mat_idx(i, i, n)] = T::ONE;
+    }
+}
+
+fn max_abs<T: Scalar>(slice: &[T]) -> T {
+    let mut acc = T::ZERO;
+    for &v in slice {
+        acc = acc.max(v.abs());
+    }
+    acc
+}
+
+fn find_unreduced_start<T: Scalar>(s_mat: &[T], n: usize, m: usize) -> usize {
+    let mut l = m;
+    while l > 0 && s_mat[mat_idx(l, l - 1, n)] != T::ZERO {
+        l -= 1;
+    }
+    l
+}
+
+fn extract_2x2_qz_eigenvalues<T: Scalar>(
+    s_mat: &[T],
+    t_mat: &[T],
+    n: usize,
+    i: usize,
+) -> (GeneralizedEigenvalue<T>, GeneralizedEigenvalue<T>) {
+    let s11 = s_mat[mat_idx(i, i, n)];
+    let s12 = s_mat[mat_idx(i, i + 1, n)];
+    let s21 = s_mat[mat_idx(i + 1, i, n)];
+    let s22 = s_mat[mat_idx(i + 1, i + 1, n)];
+    let t11 = t_mat[mat_idx(i, i, n)];
+    let t12 = t_mat[mat_idx(i, i + 1, n)];
+    let t22 = t_mat[mat_idx(i + 1, i + 1, n)];
+    let beta = (t11 * t22).abs().sqrt();
+    if beta <= T::EPSILON * T::from_f64(1e-2) {
+        return (
+            GeneralizedEigenvalue {
+                alpha_re: s11,
+                alpha_im: T::ZERO,
+                beta: T::ZERO,
+            },
+            GeneralizedEigenvalue {
+                alpha_re: s22,
+                alpha_im: T::ZERO,
+                beta: T::ZERO,
+            },
+        );
+    }
+    let a11 = s11 / t11;
+    let a22 = s22 / t22;
+    let a21 = s21 / t11;
+    let a12 = (s12 - a11 * t12) / t22;
+    let re = T::HALF * (a11 + a22);
+    let half_diff = T::HALF * (a11 - a22);
+    let disc = half_diff * half_diff + a12 * a21;
+    if disc >= T::ZERO {
+        let r = disc.sqrt();
+        (
+            GeneralizedEigenvalue {
+                alpha_re: (re + r) * beta,
+                alpha_im: T::ZERO,
+                beta,
+            },
+            GeneralizedEigenvalue {
+                alpha_re: (re - r) * beta,
+                alpha_im: T::ZERO,
+                beta,
+            },
+        )
+    } else {
+        let im = (-disc).sqrt();
+        (
+            GeneralizedEigenvalue {
+                alpha_re: re * beta,
+                alpha_im: im * beta,
+                beta,
+            },
+            GeneralizedEigenvalue {
+                alpha_re: re * beta,
+                alpha_im: -im * beta,
+                beta,
+            },
+        )
+    }
+}
+
+/// Extracts generalized eigenvalues from converged quasi-upper-triangular `(S, T)`.
+pub fn extract_qz_eigenvalues<T: Scalar>(
+    s_mat: &[T],
+    t_mat: &[T],
+    n: usize,
+    eigvals: &mut [GeneralizedEigenvalue<T>],
+) -> Result<(), LinalgError> {
+    if s_mat.len() != n * n || t_mat.len() != n * n || eigvals.len() != n {
+        return Err(LinalgError::DimensionMismatch);
+    }
+    let mut i = 0;
+    while i < n {
+        if i + 1 < n && s_mat[mat_idx(i + 1, i, n)] != T::ZERO {
+            let (e1, e2) = extract_2x2_qz_eigenvalues(s_mat, t_mat, n, i);
+            eigvals[i] = e1;
+            eigvals[i + 1] = e2;
+            i += 2;
+        } else {
+            let s_ii = s_mat[mat_idx(i, i, n)];
+            let t_ii = t_mat[mat_idx(i, i, n)];
+            let (ar, b) = if t_ii < T::ZERO {
+                (-s_ii, -t_ii)
+            } else {
+                (s_ii, t_ii)
+            };
+            eigvals[i] = GeneralizedEigenvalue {
+                alpha_re: ar,
+                alpha_im: T::ZERO,
+                beta: b,
+            };
+            i += 1;
+        }
+    }
+    Ok(())
+}
+
+fn run_qz_iterations<T: Scalar>(
+    s_mat: &mut [T],
+    t_mat: &mut [T],
+    q_orth: &mut Option<&mut [T]>,
+    z_orth: &mut Option<&mut [T]>,
+    n: usize,
+) -> Result<(), LinalgError> {
+    let norm_s = max_abs(s_mat);
+    let norm_t = max_abs(t_mat);
+    let max_iters = 80 * n.max(1);
+    let mut total_iters = 0_usize;
+    let mut stall_iters = 0_usize;
+    let mut m = n - 1;
+
+    while m > 0 {
+        scrub_qz(s_mat, t_mat, n, m, norm_s, norm_t);
+        let l = find_unreduced_start(s_mat, n, m);
+        if l == m {
+            m -= 1;
+            stall_iters = 0;
+            continue;
+        }
+        if let Some(k_zero) = (l..=m).find(|&k| t_mat[mat_idx(k, k, n)] == T::ZERO) {
+            deflate_infinite_eigenvalue(s_mat, t_mat, q_orth, z_orth, n, (l, k_zero, m));
+            m -= 1;
+            stall_iters = 0;
+            continue;
+        }
+        if l + 1 == m {
+            split_real_2x2_qz(s_mat, t_mat, q_orth, z_orth, n, l);
+            m = l.saturating_sub(1);
+            stall_iters = 0;
+            continue;
+        }
+        if total_iters >= max_iters {
+            return Err(LinalgError::NonConvergence);
+        }
+        total_iters += 1;
+        stall_iters += 1;
+        qz_double_shift_step(s_mat, t_mat, q_orth, z_orth, n, (l, m), stall_iters);
+    }
+    if n >= 2 && s_mat[mat_idx(1, 0, n)] != T::ZERO {
+        split_real_2x2_qz(s_mat, t_mat, q_orth, z_orth, n, 0);
+    }
+    Ok(())
+}
+
+/// Computes the generalized real Schur (`QZ`) decomposition $A = Q S Z^T$, $B = Q T Z^T$
+/// for a general (possibly singular-$B$) real matrix pencil $(A, B)$.
+///
+/// # Examples
+/// ```rust
+/// use engine_linalg::{
+///     GeneralizedEigenvalue, LinalgWorkspace, qz_schur, qz_schur_workspace_len,
+/// };
+///
+/// let a = [2.0_f64, 1.0, 0.0, 3.0];
+/// let b = [1.0_f64, 0.5, 0.0, 0.0]; // singular B -> one finite (2.0), one infinite eigenvalue
+/// let mut s = [0.0_f64; 4];
+/// let mut t = [0.0_f64; 4];
+/// let mut q = [0.0_f64; 4];
+/// let mut z = [0.0_f64; 4];
+/// let mut eigs = [GeneralizedEigenvalue { alpha_re: 0.0, alpha_im: 0.0, beta: 1.0 }; 2];
+/// let mut buf = [0.0_f64; qz_schur_workspace_len(2)];
+/// let mut ws = LinalgWorkspace::new(&mut buf);
+/// qz_schur(&a, &b, 2, &mut s, &mut t, Some(&mut q), Some(&mut z), &mut eigs, &mut ws).unwrap();
+/// assert!(eigs.iter().any(|e| e.modulus().is_none()));
+/// ```
+#[allow(clippy::too_many_arguments)]
+pub fn qz_schur<T: Scalar>(
+    a: &[T],
+    b: &[T],
+    n: usize,
+    s_out: &mut [T],
+    t_out: &mut [T],
+    mut q_orth: Option<&mut [T]>,
+    mut z_orth: Option<&mut [T]>,
+    eigvals: &mut [GeneralizedEigenvalue<T>],
+    _ws: &mut (impl SolverWorkspace + ?Sized),
+) -> Result<(), LinalgError> {
+    let nn = n.checked_mul(n).ok_or(LinalgError::DimensionMismatch)?;
+    if a.len() != nn
+        || b.len() != nn
+        || s_out.len() != nn
+        || t_out.len() != nn
+        || eigvals.len() != n
+    {
+        return Err(LinalgError::DimensionMismatch);
+    }
+    if let Some(ref q) = q_orth
+        && q.len() != nn
+    {
+        return Err(LinalgError::DimensionMismatch);
+    }
+    if let Some(ref z) = z_orth
+        && z.len() != nn
+    {
+        return Err(LinalgError::DimensionMismatch);
+    }
+    check_all_finite(a)?;
+    check_all_finite(b)?;
+    if n == 0 {
+        return Ok(());
+    }
+    s_out.copy_from_slice(a);
+    t_out.copy_from_slice(b);
+    if let Some(q) = q_orth.as_deref_mut() {
+        init_identity(q, n);
+    }
+    if let Some(z) = z_orth.as_deref_mut() {
+        init_identity(z, n);
+    }
+    if n > 1 {
+        reduce_hessenberg_triangular(s_out, t_out, &mut q_orth, &mut z_orth, n);
+        run_qz_iterations(s_out, t_out, &mut q_orth, &mut z_orth, n)?;
+    }
+    extract_qz_eigenvalues(s_out, t_out, n, eigvals)
+}
+
+/// Reorders a converged generalized real Schur form `(S, T, Q, Z)` in place so that all
+/// diagonal blocks satisfying `select(eig)` appear in the top-left `k x k` sub-pencil.
+///
+/// Returns the number `k` of selected eigenvalues moved to the top-left.
+#[allow(clippy::too_many_arguments)]
+pub fn qz_reorder_by<T: Scalar, F>(
+    s_mat: &mut [T],
+    t_mat: &mut [T],
+    mut q_orth: Option<&mut [T]>,
+    mut z_orth: Option<&mut [T]>,
+    n: usize,
+    eigvals: &mut [GeneralizedEigenvalue<T>],
+    mut select: F,
+    _ws: &mut (impl SolverWorkspace + ?Sized),
+) -> Result<usize, LinalgError>
+where
+    F: FnMut(&GeneralizedEigenvalue<T>) -> bool,
+{
+    let nn = n.checked_mul(n).ok_or(LinalgError::DimensionMismatch)?;
+    if s_mat.len() != nn || t_mat.len() != nn || eigvals.len() != n {
+        return Err(LinalgError::DimensionMismatch);
+    }
+    extract_qz_eigenvalues(s_mat, t_mat, n, eigvals)?;
+    let mut top = 0_usize;
+    let mut cur = 0_usize;
+    while cur < n {
+        let cur_sz = if cur + 1 < n && s_mat[mat_idx(cur + 1, cur, n)] != T::ZERO {
+            2
+        } else {
+            1
+        };
+        if select(&eigvals[cur]) {
+            let mut pos = cur;
+            while pos > top {
+                let prev_sz = if pos >= 2 && s_mat[mat_idx(pos - 1, pos - 2, n)] != T::ZERO {
+                    2
+                } else {
+                    1
+                };
+                let prev_start = pos - prev_sz;
+                swap_adjacent_qz_blocks(
+                    s_mat,
+                    t_mat,
+                    &mut q_orth,
+                    &mut z_orth,
+                    n,
+                    (prev_start, prev_sz, cur_sz),
+                )?;
+                pos = prev_start;
+            }
+            top += cur_sz;
+        }
+        cur += cur_sz;
+    }
+    extract_qz_eigenvalues(s_mat, t_mat, n, eigvals)?;
+    Ok(top)
+}
+
+/// Reorders a converged generalized real Schur form so discrete-time stable eigenvalues
+/// ($|\lambda| \le 1 + \mathrm{tol}$) appear in the top-left `n_stable x n_stable` block.
+#[allow(clippy::too_many_arguments)]
+pub fn qz_reorder_stable<T: Scalar>(
+    s_mat: &mut [T],
+    t_mat: &mut [T],
+    q_orth: Option<&mut [T]>,
+    z_orth: Option<&mut [T]>,
+    n: usize,
+    tol: T,
+    eigvals: &mut [GeneralizedEigenvalue<T>],
+    ws: &mut (impl SolverWorkspace + ?Sized),
+) -> Result<usize, LinalgError> {
+    qz_reorder_by(
+        s_mat,
+        t_mat,
+        q_orth,
+        z_orth,
+        n,
+        eigvals,
+        |e| e.is_stable(tol),
+        ws,
+    )
+}

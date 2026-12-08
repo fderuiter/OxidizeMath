@@ -9,7 +9,7 @@ pub mod challenge;
 /// Re-exported verified mechanism-design quadrature and Bayes-Nash evaluators.
 pub mod math {
     pub use super::presets::AuctionPlotView;
-    pub use math_explorer::applied::game_theory::mechanism_design::{
+    pub use math_explorer::economics::game_theory::mechanism_design::{
         AuctionDistEval, AuctionDistributionKind, AuctionEvalInputs, AuctionEvalWorkspace,
         AuctionRuleMode, AuctionSummaryMetrics,
     };

@@ -8623,6 +8623,17 @@
       "signature": "pub struct ZipDistribution"
     }
   ],
+  "pure_math:src/pure_math/statistics/zip_regression/estimation.rs": [
+    {
+      "signature": "impl ZipRegression { pub fn fit_em (& self , _ : usize , _ : f64) -> Result < ZipFitResult , ZipError > }"
+    },
+    {
+      "signature": "impl ZipRegression { pub fn fit_mle (& self , _ : usize , _ : f64) -> Result < ZipFitResult , ZipError > }"
+    },
+    {
+      "signature": "pub struct ZipFitResult"
+    }
+  ],
   "pure_math:src/pure_math/statistics/zip_regression/link_functions.rs": [
     {
       "signature": "impl LogLink { pub fn derivative (_ : f64) -> f64 }"
@@ -8672,6 +8683,9 @@
       "signature": "pub use distribution :: ZipDistribution"
     },
     {
+      "signature": "pub use estimation :: ZipFitResult"
+    },
+    {
       "signature": "pub use link_functions :: LogLink"
     },
     {
@@ -8699,6 +8713,12 @@
     },
     {
       "signature": "impl ZipRegression { pub fn predict (_ : & DVector < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 > , _ : & DVector < f64 > ,) -> Result < ZipParams , ZipError > }"
+    },
+    {
+      "signature": "impl ZipRegression { pub fn x_matrix (& self) -> & DMatrix < f64 > }"
+    },
+    {
+      "signature": "impl ZipRegression { pub fn z_matrix (& self) -> & DMatrix < f64 > }"
     },
     {
       "signature": "pub fn simple_zip_fit (_ : & [Count]) -> Result < ZipParams , ZipError >"

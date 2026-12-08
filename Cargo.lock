@@ -1156,12 +1156,10 @@ dependencies = [
  "math_commons",
  "math_diagnostics",
  "math_memory",
- "math_scalars",
  "nalgebra",
  "oxidize_core",
  "pure_math",
  "rand 0.8.8",
- "serde",
  "thiserror 2.0.21",
  "verified_engine",
 ]
@@ -1215,6 +1213,29 @@ dependencies = [
  "math_rng",
  "math_scalars",
  "pure_math",
+ "thiserror 2.0.21",
+ "verified_engine",
+]
+
+[[package]]
+name = "domain_economics"
+version = "0.5.0"
+dependencies = [
+ "approx",
+ "diagnostics",
+ "engine_diffeq",
+ "engine_linalg",
+ "engine_opt",
+ "engine_pde",
+ "math_commons",
+ "math_diagnostics",
+ "math_memory",
+ "math_scalars",
+ "oxidize_core",
+ "proptest",
+ "pure_math",
+ "rand 0.8.8",
+ "serde",
  "thiserror 2.0.21",
  "verified_engine",
 ]
@@ -2756,6 +2777,7 @@ dependencies = [
  "domain_biology",
  "domain_climate",
  "domain_cs",
+ "domain_economics",
  "domain_engineering",
  "domain_epidemiology",
  "domain_finance",
@@ -3618,6 +3640,7 @@ dependencies = [
  "domain_biology",
  "domain_climate",
  "domain_cs",
+ "domain_economics",
  "domain_engineering",
  "domain_epidemiology",
  "domain_finance",
@@ -4257,9 +4280,9 @@ name = "scientific_verification"
 version = "0.1.0"
 dependencies = [
  "domain_ai",
- "domain_applied",
  "domain_biology",
  "domain_climate",
+ "domain_economics",
  "domain_engineering",
  "domain_epidemiology",
  "domain_finance",
