@@ -13,7 +13,7 @@ use super::clinical_io::ClinicalIoState;
 use crate::framework::{ExportCapabilities, InteractiveTool, ToolStateBounds};
 use cards::{evaluate_hypothesis_cards, HypothesisCardsEval, HypothesisCardsState};
 use eframe::egui;
-use math_explorer::applied::clinical_trials::sample_size::{
+use math_explorer::medicine::clinical_trials::sample_size::{
     calculate_power_means, calculate_power_proportions, calculate_sample_size_means,
     calculate_sample_size_proportions,
 };

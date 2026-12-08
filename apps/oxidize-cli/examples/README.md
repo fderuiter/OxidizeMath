@@ -28,11 +28,11 @@ cargo run -p xtask -- smoke-examples
 
 ### 🧮 Applied (`--features applied`)
 - `battery_degradation_demo`: Li-ion battery health and cycle life modeling (`--features applied,engineering`).
-- `bench_lorahub`: LoRA module ensemble linear combination benchmark.
+- `bench_lorahub`: LoRA module ensemble linear combination benchmark (`--features applied,ai`).
 - `bench_mfg`: Mean-field game fixed-point solver benchmark.
 - `bench_replicator`: Evolutionary game theory replicator dynamics benchmark.
 - `favoritism_demo`: Satirical multi-factor model determining the favorite child.
-- `grpo_demo`: Group Relative Policy Optimization advantage normalization and objective.
+- `grpo_demo`: Group Relative Policy Optimization advantage normalization and objective (`--features applied,ai`).
 - `isosurface_torus`: Marching Cubes algorithm for 3D torus mesh extraction.
 - `profile_isosurface`: Isosurface extraction and normal vector micro-benchmark.
 
@@ -53,6 +53,10 @@ cargo run -p xtask -- smoke-examples
 ### 🦠 Epidemiology (`--features epidemiology`)
 - `bench_stochastic`: Zero-allocation Gillespie stochastic SIR simulation benchmark.
 
+### 💰 Finance (`--features pure_math,finance`)
+- `glicko2_demo`: Glicko-2 competitive rating system simulation.
+- `sports_analytics_demo`: Copula, Glicko-2, Kelly criterion, Markov, and Ornstein-Uhlenbeck analytics.
+
 ### 🔬 Physics (`--features physics`)
 - `bench_ising_custom`: Ising model spin lattice phase transition benchmark.
 - `bench_lbm_custom`: D2Q9 Lattice Boltzmann Method fluid dynamics benchmark.
@@ -63,9 +67,7 @@ cargo run -p xtask -- smoke-examples
 ### 📐 Pure Math (`--features pure_math`)
 - `algebra_demo`: Finite fields and polynomial arithmetic.
 - `bench_rk4_alloc`: Fourth-order Runge-Kutta ODE solver allocation benchmark.
-- `glicko2_demo`: Glicko-2 competitive rating system simulation.
 - `markov_demo`: Discrete-time, continuous-time, and hidden Markov chain models.
-- `sports_analytics_demo`: Copula, Glicko-2, Kelly criterion, Markov, and Ornstein-Uhlenbeck analytics.
 - `statistics_demo`: Glicko-2, Kelly criterion, and topological data analysis overview.
 - `tensor_demo`: Computing Riemannian metrics and Christoffel symbols on manifolds.
 

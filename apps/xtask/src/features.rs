@@ -8,6 +8,8 @@ pub(crate) const DOMAIN_FEATURES: &[&str] = &[
     "climate",
     "engineering",
     "epidemiology",
+    "finance",
+    "medicine",
     "or",
     "physics",
 ];

@@ -1,6 +1,6 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
-use math_explorer::applied::cannibalism::{CannibalismKernel, JuvenileAdultParams};
+use math_explorer::biology::cannibalism::{CannibalismKernel, JuvenileAdultParams};
 use serde::{Deserialize, Serialize};
 use std::hash::{Hash, Hasher};
 

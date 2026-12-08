@@ -3,7 +3,7 @@
 #![cfg_attr(any(), verified(opt_out = "gui_tool"))]
 
 use egui_plot::PlotPoint;
-use math_explorer::applied::pharmacokinetics::{half_life, t_max};
+use math_explorer::medicine::pharmacokinetics::{half_life, t_max};
 
 /// Scalar input parameters required to derive analytical and numerical PK metrics.
 #[derive(Debug, Clone, Copy)]

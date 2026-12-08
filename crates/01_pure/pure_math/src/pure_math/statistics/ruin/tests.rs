@@ -1,7 +1,5 @@
 use super::*;
-use crate::pure_math::statistics::kelly::{
-    BankrollFraction, Odds, UnitInterval, kelly_fraction, variants,
-};
+use crate::pure_math::statistics::wager_types::{BankrollFraction, Odds, UnitInterval};
 use oxidize_core::rng::{BASE_SEED, OxidizeRng};
 
 #[test]
@@ -93,8 +91,8 @@ fn test_lundberg_adjustment_coefficient_exact_closed_form_benchmarks() {
 fn test_proportional_kelly_barrier_formulas_and_wilson_width() {
     let p = UnitInterval::new(0.55).unwrap();
     let odds = Odds::new(2.0).unwrap();
-    let fk = kelly_fraction(&p, &odds).unwrap();
-    let hk = variants::half_kelly(&p, &odds).unwrap();
+    let fk = BankrollFraction::new(0.10).unwrap();
+    let hk = BankrollFraction::new(0.05).unwrap();
 
     // At Full Kelly, exact log-return Lundberg exponent is identically theta* = 1.0,
     // so the 50%-drawdown asymptotic barrier bound is 0.50^1 = 0.50.

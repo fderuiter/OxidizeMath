@@ -1,9 +1,5 @@
 #[cfg(not(target_arch = "wasm32"))]
 mod host_sweeps {
-    use domain_applied::applied::clinical_trials::survival_analysis::{
-        Observation, kaplan_meier, log_rank_test,
-    };
-    use domain_applied::applied::clinical_trials::types::SurvivalTime;
     use domain_engineering::engineering::battery_degradation::{
         Cycles, DepthOfDischarge, PowerLawModel,
     };
@@ -11,6 +7,11 @@ mod host_sweeps {
     use domain_engineering::engineering::{
         CuttingSpeed, MaterialConstant, ToolExponent, calculate_taylor_tool_life,
     };
+    use domain_finance::finance::copula::{Correlation, GaussianCopula, Probability};
+    use domain_medicine::medicine::clinical_trials::survival_analysis::{
+        Observation, kaplan_meier, log_rank_test,
+    };
+    use domain_medicine::medicine::clinical_trials::types::SurvivalTime;
     use domain_physics::physics::fluid_dynamics::lattice_boltzmann::{
         BgkCollision, CollisionModel, D2Q9, Lattice2D, LatticeBoltzmannD2Q9,
     };
@@ -24,7 +25,6 @@ mod host_sweeps {
     use proptest::prelude::*;
     use proptest::test_runner::{Config, RngAlgorithm, TestRng, TestRunner};
     use pure_math::pure_math::special_functions::bessel::{bessel_j, bessel_y};
-    use pure_math::pure_math::statistics::copula::{Correlation, GaussianCopula, Probability};
     use std::f64::consts::PI;
 
     fn seeded_runner(cases: u32) -> TestRunner {

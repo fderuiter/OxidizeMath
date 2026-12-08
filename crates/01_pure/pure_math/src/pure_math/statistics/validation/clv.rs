@@ -1,8 +1,8 @@
 //! Closing Line Value (CLV), market devigging, and single-pass ledger summaries.
 
 use crate::error::KellyError;
-use crate::pure_math::statistics::kelly::{Odds, UnitInterval};
-use statrs::function::erf::erfc;
+use crate::pure_math::special_functions::gamma_beta::erfc;
+use crate::pure_math::statistics::wager_types::{Odds, UnitInterval};
 
 /// Single-bet Closing Line Value (CLV) metrics per Kaunitz, Zhong, and Kreiner (2017).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -95,7 +95,7 @@ pub(crate) fn normal_tail_p_values(z: f64) -> (f64, f64) {
         return (p_one, 0.0);
     }
     let scaled = z * std::f64::consts::FRAC_1_SQRT_2;
-    let p_one = (0.5 * erfc(scaled)).clamp(0.0, 1.0);
+    let p_one = (0.5_f64 * erfc(scaled)).clamp(0.0, 1.0);
     let p_two = erfc(scaled.abs()).clamp(0.0, 1.0);
     (p_one, p_two)
 }
@@ -106,7 +106,7 @@ pub(crate) fn normal_tail_p_values(z: f64) -> (f64, f64) {
 ///
 /// ```rust
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::pure_math::statistics::kelly::Odds;
+/// use math_explorer::pure_math::statistics::wager_types::Odds;
 /// use math_explorer::pure_math::statistics::validation::devig_two_way;
 ///
 /// let side_a = Odds::from_american(-110.0).unwrap();
@@ -188,7 +188,7 @@ pub fn devig_multi_way(market_odds: &[Odds]) -> Result<Vec<UnitInterval>, KellyE
 ///
 /// ```rust
 /// # use pure_math::__doctest_facade as math_explorer;
-/// use math_explorer::pure_math::statistics::kelly::{Odds, UnitInterval};
+/// use math_explorer::pure_math::statistics::wager_types::{Odds, UnitInterval};
 /// use math_explorer::pure_math::statistics::validation::single_bet_clv;
 ///
 /// let placed = Odds::new(2.10).unwrap();

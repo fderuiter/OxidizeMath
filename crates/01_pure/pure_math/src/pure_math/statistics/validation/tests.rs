@@ -1,6 +1,6 @@
 use super::*;
 use crate::error::KellyError;
-use crate::pure_math::statistics::kelly::{Odds, UnitInterval};
+use crate::pure_math::statistics::wager_types::{Odds, UnitInterval};
 
 #[test]
 #[verified_engine::verified]

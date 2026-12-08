@@ -1,6 +1,44 @@
 use math_diagnostics::{Diagnostic, DiagnosticVisitor, Severity};
 use thiserror::Error;
 
+/// Errors returned by LoRA adapter ensemble combination routines.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum LoraError {
+    /// No LoRA adapter modules were supplied to combine.
+    #[error("Ensemble is empty; cannot combine.")]
+    EmptyEnsemble,
+    /// Empty weight slice supplied for LoRA adapter combination.
+    #[error("Weights cannot be empty.")]
+    EmptyWeights,
+    /// Weight count differed from the number of LoRA modules in the ensemble.
+    #[error("The number of weights must match the number of modules in the ensemble.")]
+    WeightModuleMismatch,
+    /// Corresponding parameter matrices across LoRA modules had incompatible dimensions.
+    #[error("Mismatched tensor shapes for the same key.")]
+    TensorShapeMismatch,
+    /// LoRA modules did not expose identical parameter key sets.
+    #[error("Mismatched keys between LoRA modules.")]
+    KeyMismatch,
+    /// Invalid optimization bound, regularization weight, or solver tolerance.
+    #[error("Invalid LoRA optimization parameter: {0}")]
+    InvalidParameter(&'static str),
+    /// Numerical solver failed while optimizing LoRA ensemble weights.
+    #[error("LoRA weight optimization failed: {0}")]
+    OptimizationFailed(String),
+}
+
+impl Diagnostic for LoraError {
+    #[verified_engine::verified]
+    fn severity(&self) -> Severity {
+        Severity::Error
+    }
+    #[verified_engine::verified]
+    fn visit_fields(&self, visitor: &mut dyn DiagnosticVisitor) {
+        visitor.record_str("error_type", "LoraError");
+        visitor.record_display("description", self);
+    }
+}
+
 /// Error variants produced by AI architectures, optimizers, and training loops.
 #[derive(Error, Debug, Clone, PartialEq)]
 pub enum AIError {
@@ -144,6 +182,10 @@ pub enum AIError {
     #[error("{0}")]
     Optimization(#[from] pure_math::error::OptimizationError),
 
+    /// LoRA adapter ensemble error.
+    #[error("{0}")]
+    Lora(#[from] LoraError),
+
     /// Upstream numerical linear algebra error.
     #[error("{0}")]
     LinearAlgebra(#[from] pure_math::error::LinearAlgebraError),
@@ -173,6 +215,7 @@ impl Diagnostic for AIError {
             Self::Spectral(err) => err.severity(),
             Self::Symbolic(err) => err.severity(),
             Self::Optimization(err) => err.severity(),
+            Self::Lora(err) => err.severity(),
             Self::LinearAlgebra(err) => err.severity(),
             _ => Severity::Error,
         }
@@ -191,6 +234,7 @@ impl Diagnostic for AIError {
             Self::Spectral(err) => err.visit_fields(visitor),
             Self::Symbolic(err) => err.visit_fields(visitor),
             Self::Optimization(err) => err.visit_fields(visitor),
+            Self::Lora(err) => err.visit_fields(visitor),
             Self::LinearAlgebra(err) => err.visit_fields(visitor),
             Self::CellMaskLengthMismatch { expected, actual } => {
                 visitor.record_str("error_type", "AIError");

@@ -30,7 +30,6 @@ bytemuck = { workspace = true, features = ["derive"] }
 math_memory = { path = "../../00_foundation/math_memory", features = ["std"] }
 nalgebra = { workspace = true }
 rand = { workspace = true }
-statrs = { workspace = true }
 petgraph = { workspace = true }
 rand_distr = { workspace = true }
 num-complex = { workspace = true }

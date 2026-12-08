@@ -24,6 +24,8 @@ members = [
     "crates/03_domains/domain_climate",
     "crates/03_domains/domain_engineering",
     "crates/03_domains/domain_epidemiology",
+    "crates/03_domains/domain_finance",
+    "crates/03_domains/domain_medicine",
     "crates/03_domains/domain_or",
     "crates/03_domains/domain_physics",
     "crates/04_bindings/egui_plot",
@@ -40,7 +42,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.4.0"
+version = "0.5.0"
 
 [workspace.lints.rust]
 missing_docs = "warn"

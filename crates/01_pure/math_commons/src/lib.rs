@@ -8,6 +8,8 @@ extern crate alloc;
 /// Symbolic mathematical expression AST parser, evaluator, and GLSL emitter.
 #[cfg(feature = "alloc")]
 pub mod ast;
+/// Exact fraction-free Bareiss determinant elimination over integral domains.
+pub mod bareiss;
 pub mod constants;
 /// Shared numerical and bounds diagnostic error types.
 pub mod error;

@@ -3,10 +3,10 @@
 
 use std::f64::consts::PI;
 
+use crate::pure_math::special_functions::distributions::{normal_cdf, normal_pdf};
 use math_commons::error::{MathError, MathResult};
 use math_commons::math_kernel::types::Dimension;
 use math_commons::primitives::{PositiveFloat, UnitInterval};
-use statrs::distribution::{Continuous, ContinuousCDF, Normal};
 
 use super::diagnostics::{BinningStrategy, reliability_curve};
 
@@ -260,12 +260,7 @@ pub fn multiclass_log_loss(
     Ok(total / (targets.len() as f64))
 }
 
-fn gaussian_crps_with_normal(
-    std_normal: &Normal,
-    mean: f64,
-    std_dev: PositiveFloat,
-    observation: f64,
-) -> MathResult<f64> {
+fn gaussian_crps_eval(mean: f64, std_dev: PositiveFloat, observation: f64) -> MathResult<f64> {
     if !mean.is_finite() || !observation.is_finite() {
         return Err(MathError::NumericalError {
             reason: "Gaussian CRPS mean and observation must be finite",
@@ -273,8 +268,8 @@ fn gaussian_crps_with_normal(
     }
     let sigma = std_dev.value();
     let z = (observation - mean) / sigma;
-    let cdf = std_normal.cdf(z);
-    let pdf = std_normal.pdf(z);
+    let cdf = normal_cdf(z, 0.0, 1.0);
+    let pdf = normal_pdf(z, 0.0, 1.0);
     let inv_sqrt_pi = 1.0 / PI.sqrt();
     let score = sigma * (z * (2.0 * cdf - 1.0) + 2.0 * pdf - inv_sqrt_pi);
     Ok(score.max(0.0))
@@ -288,10 +283,7 @@ fn gaussian_crps_with_normal(
 /// where $z = (y - \mu)/\sigma$.
 #[verified_engine::verified]
 pub fn gaussian_crps(mean: f64, std_dev: PositiveFloat, observation: f64) -> MathResult<f64> {
-    let std_normal = Normal::new(0.0, 1.0).map_err(|_| MathError::NumericalError {
-        reason: "Failed to construct standard normal distribution",
-    })?;
-    gaussian_crps_with_normal(&std_normal, mean, std_dev, observation)
+    gaussian_crps_eval(mean, std_dev, observation)
 }
 
 /// Computes the mean analytical Gaussian `CRPS` across a dataset of predictive means and scales.
@@ -318,12 +310,9 @@ pub fn dataset_gaussian_crps(
             reason: "dataset_gaussian_crps requires non-empty slices",
         });
     }
-    let std_normal = Normal::new(0.0, 1.0).map_err(|_| MathError::NumericalError {
-        reason: "Failed to construct standard normal distribution",
-    })?;
     let mut sum = 0.0;
     for i in 0..observations.len() {
-        sum += gaussian_crps_with_normal(&std_normal, means[i], std_devs[i], observations[i])?;
+        sum += gaussian_crps_eval(means[i], std_devs[i], observations[i])?;
     }
     Ok(sum / (observations.len() as f64))
 }

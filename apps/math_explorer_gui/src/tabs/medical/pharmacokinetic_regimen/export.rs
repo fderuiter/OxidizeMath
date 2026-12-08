@@ -5,7 +5,7 @@
 use std::sync::mpsc::Sender;
 
 use egui_plot::ExportPrimitive;
-use math_explorer::applied::pharmacokinetics::ExposureSummary;
+use math_explorer::medicine::pharmacokinetics::ExposureSummary;
 use serde::Serialize;
 
 use crate::app::{SemanticPalette, ThemeMode};

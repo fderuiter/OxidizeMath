@@ -6,7 +6,7 @@
 
 pub mod audio;
 pub mod export;
-#[cfg(feature = "applied")]
+#[cfg(feature = "medicine")]
 pub mod freesurfer_overlay;
 pub mod handoff;
 pub mod mesh_gen;

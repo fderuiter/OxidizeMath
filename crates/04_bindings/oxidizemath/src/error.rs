@@ -16,13 +16,10 @@ pub use math_rng::{QmcError, RngError};
 pub use math_scalars::ScalarError;
 
 #[cfg(feature = "ai")]
-pub use domain_ai::error::AIError;
+pub use domain_ai::error::{AIError, LoraError};
 
 #[cfg(feature = "applied")]
-pub use domain_applied::error::{
-    AppliedError, ClinicalTrialError, EngineeringError, IsosurfaceError, LoraError,
-    PharmacokineticsError, PortfolioError, VoxelGridError,
-};
+pub use domain_applied::error::{AppliedError, IsosurfaceError, VoxelGridError};
 
 #[cfg(feature = "biology")]
 pub use domain_biology::error::{
@@ -41,6 +38,17 @@ pub use domain_epidemiology::error::{
     EpidemiologyDomainError, EpidemiologyError, NetworkModelError,
 };
 
+#[cfg(feature = "finance")]
+pub use domain_finance::error::{
+    CopulaError, EloError, FinanceError, Glicko2Error, MarketPricingError, OptionPricingError,
+    PortfolioError,
+};
+
+#[cfg(feature = "medicine")]
+pub use domain_medicine::error::{
+    ClinicalTrialError, EngineeringError, MedicineError, PharmacokineticsError,
+};
+
 #[cfg(feature = "or")]
 pub use domain_or::error::{
     InventoryError, NetworkFlowError, OrDomainError, RoutingError, SchedulingError,
@@ -54,11 +62,10 @@ pub use domain_physics::error::{
 
 #[cfg(feature = "pure_math")]
 pub use pure_math::error::{
-    AmbsError, AnalysisError, BraidError, CopulaError, EllipticCurveError, EloError,
-    EvolutionError, FractranError, GameTheoryError, Glicko2Error, GraphTheoryError,
-    HyperbolicError, KellyError, KnotError, LaurentError, LinearAlgebraError, MarketPricingError,
-    MarkovError, MatchModelError, MonteCarloError, NumberTheoryError, OptimizationError,
-    OptionPricingError, OuError, PoissonError, PureMathError, QueueingError, RiskError,
+    AmbsError, AnalysisError, BraidError, EllipticCurveError, EvolutionError, FractranError,
+    GameTheoryError, GraphTheoryError, HyperbolicError, KellyError, KnotError, LaurentError,
+    LinearAlgebraError, MarkovError, MatchModelError, MonteCarloError, NumberTheoryError,
+    OptimizationError, OuError, PoissonError, PureMathError, QueueingError, RiskError,
     StochasticError, Su11HyperbolicError, TdaError, TensorError, TransformError, WardropError,
     ZipError,
 };
@@ -116,6 +123,9 @@ pub enum Error {
     /// Artificial intelligence and machine learning error.
     #[cfg(feature = "ai")]
     AI(AIError),
+    /// LoRA module ensemble error.
+    #[cfg(feature = "ai")]
+    Lora(LoraError),
 
     /// Applied mathematics crate umbrella error.
     #[cfg(feature = "applied")]
@@ -129,27 +139,47 @@ pub enum Error {
     /// CNC manufacturing and UART serial calculator error.
     #[cfg(feature = "engineering")]
     Hardware(HardwareError),
-    /// Clinical trial design or analysis error.
-    #[cfg(feature = "applied")]
-    ClinicalTrial(ClinicalTrialError),
-    /// Engineering calculation error.
-    #[cfg(feature = "applied")]
-    Engineering(EngineeringError),
     /// Isosurface extraction error.
     #[cfg(feature = "applied")]
     Isosurface(IsosurfaceError),
-    /// LoRA module ensemble error.
-    #[cfg(feature = "applied")]
-    Lora(LoraError),
-    /// Pharmacokinetics modeling error.
-    #[cfg(feature = "applied")]
-    Pharmacokinetics(PharmacokineticsError),
-    /// Markowitz portfolio optimization error.
-    #[cfg(feature = "applied")]
-    Portfolio(PortfolioError),
     /// Volumetric voxel grid construction error.
     #[cfg(feature = "applied")]
     VoxelGrid(VoxelGridError),
+
+    /// Quantitative finance crate umbrella error.
+    #[cfg(feature = "finance")]
+    Finance(FinanceError),
+    /// Copula modeling error.
+    #[cfg(feature = "finance")]
+    Copula(CopulaError),
+    /// Sports Elo rating error.
+    #[cfg(feature = "finance")]
+    Elo(EloError),
+    /// Glicko-2 rating error.
+    #[cfg(feature = "finance")]
+    Glicko2(Glicko2Error),
+    /// Market pricing, devigging, and cross-book execution error.
+    #[cfg(feature = "finance")]
+    MarketPricing(MarketPricingError),
+    /// Black-Scholes-Merton option pricing error.
+    #[cfg(feature = "finance")]
+    OptionPricing(OptionPricingError),
+    /// Markowitz portfolio optimization error.
+    #[cfg(feature = "finance")]
+    Portfolio(PortfolioError),
+
+    /// Clinical biostatistics and medicine crate umbrella error.
+    #[cfg(feature = "medicine")]
+    Medicine(MedicineError),
+    /// Clinical trial design or analysis error.
+    #[cfg(feature = "medicine")]
+    ClinicalTrial(ClinicalTrialError),
+    /// Engineering calculation error.
+    #[cfg(feature = "medicine")]
+    Engineering(EngineeringError),
+    /// Pharmacokinetics modeling error.
+    #[cfg(feature = "medicine")]
+    Pharmacokinetics(PharmacokineticsError),
 
     /// Computational biology crate umbrella error.
     #[cfg(feature = "biology")]
@@ -249,15 +279,9 @@ pub enum Error {
     /// Artin braid group error.
     #[cfg(feature = "pure_math")]
     Braid(BraidError),
-    /// Copula modeling error.
-    #[cfg(feature = "pure_math")]
-    Copula(CopulaError),
     /// Elliptic curve error.
     #[cfg(feature = "pure_math")]
     EllipticCurve(EllipticCurveError),
-    /// Sports Elo rating error.
-    #[cfg(feature = "pure_math")]
-    Elo(EloError),
     /// Knot theory and skein invariant error.
     #[cfg(feature = "pure_math")]
     Knot(KnotError),
@@ -273,9 +297,6 @@ pub enum Error {
     /// Game theory modeling error.
     #[cfg(feature = "pure_math")]
     GameTheory(GameTheoryError),
-    /// Glicko-2 rating error.
-    #[cfg(feature = "pure_math")]
-    Glicko2(Glicko2Error),
     /// Graph theory solver or interchange error.
     #[cfg(feature = "pure_math")]
     GraphTheory(GraphTheoryError),
@@ -294,9 +315,6 @@ pub enum Error {
     /// Numerical linear algebra error.
     #[cfg(feature = "pure_math")]
     LinearAlgebra(LinearAlgebraError),
-    /// Market pricing, devigging, and cross-book execution error.
-    #[cfg(feature = "pure_math")]
-    MarketPricing(MarketPricingError),
     /// Markov process error.
     #[cfg(feature = "pure_math")]
     Markov(MarkovError),
@@ -312,9 +330,6 @@ pub enum Error {
     /// Mathematical optimization error.
     #[cfg(feature = "pure_math")]
     Optimization(OptimizationError),
-    /// Black-Scholes-Merton option pricing error.
-    #[cfg(feature = "pure_math")]
-    OptionPricing(OptionPricingError),
     /// Ornstein-Uhlenbeck process error.
     #[cfg(feature = "pure_math")]
     Ou(OuError),

@@ -10,6 +10,7 @@ pub mod calibration_workbench;
     feature = "ai",
     feature = "applied",
     feature = "epidemiology",
+    feature = "medicine",
     feature = "physics"
 ))]
 pub mod closed_loop_control;
