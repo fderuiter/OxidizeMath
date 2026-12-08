@@ -60,8 +60,9 @@ depends = [
 ]
 
 [features]
-default = ["math_explorer", "ai", "applied", "biology", "climate", "engineering", "epidemiology", "finance", "medicine", "or", "physics", "pure_math"]
+default = ["math_explorer", "actuarial", "ai", "applied", "biology", "climate", "engineering", "epidemiology", "finance", "medicine", "or", "physics", "pure_math"]
 pure_math = ["math_explorer/pure_math"]
+actuarial = ["math_explorer/actuarial", "pure_math"]
 applied = ["math_explorer/applied", "pure_math"]
 ai = ["math_explorer/ai", "pure_math"]
 biology = ["math_explorer/biology", "pure_math"]

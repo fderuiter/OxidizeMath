@@ -294,6 +294,7 @@ fn test_root_config_edits_escalate_to_full_workspace_checks() {
 
 const EXPECTED_WEB_CRATES: &[&str] = &[
     "diagnostics",
+    "domain_actuarial",
     "domain_ai",
     "domain_applied",
     "domain_biology",

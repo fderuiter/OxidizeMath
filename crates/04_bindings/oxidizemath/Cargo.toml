@@ -27,6 +27,7 @@ engine_spectral = { path = "../../02_engines/engine_spectral" }
 engine_symbolic = { path = "../../02_engines/engine_symbolic", features = ["std"] }
 math_rng = { path = "../../00_foundation/math_rng", features = ["std"] }
 pure_math = { path = "../../01_pure/pure_math", optional = true }
+domain_actuarial = { path = "../../03_domains/domain_actuarial", optional = true }
 domain_applied = { path = "../../03_domains/domain_applied", optional = true }
 domain_ai = { path = "../../03_domains/domain_ai", optional = true }
 domain_physics = { path = "../../03_domains/domain_physics", optional = true }
@@ -58,6 +59,7 @@ pure_math = [
     "engine_diffeq/nalgebra",
     "engine_linalg/nalgebra",
 ]
+actuarial = ["pure_math", "dep:domain_actuarial"]
 applied = ["pure_math", "dep:domain_applied"]
 ai = ["pure_math", "dep:domain_ai"]
 biology = ["pure_math", "dep:domain_biology"]
@@ -78,6 +80,7 @@ serde = [
     "math_memory/serde",
     "math_rng/serde",
     "math_scalars/serde",
+    "domain_actuarial?/serde",
     "pure_math?/serde",
     "nalgebra?/serde-serialize",
     "num-complex?/serde",

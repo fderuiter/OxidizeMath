@@ -1,0 +1,543 @@
+{
+  "domain_actuarial:src/actuarial/evt/copulas.rs": [
+    {
+      "signature": "impl ClaytonCopula { pub const fn upper_tail_dependence (& self) -> f64 }"
+    },
+    {
+      "signature": "impl ClaytonCopula { pub fn cdf (& self , _ : & [f64]) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "impl ClaytonCopula { pub fn from_gaussian_rho (_ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl ClaytonCopula { pub fn from_kendall_tau (_ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl ClaytonCopula { pub fn lower_tail_dependence (& self) -> f64 }"
+    },
+    {
+      "signature": "impl ClaytonCopula { pub fn new (_ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl GumbelCopula { pub const fn lower_tail_dependence (& self) -> f64 }"
+    },
+    {
+      "signature": "impl GumbelCopula { pub fn cdf (& self , _ : & [f64]) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "impl GumbelCopula { pub fn from_gaussian_rho (_ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl GumbelCopula { pub fn from_kendall_tau (_ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl GumbelCopula { pub fn new (_ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl GumbelCopula { pub fn upper_tail_dependence (& self) -> f64 }"
+    },
+    {
+      "signature": "impl StudentTCopula { pub fn equicorr_joint_tail (& self , _ : usize , _ : f64) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "impl StudentTCopula { pub fn new (_ : f64 , _ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl StudentTCopula { pub fn tail_dependence (& self) -> f64 }"
+    },
+    {
+      "signature": "pub fn compare_tail_crash_copulas (_ : usize , _ : f64 , _ : f64 , _ : f64 ,) -> Result < CopulaTailComparison , ActuarialError >"
+    },
+    {
+      "signature": "pub fn equicorr_gaussian_joint_tail (_ : usize , _ : f64 , _ : f64) -> Result < f64 , ActuarialError >"
+    },
+    {
+      "signature": "pub struct ClaytonCopula"
+    },
+    {
+      "signature": "pub struct CopulaTailComparison"
+    },
+    {
+      "signature": "pub struct GumbelCopula"
+    },
+    {
+      "signature": "pub struct StudentTCopula"
+    }
+  ],
+  "domain_actuarial:src/actuarial/evt/gev.rs": [
+    {
+      "signature": "impl GevDistribution { pub fn cdf (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl GevDistribution { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl GevDistribution { pub fn quantile (& self , _ : f64) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "impl GevDistribution { pub fn return_level (& self , _ : f64) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "pub fn fit_gev_pwm (_ : & [f64]) -> Result < GevDistribution , ActuarialError >"
+    },
+    {
+      "signature": "pub fn fit_gev_pwm_into (_ : & [f64] , _ : & mut [f64] ,) -> Result < GevDistribution , ActuarialError >"
+    },
+    {
+      "signature": "pub struct GevDistribution"
+    }
+  ],
+  "domain_actuarial:src/actuarial/evt/gpd.rs": [
+    {
+      "signature": "impl GpdDistribution { pub fn cdf (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl GpdDistribution { pub fn new (_ : f64 , _ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl GpdDistribution { pub fn tvar_at (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "impl GpdDistribution { pub fn var_at (& self , _ : f64 , _ : f64 , _ : f64 ,) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "pub fn fit_gpd_pwm (_ : & [f64]) -> Result < GpdDistribution , ActuarialError >"
+    },
+    {
+      "signature": "pub fn pot_var_tvar (_ : & [f64] , _ : f64 , _ : f64 ,) -> Result < PotRiskEstimate , ActuarialError >"
+    },
+    {
+      "signature": "pub struct GpdDistribution"
+    },
+    {
+      "signature": "pub struct PotRiskEstimate"
+    }
+  ],
+  "domain_actuarial:src/actuarial/evt/mod.rs": [
+    {
+      "signature": "pub use copulas :: ClaytonCopula"
+    },
+    {
+      "signature": "pub use copulas :: CopulaTailComparison"
+    },
+    {
+      "signature": "pub use copulas :: GumbelCopula"
+    },
+    {
+      "signature": "pub use copulas :: StudentTCopula"
+    },
+    {
+      "signature": "pub use copulas :: compare_tail_crash_copulas"
+    },
+    {
+      "signature": "pub use copulas :: equicorr_gaussian_joint_tail"
+    },
+    {
+      "signature": "pub use gev :: GevDistribution"
+    },
+    {
+      "signature": "pub use gev :: fit_gev_pwm"
+    },
+    {
+      "signature": "pub use gev :: fit_gev_pwm_into"
+    },
+    {
+      "signature": "pub use gpd :: GpdDistribution"
+    },
+    {
+      "signature": "pub use gpd :: PotRiskEstimate"
+    },
+    {
+      "signature": "pub use gpd :: fit_gpd_pwm"
+    },
+    {
+      "signature": "pub use gpd :: pot_var_tvar"
+    }
+  ],
+  "domain_actuarial:src/actuarial/mod.rs": [
+    {
+      "signature": "pub use crate :: error"
+    }
+  ],
+  "domain_actuarial:src/actuarial/mortality/greenwood.rs": [
+    {
+      "signature": "pub fn greenwood_survival (_ : & [SurvivalObservation] ,) -> Result < Vec < GreenwoodPoint > , ActuarialError >"
+    },
+    {
+      "signature": "pub fn greenwood_survival_into (_ : & [SurvivalObservation] , _ : & mut [SurvivalObservation] , _ : & mut [GreenwoodPoint] ,) -> Result < usize , ActuarialError >"
+    },
+    {
+      "signature": "pub struct GreenwoodPoint"
+    },
+    {
+      "signature": "pub struct SurvivalObservation"
+    }
+  ],
+  "domain_actuarial:src/actuarial/mortality/laws.rs": [
+    {
+      "signature": "impl ConstantHazard { pub fn new (_ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl GompertzMakeham { pub const fn soa_sult () -> Self }"
+    },
+    {
+      "signature": "impl GompertzMakeham { pub fn new (_ : f64 , _ : f64 , _ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl LeeCarterFit { pub fn predicted_rate (& self , _ : usize , _ : usize) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "impl WeibullMortality { pub fn new (_ : f64 , _ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "pub fn fit_lee_carter (_ : & [f64] , _ : usize , _ : usize ,) -> Result < LeeCarterFit , ActuarialError >"
+    },
+    {
+      "signature": "pub fn fit_lee_carter_into (_ : & [f64] , _ : usize , _ : usize , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < f64 , ActuarialError >"
+    },
+    {
+      "signature": "pub struct ConstantHazard"
+    },
+    {
+      "signature": "pub struct GompertzMakeham"
+    },
+    {
+      "signature": "pub struct LeeCarterFit"
+    },
+    {
+      "signature": "pub struct WeibullMortality"
+    },
+    {
+      "signature": "pub trait MortalityLaw"
+    },
+    {
+      "signature": "pub trait MortalityLaw { fn force_of_mortality (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub trait MortalityLaw { fn mortality_probability (& self , _ : f64 , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "pub trait MortalityLaw { fn survival_probability (& self , _ : f64 , _ : f64) -> f64 }"
+    }
+  ],
+  "domain_actuarial:src/actuarial/mortality/life_table.rs": [
+    {
+      "signature": "impl LifeTable { pub fn annuity_due (& self , _ : usize , _ : f64) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "impl LifeTable { pub fn annuity_immediate (& self , _ : usize , _ : f64) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "impl LifeTable { pub fn endowment_nsp (& self , _ : usize , _ : usize , _ : f64 ,) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "impl LifeTable { pub fn from_gompertz_makeham (_ : & crate :: actuarial :: mortality :: GompertzMakeham , _ : usize , _ : usize , _ : f64 ,) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl LifeTable { pub fn from_law < L : MortalityLaw > (_ : & L , _ : usize , _ : usize , _ : f64 ,) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "impl LifeTable { pub fn net_annual_premium (& self , _ : usize , _ : f64 ,) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "impl LifeTable { pub fn net_level_reserve (& self , _ : usize , _ : usize , _ : f64 ,) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "impl LifeTable { pub fn row (& self , _ : usize) -> Result < & LifeTableRow , ActuarialError > }"
+    },
+    {
+      "signature": "impl LifeTable { pub fn rows (& self) -> & [LifeTableRow] }"
+    },
+    {
+      "signature": "impl LifeTable { pub fn whole_life_nsp (& self , _ : usize , _ : f64) -> Result < f64 , ActuarialError > }"
+    },
+    {
+      "signature": "pub struct LifeTable"
+    },
+    {
+      "signature": "pub struct LifeTableRow"
+    }
+  ],
+  "domain_actuarial:src/actuarial/mortality/mod.rs": [
+    {
+      "signature": "pub use greenwood :: GreenwoodPoint"
+    },
+    {
+      "signature": "pub use greenwood :: SurvivalObservation"
+    },
+    {
+      "signature": "pub use greenwood :: greenwood_survival"
+    },
+    {
+      "signature": "pub use greenwood :: greenwood_survival_into"
+    },
+    {
+      "signature": "pub use laws :: ConstantHazard"
+    },
+    {
+      "signature": "pub use laws :: GompertzMakeham"
+    },
+    {
+      "signature": "pub use laws :: LeeCarterFit"
+    },
+    {
+      "signature": "pub use laws :: MortalityLaw"
+    },
+    {
+      "signature": "pub use laws :: WeibullMortality"
+    },
+    {
+      "signature": "pub use laws :: fit_lee_carter"
+    },
+    {
+      "signature": "pub use laws :: fit_lee_carter_into"
+    },
+    {
+      "signature": "pub use life_table :: LifeTable"
+    },
+    {
+      "signature": "pub use life_table :: LifeTableRow"
+    },
+    {
+      "signature": "pub use thiele :: ThieleConfig"
+    },
+    {
+      "signature": "pub use thiele :: ThieleTrajectoryPoint"
+    },
+    {
+      "signature": "pub use thiele :: continuous_whole_life_nsp"
+    },
+    {
+      "signature": "pub use thiele :: solve_thiele_reserve"
+    },
+    {
+      "signature": "pub use thiele :: solve_thiele_reserve_into"
+    }
+  ],
+  "domain_actuarial:src/actuarial/mortality/thiele.rs": [
+    {
+      "signature": "pub fn continuous_whole_life_nsp < L : MortalityLaw > (_ : & L , _ : f64 , _ : f64 , _ : f64 , _ : usize ,) -> Result < (f64 , f64) , ActuarialError >"
+    },
+    {
+      "signature": "pub fn solve_thiele_reserve < L : MortalityLaw > (_ : & L , _ : & ThieleConfig ,) -> Result < (f64 , Vec < ThieleTrajectoryPoint >) , ActuarialError >"
+    },
+    {
+      "signature": "pub fn solve_thiele_reserve_into < L : MortalityLaw > (_ : & L , _ : & ThieleConfig , _ : & mut [ThieleTrajectoryPoint] ,) -> Result < (f64 , usize) , ActuarialError >"
+    },
+    {
+      "signature": "pub struct ThieleConfig"
+    },
+    {
+      "signature": "pub struct ThieleTrajectoryPoint"
+    }
+  ],
+  "domain_actuarial:src/actuarial/reserving/bornhuetter_ferguson.rs": [
+    {
+      "signature": "pub fn bornhuetter_ferguson (_ : & LossTriangle , _ : & [f64] ,) -> Result < BornhuetterFergusonResult , ActuarialError >"
+    },
+    {
+      "signature": "pub struct BornhuetterFergusonResult"
+    }
+  ],
+  "domain_actuarial:src/actuarial/reserving/chain_ladder.rs": [
+    {
+      "signature": "impl LossTriangle { pub fn benchmark_4x4 () -> Self }"
+    },
+    {
+      "signature": "impl LossTriangle { pub fn new (_ : Vec < Vec < f64 > >) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "pub fn mack_chain_ladder (_ : & LossTriangle) -> Result < MackChainLadderResult , ActuarialError >"
+    },
+    {
+      "signature": "pub fn mack_chain_ladder_into (_ : & LossTriangle , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < (f64 , f64 , f64 , f64) , ActuarialError >"
+    },
+    {
+      "signature": "pub struct LossTriangle"
+    },
+    {
+      "signature": "pub struct MackChainLadderResult"
+    }
+  ],
+  "domain_actuarial:src/actuarial/reserving/credibility.rs": [
+    {
+      "signature": "pub fn buhlmann_rate (_ : f64 , _ : f64 , _ : f64 , _ : f64 ,) -> Result < (f64 , f64) , ActuarialError >"
+    },
+    {
+      "signature": "pub fn buhlmann_straub_credibility (_ : & [CredibilityClass < '_ >] ,) -> Result < BuhlmannStraubResult , ActuarialError >"
+    },
+    {
+      "signature": "pub struct BuhlmannStraubResult"
+    },
+    {
+      "signature": "pub struct CredibilityClass < 'a >"
+    }
+  ],
+  "domain_actuarial:src/actuarial/reserving/mod.rs": [
+    {
+      "signature": "pub use bornhuetter_ferguson :: BornhuetterFergusonResult"
+    },
+    {
+      "signature": "pub use bornhuetter_ferguson :: bornhuetter_ferguson"
+    },
+    {
+      "signature": "pub use chain_ladder :: LossTriangle"
+    },
+    {
+      "signature": "pub use chain_ladder :: MackChainLadderResult"
+    },
+    {
+      "signature": "pub use chain_ladder :: mack_chain_ladder"
+    },
+    {
+      "signature": "pub use chain_ladder :: mack_chain_ladder_into"
+    },
+    {
+      "signature": "pub use credibility :: BuhlmannStraubResult"
+    },
+    {
+      "signature": "pub use credibility :: CredibilityClass"
+    },
+    {
+      "signature": "pub use credibility :: buhlmann_rate"
+    },
+    {
+      "signature": "pub use credibility :: buhlmann_straub_credibility"
+    }
+  ],
+  "domain_actuarial:src/actuarial/risk/mod.rs": [
+    {
+      "signature": "pub use panjer :: FrequencyLaw"
+    },
+    {
+      "signature": "pub use panjer :: PanjerSummary"
+    },
+    {
+      "signature": "pub use panjer :: panjer_recursion"
+    },
+    {
+      "signature": "pub use panjer :: panjer_recursion_into"
+    },
+    {
+      "signature": "pub use panjer :: panjer_summary"
+    },
+    {
+      "signature": "pub use reinsurance :: ReinsuranceLayerResult"
+    },
+    {
+      "signature": "pub use reinsurance :: stop_loss_net_premium"
+    },
+    {
+      "signature": "pub use reinsurance :: xl_layer_expected_loss"
+    },
+    {
+      "signature": "pub use ruin :: ParetoSeverity"
+    },
+    {
+      "signature": "pub use ruin :: RuinResult"
+    },
+    {
+      "signature": "pub use ruin :: exponential_ruin_exact"
+    },
+    {
+      "signature": "pub use ruin :: pollaczek_khinchine_pareto_ruin"
+    },
+    {
+      "signature": "pub use ruin :: pollaczek_khinchine_ruin_into"
+    }
+  ],
+  "domain_actuarial:src/actuarial/risk/panjer.rs": [
+    {
+      "signature": "impl FrequencyLaw { pub fn panjer_params (& self , _ : f64) -> Result < (f64 , f64 , f64) , ActuarialError > }"
+    },
+    {
+      "signature": "pub enum FrequencyLaw"
+    },
+    {
+      "signature": "pub fn panjer_recursion (_ : FrequencyLaw , _ : & [f64] , _ : usize ,) -> Result < Vec < f64 > , ActuarialError >"
+    },
+    {
+      "signature": "pub fn panjer_recursion_into (_ : FrequencyLaw , _ : & [f64] , _ : & mut [f64] ,) -> Result < () , ActuarialError >"
+    },
+    {
+      "signature": "pub fn panjer_summary (_ : & [f64] , _ : f64) -> Result < PanjerSummary , ActuarialError >"
+    },
+    {
+      "signature": "pub struct PanjerSummary"
+    }
+  ],
+  "domain_actuarial:src/actuarial/risk/reinsurance.rs": [
+    {
+      "signature": "pub fn stop_loss_net_premium (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> Result < ReinsuranceLayerResult , ActuarialError >"
+    },
+    {
+      "signature": "pub fn xl_layer_expected_loss (_ : & [f64] , _ : f64 , _ : f64 , _ : f64 ,) -> Result < ReinsuranceLayerResult , ActuarialError >"
+    },
+    {
+      "signature": "pub struct ReinsuranceLayerResult"
+    }
+  ],
+  "domain_actuarial:src/actuarial/risk/ruin.rs": [
+    {
+      "signature": "impl ParetoSeverity { pub fn equilibrium_survival (& self , _ : f64) -> f64 }"
+    },
+    {
+      "signature": "impl ParetoSeverity { pub fn mean (& self) -> f64 }"
+    },
+    {
+      "signature": "impl ParetoSeverity { pub fn new (_ : f64 , _ : f64) -> Result < Self , ActuarialError > }"
+    },
+    {
+      "signature": "pub fn exponential_ruin_exact (_ : f64 , _ : f64 , _ : f64 ,) -> Result < RuinResult , ActuarialError >"
+    },
+    {
+      "signature": "pub fn pollaczek_khinchine_pareto_ruin (_ : ParetoSeverity , _ : f64 , _ : f64 , _ : usize ,) -> Result < RuinResult , ActuarialError >"
+    },
+    {
+      "signature": "pub fn pollaczek_khinchine_ruin_into < F > (_ : f64 , _ : f64 , _ : usize , _ : F , _ : & mut [f64] , _ : & mut [f64] ,) -> Result < RuinResult , ActuarialError > where F : Fn (f64) -> f64 ,"
+    },
+    {
+      "signature": "pub struct ParetoSeverity"
+    },
+    {
+      "signature": "pub struct RuinResult"
+    }
+  ],
+  "domain_actuarial:src/error.rs": [
+    {
+      "signature": "pub enum ActuarialError"
+    }
+  ],
+  "domain_actuarial:src/lib.rs": [
+    {
+      "signature": "pub mod __doctest_facade"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error { pub use crate :: error :: ActuarialError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod error }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: actuarial :: * } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude { pub use crate :: error :: ActuarialError } }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub mod prelude }"
+    },
+    {
+      "signature": "pub mod __doctest_facade { pub use crate :: actuarial }"
+    },
+    {
+      "signature": "pub mod prelude"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: actuarial :: * }"
+    },
+    {
+      "signature": "pub mod prelude { pub use crate :: error :: ActuarialError }"
+    }
+  ]
+}

@@ -7,6 +7,10 @@ use pure_math::pure_math::special_functions::distributions::chi_squared_cdf;
 mod bootstrap;
 pub use bootstrap::{BootstrapSurvivalPoint, kaplan_meier_bootstrap};
 
+#[path = "survival_analysis/greenwood.rs"]
+mod greenwood;
+pub use greenwood::{GreenwoodTimePoint, greenwood_standard_error, kaplan_meier_with_greenwood};
+
 /// Represents a single subject's outcome in a survival analysis study.
 #[derive(Debug, Clone, Copy)]
 pub struct Observation {

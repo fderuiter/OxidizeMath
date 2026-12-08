@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 pub(super) const FALLBACK_DOMAIN_NAMES: &[&str] = &[
     "pure_math",
+    "domain_actuarial",
     "domain_ai",
     "domain_applied",
     "domain_biology",

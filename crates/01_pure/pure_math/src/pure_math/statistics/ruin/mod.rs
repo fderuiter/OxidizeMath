@@ -61,7 +61,7 @@ pub use ensemble::{
     wilson_interval_95, wilson_score_interval,
 };
 
-// [cite:clinical_trials_statistics]
+// [cite:actuarial_mathematics]
 
 #[cfg(test)]
 mod tests;

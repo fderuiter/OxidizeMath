@@ -49,6 +49,9 @@ pub use math_scalars;
 pub use scientific_metadata;
 pub use verified_engine;
 
+#[cfg(feature = "actuarial")]
+pub use domain_actuarial::actuarial;
+
 #[cfg(feature = "ai")]
 pub use domain_ai::ai;
 

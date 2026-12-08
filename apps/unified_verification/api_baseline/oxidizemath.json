@@ -24,6 +24,9 @@
       "signature": "pub use diagnostics :: DiagnosticError"
     },
     {
+      "signature": "pub use domain_actuarial :: error :: ActuarialError"
+    },
+    {
       "signature": "pub use domain_ai :: error :: AIError"
     },
     {
@@ -465,6 +468,9 @@
     },
     {
       "signature": "pub use diagnostics"
+    },
+    {
+      "signature": "pub use domain_actuarial :: actuarial"
     },
     {
       "signature": "pub use domain_ai :: ai"

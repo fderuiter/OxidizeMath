@@ -1122,6 +1122,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "domain_actuarial"
+version = "0.5.0"
+dependencies = [
+ "approx",
+ "libm",
+ "math_diagnostics",
+ "serde",
+ "thiserror 2.0.21",
+ "verified_engine",
+]
+
+[[package]]
 name = "domain_ai"
 version = "0.5.0"
 dependencies = [
@@ -2733,6 +2745,7 @@ name = "markdown_tests"
 version = "0.1.0"
 dependencies = [
  "diagnostics",
+ "domain_actuarial",
  "domain_ai",
  "domain_applied",
  "domain_biology",
@@ -3592,6 +3605,7 @@ version = "0.5.0"
 dependencies = [
  "approx",
  "diagnostics",
+ "domain_actuarial",
  "domain_ai",
  "domain_applied",
  "domain_biology",

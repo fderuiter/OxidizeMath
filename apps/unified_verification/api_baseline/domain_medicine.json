@@ -255,6 +255,15 @@
     },
     {
       "signature": "pub use bootstrap :: kaplan_meier_bootstrap"
+    },
+    {
+      "signature": "pub use greenwood :: GreenwoodTimePoint"
+    },
+    {
+      "signature": "pub use greenwood :: greenwood_standard_error"
+    },
+    {
+      "signature": "pub use greenwood :: kaplan_meier_with_greenwood"
     }
   ],
   "domain_medicine:src/medicine/clinical_trials/types.rs": [

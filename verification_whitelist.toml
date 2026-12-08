@@ -21,6 +21,7 @@ doctest_floor_exempt_crates = [
 [doc_verification.min_src_doctests]
 # Ratcheted per-crate executable src/ doctest floors across all 29 non-exempt library crates
 "diagnostics" = 2
+"domain_actuarial" = 1
 "domain_ai" = 8
 "domain_applied" = 25
 "domain_biology" = 12

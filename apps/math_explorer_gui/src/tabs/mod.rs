@@ -2,6 +2,8 @@
 
 use eframe::egui;
 
+#[cfg(feature = "actuarial")]
+pub mod actuarial;
 #[cfg(feature = "ai")]
 pub mod ai;
 #[cfg(feature = "pure_math")]

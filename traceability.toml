@@ -1,4 +1,6 @@
 [links]
+actuarial = "actuarial_mathematics.tex"
+actuarial_mathematics = "actuarial_mathematics.tex"
 radar = "mmwave_radiotherapy_setup.tex"
 generative_turbulence = "generative_turbulence.tex"
 ai = "spec:transformer_v1"
@@ -83,6 +85,8 @@ knot_theory = "knot_braid_topology.tex"
 certified_baseline_version = "0.5.0"
 
 [modules]
+actuarial = "Validated"
+actuarial_mathematics = "Experimental"
 advanced_linear_algebra = "Validated"
 ai = "Validated"
 algorithmic_information_rust = "Experimental"
