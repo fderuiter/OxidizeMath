@@ -10,7 +10,47 @@ use engine_pde::FusedStencilStepper;
 use math_commons::math_kernel::types::{StepSize, flatten_2d_index};
 use pure_math::pure_math::differential_geometry::buckled_flow::SurfaceTopology;
 use pure_math::pure_math::differential_geometry::surface::ParametricSurface;
-use stencil::{CellStencil, precompute_surface_metrics};
+use std::sync::Mutex;
+use stencil::{CellStencil, neumann_axis_weight, precompute_surface_metrics};
+
+const MAX_LB_SUBSTEPS: usize = 256;
+
+#[derive(Debug)]
+struct PingPongScratch(Mutex<Vec<f64>>);
+
+impl Clone for PingPongScratch {
+    fn clone(&self) -> Self {
+        let len = self.0.lock().map(|buf| buf.len()).unwrap_or(0);
+        Self(Mutex::new(vec![0.0_f64; len]))
+    }
+}
+
+#[derive(Clone, Copy)]
+struct PolarScalarMeans {
+    north_pole: f64,
+    south_pole: f64,
+    north_ring: f64,
+    south_ring: f64,
+}
+
+struct PolarMeans<const N: usize> {
+    north_pole: [f64; N],
+    south_pole: [f64; N],
+    north_ring: [f64; N],
+    south_ring: [f64; N],
+}
+
+impl<const N: usize> PolarMeans<N> {
+    #[inline]
+    fn for_species(&self, s: usize) -> PolarScalarMeans {
+        PolarScalarMeans {
+            north_pole: self.north_pole[s],
+            south_pole: self.south_pole[s],
+            north_ring: self.north_ring[s],
+            south_ring: self.south_ring[s],
+        }
+    }
+}
 
 /// Flat, pre-allocated 2D Laplace-Beltrami diffusion strategy $\Delta_g f = \frac{1}{\sqrt{\det g}} \partial_a (\sqrt{\det g}\, g^{ab} \partial_b f)$.
 ///
@@ -35,12 +75,13 @@ pub struct LaplaceBeltramiDiffusion2D {
     area_elements: Vec<f64>,
     gaussian_curvature: Vec<f64>,
     metric_anisotropy: Vec<f64>,
+    ping_pong: PingPongScratch,
 }
 
 impl LaplaceBeltramiDiffusion2D {
     /// Precomputes the intrinsic Laplace-Beltrami operator for `surface` over `(nu, nv)` cells.
     #[must_use]
-    #[verified_engine::verified]
+    #[verified_engine::verified(alloc_ok = "constructor")]
     pub fn from_surface<S: ParametricSurface + ?Sized>(
         surface: &S,
         topology: SurfaceTopology,
@@ -73,6 +114,7 @@ impl LaplaceBeltramiDiffusion2D {
             area_elements: pre.area_elements,
             gaussian_curvature: pre.gaussian_curvature,
             metric_anisotropy: pre.metric_anisotropy,
+            ping_pong: PingPongScratch(Mutex::new(vec![0.0_f64; 2 * nu * nv])),
         }
     }
 
@@ -156,64 +198,107 @@ impl LaplaceBeltramiDiffusion2D {
     }
 
     /// Computes area-weighted surface integral $\iint f(u, v)\, \sqrt{\det g}\, du\, dv$.
+    ///
+    /// For [`SurfaceTopology::OpenNeumann`], boundary edge nodes are weighted by `0.5` and corner
+    /// nodes by `0.25` to match the trapezoidal finite-volume control volumes.
     #[must_use]
     #[verified_engine::verified]
     pub fn surface_integral(&self, field: &[f64]) -> f64 {
         let cell_du_dv = *self.du * *self.dv;
-        field
-            .iter()
-            .zip(&self.area_elements)
-            .map(|(&val, &area)| val * area * cell_du_dv)
-            .sum()
-    }
-
-    #[inline]
-    fn eval_cell_laplacian(
-        &self,
-        src: &[f64],
-        idx: usize,
-        j: usize,
-        north_ring_mean: f64,
-        south_ring_mean: f64,
-    ) -> f64 {
-        if self.topology == SurfaceTopology::PolarSphere {
-            if j == 0 {
-                let pole_val = src[flatten_2d_index(0, 0, self.nv)];
-                return self.north_pole_rate * (north_ring_mean - pole_val);
+        let mut sum = 0.0;
+        for i in 0..self.nu {
+            let w_u = neumann_axis_weight(self.topology, i, self.nu);
+            for j in 0..self.nv {
+                let idx = flatten_2d_index(j, i, self.nv);
+                if idx < field.len() {
+                    let w_v = neumann_axis_weight(self.topology, j, self.nv);
+                    sum += field[idx] * self.area_elements[idx] * w_u * w_v * cell_du_dv;
+                }
             }
-            if j + 1 == self.nv {
-                let pole_val = src[flatten_2d_index(self.nv - 1, 0, self.nv)];
-                return self.south_pole_rate * (south_ring_mean - pole_val);
-            }
-        }
-        let st = &self.stencils[idx];
-        let mut sum = st.diag * src[idx];
-        for k in 0..8 {
-            sum += st.weight[k] * src[st.idx[k]];
         }
         sum
     }
 
-    fn polar_ring_means<const N: usize>(&self, state: [&[f64]; N]) -> ([f64; N], [f64; N]) {
-        let mut north = [0.0_f64; N];
-        let mut south = [0.0_f64; N];
+    #[inline]
+    fn eval_cell_laplacian(&self, src: &[f64], idx: usize, j: usize, pm: PolarScalarMeans) -> f64 {
+        if self.topology == SurfaceTopology::PolarSphere {
+            if j == 0 {
+                return self.north_pole_rate * (pm.north_ring - pm.north_pole);
+            }
+            if j + 1 == self.nv {
+                return self.south_pole_rate * (pm.south_ring - pm.south_pole);
+            }
+        }
+        let st = &self.stencils[idx];
+        let mut sum = st.diag * src[idx];
+        if self.topology == SurfaceTopology::PolarSphere && (j == 1 || j + 2 == self.nv) {
+            for k in 0..8 {
+                let nb_idx = st.idx[k];
+                let nb_j = nb_idx % self.nv;
+                let nb_val = if nb_j == 0 {
+                    pm.north_pole
+                } else if nb_j + 1 == self.nv {
+                    pm.south_pole
+                } else {
+                    src[nb_idx]
+                };
+                sum += st.weight[k] * nb_val;
+            }
+        } else {
+            for k in 0..8 {
+                sum += st.weight[k] * src[st.idx[k]];
+            }
+        }
+        sum
+    }
+
+    fn polar_means<const N: usize>(&self, state: [&[f64]; N]) -> PolarMeans<N> {
+        let mut out = PolarMeans {
+            north_pole: [0.0_f64; N],
+            south_pole: [0.0_f64; N],
+            north_ring: [0.0_f64; N],
+            south_ring: [0.0_f64; N],
+        };
         if self.topology != SurfaceTopology::PolarSphere || self.nv < 3 {
-            return (north, south);
+            return out;
         }
         let inv_nu = 1.0 / self.nu as f64;
         for i in 0..self.nu {
-            let n_idx = flatten_2d_index(1, i, self.nv);
-            let s_idx = flatten_2d_index(self.nv - 2, i, self.nv);
-            for s in 0..N {
-                north[s] += state[s][n_idx];
-                south[s] += state[s][s_idx];
+            let np_idx = flatten_2d_index(0, i, self.nv);
+            let sp_idx = flatten_2d_index(self.nv - 1, i, self.nv);
+            let nr_idx = flatten_2d_index(1, i, self.nv);
+            let sr_idx = flatten_2d_index(self.nv - 2, i, self.nv);
+            for (s, species) in state.iter().enumerate().take(N) {
+                out.north_pole[s] += species[np_idx];
+                out.south_pole[s] += species[sp_idx];
+                out.north_ring[s] += species[nr_idx];
+                out.south_ring[s] += species[sr_idx];
             }
         }
         for s in 0..N {
-            north[s] *= inv_nu;
-            south[s] *= inv_nu;
+            out.north_pole[s] *= inv_nu;
+            out.south_pole[s] *= inv_nu;
+            out.north_ring[s] *= inv_nu;
+            out.south_ring[s] *= inv_nu;
         }
-        (north, south)
+        out
+    }
+
+    #[verified_engine::verified]
+    fn step_fused_single<const N: usize, K: ReactionKinetics<N>>(
+        &self,
+        state: [&[f64]; N],
+        next_state: &mut [&mut [f64]; N],
+        dt: f64,
+        coeffs: [f64; N],
+        kinetics: &K,
+    ) {
+        self.map_diffusion(state, coeffs, |idx, curr, diffs| {
+            let rates = kinetics.reaction_at(idx, curr);
+            for s in 0..N {
+                next_state[s][idx] = curr[s] + dt * (diffs[s] + rates[s]);
+            }
+        });
     }
 }
 
@@ -229,11 +314,11 @@ impl DiffusionModel for LaplaceBeltramiDiffusion2D {
         for (s, &coeff) in coeffs.iter().enumerate().take(n_species) {
             let src = state.species(s);
             let dst = out.species_mut(s);
-            let ([n_mean], [s_mean]) = self.polar_ring_means([src]);
+            let pm = self.polar_means([src]).for_species(0);
             for i in 0..self.nu {
                 for j in 0..self.nv {
                     let idx = flatten_2d_index(j, i, self.nv);
-                    dst[idx] = coeff * self.eval_cell_laplacian(src, idx, j, n_mean, s_mean);
+                    dst[idx] = coeff * self.eval_cell_laplacian(src, idx, j, pm);
                 }
             }
         }
@@ -243,6 +328,26 @@ impl DiffusionModel for LaplaceBeltramiDiffusion2D {
 impl<const N: usize> SpatialDiffusion<N> for LaplaceBeltramiDiffusion2D {
     fn stepper(&self) -> FusedStencilStepper {
         FusedStencilStepper::new_2d(self.du, self.dv)
+    }
+
+    #[verified_engine::verified]
+    fn explicit_substep_plan(&self, dt: f64, coeffs: [f64; N]) -> (usize, f64) {
+        if !dt.is_finite() || dt <= 0.0 {
+            return (1, 0.0);
+        }
+        let max_d = coeffs.iter().fold(0.0_f64, |acc, &c| acc.max(c.abs()));
+        let cfl = self.max_stable_dt(max_d);
+        if !cfl.is_finite() || dt <= cfl {
+            return (1, dt);
+        }
+        let needed = (dt / cfl).ceil();
+        let substeps = if needed.is_finite() && needed < (MAX_LB_SUBSTEPS as f64) {
+            (needed as usize).max(1)
+        } else {
+            MAX_LB_SUBSTEPS
+        };
+        let sub_dt = (dt / (substeps as f64)).min(cfl);
+        (substeps, sub_dt)
     }
 
     #[verified_engine::verified]
@@ -258,7 +363,7 @@ impl<const N: usize> SpatialDiffusion<N> for LaplaceBeltramiDiffusion2D {
             state.iter().all(|s| s.len() >= n_grid),
             "Buffer size mismatch in LaplaceBeltramiDiffusion2D"
         );
-        let (north_means, south_means) = self.polar_ring_means(state);
+        let pm = self.polar_means(state);
 
         for i in 0..self.nu {
             for j in 0..self.nv {
@@ -266,15 +371,14 @@ impl<const N: usize> SpatialDiffusion<N> for LaplaceBeltramiDiffusion2D {
                 let mut curr = [0.0_f64; N];
                 let mut diffs = [0.0_f64; N];
                 for s in 0..N {
-                    curr[s] = if self.topology == SurfaceTopology::PolarSphere
-                        && (j == 0 || j + 1 == self.nv)
-                    {
-                        state[s][flatten_2d_index(j, 0, self.nv)]
+                    curr[s] = if self.topology == SurfaceTopology::PolarSphere && j == 0 {
+                        pm.north_pole[s]
+                    } else if self.topology == SurfaceTopology::PolarSphere && j + 1 == self.nv {
+                        pm.south_pole[s]
                     } else {
                         state[s][idx]
                     };
-                    let lap =
-                        self.eval_cell_laplacian(state[s], idx, j, north_means[s], south_means[s]);
+                    let lap = self.eval_cell_laplacian(state[s], idx, j, pm.for_species(s));
                     diffs[s] = coeffs[s] * lap;
                 }
                 op(idx, curr, diffs);
@@ -286,7 +390,7 @@ impl<const N: usize> SpatialDiffusion<N> for LaplaceBeltramiDiffusion2D {
     fn step_fused<K: ReactionKinetics<N>>(
         &self,
         state: [&[f64]; N],
-        next_state: [&mut [f64]; N],
+        mut next_state: [&mut [f64]; N],
         dt: f64,
         coeffs: [f64; N],
         kinetics: &K,
@@ -294,14 +398,44 @@ impl<const N: usize> SpatialDiffusion<N> for LaplaceBeltramiDiffusion2D {
         if N == 0 {
             return;
         }
-        let max_d = coeffs.iter().fold(0.0_f64, |acc, &c| acc.max(c.abs()));
-        let eff_dt = self.clamp_dt(dt, max_d);
-        self.map_diffusion(state, coeffs, |idx, curr, diffs| {
-            let rates = kinetics.reaction_at(idx, curr);
-            for s in 0..N {
-                next_state[s][idx] = curr[s] + eff_dt * (diffs[s] + rates[s]);
+        let (substeps, sub_dt) = self.explicit_substep_plan(dt, coeffs);
+        let n_grid = self.grid_size();
+        if substeps <= 1 {
+            self.step_fused_single(state, &mut next_state, sub_dt, coeffs, kinetics);
+            return;
+        }
+        let Ok(mut scratch) = self.ping_pong.0.lock() else {
+            self.step_fused_single(state, &mut next_state, sub_dt, coeffs, kinetics);
+            return;
+        };
+        if scratch.len() < N.saturating_mul(n_grid) {
+            self.step_fused_single(state, &mut next_state, sub_dt, coeffs, kinetics);
+            return;
+        }
+        let mut scratch_mut: [&mut [f64]; N] = core::array::from_fn(|_| &mut [] as &mut [f64]);
+        let mut rest = scratch.as_mut_slice();
+        for slot in &mut scratch_mut {
+            let (head, tail) = rest.split_at_mut(n_grid);
+            *slot = head;
+            rest = tail;
+        }
+        let mut write_to_next = substeps % 2 == 1;
+        if write_to_next {
+            self.step_fused_single(state, &mut next_state, sub_dt, coeffs, kinetics);
+        } else {
+            self.step_fused_single(state, &mut scratch_mut, sub_dt, coeffs, kinetics);
+        }
+        write_to_next = !write_to_next;
+        for _ in 1..substeps {
+            if write_to_next {
+                let src: [&[f64]; N] = core::array::from_fn(|s| &scratch_mut[s][..n_grid]);
+                self.step_fused_single(src, &mut next_state, sub_dt, coeffs, kinetics);
+            } else {
+                let src: [&[f64]; N] = core::array::from_fn(|s| &next_state[s][..n_grid]);
+                self.step_fused_single(src, &mut scratch_mut, sub_dt, coeffs, kinetics);
             }
-        });
+            write_to_next = !write_to_next;
+        }
     }
 }
 
