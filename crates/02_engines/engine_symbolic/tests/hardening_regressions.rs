@@ -5,8 +5,9 @@
 use engine_symbolic::{
     ArenaDag, DagFunc1, ReverseTape, RootInterval, SquareFreeFactor, SymbolicError, TapeCapacity,
     TapeVar, compile_simplified_with_vars, dag_workspace_bytes, isolate_real_roots_into,
-    poly_extended_gcd_into, poly_gcd_into, poly_gcd_workspace_bytes, sturm_workspace_bytes,
-    tape_workspace_bytes, yun_square_free_into, yun_workspace_bytes,
+    poly_div_rem_into, poly_eval_horner, poly_extended_gcd_into, poly_gcd_into,
+    poly_gcd_workspace_bytes, sturm_workspace_bytes, tape_workspace_bytes, yun_square_free_into,
+    yun_workspace_bytes,
 };
 use math_commons::ast::parse;
 use math_memory::OwnedByteArena;
@@ -247,4 +248,107 @@ fn tape_render_optical_depth_and_splat_opacity_clamps() {
     assert_eq!(tape.grad(opac.var(0)).unwrap(), 0.0);
     assert_eq!(tape.grad_slice(means).unwrap(), &[0.0, 0.0]);
     assert_eq!(tape.grad_slice(conics).unwrap(), &[0.0, 0.0, 0.0]);
+}
+
+#[test]
+fn poly_div_rem_large_divisor_quotient_scaling() {
+    let mut q64 = [0.0_f64; 4];
+    let mut r64 = [0.0_f64; 4];
+    let (ql64, rl64) =
+        poly_div_rem_into(&[0.0_f64, 1.0], &[0.0_f64, 1e10], &mut q64, &mut r64, 1e-12).unwrap();
+    assert_eq!((ql64, rl64), (1, 0));
+    assert!((q64[0] - 1e-10_f64).abs() < 1e-22);
+
+    let mut q32 = [0.0_f32; 4];
+    let mut r32 = [0.0_f32; 4];
+    let (ql32, rl32) =
+        poly_div_rem_into(&[0.0_f32, 1.0], &[0.0_f32, 1e4], &mut q32, &mut r32, 1e-6).unwrap();
+    assert_eq!((ql32, rl32), (1, 0));
+    assert!((q32[0] - 1e-4_f32).abs() < 1e-10);
+}
+
+#[test]
+fn poly_gcd_extreme_root_scaling_and_zero_inputs() {
+    let mut arena = OwnedByteArena::try_with_capacity(poly_gcd_workspace_bytes::<f64>(16)).unwrap();
+    let mut g = [0.0_f64; 8];
+
+    let small = [-1e-12_f64, 1.0];
+    let g_small = poly_gcd_into(&small, &small, &mut g, 1e-10, &mut arena).unwrap();
+    assert_eq!(g_small, 2);
+    assert_eq!(g[1], 1.0);
+    assert!((g[0] + 1e-12).abs() < 1e-24);
+
+    let large = [-1e12_f64, 1.0];
+    let g_large = poly_gcd_into(&large, &large, &mut g, 1e-10, &mut arena).unwrap();
+    assert_eq!(g_large, 2);
+    assert_eq!(g[1], 1.0);
+    assert!((g[0] + 1e12).abs() < 1e-2);
+
+    let g_zero_a = poly_gcd_into(&[], &large, &mut g, 1e-10, &mut arena).unwrap();
+    assert_eq!(g_zero_a, 2);
+    assert!((g[0] + 1e12).abs() < 1e-2);
+
+    let g_zero_b = poly_gcd_into(&small, &[], &mut g, 1e-10, &mut arena).unwrap();
+    assert_eq!(g_zero_b, 2);
+    assert!((g[0] + 1e-12).abs() < 1e-24);
+}
+
+#[test]
+fn poly_extended_gcd_large_norm_bezout_identity() {
+    let mut arena = OwnedByteArena::try_with_capacity(poly_gcd_workspace_bytes::<f64>(16)).unwrap();
+    let a = [-1e12_f64, 1e12];
+    let b = [-2e12_f64, 1e12];
+    let (mut g, mut s, mut t) = ([0.0_f64; 8], [0.0_f64; 8], [0.0_f64; 8]);
+    let (ng, ns, nt) =
+        poly_extended_gcd_into(&a, &b, &mut g, &mut s, &mut t, 1e-10, &mut arena).unwrap();
+    assert_eq!(ng, 1);
+    assert!(ns > 0 && nt > 0);
+    assert!((g[0] - 1.0).abs() < 1e-12);
+    for &x in &[-3.0_f64, 0.0, 1.5, 4.0] {
+        let lhs = poly_eval_horner(&s[..ns], x) * poly_eval_horner(&a, x)
+            + poly_eval_horner(&t[..nt], x) * poly_eval_horner(&b, x);
+        let rhs = poly_eval_horner(&g[..ng], x);
+        assert!((lhs - rhs).abs() < 1e-9);
+    }
+
+    let (ng0, ns0, nt0) =
+        poly_extended_gcd_into(&[], &b, &mut g, &mut s, &mut t, 1e-10, &mut arena).unwrap();
+    assert_eq!((ng0, ns0, nt0), (2, 0, 1));
+    assert!((t[0] * b[1] - 1.0).abs() < 1e-12);
+}
+
+#[test]
+fn dag_power_cancellation_guards_undefined_real_powers() {
+    let mut arena = OwnedByteArena::try_with_capacity(dag_workspace_bytes(256)).unwrap();
+    let mut dag = ArenaDag::new(&mut arena, 256).unwrap();
+    let x = dag.variable(0).unwrap();
+    let one = dag.constant(1.0).unwrap();
+    let two = dag.constant(2.0).unwrap();
+    let three = dag.constant(3.0).unwrap();
+    let half = dag.constant(0.5).unwrap();
+    let three_halves = dag.constant(1.5).unwrap();
+
+    let x2 = dag.pow(x, two).unwrap();
+    let pos_base = dag.add(x2, one).unwrap();
+    let neg_base = dag.neg(pos_base).unwrap();
+
+    let neg_half = dag.pow(neg_base, half).unwrap();
+    let neg_3_2 = dag.pow(neg_base, three_halves).unwrap();
+    let ratio_same = dag.div(neg_half, neg_half).unwrap();
+    let ratio_diff = dag.div(neg_3_2, neg_half).unwrap();
+    assert!(dag.eval(ratio_same, &[1.0]).unwrap().is_nan());
+    assert!(dag.eval(ratio_diff, &[1.0]).unwrap().is_nan());
+
+    let lnx = dag.func1(DagFunc1::Ln, x).unwrap();
+    let pos_ln = dag.pow(pos_base, lnx).unwrap();
+    let ratio_ln = dag.div(pos_ln, pos_ln).unwrap();
+    assert!(dag.eval(ratio_ln, &[-1.0]).unwrap().is_nan());
+    assert!((dag.eval(ratio_ln, &[2.0]).unwrap() - 1.0).abs() < 1e-12);
+
+    // Valid integer-exponent cancellation on non-zero negative base still simplifies
+    let neg_cube = dag.pow(neg_base, three).unwrap();
+    let neg_sq = dag.pow(neg_base, two).unwrap();
+    let ratio_int = dag.div(neg_cube, neg_sq).unwrap();
+    assert_eq!(ratio_int, neg_base);
+    assert!((dag.eval(ratio_int, &[1.0]).unwrap() + 2.0).abs() < 1e-12);
 }

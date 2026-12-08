@@ -58,12 +58,12 @@ pub fn poly_gcd_into<T: RealField, W: SolverWorkspace + ?Sized>(
     r1[..len_b].copy_from_slice(&b[..len_b]);
     poly_scale_coords_in_place(&mut r0[..len_a], shift);
     poly_scale_coords_in_place(&mut r1[..len_b], shift);
-    let (mut n0, _) = normalize_linf(r0, len_a, tol);
-    let (mut n1, _) = normalize_linf(r1, len_b, tol);
+    let (mut n0, _) = normalize_linf(r0, len_a, T::ZERO);
+    let (mut n1, _) = normalize_linf(r1, len_b, T::ZERO);
 
     if n0 == 0 {
         poly_scale_coords_in_place(&mut r1[..n1], -shift);
-        return copy_monic(&r1[..n1], gcd_out, tol);
+        return copy_monic(&r1[..n1], gcd_out, T::ZERO);
     }
 
     while n1 > 0 {
@@ -76,7 +76,7 @@ pub fn poly_gcd_into<T: RealField, W: SolverWorkspace + ?Sized>(
     }
 
     poly_scale_coords_in_place(&mut r0[..n0], -shift);
-    copy_monic(&r0[..n0], gcd_out, tol)
+    copy_monic(&r0[..n0], gcd_out, T::ZERO)
 }
 
 /// Extended Euclidean polynomial GCD computing monic $G(x)$ and Bézout cofactors $(S(x), T(x))$
@@ -194,7 +194,10 @@ fn step_bezout<T: RealField>(
             scratch[i + j] -= q[i] * u1[j];
         }
     }
-    let eff = poly_effective_len(&scratch[..out_len], tol);
+    let contrib_scale =
+        poly_max_norm(&u0[..n_u0]).max(poly_max_norm(q) * poly_max_norm(&u1[..n_u1]));
+    let step_tol = tol.max(T::EPSILON * T::from_usize(out_len.max(4))) * contrib_scale;
+    let eff = poly_effective_len(&scratch[..out_len], step_tol);
     u0[..eff].copy_from_slice(&scratch[..eff]);
     eff
 }
@@ -229,8 +232,10 @@ fn finalize_extended_gcd<T: RealField>(
     for i in 0..t.len() {
         t_out[i] = t[i] / lead;
     }
-    let ns = poly_effective_len(&s_out[..s.len()], tol);
-    let nt = poly_effective_len(&t_out[..t.len()], tol);
+    let s_tol = tol * poly_max_norm(&s_out[..s.len()]);
+    let t_tol = tol * poly_max_norm(&t_out[..t.len()]);
+    let ns = poly_effective_len(&s_out[..s.len()], s_tol);
+    let nt = poly_effective_len(&t_out[..t.len()], t_tol);
     Ok((nr, ns, nt))
 }
 

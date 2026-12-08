@@ -136,7 +136,6 @@ pub fn poly_div_rem_into<T: RealField>(
 
     let lead_b = divisor[b_len - 1];
     let deg_b = b_len - 1;
-    let lead_tol = tol.max(T::EPSILON * T::from_usize(a_len.max(4)) * lead_b.abs());
 
     for k in (0..q_cap).rev() {
         let top = remainder_out[k + deg_b];
@@ -164,7 +163,7 @@ pub fn poly_div_rem_into<T: RealField>(
         }
     }
 
-    let q_len = poly_effective_len(&quotient_out[..q_cap], lead_tol);
+    let q_len = poly_effective_len(&quotient_out[..q_cap], T::ZERO);
     let r_len = poly_effective_len(&remainder_out[..deg_b], T::ZERO);
     Ok((q_len, r_len))
 }
