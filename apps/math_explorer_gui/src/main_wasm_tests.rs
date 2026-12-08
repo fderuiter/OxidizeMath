@@ -450,7 +450,7 @@ fn wasm_finish_startup_routes_runtime_trap_to_runtime_category() {
         Some("Recovery Steps")
     );
     let recovery_list = doc.get_element_by_id("error_recovery_list").unwrap();
-    assert_eq!(recovery_list.children().length(), 3);
+    assert_eq!(recovery_list.child_element_count(), 3);
     assert!(doc
         .get_element_by_id("error_details")
         .and_then(|el| el.text_content())

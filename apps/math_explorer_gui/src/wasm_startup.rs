@@ -1,9 +1,11 @@
 //! WebAssembly pre-boot/post-boot DOM synchronization, boot sentinel clearing,
 //! Safe Mode detection, and `eframe::WebRunner` startup completion helpers.
 
+#[cfg(any(target_arch = "wasm32", test))]
 use crate::web_shell_contract;
 
 /// Returns `true` when `error_msg` matches any of the 14 declarative WebAssembly runtime trap tokens.
+#[cfg(any(target_arch = "wasm32", test))]
 #[must_use]
 pub(crate) fn is_runtime_trap_message(error_msg: &str) -> bool {
     let lower = error_msg.to_ascii_lowercase();
